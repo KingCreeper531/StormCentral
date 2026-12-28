@@ -8,7 +8,6 @@ import { AlertWatcher } from "@/components/alerts/alert-watcher";
 import { pushConcerns, PushKeeper } from "@/components/alerts/push-keeper";
 import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
-import { OldPage } from "@/components/shell/old-page";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeaconWhenSharing } from "@/components/community/chaser-beacon-when-sharing";
 import { readWarningsFirst, showKeptWarnings } from "@/hooks/queries";
@@ -88,6 +87,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     }),
   );
 
+  const [Old, setOld] = useState<React.ComponentType>();
   useLayoutEffect(restoreBootTheme, []);
   useLayoutEffect(() => window.__started?.(), []); // lib/not-started
 
@@ -105,7 +105,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (/[?&]version=/.test(window.location.search)) void import("@/lib/loaded-again").then((m) => m.loadedAgain(), () => {}); // lib/version-param
     // Early on, while its file is certainly there: a page that's open for days may be from a version whose files are gone.
     let stop = () => {};
-    const start = setTimeout(() => void import("@/lib/open-page").then((m) => (stop = m.watchOpenPage(queryClient)), () => {}), 10_000);
+    const start = setTimeout(() => {
+      void import("@/lib/open-page").then((m) => (stop = m.watchOpenPage(queryClient)), () => {});
+      void import("@/components/shell/old-page").then((m) => setOld(() => m.OldPage), () => {});
+    }, 10_000);
     return () => {
       clearTimeout(start);
       stop();
@@ -221,7 +224,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ClockWatcher />
       <DesktopTraySync />
       <LocationFollower />
-      <OldPage />
+      {Old && <Old />}
       {COMMUNITY_ENABLED && <ChaserBeaconWhenSharing />}
     </PersistQueryClientProvider>
   );

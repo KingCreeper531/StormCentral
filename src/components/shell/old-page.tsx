@@ -3,29 +3,20 @@
 import { useEffect, useState } from "react";
 import { useAlertsHere } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { onOld } from "@/lib/old-page";
+import { whenStillOld } from "@/lib/newer-version";
 import { Button } from "../ui/button";
 
-/** The page tries to load itself again first, while nobody touches it (lib/newer-version). */
-const SAID_AFTER_MS = 3 * 60_000;
-
-/** By its name: what weighs them (lib/warning-advice) is 5 KB, and this is on every page. A river's flood can last for weeks. */
+/** A river's flood can last for weeks. */
 const urgent = ({ event }: { event: string }) => /warning|emergency/i.test(event) && event !== "Flood Warning";
 
 /**
  * "There's a new version", for a page so old that parts of it can't be had any more: its notifications may never have
- * begun, and nothing said so. Not beside a warning, nor on air. It's here from the start, for its own file would be gone too.
+ * begun, and nothing said so. Not beside a warning, nor on air. Every page fetches this early on (app/providers), for its
+ * own file would be gone too.
  */
 export function OldPage() {
   const [late, setLate] = useState(false);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const off = onOld(() => (timer = setTimeout(setLate, SAID_AFTER_MS, true)));
-    return () => {
-      clearTimeout(timer);
-      off();
-    };
-  }, []);
+  useEffect(() => whenStillOld(() => setLate(true)), []);
   return late ? <Notice /> : null;
 }
 

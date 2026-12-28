@@ -246,8 +246,57 @@ describe("a page that was left open", () => {
       await wait(300);
       expect(loads).toEqual([]);
       warnings = [];
-      await wait(120);
+      await wait(420);
       expect(loads).toHaveLength(1);
+    });
+
+    it("asks our server less and less often while it can't", async () => {
+      status = 404;
+      await (await opened())(missing);
+      warnings = [{ id: "t", event: "Flood Warning", ends: new Date(Date.now() + 600 * MIN).toISOString() }];
+      await wait(3600);
+      const first = asked.filter((u) => u === "/api/health").length;
+      await wait(3600);
+      expect(first).toBeLessThan(20);
+      expect(asked.filter((u) => u === "/api/health").length - first).toBeLessThan(12);
+      expect(loads).toEqual([]);
+    });
+
+    it.each([["stays when somebody types", () => (written = "Hail as big as")], ["stays while a dialog is open", () => (dialog = true)], ["stays on air", () => (place.pathname = "/broadcast")], ["stays in a window of another one", () => (place.pathname = "/pro-window")]])("%s, however long nobody touches it", async (_, busy) => {
+      status = 404;
+      busy();
+      await (await opened())(missing);
+      await wait(1800);
+      expect(loads).toEqual([]);
+    });
+
+    it("stays while the update is only half there: the page still the old one, or one of its files missing", async () => {
+      status = 404;
+      server = { ...run(NEW), page: page(OLD) };
+      await (await opened())(missing);
+      await wait(1200);
+      expect(loads).toEqual([]);
+      server = run(NEW);
+      await wait(600);
+      expect(loads).toHaveLength(1);
+    });
+
+    it("is told of when it's still there minutes later, unless our server has no other version", async () => {
+      status = 404;
+      for (const [version, times] of [[NEW, 1], [OLD, 0]] as const) {
+        const gone = await opened();
+        const say = vi.fn();
+        const off = (await import("./newer-version")).whenStillOld(say, OLD);
+        dialog = true;
+        server = null;
+        await gone(missing);
+        await wait(360);
+        expect(say).not.toHaveBeenCalled();
+        server = run(version);
+        await wait(600);
+        expect(say).toHaveBeenCalledTimes(times);
+        off();
+      }
     });
 
     it("isn't one because our server is down or a file only failed", async () => {

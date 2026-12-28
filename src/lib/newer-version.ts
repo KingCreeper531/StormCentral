@@ -24,9 +24,11 @@ const SOON_MS = 2_500;
 /** Our server gets this long to say its version, and the new page to come. */
 const ASK_MS = 2_000;
 const PAGE_MS = 10_000;
-/** An old page looks this often, and nobody has touched it for that long. */
+/** An old page looks this often whether nobody has touched it for that long. */
 const LOOK_MS = 15_000;
 const UNTOUCHED_MS = 30_000;
+/** A try that came to nothing (a warning is on, the new files aren't all there) is followed by a longer wait each time: it may go on for days, in many pages at once. */
+const NEXT_MS = [30_000, 60_000, 120_000, 300_000];
 
 /** The version of our own server is a commit's name; a backup copy elsewhere and the installed apps' own server have none like it. */
 const COMMIT = /^[0-9a-f]{40}$/;
@@ -36,7 +38,10 @@ const BUSY = "[role=dialog],[aria-modal=true],dialog[open],[contenteditable=true
 /** What somebody may have written or picked. A number, a colour or a list always has some value: those only count while they're in use. */
 const WRITTEN = "textarea,input:is(:not([type]),[type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=date],[type=datetime-local],[type=file])";
 
-async function serversVersion(): Promise<string | null> {
+export const OWN = process.env.NEXT_DEPLOYMENT_ID;
+
+/** Null when it has none, or doesn't say. */
+export async function serversVersion(): Promise<string | null> {
   const res = await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(ASK_MS) });
   if (!res.ok) return null;
   const { host, version } = (await res.json()) as { host?: string; version?: string };
@@ -77,17 +82,41 @@ const until = async (ready: () => boolean, stop: () => boolean) => {
   return ready();
 };
 
+/** The page tries to load itself again first, while nobody touches it. */
+const SAID_AFTER_MS = 3 * 60_000;
+
+/**
+ * Calls `say` for an old page that's still there after some minutes. Only once our server names another version: a file
+ * can be missing in the newest too, and there loading the page again helps nobody. Returns how to stop.
+ */
+export function whenStillOld(say: () => void, own: string | undefined = OWN): () => void {
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const ask = async () => {
+    const version = await serversVersion().catch(() => null);
+    if (!version || version === own) return;
+    clearInterval(timer);
+    say();
+  };
+  const off = onOld(() => (timer = own ? setInterval(() => void ask(), SAID_AFTER_MS) : undefined));
+  return () => {
+    clearInterval(timer);
+    off();
+  };
+}
+
 /** Watches for a return to the page. What it gives back ends that. */
-export function watchForNewer(client: QueryClient, own: string | undefined = process.env.NEXT_DEPLOYMENT_ID, load = () => location.reload()): () => void {
+export function watchForNewer(client: QueryClient, own: string | undefined = OWN, load = () => location.reload()): () => void {
   if (!own || !COMMIT.test(own)) return () => {};
   let left: number | null = document.hidden ? Date.now() : null;
   let touched = false;
   let ready: string | null = null;
-  let last = Date.now();
+  let last = performance.now();
   let trying = false;
+  let tries = 0;
+  let next = 0;
   const touch = () => {
     touched = true;
-    last = Date.now();
+    last = performance.now();
   };
   forgetTried(own);
 
@@ -118,12 +147,13 @@ export function watchForNewer(client: QueryClient, own: string | undefined = pro
 
   let looks: ReturnType<typeof setInterval> | undefined;
   const look = async () => {
-    if (trying || Date.now() - last < UNTOUCHED_MS) return;
-    trying = true;
     const began = performance.now();
+    if (trying || began < next || began - last < UNTOUCHED_MS) return;
+    trying = true;
     // The warnings are asked for once a minute at least.
     await renew(() => performance.now() - began > 90_000).catch(() => {});
     trying = false;
+    next = performance.now() + NEXT_MS[Math.min(tries++, NEXT_MS.length - 1)]! * (0.75 + Math.random() * 0.5);
   };
   const off = onOld(() => (looks ??= setInterval(() => void look(), LOOK_MS)));
 
