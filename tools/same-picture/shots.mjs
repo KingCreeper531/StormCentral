@@ -23,6 +23,8 @@ if (!fs.existsSync(clock)) {
 }
 const NOW = Number(fs.readFileSync(clock));
 
+// Somebody else's answer here would be a picture of the wrong version, and no difference at all.
+if (await fetch(`http://localhost:${PORT}/`).then(() => true, () => false)) throw new Error(`Something already answers on port ${PORT}, maybe left over from a run that was stopped. End it, or take another PORT.`);
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { cwd: dir, env: { ...process.env, NODE_ENV: "production" }, stdio: "ignore" });
 for (let i = 0; i < 60 && !(await fetch(`http://localhost:${PORT}/api/health`).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 300));
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
@@ -90,6 +92,18 @@ function findMap() {
   return null;
 }
 
+/** Professional mode has no slider: on to the newest scan, "6/6", or every picture has another one. */
+async function toNewest(page) {
+  const loop = page.locator('[data-tour="loop"]');
+  for (let i = 0; i < 40; i++) {
+    const [, at, all] = (await loop.innerText().catch(() => "")).match(/(\d+)\/(\d+)/) ?? [];
+    if (at && at === all) return true;
+    await loop.getByRole("button", { name: "Next frame" }).click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(250);
+  }
+  return false;
+}
+
 async function shoot(name) {
   const v = views[name];
   const log = new Set();
@@ -111,8 +125,14 @@ async function shoot(name) {
   const query = new URLSearchParams({ mode: v.pro ? "professional" : "severe", lat: v.at[0], lon: v.at[1], name: "Here", ...(v.old && { at: v.old }) });
   await page.goto(`http://localhost:${PORT}${v.path ?? "/"}?${query}`);
   await page.waitForTimeout(4000);
-  await page.getByRole("button", { name: /^Pause/ }).first().click({ timeout: 22_000 }).catch(() => log.add("the loop has no pause button"));
-  await page.getByRole("slider").first().press("End", { timeout: 3000 }).catch(() => log.add("the loop has no slider"));
+  // Who asks for less motion, as this browser does, gets a loop that stands still already: newer versions only have "Play" here.
+  const pause = page.getByRole("button", { name: /^Pause/ }).first();
+  const play = page.getByRole("button", { name: /^Play/ }).first();
+  await pause.or(play).first().waitFor({ timeout: 22_000 }).then(
+    async () => (await pause.isVisible()) && pause.click({ timeout: 15_000 }),
+    () => log.add("the loop has no button"),
+  ).catch(() => log.add("the loop couldn't be paused"));
+  if (!v.pro) await page.getByRole("slider").first().press("End", { timeout: 3000 }).catch(() => log.add("the loop has no slider"));
   await page.evaluate(`globalThis.__find = ${findMap}`);
   let calm = 0;
   for (const until = Date.now() + 30_000; Date.now() < until && calm < 4; ) {
@@ -123,6 +143,7 @@ async function shoot(name) {
     }).catch(() => false);
     calm = still ? calm + 1 : 0;
   }
+  if (v.pro && !(await toNewest(page))) log.add("the loop isn't at its newest scan");
   if (steps) await steps(page, name, out);
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 40_000 }).catch((e) => log.add(String(e).slice(0, 90)));
