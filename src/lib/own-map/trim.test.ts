@@ -166,9 +166,10 @@ describe("a road's number", () => {
     expect(number({ shield_text: "231", network: "US:US:Business", ref: "US 31W;US 231 Business" })).toBe("US:US 31W");
     expect(number({ shield_text: "70", network: "US:I", ref: "I 70;US 40" })).toBe("US:I 70");
     expect(number({ shield_text: "96", network: "US:KS", ref: "K 96" })).toBe("US:KS 96");
+    expect(number({ ref: "I 35;US 77" })).toBe("US:I 35");
   });
   it("is none for a business loop, a county's road and a road without one", () => {
-    expect(([{ shield_text: "68", network: "US:US:Business", ref: "US 68 Business" }, { shield_text: "611", network: "US:FL:Pinellas", ref: "CR 611" }, { name: "Main Street" }] as Props[]).map(numberOf)).toEqual([null, null, null]);
+    expect(([{ shield_text: "68", network: "US:US:Business", ref: "US 68 Business" }, { shield_text: "611", network: "US:FL:Pinellas", ref: "CR 611" }, { name: "Main Street" }, { shield_text: "54", network: "US:US", ref: "US 54 Business" }, { ref: "I 35 Business" }] as Props[]).map(numberOf)).toEqual([null, null, null, null, null]);
   });
   it("comes with the US highways from zoom 8 and with the states' from zoom 10", () => {
     const at = (z: number, network: string) => readTile(trimTile(writeTile([{ name: "roads", extent: 4096, features: [{ type: 2, shape: Uint8Array.of(9, 50, 34, 10, 2, 2), props: { kind: "major_road", kind_detail: "trunk", shield_text: "7", network } }] }]), z))[0]!.features[0]!.props.shield_text;

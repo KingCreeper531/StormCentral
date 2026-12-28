@@ -17,16 +17,22 @@ const MAIN = new Set(["primary", "trunk", "secondary", "tertiary"]);
 /**
  * A road's number as its plate has it. Where two highways share a road the world's map has the number of just one, and
  * on some stretches none, while `ref` has all of them ("US 54;US 160"): the first US highway in it is what people call
- * the road. An interstate's number stays. A business loop or a county's road (US:US:Business, US:FL:Pinellas) has none.
+ * the road. An interstate's number comes first. A business loop or a county's road (US:US:Business, US:FL:Pinellas) has none.
  */
 export function numberOf(p: Props): { shield_text: string; network: string } | null {
   const network = String(p.network ?? "");
   const text = String(p.shield_text ?? "");
   if (network === "US:I" && text) return { shield_text: text, network };
-  for (const ref of String(p.ref ?? "").split(";")) {
-    const us = /^\s*US[ -]?(\d+[A-Z]?)\s*$/.exec(ref);
+  const refs = String(p.ref ?? "").split(";").map((r) => r.trim());
+  // Some stretches of an interstate have its number only in here.
+  const interstate = refs.map((r) => /^I[ -]?(\d+[A-Z]?)$/.exec(r)?.[1]).find(Boolean);
+  if (interstate) return { shield_text: interstate, network: "US:I" };
+  for (const ref of refs) {
+    const us = /^US[ -]?(\d+[A-Z]?)$/.exec(ref);
     if (us) return { shield_text: us[1]!, network: "US:US" };
   }
+  // "US 54 Business" isn't US 54, whatever its network says.
+  if (network.startsWith("US:") && refs.some((r) => r.includes(`${text} `))) return null;
   // Today's rule for the rest: also a motorway's abroad, whose network is as short.
   return text && network && network.length <= 5 ? { shield_text: text, network } : null;
 }
