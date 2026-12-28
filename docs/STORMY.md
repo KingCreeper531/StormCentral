@@ -305,6 +305,7 @@ A program that reaches outside an array stops with a `StormyStop` that names the
 | `compiler/rows.ts` | rows and parts of arrays as places in the whole array |
 | `compiler/lanes.ts` | `each` loops to SIMD, with a mask for the rounds that don't take part |
 | `compiler/wasm.ts`, `js.ts` | the two outputs |
+| `compiler/native.ts` | a third one, C for machine code (below) |
 | `compiler/layer.ts` | radar layers: a name and rules to a function that paints |
 | `compiler/wrap.ts` | the TypeScript file |
 | `runtime.ts` | loads and runs it |
@@ -313,3 +314,19 @@ A program that reaches outside an array stops with a `StormyStop` that names the
 The runtime starts WebAssembly when a program is first used. The site's content policy has to allow it (`'wasm-unsafe-eval'`). Where it's blocked, missing, or has no SIMD (Safari before 16.4), the plain JavaScript runs instead and nobody notices more than the time. WebAssembly's memory never shrinks, so one that grew over 16 MB is dropped after the job, and a smaller one when the program wasn't used for 5 seconds. The compiled program stays, so the next job starts as fast.
 
 Tests hold both outputs to the same bits, -0 and NaN included: `agree` in `testing.ts` runs a program four ways (both outputs, with the checks moved and with every check in place), and `fuzz.test.ts` compares random programs with JavaScript written separately.
+
+## Machine code
+
+A Stormy program can also become machine code for x86-64 and ARM64 computers. The app doesn't use it: it's an experiment for a program of our own outside the browser, and it lives in `engine/stormy`. It needs Linux or a Mac, and clang.
+
+```bash
+npm run stormy:native                  # the tests of Stormy and of the radar math, on machine code
+npm run stormy:measure SCAN SCAN ...   # how fast each program is, on Level II files from NOAA
+```
+
+`compiler/native.ts` prints C from the same form that WebAssembly is printed from, one operation after the other. `engine/stormy/native/stormy.h` says what each operation does, by WebAssembly's rules. clang or GCC does the rest.
+
+- **The same bits.** Vectors have 128 bits, as in WebAssembly, and the order of adding is the same. The compiler may not join a multiplication and an addition (`-ffp-contract=off`), because that rounds once instead of twice. `npm run stormy:measure` gives both versions the same memory before every call and compares all of it afterward.
+- **Sine and the like** come from [CORE-MATH](https://core-math.gitlabpages.inria.fr), which always gives the nearest number there is. Chromium 159 does too, in every value that was compared. Older browsers and Node 22 are one bit off now and then, so in the tests `Math` is replaced by the same functions. `tan`, `acos`, `atan`, the logarithms, `pow` and `hypot` have no native version yet, and the compiler says so.
+- **Memory.** A program has a block of its own, like in WebAssembly. All that a 32-bit address can reach is set aside for it, and what isn't in use can't be read or written: a mistake in the compiler ends the process and can't reach anything else.
+- **Several cores.** Each core gets a program of its own with its own memory, so nothing is shared. That works where the jobs don't need each other, like the records of a file.

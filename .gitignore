@@ -14,6 +14,9 @@ next-env.d.ts
 /dist/
 /desktop/node_modules/
 
+# Stormy programs as machine code, made when they're asked for
+/engine/stormy/build/
+
 # local database
 /data/
 

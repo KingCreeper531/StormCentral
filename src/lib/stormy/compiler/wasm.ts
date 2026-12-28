@@ -196,7 +196,7 @@ const text = (s: string): number[] => {
 const list = (items: number[][]): number[] => [...leb(items.length), ...items.flat()];
 
 /** A vector constant's 16 bytes, from `f64x2:1,2`. */
-function lanesOf(s: string): number[] {
+export function lanesOf(s: string): number[] {
   const [shape, values] = s.split(":") as [string, string];
   return values.split(",").flatMap((x) => {
     const v = Number(x);
@@ -223,8 +223,8 @@ const FAR = 40;
 /** The global that holds what's left of a job's steps. */
 const LEFT = "$left";
 
-export function printWasm(program: ModuleIR, bounds?: Bounds): Uint8Array<ArrayBuffer> {
-  if (bounds) program.states.push({ name: LEFT, t: "i32", init: bounds.steps });
+/** Every function in the form both WebAssembly and native code are printed from: arrays as addresses, `each` as lanes. Gives the first free byte behind the tables. */
+export function lower(program: ModuleIR) {
   // Tables first, each on a 16-byte step.
   const tables = new Map<string, number>();
   let top = PAD;
@@ -239,6 +239,12 @@ export function printWasm(program: ModuleIR, bounds?: Bounds): Uint8Array<ArrayB
     lowerRefs(f, tables);
     finish(f);
   }
+  return { top };
+}
+
+export function printWasm(program: ModuleIR, bounds?: Bounds): Uint8Array<ArrayBuffer> {
+  if (bounds) program.states.push({ name: LEFT, t: "i32", init: bounds.steps });
+  const { top } = lower(program);
 
   const types: number[][] = [];
   const typeOf = (from: Ty[], to: Ty[]): number => {

@@ -161,6 +161,7 @@ This program will not transfer any information to other networked systems unless
 - WSR-88D site metadata: [supercell-wx](https://github.com/dpaulat/supercell-wx) (MIT), cross-checked against Py-ART.
 - MapLibre GL JS (BSD-3). Basemap © CARTO © OpenStreetMap contributors.
 - Our own background map: © OpenStreetMap contributors (ODbL), cut from [Protomaps](https://protomaps.com)' builds; houses and US house numbers © Overture Maps Foundation, house numbers only where their license is public domain. Its lettering is Montserrat (SIL Open Font License).
+- Stormy's machine code (`engine/stormy`, not part of the app) takes sine, cosine, arcsine, arctangent and exponential from [CORE-MATH](https://core-math.gitlabpages.inria.fr) (MIT License).
 - Weather data © Open-Meteo (CC BY 4.0), NOAA/NWS/SPC/SWPC, Iowa Environmental Mesonet, USGS, CelesTrak.
 
 MIT © 2026 KingCreeper531
