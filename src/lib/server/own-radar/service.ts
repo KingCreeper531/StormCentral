@@ -61,14 +61,14 @@ const SLOW_CPU_MS = 2_000;
  */
 const ON_BY_DEFAULT = "opera,brazil";
 let told = "";
-/** `RADAR_ABROAD=off` in app.env, or a shorter list, overrules it without a new version. (OWN_RADAR in setup.env is our own map of the US.) A name nobody knows counts for nothing, and is told once. */
+/** `ABROAD_RADAR=off` in app.env, or a shorter list, overrules it without a new version. (OWN_RADAR in setup.env is our own map of the US.) A name nobody knows counts for nothing, and is told once. */
 function isNamed(src: OwnSourceId): boolean {
-  const asked = process.env.RADAR_ABROAD ?? ON_BY_DEFAULT;
+  const asked = process.env.ABROAD_RADAR ?? ON_BY_DEFAULT;
   const names = asked.split(",").map((x) => x.trim()).filter(Boolean);
   const unknown = names.filter((x) => x !== "off" && !isOwnSource(x));
   if (unknown.length && told !== asked) {
     told = asked;
-    console.warn(`[own radar] RADAR_ABROAD names what isn't there: ${unknown.join(", ")}. There are: ${OWN_SOURCES.join(", ")}, off.`);
+    console.warn(`[own radar] ABROAD_RADAR names what isn't there: ${unknown.join(", ")}. There are: ${OWN_SOURCES.join(", ")}, off.`);
   }
   return !names.includes("off") && names.includes(src);
 }
