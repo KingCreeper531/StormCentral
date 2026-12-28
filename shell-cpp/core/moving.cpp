@@ -142,7 +142,7 @@ std::vector<fs::path> copies(const fs::path& dir) {
 
 Kept<Cookie> read_cookies(const fs::path& file, const std::string& host) {
     sqlite3* opened = nullptr;
-    const int code = sqlite3_open_v2(to_utf8(file).c_str(), &opened, SQLITE_OPEN_READONLY, nullptr);
+    const int code = sqlite3_open_v2(to_utf8(file).c_str(), &opened, SQLITE_OPEN_READWRITE, nullptr); // a copy: a write that was cut off is finished or undone in it
     const std::unique_ptr<sqlite3, CloseBase> db(opened);
     const auto lost = [&](std::string_view what) { return Lost{std::format("{}: {}", what, sqlite3_errmsg(db.get()))}; };
     if (code != SQLITE_OK) return lost("open");

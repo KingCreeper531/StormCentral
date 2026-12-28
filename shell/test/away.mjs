@@ -6,7 +6,7 @@
  */
 import http from "node:http";
 import path from "node:path";
-import { existsSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { check, failures, site, start, until, wait } from "./lib.mjs";
 import { note } from "./note.mjs";
 
@@ -67,11 +67,16 @@ warnings = [tornado()];
 const began = Date.now();
 check((await until(async () => told().length, (n) => n, 75)) === 1, "it tells of a warning within a little more than a minute", s.log().split("\n").slice(-6), asked);
 console.log(`  told after ${Math.round((Date.now() - began) / 1000)} s: ${told()[0]}`);
-check(existsSync(path.join(s.dir, "WebView", "told.json")) || process.platform !== "linux", "that's written down");
-const opened = Date.now();
+check(readdirSync(s.dir, { recursive: true }).some((f) => /told\.json$/.test(String(f))), "that's written down", readdirSync(s.dir));
+// Just then our server doesn't answer: what was told mustn't be forgotten over the page that says so.
+await app.down();
 await s.ask({ do: "note", what: "click" });
-check((await there()) === "App" && (await s.ask({ do: "windows" })).main?.visible === true, "pressed, the window is there with the page");
-console.log(`  page after ${Date.now() - opened} ms`);
+check((await until(() => s.ask({ do: "windows" }), (w) => w.main?.visible, 20)).main?.visible === true, "pressed, the window is there, also without our server");
+await wait(4000);
+await app.up();
+const opened = Date.now();
+check((await there()) === "App" && (await s.ask({ do: "windows" })).main?.visible === true, "and the page, once our server is back");
+console.log(`  page ${Date.now() - opened} ms after our server`);
 check(/mode=daily/.test(await s.say("location.search")), "where it was");
 check(Object.keys(JSON.parse((await s.say(`localStorage.getItem("stormcentral:alerts:kv:seen-alerts")`)) ?? "{}")).length > 0, "it knows what was told");
 await s.say(`(localStorage.setItem("stormcentral:alerts:kv:seen-alerts", "mine"), location.reload(), 1)`);

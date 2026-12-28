@@ -660,6 +660,9 @@ impl App {
             }
         };
         m.heard.set(Instant::now());
+        // The page itself speaks, so what was told is in its storage: that went in just before the bridge. (A page that failed to
+        // load is "finished" too.)
+        self.rest.taken();
         let answer = |v: Value| bridge::answer(id, Ok(v));
         match ask {
             Ask::Alive => {}
@@ -713,7 +716,6 @@ impl App {
                 m.stage.set(stage);
             }
             if self.home.is_main(url) {
-                self.rest.taken();
                 self.tell_seen(self.main.as_ref().is_some_and(|m| m.window.is_visible() && !m.window.is_minimized()));
             }
             // Nothing for the page to take over, but something to say.
