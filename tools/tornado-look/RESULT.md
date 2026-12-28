@@ -85,7 +85,7 @@ A TVS mark is lowered (shown weaker or left out) when the network's score for th
 - **What that suggests:** a file that shows no storm near a TVS is a sign in itself, unlike a file that is late or missing. If it counted like 0%, 49 of 100 wrong marks would be weakened and none of the 32 right ones, on these same days. That is an idea from the choice days, not a result. It was tested next, below.
 
 ## The TVS rule with ProbSevere, tested on fresh days
-**It holds as written, but not yet for the ProbSevere of today.** The rule (`RULES-TVS-PROBTOR-3.md`, frozen 2026-12-24 at 02:07 UTC, before any fresh day was opened): a TVS mark is shown weaker when the newest ProbSevere file, at most 10 minutes old, shows no storm within 10 km of it, or ProbTor there is 0%. It stays strong without such a file and under a tornado warning.
+**It holds, now also with the ProbSevere of today:** see "The next test" below, counted on 2026-12-28. What follows was written before that. It held as written on the fresh days, but not yet for the new ProbSevere. The rule (`RULES-TVS-PROBTOR-3.md`, frozen 2026-12-24 at 02:07 UTC, before any fresh day was opened): a TVS mark is shown weaker when the newest ProbSevere file, at most 10 minutes old, shows no storm within 10 km of it, or ProbTor there is 0%. It stays strong without such a file and under a tornado warning.
 
 | 100 random days of 2021 and 2022 | before | after (strong marks) |
 |---|---|---|
@@ -101,7 +101,7 @@ A TVS mark is lowered (shown weaker or left out) when the network's score for th
 
 Of the 986 weakened marks of the random days one was right.
 
-**What speaks against building it now**
+**What spoke against building it then**
 - **The new version of ProbSevere is hardly tested.** NOAA replaced it on 2025-08-05, and everything above comes from the old one. On the fresh days since then there were only 6 right marks, and none was weakened. On 32 days that version 1's proof had already opened it was 3 of 27 (11 of 100) [0 to 25], two of them in one night. Together that is 3 of 33 with the new version against 6 of 245 with the old one. It may be chance, but it can't be called safe.
 - **Where a TVS matters most, the rule is weaker.** Most right marks stay strong only because a warning is in effect. Of the right marks without a warning, it weakened 1 of 15 on the random days and 5 of 66 at the 800 tornadoes (7.6 of 100) [2.9 to 12.7].
 - **The gain is limited.** Half of the triangles go, but 96 of 100 strong ones would still be wrong.
@@ -120,6 +120,28 @@ Written 2026-12-24. The rule isn't built until it has passed this, and it stays 
 - **Few marks:** if there are too few right marks for the range to get below 7, the answer is "not shown", not "passed".
 - **No change to the rule after that look.**
 - **Two files behind the rule have changed since the freeze:** `prepare.py` and `judge.py` of `../tornado-proof`, in the part for ProbTor at listed storms, which this rule does not use. The count of the fresh days gives exactly the same file with them (`tvs-rule.json`).
+
+### The result of the next test: passed
+Counted once on 2026-12-28 at 20:43 UTC on the 104 days of 2026 in block 1 of `../tornado-proof`, with the rule as it was frozen (`tvs_rule_block.py`, numbers in `tvs-rule-block-1.json`). The block's days stay secret until January 31, 2027 at the latest.
+
+| 104 days of 2026, 90% ranges | before | after (strong marks) |
+|---|---|---|
+| Marks a day | 22.1 | 13.6 |
+| Right of 100 | 3.7 [1.7 to 5.6] | 6.0 [3.1 to 8.5] |
+| Right marks | 85 | 85 |
+
+| Limit | Result | Met |
+|---|---|---|
+| 1 and 2. At most 5 of 100 right marks weakened, upper end at most 7 | 0 of 85 | yes |
+| 3. At least a third of the wrong marks weakened, right of 100 rises | 40.1 of 100; rise 2.3 [1.2 to 3.1] | yes |
+
+- **None of the 888 weakened marks was right.** Of the 33 right marks without a warning none was weakened either.
+- **A zero isn't a promise.** Drawn again, 0 of 85 always gives 0, so the range says nothing here. For 85 marks that have nothing to do with each other the true share would be below 3.5 of 100 (95% sure). But they stand on only 22 days, 46 of them on three, so it could be higher.
+- **Looked at afterwards:** the frozen rule asks for a tornado within 10 km of the storm's listed place. The judge now asks at the place where the tornado usually is, 5 km behind it. Counted that way 1 of 99 right marks is weakened, and it had no warning.
+- **All days with the new ProbSevere together:** 3 of 118 right marks weakened (the 33 of before and these 85).
+- **What stays:** 94 of 100 strong triangles would still be wrong. The rule makes the marker quieter, not good.
+
+Whether it is built isn't decided here.
 
 ### What the files are like
 - **Size:** 181 kB in the middle and 488 kB at the 90% mark from September to December 2026; 358 and 770 kB from April to August, at most 1.6 MB. About 0.3 GB a day in the storm season.

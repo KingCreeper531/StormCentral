@@ -1,0 +1,103 @@
+{
+ "threshold_percent": 1,
+ "days_of_2026": {
+  "days": 104,
+  "marks_a_day": [
+   22.12,
+   13.59
+  ],
+  "marks": [
+   2301,
+   1413
+  ],
+  "right_marks": [
+   85,
+   85
+  ],
+  "right": [
+   3.7,
+   6.0
+  ],
+  "right_range": [
+   [
+    1.7,
+    5.6
+   ],
+   [
+    3.1,
+    8.5
+   ]
+  ],
+  "rise_range": [
+   1.2,
+   3.1
+  ],
+  "right_of_the_weaker_ones": 0.0,
+  "wrong_marks_weakened": 40.1,
+  "right_marks_weakened": [
+   0,
+   85
+  ],
+  "right_marks_weakened_of_100": 0.0,
+  "range": [
+   0.0,
+   0.0
+  ],
+  "tornadoes_before": {
+   "EF0": 19,
+   "EF1": 54,
+   "EF2": 7,
+   "EF3": 2,
+   "strength unknown": 15
+  },
+  "tornadoes_with_only_weaker_marks": {},
+  "stayed_strong": {
+   "under a warning": 196,
+   "no file": 25
+  },
+  "weaker_for": {
+   "no storm near (marks, right ones)": [
+    674,
+    0
+   ],
+   "0% (marks, right ones)": [
+    214,
+    0
+   ]
+  },
+  "right_marks_without_a_warning_weakened": [
+   0,
+   33
+  ],
+  "without_moving_the_tvs": {
+   "right": [
+    3.7,
+    6.0
+   ],
+   "wrong_marks_weakened": 40.0,
+   "right_marks_weakened": [
+    0,
+    85
+   ]
+  }
+ },
+ "limits": {
+  "1 and 2 right marks weakened: at most 5 of 100, upper end at most 7": {
+   "value": 0.0,
+   "range": [
+    0.0,
+    0.0
+   ],
+   "met": true
+  },
+  "3 wrong marks weakened: at least a third, right of 100 rises": {
+   "value": 40.1,
+   "rise_range": [
+    1.2,
+    3.1
+   ],
+   "met": true
+  }
+ },
+ "holds": true
+}
