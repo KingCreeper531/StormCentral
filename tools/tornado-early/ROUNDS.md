@@ -387,3 +387,10 @@ Then the reading of the 188 days began (`to-read/version-2.txt` without the rese
 ## A stop for days to come
 
 2026-12-28 10:24 UTC. `guard.py` looks whether NOAA's files changed since the models were taught, and gives no chances if so (`README-GUARD.md`, `test_guard.py`, `guard-taught.json`). Real files of HRRR 3, ProbSevere 2 and RRFS are caught. MRMS says nothing about its version, so MRMS v13 is only caught by its values or its form. No try, nothing learned about tornadoes; the values of the 188 days were used once to see how often it stops wrongly, without any outcome.
+
+## Closed folder (2026-12-28)
+
+`public/tornadoes` on main and on batch-twentyseven holds every tornado of NOAA's Storm Events, for the app's pages of past
+tornadoes. It is closed to everybody who builds the tornado AI. Leave it out of every search (`git grep ... ':!public/tornadoes'`,
+the same for ls, find and rg), don't merge those two branches into this one, don't open the pages. A line seen by accident is
+told to the keeper.
