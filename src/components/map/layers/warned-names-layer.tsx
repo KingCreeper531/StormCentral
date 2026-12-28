@@ -9,10 +9,11 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { haversineKm, type LatLon } from "@/lib/geo";
 import { withoutTown } from "@/lib/map-place-label";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
+import { warnedStates } from "@/lib/map/road-miles";
 import { layerGroup } from "@/lib/map/style";
 import { calledOut as townsCalledOut } from "@/lib/path-words";
 import { nameKey } from "@/lib/place-search/text";
-import { boxAround, type Candidate, type NamedAnswer, namedTowns, townsOnMap, WIDEST } from "@/lib/warned-towns";
+import { boxAround, type NamedAnswer, namedTowns, type Shown, townsOnMap, WIDEST } from "@/lib/warned-towns";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
@@ -20,13 +21,15 @@ import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
 import { townFeatures, townLayers, WARNED_TOWNS_SRC } from "./warned-names-style";
 
-const NONE: readonly Candidate[] = [];
+const NONE: readonly Shown[] = [];
 /** A town another part of the map names already lies this near by its reckoning. */
 const SAME_TOWN_KM = 12;
-const sameTown = (a: LatLon & { name: string }, b: LatLon & { name: string }) => nameKey(a.name) === nameKey(b.name) && haversineKm(a, b) < SAME_TOWN_KM;
+/** Two of a name, both shown with their state, are nearer to each other than that. */
+const OWN_KM = 3;
+const sameTown = (a: Shown, b: LatLon & { name: string }) => nameKey(a.name) === nameKey(b.name) && haversineKm(a, b) < (a.label ? OWN_KM : SAME_TOWN_KM);
 
 /** The towns an official warning names, where our own list has them. */
-function useNamedTowns(a: WeatherAlert): readonly Candidate[] {
+function useNamedTowns(a: WeatherAlert): readonly Shown[] {
   const official = (a.source ?? "nws") === "nws" && a.geometry;
   // The map's quick list has warnings without their words, and one from the archive has its whole bulletin.
   const late = useAlertText(official && !a.description ? a : null).data;
@@ -39,7 +42,8 @@ function useNamedTowns(a: WeatherAlert): readonly Candidate[] {
     enabled: !!box && names.length > 0,
     staleTime: Infinity,
   });
-  return useMemo(() => (data && a.geometry ? townsOnMap(names, data, a.geometry) : NONE), [data, names, a.geometry]);
+  const states = warnedStates(a.areaDesc || late?.alert?.areaDesc || "", late?.text ?? "").join();
+  return useMemo(() => (data && a.geometry ? townsOnMap(names, data, a.geometry, states ? states.split(",") : []) : NONE), [data, names, a.geometry, states]);
 }
 
 /**

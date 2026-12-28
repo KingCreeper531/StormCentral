@@ -1,13 +1,13 @@
 import type { FeatureCollection } from "geojson";
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
-import type { Candidate } from "@/lib/warned-towns";
+import type { Shown } from "@/lib/warned-towns";
 
 export const WARNED_TOWNS_SRC = "warned-towns";
 
-/** The largest first: where there isn't room for all names, theirs stand. */
-export const townFeatures = (towns: readonly Candidate[]): FeatureCollection => ({
+/** The largest first: where there isn't room for all names, theirs stand. A city whose middle is far outside has its name at the edge, without a dot: the city isn't there. */
+export const townFeatures = (towns: readonly Shown[]): FeatureCollection => ({
   type: "FeatureCollection",
-  features: towns.map((t, rank) => ({ type: "Feature", geometry: { type: "Point", coordinates: [t.lon, t.lat] }, properties: { name: t.name, rank, weight: t.weight } })),
+  features: towns.map((t, rank) => ({ type: "Feature", geometry: { type: "Point", coordinates: t.edge ? [t.edge.lon, t.edge.lat] : [t.lon, t.lat] }, properties: { name: t.label ?? t.name, rank, weight: t.weight, ...(t.edge && { edge: 1 }) } })),
 });
 
 /** By people: a village's name a little smaller than a city's (weight 90 is a thousand people, 150 a hundred thousand). */
@@ -25,6 +25,7 @@ export const townLayers = (font: string[]): LayerSpecification[] => [
     id: "warned-town-dots",
     type: "circle",
     source: WARNED_TOWNS_SRC,
+    filter: ["!", ["has", "edge"]],
     paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 1.8, 9, 3.2, 12, 4], "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 6, 0.8, 9, 1.5], "circle-pitch-alignment": "map" },
   },
   {

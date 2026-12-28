@@ -54,10 +54,48 @@ it("leaves a name out where a plainly larger place of that name lies just outsid
   expect(shown).not.toContain("O'Fallon");
 });
 
+it("takes towns called Park, and no parks", () => {
+  expect(namedTowns("* Locations impacted include...\n  Overland Park, College Park, Indian Cave State Park, Mcallen Municipal Park,\n  Big Bend National Park and Prairie Village.")).toEqual(["Overland Park", "College Park", "Prairie Village"]);
+});
+
+it("shows both Kansas Cities when both are in the area, else the one that's meant", async () => {
+  const around = (west: number, east: number) => ({ type: "Polygon" as const, coordinates: [[[west, 38.9], [east, 38.9], [east, 39.3], [west, 39.3], [west, 38.9]]] });
+  const shown = async (names: string[], area: ReturnType<typeof around>) => townsOnMap(names, await placesNamed(names, boxAround(area, WIDEST)!), area).map((t) => `${t.label ?? t.name} ${t.state}`);
+  expect(await shown(["Kansas City"], around(-94.9, -94.3))).toEqual(["Kansas City, MO MO", "Kansas City, KS KS"]);
+  expect(await shown(["Kansas City"], around(-94.6, -94.3))).toEqual(["Kansas City MO"]);
+  expect(await shown(["Kansas City"], around(-94.9, -94.6))).toEqual(["Kansas City KS"]);
+  // Both just outside: the state the warning is for tells, else both.
+  expect(await shown(["Kansas City"], around(-94.5, -94.3))).toEqual(["Kansas City, MO MO", "Kansas City, KS KS"]);
+  expect(await shown(["Kansas City Kansas"], around(-94.9, -94.3))).toEqual(["Kansas City, KS KS"]);
+  expect(await shown(["Kansas City", "Kansas City Kansas"], around(-94.9, -94.6))).toEqual(["Kansas City, MO MO", "Kansas City, KS KS"]);
+});
+
+it("takes a town that ends in a state's name for itself", async () => {
+  const area = { type: "Polygon" as const, coordinates: [[[-85.8, 37.9], [-85.4, 37.9], [-85.4, 38.2], [-85.8, 38.2], [-85.8, 37.9]]] };
+  const names = ["Mount Washington"];
+  const [town, ...none] = townsOnMap(names, await placesNamed(names, boxAround(area, WIDEST)!), area);
+  expect([town!.name, town!.state, town!.label, none]).toEqual(["Mount Washington", "KY", undefined, []]);
+});
+
+it("lets the state a warning is for settle which of two is meant", () => {
+  const two = { Fairview: [{ ...at("Fairview", 34.2, -96.8, 60), state: "OK" }, { ...at("Fairview", 34.8, -96.2, 65), state: "TX" }] };
+  expect(townsOnMap(["Fairview"], two, AREA)).toEqual([]);
+  expect(townsOnMap(["Fairview"], two, AREA, ["OK", "TX"])).toEqual([]);
+  expect(townsOnMap(["Fairview"], two, AREA, ["OK"])).toMatchObject([{ state: "OK" }]);
+});
+
+it("puts a large city's name at the area's edge when its middle lies far outside, and no other town's", async () => {
+  const area = { type: "Polygon" as const, coordinates: [[[-98.2, 29.2], [-97.8, 29.2], [-97.8, 29.6], [-98.2, 29.6], [-98.2, 29.2]]] };
+  const names = ["San Antonio", "Castroville"];
+  expect(townsOnMap(names, await placesNamed(names, boxAround(area, WIDEST)!), area)).toMatchObject([{ name: "San Antonio", edge: { lat: expect.closeTo(29.424, 2), lon: -98.2 } }]);
+  // With one of its name inside, the city far off isn't asked for.
+  expect(townsOnMap(["Fairview"], { Fairview: [at("Fairview", 34.5, -96.5, 60), at("Fairview", 34.5, -95.7, 170)] }, AREA)).toMatchObject([{ lon: -96.5 }]);
+});
+
 it("looks them up in our own list, around the area", async () => {
   const area = { type: "Polygon" as const, coordinates: [[[-96.6, 34.2], [-95.9, 34.45], [-96.3, 34.75], [-96.6, 34.2]]] };
   const box = boxAround(area, WIDEST)!;
-  expect(box).toEqual([-96.8, 34.05, -95.7, 34.9]);
+  expect(box).toEqual([-97.1, 33.8, -95.4, 35.15]);
   const names = namedTowns(LISTED);
   const found = await placesNamed(names, box);
   expect(townsOnMap(names, found, area).map((t) => t.name)).toEqual(["Atoka", "Coalgate", "Wapanucka"]);
