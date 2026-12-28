@@ -56,18 +56,22 @@ function WorldPlace({ className, unanswered, otherwise }: { className?: string; 
           : mine.some((s) => s.tells.is === "partial")
             ? t("Some warnings of {issuer} can't be placed. There may be one here.", { issuer: mine.find((s) => s.tells.is === "partial")!.issuer })
             : mine.length && mine.every((s) => s.tells.is === "whole")
-              ? data.country
-                ? t("No weather warning from the weather service of {country} here right now", { country: new Intl.DisplayNames([t.locale], { type: "region" }).of(data.country)! })
+              ? mine.length === 1
+                ? t("No weather warning from {issuer} here right now", { issuer: own.issuer })
                 : t("No official weather warning here right now")
               : null;
   return (
     <section aria-label={t("Official warnings here")} className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem]", className)}>
       <Icon className="mt-0.5 size-[1.3125rem] shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
-        <h2 className="font-semibold">{here.length ? t("Official warnings here") : (say ?? tellsText(own, now, t))}</h2>
+        {/* With nothing here, what wasn't looked at belongs to the same words: "none" must not outweigh it. */}
+        <h2 className="font-semibold">
+          {here.length ? t("Official warnings here") : (say ?? tellsText(own, now, t))}
+          {!here.length && home && own.leavesOut && <span className="block">{t(own.leavesOut)}</span>}
+        </h2>
         {here.length > 0 && data.home === "unsure" && <p>{t("We can't tell which country's warnings count here. There may be some we don't have.")}</p>}
         {/* Right under it: what that country's list never has. */}
-        {home && own.leavesOut && <p className="text-ink-2">{t(own.leavesOut)}</p>}
+        {here.length > 0 && home && own.leavesOut && <p className="text-ink-2">{t(own.leavesOut)}</p>}
         <div className="divide-y divide-line">
           {here.map((w) => (
             <WorldWarningItem key={w.id} warning={w} source={of(w.source)} now={now} />

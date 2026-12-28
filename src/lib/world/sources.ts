@@ -204,7 +204,7 @@ export const SOURCES: readonly WorldSource[] = [
   list("DZ", "https://ametvigilance.meteo.dz/rss/rss_meteo_dz.xml", "Africa/Algiers", "Office National de la Météorologie", "https://ametvigilance.meteo.dz/", [-9.5, 18, 13, 38.5], "2026-12-28"),
   list("NZ", "https://alerts.metservice.com/cap/atom", "Pacific/Auckland", "MetService", "https://www.metservice.com/warnings/home", [165, -48.5, 180, -33], "2026-12-28", { level: colorWord, ownTitle: true, leavesOut: "Not checked here: the same service's warnings for the sea." }),
   list("FI", "https://alerts.fmi.fi/cap/feed/rss_en-GB.rss", "Europe/Helsinki", "Finnish Meteorological Institute", "https://en.ilmatieteenlaitos.fi/warnings", [16, 57.5, 33, 71], "2026-12-28", { countries: ["FI", "AX"], lists: "in-effect", quietDays: null, level: colorWord }),
-  list("IS", "https://api.vedur.is/cap/v1/capbroker/active/feed/met", "Atlantic/Reykjavik", "Icelandic Meteorological Office", "https://en.vedur.is/alerts", [-40, 58, 0, 71], "2026-12-28", { level: colorWord, clearsFalsely: true }),
+  list("IS", "https://api.vedur.is/cap/v1/capbroker/active/feed/met", "Atlantic/Reykjavik", "Icelandic Meteorological Office", "https://en.vedur.is/alerts", [-40, 58, 0, 71], "2026-12-28", { level: colorWord, clearsFalsely: true, leavesOut: "Not checked here: the same office's warnings of volcanoes, earthquakes, floods and avalanches." }),
   {
     ...list("JP", "", "Asia/Tokyo", "Japan Meteorological Agency", "https://www.jma.go.jp/bosai/warning/", [122, 20, 154, 46], "2026-12-28"),
     // Outlines thinned and put together by us, which its terms want said.

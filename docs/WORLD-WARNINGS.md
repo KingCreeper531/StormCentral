@@ -48,7 +48,7 @@ One question to our server, with the place. **Who is asked:** the sources of all
 
 | the lists that count | with nothing for the place |
 | --- | --- |
-| all new and whole | No **weather** warning from the weather service of {country} here right now, and right under it what of the same service we don't read (Japan's rivers, tsunamis and volcanoes) |
+| all new and whole | No **weather** warning from {issuer} here right now. In the same bold words, what else is warned of there that we don't read (`leavesOut`): Japan's rivers, tsunamis and volcanoes, Iceland's volcanoes, earthquakes, floods and avalanches (its list "geo"), New Zealand's sea, Germany's and Norway's floods |
 | some couldn't be read, or ended without a word | We may be missing a warning here: not all could be read |
 | some have no shape | Some warnings of {issuer} can't be placed. There may be one here |
 | old, silent, quiet for 30 days | how old, or that we can't get them |
