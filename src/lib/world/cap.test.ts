@@ -96,7 +96,7 @@ describe("a real file of each kind", () => {
     const [a, b] = [read("bw-heat-1"), read("bw-heat-test-cancel")];
     const real = { ...b, status: "Actual" };
     for (const order of [[a, real], [real, a]]) expect(inEffect(order, sourceOf("bw")!, EVENING).out).toEqual([]);
-    expect(inEffect([{ ...a, about: [a.id], type: "Update" }], sourceOf("bw")!, EVENING).out).toHaveLength(1);
+    expect(inEffect([{ ...a, about: [a.id.toLowerCase()], type: "Update" }], sourceOf("bw")!, EVENING).out).toHaveLength(1);
   });
 
   it("ends when it says", () => {
@@ -104,7 +104,19 @@ describe("a real file of each kind", () => {
     expect([holds(["bw-heat-2"], "bw", end - 1).length, holds(["bw-heat-2"], "bw", end).length]).toEqual([1, 0]);
   });
 
-  for (const status of ["Test", "Exercise", "Draft", "System", ""]) it(`shows none marked "${status}"`, () => expect(readCap(file("bw-heat-2").replace("Actual", status), sourceOf("bw")!).warnings).toEqual([]));
+  it("one of an unknown status or type can't be read, so the list isn't whole", () => {
+    for (const [from, to] of [["Actual", "actual"], ["Actual", ""], [">Alert<", ">alert<"], [">Alert<", ">Warning<"]] as const) expect(() => readCap(file("bw-heat-2").replace(from, to), sourceOf("bw")!)).toThrow();
+  });
+  it("a cancellation whose reference fits none puts a doubt on the older one of its very subject", () => {
+    const [a, b] = [read("bw-heat-1"), read("bw-heat-2")];
+    const wrong = { ...read("bw-heat-test-cancel"), status: "Actual", about: ["urn:oid:typo"] };
+    expect(inEffect([a, b, wrong], sourceOf("bw")!, EVENING).out.map((o) => !!o.warning.maybeWithdrawn)).toEqual([true, true]);
+    expect(inEffect([a, { ...wrong, subject: "another" }], sourceOf("bw")!, EVENING).out[0]!.warning.maybeWithdrawn).toBeUndefined();
+  });
+  it("one left out without a word that it's over is counted", () => {
+    expect(inEffect([read("gy-ends-before-sent")], sourceOf("gy")!, EVENING)).toMatchObject({ out: [], lapsed: 1 });
+  });
+  for (const status of ["Test", "Exercise", "Draft", "System"]) it(`shows none marked "${status}"`, () => expect(readCap(file("bw-heat-2").replace("Actual", status), sourceOf("bw")!).warnings).toEqual([]));
   it("shows none that is private, over, or all clear", () => {
     const with_ = (from: string | RegExp, to: string) => readCap(file("bw-heat-2").replace(from, to), sourceOf("bw")!).warnings;
     expect(with_("Public", "Restricted")).toEqual([]);

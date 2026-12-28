@@ -18,7 +18,7 @@ import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { joinHazards } from "@/lib/join-hazards";
-import { FOREIGN_HAZARDS, HAZARDS_MS, hazardsOf, qk, usePoll, stormReportsQuery, US_HAZARDS, useSession } from "./queries";
+import { FOREIGN_HAZARDS, HAZARDS_MS, hazardsOf, qk, usePoll, stormReportsQuery, US_HAZARDS, useOldGermany, useSession } from "./queries";
 
 /** The server keeps the US map ready (feeds/held-shapes.ts) and only sends it again when something changed. */
 const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
@@ -33,8 +33,9 @@ const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
 export function useHazards(enabled: boolean, us = true) {
   const hydrated = useAppStore((s) => s.hydrated);
   const intl = useAppStore((s) => s.radar.intlAlerts);
+  const old = useOldGermany();
   return useQueries({
-    queries: [...(us ? US_HAZARDS : []), ...(intl ? FOREIGN_HAZARDS : [])].map((source) => ({
+    queries: [...(us ? US_HAZARDS : []), ...(intl ? FOREIGN_HAZARDS : [])].filter((source) => source !== "dwd" || old).map((source) => ({
       ...hazardsOf(source),
       enabled: hydrated && enabled,
       // The US map isn't whole yet, or old: soon again.

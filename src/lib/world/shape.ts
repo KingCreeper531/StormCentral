@@ -11,8 +11,8 @@ export type Bounds = readonly [number, number, number, number];
 
 /** The most corners one warning's shapes may have as they come. Colombia's 301 polygons have some 60,000. */
 const CORNERS_MOST = 120_000;
-/** Some 200 m: about a pixel where a whole warning is in view, and below what these services draw by. */
-const TOLERANCE = 0.002;
+/** Some 100 m, for the map alone. Whether a place lies in a warning goes by the shape as the issuer drew it (`Exact`). */
+const TOLERANCE = 0.0009;
 /** A circle, as a ring of so many corners. */
 const ROUND = 48;
 
@@ -105,7 +105,7 @@ const inside = ([x, y]: Point, ring: Ring) => {
  * read or lie, whole or in part, outside `within`, the issuer's surroundings: a sign or two of the numbers in the wrong
  * place puts a warning over people it isn't for.
  */
-export function shapeOf(polygons: readonly string[], circles: readonly string[], holes: readonly string[], within: Bounds): { geometry: PolygonalGeometry | null; bad: number } {
+export function shapeOf(polygons: readonly string[], circles: readonly string[], holes: readonly string[], within: Bounds): { geometry: PolygonalGeometry | null; exact: Exact; bad: number } {
   let bad = 0;
   let corners = 0;
   const [w, s, e, n] = within;
@@ -124,16 +124,44 @@ export function shapeOf(polygons: readonly string[], circles: readonly string[],
   });
   const shapes = outer.flatMap((ring) => {
     const out = rounded(simpler(ring, TOLERANCE));
-    return out ? [{ ring, rings: [out] }] : [];
+    // One that is lost at this size is there all the same for whoever is in it.
+    return [{ ring, rings: out ? [out] : [], holes: [] as Ring[] }];
   });
   for (const hole of inner) {
     // Of the smallest that holds it: an island in a hole is another polygon. One that belongs to none is left out: too large is the better mistake.
     const of = shapes.filter(({ ring }) => inside(hole[0]!, ring)).sort((a, b) => areaOf(a.ring) - areaOf(b.ring))[0];
-    const out = of && rounded(simpler(hole, TOLERANCE));
-    if (out) of.rings.push(out);
+    if (!of) continue;
+    of.holes.push(hole);
+    const out = rounded(simpler(hole, TOLERANCE));
+    if (out && of.rings.length) of.rings.push(out);
   }
-  // One so small that nothing is left of it at this size is there all the same.
-  bad += outer.length - shapes.length;
-  if (!shapes.length) return { geometry: null, bad };
-  return { geometry: shapes.length === 1 ? { type: "Polygon", coordinates: shapes[0]!.rings } : { type: "MultiPolygon", coordinates: shapes.map((x) => x.rings) }, bad };
+  const exact: Exact = shapes.map((x) => [x.ring, ...x.holes].map((r) => Float32Array.from(r.flat())));
+  const drawn = shapes.filter((x) => x.rings.length);
+  bad += shapes.length - drawn.length;
+  return { geometry: !drawn.length ? null : drawn.length === 1 ? { type: "Polygon", coordinates: drawn[0]!.rings } : { type: "MultiPolygon", coordinates: drawn.map((x) => x.rings) }, exact, bad };
+}
+
+/** Polygons as the issuer drew them, each its outline and its holes, as lon, lat, lon, lat ... (to 2 m). */
+export type Exact = Float32Array[][];
+
+/** A town's one point stands for all of it, and outlines are drawn by hand: this near counts as inside. */
+const INSIDE_KM = 0.2;
+/** Whether a place lies in a shape, or within `nearKm` of it. */
+export function placeIn(shape: Exact, { lat, lon }: { lat: number; lon: number }, nearKm: number): "inside" | "near" | null {
+  const [ky, kx] = [111.2, 111.2 * Math.cos((lat * Math.PI) / 180)];
+  let nearest = Infinity;
+  for (const rings of shape) {
+    let inside = false;
+    for (const r of rings)
+      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+        const [ax, ay, bx, by] = [(r[i]! - lon) * kx, (r[i + 1]! - lat) * ky, (r[j]! - lon) * kx, (r[j + 1]! - lat) * ky];
+        if (ay > 0 !== by > 0 && 0 < ((bx - ax) * -ay) / (by - ay) + ax) inside = !inside;
+        const [dx, dy] = [bx - ax, by - ay];
+        const len = dx * dx + dy * dy;
+        const t = len ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len)) : 0;
+        nearest = Math.min(nearest, Math.hypot(ax + t * dx, ay + t * dy));
+      }
+    if (inside) return "inside";
+  }
+  return nearest <= INSIDE_KM ? "inside" : nearest <= nearKm ? "near" : null;
 }

@@ -30,22 +30,31 @@ export function WorldPlace({ className, unanswered = false, otherwise }: { class
   const own = data.sources[0]!;
   const of = (id: string) => data.sources.find((s) => s.id === id)!;
   const Icon = here.length ? TriangleAlert : Globe;
-  // Not at home in any of these countries (Basel, beside Germany): then the first word is that its own aren't here.
-  const home = data.country != null && own.countries.includes(data.country);
-  const country = home ? new Intl.DisplayNames([t.locale], { type: "region" }).of(data.country!)! : "";
-  const say = !home
-    ? t("We don't get this country's official warnings. There may be some.")
-    : own.tells.is === "partial"
-      ? t("Some warnings of {issuer} can't be placed. There may be one here.", { issuer: own.issuer })
-      : own.tells.is === "whole"
-        ? t("No warning from the weather service of {country} here right now", { country })
-        : null;
+  // Basel, beside Germany, isn't Germany's: then the first word is that its own country's aren't here.
+  const home = data.home === "ours";
+  const mine = data.sources.filter((s) => home && (data.country ? s.countries.includes(data.country) : true));
+  const without = t("We don't get this country's official warnings. There may be some.");
+  /** The bold line where nothing holds the place: "none" only when each list that counts is new and whole. */
+  const say =
+    data.home === "without"
+      ? without
+      : !home
+        ? t("We can't tell which country's warnings count here. There may be some we don't have.")
+        : mine.some((s) => s.tells.is === "partial" && s.tells.unread)
+          ? t("We may be missing a warning here: not all could be read.")
+          : mine.some((s) => s.tells.is === "partial")
+            ? t("Some warnings of {issuer} can't be placed. There may be one here.", { issuer: mine.find((s) => s.tells.is === "partial")!.issuer })
+            : mine.length && mine.every((s) => s.tells.is === "whole")
+              ? data.country
+                ? t("No warning from the weather service of {country} here right now", { country: new Intl.DisplayNames([t.locale], { type: "region" }).of(data.country)! })
+                : t("No official warning here right now")
+              : null;
   return (
     <section aria-label={t("Official warnings here")} className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem]", className)}>
       <Icon className="mt-0.5 size-[1.3125rem] shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <h2 className="font-semibold">{here.length ? t("Official warnings here") : (say ?? tellsText(own, now, t))}</h2>
-        {here.length > 0 && !home && <p>{t("We don't get this country's official warnings. There may be some.")}</p>}
+        {here.length > 0 && data.home === "unsure" && <p>{t("We can't tell which country's warnings count here. There may be some we don't have.")}</p>}
         {/* Right under it: what that country's list never has. */}
         {home && own.leavesOut && <p className="text-ink-2">{t(own.leavesOut)}</p>}
         <div className="divide-y divide-line">

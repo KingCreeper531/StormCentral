@@ -1,7 +1,9 @@
 "use client";
 
 import { useNow } from "@/hooks/use-now";
-import { useWorldMap } from "@/hooks/use-world-warnings";
+import { TOO_OLD_MS, useWorldMap } from "@/hooks/use-world-warnings";
+import { trueTime } from "@/lib/feeds/true-time";
+import type { WorldMapNow } from "@/lib/world/answers";
 import { useT } from "@/lib/i18n/use-t";
 import { tellsText } from "@/lib/world/words";
 import { PageHead } from "../ui/section";
@@ -11,7 +13,10 @@ import { SourceCredit } from "./warning-item";
 export function WorldCountries() {
   const t = useT();
   const now = useNow(60_000);
-  const { data, isError } = useWorldMap(true);
+  const { data: last, dataUpdatedAt, isError } = useWorldMap(true);
+  // Our server no longer answers: what it said then isn't told as if it were now.
+  const old = !!last && now - trueTime(dataUpdatedAt) > TOO_OLD_MS;
+  const data = old ? ({ off: true, waiting: [], sources: [] } satisfies WorldMapNow) : last;
   const names = new Intl.DisplayNames([t.locale], { type: "region" });
   const rows = (data?.sources ?? []).map((s) => ({ s, name: s.countries.map((c) => names.of(c) ?? c).join(", ") })).sort((a, b) => a.name.localeCompare(b.name, t.locale));
   return (

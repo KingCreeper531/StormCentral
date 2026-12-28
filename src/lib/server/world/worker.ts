@@ -4,6 +4,7 @@
  */
 import type { WeatherAlert } from "../../api/types";
 import { encodePack, measure } from "../../hazard-packs";
+import type { Exact } from "../../world/shape";
 import { sourceOf } from "../../world/sources";
 import type { CountryRead, IssuerWords, WorldWarning } from "../../world/types";
 import { gather, newMemory, type Memory } from "./gather";
@@ -19,6 +20,8 @@ export type Answered =
       /** [west, south, east, north] around all of it; null when nothing is drawn. */
       box: readonly [number, number, number, number] | null;
       pack: Uint8Array<ArrayBuffer>;
+      /** The shapes as they were drawn, by the warning's id. Only our server has these. */
+      exact: Record<string, Exact>;
       /** By the warning's id. */
       words: Record<string, IssuerWords[]>;
     };
@@ -43,6 +46,7 @@ async function answer({ source: id, now }: Asked): Promise<Answered> {
       box: boxes.length ? [pick(0, Math.min), pick(1, Math.min), pick(2, Math.max), pick(3, Math.max)] : null,
       // The map's packs keep an outline and whatever stands beside it: here only what the map draws by.
       pack: encodePack(kept.filter((o) => o.warning.area).map(({ warning: w }) => ({ id: w.id, geometry: w.area!.geometry }) as unknown as WeatherAlert)),
+      exact: Object.fromEntries(kept.filter((o) => o.exact.length).map((o) => [o.warning.id, o.exact])),
       words: Object.fromEntries(kept.map((o) => [o.warning.id, o.words])),
     };
   } catch (err) {

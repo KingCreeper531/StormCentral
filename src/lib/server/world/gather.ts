@@ -15,10 +15,10 @@ export interface Got {
 }
 /** What is remembered of a source from one time to the next. */
 export interface Memory {
-  /** By address. Null for one that can't be read, */
-  files: Map<string, Message | null>;
-  /** how often one was no warning file, */
-  tries: Map<string, number>;
+  /** By address, */
+  files: Map<string, Message>;
+  /** how often one was asked for in vain, and when last, */
+  tries: Map<string, { n: number; at: number }>;
   /** and of a list: what it said, and when it was changed. */
   lists: Map<string, { body: Buffer; tag: string | null }>;
 }
@@ -31,6 +31,7 @@ const UNZIPPED_MOST = 60_000_000;
 const FILES_MOST = 150;
 const AT_ONCE = 3;
 const TRIES = 4;
+const AGAIN_MS = 30 * 60_000;
 const PATIENCE_MS = 20_000;
 /** A plain name and where the app is told of. Norway's service asks for that much, and nobody's address is in it. */
 export const NAME = "StormCentral (github.com/KingCreeper531/StormCentral)";
@@ -119,30 +120,26 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
       }
     }
     for (const known of [memory.files, memory.tries]) for (const url of known.keys()) if (!named.has(url)) known.delete(url);
-    const todo = [...named].filter((url) => !memory.files.has(url));
-    let failed = 0;
+    const todo = [...named].filter((url) => {
+      const tried = memory.tries.get(url);
+      return !memory.files.has(url) && !(tried && tried.n >= TRIES && now - tried.at < AGAIN_MS);
+    });
     const next = async () => {
       for (let url = todo.shift(); url; url = todo.shift()) {
         const got = await how(url, CAP_MOST, null).catch(() => null);
-        const m = got && got !== "same" ? take(got.body) : undefined;
-        // Mexico's server gives a page of its own instead of the file now and then: only one that stays so counts as broken for good.
-        const tries = (memory.tries.get(url) ?? 0) + 1;
-        if (m || (m === null && tries >= TRIES)) memory.files.set(url, m);
-        // Not had this time: asked for again the next time, and missing until then.
-        else {
-          failed++;
-          if (m === null) memory.tries.set(url, tries);
-        }
+        const m = got && got !== "same" ? take(got.body) : null;
+        if (m) memory.files.set(url, m);
+        // Not had, or a page of the server's own in its place (Mexico's): missing until it comes. Asked for again the next times, then every half hour.
+        else memory.tries.set(url, { n: (memory.tries.get(url)?.n ?? 0) + 1, at: now });
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, next));
     for (const url of named) {
       const m = memory.files.get(url);
       if (m) messages.push(m);
-      else if (m === null) unread++;
+      else unread++;
     }
-    unread += failed;
   }
-  const { out, undrawn } = inEffect(messages, source, now);
-  return { read: { readAt: now, madeAt, unread, undrawn, newestAt: Math.max(newest, ...messages.map((m) => m.sent)) || null }, out };
+  const { out, undrawn, lapsed } = inEffect(messages, source, now);
+  return { read: { readAt: now, madeAt, unread: unread + lapsed, undrawn, newestAt: Math.max(newest, ...messages.map((m) => m.sent)) || null }, out };
 }

@@ -184,7 +184,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   // (Until the saved settings are read the place is the example.)
   const early = useEarlyWarnings(loc, !example);
   const lookingBack = useAppStore((s) => s.archiveAt != null);
-  // Only what Radar left behind: Canada's own warnings, where the NWS has none.
+  // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
   const hazards = useForeignHazards();
 
   const place = useMemo<Place>(() => ({ name: loc.name, lat: loc.lat, lon: loc.lon }), [loc.name, loc.lat, loc.lon]);
@@ -214,7 +214,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
       ...around,
       ...(usable(national.dataUpdatedAt) ? (national.data?.alerts ?? NO_ALERTS).filter((a) => !over(a)) : NO_ALERTS),
       ...own,
-      ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "eccc" && !own.some((b) => b.id === a.id)) : NO_ALERTS),
+      ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "dwd" || (a.source === "eccc" && !own.some((b) => b.id === a.id))) : NO_ALERTS),
       // Last: a copy that another list has too counts as that list's.
       ...(early || NO_ALERTS),
     ];
@@ -223,7 +223,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   // While our server can't load it, its answers keep coming with what we had.
   const theirList = inCanada ? canadaList : hazards;
   // On the U.S. side of the border a warning of Canada's can hold the place too.
-  const theirAt = trueTime(theirList.data?.kept?.eccc ?? theirList.dataUpdatedAt);
+  const theirAt = trueTime(theirList.data?.kept?.[loc.lon < -30 ? "eccc" : "dwd"] ?? theirList.dataUpdatedAt);
   const canada = useMemo(() => {
     if (!inCanada) return undefined;
     // Kept from before, late or left out, or with one that can't be read: it can't say there's none.

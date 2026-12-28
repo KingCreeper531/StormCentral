@@ -14,8 +14,8 @@ export type CountryTells =
   | { is: "old"; asOf: number }
   /** It answers, but its last message is so long ago that nobody can tell whether anyone still warns there. */
   | { is: "quiet"; asOf: number; newestAt: number | null }
-  /** New, but some of it can't be shown or placed. */
-  | { is: "partial"; asOf: number }
+  /** New, but not all of it: some couldn't be read, or have no shape that says where. */
+  | { is: "partial"; asOf: number; unread: boolean; undrawn: boolean }
   /** New and whole: only now an empty place may be called empty. */
   | { is: "whole"; asOf: number };
 
@@ -27,7 +27,7 @@ export function tellsOf(read: CountryRead | undefined, { lateMs, quietDays }: Pi
   const asOf = Math.min(read.readAt, read.madeAt ?? Infinity);
   if (now - asOf > lateMs) return { is: "old", asOf };
   if (quietDays != null && !(now - (read.newestAt ?? -Infinity) < quietDays * 86_400_000)) return { is: "quiet", asOf, newestAt: read.newestAt };
-  return { is: read.unread || read.undrawn ? "partial" : "whole", asOf };
+  return read.unread || read.undrawn ? { is: "partial", asOf, unread: read.unread > 0, undrawn: read.undrawn > 0 } : { is: "whole", asOf };
 }
 
 /** Whether a place no warning holds may be told so. `countries`: all that are within reach of it, with their neighbours. */

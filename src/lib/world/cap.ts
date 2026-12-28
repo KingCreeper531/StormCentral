@@ -5,13 +5,15 @@
  * http://docs.oasis-open.org/emergency/cap/v1.2/CAP-v1.2-os.html
  */
 import { dangerOf } from "./dangers";
-import { shapeOf } from "./shape";
+import { shapeOf, type Exact } from "./shape";
 import type { WorldSource } from "./sources";
 import type { Certainty, IssuerWords, ResponseType, Severity, Urgency, WorldWarning } from "./types";
 import { kids, readXml, textOf, type Node } from "./xml";
 
 /** The largest real one so far (Malawi's) had 3.7 MB. */
 export const CAP_MOST = 5_000_000;
+const STATUS = ["Actual", "Exercise", "System", "Test", "Draft"];
+const TYPES = ["Alert", "Update", "Cancel", "Ack", "Error"];
 const [INFOS_MOST, WORDS_MOST, NAME_MOST] = [400, 20_000, 200];
 
 export interface Message {
@@ -23,7 +25,9 @@ export interface Message {
   sent: number;
   /** Identifiers of earlier messages it replaces or takes back. */
   about: string[];
-  warnings: { warning: WorldWarning; words: IssuerWords[]; /** Epoch ms; the ends as they count, unclear ones null. */ ends: number | null; /** Not in the shape, wholly or in part. */ undrawn: boolean }[];
+  /** What it is about and where, in the issuer's words: to tell what a message means whose reference fits none. */
+  subject: string;
+  warnings: { warning: WorldWarning; exact: Exact; words: IssuerWords[]; /** Epoch ms; the ends as they count, unclear ones null. */ ends: number | null; /** Not in the shape, wholly or in part. */ undrawn: boolean }[];
 }
 
 const one = <T extends string>(value: string, of: readonly T[], or: T): T => of.find((v) => v === value) ?? or;
@@ -55,13 +59,17 @@ export function readCap(xml: string, source: WorldSource): Message {
   if (!id || sent == null) throw new Error("no identifier or time");
   const status = textOf(alert, "status");
   const type = textOf(alert, "msgType");
+  // One we don't know might be a real warning: counted as unread, never passed over in silence.
+  if (!STATUS.includes(status) || !TYPES.includes(type)) throw new Error(`status "${status}", type "${type}"`);
+  const first = kids(alert, "info")[0];
   const message: Message = {
     id,
     status,
     type,
     sent,
     // "sender,identifier,time" each. By the identifier alone: China's name a wrong time.
-    about: textOf(alert, "references").split(/\s+/).flatMap((r) => r.split(",")[1]?.trim() || []).slice(0, 500),
+    about: textOf(alert, "references").split(/\s+/).flatMap((r) => r.split(",")[1]?.trim().toLowerCase() || (r.includes(",") ? [] : r.toLowerCase())).slice(0, 500),
+    subject: first ? JSON.stringify([textOf(first, "event").toLowerCase(), kids(first, "area").map((a) => textOf(a, "areaDesc").toLowerCase()).sort()]) : "",
     warnings: [],
   };
   if (status !== "Actual" || (type !== "Alert" && type !== "Update") || (textOf(alert, "scope") || "Public") !== "Public") return message;
@@ -108,7 +116,7 @@ function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSour
   const drawn = areas.filter((a) => kids(a, "polygon").length || kids(a, "circle").length);
   const all = (tag: string) => areas.flatMap((a) => kids(a, tag).map((p) => p.text));
   const holes = areas.flatMap((a) => named(a, "geocode").flatMap(([name, value]) => (name === "EXCLUDE_POLYGON" ? [value] : [])));
-  const { geometry, bad } = shapeOf(all("polygon"), all("circle"), holes, source.within);
+  const { geometry, exact, bad } = shapeOf(all("polygon"), all("circle"), holes, source.within);
   // Places it only names lie in the shape where the source is known to do so; anywhere else it holds in more than is drawn.
   const lacking = bad > 0 || (!source.namesWithin && drawn.length < areas.length);
   // CAP's heights are in feet, but Norway writes 1000 for its mountains: only where it's known to be so. Of several the lowest.
@@ -148,5 +156,5 @@ function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSour
     // Only a plain address of the web: never "javascript:".
     url: /^https?:\/\/[^\s"'<>]{1,500}$/i.test(web) ? web : null,
   };
-  return { warning, words, ends, undrawn: !geometry || lacking };
+  return { warning, exact, words, ends, undrawn: !geometry || lacking };
 }

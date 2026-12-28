@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import type { WorldSource } from "../../world/sources";
 import { sourceOf } from "../../world/sources";
-import { countriesNear, countryAt } from "./country-at";
+import { countriesOf, countryAt } from "./country-at";
 import { gather, newMemory, type Ask } from "./gather";
 import { unzip } from "./zip";
 
@@ -138,9 +138,9 @@ describe("which country", () => {
     for (const [code, places] of Object.entries(at)) for (const [lat, lon] of places) expect([code, lat, countryAt({ lat, lon })]).toEqual([code, lat, code]);
   });
   it("and which are near: at a border both, on a shore its land", () => {
-    expect(countriesNear({ lat: 47.56, lon: 7.59 }).sort()).toEqual(["CH", "DE", "FR"]);
-    expect(countriesNear({ lat: 54.18, lon: 7.89 })).toEqual(["DE"]);
-    expect(countriesNear({ lat: 40, lon: -40 })).toEqual([]);
+    expect(countriesOf({ lat: 47.56, lon: 7.59 }).near.sort()).toEqual(["CH", "DE", "FR"]);
+    expect(countriesOf({ lat: 54.18, lon: 7.89 }).home).toEqual(["DE"]);
+    expect(countriesOf({ lat: 40, lon: -40 }).home).toEqual([]);
   });
 });
 

@@ -12,7 +12,14 @@ const gone = () => Response.json({ error: "Not here any more" }, { status: 404, 
  * `?words=<id>`, the issuer's own text; `?pack=<id>`, the shapes, in the map's packs. Never in /api/hazards or
  * /api/alerts, by which notifications go.
  */
-export async function GET(req: Request) {
+export async function GET(req: Request): Promise<Response> {
+  const res = await answer(req);
+  // The apps without a server of their own ask from another address. There's nothing of anybody's in it.
+  res.headers.set("Access-Control-Allow-Origin", "*");
+  return res;
+}
+
+async function answer(req: Request): Promise<Response> {
   const params = new URL(req.url).searchParams;
   try {
     const [pack, words] = [params.get("pack"), params.get("words")];

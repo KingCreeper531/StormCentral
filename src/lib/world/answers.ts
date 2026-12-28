@@ -28,9 +28,16 @@ export interface WorldMapNow {
   sources: (WorldSourceNow & { box: readonly [number, number, number, number] | null; pack: string | null; warnings: WorldWarning[] })[];
 }
 export interface WorldPlaceNow {
-  /** The country it's in: known here, or null at sea. Pages never write a country's name by it. */
+  /** As for the map. */
+  off?: true;
+  /**
+   * Whose it is, as far as our outlines tell. "ours": we get the warnings of its country, or of each it can be in.
+   * "unsure": it lies at a border, or is an island or water we can't place, and of one of them we have none. "without": of none.
+   */
+  home: "ours" | "unsure" | "without";
+  /** With "ours", when it can only be one. */
   country: string | null;
-  /** The sources of all countries within reach, the place's own first. Without any, we don't have its warnings. */
+  /** The sources of all countries within reach, the place's own first, and whoever has a warning there. */
   sources: WorldSourceNow[];
   /** Some country in reach, other than the US and Canada, is none of ours. */
   without: boolean;

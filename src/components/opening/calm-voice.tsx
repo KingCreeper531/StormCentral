@@ -17,7 +17,7 @@ const CLEAR_MS = 20_000;
 const AFTER_MS = 400;
 
 /** Another country's list, as the page has it: it asks for nothing itself. */
-function useAbroad(source: "eccc"): ListState {
+function useAbroad(source: "eccc" | "dwd"): ListState {
   const { data, dataUpdatedAt } = useQuery<HazardsResponse>({ ...hazardsOf(source), enabled: false });
   return { at: trueTime(data?.kept?.[source] ?? dataUpdatedAt), whole: !!data && !data.failed.length && !data.unsure && !data.part && data.kept?.[source] == null };
 }
@@ -28,10 +28,10 @@ function useLists(): Lists {
   const { covered, partial, elsewhere, unread } = local.data ?? {};
   const at = local.data ? trueTime(knownAt(local)) : 0;
   const whole = !!local.data && covered !== false && !partial && !elsewhere && !unread;
-  const eccc = useAbroad("eccc");
+  const [eccc, dwd] = [useAbroad("eccc"), useAbroad("dwd")];
   return useMemo(
-    () => ({ nws: { at, whole }, eccc: { at: eccc.at, whole: eccc.whole } }),
-    [at, whole, eccc.at, eccc.whole],
+    () => ({ nws: { at, whole }, eccc: { at: eccc.at, whole: eccc.whole }, dwd: { at: dwd.at, whole: dwd.whole } }),
+    [at, whole, eccc.at, eccc.whole, dwd.at, dwd.whole],
   );
 }
 

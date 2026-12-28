@@ -90,7 +90,8 @@ async function one(source: WorldSource): Promise<void> {
   s.busy = true;
   // Built by postinstall. Without it every country counts as one we can't get, and the log says why.
   if (!existsSync(FILE)) tell(`no ${FILE}: run scripts/build-world-worker.mjs`);
-  const got = await s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow() }).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
+  // In a step of its own: a process that can't even be started is a failed question like any other.
+  const got = await Promise.resolve().then(() => s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow() })).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
   s.busy = false;
   if ("failed" in got) {
     const failures = (s.due.get(source.id)?.failures ?? 0) + 1;
@@ -104,7 +105,7 @@ async function one(source: WorldSource): Promise<void> {
   s.timer.unref?.();
 }
 
-export function put(id: string, { pack, words, read, warnings, box }: Read): void {
+export function put(id: string, { pack, words, read, warnings, box, exact }: Read): void {
   const drawn = box !== null;
   const name = drawn ? createHash("sha1").update(pack).digest("base64url").slice(0, 16) : null;
   const now = Date.now();
@@ -113,7 +114,7 @@ export function put(id: string, { pack, words, read, warnings, box }: Read): voi
   if (before && before !== name) s.packs.get(before)!.until = now + 10 * 60_000;
   if (name) s.packs.set(name, { bytes: s.packs.get(name)?.bytes ?? new Uint8Array(pack), until: Infinity });
   for (const [k, p] of s.packs) if (p.until < now) s.packs.delete(k);
-  s.known.set(id, { read, warnings, box, pack: name, words: new Map(Object.entries(words)) });
+  s.known.set(id, { read, warnings, box, exact, pack: name, words: new Map(Object.entries(words)) });
 }
 
 /** Waits a moment for sources nobody has asked for yet: the first look at a place after a quiet night. */

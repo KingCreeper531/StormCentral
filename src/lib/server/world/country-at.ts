@@ -49,14 +49,33 @@ export function countryAt({ lat, lon }: LatLon): string | null {
   return null;
 }
 
-/** This near to a border the neighbour's warnings count too, as between the US and Canada (`nearCanada`), and a harbor or an island's shore finds its land. */
+/** Within this the outlines can be wrong about a place, and a town lies on both sides of the line. */
+const UNSURE_KM = 3;
+/** This near to a border the neighbour's warnings count too, as between the US and Canada (`nearCanada`). */
 const REACH_KM = 10;
-/** The countries within reach of a place, its own first. */
-export function countriesNear(p: LatLon): string[] {
+/** Where no land is near: a small island the outlines don't have (Værøy, Utsira), or the open sea, for which countries warn as well. */
+const FARTHER_KM = [25, 50, 100, 200];
+
+const within = (p: LatLon, km: number): string[] => {
   const out = new Set<string>();
-  for (const q of pointsAround(p, REACH_KM)) {
+  for (const q of pointsAround(p, km)) {
     const code = countryAt(q);
     if (code) out.add(code);
   }
   return [...out];
+};
+
+/**
+ * Whose place it is: `home`, the country it's in, or all that it can be in as far as the outlines tell; and `near`, those
+ * within reach as well. Off every coast it's the nearest land's, however far within 200 km.
+ */
+export function countriesOf(p: LatLon): { home: string[]; near: string[] } {
+  const close = within(p, UNSURE_KM);
+  const near = within(p, REACH_KM);
+  if (close.length) return { home: close, near };
+  for (const km of [REACH_KM, ...FARTHER_KM]) {
+    const home = within(p, km);
+    if (home.length) return { home, near: home };
+  }
+  return { home: [], near: [] };
 }

@@ -107,7 +107,7 @@ export function tellsText({ tells, issuer }: Pick<WorldSourceNow, "tells" | "iss
     case "quiet":
       return t("Nothing has come from {issuer} for a long time. That doesn't mean there are no warnings.", { issuer });
     case "partial":
-      return `${t("Warnings of {issuer}, by its list from {ago}.", { issuer, ago: agoInText(tells.asOf, now, t) })} ${t("Some of them can't be placed on the map.")}`;
+      return `${t("Warnings of {issuer}, by its list from {ago}.", { issuer, ago: agoInText(tells.asOf, now, t) })} ${tells.unread ? t("Some of them couldn't be read.") : ""} ${tells.undrawn ? t("Some of them can't be placed on the map.") : ""}`.trim();
     case "whole":
       return t("Warnings of {issuer}, by its list from {ago}.", { issuer, ago: agoInText(tells.asOf, now, t) });
   }

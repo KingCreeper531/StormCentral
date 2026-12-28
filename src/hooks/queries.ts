@@ -301,7 +301,14 @@ export function useNationalAlerts(force = false) {
 }
 
 export const US_HAZARDS = ["nws", "spc", "wpc"] as const;
-export const FOREIGN_HAZARDS = ["eccc"] as const;
+/**
+ * Whether Germany's warnings come by the old way (feeds/hazards.ts): only while the new one, by which every other country's
+ * come (lib/world), can't be had. The map's layer of those says so. No version of the app, and no bad hour of our server,
+ * may be without warnings that were there before.
+ */
+export const OLD_GERMANY = ["old-dwd"];
+export const useOldGermany = () => !!useQuery({ queryKey: OLD_GERMANY, enabled: false }).data;
+export const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
 /** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
 export const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
 
@@ -338,11 +345,22 @@ export function useCanadaWarnings(enabled: boolean) {
   return useQuery({ ...hazardsOf("eccc"), enabled: hydrated && enabled, refetchInterval: HAZARDS_MS, staleTime: 90_000 });
 }
 
-/** Canada's warnings as Radar's map left them: nothing is asked for here. The US ones stay out: the place's own answer and the national list have those. */
+/**
+ * Canada's and Germany's warnings as Radar's map left them: nothing is asked for here. The US ones stay out: the
+ * place's own answer and the national list have those.
+ */
 export function useForeignHazards(): { data?: Pick<HazardsResponse, "alerts" | "kept">; dataUpdatedAt: number } {
   const shown = useAppStore((s) => s.radar.intlAlerts);
-  const { data, dataUpdatedAt } = useQuery({ ...hazardsOf("eccc"), enabled: false });
-  return { data: shown ? data : undefined, dataUpdatedAt: shown && data ? dataUpdatedAt : 0 };
+  const old = useOldGermany();
+  const canada = useQuery({ ...hazardsOf("eccc"), enabled: false });
+  const germany = useQuery({ ...hazardsOf("dwd"), enabled: false });
+  const here = [canada, ...(old ? [germany] : [])].filter((q) => shown && q.data);
+  const [ours, theirs] = shown ? [canada.data, old ? germany.data : undefined] : [];
+  const data = useMemo(() => {
+    const lists = [ours, theirs].filter((d) => d != null);
+    return lists.length ? { alerts: lists.flatMap((d) => d.alerts).sort((a, b) => b.rank - a.rank), kept: Object.assign({}, ...lists.map((d) => d.kept)) as HazardsResponse["kept"] } : undefined;
+  }, [ours, theirs]);
+  return { data, dataUpdatedAt: here.length ? Math.min(...here.map((q) => q.dataUpdatedAt)) : 0 };
 }
 
 /** One key and request for the gauges, shared by the hook and the angler mode's prefetch. */

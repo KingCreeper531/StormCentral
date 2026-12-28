@@ -1,13 +1,13 @@
 import "server-only";
-import { distanceToGeometryKm, geometryContains, type LatLon, type PolygonalGeometry } from "../../geo";
-import { decodePack } from "../../hazard-packs";
+import type { LatLon } from "../../geo";
+import { placeIn } from "../../world/shape";
 import { trueNow } from "../../feeds/true-time";
 import type { WorldMapNow, WorldPlaceNow, WorldSourceNow } from "../../world/answers";
 import { SOURCES, type WorldSource } from "../../world/sources";
 import { mayCallEmpty, tellsOf } from "../../world/tells";
 import type { WorldWarning } from "../../world/types";
-import { countriesNear, countryAt } from "./country-at";
-import { kept, knownOf, packOf, shown as compared, soon, want } from "./keep";
+import { countriesOf } from "./country-at";
+import { kept, knownOf, shown as compared, soon, want } from "./keep";
 
 /** Nothing where nobody asks for them: a computer at home, or a copy of the app without a server that stays up. */
 const shown = () => (kept() ? compared() : []);
@@ -43,44 +43,58 @@ export async function mapNow(): Promise<WorldMapNow> {
   };
 }
 
-/** The shapes of a pack, unpacked once for all places asked about. */
-const shapes = new WeakMap<Uint8Array, Map<string, PolygonalGeometry>>();
-function shapesOf(pack: string | null): Map<string, PolygonalGeometry> {
-  const bytes = pack ? packOf(pack) : undefined;
-  if (!bytes) return new Map();
-  let got = shapes.get(bytes);
-  if (!got) shapes.set(bytes, (got = new Map(decodePack(bytes).map((a) => [a.id, a.geometry!]))));
-  return got;
-}
-
+/** A neighbour's warning, or one that ends just before the place, within this is named as near. */
 const NEAR_KM = 10;
 /** Those of our own: the pages have their warnings from elsewhere, and nothing is said of them here. */
 const OURS = new Set(["US", "CA", "PR", "VI", "GU", "MP", "AS"]);
 
+/** What a source has at a place, by the shapes as they were drawn. Whatever our outlines say of whose land it is: Norway warns for the sea, and for islands they don't have. */
+function holding(source: WorldSource, p: LatLon, now: number): WorldPlaceNow["warnings"] {
+  const known = knownOf(source.id);
+  if (!known?.box) return [];
+  const [w, s, e, n] = known.box;
+  const y = NEAR_KM / 111;
+  const x = y / Math.max(0.05, Math.cos((p.lat * Math.PI) / 180));
+  if (p.lon < w - x || p.lon > e + x || p.lat < s - y || p.lat > n + y) return [];
+  return known.warnings.filter(current(now)).flatMap((one): WorldPlaceNow["warnings"] => {
+    const at = known.exact[one.id] && placeIn(known.exact[one.id]!, p, NEAR_KM);
+    return !at ? [] : at === "inside" ? [one] : [{ ...one, near: true }];
+  });
+}
+
 export async function placeNow(p: LatLon): Promise<WorldPlaceNow> {
-  const near = countriesNear(p).filter((c) => !OURS.has(c));
-  const sources = shown().filter((x) => x.countries.some((c) => near.includes(c)));
-  if (sources.length) {
-    want(sources.map((x) => x.id));
+  if (!kept()) return { off: true, home: "without", country: null, sources: [], without: true, warnings: [], empty: false };
+  const { home, near } = countriesOf(p);
+  const foreign = (codes: readonly string[]) => codes.filter((c) => !OURS.has(c));
+  const of = (codes: readonly string[]) => shown().filter((x) => x.countries.some((c) => codes.includes(c)));
+  const asked = of(foreign(near));
+  if (asked.length) {
+    want(asked.map((x) => x.id));
     // Norway's first look takes six seconds: worth the wait before "we can't get them" is said.
-    await soon(sources.map((x) => x.id), 9_000);
+    await soon(asked.map((x) => x.id), 9_000);
   }
   const now = trueNow();
-  const own = countryAt(p);
-  const warnings = sources.flatMap((x) => {
-    const known = knownOf(x.id);
-    const of = shapesOf(known?.pack ?? null);
-    return (known?.warnings ?? []).filter(current(now)).flatMap((w): WorldPlaceNow["warnings"] => {
-      const g = of.get(w.id);
-      if (!g) return [];
-      if (geometryContains(g, p)) return [w];
-      return distanceToGeometryKm(g, p) <= NEAR_KM ? [{ ...w, near: true }] : [];
-    });
-  });
+  const warnings = shown().flatMap((x) => holding(x, p, now));
+  // Whoever warns for the place has a say about it, near or not by our outlines.
+  const sources = shown().filter((x) => asked.includes(x) || warnings.some((w) => w.source === x.id));
+  if (sources.length > asked.length) want();
   // What holds it first, by the country's own level; of one level what has begun before what hasn't. Between two countries nothing is weighed.
   const later = (w: WorldWarning) => Number(Date.parse(w.begins ?? "") > now);
   warnings.sort((a, b) => Number(!!a.near) - Number(!!b.near) || (a.source === b.source ? (b.level?.step ?? 0) - (a.level?.step ?? 0) || later(a) - later(b) : 0));
-  const said = sources.map((x) => sourceNow(x, now)).sort((a, b) => Number(b.countries.includes(own ?? "")) - Number(a.countries.includes(own ?? "")));
-  const without = near.some((c) => !sources.some((x) => x.countries.includes(c))) || !near.length;
-  return { country: own, sources: said, without, warnings, empty: !without && !warnings.some((w) => !w.near) && mayCallEmpty(said.map((x) => x.tells)) };
+
+  const mine = foreign(home);
+  const covered = mine.filter((c) => sources.some((x) => x.countries.includes(c)));
+  // Somebody's warning holds here: then it's no place whose country we have nothing of, whatever our outlines say.
+  const held = warnings.some((w) => !w.near);
+  const is: WorldPlaceNow["home"] = mine.length && covered.length === mine.length ? "ours" : covered.length || held ? "unsure" : "without";
+  const said = sources.map((x) => sourceNow(x, now)).sort((a, b) => Number(b.countries.some((c) => home.includes(c))) - Number(a.countries.some((c) => home.includes(c))));
+  const without = foreign(near).some((c) => !sources.some((x) => x.countries.includes(c)));
+  return {
+    home: is,
+    country: is === "ours" && mine.length === 1 ? mine[0]! : null,
+    sources: said,
+    without,
+    warnings,
+    empty: is === "ours" && !without && !held && mayCallEmpty(said.map((x) => x.tells)),
+  };
 }

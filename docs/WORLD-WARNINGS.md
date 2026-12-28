@@ -14,7 +14,7 @@ Germany was on the map before this, by a rank next to the NWS's (`parseDwd` in `
 2. **Asked once for everybody**, on our server only, one source after the other and spread over the interval, and only while somebody looks. Each has a limit on bytes (counted after unpacking, while they come), time and number of messages.
 3. **Read in a process of its own** (`server/world/helper.ts`) with a limit on memory, less claim to the processor than the app, and an end when it takes too long. (Node's limit on a thread's memory didn't hold when it was tried.) Whatever a file does there, the app and the US and Canadian warnings go on. The CAP reader looks for the tags it knows, as Canada's does, and never expands an entity from a file, so an XML bomb is only text. A file with a DOCTYPE is refused.
 4. **Kept or left out:** only status Actual, scope Public. Cancel and Update take away what their references name, also when that comes later; what has expired goes, by the corrected time (`true-time.ts`). One without an end stays only while the issuer's list names it; where that list also keeps what's over, for 48 hours. An end before the beginning is said to be unclear, never corrected. A message marked as a test that withdraws a real one leaves that one standing, with "It may have been withdrawn". AllClear isn't a warning.
-5. **Areas:** see below. Simplified once, kept by what they are, and sent in packs that never change (`hazard-packs.ts`).
+5. **Areas:** see below. Thinned once for the map, and sent in packs that never change (`hazard-packs.ts`).
 
 ## Two kinds of area
 
@@ -25,18 +25,20 @@ A region is never made into something that looks like a storm's shape. A shape t
 
 ## What a place says
 
-One question to our server, with the place: which country it's in, which others are within 10 km, what holds there, and what `tellsOf` says of each. A neighbour's warning counts where its area holds the place. The words follow from that:
+One question to our server, with the place. **Who is asked:** the sources of all countries within 10 km (off every coast the nearest land's, up to 200 km), and besides them whoever has a warning that holds there. The issuer's shapes decide, not our outlines, which lack small islands and are some hundred meters off. A place within 3 km of a border can be in either country (`home`). **Who is inside:** by the shape as it was drawn, which only our server has; the map's is thinned by up to 100 m. 200 m outside still count as inside.
 
-| `tellsOf` | with nothing for the place |
+| the lists that count | with nothing for the place |
 | --- | --- |
-| whole | No warnings from {issuer} for {place}, as of {time} |
-| partial | Some of {country}'s warnings can't be shown here |
-| quiet | Nothing has come from {issuer} for a long time (30 days), and that says nothing |
-| old | {country}'s warnings as of {time}; there may be newer ones |
-| silent | We can't get {country}'s warnings right now |
-| without | We don't have warnings for this country |
+| all new and whole | No warning from the weather service of {country} here right now |
+| some couldn't be read, or ended without a word | We may be missing a warning here: not all could be read |
+| some have no shape | Some warnings of {issuer} can't be placed. There may be one here |
+| old, silent, quiet for 30 days | how old, or that we can't get them |
+| one country of two is none of ours | We can't tell which country's warnings count here |
+| none of ours | We don't get this country's official warnings. There may be some |
 
-The same goes for the page of all countries: which are in, from whom, how fresh, drawn or by region, and what's missing.
+`server/world/places.test.ts` has 69 towns on coasts, islands and borders.
+
+**The apps.** Android's has no server and the desktop's doesn't gather these: both ask our website. While an answer can't be had, there or on the website itself, Radar draws Germany's by the old way (`OLD_GERMANY` in `hooks/queries.ts`), as it did before; `/api/hazards` keeps them for versions that are installed already.
 
 ## Language
 
@@ -53,7 +55,7 @@ None. The settings say so for each saved place abroad. A country gets them after
 ## Not settled
 
 - A place in the US near Mexico: the US pages stay as they are, so Mexico's warnings show on the map there and not on the page.
-- Germany's terms: a changed warning must not carry the DWD's name. Its text is shown unchanged; its shapes lose the corners a map can't show (some 200 m), and the credit says "modified".
+- Germany's terms: a changed warning must not carry the DWD's name. Its text is shown unchanged; its shapes lose the corners a map can't show (up to 100 m), and the credit says "modified".
 - The three services that send practice alarms marked as real (Barbados, Antigua, Anguilla) stay out.
 
 ## Compared
