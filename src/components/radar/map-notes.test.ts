@@ -75,3 +75,31 @@ describe("a loop that plays, for a screen reader", () => {
     expect(page.told.every((x) => x === "")).toBe(true);
   });
 });
+
+describe("where no radar looks", () => {
+  const city = { lat: 19.43, lon: -99.13 };
+  const bbox = { west: -104, east: -94, south: 15, north: 24 };
+  const there = (over: object = {}, led = false) => {
+    Object.assign(page, { frames: [], loop: { area: null, unavailable: "nowhere" } });
+    const at = { ...data, loc: city, bbox, placeName: "Mexico City", layers: { ...data.layers, showLightning: true }, ...over };
+    return renderToStaticMarkup(createElement(MapNotes, { data: at, legends: false, led, onPickDate: () => {} } as unknown as React.ComponentProps<typeof MapNotes>)).replace(/<[^>]*>/g, " ");
+  };
+  const offer = "Show clouds and lightning from satellites";
+  it("says that an empty map isn't dry weather, in both languages", () => {
+    expect(there()).toContain("No radar sees Mexico City. It may rain there all the same.");
+    expect(there({ bbox: { west: -100, east: -90, south: 0, north: 10 } })).toContain("No radar sees this part of the map. It may rain there all the same.");
+    page.lang = "es";
+    expect(there()).toContain("Ningún radar cubre Mexico City. Puede llover allí de todos modos.");
+    expect(there()).toContain("Ver nubes y rayos desde los satélites");
+  });
+  it("offers what the satellites see, until both are on", () => {
+    expect(there()).toContain(offer);
+    expect(there({ layers: { satellite: "infrared", showLightning: false } })).toContain(offer);
+    expect(there({ layers: { satellite: "visible", showLightning: true } })).not.toContain(offer);
+  });
+  it("not under a warning on a phone, not in the archive, and not where the satellites don't look", () => {
+    expect(there({}, true)).not.toContain(offer);
+    expect(there({ archived: true })).not.toContain(offer);
+    expect(there({ loc: { lat: 13.45, lon: 100.5 }, bbox: { west: 98, east: 103, south: 11, north: 16 } })).not.toContain(offer);
+  });
+});

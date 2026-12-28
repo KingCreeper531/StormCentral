@@ -11,6 +11,7 @@ import { isStriped } from "@/lib/radar/frames";
 import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { noRadarSees } from "@/lib/radar/unseen";
+import { seesLightning } from "@/lib/radar/beyond";
 import { surgeShown, wetsRoads } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
@@ -116,11 +117,11 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   const text =
     // The place by its name from the first moment, before the map has told where it looks.
     loop.unavailable === "nowhere" && !(unseen && (inView || !bbox))
-      ? t("No radar sees this part of the map.")
+      ? t("No radar sees this part of the map. It may rain there all the same.")
       : loop.unavailable === "no-archive"
         ? t("The radar archive has the lower 48 states only.")
         : blind || loop.unavailable === "nowhere"
-          ? t("No radar sees {place}.", { place: placeName })
+          ? t("No radar sees {place}. It may rain there all the same.", { place: placeName })
           : far
             ? t("The nearest radar is too far from {place} to see most of the rain there.", { place: placeName })
           : abroadFailed
@@ -131,6 +132,9 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
             ? t("The radar for {places} couldn't be loaded.", { places: names(loop.missing) })
             : null;
   const seen = text ?? lacks(loop.frames[loop.index])?.text;
+  // Without radar the clouds and the lightning still come from the satellites, as far as those see (the oval of their lightning is the smaller one).
+  const { satellite, showLightning } = d.layers;
+  const eyes = !brief && !d.archived && (blind || loop.unavailable === "nowhere") && (satellite === "off" || !showLightning) && seesLightning(inView || !bbox ? loc : { lat: (bbox.south + bbox.north) / 2, lon: (bbox.west + bbox.east) / 2 });
   // These come and go with the pictures. Spoken where they stand they'd be heard again on every pass of the loop, also
   // under a tornado warning: a screen reader is told once, by the whole loop.
   const told = text ? [] : [...new Map(loop.frames.flatMap((f) => lacks(f) ?? []).map((n) => [n.about, { about: `${n.about} ${loc.lat},${loc.lon}`, text: n.ear ?? n.text }])).values()];
@@ -143,6 +147,11 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
           <CircleAlert className={cn("mt-px size-3.5 shrink-0 text-caution", brief && "max-[15rem]:hidden")} aria-hidden />
           <span>{seen}</span>
         </p>
+      )}
+      {eyes && (
+        <Button size="sm" className="self-start" onClick={() => d.setRadar({ satellite: satellite === "off" ? "infrared" : satellite, showLightning: true })}>
+          {t("Show clouds and lightning from satellites")}
+        </Button>
       )}
     </>
   );
