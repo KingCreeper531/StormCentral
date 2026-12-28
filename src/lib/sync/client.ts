@@ -23,7 +23,8 @@ import type { TakingStore } from "@/store/shared-storage";
 import { takeSettings } from "@/store/take-settings";
 import { saveHere } from "../make-room";
 import { mergeChanges, sameJson } from "../merge";
-import { NO_META, readMeta, status, writeMeta } from "./on";
+import { NO_META, readMeta, writeMeta } from "./on";
+import { status } from "./status";
 import { applySettings, collect, fingerprint, SECTIONS, type SectionId, type SyncedSettings } from "./settings";
 
 interface PersistedStore extends TakingStore {

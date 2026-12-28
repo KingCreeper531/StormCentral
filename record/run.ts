@@ -4,7 +4,7 @@ import { parseNwsGrid } from "../src/lib/nws-grid";
 import { MIX_FORMULA } from "../src/lib/us-mix";
 import { heightAround } from "../src/lib/valley";
 import { parseReports, reportsUrl } from "./measured";
-import { answers, baseUrl, BLEND_RUN_URL, nbmUrl, ourForecast, parseBlendRun, saidBy, unlikePlace } from "./ours";
+import { answers, baseUrl, BLEND_RUN_URL, nbmUrl, oursToSave, ourForecast, parseBlendRun, saidBy, unlikePlace } from "./ours";
 
 export interface Station extends Airport {
   /** Its Weather Service grid square, and its time zone. */
@@ -90,8 +90,8 @@ async function saveOurs(day: SavedDay, stations: readonly Station[], tools: Tool
       const now = tools.now();
       const around = await Promise.all(batch.map((s) => heightAround(s.lat, s.lon, tools.heights)));
       batch.forEach((s, i) => {
-        const said = saidBy(ourForecast(s, base[i], blend[i], began, now, around[i]!, land[other.indexOf(s)]), now);
-        if (any(said)) day.ours[s.id] = said;
+        const said = oursToSave(ourForecast(s, base[i], blend[i], began, now, around[i]!, land[other.indexOf(s)]), now);
+        if (said) day.ours[s.id] = said;
       });
       inARow = 0;
     } catch (err) {

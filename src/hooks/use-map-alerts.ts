@@ -1,8 +1,9 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { getJson } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { alertsUnknown, inEffect, inNationalList, sameWarning } from "@/lib/alerts";
 import { hazardsIncomplete } from "@/lib/hazards-incomplete";
@@ -11,7 +12,7 @@ import { useAppStore } from "@/store/app-store";
 import { trueTime } from "@/lib/feeds/true-time";
 import { knownAt } from "@/lib/warnings-age";
 import type { SpotterWords } from "@/lib/warngen/on-map";
-import { askNationalNow, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts } from "./queries";
+import { qk, takeNational, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts } from "./queries";
 import { useArchivedAlerts, useSpotterWarnings } from "./radar-queries";
 import { useLasting } from "./use-lasting";
 import { useListOld } from "./use-list-old";
@@ -32,6 +33,18 @@ export const spotterWordsQuery = (out: boolean) => ({
 /** Whether the country's list (whole, and new) says that a storm's warning on the map is over: it lacks it, and was made since. */
 const cancelledSince = (a: WeatherAlert, list: AlertsResponse): boolean =>
   (a.source ?? "nws") === "nws" && a.event.endsWith("Warning") && inNationalList(a) && Date.parse(a.sent) <= Date.parse(list.listChanged ?? "") && ![...list.alerts, ...(list.noOutline ?? [])].some((b) => b.id === a.id || sameWarning(a, b));
+
+const askingCountry = new WeakSet<QueryClient>();
+/** Asks for the country's list without waiting for its turn, nor for one kept from a moment ago. One that fails changes nothing: the next turn asks again. */
+async function askNationalNow(client: QueryClient): Promise<void> {
+  if (askingCountry.has(client)) return;
+  askingCountry.add(client);
+  const take = takeNational(client);
+  const put = (answer: AlertsResponse) => void client.setQueryData(qk.nationalAlerts, take(answer));
+  await getJson<AlertsResponse>("/api/alerts?scope=national&now=1", { timeoutMs: 25_000, helpings: { part: put } })
+    .then(put, () => {})
+    .finally(() => askingCountry.delete(client));
+}
 
 /**
  * The polygons every radar map draws: NWS storm-based warnings, plus the

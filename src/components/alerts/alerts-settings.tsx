@@ -29,7 +29,7 @@ import { useFocusAfter } from "@/hooks/use-focus-after";
 import { useOutlineHere } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { useSession } from "@/hooks/queries";
-import { useSyncOn } from "@/hooks/use-settings-sync";
+import { useSyncOn } from "@/hooks/use-sync-on";
 import { MAX_PLACES, MAX_RULES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { PlaceCredit } from "../ui/place-credit";

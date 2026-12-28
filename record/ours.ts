@@ -4,7 +4,7 @@
  */
 import { blendUrl, BLEND_RUN_URL, forecastUrl, parseBlend, parseBlendRun, parseForecast, unlikePlace, type Forecast, type RawForecast } from "../src/lib/api/forecast-shape";
 import { withDayChances } from "../src/lib/day-chance";
-import { LEADS, type Airport, type Said } from "../src/lib/forecast-record";
+import { LEADS, SAVED_LEADS, type Airport, type Said } from "../src/lib/forecast-record";
 import { mixUs, runTooOld } from "../src/lib/us-mix";
 import { haveOutline, in48 } from "../src/lib/us-outline";
 import { insideOutline } from "../src/lib/us-outline-exact";
@@ -44,14 +44,20 @@ export function ourForecast(place: Pick<Airport, "lat" | "lon">, base: unknown, 
 
 const whole = (v: number) => Math.round(v) || 0;
 
-/** Tomorrow to seven days ahead, as the page shows them. */
-export function saidBy(f: Forecast, now: number): Said[] {
+/** Tomorrow to `leads` days ahead, as the page shows them. */
+export function saidBy(f: Forecast, now: number, leads = LEADS): Said[] {
   const today = f.daily.time.reduce((k, t, i) => (t * 1000 <= now ? i : k), 0);
-  return Array.from({ length: LEADS }, (_, i): Said => {
+  return Array.from({ length: leads }, (_, i): Said => {
     const k = today + 1 + i;
     const [high, low, chance] = [f.daily.tMax[k], f.daily.tMin[k], f.daily.precipProbMax[k]];
     return high == null || low == null || chance == null ? null : [whole(cToF(high)), whole(cToF(low)), whole(chance)];
   });
+}
+
+/** Ours, as it's saved. Days 8 and 9 don't make a forecast alone: without them it counts as before, and without the others it's asked for again. */
+export function oursToSave(f: Forecast, now: number): Said[] | null {
+  const said = saidBy(f, now, SAVED_LEADS);
+  return said.slice(0, LEADS).some(Boolean) ? said : null;
 }
 
 /** One answer for each place, in their order. */

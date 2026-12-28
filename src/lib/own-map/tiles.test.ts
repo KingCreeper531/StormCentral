@@ -1,6 +1,6 @@
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cellPath, coverOf, covers, coversTile, readCurrent, tilePath, type Current } from "./cells";
+import { cellPath, coverOf, covers, coversTile, packPath, readCurrent, tilePath, type Current, type WorldNote } from "./cells";
 import { tileId, writeFile } from "./pmtiles";
 import { ownMapWanted } from "./switch";
 import { GIVE_UP_MS, HEDGE_MS, LONGEST_MS, OwnTiles, type Setup } from "./tiles";
@@ -175,6 +175,42 @@ describe("tiles of our own map", () => {
     t += 61_000;
     await tiles.get("map", 12, 2203, 1400);
     expect(notes()).toBe(2);
+  });
+  it("reads zoom 7 to 10 from packs in a month that has them, and the first zooms as before", async () => {
+    const packs = JSON.stringify({ ...CURRENT, packs: true });
+    const pack = file([[7, 29, 50, words("near")], [8, 58, 100, words("nearer")]]);
+    const { asked, setup } = world({ own: (url) => (url.endsWith("current.json") ? Promise.resolve(new Response(packs)) : url.endsWith(packPath("2026-12", 7, 29, 50)) ? Promise.resolve(new Response(pack as BodyInit)) : undefined) });
+    const own = new OwnTiles(setup);
+    expect([read((await own.get("map", 7, 29, 50)).data), read((await own.get("map", 8, 58, 100)).data), read((await own.get("map", 5, 7, 12)).data)]).toEqual(["near", "nearer", "zoomed out"]);
+    expect(asked).toEqual(["/current.json", "/2026-12/w/14-25.bin 0", "/2026-12/t/5/7/12.bin"]);
+    // The pack of the US's zoom 9 and 10 isn't there: CARTO's, not a hole.
+    expect((await own.get("map", 9, 116, 201)).from).toBe("carto");
+  });
+  it("starts abroad with the world's note of the last visit, and drops it when its folder is gone", async () => {
+    const note = (folder: string): WorldNote => ({ version: 1, folder, far: coverOf([[137, 87]]), near: {} });
+    const path = (folder: string) => cellPath(folder, "f", [137, 87]);
+    const f = file([[9, 274, 174, words("abroad")]]);
+    let there = "world-2026-12";
+    let note_ = there;
+    const kept = new Map<string, ArrayBuffer>();
+    const shelf = { get: async (k: string) => kept.get(k) ?? null, put: (k: string, d: ArrayBuffer) => void (k === "world.json" && kept.set(k, d)) };
+    const never = new Promise<Response>(() => {});
+    let silent = false;
+    const visit = () => {
+      const w = world({ own: (url) => (url.endsWith("world.json") ? (silent ? never : Promise.resolve(new Response(JSON.stringify(note(note_))))) : url.endsWith(path(there)) ? Promise.resolve(new Response(f as BodyInit)) : undefined) });
+      const own = new OwnTiles({ ...w.setup, shelf });
+      return async () => (await own.get("map", 9, 274, 174)).from;
+    };
+    expect(await visit()()).toBe("own");
+    expect(kept.has("world.json")).toBe(true);
+    silent = true;
+    expect(await visit()()).toBe("own");
+    // A new world since: the first tile finds out, the next has it.
+    silent = false;
+    there = note_ = "world-2027-02";
+    const get = visit();
+    await get();
+    expect(await get()).toBe("own");
   });
   it("leaves the world abroad to CARTO without asking for anything of ours, until ours is wanted there", async () => {
     let wanted = false;

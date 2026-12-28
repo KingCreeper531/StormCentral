@@ -6,10 +6,10 @@ import { HoursChart } from "./hours-chart";
 
 const T0 = Date.parse("2026-12-24T18:00:00Z") / 1000;
 /** One number for every hour, or the first hours' own and then 0. */
-const chart = (chance: number | number[], code: number | number[], bleed: boolean) => {
+const chart = (chance: number | number[], code: number | number[], bleed: boolean, temp = 10) => {
   const time = Array.from({ length: 48 }, (_, i) => T0 + i * 3600);
   const all = (v: number | number[]) => time.map((_, i) => (typeof v === "number" ? v : (v[i] ?? 0)));
-  const f = { timezone: "America/Chicago", daily: { time: [T0 - 12 * 3600], sunrise: [], sunset: [] }, hourly: { time, temp: all(10), precipProb: all(chance), precip: all(0), code: all(code), isDay: all(1) } } as unknown as Forecast;
+  const f = { timezone: "America/Chicago", daily: { time: [T0 - 12 * 3600], sunrise: [], sunset: [] }, hourly: { time, temp: all(temp), precipProb: all(chance), precip: all(0), snowfall: all(0), code: all(code), isDay: all(1) } } as unknown as Forecast;
   return renderToString(createElement(HoursChart, { f, now: T0 * 1000, heading: null, bleed })).replace(/<[^>]+>/g, "");
 };
 
@@ -23,6 +23,9 @@ it("goes by the hours that the percentages stand at: a source counts what falls 
   const snowy = chart([0, 0, 0, 60], [3, 3, 3, 73, 3], false);
   expect(snowy).toContain("Snow");
   expect(snowy).toContain("% is the chance of rain or snow");
+  // Clouds near freezing: the sentence above says "chance of snow", so this does too.
+  expect(chart(23, 3, false, -2)).toContain("% is the chance of rain or snow");
+  expect(chart(23, 3, false, 12)).toMatch(/% is the chance of rain(?! or)/);
   // The snow is over by "Now", and what's still to come is rain.
   expect(chart([90, 60], [73, 61], false)).toMatch(/% is the chance of rain(?! or)/);
 });

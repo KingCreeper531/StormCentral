@@ -1,5 +1,6 @@
 /** What sets the theme before the page paints: written into the page by our server, so no page's own code has it. */
-import { type Theme, LIGHT_ABOVE, SOFT_INK } from "./theme";
+import { LIGHT_ABOVE } from "./sun-theme";
+import { type Theme, SOFT_INK } from "./theme";
 
 /**
  * The built-in frame (`--color-frame` in globals.css): the browser's bar colour

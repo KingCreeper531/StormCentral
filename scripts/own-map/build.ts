@@ -8,11 +8,11 @@
  * it is deleted two days later.
  */
 import { gunzipSync } from "node:zlib";
-import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, MONTH, readCurrent, STREET_ZOOMS, tilePath, WORLD_ZOOM, type Cell, type Current, numbersId } from "../../src/lib/own-map/cells";
+import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, MONTH, packPath, readCurrent, SINGLE_ZOOM, STREET_ZOOMS, tilePath, WORLD_ZOOM, type Cell, type Current, numbersId } from "../../src/lib/own-map/cells";
 import { readTile } from "../../src/lib/own-map/mvt";
 import { findEntry, idsUnder, readEntries, readHeader, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { FILLED_ZOOM } from "../../src/lib/own-map/trim";
-import type { Packed, Packers } from "./pack";
+import { packFar, type Packed, type Packers } from "./pack";
 import type { Source, SourceTile } from "./source";
 import type { Put, Store } from "./store";
 
@@ -89,7 +89,7 @@ export async function readJson<T>(store: Pick<Store, "get">, path: string): Prom
 /** One step: a square's worth of work. */
 export interface Step {
   id: string;
-  /** Tiles by themselves: every tile of these zooms inside a tile farther out, and with `only` just those. */
+  /** Tiles by themselves and in packs: every tile of these zooms inside a tile farther out, and with `only` just those. */
   tiles: { zooms: number[]; under: [number, number, number]; only?: Set<number> }[];
   cells: Cell[];
 }
@@ -159,6 +159,7 @@ async function doStep(step: Step, month: string, src: Record<keyof Sources, Pick
   };
   for (const { zooms, under, only } of step.tiles) {
     let next: SourceTile[] | null = null;
+    const packs = new Map<string, SourceTile[]>();
     for (const z of zooms) {
       const all: SourceTile[] = next ?? (await src.map.under(z, under));
       next = z === FILLED_ZOOM ? await src.map.under(z + 1, under) : null;
@@ -176,11 +177,21 @@ async function doStep(step: Step, month: string, src: Record<keyof Sources, Pick
             }),
           }),
         });
-        const files = p.files.map((f): Put => ({ path: tilePath(month, ...tileOf(f.id)), data: f.data, type: "tile" }));
+        if (z > SINGLE_ZOOM)
+          for (const f of p.files) {
+            const path = packPath(month, ...tileOf(f.id));
+            packs.set(path, [...(packs.get(path) ?? []), f]);
+          }
+        const files = z > SINGLE_ZOOM ? [] : p.files.map((f): Put => ({ path: tilePath(month, ...tileOf(f.id)), data: f.data, type: "tile" }));
         await each(files, 16, (f) => store.put(f));
         add(p, files);
       });
     }
+    await each([...packs], 8, async ([path, tiles]) => {
+      const data = packFar(tiles);
+      await store.put({ path, data, type: "file" });
+      count = plus(count, { ...NOTHING, files: 1, bytes: data.length });
+    });
   }
   // Close in, 16 squares are fetched together: their tiles lie next to each other in the big files.
   const parts = new Map<string, Cell[]>();
@@ -218,13 +229,13 @@ export interface Known {
 
 /** A tile as the app would get it from what is stored, unpacked. */
 export async function storedTile(store: Store, month: string, what: "map" | "houses" | "numbers", z: number, x: number, y: number): Promise<Uint8Array | null> {
-  if (what === "map" && z <= CELL_ZOOM) {
+  if (what === "map" && z <= SINGLE_ZOOM) {
     const t = await store.get(tilePath(month, z, x, y));
     // Over the network a tile by itself comes unpacked already.
     return t && (t[0] === 0x1f && t[1] === 0x8b ? gunzipSync(t) : t);
   }
   const f = 2 ** (z - CELL_ZOOM);
-  const file = await store.get(cellPath(month, what === "map" ? "m" : "h", [Math.floor(x / f), Math.floor(y / f)]));
+  const file = await store.get(what === "map" && z <= CELL_ZOOM ? packPath(month, z, x, y) : cellPath(month, what === "map" ? "m" : "h", [Math.floor(x / f), Math.floor(y / f)]));
   if (!file) return null;
   const h = readHeader(file);
   const id = tileId(z, x, y);
@@ -360,7 +371,7 @@ export async function build(order: Order, tools: Tools): Promise<Result> {
     await trouble(`Not put in use: ${wrong.join("; ")}`);
     return "not good";
   }
-  const current: Current = { version: 1, month: order.month, cover: coverOf(order.cells), houses: coverOf(progress.houses.map((c) => c.split("-").map(Number) as unknown as Cell)) };
+  const current: Current = { version: 1, month: order.month, packs: true, cover: coverOf(order.cells), houses: coverOf(progress.houses.map((c) => c.split("-").map(Number) as unknown as Cell)) };
   await store.put({ path: "notice.txt", type: "text", data: new TextEncoder().encode(NOTICE) });
   // For going back to it by hand.
   await store.put(json(`${order.month}/${OWN_NOTE}`, current));

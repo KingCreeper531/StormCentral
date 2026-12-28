@@ -3,7 +3,6 @@
  * Whether this device's settings sync with an account, and how that goes: what every page needs to know. The sync
  * itself (./client) brings every synced store with it, so it's only loaded where sync is on.
  */
-import { create } from "zustand";
 
 const META_KEY = "stormcentral:sync:v1";
 
@@ -36,10 +35,3 @@ export function writeMeta(patch: Partial<Meta>) {
 
 /** Sync is on here for this account. */
 export const syncOnFor = (userId: string | null | undefined) => !!userId && readMeta().userId === userId;
-
-export type SyncState = "off" | "syncing" | "synced" | "error";
-
-/** For the settings panel. */
-export const useSyncStatus = create<{ state: SyncState; at: number | null; error: string | null }>()(() => ({ state: "off", at: null, error: null }));
-export const status = (state: SyncState, error: string | null = null) =>
-  useSyncStatus.setState((s) => ({ state, error, at: state === "synced" ? Date.now() : s.at }));
