@@ -175,6 +175,9 @@ describe("a place whose own list couldn't be had", () => {
     // A page that was open before: its own last list was newer than the map.
     shown = withOthers(map(-10, wind), { data: { alerts: [wind, WATCH], updated: "" }, dataUpdatedAt: NOW });
     expect(ids(shown)).toEqual([["watch", "wind"], NOW - 10 * 60_000]);
+    // Of two rivers in flood it has the one: the other isn't over for that, by their numbers.
+    const river = (n: number) => alert({ id: `river ${n}`, event: "Flood Warning", geometry: null, vtec: `/O.CON.KBOX.FL.W.000${n}.000000T0000Z-000000T0000Z/` });
+    expect(ids(withOthers(map(5, { ...river(2), id: "river 2, later" }), { data: { alerts: [river(1), river(2)], updated: "" }, dataUpdatedAt: NOW }))[0]).toEqual(["river 1", "river 2, later"]);
     // And with nothing left from before it's the map's time.
     expect(ids(withOthers(map(20, wind), { data: { alerts: [wind], updated: "" }, dataUpdatedAt: NOW }))).toEqual([["wind"], NOW + 20 * 60_000]);
   });

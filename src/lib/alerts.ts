@@ -945,8 +945,8 @@ export function withOthers(said: AlertsResponse, before: { data?: AlertsResponse
   // (A stand-in can have some of them itself, from our map.)
   const othersAt = last.partial ? (last.othersAt ?? (last.alerts.some((a) => !inNationalList(a)) ? knownAt(before) : undefined)) : knownAt(before);
   const replaced = new Set(answer.alerts.flatMap((a) => a.references ?? []));
-  // An update has a new id, and the map doesn't say what it replaces: one of a kind that a newer map has again is that.
-  const again = (a: WeatherAlert) => mapAt !== undefined && mapAt > (othersAt ?? 0) && answer.alerts.some((b) => b.event === a.event);
+  // An update has a new id, and the map doesn't say what it replaces: one that a newer map has again by its number, or without one by its kind, is that.
+  const again = (a: WeatherAlert) => mapAt !== undefined && mapAt > (othersAt ?? 0) && answer.alerts.some((b) => (eventNumber(a) && eventNumber(b) ? eventNumber(a) === eventNumber(b) : b.event === a.event));
   const others = last.alerts.filter((a) => !inNationalList(a) && !replaced.has(a.id) && !answer.alerts.some((b) => b.id === a.id) && !again(a));
   const at = mapAt === undefined ? othersAt : others.length && othersAt != null ? Math.min(othersAt, mapAt) : mapAt;
   return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), ...(at != null && { othersAt: at }) };

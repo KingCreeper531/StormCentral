@@ -4,7 +4,8 @@
  */
 import { crowded } from "#turns";
 import { knownAbroad } from "../abroad-words";
-import { inNationalList, readable, readAlerts, type RawAlertFeature } from "../alerts";
+import { HOLD_MS, isOver, openEnded } from "../alerting/told";
+import { alertCategory, inNationalList, readable, readAlerts, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { hearList } from "../device-clock";
@@ -75,11 +76,13 @@ const everything = (): Promise<Everything> =>
 /** The map's outlines are simplified, by some 400 m: this close to the edge one doesn't tell. */
 const EDGE_KM = 1;
 type Shape = { id: string; geometry: PolygonalGeometry; west: number; south: number; east: number; north: number };
-/** The outlines on our map, county by county, with the box around each. Put together once for a crowd: an alert's outline hardly ever changes, they're read again every 15 seconds, and what is out the other list says. */
-const shapes = (): Promise<Shape[]> =>
+type Drawn = Awaited<ReturnType<(typeof import("./hazards"))["loadNws"]>> & { says: ReturnType<(typeof import("./hazards"))["wwaSays"]>; shapes: Shape[] };
+/** What our map draws, with its outlines county by county and the box around each. Put together once for a crowd: an alert's outline hardly ever changes, and they're read again every 15 seconds. */
+const drawn = (): Promise<Drawn> =>
   cached("alerts:shapes", 15_000, async () => {
-    const { loadNws } = await import("./hazards");
-    return (await loadNws()).alerts.flatMap(({ id, geometry }) =>
+    const { loadNws, wwaSays } = await import("./hazards");
+    const nws = await loadNws();
+    const shapes = nws.alerts.flatMap(({ id, geometry }) =>
       (!geometry ? [] : geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates).map((coordinates) => {
         const shape: Shape = { id, geometry: { type: "Polygon", coordinates }, west: Infinity, south: Infinity, east: -Infinity, north: -Infinity };
         for (const [lon, lat] of (coordinates[0] ?? []) as [number, number][]) {
@@ -91,39 +94,52 @@ const shapes = (): Promise<Shape[]> =>
         return shape;
       }),
     );
+    return { ...nws, says: wwaSays(), shapes };
   }, STALE);
 /** Of the alerts for whole counties and zones, those whose outline on our map surely holds the place. */
 async function surelyHere(alerts: readonly WeatherAlert[], p: LatLon): Promise<WeatherAlert[]> {
   const here = new Set(
-    (await shapes())
+    (await drawn()).shapes
       .filter((s) => p.lon > s.west && p.lon < s.east && p.lat > s.south && p.lat < s.north && geometryContains(s.geometry, p) && distanceToEdgeKm(s.geometry, p) > EDGE_KM)
       .map((s) => s.id),
   );
   return alerts.filter((a) => !a.geometry && here.has(a.id));
 }
 
-/** Beside the simplified line of an alert, by no more than it can be off, a place counts in: this list is for when nobody can be asked. */
-const BESIDE_KM = 0.5;
+/**
+ * Beside the simplified line of an alert, by no more than it is off nearly everywhere (at this distance one place in a
+ * thousand is lost, at half of it one in 150, lower Manhattan among them), a place counts in: this list is for when
+ * nobody can be asked. Not beside one for the water, which would be told ashore.
+ */
+const BESIDE_KM = 1;
 /** That, and more, in degrees: which outlines are worth measuring. */
 const BESIDE_DEG = 0.02;
+/** A message that takes an alert back runs out after some fifteen minutes and still says when the alert would have ended; one that goes on is good for hours. */
+const TAKEN_BACK_MS = 30 * 60_000;
+/** Whether an alert is over that the map may still have: it has ended, the message had run out when it got its newest one, takes the alert back, or is the last heard of one without an end, six hours after it ran out. */
+function passed(a: WeatherAlert, at: number): boolean {
+  const [until, endless] = [Date.parse(a.expires), openEnded(a)];
+  return isOver(a, trueNow()) || until <= at || ((endless || Date.parse(a.ends ?? "") > until) && until - Date.parse(a.sent) < TAKEN_BACK_MS) || (endless && until + HOLD_MS < trueNow());
+}
 /**
  * The alerts for whole counties and zones by the weather service's map, a service of its own, while its lists can't be
  * had: on December 28, 2026, in a storm over New England, those answered only with errors, and the map still had every
- * warning. `at`: when the map got its newest one. One whose message had run out by then was over or replaced.
+ * warning (its newest was from the minute the others went quiet, and stayed that). `at`: when the map got its newest
+ * one, and what isn't here wasn't out then; left out while some of the outlines are still to come. Null without its list.
  */
-async function byTheMap(p: LatLon): Promise<{ alerts: WeatherAlert[]; at: number } | null> {
-  const { loadNws, wwaSays } = await import("./hazards");
-  const [{ alerts }, all] = await Promise.all([loadNws(), shapes()]);
-  const { made: at, vtec } = wwaSays();
-  if (!at) return null;
-  const here = new Set(
-    all
-      .filter((s) => p.lon > s.west - BESIDE_DEG && p.lon < s.east + BESIDE_DEG && p.lat > s.south - BESIDE_DEG && p.lat < s.north + BESIDE_DEG && (geometryContains(s.geometry, p) || distanceToEdgeKm(s.geometry, p) <= BESIDE_KM))
-      .map((s) => s.id),
-  );
+async function byTheMap(p: LatLon): Promise<{ alerts: WeatherAlert[]; at?: number } | null> {
+  const { alerts, missing, says: { made: at, vtec }, shapes } = await drawn();
+  if (!at || !missing) return null;
+  const [inside, beside] = [new Set<string>(), new Set<string>()];
+  for (const s of shapes) {
+    if (p.lon < s.west - BESIDE_DEG || p.lon > s.east + BESIDE_DEG || p.lat < s.south - BESIDE_DEG || p.lat > s.north + BESIDE_DEG) continue;
+    if (geometryContains(s.geometry, p)) inside.add(s.id);
+    else if (distanceToEdgeKm(s.geometry, p) <= BESIDE_KM) beside.add(s.id);
+  }
+  const here = (a: WeatherAlert) => inside.has(a.id) || (beside.has(a.id) && alertCategory(a.event) !== "marine");
+  const out = alerts.filter((a) => here(a) && !inNationalList(a) && !passed(a, at));
   // Without its outline, as the weather service gives them: a rough one mustn't tell a place at the line that it's outside.
-  const out = alerts.filter((a) => here.has(a.id) && !inNationalList(a) && !(Date.parse(a.expires) <= at));
-  return { alerts: out.map((a) => ({ ...a, geometry: null, ...(vtec.has(a.id) && { vtec: vtec.get(a.id) }) })), at };
+  return { alerts: out.map((a) => ({ ...a, geometry: null, ...(vtec.has(a.id) && { vtec: vtec.get(a.id) }) })), ...(!missing.length && { at }) };
 }
 
 /** One that failed isn't asked again for the same place for a minute. When each was asked last. */
@@ -217,6 +233,6 @@ export async function placeList(p: LatLon): Promise<AlertsResponse> {
   const storm: AlertsResponse = { alerts: alerts.filter((a) => outlineHolds(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), ...(from && { from }), partial: true };
   const map = mine || (whole && !whole.old) ? null : await within(restMs, byTheMap(p));
   const more = mine ? mine.alerts.filter((a) => !inNationalList(a)) : map ? map.alerts : ((whole && !whole.old && (await within(restMs, surelyHere(whole.alerts, p)))) || []);
-  const said = map ? { ...storm, othersUpdated: new Date(map.at).toISOString() } : storm;
+  const said = map?.at ? { ...storm, othersUpdated: new Date(map.at).toISOString() } : storm;
   return more.length ? { ...said, alerts: [...said.alerts, ...more].sort((a, b) => b.rank - a.rank) } : said;
 }
