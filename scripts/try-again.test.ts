@@ -72,6 +72,7 @@ exec ${realGit} "$@"
     ["auto-outlook.yml", "Get the published outlook", ["outlook-data"]],
     ["outlook-record.yml", "Get what was kept", ["outlook-record-data"]],
     ["forecast-record.yml", "Get the record so far", ["forecast-record-data"]],
+    ["next-hour-record.yml", "Get the record so far", ["next-hour-record-data"]],
     ["weather-stories.yml", "Get the published stories", ["stories-data", "stories-pictures"]],
   ] as const;
 
@@ -89,6 +90,9 @@ exec ${realGit} "$@"
 
   it("start with an empty branch where there's none", () => {
     expect(run("forecast-record.yml", "Get the record so far", "work", { LOST: "0" }).status).toBe(0);
+    rmSync(path.join(dir, "tmp/data"), { recursive: true });
+    git(path.join(dir, "work"), "worktree", "prune");
+    expect(run("next-hour-record.yml", "Get the record so far", "work", { LOST: "0" }).status).toBe(0);
     expect(run("weather-stories.yml", "Get the published stories", "work", { LOST: "0" }).status).toBe(0);
     expect(run("auto-outlook.yml", "Get the published outlook", "work", { LOST: "0" }).status).toBe(0);
   });
