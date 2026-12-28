@@ -56,11 +56,11 @@ export function rainAhead(f: Forecast, now: number, noDry = false): { known: boo
 export function RainSection({ f, now, warned, className }: { f: Forecast; now: number; /** `wary` in stage.tsx, without `Doubt`. */ warned?: boolean; className?: string }) {
   const t = useT();
   const say = useSay(now);
+  // Where the only doubt is an airport's report, the forecast missed when it begins, not how much comes.
+  const missed = useContext(Doubt) === f.current.reported?.until;
   const ahead = rainAhead(f, now, say.noDry);
   if (!ahead.known) return null;
   const h = rainHeading(f, say);
-  // Where the only doubt is an airport's report, the forecast missed when it begins, not how much comes.
-  const missed = useContext(Doubt) === f.current.reported?.until;
   const m = f.minutely15!;
   return (
     <section aria-label={t("Next 3 hours")} className={cn("flex min-w-0 flex-col", className)}>
