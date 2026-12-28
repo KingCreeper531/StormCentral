@@ -92,6 +92,8 @@ export interface AlertsResponse {
   partial?: true;
   /** With `partial`, on a page: the alerts of other kinds in it are from the place's last own list, of this time (epoch ms). */
   othersAt?: number;
+  /** The same of the place's last own list, whole: what was sent before and isn't in it is over, or wasn't for the place. */
+  ownAt?: number;
   /** With `partial`, from our server: those are from the weather service's map (feeds/everything.ts), which got its newest alert then. */
   othersUpdated?: string;
   /** With `partial`: kept on the device for another spot, whose warnings hold this one too (lib/kept-warnings). Nobody has been asked about this one. */

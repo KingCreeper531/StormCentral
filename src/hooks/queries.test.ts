@@ -169,6 +169,9 @@ describe("a place whose own list couldn't be had", () => {
     // Somebody who just opened the page.
     let shown = withOthers(map(-10, wind), undefined);
     expect(ids(shown)).toEqual([["wind"], NOW - 10 * 60_000]);
+    // Two statements of one kind without numbers are two, when the map has both.
+    const [first, second] = [alert({ id: "fire 1", event: "Fire Warning", geometry: null, sent: iso(-20) }), alert({ id: "fire 2", event: "Fire Warning", geometry: null, sent: iso(-10) })];
+    expect(ids(withOthers(map(-5, first, second), { data: { alerts: [first], updated: "" }, dataUpdatedAt: NOW - 12 * 60_000 }))[0]).toEqual(["fire 1", "fire 2"]);
     // The map got newer ones: an update has another id, and what isn't there again stays, with the time it was told.
     shown = withOthers(map(5, { ...wind, id: "wind 2", sent: iso(4) }), { data: { ...shown, alerts: [wind, WATCH] }, dataUpdatedAt: NOW });
     expect(ids(shown)).toEqual([["watch", "wind 2"], NOW - 10 * 60_000]);
@@ -195,6 +198,11 @@ describe("a place whose own list couldn't be had", () => {
     expect(ids(withOthers(map(-12, wind), own(county("longer", "High Wind Warning", "HW.W.0009", -5, 390))))).toEqual([["longer"], NOW]);
     // Extended a minute before the list, and the map of a minute after it hasn't got that yet.
     expect(ids(withOthers(map(1, wind), own(county("longer", "High Wind Warning", "HW.W.0009", -1, 390))))[0]).toEqual(["longer"]);
+    // Nor does a newer map that hasn't heard of it bring back what the last own list no longer had; what was sent since is added.
+    let shown = withOthers(map(3, wind, watch, county("new", "Flood Watch", "FA.A.0003", 2, 500)), own(wind));
+    expect(ids(shown)[0]).toEqual(["new", "wind"]);
+    shown = withOthers(map(12, wind, watch), { data: shown, dataUpdatedAt: NOW + 3 * 60_000 });
+    expect(ids(shown)[0]).toEqual(["new", "wind"]);
     // The full text it has stays, also where the map has the same alert, which comes without.
     expect(withOthers(map(5, { ...wind, description: "" }), own({ ...wind, description: "West winds 30 to 40 mph." })).alerts[0]!.description).toBe("West winds 30 to 40 mph.");
 
@@ -208,6 +216,10 @@ describe("a place whose own list couldn't be had", () => {
       client.setQueryData(qk.localAlerts(step), there, { updatedAt: NOW + min * 60_000 });
       expect(knownAlerts(client, step).here.map((a) => a.id).sort(), `${min} min`).toEqual([min === 3 ? "watch 2" : "watch", "wind"]);
     }
+    // Its own last list came after that of the place next door, and no longer had the watch.
+    there = withOthers(map(6, wind), { data: { alerts: [wind], updated: "" }, dataUpdatedAt: NOW + 4 * 60_000 });
+    client.setQueryData(qk.localAlerts(step), there, { updatedAt: NOW + 6 * 60_000 });
+    expect(knownAlerts(client, step).here.map((a) => a.id)).toEqual(["wind"]);
   });
 
   it("still leads with a hurricane warning told long ago, and says when that was checked, also after a move", () => {
