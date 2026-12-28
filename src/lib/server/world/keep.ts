@@ -2,14 +2,14 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { Worker } from "node:worker_threads";
 import { trueNow } from "../../feeds/true-time";
 import { SOURCES, type WorldSource } from "../../world/sources";
 import type { IssuerWords } from "../../world/types";
+import { keptHelper } from "./helper";
 import type { Answered, Asked } from "./worker";
 
 /**
- * Other countries' warnings, ready for everybody. One thread asks one source after the other, each as often as its entry
+ * Other countries' warnings, ready for everybody. A process beside the app asks one source after the other, each as often as its entry
  * says, and only while somebody has looked at any of them lately. The app never waits for it: whoever asks gets what's
  * there, with its age. Nothing of the US's or Canada's goes this way.
  */
@@ -20,8 +20,8 @@ const WANTED_MS = 30 * 60_000;
 const PATIENCE_MS = 90_000;
 /** After one that failed. Each time twice as long, up to its usual interval four times over. */
 const AGAIN_MS = 60_000;
-/** The thread's own memory. What's over it ends the thread, not the app. */
-const LIMITS = { maxOldGenerationSizeMb: 256, maxYoungGenerationSizeMb: 32, stackSizeMb: 4 };
+/** Its memory, in MB. What's over it ends that process, not the app. */
+const ROOM = 256;
 
 type Read = Exclude<Answered, { failed: string }>;
 export interface Known extends Omit<Read, "pack" | "source" | "words"> {
@@ -33,14 +33,14 @@ interface State {
   packs: Map<string, { bytes: Uint8Array<ArrayBuffer>; until: number }>;
   due: Map<string, { at: number; failures: number }>;
   wantedAt: number;
-  worker: Worker | null;
+  helper: ReturnType<typeof keptHelper>;
   busy: boolean;
   timer?: ReturnType<typeof setTimeout>;
   told: Set<string>;
 }
 /** One for the process: Next.js has this module more than once. */
 const g = globalThis as typeof globalThis & { __stormcentralWorld?: State };
-const s: State = (g.__stormcentralWorld ??= { known: new Map(), packs: new Map(), due: new Map(), wantedAt: 0, worker: null, busy: false, told: new Set() });
+const s: State = (g.__stormcentralWorld ??= { known: new Map(), packs: new Map(), due: new Map(), wantedAt: 0, helper: keptHelper(FILE, ROOM, PATIENCE_MS), busy: false, told: new Set() });
 
 /** Those that are shown: compared with the issuer's own page. */
 export const shown = (): readonly WorldSource[] => SOURCES.filter((x) => x.compared);
@@ -66,9 +66,8 @@ function next(): void {
   if (s.busy) return;
   const now = Date.now();
   if (now - s.wantedAt > WANTED_MS) {
-    // Nobody looks: the thread and its memory go too.
-    void s.worker?.terminate();
-    s.worker = null;
+    // Nobody looks: that process and its memory go too.
+    s.helper.stop();
     return;
   }
   const first = shown().map((x) => ({ x, at: s.due.get(x.id)?.at ?? 0 })).sort((a, b) => a.at - b.at)[0];
@@ -85,7 +84,7 @@ function next(): void {
 
 async function one(source: WorldSource): Promise<void> {
   s.busy = true;
-  const got = await askWorker({ source: source.id, now: trueNow() }).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
+  const got = await s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow() }).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
   s.busy = false;
   if ("failed" in got) {
     const failures = (s.due.get(source.id)?.failures ?? 0) + 1;
@@ -109,42 +108,6 @@ export function put(id: string, { pack, words, read, warnings, box }: Read): voi
   if (name) s.packs.set(name, { bytes: s.packs.get(name)?.bytes ?? new Uint8Array(pack), until: Infinity });
   for (const [k, p] of s.packs) if (p.until < now) s.packs.delete(k);
   s.known.set(id, { read, warnings, box, pack: name, words: new Map(Object.entries(words)) });
-}
-
-function thread(): Worker {
-  if (s.worker) return s.worker;
-  // Without the app's settings: its keys are none of this thread's business.
-  const pass = Object.fromEntries(["HTTPS_PROXY", "NO_PROXY", "NODE_USE_ENV_PROXY", "NODE_EXTRA_CA_CERTS"].flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : [])));
-  const worker = new Worker(FILE, { resourceLimits: LIMITS, env: pass });
-  // These stay for as long as it lives: an error of a thread that nobody hears ends the whole app.
-  const over = () => {
-    if (s.worker === worker) s.worker = null;
-  };
-  worker.on("error", over);
-  worker.on("exit", over);
-  worker.unref();
-  return (s.worker = worker);
-}
-
-function askWorker(asked: Asked): Promise<Answered> {
-  const worker = thread();
-  return new Promise<Answered>((resolve, reject) => {
-    const answered = (a: Answered) => done(() => resolve(a));
-    const failed = (err: Error) => done(() => reject(err));
-    const ended = (code: number) => failed(new Error(`ended (${code})`));
-    const timer = setTimeout(() => {
-      if (s.worker === worker) s.worker = null;
-      failed(new Error("took too long"));
-      void worker.terminate();
-    }, PATIENCE_MS);
-    function done(run: () => void) {
-      clearTimeout(timer);
-      worker.off("message", answered).off("error", failed).off("exit", ended);
-      run();
-    }
-    worker.on("message", answered).on("error", failed).on("exit", ended);
-    worker.postMessage(asked);
-  });
 }
 
 /** Waits a moment for sources nobody has asked for yet: the first look at a place after a quiet night. */

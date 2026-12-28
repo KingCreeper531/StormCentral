@@ -1,0 +1,41 @@
+"use client";
+
+import { useNow } from "@/hooks/use-now";
+import { useWorldMap } from "@/hooks/use-world-warnings";
+import { useT } from "@/lib/i18n/use-t";
+import { tellsText } from "@/lib/world/words";
+import { PageHead } from "../ui/section";
+import { SourceCredit } from "./warning-item";
+
+/** Which countries' official warnings are here, how fresh each one's are, and what's missing. */
+export function WorldCountries() {
+  const t = useT();
+  const now = useNow(60_000);
+  const { data, isError } = useWorldMap(true);
+  const names = new Intl.DisplayNames([t.locale], { type: "region" });
+  const rows = (data?.sources ?? []).map((s) => ({ s, name: s.countries.map((c) => names.of(c) ?? c).join(", ") })).sort((a, b) => a.name.localeCompare(b.name, t.locale));
+  return (
+    <>
+      <PageHead title={t("Whose official warnings are here")}>
+        {t("Besides the US and Canada, Storm Central shows the official warnings of these countries. From all others we don't get any: nothing shown there doesn't mean there are no warnings.")}
+      </PageHead>
+      {!data && <p role="status">{isError ? t("The list couldn't be loaded.") : t("Loading")}</p>}
+      {data && <p className="mb-2 font-semibold text-ink">{t("Countries besides the US and Canada: {n}", { n: rows.length })}</p>}
+      <ul className="divide-y divide-line border-t border-line">
+        {rows.map(({ s, name }) => (
+          <li key={s.id} className="space-y-1 py-3 text-sm text-ink-2">
+            <h2 className="font-semibold text-ink">{name}</h2>
+            <p>{tellsText(s, now, t)}</p>
+            {(s.tells.is === "whole" || s.tells.is === "partial") && <p>{t("Warnings out or announced: {n}", { n: s.count })}</p>}
+            {s.undrawn.length > 0 && <p>{t("Their places: {places}.", { places: s.undrawn.join(", ") })}</p>}
+            {s.leavesOut && <p>{t(s.leavesOut)}</p>}
+            <SourceCredit source={s} />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm text-ink-2">
+        {t("Can be some minutes late. In danger, follow the local authorities.")} {t("No notifications come for these warnings.")}
+      </p>
+    </>
+  );
+}

@@ -301,7 +301,7 @@ export function useNationalAlerts(force = false) {
 }
 
 export const US_HAZARDS = ["nws", "spc", "wpc"] as const;
-export const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
+export const FOREIGN_HAZARDS = ["eccc"] as const;
 /** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
 export const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
 
@@ -338,21 +338,11 @@ export function useCanadaWarnings(enabled: boolean) {
   return useQuery({ ...hazardsOf("eccc"), enabled: hydrated && enabled, refetchInterval: HAZARDS_MS, staleTime: 90_000 });
 }
 
-/**
- * Canada's and Germany's warnings as Radar's map left them: nothing is asked for here. The US ones stay out: the
- * place's own answer and the national list have those.
- */
+/** Canada's warnings as Radar's map left them: nothing is asked for here. The US ones stay out: the place's own answer and the national list have those. */
 export function useForeignHazards(): { data?: Pick<HazardsResponse, "alerts" | "kept">; dataUpdatedAt: number } {
   const shown = useAppStore((s) => s.radar.intlAlerts);
-  const canada = useQuery({ ...hazardsOf("eccc"), enabled: false });
-  const germany = useQuery({ ...hazardsOf("dwd"), enabled: false });
-  const here = [canada, germany].filter((q) => shown && q.data);
-  const [ours, theirs] = shown ? [canada.data, germany.data] : [];
-  const data = useMemo(() => {
-    const lists = [ours, theirs].filter((d) => d != null);
-    return lists.length ? { alerts: lists.flatMap((d) => d.alerts).sort((a, b) => b.rank - a.rank), kept: Object.assign({}, ...lists.map((d) => d.kept)) as HazardsResponse["kept"] } : undefined;
-  }, [ours, theirs]);
-  return { data, dataUpdatedAt: here.length ? Math.min(...here.map((q) => q.dataUpdatedAt)) : 0 };
+  const { data, dataUpdatedAt } = useQuery({ ...hazardsOf("eccc"), enabled: false });
+  return { data: shown ? data : undefined, dataUpdatedAt: shown && data ? dataUpdatedAt : 0 };
 }
 
 /** One key and request for the gauges, shared by the hook and the angler mode's prefetch. */

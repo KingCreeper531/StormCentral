@@ -12,6 +12,8 @@ export interface WorldSource {
   id: string;
   /** ISO 3166-1, two letters: the countries it warns for, whole. */
   countries: readonly string[];
+  /** The clocks its times are told by. */
+  zone: string;
   /** Who warns, by its own name. */
   issuer: string;
   /** The issuer's page of warnings, for whoever wants to see for themselves. */
@@ -70,9 +72,10 @@ function german(codes: Codes): Level | null {
 
 const HUB = "https://cap-sources.s3.amazonaws.com";
 /** The countries whose services publish through the Alert Hub's tool: alike in all but these. Drawn areas, no levels. */
-const hub = (country: string, ids: readonly string[], issuer: string, page: string, within: Bounds, compared: string | null, more: Partial<WorldSource> = {}): WorldSource => ({
+const hub = (country: string, ids: readonly string[], zone: string, issuer: string, page: string, within: Bounds, compared: string | null, more: Partial<WorldSource> = {}): WorldSource => ({
   id: country.toLowerCase(),
   countries: [country],
+  zone,
   issuer,
   page,
   credit: `${issuer}, through the Alert Hub`,
@@ -93,6 +96,7 @@ export const SOURCES: readonly WorldSource[] = [
   {
     id: "de",
     countries: ["DE"],
+    zone: "Europe/Berlin",
     issuer: "Deutscher Wetterdienst",
     page: "https://www.dwd.de/DE/wetter/warnungen/warnWetter_node.html",
     credit: "Deutscher Wetterdienst; © GeoBasis-DE / BKG 2021 (modified)",
@@ -114,6 +118,7 @@ export const SOURCES: readonly WorldSource[] = [
   {
     id: "no",
     countries: ["NO"],
+    zone: "Europe/Oslo",
     issuer: "MET Norway",
     page: "https://www.met.no/vaer-og-klima/farevarsel-og-andre-faremeldinger",
     credit: "MET Norway",
@@ -128,22 +133,22 @@ export const SOURCES: readonly WorldSource[] = [
     compared: "2026-12-28",
     leavesOut: "Floods, landslides and avalanches come from varsom.no, not from here.",
   },
-  hub("PY", ["py-dmh-es"], "Dirección de Meteorología e Hidrología", "https://www.meteorologia.gov.py/", [-63.5, -28.5, -53.5, -18.5], null, { emptyNames: /^mapa \d+/i }),
+  hub("PY", ["py-dmh-es"], "America/Asuncion", "Dirección de Meteorología e Hidrología", "https://www.meteorologia.gov.py/", [-63.5, -28.5, -53.5, -18.5], null, { emptyNames: /^mapa \d+/i }),
   // It says "en" and writes Spanish.
-  hub("EC", ["ec-inamhi-es"], "INAMHI", "https://www.inamhi.gob.ec/", [-93, -6, -74, 3], null, { lang: "es" }),
-  hub("GY", ["gy-hms-en"], "Hydrometeorological Service of Guyana", "https://hydromet.gov.gy/", [-62.5, 0.5, -55.5, 10], null),
-  hub("CR", ["cr-imn-es"], "Instituto Meteorológico Nacional", "https://www.imn.ac.cr/", [-88.5, 4.5, -81, 12], null),
-  hub("PA", ["pa-imhpa-es"], "IMHPA", "https://www.imhpa.gob.pa/", [-84.5, 5.5, -76, 12], null),
-  hub("BZ", ["bz-nms-en"], "National Meteorological Service of Belize", "https://nms.gov.bz/", [-90, 15, -86.5, 19], null),
-  hub("DO", ["do-indomet-es"], "INDOMET", "https://indomet.gob.do/", [-73, 16.5, -67, 21], null),
-  hub("TC", ["tc-gov-en"], "Government of the Turks and Caicos Islands", "https://www.gov.tc/", [-74, 20, -70, 23.5], null),
-  hub("BW", ["bw-met-en"], "Department of Meteorological Services, Botswana", "https://www.weather.gov.bw/", [19, -28, 30, -17], null),
-  hub("MG", ["mg-meteo-en"], "Météo Madagascar", "https://www.meteomadagascar.mg/", [40, -29, 53, -10], null),
-  hub("MU", ["mu-mms-en"], "Mauritius Meteorological Services", "https://metservice.intnet.mu/", [54, -23, 66, -8], null),
-  hub("EG", ["eg-ema-en"], "Egyptian Meteorological Authority", "https://ema.gov.eg/", [23, 20.5, 38.5, 34], null),
-  hub("LY", ["ly-nmc-ar"], "Libyan National Meteorological Center", "https://lnmc.ly/", [8, 18, 27, 36], null),
-  hub("SZ", ["sz-met-en"], "Eswatini Meteorological Service", "https://www.swazimet.gov.sz/", [30, -28, 33, -25], null),
-  hub("CM", ["cm-meteo-fr", "cm-meteo-en"], "Direction de la Météorologie Nationale", "https://www.meteocameroon.gov.cm/", [7, 1, 17, 14], null),
+  hub("EC", ["ec-inamhi-es"], "America/Guayaquil", "INAMHI", "https://www.inamhi.gob.ec/", [-93, -6, -74, 3], null, { lang: "es" }),
+  hub("GY", ["gy-hms-en"], "America/Guyana", "Hydrometeorological Service of Guyana", "https://hydromet.gov.gy/", [-62.5, 0.5, -55.5, 10], null),
+  hub("CR", ["cr-imn-es"], "America/Costa_Rica", "Instituto Meteorológico Nacional", "https://www.imn.ac.cr/", [-88.5, 4.5, -81, 12], null),
+  hub("PA", ["pa-imhpa-es"], "America/Panama", "IMHPA", "https://www.imhpa.gob.pa/", [-84.5, 5.5, -76, 12], null),
+  hub("BZ", ["bz-nms-en"], "America/Belize", "National Meteorological Service of Belize", "https://nms.gov.bz/", [-90, 15, -86.5, 19], null),
+  hub("DO", ["do-indomet-es"], "America/Santo_Domingo", "INDOMET", "https://indomet.gob.do/", [-73, 16.5, -67, 21], null),
+  hub("TC", ["tc-gov-en"], "America/Grand_Turk", "Government of the Turks and Caicos Islands", "https://www.gov.tc/", [-74, 20, -70, 23.5], null),
+  hub("BW", ["bw-met-en"], "Africa/Gaborone", "Department of Meteorological Services, Botswana", "https://www.weather.gov.bw/", [19, -28, 30, -17], null),
+  hub("MG", ["mg-meteo-en"], "Indian/Antananarivo", "Météo Madagascar", "https://www.meteomadagascar.mg/", [40, -29, 53, -10], null),
+  hub("MU", ["mu-mms-en"], "Indian/Mauritius", "Mauritius Meteorological Services", "https://metservice.intnet.mu/", [54, -23, 66, -8], null),
+  hub("EG", ["eg-ema-en"], "Africa/Cairo", "Egyptian Meteorological Authority", "https://ema.gov.eg/", [23, 20.5, 38.5, 34], null),
+  hub("LY", ["ly-nmc-ar"], "Africa/Tripoli", "Libyan National Meteorological Center", "https://lnmc.ly/", [8, 18, 27, 36], null),
+  hub("SZ", ["sz-met-en"], "Africa/Mbabane", "Eswatini Meteorological Service", "https://www.swazimet.gov.sz/", [30, -28, 33, -25], null),
+  hub("CM", ["cm-meteo-fr", "cm-meteo-en"], "Africa/Douala", "Direction de la Météorologie Nationale", "https://www.meteocameroon.gov.cm/", [7, 1, 17, 14], null),
 ];
 
 export const sourceOf = (id: string) => SOURCES.find((s) => s.id === id);

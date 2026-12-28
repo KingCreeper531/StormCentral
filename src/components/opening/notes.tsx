@@ -1,6 +1,7 @@
 "use client";
 
 import { Clock, Globe, Info, RefreshCw, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
+import { useKeptPart } from "@/hooks/use-kept-part";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
@@ -210,6 +211,12 @@ export function StormLead({
   );
 }
 
+const worldPlace = () => import("../world/world-place").then((m) => m.WorldPlace);
+function WorldPlace(props: { className?: string; otherwise: React.ReactNode }) {
+  const { Part } = useKeptPart(worldPlace, true, true);
+  return Part ? <Part {...props} /> : props.otherwise;
+}
+
 /**
  * The line at the foot of the opening that answers "is there a warning?" when
  * none leads: no warnings (from a recent answer only), still checking, or a
@@ -223,7 +230,7 @@ export function CheckLine({ model: m, className }: { model: Pick<Model, "opening
   const line = noWarnings ?? (notice?.about === "unknown" ? null : notice);
   if (!line) return null;
   const Icon = noWarnings ? ShieldCheck : notice?.about === "beside" ? TriangleAlert : notice?.about === "uncovered" ? Globe : notice?.about === "partial" ? Info : Clock;
-  return (
+  const lines = (
     <div {...WARNING_LINE} className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem] md:pt-[13px] md:pb-3.5", className)}>
       <Icon className="mt-2 size-[1.3125rem] shrink-0" aria-hidden />
       <p className="min-w-0 break-words">
@@ -237,4 +244,6 @@ export function CheckLine({ model: m, className }: { model: Pick<Model, "opening
       </p>
     </div>
   );
+  // Abroad that country's own warnings take the line's place, as soon as they and their code are here.
+  return !noWarnings && notice?.world ? <WorldPlace className={className} otherwise={lines} /> : lines;
 }

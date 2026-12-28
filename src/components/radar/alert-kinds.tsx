@@ -27,7 +27,7 @@ const KIND_SWATCH: Record<AlertCategory, string> = {
 
 /**
  * Which hazard-map polygons the radar maps draw next to storm-based
- * warnings, plus other countries' warnings. Chips, so all seven fit in a
+ * warnings, plus Canada's warnings. Chips, so all seven fit in a
  * narrow panel. `waiting`: the warnings themselves are off, so nothing is
  * ticked; picking a kind brings back the saved ones with it.
  */
@@ -66,7 +66,7 @@ export function AlertKindsPicker({
   return (
     <div role="group" aria-label={t("Hazard polygons")} className="flex flex-wrap gap-1.5">
       {ALERT_CATEGORIES.map((k) => chip(!waiting && on.has(k), t(ALERT_KIND_LABEL[k]), KIND_SWATCH[k], () => toggle(k), k))}
-      {chip(!waiting && settings.intlAlerts, t("Canada & Germany"), "#dc2626", () => onChange({ intlAlerts: waiting || !settings.intlAlerts }), "intl")}
+      {chip(!waiting && settings.intlAlerts, t("Canada"), "#dc2626", () => onChange({ intlAlerts: waiting || !settings.intlAlerts }), "intl")}
     </div>
   );
 }

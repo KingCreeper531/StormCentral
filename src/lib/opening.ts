@@ -693,7 +693,7 @@ export interface Opening {
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
   /** Why there's no "No warnings": they can't be checked, haven't been yet or not since one ended, one is right beside the place, or nobody we ask covers it. Under a storm that leads too. */
-  notice: { about: "unknown" | "checking" | "uncovered" | "partial" | "beside" | "ended"; title: string; detail: string; /** Where to look instead. */ link?: { label: string; href: string } } | null;
+  notice: { about: "unknown" | "checking" | "uncovered" | "partial" | "beside" | "ended"; title: string; detail: string; /** Where to look instead. */ link?: { label: string; href: string }; /** Another country's own warnings may be known (components/world/world-place). */ world?: true } | null;
   /** Only from a recent answer that was empty, on a quiet day; under a storm only where `official` says the same. */
   noWarnings: { title: string; detail: string } | null;
   /** Under a storm that leads: what can be said of official warnings here (lib/none-out). `officialNow` words it. */
@@ -912,6 +912,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
           : check === "uncovered"
             ? {
                 about: "uncovered",
+                world: true,
                 title: input.mexico ? t("Check Mexico's weather service") : t("Check your national weather service"),
                 detail: name
                   ? t("The National Weather Service doesn't cover {place}, so we can't tell you there are no warnings.", { place: name })

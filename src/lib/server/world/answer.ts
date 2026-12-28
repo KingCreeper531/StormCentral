@@ -7,8 +7,10 @@ import type { WorldSource } from "../../world/sources";
 import { mayCallEmpty, tellsOf } from "../../world/tells";
 import type { WorldWarning } from "../../world/types";
 import { countriesNear, countryAt } from "./country-at";
-import { knownOf, packOf, shown, soon, want } from "./keep";
+import { kept, knownOf, packOf, shown as compared, soon, want } from "./keep";
 
+/** Nothing where nobody asks for them: a computer at home, or a copy of the app without a server that stays up. */
+const shown = () => (kept() ? compared() : []);
 const NEVER = { readAt: 0, madeAt: null, unread: 0, undrawn: 0, newestAt: null };
 /** Ended since it was read: gone at its minute, not at the next look. */
 const current = (now: number) => (w: WorldWarning) => w.ends === null || Date.parse(w.ends) > now;
@@ -16,9 +18,9 @@ const current = (now: number) => (w: WorldWarning) => w.ends === null || Date.pa
 function sourceNow(source: WorldSource, now: number): WorldSourceNow {
   const known = knownOf(source.id);
   const out = (known?.warnings ?? []).filter(current(now));
-  const { id, countries, issuer, page, credit, license, leavesOut } = source;
+  const { id, countries, zone, issuer, page, credit, license, leavesOut } = source;
   return {
-    id, countries, issuer, page, credit, license,
+    id, countries, zone, issuer, page, credit, license,
     ...(leavesOut && { leavesOut }),
     tells: tellsOf(known?.read ?? NEVER, source, now),
     count: out.length,
@@ -57,7 +59,8 @@ export async function placeNow(p: LatLon): Promise<WorldPlaceNow> {
   const sources = shown().filter((x) => x.countries.some((c) => near.includes(c)));
   if (sources.length) {
     want();
-    await soon(sources.map((x) => x.id), 4_000);
+    // Norway's first look takes six seconds: worth the wait before "we can't get them" is said.
+    await soon(sources.map((x) => x.id), 9_000);
   }
   const now = trueNow();
   const own = countryAt(p);

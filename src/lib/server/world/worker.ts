@@ -1,8 +1,7 @@
 /**
- * The thread that loads and reads other countries' warnings (built by scripts/build-world-worker.mjs). Whatever a file
+ * The process that loads and reads other countries' warnings (built by scripts/build-world-worker.mjs). Whatever a file
  * does to it, the app goes on: keep.ts stops it when it takes too long or too much memory, and starts another.
  */
-import { parentPort } from "node:worker_threads";
 import type { WeatherAlert } from "../../api/types";
 import { encodePack, measure } from "../../hazard-packs";
 import { sourceOf } from "../../world/sources";
@@ -51,4 +50,6 @@ async function answer({ source: id, now }: Asked): Promise<Answered> {
   }
 }
 
-parentPort?.on("message", async (asked: Asked) => parentPort!.postMessage(await answer(asked)));
+process.on("message", async (asked: Asked) => process.send?.(await answer(asked)));
+// The app is gone, or has given up on this one.
+process.on("disconnect", () => process.exit());

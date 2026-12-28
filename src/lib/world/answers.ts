@@ -6,6 +6,7 @@ import type { IssuerWords, WorldWarning } from "./types";
 export interface WorldSourceNow {
   id: string;
   countries: readonly string[];
+  zone: string;
   issuer: string;
   page: string;
   credit: string;

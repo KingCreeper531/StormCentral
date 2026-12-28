@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Builds src/lib/server/data/world-worker.mjs from src/lib/server/world/worker.ts: what loads and reads other countries'
- * warnings, in a thread of its own beside the app. Runs on postinstall, so every build has the one that belongs to its
+ * warnings, in a process of its own beside the app. Runs on postinstall, so every build has the one that belongs to its
  * code. Without it the app says that it can't get those warnings, and all else goes on.
  */
 import path from "node:path";
