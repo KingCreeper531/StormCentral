@@ -18,15 +18,25 @@ interface SourceLike {
 /** One see-through pixel: MapLibre's own stand-in for a tile without a picture. */
 const nothing = () => ({ width: 1, height: 1, data: new Uint8Array(4) });
 
+/** A picture is looked at in squares of this size laid over each other: reading what was drawn is the slow part. */
+const CELL = 128;
 let pen: OffscreenCanvasRenderingContext2D | null = null;
 /** Whether nothing at all is on a picture. */
 export function isEmpty(picture: Picture & CanvasImageSource): boolean {
-  const { width, height } = picture;
-  if (!pen || pen.canvas.width < width || pen.canvas.height < height) pen = new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true });
+  // One column more, for a dot that has to come back: some browsers hand out blank pictures to those who read them.
+  pen ??= new OffscreenCanvas(CELL + 1, CELL).getContext("2d", { willReadFrequently: true });
   if (!pen) return false;
-  pen.clearRect(0, 0, width, height);
-  pen.drawImage(picture, 0, 0);
-  return !new Uint32Array(pen.getImageData(0, 0, width, height).data.buffer).some((px) => px !== 0);
+  pen.clearRect(0, 0, CELL + 1, CELL);
+  for (let y = 0; y < picture.height; y += CELL) for (let x = 0; x < picture.width; x += CELL) pen.drawImage(picture, x, y, CELL, CELL, 0, 0, CELL, CELL);
+  pen.fillStyle = "#fff";
+  pen.fillRect(CELL, 0, 1, 1);
+  const seen = new Uint32Array(pen.getImageData(0, 0, CELL + 1, CELL).data.buffer);
+  if (seen[CELL] !== 0xffffffff) {
+    pen = null;
+    return false;
+  }
+  seen[CELL] = 0;
+  return !seen.some((px) => px !== 0);
 }
 
 /**

@@ -95,3 +95,62 @@ describe("radar tiles without rain", () => {
     expect(code).toContain('tile.texture = context.createTexture(img, "rgba", {');
   });
 });
+
+describe("whether a picture is empty", () => {
+  /** A canvas as far as it's needed: what's drawn covers what's there. `reads`: what comes of reading it. */
+  const canvas = (reads: (px: Uint32Array) => Uint32Array = (px) => px) => {
+    let made = 0;
+    vi.stubGlobal(
+      "OffscreenCanvas",
+      class {
+        constructor(readonly width: number, readonly height: number) {
+          made++;
+        }
+        getContext() {
+          const w = this.width;
+          const px = new Uint32Array(w * this.height);
+          return {
+            clearRect: () => px.fill(0),
+            fillRect: (x: number, y: number) => void (px[y * w + x] = 0xffffffff),
+            drawImage(p: { width: number; height: number; dots: [number, number][] }, sx: number, sy: number, sw: number, sh: number) {
+              for (const [x, y] of p.dots) if (x >= sx && x < sx + sw && y >= sy && y < sy + sh) px[(y - sy) * w + x - sx] = 0x01000000;
+            },
+            getImageData: () => ({ data: reads(px.slice()) }),
+          };
+        }
+      },
+    );
+    return () => made;
+  };
+  const picture = (size: number, ...dots: [number, number][]) => ({ width: size, height: size, dots }) as unknown as ImageBitmap;
+  /** Afresh: it keeps its canvas. */
+  const look = async () => (vi.resetModules(), (await import("./empty-tiles")).isEmpty);
+
+  it("finds the faintest dot, wherever it is, and one canvas is enough", async () => {
+    const made = canvas();
+    const empty = await look();
+    expect(empty(picture(512))).toBe(true);
+    for (const dot of [[0, 0], [511, 0], [0, 511], [511, 511], [127, 127], [128, 128], [300, 200]] as [number, number][]) expect(empty(picture(512, dot))).toBe(false);
+    expect(empty(picture(256, [255, 255]))).toBe(false);
+    expect(empty(picture(300, [299, 299]))).toBe(false);
+    expect(empty(picture(256))).toBe(true);
+    expect(made()).toBe(1);
+  });
+
+  it("is never yes where the browser gives back a blank picture, and it's asked anew the next time", async () => {
+    let blank = true;
+    const made = canvas((px) => (blank ? px.fill(0) : px));
+    const empty = await look();
+    expect(empty(picture(256, [5, 5]))).toBe(false);
+    expect(empty(picture(256))).toBe(false);
+    expect(made()).toBe(2);
+    blank = false;
+    expect(empty(picture(256))).toBe(true);
+    expect(empty(picture(256, [5, 5]))).toBe(false);
+  });
+
+  it("is no where every picture that's read comes back in one colour", async () => {
+    canvas((px) => px.fill(0xffffffff));
+    expect((await look())(picture(256))).toBe(false);
+  });
+});
