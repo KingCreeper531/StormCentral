@@ -19,7 +19,7 @@ describe("roads over the satellite map", () => {
   it("stay as they are until zoom 12, then become thin white lines one can see through", () => {
     const { paint } = ops().road_mot_fill_noramp!;
     expect(stops(paint["line-color"])).toEqual([[12, "#494949"], [13.5, "#ffffff"]]);
-    expect(stops(paint["line-opacity"])).toEqual([[12, 1], [13.5, 0.3]]);
+    expect(stops(paint["line-opacity"])).toEqual([[12, 1], [13.5, 0.3], [16.3, 0.3], [17, 0.66]]);
     expect(stops(paint["line-width"])).toEqual([[11, 1], [14, 2], [16, 4]]);
     expect(at(ops().road_minor_fill!.paint["line-opacity"], 16)).toBe(0.18);
   });

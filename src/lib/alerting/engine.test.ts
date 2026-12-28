@@ -262,7 +262,7 @@ describe("warnings for the example's place (Android says the same: WarningRulesT
   const says = async (alerts: WeatherAlert[], lang: "en" | "es" = "en") => (await checkWarnings({ ...cfg(), settings: { ...cfg().settings, watchCurrent: true }, places: example, lang }, fakeIO({ "35.22": alerts }).io)).sent.map((n) => `${n.title} | ${n.body}`);
   it("name it first, say what to do to whoever is there, and ask", async () => {
     expect(await says([alert("t", "Tornado Warning", ends)])).toEqual(["Norman, OK: Tornado Warning | Until 4:45 PM. If you're there: take cover now. For Cleveland County. Is this your place? Say where you are."]);
-    expect(await says([alert("t", "Tornado Warning", ends)], "es")).toEqual(["Norman, OK: Aviso de tornado | Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. For Cleveland County. ¿Es este tu lugar? Di dónde estás."]);
+    expect(await says([alert("t", "Tornado Warning", ends)], "es")).toEqual(["Norman, OK: Aviso de tornado | Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. ¿Es este tu lugar? Di dónde estás."]);
     expect(await says([alert("f", "Flash Flood Warning", ends)])).toEqual([expect.stringContaining(" If you're there: move to higher ground now. ")]);
     expect(await says([alert("w", "High Wind Warning", ends)])).toEqual(["Norman, OK: High Wind Warning | Until 4:45 PM. For Cleveland County. Is this your place? Say where you are."]);
   });
@@ -353,8 +353,8 @@ describe("a tornado warning and a flash flood warning for the same place", () =>
   it("says it in Spanish, as Android does", async () => {
     const { sent } = await checkWarnings({ ...cfg(), places: one, lang: "es" }, fakeIO(both("FLASH FLOOD EMERGENCY")).io);
     expect(sent.map((n) => n.body)).toEqual([
-      expect.stringMatching(/ También vigente: Emergencia de inundaciones repentinas\. Piso más bajo que siga seco, lejos de ventanas\. /),
-      expect.stringMatching(/ También vigente: Aviso de tornado\. Refúgiate en el piso más bajo que siga seco\. /),
+      expect.stringMatching(/ También vigente: Emergencia de inundaciones repentinas\. Piso más bajo que siga seco, lejos de ventanas\.$/),
+      expect.stringMatching(/ También vigente: Aviso de tornado\. Refúgiate en el piso más bajo que siga seco\.$/),
     ]);
   });
 

@@ -482,7 +482,7 @@ describe("what a browser shows", () => {
 
   it("all of it in Spanish", async () => {
     const d = device({ ...CONFIG, lang: "es", units: { ...CONFIG.units, distance: "km" } });
-    expect(await d.push(d.from([warning("NEW", 0, 45, NORTH)])[0])).toEqual(["!Aviso de tornado cerca de Home | Home está fuera de la zona. El borde está a aproximadamente 3 kilómetros. Las tormentas pueden cambiar de rumbo: sigue atento y prepárate para refugiarte."]);
+    expect(await d.push(d.from([warning("NEW", 0, 45, NORTH)])[0])).toEqual(["!Aviso de tornado cerca de Home | Home está fuera de la zona. El borde está a aproximadamente 3 kilómetros. Las tormentas pueden cambiar de rumbo: no la pierdas de vista y prepárate para refugiarte."]);
     expect((await device({ ...CONFIG, lang: "es" }).push(undefined))[0]).toBe("!Nueva alerta del tiempo cerca de uno de tus lugares | Abre Storm Central para ver si es para ti.");
   });
 });

@@ -5,11 +5,12 @@
  * writes ground.json, which is what the app looks for.
  */
 import { createHash } from "node:crypto";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { cleanElevation } from "../../src/lib/map/elevation";
-import { GROUND_FOLDER, GROUND_ZOOMS, groundFile, hasGround, quarter, type GroundNote } from "../../src/lib/map/own-ground";
+import { GROUND_FOLDER, GROUND_ZOOMS, groundFile, hasGround, listsFile, readLists, type GroundNote } from "../../src/lib/map/own-ground";
+import { part } from "../../src/lib/map/ground-first";
 import { coverOf, type Cell } from "../../src/lib/own-map/cells";
-import { tileId, writeFile } from "../../src/lib/own-map/pmtiles";
+import { readHeader, tileId, writeFile } from "../../src/lib/own-map/pmtiles";
 import { each, json, readJson } from "./build";
 import { again, ask, Refused } from "./net";
 import type { Store } from "./store";
@@ -81,7 +82,7 @@ export function rounded(px: Uint8ClampedArray, meters: number): Uint8ClampedArra
 
 /** Whether the app may draw a quarter of the tile before larger instead of this one. */
 export function isFlat(px: Uint8ClampedArray, parent: Uint8ClampedArray, ox: number, oy: number): boolean {
-  const guess = quarter(parent, SIZE, ox, oy);
+  const guess = part(parent, SIZE, 1, ox, oy);
   let off = 0;
   const most = (SIZE * SIZE) / 100;
   for (let i = 0; i < px.length; i += 4) if (Math.abs(value(px, i) - value(guess, i)) > FLAT_M * 256 && ++off > most) return false;
@@ -199,13 +200,47 @@ export async function buildGround(folder: string, cells: readonly Cell[], i: num
   return !failed;
 }
 
+/** The lists of a square's files in one (readLists), from how each of them begins. */
+export function packLists(files: readonly (readonly [name: string, start: Uint8Array])[]): Uint8Array {
+  const lists = files.map(([name, start]) => {
+    const h = readHeader(start);
+    return { name, at: h.dataOffset, list: gunzipSync(start.subarray(h.rootOffset, h.rootOffset + h.rootLength)) };
+  });
+  return zip(Buffer.concat([Buffer.from(`${JSON.stringify(lists.map((l) => [l.name, l.at, l.list.length]))}\n`), ...lists.map((l) => l.list)]));
+}
+
+/** Writes the lists of all files in a folder, one file for each square of zoom 7. `start`: how a file begins, START_BYTES of it. */
+export async function writeGroundLists(folder: string, { store, log }: Pick<GroundTools, "store" | "log">, start: (path: string) => Promise<Uint8Array>): Promise<number> {
+  checkFolder(folder);
+  const by = new Map<string, string[]>();
+  for (const { path } of await store.list(`${folder}/`)) {
+    const name = path.slice(folder.length + 1);
+    const m = /^([fc])\/(\d+)-(\d+)\.bin$/.exec(name);
+    if (!m) continue;
+    const square = listsFile(m[1] === "f" ? 7 : 10, Number(m[2]), Number(m[3]))!;
+    by.set(square, [...(by.get(square) ?? []), name]);
+  }
+  let bytes = 0;
+  await each([...by].sort(([a], [b]) => a.localeCompare(b)), 4, async ([square, names]) => {
+    const files: [string, Uint8Array][] = [];
+    await each(names, 12, async (name) => void files.push([name, await start(`${folder}/${name}`)]));
+    const data = packLists(files.sort(([a], [b]) => a.localeCompare(b)));
+    // Read back as the app does before it counts.
+    if (readLists(gunzipSync(data)).size !== names.length) throw new Error(`${square} doesn't have all lists`);
+    await store.put({ path: `${folder}/${square}`, type: "file", data });
+    bytes += data.length;
+  });
+  log(`${by.size} files of lists, ${(bytes / 1e6).toFixed(1)} MB`);
+  return by.size;
+}
+
 /** Counts everything, and puts it in use when it's whole and not too heavy. `trial`: only counts. */
 export async function finishGround(folder: string, cells: readonly Cell[], { store, log }: Pick<GroundTools, "store" | "log">, trial = false, most = MOST_GROUND_BYTES): Promise<boolean> {
   checkFolder(folder);
   const done = await allDone(folder, store);
   const missing = groundSteps(cells).filter((s) => !done[s.id]);
   const total = Object.values(done).reduce(plus, NONE);
-  const there = (await store.list(`${folder}/`)).filter((f) => f.path.endsWith(".bin"));
+  const there = (await store.list(`${folder}/`)).filter((f) => f.path.endsWith(".bin") && !f.path.startsWith(`${folder}/i/`));
   const bytes = there.reduce((n, f) => n + f.size, 0);
   log(`${folder}: ${total.files} files, ${(total.bytes / 1e9).toFixed(2)} GB, ${total.tiles} tiles, ${total.flat} flat ones left out`);
   const wrong = [
@@ -218,6 +253,11 @@ export async function finishGround(folder: string, cells: readonly Cell[], { sto
     return false;
   }
   if (!trial) {
+    await writeGroundLists(folder, { store, log }, async (path) => {
+      const data = await store.get(path);
+      if (!data) throw new Error(`${path} is gone`);
+      return data;
+    });
     await store.put(json("ground.json", { version: 1, folder, cover: coverOf(cells) } satisfies GroundNote));
     log(`${folder} is in use`);
   }

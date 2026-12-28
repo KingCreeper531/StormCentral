@@ -45,8 +45,8 @@ export const DAILY: Record<string, string> = {
   "If it rains, usually no more than {amount}.": "Si llueve, por lo general no más de {amount}.",
   "Most likely light.": "Lo más probable es que sea ligera.",
   "If it snows, most likely light.": "Si nieva, lo más probable es que sea ligera.",
-  "The forecast has about {amount} for the hour.": "El pronóstico da unos {amount} para la hora.",
-  "The forecast has about {amount} in all.": "El pronóstico da unos {amount} en total.",
+  "The forecast has about {amount} for the hour.": "El pronóstico da alrededor de {amount} para la hora.",
+  "The forecast has about {amount} in all.": "El pronóstico da alrededor de {amount} en total.",
   "{temp}, feels like {feels}.": "{temp}, sensación térmica {feels}.",
   "Wind {speed} from the {dir}, gusts to {gust}.": "Viento de {speed} desde {dir}, ráfagas de hasta {gust}.",
   "Wind {speed} from the {dir}.": "Viento de {speed} desde {dir}.",
@@ -143,7 +143,7 @@ export const DAILY: Record<string, string> = {
   "Max {n} today": "Máx. {n} hoy",
   "Cloud cover {pct}": "Nubosidad {pct}",
   "No data": "Sin datos",
-  "No data on fire danger": "Sin datos sobre la amenaza de incendio",
+  "No data on fire danger": "Sin datos sobre el peligro de incendio",
   "No data on smoke": "Sin datos sobre el humo",
   "The forecast is missing humidity or wind for some of these days. Be careful with fire until it's known.":
     "Al pronóstico le falta la humedad o el viento de algunos de estos días. Ten cuidado con el fuego hasta que se sepa.",
@@ -155,7 +155,7 @@ export const DAILY: Record<string, string> = {
   "No data for part of these 3 hours": "Faltan datos de parte de estas 3 horas",
   "No flood stage set": "Sin nivel de inundación definido",
   "No data. Severe storms are possible without this outlook saying so, so keep an eye on the warnings.":
-    "Sin datos. Puede haber tormentas severas aunque esta perspectiva no lo diga; mantente atento a los avisos.",
+    "Sin datos. Puede haber tormentas severas aunque esta perspectiva no lo diga; no dejes de mirar los avisos.",
   "No data: {list}. The index is less sure, so be careful on the water.": "Sin datos: {list}. El índice es menos seguro; ten cuidado en el agua.",
   "Precipitation today": "Precipitación hoy",
   "Precipitation tomorrow": "Precipitación mañana",
@@ -170,8 +170,8 @@ export const DAILY: Record<string, string> = {
   "Earlier hours": "Horas anteriores",
   "Later hours": "Horas siguientes",
 
-  // ─── fire-smoke-panel.tsx ("la amenaza": the levels are feminine) ──────────
-  "Fire danger is {level}": "Amenaza de incendio {level}",
+  // ─── fire-smoke-panel.tsx ("la peligrosidad": the levels are feminine) ──────────
+  "Fire danger is {level}": "Peligrosidad de incendio {level}",
   "{level} on {day}": "{level} el {day}",
   "Through {day}": "Hasta el {day}",
   "Not above that through {day}": "No pasa de ahí hasta el {day}",
@@ -320,13 +320,13 @@ export const DAILY: Record<string, string> = {
   "Snow amounts are hard to forecast: most of the time it ends up in this range.":
     "La cantidad de nieve es difícil de pronosticar: la mayoría de las veces queda dentro de este rango.",
   "Thunder at {town}, {distance} {side}.": "Truenos en {town}, {distance} {side}.",
-  "The forecast has about {amount}.": "El pronóstico da unos {amount}.",
+  "The forecast has about {amount}.": "El pronóstico da alrededor de {amount}.",
   "Heavy at times.": "Fuerte por momentos.",
   "It may be heavy at times.": "Puede ser fuerte por momentos.",
   "Mostly light.": "Mayormente ligera.",
   "Light to moderate, by the forecast.": "De ligera a moderada, según el pronóstico.",
-  "About {amount} more by {time}.": "Unos {amount} más para {time}.",
-  "About {amount} more by {time}, usually no more than {most}.": "Unos {amount} más para {time}, por lo general no más de {most}.",
+  "About {amount} more by {time}.": "Alrededor de {amount} más para {time}.",
+  "About {amount} more by {time}, usually no more than {most}.": "Alrededor de {amount} más para {time}, por lo general no más de {most}.",
   "It goes on after that.": "Después sigue.",
   "The heaviest rain can be missing from the forecast. Go by the {event}.": "Al pronóstico le puede faltar la lluvia más fuerte. Guíate por: {event}.",
   // ─── icy-roads.ts ──────────────────────────────────────────────────────────

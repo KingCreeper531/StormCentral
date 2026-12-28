@@ -43,7 +43,7 @@ public class PlaceClockTest {
             PlaceClock clock = PlaceClock.at(c.getDouble("lat"), c.getDouble("lon"));
             assertEquals(c.getString("what"), "Until " + c.getString("en") + ". As it came.", WarningText.body(props, new ArrayList<JSONObject>(), now, clock, false, false));
             String es = c.getString("es");
-            assertEquals(c.getString("what"), "Hasta " + es + (es.endsWith(".") ? "" : ".") + " As it came.", WarningText.body(props, new ArrayList<JSONObject>(), now, clock, true, false));
+            assertEquals(c.getString("what"), "Hasta " + es + (es.endsWith(".") ? "" : ".") + " Refúgiate ahora.", WarningText.body(props, new ArrayList<JSONObject>(), now, clock, true, false));
         }
     }
 

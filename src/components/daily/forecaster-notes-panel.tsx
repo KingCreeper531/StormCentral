@@ -59,7 +59,7 @@ export function ForecasterNotesPanel({ now, className, fold }: PanelProps & { no
       className={className}
       fold={fold}
       icon={Newspaper}
-      line={d.summary?.items[0]}
+      line={d.summary?.items[0] && (t.lang === "en" ? "" : `${t("In English:")} `) + d.summary.items[0]}
       action={
         <a href={d.url} target="_blank" rel="noreferrer" className={HEAD_LINK}>
           {t("Original")}

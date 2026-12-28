@@ -16,11 +16,12 @@ import { dressStyle, SLOTS, type DressedStyle, type NamedPlace } from "@/lib/map
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { StreetKind } from "@/lib/map/street-lines";
 import { clampPadding, type Padding } from "@/lib/map/padding";
-import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, tilts, type BaseLayer, type MapStyle } from "@/lib/map/style";
+import { stands, startPitch } from "@/lib/map/stands";
+import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, tilts, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
-import { BasemapStyle } from "./basemap-style";
+import { BasemapStyle, loadTerrain, loadTilt } from "./basemap-style";
 import type { AddonsParts } from "@/store/addons-store";
 import { ADDONS } from "@/store/late";
 import { useFrom, useLate } from "@/store/late-store";
@@ -56,12 +57,15 @@ interface MapCtx {
   /** The satellite map stands in for the basemap's area fills (set by SatelliteMapLayer). */
   satellite: boolean;
   setSatellite: (on: boolean) => void;
+  /** The county lines are drawn over the radar in place of the basemap's (set by StreetLinesLayer). */
+  countiesOver: boolean;
+  setCountiesOver: (on: boolean) => void;
 }
 
 type LoadedMap = Pick<MapCtx, "map" | "font" | "basemap" | "baseLayers" | "dark">;
 const NO_LAYERS: ReadonlySet<string> = new Set();
 const UNLOADED: LoadedMap = { map: null, font: [], basemap: NO_LAYERS, baseLayers: [], dark: true };
-const Ctx = createContext<MapCtx>({ ...UNLOADED, satellite: false, setSatellite: () => {} });
+const Ctx = createContext<MapCtx>({ ...UNLOADED, satellite: false, setSatellite: () => {}, countiesOver: false, setCountiesOver: () => {} });
 
 /**
  * True while the map still has a style. React may run the MapView's cleanup
@@ -152,7 +156,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
   const [satellite, setSatellite] = useState(false);
-  const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite }), [loaded, satellite]);
+  const [countiesOver, setCountiesOver] = useState(() => !!streets?.includes("county"));
+  const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite, countiesOver, setCountiesOver }), [loaded, satellite, countiesOver]);
   const supported = useSyncExternalStore(noSubscribe, hasWebGL2, () => true);
   // Building a map takes a phone half a second or more: the page around it, with any warning, is seen before, and can be tapped.
   const drawn = useDrawn();
@@ -209,8 +214,13 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       setWorkerUrl(mapWorkerUrl(getVersion()));
       workerConfigured = true;
     }
-    const tilted = allow3d && interactive && tilts(useMapStyleStore.getState().style);
+    const saved = useMapStyleStore.getState().style;
+    const chosen = look.current.restyle?.(saved, isDarkBasemap(basemapId)) ?? saved;
+    const tilted = allow3d && interactive && tilts(chosen);
+    if (tilted) void loadTilt();
+    if (tilted && chosen.terrain3d) void loadTerrain();
     const view = lastView.current;
+    const up = stands(chosen, view?.zoom ?? zoom);
     const styleUrl = basemapUrl(basemapId, MAPTILER_KEY);
     const noTiles = !!ownLang && ownGone.current;
     let map: MlMap;
@@ -238,7 +248,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         touchPitch: false,
         // Flat unless something is in 3D (BasemapStyle unlocks tilting); starting tilted means
         // the first fly to the location keeps the tilt instead of cutting it short.
-        ...(tilted ? { pitch: startPitch(view), maxPitch: MAX_PITCH } : { maxPitch: 0 }),
+        ...(tilted ? { pitch: startPitch(view, up), maxPitch: MAX_PITCH } : { maxPitch: 0 }),
         // Bounded per-source cache of tiles off screen: with one source per radar
         // frame (up to 20+ in a loop) this is what keeps GPU memory flat during
         // long loops and after panning around. 48 here meant about a thousand

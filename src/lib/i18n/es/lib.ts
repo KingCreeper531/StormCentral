@@ -315,7 +315,7 @@ export const LIB: Record<string, string> = {
   "Enterprise (IP55, Matrice class)": "Empresarial (IP55, clase Matrice)",
   "FPV / racing quad": "FPV / cuadricóptero de carreras",
   "Wind at altitude": "Viento en altitud",
-  "About {pct}% of airframe limit, estimated from the wind near the ground": "Aprox. {pct} % del límite de la aeronave, estimado a partir del viento cerca del suelo",
+  "About {pct}% of airframe limit, estimated from the wind near the ground": "Aprox. {pct}% del límite de la aeronave, estimado a partir del viento cerca del suelo",
   Gusts: "Ráfagas",
   Precipitation: "Precipitación",
   Visibility: "Visibilidad",
@@ -362,7 +362,7 @@ export const LIB: Record<string, string> = {
   "Flow rising fast — turbid water": "Caudal en rápido aumento: agua turbia",
   "Stable river flow": "Caudal del río estable",
   Thunderstorms: "Tormentas eléctricas",
-  "Lightning risk — get off the water when thunder is audible.": "Riesgo de rayos: sal del agua cuando oigas truenos.",
+  "Lightning risk — get off the water when thunder is audible.": "Riesgo de rayos: vuelve a tierra en cuanto oigas truenos.",
   "Light rain washes in food": "La lluvia ligera arrastra alimento al agua",
 
   // ─── science/air.ts (US AQI categories; "Good" is with the bite index) ─────

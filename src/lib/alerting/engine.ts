@@ -28,6 +28,7 @@ import { canadaNotification } from "./canada-words";
 import { clockAround, clockBy, clockOf, dayKeyAt, endBy, formatTemp, hashId, untilBy } from "./format";
 import { knownList, type WarnedList } from "./known-list";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
+import { ownLine } from "../own-advice";
 import { headlineOf } from "../statement-headline";
 import { zoneInUS } from "../us-clocks";
 import { isQuietFlood, noteRang } from "./quiet-floods";
@@ -160,12 +161,16 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
     tags.length ? `${tags.map((t) => translate(lang, t)).join(", ")}.` : "",
     flood,
   ].filter(Boolean).join(" ");
-  const detail = (flood ? translate(lang, NOT_THROUGH) : headlineOf(a) || a.areaDesc || "").replace(/\s+/g, " ").trim();
   const both = alsoOn(a, listed, now, lang);
+  const action = place.example && !from ? namedAction(a, !!both, lang) : "";
+  // Its headline is English: to others, what to do in their own words, and only what we have none for with a word before it.
+  const own = both || action ? " " : ownLine(a, translator(lang));
+  const said = headlineOf(a) || a.areaDesc || "";
+  const detail = (flood ? translate(lang, NOT_THROUGH) : lang === "en" ? said : own || (headlineOf(a) ? `${translate(lang, "In English:")} ${said}` : said)).replace(/\s+/g, " ").trim();
   return {
     id: hashId(idOf(news, spot)),
     title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: alertName(lang, a), place: place.name }),
-    body: [lead, oneStop(when), place.example && !from ? namedAction(a, !!both, lang) : "", both, detail.length > 140 ? `${detail.slice(0, 137)}…` : place.example && /\w$/.test(detail) ? `${detail}.` : detail, place.example ? translate(lang, ASK) : ""].filter(Boolean).join(" "),
+    body: [lead, oneStop(when), action, both, !own.trim() && detail.length > 140 ? `${detail.slice(0, 137)}…` : place.example && /\w$/.test(detail) ? `${detail}.` : detail, place.example ? translate(lang, ASK) : ""].filter(Boolean).join(" "),
     kind: "warning",
   };
 }

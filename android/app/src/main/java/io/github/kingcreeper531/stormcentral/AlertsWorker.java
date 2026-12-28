@@ -670,7 +670,7 @@ public final class AlertsWorker extends Worker {
         String unit = mi ? "mi" : "km";
         String dist = d < 1.5
                 ? (mi ? Lang.pick(es, "within a mile", "a menos de una milla") : Lang.pick(es, "within a kilometre", "a menos de un kilómetro"))
-                : Lang.fill(Lang.pick(es, "about {n} {unit} away", "a unos {n} {unit}"), "n", Math.round(d), "unit", unit);
+                : Lang.fill(Lang.pick(es, "about {n} {unit} away", "a cerca de {n} {unit}"), "n", Math.round(d), "unit", unit);
         boolean shown = Notifier.show(ctx, id("lightning:" + spot(p) + ":" + (now / LIGHTNING_COOLDOWN_MS)), Notifier.LIGHTNING,
                 Lang.fill(Lang.pick(es, "Lightning near {place}", "Rayos cerca de {place}"), "place", p.name),
                 Lang.fill(Lang.pick(es, "Lightning detected {distance} in the last 15 minutes. When thunder roars, go indoors.",
@@ -958,7 +958,7 @@ public final class AlertsWorker extends Worker {
         String title = o[0] < 5 ? soon[1] : Lang.fill(soon[0], "n", roundMinutes(o[0]));
         String what = (es ? whatEs : whatEn)[kind][intensity];
         String body = o[1] < 0
-                ? Lang.fill(Lang.pick(es, "{what} at {place}, lasting at least {h} hours.", "{what} en {place}, durante al menos {h} horas."),
+                ? Lang.fill(Lang.pick(es, "{what} at {place}, lasting at least {h} hours.", "{what} en {place}, durante {h} h o más."),
                         "what", what, "place", place.name, "h", Math.max(1, Math.round((o[3] - o[0]) / 60)))
                 : Lang.fill(Lang.pick(es, "{what} at {place}, lasting about {n} min.", "{what} en {place}, durante unos {n} min."),
                         "what", what, "place", place.name, "n", roundMinutes(Math.max(15, o[1] - o[0])));
@@ -1032,7 +1032,7 @@ public final class AlertsWorker extends Worker {
                         "dir", es ? COMPASS_ES[i] : COMPASS_EN[i], "speed", Units.wind(kt * 1.852, windUnit)));
             }
             if (s.optBoolean("turns")) body.append(" ").append(Lang.pick(es, "The radar sees it spinning.", "El radar ve vientos que giran dentro de la tormenta."));
-            if (tvs) body.append(" ").append(Lang.pick(es, "Watch for a tornado warning and be ready to take shelter.", "Mantente atento a un aviso de tornado y listo para refugiarte."));
+            if (tvs) body.append(" ").append(Lang.pick(es, "Watch for a tornado warning and be ready to take shelter.", "Mantente al tanto por si hay un aviso de tornado y prepárate para refugiarte."));
             // Last, with what it brings: it counts as told from here on. In between, its hail read as the other's.
             if (first != null) {
                 int firstLevel = first.optInt("level", 0);
