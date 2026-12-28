@@ -7,7 +7,7 @@ import { useMagnitude } from "@/hooks/use-magnitude";
 import { CATEGORIES } from "@/lib/community";
 import { placeName as stormPlace } from "@/lib/feeds/report-words-more";
 import { useT } from "@/lib/i18n/use-t";
-import { LSR_HOURS, officialTitle, postTitle, type NearbyReport } from "@/lib/nearby-reports";
+import { LSR_HOURS, LSR_SINCE, officialTitle, postTitle, type NearbyReport } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
@@ -63,7 +63,7 @@ function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; 
 export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus }: { data: RadarData; selection: Selection | null; onFocus: (kind: SelectionKind, id: string, lon: number, lat: number) => void }) {
   const t = useT();
   const fmt = useFormat();
-  const { layers, nearby, archived } = d;
+  const { layers, nearby, archived, now } = d;
   const official = layers.showStormReports;
   const spotters = layers.showReports && COMMUNITY_ENABLED;
   const waiting = (official && !d.none.lsr) || (spotters && !d.none.posts);
@@ -109,7 +109,10 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
       ) : (
         // With one of the two missing it isn't known that there are none.
         !failed &&
-        (official || spotters) && (
+        (official || spotters) &&
+        (now < LSR_SINCE ? (
+          <EmptyState title={t("Storm reports don't go back this far.")} />
+        ) : (
           <EmptyState title={archived ? t("No storm reports nearby then") : t("No reports nearby")}>
             {t(
               // Whose: elsewhere other people may well have reported something.
@@ -121,7 +124,7 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
               within,
             )}
           </EmptyState>
-        )
+        ))
       )}
       <div className="space-y-2 px-4 pt-2.5 pb-4 text-xs leading-[1.125rem] text-ink-2 md:px-6">
         {!official && <Hidden text={t("Official storm reports are switched off.")} button={t("Show storm reports")} onShow={() => d.setRadar({ showStormReports: true })} />}

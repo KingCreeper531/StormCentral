@@ -13,11 +13,9 @@ vi.mock("@/hooks/use-safe-colors", () => ({ useCanRecolor: () => true }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ satImage: null, loop: { frames: page.frames, index: page.index, liveCount: 0, area: "conus", drawn: { frames: [] }, beside: [], without: [], missing: [], ...page.loop } }) }));
 // What the region for a screen reader is given at each picture.
 vi.mock("../ui/told-once", () => ({ ToldOnce: ({ notes }: { notes: { about: string; text: string }[] }) => (page.told.push(notes.map((n) => `${n.about}: ${n.text}`).join(" ")), null) }));
-vi.mock("./ground-note", () => ({ GroundNote: () => null }));
-vi.mock("./scan-note", () => ({ ScanNote: () => null }));
 
 const loc = { lat: 35.2, lon: -97.4 };
-const data = { loc, bbox: { west: -99, east: -96, south: 34, north: 37 }, placeName: "Norman", layers: { satellite: "off", modelField: "off" }, radar: { snow: "off" }, product: {}, alerts: { all: [] }, now: frame.time };
+const data = { loc, zoom: () => 7, bbox: { west: -99, east: -96, south: 34, north: 37 }, placeName: "Norman", layers: { satellite: "off", modelField: "off" }, radar: { snow: "off" }, product: {}, alerts: { all: [] }, now: frame.time };
 const notes = (led: boolean) => renderToStaticMarkup(createElement(MapNotes, { data, legends: false, led, onPickDate: () => {} } as unknown as React.ComponentProps<typeof MapNotes>));
 beforeEach(() => void Object.assign(page, { lang: "en", index: 0, frames: [frame], loop: {}, told: [] }));
 
