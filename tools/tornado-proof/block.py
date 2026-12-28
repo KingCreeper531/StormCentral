@@ -3,6 +3,7 @@ Opens a proof block for one or two frozen versions (RULES.md, VERSION-2.md). Two
 
   python block.py rows  <plan.json> <private folder>             each version speaks about the block's days; the SHA-256 of its rows go into marks.json
   python block.py count <plan.json> <private folder> <commit>    only if marks.json was pushed in that commit: the truth, the judge, the first look
+  python block.py check <plan.json> <private folder>            only the list and the frozen files; opens nothing
   either with --rehearse: open days only, nothing is opened, no commit needed
 
 plan.json: {"block": "block 1", "list": "<file with the days>", "public": "<folder for marks.json and result.json>", "record": "<folder of prepare.py, may be empty>",
@@ -10,6 +11,7 @@ plan.json: {"block": "block 1", "list": "<file with the days>", "public": "<fold
 "one": this version gets the rows of that one with --one, so nothing is run twice.
 
 No day's name comes onto the screen or into the public folder: what the programs say goes to <private folder>/log.txt, and here every date is masked.
+The table without the biggest day is only on the screen and in the private folder: beside the whole one it would tell which day that was.
 """
 import hashlib
 import json
@@ -46,7 +48,8 @@ def run(*command, show=False):
     return p.stdout
 
 
-days = sorted(set(open(plan["list"]).read().split()))
+# A block's file has two more lines, its name and the secret text (draw_blocks.py): only whole dates are days.
+days = sorted(set(re.findall(r"^20\d\d-\d\d-\d\d$", open(plan["list"]).read(), re.M)))
 with open(os.path.join(HERE, "blocks.json")) as f:
     book = json.load(f)
 if rehearse:
@@ -57,6 +60,8 @@ else:
     run(sys.executable, "-W", "ignore", os.path.join(HERE, "draw_blocks.py"), "check", plan["list"])
     if sha(plan["list"]) != book[plan["block"]]["sha256"]:
         raise SystemExit("not the list whose checksum was published")
+    if len(days) != book[plan["block"]]["days"]:
+        raise SystemExit("not as many days as were published")
     if book[plan["block"]]["used_by"]:
         raise SystemExit("this block is used up")
 for v in plan["versions"]:
@@ -71,6 +76,8 @@ for v in plan["versions"]:
 book_of_marks = f"{public}/marks.json"
 print(f"{now()}: {plan['block']}, {len(days)} days; the list and every frozen file are the ones named", flush=True)
 
+if step == "check":
+    raise SystemExit(0)
 if step == "rows":
     if os.path.exists(book_of_marks):
         raise SystemExit("the rows are made and fixed already")
@@ -126,7 +133,7 @@ for v in plan["versions"]:
     with open(f"{private}/{v['name']}-result.json", "w") as f:
         json.dump(r | {"days of 2026": newest}, f, indent=1, default=str)
     big = r["without_the_biggest_day"]
-    results[v["name"]] = {"levels": levels, "all four limits": r["good_enough"], "limits": r["limits"], "all days": r["all_days"], "without the biggest day": big["table"], "days of 2026": newest}
+    results[v["name"]] = {"levels": levels, "all four limits": r["good_enough"], "limits": r["limits"], "all days": r["all_days"], "days of 2026": newest}
     a = r["all_days"]
     print(f"\n{'=' * 20} {v['name']}: {'MEETS ALL FOUR LIMITS' if r['good_enough'] else 'MISSES A LIMIT'} {'=' * 20}\n{a['tornadoes']} tornadoes, {a['ef2_and_stronger']} of EF2 and stronger; on {a['days_with_ProbSevere']} days ProbSevere is there\n")
     print("\n".join(("  met    " if x else "  MISSED ") + k for k, x in r["limits"].items()), f"\n\n{J.text(a)}\n\nAt the same number of marks, right marks (90% range of the difference a day):")
@@ -142,5 +149,6 @@ if len(plan["versions"]) == 2:
         look[f"{goal} marks a day"] = hide(run(sys.executable, "-W", "ignore", os.path.join(HERE, "gain.py"), truth, listed, f"{private}/{a}.parquet", f"{private}/{b}.parquet", goal, show=True))
 clean = lambda x: x.item() if hasattr(x, "item") else str(x)
 with open(f"{public}/result.json", "w") as f:
-    f.write(hide(json.dumps({"block": plan["block"], "counted": now(), "rows": fixed, "versions": results, "first look": look}, indent=1, default=clean)))
+    text = hide(json.dumps({"block": plan["block"], "rows": fixed, "versions": results, "first look": look}, indent=1, default=clean))
+    f.write(json.dumps({"counted": now()})[:-1] + "," + text[1:])
 print(f"\n{now()}: counted. Tell the parent session before anything else. The list stays secret; used_by in blocks.json is still to be set.")
