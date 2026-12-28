@@ -27,19 +27,20 @@ export function SeeIn3d({ cell }: { cell: StormCell }) {
   );
 }
 
-/** The same for a storm of the archive's list, under its date (archive-strip). The scan is the one nearest to what the time bar shows. */
+/** The same for a storm of the archive's list, under its date (archive-strip). The scan is the one nearest to where the time bar stands. */
 export function ReplayIn3d({ event }: { event: ArchiveEvent }) {
   const t = useT();
   const { loop } = useLoop();
   const id = `replay-${event.id}`;
+  // Its own card closes it: twice would only cover more of the storm.
   const on = useStorm3d((s) => s.cell?.id === id);
-  if (!on && !roomForMap()) return null;
-  const frame = loop.frames[loop.index];
-  const at = frame?.time ?? Date.parse(event.at);
+  if (on || !roomForMap()) return null;
+  // While it plays, whatever moment is on the map just now says nothing: then the one the storm is listed for.
+  const at = (loop.playing ? null : loop.frames[loop.index]?.time) ?? Date.parse(event.at);
   return (
-    <Button size="sm" className="w-full" onClick={() => (on ? closeStorm3d() : showStorm3d({ id, lat: event.lat, lon: event.lon, icao: event.site, replay: { name: t(event.name), at } }))}>
+    <Button size="sm" className="w-full" onClick={() => showStorm3d({ id, lat: event.lat, lon: event.lon, icao: event.site, replay: { name: t(event.name), at } })}>
       <Box className="size-4" aria-hidden />
-      {t(on ? "Close the 3D storm" : "See it in 3D over the map")}
+      {t("See it in 3D over the map")}
     </Button>
   );
 }

@@ -25,6 +25,12 @@ export const getSite = (icao: string | null | undefined) => (icao ? BY_ID.get(ic
 /** A radar by its id, or by the storm feed's short one ("GLD" is KGLD at Goodland). */
 export const radarSite = (id: string) => [id, `K${id}`, `P${id}`, `T${id}`].map(getSite).find(Boolean);
 
+/** Where a radar's antenna stands. Its own files say so only since 2008: the reader of a file takes this for the older ones. */
+export function antennaOf(id: string) {
+  const site = radarSite(id);
+  return site && { lat: site.lat, lon: site.lon, heightM: NEXRAD_SITES.find((s) => s[0] === site.icao)?.[5] };
+}
+
 /** The town a radar is called after; the id where we don't know it. */
 export const radarTown = (id: string) => radarSite(id)?.place ?? id;
 

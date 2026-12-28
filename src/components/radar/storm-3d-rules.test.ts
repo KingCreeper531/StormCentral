@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { closeStorm3d, sameTime, showStorm3d, standsAlone, useStorm3d } from "@/store/storm-3d-store";
+import { ARCHIVE_EVENTS } from "@/lib/radar/archive-events";
+import { antennaOf } from "@/lib/radar/site-utils";
 import { WARNINGS_SRC } from "../map/layers/warnings-style";
 import { endsBy, inPicture, nearestScan, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
 
@@ -113,4 +115,9 @@ describe("an old storm", () => {
     expect(sameTime(0, 6 * 60_000)).toBe(true);
     expect(sameTime(0, 15 * 60_000)).toBe(false);
   });
+});
+
+it("knows where every radar of the archive stands: files from before 2008 don't say", () => {
+  for (const e of ARCHIVE_EVENTS) expect(antennaOf(e.site), e.id).toMatchObject({ lat: expect.any(Number), lon: expect.any(Number), heightM: expect.any(Number) });
+  expect(antennaOf("nowhere")).toBeUndefined();
 });

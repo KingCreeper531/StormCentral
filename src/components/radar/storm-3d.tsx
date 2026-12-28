@@ -29,7 +29,7 @@ import { slowConnection } from "@/lib/connection";
 import { mercator } from "@/lib/pro/volume-over-map";
 import type { Map as MlMap } from "maplibre-gl";
 import { legendOf } from "@/lib/radar/safe-colors";
-import { radarSite, radarTown } from "@/lib/radar/site-utils";
+import { antennaOf, radarSite, radarTown } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
@@ -183,7 +183,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     queryKey: ["storm-3d", name, cell.lat, cell.lon, safe],
     queryFn: async () => {
       await afterWarnings(client);
-      const { sweeps } = await decodeVolume(file!.files, "REF", undefined, toward(radarSite(cell.icao), cell));
+      const { sweeps } = await decodeVolume(file!.files, "REF", antennaOf(cell.icao), toward(radarSite(cell.icao), cell));
       const scale = safe ? { ...DECODED_SCALES.ref, stops: [...legendOf("reflectivity", "safe")] } : DECODED_SCALES.ref;
       return stormScanOffThread({ key: `${name}|REF`, sweeps }, { focus: cell, radiusKm: RADIUS_KM, threshold: LEAST_DBZ, scale, across: touch() ? ACROSS.phone : ACROSS.computer, light: mapSun(new Date(file!.time), cell.lat, cell.lon).toward });
     },

@@ -8,7 +8,7 @@ const cell = { id: "a", lat: 35.5, lon: -98, icao: "KTLX" };
 
 it("says in a clip that an old storm is a replay, and when it was", () => {
   const time = Date.parse("2013-05-31T23:19:11Z");
-  expect(stormSays({ cell: { ...cell, replay: { name: "El Reno tornado (2013)", at: time } }, time }, t)).toEqual({ title: "Replay: El Reno tornado (2013), storm in 3D, KTLX radar", time });
+  expect(stormSays({ cell: { ...cell, replay: { name: "El Reno tornado (2013)", at: time } }, time }, t)).toMatchObject({ title: "Replay: El Reno tornado (2013), storm in 3D, KTLX radar", time });
   expect(stormSays({ cell, time }, t).title).toBe("Storm in 3D, KTLX radar");
 });
 

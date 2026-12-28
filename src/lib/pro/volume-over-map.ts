@@ -64,7 +64,10 @@ const SPECK = { gates: 40, km: 1.5 };
 
 const speckCell = (xKm: number, yKm: number) => (Math.floor(xKm / SPECK.km) + 4096) * 8192 + Math.floor(yKm / SPECK.km) + 4096;
 /** Where there's more than lone specks (which hanging over a city in 3D would look like things): cells of SPECK.km around the storm's middle. */
-function storms(p: VolumePoints): ReadonlySet<number> {
+function storms(p: VolumePoints, sweeps: readonly Sweep[]): ReadonlySet<number> {
+  // Counted as today's gates, a quarter of a kilometer long and half a degree wide: until 2008 one was as large as eight of them.
+  const first = sweeps[0]!;
+  const size = Math.max(1, (first.gateKm / 0.25) * ((first.azWidth[0] ?? 0.5) / 0.5));
   const n = new Map<number, number>();
   for (let i = 0; i < p.count; i++) {
     const k = speckCell(p.positions[3 * i]!, p.positions[3 * i + 1]!);
@@ -75,7 +78,7 @@ function storms(p: VolumePoints): ReadonlySet<number> {
     let around = 0;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) around += n.get(k + a * 8192 + b) ?? 0;
     // Thinned both ways there are fewer of them.
-    if (around * p.stride ** 2 >= SPECK.gates) some.add(k);
+    if (around * p.stride ** 2 * size >= SPECK.gates) some.add(k);
   }
   return some;
 }
@@ -402,7 +405,7 @@ export function stormScan(sweeps: readonly Sweep[], o: VolumeOptions & StormLook
   if (!first || !last) return null;
   // What's said of it goes by every gate, however fine this device draws them.
   const all = volumePoints(sweeps, { ...o, fill: false, maxPoints: Infinity });
-  const some = storms(all);
+  const some = storms(all, sweeps);
   const kept: number[] = [];
   for (let i = 0; i < all.count; i++) if (some.has(speckCell(all.positions[3 * i]!, all.positions[3 * i + 1]!))) kept.push(i);
   const every = only(all, kept);

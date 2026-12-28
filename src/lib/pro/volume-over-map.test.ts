@@ -178,6 +178,15 @@ describe("a storm over the map", () => {
     expect(stormScan([speck], options)).toBeNull();
     expect(stormScan([sweep(0.5, () => null)], options)).toBeNull();
   });
+  it("finds a storm in the coarse scans of before 2008 too, of one degree and one kilometer", () => {
+    const old = (elevation: number): Sweep => {
+      const [nRadials, nGates] = [360, 150];
+      const data = new Uint8Array(nRadials * nGates);
+      for (let r = 0; r < nRadials; r++) for (let g = 0; g < nGates; g++) if (Math.abs(r + 0.5 - 272) < 4 && Math.abs(g + 0.5 - 40) < 3) data[r * nGates + g] = 50 * 2 + 66;
+      return { ...sweep(elevation, () => null), nRadials, nGates, firstGateKm: 0.5, gateKm: 1, azStart: Float32Array.from({ length: nRadials }, (_, i) => i), azWidth: new Float32Array(nRadials).fill(1), data };
+    };
+    expect(stormScan([old(0.5)], options)?.top.km).toBeGreaterThan(0.5);
+  });
   it("says the same of a storm that's drawn coarser", () => {
     const [fine, coarse] = [stormScan(tower([0.5, 10]), options)!, stormScan(tower([0.5, 10]), { ...options, across: 64 })!];
     expect(coarse.cells.length).toBeLessThan(fine.cells.length);
