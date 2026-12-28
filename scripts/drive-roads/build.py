@@ -203,12 +203,13 @@ def turning_lane(road) -> bool:
     return for_trucks(road) or bool(road["speed_limits"])
 
 
-def allowed(road) -> tuple[bool, bool, str]:
-    """Whether cars may drive it there and back, and when it's closed by the season."""
+def allowed(road) -> tuple[bool, bool, str, bool]:
+    """Whether cars may drive it there and back, when it's closed by the season, and whether it would count as closed if it weren't for `turning_lane`."""
     there = back = True
     season = ""
     signed = False
     lane = None
+    ignored = False
     for a in restrictions(road):
         when = a["when"] or {}
         modes = when.get("mode")
@@ -217,6 +218,7 @@ def allowed(road) -> tuple[bool, bool, str]:
             if lane is None:
                 lane = turning_lane(road)
             if lane:
+                ignored = ignored or share(a["between"]) >= MOST_OF_IT
                 continue
         if not (modes is None or CAR & set(modes)) or when.get("vehicle") or share(a["between"]) < MOST_OF_IT:
             continue
@@ -236,7 +238,7 @@ def allowed(road) -> tuple[bool, bool, str]:
             signed = True
     if signed and not (there or back):
         there = back = True
-    return there, back, season
+    return there, back, season, ignored
 
 
 def speeds(road) -> list[float]:
@@ -311,12 +313,13 @@ def connectors_in(file: str) -> np.ndarray:
     return np.fromiter((number_of(name) for name in names), np.uint64, len(names))
 
 
-def cut(file: str) -> int:
-    """Writes a file's pieces: each road cut where another one of ours joins it."""
+def cut(file: str) -> tuple[int, collections.Counter]:
+    """Writes a file's pieces: each road cut where another one of ours joins it. Says how many, and the kilometres `turning_lane` opened, by road and place."""
     shared = np.load("shared.npy", mmap_mode="r")
     pieces, lines, numbers, seasons = [], [], [], []
+    lanes = collections.Counter()
     for road in kept_roads(file).to_pylist():
-        there, back, season = allowed(road)
+        there, back, season, ignored = allowed(road)
         sure = doubt(road)
         line = corners_of(road)
         if not (there or back) or abandoned(road) or sure == UNBUILT or line is None:
@@ -333,6 +336,9 @@ def cut(file: str) -> int:
         cuts = np.nonzero(junction)[0]
         speed = speeds(road)
         rank, number = route(road) or (9, "")
+        if ignored:
+            lon, lat = line[len(line) // 2]
+            lanes[f"{number} near {lat:.0f}, {lon:.0f}"] += total / 1000
 
         def point(metres):
             return [np.interp(metres, so_far, line[:, 0]), np.interp(metres, so_far, line[:, 1])]
@@ -350,12 +356,12 @@ def cut(file: str) -> int:
             numbers.append(number)
             seasons.append(season)
     if not pieces:
-        return 0
+        return 0, lanes
     out = "ext/" + os.path.basename(file).removesuffix(".arrow")
     np.savez(f"{out}.npz", pieces=np.array(pieces, PIECE), corners=np.array([len(x) for x in lines], np.uint32), lines=np.concatenate(lines))
     with open(f"{out}.pkl", "wb") as f:
         pickle.dump((numbers, seasons), f)
-    return len(pieces)
+    return len(pieces), lanes
 
 
 def extract():
@@ -367,7 +373,11 @@ def extract():
         connectors, times = np.unique(np.concatenate(pool.map(connectors_in, files, chunksize=1)), return_counts=True)
         np.save("shared.npy", connectors[times > 1])
         print(len(connectors), "connectors,", (times > 1).sum(), "junctions")
-        print(sum(pool.map(cut, files, chunksize=1)), "pieces")
+        done = pool.map(cut, files, chunksize=1)
+    print(sum(pieces for pieces, _ in done), "pieces")
+    # To be read: a highway really closed by a slide could be among them, where a mapper wrote no reason.
+    lanes = sum((lanes for _, lanes in done), collections.Counter())
+    print(f"marked closed without a reason, taken for a turning lane: {sum(lanes.values()):.0f} km;", ", ".join(f"{name} ({km:.1f})" for name, km in lanes.most_common()))
 
 
 # ── 4. All in one, and which state each is in ────────────────────────────────────

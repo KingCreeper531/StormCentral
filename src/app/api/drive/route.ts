@@ -4,6 +4,7 @@ import type { DriveAnswer } from "@/lib/drive/answer";
 import { DRIVES } from "@/lib/drive/setting";
 import { makeTrip } from "@/lib/drive/trip";
 import { readJson } from "@/lib/server/body";
+import { crossings } from "@/lib/server/crossings";
 import { airports, nwsMap, stormList } from "@/lib/server/nws-map";
 import { clientIp, memoryRateLimit } from "@/lib/server/rate-limit";
 import { townNear } from "@/lib/server/town-near";
@@ -76,6 +77,6 @@ async function tripFor(from: { lat: number; lon: number }, to: { lat: number; lo
   const sure = !!storms && !storms.from && !storms.old && !storms.unread && !storms.noOutline?.length;
   // Neither the list nor a single warning: nothing was looked at.
   const none = map.missing === null && !alerts.length;
-  const trip = await makeTrip(answer.body, [from, to], leave, { alerts, incomplete: old || !sure || map.missing === null || map.missing.length > 0, checked: none ? null : (map.asOf ?? now), age: now - (map.asOf ?? now), exact: exactOf, airports: reports }, (p) => townNear(p).catch(() => null));
+  const trip = await makeTrip(answer.body, [from, to], leave, { alerts, incomplete: old || !sure || map.missing === null || map.missing.length > 0, checked: none ? null : (map.asOf ?? now), age: now - (map.asOf ?? now), exact: exactOf, airports: reports, crossings }, (p) => townNear(p).catch(() => null));
   return Response.json(trip, { headers: { "Cache-Control": "no-store" } });
 }
