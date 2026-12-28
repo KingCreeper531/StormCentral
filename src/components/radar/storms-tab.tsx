@@ -1,7 +1,9 @@
 "use client";
 
 import { memo } from "react";
+import { useForecast, useIncomingStorms } from "@/hooks/queries";
 import { useIn48 } from "@/hooks/use-in48";
+import { trueTime } from "@/lib/feeds/true-time";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { LSR_HOURS } from "@/lib/nearby-reports";
@@ -37,6 +39,10 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
   const { layers, radar, now, timeZone, loc } = d;
   const west = inTyphoonWaters(loc);
   const outside = useIn48(loc) === false;
+  // Asked for by the storm tracking on this page, where it hangs on that (hooks/use-opening).
+  const told = useIncomingStorms(false);
+  const sky = useForecast().data?.current;
+  const rain = !!told.data?.overRain && !sky?.thunder && (sky?.code ?? 0) < 95 && now - trueTime(told.dataUpdatedAt) <= 3 * 60_000;
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   // The storms overhead first: "No active tropical cyclones" at the top read as "no storm". One out near the place leads.
   const near = d.storms.some((s) => haversineKm(s, loc) <= NEAR_CYCLONE_KM);
@@ -69,7 +75,7 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
       {near && cyclones}
       {(layers.showCells || layers.showTvs) && (
         <Section title={layers.showCells ? "Radar storm cells" : "Radar-detected rotation"} pending={d.cells.isPending} query={d.cells} what={CELLS}>
-          <StormCellList warned={warnedAt(d.alerts.ranked, !(d.alerts.warningsFailed || d.alerts.warningsLoading))} waits={!d.none.cells && <Waits query={d.cells} what={CELLS} />} cells={d.cellList} known={d.allCells} warnings={d.alerts.holding} rotationsOnly={!layers.showCells} abroad={d.abroad || outside} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
+          <StormCellList warned={warnedAt(d.alerts.ranked, !(d.alerts.warningsFailed || d.alerts.warningsLoading))} waits={!d.none.cells && <Waits query={d.cells} what={CELLS} />} cells={d.cellList} known={d.allCells} warnings={d.alerts.holding} rotationsOnly={!layers.showCells} rain={rain} abroad={d.abroad || outside} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
         </Section>
       )}
       {!near && cyclones}

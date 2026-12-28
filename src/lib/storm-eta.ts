@@ -108,6 +108,8 @@ export interface StormEtaResponse {
   over?: number;
   /** Where those are now. */
   overAt?: LatLon[];
+  /** From the server alone: none of them is a storm (lib/storm-word). */
+  overRain?: true;
   /** A strong storm is within `PASS_KM` of the place now: one that was due here may still be. */
   near?: boolean;
   /** A strong storm was over the place (then), due here (then), or near it by the last scan of a radar that has stopped sending (lib/silent-radar). */
@@ -132,9 +134,11 @@ function worth<T extends { level: CellLevel; hailUnseen?: true; maxDbz: number |
 const isOver = (c: StormCell, p: LatLon, now: number, km = OVER_KM) => isNotableCell(c) && now - Date.parse(c.time) <= CELL_OLD_MS && haversineKm(placeNow(c, now), p) <= km;
 const lastSeen = (cells: readonly StormCell[]) => Math.max(...cells.map((c) => Date.parse(c.time)));
 
+export const overCells = (cells: readonly StormCell[], p: LatLon, now: number) => cells.filter((c) => isOver(c, p, now));
+
 /** The strong storms over the place, and whether one is near: those parts of an answer (`StormEtaResponse`). */
 export function overhead(cells: readonly StormCell[], p: LatLon, now: number): Pick<StormEtaResponse, "over" | "overAt" | "near"> {
-  const over = cells.filter((c) => isOver(c, p, now));
+  const over = overCells(cells, p, now);
   return { ...(over.length > 0 && { over: lastSeen(over), overAt: over.map((c) => placeNow(c, now)).map(({ lat, lon }) => ({ lat, lon })) }), near: cells.some((c) => isOver(c, p, now, PASS_KM)) };
 }
 

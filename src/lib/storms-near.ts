@@ -81,14 +81,14 @@ export function fallsHere(cells: readonly StormCell[], at: LatLon, now: number, 
 /**
  * That in words, and a note under it. Null where a warning speaks: under a tornado's nothing, under another storm's, or
  * while it isn't known whether there is one, nothing that calms. `whole`: the list is recent and has every storm, not
- * only detected rotations; without that nobody says "none". `here`: what falls at the place (`fallsHere`): "none is coming"
+ * only detected rotations; without that nobody says "none". `here`: what falls at the place (`fallsHere`); `rain`: what is over it is no storm (lib/storm-word). "None is coming"
  * in the rain speaks of the strong ones only, and of nothing calm beside a strong one that isn't on the list.
  */
-export function stormsNearWords(s: StormsNear, t: Translator, warned: Warned, whole: boolean, here: ReturnType<typeof fallsHere> = null): { line: string; note: string | null } | null {
+export function stormsNearWords(s: StormsNear, t: Translator, warned: Warned, whole: boolean, here: ReturnType<typeof fallsHere> = null, rain = false): { line: string; note: string | null } | null {
   if (warned === "here" || warned === "tornado") return null;
   switch (s.is) {
     case "over":
-      return { line: t("A storm is over you or right beside you now."), note: null };
+      return { line: rain ? t("Rain or snow may be over you now, by the radar.") : t("A storm is over you or right beside you now."), note: null };
     case "comes":
       if (s.vague && maybeSoon(s.eta)) return { line: s.n === 1 ? t("A storm is coming toward you, near you within the hour, maybe soon.") : t("{n} storms are coming toward you, the first within the hour, maybe soon.", { n: s.n }), note: t("Our estimate. Follow official warnings.") };
       if (s.vague) return { line: s.n === 1 ? t("A storm is coming toward you, near you within the hour.") : t("{n} storms are coming toward you, the first within the hour.", { n: s.n }), note: t("Our estimate. Follow official warnings.") };

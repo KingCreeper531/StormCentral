@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -34,9 +35,11 @@ it.each(lists)("%s: \"Loading\" only while the first answer is on its way", (_, 
   expect(why({ errorUpdateCount: 1 })).toContain("Check your connection");
 });
 
+/** As on the page: a tab may ask for something itself. */
+const client = new QueryClient();
 /** Radar's tabs with one question in them. */
 const tab = (Tab: typeof StormsTab | typeof ReportsTab, layers: { showStormReports?: true; showReports?: true }, q: Asked) =>
-  createElement(Tab, { data: { layers, radar: layers, loc: DEFAULT_LOCATION, storms: [], nearby: [], none: {}, lsr: { isPending: !q.data && !q.error, ...q }, nearPosts: q, typhoons: {} }, selection: null, onFocus: () => {} } as unknown as React.ComponentProps<typeof StormsTab>);
+  createElement(QueryClientProvider, { client }, createElement(Tab, { data: { layers, radar: layers, loc: DEFAULT_LOCATION, storms: [], nearby: [], none: {}, lsr: { isPending: !q.data && !q.error, ...q }, nearPosts: q, typhoons: {} }, selection: null, onFocus: () => {} } as unknown as React.ComponentProps<typeof StormsTab>));
 const tabs: [name: string, page: (q: Asked) => React.ReactElement][] = [
   ["Storms", (q) => tab(StormsTab, { showStormReports: true }, q)],
   ["Reports", (q) => tab(ReportsTab, { showStormReports: true }, q)],
