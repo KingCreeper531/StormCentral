@@ -95,7 +95,7 @@ export const NOTIFY: Record<string, string> = {
   "A strong storm gets here first, around {time} (in about {n} min).": "Antes llega una tormenta fuerte, cerca de las {time} (en unos {n} min).",
   "Hail up to {size} possible.": "Posible granizo de hasta {size}.",
   "Moving {dir} at {speed}.": "Se mueve hacia {dir} a {speed}.",
-  "Watch for a tornado warning and be ready to take shelter.": "Mantente atento a un aviso de tornado y listo para refugiarte.",
+  "Watch for a tornado warning and be ready to take shelter.": "Mantente al tanto por si hay un aviso de tornado y prepárate para refugiarte.",
   "{who} confirmed your report": "{who} confirmó tu reporte",
   "The NWS confirmed your report": "El NWS confirmó tu reporte",
   "It matches an official NWS storm report and counts as {n} confirmations.": "Coincide con un reporte oficial de tormenta del NWS y cuenta como {n} confirmaciones.",

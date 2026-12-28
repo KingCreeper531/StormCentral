@@ -40,11 +40,11 @@ export const MAP: Record<string, string> = {
     "En el mapa del radar, al acercarte a las calles, con o sin relieve en 3D. Las alturas son en parte estimadas.",
   "3D terrain needs some shading to be seen.": "El relieve en 3D necesita algo de sombreado para verse.",
   "Tilt and turn the map with the right mouse button, two fingers, or Shift and the arrow keys. A button with the other tools lays it flat again.":
-    "Inclina y gira el mapa con el botón derecho del ratón, con dos dedos o con Mayús y las flechas. Un botón junto a las otras herramientas lo vuelve a poner plano.",
+    "Inclina y gira el mapa con el botón derecho del mouse, con dos dedos o con Mayús y las flechas. Un botón junto a las otras herramientas lo vuelve a poner plano.",
   "The picture has town names of its own. Smaller names and buildings stay off it, so it's clear in a small video.":
     "La imagen tiene sus propios nombres de ciudades. Los nombres más pequeños y los edificios no salen en ella, para que se vea clara en un video pequeño.",
   "On the radar map, with terrain shading. Tilt and turn it with the right mouse button, two fingers, or Shift and the arrow keys. The north arrow by the zoom buttons lays it flat again.":
-    "En el mapa de radar, con sombreado del relieve. Inclínalo y gíralo con el botón derecho del ratón, con dos dedos o con Mayús y las flechas. La flecha del norte, junto a los botones de zoom, lo vuelve a poner plano.",
+    "En el mapa de radar, con sombreado del relieve. Inclínalo y gíralo con el botón derecho del mouse, con dos dedos o con Mayús y las flechas. La flecha del norte, junto a los botones de zoom, lo vuelve a poner plano.",
   Height: "Altura",
   Borders: "Fronteras",
   Countries: "Países",
@@ -93,8 +93,8 @@ export const MAP: Record<string, string> = {
   "Give it a name.": "Ponle un nombre.",
   "Preset name": "Nombre del ajuste",
   "That isn't a Storm Central map style link or code.": "Eso no es un enlace ni un código de estilo de mapa de Storm Central.",
-  "Using “{name}”, saved to your presets.": "Usando «{name}», guardado en tus ajustes.",
-  "Using “{name}”. Your presets are full, so it wasn't saved.": "Usando «{name}». Tus ajustes están llenos, así que no se guardó.",
+  "Using “{name}”, saved to your presets.": "Usando “{name}”, guardado en tus ajustes.",
+  "Using “{name}”. Your presets are full, so it wasn't saved.": "Usando “{name}”. Tus ajustes están llenos, así que no se guardó.",
   "Shared link or code": "Enlace o código compartido",
   "Paste a link or code": "Pega un enlace o código",
   Use: "Usar",

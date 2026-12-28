@@ -1032,7 +1032,7 @@ public final class AlertsWorker extends Worker {
                         "dir", es ? COMPASS_ES[i] : COMPASS_EN[i], "speed", Units.wind(kt * 1.852, windUnit)));
             }
             if (s.optBoolean("turns")) body.append(" ").append(Lang.pick(es, "The radar sees it spinning.", "El radar ve vientos que giran dentro de la tormenta."));
-            if (tvs) body.append(" ").append(Lang.pick(es, "Watch for a tornado warning and be ready to take shelter.", "Mantente atento a un aviso de tornado y listo para refugiarte."));
+            if (tvs) body.append(" ").append(Lang.pick(es, "Watch for a tornado warning and be ready to take shelter.", "Mantente al tanto por si hay un aviso de tornado y prepárate para refugiarte."));
             // Last, with what it brings: it counts as told from here on. In between, its hail read as the other's.
             if (first != null) {
                 int firstLevel = first.optInt("level", 0);
