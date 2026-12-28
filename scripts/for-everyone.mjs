@@ -436,7 +436,8 @@ const server = process.argv[2] ? null : spawn("npx", ["next", "start", "-p", Str
 let browser;
 try {
   if (!(await until(() => fetch(BASE).then((r) => r.ok, () => false), 30_000))) throw new Error(`Nothing answers at ${BASE}. Was it built (npm run build)?`);
-  browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  // Without a graphics card (GitHub's machines have none) Chrome draws a map only when it's told to do it in software.
+  browser = await chromium.launch({ ...(process.env.CHROME && { executablePath: process.env.CHROME }), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => archive(browser), () => reading(browser), () => spanish(browser)];
   // Three at a time: more, and a slow computer isn't in time.
   await Promise.all([0, 1, 2].map(async () => {
