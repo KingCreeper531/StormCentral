@@ -158,6 +158,11 @@ public class ServerListTest {
         List<JSONObject> read = read(list);
         assertEquals(1, read.size());
         assertTrue(WarningRules.tornadoEmergency(read.get(0)));
+        // The archive doesn't know how severe it is, and says so.
+        for (String severity : new String[] {"Unknown", "Extreme"}) {
+            JSONObject named = ServerList.asNws(new JSONObject().put("alerts", new JSONArray().put(form("a1", "ours").put("severity", severity))));
+            assertEquals(severity.equals("Extreme"), named.getJSONArray("features").getJSONObject(0).getJSONObject("properties").has("severity"));
+        }
         // Named by the office's headline alone.
         JSONObject headed = form("d1", "ours").put("description", "At 412 PM CDT, a tornado was located over Lincoln.").put("tags", new JSONArray());
         assertTrue(WarningRules.tornadoEmergency(read(ServerList.asNws(new JSONObject().put("alerts", new JSONArray().put(headed)))).get(0)));

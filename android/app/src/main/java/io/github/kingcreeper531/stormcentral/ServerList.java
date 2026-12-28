@@ -87,6 +87,8 @@ final class ServerList {
         for (int i = 0; earlier != null && i < earlier.length(); i++) references.put(new JSONObject().put("identifier", earlier.optString(i)).put("sent", a.has("issued") ? a.optString("issued") : a.optString("sent")));
         JSONObject props = new JSONObject().put("parameters", parameters).put("references", references).put("description", says.toString()).put("messageType", "Alert").put("status", "Actual");
         for (String key : new String[] {"id", "event", "sent", "effective", "onset", "expires", "ends", "headline", "severity", "areaDesc", "instruction"}) if (!a.isNull(key)) props.put(key, a.get(key));
+        // The archive's word for not saying: left out, so that the kind's usual one counts, as with a message of our server.
+        if ("Unknown".equals(props.opt("severity"))) props.remove("severity");
         return props;
     }
 
