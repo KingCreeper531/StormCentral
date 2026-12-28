@@ -78,6 +78,8 @@ const mapMin = (large: boolean) => (large ? "34vh" : "min(200px, 32vh)");
 const mapMinPx = (large: boolean) => (large ? window.innerHeight * 0.34 : Math.min(200, window.innerHeight * 0.32));
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
 const MAP_GIVES = 64;
+/** The time bar in one row. */
+const ROW_H = 61;
 
 /** What the page wants back when it loads itself again (lib/keep-view). */
 interface RadarView {
@@ -135,8 +137,11 @@ export function SevereMode() {
   const [slabRef, slabH] = useHeight<HTMLDivElement>();
   const tools = useRadarTools();
 
+  const large = useMediaQuery(VERY_LARGE);
+  /** Held sideways a phone has the time bar in one row; also one too narrow for the desktop's page, unless what's in effect pushes the bar under the sheet anyway. */
+  const oneRow = desktop ? short : short && !large && !(sheet && pageH > 0 && slabH + mapMinPx(large) + ROW_H + sheet.peek - pageH > MAP_GIVES);
   const barMore = useAppStore((s) => s.radar.barMore);
-  const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || barMore });
+  const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || oneRow || barMore });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
   const opening = useOpening();
   useStormsSeen(opening);
@@ -172,7 +177,6 @@ export function SevereMode() {
 
   // ── The map's covered edges ───────────────────────────────────────────────
   const hidden = desktop && !panelOpen;
-  const large = useMediaQuery(VERY_LARGE);
   const hasFloat = floating && !!active;
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
@@ -411,6 +415,13 @@ export function SevereMode() {
               </>
             )}
 
+            {/* The bar in one row leaves the scale out: then it's on the map, as on wider phones held sideways. */}
+            {!desktop && oneRow && (
+              <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-none absolute top-[calc(var(--slab-h,0px)+10px)] left-2.5 z-[33] w-[260px] px-3 pt-2 pb-1.5">
+                {scale}
+              </div>
+            )}
+
             {toggleAll && !wanted && (
               <button type="button" {...MAP_OVERLAY} data-chrome aria-pressed={all} onClick={toggleAll} className="on-frame map-card absolute top-[calc(var(--slab-h,0px)+10px)] right-2.5 z-[33] min-h-[min(2.75rem,54px)] px-3.5 text-[min(0.875rem,18px)] font-semibold">
                 {all ? t("Show less") : t("Show all")}
@@ -472,7 +483,7 @@ export function SevereMode() {
         ) : (
           // Under the open sheet nothing here can be seen, so the keyboard doesn't go there either (the sheet has its own play button).
           <div ref={barRef} inert={!desktop && detent !== "peek"} className="relative z-20 shrink-0">
-            <PhoneTimeBar {...bar} more={barMore} onMore={onMore} row={desktop} source={product.site?.icao} scale={scale} tools={{ key: keyButton, menu: <ToolsMenu map={map} tools={tools} /> }} />
+            <PhoneTimeBar {...bar} more={barMore} onMore={onMore} row={oneRow} source={product.site?.icao} scale={scale} tools={{ key: keyButton, menu: <ToolsMenu map={map} tools={tools} /> }} />
           </div>
         )}
         {!desktop && (
