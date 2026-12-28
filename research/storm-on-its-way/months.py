@@ -1,5 +1,5 @@
 """The three cities' winter months again, with the notification's limit (PLAN.md).
-python months.py <folder> <folder of the first count> get | count "<limit>"     needs <first>/city/notified.json from today.py"""
+python months.py <folder> <folder of the first count> get | hrrr | count "<limit>"     needs <first>/city/notified.json from today.py"""
 import io
 import os
 import re
@@ -21,10 +21,14 @@ N["end"] = [m + max(s["eta"] for s in x) + 30 for m, x in zip(N.m, N.storms)]
 ZERO = pd.to_datetime(N.now.min(), unit="ms")
 CITY = {0: (42.36, -71.06), 1: (42.89, -78.88), 2: (47.61, -122.33)}
 
-if what == "get":
-    spec = importlib.util.spec_from_file_location("first", os.path.join(HERE, "../storm-over-you/get.py"))
-    first = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(first)
+spec = importlib.util.spec_from_file_location("first", os.path.join(HERE, "../storm-over-you/get.py"))
+first = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(first)
+if what == "hrrr":
+    with ThreadPoolExecutor(4) as p:
+        list(p.map(lambda t: first.hrrr(F, dict(t=str(t))), sorted(set(N.t.dt.round("h")))))
+    print("temperatures done")
+elif what == "get":
     import h5py
     os.makedirs(f"{F}/months", exist_ok=True)
     jobs = []
@@ -88,7 +92,20 @@ else:
     c["always"] = c.warned | e.groupby("n").warned.any().reindex(c.index).fillna(False) | ((e.tvs > 0) | (e.meso.fillna(0) >= 5) | (e.hail.fillna(0) >= 0.5) | (e.posh.fillna(0) >= 30)).groupby(e.n).any().reindex(c.index).fillna(True)
     c["real"], c["stays"], c["twice"], c["month"] = c.lit | c.warned, J.stays(c, e, sys.argv[4]), J.twice(c, e), c.t.dt.strftime("%Y-%m")
     c["city"] = N.place
+    for t, ix in c.groupby(c.t.dt.round("h")).groups.items():
+        c.loc[ix, "temp"], _ = J.ground(f"{F}/hrrr/{t:%Y%m%d%H}.grib2", c.lat[ix].to_numpy(), c.lon[ix].to_numpy())
+    # As the app has it: nothing is held back below 50 F.
+    c["app"] = c.stays | (c.temp < 50) | c.temp.isna()
+    def most(q):
+        """The longest row of notifications each of which is the same storm as one before it."""
+        best = run = 1
+        for again in q.sort_values("t").twice:
+            run = run + 1 if again else 1
+            best = max(best, run)
+        return best
     for city, q in c.groupby("city"):
-        s = q[q.stays]
-        print(f"{city}: {len(q)} in six months, {len(q) / 6:.1f} a month, real (lightning near or warned) {int(q.real.sum())}; the same storm again {int(q.twice.sum())}")
-        print(f"   with the limit: {len(s)}, {len(s) / 6:.1f} a month, on {s.day.nunique()} instead of {q.day.nunique()} days, real {int(s.real.sum())}; real ones lost {int((q.real & ~q.stays).sum())}; by month", q.groupby("month").stays.sum().to_dict())
+        print(f"{city}: {len(q)} in six months, {len(q) / 6:.1f} a month, real (lightning near or warned) {int(q.real.sum())}; the same storm again {int(q.twice.sum())}, on {q.day[q.twice].nunique()} days; most for one storm {most(q)}")
+        print(f"   below 50 F: {int((q.temp < 50).sum())}, real of those {int((q.real & (q.temp < 50)).sum())}")
+        for name, k in (("the limit at all temperatures (not used)", q.stays), ("as the app has it, nothing held back below 50 F", q.app)):
+            s = q[k]
+            print(f"   {name}: {len(s)}, {len(s) / 6:.1f} a month, on {s.day.nunique()} instead of {q.day.nunique()} days, real {int(s.real.sum())}; real ones lost {int((q.real & ~k).sum())}; by month", k.groupby(q.month).sum().to_dict())

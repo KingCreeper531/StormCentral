@@ -1,0 +1,13 @@
+hours with too few satellite files: 0
+Boston, MA: 149 in six months, 24.8 a month, real (lightning near or warned) 8; the same storm again 1, on 1 days; most for one storm 2
+   below 50 F: 118, real of those 8
+   the limit at all temperatures (not used): 11, 1.8 a month, on 7 instead of 33 days, real 4; real ones lost 4; by month {'2021-01': 1, '2021-02': 0, '2021-12': 7, '2022-01': 1, '2022-02': 0, '2022-12': 2}
+   as the app has it, nothing held back below 50 F: 120, 20.0 a month, on 29 instead of 33 days, real 8; real ones lost 0; by month {'2021-01': 19, '2021-02': 16, '2021-12': 23, '2022-01': 18, '2022-02': 11, '2022-12': 33}
+Buffalo, NY: 99 in six months, 16.5 a month, real (lightning near or warned) 2; the same storm again 1, on 1 days; most for one storm 2
+   below 50 F: 93, real of those 2
+   the limit at all temperatures (not used): 4, 0.7 a month, on 4 instead of 40 days, real 2; real ones lost 0; by month {'2021-01': 2, '2021-02': 0, '2021-12': 0, '2022-01': 1, '2022-02': 1, '2022-12': 0}
+   as the app has it, nothing held back below 50 F: 93, 15.5 a month, on 40 instead of 40 days, real 2; real ones lost 0; by month {'2021-01': 11, '2021-02': 5, '2021-12': 17, '2022-01': 8, '2022-02': 22, '2022-12': 30}
+Seattle, WA: 109 in six months, 18.2 a month, real (lightning near or warned) 0; the same storm again 1, on 1 days; most for one storm 2
+   below 50 F: 95, real of those 0
+   the limit at all temperatures (not used): 2, 0.3 a month, on 2 instead of 36 days, real 0; real ones lost 0; by month {'2021-01': 0, '2021-02': 0, '2021-12': 0, '2022-01': 1, '2022-02': 0, '2022-12': 1}
+   as the app has it, nothing held back below 50 F: 95, 15.8 a month, on 33 instead of 36 days, real 0; real ones lost 0; by month {'2021-01': 23, '2021-02': 3, '2021-12': 19, '2022-01': 14, '2022-02': 9, '2022-12': 27}
