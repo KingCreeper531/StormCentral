@@ -24,7 +24,7 @@ FILES = "https://www.weather.gov/source/gis/Shapefiles"
 LAYERS = {8: ("Z", "WSOM", "STATE_ZONE"), 2: ("C", "County", "FIPS"), 9: ("F", "WSOM", "STATE_ZONE"), 5: ("M", "WSOM", "ID"), 6: ("M", "WSOM", "ID")}
 # As the hazard map's shapes are asked for (feeds/hazards.ts): what comes back is known by its corners.
 CUT = "returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=2&outSR=4326&f=geojson"
-FAR = dict(tolerance=0.015, scale=250, islands=0.5)
+FAR = dict(tolerance=0.022, scale=250, islands=0.5)
 NEAR = dict(tolerance=0.0007, scale=10000, islands=0.02)
 KM2 = 111.2**2
 CHUNK = 60_000  # bytes, before they're compressed
