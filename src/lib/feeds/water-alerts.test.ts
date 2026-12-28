@@ -37,8 +37,9 @@ describe("what is out for the water beside a town", () => {
     expect(names(timed("Storm Warning", 0.9, -5, 7), timed("Gale Warning", 5, 1, 6), timed("Storm Warning", 6, -5, 3))).toEqual(["Storm Warning 0.9"]);
     // An earlier start counts too.
     expect(names(timed("Gale Warning", 0.9, 5, 9), timed("Gale Warning", 5, -1, 9))).toHaveLength(2);
-    // Canada's have no times: beside one as bad that has, it says nothing more.
-    expect(names(timed("Gale Warning", 0.9, -5, 7), { ...alert("Gale Warning", 5), source: "eccc", ends: null, expires: "" })).toEqual(["Gale Warning 0.9"]);
+    // Canada's have no times: beside one as bad for a day it says nothing more, beside a shorter one it comes second (Point Roberts, Washington).
+    expect(names(timed("Gale Warning", 0.9, -5, 7), { ...alert("Gale Warning", 5), source: "eccc", ends: null, expires: "" })).toEqual(["Gale Warning 0.9", "Gale Warning 5"]);
+    expect(names(timed("Gale Warning", 0.9, -5, 30), { ...alert("Gale Warning", 5), source: "eccc", ends: null, expires: "" })).toEqual(["Gale Warning 0.9"]);
   });
   it("leaves the land's own to its list, and what says nothing of being out there", () => {
     expect(names(alert("Coastal Flood Advisory", 0), alert("High Wind Warning", 0), alert("Low Water Advisory", 0.9), alert("Marine Weather Statement", 0.9))).toEqual([]);
