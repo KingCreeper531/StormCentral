@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.0.276.0.DWD.PVW.1798488720000.ca5f26d9-cb9c-411e-b30f-16d5afa727df.MUL</identifier>
+  <sender>opendata@dwd.de</sender>
+  <sent>2026-12-28T21:12:00+01:00</sent>
+  <status>Actual</status>
+  <msgType>Update</msgType>
+  <source>PVW</source>
+  <scope>Public</scope>
+  <code>id:2.49.0.0.276.0.DWD.PVW.1798488720000.ca5f26d9-cb9c-411e-b30f-16d5afa727df</code>
+  <code>SILENT_UPDATE</code>
+  <references>opendata@dwd.de,2.49.0.0.276.0.DWD.PVW.1798447560000.9f5d8a9a-9aa9-4970-80d1-a32c36ee4b71.MUL,2026-12-28T09:46:00+01:00</references>
+  <info>
+    <language>de-DE</language>
+    <category>Met</category>
+    <event>STARKWIND</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Minor</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>11</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>255 235 59</value>
+    </eventCode>
+    <effective>2026-12-28T21:12:00+01:00</effective>
+    <onset>2026-12-28T09:46:00+01:00</onset>
+    <senderName>DWD / Seewetterdienst Hamburg</senderName>
+    <headline>Amtliche Warnung des Seewetterdienstes Hamburg vor STARKWIND</headline>
+    <description>West bis Südwest 6, dabei Böen von 8 Beaufort.</description>
+    <instruction/>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <area>
+      <areaDesc>Östlich Fehmarn bis Rügen</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>501000007</value>
+      </geocode>
+      <altitude>0.0</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>en</language>
+    <category>Met</category>
+    <event>near gale</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Minor</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>11</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>255 235 59</value>
+    </eventCode>
+    <effective>2026-12-28T21:12:00+01:00</effective>
+    <onset>2026-12-28T09:46:00+01:00</onset>
+    <senderName>DWD / Seewetterdienst Hamburg</senderName>
+    <headline>Official NEAR GALE WARNING</headline>
+    <description>There is a risk of near gale.</description>
+    <instruction>NOTE: be aware that this is an automatically generated product. The manually created original text warning is only available in German. It is issued by the maritime weather service Hamburg(DWD).</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <area>
+      <areaDesc>Östlich Fehmarn bis Rügen</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>501000007</value>
+      </geocode>
+      <altitude>0.0</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>fr</language>
+    <category>Met</category>
+    <event>vent fort (côte)</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Minor</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>11</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>255 235 59</value>
+    </eventCode>
+    <effective>2026-12-28T21:12:00+01:00</effective>
+    <onset>2026-12-28T09:46:00+01:00</onset>
+    <senderName>DWD / Seewetterdienst Hamburg</senderName>
+    <headline>ALERTE officielle INTEMPÉRIES pour VENT FORT (Côte)</headline>
+    <description>Il y a un risque de vent fort (côte).</description>
+    <instruction>REMARQUE: Veuillez noter qu'il s'agit d'un produit généré automatiquement. L'avertissement de texte d'origine créé manuellement n'est disponible qu'en allemand.</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <area>
+      <areaDesc>Östlich Fehmarn bis Rügen</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>501000007</value>
+      </geocode>
+      <altitude>0.0</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>es</language>
+    <category>Met</category>
+    <event>viento fuerte (costa)</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Minor</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>11</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>255 235 59</value>
+    </eventCode>
+    <effective>2026-12-28T21:12:00+01:00</effective>
+    <onset>2026-12-28T09:46:00+01:00</onset>
+    <senderName>DWD / Seewetterdienst Hamburg</senderName>
+    <headline>AVISO oficial de VIENTO FUERTE (Costa)</headline>
+    <description>Existe el riesgo de que se produzca viento fuerte (costa)</description>
+    <instruction>NOTA: Tenga en cuenta que este es un producto generado automáticamente. La advertencia de texto original creada manualmente solo está disponible en alemán.</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <area>
+      <areaDesc>Östlich Fehmarn bis Rügen</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>501000007</value>
+      </geocode>
+      <altitude>0.0</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>ar</language>
+    <category>Met</category>
+    <event>ريّاح قوية (الساحل)</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Minor</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>11</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>255 235 59</value>
+    </eventCode>
+    <effective>2026-12-28T21:12:00+01:00</effective>
+    <onset>2026-12-28T09:46:00+01:00</onset>
+    <senderName>DWD / Seewetterdienst Hamburg</senderName>
+    <headline>تحذير رسمي من الطقس ريّاح قوية (الساحل)</headline>
+    <description>هناك خطر من حدوث ريّاح قوية (الساحل)</description>
+    <instruction>تحذير: هذا المنتوج تمّ تحضيره بصفة آلية. النص الكامل متوفّر فقط باللّغة الألمانية.</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <area>
+      <areaDesc>Östlich Fehmarn bis Rügen</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>501000007</value>
+      </geocode>
+      <altitude>0.0</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>ru</language>
+    <category>Met</category>
+    <event>сильный ветер (побережье)</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Minor</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>11</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>255 235 59</value>
+    </eventCode>
+    <effective>2026-12-28T21:12:00+01:00</effective>
+    <onset>2026-12-28T09:46:00+01:00</onset>
+    <senderName>DWD / Seewetterdienst Hamburg</senderName>
+    <headline>Официальное метеорологическое предупреждение: сильный ветер (побережье)</headline>
+    <description>Существует риск от: сильный ветер (побережье).</description>
+    <instruction>Внимание: это автоматический продукт. Полный текст существует только на немецком языке.</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <area>
+      <areaDesc>Östlich Fehmarn bis Rügen</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>501000007</value>
+      </geocode>
+      <altitude>0.0</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>tr</language>
+    <category>Met</category>
+    <event>kıyı kesimlerinde kuvetli rüzgar</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Minor</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>11</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>255 235 59</value>
+    </eventCode>
+    <effective>2026-12-28T21:12:00+01:00</effective>
+    <onset>2026-12-28T09:46:00+01:00</onset>
+    <senderName>DWD / Seewetterdienst Hamburg</senderName>
+    <headline>RÜZGARA karşı resmi UYARI</headline>
+    <description>Kıyı kesimlerinde kuvetli rüzgar bekleniyor.</description>
+    <instruction>Dikkat: Bu ürün sistem tarafından oluşturulmuştur. Tam Metin okumak icin Almanca dilini seçiniz.</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <area>
+      <areaDesc>Östlich Fehmarn bis Rügen</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>501000007</value>
+      </geocode>
+      <altitude>0.0</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>pl</language>
+    <category>Met</category>
+    <event>silny wiatr (wybrzeże)</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Minor</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>11</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>255 235 59</value>
+    </eventCode>
+    <effective>2026-12-28T21:12:00+01:00</effective>
+    <onset>2026-12-28T09:46:00+01:00</onset>
+    <senderName>DWD / Seewetterdienst Hamburg</senderName>
+    <headline>Oficjalne OSTRZEŻENIE METEOROLOGICZNE (1. STOPNIA) przed SILNYM WIATREM (WYBRZEŻE)</headline>
+    <description>Istnieje ryzyko wystąpienia: silny wiatr (wybrzeże)</description>
+    <instruction>Uwaga: Ten produkt generowany jest automatycznie. Pełny opis dostępny jest tylko w języku niemieckim.</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <area>
+      <areaDesc>Östlich Fehmarn bis Rügen</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>501000007</value>
+      </geocode>
+      <altitude>0.0</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+</alert>

@@ -29,14 +29,10 @@ export interface Level {
 }
 
 export interface WorldWarning {
-  /** `<source>:<CAP identifier>`, and with more than one danger in a message the place of its <info> after it. */
+  /** `<source>:<CAP identifier>`, and with more than one danger in a message the place of it after a "#". */
   id: string;
-  /** The entry it came through (./sources). */
+  /** The entry it came through (./sources), which has the issuer's name too: the message's own is often a forecaster's private one. */
   source: string;
-  /** ISO 3166-1, two letters: whose warning it is, not who passed it on. */
-  country: string;
-  /** Who issued it, by its own name (senderName). */
-  issuer: string;
   danger: Danger;
   /** Null when the issuer gives none that we know: then no color of ours takes its place. */
   level: Level | null;
@@ -47,14 +43,20 @@ export interface WorldWarning {
   /** ISO, all of them. `begins`: when that is said. */
   sent: string;
   begins: string | null;
-  /** Null when it has no end: it's out for as long as the issuer's list names it, and is said to have none. */
+  /** Null when it gives no end, or one that can't be right (`endUnclear`): neither is made up. */
   ends: string | null;
+  /** The end it gives lies before it was sent or begins: a mistake there, seen in Guyana's and Mexico's. */
+  endUnclear?: true;
+  /** A message marked as a test withdrew it, as Botswana's of Dec 28, 2026: nobody can tell from here whether it still holds. */
+  maybeWithdrawn?: true;
+  /** Only above this height, in meters. */
+  above?: number;
   /** The issuer's names for where. */
   where: string[];
   area: Area | null;
-  /** The languages the issuer's own words are in (BCP 47), its first one first. The words come when the warning is opened. */
-  langs: string[];
-  /** The warning, or the issuer's page of warnings, there. */
+  /** What the issuer calls it, by language (BCP 47), its first language first. The rest of its words come when it's opened. */
+  names: Record<string, string>;
+  /** The issuer's page about it. */
   url: string | null;
 }
 
@@ -65,8 +67,8 @@ export interface WorldWarning {
 export interface Area {
   by: "drawn" | "regions";
   geometry: PolygonalGeometry;
-  /** Regions it names whose outline we don't have: it holds in more places than the shape shows. */
-  lacking?: number;
+  /** It names more places than the shape shows. */
+  lacking?: true;
 }
 
 /** The issuer's own words in one language, as plain text: never as HTML, never translated here. */
@@ -88,4 +90,6 @@ export interface CountryRead {
   unread: number;
   /** and how many hold somewhere we can't draw, whole or in part. */
   undrawn: number;
+  /** When its newest message was sent, whatever became of it. Null with none at all. */
+  newestAt: number | null;
 }

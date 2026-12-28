@@ -1,0 +1,122 @@
+/**
+ * Asks one source for its warnings and reads them. Runs in the worker (./worker), so that no file from a stranger is ever
+ * read where the app answers. A list's files never change: each is loaded and read once.
+ */
+import { CAP_MOST, readCap, type Message } from "../../world/cap";
+import { inEffect, type Out } from "../../world/in-effect";
+import type { WorldSource } from "../../world/sources";
+import type { CountryRead } from "../../world/types";
+import { kids, readXml, textOf } from "../../world/xml";
+import { unzip } from "./zip";
+
+export interface Got {
+  read: CountryRead;
+  out: Out[];
+}
+/** What is remembered of a source from one time to the next. */
+export interface Memory {
+  /** By address. Null for one that can't be read, */
+  files: Map<string, Message | null>;
+  /** and of a list: what it said, and when it was changed. */
+  lists: Map<string, { body: Buffer; tag: string | null }>;
+}
+export const newMemory = (): Memory => ({ files: new Map(), lists: new Map() });
+
+const LIST_MOST = 3_000_000;
+const ZIP_MOST = 12_000_000;
+const UNZIPPED_MOST = 60_000_000;
+/** Newest first: what's older than the last so many files of a list has ended in every real one. */
+const FILES_MOST = 150;
+const AT_ONCE = 3;
+const PATIENCE_MS = 20_000;
+/** A plain name and where the app is told of. Norway's service asks for that much, and nobody's address is in it. */
+export const NAME = "StormCentral (github.com/KingCreeper531/StormCentral)";
+
+export type Ask = (url: string, most: number, since: string | null) => Promise<{ body: Buffer; tag: string | null } | "same">;
+
+/** Only from the host it was sent to, and no further than `most` bytes, counted as they come, unpacked. */
+export const ask: Ask = async (url, most, since) => {
+  const res = await fetch(url, { headers: { "User-Agent": NAME, ...(since && { "If-Modified-Since": since }) }, redirect: "error", signal: AbortSignal.timeout(PATIENCE_MS) });
+  if (res.status === 304 && since) return "same";
+  if (res.status !== 200 || !res.body) {
+    await res.body?.cancel();
+    throw new Error(`${res.status} from ${new URL(url).host}`);
+  }
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of res.body as unknown as AsyncIterable<Uint8Array>) {
+    if ((size += part.length) > most) throw new Error(`more than ${most} bytes from ${new URL(url).host}`);
+    parts.push(part);
+  }
+  return { body: Buffer.concat(parts), tag: res.headers.get("last-modified") };
+};
+
+const text = (b: Buffer) => new TextDecoder("utf-8").decode(b);
+
+/** Throws when the source's list can't be had whole: what was known before then stays, with its age. */
+export async function gather(source: WorldSource, memory: Memory, now: number, how: Ask = ask): Promise<Got> {
+  const get = async (url: string, most: number): Promise<Buffer> => {
+    const before = memory.lists.get(url);
+    const got = await how(url, most, before?.tag ?? null);
+    if (got === "same") return before!.body;
+    memory.lists.set(url, got);
+    return got.body;
+  };
+  const messages: Message[] = [];
+  let unread = 0;
+  let madeAt: number | null = null;
+  const take = (file: Buffer): Message | null => {
+    try {
+      return readCap(text(file), source);
+    } catch {
+      return null;
+    }
+  };
+
+  if (source.feed.kind === "zip") {
+    const { url } = source.feed;
+    for (const file of unzip(await get(url, ZIP_MOST), { files: 2_000, bytes: UNZIPPED_MOST })) {
+      const m = take(file);
+      if (m) messages.push(m);
+      else unread++;
+    }
+    const made = Date.parse(memory.lists.get(url)!.tag ?? "");
+    if (Number.isFinite(made)) madeAt = made;
+  } else {
+    const named = new Set<string>();
+    for (const url of source.feed.urls) {
+      const list = readXml(text(await get(url, LIST_MOST)));
+      const channel = kids(list, "channel")[0];
+      // An error page that is well-formed isn't an empty list.
+      if (list.tag !== "rss" || !channel) throw new Error("not a list");
+      const items = kids(channel, "item");
+      if (source.lists === "in-effect" && items.length > FILES_MOST) unread += items.length - FILES_MOST;
+      for (const item of items.slice(0, FILES_MOST)) {
+        const link = textOf(item, "link");
+        // Nowhere but where the list itself is.
+        if (URL.canParse(link) && new URL(link).origin === new URL(url).origin) named.add(link);
+        else unread++;
+      }
+    }
+    for (const url of memory.files.keys()) if (!named.has(url)) memory.files.delete(url);
+    const todo = [...named].filter((url) => !memory.files.has(url));
+    let failed = 0;
+    const next = async () => {
+      for (let url = todo.shift(); url; url = todo.shift()) {
+        const got = await how(url, CAP_MOST, null).catch(() => null);
+        if (got && got !== "same") memory.files.set(url, take(got.body));
+        // Not had this time: asked for again the next time, and missing until then.
+        else failed++;
+      }
+    };
+    await Promise.all(Array.from({ length: AT_ONCE }, next));
+    for (const url of named) {
+      const m = memory.files.get(url);
+      if (m) messages.push(m);
+      else if (m === null) unread++;
+    }
+    unread += failed;
+  }
+  const { out, undrawn } = inEffect(messages, source, now);
+  return { read: { readAt: now, madeAt, unread, undrawn, newestAt: messages.length ? Math.max(...messages.map((m) => m.sent)) : null }, out };
+}
