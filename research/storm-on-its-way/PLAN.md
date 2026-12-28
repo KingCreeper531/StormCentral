@@ -89,3 +89,14 @@ Below the limit the page says what the radar shows: rain or snow on its way, wit
 - *A storm that several radars list* stays a storm if one of its entries does.
 - *Official reports* are Iowa State's local storm reports of tornadoes, funnel clouds, waterspouts, hail, thunderstorm wind (gust or damage) and lightning.
 - *The airports* within 10 miles of the place. A place without one there can't be judged by them, and stands with the other two.
+
+# The choice, before the test days are opened (December 28, 19:55 UTC)
+
+From `learn.txt` (2021 and 2022, 116 days), by the rule above. A storm stays a storm
+
+- **on the page** if its vertical liquid is at least 5, or it's at least 50 °F at the place, or there was a flash within 20 miles of the storm itself in the last 15 minutes ("liquid 5 or 50 F or flash 20 miles from the storm"),
+- **for the notification** if its vertical liquid is at least 10, or there was a flash within 20 miles of the storm in the last 15 minutes ("liquid 10 or flash 20 miles from the storm").
+
+2026 is opened for these two, once. What is known to be weak already: on the six named days of 2021 and 2022 the notification's limit loses 22 of 100 real ones and the page's 10.
+
+The count of "the same storm twice" sees only the two hours of a block, so it's too low. It's done again on the whole months of the three cities.

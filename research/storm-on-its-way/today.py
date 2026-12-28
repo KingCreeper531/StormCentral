@@ -8,6 +8,7 @@ from multiprocessing import Pool
 
 import pandas as pd
 
+EVERY = [int(x) for x in sys.argv[3:]] or (15, 2)
 P = [dict(id="a", name="Boston, MA", lat=42.36, lon=-71.06), dict(id="b", name="Buffalo, NY", lat=42.89, lon=-78.88), dict(id="c", name="Seattle, WA", lat=47.61, lon=-122.33)]
 ms = lambda s: int((pd.Timestamp(s) - pd.Timestamp("1970-01-01")).total_seconds() * 1000)
 
@@ -26,7 +27,7 @@ def run(job):
 
 
 with Pool(4) as pool:
-    got = sum(pool.map(run, [(m, e) for e in (15, 2) for m in (("2021-01-01", "2021-03-01"), ("2021-12-01", "2022-03-01"), ("2022-12-01", "2023-01-01"))], chunksize=1), [])
+    got = sum(pool.map(run, [(m, e) for e in EVERY for m in (("2021-01-01", "2021-03-01"), ("2021-12-01", "2022-03-01"), ("2022-12-01", "2023-01-01"))], chunksize=1), [])
 g = pd.DataFrame(got)
 g["month"], g["day"] = g.t.str[:7], g.t.str[:10]
 for every, h in g.groupby("every"):

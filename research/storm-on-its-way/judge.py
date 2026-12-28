@@ -42,6 +42,26 @@ def never(e):
     return ((e.tvs > 0) | (e.meso.fillna(0) >= 5) | (e.hail.fillna(0) >= 0.5) | (e.posh.fillna(0) >= 30)).any()
 
 
+GRID = {}
+
+
+def ground(path, la, lo):
+    """As replay.ground: °F and the freezing level above the ground (thousand feet). The grid is the same in every file, so its points are looked up once."""
+    import eccodes as ec
+    from scipy.spatial import cKDTree
+    v = []
+    with open(path, "rb") as f:
+        while (g := ec.codes_grib_new_from_file(f)) is not None:
+            if not GRID:
+                a, b = ec.codes_get_array(g, "latitudes"), ec.codes_get_array(g, "longitudes") - 360
+                GRID["n"], GRID["tree"] = len(a), cKDTree(np.column_stack([a * R.KM, b * R.KM * 0.78]))
+            v.append(ec.codes_get_values(g))
+            ec.codes_release(g)
+    assert len(v[0]) == GRID["n"]
+    k = GRID["tree"].query(np.column_stack([la * R.KM, lo * R.KM * 0.78]))[1]
+    return (v[0][k] - 273.15) * 1.8 + 32, np.where(v[1][k] > 9000, np.nan, np.maximum(v[1][k] - v[2][k], 0)) * 3.28084 / 1000
+
+
 def block(a):
     """One block's cases with lightning and reports, and the entries of their storms."""
     b, P, F = a
@@ -81,8 +101,7 @@ def cases(W, F, G, half):
     c["temp"] = c["zero"] = np.nan
     for h, ix in c.groupby(c.t.dt.round("h")).groups.items():
         if os.path.exists(f"{F}/hrrr/{h:%Y%m%d%H}.grib2"):
-            R.F = F
-            c.loc[ix, "temp"], c.loc[ix, "zero"] = R.ground(h, c.lat[ix].to_numpy(), c.lon[ix].to_numpy())
+            c.loc[ix, "temp"], c.loc[ix, "zero"] = ground(f"{F}/hrrr/{h:%Y%m%d%H}.grib2", c.lat[ix].to_numpy(), c.lon[ix].to_numpy())
     # warned at the look, at the place or where a storm is: never touched. Any time until the end: a judge
     e["warned"] = warned(wmem, c.t.to_numpy()[e.n], e.lat, e.lon)
     c["warned"] = warned(wmem, c.t, c.lat, c.lon) | e.groupby("n").warned.any().reindex(c.index).fillna(False).to_numpy(bool)
@@ -90,7 +109,7 @@ def cases(W, F, G, half):
     i, j = shapely.STRtree(wmem["shape"].to_numpy()).query(shapely.points(c.lon, c.lat), predicate="intersects")
     ok = (wmem.a.to_numpy()[j] <= (c.t + pd.to_timedelta(c.end - c.m, unit="min")).to_numpy()[i]) & (wmem.b.to_numpy()[j] > c.t.to_numpy()[i])
     c["warning"] = np.isin(np.arange(len(c)), i[ok])
-    c["always"] = c.warned | e.groupby("n").apply(never).reindex(c.index).fillna(True).astype(bool)
+    c["always"] = c.warned | ((e.tvs > 0) | (e.meso.fillna(0) >= 5) | (e.hail.fillna(0) >= 0.5) | (e.posh.fillna(0) >= 30)).groupby(e.n).any().reindex(c.index).fillna(True).astype(bool)
     return c, e
 
 
