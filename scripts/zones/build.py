@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""
+Makes the shapes of the National Weather Service's zones (lib/zones/format.ts, ARCHITECTURE.md "Zone shapes"):
+
+    python3 scripts/zones/build.py            from the files the service's own map uses today
+    python3 scripts/zones/build.py --check    only says whether those are other ones than ours (exit code 3)
+
+Public forecast zones, counties, fire weather, coastal and offshore zones are five files that share most of their
+borders. They're laid over each other once and cut into cells, each the piece of land or water that has the same zones
+everywhere. A zone is a list of cells. The cells are simplified together, so neighbors keep one border between them,
+at two levels: for the country, and close up. Where two files draw one border a few steps apart, the sliver between goes
+to a neighbor.
+
+Writes src/lib/zones/data/zones.gz (for the server) and public/zones/*.bin (close up, by region). Needs numpy,
+shapely 2.1 or later and pyshp.
+"""
+import collections, gzip, hashlib, io, json, pathlib, struct, subprocess, sys, time, zipfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+DATA, CLOSE = ROOT / "src/lib/zones/data", ROOT / "public/zones"
+MAPS = "https://mapservices.weather.noaa.gov/static/rest/services/nws_reference_maps/nws_reference_map/MapServer"
+FILES = "https://www.weather.gov/source/gis/Shapefiles"
+# The service's layers: ours by letter, where their file lies, and what a zone is called in it.
+LAYERS = {8: ("Z", "WSOM", "STATE_ZONE"), 2: ("C", "County", "FIPS"), 9: ("F", "WSOM", "STATE_ZONE"), 5: ("M", "WSOM", "ID"), 6: ("M", "WSOM", "ID")}
+# As the hazard map's shapes are asked for (feeds/hazards.ts): what comes back is known by its corners.
+CUT = "returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=2&outSR=4326&f=geojson"
+FAR = dict(tolerance=0.006, scale=1000, islands=1.0)
+NEAR = dict(tolerance=0.0007, scale=10000, islands=0.02)
+KM2 = 111.2**2
+CHUNK = 60_000  # bytes, before they're compressed
+STEP = 1e-6
+started = time.time()
+
+
+def say(*what):
+    print(f"{time.time() - started:5.0f} s", *what, flush=True)
+
+
+def get(url, tries=4):
+    for i in range(tries):
+        got = subprocess.run(["curl", "-sSfL", "-m", "300", url], capture_output=True)
+        if got.returncode == 0:
+            return got.stdout
+        time.sleep(5 * (i + 1))
+    raise SystemExit(f"{url}: {got.stderr.decode()}")
+
+
+def features(layer, query):
+    out = []
+    while True:
+        page = json.loads(get(f"{MAPS}/{layer}/query?where=1%3D1&orderByFields=objectid&resultOffset={len(out)}&resultRecordCount=500&{query}"))
+        if "features" not in page:
+            raise SystemExit(f"layer {layer}: {str(page)[:200]}")
+        out += page["features"]
+        if len(page["features"]) < 500:
+            return out
+
+
+def sources():
+    """Which files the service's map is made of now ("z_16ap26"), by layer."""
+    out = {}
+    for layer in LAYERS:
+        rows = json.loads(get(f"{MAPS}/{layer}/query?where=1%3D1&outFields=idp_source&returnDistinctValues=true&returnGeometry=false&f=json"))["features"]
+        names = sorted({f["attributes"]["idp_source"] for f in rows})
+        if len(names) != 1:
+            raise SystemExit(f"layer {layer} is made of {names}: it's being changed, try again later")
+        out[str(layer)] = names[0]
+    return out
+
+
+def ours():
+    try:
+        return json.loads((DATA / "sources.json").read_text())
+    except FileNotFoundError:
+        return None
+
+
+def outline_key(g):
+    """The corners of a cut outline, whatever ring or corner it begins with (lib/zones/match.ts does the same)."""
+    polygons = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+    rings = sorted(";".join(sorted(f"{round(x * 100)},{round(y * 100)}" for x, y, *_ in r[:-1])) for p in polygons for r in p)
+    return hashlib.sha1("|".join(rings).encode()).hexdigest()[:12]
+
+
+def main():
+    now = sources()
+    say("the service's map is made of", now)
+    if "--check" in sys.argv:
+        sys.exit(0 if ours() == now else 3)
+    import numpy as np, shapefile, shapely
+    from shapely.geometry import shape
+
+    # ---- Read
+    zones, office = {}, {}
+    for layer, (letter, folder, field) in LAYERS.items():
+        name = now[str(layer)]
+        archive = zipfile.ZipFile(io.BytesIO(get(f"{FILES}/{folder}/{name}.zip")))
+        part = {x.rsplit(".", 1)[1].lower(): io.BytesIO(archive.read(x)) for x in archive.namelist() if "." in x}
+        reader = shapefile.Reader(shp=part["shp"], dbf=part["dbf"], shx=part["shx"])
+        for s in reader.iterShapeRecords():
+            code = str(s.record[field]).strip()
+            if not code:
+                raise SystemExit(f"{name} has a shape without a code: {list(s.record)}")
+            zone = letter + (s.record["STATE"] if letter == "C" else "") + code
+            zones.setdefault(zone, []).append(shape(s.shape.__geo_interface__))
+            office.setdefault(zone, str(s.record["WFO" if letter == "M" else "CWA"])[:3])
+    for k, parts in zones.items():
+        g = shapely.make_valid(parts[0]) if len(parts) == 1 else shapely.union_all([shapely.make_valid(x) for x in parts])
+        zones[k] = shapely.multipolygons([p for p in shapely.get_parts(shapely.get_parts(g)) if p.geom_type == "Polygon"])
+    names = sorted(zones)
+    say(len(names), "zones")
+
+    # ---- One net of borders, and its cells
+    steps = []
+    for g in zones.values():
+        for r in shapely.get_rings(shapely.get_parts(g)):
+            c = np.round(shapely.get_coordinates(r) / STEP).astype(np.int64)
+            a, b = c[:-1], c[1:]
+            other = (a != b).any(1)
+            a, b = a[other], b[other]
+            back = ((a[:, 0] > b[:, 0]) | ((a[:, 0] == b[:, 0]) & (a[:, 1] > b[:, 1])))[:, None]
+            steps.append(np.hstack([np.where(back, b, a), np.where(back, a, b)]))
+    steps = np.unique(np.concatenate(steps), axis=0)
+    net = shapely.unary_union(shapely.line_merge(shapely.multilinestrings(shapely.linestrings(steps.reshape(-1, 2, 2) * STEP))))
+    cells, _, _, broken = shapely.polygonize_full(shapely.get_parts(net))
+    if shapely.get_num_geometries(broken):
+        raise SystemExit("the borders don't close")
+    cells = shapely.get_parts(cells)
+    say(len(cells), "cells and slivers")
+
+    whole = np.array([zones[n] for n in names], object)
+    shapely.prepare(whole)
+    z, c = shapely.STRtree(shapely.point_on_surface(cells)).query(whole, predicate="contains")
+    of = [[] for _ in cells]
+    for i, k in zip(z, c):
+        of[k].append(int(i))
+    of = [tuple(sorted(x)) for x in of]
+    of, cells = without_slivers(names, of, cells)
+    if not shapely.coverage_is_valid(cells):
+        raise SystemExit("cells overlap")
+    has = {n for x in of for n in x}
+    if len(has) != len(names):
+        raise SystemExit(f"without a cell: {[n for i, n in enumerate(names) if i not in has]}")
+    say(len(cells), "cells")
+    differ(names, of, cells, whole)
+
+    # ---- Both levels. A cell has the same number in both.
+    number = np.arange(len(cells))
+    levels = []
+    for level in (FAR, NEAR):
+        n, o, g = without_islands(number, of, cells, level["islands"])
+        # All one way around, so that the two cells of a line go along it in opposite directions.
+        g = shapely.orient_polygons(shapely.coverage_simplify(np.array(g, object), level["tolerance"]))
+        arcs, rings = shared_arcs(g, level["scale"])
+        levels.append((n, o, arcs, rings))
+        say(level, len(n), "cells", len(arcs), "lines", sum(map(len, arcs)), "corners")
+
+    # ---- What the hazard map's service makes of each zone
+    keys = collections.defaultdict(set)
+    for layer, (letter, _, _) in LAYERS.items():
+        for f in features(layer, f"outFields=*&{CUT}"):
+            p = f["properties"]
+            zone = letter + (p["id"] if letter == "M" else f"{p['state']}{p['fips']}" if letter == "C" else p["state_zone"])
+            if f["geometry"] and zone in zones:
+                keys[zone].add(outline_key(f["geometry"]))
+    say(len(keys), "of them drawn by the service")
+
+    # ---- Write
+    CLOSE.mkdir(parents=True, exist_ok=True)
+    DATA.mkdir(parents=True, exist_ok=True)
+    n, o, arcs, rings = levels[1]
+    chunks, chunk_of = [], {}
+    for group in regions(names, office, whole, n, o, arcs, rings):
+        data = shapes(names, group, n, o, arcs, rings, NEAR["scale"])
+        file = f"{hashlib.sha1(data).hexdigest()[:12]}.bin"
+        (CLOSE / file).write_bytes(data)
+        for i in group:
+            chunk_of[i] = len(chunks)
+        chunks.append(file[:-4])
+    for old in CLOSE.glob("*.bin"):
+        if old.stem not in chunks:
+            old.unlink()
+    n, o, arcs, rings = levels[0]
+    far = shapes(names, range(len(names)), n, o, arcs, rings, FAR["scale"])
+    boxes = [[round(float(v), 4) for v in b] for b in shapely.bounds(whole)]
+    head = json.dumps({"sources": now, "names": names, "keys": [sorted(keys.get(x, ())) for x in names], "boxes": boxes, "chunks": chunks, "chunkOf": [chunk_of[i] for i in range(len(names))]}, separators=(",", ":")).encode()
+    packed = gzip.compress(struct.pack(">I", len(head)) + head + far, 9, mtime=0)
+    (DATA / "zones.gz").write_bytes(packed)
+    (DATA / "sources.json").write_text(json.dumps(now, indent=2) + "\n")
+    sizes = [len(gzip.compress((CLOSE / f"{x}.bin").read_bytes())) for x in chunks]
+    say(f"server's file {len(packed) // 1000} KB; close up {len(chunks)} files, {sum(sizes) // 1000} KB compressed, the largest {max(sizes) // 1000} KB")
+
+
+def without_slivers(names, of, cells):
+    """Thin leftovers between two files' borders go to the neighbor with the longest common border and the most zones in common."""
+    import numpy as np, shapely
+
+    n = len(cells)
+    area, width = size_of(cells)
+    ends, owner = [], []
+    for i, cell in enumerate(cells):
+        for r in shapely.get_rings(cell):
+            c = np.round(shapely.get_coordinates(r) / STEP).astype(np.int64)
+            a, b = c[:-1], c[1:]
+            back = ((a[:, 0] > b[:, 0]) | ((a[:, 0] == b[:, 0]) & (a[:, 1] > b[:, 1])))[:, None]
+            ends.append(np.hstack([np.where(back, b, a), np.where(back, a, b)]))
+            owner.append(np.full(len(a), i))
+    ends, owner = np.concatenate(ends), np.concatenate(owner)
+    order = np.lexsort(ends.T)
+    ends, owner = ends[order], owner[order]
+    same = (ends[1:] == ends[:-1]).all(1)
+    beside = [collections.Counter() for _ in range(n)]
+    for p, q, e in zip(owner[:-1][same], owner[1:][same], ends[:-1][same]):
+        long = float(np.hypot(e[2] - e[0], e[3] - e[1]))
+        beside[p][q] += long
+        beside[q][p] += long
+    kinds = ["".join(sorted({names[z][0] for z in x})) for x in of]
+    # Land that every file has, or water, is only a sliver when it's very thin; what one file has and another hasn't, sooner.
+    sure = np.array([k in ("CFZ", "M") for k in kinds])
+    gone = np.where(sure, (width < 0.04) | (area < 0.02), (width < 0.3) | (area < 0.1))
+    to = np.arange(n)
+
+    def root(i):
+        while to[i] != i:
+            to[i] = to[to[i]]
+            i = to[i]
+        return i
+
+    for i in np.argsort(area, kind="stable"):
+        if not gone[i] or root(i) != i:
+            continue
+        near = collections.Counter()
+        for j, long in beside[i].items():
+            if root(j) != i:
+                near[root(j)] += long
+        if not near:
+            continue
+        mine = set(of[i])
+        best = max(sorted(near), key=lambda j: near[j] * (1 + 2 * len(mine & set(of[j])) / max(1, len(mine | set(of[j])))))
+        to[i] = best
+        beside[best].update(beside[i])
+    groups = collections.defaultdict(list)
+    for i in range(n):
+        groups[root(i)].append(i)
+    out, left = [], []
+    for r, g in sorted(groups.items()):
+        # Nobody's: land and water of other countries, lakes, the open sea.
+        if not of[r] or (gone[r] and area[r] < 0.02):
+            continue
+        out.append(cells[g[0]] if len(g) == 1 else shapely.union_all(cells[g]))
+        left.append(of[r])
+    return left, np.array(out, object)
+
+
+def size_of(cells):
+    """Square kilometres, and about how wide."""
+    import numpy as np, shapely
+
+    area = shapely.area(cells) * np.cos(np.radians(shapely.get_y(shapely.centroid(cells)))) * KM2
+    return area, 2 * area / (shapely.length(cells) * 111.2) * 1.15
+
+
+def differ(names, of, cells, whole):
+    """Says where a zone put together from cells is another than in the service's file by more than a sliver."""
+    import numpy as np, shapely
+
+    cells_of = collections.defaultdict(list)
+    for i, x in enumerate(of):
+        for k in x:
+            cells_of[k].append(i)
+    worst = []
+    for k, i in cells_of.items():
+        left = shapely.symmetric_difference(whole[k], shapely.union_all(cells[i])).buffer(-0.0015)
+        if not left.is_empty:
+            worst.append((round(float(left.area * np.cos(np.radians(left.centroid.y)) * KM2), 2), names[k]))
+    worst.sort(reverse=True)
+    say(len(worst), "zones differ by more than 300 m somewhere; the largest such pieces, in km2:", worst[:12])
+    if worst and worst[0][0] > 3:
+        raise SystemExit("that's more than slivers")
+
+
+def without_islands(number, of, cells, below):
+    """Islands smaller than `below` km2 go to the water around them, as long as each zone keeps its largest piece."""
+    import numpy as np, shapely
+
+    area, _ = size_of(cells)
+    largest = {}
+    for i, x in enumerate(of):
+        for k in x:
+            if k not in largest or area[i] > area[largest[k]]:
+                largest[k] = i
+    keep = set(largest.values())
+    small = {i for i in range(len(cells)) if area[i] < below and i not in keep}
+    tree = shapely.STRtree(cells)
+    into = collections.defaultdict(list)
+    for i in sorted(small):
+        near = [j for j in tree.query(cells[i], predicate="intersects") if j not in small]
+        if near:
+            edge = shapely.boundary(cells[i])
+            into[max(sorted(near), key=lambda j: shapely.length(shapely.intersection(edge, shapely.boundary(cells[j]))))].append(i)
+    n, o, g = [], [], []
+    for i in range(len(cells)):
+        if i in small:
+            continue
+        cell = cells[i]
+        if i in into:
+            cell = shapely.union_all(cells[[i] + into[i]])
+            if cell.geom_type != "Polygon":
+                cell = max(cell.geoms, key=lambda x: x.area)
+        n.append(int(number[i]))
+        o.append(of[i])
+        g.append(cell)
+    return n, o, g
+
+
+def shared_arcs(cells, scale):
+    """The lines between two corners where borders meet, each once; and each cell's rings as numbers of lines (2n forward, 2n + 1 backward)."""
+    import numpy as np, shapely
+
+    rings, owner = [], []
+    for i, cell in enumerate(cells):
+        for r in shapely.get_rings(cell):
+            c = np.round(shapely.get_coordinates(r) * scale).astype(np.int64)
+            keep = np.ones(len(c), bool)
+            keep[1:] = (c[1:] != c[:-1]).any(1)
+            c = [(int(x), int(y)) for x, y in c[keep]]
+            if len(c) >= 4:
+                rings.append(c[:-1])
+                owner.append(i)
+    beside = collections.defaultdict(set)
+    for c in rings:
+        for j, p in enumerate(c):
+            beside[p] |= {c[j - 1], c[(j + 1) % len(c)]}
+    meet = {p for p, x in beside.items() if len(x) != 2}
+    known, arcs = {}, []
+
+    def arc(line):
+        if line[0] == line[-1]:
+            ring = line[:-1]
+            m = ring.index(min(ring))
+            ring = ring[m:] + ring[:m]
+            ring.append(ring[0])
+            back = ring[1] > ring[-2]
+            line = ring[::-1] if back else ring
+        else:
+            back = line[0] > line[-1]
+            line = line[::-1] if back else line
+        line = tuple(line)
+        if line not in known:
+            known[line] = len(arcs)
+            arcs.append(line)
+        return known[line] * 2 + back
+
+    out = [[] for _ in cells]
+    for c, i in zip(rings, owner):
+        at = [j for j, p in enumerate(c) if p in meet]
+        if not at:
+            out[i].append([arc(c + [c[0]])])
+            continue
+        out[i].append([arc([c[(a + k) % len(c)] for k in range(((b - a) % len(c) or len(c)) + 1)]) for a, b in zip(at, at[1:] + at[:1])])
+    return arcs, out
+
+
+def shapes(names, wanted, number, of, arcs, rings, scale):
+    """Some zones with their cells and lines, as lib/zones/format.ts reads them."""
+    wanted = sorted(wanted)
+    want = set(wanted)
+    cells = [i for i in range(len(of)) if want & set(of[i]) and rings[i]]
+    lines = sorted({a >> 1 for i in cells for r in rings[i] for a in r})
+    line = {a: k for k, a in enumerate(lines)}
+    out = bytearray()
+
+    def count(n):
+        while n > 127:
+            out.append(n % 128 | 128)
+            n //= 128
+        out.append(n)
+
+    def step(n):
+        count(2 * n if n >= 0 else -2 * n - 1)
+
+    count(scale)
+    count(len(lines))
+    x = y = 0
+    for a in lines:
+        count(len(arcs[a]))
+        for p in arcs[a]:
+            step(p[0] - x)
+            step(p[1] - y)
+            x, y = p
+    count(len(cells))
+    last = 0
+    for i in cells:
+        count(number[i] - last)
+        last = number[i]
+        count(len(rings[i]))
+        at = 0
+        for r in rings[i]:
+            count(len(r))
+            for a in r:
+                k = line[a >> 1] * 2 + (a & 1)
+                step(k - at)
+                at = k
+    place = collections.defaultdict(list)
+    for k, i in enumerate(cells):
+        for z in of[i]:
+            if z in want:
+                place[z].append(k)
+    count(len(wanted))
+    last = 0
+    for z in wanted:
+        count(z - last)
+        last = z
+        count(len(place[z]))
+        at = 0
+        for k in place[z]:
+            step(k - at)
+            at = k
+    return bytes(out)
+
+
+def regions(names, office, whole, number, of, arcs, rings):
+    """Zones of one forecast office together, halved until each file is small."""
+    import shapely
+
+    corners = [sum(len(arcs[a >> 1]) for r in x for a in r) * 2.3 for x in rings]
+    cells_of = collections.defaultdict(list)
+    for i, x in enumerate(of):
+        for z in x:
+            cells_of[z].append(i)
+    weigh = lambda group: sum(corners[i] for i in {i for z in group for i in cells_of[z]}) * 0.55
+    middle = shapely.get_coordinates(shapely.centroid(whole))
+
+    def cut(group):
+        if weigh(group) <= CHUNK or len(group) < 2:
+            return [group]
+        spread = [max(middle[z][s] for z in group) - min(middle[z][s] for z in group) for s in (0, 1)]
+        side = 0 if spread[0] >= spread[1] else 1
+        group = sorted(group, key=lambda z: (middle[z][side], z))
+        half = len(group) // 2
+        return cut(group[:half]) + cut(group[half:])
+
+    by = collections.defaultdict(list)
+    for z, name in enumerate(names):
+        by[office[name]].append(z)
+    return [g for _, group in sorted(by.items()) for g in cut(group)]
+
+
+main()
