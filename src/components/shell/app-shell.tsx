@@ -30,6 +30,7 @@ import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
 import { MapLoading, RadarLoading } from "./map-loading";
 import { loadOpeningCode, MODE_CODE, useEarlyStorms, useModesAhead } from "./mode-parts";
+import { NamesWhenMissing } from "./names-when-missing";
 import { ModeLoading, PageLoading } from "./page-loading";
 import { PlaceHeader } from "./place-header";
 import { Rail } from "./rail";
@@ -219,6 +220,7 @@ export function AppShell() {
       <AppUpdateNotice />
       <LayerLink />
       <ProOff />
+      <NamesWhenMissing />
       {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
       <OpeningHost />
 

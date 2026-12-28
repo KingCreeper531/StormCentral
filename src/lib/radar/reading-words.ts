@@ -1,5 +1,6 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
-import { AGED_MIN, isIce, type NearestReport, type ReportsNear } from "../aviation/now";
+import { AGED_MIN } from "../aviation/aged";
+import { isIce, type NearestReport, type ReportsNear } from "../aviation/now";
 import { weatherText, WX_NAMES, type WxGroup } from "../aviation/weather";
 import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";

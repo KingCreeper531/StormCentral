@@ -6,7 +6,7 @@
  */
 import type { Forecast } from "../api/forecast-shape";
 import type { NowWord } from "../aviation/word";
-import { AGED_MIN } from "../aviation/now";
+import { AGED_MIN } from "../aviation/aged";
 import { isIce, isSnow, isStorm } from "../day-chance";
 import { intensityOf, precipKind, SLOT_MS, WET_MM } from "./rain-outlook";
 import { measuredNow } from "./day-view";

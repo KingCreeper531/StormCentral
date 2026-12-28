@@ -4,6 +4,7 @@
  * from snow, for the others say nothing about it.
  */
 import { bearingDeg, haversineKm, type LatLon } from "../geo";
+import { AGED_MIN } from "./aged";
 import { parseWeather, type WxGroup } from "./weather";
 
 export interface AirportNow extends LatLon {
@@ -38,8 +39,6 @@ export const AHEAD_MS = 10 * 60_000;
  * while it rains in Glenwood Springs (1,757 m), 9 miles off.
  */
 const OTHER_HEIGHT_M = 500;
-/** From so many minutes on a dry report gives way to a fresher one with rain or snow: most airports report once an hour. */
-export const AGED_MIN = 30;
 /** So many airports are asked for freezing rain: the nearest alone told of it at 59 of 185 places that had some, three at 78. */
 const ICE_OF = 3;
 
