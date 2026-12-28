@@ -9,7 +9,7 @@ more often than every 3 years, and the same digit means different things on diff
   2  occasional or frequent: a 2 anywhere
   3  occasional: a 4 on a local road or minor collector, a 3 on a bigger one
   4  occasional, and only the road beside the bridge: a 3 on an interstate or freeway
-A bridge that is closed is left out, and so is one whose position is wrong (`misplaced`).
+A bridge that is closed is left out, and so is one whose position is wrong (`misplaced`, KNOWN_WRONG).
 """
 
 import collections
@@ -32,6 +32,11 @@ ROOT = pathlib.Path(__file__).parent.parent
 MINOR = {"08", "09", "19"}
 FREEWAYS = {"01", "11", "12"}
 FAR_KM = 10
+# Wrong by their own description, though another bridge is near or they lie within their county's box: state, county, road, creek.
+KNOWN_WRONG = {
+    ("29", "061", "YARD AVE", "BIG BR"),  # Missouri: described in township 58, stands in township 63, 50 km north
+    ("48", "245", "SH 124", "DRAW"),  # Texas: described northeast of SH 73, stands far south of it in another county
+}
 DIRECTIONS = set("N S E W NE NW SE SW II III IV BIA".split())
 SMALL = {"of", "at", "and", "the", "to", "in"}
 NOTHING = re.compile(r"^(|no data entered|unnamed.*|unknown.*|n/?a|none|local road|local rd\.?|road|rd|street|stream|waterway|water|creek|draw|drain(age)?|branch|ditch|slough|wash|gully|swale|dry|canal|river|culvert|low water( crossing)?)$", re.I)
@@ -85,7 +90,7 @@ for me, ((lon, lat), r) in enumerate(bridges):
         continue
     if r["OPEN_CLOSED_POSTED_041"] == "K":
         left["closed"] += 1
-    elif misplaced(lon, lat, r, me):
+    elif (r["STATE_CODE_001"], r["COUNTY_CODE_003"], (r["FACILITY_CARRIED_007"] or "").strip(), (r["FEATURES_DESC_006A"] or "").strip()) in KNOWN_WRONG or misplaced(lon, lat, r, me):
         left["position"] += 1
         print("  not where its county is:", r["FACILITY_CARRIED_007"], "at", r["FEATURES_DESC_006A"], lat, lon)
     else:
