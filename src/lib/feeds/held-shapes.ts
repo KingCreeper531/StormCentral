@@ -41,6 +41,8 @@ export interface ShapeSource {
   list(): Promise<ListedAlert[]>;
   /** The storm-based warnings with their polygons, and the ids of all alerts of their kinds that may still be drawn (some have no polygon there). */
   storms(): Promise<{ alerts: WeatherAlert[]; out: ReadonlySet<string> }>;
+  /** The ids of those that the weather service itself says are cancelled or replaced: the map service goes on listing them until they would have ended. */
+  gone?(): Promise<ReadonlySet<string>>;
   /** These alerts (or all of them, in one go) with their shapes, and how many zones came of each. */
   shapes(which: string[] | "all"): Promise<{ alert: WeatherAlert; zones: number }[]>;
 }
@@ -65,6 +67,8 @@ const USUAL_MS = 2.5 * 60_000;
 /** How long the last list may stand in while loading it fails, with its age in the answer (`asOf`). */
 const KEEP_LIST_MS = 6 * 60_000;
 const KEEP_STORMS_MS = 3 * 60_000;
+/** What was gone is gone; but an old list, or none, takes nothing off the map. */
+const KEEP_GONE_MS = 10 * 60_000;
 /** An alert issued this recently may not have reached api.weather.gov's list yet; an older one it doesn't have is over. */
 const NEW_MS = 5 * 60_000;
 /** New alerts wait this long for their shapes, so the map changes in one go; then it says what's missing. */
@@ -121,6 +125,8 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
   let storms: WeatherAlert[] = [];
   let stormIds: ReadonlySet<string> = new Set();
   let stormsAt = -Infinity;
+  let gone: ReadonlySet<string> = new Set();
+  let goneAt = -Infinity;
   let listed: ListedAlert[] = [];
   let listedAt = -Infinity;
   let last: SourceAlerts = { alerts: [], missing: null };
@@ -145,7 +151,7 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
    * Whether an alert on the list is over: cancelled, or replaced by one with a new polygon. api.weather.gov drops it at
    * once, the map service only minutes later. (No alerts of these kinds at all is a bad answer sooner than a quiet day.)
    */
-  const over = (r: ListedAlert) => r.issued !== undefined && r.issued < trueTime(stormsAt) - NEW_MS && stormIds.size > 0 && !stormIds.has(r.id);
+  const over = (r: ListedAlert) => (gone.has(r.id) && recent(goneAt, KEEP_GONE_MS)) || (r.issued !== undefined && r.issued < trueTime(stormsAt) - NEW_MS && stormIds.size > 0 && !stormIds.has(r.id));
 
   /** What's held now; the very same object until something changes (the route then has nothing new to send). */
   function answer(): SourceAlerts {
@@ -193,6 +199,13 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
     const at = (startedAt = Date.now());
     const listing = source.list();
     listing.catch(() => {}); // it's waited for below
+    const ended = source.gone?.().then(
+      (ids) => {
+        gone = ids;
+        goneAt = at;
+      },
+      () => {}, // The last ones count for a while.
+    );
     try {
       const got = await source.storms();
       const before = new Map(storms.map((a) => [a.id, a]));
@@ -207,6 +220,7 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
       // The last ones stand in for a little while. The list has them too.
     }
     const rows = await listing;
+    await ended;
     const show = () => {
       listed = rows;
       listedAt = at;

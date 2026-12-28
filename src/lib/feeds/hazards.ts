@@ -16,7 +16,7 @@ import { canadaVersion, type CanadaFrench } from "../canada-details";
 import { shortHash } from "../short-hash";
 import { isPast, trueNow } from "./true-time";
 import { endsAt, NEVER_ENDS } from "../alerting/told";
-import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, hasEnded } from "../alerts";
+import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, readAlerts, hasEnded } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { LatLon, PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
@@ -665,12 +665,22 @@ async function storms() {
   return { alerts: parseStormPolygons(features), out: new Set(answer.pagination?.next || !features.every((f) => readable(f)) ? [] : out.filter((id) => id !== undefined)) };
 }
 
+/** What was cancelled or replaced: the weather service marks its messages as past. Some 25 KB, where the whole list has 4 MB. */
+async function gone(): Promise<ReadonlySet<string>> {
+  const answer = await upstreamJson<{ features?: RawAlertFeature[]; pagination?: { next?: string } }>("https://api.weather.gov/alerts/active?status=actual&urgency=Past", { headers: { Accept: "application/geo+json" }, timeoutMs: 8_000 });
+  const read = readAlerts(featuresOf(answer));
+  if (answer.pagination?.next || read.unread.length) throw new Error("not the whole list of what is past");
+  return new Set(read.gone);
+}
+
 /** The US map alone: what is out, as drawn. */
 export const loadNws = heldShapes(
   {
     list: listWwa,
     shapes: wwaShapes,
     storms,
+    // A phone without our server spares itself the question.
+    ...(typeof window === "undefined" && { gone }),
   },
   { ahead: typeof window === "undefined" },
 );

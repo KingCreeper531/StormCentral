@@ -298,14 +298,18 @@ describe("the US map", () => {
   afterEach(() => void vi.useRealTimers());
 
   /** The map service with these rows, one per zone. It numbers them anew all the time, so only ids say which is which. */
-  async function usMap(rows: { id: string; event?: string; shapeless?: boolean }[], { empty = false, storms = [] as object[], more = false } = {}) {
+  async function usMap(rows: { id: string; event?: string; shapeless?: boolean }[], { empty = false, storms = [] as object[], more = false, past = [] as object[] } = {}) {
     vi.useFakeTimers({ now: NOW });
     vi.resetModules();
-    const state = { rows, empty, urls: [] as string[] };
+    const state = { rows, empty, urls: [] as string[], past, down: false };
     const properties = (r: { id: string; event?: string }) => ({ cap_id: r.id, prod_type: r.event ?? "Wind Advisory", wfo: "KOUN", issuance: "2026-10-19T12:00:00Z", onset: "2026-10-19T12:00:00Z", expiration: "2026-10-20T00:00:00Z", ends: " ", url: "" });
     (await import("./upstream")).setUpstreamTransport(async (url) => {
       state.urls.push(url);
       const q = new URL(url).searchParams;
+      if (q.get("urgency") === "Past") {
+        if (state.down) throw new Error("503");
+        return { features: state.past };
+      }
       if (url.startsWith("https://api.weather.gov/")) return { features: storms, ...(more && { pagination: { next: "https://api.weather.gov/more" } }) };
       if (state.empty) return { features: [] };
       if (q.get("returnGeometry") === "false") {
@@ -327,6 +331,28 @@ describe("the US map", () => {
     expect(r.failed).toEqual([]);
     expect(r.alerts.map((a) => a.event)).toEqual(["Blizzard Warning", "Wind Advisory"]);
     expect(r.alerts[1]).toMatchObject({ id: "urn:a", source: "nws", lean: true, area: true, ends: null, expires: "2026-10-20T00:00:00.000Z", geometry: { type: "MultiPolygon", coordinates: [square(-97, 35), square(-97, 35)] } });
+  });
+
+  it("leaves out a watch that the weather service says was replaced, by its id alone", async () => {
+    // As it had the six of December 28, 2026.
+    const past = (id: string, action = "UPG", o: object = {}) => ({ type: "Feature", geometry: null, properties: { id, event: "Coastal Flood Watch", status: "Actual", messageType: "Alert", severity: "Moderate", urgency: "Past", certainty: "Observed", areaDesc: "Suffolk, MA", senderName: "NWS Boston/Norton MA", headline: "The Coastal Flood Watch has been replaced.", description: "", instruction: null, sent: "2026-10-19T12:00:00-04:00", effective: "2026-10-19T12:00:00-04:00", onset: "2026-10-19T18:00:00-04:00", expires: "2026-10-19T12:15:00-04:00", ends: "2026-10-20T18:00:00-04:00", parameters: { VTEC: [`/O.${action}.KBOX.CF.A.0006.261019T2200Z-261020T2200Z/`] }, ...o } });
+    const watch = (id: string) => ({ id, event: "Coastal Flood Watch" });
+    const { state, load } = await usMap([watch("urn:replaced"), watch("urn:other"), watch("urn:cut"), { id: "urn:warning", event: "Coastal Flood Warning" }], { past: [past("urn:replaced"), past("urn:cut", "CAN"), past("urn:other", "CON")] });
+    const ids = async () => (await load()).alerts.map((a) => a.id).sort();
+    expect(await ids()).toEqual(["urn:other", "urn:warning"]);
+    expect((await load()).failed).toEqual([]);
+    // While that can't be asked the last answer counts for ten minutes, then nothing is left out.
+    state.down = true;
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(await ids()).toEqual(["urn:other", "urn:warning"]);
+    await vi.advanceTimersByTimeAsync(7 * 60_000);
+    await load();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await ids()).toHaveLength(4);
+  });
+  it("leaves out nothing when it can't be asked what is past, or a message there can't be read", async () => {
+    const { load } = await usMap([{ id: "urn:a", event: "Gale Watch" }], { past: [{ nonsense: true }] });
+    expect((await load()).alerts).toHaveLength(1);
   });
 
   it("knows the kind and the office of one whose outline is missing", async () => {
