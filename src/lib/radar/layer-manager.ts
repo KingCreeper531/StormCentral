@@ -383,6 +383,16 @@ export class RadarLayerManager {
     );
   }
 
+  /** The connection is back: what failed without one is asked for again now, not with the next scan. */
+  retry() {
+    if (this.destroyed || !this.failed.size) return;
+    const shown = this.frames.findIndex((f) => f.id === this.visibleId);
+    this.retryFailed();
+    this.sync(this.frames);
+    // A paused loop has no next step to bring back the one on screen.
+    if (shown >= 0) this.show(shown);
+  }
+
   /** Take out the frames with pictures that failed: they're added anew and wait their turn. The one on screen only if it's empty, or it would go away. */
   private retryFailed() {
     for (const id of [...this.failed]) {

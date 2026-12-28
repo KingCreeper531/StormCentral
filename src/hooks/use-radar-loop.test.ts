@@ -35,7 +35,9 @@ vi.mock("@/lib/radar/last-loop", async (real) => ({ ...(await real<object>()), i
 const MAP = { on: () => {}, off: () => {}, getBounds: () => ({}), getZoom: () => 6 } as unknown as NowcastMap;
 let root: Root;
 let loop: RadarLoop;
-const on = (l: RadarLoop) => void (loop = l);
+/** How many frames there were, in each rendering. */
+const shown: number[] = [];
+const on = (l: RadarLoop) => void ((loop = l), shown.push(l.drawn.frames.length));
 function Loop({ saves = false, playsTo = null }: { saves?: boolean; playsTo?: PlaysTo | null }) {
   const l = useRadarLoop({ saves, playsTo, site: null, product: "N0Q", frameCount: 6, speed: 1, crossfade: true, futureHours: 6, nowcast: { map: MAP, enabled: true } });
   useEffect(() => on(l));
@@ -337,6 +339,20 @@ it("doesn't call it a missing connection when only our server is gone, and shows
   Object.assign(world, { now: NOW + 16 * MIN, renewal: "failed" });
   await draw();
   expect(loop).toMatchObject({ offline: false, old: null, source: "iem" });
+});
+
+it("goes on without a gap when the connection is back", async () => {
+  await status(() => true);
+  cut(false, 3);
+  await draw();
+  await pass(100);
+  expect(loop.offline).toBe(true);
+  Object.assign(world, { renewal: "ok", noaa: true, iem: true });
+  shown.length = 0;
+  await draw();
+  await pass(100);
+  expect(loop).toMatchObject({ offline: false, old: null, source: "noaa" });
+  expect(Math.min(...shown)).toBeGreaterThan(5);
 });
 
 it("is the radar of now again as soon as the list comes", async () => {

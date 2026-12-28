@@ -1,0 +1,109 @@
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { qk } from "@/hooks/queries";
+import { useAppStore } from "@/store/app-store";
+import { HttpError } from "./api/http-error";
+import { watchForLine } from "./back-again";
+
+/** Whether there's a line, and what comes over it. */
+let line: "none" | "our server is down" | "good";
+let asked: string[];
+let woke: number;
+let client: QueryClient;
+let stops: (() => void)[];
+let doc: EventTarget & { hidden: boolean };
+
+const answers = <T>(name: string, data: T) => async () => {
+  asked.push(name);
+  if (line === "none") throw new TypeError("Failed to fetch");
+  return data;
+};
+/** The page has this question on screen, and asks it again only every ten minutes: what comes sooner is the watcher's doing. */
+const shows = (queryKey: readonly unknown[], name: string) => stops.push(new QueryObserver(client, { queryKey, queryFn: answers(name, { alerts: [] }), refetchInterval: 600_000, retry: false }).subscribe(() => {}));
+const place = () => qk.localAlerts(useAppStore.getState().location);
+const cut = async () => {
+  line = "none";
+  await client.refetchQueries({ type: "active" });
+  asked = [];
+};
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: Date.UTC(2026, 11, 28, 18) });
+  [line, asked, woke, stops] = ["good", [], 0, []];
+  doc = Object.assign(new EventTarget(), { hidden: false });
+  vi.stubGlobal("document", doc);
+  const win = new EventTarget();
+  win.addEventListener("online", () => woke++);
+  vi.stubGlobal("window", win);
+  vi.stubGlobal("navigator", { onLine: true });
+  vi.stubGlobal("fetch", async (url: string) => {
+    asked.push(url);
+    if (line === "none") throw new TypeError("Failed to fetch");
+    return new Response(null, { status: line === "good" ? 200 : 521 });
+  });
+  client = new QueryClient();
+  shows(place(), "warnings");
+  shows(["noaa-times", "conus"], "radar");
+  await vi.advanceTimersByTimeAsync(10);
+  stops.push(watchForLine(client));
+});
+afterEach(() => {
+  for (const stop of stops) stop();
+  client.clear();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it("has everything catch up within seconds of the line's return, the warnings first, though the phone never said that it was gone", async () => {
+  await cut();
+  await vi.advanceTimersByTimeAsync(90_000);
+  expect(new Set(asked)).toEqual(new Set(["/api/health"]));
+  expect(client.getQueryState(place())!.status).toBe("error");
+  [line, asked] = ["good", []];
+  await vi.advanceTimersByTimeAsync(12_600);
+  expect(asked).toEqual(["/api/health", "warnings", "radar"]);
+  expect(woke).toBe(1);
+  expect(client.getQueryState(place())!.status).toBe("success");
+  // And then it's quiet.
+  asked = [];
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(asked).toEqual([]);
+});
+
+it("comes back within a few seconds after a short hole", async () => {
+  await cut();
+  line = "good";
+  await vi.advanceTimersByTimeAsync(2_600);
+  expect(asked).toEqual(["/api/health", "warnings", "radar"]);
+});
+
+it("takes any answer for a line, also that our server is down", async () => {
+  await cut();
+  line = "our server is down";
+  await vi.advanceTimersByTimeAsync(2_600);
+  expect(asked).toContain("warnings");
+});
+
+it("asks nothing more when somebody has answered, if only with an error: thousands of pages would press a server in trouble", async () => {
+  asked = [];
+  client.getQueryCache().find({ queryKey: place() })!.setState({ status: "error", error: new HttpError("busy", 503, "/api/alerts"), fetchStatus: "idle" });
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(asked).toEqual([]);
+});
+
+it("spares the battery: nothing while nobody looks, or while the phone knows of no connection, and less after ten minutes", async () => {
+  await cut();
+  doc.hidden = true;
+  await vi.advanceTimersByTimeAsync(5_000);
+  asked = [];
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(asked).toEqual([]);
+  doc.hidden = false;
+  doc.dispatchEvent(new Event("visibilitychange"));
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect(asked.length).toBeGreaterThan(0);
+  await vi.advanceTimersByTimeAsync(20 * 60_000);
+  asked = [];
+  await vi.advanceTimersByTimeAsync(5 * 60_000);
+  expect(asked.filter((u) => u === "/api/health").length).toBeLessThan(15);
+});

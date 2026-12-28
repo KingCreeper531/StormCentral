@@ -474,6 +474,23 @@ describe("RadarLayerManager", () => {
     mgr.destroy();
   });
 
+  it("asks again for what failed as soon as the connection is back, and leaves the rest alone", () => {
+    const map = mockMap();
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn() });
+    const src = (m: number) => `radar-src-${frame(m).id}`;
+    mgr.sync([0, 5, 10].map(frame));
+    mgr.show(2);
+    for (const m of [0, 5, 10]) map.loaded.add(src(m));
+    map.emit("sourcedata", { sourceId: src(0), tile: {} });
+    for (const m of [5, 10]) map.emit("error", { sourceId: src(m), tile: {} });
+    const were = new Map([0, 5, 10].map((m) => [m, map.sources.get(src(m))]));
+    mgr.retry();
+    expect([0, 5, 10].filter((m) => map.sources.get(src(m)) !== were.get(m))).toEqual([5, 10]);
+    expect(map.layers).toHaveLength(3);
+    expect(map.layers.find((l) => l.id.endsWith(frame(10).id))!.paint["raster-opacity"]).toBe(0.85);
+    mgr.destroy();
+  });
+
   it("asks again for pictures that failed, once the list changes", () => {
     const map = mockMap();
     let status: BufferStatus | undefined;

@@ -92,7 +92,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (/[?&]version=/.test(window.location.search)) void import("@/lib/loaded-again").then((m) => m.loadedAgain(), () => {}); // lib/version-param
     // Early on, while its file is certainly there: a page that's open for days may be from a version whose files are gone.
     let stop = () => {};
-    const start = setTimeout(() => void import("@/lib/newer-version").then((m) => (stop = m.watchForNewer(queryClient)), () => {}), 10_000);
+    const start = setTimeout(() => void import("@/lib/open-page").then((m) => (stop = m.watchOpenPage(queryClient)), () => {}), 10_000);
     return () => {
       clearTimeout(start);
       stop();

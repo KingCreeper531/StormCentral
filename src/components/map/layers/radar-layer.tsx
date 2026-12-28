@@ -57,7 +57,10 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
       weak: weakLine,
     });
     mgr.current = m;
+    const back = () => m.retry();
+    window.addEventListener("online", back);
     return () => {
+      window.removeEventListener("online", back);
       if (mapAlive(map)) m.destroy();
       mgr.current = null;
     };

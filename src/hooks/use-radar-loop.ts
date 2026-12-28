@@ -203,8 +203,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     let alive = true;
     void Promise.all([noaaTilesUsable(failing), failing && lastLoop().then((m) => m.iemThere(), () => false)]).then(([noaa, iem]) => {
       if (!alive) return;
-      setNoaaOk(noaa);
-      setNobody(failing ? !noaa && !iem : null);
+      const none = failing && !noaa && !iem;
+      setNobody(failing ? none : null);
+      // No line at all says nothing of NOAA: what was known of it holds, and the loop goes on as it was once there's one again.
+      if (!none) setNoaaOk(noaa);
     });
     return () => {
       alive = false;
