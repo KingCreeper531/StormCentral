@@ -6,9 +6,16 @@ import { endsAt, isOver } from "./alerting/told";
 import type { WeatherAlert } from "./api/types";
 import { isOver as saysOver, isStormWatch, slabLevel } from "./warning-advice";
 
-/** `stop`: a warning to act on, the kind that leads the page. `care`: storms are likely (a watch). One whose own headline says it's over is none. Others, a river's flood that lasts for weeks among them, say nothing of an hour. */
+/**
+ * Warnings that run for hours and lead no page, but are about being up in the air or at the water: strong wind, surf, the sea
+ * over the shore, winter storms. "64 of 100, good" stood on the page for fishing in Chatham, Massachusetts, on December 28,
+ * 2026, under a High Wind and a Coastal Flood Warning. Heat, cold and smoke aren't, nor a river's flood that lasts for weeks.
+ */
+const OUT_THERE = /\b(wind(?! chill)|gale|storm|hurricane|typhoon|surf|surge|tsunami|(coastal|lakeshore) flood|blizzard|squall|blowing dust|freezing (spray|rain))\b.*\bwarning\b/i;
+
+/** `stop`: a warning to act on, the kind that leads the page, or one about being out there. `care`: storms are likely (a watch). One whose own headline says it's over is none. Others say nothing of an hour. */
 export type Against = "stop" | "care";
-export const against = (a: WeatherAlert): Against | null => (saysOver(a) ? null : slabLevel(a) ? "stop" : isStormWatch(a) ? "care" : null);
+export const against = (a: WeatherAlert): Against | null => (saysOver(a) ? null : slabLevel(a) || OUT_THERE.test(a.event) ? "stop" : isStormWatch(a) ? "care" : null);
 
 /** The alert that weighs most on the time between two moments (epoch ms), of those in effect then; null without one. `now`: what is over by then doesn't count. */
 export function warnedBetween(alerts: readonly WeatherAlert[], from: number, to: number, now: number): { alert: WeatherAlert; level: Against } | null {

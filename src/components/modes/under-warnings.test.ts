@@ -72,6 +72,12 @@ describe("what stands against an hour outdoors", () => {
   it("not one that's over, nor a river's flood for weeks, nor an advisory", () => {
     expect(at([alert("Tornado Warning", -2, -1), alert("Flood Warning", -90, 300), alert("Heat Advisory", -1, 9)], 0)).toBeNull();
   });
+  it("strong wind, surf, the sea at the coast and winter storms, though they lead no page; not heat, cold or a mere watch", () => {
+    // Chatham, Massachusetts, December 28, 2026: "64 of 100, good" for fishing, with gusts up to 65 mph to come.
+    for (const event of ["High Wind Warning", "Coastal Flood Warning", "Lakeshore Flood Warning", "High Surf Warning", "Gale Warning", "Storm Warning", "Hurricane Force Wind Warning", "Winter Storm Warning", "Blizzard Warning", "Ice Storm Warning", "Storm Surge Warning"])
+      expect([0, 5].map((h) => at([alert(event, 5, 17)], h)), event).toEqual([null, "stop"]);
+    for (const event of ["Wind Advisory", "High Wind Watch", "Extreme Cold Warning", "Wind Chill Warning", "Extreme Heat Warning", "Flood Watch", "Small Craft Advisory"]) expect(at([alert(event, -1, 9)], 0), event).toBeNull();
+  });
 });
 
 describe("UAV", () => {
@@ -122,6 +128,7 @@ describe("Angler", () => {
     // Nor how well they bite just now; for tonight's warning that stays.
     expect(warned).not.toContain("Main factors");
     expect(page(AnglerModePage, [alert("Tornado Warning", 9, 10)])).toMatch(/stay off the water\..*Main factors/);
+    expect(page(AnglerModePage, [alert("High Wind Warning", 5, 17)])).toContain("High Wind Warning from 5:00 PM until Thu 5:00 AM: stay off the water.");
     expect(page(AnglerModePage, [alert("Tornado Watch", -1, 3)])).toContain("Tornado Watch until 3:00 PM: storms are likely, so be careful on the water.");
     expect(page(AnglerModePage, [], 15)).toMatch(/Safety: \|Checking warnings\. Last checked 11:45 AM, 15 min ago\./);
     shown.lang = "es";
