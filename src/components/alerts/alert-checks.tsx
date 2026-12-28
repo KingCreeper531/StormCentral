@@ -450,6 +450,9 @@ export function AlertChecks() {
       // The page asks for its own place every minute, and for that long a round gets the same answer: what the page
       // just learned is told now, not two minutes on.
       cleanups.push(onNewAlert(qc, warnings));
+      // The connection is back (lib/back-again too): one that was issued meanwhile for a saved place rings now.
+      window.addEventListener("online", warnings);
+      cleanups.push(() => window.removeEventListener("online", warnings));
       // Coming back to the Android app: check right away.
       if (native) {
         const onVisible = () => {

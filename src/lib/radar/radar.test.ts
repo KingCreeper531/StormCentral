@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n/core";
 import { compactUtc, frameLabel, framesFromScans, frameBudget, frameChoices, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans, withScanOnScreen, type RadarFrame } from "./frames";
-import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
+import { grayRadar, RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
 import type { PictureCorners } from "./nowcast-view";
 import { crossfadeFor, frameDelayMs, newestIsIn, nextIndexTo, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopPlace } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
@@ -430,6 +430,20 @@ describe("RadarLayerManager", () => {
     expect(map.layers).toHaveLength(0);
   });
 
+  it("turns all radar on a map gray at once, also what comes later, and back", () => {
+    const map = mockMap();
+    const [loop, abroad] = [1, 2].map(() => new RadarLayerManager(map, { schedule: (fn) => fn() }));
+    loop!.sync([frame(0), frame(5)]);
+    abroad!.sync([frame(20)]);
+    const all = () => map.layers.map((l) => l.paint["raster-saturation"] ?? 0);
+    grayRadar(map, true);
+    loop!.sync([frame(0), frame(5), frame(10)]);
+    expect(all()).toEqual([-1, -1, -1, -1]);
+    abroad!.destroy();
+    grayRadar(map, false);
+    expect(all()).toEqual([0, 0, 0]);
+  });
+
   it("knows a picture from a tile that failed", () => {
     const map = mockMap();
     let pictures: boolean | null | undefined;
@@ -457,6 +471,23 @@ describe("RadarLayerManager", () => {
     map.loaded.add(src(15));
     mgr.sync([frame(15)]);
     expect(pictures).toBeNull();
+    mgr.destroy();
+  });
+
+  it("asks again for what failed as soon as the connection is back, and leaves the rest alone", () => {
+    const map = mockMap();
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn() });
+    const src = (m: number) => `radar-src-${frame(m).id}`;
+    mgr.sync([0, 5, 10].map(frame));
+    mgr.show(2);
+    for (const m of [0, 5, 10]) map.loaded.add(src(m));
+    map.emit("sourcedata", { sourceId: src(0), tile: {} });
+    for (const m of [5, 10]) map.emit("error", { sourceId: src(m), tile: {} });
+    const were = new Map([0, 5, 10].map((m) => [m, map.sources.get(src(m))]));
+    mgr.retry();
+    expect([0, 5, 10].filter((m) => map.sources.get(src(m)) !== were.get(m))).toEqual([5, 10]);
+    expect(map.layers).toHaveLength(3);
+    expect(map.layers.find((l) => l.id.endsWith(frame(10).id))!.paint["raster-opacity"]).toBe(0.85);
     mgr.destroy();
   });
 
@@ -660,6 +691,42 @@ describe("RadarLayerManager", () => {
     vi.advanceTimersByTime(1_000);
     expect(slow.loading()).toBe(3);
     slow.mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("keeps a weak line for the frame on screen until it's in, and brings the others one by one", () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const map = mockMap();
+    let weak = true;
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => setTimeout(fn, 16), weak: () => weak });
+    const loading = () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").length;
+    const comes = (m: number) => {
+      map.loaded.add(`radar-src-${frame(m).id}`);
+      map.emit("sourcedata");
+      vi.advanceTimersByTime(20);
+    };
+    mgr.sync([0, 5, 10, 15, 20, 25].map(frame));
+    mgr.show(5);
+    vi.advanceTimersByTime(6_000);
+    expect(loading()).toBe(1);
+    comes(25);
+    expect(loading()).toBe(2);
+    comes(20);
+    expect(loading()).toBe(3);
+    // The line is good again.
+    weak = false;
+    comes(15);
+    expect(loading()).toBe(6);
+    mgr.destroy();
+    // One whose pictures never come doesn't hold the loop up for good.
+    weak = true;
+    const next = mockMap();
+    const other = new RadarLayerManager(next, { schedule: (fn) => setTimeout(fn, 16), weak: () => weak });
+    other.sync([0, 5].map(frame));
+    other.show(1);
+    vi.advanceTimersByTime(11_000);
+    expect(next.layers.filter((l) => l.paint["layout:visibility"] === "visible")).toHaveLength(2);
+    other.destroy();
     vi.useRealTimers();
   });
 

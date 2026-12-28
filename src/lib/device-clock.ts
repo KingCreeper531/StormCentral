@@ -64,6 +64,9 @@ function set(offset: number, checked: boolean) {
   if (!same) for (const tell of [...listeners]) tell();
 }
 
+/** Without a connection nobody tells the time: then what the clock was off by when something was kept counts, until our server speaks. */
+export const takeClock = (offset: number) => clockIsSure() || set(offset, true);
+
 /** (Android's background runner has no `performance`; nothing is loaded there for long.) */
 const evenly = () => (typeof performance === "undefined" ? Date.now() : performance.now());
 let last = { own: Date.now(), even: evenly() };

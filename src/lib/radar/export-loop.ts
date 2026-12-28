@@ -17,7 +17,7 @@ import { translator, type Translator } from "@/lib/i18n/core";
 import { isNativeApp } from "@/lib/platform";
 import { frameLabel, type RadarFrame } from "./frames";
 import { makeGif } from "./gif-client";
-import { creditsOnMap } from "../map/credits";
+import { creditsOnMap, shortCredits } from "../map/credits";
 import { zoneFor } from "@/lib/clock";
 
 // ── Public types ────────────────────────────────────────────────────────────
@@ -629,7 +629,7 @@ export async function exportRadarLoop(opts: ExportLoopOptions): Promise<LoopExpo
     canvas.height = size.height;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("This browser can't capture the map.");
-    const credits = opts.overlay ? [] : await creditsOnMap(map);
+    const credits = opts.overlay ? [] : shortCredits(await creditsOnMap(map));
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     const fontFamily = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";

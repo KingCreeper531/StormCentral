@@ -8,6 +8,8 @@ export const OWN_MAP_HIDDEN = true;
 
 /** The layer above NOAA's radar pictures: whoever adds more of those puts them under it. */
 export const JOINED_LAYER = "joined-radar";
+/** While it is on the map (living/plain-under), the radar draws on an empty picture and not on the map. */
+export const UNDER_ALL = "living-under-radar";
 
 /** How old a scan is at `now`, in whole minutes. Null when it comes out as from the future: then the clock is wrong. */
 export const ageOf = (time: number, now: number): number | null => (now - time < -30_000 ? null : Math.max(0, Math.round((now - time) / 60_000)));

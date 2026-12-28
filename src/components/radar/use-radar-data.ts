@@ -343,6 +343,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     /** When the list of storm cells was made that is too old to draw (hooks/use-live-cells). */
     cellsOld,
     cellList,
+    living: useMapStyleStore((s) => s.style.living),
     /** Every cell that's loaded, for one that was picked before the map stopped showing it. */
     allCells,
     tropical,

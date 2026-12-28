@@ -124,7 +124,7 @@ export function healthyScans(live: readonly RadarFrame[], leaveOut?: ReadonlySet
  * new ones are ready, as long as they reach the middle of the map, and for the same scan they're the same frames with other
  * pictures. When there's nothing to go by it says why (`gap`).
  */
-export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean, beside: readonly NowcastBeside[], sees: Eye | null, leaveOut?: ReadonlySet<number>): NowcastResult {
+export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean, beside: readonly NowcastBeside[], sees: Eye | null, leaveOut?: ReadonlySet<number>, /** Its pictures (some 200 KB) would hold up the scan on screen: not yet. */ later = false): NowcastResult {
   const live = useMemo(() => healthyScans(all, leaveOut), [all, leaveOut]);
   const wanted = enabled && !!map;
   const on = wanted && nowcastSupported();
@@ -170,7 +170,7 @@ export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, e
   }, [failed, of, tries]);
 
   useEffect(() => {
-    if (!newest || !view || !key || result?.key === key) return;
+    if (later || !newest || !view || !key || result?.key === key) return;
     const grid = viewGrid(view.bounds);
     const job = runNowcast({ layers: layers.map(({ id, sees, older, newer, gapMin, behindMin }) => ({ id, sees, older, newer, gapMin, behindMin })), grid, view: view.bounds, tilesAt: view.tilted ? null : mapTileZoom(view.zoom), leads: NOWCAST_LEADS });
     const scans = [...layers.filter((l) => l.id === "loop").map((l) => newest.time - l.gapMin * 60_000), newest.time];
@@ -208,7 +208,7 @@ export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, e
       alive = false;
       job.cancel();
     };
-  }, [newest, layers, view, key, result?.key]);
+  }, [later, newest, layers, view, key, result?.key]);
 
   // A set's images are freed once the next one has replaced it on the map.
   useEffect(() => {
