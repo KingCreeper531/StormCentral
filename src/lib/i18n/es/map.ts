@@ -18,6 +18,7 @@ export const MAP: Record<string, string> = {
 
   // map-style-controls.tsx (and its panels in Settings and the radar sheet)
   "Map style": "Estilo del mapa",
+  "Exit": "Salida",
   "Basemap, terrain, borders, roads and labels on every map": "Mapa base, relieve, fronteras, carreteras y etiquetas en todos los mapas",
   Basemap: "Mapa base",
   Auto: "Automático",

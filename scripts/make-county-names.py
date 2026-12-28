@@ -8,45 +8,20 @@ Census has nine planning regions there, but warnings, and people, still name the
 left out, the map has them as cities. A new file gets a new folder: browsers keep one for a year.
 """
 
-import io
 import json
 import math
 import pathlib
-import struct
-import urllib.request
-import zipfile
+import sys
 
 import numpy as np
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from shapes import shapes  # noqa: E402
 
 URL = "https://www2.census.gov/geo/tiger/GENZ{0}/shp/cb_{0}_us_county_500k.zip"
 OUT = pathlib.Path(__file__).parent.parent / "public/names/1/counties.json"
 # What stands behind the name where it isn't "County", by the Census's own code for it.
 KINDS = {"06": "", "15": "Parish", "13": "Municipio", "04": "Borough", "05": "Census Area", "12": "Municipality", "03": "City and Borough", "10": "Island", "07": "District"}
-
-
-def counties(year):
-    with urllib.request.urlopen(URL.format(year), timeout=120) as answer:
-        files = zipfile.ZipFile(io.BytesIO(answer.read()))
-    name = f"cb_{year}_us_county_500k"
-    table, shapes = files.read(name + ".dbf"), files.read(name + ".shp")
-    count, head, width = struct.unpack("<IHH", table[4:12])
-    fields, at = [], 32
-    while table[at] != 13:
-        fields.append((table[at : at + 11].split(b"\0")[0].decode(), table[at + 16]))
-        at += 32
-    place = 100
-    for i in range(count):
-        row, at, values = table[head + i * width + 1 : head + (i + 1) * width], 0, {}
-        for field, length in fields:
-            values[field] = row[at : at + length].decode("utf8").strip()
-            at += length
-        size = struct.unpack(">I", shapes[place + 4 : place + 8])[0] * 2
-        shape = shapes[place + 8 : place + 8 + size]
-        place += 8 + size
-        parts, points = struct.unpack("<II", shape[36:44])
-        starts = [*struct.unpack(f"<{parts}I", shape[44 : 44 + 4 * parts]), points]
-        xy = np.frombuffer(shape, "<f8", points * 2, 44 + 4 * parts).reshape(-1, 2)
-        yield values, [xy[a:b] for a, b in zip(starts, starts[1:])]
 
 
 def area(ring):
@@ -84,7 +59,7 @@ def spot(rings):
     return best[1:]
 
 
-rows = [(v, r) for v, r in counties(2024) if v["STUSPS"] != "CT"] + [(v, r) for v, r in counties(2021) if v["STUSPS"] == "CT"]
+rows = [(v, r) for v, r in shapes(URL.format(2024)) if v["STUSPS"] != "CT"] + [(v, r) for v, r in shapes(URL.format(2021)) if v["STUSPS"] == "CT"]
 kinds = list(KINDS.values())
 out = {"kinds": kinds, "id": [], "name": [], "kind": [], "lon": [], "lat": [], "wide": []}
 last = 0
