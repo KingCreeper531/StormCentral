@@ -215,6 +215,20 @@ final class WeatherWidgetData {
         return latest;
     }
 
+    /**
+     * Puts the warning Android itself knows of ({@link WidgetWarning}) into the snapshot of the same place. Returns that,
+     * or null when there's nothing to change.
+     */
+    static synchronized JSONObject storeWarning(Context context, double lat, double lon, JSONObject alert) throws JSONException {
+        JSONObject latest = read(context);
+        double[] place = coordinates(latest);
+        if (alert == null || place == null || Math.abs(place[0] - lat) > 1e-4 || Math.abs(place[1] - lon) > 1e-4) return null;
+        JSONObject before = latest.optJSONObject("alert");
+        if (before != null && before.toString().equals(alert.toString())) return null;
+        prefs(context).edit().putString(KEY, latest.put("alert", alert).toString()).commit();
+        return latest;
+    }
+
     /** Today's highlight saved by the app ("Near-record high: 84°…"), or null when there is none or it has expired. */
     static String note(JSONObject snapshot, long nowMs) {
         JSONObject note = snapshot == null ? null : snapshot.optJSONObject("note");

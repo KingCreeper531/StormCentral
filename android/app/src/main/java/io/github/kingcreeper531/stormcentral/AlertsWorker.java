@@ -501,6 +501,7 @@ public final class AlertsWorker extends Worker {
             WarningRules.forgetOthers(rang, told);
             writeJson(ctx, SEEN_ALERT_RANG, rang);
             writeTold(ctx, told, levels, spots);
+            showOnWidgets(ctx, cfg, p, all == null ? alerts : all, now);
             return sent;
         }
     }
@@ -618,6 +619,16 @@ public final class AlertsWorker extends Worker {
         Map<String, double[]> at = new HashMap<>();
         for (Place p : watched(cfg)) at.put(p.id, new double[] {p.lat, p.lon});
         return at;
+    }
+
+    /** The widgets say it with the notification, not when the background runner has its next turn. */
+    private static void showOnWidgets(Context ctx, JSONObject cfg, Place p, List<JSONObject> listed, long now) {
+        try {
+            JSONObject snapshot = WeatherWidgetData.storeWarning(ctx, p.lat, p.lon, WidgetWarning.of(listed, Lang.spanish(cfg), p.lat, p.lon, now, System.currentTimeMillis()));
+            if (snapshot != null) WeatherWidgetProvider.renderAll(ctx, snapshot);
+        } catch (JSONException | RuntimeException e) {
+            // Then the runner does it.
+        }
     }
 
     /** One per warning, place and danger: a warning that got worse is a new notification. */
