@@ -48,7 +48,7 @@ export function isQuietFlood(news: News, outline: boolean, listed: readonly Weat
 }
 
 /** Whether any flood warning rang at a place, so that it's worth asking what is on there. */
-export const floodRang = (told: Told, place: string, now: number) => Object.keys(told.rang ?? {}).some((k) => k.endsWith(`@${place}`) && (told.ends[k] ?? 0) > now);
+export const floodRang = (told: Told, place: string, now: number) => Object.keys(told.rang ?? {}).some((k) => k.endsWith(`@${place}`) && !k.includes(".SS.W.") && (told.ends[k] ?? 0) > now);
 
 /** Notes that this one was shown with a sound. */
 export function noteRang(told: Told, { a, event, place }: News, now: number) {

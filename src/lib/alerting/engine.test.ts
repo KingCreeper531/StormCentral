@@ -323,7 +323,7 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
           const detail = m.event === "Flood Warning" && /\* WHAT/.test(m.description ?? "") ? "Never drive or walk through water on a road." : detailOf(normalizeAlerts([{ geometry: null, properties: m }], Date.parse(at))[0]!);
           expected.push({ now: Date.parse(at), title: `${called[name] ?? m.event}: ${p.name}`, body: expect.stringContaining(detail.slice(0, 40)) });
           const said = says[name];
-          if (said != null) expect(told.at(expected.length - 1), name).toMatchObject({ body: expect.stringMatching(new RegExp(`^(?:${said && `${said} `}(?:Until|From) |(?:Take cover now|Move to higher ground now|Stay inside\\. Don't drive)\\. (?:.* around .*\\. )?Until .*? [AP]M(?: UTC)?\\. ${said})`)) });
+          if (said != null) expect(told.at(expected.length - 1), name).toMatchObject({ body: expect.stringMatching(new RegExp(`^(?:${said && `${said} `}(?:Until|From) |(?:Take cover now|Move to higher ground now|Stay inside\\. Don't drive)\\. (?:.* around .*\\. )?Until .*? [AP]M(?: UTC)?\\.${said && ` ${said}`})`)) });
         }
       }
     }
