@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SLOTS } from "@/components/map/map-view";
 import CARTO_STYLES from "./__fixtures__/carto-styles.json";
 import { streetKinds, streetLines } from "./street-lines";
+import { stands, STANDS_FROM, startPitch } from "./stands";
 import {
   basemapOps,
   basemapUrl,
@@ -23,9 +24,6 @@ import {
   plainStyle,
   resolveBasemap,
   scaleSize,
-  startPitch,
-  STANDS_FROM,
-  stands,
   START_PITCH,
   statesWhenZoomedOut,
   type BaseLayer,

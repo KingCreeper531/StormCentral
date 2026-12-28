@@ -16,7 +16,8 @@ import { dressStyle, SLOTS, type DressedStyle, type NamedPlace } from "@/lib/map
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { StreetKind } from "@/lib/map/street-lines";
 import { clampPadding, type Padding } from "@/lib/map/padding";
-import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, stands, startPitch, tilts, type BaseLayer, type MapStyle } from "@/lib/map/style";
+import { stands, startPitch } from "@/lib/map/stands";
+import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, tilts, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { laidFlat } from "@/lib/map/laid-flat";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";

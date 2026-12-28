@@ -17,7 +17,7 @@ import type { Insets } from "@/lib/map-labels";
 import { placeLabel, type StormMark } from "@/lib/map-marks";
 import type { DressedStyle } from "@/lib/map/dress";
 import { laidFlat } from "@/lib/map/laid-flat";
-import { stands } from "@/lib/map/style";
+import { stands } from "@/lib/map/stands";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/kinds";
