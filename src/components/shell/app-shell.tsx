@@ -26,7 +26,6 @@ import { PartFailed } from "../ui/part-failed";
 import { SwapFade } from "../ui/swap-fade";
 import { AlertBanner } from "./alert-banner";
 import { AppUpdateNotice } from "./app-update-notice";
-import { ProOffNotice } from "./pro-off-notice";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
 import { MapLoading, RadarLoading } from "./map-loading";
@@ -120,6 +119,13 @@ function LayerLink() {
   return wanted && Part ? <Part /> : null;
 }
 
+const loadProOff = () => import("./pro-off-notice").then((m) => m.ProOffNotice);
+/** Its code comes with a link that asked for Professional mode while it's off. */
+function ProOff() {
+  const { Part } = usePart(loadProOff, useAppStore((s) => s.proAsked));
+  return Part ? <Part /> : null;
+}
+
 const loadPushHint = () => import("../alerts/push-hint").then((m) => m.default);
 const loadOpenInApp = () => import("./open-in-app").then((m) => m.OpenInApp);
 const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
@@ -204,7 +210,7 @@ export function AppShell() {
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
       <LayerLink />
-      <ProOffNotice />
+      <ProOff />
       {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
       <OpeningHost />
 

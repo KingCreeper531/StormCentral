@@ -2,8 +2,10 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { parseAddon, type Addon, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
+import { parseAddon, themeVars, type Addon, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
 import { changeWithNeeds, type Need } from "@/lib/needs";
+import { ADDONS } from "./late";
+import { arrived } from "./late-store";
 import { sharedSettings } from "./shared-storage";
 
 export interface InstalledPlugin extends PluginAddon {
@@ -33,7 +35,7 @@ export interface AddonsState {
 }
 
 export const MAX_ADDONS = 20;
-export const ADDONS_STORAGE_KEY = "stormcentral:addons:v1";
+export const ADDONS_STORAGE_KEY = ADDONS.name;
 
 /** Re-validate stored add-ons: storage may hold an older or hand-edited shape. */
 function revalidate<T extends Addon>(list: unknown, type: T["type"]): T[] {
@@ -157,3 +159,8 @@ export const useAddonsStore = create<AddonsState>()(
 
 /** The custom theme in use, if any. */
 export const selectActiveTheme = (s: AddonsState): ThemeAddon | null => (s.activeTheme ? (s.themes.find((t) => t.id === s.activeTheme) ?? null) : null);
+
+/** What the page takes from here for its colors (app/providers). */
+const parts = { store: useAddonsStore, selectActiveTheme, themeVars };
+export type AddonsParts = typeof parts;
+arrived(ADDONS.name, useAddonsStore, parts);
