@@ -57,6 +57,7 @@ Every try, also the failed ones. Times UTC.
 - **Agreed with the joining session** before any chance was worked out: 0 for "scan there, no object", empty with a reason for "no scan", the strongest object within 10 km, the nearest only shown beside it; a scan counts from 45 seconds after its last ray. Its rule is with the keeper.
 - **Because the forest is now lent to a candidate, this session opens nothing that TORP's authors may send.** Only the keeper does. If something arrives here, it stays closed and the parent session is told.
 - **The keeper has approved the counting rule** (THIRD.md at 47f0334e, program 019476f6 on tornado-together; told by the joining session, 10:59 UTC). The chances may be sent when they are ready.
+- **The machine slept** from about 11:09 UTC on December 25 until 09:06 on December 28; 1,300 volumes had been read. Going on since then with the same code and rule. From 09:19 UTC split by radar over four machines (voice/part.sh, parts.json, packages pinned). Before a helper starts, one volume (KAMA, 2025-04-24 01:06) must give the same chances to the last digit: c65545bf75194c91. For that the forest adds up in one thread now; that moves at most the last digit.
 
 # What comes next
 When the reading is through: check the chances, put them on `torp-rebuild-data`, send branch and checksum to the joining session, which counts once. The contest with TORP waits for its authors.

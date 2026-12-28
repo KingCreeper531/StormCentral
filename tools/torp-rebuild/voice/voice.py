@@ -4,6 +4,9 @@ The tested version of our rebuild of TORP's published recipe as one more voice f
   python voice.py jobs <places.parquet> <jobs.jsonl>
   python run.py <jobs.jsonl> <run folder> 5 --every          run.py of the tested version, unchanged
   python voice.py say <places.parquet> <run folder> <forest.joblib> <out.parquet>
+  python voice.py split <places.parquet> <jobs.jsonl> <parts.json>       four parts of whole radars, about as many volumes each
+  python voice.py part <places.parquet> <parts.json> <n> <out.parquet>   the places of one part
+  python voice.py digits <run folder> <forest.joblib>                    every chance of a run in full digits, for comparing machines
 
 Needs the tested code first on the path: PYTHONPATH=<checkout of 503735f8>/tools/torp-rebuild
 
@@ -73,6 +76,7 @@ def say(places, run, forest, out):
 
     __main__.Model = learn.Model
     m = joblib.load(forest)
+    m.f.n_jobs = 1  # several threads add the trees up in changing order, and the last digit moves
     files = sorted(glob.glob(f"{run}/*.parquet"))
     o = pd.concat(map(pd.read_parquet, files), ignore_index=True)
     o["radar"] = o.key.str[11:15]
@@ -109,5 +113,43 @@ def say(places, run, forest, out):
     print(len(res), "places; looked", int(res.chance.notna().sum()), "with an object", int(res.away.notna().sum()), "| age of the scan, middle", round(float(res.age.median())), "s")
 
 
+def split(places, joblist, out):
+    from collections import Counter
+
+    n = Counter(json.loads(l)["key"][11:15] for l in open(joblist))
+    n.update({r: 0 for r in at_radar(pd.read_parquet(places)).radar.unique()})
+    parts, size = [[] for _ in range(4)], [0] * 4
+    for r, k in sorted(n.items(), key=lambda x: (-x[1], x[0])):
+        i = size.index(min(size))
+        parts[i].append(r)
+        size[i] += k
+    json.dump([sorted(p) for p in parts], open(out, "w"))
+    print(size)
+
+
+def part(places, parts, n, out):
+    d = pd.read_parquet(places)
+    d = d[at_radar(d).radar.isin(json.load(open(parts))[int(n)])]
+    d.to_parquet(out)
+    print("part", n, "has", len(d), "places")
+
+
+def digits(run, forest):
+    import hashlib
+
+    import __main__
+    import joblib
+    import learn
+    from recipe import TABLE2
+    from settle import at_mask
+
+    __main__.Model = learn.Model
+    m = joblib.load(forest)
+    m.f.n_jobs = 1
+    o = at_mask(pd.concat(map(pd.read_parquet, sorted(glob.glob(f"{run}/*.parquet"))), ignore_index=True).assign(src="auto"), "0")
+    p = m(o)
+    print(len(o), "objects; chances", hashlib.sha256(np.asarray(p, "<f8").tobytes()).hexdigest()[:16], "; predictors", hashlib.sha256(o[TABLE2].to_numpy("<f4").tobytes()).hexdigest()[:16], "; first ones", [repr(float(x)) for x in p[:4]])
+
+
 if __name__ == "__main__":
-    {"jobs": jobs, "say": say}[sys.argv[1]](*sys.argv[2:])
+    {"jobs": jobs, "say": say, "split": split, "part": part, "digits": digits}[sys.argv[1]](*sys.argv[2:])
