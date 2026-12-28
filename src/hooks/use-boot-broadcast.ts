@@ -2,27 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { BROADCAST_KEY, savedBoot } from "@/lib/broadcast/boot";
 
 const BOOTED = "stormcentral:booted-broadcast";
 
 /**
- * Whether opening the app goes straight to Broadcast mode: the setting is on,
- * this tab hasn't done it already (so leaving Broadcast mode or coming back
- * from Settings stays in the app), and the link doesn't ask for a mode of its
- * own (?mode=…, as leaving Broadcast mode does).
+ * Sends the app to /broadcast on start when Settings says to boot into it, once in a tab: leaving Broadcast mode or
+ * coming back from Settings stays in the app. The code that reads the setting only comes where Broadcast has saved any.
  */
-export function shouldBootBroadcast(boot: boolean, search: string, booted: boolean): boolean {
-  return boot && !booted && !new URLSearchParams(search).has("mode");
-}
-
-/** Sends the app to /broadcast on start when Settings says to boot into it. */
 export function useBootBroadcast() {
   const router = useRouter();
   useEffect(() => {
-    let [booted, boot] = [false, false];
+    let [booted, saved]: [boolean, string | null] = [false, null];
     try {
-      boot = savedBoot(localStorage.getItem(BROADCAST_KEY));
+      saved = localStorage.getItem("stormcentral:broadcast:v1");
     } catch {
       // Site data is blocked: nothing is saved.
     }
@@ -32,6 +24,7 @@ export function useBootBroadcast() {
     } catch {
       // No session storage (private mode): booting once per load is still right.
     }
-    if (shouldBootBroadcast(boot, window.location.search, booted)) router.replace("/broadcast");
+    const { search } = window.location;
+    if (saved && !booted) void import("@/lib/broadcast/boot").then((m) => m.shouldBootBroadcast(m.savedBoot(saved), search) && router.replace("/broadcast"), () => {});
   }, [router]);
 }

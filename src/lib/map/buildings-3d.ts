@@ -1,7 +1,7 @@
 /**
  * Every building as high as it is, on the tilted map ("3D buildings" in Map style, off by default). The heights are in
  * the tiles of the houses: ours carry `h` (its top) and `m` (where it begins) in meters (../own-map/trim), CARTO's
- * `height` and `min_height`, other basemaps `render_height` and `render_min_height`. Most houses have none anywhere, and get GUESSED_HEIGHT.
+ * `height` and `min_height`, other basemaps `render_height` and `render_min_height`. Those without any get GUESSED_HEIGHT.
  * Pure; components/map/layers/buildings-3d-layer.tsx puts it on the map.
  */
 import { SLOTS } from "./dress";
@@ -29,7 +29,7 @@ const OPACITY_ON_TERRAIN = 0.25;
 
 type Json = unknown;
 const num = (...names: string[]): Json[] => names.map((n) => ["get", n]);
-/** Its top, meters over the ground. Anything else that wants to know how high a building is (light in its windows, shadows) asks these two. */
+/** Its top, meters over the ground. Anything else that draws one (light in its windows, shadows) asks these two. Never for words: ours has guesses among them, marked `g`. */
 export const buildingTop: Json = ["to-number", ["coalesce", ...num("h", "height", "render_height"), GUESSED_HEIGHT], GUESSED_HEIGHT];
 /** Where it begins: a tower on a base, a bridge between two houses. */
 export const buildingFoot: Json = ["min", ["to-number", ["coalesce", ...num("m", "min_height", "render_min_height"), 0], 0], buildingTop];
@@ -61,14 +61,24 @@ export function buildings3dBefore(layers: readonly { id: string; type: string }[
   return others[last + 1]?.id;
 }
 
-export function buildings3dPaint({ dark, satellite, terrain }: Omit<Buildings3dLook, "level">): Record<string, Json> {
+/** Colors of a map's own for some of its buildings, where its tiles say which (a past tornado's: lib/past-tornadoes/houses). The others stay gray. */
+export interface HouseColors {
+  /** Which, and their color. */
+  has: Json;
+  color: Json;
+  /** Nothing lies under them that they could hide. */
+  opacity: number;
+}
+
+export function buildings3dPaint({ dark, satellite, terrain, own }: Omit<Buildings3dLook, "level"> & { own?: HouseColors | null }): Record<string, Json> {
   const [low, high] = COLORS[satellite ? "photo" : dark ? "dark" : "light"];
+  const gray: Json = ["interpolate", ["linear"], buildingTop, GUESSED_HEIGHT, low, 120, high];
   const grow = (height: Json): Json => ["interpolate", ["linear"], ["zoom"], BUILDINGS_FROM, 0, GROWN, height];
   return {
-    "fill-extrusion-color": ["interpolate", ["linear"], buildingTop, GUESSED_HEIGHT, low, 120, high],
+    "fill-extrusion-color": own ? ["case", own.has, own.color, gray] : gray,
     "fill-extrusion-height": grow(buildingTop),
     "fill-extrusion-base": grow(buildingFoot),
-    "fill-extrusion-opacity": terrain ? OPACITY_ON_TERRAIN : OPACITY,
+    "fill-extrusion-opacity": own ? own.opacity : terrain ? OPACITY_ON_TERRAIN : OPACITY,
     "fill-extrusion-vertical-gradient": true,
   };
 }
@@ -84,7 +94,7 @@ export function buildings3dFilter(level: FrameLevel): Json {
 export const buildings3dFrom = (level: FrameLevel) => (level === "least" ? 15.5 : BUILDINGS_FROM);
 
 /** The layer, on whichever source the basemap draws its own flat buildings from. Null: it has none. */
-export function buildings3dLayer(base: readonly BaseLayer[], look: Buildings3dLook): Record<string, Json> | null {
+export function buildings3dLayer(base: readonly BaseLayer[], look: Buildings3dLook & { own?: HouseColors | null }): Record<string, Json> | null {
   const flat = base.find((l) => l.type === "fill" && (l["source-layer"] === "buildings" || l["source-layer"] === "building"));
   if (!flat?.source) return null;
   return {

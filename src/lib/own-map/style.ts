@@ -35,12 +35,17 @@ const FAR_CITIES: Record<string, [lon: number, lat: number, until: number, peopl
   "Montréal": [-73.57, 45.5, 5, 4290, { en: "Montreal" }], Halifax: [-63.59, 44.65, 5, 470],
   // A stone's throw from El Paso, which it would keep off the map farther out.
   "Ciudad Juárez": [-106.48, 31.74, 11, 1510, { from: 10 }],
+  // Kauaʻi's only name from afar, the biggest town around Anchorage, and two on the way from there to Fairbanks.
+  "Līhuʻe": [-159.37, 21.98, 7, 8, { en: "Lihue", from: 5 }], Wasilla: [-149.44, 61.58, 7, 9, { from: 6 }], Healy: [-149.02, 63.87, 8, 1, { from: 5 }], Talkeetna: [-150.11, 62.32, 8, 1, { from: 6 }],
 };
 /** The tiles have the states' names, but not this one. It stands in the sea south of the island: on it, it would cover the towns. */
 /** New York's five, which the tiles bring with zoom 12: without them its map names a corner of Jersey City and not Manhattan. */
 /** Those of them with another name in Spanish, as the tiles write it. */
 const FAR_IN_SPANISH: Record<string, string> = { "New York": "Nueva York", "Saint Louis": "San Luis", "Los Angeles": "Los Ángeles", "Oklahoma City": "Ciudad de Oklahoma", Indianapolis: "Indianápolis", "Montréal": "Montreal" };
 const BOROUGHS: Record<string, [lon: number, lat: number]> = { Manhattan: [-73.98, 40.765], Brooklyn: [-73.945, 40.672], Queens: [-73.85, 40.73], "The Bronx": [-73.885, 40.84], "Staten Island": [-74.13, 40.605] };
+/** Big open country people are warned in that the tiles name only from zoom 12, at the same place. */
+const FAR_PARKS: Record<string, [lon: number, lat: number]> = { "Land Between the Lakes National Recreation Area": [-88.04, 36.746] };
+const PARK_ZOOM = { from: 9, tiles: 12 } as const;
 const BOROUGH_ZOOM = { from: 10, tiles: 13, until: 16 } as const;
 /**
  * Up to here a town is a dot with its name beside it, and from here on the name alone, in its middle: the dot has faded by
@@ -52,6 +57,17 @@ const DOTS_UNTIL = 11;
 const NAMES_ALONE = DOTS_UNTIL - 2;
 /** Neighborhoods of a few blocks that are entered as villages: named with the other neighborhoods. */
 const BLOCKS = ["Communipaw", "Central Stickney", "Firestone Park"];
+/**
+ * Islands by the names people there give them, which the tiles don't have: the weather service warns by island. Until a
+ * town of the same name takes over (Culebra), or one is close enough to see nothing else.
+ */
+const ISLANDS: Record<string, [lon: number, lat: number, from: number, until: number]> = {
+  "Kauaʻi": [-159.53, 22.07, 6, 10], "Niʻihau": [-160.15, 21.9, 7, 10], "Oʻahu": [-157.97, 21.47, 6, 10], "Molokaʻi": [-157.0, 21.13, 6, 10], "Lānaʻi": [-156.93, 20.83, 7, 10], /* Then its county has the name. */ Maui: [-156.33, 20.8, 6, 9],
+  // Hawaiʻi is the state's name too, which stands beside it.
+  "Big Island": [-155.5, 19.6, 6, 10],
+  Vieques: [-65.43, 18.12, 7, 11], Culebra: [-65.28, 18.32, 6, 7], "St. Thomas": [-64.93, 18.35, 7, 11], "St. John": [-64.74, 18.34, 8, 11], "St. Croix": [-64.77, 17.73, 6, 11],
+  Guam: [144.78, 13.45, 5, 10], /* In the sea beside it: below it, it would stand on Tinian. */ Saipan: [145.56, 15.22, 6, 9], Tinian: [145.63, 15.0, 7, 11], Rota: [145.21, 14.15, 6, 11], Tutuila: [-170.72, -14.31, 6, 11],
+};
 const PUERTO_RICO = { name: "Puerto Rico", at: [-66.4, 17.6], from: 5, until: 8 } as const;
 export const MAP_MAX_ZOOM = 15;
 export const HOUSES_ZOOM = 14;
@@ -166,6 +182,12 @@ export const GREENS = ["park", "national_park", "nature_reserve", "forest", "woo
 /** Those big enough to be on the map of a whole region. */
 export const BIG_GREENS = ["park", "national_park", "nature_reserve", "forest"];
 export const TOWNS = ["residential"];
+/** Open country people are out in, named farther out the bigger it is (min_zoom). */
+export const OPEN = ["park", "national_park", "nature_reserve", "protected_area", "forest", "recreation_ground", "military", "camp_site", "caravan_site"];
+/** The layer of points for US highways' plates in the tiles of zoom 8 and 9, whose primary roads have no numbers (scripts/own-map/plates.ts). */
+export const PLATES = "plates";
+/** What else is named close in. */
+export const SIGHTS = ["stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"];
 
 /** Roads from the smallest to the widest: id, what it is, from which zoom its edge and its fill are drawn, and how wide the edge is. The fill is narrower by `inset`. */
 interface Road {
@@ -253,6 +275,9 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   const street: Json = ["string", get("name"), ""];
   const legible: Json = ["any", ["has", "sort_rank"], [">=", ["zoom"], 17], ["<", street, "\u0370"], all([">=", street, "\u1e00"], ["<", street, "\u1f00"]), all([">=", street, "\u2010"], ["<", street, "\u2020"])];
   const water = { "text-font": ITALIC };
+  const plate = { "text-halo-width": 0, "icon-color": c.plate, "icon-halo-color": c.plateName, "icon-halo-width": 0.8 };
+  // Creeks wind more than roads: held to a road's bends, none of eighteen in four views of Kentucky had its name.
+  const winding = { "text-max-angle": 80, "symbol-spacing": 100 };
   // As clear as a street's name (NAME_ON_LINE in ../map/style): what is what shows in size, spacing and slant, not in being pale, or it sinks in the rain.
   const clear = { "text-halo-width": 2 };
   const wet = { "text-halo-color": c.waterHalo, ...clear };
@@ -270,8 +295,11 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   /** A city's name, by how many people it has. */
   const cityAt = (z: number): Json => ["step", num("population_rank", 0), ...[[11.5, 18], [9], [13, 20], [11], [15, 22]].map(([a, b]) => (b ? a! + ((b - a!) * (z - 8)) / 6 : a!))];
   const isCity: Json = is("kind", "locality");
+  /** Of the places in CITIES_SOURCE, those due at this zoom. */
+  const listed: Json = all([">=", ["zoom"], get("from")], ["<", ["zoom"], get("until")]);
+  const stately = { "text-font": BOLD, "text-transform": "uppercase", "text-letter-spacing": 0.08, "text-max-width": 9, "text-variable-anchor": ["center", "top", "bottom", "left", "right"], "text-radial-offset": 1.2 };
   const farCities: Layer = {
-    id: "place_city_far", type: "symbol", source: CITIES_SOURCE, minzoom: 3, maxzoom: BOROUGH_ZOOM.tiles, filter: all([">=", ["zoom"], get("from")], ["<", ["zoom"], get("until")]),
+    id: "place_city_far", type: "symbol", source: CITIES_SOURCE, minzoom: 3, maxzoom: BOROUGH_ZOOM.tiles, filter: all(listed, not(is("kind", "island")), not(is("kind", "park"))),
     layout: { ...dotted, "symbol-sort-key": num("order", 0), "icon-image": ["case", isCity, "dot", ""], "text-field": nameIn(lang), "text-font": BOLD, "text-max-width": 9, "text-size": zoom(4, 11, 7, 12, 10, 12, 12, boroughSize), "text-transform": ["case", isCity, "none", "uppercase"], "text-letter-spacing": ["case", isCity, 0, 0.08] },
     paint: { "text-color": ["case", is("kind", "region"), c.stateName, c.city], "text-halo-color": c.halo, "text-halo-width": 1.2, ...dot },
   };
@@ -295,14 +323,17 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     text("roadname_sec", "roads", 14, undefined, all(["has", "name"], legible, is("kind_detail", "secondary", "tertiary")), { ...often, "text-field": get("name"), "text-size": zoom(14, 9.5, 18, 12.5) }, c.roadName),
     text("roadname_pri", "roads", 13, undefined, all(["has", "name"], legible, is("kind_detail", "primary", "trunk")), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
     text("roadname_mot", "roads", 13, undefined, all(["has", "name"], legible, is("kind", "highway"), not(link)), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
-    text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
+    text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, ...winding, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
     text("watername_lake", "water", 7, undefined, all(isPoint, ["has", "name"], not(is("kind", "ocean", "sea", "swimming_pool", "fountain"))), { ...water, "text-size": zoom(7, 10, 14, 12, 17, 14) }, c.waterName, wetAfar),
-    text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", "park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"), ["<=", num("min_zoom", 0), ["zoom"]], ["any", not(is("kind", "attraction")), [">=", ["zoom"], 15]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place, clear),
-    { ...text("road_number", "roads", 7.5, 16, all(["has", "shield_text"], is("kind", "highway"), not(link), STATEWIDE, ["any", is("network", "US:I"), [">=", ["zoom"], 9]]), {
-      "symbol-placement": "line", "symbol-spacing": 420, "text-rotation-alignment": "viewport", "icon-rotation-alignment": "viewport", "text-padding": 24, "icon-padding": 24,
-      "text-field": ["case", is("network", "US:I"), ["concat", "I-", get("shield_text")], is("network", "US:US"), ["concat", "US ", get("shield_text")], get("shield_text")],
-      "text-font": BOLD, "text-size": zoom(7.5, 9, 14, 10), "icon-image": "plate", "icon-text-fit": "both", "icon-text-fit-padding": [1, 3, 1, 3],
-    }, c.plateName, { "text-halo-width": 0, "icon-color": c.plate }) },
+    text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", ...OPEN, ...SIGHTS), ["<=", num("min_zoom", 0), ["zoom"]], ["any", not(is("kind", "attraction")), [">=", ["zoom"], 15]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place, clear),
+    text("poi_open", "pois", 10, 14, all(["has", "name"], is("kind", ...OPEN), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(10, 9.5, 14, 10.5), "text-padding": 12, "symbol-sort-key": num("min_zoom", 0) }, c.place, clear),
+    { ...text("poi_far", "", PARK_ZOOM.from, PARK_ZOOM.tiles, all(is("kind", "park"), [">=", ["zoom"], get("from")], ["<", ["zoom"], get("until")]), { "text-size": 10, "text-padding": 12 }, c.place, clear), source: CITIES_SOURCE, "source-layer": undefined },
+    text("road_number_far", PLATES, 8, undefined, ["has", "shield_text"], { "text-field": get("shield_text"), "text-padding": 12, "icon-padding": 12, "text-font": BOLD, "text-size": zoom(7.5, 9, 14, 10), "icon-image": "us", "icon-text-fit": "both", "icon-text-fit-padding": [1, 3, 1, 3] }, c.plateName, plate),
+    { ...text("road_number", "roads", 7.5, 16, all(["has", "shield_text"], ["any", is("kind", "highway"), is("kind_detail", "trunk", "primary")], not(link), STATEWIDE, ["any", is("network", "US:I"), all(is("network", "US:US"), [">=", ["zoom"], 8]), all(is("kind", "highway"), [">=", ["zoom"], 9]), [">=", ["zoom"], 10]]), {
+      "symbol-placement": "line", "symbol-spacing": 200, "text-rotation-alignment": "viewport", "icon-rotation-alignment": "viewport", "text-padding": 12, "icon-padding": 12,
+      "text-field": get("shield_text"), "symbol-sort-key": ["match", get("network"), "US:I", 0, "US:US", 1, 2],
+      "text-font": BOLD, "text-size": zoom(7.5, 9, 14, 10), "icon-image": ["match", get("network"), "US:I", "interstate", "US:US", "us", "plate"], "icon-text-fit": "both", "icon-text-fit-padding": [1, 3, 1, 3],
+    }, c.plateName, plate) },
     // The districts with the most people first, and a whole quarter before one neighborhood of it.
     text("place_suburb", "places", 12, 17, all(is("kind", "neighbourhood", "macrohood"), not(isBorough)), { "symbol-sort-key": ["-", ["case", is("kind", "macrohood"), 0, 0.5], num("population_rank", 0)], "text-size": zoom(12, 9.5, 16, 12.5), "text-letter-spacing": 0.05, "text-transform": "uppercase", "text-padding": 6 }, c.suburb, clear),
     // Single farms and named spots only close in: Norway has dozens to a valley, and in a city they're a plaza or a junction.
@@ -311,7 +342,8 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     text("place_borough", "places", BOROUGH_ZOOM.tiles, BOROUGH_ZOOM.until, isBorough, { "text-font": BOLD, "text-size": zoom(BOROUGH_ZOOM.tiles, boroughSize, 15, 18), "text-letter-spacing": 0.08, "text-transform": "uppercase", ...biggest }, c.city, clear),
     // Under the cities, which stay where they are: a state's name can move aside in its state. ../map/dress puts it under
     // the warnings too, and from where these are, nobody needs the country's own name.
-    text("place_state", "places", 4, 9, all(is("kind", "region"), [">=", ["zoom"], ["match", ["get", "name"], ["Maryland", "New Jersey", "Rhode Island"], 5, 0]]), { "text-font": BOLD, "text-size": zoom(4, 9.5, 7, 13.5), "text-transform": "uppercase", "text-letter-spacing": 0.08, "text-max-width": 9, "text-variable-anchor": ["center", "top", "bottom", "left", "right"], "text-radial-offset": 1.2 }, c.stateName, overRain),
+    text("place_state", "places", 4, 9, all(is("kind", "region"), [">=", ["zoom"], ["match", ["get", "name"], ["Maryland", "New Jersey", "Rhode Island"], 5, 0]]), { ...stately, "text-size": zoom(4, 9.5, 7, 13.5) }, c.stateName, overRain),
+    { id: "place_island", type: "symbol", source: CITIES_SOURCE, minzoom: 5, maxzoom: 13, filter: all(listed, is("kind", "island")), layout: { "text-field": name, ...stately, "text-size": zoom(5, 9.5, 9, 13) }, paint: { "text-color": c.stateName, "text-halo-color": c.halo, ...overRain } },
     text("place_city_dot", "places", 3, undefined, all(not(alone), isCity, is("kind_detail", "city", "town", "village"), byTile, untilThen), { ...dotted, ...biggest, "text-font": ["case", is("kind_detail", "village"), ["literal", MEDIUM], ["literal", BOLD]], "text-size": zoom(4, 11, 7, 12, DOTS_UNTIL, ["match", get("kind_detail"), "city", cityAt(DOTS_UNTIL), "town", 12.2, 10.8]) }, ["case", is("kind_detail", "city"), c.city, c.town_], { ...dot, "icon-opacity": zoom(DOTS_UNTIL - 1, 1, DOTS_UNTIL, 0), "text-halo-width": zoom(5, 1.2, 8, 1.8) }),
     farCities,
     text("place_city", "places", NAMES_ALONE, 15, all(alone, locality("city")), { "text-font": BOLD, "text-size": zoom(DOTS_UNTIL, cityAt(DOTS_UNTIL), 14, cityAt(14)), ...biggest }, c.city),
@@ -322,7 +354,9 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
 
 const farPlaces = () => [
   ...Object.entries(FAR_CITIES).map(([name, [lon, lat, until, people, but]]) => ({ kind: "locality", name, from: but?.from ?? 3, until, people, order: but?.first ? -1e6 : -people, ...(but?.en && { "name:en": but.en }), ...(FAR_IN_SPANISH[name] && { "name:es": FAR_IN_SPANISH[name] }), at: [lon, lat] })),
+  ...Object.entries(FAR_PARKS).map(([name, at]) => ({ kind: "park", name, from: PARK_ZOOM.from, until: PARK_ZOOM.tiles, at })),
   { kind: "region", ...PUERTO_RICO },
+  ...Object.entries(ISLANDS).map(([name, [lon, lat, from, until]]) => ({ kind: "island", name, from, until, at: [lon, lat] })),
   ...Object.entries(BOROUGHS).map(([name, at]) => ({ kind: "neighbourhood", name, from: BOROUGH_ZOOM.from, until: BOROUGH_ZOOM.tiles, at })),
 ].map(({ at, ...properties }) => ({ type: "Feature", properties, geometry: { type: "Point", coordinates: at } }));
 
@@ -339,7 +373,7 @@ export function ownStyle({ look, lang, origin }: OwnStyle): StyleSpecification {
   return {
     version: 8,
     name: `Storm Central ${look}`,
-    sprite: `${origin}${FONT_FOLDER}/marks`,
+    sprite: `${origin}${FONT_FOLDER}/marks-2`,
     "font-faces": Object.fromEntries(Object.entries(FONT_FILES).map(([name, font]) => [name, Object.entries(LETTERS).map(([letters, range]) => ({ url: file(font, letters), "unicode-range": range }))])),
     sources: {
       [MAP_SOURCE]: { type: "vector", tiles: ["own-map://map/{z}/{x}/{y}"], minzoom: 0, maxzoom: MAP_MAX_ZOOM, attribution: OSM_CREDIT },

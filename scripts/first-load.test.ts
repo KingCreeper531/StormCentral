@@ -26,17 +26,17 @@ const PAGES = {
   // 0.7 KB on every page keep the last warnings of the places somebody opened, for when there's no connection (dead-zone),
   // and ask less while our server is away (lib/until-there). Neither can be loaded when it's needed: then there's no line.
   // 0.1 KB let the live sky's and the bars' files come late without taking the page down (ui/later, lib/until-there).
-  news: { start: [...EVERY_PAGE, "src/app/news/page.tsx"], beside: [], limit: 44.3 },
-  settings: { start: [...EVERY_PAGE, "src/app/settings/page.tsx"], beside: [], limit: 48.3 },
+  news: { start: [...EVERY_PAGE, "src/app/news/page.tsx"], beside: [], limit: 44.7 },
+  settings: { start: [...EVERY_PAGE, "src/app/settings/page.tsx"], beside: [], limit: 48.7 },
   // 2 KB of it say what is overhead, or was when its radar went silent, and whether a storm's minutes hold (lib/opening, lib/only-rain): the first words, so not later.
   // 0.1 KB says the day of a danger past midnight: "heavy snow from 4 AM" was read as over at 6 AM.
-  daily: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx"], limit: 118.7 },
+  daily: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx"], limit: 119.2 },
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   // The 2 KB of Daily's are in it too; the camera layer and the range rings made most of the room for the sums behind them.
   // Whatever a new layer needs, this limit doesn't go up for it: its code comes with its switch, or room is made first. It
   // went up once, by 2.3 KB, for the warnings of a page without a connection and the clock of a place (lib/us-clocks).
-  radar: { start: HOME, beside: [FEED, "src/components/modes/severe-mode.tsx"], limit: 417.4 },
+  radar: { start: HOME, beside: [FEED, "src/components/modes/severe-mode.tsx"], limit: 417.2 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];

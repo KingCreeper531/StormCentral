@@ -28,7 +28,7 @@ import { askedEarly, LSR_HOURS, peekEarly, placeAlertsPath, pointAlertsUrl, STOR
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
 import { knownAt, newest } from "@/lib/warnings-age";
-import { keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
+import { lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { hearAnswer } from "@/lib/device-clock";
 import { trueNow } from "@/lib/feeds/true-time";
@@ -141,17 +141,20 @@ export function useAirQuality(force = false) {
 /** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
 
+/** An answer for the place, as the newest that is known of it. */
+export const takeLocal = (client: QueryClient, loc: LatLon) => (answer: AlertsResponse) => {
+  hearAnswer(answer);
+  const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
+  return withOthers(newest(answer, before, Date.now()), before);
+};
+
 /**
  * Asks for a place's alerts, and gives back the newest that is known of them: that may be what the page has already.
  * `anew`: a list from up to a minute ago won't do. `late`: gets what the weather service still says after our server has
  * answered for it, in the same way.
  */
 export async function askLocalAlerts(client: QueryClient, loc: LatLon, { signal, anew = false, late }: { signal?: AbortSignal; anew?: boolean; late: (data: AlertsResponse) => void }): Promise<AlertsResponse> {
-  const take = (answer: AlertsResponse) => {
-    hearAnswer(answer);
-    const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
-    return withOthers(newest(answer, before, Date.now()), before);
-  };
+  const take = takeLocal(client, loc);
   const answer = await getJson<AlertsResponse>(`${placeAlertsPath(loc)}${anew ? "&now=1" : ""}`, { signal, helpings: { part: (d: AlertsResponse) => late(take(d)) } }).catch((err): AlertsResponse => {
     // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
     if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
@@ -164,22 +167,25 @@ const PARTIAL_AGAIN_MS = 30_000;
 /** After neither the weather service nor our server answered: about as soon. Each device has its own time for it, so that they don't all ask a server that's just back in the same second. */
 const FAILED_AGAIN_MS = 30_000 * (0.75 + Math.random() * 0.5);
 
+/** Notes an answer for whoever loses its place or the connection later. */
+export const keepLocal = (client: QueryClient, loc: LatLon) => (data: AlertsResponse) => {
+  const at = knownAt({ data, dataUpdatedAt: Date.now() });
+  lastAnswers.set(client, { ...data, asked: loc, at });
+  keepWarnings(qk.localAlerts(loc), at, data);
+  return data;
+};
+
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
   queryFn: async ({ signal }: { signal: AbortSignal }) => {
-    const keep = (data: AlertsResponse) => {
-      const at = knownAt({ data, dataUpdatedAt: Date.now() });
-      lastAnswers.set(client, { ...data, asked: loc, at });
-      keepWarnings(qk.localAlerts(loc), at, data);
-      return data;
-    };
+    const keep = keepLocal(client, loc);
     return keep(await askLocalAlerts(client, loc, { signal, late: (data) => void client.setQueryData(qk.localAlerts(loc), keep(data)) }));
   },
   // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
   staleTime: ({ state }: { state: { data?: AlertsResponse; dataUpdatedAt: number } }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
 });
 
-const STORM_WARNINGS = POLYGON_EVENTS.filter((event) => event.endsWith("Warning"));
+export const STORM_WARNINGS = POLYGON_EVENTS.filter((event) => event.endsWith("Warning"));
 
 /**
  * With a storm's warning for the place that opens, its answer is read before React has drawn anything. An effect would
@@ -314,7 +320,14 @@ export const hazardsOf = (source: AlertSource) => ({
     });
     const now = client.getQueryState<HazardsResponse>(queryKey);
     const last = now?.data?.part ? before : now;
-    return keepFailedSources(newestHazards(next, last?.data), last?.data, last?.dataUpdatedAt ?? 0);
+    const answer = newestHazards(next, last?.data);
+    if (!answer.failed.length && !answer.read) return answer;
+    // When that code can't be had, an answer with nothing in it counts as none: the page keeps the list it has.
+    const kept = await import("@/lib/hazards-kept").catch((err: unknown) => {
+      if (last?.data && !answer.alerts.length) throw err;
+      return null;
+    });
+    return kept ? kept.keepFailedSources(answer, last?.data, last?.dataUpdatedAt ?? 0) : answer;
   },
   structuralSharing: sameHazards,
 });

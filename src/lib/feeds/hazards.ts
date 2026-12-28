@@ -18,7 +18,7 @@ import { isPast, trueNow } from "./true-time";
 import { endsAt, NEVER_ENDS } from "../alerting/told";
 import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, hasEnded } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
-import type { PolygonalGeometry } from "../geo";
+import type { LatLon, PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
 import { cached } from "./cache";
 import { canadaList, type CanadaList, type EcccFeature, type EcccProps } from "./canada-list";
@@ -170,25 +170,31 @@ function alert(base: Pick<WeatherAlert, "id" | "event" | "sent" | "expires" | "g
 
 /* ---------- NWS watch / warning / advisory map ---------- */
 
-const WWA_FIELDS = "cap_id,prod_type,wfo,issuance,onset,expiration,ends,url";
+const WWA_FIELDS = "cap_id,prod_type,phenom,wfo,issuance,onset,expiration,ends,url";
 /** The map service sends at most this many rows at a time. */
 const WWA_PAGE = 4000;
 
 interface WwaProps {
   cap_id?: string;
   prod_type?: string;
+  /** The weather service's code for the danger: fog at sea ("MF") isn't the fog on land ("FG"). */
+  phenom?: string;
   wfo?: string;
   issuance?: string;
   onset?: string | null;
   expiration?: string;
   ends?: string | null;
   url?: string | null;
+  /** Asked for by our server only (`wwaSays`): the code of the danger, the event's number, its significance, and when the service got the row (epoch ms). */
+  event?: string;
+  sig?: string;
+  idp_ingestdate?: number;
 }
 
-type WwaFacts = Pick<WeatherAlert, "id" | "event" | "sent" | "effective" | "expires" | "ends" | "sender" | "url" | "geometry"> & { onset?: string | null };
+type WwaFacts = Pick<WeatherAlert, "id" | "event" | "sent" | "effective" | "expires" | "ends" | "sender" | "url" | "geometry" | "atSea"> & { onset?: string | null };
 /** An alert from what the map service says of it; its colour, rank and kind are ours. */
-const wwaAlert = ({ id, event, sent, effective, onset, expires, ends, sender, url, geometry }: WwaFacts): WeatherAlert =>
-  alert({ source: "nws", id, event, sent, effective, ...ahead(onset ?? null, sent), expires, ends, sender, lean: true, url, geometry });
+const wwaAlert = ({ id, event, sent, effective, onset, expires, ends, sender, url, geometry, atSea }: WwaFacts): WeatherAlert =>
+  alert({ source: "nws", id, event, sent, effective, ...ahead(onset ?? null, sent), expires, ends, sender, lean: true, url, geometry, ...(atSea && { atSea }) });
 
 /** When it's over, by the map service's list: a warning until further notice has only the time its message runs out there. */
 const endOf = (p: WwaProps) => endsAt({ lean: true, event: p.prod_type ?? "", description: "", headline: null, ends: NEVER_ENDS.test(p.prod_type ?? "") ? null : p.ends?.trim() || null, expires: p.expiration ?? "" });
@@ -216,6 +222,7 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), toler
         sender: p.wfo ? `NWS ${p.wfo.replace(/^[KP](?=[A-Z]{3}$)/, "")}` : "National Weather Service",
         url: p.url ?? null,
         geometry,
+        ...(/^M[FS]$/.test(p.phenom ?? "") && { atSea: true as const }),
       }),
     ];
   });
@@ -224,12 +231,23 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), toler
 /** The kinds of alerts asked of api.weather.gov as well: those the national warnings feed has, and the river floods. */
 const STORM_EVENTS = [...POLYGON_EVENTS, "Flood Warning", "Flood Advisory"];
 
+/**
+ * What the map's last list says besides, for our server where it stands in for the weather service's own
+ * (feeds/everything.ts): when the map service got its newest row, and each alert's number as its text has it, by which
+ * it's known as the same whoever tells of it.
+ */
+let says: { made: number; vtec: Map<string, string> } = { made: 0, vtec: new Map() };
+export const wwaSays = () => says;
+const MORE_FIELDS = typeof window === "undefined" ? ",phenom,wfo,event,sig,idp_ingestdate" : "";
+
 /** Every alert on the NWS map, without its shape (one row per zone). */
 async function listWwa(): Promise<ListedAlert[]> {
   const out = new Map<string, ListedAlert>();
+  const vtec = new Map<string, string>();
+  let made = 0;
   for (let offset = 0, more = true; more; offset += WWA_PAGE) {
     const page = await upstreamJson<{ features?: { attributes: WwaProps }[]; exceededTransferLimit?: boolean }>(
-      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,issuance,expiration,ends&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
+      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,issuance,expiration,ends${MORE_FIELDS}&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
       { timeoutMs: 20_000 },
     );
     const rows = featuresOf(page);
@@ -237,6 +255,8 @@ async function listWwa(): Promise<ListedAlert[]> {
     if (!rows.length) throw new Error("The NWS hazard map has no alerts at the moment");
     for (const { attributes: p } of rows) {
       if (!p.cap_id || !p.prod_type) continue;
+      made = Math.max(made, p.idp_ingestdate ?? 0);
+      if (/^\d{4}$/.test(p.event ?? "") && /^[A-Z]$/.test(p.sig ?? "") && p.phenom && p.wfo) vtec.set(p.cap_id, `/O.CON.${p.wfo}.${p.phenom}.${p.sig}.${p.event}.000000T0000Z-000000T0000Z/`);
       const known = out.get(p.cap_id);
       if (known) known.zones++;
       else
@@ -250,6 +270,7 @@ async function listWwa(): Promise<ListedAlert[]> {
     }
     more = !!page.exceededTransferLimit;
   }
+  says = { made, vtec };
   return [...out.values()].filter((a) => !isPast(a.end, trueNow()));
 }
 
@@ -314,6 +335,12 @@ async function wwaShapes(which: string[] | "all") {
   const alerts = parseWwa({ features });
   noteZones(alerts, rows);
   return alerts.map((alert) => ({ alert, zones: zones.get(alert.id)! }));
+}
+
+/** What the map has within some kilometers of a place, for a phone without our server: some 35 KB, not the whole country's megabytes. */
+export async function wwaNear({ lat, lon }: LatLon, km: number): Promise<WeatherAlert[]> {
+  const where = `where=1%3D1&geometry=${lon},${lat}&geometryType=esriGeometryPoint&inSR=4326&distance=${km * 1000}&units=esriSRUnit_Meter&spatialRel=esriSpatialRelIntersects`;
+  return parseWwa(checked(await upstreamJson<FeatureCollection<WwaProps>>(`${WWA}?${where}&outFields=${WWA_FIELDS}&returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=2&outSR=4326&f=geojson`, { timeoutMs: 15_000 })));
 }
 
 /** The storm-based warnings as api.weather.gov has them (minutes ahead of the map service), read like the map's. */

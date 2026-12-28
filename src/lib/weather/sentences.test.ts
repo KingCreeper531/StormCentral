@@ -79,6 +79,8 @@ describe("quietHeading", () => {
     expect(tonightLow(forecast({ daily }), say(3))).toBe("Tonight 48°");
     // Midnight isn't the day's coldest hour, and 11 AM not its warmest: those are over.
     expect(q(16, { daily })).toBe("Dry and sunny for the rest of the day. Down to 56° by 11 PM.");
+    // The airport's "Mostly cloudy" stands above it: no second sky.
+    expect(q(16, { daily, current: { cloud: 75 } })).toBe("Dry for the rest of the day. Down to 56° by 11 PM.");
     const early: Hourly = { temp: (h) => (h === 1 ? 25 : fToC(DAY_F[h % 24]!)) };
     expect(q(12, { daily: { ...daily, tMax: [26, 23, 23, 23, 23, 23, 23] }, hourly: early })).toBe("Dry and sunny for the rest of the day. 72° by 3 PM.");
   });
@@ -102,6 +104,12 @@ describe("quietHeading", () => {
   it("describes the sky only when it holds", () => {
     const sky = (code: Hourly["code"]) => q(9, { hourly: { code } });
     expect(sky(() => 3)).toMatch(/^Dry and cloudy all day\./);
+    expect(sky(() => 4)).toMatch(/^Dry and mostly cloudy all day\./);
+    expect(sky((h) => (h % 4 ? 4 : 3))).toMatch(/^Dry and mostly cloudy all day\./);
+    expect(sky((h) => (h % 4 ? 3 : 4))).toMatch(/^Dry and cloudy all day\./);
+    expect(sky((h) => (h % 4 ? 4 : 1))).toMatch(/^Dry and mostly cloudy all day\./);
+    expect(sky((h) => (h % 2 ? 4 : 1))).toMatch(/^Dry and partly sunny all day\./);
+    expect(sky((h) => (h < 14 ? 1 : 3))).toMatch(/^Dry all day\./);
     expect(sky((h) => (h % 4 ? 1 : 2))).toMatch(/^Dry and mostly sunny all day\./);
     expect(sky(() => 2)).toMatch(/^Dry and partly sunny all day\./);
     expect(sky((h) => (h < 14 ? 0 : 3))).toMatch(/^Dry all day\./);
@@ -541,6 +549,8 @@ describe("nextRain", () => {
   });
   it("says none only for days it knows", () => {
     expect(n(9)!.title).toBe("No rain in the next 4 days");
+    // Not while a warning of rain or snow is listed, for whenever.
+    expect(nextRain(forecast({ now: MIDNIGHT + 9 * HOUR }), { ...say(9), noAhead: true })).toBeNull();
     // Small chances add up: only as far as all days together stay under 5%, and under 20%.
     const chances = (...p: number[]) => n(9, days({ precipProbMax: [0, ...p] }))?.title;
     expect(chances(1, 1, 2, 2, 0, 0)).toBe("No rain in the next 3 days");

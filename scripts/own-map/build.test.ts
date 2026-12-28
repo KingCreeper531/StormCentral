@@ -124,6 +124,8 @@ describe("building a month", () => {
     expect(all.filter((s) => s.id.startsWith("world"))).toHaveLength(17);
     expect(all.filter((s) => s.cells.length).map((s) => [s.id, s.cells.length])).toEqual([["14-25", 2], ["18-23", 1]]);
     expect(steps(CELLS, false)).toHaveLength(2);
+    // The tiles of zoom 8 with the US in them know where to find its highways' numbers.
+    expect(all.flatMap((s) => s.tiles.flatMap((t) => t.numbered ?? [])).map((t) => t.join("-")).sort()).toEqual(["6-14-25", "6-18-23"]);
     // Oklahoma is in the trial's part of the world, Paris isn't.
     const near = steps(CELLS, "near")[0]!.tiles.at(-1)!.only!;
     expect([near.has(tileId(8, 58, 100)), near.has(tileId(8, 129, 88))]).toEqual([true, false]);

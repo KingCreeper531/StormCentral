@@ -16,16 +16,18 @@ import { hasEnded, tagLabel } from "../alerts";
 import { alertName, tagsBeside } from "../i18n/alert-name";
 import { nameAlone } from "../i18n/name-alone";
 import { eventName } from "../i18n/nws-events";
-import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
+import { BOTH_ADVICE, bothDangers, byDanger, dangerRank, isTornadoNow, warningKind } from "../warning-advice";
 import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
 import { describeCode } from "../weather/wmo";
 import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex } from "../weather/view";
 import { todayIndex } from "../weather/day-view";
 import { isStorm } from "../day-chance";
-import { warnedBetween } from "../warned-hours";
+import { advisedBetween, isGaleAtSea, warnedBetween, type Care } from "../warned-hours";
+import { warnedByCanada } from "../canada";
 import { canadaNotification } from "./canada-words";
 import { clockAround, clockBy, clockOf, dayKeyAt, endBy, formatTemp, hashId, untilBy } from "./format";
+import { seaNear } from "../sea-near";
 import { knownList, type WarnedList } from "./known-list";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import { ownLine } from "../own-advice";
@@ -35,7 +37,7 @@ import { isQuietFlood, noteRang } from "./quiet-floods";
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { LISTED_TO_THE_END, dangerLevel, floodLevel, isOver, LEVELS, newsFor, remember, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
+import { LISTED_TO_THE_END, dangerLevel, eventOf, floodLevel, isOver, LEVELS, newsFor, remember, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
 import { forgetDown, wasTakenDown } from "./told-down";
 import { forget, goneForGood, sinceTold, spotTold, noteRuns, stillListed } from "./told-more";
 import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
@@ -46,6 +48,10 @@ export interface EngineIO {
   fetchAlerts(lat: number, lon: number): Promise<WeatherAlert[]>;
   /** The same, by whoever warns there (Canada's list too), and whether some may be missing in it. An error with 400: nobody does. */
   fetchWarned?(lat: number, lon: number): Promise<WarnedList>;
+  /** What is out for the sea or the Great Lake beside a place on land (feeds/water-alerts); an error when nobody can say. Left out where there's no server to ask. */
+  fetchAtSea?(lat: number, lon: number): Promise<{ alerts: readonly WeatherAlert[]; canada?: boolean | null }>;
+  /** The country's warnings, where they're here anyway: one right beside a place counts against a good hour there. Not in Android's check while the app is closed. */
+  country?(): readonly WeatherAlert[];
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   fetchAir(lat: number, lon: number): Promise<AirQuality>;
   /** What gauges near the place say, for the bite index: the water's temperature (°C) and how the river's flow changed in a day. Not in Android's check while the app is closed. */
@@ -309,7 +315,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
     // Every one there may be: another place told of worse at the same spot can have left it.
     for (const l of LEVELS) {
       try {
-        await io.replace!(hashId(idOf({ event, level: l }, spot)), null, null);
+        if ((await io.replace!(hashId(idOf({ event, level: l }, spot)), null, null)) === false) cleared = false;
       } catch (err) {
         cleared = false;
         io.log?.(`notification not taken down: ${String(err)}`);
@@ -398,10 +404,23 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         const list = lists.get(place.id);
         // Not known: the next check asks again.
         if (!list) continue;
-        // Nobody is called out while one to act on is on, not even for tonight: it's told once that's over, if it's still so.
-        if (warnedBetween(list, now, now + 1, now)?.level === "stop") continue;
+        const water = rule.metric === "bite";
         const thunder = (at: number) => isStorm(f.hourly.code[fallsIn(f, f.hourly.time.indexOf(at / 1000))]);
-        hit = firstHit(series.filter((p) => !thunder(p.t) && !warnedBetween(list, Math.max(p.t, now), p.t + 3_600_000, now)), rule.op, rule.value);
+        // Nor into one with an advisory about being out there: the page says it beside the hour, a notification has no room for it.
+        const about: Care[] = water ? ["water", "watch"] : ["air", "wind", "fog"];
+        /** The first good hour under these. Nobody is called out while one to act on is on, not even for tonight: it's told once that's over, if it's still so. */
+        const good = (all: readonly WeatherAlert[]) => {
+          if (warnedBetween(all, now, now + 1, now, water)?.level === "stop") return null;
+          const clear = (from: number, to: number) => !warnedBetween(all, from, to, now, water) && !about.some((x) => advisedBetween(all, x, from, to, now));
+          return firstHit(series.filter((p) => !thunder(p.t) && clear(Math.max(p.t, now), p.t + 3_600_000)), rule.op, rule.value);
+        };
+        hit = good(list);
+        // What is out for the sea beside a harbor town isn't in its own list; for flying only the gales count, as on its page. Asked only there, and when it's about to be told; without an answer the next check asks again.
+        if (hit && io.fetchAtSea && seaNear(place) && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds)) {
+          const sea = await io.fetchAtSea(place.lat, place.lon).catch(() => null);
+          // Off a Canadian town the weather service's silence says nothing.
+          hit = sea && (sea.canada || !warnedByCanada(place, f.timezone)) ? good([...list, ...(water ? sea.alerts : sea.alerts.filter(isGaleAtSea))]) : null;
+        }
         if (!hit) continue;
       }
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
@@ -429,8 +448,10 @@ export interface WidgetSnapshot {
   place: { name: string; lat: number; lon: number };
   unit: "F" | "C";
   now: { tempC: number; code: number | null; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
-  /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. `open`: until further notice, in place of `until`, and shown until then: a day after the list was last read, for a phone without a network. `zone`: the place's, by where it lies; without one the phone's clock. */
-  alert: { event: string; zone?: string; from?: string; until?: string; open?: string; fast?: number } | null;
+  /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. `open`: until further notice, in place of `until`, and shown until then: a day after the list was last read, for a phone without a network. `vague`: `open` only because nobody can read its end, so none is said. `zone`: the place's, by where it lies; without one the phone's clock. `rank` and `id` (`numberOf`) tell it from another; `at`: when Android put it there, or the time of the list it's from, in ms by the phone's clock (WidgetWarning.java). */
+  alert: { event: string; zone?: string; from?: string; until?: string; open?: string; vague?: true; fast?: number; rank?: number; id?: string; at?: number } | null;
+  /** When the place's list was last known in full (`at`, by the phone's clock; null for never), and whether the last answer wasn't (`unsure`): a widget without a warning says how old that is (WidgetDoubt.java). Null where nobody warns; left out while there's no answer yet. */
+  warnings?: { at: string | null; unsure?: true } | null;
   /** Next days for the 5-day widget: the place's local date ("2026-10-07"). */
   days?: { date: string; code: number | null; hiC: number | null; loC: number | null }[];
   /** Next hours for the hourly widget, starting with the current hour (ISO instants). */
@@ -465,6 +486,16 @@ function widgetForecast(f: Forecast, now: number): Pick<WidgetSnapshot, "days" |
 /** How long a widget goes on showing a warning without an end once nobody answers any more. */
 const OPEN_SHOWN_MS = 24 * 3_600_000;
 
+/** A warning's number without its year, or its message's id where it has none (WidgetWarning.number). */
+const numberOf = (a: WeatherAlert) => eventOf(a, () => undefined).replace(/^\d{4}\.(?=[A-Z]{4}\.)/, "");
+
+/** Until when the widget may show it. */
+function widgetEnd(a: WeatherAlert, now: number) {
+  const open = openEnded(a);
+  if (!open && Number.isFinite(Date.parse(a.ends ?? a.expires))) return { until: a.ends ?? a.expires };
+  return { open: new Date(now + OPEN_SHOWN_MS).toISOString(), ...(!open && { vague: true as const }) };
+}
+
 export function widgetSnapshot(
   place: SavedPlace,
   unit: "F" | "C",
@@ -496,7 +527,7 @@ export function widgetSnapshot(
     place: { name: place.name, lat: place.lat, lon: place.lon },
     unit,
     now: current,
-    alert: top ? { event: nameAlone(top, translator(lang)), ...(zone && { zone }), ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: new Date(now + OPEN_SHOWN_MS).toISOString() } : { until: top.ends ?? top.expires }) } : null,
+    alert: top ? { event: nameAlone(top, translator(lang)), ...(zone && { zone }), ...(startsAt(top, now) != null && { from: top.onset }), ...widgetEnd(top, now), rank: dangerRank(top), id: numberOf(top) } : null,
     ...(f ? widgetForecast(f, now) : {}),
     note: note && Date.parse(note.until) > now ? note : null,
     updated: new Date(now).toISOString(),
@@ -516,18 +547,27 @@ export function forPhoneClock(s: WidgetSnapshot, now: number, own: number): Widg
  * A background refresh whose forecast or warnings download failed keeps the
  * last ones it had for the same place, instead of blanking the widget ("No
  * data yet" until the app is opened). An expired warning is still dropped, by the phone's clock (`own`) as far as it's
- * known to be right.
+ * known to be right. One that Android put there after this list was made (`listAt`, by the phone's clock; without it when
+ * the list was last known) stays too, unless the list has a graver one: a message of our server can be quicker.
  */
 export function keepLastGood(
   next: WidgetSnapshot,
   prev: WidgetSnapshot | null,
-  got: { forecast: boolean; alerts: boolean },
+  got: { forecast: boolean; alerts: boolean; listAt?: number },
   own: number,
 ): WidgetSnapshot {
   if (!prev || Math.abs(prev.place.lat - next.place.lat) > 1e-4 || Math.abs(prev.place.lon - next.place.lon) > 1e-4) return next;
   let out = next;
   if (!got.forecast && prev.now) out = { ...out, now: prev.now, days: prev.days, hours: prev.hours, updated: prev.updated };
-  if (!got.alerts && prev.alert && Date.parse(prev.alert.open ?? prev.alert.until ?? "") > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
+  const { at = NaN, rank = -1 } = prev.alert ?? {};
+  const lead = rank - (next.alert?.rank ?? -1);
+  // Of a time still to come, the clock was wrong then.
+  const newer = at <= own && at > (got.listAt ?? Date.parse(next.warnings?.at ?? "")) && lead >= 0;
+  // A list that may lack some takes none away, unless it has the same one, lowered.
+  const missing = !got.alerts && (!next.alert || (lead > 0 && next.alert.id !== prev.alert?.id));
+  if ((newer || missing) && prev.alert && Date.parse(prev.alert.open ?? prev.alert.until ?? "") > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
+  // How long ago it was known, the new one can't say itself; without an answer yet it says nothing.
+  if (prev.warnings !== undefined && (next.warnings === undefined || (next.warnings && !next.warnings.at))) out = { ...out, warnings: prev.warnings && { ...next.warnings, ...prev.warnings, ...(next.warnings?.unsure && { unsure: true }) } };
   return out;
 }
 

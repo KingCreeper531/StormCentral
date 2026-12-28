@@ -8,7 +8,7 @@
 import { PHOTO_ENDS } from "../radar/satellite-map";
 import type { BaseLayer } from "./style";
 
-export type StreetKind = "highway" | "main" | "small" | "house" | "shore" | "state" | "county";
+export type StreetKind = "highway" | "far" | "main" | "small" | "house" | "shore" | "state" | "county";
 
 /** Two tile schemas: Protomaps (CARTO's now) and OpenMapTiles (MapTiler). */
 type Schema = "protomaps" | "openmaptiles";
@@ -29,6 +29,7 @@ const FILTERS: Record<Schema, Record<StreetKind, unknown[]>> = {
     state: ["all", isLine, ["in", ["get", "kind_detail"], ["literal", [2, 4]]]],
     county: ["all", isLine, ["==", ["get", "kind_detail"], 6]],
     highway: ["all", isLine, has("kind", "highway"), ...farHighway(has("kind_detail", "motorway"), ["==", ["get", "is_link"], true])],
+    far: ["all", isLine, has("kind_detail", "trunk", "primary"), ["!=", ["get", "is_link"], true]],
     main: ["all", isLine, has("kind", "major_road")],
     small: ["all", isLine, ["any", has("kind", "minor_road"), has("kind_detail", "living_street")], notServiceYet("kind_detail")],
     // Not the parts tall buildings are made of: their lines would fill the house with a pattern.
@@ -39,6 +40,7 @@ const FILTERS: Record<Schema, Record<StreetKind, unknown[]>> = {
     state: ["all", isLine, ["in", ["get", "admin_level"], ["literal", [2, 4]]], ["!=", ["get", "maritime"], 1]],
     county: ["all", isLine, ["==", ["get", "admin_level"], 6], ["!=", ["get", "maritime"], 1]],
     highway: ["all", isLine, has("class", "motorway")],
+    far: ["all", isLine, has("class", "trunk", "primary"), ["!=", ["get", "ramp"], 1]],
     main: ["all", isLine, has("class", "trunk", "primary", "secondary", "tertiary")],
     small: ["all", isLine, has("class", "minor", "service"), notServiceYet("class")],
     house: isArea,
@@ -47,13 +49,14 @@ const FILTERS: Record<Schema, Record<StreetKind, unknown[]>> = {
 
 /** The layer of the tiles each is in. */
 const TILE_LAYERS: Record<Schema, Record<StreetKind, string>> = {
-  protomaps: { shore: "water", county: "boundaries", state: "boundaries", house: "buildings", small: "roads", main: "roads", highway: "roads" },
-  openmaptiles: { shore: "water", county: "boundary", state: "boundary", house: "building", small: "transportation", main: "transportation", highway: "transportation" },
+  protomaps: { shore: "water", county: "boundaries", state: "boundaries", house: "buildings", small: "roads", main: "roads", far: "roads", highway: "roads" },
+  openmaptiles: { shore: "water", county: "boundary", state: "boundary", house: "building", small: "transportation", main: "transportation", far: "transportation", highway: "transportation" },
 };
 
 interface Look {
-  /** From this zoom on. */
+  /** From this zoom on, and to that one. */
   from: number;
+  to?: number;
   /** Zoom and width in pixels. */
   width: [number, number][];
   /** Zoom and strength, 0 to 1. */
@@ -71,6 +74,8 @@ const LOOKS: Record<StreetKind, Look> = {
   house: { from: 15.5, width: [[15.5, 0.6], [17, 1]], strength: [[15.5, 0.6], [16.2, 0.9]] },
   small: { from: 12.6, width: [[12.6, 0.3], [14, 0.6], [15, 1], [17, 2]], strength: [[12.6, 0.35], [14.2, 1]] },
   main: { from: 10.5, width: [[10.5, 0.5], [13, 1], [14, 1.4], [17, 3]], strength: [[10.5, 0.4], [13, 1]] },
+  /** Only where there is no freeway in view (components/map/layers/far-roads): the one road of Maui, of Alaska's middle, of Montana's plains. Then the streets come. */
+  far: { from: 8, to: 11.5, width: [[8, 0.8], [11, 1]], strength: [] },
   state: { from: 3, width: [[3, 0.5], [6, 0.9], [10, 1.4]], strength: [[3, 0.7], [6, 1], [11, 1], [13, 0.5]] },
   highway: { from: 5, width: [[5, 0.7], [7, 1], [9, 1.2], [11, 1.8], [13, 2.4], [14, 2.6], [17, 4.2]], strength: [[5, 0.55], [9, 0.65], [11, 1]] },
 };
@@ -90,14 +95,14 @@ interface Paint {
   edgeColor?: string;
   edge: number;
 }
-type Edged = Exclude<StreetKind, "shore" | "county">;
+type Edged = Exclude<StreetKind, "shore" | "county" | "far">;
 /**
  * How strong each is: a freeway can be told from a side street under the rain and beside it. On the light maps a line can't
  * be seen beside the radar, so its edge has to do more, but a small street's stays faint: hundreds of them made the map
  * gray. The streets map has a brown edge, which doesn't turn its yellow roads gray.
  */
 const DARK: Record<Edged, Paint> = { highway: { line: 0.8, edge: 0.46 }, main: { line: 0.5, edge: 0.42 }, small: { line: 0.3, edge: 0.34 }, house: { line: 0.3, edge: 0.3 }, state: { line: 0.52, edge: 0.42 } };
-const PAINTS: Record<Ink, Record<Edged, Paint>> = {
+export const PAINTS: Record<Ink, Record<Edged, Paint>> = {
   dark: DARK,
   photo: DARK,
   light: { highway: { line: 0.9, edge: 0.52 }, main: { line: 0.75, edge: 0.44 }, small: { line: 0.65, edge: 0.25 }, house: { line: 0.5, edge: 0.25 }, state: { line: 0.62, edge: 0.46 } },
@@ -137,7 +142,7 @@ export interface StreetsOn {
 /** Which lines to draw. */
 export function streetKinds({ on, onAir, saveData, counties = true }: StreetsOn): StreetKind[] {
   if (!on) return [];
-  const left = new Set<StreetKind>([...(onAir ? (["small", "house"] as const) : []), ...(saveData ? (["house"] as const) : []), ...(counties ? [] : (["county"] as const))]);
+  const left = new Set<StreetKind>([...(onAir ? (["small", "house", "far"] as const) : []), ...(saveData ? (["house"] as const) : []), ...(counties ? [] : (["county"] as const))]);
   return left.size ? ORDER.filter((k) => !left.has(k)) : ORDER;
 }
 
@@ -147,6 +152,7 @@ export interface StreetLine {
   source: string;
   "source-layer": string;
   minzoom: number;
+  maxzoom?: number;
   filter: unknown[];
   layout: Record<string, unknown>;
   paint: Record<string, unknown>;
@@ -172,6 +178,7 @@ export function streetLines(basemap: readonly BaseLayer[], kinds: readonly Stree
       "source-layer": from,
       // The satellite map shows the houses itself, up to its last sharp zoom.
       minzoom: kind === "house" && look === "photo" ? PHOTO_ENDS[0] : LOOKS[kind].from,
+      ...(LOOKS[kind].to && { maxzoom: LOOKS[kind].to }),
       filter: FILTERS[schema][kind],
       layout: { "line-join": "round", "line-cap": "round" },
       paint,
@@ -192,12 +199,13 @@ export function streetLines(basemap: readonly BaseLayer[], kinds: readonly Stree
     ...(ink === "dark" ? drawn.filter((k) => k === "county").map((kind) => layer(kind, "edge", { "line-color": "#000000", "line-opacity": curve(LOOKS.county.strength, (n) => n * COUNTY_EDGE), "line-width": curve(LOOKS.county.width, (n) => n * counties.width + EDGE_PX), "line-blur": EDGE_BLUR_PX })) : []),
     ...drawn.filter((k) => k === "county").map((kind) => layer(kind, "line", { "line-color": counties.color ?? COUNTY[ink].color, "line-opacity": curve(LOOKS.county.strength, (n) => n * (counties.color ? COUNTY_PICKED : COUNTY[ink].opacity)), "line-width": curve(LOOKS.county.width, (n) => n * counties.width) })),
     ...(["edge", "line"] as const).flatMap((part) =>
-      drawn.filter((k): k is Edged => k !== "shore" && k !== "county").map((kind) => {
+      drawn.filter((k): k is Edged | "far" => k !== "shore" && k !== "county").map((kind) => {
         const { width, strength } = LOOKS[kind];
-        const paint = PAINTS[look][kind];
+        const paint = PAINTS[look][kind === "far" ? "main" : kind];
         return layer(kind, part, {
           "line-color": part === "edge" ? (paint.edgeColor ?? "#000000") : "#ffffff",
-          "line-opacity": curve(strength, (n) => n * paint[part]),
+          // Strength 0 costs nothing to draw, and can change without preparing a tile anew.
+          "line-opacity": kind === "far" ? 0 : curve(strength, (n) => n * paint[part]),
           "line-width": curve(width, (n) => n + (part === "edge" ? EDGE_PX : 0)),
           ...(part === "edge" && { "line-blur": EDGE_BLUR_PX }),
         });

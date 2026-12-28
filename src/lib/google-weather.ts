@@ -29,7 +29,8 @@ export function googleTypeToWmo(type: unknown): number {
   if (t === "CLEAR") return 0;
   if (t === "MOSTLY_CLEAR") return 1;
   if (t === "PARTLY_CLOUDY") return 2;
-  return 3; // MOSTLY_CLOUDY, CLOUDY, WINDY
+  if (t === "MOSTLY_CLOUDY") return 4;
+  return 3; // CLOUDY, WINDY
 }
 
 const GOOGLE = "https://weather.googleapis.com/v1";
@@ -113,7 +114,8 @@ export function applyGoogle(base: Forecast, current: any, hours: any[], days: an
   set(f.current, "feelsLike", c.feelsLike);
   set(f.current, "rh", c.rh);
   set(f.current, "code", c.code);
-  set(f.current, "cloud", c.cloud);
+  // Its word has its own amount of cloud or none: another source's would overrule it (lib/day-chance).
+  if (c.code != null) f.current.cloud = c.cloud;
   set(f.current, "pressureMsl", c.pressureMsl);
   set(f.current, "windSpeed", c.wind);
   set(f.current, "windDir", c.dir);
@@ -142,7 +144,7 @@ export function applyGoogle(base: Forecast, current: any, hours: any[], days: an
     put("precip", r.precip, end);
     put("code", r.code, end);
     put("pressureMsl", r.pressureMsl);
-    put("cloud", r.cloud);
+    if (r.code != null && f.hourly.cloud) f.hourly.cloud[i] = r.cloud;
     put("visibility", r.visibility);
     put("wind10", r.wind);
     put("dir10", r.dir);

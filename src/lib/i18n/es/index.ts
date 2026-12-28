@@ -40,6 +40,7 @@ import { CANADA_EVENTS } from "./canada-events";
 import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
+import { DRIVE } from "./drive";
 import { EVENTS } from "./events";
 import { GAUGE } from "./gauge";
 import { GUIDE } from "./guide";
@@ -56,6 +57,7 @@ import { NEXT_HOUR } from "./next-hour";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
+import { PAST_TORNADOES } from "./past-tornadoes";
 import { PRACTICE } from "./practice";
 import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
@@ -97,6 +99,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...BROADCAST,
   ...NEWS,
   ...HISTORY,
+  ...PAST_TORNADOES,
   ...OUTLOOK_RECORD,
   ...WHAT_CAME,
   ...RECORD,
@@ -107,6 +110,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...SENTENCES,
   ...LAYERS,
   ...AUTO_OUTLOOK,
+  ...DRIVE,
   ...NEXT_HOUR,
 };
 

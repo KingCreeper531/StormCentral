@@ -12,7 +12,7 @@ import {
   type AviationMetarsResponse,
 } from "../aviation";
 import { decodeMetar, FLIGHT_CATEGORIES, type FlightCategory } from "../aviation/decode";
-import { AHEAD_MS, fallingIn, NOW_KM, stationOf, townOf, type AirportNow, type AirportsNowResponse } from "../aviation/now";
+import { AHEAD_MS, fallingIn, NOW_KM, skyIn, stationOf, townOf, type AirportNow, type AirportsNowResponse } from "../aviation/now";
 import { haversineKm } from "../geo";
 import { cached } from "./cache";
 import type { Feed } from "./types";
@@ -115,25 +115,42 @@ const IN_FEET = new Set("KBFZ K8D4 KI93 KN66 K98D K4V9 KK61 K9K7 KO61 KXNI KN24 
 /** The Air Force's missile sites in Montana, North Dakota and Wyoming are called Alpha, Juliet or Mike: no town anybody knows. */
 const MISSILE_SITE = /^K1[A-Z][MNW]$/;
 
-/** The newest report of each airport whose sensor tells rain from snow, with what falls there. */
-export function parseAirportsNow(raw: unknown, nowMs = trueNow()): AirportNow[] {
+/** So much older is the report before that says whether it goes on: airports report once an hour, and more often when the weather changes. */
+const [BEFORE_MS, BEFORE_MOST_MS] = [20 * MIN, 75 * MIN];
+/** What each airport had by its reports of the last hours. */
+export type Past = Map<string, { at: number; wet: boolean }[]>;
+/** The file of all airports has only the newest of each, so our server remembers those before. */
+const seen: Past = new Map();
+
+/** The newest report of each airport whose sensor tells rain from snow, with what falls there. `past`: its reports before, to which these are added. */
+export function parseAirportsNow(raw: unknown, nowMs = trueNow(), past: Past = new Map()): AirportNow[] {
   const newest = new Map<string, AirportNow & { doubtful: boolean }>();
   for (const m of list(raw)) {
     const id = typeof m.icaoId === "string" ? m.icaoId.trim().toUpperCase() : "";
     const [lat, lon, at] = [num(m.lat), num(m.lon), apiTime(m.obsTime) ?? apiTime(m.reportTime)];
     if (!AIRPORT_ID.test(id) || lat == null || lon == null || at == null || typeof m.rawOb !== "string") continue;
     if (at > nowMs + AHEAD_MS) continue;
-    if (!SENSOR.test(m.rawOb) || NO_SENSOR.test(m.rawOb) || (newest.get(id)?.at ?? -Infinity) >= at) continue;
+    if (!SENSOR.test(m.rawOb) || NO_SENSOR.test(m.rawOb)) continue;
     // Behind "RMK" the same letters mean other things ("SNB05": when it began).
     const body = m.rawOb.split(/\sRMK\b/)[0]!;
     const falls = body.split(/\s+/).filter((token) => token !== id && fallingIn(token)).join(" ");
+    const doubtful = isDoubtful(body, falls);
+    if (!doubtful) {
+      const before = (past.get(id) ?? []).filter((r) => r.at !== at && nowMs - r.at <= 2 * BEFORE_MOST_MS);
+      past.set(id, [...before, { at, wet: falls !== "" }]);
+    }
+    if ((newest.get(id)?.at ?? -Infinity) >= at) continue;
     const elevM = IN_FEET.has(id) ? null : num(m.elev);
     // No airport either, those sites.
     const station = MISSILE_SITE.test(id) ? "" : stationOf(m.name);
     const place = { town: MISSILE_SITE.test(id) ? null : townOf(m.name), ...(station != null && { station }) };
-    newest.set(id, { id, ...place, lat: round3(lat), lon: round3(lon), at, falls, ...(elevM != null && { elevM: Math.round(elevM) }), doubtful: isDoubtful(body, falls) });
+    newest.set(id, { id, ...place, lat: round3(lat), lon: round3(lon), at, falls, ...skyIn(body), ...(elevM != null && { elevM: Math.round(elevM) }), doubtful });
   }
-  return [...newest.values()].flatMap(({ doubtful, ...a }) => (doubtful ? [] : [a]));
+  const goesOn = ({ id, at, falls }: AirportNow) => {
+    const before = (past.get(id) ?? []).filter((r) => at - r.at >= BEFORE_MS).sort((a, b) => b.at - a.at)[0];
+    return falls !== "" && !!before?.wet && at - before.at <= BEFORE_MOST_MS;
+  };
+  return [...newest.values()].flatMap(({ doubtful, ...a }) => (doubtful ? [] : [goesOn(a) ? { ...a, goesOn: true as const } : a]));
 }
 
 /** Our server asks the API for all its visitors, so it holds itself back (./every-airport); a phone asks for its own. */
@@ -152,7 +169,10 @@ const tile = (lat: number, lon: number) =>
   });
 
 /** Every airport, on our own server; null in an app without one, and while the file can't be had. */
-const everyone = async () => (await onServer())?.everyAirport({ now: parseAirportsNow, rows: parseMetarRows }).catch(() => null) ?? null;
+const everyone = async () => (await onServer())?.everyAirport({ now: (raw) => parseAirportsNow(raw, trueNow(), seen), rows: parseMetarRows }).catch(() => null) ?? null;
+
+/** What falls at every airport, for what runs on our own server; null while that can't be had. */
+export const airportsNow = async (): Promise<AirportNow[] | null> => (await everyone())?.now ?? null;
 
 /** A view of so many tiles or fewer shows every airport: from about zoom 6 on. */
 const ALL_WITHIN = 4;
@@ -191,7 +211,8 @@ export const aviationNowFeed: Feed<AirportsNowResponse> = {
     const [dLat, dLon] = [NOW_KM / 111, NOW_KM / (111 * Math.max(0.2, Math.cos((p.lat * Math.PI) / 180)))];
     const box = [p.lat - dLat, p.lon - dLon, p.lat + dLat, p.lon + dLon] as const;
     // Without the file, these few alone: so small a box the API gives whole.
-    const few = async () => parseAirportsNow(await awcJson(`metar?format=json&bbox=${box.map((v) => v.toFixed(2)).join(",")}`));
+    // Two hours of them, for whether it goes on (`goesOn`).
+    const few = async () => parseAirportsNow(await awcJson(`metar?format=json&hours=2&bbox=${box.map((v) => v.toFixed(2)).join(",")}`));
     const corner = (v: number) => Math.floor(v / AVIATION_TILE_DEG) * AVIATION_TILE_DEG;
     const alone = async () => {
       const server = await onServer();

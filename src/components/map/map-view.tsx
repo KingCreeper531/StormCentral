@@ -1,14 +1,14 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type PaddingOptions, type StyleSpecification } from "maplibre-gl";
+import { AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { haversineKm, type BBox } from "@/lib/geo";
 import { PageMode } from "@/hooks/poll-as";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
-import { useCanDraw } from "@/lib/map/can-draw";
+import { askGraphics, useGraphics } from "@/lib/map/can-draw";
 import { GraphicsWatch, type Graphics } from "@/lib/map/graphics";
 import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
@@ -21,6 +21,7 @@ import { stands, startPitch } from "@/lib/map/stands";
 import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, tilts, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
+import { viewToKeep, type View } from "@/store/storm-3d-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle, loadTerrain, loadTilt } from "./basemap-style";
 import type { AddonsParts } from "@/store/addons-store";
@@ -140,7 +141,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const [satellite, setSatellite] = useState(false);
   const [countiesOver, setCountiesOver] = useState(() => !!streets?.includes("county"));
   const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite, countiesOver, setCountiesOver }), [loaded, satellite, countiesOver]);
-  const supported = useCanDraw();
+  const has = useGraphics();
+  const supported = has !== false;
   /** What stands in the map's place is the page's map too, by name and for the keyboard. */
   const inPlace = interactive && ({ role: "region", "aria-label": t("Map"), tabIndex: -1, "data-no-map": "" } as const);
   // Building a map takes a phone half a second or more: the page around it, with any warning, is seen before, and can be tapped.
@@ -188,12 +190,13 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     look.current = { restyle, town, streets, clear: !!opening };
   });
   /** The previous map's camera: a rebuilt map picks up where it was, not at the starting view. */
-  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number; /** It was in 3D. */ tiltable: boolean; padding: PaddingOptions } | null>(null);
+  const lastView = useRef<(View & { /** It was in 3D. */ tiltable: boolean }) | null>(null);
   /** The centre last flown to. Only a new one moves the map (not a zoom change, nor a rebuilt map). */
   const followed = useRef(center);
 
   useEffect(() => {
-    if (!container.current || !supported || !drawn || graphics !== "fine") return;
+    if (!container.current || !drawn || graphics !== "fine") return;
+    if (!has) return askGraphics();
     if (!workerConfigured) {
       setWorkerUrl(mapWorkerUrl(getVersion()));
       workerConfigured = true;
@@ -213,7 +216,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         container: container.current,
         center: view?.center ?? [center.lon, center.lat],
         zoom: view?.zoom ?? zoom,
-        bearing: view?.bearing ?? 0,
+        // Nobody could turn a flat map back.
+        bearing: (tilted && view?.bearing) || 0,
         interactive,
         attributionControl: false,
         ...(BASEMAP_KEY && { transformRequest: (url: string) => ({ url: withBasemapKey(url, BASEMAP_KEY) }) }),
@@ -430,8 +434,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       probe = null;
       running?.abort();
       window.removeEventListener("online", probeBasemap);
-      const c = map.getCenter();
-      lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), tiltable: map.getMaxPitch() > 0, padding: map.getPadding() };
+      lastView.current = { ...viewToKeep(map), tiltable: map.getMaxPitch() > 0 };
       setLoaded(UNLOADED);
       setEarly(null);
       setSatellite(false);
@@ -439,7 +442,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     // The map is created once per style; centre changes are applied imperatively below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive, supported, drawn, basemapId, attempt, ownLang, graphics, losses]);
+  }, [interactive, has, drawn, basemapId, attempt, ownLang, graphics, losses]);
 
   // After the effects of everything on the map: its layers are there.
   useEffect(() => {
@@ -474,7 +477,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       {/* MapLibre forces `position: relative` on its container, so size it via a wrapper. */}
       <div className={cn("absolute inset-0", className)}>
         <div ref={container} className="h-full w-full" style={{ background: ground }} />
-        {graphics !== "fine" && supported && (
+        {(!has || graphics !== "fine") && supported && (
           // Clear of what a phone's radar has along the map's top.
           <div className="absolute inset-0 grid place-content-center justify-items-center p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px] text-ink-2">
             {graphics === "gone" ? (

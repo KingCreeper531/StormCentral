@@ -298,6 +298,8 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
             }
         }
         String alert = alertText(context, snapshot.optJSONObject("alert"), nowMs);
+        boolean doubt = alert == null;
+        if (doubt) alert = doubtLine(context, snapshot, nowMs);
         long updatedAt = WeatherWidgetData.parseIso(WeatherWidgetData.string(snapshot, "updated"));
         String updated = updatedAt == WeatherWidgetData.NO_TIME
                 ? null
@@ -381,6 +383,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         show(views, R.id.widget_hilo_below, showHiloBelow);
 
         views.setTextViewText(R.id.widget_alert, alert == null ? "" : alert);
+        if (doubt) views.setTextColor(R.id.widget_alert, WidgetLook.of(context).ink2);
         views.setInt(R.id.widget_alert, "setMaxLines", alertLines);
         show(views, R.id.widget_alert, showAlert);
 
@@ -409,7 +412,7 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         if (from != WeatherWidgetData.NO_TIME && from > nowMs) {
             return context.getString(R.string.widget_alert_from, event, WeatherWidgetData.formatWhen(context, from, nowMs, clock));
         }
-        if (open) return context.getString(R.string.widget_alert_open, event);
+        if (open) return alert.optBoolean("vague") ? event : context.getString(R.string.widget_alert_open, event);
         return context.getString(R.string.widget_alert_until,
                 event, WeatherWidgetData.formatWhen(context, until, nowMs, clock));
     }
@@ -467,6 +470,15 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
 
     static String alertLine(Context context, JSONObject alert, long nowMs) {
         return alertText(context, alert, nowMs);
+    }
+
+    /** "Warnings last checked 3:12 PM", where a widget without a warning would look as if there were none; else null ({@link WidgetDoubt}). */
+    static String doubtLine(Context context, JSONObject snapshot, long nowMs) {
+        long since = WidgetDoubt.since(snapshot, nowMs);
+        if (since == WidgetDoubt.NONE) return null;
+        return since == WidgetDoubt.NEVER
+                ? context.getString(R.string.widget_warnings_unknown)
+                : context.getString(R.string.widget_warnings_checked, WeatherWidgetData.formatTime(context, since, nowMs));
     }
 
     private static void show(RemoteViews views, int id, boolean visible) {

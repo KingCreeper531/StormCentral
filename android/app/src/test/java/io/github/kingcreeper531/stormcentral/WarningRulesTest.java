@@ -54,9 +54,26 @@ public class WarningRulesTest {
 
     /** One of the files the page's own tests answer to as well. */
     static JSONObject checks(String name) throws IOException, JSONException {
+        return new JSONObject(source("src/lib/alerting/" + name));
+    }
+
+    /** A file of the page's, by its path in the repository. */
+    static String source(String path) throws IOException {
         File dir = new File("").getAbsoluteFile();
-        while (dir != null && !new File(dir, "src/lib/alerting/" + name).exists()) dir = dir.getParentFile();
-        return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/" + name).toPath()), StandardCharsets.UTF_8));
+        while (dir != null && !new File(dir, path).exists()) dir = dir.getParentFile();
+        return new String(Files.readAllBytes(new File(dir, path).toPath()), StandardCharsets.UTF_8);
+    }
+
+    /** The page's briefing answers to the same list: src/lib/alerting/no-dry.test.ts. */
+    @Test
+    public void promisesNoDryDayUnderAWarningOfRainOrSnow() throws Exception {
+        JSONObject file = checks("no-dry-checks.json");
+        JSONArray alerts = file.getJSONArray("alerts");
+        for (int i = 0; i < alerts.length(); i++) {
+            JSONObject a = alerts.getJSONObject(i);
+            JSONObject props = new JSONObject().put("event", a.getString("event")).put("onset", a.get("onset")).put("ends", file.getString("ends"));
+            assertEquals(a.toString(), a.getBoolean("noDry"), WarningRules.noDry(props, IsoTime.parse(a.optString("now", file.getString("now"))), a.optLong("offset", -18_000) * 1000));
+        }
     }
 
     @Test

@@ -66,6 +66,9 @@ public class PushMessageTest {
             assertEquals(name, WarningRules.inEffect(listed, now), WarningRules.inEffect(m.warning, now));
             assertEquals(name, WarningRules.tornadoEmergency(listed), WarningRules.tornadoEmergency(m.warning));
             assertEquals(name, WarningRules.floodEmergency(listed), WarningRules.floodEmergency(m.warning));
+            // As grave for the widget, though a message doesn't say the severity. (A made-up tornado here is Severe, which the weather service's never are.)
+            boolean odd = "Tornado Warning".equals(listed.optString("event")) && "Severe".equals(listed.optString("severity"));
+            if (WidgetWarning.RANKS.containsKey(listed.optString("event")) && !odd) assertEquals(name, WidgetWarning.rank(listed), WidgetWarning.rank(m.warning));
             // The alarm rings for the same, by the same name.
             assertEquals(name, NightRules.kind(listed), NightRules.kind(m.warning));
             // The same words, by the place's clock and not the phone's.

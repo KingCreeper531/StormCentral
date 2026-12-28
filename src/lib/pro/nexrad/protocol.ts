@@ -3,6 +3,7 @@
  * loads this file, so nothing here may bring in the Stormy programs, which
  * only run in the worker.
  */
+import type { Toward } from "./sector";
 import type { DecodedScaleId, ValueScale } from "../scales";
 import type { TdsMark } from "./derive";
 import type { Moment } from "./level2";
@@ -40,7 +41,7 @@ export type DecodeRequest =
   /** Several parts of one cut, of a finished volume (one address) or one still being scanned (its chunks). */
   | { id: number; kind: "l2parts"; urls: string[]; live: boolean; angle: number; parts: CutPart[]; site?: { lat: number; lon: number }; patient?: boolean }
   /** Every cut of one moment in a finished volume (the 3D view): one address, or `live`, its chunks. */
-  | { id: number; kind: "l2volume"; urls: string[]; live: boolean; moment: Moment; site?: { lat: number; lon: number; heightM?: number } }
+  | { id: number; kind: "l2volume"; urls: string[]; live: boolean; moment: Moment; site?: { lat: number; lon: number; heightM?: number }; /** Only what looks this way is needed (sector.ts), and it can wait for other downloads. */ toward?: Toward }
   /** How a volume is scanned, from its first record alone. */
   | { id: number; kind: "l2pattern"; urls: string[]; live: boolean }
   /** Max value trails over a loop's sweeps, oldest first (trail.ts), coloured on `scale`. */

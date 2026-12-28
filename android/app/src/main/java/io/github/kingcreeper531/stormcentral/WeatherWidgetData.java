@@ -37,13 +37,15 @@ import java.util.TimeZone;
  *   "now": { "tempC": 24.5, "code": 95, "text": "Thunderstorm", "hiC": 31.0, "loC": 17.2,
  *            "isDay": true, "time": "2026-10-07T19:00:00Z" },
  *   "alert": { "event": "Tornado Warning", "zone": "America/Chicago", "until": "2026-10-07T20:12:00Z" },   (no "zone" where only the phone's clock is known; and "from" while it's still ahead,
- *            "fast" with how many ms the phone's clock was ahead, "open" in place of "until" for one until further notice, with the time it may stand there)
+ *            "fast" with how many ms the phone's clock was ahead, "open" in place of "until" for one until further notice, with the time it may stand there; "vague" beside it where nobody can read the end;
+ *            "rank" and "id" to tell it from another; "at" by the phone's clock, in ms, when Android put it there, or the time of the list it's from: {@link WidgetWarning})
+ *   "warnings": { "at": "2026-10-07T19:05:00Z", "unsure": true },   (when the list was last known in full, by the phone's clock; {@link WidgetDoubt})
  *   "days": [ { "date": "2026-10-07", "code": 95, "hiC": 31.0, "loC": 17.2 }, ... ],
  *   "hours": [ { "time": "2026-10-07T19:00:00Z", "code": 95, "tempC": 24.5 }, ... ],
  *   "updated": "2026-10-07T19:05:00Z" }
  * </pre>
  *
- * {@code now}, {@code alert}, {@code days} and {@code hours} may be missing or
+ * {@code now}, {@code alert}, {@code warnings}, {@code days} and {@code hours} may be missing or
  * null. Days are the place's local dates; hours are instants.
  */
 final class WeatherWidgetData {
@@ -215,6 +217,31 @@ final class WeatherWidgetData {
         return latest;
     }
 
+    /**
+     * Puts the warning Android itself knows of ({@link WidgetWarning}) into the snapshot of the same place. Returns that,
+     * or null when nothing changes that is seen. {@code alone}: others may be out that whoever told of this one doesn't say.
+     */
+    static synchronized JSONObject storeWarning(Context context, double lat, double lon, JSONObject alert, boolean alone) throws JSONException {
+        JSONObject latest = read(context);
+        double[] place = coordinates(latest);
+        if (alert == null || place == null || Math.abs(place[0] - lat) > 1e-4 || Math.abs(place[1] - lon) > 1e-4) return null;
+        JSONObject before = latest.optJSONObject("alert");
+        if (!WidgetWarning.givesWay(before, alert, alone, System.currentTimeMillis())) return null;
+        prefs(context).edit().putString(KEY, latest.put("alert", alert).toString()).commit();
+        return before != null && WidgetWarning.looksLike(before, alert) ? null : latest;
+    }
+
+    /** Takes a warning that was cancelled ({@code event}, its number) from the snapshot of the same place; null when another stands there, or none. */
+    static synchronized JSONObject clearWarning(Context context, double lat, double lon, String event) throws JSONException {
+        JSONObject latest = read(context);
+        double[] place = coordinates(latest);
+        if (place == null || Math.abs(place[0] - lat) > 1e-4 || Math.abs(place[1] - lon) > 1e-4) return null;
+        JSONObject alert = latest.optJSONObject("alert");
+        if (alert == null || !WidgetWarning.number(event).equals(alert.optString("id"))) return null;
+        prefs(context).edit().putString(KEY, latest.put("alert", JSONObject.NULL).toString()).commit();
+        return latest;
+    }
+
     /** Today's highlight saved by the app ("Near-record high: 84°…"), or null when there is none or it has expired. */
     static String note(JSONObject snapshot, long nowMs) {
         JSONObject note = snapshot == null ? null : snapshot.optJSONObject("note");
@@ -320,11 +347,11 @@ final class WeatherWidgetData {
             throws IOException, JSONException {
         String url = String.format(Locale.US,
                 "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
-                        + "&current=temperature_2m,weather_code,is_day&timezone=auto",
+                        + "&current=temperature_2m,weather_code,cloud_cover,is_day&timezone=auto",
                 lat, lon)
                 + (nowOnly ? "" : String.format(Locale.US,
-                        "&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,snowfall"
-                                + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+                        "&hourly=temperature_2m,weather_code,cloud_cover,precipitation_probability,precipitation,snowfall"
+                                + "&daily=weather_code,cloud_cover_mean,temperature_2m_max,temperature_2m_min"
                                 + "&forecast_days=%d&forecast_hours=%d",
                         STORED_DAYS, STORED_HOURS))
                 + (model == null ? "" : "&models=" + model);
@@ -454,6 +481,7 @@ final class WeatherWidgetData {
         if (t.equals("CLEAR")) return 0;
         if (t.equals("MOSTLY_CLEAR")) return 1;
         if (t.equals("PARTLY_CLOUDY")) return 2;
+        if (t.equals("MOSTLY_CLOUDY")) return StoredForecast.MOSTLY_CLOUDY;
         return 3;
     }
 
@@ -475,7 +503,7 @@ final class WeatherWidgetData {
         if (Double.isNaN(tempC) || Double.isInfinite(tempC)) {
             throw new JSONException("temperature_2m is not a number");
         }
-        int code = current.isNull("weather_code") ? -1 : current.optInt("weather_code", -1);
+        int code = StoredForecast.sky(current.isNull("weather_code") ? -1 : current.optInt("weather_code", -1), current.optDouble("cloud_cover", Double.NaN));
 
         // With timezone=auto, times are the place's local wall time without an
         // offset; utc_offset_seconds turns them back into an instant.
@@ -513,6 +541,7 @@ final class WeatherWidgetData {
             int code = at(daily, "weather_code", i) >= 0 ? (int) at(daily, "weather_code", i) : -1;
             // Today's from its hours, which are here from now on. The other days' hours aren't.
             if (i == 0 && code >= 0) code = codeToday(body, date.substring(0, 10), code);
+            code = StoredForecast.sky(code, at(daily, "cloud_cover_mean", i));
             if (code >= 0) day.put("code", code);
             double hi = at(daily, "temperature_2m_max", i);
             double lo = at(daily, "temperature_2m_min", i);
@@ -551,9 +580,9 @@ final class WeatherWidgetData {
             hour.put("time", formatIso(local - offset));
             hour.put("tempC", round1(temp));
             // An hour's code is for what falls up to its time: the hour that begins here has the next one (lib/weather/hour-row.ts).
-            double code = at(hourly, "weather_code", i + 1);
-            if (Double.isNaN(code)) code = at(hourly, "weather_code", i);
-            if (!Double.isNaN(code)) hour.put("code", (int) code);
+            int k = Double.isNaN(at(hourly, "weather_code", i + 1)) ? i : i + 1;
+            double code = at(hourly, "weather_code", k);
+            if (!Double.isNaN(code)) hour.put("code", StoredForecast.sky((int) code, at(hourly, "cloud_cover", k)));
             out.put(hour);
         }
         return out;
@@ -589,6 +618,8 @@ final class WeatherWidgetData {
                 return "\u26C5";
             case 3:
                 return "\u2601\uFE0F";
+            case StoredForecast.MOSTLY_CLOUDY:
+                return "\uD83C\uDF25\uFE0F";
             case 36:
                 return "\uD83C\uDF2C\uFE0F";
             case 45:
@@ -641,6 +672,9 @@ final class WeatherWidgetData {
                 break;
             case 3:
                 res = R.string.widget_cond_overcast;
+                break;
+            case StoredForecast.MOSTLY_CLOUDY:
+                res = R.string.widget_cond_mostly_cloudy;
                 break;
             case 36:
                 res = R.string.widget_cond_drifting_snow;
@@ -771,7 +805,8 @@ final class WeatherWidgetData {
         boolean one = time.matches("0?1\\D.*");
         String at = context.getString(one ? R.string.widget_at_one : R.string.widget_at, time);
         String day = dayUnlessToday(context, millis, nowMs, clock.zone);
-        return day == null ? at : context.getString(R.string.widget_day_at, day, at);
+        // "Hasta el mar" is as far as the sea (WarningText).
+        return day == null ? at : context.getString(R.string.widget_day_at, day.replaceFirst("^mar\\.?$", "martes"), at);
     }
 
     /** "3:12 PM" in the device's zone and the app's 12/24-hour setting. */

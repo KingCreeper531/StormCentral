@@ -27,6 +27,8 @@ interface SheetProps {
   onLayout?: (heights: Record<Detent, number>) => void;
   /** Touch: how far (px) above the sheet a press still counts for its handle. Less where something else to press ends close above. */
   handleReach?: number;
+  /** Half open the handle takes it down again instead of further up, and is called this. */
+  closes?: string | false;
 }
 
 function readPx(name: string) {
@@ -56,7 +58,7 @@ function useViewportLayout() {
 }
 
 /** A phone's bottom sheet above the tab bar, with peek / half / full detents: drag the header or tap the handle. */
-export function Sheet({ detent, onDetentChange, header, children, ariaLabel, peekHeight, onLayout, handleReach = 16 }: SheetProps) {
+export function Sheet({ detent, onDetentChange, header, children, ariaLabel, peekHeight, onLayout, handleReach = 16, closes }: SheetProps) {
   const t = useT();
   const { vh, top, bottom } = useViewportLayout();
   const [headerRef, headerSize] = useMeasure<HTMLDivElement>();
@@ -86,7 +88,9 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
     layoutCb.current?.({ peek, half: Math.round(full * 0.48), full });
   }, [peek, full]);
 
-  const cycle = () => onDetentChange(detent === "full" ? "peek" : ORDER[ORDER.indexOf(detent) + 1]!);
+  /** What a press on the handle is called where it takes the sheet down. */
+  const lowers = detent === "full" ? t("Collapse panel") : detent === "half" && closes;
+  const cycle = () => onDetentChange(lowers ? "peek" : ORDER[ORDER.indexOf(detent) + 1]!);
 
   return (
     <div ref={ref} className="fixed right-0 left-[var(--rail-w)] z-30" style={{ ...style, height: `calc(${full}px - max(0px, var(--over-h, 0px) - 12px))`, bottom }}>
@@ -99,7 +103,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
             onClick={cycle}
             className="flex h-5 w-full items-center justify-center pointer-coarse:h-7"
             aria-expanded={detent !== "peek"}
-            aria-label={detent === "full" ? t("Collapse panel") : t("Expand panel")}
+            aria-label={lowers || t("Expand panel")}
           >
             <span className="h-1 w-9 rounded-full bg-line-strong" />
           </button>

@@ -98,7 +98,7 @@ export function DailyMode() {
   const model = useOpening({ estimate: !editing && page.top.has("storms") });
   const storm = leads(model);
   // An airport nearby has rain or snow that the forecast doesn't: nothing on the page says that it's dry, as long as the report counts.
-  const unsure = useDoubt(model, f) ?? f?.current.reported?.until ?? null;
+  const unsure = useDoubt(model, f);
   useFrameTone(editing ? "frame" : model.tone);
 
   // Offline, the request waits for the connection instead of failing.

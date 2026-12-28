@@ -13,8 +13,8 @@ import { setClock } from "@/lib/feeds/true-time";
 import type { IncomingStorm } from "@/lib/storm-eta";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { Doubt, UNANSWERED } from "./doubt";
-import { NowBlock, NowLine, QuietHero, QuietWords, useSay } from "./now";
+import { Doubt, LATER, UNANSWERED } from "./doubt";
+import { NowBlock, NowLine, QuietHero, QuietWords, useLongest, useSay } from "./now";
 import { QuietFacts } from "./quiet-facts";
 import { loadChart, rainAhead, RainSection } from "./rain-section";
 import { doubt, wary } from "./stage";
@@ -113,6 +113,26 @@ describe("the next three hours under a warning the forecast missed", () => {
     expect(page(model({ alerts: [] }), none)).toMatch(/Dry until.*Nothing measurable/s);
   });
 
+  it("nor under a winter storm's or a tropical storm's warning, which leads no page", () => {
+    for (const event of ["Winter Storm Warning", "Blizzard Warning", "Ice Storm Warning", "Tropical Storm Warning"]) {
+      const m = model({ alerts: [alert(event)] });
+      // Not as beside a thunderstorm's: these say nothing of how severe the day's thunderstorms could be (`RiskLine`).
+      expect(doubt(m), event).toBe(UNANSWERED);
+      expect(page(m, none), event).toBe("");
+    }
+    for (const event of ["Tornado Watch", "Severe Thunderstorm Warning", "Special Marine Warning"]) expect(doubt(model({ alerts: [alert(event), alert("Tropical Storm Warning")] })), event).toBeGreaterThanOrEqual(0);
+    expect(doubt(model({ alerts: [alert("High Wind Warning")] }))).toBeNull();
+  });
+
+  it("under one for a later day leaves today alone, and says nothing dry of the days ahead", () => {
+    const later = (hours: number, offset?: number) => doubt(model({ alerts: [{ ...alert("Winter Storm Warning"), onset: new Date(NOW + hours * 3_600_000).toISOString() }] }), offset);
+    expect([later(17), later(30)]).toEqual([UNANSWERED, LATER]);
+    // To the end of the place's day it counts for today: with its midnight just past, for 23 hours.
+    const sinceMidnight = (offset: number) => ((NOW / 1000 + offset) % 86_400) / 3600;
+    const offset = Array.from({ length: 24 }, (_, i) => i * 3600 - 43_200).find((x) => sinceMidnight(x) < 1)!;
+    expect([later(22, offset), later(25, offset)]).toEqual([UNANSWERED, LATER]);
+  });
+
   it("keeps the rain the forecast has", () => {
     const html = page(model({ alerts: [alert("Flash Flood Warning")] }), [0, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(html).toContain("Heavy rain");
@@ -132,26 +152,54 @@ describe("the next three hours under a warning the forecast missed", () => {
     expect(show(report, until)).toMatch(/<h2[^>]*>Heavy rain<\/h2>/);
     expect(show(report, until)).not.toMatch(/Starts about|Dry|Over by/);
     // What the section hands to the line with the amount.
-    const line = (missed: boolean, warned: boolean) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(RainTotalLine, { f: report, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW }, end: NOW + 8 * 3_600_000, warned, missed })));
-    // 4.7 in by the forecast, and never told as less than it has.
-    expect(line(true, false)).toMatch(/Heavy at times\..*About 5\sin more by/s);
-    expect(line(true, false)).not.toMatch(/usually no more/);
-    expect(line(false, true)).not.toMatch(/About/);
+    const line = (doubt: number | null, warned = false) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: doubt }, createElement(RainTotalLine, { f: report, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW, noDry: doubt != null }, end: NOW + 8 * 3_600_000, warned })))).replace(/\s/g, " ");
+    expect(line(until)).toMatch(/Heavy at times\. About 5 in more by 10 PM CST\./);
+    // A tapped hour isn't called dry either while the report counts, also under a warning for today (the doubt is another then).
+    const { default: ForecastDetail } = await import("../charts/forecast-detail");
+    const hour = (f: Forecast) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: UNANSWERED }, createElement(ForecastDetail, { f, now: NOW, of: "hour", i: f.hourly.time.findIndex((x) => x > NOW / 1000), live: null, tap: 0, stern: false, warned: false }))));
+    const clear = (f: Forecast) => ({ ...f, hourly: new Proxy({ ...f.hourly, code: f.hourly.time.map(() => 0) }, { get: (h, k) => Reflect.get(h, k) ?? [] }) }) as unknown as Forecast;
+    expect(hour(clear(beside(undefined)))).toMatch(/Clear|Sunny/);
+    expect(hour(clear(beside({ until: NOW + 2 * 3_600_000, near: true })))).not.toMatch(/Clear|Sunny/);
+    // Another doubt, or an alert about rain or a storm: the amount stays unsaid.
+    for (const other of [line(until, true), line(until + 1), line(0)]) expect(other).toMatch(/Heavy at times\.<\/p>/);
+  });
+
+  it("keeps the amount under a warning for a later day, of which today's rain knows nothing", async () => {
+    const { RainTotalLine } = await import("./rain-total-line");
+    const f = { ...forecast([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]) };
+    f.hourly = { ...f.hourly, precip: f.hourly.time.map((x) => (x > T && x <= T + 6 * 3600 ? 4 : 0)) };
+    const Line = () => createElement(RainTotalLine, { f, say: useSay(NOW), end: NOW + 8 * 3_600_000 });
+    const line = (value: number | null) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value }, createElement(Line))));
+    expect(line(LATER)).toMatch(/About/);
+    expect(line(UNANSWERED)).not.toMatch(/About/);
+  });
+
+  it("keeps the room of the longest sentence of the hour, so that nothing moves when an airport's report shortens it", async () => {
+    const { barePage } = await import("@/hooks/test-page");
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const root = createRoot(barePage());
+    let room = "";
+    const Text = ({ of, text }: { of: string; text: string }) => ((room = useLongest(of, text)), null);
+    const show = async (text: string, of = "3 PM") => (await act(async () => root.render(createElement(Text, { of, text }))), room);
+    const [long, short] = ["Rain now, over by 10 PM. 61° by 3 PM.", "Rain now. 61° by 3 PM."];
+    expect([await show(long), await show(short), await show(`${long} Then dry.`), await show(short)]).toEqual([long, long, `${long} Then dry.`, `${long} Then dry.`]);
+    // With the next hour, or at another place, it goes.
+    expect([await show(short, "4 PM"), await show(short, "4 PM")]).toEqual([short, short]);
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
   });
 
   it("names no amount beside an airport's thunderstorm or freezing rain: of that the forecast missed more", async () => {
-    vi.resetModules();
-    const given: { missed?: boolean; warned: boolean }[] = [];
-    vi.doMock("./outside-when-needed", async (real) => ({ ...(await real<object>()), RainTotalLine: ({ missed, warned }: { missed?: boolean; warned: boolean }) => (given.push({ missed, warned }), null) }));
-    const [{ RainSection: Section }, { Doubt: Unsure }] = [await import("./rain-section"), await import("./doubt")];
+    const { RainTotalLine } = await import("./rain-total-line");
     const until = NOW + 35 * 60_000;
-    for (const grave of [undefined, true]) {
-      const f = forecast([0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]);
-      const beside = { ...f, current: { ...f.current, reported: { until, near: true, grave } } } as unknown as Forecast;
-      renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Unsure, { value: until }, createElement(Section, { f: beside, now: NOW, warned: false }))));
-    }
-    vi.doUnmock("./outside-when-needed");
-    expect(given).toEqual([{ missed: true, warned: false }, { missed: false, warned: true }]);
+    const f = forecast([0, 0, 0, 0, 6, 6, 6, 6, 6, 6, 6, 6]);
+    const line = (grave: boolean | undefined) => {
+      const beside = { ...f, hourly: { ...f.hourly, precip: f.hourly.time.map((x) => (x > T + 3600 && x <= T + 6 * 3600 ? 24 : 0)) }, current: { ...f.current, reported: { until, near: true, grave } } } as unknown as Forecast;
+      return renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: until }, createElement(RainTotalLine, { f: beside, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW, noDry: true }, end: NOW + 8 * 3_600_000 }))));
+    };
+    expect(line(undefined)).toMatch(/Heavy at times\..*About/);
+    expect(line(true)).toMatch(/Heavy at times\.<\/p>/);
   });
 
   it("keeps the forecast's word in the lines under a warning, where nothing says why an airport nearby has none of it", () => {
@@ -180,7 +228,7 @@ describe("the next three hours under a warning the forecast missed", () => {
       expect(page(m, none)).not.toMatch(DRY);
     }
     const good = model({ alerts: [] });
-    expect([good.asking, good.unanswered, good.doubt]).toEqual([false, false, null]);
+    expect([good.asking, good.unanswered, good.known]).toEqual([false, false, true]);
     const down = { ...model({ alerts: [] }), unanswered: true };
     expect(page(down, none)).not.toMatch(DRY);
     expect(doubt({ ...model({ alerts: [alert("Tornado Watch")] }), unanswered: true })).toBe(0);

@@ -121,7 +121,7 @@ describe("the National Blend mixed into the best match", () => {
     agrees(wetCodes);
     // Thunder keeps its name: at 1%, for that hour and its day alone.
     const storm = mixUs(forecast(), forecast({ code: (h) => (h === 48 + 16 ? 95 : 2), dayCode: 2, chance: () => 1 }));
-    expect([storm.hourly.code[48 + 16], storm.hourly.code[48 + 17], storm.daily.code[2], storm.daily.code[3]]).toEqual([95, 2, 95, 2]);
+    expect([storm.hourly.code[48 + 16], storm.hourly.code[48 + 17], storm.daily.code[2], storm.daily.code[3]]).toEqual([95, 1, 95, 1]);
     agrees(sunny);
   });
 
@@ -131,9 +131,9 @@ describe("the National Blend mixed into the best match", () => {
     const rain = (t: number) => (t > start + 9.75 * HOUR && t <= start + 12 * HOUR ? 0.5 : 0);
     const base = { ...forecast({ mm: (h) => (h === 11 || h === 12 ? 2 : h === 10 ? 0.5 : 0), code: (h) => (h >= 10 && h <= 12 ? 63 : 1) }), minutely15: { time: at, precip: at.map(rain) } };
     const m = mixUs(base, forecast({ chance: (h) => (h === 11 || h === 12 ? 30 : 0), code: () => 2, dayCode: 2 }));
-    expect([10, 11, 12, 13].map((h) => [m.hourly.precip[h], m.hourly.code[h]])).toEqual([[0, 2], [2, 63], [2, 63], [0, 2]]);
+    expect([10, 11, 12, 13].map((h) => [m.hourly.precip[h], m.hourly.code[h]])).toEqual([[0, 1], [2, 63], [2, 63], [0, 1]]);
     expect(m.daily.precipSum[0]).toBe(4);
-    expect(m.daily.code.slice(0, 2)).toEqual([63, 2]);
+    expect(m.daily.code.slice(0, 2)).toEqual([63, 1]);
     agrees(m);
     // Its thunder stays in them, for the day too.
     const storm = mixUs(base, forecast({ chance: (h) => (h === 11 || h === 12 ? 70 : 0), code: (h) => (h === 11 || h === 12 ? 95 : 2), dayCode: 95 }));
@@ -144,7 +144,7 @@ describe("the National Blend mixed into the best match", () => {
     expect([small.hourly.code[30], small.daily.code[1]]).toEqual([1, 61]);
     // Where the Blend sees hardly a chance it's right far more often: dry, and no rain icon.
     const dry = mixUs(base, forecast({ chance: () => 10, code: () => 2, dayCode: 2 }));
-    expect([dry.hourly.precip[11], dry.hourly.code[11]]).toEqual([0, 2]);
+    expect([dry.hourly.precip[11], dry.hourly.code[11]]).toEqual([0, 1]);
     agrees(dry);
   });
 

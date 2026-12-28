@@ -29,6 +29,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 
 /**
  * Storm Central's notifications on Android, done natively.
@@ -390,7 +391,7 @@ public final class AlertsWorker extends Worker {
         }
     }
 
-    /** Returns {active matching warnings, notifications sent, those that lead the page and storm watches, messages that can't be read, how far the phone's clock is ahead of the NWS's: below zero, or 0, 1 when Canada's list may lack some}. */
+    /** Returns {active matching warnings, notifications sent, those under which the briefing promises no dry day, messages that can't be read, how far the phone's clock is ahead of the NWS's: below zero, or 0, 1 when Canada's list may lack some}. */
     static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
@@ -433,6 +434,8 @@ public final class AlertsWorker extends Worker {
         List<JSONObject> alerts = new ArrayList<>();
         int leading = 0;
         int unread = 0;
+        String zone = PlaceClock.zoneAt(p.lat, p.lon);
+        long offset = (zone == null ? TimeZone.getDefault() : TimeZone.getTimeZone(zone)).getOffset(now);
         for (int i = 0; i < features.length(); i++) {
             if (AlertReader.notActual(features.opt(i))) continue;
             JSONObject props = null;
@@ -448,7 +451,7 @@ public final class AlertsWorker extends Worker {
             // The NWS lists it for this very place: without an outline that's all there is to go by at night.
             if (!props.has(NightRules.AREA)) NightRules.placeAt(props, p.lat, p.lon);
             all.add(props);
-            if (WarningRules.inEffect(props, now) && (WarningRules.leads(props) || WarningRules.watches(props))) leading++;
+            if (WarningRules.inEffect(props, now) && WarningRules.noDry(props, now, offset)) leading++;
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
         // With one that can't be read, nothing is taken down for being missing: that one may be about it.
@@ -504,6 +507,7 @@ public final class AlertsWorker extends Worker {
             WarningRules.forgetOthers(rang, told);
             writeJson(ctx, SEEN_ALERT_RANG, rang);
             writeTold(ctx, told, levels, spots);
+            showOnWidgets(ctx, cfg, p, alerts, all, now, listAt);
             return sent;
         }
     }
@@ -539,6 +543,8 @@ public final class AlertsWorker extends Worker {
                 boolean out = n.gone && (!WarningRules.isAt(spot, p.lat, p.lon) || n.event.startsWith("eccc:") != canada);
                 if (!n.gone) WarningRules.stillListed(missing, n.event, p.id, listAt);
                 if (out || (n.gone && !WarningRules.goneForGood(missing, n.event, p.id, listAt))) continue;
+                // Cancelled. One past its end leaves the widget by itself.
+                if (n.props == null && n.ends > now) clearFromWidgets(ctx, p, n.event);
                 if (WarningRules.isAnothers(spots, n.event, p.id, watched)) continue;
                 boolean down = true;
                 for (double level : WarningRules.LEVELS) {
@@ -621,6 +627,31 @@ public final class AlertsWorker extends Worker {
         Map<String, double[]> at = new HashMap<>();
         for (Place p : watched(cfg)) at.put(p.id, new double[] {p.lat, p.lon});
         return at;
+    }
+
+    /** The widgets say it with the notification, not when the background runner has its next turn. */
+    private static void showOnWidgets(Context ctx, JSONObject cfg, Place p, List<JSONObject> alerts, List<JSONObject> all, long now, long listAt) {
+        try {
+            long own = System.currentTimeMillis();
+            JSONObject alert = WidgetWarning.of(all == null ? alerts : all, Lang.spanish(cfg), p.lat, p.lon, now, own);
+            if (alert == null) return;
+            // By the phone's clock, as the runner compares it.
+            alert.put("at", listAt == IsoTime.NONE ? own : Math.min(own, own - now + listAt));
+            JSONObject snapshot = WeatherWidgetData.storeWarning(ctx, p.lat, p.lon, alert, all == null || listAt == IsoTime.NONE);
+            if (snapshot != null) WeatherWidgetProvider.renderAll(ctx, snapshot);
+        } catch (JSONException | RuntimeException e) {
+            // Then the runner does it.
+        }
+    }
+
+    /** With its notification a cancelled warning leaves the widgets too. */
+    private static void clearFromWidgets(Context ctx, Place p, String event) {
+        try {
+            JSONObject snapshot = WeatherWidgetData.clearWarning(ctx, p.lat, p.lon, event);
+            if (snapshot != null) WeatherWidgetProvider.renderAll(ctx, snapshot);
+        } catch (JSONException | RuntimeException e) {
+            // Then the runner does it.
+        }
     }
 
     /** One per warning, place and danger: a warning that got worse is a new notification. */
@@ -835,7 +866,7 @@ public final class AlertsWorker extends Worker {
     /** Today from Open-Meteo, for when the app and its background script have stored nothing for the place lately. */
     private static StoredForecast.Today fetchToday(Place p, String model) throws Exception {
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(p.lat) + "&longitude=" + fmt(p.lon)
-                + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,wind_gusts_10m_max,uv_index_max"
+                + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,cloud_cover_mean,wind_gusts_10m_max,uv_index_max"
                 + "&hourly=precipitation_probability,weather_code,precipitation,snowfall&timezone=auto&forecast_days=1&timeformat=unixtime"
                 + (model != null && model.matches("[a-z0-9_]{1,40}") ? "&models=" + model : "");
         JSONObject res = new JSONObject(get(url, "application/json"));
@@ -850,6 +881,8 @@ public final class AlertsWorker extends Worker {
         StoredForecast.course(t, d.getJSONArray("weather_code").optInt(0, -1), hoursAhead(res), res.optLong("utc_offset_seconds", 0), System.currentTimeMillis());
         // The largest hour's chance, which runs low: as for places elsewhere (someChance in lib/day-chance.ts).
         t.some = 10;
+        JSONArray cloud = d.optJSONArray("cloud_cover_mean");
+        if (cloud != null) t.code = StoredForecast.sky(t.code, cloud.optDouble(0, Double.NaN));
         t.wet = d.getJSONArray("precipitation_sum").optDouble(0, 0) >= 0.1 || t.code >= 95;
         return t;
     }

@@ -19,6 +19,7 @@ import { BuoyDetail } from "./buoy-detail";
 import { LoopStands } from "./loop-stands";
 import { PlaceDetail } from "./place-detail";
 import type { SelectionDetailProps } from "./radar-selection";
+import { SeeIn3d } from "./see-in-3d";
 import { StormCellDetail, StormReportDetail } from "./storm-detail";
 import { TropicalDetail } from "./tropical-detail";
 import { WebcamDetail } from "./webcam-detail";
@@ -78,7 +79,7 @@ export function SelectionBody({
       return (
         <>
           <LoopStands />
-          <StormCellDetail look={look} soft={cellOnlyRain(loc, d.alerts.holding, now, warned)(a.cell)} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warned} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />
+          <StormCellDetail look={look} soft={cellOnlyRain(loc, d.alerts.holding, now, warned)(a.cell)} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warned} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} more={!d.archived && <SeeIn3d cell={a.cell} />} {...common} />
         </>
       );
     }

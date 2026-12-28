@@ -4,7 +4,7 @@ import { useContext } from "react";
 import { usePart } from "@/hooks/use-part";
 import { isIce } from "@/lib/day-chance";
 import type { Forecast } from "@/lib/api/open-meteo";
-import { Doubt, UNANSWERED } from "./doubt";
+import { Doubt } from "./doubt";
 import type { RainTotalProps } from "./rain-total-line";
 import type { RiskProps } from "./risk-line";
 
@@ -26,7 +26,7 @@ const loadRisk = () => import("./outside-line").then((m) => m.RiskLine);
 /** How severe the thunderstorms could be that a sentence names, `at` (ms) when they begin. Not beside a warning or a watch, which say it themselves. */
 export function RiskLine({ f, at, ...rest }: Omit<RiskProps, "at" | "place"> & { f: Forecast; at: number | null | undefined }) {
   const doubt = useContext(Doubt);
-  const quiet = doubt == null || doubt === UNANSWERED;
+  const quiet = doubt == null || doubt < 0;
   const { Part } = usePart(loadRisk, quiet && at != null);
   return quiet && at != null && Part ? <Part place={f} at={at} {...rest} /> : null;
 }

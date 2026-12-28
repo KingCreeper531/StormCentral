@@ -29,6 +29,7 @@ import { StreetLinesLayer } from "../map/layers/street-lines-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { TvsLayer } from "../map/layers/tvs-layer";
 import { UserMarker } from "../map/layers/user-marker";
+import { LayerPart } from "../map/layers/layer-part";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { Button } from "../ui/button";
 import { EMPTY_FEED, FrameSource, useTrailFrames, type PaneFeed } from "./frame-sources";
@@ -40,6 +41,8 @@ import { usePro } from "./pro-context";
 import { TdsLayer } from "./tds-layer";
 import { WarnGenOverlay } from "./warngen-overlay";
 import type { ProCaps } from "./use-pro-caps";
+
+const floodTicks = () => import("../map/layers/flood-ticks").then((m) => m.FloodTicks);
 
 const NO_DEBRIS: readonly LatLon[] = [];
 
@@ -92,6 +95,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
   const ringStep = useAppStore((s) => s.radar.ringStep);
   const ringSpokes = useAppStore((s) => s.radar.ringSpokes);
   const unit = useAppStore((s) => s.units.distance);
+  const safeColors = useAppStore((s) => s.radar.safeColors);
   const ringSite = config.rings ? getSite(config.site ?? site) : undefined;
 
   const onFeed = useCallback((f: PaneFeed) => setFeed(f), []);
@@ -182,6 +186,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
         <CursorSync paneId={config.id} crosshair={crosshair} />
         <ProFrames frames={shown} opacity={config.opacity} crisp={crisp} onStatus={basis ? onBasisStatus : undefined} />
         {config.warnings && <WarningsLayer alerts={alerts} selectedId={selectedAlert} onSelect={selectAlert} />}
+        <LayerPart load={floodTicks} on={config.warnings && safeColors} props={{ alerts }} />
         {config.cells && <StormCellsLayer cells={cells} triangles={rotations} selectedId={selectedCell} onSelect={selectCell} />}
         {config.cells && rotations && <TvsLayer detections={detections} place={home} debris={debris} selectedId={selectedCell} onSelect={selectCell} />}
         <GisLayers />

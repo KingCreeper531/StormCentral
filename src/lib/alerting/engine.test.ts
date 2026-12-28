@@ -4,7 +4,7 @@ import { normalizeAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import type { WarnedList } from "./known-list";
 import type { Forecast } from "../api/open-meteo";
-import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, forPhoneClock, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO } from "./engine";
+import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, forPhoneClock, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO, type WidgetSnapshot } from "./engine";
 import { clockAt, clockFromIso, dayKeyAt, endBy, hashId, untilBy } from "./format";
 import { describeRule, firstHit, fromDisplay, METRICS, retype, ruleReach, toDisplay } from "./metrics";
 import type { Told } from "./told";
@@ -106,9 +106,9 @@ describe("checkWarnings", () => {
     expect((await checkWarnings(cfg(), fakeIO({ "35.22": [flood] }).io)).sent[0]!.body).toMatch(/^From Fri 11 AM\. /);
     const place = cfg().places[0]!;
     const today = { ...wind, id: "today", onset: undefined, ends: "2026-05-20T23:00:00-05:00" };
-    expect(widgetSnapshot(place, "F", null, [wind, today], NOW).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", until: today.ends });
-    expect(widgetSnapshot(place, "F", null, [wind], NOW).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", from: wind.onset, until: wind.ends });
-    expect(widgetSnapshot(place, "F", null, [wind], Date.parse(wind.onset!) + 1).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", until: wind.ends });
+    expect(widgetSnapshot(place, "F", null, [wind, today], NOW).alert).toMatchObject({ event: "High Wind Warning", zone: "America/Chicago", until: today.ends });
+    expect(widgetSnapshot(place, "F", null, [wind], NOW).alert).toMatchObject({ event: "High Wind Warning", zone: "America/Chicago", from: wind.onset, until: wind.ends });
+    expect(widgetSnapshot(place, "F", null, [wind], Date.parse(wind.onset!) + 1).alert).toMatchObject({ event: "High Wind Warning", zone: "America/Chicago", until: wind.ends });
   });
 
   it("stays quiet when disabled but still reports alerts, and skips expired ones", async () => {
@@ -790,6 +790,50 @@ describe("checkRules", () => {
       // A river's flood that goes on for weeks says nothing of an hour; one that's over doesn't either.
       expect((await run(async () => [alert("f", "Flood Warning", { onset: iso(-90), ends: iso(200), expires: iso(20) }), tornado({ onset: iso(-3), ends: iso(-2), expires: iso(-2) })], rules[2]))[0]).toEqual([now]);
     });
+    it("isn't sent while a warning to act on is right beside the place, by a list that's here anyway", async () => {
+      const box = (west: number) => ({ type: "Polygon", coordinates: [[[west, 35], [west + 0.5, 35], [west + 0.5, 35.5], [west, 35.5], [west, 35]]] }) as WeatherAlert["geometry"];
+      const sent = async (...country: WeatherAlert[]) => {
+        const { io } = fakeIO({});
+        Object.assign(io, { fetchForecast: async () => calm, fetchAlerts: async () => [], country: () => country });
+        const c = { ...cfg(), places: [place], drone: { altitudeM: 100, profileId: "" }, rules: [{ id: "r", placeId: "home", metric: "flyability", op: "above", value: 20, hours: 12, enabled: true }] } as unknown as WatchConfig;
+        return (await checkRules(c, io)).sent.length;
+      };
+      expect(await sent(tornado({ geometry: box(-97.435) }))).toBe(0);
+      expect(await sent(tornado({ geometry: box(-97) }))).toBe(1);
+      expect(await sent(tornado({ geometry: box(-97.435), onset: iso(-3), ends: iso(-2), expires: iso(-2) }))).toBe(1);
+      expect(await sent(alert("f", "Flood Warning", { geometry: box(-97.435), onset: iso(-90), ends: iso(200), expires: iso(20) }))).toBe(1);
+    });
+    it("doesn't call out to fish under what is out for the water beside a harbor town, which its own list lacks", async () => {
+      const at = { onset: iso(-1), ends: iso(14), expires: iso(14) };
+      const sent = async (sea: () => Promise<WeatherAlert[]>, [metric, op, value]: readonly [string, string, number] = rules[1], own: WeatherAlert[] = [], where = { ...place, name: "Monterey, CA", lat: 36.6, lon: -121.894 }, canada?: boolean | null, timezone = calm.timezone) => {
+        const { io } = fakeIO({});
+        let asked = 0;
+        Object.assign(io, { fetchForecast: async () => ({ ...calm, timezone }), fetchAlerts: async () => own, fetchAtSea: async () => (asked++, { alerts: await sea(), canada }) });
+        const c = { ...cfg(), places: [where], drone: { altitudeM: 100, profileId: "" }, rules: [{ id: "r", placeId: "home", metric, op, value, hours: 12, enabled: true }] } as unknown as WatchConfig;
+        const first = (await checkRules(c, io)).sent.length;
+        await checkRules(c, io);
+        return [first, asked];
+      };
+      // Nothing out: told, and not asked again that day. Inland nobody is asked, nor waited for.
+      expect(await sent(async () => Promise.reject(new Error("503")), rules[1], [], place)).toEqual([1, 0]);
+      expect(await sent(async () => [])).toEqual([1, 1]);
+      for (const event of ["Small Craft Advisory", "Gale Warning", "Gale Watch"]) expect(await sent(async () => [alert("s", event, at)]), event).toEqual([0, 2]);
+      // Nobody can say: the next check asks again.
+      expect(await sent(async () => Promise.reject(new Error("503")))).toEqual([0, 2]);
+      // Off a Canadian town the weather service's "nothing" doesn't count while Environment Canada's list isn't here.
+      const halifax = { ...place, name: "Halifax", lat: 44.65, lon: -63.57 };
+      for (const [canada, told] of [[true, [1, 1]], [false, [0, 2]], [null, [0, 2]]] as const) expect(await sent(async () => [], rules[1], [], halifax, canada, "America/Halifax"), `${canada}`).toEqual(told);
+      expect(await sent(async () => [], rules[1], [], undefined, false)).toEqual([1, 1]);
+      // It speaks of the first good hour after it.
+      expect((await sent(async () => [alert("s", "Small Craft Advisory", { ...at, ends: iso(3), expires: iso(3) })]))[0]).toBe(1);
+      // For flying a gale off the beach counts, as on its page, and nothing that is about the water alone.
+      for (const rule of [rules[0], rules[2]]) {
+        expect(await sent(async () => [alert("s", "Gale Warning", at)], rule), rule[0]).toEqual([0, 2]);
+        for (const event of ["Small Craft Advisory", "Hazardous Seas Warning"]) expect(await sent(async () => [alert("s", event, at)], rule), `${rule[0]} ${event}`).toEqual([1, 1]);
+      }
+      // What its own list rules out needs no asking.
+      expect(await sent(async () => [], rules[1], [alert("w", "High Wind Warning", at)])).toEqual([0, 0]);
+    });
     it("leaves out the hours with thunder in the forecast", async () => {
       const { io } = fakeIO({});
       const stormy = { ...calm, hourly: { ...calm.hourly, code: time.map((_, i) => (i < 6 ? 95 : 0)) } };
@@ -799,6 +843,20 @@ describe("checkRules", () => {
       expect(n!.body).toMatch(/ at /);
       expect(n!.body).not.toMatch(/ now\.$/);
     });
+    it("leaves out the hours of an advisory about being out there, each rule its own", async () => {
+      const small = async () => [alert("s", "Small Craft Advisory", { onset: iso(-1), ends: iso(14), expires: iso(14) })];
+      expect((await run(small, rules[1]))[0]).toEqual([]);
+      expect((await run(small, rules[2]))[0]).toHaveLength(1);
+      for (const event of ["Gale Watch", "Hurricane Watch", "Beach Hazards Statement", "Tsunami Advisory"]) {
+        const at = { onset: iso(-1), ends: iso(14), expires: iso(14) };
+        expect((await run(async () => [alert("s", event, at)], rules[1]))[0], event).toEqual([]);
+        // A watch for wind is about flying as well.
+        expect((await run(async () => [alert("s", event, at)], rules[2]))[0], event).toHaveLength(/^(Gale|Hurricane)/.test(event) ? 0 : 1);
+      }
+      expect((await run(async () => [alert("s", "Blowing Dust Advisory", { onset: iso(-1), ends: iso(14), expires: iso(14) })], rules[0]))[0]).toEqual([]);
+      const wind = async () => [alert("s", "Wind Advisory", { onset: iso(-1), ends: iso(14), expires: iso(14) })];
+      for (const rule of rules) expect((await run(wind, rule))[0], rule[0]).toEqual([]);
+    });
     it("leaves the others alone: a warning of strong wind comes whatever is out", async () => {
       expect((await run(async () => Promise.reject(new Error("HTTP 503")), ["uavWind", "above", 1]))[0]).toHaveLength(1);
       expect((await run(async () => [tornado()], ["gust", "above", 1]))[0]).toHaveLength(1);
@@ -807,6 +865,22 @@ describe("checkRules", () => {
 });
 
 describe("widget snapshot", () => {
+  it("keeps when its warnings were last known in full, and the last warning, when a new look can't say", () => {
+    const at = "2026-06-24T15:00:00Z";
+    const base = { place: { name: "Home", lat: 35, lon: -97 }, unit: "F", now: null, updated: at } as const;
+    const until = new Date(NOW + 3_600_000).toISOString();
+    const before = { ...base, alert: { event: "Wind Advisory", until }, warnings: { at } };
+    const got = { forecast: true, alerts: false };
+    const next = (warnings?: WidgetSnapshot["warnings"]) => ({ ...base, alert: null, warnings });
+    expect(keepLastGood(next({ at: null, unsure: true }), before, got, NOW)).toMatchObject({ alert: { event: "Wind Advisory" }, warnings: { at, unsure: true } });
+    // No answer yet: as it was, and older by the minute.
+    expect(keepLastGood(next(), before, got, NOW).warnings).toEqual({ at });
+    expect(keepLastGood(next({ at: until }), before, { forecast: true, alerts: true }, NOW)).toMatchObject({ alert: null, warnings: { at: until } });
+    // Nobody warns there, and a day without a network doesn't change that.
+    expect(keepLastGood(next({ at: null, unsure: true }), { ...before, alert: null, warnings: null }, got, NOW).warnings).toBeNull();
+    // Another place, or a widget from before: never known.
+    for (const prev of [{ ...before, place: { ...base.place, lat: 40 } }, { ...base, alert: null }]) expect(keepLastGood(next({ at: null, unsure: true }), prev, got, NOW).warnings).toEqual({ at: null, unsure: true });
+  });
   it("keeps a warning in effect on a phone whose clock is fast, and drops it in time", () => {
     const place = { id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 };
     const H = 3_600_000;
@@ -819,6 +893,34 @@ describe("widget snapshot", () => {
     expect(keepLastGood(none, s, { forecast: true, alerts: false }, until + 2 * H).alert).toBeNull();
     // Right, or behind: nothing to say.
     for (const off of [0, -2 * H]) expect(forPhoneClock({ ...s, alert: { event: "x", until: s.alert!.until } }, NOW, NOW + off).alert).not.toHaveProperty("fast");
+  });
+
+  it("leaves what Android put there while it asked, unless its own list has a graver one", () => {
+    const at = { id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 };
+    const [tor, svr] = [alert("tor", "Tornado Warning", { rank: 120 }), alert("svr", "Severe Thunderstorm Warning", { rank: 85 })];
+    const saying = (...list: WeatherAlert[]) => widgetSnapshot(at, "F", null, list, NOW);
+    const put = (a: WeatherAlert, ms: number) => ({ ...saying(a), alert: { ...saying(a).alert!, at: ms } });
+    const says = (next: WidgetSnapshot, prev: WidgetSnapshot, listAt: number) => keepLastGood(next, prev, { forecast: true, alerts: true, listAt }, NOW).alert?.event;
+    const [before, after] = [NOW - 60_000, NOW - 1_000];
+    expect(says(saying(), put(svr, after), before)).toBe("Severe Thunderstorm Warning");
+    expect(says(saying(svr), put(tor, after), before)).toBe("Tornado Warning");
+    expect(says(saying(tor), put(svr, after), before)).toBe("Tornado Warning");
+    // The list is newer, or a clock that was wrong said when: what the list says.
+    expect(says(saying(), put(tor, before), after)).toBeUndefined();
+    expect(says(saying(svr), put(tor, NOW + 3_600_000), before)).toBe("Severe Thunderstorm Warning");
+    // One that may lack some takes none away, whoever put it there, and shows a graver one, or the same one lowered.
+    const some = (next: WidgetSnapshot, prev: WidgetSnapshot) => keepLastGood(next, prev, { forecast: true, alerts: false, listAt: after }, NOW).alert;
+    expect(some(saying(svr), put(tor, before))?.event).toBe("Tornado Warning");
+    expect(some(saying(svr), saying(tor))?.event).toBe("Tornado Warning");
+    expect(some(saying(tor), saying(svr))?.event).toBe("Tornado Warning");
+    expect(some(saying(tor), saying({ ...tor, rank: 130 }))?.rank).toBe(120);
+    // What the page or the runner wrote itself has no time.
+    expect(says(saying(), saying(tor), before)).toBeUndefined();
+    // Over by now.
+    expect(says(saying(), put({ ...tor, ends: null, expires: new Date(NOW + 1).toISOString() }, after), before)).toBe("Tornado Warning");
+    expect(keepLastGood(saying(), put({ ...tor, ends: null, expires: new Date(NOW + 1).toISOString() }, after), { forecast: true, alerts: true, listAt: before }, NOW + 1).alert).toBeNull();
+    // The page has only the time it asked.
+    expect(keepLastGood({ ...saying(), warnings: { at: new Date(before).toISOString() } }, put(tor, after), { forecast: true, alerts: true }, NOW).alert?.event).toBe("Tornado Warning");
   });
 
   it("names a tornado that is there before a flash flood emergency, whatever their ranks", () => {

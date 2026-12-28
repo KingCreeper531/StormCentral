@@ -28,6 +28,7 @@ import type { StormReport } from "@/lib/feeds/storm-reports";
 import { satelliteTimes } from "@/lib/radar/satellite";
 import { untilThere } from "@/lib/until-there";
 import type { RadarSettings } from "@/store/app-store";
+import { useStormPathStore } from "@/store/storm-path-store";
 import { useDrawStore } from "@/store/draw-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
@@ -64,10 +65,17 @@ import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
-import { isFlood, surgeShown, wetsRoads } from "@/lib/surge/when";
+import { readForDams, surgeShown, wetsRoads } from "@/lib/surge/when";
 import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import type { RadarData } from "./use-radar-data";
+import { useStorm3d } from "@/store/storm-3d-store";
 
+const storm3d = () => import("./storm-3d").then((m) => m.Storm3dOnMap);
+/** A storm in 3D, once somebody asked for it: nobody else loads its code. */
+function Storm3d(props: { data: RadarData; opening: OpeningModel | null }) {
+  const cell = useStorm3d((s) => s.cell);
+  return cell && <LayerPart load={storm3d} props={{ cell, ...props }} />;
+}
 const modelField = () => import("./model-field-parts").then((m) => m.ModelFieldLayer);
 
 /* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
@@ -133,6 +141,7 @@ const wavesLayer = () => import("./few-parts").then((m) => m.WavesLayer);
 const drawingLayer = () => import("./few-parts").then((m) => m.DrawingLayer);
 const crossings = () => import("./few-parts").then((m) => m.CrossingsLayer);
 const dams = () => import("./few-parts").then((m) => m.DamsLayer);
+const floodTicks = () => import("./few-parts").then((m) => m.FloodTicks);
 const aviation = () => import("./few-parts").then((m) => m.AviationLayer);
 const surgeLayer = () => import("./few-parts").then((m) => m.SurgeLayer);
 /** The river an open flood warning names. */
@@ -148,6 +157,7 @@ const webcams = () => import("../map/layers/webcams-layer").then((m) => m.Webcam
 const buoys = () => import("../map/layers/buoys-layer").then((m) => m.BuoysLayer);
 const chasers = () => import("../map/layers/chasers-layer").then((m) => m.ChasersLayer);
 const rangeRings = () => import("../map/layers/range-rings-layer").then((m) => m.RangeRingsLayer);
+const pastPaths = () => import("../map/layers/past-paths-layer").then((m) => m.PastPathsLayer);
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
 /** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
@@ -166,6 +176,9 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const { radar, product, layers, bbox, archived } = data;
   const { onPictures, onScans } = useJoinedStatus(loop.onStatus);
   const { frames, index } = loop.drawn;
+  // Around a storm in 3D the flat radar is pale. The loop waits at the scan nearest to it, so no other time and no estimate lies under it.
+  // (Never on air: leaving Radar closes the storm.)
+  const opacity = radar.opacity * useStorm3d((s) => s.pale);
   // Viewers get the usual colours, whatever the presenter reads best.
   const painted = useSafeLoop(loop, product.family, broadcasting);
   const safe = useSafeColors() && !broadcasting;
@@ -174,12 +187,12 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
   return (
     <>
-      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} safe={safe} shownOnly={loop.newestOnly} going={loop.going} onWait={loop.onWait} />}
-      <BesideRadarLayers loop={painted} opacity={radar.opacity} />
+      {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={opacity} crossfadeMs={loop.crossfadeMs} safe={safe} shownOnly={loop.newestOnly} going={loop.going} onWait={loop.onWait} />}
+      <BesideRadarLayers loop={painted} opacity={opacity} />
       <RadarLayer
         frames={painted.drawn.frames}
         index={painted.drawn.index}
-        opacity={loop.veiled ? 0 : radar.opacity}
+        opacity={loop.veiled ? 0 : opacity}
         crisp={isCrisp(data)}
         crossfadeMs={loop.crossfadeMs}
         onStatus={onPictures}
@@ -188,7 +201,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
         gray={loop.old?.look === "gray"}
       />
       {/* Not in Broadcast mode yet, and there's no archive of it. */}
-      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
+      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
     </>
   );
 }
@@ -311,10 +324,11 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   const surge = archived ? "off" : surgeShown(layers.surge, d.alerts.all);
   const wet = useMemo(() => (broadcasting || archived ? [] : d.alerts.all.filter(wetsRoads)), [broadcasting, archived, d.alerts.all]);
-  const floods = useMemo(() => wet.filter(isFlood), [wet]);
+  const dammed = useMemo(() => (broadcasting || archived ? [] : d.alerts.all.filter(readForDams)), [broadcasting, archived, d.alerts.all]);
   const open = d.alerts.all.find((a) => a.id === picked("alert"));
   const flood = open?.event === "Flood Warning" ? open : null;
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
+  const past = useStormPathStore((s) => s.past);
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS);
   const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
   // The storms' words keep off the reports' signs, the spotters' as well as the official ones, and the other storms' dots.
@@ -371,7 +385,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {/* Neither is for a small video, where their words would be missing. */}
       <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />
       <LayerPart load={crossings} on={wet.length > 0} props={{ wet }} />
-      <LayerPart load={dams} on={floods.length > 0} props={{ floods }} />
+      <LayerPart load={dams} on={dammed.length > 0} props={{ alerts: dammed }} />
       {!broadcasting && layers.showFlood && (
         <OnceThere load={floodKey}>
           <FloodLayer />
@@ -409,6 +423,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           }}
         />
       )}
+      <LayerPart load={floodTicks} on={d.alerts.drawn && !broadcasting && radar.safeColors} props={{ alerts: d.alerts.map }} />
       {broadcasting && <AirMarks others={radar.showWarnings} rotations={layers.showTvs} />}
       {!broadcasting && !calm && radar.showWarnings && radar.showTracks && (
         <PathsNow on={hasPath(d.alerts.national.data?.alerts ?? [])} alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening?.lead?.id : undefined} />
@@ -428,7 +443,9 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         props={{ airports: d.airportList, advisories: d.advisoryList, selectedAirport: picked("airport"), selectedAdvisory: picked("advisory"), onSelectAirport: (id: string) => onSelect("airport", id), onSelectAdvisory: (id: string) => onSelect("advisory", id) }}
       />
       <LayerPart load={chasers} on={COMMUNITY_ENABLED && layers.showChasers} props={{ chasers: d.chaserList, isLive: (c: (typeof d.chaserList)[number]) => !!d.liveOf(c), fetchedAt: trueTime(d.chasers.dataUpdatedAt), now, onSelect: (u: string) => onSelect("chaser", u) }} />
+      <LayerPart load={pastPaths} on={!calm && !broadcasting && past} props={{ known: d.alerts }} />
       <LayerPart load={rangeRings} on={!calm && radar.showRings} props={{ center: product.site ?? loc, step: radar.ringStep, unit: fmt.units.distance, spokes: radar.ringSpokes }} />
+      {!broadcasting && <Storm3d data={d} opening={opening} />}
       {layers.showTvs && !broadcasting && <RotationsNow detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <MarksNow marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}
