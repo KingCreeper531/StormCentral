@@ -3,7 +3,7 @@
  * place has this radar at all. Greece, most of Turkey, Ukraine and southern Italy have none in it. The pictures themselves
  * say it to the kilometer, and of their own moment.
  *
- * Counted on OPERA's ten sample files of November 4, 2026 (grid.ts): a row for every degree of latitude from 73° north to 34°,
+ * Counted on OPERA's ten sample files of November 4, 2026 (europe.ts): a row for every degree of latitude from 73° north to 34°,
  * a bit for every degree of longitude from 28° west to 36° east, set where a third of it was seen: where it's half and half
  * there is a picture, and that has the stripes.
  */

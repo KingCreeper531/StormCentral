@@ -1,19 +1,21 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET as tileRoute } from "@/app/api/radar/europe/[time]/[z]/[x]/[y]/route";
+import { GET as tileRoute } from "@/app/api/radar/own/[src]/[time]/[z]/[x]/[y]/route";
 import { GET as timesRoute } from "@/app/api/radar/intl/route";
-import { cleaning } from "../radar/europe/clean";
-import { CLEAR, EU_WIDTH, FAR_CLEAR, levelOf, toPicture, UNSEEN } from "../radar/europe/grid";
-import { liftStripes } from "../radar/europe/stripes";
-import { NOAA_DBZ } from "../radar/noaa-dbz";
-import { dbzOf } from "../radar/recolor";
-import { pictureOf, readCirrus, tileOf } from "./europe-picture";
-import { europeHas, europePicture, europeTimes, forgetEurope, timesIn } from "./europe-radar";
-import { decodePng } from "./png";
+import { cleaning } from "@/lib/radar/own/clean";
+import { EU_WIDTH, toPicture } from "@/lib/radar/own/europe";
+import { CLEAR, FAR_CLEAR, levelOf, UNSEEN } from "@/lib/radar/own/levels";
+import { liftStripes } from "@/lib/radar/own/stripes";
+import { NOAA_DBZ } from "@/lib/radar/noaa-dbz";
+import { dbzOf } from "@/lib/radar/recolor";
+import { decodePng } from "../png";
+import { EUROPE, readCirrus, timesIn } from "./europe";
+import { pictureOf, tileOf } from "./picture";
+import { canHave, forgetOwnRadar, ownPicture, ownTimes } from "./service";
 
 /** Made up: one block of the 30, over France, in the shape of OPERA's files. Nobody looks in its west; there's a storm over Paris, and what has to go. */
-const file = new Uint8Array(readFileSync(path.join(import.meta.dirname, "__fixtures__/europe-made-up.h5")));
+const file = new Uint8Array(readFileSync(path.join(import.meta.dirname, "../__fixtures__/europe-made-up.h5")));
 const clean = (px: Uint8Array, w: number, radars: [number, number][]) => {
   const steps = cleaning(px, w, radars);
   while (!steps.next().done);
@@ -32,19 +34,24 @@ it("knows where the picture's corners and towns are (PROJ's numbers)", () => {
   near(60.17, 24.94, 2772.9217, 1434.8433);
 });
 
+const europe = async () => {
+  const { px, radars } = await readCirrus(file);
+  return pictureOf(EUROPE, px, radars);
+};
+
 describe("a picture", () => {
   it("is read as it is: no radar, no echo, and the echoes", async () => {
-    const px = await readCirrus(file);
+    const { px } = await readCirrus(file);
     expect([px[at(2740, 1380)], px[at(2700, 1300)], px[at(2700, 1000)], px[at(100, 100)]]).toEqual([levelOf(40), CLEAR, UNSEEN, UNSEEN]);
   });
 
   it("isn't taken from anything else", async () => {
-    await expect(readCirrus(new Uint8Array(5000))).rejects.toThrow("not a picture of Europe's radar");
+    await expect(readCirrus(new Uint8Array(5000))).rejects.toThrow("not such a file");
     await expect(readCirrus(file.slice(0, file.length - 4000))).rejects.toThrow();
   });
 
   it("loses specks, faint echoes and rays, keeps the storm, and calls a speck far from every radar unseen", async () => {
-    const px = await readCirrus(file);
+    const { px } = await readCirrus(file);
     clean(px, EU_WIDTH, [[1330, 2700], [1560, 2400], [1520, 2900]]);
     expect(px[at(2740, 1380)]).toBe(levelOf(40));
     expect([px[at(2380, 1580)], px[at(2580, 1190)], px[at(2600, 1200)], px[at(2910, 1511)]]).toEqual([CLEAR, CLEAR, CLEAR, CLEAR]);
@@ -61,7 +68,7 @@ describe("a picture", () => {
   });
 
   it("is drawn in NOAA's color for 40 dBZ, with stripes where nobody looks and nothing where it's dry", async () => {
-    const picture = await pictureOf(file);
+    const picture = await europe();
     // Paris, zoom 7. PROJ puts the storm's south corners at pixels (412.3, 86.9) and (510.5, 76.5), its northwest one at (402, -12).
     const png = decodePng((await tileOf(picture, 7, 64, 44))!);
     const pixel = (x: number, y: number) => [...png.rgba.slice((y * 512 + x) * 4, (y * 512 + x) * 4 + 4)];
@@ -95,7 +102,7 @@ describe("Europe's radar on the server", () => {
     vi.useFakeTimers({ now, toFake: ["Date"] });
     vi.spyOn(console, "error").mockImplementation(() => {});
     [asked, mainDown, gate] = [[], false, null];
-    forgetEurope();
+    forgetOwnRadar();
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       asked.push(url);
       expect(init.headers).toEqual({ "User-Agent": "StormCentral radar" });
@@ -107,7 +114,7 @@ describe("Europe's radar on the server", () => {
     });
   });
   afterEach(() => {
-    forgetEurope();
+    forgetOwnRadar();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     vi.useRealTimers();
@@ -118,7 +125,7 @@ describe("Europe's radar on the server", () => {
     const res = await timesRoute(new Request("http://app.test/api/radar/intl?src=opera&minutes=60"));
     expect(await res.json()).toEqual({ src: "opera", times: ["2026-12-27T23:40:00Z", "2026-12-27T23:50:00Z", "2026-12-28T00:00:00Z", "2026-12-28T00:10:00Z", "2026-12-28T00:20:00Z", "2026-12-28T00:25:00Z"] });
     expect(asked.filter((u) => u.includes("list-type"))).toHaveLength(2);
-    await europeTimes(60);
+    await ownTimes("opera", 60);
     expect(asked.filter((u) => u.includes("list-type"))).toHaveLength(2);
     expect(() => timesIn("<html>Sorry</html>")).toThrow();
   });
@@ -126,21 +133,21 @@ describe("Europe's radar on the server", () => {
   it("fetches a picture once for everybody, from the twin when the store is down", async () => {
     mainDown = true;
     const time = Date.UTC(2026, 11, 28, 0, 20);
-    const all = await Promise.all([europePicture(time), europePicture(time), europePicture(time)]);
+    const all = await Promise.all([ownPicture("opera", time), ownPicture("opera", time), ownPicture("opera", time)]);
     expect(new Set(all).size).toBe(1);
     expect(asked.map((u) => new URL(u).host)).toEqual(["s3.r1.cloud.eumetsat.int", "object-store.os-api.cci1.ecmwf.int"]);
     expect(asked[1]).toMatch(/\/openradar-24h-backup\/2026\/12\/28\/OPERA\/COMP\/OPERA%4020261228T0020%400%40DBZH\.h5$/);
   });
 
-  const tile = (time: string, z = "7", x = "64", y = "44.png") => tileRoute(new Request("http://app.test/"), { params: Promise.resolve({ time, z, x, y }) });
+  const tile = (time: string, z = "7", x = "64", y = "44.png", src = "opera") => tileRoute(new Request("http://app.test/"), { params: Promise.resolve({ src, time, z, x, y }) });
   it("hands out tiles that may be kept, and nothing it wasn't made for", async () => {
     const ok = await tile("20261228T0020");
     expect([ok.status, ok.headers.get("content-type"), ok.headers.get("access-control-allow-origin")]).toEqual([200, "image/png", "*"]);
     expect(ok.headers.get("cache-control")).toContain("immutable");
     asked = [];
-    for (const bad of [tile("20261228T0021"), tile("20261229T0000"), tile("20261227T1000"), tile("20261228T0020", "8"), tile("20261228T0020", "7", "128"), tile("20261228T0020", "7", "64", "44"), tile("x")]) expect((await bad).status).toBe(404);
+    for (const bad of [tile("20261228T0021"), tile("20261229T0000"), tile("20261227T1000"), tile("20261228T0020", "8"), tile("20261228T0020", "7", "128"), tile("20261228T0020", "7", "64", "44"), tile("x"), tile("20261228T0020", "7", "64", "44.png", "france")]) expect((await bad).status).toBe(404);
     expect(asked).toEqual([]);
-    expect([europeHas(now + 60_000), europeHas(Date.UTC(2026, 11, 28, 0, 30))]).toEqual([false, true]);
+    expect([canHave(now + 60_000), canHave(Date.UTC(2026, 11, 28, 0, 30))]).toEqual([false, true]);
   });
 
   it("never keeps a failure, and doesn't try it again at once", async () => {

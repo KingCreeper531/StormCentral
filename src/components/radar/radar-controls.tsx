@@ -231,7 +231,7 @@ export function RadarControls({
       <Found is="Other countries' radar">
         <div>
           <Toggle label={t("Other countries' radar")} waiting={past} checked={settings.intlRadar} onChange={(intlRadar) => onChange({ intlRadar })} />
-          <p className="label">{t("National weather services' composites (Canada, Germany, Finland, Netherlands, Japan), matched to the loop's times.")}</p>
+          <p className="label">{t("Weather services' own radar (Canada, Europe, Brazil, Japan), matched to the loop's times.")}</p>
         </div>
       </Found>
     </>

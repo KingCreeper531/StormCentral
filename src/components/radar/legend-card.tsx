@@ -1,6 +1,7 @@
 "use client";
 
 import type { PlaceZone } from "@/lib/clock";
+import { INTL_RADARS } from "@/lib/radar/intl";
 import { Info } from "lucide-react";
 import { memo } from "react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
@@ -42,7 +43,7 @@ export function useLegendColors(): LegendColors {
   return safe ? "safe" : scaleOf(loop.frames[loop.index]?.tileUrl ?? "") === "classic" ? "classic" : "noaa";
 }
 
-/** Germany's, Finland's, the Netherlands' and Japan's pictures: a wrong scale would be worse than none. */
+/** Japan's pictures: a wrong scale would be worse than none. */
 const OWN_COLORS = "This radar has the other country's own colors. Our scale doesn't fit them.";
 
 /** The scale in words, for the picture on screen. */
@@ -152,9 +153,9 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
 });
 
 /** The radar a frame came from, by its real name. */
-export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop, "sourceLabel" | "usingFallback" | "foreign" | "canada" | "europe">, t: Translator): string {
+export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop, "sourceLabel" | "usingFallback" | "foreign" | "canada" | "own">, t: Translator): string {
   if (product.site) return `${product.site.icao}, ${product.site.place}`;
-  if (loop.europe) return t("Europe's shared radar (EUMETNET OPERA)");
+  if (loop.own) return t("Radar from {agency}", { agency: INTL_RADARS[loop.own].agency });
   if (loop.foreign) return t("Other countries' radar");
   if (loop.sourceLabel && loop.canada) return t("NOAA {source} mosaic, with Environment and Climate Change Canada's radars", { source: loop.sourceLabel });
   if (loop.sourceLabel) return t("NOAA {source} mosaic", { source: loop.sourceLabel });
@@ -172,7 +173,7 @@ export function useCaption(product: RadarData["product"], now: number, timeZone:
   const from = radarSource(product, loop, t);
   if (!f) return from;
   // The loop's time is NOAA's.
-  if (loop.europe) return from;
+  if (loop.own) return from;
   if (f.nowcast) return t(isStriped(f) ? "Our estimate, {when}. Striped: unknown" : "Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   if (f.forecast) return t("HRRR forecast, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   return t("{source}. Scan from {time}", { source: from, time: `${f.approximate ? "~" : ""}${clockIn(timeZone, f.time, t.locale)}` });

@@ -84,6 +84,9 @@ export function LayerLegends({ data: d }: { data: RadarData }) {
   );
 }
 
+/** Other countries' radar on the part of the map in view. */
+const abroadIn = (b: RadarData["bbox"]) => intlRadarsInView(b && [b.west, b.south, b.east, b.north]);
+
 /** Where the map has no radar, or not all of it: an empty map mustn't pass for dry weather. */
 function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a warning: the map there is has to show it. */ brief: boolean }) {
   const t = useT();
@@ -97,12 +100,12 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   const list = (names: string[]) => new Intl.ListFormat(t.locale).format(names.map((n) => t(n)));
   const names = (ids: readonly (keyof typeof MOSAIC_AREAS)[]) => list(ids.map((id) => MOSAIC_AREAS[id].name));
   // Only other countries' radar here, and none of it is in.
-  const abroad = loop.foreign && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]) : [];
+  const abroad = loop.foreign ? abroadIn(bbox) : [];
   const lists = useIntlTimes(abroad.map((r) => r.id), intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
   const abroadFailed = abroad.length > 0 && lists.every((q) => q.isError || (q.isSuccess && !q.data.times.length));
   // Where the browser can't repaint pictures, the layer leaves Canada's out (intl-radar-layer).
   const canRecolor = useCanRecolor();
-  const unpainted = !canRecolor && d.layers.intlRadar && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]).filter((r) => r.beyondNoaa) : [];
+  const unpainted = !canRecolor && d.layers.intlRadar ? abroadIn(bbox).filter((r) => r.beyondNoaa) : [];
   /** What one picture of the loop can't show. `about`: which of these it is, whatever its words. `ear`: for who can't see the stripes. */
   const lacks = (f: (typeof loop.frames)[number] | undefined): (OnceNote & { ear?: string }) | null => {
     // The model ends near the border; our estimate goes as far as NOAA's radar.
@@ -150,7 +153,7 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
 }
 
 /** Comes in one file with the other countries' pictures: when that can't be had, this says so. */
-const abroadNote = () => import("../map/layers/intl-radar-part").then((m) => m.EuropeNote);
+const abroadNote = () => import("../map/layers/intl-radar-part").then((m) => m.OwnRadarNote);
 
 const HOUR_MS = 3_600_000;
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
@@ -169,7 +172,7 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
       <CoverageNote data={d} brief={!legends && led} />
       <LayerPart
         load={abroadNote}
-        on={layers.intlRadar && !d.archived && !!d.bbox && intlRadarsInView([d.bbox.west, d.bbox.south, d.bbox.east, d.bbox.north]).length > 0}
+        on={layers.intlRadar && !d.archived && abroadIn(d.bbox).length > 0}
         props={{ data: d }}
         says={{ loading: t("Loading radar"), failed: t("The radar picture couldn't be loaded."), card: NOTE }}
       />

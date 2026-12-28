@@ -107,7 +107,8 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Canadian warnings (map, pages and notifications) and radar | [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/) (GeoMet) |
 | Radar in Europe (some 25 countries, cleaned and recolored by us) | [EUMETNET OPERA](https://www.eumetnet.eu/observations/weather-radar-network/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | German warnings and radar | [Deutscher Wetterdienst](https://www.dwd.de/opendata) (GeoServer) |
-| Dutch and Japanese radar | [KNMI](https://www.knmi.nl/), [JMA](https://www.jma.go.jp/bosai/nowc/) |
+| Radar in Brazil (twelve radars, joined, cleaned and recolored by us) | [INPE](https://data.inpe.br/), DECEA, Cemaden, SDC/SC and INEA/RJ, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Japanese radar | [JMA](https://www.jma.go.jp/bosai/nowc/) |
 | Convective outlook and hazard probabilities | [Storm Prediction Center](https://www.spc.noaa.gov) |
 | Local storm reports, NEXRAD storm-cell attributes | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
 | Tropical cyclones (positions, cone, track) | [National Hurricane Center](https://www.nhc.noaa.gov) + NOAA map services |

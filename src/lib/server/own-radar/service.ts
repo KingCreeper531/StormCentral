@@ -1,0 +1,230 @@
+import "server-only";
+import { HttpError } from "@/lib/api/http";
+import { trueNow } from "@/lib/feeds/true-time";
+import { UNSEEN } from "@/lib/radar/own/levels";
+import { BACK_MS, OWN_SOURCES, STEP_MS, type OwnSourceId } from "@/lib/radar/own/tiles";
+import { BRAZIL } from "./brazil";
+import { EUROPE } from "./europe";
+import { pictureOf, tileOf, type Picture } from "./picture";
+import type { Get, OwnSource } from "./source";
+
+/**
+ * Radar pictures of other countries that our own server makes from their data, for everybody who looks there at once:
+ * each picture is fetched and worked out one time, when the first of them asks for it. Nothing runs while nobody looks,
+ * and nothing is written to the disk. All countries share one queue: never are two pictures worked on together.
+ *
+ * Measured (ARCHITECTURE.md, "Radar our server makes"): Europe on a wet day 2.7 MB to fetch, 0.65 to 0.9 s of one core in
+ * turns of at most some 35 ms, and 1.4 MB kept.
+ */
+
+const SOURCES: Record<OwnSourceId, OwnSource> = { opera: EUROPE, brazil: BRAZIL };
+
+const HEADERS = { "User-Agent": "StormCentral radar" };
+
+/** So long a list stands. */
+const LIST_MS = 45_000;
+/** A list that couldn't be had is asked for again after this long; until then, and this long at most, the old one stands. */
+const AGAIN_MS = 30_000;
+const LIST_OLD_MS = 60 * 60_000;
+const FILE_WAIT_MS = 30_000;
+/** The largest files are some 5 MB. */
+const MAX_FILE = 12 << 20;
+/** The longest loop has 26 pictures; and never more than this in all, for all countries together. */
+const KEEP = 40;
+const KEEP_BYTES = 48 << 20;
+/** After this long without anybody looking at a country, everything of it goes. */
+const IDLE_MS = 15 * 60_000;
+/** A picture that failed isn't tried again sooner. */
+const FAILED_MS = 60_000;
+/** So long a tile waits for its picture: a new loop has a dozen of them ahead of it. */
+const TILE_WAIT_MS = 25_000;
+/** Working on a picture takes some 100 MB for a second. With less than this left on the machine (a build of the app is running) it's put off. */
+const ROOM_LEFT = 400 << 20;
+
+interface Entry {
+  src: OwnSourceId;
+  time: number;
+  picture: Promise<Picture>;
+  size: number;
+  used: number;
+}
+interface Wanted {
+  src: OwnSourceId;
+  time: number;
+  done: (p: Picture) => void;
+  fail: (err: unknown) => void;
+}
+interface Watched {
+  list: { times: number[]; at: number; good: number };
+  asking: Promise<number[]> | null;
+  idle: ReturnType<typeof setTimeout> | null;
+}
+interface State {
+  watched: Partial<Record<OwnSourceId, Watched>>;
+  pictures: Map<string, Entry>;
+  failed: Map<string, number>;
+  wanted: Map<string, Wanted>;
+  making: boolean;
+  /** The room pictures are worked on in, used again for the next one. Given back once nobody looks. */
+  room: Uint8Array<ArrayBuffer> | null;
+  /** Tiles are drawn one after the other. */
+  line: Promise<unknown>;
+}
+/** One per process: Next.js has this module more than once. */
+const g = globalThis as typeof globalThis & { __stormcentralOwnRadar?: State };
+const s: State = (g.__stormcentralOwnRadar ??= { watched: {}, pictures: new Map(), failed: new Map(), wanted: new Map(), making: false, room: null, line: Promise.resolve() });
+
+const fail = (what: string) => new Error(`Own radar: ${what}`);
+const keyOf = (src: OwnSourceId, time: number) => `${src} ${time}`;
+
+const get: Get = async (url) => {
+  const res = await fetch(url, { cache: "no-store", headers: HEADERS, signal: AbortSignal.timeout(FILE_WAIT_MS) });
+  if (!res.ok) throw new HttpError(`Own radar: ${res.status} from ${new URL(url).host}`, res.status, url);
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_FILE) throw fail("too big a file");
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.length > MAX_FILE) throw fail("too big a file");
+  return bytes;
+};
+/** Notes that somebody looks at a country, and starts the time anew after which everything of it goes. */
+function looked(src: OwnSourceId): Watched {
+  const w = (s.watched[src] ??= { list: { times: [], at: 0, good: 0 }, asking: null, idle: null });
+  if (w.idle) clearTimeout(w.idle);
+  w.idle = setTimeout(() => {
+    delete s.watched[src];
+    for (const [key, e] of s.pictures) if (e.src === src && !s.wanted.has(key)) s.pictures.delete(key);
+    if (!s.making && !Object.keys(s.watched).length) s.room = null;
+  }, IDLE_MS);
+  w.idle.unref();
+  return w;
+}
+
+/** When there are pictures of, oldest first: those of a loop's steps, and the newest. The newest is made ready meanwhile. Throws when nobody can say. */
+export async function ownTimes(src: OwnSourceId, minutes: number): Promise<number[]> {
+  // The backup copy (failover.sh) has no memory from one question to the next: each tile would make the whole picture.
+  if (process.env.VERCEL) throw fail("not on this server");
+  const source = SOURCES[src];
+  const w = looked(src);
+  const stands = source.listMs ?? LIST_MS;
+  if (Date.now() - w.list.at > stands) {
+    const now = trueNow();
+    const from = now - BACK_MS - source.loopMs;
+    w.asking ??= source
+      .list(now, from, get)
+      .then((all) => {
+        const times = [...new Set(all)].filter((t) => t >= from && t <= now + 60_000).sort((a, b) => a - b);
+        if (!times.length) throw fail("no pictures");
+        w.list = { times, at: Date.now(), good: Date.now() };
+        return times;
+      })
+      .catch((err: unknown) => {
+        w.list.at = Date.now() - stands + AGAIN_MS;
+        if (Date.now() - w.list.good > LIST_OLD_MS) w.list.times = [];
+        if (!w.list.times.length) throw err;
+        return w.list.times;
+      })
+      .finally(() => (w.asking = null));
+    await w.asking;
+  }
+  const { times } = w.list;
+  const newest = times.at(-1);
+  if (newest === undefined) throw fail("no pictures");
+  void ownPicture(src, newest).catch(() => {});
+  return times.filter((t) => (t % source.loopMs === 0 && t >= newest - minutes * 60_000) || t === newest);
+}
+
+/** A picture, ready for tiles. Rejects when there's none, or it can't be had. */
+export function ownPicture(src: OwnSourceId, time: number): Promise<Picture> {
+  const key = keyOf(src, time);
+  const had = s.pictures.get(key);
+  if (had) {
+    had.used = Date.now();
+    return had.picture;
+  }
+  const failed = s.failed.get(key);
+  if (failed !== undefined && Date.now() - failed < FAILED_MS) return Promise.reject(fail("this picture just failed"));
+  const picture = new Promise<Picture>((done, no) => s.wanted.set(key, { src, time, done, fail: no }));
+  s.pictures.set(key, { src, time, picture, size: 0, used: Date.now() });
+  void make();
+  return picture;
+}
+
+/** Makes what's wanted, one at a time and the newest first, with a rest after each as long as it took: the server has other things to do. */
+async function make() {
+  if (s.making) return;
+  s.making = true;
+  while (s.wanted.size) {
+    const [key, one] = [...s.wanted].reduce((a, b) => (b[1].time > a[1].time ? b : a));
+    s.wanted.delete(key);
+    const { width, height, read } = SOURCES[one.src];
+    let took = 0;
+    try {
+      if (process.availableMemory() < ROOM_LEFT) throw fail("the server is short of memory");
+      const size = width * height;
+      if (!s.room || s.room.length < size) s.room = new Uint8Array(size);
+      const px = s.room.subarray(0, size).fill(UNSEEN);
+      const radars = await read(one.time, px, get);
+      const from = performance.now();
+      const picture = await pictureOf(SOURCES[one.src], px, radars);
+      took = performance.now() - from;
+      const entry = s.pictures.get(key);
+      if (entry) entry.size = picture.size;
+      s.failed.delete(key);
+      one.done(picture);
+    } catch (err) {
+      s.pictures.delete(key);
+      s.failed.set(key, Date.now());
+      if (s.failed.size > 100) s.failed.delete(s.failed.keys().next().value!);
+      one.fail(err);
+    }
+    letGo();
+    if (took) await new Promise((r) => setTimeout(r, Math.min(1_000, took)));
+  }
+  s.making = false;
+  if (!Object.keys(s.watched).length) s.room = null;
+}
+
+/** Keeps within the limits: what nobody has asked for the longest goes first. */
+function letGo() {
+  const ready = [...s.pictures].filter(([, e]) => e.size).sort((a, b) => a[1].used - b[1].used);
+  let bytes = ready.reduce((n, [, e]) => n + e.size, 0);
+  let n = ready.length;
+  for (const [key, e] of ready) {
+    if (n <= KEEP && bytes <= KEEP_BYTES) return;
+    s.pictures.delete(key);
+    bytes -= e.size;
+    n--;
+  }
+}
+
+/** Whether there can be a picture of this time at all: nobody makes this server look for others. */
+export const canHave = (time: number, now = trueNow()) => time % STEP_MS === 0 && time <= now && time >= now - BACK_MS - 60 * 60_000;
+
+/** A tile as a PNG; null where it has nothing to show. Rejects when its picture can't be had, or not in time. */
+export async function ownTile(src: OwnSourceId, time: number, z: number, x: number, y: number): Promise<Buffer | null> {
+  looked(src);
+  let late: ReturnType<typeof setTimeout> | undefined;
+  const wait = new Promise<never>((_, no) => (late = setTimeout(() => no(fail("not ready yet")), TILE_WAIT_MS)));
+  const picture = await Promise.race([ownPicture(src, time), wait]).finally(() => clearTimeout(late));
+  const drawn = s.line.then(() => new Promise<void>((next) => setImmediate(next))).then(() => tileOf(picture, z, x, y));
+  s.line = drawn.catch(() => {});
+  return drawn;
+}
+
+/** For the health page: nothing while nobody looks. */
+export function ownRadarHealth() {
+  const all = OWN_SOURCES.flatMap((src) => {
+    const w = s.watched[src];
+    const newest = w?.list.times.at(-1);
+    return w ? [[src, { newest: newest ? new Date(newest).toISOString() : null, pictures: [...s.pictures.values()].filter((e) => e.src === src).length }] as const] : [];
+  });
+  return all.length ? Object.fromEntries(all) : undefined;
+}
+
+/** For tests. */
+export function forgetOwnRadar() {
+  for (const w of Object.values(s.watched)) if (w.idle) clearTimeout(w.idle);
+  s.watched = {};
+  s.pictures.clear();
+  s.failed.clear();
+  s.wanted.clear();
+}

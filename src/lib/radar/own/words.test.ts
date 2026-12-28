@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readPicture, unseenAround } from "../reading";
 import { readingWords } from "../reading-words";
 import type { Translator } from "../../i18n/core";
-import { europeStamp, readEuropeStamp } from "./tiles";
-import { europeSees } from "./seen";
+import { stampOf, readStamp } from "./tiles";
+import { europeSees } from "./europe-seen";
 
 const W = 320;
 const t = ((s: string, v: Record<string, unknown> = {}) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k]))) as unknown as Translator;
@@ -16,7 +16,7 @@ const say = (marks: Uint8Array) => {
   return { u, text: readingWords(dry, { ...about, far: u.near, part: u.part }).text };
 };
 
-describe("Europe's radar in words", () => {
+describe("our own pictures in words", () => {
   it("says dry only for what a radar sees", () => {
     expect(say(blindFrom(150)).text).toBe("Radar shows nothing within 60 mi.");
     expect(say(blindFrom(70)).text).toBe("Radar shows nothing within 60 mi. No radar sees part of that area.");
@@ -33,8 +33,8 @@ describe("Europe's radar in words", () => {
 
 it("knows a picture's time from its name only", () => {
   const at = Date.UTC(2026, 11, 28, 19, 45);
-  expect([europeStamp(at), readEuropeStamp("20261228T1945")]).toEqual(["20261228T1945", at]);
-  for (const bad of ["20261228T1946", "20261328T1945", "20261228T2560", "2026-12-28", ""]) expect(readEuropeStamp(bad)).toBeNull();
+  expect([stampOf(at), readStamp("20261228T1945")]).toEqual(["20261228T1945", at]);
+  for (const bad of ["20261228T1946", "20261328T1945", "20261228T2560", "2026-12-28", ""]) expect(readStamp(bad)).toBeNull();
 });
 
 it("knows whether a view has Europe's radars in it", () => {

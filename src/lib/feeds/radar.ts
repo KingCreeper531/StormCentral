@@ -1,5 +1,5 @@
 import type { ProductsResponse, ScansResponse } from "../api/types";
-import { europeTimesUrl } from "../radar/europe/tiles";
+import { ownTimesUrl } from "../radar/own/tiles";
 import { nextFrameIn, type IntlRadarId } from "../radar/intl";
 import { isProRadarId, PRO_RADARS } from "../radar/intl-pro";
 import { gridTimes, JMA_TIMES_URL, parseJmaTimes } from "../radar/intl-times";
@@ -123,8 +123,8 @@ export const intlTimesFeed: Feed<IntlTimesResponse> = {
     let all: string[];
     if (r.times === "own") {
       // On our server the route has the list itself (api/radar/intl); only the pages inside the apps come here.
-      const url = europeTimesUrl(minutes);
-      if (!url) throw new HttpError("Europe's radar isn't on this server", 503);
+      const url = ownTimesUrl(src, minutes);
+      if (!url) throw new HttpError("This radar isn't on this server", 503);
       return upstreamJson<IntlTimesResponse>(url);
     }
     if (r.times === "grid") all = gridTimes(r, now, 250);

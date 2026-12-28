@@ -94,7 +94,7 @@ export interface Reading {
   over: Faint | null;
   /** Whether there was enough to measure motion by. */
   moving: boolean;
-  /** Where no radar looks, for a picture that says so (Europe's, `unseenAround`). */
+  /** Where no radar looks, for a picture that says so (own/, `unseenAround`). */
   unseen?: { here: boolean; /** Whatever radar sees the place is far away. */ near: boolean; /** A part of what's within AROUND_KM that counts. */ part: boolean };
 }
 
@@ -111,7 +111,7 @@ const MOSTLY = 0.4;
 /** How much of the circle around a place takes words when nobody sees it. */
 const PART = 0.05;
 
-/** What a picture's marks (europe/stripes.ts: 1 no radar, 2 one far away) mean for the place in its middle. */
+/** What a picture's marks (own/stripes.ts: 1 no radar, 2 one far away) mean for the place in its middle. */
 export function unseenAround(marks: Uint8Array, w: number): NonNullable<Reading["unseen"]> {
   const c = w / 2;
   const n = { here: 0, near: 0, part: 0 };

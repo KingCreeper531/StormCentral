@@ -9,8 +9,8 @@ import { advectFrames, echoCover, echoIntensity, hatch, layOver, leadFade, motio
 import { NOWCAST_STEP_MIN, VIEW_MARGIN, type Grid, type NowcastJob, type NowcastRequest, type NowcastResponse, type NowcastSource, type ReadingJob, type ReadingResponse, type SeenLayer } from "./nowcast-view";
 import { kmPerPixel, motionFactor, tileUrl, tileZoom, tilesFor, wmsTileUrl, wmsUrl } from "./nowcast-tiles";
 import { fromMap, piecesFor, sheetOf, type Piece, type Worth } from "./from-map";
-import { liftStripes } from "./europe/stripes";
-import { isEurope } from "./europe/tiles";
+import { liftStripes } from "./own/stripes";
+import { isOwnPicture } from "./own/tiles";
 import { readingGrid, readPicture, unseenAround } from "./reading";
 import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";
 import { scaleOf } from "./picture-colors";
@@ -66,7 +66,7 @@ interface Scan {
   whole: boolean;
   /** A tile is missing from it: its ground is `UNKNOWN`. */
   holed: boolean;
-  /** Europe's picture: where no radar looks, or only one far away (europe/stripes.ts). */
+  /** A picture our server made: where no radar looks, or only one far away (own/stripes.ts). */
   marks?: Uint8Array;
 }
 
@@ -81,7 +81,7 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
   const scan = (): Scan => {
     const picture = ctx.getImageData(0, 0, g.width, g.height);
     if (canada) recolor(picture.data, "canada", "noaa");
-    const marks = isEurope(src.template) ? liftStripes(picture.data) : undefined;
+    const marks = isOwnPicture(src.template) ? liftStripes(picture.data) : undefined;
     const echoes = echoIntensity(picture.data, g.width, g.height);
     // As on the map (recolor.worker.ts): only where NOAA's end, and in NOAA's colours.
     if (canada) keepBeyondNoaa(picture.data, g.width, [g.west, g.south, g.east, g.north]);

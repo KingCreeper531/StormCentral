@@ -1,29 +1,31 @@
 /**
  * Radar from other countries' national weather services, for the parts of
- * the world NEXRAD doesn't cover. All but Europe's serve tiles to browsers
+ * the world NEXRAD doesn't cover. All but those of our own server serve tiles to browsers
  * (CORS) without a key:
  *  - Canada: ECCC GeoMet, the North American 1 km composite (precipitation rate);
- *  - Europe: OPERA's composite of some 25 countries, which our own server turns
- *    into tiles (europe/grid.ts has the terms, server/europe-radar.ts the rest);
+ *  - Europe (OPERA's composite of some 25 countries) and Brazil (12 radars):
+ *    their files are data, which our own server turns into tiles (own/, with
+ *    each one's terms, and server/own-radar/);
  *  - Japan: JMA's high-resolution precipitation nowcast (observed frames only);
- *  - Germany (DWD) and the Netherlands (KNMI): only as pictures of their own on
- *    the Pro page (intl-pro.ts). On the map Europe's has the same radars, as fine
- *    (1 km), in NOAA's colors and without a seam at the border.
+ *  - Germany (DWD): only as pictures of its own on the Pro page (intl-pro.ts).
+ *    On the map Europe's has the same radars, as fine (1 km), in NOAA's colors
+ *    and without a seam at the border. The Netherlands' come from there only.
  * Finland's service (openwms.fmi.fi) isn't used: FMI allows its ready pictures
  * only for trying them out. Its radars are in Europe's.
  * The WMS sources take a TIME parameter; JMA publishes XYZ tiles per time.
  */
 import { haversineKm, type LatLon } from "../geo";
 import { MOSAIC_AREAS, NOAA_BLIND } from "./areas";
-import { EUROPE_BOUNDS, europeSees } from "./europe/seen";
-import { EU_MAXZOOM, EU_MINZOOM, EU_TILE, europeTileUrl } from "./europe/tiles";
+import { BRAZIL_RADARS } from "./own/brazil";
+import { EUROPE_BOUNDS, europeSees } from "./own/europe-seen";
+import { OWN_MAXZOOM, OWN_MINZOOM, OWN_TILE, ownTileUrl } from "./own/tiles";
 import type { RadarFrame } from "./frames";
 
 /** The ones on the radar map. */
-export const INTL_RADAR_IDS = ["eccc", "opera", "jma"] as const;
+export const INTL_RADAR_IDS = ["eccc", "opera", "brazil", "jma"] as const;
 export type MapRadarId = (typeof INTL_RADAR_IDS)[number];
 /** With those only the Pro page has (intl-pro.ts). */
-export type IntlRadarId = MapRadarId | "dwd" | "knmi";
+export type IntlRadarId = MapRadarId | "dwd";
 
 export interface IntlRadar {
   id: IntlRadarId;
@@ -54,7 +56,8 @@ export interface IntlRadar {
   tileSize: 256 | 512;
   /** What the colours mean. */
   measures: "reflectivity" | "precipitation rate";
-  attribution: string;
+  /** Those of our own server have theirs in own/credits.ts, which comes with the pictures. */
+  attribution?: string;
   /** Tile URL template for one time (ISO). */
   tileUrl: (iso: string) => string;
   /** The capabilities document listing the times (caps sources). */
@@ -124,17 +127,32 @@ export const INTL_RADARS: Record<MapRadarId, IntlRadar & { id: MapRadarId }> = {
     bounds: EUROPE_BOUNDS,
     sees: europeSees,
     mayLag: 60,
-    // Every 5, but a loop takes every other one (europe/tiles.ts).
+    // Every 5, but a loop takes every other one (server/own-radar/europe.ts).
     stepMin: 10,
     latencyMin: 10,
     times: "own",
-    maxzoom: EU_MAXZOOM,
-    minzoom: EU_MINZOOM,
-    tileSize: EU_TILE,
+    maxzoom: OWN_MAXZOOM,
+    minzoom: OWN_MINZOOM,
+    tileSize: OWN_TILE,
     measures: "reflectivity",
-    // CC BY 4.0: whose it is, the license, and that it was changed.
-    attribution: 'Radar in Europe: <a href="https://www.eumetnet.eu/observations/weather-radar-network/" target="_blank">EUMETNET OPERA</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>, cleaned and recolored',
-    tileUrl: europeTileUrl,
+    tileUrl: ownTileUrl("opera"),
+  },
+  brazil: {
+    id: "brazil",
+    country: "Brazil",
+    agency: "INPE",
+    short: "INPE",
+    bounds: [-58, -36, -32, -4],
+    sees: (view) => BRAZIL_RADARS.some((r) => reaches([r], r.km, view)),
+    mayLag: 60,
+    stepMin: 10,
+    latencyMin: 22,
+    times: "own",
+    maxzoom: OWN_MAXZOOM,
+    minzoom: OWN_MINZOOM,
+    tileSize: OWN_TILE,
+    measures: "reflectivity",
+    tileUrl: ownTileUrl("brazil"),
   },
   jma: {
     id: "jma",
@@ -185,6 +203,9 @@ export function intlMinutes(loopTimes: readonly number[]): number {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Whether one of these radars reaches into the view. */
+const reaches = (radars: readonly LatLon[], km: number, [w, s, e, n]: readonly number[]) => radars.some((x) => haversineKm(x, { lat: clamp(x.lat, s!, n!), lon: clamp(x.lon, w!, e!) }) <= km);
+
 /** Whether a source has something to add to the view: its box touches it, and where NOAA leads, one of its radars sees a part of the view beyond NOAA's picture. */
 function adds(r: IntlRadar, view: readonly number[]): boolean {
   if (!intersects(r.bounds, view)) return false;
@@ -195,7 +216,7 @@ function adds(r: IntlRadar, view: readonly number[]): boolean {
   // North of the picture, east of it, and the parts of it where it misses one of Canada's radars.
   const blind = NOAA_BLIND.map(([bw, bs, be, bn]) => [Math.max(w, bw), Math.max(s, bs), Math.min(e, be), Math.min(n, bn)] as const).filter(([x0, y0, x1, y1]) => x0 < x1 && y0 < y1);
   const parts = [...(n > noaaN ? [[w, Math.max(s, noaaN), e, n]] : []), ...(e > noaaE ? [[Math.max(w, noaaE), s, e, n]] : []), ...blind] as [number, number, number, number][];
-  return parts.some(([pw, ps, pe, pn]) => r.beyondNoaa!.radars.some((x) => haversineKm(x, { lat: clamp(x.lat, ps, pn), lon: clamp(x.lon, pw, pe) }) <= r.beyondNoaa!.reachKm));
+  return parts.some((part) => reaches(r.beyondNoaa!.radars, r.beyondNoaa!.reachKm, part));
 }
 
 /** The sources that add something to the view [w, s, e, n]. */

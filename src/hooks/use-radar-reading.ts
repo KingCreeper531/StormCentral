@@ -33,14 +33,13 @@ const source = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSiz
 const ZONE_MS = 4_000;
 /** With no connection for a newer one, "rain here now" stands no longer than a picture is old on an ordinary day. */
 const OFFLINE_OLD_MIN = 6;
-const EUROPE = ["opera"] as const;
 const NONE = [] as const;
 /** The pictures it's read from reach back this far. */
 const BACK_MIN = 40;
 
 /**
  * What the radar shows around the place, in words. From NOAA's mosaic, whichever radar or moment the map shows: its
- * newest scan and one about a quarter of an hour older; in Europe from the shared picture there (radar/europe). Null while there's nothing to say yet, and for a past date.
+ * newest scan and one about a quarter of an hour older; in Europe and Brazil from the pictures our server makes (radar/own). Null while there's nothing to say yet, and for a past date.
  */
 export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: PageStorm | null = null): ReadingSaid | null {
   const t = useT();
@@ -56,9 +55,9 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const rainAlert = useMemo(() => inEffect(alerts, now).some((a) => tellsOfRain(a.event)), [alerts, now]);
   const area = useMemo(() => areaAt({ lat, lon }), [lat, lon]);
   // Further away there's no sentence about the picture; from 200 km on it says what can be missing (`far`).
-  const europe = useMemo(() => area === null && intlRadarsInView([lon, lat, lon, lat]).some((r) => r.id === "opera"), [area, lat, lon]);
-  const near = useMemo(() => europe || areaAt({ lat, lon }, SEES_WELL_KM) !== null, [europe, lat, lon]);
-  const farUS = useMemo(() => !europe && farFromRadar({ lat, lon }), [europe, lat, lon]);
+  const own = useMemo(() => (area === null ? intlRadarsInView([lon, lat, lon, lat]).find((r) => r.times === "own")?.id : undefined), [area, lat, lon]);
+  const near = useMemo(() => !!own || areaAt({ lat, lon }, SEES_WELL_KM) !== null, [own, lat, lon]);
+  const farUS = useMemo(() => !own && farFromRadar({ lat, lon }), [own, lat, lon]);
   const on = !archived && near && nowcastSupported();
 
   // The loop's own scans when it runs on this mosaic, else the same list asked for once more.
@@ -66,23 +65,23 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const layer = useMemo(() => (on && area ? noaaLayerFor(null, "N0Q", area) : null), [on, area]);
   const times = useNoaaTimes(layer, BACK_MIN, on && !shared);
   const listed = times.data?.times;
-  const [abroad] = useIntlTimes(on && europe ? EUROPE : NONE, BACK_MIN);
-  const euListed = abroad?.data?.times;
+  const [abroad] = useIntlTimes(on && own ? [own] : NONE, BACK_MIN);
+  const ownListed = abroad?.data?.times;
   const [usable, setUsable] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!on || shared || europe) return;
+    if (!on || shared || own) return;
     let alive = true;
     void noaaTilesUsable().then((ok) => alive && setUsable(ok));
     return () => {
       alive = false;
     };
-  }, [on, shared, europe]);
+  }, [on, shared, own]);
   const { frames, liveCount, offline } = loop;
   const pair = useMemo(() => {
     if (!on) return null;
-    const live = europe ? (euListed ?? []).map((iso) => intlFrame(INTL_RADARS.opera, iso)) : shared ? frames.slice(0, liveCount) : usable && layer && listed ? noaaFrames(layer, listed, 10, BACK_MIN * 60_000) : [];
+    const live = own ? (ownListed ?? []).map((iso) => intlFrame(INTL_RADARS[own], iso)) : shared ? frames.slice(0, liveCount) : usable && layer && listed ? noaaFrames(layer, listed, 10, BACK_MIN * 60_000) : [];
     return motionPair(live.filter((f) => f.tileUrl && !f.approximate));
-  }, [on, europe, euListed, shared, frames, liveCount, usable, layer, listed]);
+  }, [on, own, ownListed, shared, frames, liveCount, usable, layer, listed]);
 
   const [read, setRead] = useState<{ key: string; place: string; time: number; reading: Reading | null } | null>(null);
   const place = `${lat.toFixed(3)},${lon.toFixed(3)}`;
@@ -105,7 +104,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const seen = read?.place === place ? read.reading : null;
   const broken = loop.unavailable === "failed" || loop.unavailable === "offline";
   // NOAA's picture can't be had while the map shows somebody else's: there's nothing to say about it, but still about freezing rain.
-  const down = on && !shared && (europe ? !!abroad?.isError : usable === false || times.isError);
+  const down = on && !shared && (own ? !!abroad?.isError : usable === false || times.isError);
   const blind = seen?.unseen;
   const far = farUS || !!blind?.near;
   // What the nearest airports report: asked last, once there's a sentence, which stands without it. Also when that only says why there's no picture.
@@ -157,12 +156,12 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     if (!near) return area ? without(t("No radar is near enough to tell what falls here."), "far") : { text: intlRadarsInView([lon, lat, lon, lat]).length ? t("The radar here can't be told in words.") : t("No radar reaches here."), meaning: "blind", weather: "unknown", spoken: true };
     // The last scan's words stay until the next one is read, but never another place's.
     const last = read?.place === place ? read : null;
-    if (!last) return broken || (europe && down) ? without(t("The radar picture couldn't be loaded."), "failed") : down && iceAlone(around) ? full(iceAlone(around)!) : null;
+    if (!last) return broken || (own && down) ? without(t("The radar picture couldn't be loaded."), "failed") : down && iceAlone(around) ? full(iceAlone(around)!) : null;
     if (last.reading?.unseen?.here) return { text: t("No radar reaches here."), meaning: "blind", weather: "unknown", spoken: true };
     if (!last.reading) return without(t("The radar picture couldn't be loaded."), "failed");
     const ageMin = Math.max(0, (now - last.time) / 60_000);
     // Without a map the loop has no pictures to call old: it only says that there's no connection.
     if (ageMin > (offline || loop.unavailable === "offline" ? OFFLINE_OLD_MIN : OLD_MIN)) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
-    return full(readingWords(last.reading, { ...around, ageMin, silent, far, part: !!blind?.part, highest: europe, rainAlert, more, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
-  }, [lat, lon, archived, near, far, europe, blind, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, more, code, reports, waiting, silent, arrives, offline, loop.unavailable, t, there]);
+    return full(readingWords(last.reading, { ...around, ageMin, silent, far, part: !!blind?.part, highest: own === "opera", rainAlert, more, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
+  }, [lat, lon, archived, near, far, own, blind, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, more, code, reports, waiting, silent, arrives, offline, loop.unavailable, t, there]);
 }

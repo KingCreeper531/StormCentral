@@ -1,6 +1,6 @@
 /**
- * Takes out of Europe's picture what isn't weather. It comes with the highest echo any radar has over each square
- * kilometer, so one radar's speck of ground, ship or wind farm stays in it, and so do the thin rays of other
+ * Takes out of a picture made of many radars what isn't weather. Europe's comes with the highest echo any radar has over
+ * each square kilometer, so one radar's speck of ground, ship or wind farm stays in it, and so do the thin rays of other
  * transmitters. Three rules, in this order:
  *  - fainter than FAINT_DBZ is nothing: rings of noise around the antennas, and little that reaches the ground;
  *  - an echo that nowhere fills a square of CORE_KM km is a scatter of dots or a thin ray, and one that is long and
@@ -12,7 +12,7 @@
  *
  * It works in steps (a generator): whoever runs it can let others have their turn in between.
  */
-import { CLEAR, FAR_CLEAR, levelOf, UNSEEN } from "./grid";
+import { CLEAR, FAR_CLEAR, levelOf, UNSEEN } from "./levels";
 
 export const FAINT_DBZ = 5;
 export const MIN_KM2 = 12;

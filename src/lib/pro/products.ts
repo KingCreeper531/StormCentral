@@ -12,8 +12,8 @@
  *    Dust and Fire Temperature RGBs), 10-minute slots;
  *  - GOES water vapor from NOAA nowCOAST (latest image only: no time
  *    dimension);
- *  - other countries' radar composites (Canada, Europe, Germany,
- *    the Netherlands, Japan; lib/radar/intl).
+ *  - other countries' radar composites (Canada, Europe, Brazil,
+ *    Germany, Japan; lib/radar/intl).
  */
 import { FAMILIES, type ProductFamily } from "../radar/products";
 import type { NoaaLayer } from "../radar/noaa";
@@ -52,8 +52,8 @@ export const PRO_PRODUCT_IDS = [
   "mrms-vil",
   "intl-eccc",
   "intl-opera",
+  "intl-brazil",
   "intl-dwd",
-  "intl-knmi",
   "intl-jma",
   "sat-vis",
   "sat-ir",
@@ -154,8 +154,8 @@ export const PRO_PRODUCTS: Record<ProProductId, ProProduct> = {
   "mrms-vil": { id: "mrms-vil", kind: "server", serverId: "mrms-vil", label: "VIL (MRMS)", short: "VIL", group: "Radar (national)" },
   "intl-eccc": intl("intl-eccc", "eccc", "CAN"),
   "intl-opera": intl("intl-opera", "opera", "EUR"),
+  "intl-brazil": intl("intl-brazil", "brazil", "BRA"),
   "intl-dwd": intl("intl-dwd", "dwd", "DEU"),
-  "intl-knmi": intl("intl-knmi", "knmi", "NLD"),
   "intl-jma": intl("intl-jma", "jma", "JPN"),
   "sat-vis": { id: "sat-vis", kind: "gibs", layer: "ABI_Band2_Red_Visible_1km", label: "Visible (ABI band 2)", short: "VIS", group: "Satellite", maxzoom: 8 },
   "sat-ir": { id: "sat-ir", kind: "gibs", layer: "ABI_Band13_Clean_Infrared", label: "Clean IR (ABI band 13)", short: "IR", group: "Satellite", maxzoom: 7 },

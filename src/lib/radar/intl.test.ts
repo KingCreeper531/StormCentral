@@ -17,7 +17,8 @@ describe("international radar", () => {
     expect(url).toContain("LAYERS=RADAR_1KM_RRAI");
     expect(url).toContain("BBOX={bbox-epsg-3857}");
     expect(url).toContain("TIME=2026-10-19T17%3A18%3A00Z");
-    expect(PRO_RADARS.knmi.tileUrl("2026-10-19T17:20:00Z")).toMatch(/^https:\/\/geoservices\.knmi\.nl\/adagucserver\?dataset=RADAR&SERVICE=WMS/);
+    expect(PRO_RADARS.dwd.tileUrl("2026-10-19T17:20:00Z")).toMatch(/^https:\/\/maps\.dwd\.de\/geoserver\/dwd\/wms\?SERVICE=WMS/);
+    expect(INTL_RADARS.brazil.tileUrl("2026-10-19T17:20:00Z")).toBe("/api/radar/own/brazil/20261019T1720/{z}/{x}/{y}.png");
   });
 
   it("uses JMA's stamps for its XYZ tiles and keeps observed frames only", () => {
@@ -46,6 +47,8 @@ describe("international radar", () => {
     expect(intlRadarsInView([3, 47, 12, 55]).map((r) => r.id)).toEqual(["opera"]);
     // Athens, Ankara, Kyiv: in Europe's box, but none of its radars sees them.
     for (const [lat, lon] of [[37.98, 23.73], [39.9, 32.9], [50.45, 30.5]] as const) expect(intlRadarsInView([lon, lat, lon, lat])).toEqual([]);
+    // São Paulo; Manaus and Buenos Aires, which none of Brazil's twelve sees.
+    expect([[-23.55, -46.63], [-3.1, -60], [-34.6, -58.4]].map(([lat, lon]) => intlRadarsInView([lon!, lat!, lon!, lat!]).map((r) => r.id))).toEqual([["brazil"], [], []]);
     expect(intlRadarsInView([130, 30, 140, 40]).map((r) => r.id)).toEqual(["jma"]);
     expect(intlRadarsInView(null)).toEqual([]);
   });

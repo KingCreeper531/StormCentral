@@ -1,7 +1,6 @@
 /**
  * Europe's shared radar picture: EUMETNET OPERA's CIRRUS composite, the highest reflectivity over each square kilometer,
- * every 5 minutes, from about 160 radars of 25 countries. This is its shape: where on Earth its pixels lie, and what a
- * byte of ours stands for. The server reads the files (server/europe-radar.ts).
+ * every 5 minutes, from about 160 radars of 25 countries. This is its shape: where on Earth its pixels lie, in kilometers. The server reads the files (server/own-radar/europe.ts).
  *
  * Terms (docs/1-ORD-API-overview.md in github.com/EUMETNET/openradardata-documentation, read December 28, 2026): "The
  * property rights of OPERA composite products are held by EUMETNET, which has decided to distribute these products under
@@ -15,16 +14,6 @@
 /** Pixels, 1 km each, from the northwest corner. */
 export const EU_WIDTH = 3800;
 export const EU_HEIGHT = 4400;
-
-/** No radar looked. */
-export const UNSEEN = 0;
-/** A radar looked, and there's no echo. */
-export const CLEAR = 1;
-/** The same, but every radar that looked is far away (FAR_KM in clean.ts): there can be rain or snow it passed over. No echo that stays is as faint as this level would be. */
-export const FAR_CLEAR = 2;
-/** Any other level: half a dBZ a step, as on our own map (joined.ts). */
-export const levelOf = (dbz: number) => Math.max(2, Math.min(255, Math.round((dbz + 33) * 2)));
-export const dbzOfLevel = (level: number) => level / 2 - 33;
 
 /** The file's own projection: +proj=laea +lat_0=55 +lon_0=10 +x_0=1950000 +y_0=-2100000 +ellps=WGS84. A file with another one isn't read. */
 export const EU_PROJ = "+proj=laea +lat_0=55.0 +lon_0=10.0 +x_0=1950000.0 +y_0=-2100000.0 +units=m +ellps=WGS84";

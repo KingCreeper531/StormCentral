@@ -14,6 +14,7 @@ import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { SEES_KM, type MosaicAreaId } from "@/lib/radar/areas";
 import { RADAR_SITES } from "@/lib/radar/site-utils";
+import type { OwnSourceId } from "@/lib/radar/own/tiles";
 import { INTL_RADARS, intlFrame, intlMinutes, type MapRadarId } from "@/lib/radar/intl";
 import { OLD_MIN } from "@/lib/radar/nowcast-view";
 import type { Eye, NowcastGap } from "@/lib/radar/nowcast-view";
@@ -76,8 +77,8 @@ export interface RadarLoop {
   foreign: boolean;
   /** And they come in colours of their own, which our scale doesn't tell. Canada's are repainted in NOAA's. */
   ownColors: boolean;
-  /** Of those, Europe's is on it: its pictures have times of their own, which the note on the map says (map-notes.tsx). */
-  europe?: boolean;
+  /** Of those, the one whose pictures our own server makes: they have times of their own, which the note on the map says (own-radar-note.tsx). */
+  own?: OwnSourceId;
   /** Canada's radars are in the picture too. */
   canada: boolean;
   /** Part of the map has Canada's own radar, past the edge of NOAA's picture. */
@@ -507,8 +508,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,
-    ownColors: isMosaic && !!areas.area && !areas.seen && areas.abroad.some((id) => id !== "eccc" && id !== "opera"),
-    europe: isMosaic && !!areas.area && !areas.seen && areas.abroad.includes("opera"),
+    ownColors: isMosaic && !!areas.area && !areas.seen && areas.abroad.some((id) => id === "jma"),
+    own: isMosaic && !!areas.area && !areas.seen ? areas.abroad.find((id) => id === "opera" || id === "brazil") : undefined,
     canada: isMosaic && areas.canada,
     pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,

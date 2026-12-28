@@ -1,4 +1,4 @@
-/** The radar pictures of other countries that the Pro page has as products of their own, beside the map's (intl.ts): Europe's has the same radars in it. */
+/** The radar pictures of other countries that the Pro page has as products of their own, beside the map's (intl.ts): Germany's, whose radars Europe's has too. DWD's terms (dwd.de/copyright, read December 28, 2026): all its freely available geodata services under CC BY 4.0, with its name. */
 import { INTL_RADARS, type IntlRadar, type IntlRadarId, wms } from "./intl";
 
 export const PRO_RADARS: Record<IntlRadarId, IntlRadar> = {
@@ -18,22 +18,6 @@ export const PRO_RADARS: Record<IntlRadarId, IntlRadar> = {
     measures: "reflectivity",
     attribution: "Radar: Deutscher Wetterdienst",
     tileUrl: (iso) => wms("https://maps.dwd.de/geoserver/dwd/wms", "dwd:Niederschlagsradar", "", iso, 512),
-  },
-  knmi: {
-    id: "knmi",
-    country: "Netherlands",
-    agency: "Royal Netherlands Meteorological Institute",
-    short: "KNMI",
-    bounds: [0, 48.9, 10.9, 56],
-    stepMin: 5,
-    latencyMin: 8,
-    times: "caps",
-    maxzoom: 10,
-    tileSize: 512,
-    measures: "precipitation rate",
-    attribution: "Radar: KNMI",
-    tileUrl: (iso) => wms("https://geoservices.knmi.nl/adagucserver?dataset=RADAR", "RAD_NL25_PCP_CM", "radar/nearest", iso, 512),
-    capsUrl: "https://geoservices.knmi.nl/adagucserver?dataset=RADAR&service=WMS&version=1.3.0&request=GetCapabilities",
   },
 };
 
