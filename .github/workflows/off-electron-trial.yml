@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest]
-        what: [new, old, hidden]
+        what: [look]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults: { run: { shell: bash, working-directory: shell/trial } }
@@ -55,4 +55,6 @@ jobs:
             Linux-*) a=amd64; [ "$RUNNER_ARCH" = X64 ] || a=arm64; curl -sfLO "$OLD/StormCentral-$v-linux-$a.deb"; ls -la *.deb; sudo apt-get install -y -qq "./StormCentral-$v-linux-$a.deb" > /dev/null; du -sm /opt/StormCentral; app=/usr/bin/storm-central ;;
           esac
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- bash -c "openbox & node try.mjs old $app --electron"; else node try.mjs old "$app" --electron; fi
-
+      - name: Is it on the screen
+        if: matrix.what == 'look'
+        run: node look.mjs
