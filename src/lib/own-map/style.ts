@@ -185,8 +185,11 @@ interface Road {
   width: number[];
   inset: number;
 }
-/** The three widest get their fill little by little, over so many zooms: all at once, the whole country's roads jumped. */
-const FILL_FROM = 8;
+/**
+ * The three widest get their fill little by little, over so many zooms: all at once, the whole country's roads jumped.
+ * Farther out it can't be seen in a line this thin, and three more layers make the map slower to move.
+ */
+const FILL_FROM = 9;
 const FILL_FULL = 10;
 const link: Json = ["==", get("is_link"), true];
 const ROADS: Road[] = [
@@ -208,7 +211,7 @@ function ground(c: Colors): Layer[] {
   // A tunnel shows that it isn't on the ground.
   const seen: Json = ["case", ["==", get("is_tunnel"), true], 0.45, 1];
   // As stops: that is how a road color somebody picked gets onto the edges (../map/style: outlineColor).
-  const edge = (r: Road) => (r.from[1] === FILL_FROM ? { stops: [[9, c.roadAfar], [10.5, c[r.color][0]]] } : c[r.color][0]);
+  const edge = (r: Road) => (r.from[1] === FILL_FROM ? { stops: [[FILL_FROM, c.roadAfar], [10.5, c[r.color][0]]] } : c[r.color][0]);
   // Nothing on the ground comes in one step: the tiles bring the small woods and parks with zoom 10.
   const bigOnly: Json = ["case", is("kind", ...BIG_GREENS), 1, 0];
   return [

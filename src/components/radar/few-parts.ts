@@ -1,9 +1,10 @@
 /**
  * Parts of Radar few people need at a time, in one file: what water can do here (the storm surge forecast, and the marks
- * and words inside flood warnings), the satellite's clouds and the automatic outlook. Each more that loads by itself cuts
+ * and words inside flood warnings), the satellite's clouds, the automatic outlook and aviation weather. Each more that loads by itself cuts
  * what every page starts with into smaller pieces, which pack worse: five files made the Daily page 0.1 KB heavier.
  */
 export { AutoOutlookLayer } from "../map/layers/auto-outlook-layer";
+export { AviationLayer } from "../map/layers/aviation-layer";
 export { CrossingsLayer } from "../map/layers/crossings-layer";
 export { DamsLayer } from "../map/layers/dams-layer";
 export { SatelliteLayer } from "../map/layers/satellite-layer";

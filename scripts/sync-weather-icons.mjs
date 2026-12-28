@@ -7,8 +7,9 @@
  *
  *   npm run icons:sync
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const BASE = "https://raw.githubusercontent.com/Makin-Things/weather-icons/main";
 const OUT = path.resolve(process.cwd(), "public/icons/weather");
@@ -21,6 +22,19 @@ const NAMES = [
   "scattered-thunderstorms-night", "severe-thunderstorm", "snow-and-sleet-mix", "snowy-1-day",
   "snowy-1-night", "snowy-2", "snowy-3", "thunderstorms", "tornado", "wind",
 ];
+
+/** Light snow from a covered sky: "snowy-1-day" without its sun. There is none among the originals we use. */
+export function sunless(svg) {
+  const at = svg.indexOf('<g class="am-weather-sun"');
+  let [depth, end] = [0, at];
+  for (const m of svg.slice(at).matchAll(/<g[\s>]|<\/g>/g)) {
+    depth += m[0] === "</g>" ? -1 : 1;
+    end = at + m.index + m[0].length;
+    if (!depth) break;
+  }
+  if (at < 0 || depth) throw new Error("no sun to take out");
+  return svg.slice(0, at).trimEnd() + svg.slice(end);
+}
 
 async function fetchText(url) {
   const res = await fetch(url);
@@ -37,13 +51,17 @@ async function main() {
         await writeFile(path.join(OUT, variant, `${name}.svg`), svg);
       }),
     );
-    console.log(`✓ ${variant}: ${NAMES.length} icons`);
+    const day = await readFile(path.join(OUT, variant, "snowy-1-day.svg"), "utf8");
+    await writeFile(path.join(OUT, variant, "snowy-1.svg"), sunless(day));
+    console.log(`✓ ${variant}: ${NAMES.length + 1} icons`);
   }
   await writeFile(path.join(OUT, "LICENSE"), await fetchText(`${BASE}/LICENSE`));
   console.log(`Icons written to ${path.relative(process.cwd(), OUT)}`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
