@@ -4,14 +4,15 @@ import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { CELL_ZOOM, HOUSE_ZOOM, numbersId, SINGLE_ZOOM, type Cell } from "../../src/lib/own-map/cells";
 import { tileId, tileOf, writeFile } from "../../src/lib/own-map/pmtiles";
-import { OSM_CREDIT, OVERTURE_CREDIT } from "../../src/lib/own-map/style";
+import { OSM_CREDIT, OVERTURE_CREDIT, PLATES } from "../../src/lib/own-map/style";
 import { trimHouses, trimTile } from "../../src/lib/own-map/trim";
 import { unnamed, withCreeks, type Creek } from "./creeks";
+import { PLATE_ZOOMS, platesIn } from "./plates";
 import type { SourceTile } from "./source";
 
 export type Job =
-  /** Tiles by themselves; `below` has those of the next zoom inside them, where their big towns are needed. */
-  | { kind: "tiles"; tiles: SourceTile[]; below?: SourceTile[] }
+  /** Tiles by themselves; `below` has those of the next zoom inside them, where their big towns are needed, `numbered` those of zoom 10, for the highways' plates. */
+  | { kind: "tiles"; tiles: SourceTile[]; below?: SourceTile[]; numbered?: SourceTile[] }
   /** One square's streets (`last`: tiles that stand in for the closer zoom too, with all it draws), or for the world outside the US the tiles farther out in a square of `zoom`. */
   | { kind: "streets"; cell: Cell; zoom?: number; tiles: SourceTile[]; last?: number[]; creeks?: Creek[] }
   /** One square's houses and numbers. */
@@ -49,7 +50,7 @@ function bounds([x, y]: Cell, zoom: number = CELL_ZOOM): [number, number, number
 /** A file of the map's tiles in a square of `zoom`. */
 function mapFile(tiles: SourceTile[], cell: Cell, zoom?: number): Uint8Array {
   const zooms = tiles.map((t) => tileOf(t.id)[0]);
-  const info = { minZoom: Math.min(...zooms), maxZoom: Math.max(...zooms), bounds: bounds(cell, zoom), metadata: { attribution: OSM_CREDIT, vector_layers: ["water", "boundaries", "landuse", "roads", "places", "pois"].map((id) => ({ id, fields: {} })) } };
+  const info = { minZoom: Math.min(...zooms), maxZoom: Math.max(...zooms), bounds: bounds(cell, zoom), metadata: { attribution: OSM_CREDIT, vector_layers: ["water", "boundaries", "landuse", "roads", "places", "pois", PLATES].map((id) => ({ id, fields: {} })) } };
   return writeFile(tiles, info, zip, same);
 }
 
@@ -63,6 +64,13 @@ export function pack(job: Job): Packed {
   const out: Packed = { files: [], tiles: 0, houses: 0, numbers: 0, left: 0 };
   if (job.kind !== "houses") {
     const under = new Map((job.kind === "tiles" ? job.below : undefined)?.map((t) => [t.id, t.data]));
+    const numbered = new Map<number, { dx: number; dy: number; tile: Uint8Array }[]>();
+    for (const t of (job.kind === "tiles" ? job.numbered : undefined) ?? []) {
+      const [z, x, y] = tileOf(t.id);
+      const by = z - tileOf(job.tiles[0]!.id)[0];
+      const id = tileId(z - by, x >> by, y >> by);
+      numbered.set(id, [...(numbered.get(id) ?? []), { dx: x % 2 ** by, dy: y % 2 ** by, tile: gunzipSync(t.data) }]);
+    }
     const last = new Set(job.kind === "streets" ? job.last : undefined);
     const creeks = job.kind === "streets" && job.creeks?.length ? unnamed(job.creeks, job.tiles, job.cell) : [];
     const trimmed = job.tiles.map(({ id, data }) => {
@@ -72,7 +80,7 @@ export function pack(job: Job): Packed {
         const tile = under.size ? under.get(tileId(z + 1, x * 2 + dx, y * 2 + dy)) : undefined;
         return tile ? [{ dx, dy, tile: gunzipSync(tile) }] : [];
       });
-      return { id, data: zip(trimTile(gunzipSync(data), last.has(id) ? z + 1 : z, below, creeks.length ? (water) => withCreeks(water, creeks, (job as { cell: Cell }).cell, z, x, y) : undefined)) };
+      return { id, data: zip(trimTile(gunzipSync(data), last.has(id) ? z + 1 : z, below, creeks.length ? (water) => withCreeks(water, creeks, (job as { cell: Cell }).cell, z, x, y) : undefined, PLATE_ZOOMS.includes(z) ? platesIn(z, numbered.get(id) ?? []) : [])) };
     });
     out.tiles = trimmed.length;
     if (job.kind === "tiles") out.files = trimmed;

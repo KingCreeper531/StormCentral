@@ -5,7 +5,7 @@
  */
 import { pointAt, pointOf, readTile, writeTile, type Feature, type Layer, type Props } from "./mvt";
 import { linesOf } from "./shapes";
-import { BIG_GREENS, GREENS, OPEN, SIGHTS, TOWNS } from "./style";
+import { BIG_GREENS, GREENS, OPEN, PLATES, SIGHTS, TOWNS } from "./style";
 
 const greens = new Set(GREENS);
 const bigGreens = new Set(BIG_GREENS);
@@ -130,8 +130,8 @@ function dropSpots(layers: Layer[], tile: Uint8Array, z: number) {
   if (houses * 4 ** (z - 14) >= BUILT_UP) places.features = places.features.filter((f) => !spot(f));
 }
 
-/** An unpacked tile with only what is needed at its zoom. `below`: the four of the next zoom, for FILLED_ZOOM. `creeks` puts in some it doesn't have (scripts/own-map/creeks.ts), in steps of 1/4096. */
-export function trimTile(tile: Uint8Array, z: number, below: readonly { dx: number; dy: number; tile: Uint8Array }[] = [], creeks?: (water: Feature[]) => Feature[]): Uint8Array {
+/** An unpacked tile with only what is needed at its zoom. `below`: the four of the next zoom, for FILLED_ZOOM. `creeks` puts in some it doesn't have (scripts/own-map/creeks.ts), in steps of 1/4096, as `plates` are: the highways' numbers where the roads have none (scripts/own-map/plates.ts). */
+export function trimTile(tile: Uint8Array, z: number, below: readonly { dx: number; dy: number; tile: Uint8Array }[] = [], creeks?: (water: Feature[]) => Feature[], plates: Feature[] = []): Uint8Array {
   const all = readTile(tile, (l) => l in RULES && l !== "buildings");
   addBigTowns(all, below);
   if (z >= 14) dropSpots(all, tile, z);
@@ -150,6 +150,7 @@ export function trimTile(tile: Uint8Array, z: number, below: readonly { dx: numb
     if (water.extent !== 4096) throw new Error(`Water in steps of 1/${water.extent}`);
     water.features = creeks(water.features);
   }
+  if (plates.length) layers.push({ name: PLATES, extent: 4096, features: plates });
   return writeTile(layers.filter((l) => l.features.length));
 }
 

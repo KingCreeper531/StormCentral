@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, placeNamesOfOurOwn, type BaseLayer } from "../map/style";
 import { pointAt, pointOf, readTile, writeTile, type Feature, type Kind, type Props } from "./mvt";
 import { shapeOf } from "./shapes";
-import { GREENS, OWN_LOOKS, ownStyle } from "./style";
+import { GREENS, OWN_LOOKS, ownStyle, PLATES } from "./style";
 import { isFree, numberOf, trimHouses, trimTile } from "./trim";
 
 const shape = Uint8Array.of(9, 50, 34);
@@ -74,7 +74,8 @@ describe("trimming a tile", () => {
   });
 
   it("draws every layer of the style somewhere, so none asks for what no tile has", () => {
-    for (const l of drawn("en")) {
+    // The far plates are the build's own (scripts/own-map/plates.ts).
+    for (const l of drawn("en").filter((l) => l["source-layer"] !== PLATES)) {
       const zooms = Array.from({ length: 60 }, (_, i) => i / 3).filter((z) => z >= (l.minzoom ?? 0) && z < (l.maxzoom ?? 99));
       expect(zooms.some((z) => picture(l, raw, z).length > 0), l.id).toBe(true);
     }

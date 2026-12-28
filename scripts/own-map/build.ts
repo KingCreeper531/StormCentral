@@ -13,6 +13,7 @@ import { readTile } from "../../src/lib/own-map/mvt";
 import { findEntry, idsUnder, readEntries, readHeader, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { FILLED_ZOOM } from "../../src/lib/own-map/trim";
 import { creeksIn } from "./creeks";
+import { PLATE_ZOOMS } from "./plates";
 import { packFar, type Packed, type Packers } from "./pack";
 import type { Source, SourceTile } from "./source";
 import type { Put, Store } from "./store";
@@ -92,8 +93,8 @@ export async function readJson<T>(store: Pick<Store, "get">, path: string): Prom
 /** One step: a square's worth of work. */
 export interface Step {
   id: string;
-  /** Tiles by themselves and in packs: every tile of these zooms inside a tile farther out, and with `only` just those. */
-  tiles: { zooms: number[]; under: [number, number, number]; only?: Set<number> }[];
+  /** Tiles by themselves and in packs: every tile of these zooms inside a tile farther out, and with `only` just those. `numbered`: the squares of zoom 6 in it with highways of the US, whose plates come from zoom 10 (./plates). */
+  tiles: { zooms: number[]; under: [number, number, number]; only?: Set<number>; numbered?: [number, number, number][] }[];
   cells: Cell[];
 }
 
@@ -112,15 +113,16 @@ function tilesAround(): Set<number> {
 /** All the work: the world's tiles, then the US square by square of zoom 6. */
 export function steps(cells: readonly Cell[], world: World = true): Step[] {
   const out: Step[] = [];
+  const numbered = (z: number, x: number, y: number) => [...new Set(cells.map(([cx, cy]) => tileId(SINGLE_ZOOM, cx >> 4, cy >> 4)))].map(tileOf).filter(([, sx, sy]) => sx >> (SINGLE_ZOOM - z) === x && sy >> (SINGLE_ZOOM - z) === y);
   if (world === "near") {
     out.push({ id: "world-near", cells: [], tiles: [
       { zooms: [0, 1, 2, 3, 4], under: [0, 0, 0], only: tilesAround() },
-      { zooms: [5, 6, 7, WORLD_ZOOM], under: [2, 0, 1], only: tilesAround() },
-      { zooms: [5, 6, 7, WORLD_ZOOM], under: [2, 1, 1], only: tilesAround() },
+      { zooms: [5, 6, 7, WORLD_ZOOM], under: [2, 0, 1], only: tilesAround(), numbered: numbered(2, 0, 1) },
+      { zooms: [5, 6, 7, WORLD_ZOOM], under: [2, 1, 1], only: tilesAround(), numbered: numbered(2, 1, 1) },
     ] });
   } else if (world) {
     out.push({ id: "world", tiles: [{ zooms: [0, 1, 2, 3, 4], under: [0, 0, 0] }], cells: [] });
-    for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) out.push({ id: `world-${x}-${y}`, tiles: [{ zooms: [5, 6, 7, WORLD_ZOOM], under: [2, x, y] }], cells: [] });
+    for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) out.push({ id: `world-${x}-${y}`, tiles: [{ zooms: [5, 6, 7, WORLD_ZOOM], under: [2, x, y], numbered: numbered(2, x, y) }], cells: [] });
   }
   const squares = new Map<string, Cell[]>();
   for (const [x, y] of cells) {
@@ -154,26 +156,36 @@ export const inside = (tiles: readonly SourceTile[], z: number, cell: Cell, zoom
   return tiles.filter((t) => t.id >= from && t.id < to);
 };
 
+/** The tile of zoom `z` that one farther in lies in. */
+const above = (id: number, z: number) => {
+  const [from, x, y] = tileOf(id);
+  return tileId(z, x >> (from - z), y >> (from - z));
+};
+
 async function doStep(step: Step, month: string, src: Record<keyof Sources, Pick<Source, "under">>, { store, packers }: Tools): Promise<{ count: Count; houses: string[] }> {
   let count = NOTHING;
   const houses: string[] = [];
   const add = (p: Packed, files: Put[]) => {
     count = plus(count, { files: files.length, bytes: files.reduce((n, f) => n + f.data.length, 0), tiles: p.tiles, houses: p.houses, numbers: p.numbers, left: p.left });
   };
-  for (const { zooms, under, only } of step.tiles) {
+  for (const { zooms, under, only, numbered } of step.tiles) {
     let next: SourceTile[] | null = null;
     const packs = new Map<string, SourceTile[]>();
     for (const z of zooms) {
       const all: SourceTile[] = next ?? (await src.map.under(z, under));
-      next = z === FILLED_ZOOM ? await src.map.under(z + 1, under) : null;
-      const below = new Map(next?.map((t) => [t.id, t]));
+      next = z === FILLED_ZOOM || z === CELL_ZOOM - 1 ? await src.map.under(z + 1, under) : null;
+      const below = new Map(z === FILLED_ZOOM ? next?.map((t) => [t.id, t]) : []);
+      const near: SourceTile[] = z === CELL_ZOOM - 1 ? [...next!] : [];
+      if (z === WORLD_ZOOM && numbered) await each(numbered, 6, async (square) => void near.push(...(await src.map.under(CELL_ZOOM, square))));
+      const plated = Map.groupBy(PLATE_ZOOMS.includes(z) ? near : [], (t) => above(t.id, z));
       const tiles = all.filter((t) => !only || only.has(t.id));
       const batches = Array.from({ length: Math.ceil(tiles.length / 64) }, (_, i) => tiles.slice(i * 64, i * 64 + 64));
       await each(batches, 6, async (batch) => {
         const p = await packers.run({
           kind: "tiles",
           tiles: batch,
-          ...(next && {
+          ...(plated.size && { numbered: batch.flatMap((t) => plated.get(t.id) ?? []) }),
+          ...(below.size && {
             below: batch.flatMap((t) => {
               const [from] = idsUnder(z + 1, tileOf(t.id));
               return [0, 1, 2, 3].flatMap((i) => below.get(from + i) ?? []);
