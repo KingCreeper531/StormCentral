@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCalmMap } from "@/hooks/use-calm-map";
 import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
-import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
+import { STILL, useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
 import { useStormsSeen } from "@/hooks/use-overhead";
 import { useT } from "@/lib/i18n/use-t";
@@ -327,9 +327,10 @@ export function SevereMode() {
   const scale = <ScaleWords family={product.family} className="[--scale-h:8px]" />;
 
   // Under a warning to act on, the loop stays with this storm: the model's hours only come when somebody picks one.
+  const still = useMediaQuery(STILL);
   const playsTo = !archived && opening.opening.warning ? "hour" : null;
   return (
-    <LoopProvider options={{ ...data.loopOptions, playsTo }}>
+    <LoopProvider options={{ ...data.loopOptions, playsTo, autoplay: !still }}>
       <LoopKeys />
       <RadarReading archived={archived} model={opening} />
       <Page

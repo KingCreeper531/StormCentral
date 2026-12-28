@@ -56,7 +56,16 @@ export function ColorLine({ data: d }: { data: RadarData }) {
           {t("Colors hard to tell apart?")}
         </button>
       )}
-      <IconButton size="sm" label={t("Close")} onClick={() => done("closed")} className="shrink-0">
+      <IconButton
+        size="sm"
+        label={t("Close")}
+        onClick={(e) => {
+          done("closed");
+          // From a keyboard: on to the map, not back to the top of the page.
+          if (!e.detail) document.querySelector<HTMLElement>(".maplibregl-canvas")?.focus({ preventScroll: true });
+        }}
+        className="shrink-0"
+      >
         <X className="size-3.5" aria-hidden />
       </IconButton>
     </div>

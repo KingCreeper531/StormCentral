@@ -3,6 +3,7 @@
 import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
 import Link from "@/components/ui/link";
+import { STILL, useMediaQuery } from "@/hooks/use-media-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFeed } from "@/hooks/later-queries";
@@ -151,7 +152,8 @@ export default function RadarStage({
   const alerts = useMapAlerts().all;
   const [map, setMap] = useState<MlMap | null>(null);
   const [saver] = useState(dataSaver);
-  const whole = useRadarLoop({ site: null, product: "N0Q", over: { map, place: loc }, frameCount: 10, speed: 1, crossfade: true, saves: saver });
+  const still = useMediaQuery(STILL);
+  const whole = useRadarLoop({ site: null, product: "N0Q", over: { map, place: loc }, frameCount: 10, speed: 1, crossfade: true, saves: saver, autoplay: !still });
   // The map may reach a radar at its edge: at the place there's none all the same, and no time that says otherwise.
   const seen = useMemo(() => areaAt(loc) !== null, [loc]);
   const loop: RadarLoop = seen ? whole : { ...whole, frames: [], index: 0, playing: false, isLoading: false, unavailable: "nowhere" };
