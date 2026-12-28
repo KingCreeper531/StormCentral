@@ -1,0 +1,70 @@
+# Storms over Mexico seen from space: the test
+
+Written down before anything was trained or counted. A change after that is listed at the end, with its reason.
+
+## The question
+
+Can a picture made from the weather satellite show where storms are over Mexico, well enough to put on a map for people who have no radar? NOAA's own rain rate from the same satellite could not (ARCHITECTURE.md, "No satellite rain").
+
+The idea is GREMLIN's (Hilburn, Ebert-Uphoff and Miller, arXiv 2004.07906): a small neural network learns from US radar what infrared pictures and lightning look like where it storms. They trained on three warm months east of 105° west, on days with many storm reports, and call it an open question how well it does elsewhere. So a good score in the US proves nothing for Mexico, and quiet days belong in the test.
+
+## The data, all from NOAA's public buckets
+
+- **Satellite**: GOES-19's 5-minute pictures (`ABI-L2-CMIPC`), channels 7, 8, 10, 11, 13 and 15, the newest and channel 13 from 15 and 30 minutes before. They reach south to about 15° north.
+- **Lightning**: GOES-19's `GLM-L2-LCFA`, flashes and groups of the last 10 minutes.
+- **Truth to learn from**: MRMS `MergedReflectivityQCComposite_00.50`, only within 230 km of a US radar.
+- **Truth in Mexico**: the airports' own reports (Iowa Environmental Mesonet's archive). Never used for training.
+- Only what was there at the time of the picture goes in: nothing newer than the moment itself.
+- A grid of 0.04°, about 4 km, from 14 to 37° north and 118 to 79° west. The highest radar value in a cell counts. Clouds are moved to where they stand over the ground, by a height guessed from their temperature.
+- Visible channels, ground height and Puerto Rico aren't in the first version. Each may be tried on the choosing days.
+
+## The days
+
+From 2025-04-08, when GOES-19 had taken over, to 2026-12-26. Whole days at fixed steps, so nobody picks storms: in every 12 days, days 0 and 3 are for **training**, day 6 for **choosing**, day 9 for the **test**. At least two days lie between any two sets.
+
+- Training and choosing: 8 moments a day, 3 hours apart, starting at 0, 1 or 2 UTC in turn.
+- Test: 12 moments a day at 45 minutes past the hour, when Mexican airports report, on even and odd hours in turn.
+- The test days are opened once, at the end, for all methods together. The network, its cut-offs and this file are pushed before.
+
+## What is compared
+
+1. The network.
+2. NOAA's rain rate (`ABI-L2-RRQPEF`), the one that failed: storms from 10 mm/h, rain from 0.5 mm/h.
+3. A plain rule: cloud tops colder than a cut-off chosen on the choosing days, or lightning.
+
+If the network doesn't beat the plain rule, the plain rule is the better answer.
+
+## What counts
+
+**Storm**: radar 35 dBZ or more. **Rain**: 20 dBZ or more. The cut-offs are chosen on the choosing days, with radar and with airports.
+
+**Against radar** (south Texas and Arizona within 300 km of the border, and everything together):
+- *found*: of the radar's storm cells, how many have a shown one within 10 km;
+- *false*: of the shown cells, how many have no radar storm within 10 km.
+- The same without the 10 km, as a second line.
+
+**At Mexican airports**, report by report, the nearest one within 10 minutes of the picture:
+- *found*: of the reports with thunder at the airport (TS, not VCTS) or heavy rain (+), how many have a shown storm within 15 km, about as far as thunder is heard;
+- *false*: of the moments with a shown storm over the airport (within 4 km), how many have no rain, thunder, shower or storm nearby in any report from 30 minutes before to 30 after. Moments without two reports in that hour don't count.
+- For rain: the same with any rain, and shown rain over the airport.
+
+Separately for: thunder and heavy rain; steady rain without thunder; May to October and November to April; coast (under 200 m) and highland (over 1,000 m); day and night. A group with fewer than 100 reports, or fewer than 100 shown moments, is "too few to say".
+
+**Ranges**: 95 %, from drawing whole days again 2,000 times.
+
+## What it must reach to be shown at all
+
+For storms, all of these on the test days:
+- at least 60 of 100 found and at most 40 of 100 false, against the radars near the border **and** at Mexican airports;
+- clearly better than NOAA's rain rate and than the plain rule: hits divided by hits, misses and false alarms together is higher, and the range of the difference stays above zero;
+- no storm with frequent lightning left out: where the satellite sees 5 flashes or more in 10 minutes within some 10 km, a storm is always drawn, whatever the network says. False ones from this rule count like any other.
+
+A group that has enough reports and finds fewer than 50 or has more than 50 false isn't shown for that place or season.
+
+Rain has to reach the same 60 and 40 by itself. If only storms do, only storms are shown, and the map says so. If they don't either, that is the answer, and nothing is shown.
+
+## What the test can't tell
+
+An airport is one point, and its report covers the minutes around it. Some report only by day, or leave thunder out. A storm between airports is seen by nobody. Radar near the border is nearer to Mexico's weather than Kansas is, but it isn't the highlands or the tropics.
+
+## Changes
