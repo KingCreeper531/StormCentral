@@ -2,6 +2,7 @@ import { HttpError } from "../api/http";
 import { alertsFeed } from "./alerts";
 import type { LatLon } from "../geo";
 import { inTime } from "../in-time";
+import type { AlertsResponse } from "../api/types";
 import type { HazardsResponse } from "./hazards";
 import { held } from "../until-there";
 import type { Feed } from "./types";
@@ -109,37 +110,48 @@ export async function browserFeed<T>(url: string, server: Server<T>, signal?: Ab
 
 /**
  * The weather service may take a question and say nothing. It's given up on after 12 seconds, which is long under a
- * tornado warning: after this long our server is asked as well, and the first answer counts.
+ * tornado warning: after this long our server's answer counts as well, whatever it says.
  */
 const BESIDE_MS = 4_000;
+/**
+ * For a place our server is asked this soon already, but its answer only shows before those 4 seconds if a warning is in
+ * it: that shouldn't wait. A list with none may be a minute old, and "no warnings" for a moment, before the weather
+ * service's own list has one, must not be.
+ */
+const ASK_MS = 2_000;
 /** After such a silence our server is asked at once for this long, or it would be those seconds again every minute. */
 const QUIET_MS = 2 * 60_000;
 let quietUntil = 0;
 
+/** Our server's list for a place says that a warning is in effect, and is no older one standing in. */
+const warns = ({ alerts, old, from }: AlertsResponse) => !old && !from && alerts.some((a) => a.event.endsWith(" Warning"));
+
 async function beside<T>(load: () => Promise<T>, server: () => Promise<T>, signal?: AbortSignal, late?: (data: T) => void, country = false): Promise<T> {
   const start = Date.now();
+  const quiet = start < quietUntil;
   // A bad request is just as bad on the server; anything else (CORS, a network error) gets one more try there. So does the
   // country's question, which has no place in it that could be wrong: our server can ask it in other words (feeds/alerts.ts).
   const final = (err: unknown) => signal?.aborted || (!country && err instanceof HttpError && err.status === 400);
   const own = load();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const waited = new Promise<boolean>((r) => (timer = setTimeout(() => r(true), start < quietUntil ? 0 : BESIDE_MS)));
-  const heard = own.then(
-    () => {
-      if (Date.now() - start < BESIDE_MS) quietUntil = 0;
-      return false;
-    },
-    () => false,
+  /** Whether the weather service says nothing until this long after the question. */
+  const silent = (ms: number) =>
+    new Promise<boolean>((is) => {
+      const timer = setTimeout(is, start + ms - Date.now(), true);
+      const heard = () => (clearTimeout(timer), is(false));
+      own.then(heard, heard);
+    });
+  own.then(
+    () => Date.now() - start < BESIDE_MS && (quietUntil = 0),
+    () => {},
   );
-  const silent = await Promise.race([heard, waited]);
-  clearTimeout(timer);
-  if (silent) quietUntil = Date.now() + QUIET_MS;
-  const ours = silent ? server() : undefined;
+  const ours = (await silent(quiet ? 0 : country ? BESIDE_MS : ASK_MS)) ? server() : undefined;
   const mine = own.catch((err: unknown) => {
     if (final(err)) throw err;
     return ours ?? server();
   });
   if (!ours) return mine;
+  const long = quiet ? Promise.resolve(true) : silent(BESIDE_MS);
+  void long.then((is) => is && (quietUntil = Date.now() + QUIET_MS));
   // Our server's list may be a minute or two old and lack the newest warning: what the weather service still says after
   // it is handed over too (`late`), and the page keeps the newer of the two (lib/warnings-age: newest).
   let served = false;
@@ -147,7 +159,12 @@ async function beside<T>(load: () => Promise<T>, server: () => Promise<T>, signa
     (data) => served && late?.(data),
     () => {},
   );
-  return Promise.race([mine, ours.then((data) => ((served = true), data), () => own)]);
+  const counts = async (data: T) => {
+    if (country || !warns(data as AlertsResponse)) await long;
+    served = true;
+    return data;
+  };
+  return Promise.race([mine, ours.then(counts, () => own)]);
 }
 
 /**

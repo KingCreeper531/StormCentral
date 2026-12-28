@@ -97,17 +97,18 @@ describe("browserFeed", () => {
       vi.unstubAllGlobals();
     });
 
-    it("come from our server, asked after four seconds, and at once for the next two minutes", async () => {
+    it("come from our server, asked after two seconds and counting after four, and both at once for the next two minutes", async () => {
       const ours = () => after(500, from("server"));
-      expect(await ask(hangs, ours)).toEqual({ who: "server", at: 4.5, asked: [4] });
+      expect(await ask(hangs, ours)).toEqual({ who: "server", at: 4, asked: [2] });
       expect(await ask(hangs, ours)).toEqual({ who: "server", at: 0.5, asked: [0] });
       expect(await ask(hangs, ours, "/api/alerts?scope=national")).toEqual({ who: "server", at: 0.5, asked: [0] });
     });
 
-    it("come from whichever answers first, and our server isn't asked when the weather service takes three seconds", async () => {
+    it("come from whichever answers first, and our server isn't asked when the weather service takes under two seconds", async () => {
       const slow = (ms: number) => () => after(ms, { features: [] });
-      expect(await ask(slow(3000), async () => from("server"))).toEqual({ who: "nws", at: 3, asked: [] });
-      expect(await ask(slow(6000), () => after(9000, from("server")))).toEqual({ who: "nws", at: 6, asked: [4] });
+      expect(await ask(slow(1900), async () => from("server"))).toEqual({ who: "nws", at: 1.9, asked: [] });
+      expect(await ask(slow(3000), async () => from("server"))).toEqual({ who: "nws", at: 3, asked: [2] });
+      expect(await ask(slow(6000), () => after(9000, from("server")))).toEqual({ who: "nws", at: 6, asked: [2] });
       // It's quick again: our server is left alone from the next question on.
       expect((await ask(slow(200), () => after(900, from("server")))).who).toBe("nws");
       expect((await ask(slow(200), async () => from("server"))).asked).toEqual([]);
@@ -115,20 +116,39 @@ describe("browserFeed", () => {
 
     it("come from the other one when one fails, and fail only when both do", async () => {
       const no = new HttpError("no", 503);
-      expect(await ask(() => after(8000, { features: [] }), () => after(100, no))).toEqual({ who: "nws", at: 8, asked: [4] });
+      expect(await ask(() => after(8000, { features: [] }), () => after(100, no))).toEqual({ who: "nws", at: 8, asked: [2] });
       expect(await ask(hangs, () => after(100, no))).toMatchObject({ at: 12, asked: [0] });
       expect(await ask(hangs, () => after(15_000, from("server")))).toEqual({ who: "server", at: 15, asked: [0] });
     });
 
     it("are handed over once more when the weather service still answers after our server, and only then", async () => {
       const slow = (ms: number) => () => after(ms, { features: [] });
-      expect(await ask(slow(7000), () => after(200, from("server")))).toEqual({ who: "server", at: 4.2, asked: [4], later: [{ who: "nws", at: 7 }] });
+      expect(await ask(slow(7000), () => after(200, from("server")))).toEqual({ who: "server", at: 4, asked: [2], later: [{ who: "nws", at: 7 }] });
       // Quick again, but our server was quicker.
       expect(await ask(slow(600), () => after(100, from("server")))).toEqual({ who: "server", at: 0.1, asked: [0], later: [{ who: "nws", at: 0.6 }] });
       // The weather service first, or our server not at all: there's one answer.
-      expect(await ask(slow(5000), () => after(3000, from("server")))).toEqual({ who: "nws", at: 5, asked: [4] });
+      expect(await ask(slow(5000), () => after(4000, from("server")))).toEqual({ who: "nws", at: 5, asked: [2] });
       expect(await ask(slow(5000), () => after(100, new HttpError("no", 503)))).toEqual({ who: "nws", at: 5, asked: [0] });
       expect(await ask(hangs, () => after(200, from("server")))).toEqual({ who: "server", at: 0.2, asked: [0] });
+    });
+
+    describe("where our server says something else", () => {
+      const out = (event: string, more = {}) => ({ ...from("server"), alerts: [{ event }], ...more });
+      const slow = (ms: number) => () => after(ms, { features: [] });
+      it("show its warning as soon as it's there, and what the weather service still says after it", async () => {
+        expect(await ask(slow(3000), () => after(100, out("Tornado Warning")))).toEqual({ who: "server", at: 2.1, asked: [2], later: [{ who: "nws", at: 3 }] });
+        expect(await ask(hangs, () => after(100, out("Winter Storm Warning")))).toEqual({ who: "server", at: 2.1, asked: [2] });
+      });
+      it("never show its \"none\" for a moment before the weather service's own list: a new warning may be in that", async () => {
+        for (const list of [from("server"), out("Flood Watch"), out("Tornado Warning", { old: 150 }), out("Tornado Warning", { from: "iem" })]) {
+          await ask(slow(200), async () => list); // (quick again)
+          expect(await ask(slow(3000), () => after(100, list))).toEqual({ who: "nws", at: 3, asked: [2] });
+        }
+      });
+      it("wait as long as ever for the country's list", async () => {
+        await ask(slow(200), async () => from("server"));
+        expect(await ask(slow(6000), () => after(100, out("Tornado Warning")), "/api/alerts?scope=national")).toMatchObject({ who: "server", at: 4.1, asked: [4] });
+      });
     });
 
     it("aren't asked of our server for a place the weather service says it can't answer for", async () => {
