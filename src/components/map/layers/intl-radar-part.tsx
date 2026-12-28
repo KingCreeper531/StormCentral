@@ -1,13 +1,17 @@
 "use client";
 
 /** Other countries' radar on the map. A file of its own, for when some of it is in view: few look there. The note about it comes with it, and map-notes.tsx says when neither can be had. */
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntlTimes } from "@/hooks/radar-queries";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, matchFrames, type IntlRadar, type MapRadarId } from "@/lib/radar/intl";
 import { credited } from "@/lib/radar/own/credits";
 import { paintedFrames } from "@/lib/radar/recolor-client";
+import { useAbroad } from "@/store/abroad-store";
 import { MatchedFrames, type MatchedProps } from "./intl-radar-layer";
+
+/** Our server doesn't try a picture that failed any sooner than after a minute (own-radar/service.ts). */
+const AGAIN_MS = 65_000;
 
 export { OwnRadarNote } from "../../radar/own-radar-note";
 
@@ -48,8 +52,31 @@ function MatchedSource({ source, times: listed, loopTimes, index, opacity, cross
     const { frames, index: at } = matchFrames(source, times, loopTimes, source.mayLag ?? source.stepMin * 2 + 2);
     return { frames: credited(source.id, frames), index: at };
   }, [source, times, loopTimes]);
+  const tell = useAbroad((s) => s.tell);
+  const again = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onDrawn = useCallback<NonNullable<MatchedProps["onDrawn"]>>(
+    (m, now, due, done) => {
+      // While the one before still stands, the note mustn't give it the next one's time.
+      tell(source.id as MapRadarId, !now ? "none" : now !== due || !done.has(now.id) ? "loading" : done.get(now.id) ? "failed" : "in");
+      // Not only with the next picture: until then the map would be empty.
+      if ([...done.values()].includes(true))
+        again.current ??= setTimeout(() => {
+          again.current = null;
+          m.retry();
+        }, AGAIN_MS);
+    },
+    [tell, source.id],
+  );
+  useEffect(
+    () => () => {
+      if (again.current) clearTimeout(again.current);
+      again.current = null;
+      tell(source.id as MapRadarId, "none");
+    },
+    [tell, source.id],
+  );
   // Reading a picture back gives noise in some browsers: painted from that, rain would stand where there is none. The map says that this radar is missing.
   const missing = !useCanRecolor() && !!source.beyondNoaa;
   const frames = useMemo(() => (missing ? [] : source.beyondNoaa ? paintedFrames(matched.frames, safe ? "safe" : "noaa") : safe && source.times === "own" ? paintedFrames(matched.frames, "safe") : matched.frames), [source, matched, safe, missing]);
-  return <MatchedFrames frames={frames} index={missing ? -1 : (matched.index[index] ?? -1)} opacity={opacity} crossfadeMs={crossfadeMs} shownOnly={shownOnly} going={missing ? -1 : (matched.index[going] ?? -1)} onWait={onWait} />;
+  return <MatchedFrames frames={frames} index={missing ? -1 : (matched.index[index] ?? -1)} opacity={opacity} crossfadeMs={crossfadeMs} shownOnly={shownOnly} going={missing ? -1 : (matched.index[going] ?? -1)} onWait={onWait} onDrawn={onDrawn} />;
 }

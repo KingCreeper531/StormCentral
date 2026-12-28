@@ -20,16 +20,18 @@ export interface MatchedProps {
   shownOnly?: boolean;
   going?: number;
   onWait?: RadarLoop["onWait"];
+  /** After every change: the frame that shows, the one that should, and those that are in or failed (true). */
+  onDrawn?: (m: RadarLayerManager, now: RadarFrame | undefined, due: RadarFrame | undefined, done: ReadonlyMap<string, boolean>) => void;
 }
 
 /** One source's frames on the map, showing whichever matches the loop's current time (none: hidden). Until that one is in, the picture before it stays. */
-export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly = false, going = -1, onWait }: MatchedProps) {
+export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly = false, going = -1, onWait, onDrawn }: MatchedProps) {
   const { map } = useMapContext();
   const me = useId();
   const mgr = useRef<RadarLayerManager | null>(null);
   const alone = usePageHidden(RELEASE_HIDDEN_MS) || shownOnly;
-  /** The frames whose pictures are in, or failed. */
-  const done = useRef(new Set<string>());
+  /** The frames whose pictures are in, or failed (true). */
+  const done = useRef(new Map<string, boolean>());
   const shown = useRef<RadarFrame | null>(null);
   const draw = useRef(() => {});
   useEffect(() => {
@@ -38,7 +40,7 @@ export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly =
     const m: RadarLayerManager = new RadarLayerManager(map as unknown as RadarMap, {
       beforeId: () => SLOTS.heat,
       onStatus: (s) => {
-        done.current = new Set(m.frameList.filter((_, i) => s.ready[i] || s.failed[i]).map((f) => f.id));
+        done.current = new Map(m.frameList.flatMap((f, i) => (s.ready[i] || s.failed[i] ? [[f.id, s.failed[i]!]] : [])));
         draw.current();
       },
     });
@@ -47,7 +49,7 @@ export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly =
       if (mapAlive(map)) m.destroy();
       mgr.current = null;
       shown.current = null;
-      done.current = new Set();
+      done.current = new Map();
     };
   }, [map]);
   useEffect(() => {
@@ -66,9 +68,10 @@ export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly =
       m.show(now ? all.findIndex((f) => f.id === now.id) : -1);
       shown.current = now ?? null;
       onWait?.(me, !!next && !done.current.has(next.id));
+      onDrawn?.(m, now, due, done.current);
     };
     draw.current();
-  }, [frames, index, going, alone, map, onWait, me]);
+  }, [frames, index, going, alone, map, onWait, onDrawn, me]);
   useEffect(() => () => onWait?.(me, false), [onWait, me]);
   useEffect(() => mgr.current?.setOpacity(opacity), [opacity, map]);
   useEffect(() => mgr.current?.setCrossfade(crossfadeMs), [crossfadeMs, map]);

@@ -5,9 +5,11 @@ import { useT } from "@/lib/i18n/use-t";
 import { type INTL_RADARS, intlMinutes, intlRadarsInView, matchFrames, type MapRadarId } from "@/lib/radar/intl";
 import { agoInText } from "@/lib/time";
 import { untilIn } from "@/lib/weather/view";
+import { type PictureState, useAbroad } from "@/store/abroad-store";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
+const NOTE = "overlay px-2.5 py-1 text-xs text-ink-2 tabular";
 /** From here on a picture is told to be old. */
 const OLD_MS = 20 * 60_000;
 
@@ -17,17 +19,19 @@ const OLD_MS = 20 * 60_000;
  */
 export function OwnRadarNote({ data: d }: { data: RadarData }) {
   const { bbox } = d;
+  const states = useAbroad((s) => s.states);
   if (!bbox) return null;
   return intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north])
-    .filter((r) => r.times === "own")
-    .map((r) => <When key={r.id} data={d} r={r} />);
+    .map((r) => (r.times === "own" || states[r.id] === "failed") && <When key={r.id} data={d} r={r} state={states[r.id]} />);
 }
 
-function When({ data: d, r }: { data: RadarData; r: (typeof INTL_RADARS)[MapRadarId] }) {
+function When({ data: d, r, state }: { data: RadarData; r: (typeof INTL_RADARS)[MapRadarId]; state: PictureState | undefined }) {
   const t = useT();
   const { loop } = useLoop();
   const [list] = useIntlTimes([r.id], intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
   const times = list?.data?.times;
+  // An empty map mustn't pass for a dry one. (Not spoken on every round of the loop: the place's own sentence says it too.)
+  if (state === "failed") return <p className={NOTE}>{t("The radar for {places} couldn't be loaded.", { places: t(r.country) })}</p>;
   // Without a list the note about what couldn't be loaded says so (map-notes.tsx).
   if (!times?.length) return null;
   const shown = loop.frames[loop.index];
@@ -36,10 +40,11 @@ function When({ data: d, r }: { data: RadarData; r: (typeof INTL_RADARS)[MapRada
   const at = m ? m.frames[m.index[0]!]?.time : Date.parse(times.at(-1)!);
   // Measured against the moment the loop shows: an earlier frame isn't old for being earlier.
   const old = at !== undefined && (shown && loop.index < loop.liveCount - 1 ? shown.time : d.now) - at > OLD_MS;
+  if (at !== undefined && state === "loading") return <p className={NOTE}>{t("Loading radar")}</p>;
   const place = t(r.country);
   const when = at !== undefined && { place, time: untilIn(d.timeZone, at, d.now, t), ago: agoInText(at, d.now, t) };
   return (
-    <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">
+    <p className={NOTE}>
       {!when ? t("Radar in {place}: no picture for this time.", { place }) : old ? t("Radar in {place}: {time}, {ago}. That is old: rain has moved since.", when) : t("Radar in {place}: {time}, {ago}. Striped: no radar sees it.", when)}
     </p>
   );
