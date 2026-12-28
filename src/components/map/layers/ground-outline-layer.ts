@@ -1,5 +1,5 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, GeoJSONSource, Map as MlMap } from "maplibre-gl";
-import { allPieces, edgesOf, TIERS, type Edge } from "@/lib/map/ground-outline";
+import { allPieces, edgesOf, TIERS, type Edge, type View } from "@/lib/map/ground-outline";
 import { buildings3dBefore } from "@/lib/map/buildings-3d";
 import { parseColor } from "@/lib/map-mark-colors";
 import { compiled, type Program } from "@/lib/living/gl";
@@ -16,6 +16,8 @@ const PIECE_PX = 10;
  * another warning. MapLibre tells of that only once its worker has cut the tiles, which takes seconds on a busy phone.
  */
 const AGAIN_MS = 500;
+/** And while it moves they're set for new ground no sooner than after this. */
+const SET_MS = 1500;
 
 /** One piece is one instance: its two ends, and the line's look. */
 const VERTEX = `#version 300 es
@@ -98,6 +100,9 @@ export class GroundOutline implements CustomLayerInterface {
   private count = 0;
   private origin = [0, 0] as readonly [number, number];
   private asked = 0;
+  /** When the pieces were set, and where. */
+  private set = 0;
+  private around: View = { west: 0, south: 0, east: 0, north: 0 };
   private made = "";
   private turn = 0;
   /** The ground's height and the opened warning, as the pieces were made for. */
@@ -146,12 +151,21 @@ export class GroundOutline implements CustomLayerInterface {
     const turn = ++this.turn;
     const data = await this.map?.getSource<GeoJSONSource>(WARNINGS_SRC)?.getData();
     if (turn !== this.turn || !this.map) return;
-    this.edges = data?.type === "FeatureCollection" ? edgesOf(data) : [];
-    this.anew();
+    const edges = data?.type === "FeatureCollection" ? edgesOf(data) : [];
+    const others = JSON.stringify(edges) !== JSON.stringify(this.edges);
+    this.edges = edges;
+    // Setting the pieces costs a slow phone a picture: while the map moves only for another shape, or where none are set yet. Finer ground can wait until it rests.
+    if (others || !this.map.isMoving() || (!this.covers(this.map) && performance.now() - this.set > SET_MS)) this.anew();
   }
   private readonly anew = () => {
     if (this.place()) this.map?.triggerRepaint();
   };
+
+  private covers(map: MlMap): boolean {
+    const b = map.getBounds();
+    const { west, south, east, north } = this.around;
+    return b.getWest() >= west && b.getSouth() >= south && b.getEast() <= east && b.getNorth() <= north;
+  }
 
   private standing(map: MlMap): string {
     const open = map.getLayer("warn-selected") && (map.getFilter("warn-selected") as unknown[] | undefined)?.[2];
@@ -168,8 +182,10 @@ export class GroundOutline implements CustomLayerInterface {
     const shown = !!map.getTerrain()?.exaggeration && map.getPitch() >= FROM_PITCH && map.getZoom() >= NEAR && this.edges.length > 0;
     const b = map.getBounds();
     const [mx, my] = [(b.getEast() - b.getWest()) * 0.1, (b.getNorth() - b.getSouth()) * 0.1];
+    this.set = performance.now();
+    this.around = { west: b.getWest() - mx, south: b.getSouth() - my, east: b.getEast() + mx, north: b.getNorth() + my };
     const step = (PIECE_PX * 360) / (512 * 2 ** map.getZoom());
-    const inView = (edges: readonly Edge[]) => allPieces(edges, { west: b.getWest() - mx, south: b.getSouth() - my, east: b.getEast() + mx, north: b.getNorth() + my }, step);
+    const inView = (edges: readonly Edge[]) => allPieces(edges, this.around, step);
     const lines = shown ? inView(this.edges.filter((e) => e.drawn)) : [];
     const band = shown && open ? inView(this.edges.filter((e) => e.whole && e.id === open).map((e) => ({ ...e, color: "#ffffff", casing: "#000000", width: e.width + BAND, gap: 0 }))) : [];
     const pieces = [...band, ...lines];
