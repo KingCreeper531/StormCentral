@@ -125,6 +125,14 @@ describe("the next three hours under a warning the forecast missed", () => {
     expect([toronto.unanswered, doubt(toronto)]).toEqual([true, UNANSWERED]);
     expect(page(toronto, none)).not.toMatch(DRY);
     expect(page(toronto, [...none.slice(0, 4), 1, 1, ...none.slice(6)])).toMatch(/Rain/);
+    // One in it that nobody can read, a list that may lack some, or an old one: "Clear" and "Dry until" would be a promise.
+    for (const lacks of [{ unread: 1 }, { partial: true }]) {
+      const m = model({ alerts: [], ...lacks });
+      expect([m.unanswered, doubt(m)], JSON.stringify(lacks)).toEqual([true, UNANSWERED]);
+      expect(page(m, none)).not.toMatch(DRY);
+    }
+    const good = model({ alerts: [] });
+    expect([good.asking, good.unanswered, good.doubt]).toEqual([false, false, null]);
     const down = { ...model({ alerts: [] }), unanswered: true };
     expect(page(down, none)).not.toMatch(DRY);
     expect(doubt({ ...model({ alerts: [alert("Tornado Watch")] }), unanswered: true })).toBe(0);
