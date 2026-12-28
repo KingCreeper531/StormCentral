@@ -174,6 +174,8 @@ export function restorePacks(sources: Record<string, Uint8Array<ArrayBuffer>[]>)
     const read = packs.map((bytes): SavedPack => ({ bytes, alerts: kind.decode(bytes) }));
     // Made with other shapes than ours now: their numbers mean other zones.
     const ours = kind === FULLY || (zoneBook() && read.every((p) => p.alerts.every((a) => (partsOf(a)?.build ?? zoneBook()!.build) === zoneBook()!.build)));
+    // The US map in full says nothing of zones: taken from there, its alerts would never be drawn by them.
+    if (name === "nws" && zoneBook()) return [];
     return ours ? [[name, packs.length ? read : [], kind] as const] : [];
   });
   // An alert that is there both ways is the one that knows its zones.
