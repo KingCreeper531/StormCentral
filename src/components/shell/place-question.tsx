@@ -1,7 +1,7 @@
 "use client";
 
 import { LocateFixed, MapPin, Search, X } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { TYPE_ON_LINUX, useGeolocate } from "@/hooks/use-geolocate";
 import { useQuestionRoom } from "@/hooks/use-question-room";
 import { isExample } from "@/lib/first-visit";
@@ -54,6 +54,10 @@ export function PlaceQuestion() {
           : "";
   const room = useQuestionRoom(box, foot, `${t.lang} ${place} ${said} ${saved.length}`);
   const bar = room?.as === "bar";
+  // Whoever said no types the town: that search opens by itself, or it was four taps to the weather.
+  useEffect(() => {
+    if (denied) setPaletteOpen(true);
+  }, [denied, setPaletteOpen]);
   useLayoutEffect(() => () => void setTimeout(toPlace, FOCUS_MS), []);
 
   const here = (
