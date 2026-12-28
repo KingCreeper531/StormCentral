@@ -164,9 +164,12 @@ export function basemapUrl(id: Exclude<BasemapId, "auto">, maptilerKey?: string)
   return `https://basemaps.cartocdn.com/gl/${name}-gl-style/style.json`;
 }
 
-/** The OLED pass on the dark basemap: background and water pulled to near-black. */
+/**
+ * The OLED pass on the dark basemap: the land pulled to near-black. The water stays a dark blue one can tell from it: people
+ * find themselves by coasts, lakes and rivers first. Radar's lightest rain is a far lighter, grayer blue.
+ */
 export const DARK_LAND = "#030406";
-export const DARK_WATER = "#070b12";
+export const DARK_WATER = "#0d1e30";
 
 /** MapLibre looks for its worker beside its own file, which the bundler moves: this is the copy we serve (scripts/). */
 export const mapWorkerUrl = (version: string) => `/vendor/maplibre-gl-worker.mjs?v=${version}`;
@@ -281,7 +284,7 @@ export function layerGroup(layer: BaseLayer): LayerGroup | null {
   const sl = layer["source-layer"] ?? "";
   if (layer.type === "background") return "land";
   if (layer.type === "symbol") {
-    if (sl === "place" || sl === "places") return "placeLabels";
+    if (sl === "place" || sl === "places" || layer.id === "place_city_far") return "placeLabels";
     if (sl === "transportation_name" || sl === "roads") return "roadLabels";
     if (sl === "water_name" || sl === "waterway" || sl === "water") return "waterLabels";
     if (["poi", "pois", "aerodrome_label", "housenumber", "buildings", "mountain_peak"].includes(sl)) return "poiLabels";

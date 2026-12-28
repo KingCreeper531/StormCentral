@@ -158,7 +158,7 @@ export const LISTED_TO_THE_END = /^eccc:|\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
 
 /**
  * Until when the last message about an event stays on the list, by event and place, as `Told`. Missing before that, it was
- * cancelled, replaced or lowered; after that, the next bulletin may only be late.
+ * cancelled, replaced or lowered; after that, which only happens to one without an end, the next bulletin may only be late.
  */
 export type Runs = Record<string, number>;
 
@@ -185,9 +185,3 @@ export type Missing = Record<string, number>;
 
 /** The first list without a warning whose notification was taken down for that, by event and the place's spot: a list from before it still has the warning, and that's no news. */
 export type Down = Record<string, number>;
-export const wasTakenDown = (down: Down, event: string, spot: string, listAt: number) => listAt < (down[`${event}@${spot}`] ?? 0);
-
-/** Drops those no server can be behind by. */
-export function forgetDown(down: Down, now: number) {
-  for (const [k, at] of Object.entries(down)) if (at + KEEP_MS < now) delete down[k];
-}

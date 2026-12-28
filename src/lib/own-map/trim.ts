@@ -20,7 +20,8 @@ const RULES: Record<string, Rule> = {
     if (type === 3) return ["kind"];
     // A creek in a concrete bed is a drain or a ditch.
     if (type === 2 && z >= 13 && (p.kind === "drain" || p.kind === "ditch")) return ["kind"];
-    if (type === 2) return z >= 8 && (p.kind === "river" || p.kind === "canal" || p.kind === "stream") ? (z >= 11 ? ["kind", ...NAMES] : ["kind"]) : null;
+    // The names, also where the style writes none yet: an open flood warning lights its river by them (river-layer).
+    if (type === 2) return z >= 8 && (p.kind === "river" || p.kind === "canal" || p.kind === "stream") ? ["kind", ...NAMES] : null;
     return p.name && p.kind !== "swimming_pool" && p.kind !== "fountain" ? ["kind", ...NAMES] : null;
   },
   boundaries: (p) => (p.kind_detail === 2 || p.kind_detail === 4 || p.kind_detail === 6 || p.kind === "macroregion" ? ["kind", "kind_detail"] : null),

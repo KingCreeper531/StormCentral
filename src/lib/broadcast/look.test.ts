@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanLook, DEFAULT_LOOK, isDefault, LOWER_KEYS, savedLook, TICKER_KEYS } from "./look";
+import { cleanLook, DEFAULT_LOOK, savedLook } from "./look";
+import { isDefault, LOWER_KEYS, TICKER_KEYS } from "./look-keys";
 
 describe("broadcast look", () => {
   it("keeps what's valid and drops the rest", () => {

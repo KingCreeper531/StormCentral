@@ -71,7 +71,7 @@ describe("dressStyle", () => {
     const order = style.layers.map((l) => l.id);
     const at = (id: string) => order.indexOf(id);
     const lines = streetLines(baseLayers, kinds, false);
-    expect(lines).toHaveLength(8);
+    expect(lines).toHaveLength(11);
     expect(order.slice(at(SLOTS.radar) + 1, at(SLOTS.streets))).toEqual(lines.map((l) => l.id));
     expect(at(SLOTS.streets)).toBeLessThan(at(SLOTS.warnings));
     const names = earlyStreetNames(baseLayers, DEFAULT_MAP_STYLE, { dark: true, satellite: false }).layers;

@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 import { noLeads, type AirportRecord, type ForecastRecord } from "@/lib/forecast-record";
 import { addWords, translator } from "@/lib/i18n/core";
 import { ES } from "@/lib/i18n/es";
-import { about30Text, closerText, recordLine, rowText } from "./record-text";
+import { recordLine } from "./record-text";
+import { about30Text, closerText, rowText } from "./record-text-more";
 
 addWords("es", ES);
 const [en, es] = [translator("en"), translator("es")];

@@ -1,18 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, asc, countDistinct, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
-import {
-  AUTO_HIDE_FLAGS,
-  avatarUrl,
-  PERMANENT_SUSPENSION,
-  type BlockedUserDto,
-  type Category,
-  type FlagReason,
-  type FlagTarget,
-  type QueueDto,
-  type QueueItemDto,
-  type SuspendedDto,
-} from "../community";
+import { avatarUrl, type BlockedUserDto, type Category, type FlagReason, type FlagTarget, type QueueDto, type QueueItemDto, type SuspendedDto } from "../community";
+import { AUTO_HIDE_FLAGS, PERMANENT_SUSPENSION } from "../community-more";
 import { getDb } from "../db/client";
 import { isModReason } from "../automod/reasons";
 import { automodHolds, blocks, comments, flags, posts, reportChecks, users } from "../db/schema";

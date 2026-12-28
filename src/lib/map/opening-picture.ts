@@ -5,7 +5,8 @@
  * drawn the same: land and borders (under the map, which stays clear until it has its own), the newest scan and the
  * outlines of the warnings (over it), from the very tiles, data and layers the map uses (nothing is loaded twice). components/map/opening-picture draws it; this is the pure part.
  */
-import { mapTileZoom, tileUrl, wmsTileUrl } from "../radar/nowcast-view";
+import { mapTileZoom } from "../radar/nowcast-view";
+import { tileUrl, wmsTileUrl } from "../radar/nowcast-tiles";
 import type { RadarFrame } from "../radar/frames";
 import { layerGroup, type BaseLayer, type LayerGroup } from "./style";
 

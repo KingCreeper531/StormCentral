@@ -616,6 +616,22 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   border-radius: var(--radius-panel);
 }
 
+/* Clear of a phone's camera, held sideways. */
+@utility safe-x {
+  padding-right: env(safe-area-inset-right);
+  padding-left: var(--safe-l);
+}
+
+/* The same for a page that runs to both edges: the strips beside it are the frame's, as those of the bars are. */
+@utility safe-sides {
+  border: 0 solid var(--color-frame);
+  border-right-width: env(safe-area-inset-right);
+  border-left-width: var(--safe-l);
+  @media (forced-colors: active) {
+    border-color: Canvas;
+  }
+}
+
 /* Small caption label (sentence case — no letter-spaced uppercase). */
 @utility label {
   font-size: 0.75rem;

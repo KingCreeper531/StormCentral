@@ -15,11 +15,11 @@ const OPENMAPTILES: BaseLayer[] = [
   { id: "Road", type: "line", source: "maptiler_planet", "source-layer": "transportation" },
   { id: "Building", type: "fill", source: "maptiler_planet", "source-layer": "building" },
 ];
-const ALL: StreetKind[] = ["house", "small", "main", "highway"];
+const ALL: StreetKind[] = ["shore", "house", "small", "main", "state", "highway"];
 const shows = { on: true, onAir: false, satellite: false, saveData: false };
 
 /** Which kinds draw a feature at a zoom. */
-function drawnAs(base: BaseLayer[], sourceLayer: string, type: 2 | 3, properties: Record<string, string>, zoom: number): string[] {
+function drawnAs(base: BaseLayer[], sourceLayer: string, type: 2 | 3, properties: Record<string, string | number | boolean>, zoom: number): string[] {
   return streetLines(base, ALL, false)
     .filter((l) => l.id.endsWith("-line") && l["source-layer"] === sourceLayer && l.minzoom <= zoom)
     .filter((l) => featureFilter(l.filter as never, "filter").filter({ zoom } as never, { type, properties } as never))
@@ -34,13 +34,13 @@ describe("streetKinds", () => {
   });
 
   it("leaves small streets and houses out of a video", () => {
-    expect(streetKinds({ ...shows, onAir: true })).toEqual(["main", "highway"]);
-    expect(streetKinds({ ...shows, onAir: true, satellite: true })).toEqual(["main", "highway"]);
+    expect(streetKinds({ ...shows, onAir: true })).toEqual(["shore", "main", "state", "highway"]);
+    expect(streetKinds({ ...shows, onAir: true, satellite: true })).toEqual(["shore", "main", "state", "highway"]);
   });
 
   it("leaves houses out over the satellite map and with data saver on", () => {
-    expect(streetKinds({ ...shows, satellite: true })).toEqual(["small", "main", "highway"]);
-    expect(streetKinds({ ...shows, saveData: true })).toEqual(["small", "main", "highway"]);
+    expect(streetKinds({ ...shows, satellite: true })).toEqual(ALL.filter((k) => k !== "house"));
+    expect(streetKinds({ ...shows, saveData: true })).toEqual(ALL.filter((k) => k !== "house"));
   });
 });
 
@@ -49,29 +49,30 @@ describe("streetLines", () => {
     const source = base[2]!.source!;
     for (const light of [false, true]) {
       const layers = streetLines(base, ALL, light);
-      expect(layers).toHaveLength(8);
+      expect(layers).toHaveLength(11);
       expect(new Set(layers.map((l) => l.source))).toEqual(new Set([source]));
       const style = { version: 8, sources: { [source]: { type: "vector", tiles: ["https://example.com/{z}/{x}/{y}"] } }, layers };
       expect(validateStyleMin(style as never)).toEqual([]);
     }
   });
 
-  it("starts with highways and ends with houses", () => {
+  it("starts with the coast and the states, then highways, and ends with houses", () => {
     const from = Object.fromEntries(streetLines(PROTOMAPS, ALL, false).map((l) => [l.id.split("-")[1], l.minzoom]));
-    expect(from).toEqual({ highway: 9, main: 10.5, small: 12.6, house: 15.5 });
+    expect(from).toEqual({ shore: 3, state: 3, highway: 5, main: 10.5, small: 12.6, house: 15.5 });
   });
 
   it("puts every edge under every line, and houses under streets", () => {
     expect(streetLines(PROTOMAPS, ALL, false).map((l) => l.id)).toEqual([
-      "street-house-edge", "street-small-edge", "street-main-edge", "street-highway-edge",
-      "street-house-line", "street-small-line", "street-main-line", "street-highway-line",
+      "street-shore-line",
+      "street-house-edge", "street-small-edge", "street-main-edge", "street-state-edge", "street-highway-edge",
+      "street-house-line", "street-small-line", "street-main-line", "street-state-line", "street-highway-line",
     ]);
   });
 
   it("gives an edge and its line the same shapes, so they are prepared one time", () => {
     const layers = streetLines(PROTOMAPS, ALL, false);
     const shape = (id: string) => ({ ...layers.find((l) => l.id === id)!, id: "", paint: {} });
-    for (const kind of ALL) expect(shape(`street-${kind}-edge`)).toEqual(shape(`street-${kind}-line`));
+    for (const kind of ALL.filter((k) => k !== "shore")) expect(shape(`street-${kind}-edge`)).toEqual(shape(`street-${kind}-line`));
   });
 
   it("is stronger on the light map", () => {
@@ -94,6 +95,20 @@ describe("streetLines", () => {
     for (const [kind, detail] of [["path", "footway"], ["rail", "rail"], ["aeroway", "runway"], ["ferry", ""]]) expect(road(kind!, detail!)).toEqual([]);
     expect(drawnAs(PROTOMAPS, "buildings", 3, { kind: "building" }, 16)).toEqual(["house"]);
     expect(drawnAs(PROTOMAPS, "buildings", 3, { kind: "building_part" }, 16)).toEqual([]);
+  });
+
+  it("draws only the widest highways from afar, and no ramps until they can be told apart", () => {
+    const road = (more: Record<string, string | boolean>, zoom: number) => drawnAs(PROTOMAPS, "roads", 2, { kind: "highway", ...more }, zoom);
+    expect([4, 5, 7].map((z) => road({ kind_detail: "motorway" }, z))).toEqual([[], ["highway"], ["highway"]]);
+    expect([6, 7].map((z) => road({ kind_detail: "trunk" }, z))).toEqual([[], ["highway"]]);
+    expect([8, 9].map((z) => road({ kind_detail: "motorway", is_link: true }, z))).toEqual([[], ["highway"]]);
+  });
+
+  it("draws the coast of every water but pools, and the lines of states and countries but not of counties", () => {
+    for (const kind of ["ocean", "lake", "water"]) expect(drawnAs(PROTOMAPS, "water", 3, { kind }, 6)).toEqual(["shore"]);
+    expect(drawnAs(PROTOMAPS, "water", 3, { kind: "swimming_pool" }, 16)).toEqual([]);
+    expect(drawnAs(PROTOMAPS, "water", 2, { kind: "river" }, 12)).toEqual([]);
+    expect([2, 4, 6].map((kind_detail) => drawnAs(PROTOMAPS, "boundaries", 2, { kind_detail }, 6))).toEqual([["state"], ["state"], []]);
   });
 
   it("sorts OpenMapTiles' roads the same way", () => {

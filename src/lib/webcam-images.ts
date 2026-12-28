@@ -1,5 +1,6 @@
 /** Where each source keeps its cameras' pictures. */
-import { WEBCAM_SOURCES, type Webcam } from "./webcams";
+import { type Webcam } from "./webcams";
+import { WEBCAM_SOURCES } from "./webcam-sources";
 
 /** The camera's latest picture. */
 export function webcamImage(cam: Pick<Webcam, "source" | "key">): string {

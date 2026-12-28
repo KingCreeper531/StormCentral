@@ -15,7 +15,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { floodLevel } from "@/lib/alerting/told";
 import { useFormat } from "@/hooks/use-format";
-import { EmptyState } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 
 /** "25 min left", "Starts in 6 h" for one that hasn't begun. */
 function timeLeft(a: WeatherAlert, now: number, t: Translator, timeZone: PlaceZone): string {
