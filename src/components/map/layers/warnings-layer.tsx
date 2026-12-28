@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
+import { onPaint, paintVersion, thePainter } from "@/lib/zones/painter";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
@@ -22,11 +23,15 @@ export function WarningsLayer({
   /** Official kinds something else on the map draws. A stable set. */
   elsewhere?: ReadonlySet<string>;
 }) {
-  const data = useMemo(() => warningFeatures(alerts, elsewhere), [alerts, elsewhere]);
+  const paint = useSyncExternalStore(onPaint, paintVersion, paintVersion);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- drawn anew with finer shapes
+  const data = useMemo(() => warningFeatures(alerts, elsewhere), [alerts, elsewhere, paint]);
 
   useGeoJsonLayers(WARNINGS_SRC, data, warningLayers, SLOTS.warnings, BY_ID);
 
   const { map } = useMapContext();
+  const by = thePainter();
+  useEffect(() => (map && by ? by.watch(map, alerts) : undefined), [map, by, alerts]);
   useEffect(() => {
     if (!mapAlive(map)) return;
     for (const id of ["warn-selected-edge", "warn-selected"]) if (map.getLayer(id)) map.setFilter(id, ["==", ["get", "id"], selectedId ?? ""]);

@@ -1,8 +1,9 @@
-import type { FeatureCollection } from "geojson";
+import type { Feature, FeatureCollection } from "geojson";
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 import type { WeatherAlert } from "@/lib/api/types";
 import { casingFor } from "@/lib/map-mark-colors";
 import { byDanger, isTornadoNow } from "@/lib/warning-advice";
+import { thePainter } from "@/lib/zones/painter";
 
 export const WARNINGS_SRC = "warnings";
 
@@ -27,27 +28,30 @@ const SPOTTER_SHORT: Record<string, string> = {
 };
 
 /** The polygons as the map's layers read them (warnings-style). */
-export const warningFeatures = (alerts: WeatherAlert[], elsewhere?: ReadonlySet<string>): FeatureCollection => ({
-  type: "FeatureCollection",
+export function warningFeatures(alerts: WeatherAlert[], elsewhere?: ReadonlySet<string>): FeatureCollection {
+  const feature = (a: WeatherAlert, look = lookOf(a, elsewhere)): Feature => ({
+    type: "Feature",
+    geometry: a.geometry!,
+    properties: {
+      id: a.id,
+      color: a.color,
+      casing: casingFor(a.color),
+      look,
+      emergency: a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS") ? 1 : 0,
+      order: LAYER_ORDER[look] * 10_000 + (isTornadoNow(a) ? 1_000 : 0) + a.rank,
+      label: look === "spotter" ? `SPOTTER ${SPOTTER_SHORT[a.event] ?? ""}`.trim() : "",
+    },
+  });
   // Areas under storm warnings, then low rank first, so the most dangerous polygons paint on top.
-  features: alerts
+  const all = alerts
     .filter((a) => a.geometry)
     .map((a) => ({ a, look: lookOf(a, elsewhere) }))
-    .sort((x, y) => LAYER_ORDER[x.look] - LAYER_ORDER[y.look] || byDanger(y.a, x.a))
-    .map(({ a, look }) => ({
-      type: "Feature",
-      geometry: a.geometry!,
-      properties: {
-        id: a.id,
-        color: a.color,
-        casing: casingFor(a.color),
-        look,
-        emergency: a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS") ? 1 : 0,
-        order: LAYER_ORDER[look] * 10_000 + (isTornadoNow(a) ? 1_000 : 0) + a.rank,
-        label: look === "spotter" ? `SPOTTER ${SPOTTER_SHORT[a.event] ?? ""}`.trim() : "",
-      },
-    })),
-});
+    .sort((x, y) => LAYER_ORDER[x.look] - LAYER_ORDER[y.look] || byDanger(y.a, x.a));
+  // One wash where areas overlap, and their borders once: drawn by zone as soon as the code for that is here.
+  const painter = thePainter();
+  const areas = painter ? painter.paint(all.filter((x) => x.look === "area").map((x) => x.a).reverse(), (a) => feature(a, "area")).reverse() : [];
+  return { type: "FeatureCollection", features: [...areas, ...all.filter((x) => !painter || x.look !== "area").map(({ a, look }) => feature(a, look))] };
+}
 
 const EMERGENCY: ExpressionSpecification = ["==", ["get", "emergency"], 1];
 /** A width that grows from the far view, where warnings are small, to the near one, `extra` px more for the casing. */
@@ -65,14 +69,29 @@ const width = (extra: number): ExpressionSpecification => [
 const ORDER: ExpressionSpecification = ["get", "order"];
 const ORDER_LINE = { "line-sort-key": ORDER };
 
-/** Bottom to top. The looks are explained above. */
+/**
+ * How strong the wash over an area is. Near enough to be inside one it would only tint the whole map: the border stays.
+ */
+const WASH: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 10, 0.09, 12, 0];
+
+/** Bottom to top. The looks are explained above; "held", "wash" and "edge" are an area's three parts (lib/zones/draw.ts). */
 export const warningLayers = (font: string[]): LayerSpecification[] => [
+  {
+    id: "warn-wash",
+    type: "fill",
+    source: WARNINGS_SRC,
+    filter: ["match", ["get", "look"], ["wash", "area"], true, false],
+    // Neighbors' washes meet in one line: smoothed on its own, each would leave a pale seam there.
+    paint: { "fill-color": ["get", "color"], "fill-opacity": WASH, "fill-antialias": false },
+  },
   {
     id: "warn-fill",
     type: "fill",
     source: WARNINGS_SRC,
+    // An area's other parts lie over it: a tap finds each alert once.
+    filter: ["match", ["get", "look"], ["wash", "edge"], false, true],
     layout: { "fill-sort-key": ORDER },
-    paint: { "fill-color": ["get", "color"], "fill-opacity": ["match", ["get", "look"], "storm", 0.1, "area", 0.09, "spotter", 0.08, 0] },
+    paint: { "fill-color": ["get", "color"], "fill-opacity": ["match", ["get", "look"], "storm", 0.1, "spotter", 0.08, 0] },
   },
   {
     id: "warn-casing",
@@ -103,9 +122,9 @@ export const warningLayers = (font: string[]): LayerSpecification[] => [
     id: "warn-line",
     type: "line",
     source: WARNINGS_SRC,
-    filter: ["match", ["get", "look"], ["storm", "area", "outline"], true, false],
+    filter: ["match", ["get", "look"], ["storm", "area", "edge", "outline"], true, false],
     layout: { "line-join": "round", ...ORDER_LINE },
-    paint: { "line-color": ["get", "color"], "line-width": width(0), "line-opacity": ["match", ["get", "look"], "area", 0.85, 1] },
+    paint: { "line-color": ["get", "color"], "line-width": width(0), "line-opacity": ["match", ["get", "look"], ["area", "edge"], 0.85, 1] },
   },
   {
     id: "warn-spotter-casing",

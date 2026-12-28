@@ -170,6 +170,11 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
     },
     {
+      // The finer shapes of the weather service's zones (scripts/zones), named after what's in them.
+      source: "/zones/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    },
+    {
       // The height of the land around a place (lib/valley): mountains stay as they are.
       source: "/valleys/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],

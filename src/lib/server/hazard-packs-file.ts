@@ -18,7 +18,7 @@ import { allPacks, onNewPacks, restorePacks } from "./hazard-packs";
  */
 
 /** Goes up when an alert's fields change (hazards.ts: hazard-packs-file.test.ts says so) or the packs are written another way. */
-const FORMAT = 1;
+const FORMAT = 2;
 const NAME = "hazard-packs.gz";
 /** Older ones are of no use: most of what they hold has ended. */
 const MAX_AGE_MS = 6 * 3_600_000;

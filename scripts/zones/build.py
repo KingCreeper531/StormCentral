@@ -24,7 +24,7 @@ FILES = "https://www.weather.gov/source/gis/Shapefiles"
 LAYERS = {8: ("Z", "WSOM", "STATE_ZONE"), 2: ("C", "County", "FIPS"), 9: ("F", "WSOM", "STATE_ZONE"), 5: ("M", "WSOM", "ID"), 6: ("M", "WSOM", "ID")}
 # As the hazard map's shapes are asked for (feeds/hazards.ts): what comes back is known by its corners.
 CUT = "returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=2&outSR=4326&f=geojson"
-FAR = dict(tolerance=0.006, scale=1000, islands=1.0)
+FAR = dict(tolerance=0.006, scale=1000, islands=0.2)
 NEAR = dict(tolerance=0.0007, scale=10000, islands=0.02)
 KM2 = 111.2**2
 CHUNK = 60_000  # bytes, before they're compressed
@@ -120,7 +120,7 @@ def main():
             a, b = a[other], b[other]
             back = ((a[:, 0] > b[:, 0]) | ((a[:, 0] == b[:, 0]) & (a[:, 1] > b[:, 1])))[:, None]
             steps.append(np.hstack([np.where(back, b, a), np.where(back, a, b)]))
-    steps = np.unique(np.concatenate(steps), axis=0)
+    steps = shorter(np.unique(np.concatenate(steps), axis=0))
     net = shapely.unary_union(shapely.line_merge(shapely.multilinestrings(shapely.linestrings(steps.reshape(-1, 2, 2) * STEP))))
     cells, _, _, broken = shapely.polygonize_full(shapely.get_parts(net))
     if shapely.get_num_geometries(broken):
@@ -191,12 +191,43 @@ def main():
     say(f"server's file {len(packed) // 1000} KB; close up {len(chunks)} files, {sum(sizes) // 1000} KB compressed, the largest {max(sizes) // 1000} KB")
 
 
+def shorter(steps, most=10_000):
+    """Long straight stretches in pieces of a hundredth of a degree: a sliver along one can then be cut up."""
+    import numpy as np
+
+    n = np.maximum(1, np.ceil(np.abs(steps[:, 2:] - steps[:, :2]).max(1) / most)).astype(np.int64)
+    which = np.repeat(np.arange(len(steps)), n)
+    k = np.arange(len(which)) - np.repeat(np.cumsum(n) - n, n)
+    a, d, m = steps[which, :2], (steps[:, 2:] - steps[:, :2])[which], n[which][:, None]
+    return np.hstack([a + np.rint(d * k[:, None] / m).astype(np.int64), a + np.rint(d * (k + 1)[:, None] / m).astype(np.int64)])
+
+
 def without_slivers(names, of, cells):
-    """Thin leftovers between two files' borders go to the neighbor with the longest common border and the most zones in common."""
+    """
+    Thin leftovers between two files' borders go to the neighbor with the longest common border and the most zones in
+    common. A long one lies beside several: it's cut into triangles first, or one zone would get a spur along the others.
+    """
     import numpy as np, shapely
 
+    def slivers(of, cells):
+        area, width = size_of(cells)
+        kinds = ["".join(sorted({names[z][0] for z in x})) for x in of]
+        # Land that every file has, or water, is only a sliver when it's very thin; what one file has and another hasn't, sooner.
+        sure = np.array([k in ("CFZ", "M") for k in kinds])
+        return np.where(sure, (width < 0.04) | (area < 0.02), (width < 0.3) | (area < 0.1))
+
+    gone = slivers(of, cells)
+    long = gone & (shapely.length(cells) * 111.2 > 1.5)
+    pieces, their, back = list(cells[~long]), [x for x, l in zip(of, long) if not l], list(gone[~long])
+    for i in np.flatnonzero(long):
+        cut = [t for t in shapely.get_parts(shapely.constrained_delaunay_triangles(cells[i])) if t.area > 0]
+        pieces += cut
+        their += [of[i]] * len(cut)
+        back += [True] * len(cut)
+    of, cells, gone = their, np.array(pieces, object), np.array(back)
+    say(int(long.sum()), "long slivers cut up:", len(cells), "pieces")
+
     n = len(cells)
-    area, width = size_of(cells)
     ends, owner = [], []
     for i, cell in enumerate(cells):
         for r in shapely.get_rings(cell):
@@ -210,46 +241,58 @@ def without_slivers(names, of, cells):
     ends, owner = ends[order], owner[order]
     same = (ends[1:] == ends[:-1]).all(1)
     beside = [collections.Counter() for _ in range(n)]
-    for p, q, e in zip(owner[:-1][same], owner[1:][same], ends[:-1][same]):
-        long = float(np.hypot(e[2] - e[0], e[3] - e[1]))
-        beside[p][q] += long
-        beside[q][p] += long
-    kinds = ["".join(sorted({names[z][0] for z in x})) for x in of]
-    # Land that every file has, or water, is only a sliver when it's very thin; what one file has and another hasn't, sooner.
-    sure = np.array([k in ("CFZ", "M") for k in kinds])
-    gone = np.where(sure, (width < 0.04) | (area < 0.02), (width < 0.3) | (area < 0.1))
-    to = np.arange(n)
+    for p, q, e in zip(owner[:-1][same].tolist(), owner[1:][same].tolist(), ends[:-1][same].tolist()):
+        far = ((e[2] - e[0]) ** 2 + (e[3] - e[1]) ** 2) ** 0.5
+        beside[p][q] += far
+        beside[q][p] += far
 
-    def root(i):
-        while to[i] != i:
-            to[i] = to[to[i]]
-            i = to[i]
-        return i
-
-    for i in np.argsort(area, kind="stable"):
-        if not gone[i] or root(i) != i:
-            continue
-        near = collections.Counter()
-        for j, long in beside[i].items():
-            if root(j) != i:
-                near[root(j)] += long
-        if not near:
-            continue
-        mine = set(of[i])
-        best = max(sorted(near), key=lambda j: near[j] * (1 + 2 * len(mine & set(of[j])) / max(1, len(mine | set(of[j])))))
-        to[i] = best
-        beside[best].update(beside[i])
+    # From the edges of what stays inward, a layer at a time.
+    to = np.where(gone, -1, np.arange(n))
+    open_ = [i for i in np.flatnonzero(gone).tolist()]
+    while open_:
+        given = {}
+        for i in open_:
+            near = collections.Counter()
+            for j, far in beside[i].items():
+                if to[j] >= 0:
+                    near[int(to[j])] += far
+            if near:
+                mine = set(of[i])
+                given[i] = max(sorted(near), key=lambda j: near[j] * (1 + 2 * len(mine & set(of[j])) / max(1, len(mine | set(of[j])))))
+        if not given:
+            break
+        for i, j in given.items():
+            to[i] = j
+        open_ = [i for i in open_ if i not in given]
+    # Small ones with nothing but each other around them, like an atoll's islets: one cell.
+    left = set(open_)
+    while left:
+        group, todo = [], [left.pop()]
+        while todo:
+            i = todo.pop()
+            group.append(i)
+            for j in beside[i]:
+                if j in left:
+                    left.discard(j)
+                    todo.append(j)
+        area, _ = size_of(cells[group])
+        lead = group[int(np.argmax(area))]
+        for i in group:
+            to[i] = lead
     groups = collections.defaultdict(list)
     for i in range(n):
-        groups[root(i)].append(i)
-    out, left = [], []
+        groups[int(to[i])].append(i)
+    out, labels = [], []
     for r, g in sorted(groups.items()):
         # Nobody's: land and water of other countries, lakes, the open sea.
-        if not of[r] or (gone[r] and area[r] < 0.02):
+        if not of[r]:
             continue
-        out.append(cells[g[0]] if len(g) == 1 else shapely.union_all(cells[g]))
-        left.append(of[r])
-    return left, np.array(out, object)
+        for part in shapely.get_parts(cells[g[0]] if len(g) == 1 else shapely.union_all(cells[g])):
+            if gone[r] and size_of(np.array([part], object))[0][0] < 0.02:
+                continue
+            out.append(part)
+            labels.append(of[r])
+    return labels, np.array(out, object)
 
 
 def size_of(cells):

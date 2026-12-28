@@ -1,0 +1,174 @@
+/**
+ * How alerts for whole zones are drawn: each border once, and one light wash where several alerts lie over each other,
+ * the most serious one's. Zones are made of cells (lib/zones/format.ts), so that's a matter of which alert gets which
+ * cell, and nothing has to be cut out of anything. From about zoom 7 on the zones in view get their finer shapes, a file
+ * for each region; until one is here, and where it can't be had, the country's shapes stay.
+ */
+import type { Feature, MultiLineString, Position } from "geojson";
+import type { Map as MlMap } from "maplibre-gl";
+import type { WeatherAlert } from "../api/types";
+import type { PolygonalGeometry } from "../geo";
+import { around, degreesOf, outlineOf, reader, readShapes, type Shapes } from "./format";
+import { packZonesOf, partsOf, together } from "./parts";
+import { painted, type Painter } from "./painter";
+
+/** From here on (MapLibre's zoom) the country's shapes, right to some 600 m, would show their corners. */
+const CLOSE_ZOOM = 6.8;
+/** Files kept: a view needs one to five, and somebody who travels over the map comes back. */
+const KEEP = 40;
+
+/** Finer shapes by file. */
+const files = new Map<string, Shapes>();
+const asked = new Map<string, Promise<void>>();
+const failedAt = new Map<string, number>();
+const AGAIN_MS = 60_000;
+
+/** A zone's shapes as fine as they're here. */
+function shapesFor(a: WeatherAlert, zone: number): Shapes | null {
+  const pack = packZonesOf(a);
+  if (!pack) return null;
+  const close = files.get(pack.files.get(zone) ?? "");
+  return close?.zones.has(zone) ? close : pack.shapes;
+}
+
+type Made = { key: string; features: Feature[] };
+const made = new Map<string, Made>();
+/** Numbers for the shapes, to tell in a word what something was made of. */
+const names = new WeakMap<Shapes, number>();
+let named = 0;
+const nameOf = (s: Shapes) => names.get(s) ?? (names.set(s, ++named), named);
+
+const outlines = new WeakMap<Shapes, Map<number, PolygonalGeometry | null>>();
+function outline(s: Shapes, zone: number) {
+  let of = outlines.get(s);
+  if (!of) outlines.set(s, (of = new Map()));
+  let got = of.get(zone);
+  if (got === undefined) of.set(zone, (got = outlineOf(s, s.zones.get(zone)!)));
+  return got;
+}
+const ringsOf = (g: PolygonalGeometry | null): Position[][] => (!g ? [] : g.type === "Polygon" ? (g.coordinates as Position[][]) : (g.coordinates as Position[][][]).flat());
+const polygonsOf = (g: PolygonalGeometry | null): Position[][][] => (!g ? [] : g.type === "Polygon" ? [g.coordinates as Position[][]] : (g.coordinates as Position[][][]));
+const pieceKey = (p: Position[][]) => p.map((r) => r.join(" ")).join("|");
+
+/**
+ * An alert becomes three things on the map: its outline as before, which only takes taps and the band of the selected one
+ * (`held`), its borders (`edge`) and its wash (`wash`).
+ */
+function paint(alerts: readonly WeatherAlert[], plain: (a: WeatherAlert) => Feature): Feature[] {
+  const taken = new Set<number | string>();
+  const still = new Set<string>();
+  const out = alerts.map((a) => {
+    still.add(a.id);
+    const parts = partsOf(a);
+    const of = parts && packZonesOf(a) ? parts.zones.map((zone) => [zone, shapesFor(a, zone)!] as const) : [];
+    // Its wash: every cell nobody more serious has.
+    const cells = new Map<Shapes, number[]>();
+    for (const [zone, s] of of)
+      for (const c of s.zones.get(zone)!) {
+        const { id } = s.cells[c]!;
+        if (taken.has(id)) continue;
+        taken.add(id);
+        cells.set(s, [...(cells.get(s) ?? []), c]);
+      }
+    const rest = of.length ? parts!.rest : a.geometry;
+    // Outlines nobody knows a zone for: another alert for the very same one gives way too.
+    const pieces = polygonsOf(rest).filter((p) => {
+      const key = pieceKey(p);
+      return !taken.has(key) && taken.add(key);
+    });
+    const key = `${of.map(([zone, s]) => `${zone}/${nameOf(s)}`).join()}:${[...cells].map(([s, c]) => `${nameOf(s)}/${c.join()}`).join(";")}:${pieces.length}`;
+    const before = made.get(a.id);
+    const base = plain(a);
+    const properties = base.properties!;
+    if (before?.key === key) return before.features.map((f, i): Feature => ({ ...f, properties: { ...properties, ...LOOKS[i], id: `${KINDS[i]}${a.id}` } })).filter(hasShape);
+
+    const held = of.length ? together([...of.map(([zone, s]) => outline(s, zone)), rest]) : a.geometry;
+    const wash = together([...[...cells].map(([s, c]) => outlineOf(s, c)), { type: "MultiPolygon", coordinates: pieces } as PolygonalGeometry]);
+    const lines: Position[][] = [];
+    const once = new Map<Shapes, Set<number>>();
+    for (const [zone, s] of of) {
+      const seen = once.get(s) ?? new Set();
+      once.set(s, seen);
+      for (const l of around(s, s.zones.get(zone)!)) {
+        if (seen.has(l >> 1)) continue;
+        seen.add(l >> 1);
+        lines.push(degreesOf(s, l >> 1));
+      }
+    }
+    lines.push(...ringsOf(rest));
+    const edge: MultiLineString = { type: "MultiLineString", coordinates: lines };
+    const features = [held, wash ?? { type: "Polygon" as const, coordinates: [] }, edge].map((geometry, i): Feature => ({ type: "Feature", geometry: geometry as Feature["geometry"], properties: { ...properties, ...LOOKS[i], id: `${KINDS[i]}${a.id}` } }));
+    made.set(a.id, { key, features });
+    return features.filter(hasShape);
+  });
+  for (const id of made.keys()) if (!still.has(id)) made.delete(id);
+  return out.flat();
+}
+const KINDS = ["", "w:", "e:"];
+const LOOKS = [{ look: "held" }, { look: "wash" }, { look: "edge" }];
+const hasShape = (f: Feature) => "coordinates" in f.geometry && f.geometry.coordinates.length > 0;
+
+async function get(file: string): Promise<void> {
+  if (files.has(file) || Date.now() - (failedAt.get(file) ?? 0) < AGAIN_MS) return;
+  let got = asked.get(file);
+  if (!got) {
+    got = (async () => {
+      const res = await fetch(`/zones/${file}.bin`, { signal: AbortSignal.timeout(30_000), priority: "low" });
+      if (!res.ok) throw new Error(String(res.status));
+      files.set(file, readShapes(reader(new Uint8Array(await res.arrayBuffer()))));
+      for (const old of [...files.keys()].slice(0, Math.max(0, files.size - KEEP))) files.delete(old);
+    })()
+      .catch(() => void failedAt.set(file, Date.now()))
+      .finally(() => asked.delete(file));
+    asked.set(file, got);
+  }
+  return got;
+}
+
+type Box = [number, number, number, number];
+const boxes = new WeakMap<Shapes, Map<number, Box>>();
+function boxOf(s: Shapes, zone: number): Box {
+  let of = boxes.get(s);
+  if (!of) boxes.set(s, (of = new Map()));
+  let box = of.get(zone);
+  if (!box) {
+    box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const ring of ringsOf(outline(s, zone)))
+      for (const [x, y] of ring) box = [Math.min(box[0], x!), Math.min(box[1], y!), Math.max(box[2], x!), Math.max(box[3], y!)];
+    of.set(zone, box);
+  }
+  return box;
+}
+
+function watch(map: MlMap, alerts: readonly WeatherAlert[]): () => void {
+  let on = true;
+  const look = async () => {
+    if (map.getZoom() < CLOSE_ZOOM) return;
+    const b = map.getBounds();
+    const [w, s, e, n] = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+    const wanted = new Set<string>();
+    for (const a of alerts) {
+      const [parts, pack] = [partsOf(a), packZonesOf(a)];
+      if (!parts || !pack) continue;
+      for (const zone of parts.zones) {
+        const file = pack.files.get(zone)!;
+        if (files.has(file) || wanted.has(file)) continue;
+        const box = boxOf(pack.shapes, zone);
+        if (box[0] <= e && box[2] >= w && box[1] <= n && box[3] >= s) wanted.add(file);
+      }
+    }
+    if (!wanted.size) return;
+    await Promise.all([...wanted].map(get));
+    if (on && [...wanted].some((f) => files.has(f))) painted(painter);
+  };
+  const looks = () => void look();
+  looks();
+  map.on("moveend", looks);
+  return () => {
+    on = false;
+    map.off("moveend", looks);
+  };
+}
+
+const painter: Painter = { paint, watch };
+painted(painter);
