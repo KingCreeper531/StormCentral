@@ -8,6 +8,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useNowWord } from "@/hooks/use-now-word";
 import { useOpening } from "@/hooks/use-opening";
+import { meanwhile, useKeptPart } from "@/hooks/use-kept-part";
 import { usePart } from "@/hooks/use-part";
 import { useSoon } from "@/hooks/use-soon";
 import type { DailyItem } from "@/lib/daily-layout";
@@ -110,7 +111,8 @@ export function DailyMode() {
   const { Part: Below, failed: belowFailed, gone: belowGone, retry: retryBelow } = usePart(loadBelow, !phone || !page.designed || !!f || failed);
 
   const outlook = page.top.has("outlook");
-  const { Part: TenDays } = usePart(loadDays, !phone && outlook);
+  const { Part: TenDays, ...daysComing } = useKeptPart(loadDays, !phone && outlook);
+  const daysWords = f && meanwhile(t, daysComing, t("10-day forecast"));
 
   // The page as it is stays until the tools are there.
   if (editing)
@@ -150,7 +152,7 @@ export function DailyMode() {
               <h2 id="ten-days" className="sr-only">
                 {t("10-day forecast")}
               </h2>
-              <div className="mx-6 border-t border-line">{f && TenDays ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
+              <div className="mx-6 border-t border-line">{f && TenDays ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : daysWords ? <p role="status" className="my-4 min-h-[3.75rem] text-sm text-ink-2">{daysWords}</p> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
             </section>
           )}
           {Below ? (
