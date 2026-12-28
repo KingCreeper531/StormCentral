@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { gridTimes, INTL_RADARS, intlFrame, intlRadarsInView, jmaStamp, intlMinutes, matchFrames, parseJmaTimes } from "./intl";
+import { INTL_RADARS, intlFrame, intlRadarsInView, jmaStamp, intlMinutes, matchFrames } from "./intl";
+import { gridTimes, parseJmaTimes } from "./intl-times";
 
 it("asks for the same list of times while a loop's span changes by a few minutes with each scan", () => {
   const loop = (span: number) => [0, span * 60_000, Number.NaN];

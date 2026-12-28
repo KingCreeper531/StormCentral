@@ -6,7 +6,8 @@
 import type { StormMotion, WeatherAlert } from "../api/types";
 import type { Translator } from "../i18n/core";
 import { parseEventMotion } from "../science/storm-motion";
-import { PROVINCES, US_STATES, stateAtEnd } from "../us-states";
+import { US_STATES } from "../us-states";
+import { PROVINCES, stateAtEnd } from "../us-states-in-text";
 
 export interface WarnedPlaces {
   /** Towns in the text's own order, which starts with the largest or the first in the storm's way. */

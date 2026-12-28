@@ -6,7 +6,8 @@ import { HttpError } from "@/lib/api/http";
 import { useT } from "@/lib/i18n/use-t";
 import { emptyOf, scoreOf, sureOf, type ScoreFile, type ScoreRow, type Tally } from "@/lib/radar/own-map-scores";
 import { useNow } from "@/hooks/use-now";
-import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { ErrorNote, Skeleton } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 import { Figure, Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 

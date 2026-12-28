@@ -8,7 +8,7 @@ import { Avatar } from "@/components/ui/misc";
 import { Figure, PAGE_TITLE, Section, Sections } from "@/components/ui/section";
 import { T } from "@/components/ui/t";
 import { getSessionUser } from "@/lib/auth/session";
-import { TIERS } from "@/lib/community";
+import { TIERS } from "@/lib/community-more";
 import { badgeFor, rankOf, tierFor } from "@/lib/spotter-rank";
 import { getProfile } from "@/lib/server/community-repo";
 import { fromDatabase } from "@/lib/server/from-database";

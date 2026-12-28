@@ -4,7 +4,7 @@ import localFont from "next/font/local";
 import { NOT_STARTED_SCRIPT } from "@/lib/not-started";
 import { OPENING_BOOT_SCRIPT } from "@/lib/opening-boot";
 import { IS_STATIC_BUNDLE, PUBLIC_APP_URL } from "@/lib/platform";
-import { FRAME_COLOR, THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { FRAME_COLOR, THEME_BOOT_SCRIPT } from "@/lib/theme-boot";
 import { Providers } from "./providers";
 import "./globals.css";
 

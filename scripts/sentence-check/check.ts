@@ -7,7 +7,8 @@ import type { Translator } from "../../src/lib/i18n/core";
 import { NOAA_REFLECTIVITY } from "../../src/lib/pro/scales";
 import { farFromRadar } from "../../src/lib/radar/areas";
 import { echoIntensity, motionField, type Motion } from "../../src/lib/radar/nowcast";
-import { kmPerPixel, motionFactor, xToLon, yToLat } from "../../src/lib/radar/nowcast-view";
+import { xToLon, yToLat } from "../../src/lib/radar/nowcast-view";
+import { kmPerPixel, motionFactor } from "../../src/lib/radar/nowcast-tiles";
 import { readingGrid, readPicture } from "../../src/lib/radar/reading";
 import { readingWords, type ReadingSaid } from "../../src/lib/radar/reading-words";
 

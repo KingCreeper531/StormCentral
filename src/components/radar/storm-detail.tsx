@@ -35,7 +35,7 @@ import { CELL_COLORS, CELL_LEVEL_LABEL } from "../map/layers/storm-cells-layer";
 import { TvsIcon } from "../map/layers/mark-icons";
 import { REPORT_COLORS, REPORT_GROUP_COLORS } from "../map/layers/storm-reports-layer";
 import { Button, IconButton } from "../ui/button";
-import { EmptyState } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 import { Segmented } from "../ui/segmented";
 import { HazardSwatch } from "./alert-list";
 

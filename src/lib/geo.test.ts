@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { destination, distanceToGeometryKm, interpolate, measuredFrom, type PolygonalGeometry } from "./geo";
+import { destination, distanceToGeometryKm, interpolate, type PolygonalGeometry } from "./geo";
+import { measuredFrom } from "./measured-from";
 
 /** About 91 km wide and 111 km tall. */
 const box: PolygonalGeometry = { type: "Polygon", coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 36], [-98, 35]]] };

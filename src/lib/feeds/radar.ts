@@ -1,6 +1,7 @@
 import type { ProductsResponse, ScansResponse } from "../api/types";
-import { gridTimes, INTL_RADARS, isIntlRadarId, JMA_TIMES_URL, parseJmaTimes, type IntlRadarId } from "../radar/intl";
-import { noaaCapabilitiesUrl, parseTimeDimension } from "../radar/noaa";
+import { INTL_RADARS, isIntlRadarId, type IntlRadarId } from "../radar/intl";
+import { gridTimes, JMA_TIMES_URL, parseJmaTimes } from "../radar/intl-times";
+import { noaaCapabilitiesUrl, parseTimeDimension } from "../radar/noaa-times";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import { alternateProducts } from "../radar/products";
 import { parseIemProducts, parseIemScans } from "./parse";

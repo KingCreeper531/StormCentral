@@ -66,7 +66,6 @@ function wms(base: string, layer: string, style: string, iso: string, size: numb
 
 /** `20261019172500` (JMA's UTC stamp) ↔ ISO. */
 export const jmaStamp = (iso: string) => iso.replace(/[-:T]/g, "").slice(0, 12) + "00";
-export const fromJmaStamp = (s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(8, 10)}:${s.slice(10, 12)}:00Z`;
 
 export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
   eccc: {
@@ -168,25 +167,7 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
   },
 };
 
-export const JMA_TIMES_URL = "https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N1.json";
-
 export const isIntlRadarId = (v: unknown): v is IntlRadarId => typeof v === "string" && (INTL_RADAR_IDS as readonly string[]).includes(v);
-
-/** Times on a source's fixed grid: `count` steps ending at the newest that should be published by `now`. */
-export function gridTimes(r: Pick<IntlRadar, "stepMin" | "latencyMin">, now: number, minutes: number): string[] {
-  const step = r.stepMin * 60_000;
-  const newest = Math.floor((now - r.latencyMin * 60_000) / step) * step;
-  const out: string[] = [];
-  for (let t = newest - Math.floor((minutes * 60_000) / step) * step; t <= newest; t += step) out.push(new Date(t).toISOString().replace(".000Z", "Z"));
-  return out;
-}
-
-/** Observed frames from JMA's time list (base time = valid time), oldest first. */
-export function parseJmaTimes(list: readonly { basetime?: string; validtime?: string }[]): string[] {
-  const out = new Set<string>();
-  for (const t of list) if (t.basetime && t.basetime === t.validtime && /^\d{14}$/.test(t.basetime)) out.add(fromJmaStamp(t.basetime));
-  return [...out].sort();
-}
 
 const intersects = (a: readonly number[], b: readonly number[]) => a[0]! < b[2]! && a[2]! > b[0]! && a[1]! < b[3]! && a[3]! > b[1]!;
 

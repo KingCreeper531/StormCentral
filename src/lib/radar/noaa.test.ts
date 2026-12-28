@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { valueFromColor } from "../pro/sample";
 import { NOAA_REFLECTIVITY } from "../pro/scales";
 import { echoIntensity } from "./nowcast";
-import { noaaFrames, noaaLayerFor, noaaTileUrl, parseTimeDimension } from "./noaa";
+import { noaaFrames, noaaLayerFor, noaaTileUrl } from "./noaa";
+import { parseTimeDimension } from "./noaa-times";
 
 describe("NOAA radar", () => {
   it("picks MRMS for the mosaic and super-res layers for NEXRAD sites", () => {
