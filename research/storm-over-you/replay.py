@@ -95,6 +95,11 @@ def one(m):
 if __name__ == "__main__":
     P = places()
     M = [m for m in json.load(open(f"{F}/moments.json")) if m["half"] == HALF]
+    # An hour that the satellites' archive lacks isn't an hour without lightning: 270 files belong to a moment
+    full = lambda m: int(np.load(f"{F}/glm/{pd.Timestamp(m['t']):%Y%m%d%H%M}.npz")["files"]) >= 200
+    lack = [m["t"] for m in M if not full(m)]
+    print("left out, no lightning data:", lack)
+    M = [m for m in M if m["t"] not in lack]
     OTHER = {}
     for m in M:
         o = [x["t"] for x in M if x["day"] == m["day"] and x["t"] != m["t"]]

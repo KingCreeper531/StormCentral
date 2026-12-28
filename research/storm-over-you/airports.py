@@ -35,7 +35,7 @@ def now(q, scans, t):
 
 
 def reports(day):
-    a = pd.read_csv(gzip.open(f"{R.F}/asos/{day}.csv.gz"), low_memory=False)
+    a = pd.concat([pd.read_csv(gzip.open(f"{R.F}/asos/{day}-{k}.csv.gz"), low_memory=False) for k in range(3)])
     a["valid"] = pd.to_datetime(a.valid)
     a = a[a.lat.between(24.5, 49.5) & a.lon.between(-125, -66.5)].sort_values("valid")
     a["ts"] = a.wxcodes.fillna("").str.contains("TS")

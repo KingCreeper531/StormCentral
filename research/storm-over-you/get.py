@@ -60,7 +60,6 @@ def iem(F, tornado_days):
     M = pd.DataFrame(json.load(open(f"{F}/moments.json")))
     os.makedirs(f"{F}/attr", exist_ok=True), os.makedirs(f"{F}/asos", exist_ok=True)
     st = "AL AZ AR CA CO CT DE FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split()
-    net = "&".join(f"network={s}_ASOS" for s in st)
 
     def one(path, url):
         if os.path.exists(path):
@@ -76,9 +75,20 @@ def iem(F, tornado_days):
         a, b = pd.Timestamp(d) - pd.Timedelta(hours=1), pd.Timestamp(d) + pd.Timedelta(days=1)
         one(f"{F}/attr/{d}.csv.gz", f"{IEM}/cgi-bin/request/gis/nexrad_storm_attrs.py?fmt=csv&sts={a:%Y-%m-%dT%H:%M}Z&ets={b:%Y-%m-%dT%H:%M}Z")
     print("storms done", flush=True)
-    for d in day:
+    # all states at once is too much for one request
+    for d in sorted(day, key=lambda d: (d >= "2026", d)):
         a, b = pd.Timestamp(d) - pd.Timedelta(minutes=30), pd.Timestamp(d) + pd.Timedelta(minutes=1470)
-        one(f"{F}/asos/{d}.csv.gz", f"{IEM}/cgi-bin/request/asos.py?{net}&data=tmpf&data=wxcodes&sts={a:%Y-%m-%dT%H:%M}Z&ets={b:%Y-%m-%dT%H:%M}Z&tz=Etc/UTC&format=onlycomma&latlon=yes&missing=empty&trace=empty&report_type=3&report_type=4")
+        for k in range(3):
+            net = "&".join(f"network={s}_ASOS" for s in st[k * 16:k * 16 + 16])
+            one(f"{F}/asos/{d}-{k}.csv.gz", f"{IEM}/cgi-bin/request/asos.py?{net}&data=tmpf&data=wxcodes&sts={a:%Y-%m-%dT%H:%M}Z&ets={b:%Y-%m-%dT%H:%M}Z&tz=Etc/UTC&format=onlycomma&latlon=yes&missing=empty&trace=empty&report_type=3&report_type=4")
+    os.makedirs(f"{F}/warn", exist_ok=True)
+    for y in (2021, 2022, 2026):
+        for p in ("TO", "SV"):
+            if not os.path.exists(f"{F}/warn/{p}_{y}.zip"):
+                end = "2026-12-23" if y == 2026 else f"{y + 1}-01-01"
+                b = ask(f"{IEM}/cgi-bin/request/gis/watchwarn.py?accept=shapefile&addsvs=1&limitps=1&limit1=1&phenomena={p}&significance=W&sts={y}-01-01T00:00Z&ets={end}T00:00Z")
+                open(f"{F}/warn/{p}_{y}.zip", "wb").write(b)
+                time.sleep(1)
     print("airports done", flush=True)
 
 
