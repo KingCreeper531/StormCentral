@@ -235,10 +235,10 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     text("watername_lake", "water", 7, undefined, all(isPoint, ["has", "name"], not(is("kind", "ocean", "sea", "swimming_pool", "fountain"))), { ...water, "text-size": zoom(7, 10, 14, 12, 17, 14) }, c.waterName, wet),
     text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", "park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place),
     { ...text("road_number", "roads", 7.5, 16, all(["has", "shield_text"], ["any", is("kind", "highway"), is("kind_detail", "trunk", "primary")], not(link), STATEWIDE, ["any", is("network", "US:I"), all(is("network", "US:US"), [">=", ["zoom"], 8]), all(is("kind", "highway"), [">=", ["zoom"], 9]), [">=", ["zoom"], 10]]), {
-      "symbol-placement": "line", "symbol-spacing": 420, "text-rotation-alignment": "viewport", "icon-rotation-alignment": "viewport", "text-padding": 24, "icon-padding": 24,
+      "symbol-placement": "line", "symbol-spacing": 200, "text-rotation-alignment": "viewport", "icon-rotation-alignment": "viewport", "text-padding": 12, "icon-padding": 12,
       "text-field": get("shield_text"), "symbol-sort-key": ["match", get("network"), "US:I", 0, "US:US", 1, 2],
       "text-font": BOLD, "text-size": zoom(7.5, 9, 14, 10), "icon-image": ["match", get("network"), "US:I", "interstate", "US:US", "us", "plate"], "icon-text-fit": "both", "icon-text-fit-padding": [1, 3, 1, 3],
-    }, c.plateName, { "text-halo-width": 0, "icon-color": c.plate }) },
+    }, c.plateName, { "text-halo-width": 0, "icon-color": c.plate, "icon-halo-color": c.plateName, "icon-halo-width": 0.8 }) },
     text("place_suburb", "places", 12, 17, is("kind", "neighbourhood", "macrohood"), { "text-size": zoom(12, 9.5, 16, 12.5), "text-letter-spacing": 0.05, "text-transform": "uppercase", "text-padding": 6 }, c.suburb, overRain),
     // Single farms and named spots only close in: Norway has dozens to a valley.
     text("place_village", "places", 10, 16, all(locality("village", "hamlet", "isolated_dwelling", "locality"), ["any", is("kind_detail", "village", "hamlet"), [">=", ["zoom"], 14.5]]), { "text-size": zoom(10, 10.5, 13, 12, 16, 14), ...biggest }, c.village, overRain),
