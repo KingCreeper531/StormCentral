@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PHOTO_LEFT, photoOpacity, photoPaint, SATELLITE_MAP_SOURCE, satelliteMapPlan } from "./satellite-map";
+import { PHOTO_LEFT, photoOpacity } from "./photo-layers";
+import { photoPaint, SATELLITE_MAP_SOURCE, satelliteMapPlan } from "./satellite-map";
 
 // The start of CARTO's dark-matter style (positron has the same layers), then ours.
 const CARTO = [
