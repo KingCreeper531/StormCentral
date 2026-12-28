@@ -595,7 +595,7 @@ export class OpeningPicture {
       const id = this.asMap?.id ?? f?.id;
       const has = !!f && (!!f.image || !!f.sweep || drawn(`radar-src-${id}`));
       // It keeps a scan back until there's one here (`onScan`).
-      so.scan = has && (f.image || f.sweep || m.getPaintProperty(`radar-lyr-${id}`, "raster-opacity") !== 0) ? (so.scan ?? now) : null;
+      so.scan = has && (f.image || f.sweep || m.getPaintProperty(`radar-lyr-${id}`, "raster-opacity") !== 0) ? (so.scan ?? now) : this.gone.has("scan") ? so.scan : null; // the loop has moved on from it
       // But not for long: what holds this one up may be the land.
       this.ahead = has && !this.shown.has("scan") ? (this.ahead ?? now) : null;
       if (this.ahead != null && now - this.ahead >= TOGETHER_MS) this.leave("scan");
