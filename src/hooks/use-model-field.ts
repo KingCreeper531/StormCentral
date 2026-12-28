@@ -3,10 +3,14 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { BBox } from "@/lib/geo";
-import { fetchModelGrid, hourIndex, planGrid, planServes, type GridPlan } from "@/lib/model-fields/grid";
+import type { GridPlan } from "@/lib/model-fields/grid";
 import type { ModelFieldSetting } from "@/lib/model-fields/scales";
 import { trueNow } from "@/lib/feeds/true-time";
+import { untilThere } from "@/lib/until-there";
 import { useNow } from "./use-now";
+
+/** Few have a model map on: its code comes with the switch. */
+const gridCode = untilThere(() => import("@/lib/model-fields/grid"));
 
 /** Milliseconds per hour step while the model map plays. */
 const PLAY_MS = 700;
@@ -20,6 +24,13 @@ const planKey = (p: GridPlan) => ["modelGrid", p.bbox.west, p.bbox.south, p.bbox
  */
 export function useModelField(field: ModelFieldSetting, view: BBox | null) {
   const on = field !== "off";
+  const [code, setCode] = useState<Awaited<ReturnType<typeof gridCode>> | null>(null);
+  useEffect(() => {
+    if (!on || code) return;
+    let here = true;
+    void gridCode().then((m) => here && setCode(m));
+    return () => void (here = false);
+  }, [on, code]);
   const [settled, setSettled] = useState<BBox | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setSettled(on ? view : null), 600);
@@ -28,15 +39,15 @@ export function useModelField(field: ModelFieldSetting, view: BBox | null) {
 
   const [plan, setPlan] = useState<GridPlan | null>(null);
   // Keep the grid while it still serves the view (adjusting state during render, as React recommends).
-  if (settled && !(plan && planServes(plan, settled))) {
-    const next = planGrid(settled);
+  if (code && settled && !(plan && code.planServes(plan, settled))) {
+    const next = code.planGrid(settled);
     if (!plan || planKey(next).join() !== planKey(plan).join()) setPlan(next);
   }
 
   const query = useQuery({
     queryKey: plan ? planKey(plan) : ["modelGrid", "none"],
-    queryFn: ({ signal }) => fetchModelGrid(plan!, signal),
-    enabled: on && !!plan,
+    queryFn: ({ signal }) => code!.fetchModelGrid(plan!, signal),
+    enabled: on && !!code && !!plan,
     // Open-Meteo refreshes its models hourly at most; the slider counts from the current hour.
     staleTime: 30 * 60_000,
     gcTime: 60 * 60_000,
@@ -50,21 +61,21 @@ export function useModelField(field: ModelFieldSetting, view: BBox | null) {
   const now = useNow(60_000);
   const grid = on ? (query.data ?? null) : null;
   const times = grid?.times ?? NO_TIMES;
-  const index = hourIndex(times, at ?? now);
+  const index = code?.hourIndex(times, at ?? now) ?? 0;
   const count = times.length;
 
   useEffect(() => {
-    if (!playing || count < 2) return;
+    if (!playing || count < 2 || !code) return;
     const id = setInterval(() => {
       // Hidden (a background tab, the desktop app in the tray): hold the hour, nobody's watching.
       if (document.hidden) return;
       setAt((cur) => {
-        const i = hourIndex(times, cur ?? trueNow());
+        const i = code.hourIndex(times, cur ?? trueNow());
         return times[(i + 1) % count]!;
       });
     }, PLAY_MS);
     return () => clearInterval(id);
-  }, [playing, count, times]);
+  }, [playing, count, times, code]);
 
   return {
     on,
@@ -78,7 +89,7 @@ export function useModelField(field: ModelFieldSetting, view: BBox | null) {
     },
     playing: playing && on,
     togglePlay: () => setPlaying((p) => !p),
-    isFetching: on && query.isFetching,
+    isFetching: on && (!code || query.isFetching),
     error: on ? query.error : null,
     retry: () => void query.refetch(),
   };

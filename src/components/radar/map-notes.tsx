@@ -170,16 +170,16 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
           {loop.goingFailed ? t("The radar pictures couldn't be loaded. Trying again automatically.") : loop.going >= 0 ? t("Loading radar") : hours > 1 ? t("Data saver: press Play to load the last {n} hours.", { n: hours }) : t("Data saver: press Play to load the last hour.")}
         </p>
       )}
-      {loop.offline && loop.liveCount > 0 && (
+      {(loop.offline || loop.old) && loop.liveCount > 0 && (
         <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
-          <span>{t("No connection, last radar from {time}. Elsewhere the map may stay empty.", { time: untilIn(timeZone, loop.frames[loop.liveCount - 1]!.time, d.now, t) }).replace("..", ".")}</span>
+          <span>{loop.old ? loop.old.words(d.now, t) : t("No connection for the radar")}</span>
         </p>
       )}
       {loop.unavailable === "offline" || loop.unavailable === "failed" ? (
         <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
-          <span>{loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
+          <span>{loop.unavailable === "offline" && loop.old ? loop.old.words(d.now, t) : loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
         </p>
       ) : loop.error ? (
         <p role="status" className={NOTE}>
