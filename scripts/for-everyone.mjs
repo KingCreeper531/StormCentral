@@ -365,7 +365,10 @@ async function reading(browser) {
         page.evaluate(() => {
           const name = (e) => e.getAttribute("data-block") ?? e.getAttribute("aria-label") ?? e.getAttribute("aria-labelledby") ?? e.querySelector("h2, h3, [role=heading]")?.textContent;
           const parts = [...document.querySelectorAll("main section, main [data-block]")].filter((e) => !e.querySelector("section, [data-block]") && e.getClientRects().length);
-          return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: Math.max(0, Math.min(r.bottom, innerHeight - 64) - Math.max(r.top, 52)) }]));
+          // Between the page's bars, as the page itself measures it (lib/stay-put).
+          const { scrollPaddingTop: over, scrollPaddingBottom: under } = getComputedStyle(document.documentElement);
+          const [from, to] = [parseFloat(over) || 0, innerHeight - (parseFloat(under) || 0)];
+          return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: Math.max(0, Math.min(r.bottom, to) - Math.max(r.top, from)) }]));
         });
       let before = await at();
       sky.warned = warned;
