@@ -20,18 +20,19 @@ def fill(x, k): # from coarse to fine: what's masked takes the mean of what's ro
         n = cv2.GaussianBlur(x * k[..., None], (0, 0), s); d = cv2.GaussianBlur(k, (0, 0), s); ok = np.clip(d * 6, 0, 1) * (1 - have)
         out += n / np.maximum(d, 1e-4)[..., None] * ok[..., None]; have += ok
     return x * k[..., None] + (1 - k[..., None]) * out / np.maximum(have, 1e-3)[..., None]
-filled = fill(lin, keep); KEEP0 = keep.copy()
+gap = 1 - keep; filled = np.exp(fill(np.log(np.maximum(lin, .003)), keep) - .22 * cv2.GaussianBlur(gap, (0, 0), 12)[..., None] * gap[..., None]); KEEP0 = keep.copy() # in steps of brightness, as the eye sees it, else the fill gets too bright
 big = np.zeros((h, w), np.uint8) # small things (poles, a flying board) are simply filled in; only behind the funnel our own clouds take over
 for i, poly in enumerate(S["not_sky"]):
     if i not in S.get("small", []): cv2.fillPoly(big, [np.array(poly, np.int32)], 255)
-keep = (big == 0).astype(np.float32); PAD = int(w * .34); filled = cv2.copyMakeBorder(filled, PAD, 0, PAD, PAD, cv2.BORDER_REFLECT); keep = cv2.copyMakeBorder(keep, PAD, 0, PAD, PAD, cv2.BORDER_REFLECT) # mirrored a little past its frame, to fade out there
+keep = (big == 0).astype(np.float32); PAD = int(w * .24); filled = cv2.copyMakeBorder(filled, PAD, 0, PAD, PAD, cv2.BORDER_REFLECT); xx, yy = np.meshgrid(np.arange(w + 2 * PAD), np.arange(h + PAD)); past = np.clip(np.maximum.reduce([PAD - xx, xx - PAD - w, PAD - yy]) / (PAD * .30), 0, 1)[..., None].astype(np.float32); filled = np.exp(np.log(filled) * (1 - past) + cv2.GaussianBlur(np.log(filled), (0, 0), 30) * past); # past the frame only its broad light and dark, so that no cloud shows twice
+keep = cv2.copyMakeBorder(keep, PAD, 0, PAD, PAD, cv2.BORDER_REFLECT) # mirrored a little past its frame, to fade out there
 soft = cv2.erode(keep, np.ones((13, 13))); soft = cv2.GaussianBlur(soft, (0, 0), 7)
 # ---- our own clouds (dome.cpp) in the photo's colours: how bright a spot is decides its colour, as in the photo
 dome = np.fromfile("dome.f32", np.float32).reshape(H, W, 3); lo_ = 17; g_ = cv2.GaussianBlur(np.tile(dome[lo_ + 8:lo_ + 20].mean(0)[None], (1, 3, 1)), (0, 0), 90)[:, W:2 * W]; t_ = np.clip((np.arange(60) - lo_) / 40, 0, 1)[:, None, None]; t_ = t_ * t_ * (3 - 2 * t_); dome[:60] = g_ * (1 - t_) + dome[:60] * t_; az = (np.arange(W) + .5) / W * 360 - 180; el = (np.arange(H) + .5) / H * 90; A, E = np.meshgrid(np.radians(az), np.radians(el))
 Y = lambda x: x @ np.array([.3, .6, .1], np.float32)
 px = lin[KEEP0 > 0]; o = np.argsort(Y(px)); px = px[o]; q = np.linspace(.01, .995, 60); lum = np.array([Y(px[int(max(0, (k - .02)) * len(px)):int(min(1, k + .02) * len(px)) + 1]).mean() for k in q]); pal = np.array([px[int(max(0, (k - .02)) * len(px)):int(min(1, k + .02) * len(px)) + 1].mean(0) for k in q])
 yd = Y(dome); win = (np.abs(np.degrees(A) - S["yaw"]) < S["fov"] * .9) & (np.degrees(E) < 40); qd = np.quantile(yd[win], q)
-lo, hi = np.log(qd), np.log(np.maximum(lum, .004)); fit = np.polyfit(lo, hi, 1); ly = np.log(np.maximum(yd, 1e-4)); L = np.where(ly < lo[0], hi[0] + (ly - lo[0]) * 1.25, np.interp(ly, lo, hi)); L = np.exp(np.minimum(L, hi[-1] + .3)); L = .0045 + L
+lo, hi = np.log(qd), np.log(np.maximum(lum, .004)); fit = np.polyfit(lo, hi, 1); ly = np.log(np.maximum(yd, 1e-4)); L = np.where(ly < lo[0], hi[0] + (ly - lo[0]) * 1.25, np.interp(ly, lo, hi)); L = np.exp(np.minimum(L, hi[-1] + .3)); L = .0045 + L; cap = S.get('own_sky_max', 0); L = cap * (1 - np.exp(-L / cap)) if cap else L
 col = np.stack([np.interp(L, np.maximum.accumulate(lum) + np.arange(60) * 1e-6, pal[:, k] / np.maximum(lum, 1e-3)) for k in range(3)], -1); dome = (dome / np.maximum(yd, 1e-4)[..., None] * .35 + col * .65) * L[..., None]
 m = np.log(np.maximum(cv2.GaussianBlur(yd, (0, 0), 3), 1e-4)) - np.log(np.maximum(cv2.GaussianBlur(yd, (0, 0), 60), 1e-4)); n1 = dome
 # ---- the photo on it
@@ -47,7 +48,10 @@ near = cv2.GaussianBlur(edge.astype(np.float32), (0, 0), 70)[..., None]; g = np.
 lq = np.log(np.maximum(lum, 1e-3)); fits = [np.polyfit(lq, pal[:, k] / np.maximum(lum, 1e-3), 2) for k in range(3)]; print("tint dark..bright", [[round(float(np.polyval(f_, t)), 2) for f_ in fits] for t in (lq[5], lq[30], lq[55])])
 def film(x, k): # towards the film's own tint for that brightness (a smooth curve through the photo's sky)
     y = Y(x)[..., None]; t = np.clip(np.log(np.maximum(y, 1e-4)), lq[2], lq[-2]); return y * ((x / np.maximum(y, 1e-4)) * (1 - k) + np.concatenate([np.polyval(f_, t) for f_ in fits], -1) * k)
-own = film(own, .92); P = np.maximum(P, .002); P = film(P, .85 * (1 - K)) # only the photo itself keeps its full colour
-dome = np.exp(np.log(np.maximum(own, .002)) * (1 - K) + np.log(P) * K)
+own = film(own, S.get("film_tint", .92)); P = np.maximum(P, .002); P = film(P, .85 * (1 - K)) # only the photo itself keeps its full colour
+ly = np.log(np.maximum(Y(own), .002)); bend = lambda x, k: k * np.tanh(x / k); d_ = ly - low(ly, 40); own = own * np.exp(bend(d_ * .8, .7) - d_)[..., None] # no hard white shreds
+f_ = bend((d_ + 0) * .45, .28)[..., None]; e1 = edge[..., None]; behind = np.exp(low(np.log(P), 9)) * np.exp(f_) # behind the tornado: the photo's sky carried on from both sides, with faint clouds of our own
+rest = np.exp(np.log(np.maximum(own, .002)) * (1 - e1) + np.log(behind) * e1); K1 = K
+dome = np.exp(np.log(np.maximum(rest, .002)) * (1 - K1) + np.log(P) * K1)
 np.maximum(dome, .002).astype(np.float32).tofile("sky.f32")
 o = dome * 1.12 / (1 + dome); cv2.imwrite("sky.png", (np.clip(o, 0, 1) ** (1 / 2.2) * 255)[::-1, :, ::-1][300:].astype(np.uint8))

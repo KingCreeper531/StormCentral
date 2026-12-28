@@ -3,8 +3,12 @@
 Research only; nothing here is part of the app. One photo gives the outline from **one** side. The far side, the depth and
 the sky behind the tornado can't be seen in it: here they are guesses, and every picture and film made with this says so.
 
-The photo used: Dimmitt, Texas, June 2, 1995, NOAA/NSSL, Harald Richter, public domain, the lowest of three in
-[this file](https://commons.wikimedia.org/wiki/File:Dimmit_Sequence.jpg). It isn't kept here, nor is the film.
+Two photos so far, both public domain. Neither is kept here, nor are the films and pages.
+
+- **Dimmitt, Texas, June 2, 1995** (`dimmitt.json`): NOAA/NSSL, Harald Richter, the lowest of three in
+  [this file](https://commons.wikimedia.org/wiki/File:Dimmit_Sequence.jpg). Wide, dark, lit from behind.
+- **El Reno, Oklahoma, April 30, 1978** (`el-reno.json`): photo courtesy of NSSL, from
+  [this page](https://www.spc.noaa.gov/faq/tornado/torscans.htm). A thin, bent, white rope, lit from the front.
 
 ## The next photo, step by step
 
@@ -25,9 +29,16 @@ Marking takes most of an hour the first time; the computer's look takes 2 to 3 m
    ones in `small` (counting from 0), so they are just painted over. `wires`: from, to, thickness.
 7. **Light:** `sun` is direction and height, seen from the camera (0 = straight ahead, 90 = right). Work it out from the
    place, date and time if they're known. `rain`: the direction of the dark side.
-8. `PY=python3 ./make.sh yours.json` gives `beside.jpg`: the photo above, ours below, from the same place. Compare the
+8. `PY=python3 ./make.sh yours.json` gives `yours-beside.jpg`: the photo above, ours below, from the same place. Compare the
    edges, change the numbers, run it again.
-9. When it fits: `PY=python3 ./make.sh yours.json film` gives `film.mp4`, once round in 17 seconds (about 2 hours).
+9. When it fits: `./make.sh yours.json turn` gives `yours-turn.html`, one page to turn with a finger (about 20 minutes);
+   `./make.sh yours.json film` gives `yours-film.mp4`, once round in 17 seconds (about 2 hours).
+
+Settings for other shapes (see `el-reno.json`): `grid` (above 1 for a taller tornado), `sheath_thick` and `dust_thick`
+(0 = none), `things` (how many boards in the air), `cloud_white` (how bright the funnel is, set by comparing with the
+photo), `fade_m` (where a rope fades into the cloud), `own_cloud_base` (below 1: our own cloud isn't drawn from the
+photo's side, because the photo already shows it), `light` (the light's colour), `own_sky_max` (how bright our own sky
+may get), `show_ground` (degrees the camera looks lower than in the photo).
 
 Needs g++ with OpenMP, ffmpeg and Python with numpy, opencv, matplotlib and pillow.
 
@@ -60,9 +71,14 @@ same second: a real one will be worse.
 - **Made up:** the depth (round), the far side, the sky behind the tornado and everywhere outside the photo, the wind's
   speed in the film. The film's turning isn't measured.
 
-**What still gives it away:** patches of cloud beside the foot that aren't in the photo; a pale strip along the left edge
-where the photo's sky ends; the funnel's upper left corner spreads more than the real one; a faint trace of the wires; a
-soft sky, because the photo is only 700 pixels wide; no poles, road or houses.
+**What still gives it away:** the funnel's edge is smoother than the real one; a faint trace of the wires; a soft sky,
+because the photo is only 700 pixels wide; no poles, road or houses.
+
+## And for El Reno
+
+No size is known: the funnel was simply taken as 1,000 m high, so everything in metres could be larger or smaller, the
+distance too. The place and width of the rope come from the photo. Its brightness was set by hand to match. The storm
+cloud above it, seen from the other sides, is made up, and so is the ground (the photo's pasture isn't rebuilt).
 
 ## Two photos of the same real tornado
 

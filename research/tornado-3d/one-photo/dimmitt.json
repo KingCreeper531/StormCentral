@@ -1,10 +1,12 @@
 {
  "about": "Dimmitt, Texas, June 2, 1995; NOAA/NSSL, Harald Richter; the lowest of three photos in https://commons.wikimedia.org/wiki/File:Dimmit_Sequence.jpg, 700 x 456 pixels",
  "credit": "Dimmitt, Texas, June 2, 1995. NOAA/NSSL, Harald Richter (public domain)",
+ "how_wrong": "Tested on 2,000 made-up tornadoes: from the sides the photo doesn't show, the width is usually off by 9 to 14 percent, and by 20 to 30 percent or more in the worst tenth.",
  "photo": "photo.png",
  "fov": 46,
  "yaw": 6.1,
  "pitch": 13.5,
+ "show_ground": 1,
  "not_sky": [
   [
    [100, 0], [520, 0], [505, 60], [490, 110], [455, 150], [440, 190], [420, 230], [406, 270], [390, 305], [425, 332], [470, 345], [480, 385], [400, 400], [352, 440], [352, 456], [0, 456], [0, 415], [182, 430], [140, 405], [150, 372], [90, 368], [100, 330], [150, 300], [190, 318], [186, 250], [166, 190], [163, 120], [140, 60]
@@ -49,7 +51,7 @@
  ],
  "left_fade": 0.3,
  "small": [1, 2, 5],
- "cloud_base_m": 640,
+ "cloud_base_m": 720,
  "dust_m": [
   [0, 130, 150], [20, 145, 150], [50, 155, 138], [80, 185, 130], [110, 212, 134], [140, 180, 138], [175, 108, 118], [230, 60, 60]
  ],

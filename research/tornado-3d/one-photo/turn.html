@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A tornado to turn, made from one photo</title>
+<style>
+body{margin:0;background:#0d0f10;color:#eee;font:17px/1.45 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:12px}
+#p{position:relative;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#p:focus-visible{outline:3px solid #ffd65c}
+#p img{display:block;width:100%;border-radius:8px;pointer-events:none}
+#s{font-weight:700;margin:10px 0 2px} #s.photo{color:#9fe0a0} #s.guess{color:#ffd65c}
+input{width:100%;height:36px;accent-color:#ffd65c} p{margin:8px 0}
+</style></head><body><main>
+<div id="p" tabindex="0" role="slider" aria-label="Turn the tornado" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><img id="i" alt="Computer picture of a tornado, made from one photo"></div>
+<div id="s" aria-live="polite"></div>
+<input id="r" type="range" min="0" value="0" aria-label="Go around the tornado">
+<p>Swipe over the picture to go around the tornado.</p>
+<p>This is a computer picture, not a photo. WRONG</p>
+<p>Made from: CREDIT.</p>
+</main><script>
+const P=PICTURES,n=P.length,img=P.map(s=>{const i=new Image;i.src=s;return i}),$=x=>document.getElementById(x);let k=0,x0=null,k0=0;$('r').max=n-1;
+function show(j){k=((Math.round(j)%n)+n)%n;$('i').src=img[k].src;$('r').value=k;const d=Math.round(k*360/n),a=Math.min(d,360-d);$('p').setAttribute('aria-valuenow',d);
+ const near=a<=15;$('s').className=near?'photo':'guess';$('s').textContent=a===0?'The side in the photo':near?'Close to the side in the photo':'A guess: the photo doesn\u2019t show this side'}
+const p=$('p');p.onpointerdown=e=>{x0=e.clientX;k0=k;p.setPointerCapture(e.pointerId)};p.onpointermove=e=>{if(x0!==null)show(k0-(e.clientX-x0)/p.clientWidth*n*.6)};p.onpointerup=p.onpointercancel=()=>{x0=null};
+p.onkeydown=e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){show(k+s);e.preventDefault()}};$('r').oninput=e=>show(+e.target.value);show(0);
+</script></body></html>

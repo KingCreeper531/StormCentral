@@ -1,6 +1,6 @@
 """From raw light to a picture as slide film would show it: exposure, film curve, a little glow and grain."""
 import numpy as np, cv2
-def meter(x): y = x[::4, ::4] @ np.array([.3, .6, .1]); return (.445 / (np.quantile(y, .5) ** .6 * np.quantile(y, .9) ** .4)) ** .55
+def meter(x): y = x[::4, ::4] @ np.array([.3, .6, .1]); return (.445 / (np.quantile(y, .5) ** .6 * np.quantile(y, .9) ** .4)) ** .64
 def develop(x, ex=1., seed=0, grain=.02):
     H, W = x.shape[:2]; toe, punch = np.interp(ex, [1, 3], [.05, .022]), np.interp(ex, [1, 4], [0, .45]); x = x * ex; x = x * .94 + cv2.GaussianBlur(x, (0, 0), W / 70) * .06
     l = x @ np.array([.3, .6, .1], np.float32); x = x * (l / (l + toe))[..., None] # slide film loses what's dark
