@@ -97,11 +97,13 @@ describe("a warning of another country's service", () => {
 describe("a warning that is lowered but still on", () => {
   const storm = (threat: string) => alert("Severe Thunderstorm Warning", { tags: [threat] });
 
-  it("isn't over", () => {
-    expect(both([storm("DESTRUCTIVE")], 0)[0]).toContain("Severe Thunderstorm Warning");
-    expect(both([storm("CONSIDERABLE")], 1)[1]).toBeNull();
-    expect(both([storm("DESTRUCTIVE")], 2)[1]).toBeNull();
-    expect(both([], 3)[1]).toBe("No longer in effect for Norman: Severe Thunderstorm Warning.");
+  it("isn't over: what to do now is told, and when it goes back up that's told as new", () => {
+    expect(both([storm("DESTRUCTIVE")], 0)[0]).toMatch(/Severe Thunderstorm Warning.*Take cover now\./);
+    expect(both([storm("CONSIDERABLE")], 1)).toEqual([null, expect.stringMatching(/^Severe Thunderstorm Warning until .* Move indoors now\.$/)]);
+    expect(both([storm("CONSIDERABLE")], 2)).toEqual([null, null]);
+    expect(both([storm("DESTRUCTIVE")], 3)).toEqual([expect.stringMatching(/Take cover now\./), null]);
+    expect(both([storm("DESTRUCTIVE")], 4)).toEqual([null, null]);
+    expect(both([], 5)[1]).toBe("No longer in effect for Norman: Severe Thunderstorm Warning.");
   });
 
   it("names the plain one when an emergency goes back to it, and says the emergency again when it comes back", () => {

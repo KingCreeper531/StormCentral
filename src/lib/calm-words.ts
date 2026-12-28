@@ -43,6 +43,7 @@ export type Lists = Partial<Record<NonNullable<WeatherAlert["source"]>, ListStat
 interface Kept {
   name: string;
   level: number;
+  red: boolean;
   /** When it ends by itself. */
   until: number;
   /** What `said` knows its messages by. */
@@ -59,7 +60,8 @@ export type Held = Map<string, Kept>;
  *
  * By kind, not by message: while a second tornado warning holds, nothing here may sound as if the danger were gone. What
  * else to act on goes on is said with it, and `beside`, the line of one right beside the place. An emergency that is a
- * plain warning now is told as that. What was told as over or lowered is news again when it comes back (`said`).
+ * plain warning now is told as that, and a red one that is orange now by its words of now ("Move indoors now."). What was
+ * told as over or lowered is news again when it comes back (`said`): the measure is what somebody last heard.
  */
 export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held: Held, said: Said, place: Place, say: Speaking, beside: string | null = null): string | null {
   const { t } = say;
@@ -67,12 +69,17 @@ export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held
   for (const a of inEffect([...alerts], say.now)) if (slabLevel(a)) now.set(a.event, [...(now.get(a.event) ?? []), a]);
   const worst = (list: WeatherAlert[]) => list.reduce((a, b) => (seriousness(b) > seriousness(a) ? b : a));
   const over: string[] = [];
+  const lower: string[] = [];
   for (const [kind, was] of held) {
     const on = now.get(kind);
     if (on) {
       const a = worst(on);
-      if (seriousness(a) >= was.level || warningName(a, t) === was.name) continue;
-      over.push(was.name);
+      if (seriousness(a) >= was.level) continue;
+      if (warningName(a, t) !== was.name) over.push(was.name);
+      else if (was.red && slabLevel(a) !== "red") {
+        const w = describeWarning(a, place, say, { applies: true });
+        lower.push(`${[w.name, w.until].filter(Boolean).join(" ")}. ${w.action}.`);
+      } else continue;
       for (const b of on) for (const name of namesOf(b, said, "")) if (said.levels[`${name}@`] != null) said.levels[`${name}@`] = seriousness(b);
       continue;
     }
@@ -93,17 +100,19 @@ export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held
     held.set(kind, {
       name: warningName(a, t),
       level: seriousness(a),
+      red: slabLevel(a) === "red",
       until: Math.max(...on.map((b) => endOf(b, say.now))),
       names: new Set(on.flatMap((b) => namesOf(b, said, ""))),
       seen: new Map(on.map((b) => [b.source ?? "nws", lists[b.source ?? "nws"]?.at ?? 0])),
     });
   }
-  if (!over.length) return null;
+  if (!over.length) return lower.length ? oneStop(lower.join(" ")) : null;
   const names = (list: Iterable<string>) => new Intl.ListFormat(t.locale).format(new Set(list));
   const at = placeInSentence(place.name);
   return [
     at ? t("No longer in effect for {place}: {warnings}.", { place: at, warnings: names(over) }) : t("No longer in effect for your area: {warnings}.", { warnings: names(over) }),
     now.size > 0 && t("Still in effect: {warnings}.", { warnings: names([...now.values()].map((on) => warningName(worst(on), t))) }),
+    ...lower,
     beside && `${beside}.`,
   ]
     .filter(Boolean)
