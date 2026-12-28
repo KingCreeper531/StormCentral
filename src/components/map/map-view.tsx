@@ -19,6 +19,7 @@ import { clampPadding, type Padding } from "@/lib/map/padding";
 import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, tilts, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
+import { viewToKeep } from "@/store/storm-3d-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
 import type { AddonsParts } from "@/store/addons-store";
@@ -217,7 +218,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         container: container.current,
         center: view?.center ?? [center.lon, center.lat],
         zoom: view?.zoom ?? zoom,
-        bearing: view?.bearing ?? 0,
+        // Nobody could turn a flat map back.
+        bearing: (tilted && view?.bearing) || 0,
         interactive,
         attributionControl: false,
         ...(BASEMAP_KEY && { transformRequest: (url: string) => ({ url: withBasemapKey(url, BASEMAP_KEY) }) }),
@@ -434,8 +436,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       probe = null;
       running?.abort();
       window.removeEventListener("online", probeBasemap);
-      const c = map.getCenter();
-      lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), tiltable: map.getMaxPitch() > 0, padding: map.getPadding() };
+      const { center: c, padding, ...seen } = viewToKeep(map);
+      lastView.current = { ...seen, center: [c.lng, c.lat], tiltable: map.getMaxPitch() > 0, padding };
       setLoaded(UNLOADED);
       setEarly(null);
       setSatellite(false);

@@ -11,6 +11,8 @@ const FINE: Record<FrameLevel, { scale: number; step: number }> = { full: { scal
 const THICK = { from: 20, to: 50, least: 0.012, most: 0.11, core: { from: 49.5, to: 53.5, by: 5 } };
 /** How dark the side away from the light gets, how bright the one that faces it, and how much of the light's own white lies on the brightest: pure red can't get any brighter, and its shape would be gone there. */
 const SHADE = { from: 0.2, to: 0.88, bright: 1.05, white: 0.3 };
+/** On a light map the shell holds back so much more: thin colors that glow over a dark ground are nearly gone on a white one, and a hurricane far from its radar has no solid core. */
+const ON_LIGHT = 2;
 /** How dark that gets: the core on a light and on a dark map (where it would be lost), and the shell, which would look like smoke. */
 const DARKEST = { light: 0.24, dark: 0.34, shell: 0.55 };
 /** The heaviest rain and hail (from and to these dBZ) shine by themselves, so that the core shows through what's around it. */
@@ -40,7 +42,7 @@ in vec2 v_at;
 uniform sampler3D cells; uniform sampler3D coarse; uniform sampler2D palette;
 uniform vec3 eye; uniform vec3 mid; uniform vec3 right; uniform vec3 up;
 uniform vec3 low; uniform vec3 high; uniform float ground; uniform vec3 blocks;
-uniform vec4 deep; uniform vec4 deepW; uniform float step_m; uniform float filled; uniform float middle; uniform vec3 haze; uniform float darkest;
+uniform vec4 deep; uniform vec4 deepW; uniform float step_m; uniform float filled; uniform float middle; uniform vec3 haze; uniform float darkest; uniform float shell;
 layout(location = 0) out vec4 color; layout(location = 1) out vec4 depth;
 vec3 pack(float d) { vec3 p = fract(d * vec3(1.0, 255.0, 65025.0)); return p - vec3(p.yz / 255.0, 0.0); }
 void main() {
@@ -68,7 +70,7 @@ void main() {
       float dbz = c.r / max(c.g, 0.004);
       float dbzs = dbz * ${TOP_DBZ.toFixed(1)};
       float s = clamp((dbz * ${TOP_DBZ.toFixed(1)} - ${THICK.from.toFixed(1)}) / ${(THICK.to - THICK.from).toFixed(1)}, 0.0, 1.0);
-      float held = 1.0 - exp(-(mix(${THICK.least}, ${THICK.most}, s * s) + ${THICK.core.by.toFixed(1)} * smoothstep(${THICK.core.from.toFixed(1)}, ${THICK.core.to.toFixed(1)}, dbzs)) * smoothstep(0.0, 0.9, part) * smoothstep(0.7, 1.1, t / min(middle, ${CLOSE_M.toFixed(1)})) * step_m * 0.001);
+      float held = 1.0 - exp(-(shell * mix(${THICK.least}, ${THICK.most}, s * s) + ${THICK.core.by.toFixed(1)} * smoothstep(${THICK.core.from.toFixed(1)}, ${THICK.core.to.toFixed(1)}, dbzs)) * smoothstep(0.0, 0.9, part) * smoothstep(0.7, 1.1, t / min(middle, ${CLOSE_M.toFixed(1)})) * step_m * 0.001);
       vec3 lit = texture(palette, vec2(dbz, 0.5)).rgb * mix(mix(${DARKEST.shell}, darkest, smoothstep(40.0, 52.0, dbzs)), ${SHADE.bright}, smoothstep(${SHADE.from}, ${SHADE.to}, c.b));
       lit += ${SHADE.white} * smoothstep(0.62, 1.0, c.b);
       lit += texture(palette, vec2(dbz, 0.5)).rgb * ${GLOW.by} * smoothstep(${GLOW.from.toFixed(1)}, ${GLOW.to.toFixed(1)}, dbzs) * (1.0 - c.b);
@@ -131,7 +133,7 @@ void main() {
   else { float a = 1.0 - smoothstep(0.05, 0.26, down); fragColor = vec4(air * a, a); }
 }`;
 
-const NAMES = ["cells", "coarse", "palette", "eye", "mid", "right", "up", "low", "high", "ground", "blocks", "deep", "deepW", "step_m", "filled", "middle", "haze", "color", "depth", "room", "solid", "bare", "named", "line", "air", "veil", "floor_at", "edge", "shadow", "darkest", "clear"] as const;
+const NAMES = ["cells", "coarse", "palette", "eye", "mid", "right", "up", "low", "high", "ground", "blocks", "deep", "deepW", "step_m", "filled", "middle", "haze", "color", "depth", "room", "solid", "bare", "named", "line", "air", "veil", "floor_at", "edge", "shadow", "darkest", "shell", "clear"] as const;
 interface Program {
   program: WebGLProgram;
   at: Record<(typeof NAMES)[number], WebGLUniformLocation | null>;
@@ -378,6 +380,7 @@ export class Storm3dLayer implements CustomLayerInterface {
     gl.uniform1f(at.middle, map.getCanvas().clientHeight / (2 * Math.tan(input.fov / 2)) / (mercator(storm.origin).perM * 512 * 2 ** map.getZoom()));
     gl.uniform3f(at.haze, ...this.air);
     gl.uniform1f(at.darkest, this.dark ? DARKEST.dark : DARKEST.light);
+    gl.uniform1f(at.shell, this.dark ? 1 : ON_LIGHT);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);

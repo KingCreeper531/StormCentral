@@ -2,6 +2,8 @@
 import { cellHeading } from "@/lib/feeds/cell-path";
 import { destination, haversineKm, type LatLon } from "@/lib/geo";
 import { MAX_PITCH } from "@/lib/map/style";
+import { radarSite } from "@/lib/radar/site-utils";
+import { NEXRAD_SITES } from "@/lib/radar/sites";
 import type { Storm3dCell } from "@/store/storm-3d-store";
 
 /** What's going on around the storm. */
@@ -117,4 +119,10 @@ export function lowGround(rgba: Uint8ClampedArray): number {
   for (let i = 0; i < rgba.length; i += 4) if (rgba[i + 3] === 255) m.push(Math.max(0, rgba[i]! * 256 + rgba[i + 1]! + rgba[i + 2]! / 256 - 32768));
   if (!m.length) throw new Error("no ground in the picture");
   return m.sort((a, b) => a - b)[Math.floor(m.length / 4)]! / 1000;
+}
+
+/** Where a radar's antenna stands. Its own files say so only since 2008: the reader of a file takes this for the older ones. */
+export function antennaOf(id: string) {
+  const site = radarSite(id);
+  return site && { lat: site.lat, lon: site.lon, heightM: NEXRAD_SITES.find((s) => s[0] === site.icao)?.[5] };
 }

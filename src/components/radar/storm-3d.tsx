@@ -7,9 +7,10 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { CircleAlert, Info, X } from "lucide-react";
 import type { PlaceZone } from "@/lib/clock";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFormat } from "@/hooks/use-format";
+import { useIsDesktop } from "@/hooks/use-media-query";
 import { useCanRecolor, useSafeColors } from "@/hooks/use-safe-colors";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
@@ -30,7 +31,7 @@ import { slowConnection } from "@/lib/connection";
 import { mercator } from "@/lib/pro/volume-over-map";
 import type { Map as MlMap } from "maplibre-gl";
 import { legendOf } from "@/lib/radar/safe-colors";
-import { antennaOf, radarSite, radarTown } from "@/lib/radar/site-utils";
+import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
@@ -39,7 +40,7 @@ import { archiveLabel } from "./archive-strip";
 import { closeStorm3d, sameTime, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
 import { ON_GROUND, Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
 import { BESIDE_M, Heights, scaleTop, stepOf } from "./storm-3d-heights";
-import { AGE_MS, endsBy, inPicture, lowGround, movedSince, nearestScan, newestOf, placeAt, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
+import { AGE_MS, antennaOf, endsBy, inPicture, lowGround, movedSince, nearestScan, newestOf, placeAt, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
 import { useLoop } from "./loop-context";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { RadarData } from "./use-radar-data";
@@ -69,8 +70,11 @@ const LAYER = "storm-3d";
 const REPLAY_MIN = 20;
 
 /** Of a live scan only the pieces looking this way are loaded (lib/pro/nexrad/sector.ts); in 72 tries on six radars that saved 46 to 71%, 60% in the mean, and the storm was the same. */
-const LIVE_SHARE = 0.5;
-const cost = (v: Level2Volume) => (v.bytes / 1e6) * ("urls" in v.files ? LIVE_SHARE : 1);
+const LIVE_SHARE = 0.55;
+/** Close to its radar a storm is on all sides of it: then only the turns that aren't needed are left out. */
+const NEAR_SHARE = 0.8;
+/** Rather too much than too little: somebody pays for it. */
+const cost = (v: Level2Volume, { half }: Toward) => (v.bytes / 1e6) * ("urls" in v.files ? (half >= 180 ? NEAR_SHARE : LIVE_SHARE) : 1);
 
 /** Which way the storm is from its radar, and how wide what's shown of it is from there. */
 function toward(radar: LatLon | undefined, storm: LatLon): Toward {
@@ -223,7 +227,8 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   const storm = old || !(ground.data != null || overSea) ? undefined : scan.data;
   useEffect(closeByBack, []);
   // Something came up that ends it (storm-3d-rules).
-  const [opened] = useState(now);
+  const [opened] = useState(() => useStorm3d.getState().opened ?? now);
+  useEffect(() => useStorm3d.setState({ opened }), [opened, cell.id]);
   const leaves = useRef(false);
   const atOnce = useRef(false);
   const replaying = useRef(!!replay);
@@ -263,6 +268,10 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   /** The same, for what's drawn beside it. */
   const [stands, setStands] = useState<Storm3dLayer | null>(null);
   const heightUnit = useFormat().units.height;
+  // By the page's layout, not by the map's width: beside the column the color key lies along the map's top.
+  const brief = !useIsDesktop();
+  const cardOnTop = useRef(brief);
+  useEffect(() => void (cardOnTop.current = brief));
   /** Goes to where all of it can be seen, and the place with it. Gone once somebody has moved the map. */
   const show = useRef<((size: { reachM: number; topM: number }, ms: number) => void) | null>(null);
 
@@ -291,10 +300,15 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       map.easeTo({ center: [lng + storm.origin.lon - from.lon, lat + storm.origin.lat - from.lat], duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900 });
     }
   }, [storm, map]);
+  // A phone that's turned has another picture to put it in, once the page has made way.
+  useEffect(() => {
+    const id = setTimeout(() => known.current && show.current?.(known.current, 400), 300);
+    return () => clearTimeout(id);
+  }, [brief]);
   useEffect(() => {
     if (!map || !in3d || !mapAlive(map)) return;
     const now = { pitch: map.getPitch(), bearing: map.getBearing(), center: map.getCenter(), zoom: map.getZoom(), padding: map.getPadding() };
-    const before = (useStorm3d.getState().before as typeof now | undefined) ?? now;
+    const before = useStorm3d.getState().before ?? now;
     useStorm3d.setState({ before });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const highest = map.getMaxPitch();
@@ -313,7 +327,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       // A phone's map is narrow: there the thin outside may reach past its edge, or all of it would be tiny.
       const [reachM, topM] = [size.reachM * (phone ? 0.75 : 1), size.topM];
       const edge = before.padding;
-      const padding = { top: Math.max(edge.top ?? 0, 16) + (phone ? 64 : 12), right: Math.max(edge.right ?? 0, 12), bottom: Math.max(edge.bottom ?? 0, 12) + (phone ? 20 : 64), left: Math.max(edge.left ?? 0, 12) };
+      const padding = { top: Math.max(edge.top ?? 0, 16) + (cardOnTop.current ? 64 : 12), right: Math.max(edge.right ?? 0, 12), bottom: Math.max(edge.bottom ?? 0, 12) + (cardOnTop.current ? 20 : 64), left: Math.max(edge.left ?? 0, 12) };
       const top = scaleTop(topM, stepOf(heightUnit));
       const spots: Spot[] = [[reachM, 0, 0], [reachM, 0, topM], [0, reachM, topM], [0, -reachM, 0], [0, -reachM * 0.6, topM], [-reachM - BESIDE_M, 0, 0], [-reachM - BESIDE_M, 0, top]];
       if (near) spots.push([0, -haversineKm(place, spot) * 1000, 0]);
@@ -447,8 +461,8 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     if (!file && list.isLoading) return { is: "looking" };
     const about = file ?? newest;
     if (!about) return { is: "none" };
-    return { is: scan.data === null ? "empty" : file ? "loading" : "asking", mb: cost(about), time: about.time };
-  }, [broken, groundKm, overSea, storm, spot, movedKm, old, scan.data, scan.isError, list.isError, list.isLoading, file, newest, replay]);
+    return { is: scan.data === null ? "empty" : file ? "loading" : "asking", mb: cost(about, toward(radarSite(cell.icao), spot)), time: about.time };
+  }, [broken, cell.icao, groundKm, overSea, storm, spot, movedKm, old, scan.data, scan.isError, list.isError, list.isLoading, file, newest, replay]);
   const says = state.is === "shown" ? (replay ? `${t("Replay")}: ` : "") + t("{source}. Scan from {time}", { source: t("{site} radar alone", { site: cell.icao }), time: timeOf(state.time, replay, timeZone, t) }) : "";
   useEffect(() => useStorm3d.setState({ state, says }), [state, says]);
   // Put away (a red warning leads, the archive is open), it no longer stands in for the flat radar.
@@ -461,11 +475,10 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     return () => void offer?.toggleAttribute("hidden", false);
   }, []);
   const [top] = useState(() => notes?.closest<HTMLElement>(".isolate") ?? null);
-  const brief = (map?.getContainer().clientWidth ?? 0) < 700;
   const card = <Storm3dCard now={data.now} timeZone={timeZone} place={data.loc} newest={newest} load={load} />;
   return (
     <>
-      {alone && <StormTime timeZone={timeZone} />}
+      {alone && <StormTime timeZone={timeZone} phone={brief} />}
       {map && stands && storm && alone && top && createPortal(<Heights map={map} layer={stands} topM={(storm.highestKm - groundKm) * 1000} reachM={storm.reachM} dark={dark} />, top)}
       {notes && !brief && createPortal(card, notes)}
       {top &&
@@ -618,21 +631,33 @@ function InWords({ s, cell, place, filled, timeZone }: { s: Extract<Storm3dState
 }
 
 /** In the place of the time bar while the storm stands alone: its scan's own time. The bar keeps its height, so the map doesn't move, and can't be pressed or reached. */
-function StormTime({ timeZone }: { timeZone: PlaceZone }) {
+function StormTime({ timeZone, phone }: { timeZone: PlaceZone; phone: boolean }) {
   const t = useT();
   const time = useStorm3d((s) => (s.state.is === "shown" ? s.state.time : null));
   const replay = useStorm3d((s) => s.cell?.replay);
-  // On a phone the colour scale is the bar's first row: that stays in sight.
-  const [place] = useState(() => {
-    const at = document.querySelector<HTMLElement>("[data-time-bar]");
-    const scale = at && at.clientWidth < 700 ? (at.firstElementChild?.firstElementChild as HTMLElement | null) : null;
-    return at && { at, from: scale?.offsetHeight ?? 0 };
-  });
+  const [place, setPlace] = useState<{ at: HTMLElement; bar: Element | null; from: number } | null>(null);
+  // Again when a phone is turned: the bar is another one then.
+  useLayoutEffect(() => {
+    const look = () => {
+      const at = document.querySelector<HTMLElement>("[data-time-bar]");
+      const bar = at?.firstElementChild ?? null;
+      // On a phone the colour scale is the bar's first row: that stays in sight.
+      const from = phone ? ((bar?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0) : 0;
+      setPlace((was) => (was && was.at === at && was.bar === bar && was.from === from ? was : at && { at, bar, from }));
+    };
+    look();
+    const later = requestAnimationFrame(look);
+    window.addEventListener("resize", look);
+    return () => {
+      cancelAnimationFrame(later);
+      window.removeEventListener("resize", look);
+    };
+  }, [phone]);
+  const bar = place?.bar;
   useEffect(() => {
-    const bar = document.querySelector("[data-time-bar] > *");
     bar?.toggleAttribute("inert", true);
     return () => void bar?.toggleAttribute("inert", false);
-  }, []);
+  }, [bar]);
   if (time == null || !place) return null;
   return createPortal(
     <div data-chrome className={cn("on-frame absolute inset-x-0 bottom-0 z-20 flex flex-col justify-center overflow-y-auto bg-frame px-3 text-[min(0.875rem,16px)] leading-[1.35] text-ink-2 tabular", !place.from && "border-t border-line")} style={{ top: place.from }}>

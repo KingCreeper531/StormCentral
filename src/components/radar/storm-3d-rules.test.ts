@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { closeStorm3d, sameTime, showStorm3d, standsAlone, useStorm3d } from "@/store/storm-3d-store";
 import { ARCHIVE_EVENTS } from "@/lib/radar/archive-events";
-import { antennaOf } from "@/lib/radar/site-utils";
 import { WARNINGS_SRC } from "../map/layers/warnings-style";
 import { destination, haversineKm } from "@/lib/geo";
-import { AGE_MS, endsBy, inPicture, lowGround, movedSince, nearestScan, newestOf, placeAt, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
+import { AGE_MS, antennaOf, endsBy, inPicture, lowGround, movedSince, nearestScan, newestOf, placeAt, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
 
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
 const TULSA = { lat: 36.154, lon: -95.9928 };
