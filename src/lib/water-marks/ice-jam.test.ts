@@ -11,6 +11,9 @@ describe("whether a flood warning speaks of an ice jam (the weather service's ow
     "- Additional Details...River stage is rapidly rising due to\nice jam.",
     "Once the ice jam breaks up, upstream river levels will quickly fall back below flood stage.",
     "The ice jam is not expected to break so flooding is forecast to continue through the weekend.",
+    "Ice jam flooding has not ended.",
+    "Ice jam flooding is not expected to end before Friday.",
+    "Ice jam flooding is over Highway 20 near Fonda.",
   ])("yes: %s", (text) => expect(speaksOfIceJam(warning(text))).toBe(true));
   it.each([
     "* Previous historical ice jam flooding at this location have resulted in river levels of up to 11.9 feet which occurred in 2005.",
