@@ -73,6 +73,30 @@ describe("the Android background runner", () => {
     }
   });
 
+  it("notes on the widget when the warnings were last known in full, and asks for them once a check", async () => {
+    let now = NOW;
+    let answer: () => object = () => ({ status: 200, json: async () => ({ features: [] }) });
+    let asked = 0;
+    const kv = new Map([["config", JSON.stringify(HOME)], ["widget", JSON.stringify({ place: { name: "Home", lat: 40.1, lon: -96.1 }, unit: "F", now: null, alert: null })]]);
+    const check = start(kv, () => [], () => {}, () => now, undefined, undefined, (url) => (url.includes("api.weather.gov/alerts") ? (asked++, answer()) : undefined));
+    const next = async (a: () => object) => {
+      answer = a;
+      asked = 0;
+      await check();
+      now += 15 * 60_000;
+      return (JSON.parse(kv.get("widget")!) as { warnings?: object | null }).warnings;
+    };
+    const at = new Date(NOW).toISOString();
+    expect(await next(answer)).toEqual({ at });
+    expect(asked).toBe(1);
+    // One in it that nobody can read, and no answer: it was known then, and isn't now.
+    expect(await next(() => ({ status: 200, json: async () => ({ features: [{ geometry: null, properties: { id: "x" } }] }) }))).toEqual({ at, unsure: true });
+    expect(await next(() => ({ status: 503 }))).toEqual({ at, unsure: true });
+    expect(await next(() => ({ status: 200, json: async () => ({ features: [] }) }))).toEqual({ at: new Date(NOW + 45 * 60_000).toISOString() });
+    // It warns nobody there.
+    expect(await next(() => ({ status: 400 }))).toBeNull();
+  });
+
   it("holds a custom alert back while the alarm for tornado warnings rings, since its sound would end it", async () => {
     const hours = Array.from({ length: 48 }, (_, i) => NOW / 1000 + i * 3600);
     const day = [NOW / 1000 - 16 * 3600, NOW / 1000 + 8 * 3600];
@@ -104,7 +128,7 @@ describe("the Android background runner", () => {
     expect(told).toHaveLength(2);
   });
 
-  it("calls nobody out to fly in Canada under a warning of Canada's, nor when nobody can say", async () => {
+  it("calls nobody out to fly in Canada under a warning of Canada's, nor anywhere when nobody can say", async () => {
     const hours = Array.from({ length: 48 }, (_, i) => NOW / 1000 + i * 3600);
     const day = [NOW / 1000 - 16 * 3600, NOW / 1000 + 8 * 3600];
     const calm = Object.fromEntries(["wind_speed_10m", "wind_speed_80m", "wind_speed_120m", "wind_speed_180m", "wind_direction_10m", "wind_direction_80m", "wind_direction_120m", "wind_direction_180m"].map((k) => [k, hours.map(() => 2)]));
@@ -112,12 +136,12 @@ describe("the Android background runner", () => {
     const rule = { id: "calm", placeId: "home", metric: "uavWind", op: "below", value: 6, hours: 6, enabled: true };
     const warning = { id: "c", event: "Tornado Warning", source: "eccc", severity: "Extreme", headline: null, description: "", tags: [], rank: 100, hazards: {}, sent: "2026-05-20T20:50:00Z", expires: "2026-05-20T22:00:00Z", ends: null, geometry: null };
     const asked: string[] = [];
-    const run = async (canada: { status: number; json?: object }, server: string | null = "https://app.example.com/", lat = 50.45) => {
+    const run = async (canada: { status: number; json?: object }, server: string | null = "https://app.example.com/", lat = 50.45, nws?: object[]) => {
       asked.length = 0;
       const told: string[] = [];
       const kv = new Map([["config", JSON.stringify({ ...HOME, server, drone: { altitudeM: 120, profileId: "" }, places: [{ id: "home", name: "Regina", lat, lon: -104.6 }], rules: [rule] })], ["native-last-run", "1"]]);
       await start(kv, () => [], (title) => told.push(title), () => NOW, undefined, forecast, (url) => {
-        if (url.includes("api.weather.gov")) return { status: 400 };
+        if (url.includes("api.weather.gov")) return nws ? { status: 200, json: async () => ({ features: nws }) } : { status: 400 };
         if (!url.includes("/api/canada-alerts")) return undefined;
         asked.push(url);
         return { status: canada.status, json: async () => canada.json };
@@ -135,6 +159,9 @@ describe("the Android background runner", () => {
     // Where neither warns, nobody is asked to wait.
     expect(await run({ status: 400 })).toBe(1);
     expect(await run({ status: 503 }, null, 10)).toBe(1);
+    // The weather service's own list, and one with a message nobody can read.
+    expect(await run({ status: 503 }, null, 40, [])).toBe(1);
+    expect(await run({ status: 503 }, null, 40, [{ geometry: null, properties: { id: "x" } }])).toBe(0);
   });
 
   it("takes an answer without a list as none", async () => {

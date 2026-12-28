@@ -274,6 +274,7 @@ public final class AlertsWorker extends Worker {
             // Then a place is told twice.
         }
         for (Place p : warningPlaces) {
+            boolean isHome = p == home || (home != null && p == sameSpot(all, home));
             try {
                 int[] r = checkWarnings(ctx, cfg, settings, p, now);
                 warnings += r[0];
@@ -282,11 +283,13 @@ public final class AlertsWorker extends Worker {
                 // With a message that can't be read there's no "no warnings", nor a dry day.
                 if (r[3] > 0) result.problem(CheckResult.WARNINGS, p.name);
                 else known++;
-                if (p == home || (home != null && p == sameSpot(all, home))) homeWarned = r[2] + r[3] > 0;
+                if (isHome) homeWarned = r[2] + r[3] + r[5] > 0;
             } catch (NotCovered e) {
                 // Asking again won't help, and its silence is no "no warnings".
                 result.problem(CheckResult.NOT_COVERED, p.name);
             } catch (Exception e) {
+                // Not known isn't "none": the briefing promises no dry day.
+                if (isHome) homeWarned = true;
                 missed[0] = true;
                 result.problem(CheckResult.WARNINGS, p.name);
             }
@@ -387,7 +390,7 @@ public final class AlertsWorker extends Worker {
         }
     }
 
-    /** Returns {active matching warnings, notifications sent, those that lead the page and storm watches, messages that can't be read, how far the phone's clock is ahead of the NWS's: below zero, or 0}. */
+    /** Returns {active matching warnings, notifications sent, those that lead the page and storm watches, messages that can't be read, how far the phone's clock is ahead of the NWS's: below zero, or 0, 1 when Canada's list may lack some}. */
     static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
@@ -453,7 +456,7 @@ public final class AlertsWorker extends Worker {
         int sent = announce(ctx, cfg, p, alerts, all, now, changed);
         update(ctx, cfg, p, all, bytes == null, now, changed, off);
         if (bytes == null && CanadaText.saysNothing(answer)) throw new IOException("Canada's list may lack some");
-        return new int[] {alerts.size(), sent, leading, unread, (int) Math.max(Math.min(0, off), Integer.MIN_VALUE)};
+        return new int[] {alerts.size(), sent, leading, unread, (int) Math.max(Math.min(0, off), Integer.MIN_VALUE), bytes == null && !answer.has("updated") ? 1 : 0};
     }
 
     /**

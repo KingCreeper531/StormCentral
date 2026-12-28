@@ -26,6 +26,7 @@ import { withArticle } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
 import { clockAt, clockAround, clockBy, formatTemp, formatWind, hashId } from "./format";
 import { isOver } from "./told";
+import { knownList, type WarnedList } from "./known-list";
 import type { AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER } from "./types";
 import { homePlace, lightningTold, notedAt, noteLightning, spotOf, toldOf, watchedPlaces, type Note } from "./watch";
@@ -37,6 +38,9 @@ export interface ExtrasIO {
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   /** The alerts in effect for a point. */
   fetchAlerts?(lat: number, lon: number): Promise<WeatherAlert[]>;
+  /** The same with whether it may lack one. */
+  fetchWarned?(lat: number, lon: number): Promise<WarnedList>;
+  country?(): readonly WeatherAlert[];
   /** Distance (km) to the nearest lightning in the last 15 minutes within `radiusKm`, or null. */
   fetchLightningKm(lat: number, lon: number, radiusKm: number): Promise<number | null>;
   fetchNearbyReports(lat: number, lon: number, radiusKm: number): Promise<PostDto[]>;
@@ -278,9 +282,10 @@ export async function checkBriefing(cfg: WatchConfig, io: ExtrasIO): Promise<App
   const place = homePlace(cfg);
   if (!place) return null;
   const f = await io.fetchForecast(place.lat, place.lon);
-  const alerts = (await io.fetchAlerts?.(place.lat, place.lon).catch(() => null)) ?? [];
+  // A list that can't be had, or may lack one, isn't "none". Where the weather service doesn't warn at all it says so, and the day is told as on the page.
+  const alerts = await knownList(place, io);
   io.kvSet(BRIEFING_KEY, day);
-  const n: AppNotification = { id: hashId(`briefing:${day}`), title: tr(cfg, "Today in {place}", { place: place.name }), body: briefingText(f, cfg, io.now(), alerts.some((a) => (slabLevel(a) || isStormWatch(a)) && !isOver(a, io.now()))), kind: "briefing" };
+  const n: AppNotification = { id: hashId(`briefing:${day}`), title: tr(cfg, "Today in {place}", { place: place.name }), body: briefingText(f, cfg, io.now(), !alerts || alerts.some((a) => (slabLevel(a) || isStormWatch(a)) && !isOver(a, io.now()))), kind: "briefing" };
   await io.notify(n);
   return n;
 }

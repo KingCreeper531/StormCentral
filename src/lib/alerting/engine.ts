@@ -10,10 +10,9 @@
 import type { WidgetNote } from "../widget-note";
 import type { AirQuality, Forecast } from "../api/open-meteo";
 import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
-import type { AlertsResponse, WeatherAlert } from "../api/types";
+import type { WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
 import { hasEnded, tagLabel } from "../alerts";
-import { dangerAt } from "../danger-here";
 import { alertName, tagsBeside } from "../i18n/alert-name";
 import { nameAlone } from "../i18n/name-alone";
 import { eventName } from "../i18n/nws-events";
@@ -23,8 +22,11 @@ import { describeCode } from "../weather/wmo";
 import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex } from "../weather/view";
 import { todayIndex } from "../weather/day-view";
+import { isStorm } from "../day-chance";
+import { warnedBetween } from "../warned-hours";
 import { canadaNotification } from "./canada-words";
 import { clockAround, clockBy, clockOf, dayKeyAt, endBy, formatTemp, hashId, untilBy } from "./format";
+import { knownList, type WarnedList } from "./known-list";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import { headlineOf } from "../statement-headline";
 import { zoneInUS } from "../us-clocks";
@@ -42,7 +44,9 @@ export interface EngineIO {
   /** Active NWS alerts covering a point, normalised (lib/alerts). */
   fetchAlerts(lat: number, lon: number): Promise<WeatherAlert[]>;
   /** The same, by whoever warns there (Canada's list too), and whether some may be missing in it. An error with 400: nobody does. */
-  fetchWarned?(lat: number, lon: number): Promise<Pick<AlertsResponse, "alerts" | "partial" | "unread">>;
+  fetchWarned?(lat: number, lon: number): Promise<WarnedList>;
+  /** The country's warnings, where they're here anyway: one right beside a place counts against a good hour there. Not in Android's check while the app is closed. */
+  country?(): readonly WeatherAlert[];
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   fetchAir(lat: number, lon: number): Promise<AirQuality>;
   /** What gauges near the place say, for the bite index: the water's temperature (°C) and how the river's flow changed in a day. Not in Android's check while the app is closed. */
@@ -352,22 +356,8 @@ function alarmRings(io: EngineIO): boolean {
   return left > 0 && left < ALARM_MAX_MS;
 }
 
-/** The rules that call somebody out to fly or fish. */
-const callsOut = ({ metric, op }: AlertRule) => ((metric === "flyability" || metric === "bite") && op === "above") || (metric === "uavWind" && op === "below");
-
-/**
- * Whether a warning to act on is in effect at a place now or in the hour a rule would name, or nobody can say. The page
- * says "Grounded" and "Stay off the water" then (lib/danger-here).
- */
-async function warnedThen(place: SavedPlace, hour: number, io: EngineIO): Promise<boolean> {
-  try {
-    const { alerts, partial, unread } = await (io.fetchWarned?.(place.lat, place.lon) ?? io.fetchAlerts(place.lat, place.lon).then((alerts): Pick<AlertsResponse, "alerts" | "partial" | "unread"> => ({ alerts })));
-    const now = io.now();
-    return !!partial || !!unread || !!dangerAt(alerts, now, now) || !!dangerAt(alerts, hour, now);
-  } catch (err) {
-    return !((err as { status?: number }).status === 400 || /\bHTTP 400\b/.test(String(err)));
-  }
-}
+/** Rules that wait for a good hour outdoors: such a notification reads like a go-ahead. */
+const isGoAhead = ({ metric, op }: AlertRule) => (op === "above" ? metric === "flyability" || metric === "bite" : metric === "uavWind");
 
 /**
  * Evaluate enabled custom alerts. Each rule notifies at most once per local
@@ -378,6 +368,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
   const rules = cfg.rules.filter((r) => r.enabled);
   const fired = readJson<Record<string, string>>(io, FIRED_KEY, {});
   const now = io.now();
+  const lists = new Map<string, WeatherAlert[] | null>();
 
   for (const rule of rules) {
     const place = cfg.places.find((p) => p.id === rule.placeId);
@@ -397,14 +388,23 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       }
       const water = rule.metric === "bite" ? await io.fetchWater?.(place).catch(() => null) : null;
       const series = metricSeries(rule.metric, { forecast: f, air, waterTempC: water?.tempC, flowChange24h: water?.flowChange24h, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
-      const hit = firstHit(series, rule.op, rule.value);
+      let hit = firstHit(series, rule.op, rule.value);
       if (!hit) continue;
+      if (isGoAhead(rule) && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds)) {
+        if (!lists.has(place.id)) lists.set(place.id, await knownList(place, io));
+        const list = lists.get(place.id);
+        // Not known: the next check asks again.
+        if (!list) continue;
+        // Nobody is called out while one to act on is on, not even for tonight: it's told once that's over, if it's still so.
+        if (warnedBetween(list, now, now + 1, now)?.level === "stop") continue;
+        const thunder = (at: number) => isStorm(f.hourly.code[fallsIn(f, f.hourly.time.indexOf(at / 1000))]);
+        hit = firstHit(series.filter((p) => !thunder(p.t) && !warnedBetween(list, Math.max(p.t, now), p.t + 3_600_000, now)), rule.op, rule.value);
+        if (!hit) continue;
+      }
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
       if (fired[rule.id] === day) continue;
       // On Android any notification with a sound ends the alarm's. The next check tells it.
       if (alarmRings(io)) continue;
-      // Nor does one call anybody out under a warning: it's told once that's over, if it's still so.
-      if (callsOut(rule) && (await warnedThen(place, hit.t, io))) continue;
       fired[rule.id] = day;
       const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null);
       await io.notify(n);
@@ -428,6 +428,8 @@ export interface WidgetSnapshot {
   now: { tempC: number; code: number | null; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
   /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. `open`: until further notice, in place of `until`, and shown until then: a day after the list was last read, for a phone without a network. `zone`: the place's, by where it lies; without one the phone's clock. */
   alert: { event: string; zone?: string; from?: string; until?: string; open?: string; fast?: number } | null;
+  /** When the place's list was last known in full (`at`, by the phone's clock; null for never), and whether the last answer wasn't (`unsure`): a widget without a warning says how old that is (WidgetDoubt.java). Null where nobody warns; left out while there's no answer yet. */
+  warnings?: { at: string | null; unsure?: true } | null;
   /** Next days for the 5-day widget: the place's local date ("2026-10-07"). */
   days?: { date: string; code: number | null; hiC: number | null; loC: number | null }[];
   /** Next hours for the hourly widget, starting with the current hour (ISO instants). */
@@ -524,7 +526,9 @@ export function keepLastGood(
   if (!prev || Math.abs(prev.place.lat - next.place.lat) > 1e-4 || Math.abs(prev.place.lon - next.place.lon) > 1e-4) return next;
   let out = next;
   if (!got.forecast && prev.now) out = { ...out, now: prev.now, days: prev.days, hours: prev.hours, updated: prev.updated };
-  if (!got.alerts && prev.alert && Date.parse(prev.alert.open ?? prev.alert.until ?? "") > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
+  if (!got.alerts && !next.alert && prev.alert && Date.parse(prev.alert.open ?? prev.alert.until ?? "") > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
+  // How long ago it was known, the new one can't say itself; without an answer yet it says nothing.
+  if (prev.warnings !== undefined && (next.warnings === undefined || (next.warnings && !next.warnings.at))) out = { ...out, warnings: prev.warnings && { ...next.warnings, ...prev.warnings, ...(next.warnings?.unsure && { unsure: true }) } };
   return out;
 }
 

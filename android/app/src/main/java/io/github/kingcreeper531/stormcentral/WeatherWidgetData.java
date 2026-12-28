@@ -38,12 +38,13 @@ import java.util.TimeZone;
  *            "isDay": true, "time": "2026-10-07T19:00:00Z" },
  *   "alert": { "event": "Tornado Warning", "zone": "America/Chicago", "until": "2026-10-07T20:12:00Z" },   (no "zone" where only the phone's clock is known; and "from" while it's still ahead,
  *            "fast" with how many ms the phone's clock was ahead, "open" in place of "until" for one until further notice, with the time it may stand there)
+ *   "warnings": { "at": "2026-10-07T19:05:00Z", "unsure": true },   (when the list was last known in full, by the phone's clock; {@link WidgetDoubt})
  *   "days": [ { "date": "2026-10-07", "code": 95, "hiC": 31.0, "loC": 17.2 }, ... ],
  *   "hours": [ { "time": "2026-10-07T19:00:00Z", "code": 95, "tempC": 24.5 }, ... ],
  *   "updated": "2026-10-07T19:05:00Z" }
  * </pre>
  *
- * {@code now}, {@code alert}, {@code days} and {@code hours} may be missing or
+ * {@code now}, {@code alert}, {@code warnings}, {@code days} and {@code hours} may be missing or
  * null. Days are the place's local dates; hours are instants.
  */
 final class WeatherWidgetData {
