@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { joinHazards, keepFailedSources, hazardsIncomplete } from "../alerts";
+import { joinHazards, keepFailedSources } from "../alerts";
+import { hazardsIncomplete } from "../hazards-incomplete";
 import type { HazardsResponse } from "./hazards";
 
 /**

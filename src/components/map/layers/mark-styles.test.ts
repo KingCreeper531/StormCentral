@@ -66,3 +66,8 @@ describe("map mark layers", () => {
     expect(on("a1", ["b", "a12"])).toBe(false);
   });
 });
+
+it("leaves the map's city names their room until a region fills the map", () => {
+  // The stations' names lie above the map's own and are placed first: from zoom 5 on they kept Nashville and Memphis off it.
+  expect(siteLayers(FONT).find((l) => l.id === "site-label")?.minzoom).toBe(7);
+});

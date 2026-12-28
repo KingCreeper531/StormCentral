@@ -22,7 +22,8 @@ import {
   UNKNOWN,
   type Motion,
 } from "./nowcast";
-import { gridCorners, latToY, lonToX, motionPair, NOWCAST_LEADS, nowcastLabel, tilesFor, tileUrl, tileZoom, viewGrid, wmsTileUrl, wmsUrl } from "./nowcast-view";
+import { gridCorners, latToY, lonToX, motionPair, NOWCAST_LEADS, nowcastLabel, viewGrid } from "./nowcast-view";
+import { tilesFor, tileUrl, tileZoom, wmsTileUrl, wmsUrl } from "./nowcast-tiles";
 import { sampleMotion } from "../stormy/kernels/reference/frames";
 
 const W = 160;

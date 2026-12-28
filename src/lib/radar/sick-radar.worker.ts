@@ -5,7 +5,8 @@
  */
 import { L3_BUCKET, l3Time, parseKeys } from "../pro/nexrad/aws";
 import { parseLevel3 } from "../pro/nexrad/level3";
-import { wmsUrl, type Grid } from "./nowcast-view";
+import { type Grid } from "./nowcast-view";
+import { wmsUrl } from "./nowcast-tiles";
 import { dbzOf } from "./recolor";
 import { aloneKm2, enlarged, isSick, LOOK_DBZ, LOOK_KM, LOOK_KM2, onGrid, SAME_SCAN_MS, scanFiles, SICK_KM2, strongKm2, type SickAnswer, type SickJob } from "./sick-radar";
 

@@ -56,7 +56,7 @@ it("keeps titles, verdicts and rows on a small phone at twice the text size", ()
   has("modes/severe-mode.tsx", 'pressed.current.button.scrollIntoView({ block: "nearest" })');
   has("modes/severe-mode.tsx", "if (barMore && barCovered && !openedNow.current) setRadar({ barMore: false })");
   // The menu of the tools slides down over the sheet: standing on the bar, its first ones were above the screen.
-  has("radar/tools-menu-box.tsx", "fixed top-[calc(var(--topbar-h)+8px)] right-3 bottom-[calc(var(--tabbar-h)+8px)]");
+  has("radar/tools-menu-box.tsx", "fixed top-[calc(var(--topbar-h)+8px)] right-[max(12px,env(safe-area-inset-right))] bottom-[calc(var(--tabbar-h)+8px)]");
   // A warning's row gives the icon's room to its name: "Advertencia" broke in the middle of the word.
   has("opening/alert-rows.tsx", '<AlertIcon event={row.alert.event} className="size-5 shrink-0 max-[15rem]:hidden" />');
   // The title has its own line, or "Cancel" and "Post" lie over it.
@@ -111,4 +111,11 @@ it("keeps an opened warning's X in reach, and gives the lines under it the whole
   expect(sheet).toContain('className="min-w-0 flex-1 min-[17rem]:pr-9 pointer-coarse:min-[17rem]:pr-11"');
   // An X of 88 px was a quarter of a small phone.
   expect(sheet).toMatch(/sticky top-0 [^"]*\[--spacing:min\(0\.25rem,6px\)\]/);
+});
+
+it("keeps a storm report's facts whole, and the tabs their room beside the play button, when the text is very large", () => {
+  // Two columns wide in a grid of one makes a second one: "43 mp / h" and "Red de est / aciones" stood in half the width.
+  for (const f of ["radar/storm-detail.tsx", "radar/buoy-detail.tsx"]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("col-span-2");
+  // At 88 px it covered half of the tabs.
+  expect(readFileSync(path.join(root, "radar/radar-phone.tsx"), "utf8")).toContain('"ml-auto flex shrink-0 items-center gap-2 pr-1.5 [--spacing:4px]"');
 });

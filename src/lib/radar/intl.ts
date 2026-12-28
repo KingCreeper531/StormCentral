@@ -66,7 +66,6 @@ function wms(base: string, layer: string, style: string, iso: string, size: numb
 
 /** `20261019172500` (JMA's UTC stamp) ↔ ISO. */
 export const jmaStamp = (iso: string) => iso.replace(/[-:T]/g, "").slice(0, 12) + "00";
-export const fromJmaStamp = (s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(8, 10)}:${s.slice(10, 12)}:00Z`;
 
 export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
   eccc: {
@@ -76,7 +75,7 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
     short: "ECCC",
     bounds: [-141, 41.5, -50, 70],
     // NOAA's mosaic of the lower 48 has the same radars up to 55° north and 60° west, finer and more often, all but
-    // Marble Mountain's (NOAA_BLIND).
+    // Marble Mountain's and Spirit River's (NOAA_BLIND).
     beyondNoaa: {
       reachKm: 240,
       // Near Spirit River, Fort McMurray, Prince George, Jimmy Lake, Carvel, Marble Mountain and Holyrood: where the
@@ -169,25 +168,7 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
   },
 };
 
-export const JMA_TIMES_URL = "https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N1.json";
-
 export const isIntlRadarId = (v: unknown): v is IntlRadarId => typeof v === "string" && (INTL_RADAR_IDS as readonly string[]).includes(v);
-
-/** Times on a source's fixed grid: `count` steps ending at the newest that should be published by `now`. */
-export function gridTimes(r: Pick<IntlRadar, "stepMin" | "latencyMin">, now: number, minutes: number): string[] {
-  const step = r.stepMin * 60_000;
-  const newest = Math.floor((now - r.latencyMin * 60_000) / step) * step;
-  const out: string[] = [];
-  for (let t = newest - Math.floor((minutes * 60_000) / step) * step; t <= newest; t += step) out.push(new Date(t).toISOString().replace(".000Z", "Z"));
-  return out;
-}
-
-/** Observed frames from JMA's time list (base time = valid time), oldest first. */
-export function parseJmaTimes(list: readonly { basetime?: string; validtime?: string }[]): string[] {
-  const out = new Set<string>();
-  for (const t of list) if (t.basetime && t.basetime === t.validtime && /^\d{14}$/.test(t.basetime)) out.add(fromJmaStamp(t.basetime));
-  return [...out].sort();
-}
 
 const intersects = (a: readonly number[], b: readonly number[]) => a[0]! < b[2]! && a[2]! > b[0]! && a[1]! < b[3]! && a[3]! > b[1]!;
 
@@ -206,10 +187,9 @@ function adds(r: IntlRadar, view: readonly number[]): boolean {
   if (!r.beyondNoaa) return true;
   const [w, s, e, n] = view as [number, number, number, number];
   const [, , noaaE, noaaN] = MOSAIC_AREAS.conus.bounds;
-  // North of the picture, east of it, and the corner of it that is empty.
-  const [bw, bs, be, bn] = NOAA_BLIND;
-  const blind = [Math.max(w, bw), Math.max(s, bs), Math.min(e, be), Math.min(n, bn)] as const;
-  const parts = [...(n > noaaN ? [[w, Math.max(s, noaaN), e, n]] : []), ...(e > noaaE ? [[Math.max(w, noaaE), s, e, n]] : []), ...(blind[0] < blind[2] && blind[1] < blind[3] ? [blind] : [])] as [number, number, number, number][];
+  // North of the picture, east of it, and the parts of it where it misses one of Canada's radars.
+  const blind = NOAA_BLIND.map(([bw, bs, be, bn]) => [Math.max(w, bw), Math.max(s, bs), Math.min(e, be), Math.min(n, bn)] as const).filter(([x0, y0, x1, y1]) => x0 < x1 && y0 < y1);
+  const parts = [...(n > noaaN ? [[w, Math.max(s, noaaN), e, n]] : []), ...(e > noaaE ? [[Math.max(w, noaaE), s, e, n]] : []), ...blind] as [number, number, number, number][];
   return parts.some(([pw, ps, pe, pn]) => r.beyondNoaa!.radars.some((x) => haversineKm(x, { lat: clamp(x.lat, ps, pn), lon: clamp(x.lon, pw, pe) }) <= r.beyondNoaa!.reachKm));
 }
 

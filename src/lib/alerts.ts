@@ -818,13 +818,6 @@ export function joinHazards(sources: readonly (LoadState & { data?: HazardsRespo
   };
 }
 
-/** Whether the hazard map may be missing something: a source that can't be loaded, or shapes that aren't here yet. */
-export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazards>, now: number): boolean {
-  const kept = data?.kept ?? {};
-  // A source that failed but still shows its last polygons (`kept`) isn't missing anything yet, while those aren't old.
-  return sources.some((q) => alertsUnknown(q, now)) || !!data?.missing?.length || (data?.failed ?? []).some((s) => !kept[s]) || Object.values(kept).some((at) => now - trueTime(at) > STALE_MS);
-}
-
 /** Whether an alert has ended, by every clock there is (`isPast`). */
 export const hasEnded = (a: Ending, now: number): boolean => isPast(endsAt(a), now);
 export type Ending = Parameters<typeof endsAt>[0];

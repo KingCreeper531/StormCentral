@@ -286,6 +286,7 @@ export const RADAR: Record<string, string> = {
   "middle about {time}": "el centro pasa a eso de {time}",
   "any minute": "en cualquier momento",
   "Everywhere in the warned area can be hit, not only in these places.": "La tormenta puede afectar a cualquier lugar de la zona del aviso, no solo a estos.",
+  "Blue on the map: the river it names. The water can go far beyond the line.": "En azul en el mapa: el río que nombra el aviso. El agua puede llegar mucho más allá de la línea.",
   "In the path": "En la trayectoria",
   "Max hail": "Granizo máximo",
   "Max wind": "Viento máximo",
@@ -330,6 +331,7 @@ export const RADAR: Record<string, string> = {
   "Passes close by, about {distance} {side} of you": "Pasa próxima, a cerca de {distance} {side} de ti",
   "Passes about {distance} {side} of you": "Pasa a cerca de {distance} {side} de ti",
   "By its motion now, and for this storm only. Storms turn, and new ones form.": "Según su movimiento actual, y solo para esta tormenta. Las tormentas giran y se forman otras nuevas.",
+  "Another storm can follow within the next two hours.": "Puede venir otra tormenta en las próximas dos horas.",
   "Not known yet": "Aún no se sabe",
   // alert-detail.tsx
   "Your place is inside this warning": "Tu lugar está dentro de este aviso",
@@ -358,6 +360,13 @@ export const RADAR: Record<string, string> = {
   "too far from the radar to tell hail": "demasiado lejos del radar para saber si hay granizo",
   "{n}% chance of hail in this storm": "{n}% de probabilidad de granizo en esta tormenta",
   "{n}% chance of hail in this storm, {m}% of large hail": "{n}% de probabilidad de granizo en esta tormenta, {m}% de granizo grande",
+  // lib/hail-reported.ts
+  "Where hail was reported under storms like this, the largest was usually about {usual}. More than one storm in ten had {more} or larger. Larger hail often goes unreported.":
+    "Donde se reportó granizo bajo tormentas como esta, el más grande solía medir cerca de {usual}. Más de una de cada diez tormentas tuvo granizo de {more} o más. El granizo más grande a menudo queda sin reportar.",
+  "Hail can grow fast: about one storm in seven with this size on radar had {size} or more within half an hour.":
+    "El granizo puede crecer rápido: cerca de una de cada siete tormentas con este tamaño en el radar tuvo {size} o más en media hora.",
+  "Hail can grow fast: about one storm in sixteen with this size on radar had {size} or more within half an hour.":
+    "El granizo puede crecer rápido: cerca de una de cada dieciséis tormentas con este tamaño en el radar tuvo {size} o más en media hora.",
   // color-hint.tsx
   "Colors hard to tell apart?": "¿Te cuesta distinguir los colores?",
   "Color-blind safe colors are on. You can change that under Layers.": "Los colores para daltonismo están activados. Puedes cambiarlo en Capas.",
@@ -781,6 +790,9 @@ export const RADAR: Record<string, string> = {
   "A storm is moving toward you, more than an hour away.": "Una tormenta se mueve hacia ti, a más de una hora.",
   "A storm may pass close by you.": "Puede que una tormenta pase cerca de ti.",
   "A storm is near you and moving away. None on the list is coming toward you.": "Hay una tormenta cerca de ti que se aleja. Ninguna de la lista viene hacia ti.",
+  "None of the strong storms is coming toward you.": "Ninguna de las tormentas fuertes viene hacia ti.",
+  "A strong storm is near you and moving away. None of the strong ones is coming toward you.": "Hay una tormenta fuerte cerca de ti que se aleja. Ninguna de las fuertes viene hacia ti.",
+  "By their motion now. A weaker one can bring rain or snow here. Storms turn, and new ones form.": "Según su movimiento actual. Una más débil puede traer lluvia o nieve aquí. Las tormentas giran y se forman otras nuevas.",
   "None of the storms on the list is coming toward you.": "Ninguna de las tormentas de la lista viene hacia ti.",
   "Most important first": "Primero lo más importante",
   "Strongest first": "Primero lo más fuerte",
@@ -808,7 +820,7 @@ export const RADAR: Record<string, string> = {
   "NOAA and Environment Canada": "NOAA y Environment Canada",
   "Past the edge of NOAA's radar the map has no forecast.": "Más allá del borde del radar de la NOAA, el mapa no tiene pronóstico.",
   "The nearest radar is too far from {place} to see most of the rain there.": "El radar más cercano está demasiado lejos de {place} para ver la mayor parte de la lluvia.",
-  "No rain to follow": "Sin lluvia que seguir",
+  "No rain to follow": "Nada que seguir",
   "Too little rain to follow": "Muy poca lluvia para seguirla",
   "It couldn't be worked out": "No se pudo calcular",
   "No estimate here": "Sin estimación aquí",

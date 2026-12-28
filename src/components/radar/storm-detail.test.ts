@@ -235,12 +235,67 @@ describe("whether a storm comes to the place", () => {
   });
 });
 
+describe("another storm behind one that goes away", () => {
+  const LINE = "Another storm can follow within the next two hours.";
+  // 12 miles past the place on the way it goes: over it some 20 minutes before.
+  const gone = { ...near, id: "GLD-G1", tvs: null, ...destination(CULBERTSON, 45, 20) } as StormCell;
+  it("is told when it passed near with large hail", () => {
+    expect(detail(gone)).toMatch(/[Mm]oving away .*new ones form\. Another storm can follow within the next two hours\./);
+  });
+  it("isn't for one that never came near, passed long ago, or has small hail", () => {
+    expect(detail({ ...gone, ...destination(CULBERTSON, 80, 40) })).not.toContain(LINE);
+    expect(detail({ ...gone, ...destination(CULBERTSON, 45, 90) })).not.toContain(LINE);
+    for (const maxHailIn of [0.75, 0, null]) expect(detail({ ...gone, maxHailIn })).not.toContain(LINE);
+    expect(detail(near)).not.toContain(LINE);
+  });
+  it("leaves it to a storm that is on its way, to a warning, and to a new list", () => {
+    expect(detail(gone, { cells: [gone, near] })).not.toContain(LINE);
+    expect(detail(gone, { cells: [gone, { ...gone, id: "GLD-X", ...destination(CULBERTSON, 45, 60) } as StormCell] })).toContain(LINE);
+    for (const warned of ["here", "tornado", "storm", "unknown"] as const) expect(detail(gone, { warned })).not.toContain(LINE);
+    expect(detail(gone, { now: Date.parse(near.time) + 60 * 60_000 })).not.toContain(LINE);
+  });
+});
+
 describe("where a tornado would be, seen from the triangle", () => {
   it("isn't at it, and to the right", () => {
     expect(detail(near)).toMatch(/If there is a tornado, it usually isn't at this mark but about 5 mi from it, most often to the right of the way the storm moves\. In a warning, the whole warned area counts\./);
     // Not counted for the other kind, and nothing of it without a triangle.
     expect(detail({ ...near, tvs: "ETVS" })).not.toContain("If there is a tornado");
     expect(detail({ ...near, tvs: null })).not.toContain("If there is a tornado");
+  });
+});
+
+describe("the hail people reported under storms like this", () => {
+  const LINE = /Where hail was reported/;
+  it("stands under the radar's own size, which stays as it is", () => {
+    const say = (maxHailIn: number) => detail({ ...near, maxHailIn });
+    expect(say(1.75)).toMatch(/Hail About 1\.75 in 100% chance of hail in this storm, 80% of large hail Where hail was reported under storms like this, the largest was usually about 1 in\. More than one storm in ten had 1\.75 in or larger\. Larger hail often goes unreported\./);
+    expect(say(1.25)).toContain("usually about 1 in. More than one storm in ten had 1.50 in or larger.");
+    expect(say(2.75)).toContain("usually about 1.25 in. More than one storm in ten had 2 in or larger.");
+    expect(say(4)).toContain("usually about 1.75 in. More than one storm in ten had 2.75 in or larger.");
+  });
+  it("isn't there for a small size, or none", () => {
+    for (const maxHailIn of [1, 0.5, 0.01, 0, null]) expect(detail({ ...near, maxHailIn })).not.toMatch(LINE);
+  });
+  it("never makes the hail sound smaller under a warning, or where one may hold", () => {
+    for (const at of ["warned", null] as const) expect(detail(near, { at })).not.toMatch(LINE);
+    for (const warned of ["here", "tornado", "storm", "unknown"] as const) expect(detail(near, { warned })).not.toMatch(LINE);
+    expect(detail(near, { at: "warned" })).toContain("Hail About 2.25 in");
+  });
+});
+
+describe("small hail that can grow", () => {
+  const LINE = /Hail can grow fast/;
+  const small = { ...near, maxHailIn: 1 };
+  it("is told under the size", () => {
+    expect(detail(small)).toMatch(/Hail About 1(\.00)? in 100% chance of hail in this storm, 80% of large hail Hail can grow fast: about one storm in seven/);
+    expect(detail({ ...near, maxHailIn: 0.75 })).toContain("about one storm in sixteen");
+    for (const maxHailIn of [0.5, 0.01, 0, null, 1.25]) expect(detail({ ...near, maxHailIn })).not.toMatch(LINE);
+  });
+  it("isn't under a warning, where one may hold, or with an old scan", () => {
+    for (const at of ["warned", null] as const) expect(detail(small, { at })).not.toMatch(LINE);
+    for (const warned of ["here", "tornado", "storm", "unknown"] as const) expect(detail(small, { warned })).not.toMatch(LINE);
+    expect(detail(small, { now: Date.parse(near.time) + 60 * 60_000 })).not.toMatch(LINE);
   });
 });
 

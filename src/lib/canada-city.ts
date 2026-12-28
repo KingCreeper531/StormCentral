@@ -91,6 +91,7 @@ export function codeOf(icon: number | null | undefined, words = ""): number | nu
   const w = words.toLowerCase().replace(/risk of .*$/, "");
   if (/^freezing drizzle|(?<!risk of )freezing drizzle$/.test(w)) return 56;
   if (/freezing rain/.test(w) && !/chance|possib/.test(w)) return 66;
+  if (w === "drifting snow") return 36;
   switch (icon) {
     case 0: case 30: return 0;
     case 1: case 31: return 1;
@@ -112,6 +113,15 @@ export function codeOf(icon: number | null | undefined, words = ""): number | nu
     case 9: case 19: case 39: case 46: case 47: return 95;
     default: return null;
   }
+}
+
+/** The same for the weather now, where only the next hour's forecast tells of it: what there is a risk of isn't there. */
+function codeNow(hour: CityHour): number | null {
+  const words = hour.condition?.en ?? "";
+  const code = codeOf(hour.iconCode?.value, words);
+  if (code !== 95 || !/risk of/i.test(words)) return code;
+  const sure = words.toLowerCase().split(/[.,]? *risk of/)[0]!;
+  return /chance/.test(sure) ? 2 : /shower/.test(sure) ? 80 : /snow|flurr/.test(sure) ? 71 : /rain/.test(sure) ? 63 : 2;
 }
 
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -268,7 +278,7 @@ export function parseCity(page: CityPage, place: CityPlace, fetchedAt: number): 
     feelsLike: (fresh && numberOf(seen?.temperature) != null ? (numberOf(seen?.windChill) ?? numberOf(seen?.humidex)) : (numberOf(hour.windChill) ?? numberOf(hour.humidex))) ?? null,
     isDay: sunPosition(new Date(fetchedAt), lat, lon).altitude > HORIZON ? 1 : 0,
     precip: null,
-    code: (fresh ? codeOf(seen?.iconCode?.value, seen?.condition?.en) : null) ?? codeOf(hour.iconCode?.value, hour.condition?.en),
+    code: (fresh ? codeOf(seen?.iconCode?.value, seen?.condition?.en) : null) ?? codeNow(hour),
     cloud: null,
     // Kilopascals.
     pressureMsl: pressure == null ? null : pressure * 10,

@@ -115,6 +115,7 @@ export const OPENING: Record<string, string> = {
   "A storm may be over you now.": "Puede que ahora haya una tormenta sobre ti.",
   "A storm was over you at {time}. We can't see where it is now.": "Había una tormenta sobre ti {time}. No podemos ver dónde está ahora.",
   "A storm was due here about {time}. Its radar has gone silent, so we can't see it now.": "Una tormenta debía llegar a eso de {time}. Su radar ha dejado de enviar datos y ahora no podemos verla.",
+  "A storm was due here about {time}. We can't see it now.": "Una tormenta debía llegar a eso de {time}. Ahora no podemos verla.",
   "Rotating storm over you now": "Tormenta con rotación sobre ti ahora",
   "Strong storm over you now": "Tormenta fuerte sobre ti ahora",
   "It's over you or right beside you. Our estimate from radar.": "Está sobre ti o justo a tu lado. Estimación nuestra según el radar.",

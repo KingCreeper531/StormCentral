@@ -5,7 +5,7 @@ import { useForecastRecord } from "@/hooks/use-forecast-record";
 import { useIn48 } from "@/hooks/use-in48";
 import { useFormat } from "@/hooks/use-format";
 import { CHANGES, ENOUGH, sumLeads, whoWasCloser, type ForecastRecord, type Lead, type Measure } from "@/lib/forecast-record";
-import { measuredFrom } from "@/lib/geo";
+import { measuredFrom } from "@/lib/measured-from";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { fToC } from "@/lib/weather/units";
@@ -16,7 +16,8 @@ import { ErrorNote, Skeleton } from "../ui/misc";
 import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 import { Figure, FIGURES, Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
-import { about30Text, closerText, dayText, percent, rowText, shareText } from "./record-text";
+import { dayText, percent } from "./record-text";
+import { about30Text, closerText, rowText, shareText } from "./record-text-more";
 
 const LINK = "text-ink underline underline-offset-2";
 const OURS = "var(--color-series-1)";
