@@ -4,6 +4,7 @@ Makes the shapes of the National Weather Service's zones (lib/zones/format.ts, A
 
     python3 scripts/zones/build.py            from the files the service's own map uses today
     python3 scripts/zones/build.py --check    only says whether those are other ones than ours (exit code 3)
+                                                  or, with files after it, than what these say (sources.json)
 
 Public forecast zones, counties, fire weather, coastal and offshore zones are five files that share most of their
 borders. They're laid over each other once and cut into cells, each the piece of land or water that has the same zones
@@ -61,7 +62,14 @@ def sources():
     """Which files the service's map is made of now ("z_16ap26"), by layer."""
     out = {}
     for layer in LAYERS:
-        rows = json.loads(get(f"{MAPS}/{layer}/query?where=1%3D1&outFields=idp_source&returnDistinctValues=true&returnGeometry=false&f=json"))["features"]
+        for wait in (10, 30, 60, 0):
+            # Busy, it says so in an answer that looks like any other.
+            rows = json.loads(get(f"{MAPS}/{layer}/query?where=1%3D1&outFields=idp_source&returnDistinctValues=true&returnGeometry=false&f=json")).get("features")
+            if rows:
+                break
+            time.sleep(wait)
+        else:
+            raise SystemExit(f"layer {layer} doesn't say what it's made of")
         names = sorted({f["attributes"]["idp_source"] for f in rows})
         if len(names) != 1:
             raise SystemExit(f"layer {layer} is made of {names}: it's being changed, try again later")
@@ -87,7 +95,8 @@ def main():
     now = sources()
     say("the service's map is made of", now)
     if "--check" in sys.argv:
-        sys.exit(0 if ours() == now else 3)
+        others = [json.loads(pathlib.Path(p).read_text()) for p in sys.argv[sys.argv.index("--check") + 1 :]]
+        sys.exit(0 if now in [ours(), *others] else 3)
     import numpy as np, shapefile, shapely
     from shapely.geometry import shape
 

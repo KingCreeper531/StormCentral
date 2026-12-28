@@ -24,17 +24,14 @@ jobs:
       - name: Look for other files
         id: look
         run: |
+          # Those made already, on a branch that waits to be merged, count as ours.
+          waiting=()
+          for branch in $(git ls-remote --heads origin 'zone-shapes-*' | sed 's|.*refs/heads/||'); do
+            git fetch -q --depth=1 origin "$branch"
+            if git show FETCH_HEAD:src/lib/zones/data/sources.json > "$RUNNER_TEMP/$branch.json"; then waiting+=("$RUNNER_TEMP/$branch.json"); fi
+          done
           # 3 means there are; anything else but 0 is the service not answering, which the next day makes good.
-          code=0; python3 scripts/zones/build.py --check || code=$?
-          # Made already, and waiting to be merged?
-          if [ "$code" = 3 ]; then
-            for branch in $(git ls-remote --heads origin 'zone-shapes-*' | sed 's|.*refs/heads/||'); do
-              git fetch -q --depth=1 origin "$branch"
-              git show FETCH_HEAD:src/lib/zones/data/sources.json > src/lib/zones/data/sources.json || continue
-              if python3 scripts/zones/build.py --check; then code=0; echo "They wait on $branch." >> "$GITHUB_STEP_SUMMARY"; break; fi
-            done
-            git checkout -q -- src/lib/zones/data/sources.json
-          fi
+          code=0; python3 scripts/zones/build.py --check "${waiting[@]}" || code=$?
           case "$code" in
             0) echo "other=false" >> "$GITHUB_OUTPUT" ;;
             3) echo "other=true" >> "$GITHUB_OUTPUT" ;;
