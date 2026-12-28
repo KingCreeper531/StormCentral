@@ -12,7 +12,7 @@ import { barePage } from "./test-page";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-23T18:08:00Z");
-const world = vi.hoisted(() => ({ now: 0, renewal: "ok" as "ok" | "failed" | "never", online: true, noaa: true, iem: true, times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
+const world = vi.hoisted(() => ({ now: 0, renewal: "ok" as "ok" | "failed" | "never", online: true, noaa: true, iem: true, weak: false, later: false, times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
 vi.mock("./radar-queries", () => {
   const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
   // The same object until something about it changes, as React Query has it.
@@ -20,7 +20,8 @@ vi.mock("./radar-queries", () => {
   const asked = () => ({ data: world.renewal === "never" ? undefined : { times: world.times }, isError: world.renewal !== "ok", isSuccess: world.renewal === "ok", errorUpdateCount: world.renewal === "ok" ? 0 : 1, refetch: () => {} });
   return { useRadarScans: () => scans, useIntlTimes: () => [], useNoaaTimes: () => (times[world.renewal] ??= asked()) };
 });
-vi.mock("./use-nowcast", () => ({ useNowcast: () => world.estimate, viewOf: () => ({ bounds: [0, 0, 1, 1], zoom: 6 }) }));
+vi.mock("@/lib/weak-line", () => ({ weakLine: () => world.weak }));
+vi.mock("./use-nowcast", () => ({ useNowcast: (...asked: unknown[]) => ((world.later = !!asked[6]), world.estimate), viewOf: () => ({ bounds: [0, 0, 1, 1], zoom: 6 }) }));
 vi.mock("./use-mosaic-areas", () => {
   const [areas, beside] = [{ area: "conus", seen: true, others: [], abroad: [], lower48: true, canada: false }, { beside: [], missing: [] }];
   return { useMosaicAreas: () => areas, useBeside: () => beside };
@@ -53,7 +54,7 @@ const estimate = () => Array.from({ length: 6 }, (_, i) => ({ id: `nowcast-${i}`
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
-  Object.assign(world, { now: 0, renewal: "ok", online: true, noaa: true, iem: true });
+  Object.assign(world, { now: 0, renewal: "ok", online: true, noaa: true, iem: true, weak: false });
   const kept = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
   world.times = Array.from({ length: 6 }, (_, i) => new Date(NOW - (5 - i) * 6 * MIN).toISOString());
@@ -348,4 +349,17 @@ it("is the radar of now again as soon as the list comes", async () => {
   await draw();
   await status(() => true);
   expect(loop).toMatchObject({ offline: false, old: null });
+});
+
+it("leaves a weak line to the scan on screen: our estimate's pictures come after it, also where the map has gone since", async () => {
+  await status(() => false);
+  expect(world.later).toBe(false);
+  world.weak = true;
+  await reload();
+  await status(() => false);
+  expect([world.later, loop.busy]).toEqual([true, true]);
+  await status((_, i) => i === 5);
+  expect([world.later, loop.busy]).toEqual([false, false]);
+  await status(() => false);
+  expect(world.later).toBe(true);
 });

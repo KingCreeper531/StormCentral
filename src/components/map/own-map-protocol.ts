@@ -4,6 +4,7 @@ import { basemapUrl } from "@/lib/map/style";
 import { HOUSES_SOURCE, MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
 import { MONTH_KEY, OWN_MAP_URL, ownMapAsked } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
+import { weakLine } from "@/lib/weak-line";
 import { useMapStyleStore } from "@/store/map-style-store";
 
 export { ownStyle } from "@/lib/own-map/style";
@@ -135,6 +136,7 @@ export function startOwnMap() {
     shelf: shelf(),
     // Its houses have heights where CARTO's mostly don't. Without them CARTO's comes quicker abroad.
     abroad: () => useMapStyleStore.getState().style.buildings3d || ownMapAsked(),
+    weak: weakLine,
     note: {
       read: () => localStorage.getItem(MONTH_KEY),
       write: (text) => {

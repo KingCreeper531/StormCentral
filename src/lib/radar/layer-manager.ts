@@ -32,7 +32,8 @@
  *     play, then the other observed scans newest first, then the
  *     forecast. All at once, every frame would wait for the others and there'd
  *     be nothing to play until the whole loop was in; this way it starts
- *     within a second or two.
+ *     within a second or two. On a weak line the one on screen keeps the line to
+ *     itself until it's in, and the others come one by one.
  *  8. Pictures that failed (a connection that was gone for a moment, a busy
  *     server) are asked for again when the list of frames changes, so with the
  *     next scan. A frame stays in the loop for an hour or two, and MapLibre
@@ -121,6 +122,8 @@ export interface LayerManagerOptions {
   /** The frame on screen fades its tiles in over this long as the map moves; 0 (the default) for people who want less motion. */
   tileFadeMs?: number;
   onStatus?: (status: BufferStatus) => void;
+  /** Whether the line is weak now (lib/weak-line): then one frame loads at a time, and none beside the one on screen. */
+  weak?: () => boolean;
   /** Injected for tests; defaults to requestAnimationFrame. */
   schedule?: (fn: () => void) => void;
 }
@@ -140,6 +143,8 @@ const BUFFER_AT_ONCE = 3;
  * NOAA often has already drawn for somebody else, take a slow line away from it.
  */
 const HEAD_START_MS = 700;
+/** On a weak line it has it for this long: at 50 KB/s its pictures take three seconds and more. */
+const WEAK_HEAD_START_MS = 10_000;
 /** The loop's second frame loads by itself for this long: with others beside it, a slow line has it in much later, and the loop starts only then. */
 const ALONE_MS = 2_000;
 /** The loop's other frames leave the line to the country's warnings for this long at most (`setWaiting`). */
@@ -434,7 +439,8 @@ export class RadarLayerManager {
     for (const [id, since] of this.buffering) if (now - since < SLOW_FRAME_MS && !isIn(id)) busy++;
     const since = this.visibleId ? this.buffering.get(this.visibleId) : undefined;
     const shown = since !== undefined && isIn(this.visibleId!);
-    const headStart = since === undefined || shown ? 0 : since + HEAD_START_MS - now;
+    const weak = !!this.opts.weak?.();
+    const headStart = since === undefined || shown ? 0 : since + (weak ? WEAK_HEAD_START_MS : HEAD_START_MS) - now;
     const newest = this.newestOnly ? this.frames.findLast((f) => !f.forecast) : undefined;
     const wanted = (f: RadarFrame) => !this.newestOnly || !!f.image || f === newest || f.id === this.visibleId || f.id === this.going;
     const waiting = this.inOrder().filter((f) => !f.sweep && !this.buffering.has(f.id) && wanted(f));
@@ -446,7 +452,8 @@ export class RadarLayerManager {
     // NOAA takes a while to draw the second one, and the line is free meanwhile.
     if (this.waitsUntil != null && !(shown && this.buffering.size === 1)) wait = Math.max(wait, this.waitsUntil - now);
     if (starting) for (const [id, began] of this.buffering) if (id !== this.visibleId && !isIn(id)) wait = Math.max(wait, began + ALONE_MS - now);
-    const next = wait > 0 ? [] : waiting.slice(0, Math.max(0, Math.min(starting ? 1 : BUFFER_AT_ONCE, BUFFER_AT_ONCE - busy)));
+    const most = weak ? 1 : BUFFER_AT_ONCE;
+    const next = wait > 0 ? [] : waiting.slice(0, Math.max(0, Math.min(starting ? 1 : most, most - busy)));
     for (const f of next) this.allow(f.id);
     if (this.slowTimer) clearTimeout(this.slowTimer);
     this.slowTimer = waiting.length > next.length ? setTimeout(() => this.buffer(), wait > 0 ? wait : starting ? ALONE_MS : SLOW_FRAME_MS) : null;

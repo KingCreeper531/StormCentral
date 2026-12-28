@@ -77,7 +77,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const [read, setRead] = useState<{ key: string; place: string; time: number; reading: Reading | null } | null>(null);
   const place = `${lat.toFixed(3)},${lon.toFixed(3)}`;
   const [older, newer] = pair ?? [];
-  const key = older && newer ? `${older.id}|${newer.id}|${place}` : null;
+  const key = older && newer && !(shared && loop.busy) ? `${older.id}|${newer.id}|${place}` : null;
   useEffect(() => {
     if (!key || !older || !newer) return;
     let alive = true;

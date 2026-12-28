@@ -20,6 +20,7 @@ import type { Eye, NowcastGap } from "@/lib/radar/nowcast-view";
 import type { Translator } from "@/lib/i18n/core";
 import { trueNow, trueTime } from "@/lib/feeds/true-time";
 import { comesSmall, NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
+import { weakLine } from "@/lib/weak-line";
 import { NOWCAST_LEADS } from "@/lib/radar/nowcast-view";
 
 export type RadarSource = "noaa" | "iem";
@@ -64,6 +65,8 @@ export interface RadarLoop {
    * (lib/radar/last-loop). Null for a loop of now.
    */
   old: { at: number; look: "color" | "gray" | "gone"; words: (now: number, t: Translator) => string } | null;
+  /** The line is weak, and no picture is in yet: whatever else is to be loaded can wait. */
+  busy: boolean;
   /** Why there are no frames: they can't be loaded, no radar sees anything of the map, or the archive has only the lower 48. */
   unavailable: "offline" | "failed" | "nowhere" | "no-archive" | null;
   /** The mosaic's area; null for a single radar, and where there's none. */
@@ -286,7 +289,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     const at = site && RADAR_SITES.find((s) => s.icao === site);
     return at ? { at, km: SEES_KM } : site || !areas.seen ? null : { area: areas.area ?? "conus" };
   }, [site, areas.seen, areas.area]);
-  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees, nowcast?.leaveOut);
+  // On a weak line the estimate's own pictures wait until the scan on screen is in, also where the map has gone since.
+  const [weak] = useState(weakLine);
+  const [bare, setBare] = useState(true);
+  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees, nowcast?.leaveOut, weak && bare);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
   // After sleep the newest scan is hours old until the next is here: what was coming then, or that nothing was, says nothing of the next hour.
   const past = now - lastLive > OLD_MIN * 60_000;
@@ -387,6 +393,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const onStatus = useCallback(
     (s: BufferStatus) => {
       statusRef.current = s;
+      setBare(s.pictures !== false && !s.ready.some(Boolean));
       setReady(s.ready);
       setFailed(s.failed);
       setPictures(s.pictures);
@@ -483,6 +490,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     drawn,
     offline,
     old: look && last && oldAt ? { at: oldAt, look, words: (now, t) => last.oldWords(look === "gone" ? lastScan! : oldAt, now, gone, t) } : null,
+    busy: weak && bare,
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,

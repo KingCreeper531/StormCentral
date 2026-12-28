@@ -677,6 +677,42 @@ describe("RadarLayerManager", () => {
     vi.useRealTimers();
   });
 
+  it("keeps a weak line for the frame on screen until it's in, and brings the others one by one", () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const map = mockMap();
+    let weak = true;
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => setTimeout(fn, 16), weak: () => weak });
+    const loading = () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").length;
+    const comes = (m: number) => {
+      map.loaded.add(`radar-src-${frame(m).id}`);
+      map.emit("sourcedata");
+      vi.advanceTimersByTime(20);
+    };
+    mgr.sync([0, 5, 10, 15, 20, 25].map(frame));
+    mgr.show(5);
+    vi.advanceTimersByTime(6_000);
+    expect(loading()).toBe(1);
+    comes(25);
+    expect(loading()).toBe(2);
+    comes(20);
+    expect(loading()).toBe(3);
+    // The line is good again.
+    weak = false;
+    comes(15);
+    expect(loading()).toBe(6);
+    mgr.destroy();
+    // One whose pictures never come doesn't hold the loop up for good.
+    weak = true;
+    const next = mockMap();
+    const other = new RadarLayerManager(next, { schedule: (fn) => setTimeout(fn, 16), weak: () => weak });
+    other.sync([0, 5].map(frame));
+    other.show(1);
+    vi.advanceTimersByTime(11_000);
+    expect(next.layers.filter((l) => l.paint["layout:visibility"] === "visible")).toHaveLength(2);
+    other.destroy();
+    vi.useRealTimers();
+  });
+
   it("leaves the line to the country's warnings while they're on their way, but not for good", () => {
     vi.useFakeTimers({ now: 10_000 });
     const start = () => {

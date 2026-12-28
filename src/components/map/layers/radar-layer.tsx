@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useFirstAnswerComing } from "@/hooks/use-first-answer";
 import { usePageHidden } from "@/hooks/use-page-hidden";
+import { weakLine } from "@/lib/weak-line";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { TILE_FADE_MS } from "@/lib/map/opening-picture";
 import { JOINED_LAYER } from "@/lib/radar/joined-basics";
@@ -53,6 +54,7 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
       attribution: 'NEXRAD via <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>',
       tileFadeMs: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TILE_FADE_MS,
       onStatus: (s) => statusCb.current(s),
+      weak: weakLine,
     });
     mgr.current = m;
     return () => {
