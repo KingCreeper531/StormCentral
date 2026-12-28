@@ -10,14 +10,11 @@ import { useAppStore } from "@/store/app-store";
 export const TYPE_ON_LINUX = "The Linux app can't find out where you are. Type your town instead.";
 /** Two fixes of a phone that lies still are up to this far apart. */
 const JITTER_KM = 0.1;
-/** The place is shown without its town's name after this long; `quick`: the weather waits for it. */
-const NAME_WAIT_MS = 4_000;
-const QUICK_NAME_WAIT_MS = 1_500;
 
 /**
  * Sets the location from GPS. `locate` answers whether it did; `error` (an English key) says why not.
  * `wanted` is asked once there is a fix: false drops it. `quick`: the town is enough, so it doesn't wait for a precise
- * fix (device-position), and less long for the town's name. A name that comes later follows.
+ * fix (device-position). The place is set at once: its warnings don't wait for the town's name, which follows.
  */
 export function useGeolocate({ quick = false }: { quick?: boolean } = {}) {
   const setLocation = useAppStore((s) => s.setLocation);
@@ -40,15 +37,16 @@ export function useGeolocate({ quick = false }: { quick?: boolean } = {}) {
     const dropped = () => useAppStore.getState().location !== before || !wanted();
     try {
       const { latitude: lat, longitude: lon } = (await getFreshPosition(navigator.geolocation, { quick })).coords;
-      const naming = dropped() ? Promise.resolve("") : reverseGeocode(lat, lon, undefined, true).catch(() => "My location");
-      const name = await Promise.race([naming, new Promise<string>((r) => setTimeout(r, quick ? QUICK_NAME_WAIT_MS : NAME_WAIT_MS, "My location"))]);
       setState("idle");
       if (dropped()) return false;
       // On the same spot it stays the same place, so its warnings aren't asked for anew.
       const at = before.source === "gps" && haversineKm(before, { lat, lon }) < JITTER_KM ? before : { lat, lon };
-      const here = { lat: at.lat, lon: at.lon, name, source: "gps" as const };
+      const here = { lat: at.lat, lon: at.lon, name: at === before ? before.name : "My location", source: "gps" as const };
       setLocation(here);
-      void naming.then((late) => late !== name && useAppStore.getState().location === here && setLocation({ ...here, name: late }));
+      void reverseGeocode(lat, lon, undefined, true).then(
+        (name) => name !== here.name && useAppStore.getState().location === here && setLocation({ ...here, name }),
+        () => {}, // it stays "My location"
+      );
       return true;
     } catch (err) {
       setState("error");
