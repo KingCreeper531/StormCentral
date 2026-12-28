@@ -13,12 +13,14 @@
  */
 import type { Forecast } from "./api/open-meteo";
 import { withDayCodes } from "./day-code";
+import { isSky, moreCloud, skyCode, withSky } from "./weather/sky";
 import { in48 } from "./us-outline";
 
 /** What this takes of a forecast. */
 type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source" | "hoursTo" | "codes"> & {
-  hourly: Pick<Forecast["hourly"], "time" | "precipProb" | "code"> & Partial<Pick<Forecast["hourly"], "cloud" | "precip" | "snowfall" | "temp">>;
+  hourly: Pick<Forecast["hourly"], "time" | "precipProb" | "code"> & Partial<Pick<Forecast["hourly"], "cloud" | "isDay" | "precip" | "snowfall" | "temp">>;
   daily: Pick<Forecast["daily"], "time" | "precipProbMax" | "code">;
+  current?: Forecast["current"];
 };
 
 /** How much the largest chance counts, how much the chance that any hour is wet, and a constant (log-odds). */
@@ -161,29 +163,44 @@ export function ownDanger(f: OfDays, k: number, now: number): boolean {
 const todayOf = (f: Chances, now: number) => f.daily.time.reduce((k, t, i) => (t * 1000 <= now ? i : k), 0);
 
 /**
+ * How a dry day's sky is called: by the average cloud between sunrise and sunset, the way the National Weather Service
+ * does. Open-Meteo has the most clouded hour's word for all of it: one gray hour made an overcast day. Where an amount
+ * isn't known the day keeps its `own` word, and without one it has that hour's; so does a day with fog.
+ */
+function daySky(f: Chances, code: readonly (number | null)[], k: number, own?: number): number {
+  const { cloud, isDay } = f.hourly;
+  const dry = hoursOf(f, k, 0).filter((i) => (code[i] ?? WET_CODE) < WET_CODE);
+  const most = moreCloud(dry.map((i) => code[i]!)) ?? 3;
+  const light = dry.filter((i) => isDay?.[i]);
+  const sum = (light.length ? light : dry).map((i) => cloud?.[i] ?? NaN).reduce((a, c, _, all) => a + c / all.length, 0);
+  return isSky(most) && dry.length && sum >= 0 ? skyCode(sum) : (own ?? most);
+}
+
+/**
  * An hour or a day with a small chance (`someChance`) has the sky's icon and name: not "drizzle" beside "little chance of
  * rain", which come from different models. In the mix (lib/us-mix) it's the same. Ice and thunder keep their name, but not a
- * day whose thunder or ice is over, or has only a slight chance of ice.
+ * day whose thunder or ice is over, or has only a slight chance of ice. Every dry sky has the word its amount of cloud has
+ * (./weather/sky), whatever source it's from.
  */
 function skyWhereUnlikely<F extends Chances>(f: F, now: number, own: Forecast["codes"]): F {
   const { precipProb, cloud } = f.hourly;
   const some = someChance(f);
   const unlikely = (code: number | null, chance: number | null | undefined) => code != null && code >= WET_CODE && !danger(code) && chance != null && chance < some;
   const code: (number | null)[] = f.hourly.code.map((was, i) => {
-    if (!unlikely(was, precipProb[i])) return was;
     const over = cloud?.[i];
-    return over == null ? 2 : over < 20 ? 0 : over < 50 ? 1 : over < 80 ? 2 : 3;
+    if (!unlikely(was, precipProb[i])) return withSky(was, over);
+    return over == null ? 2 : skyCode(over);
   });
   const today = todayOf(f, now);
   const days = f.daily.code.map((was, k) => {
     const left = hoursOf(f, k, now);
     const slight = slightIce(f, left);
     const over = k >= today && danger(was) && !ownDanger(f, k, now) && !left.some((i) => code[i] == null || (danger(code[i]!) && !slight.includes(i)));
-    if (!unlikely(over ? WET_CODE : was, f.daily.precipProbMax[k])) return was;
-    const sky = hoursOf(f, k, 0).flatMap((i) => code[i] ?? []).filter((c) => c < WET_CODE);
-    return sky.length ? Math.max(...sky) : 3;
+    if (unlikely(over ? WET_CODE : was, f.daily.precipProbMax[k])) return daySky(f, code, k);
+    return isSky(was) ? daySky(f, code, k, was) : was;
   });
-  return withDayCodes({ ...f, codes: own, hourly: { ...f.hourly, code }, daily: { ...f.daily, code: days } }, now, some);
+  const { current } = f;
+  return withDayCodes({ ...f, ...(current && { current: { ...current, code: withSky(current.code, current.cloud) } }), codes: own, hourly: { ...f.hourly, code }, daily: { ...f.daily, code: days } }, now, some);
 }
 
 /** Today's figure for the hours still to come at `now`, where it's the largest hour's: rain that's over isn't a chance any more. */

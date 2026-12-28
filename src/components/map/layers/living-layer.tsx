@@ -3,10 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import type { FeatureCollection } from "geojson";
 import type { AddLayerObject, ExpressionSpecification, FilterSpecification, GeoJSONSource, Map as MlMap } from "maplibre-gl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
+import { onPaint, thePainter } from "@/lib/zones/painter";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import { trueNow } from "@/lib/feeds/true-time";
 import { FLOOD_COLOR, RIVER_BANKS } from "@/lib/flood-looks";
@@ -29,6 +30,7 @@ import type { RadarData } from "../../radar/use-radar-data";
 import { PanelBoundary } from "../../ui/panel-boundary";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useGeoJsonLayers } from "./use-geojson-source";
+import { warningFeatures } from "./warnings-style";
 
 /** One file with the layer: who has one has both. */
 export { LivingKey } from "../../radar/living-key";
@@ -391,8 +393,12 @@ function Ground({ map, underLand, alerts, drawn, cells, radar, grays, field }: P
 }
 
 /** Today's land along every warning's line: a light line that is clear on black would be lost on snow. Under the radar, like all of the ground. */
+const LINED = new Set(["storm", "area", "edge", "outline", "spotter"]);
 function UnderWarnings({ alerts, land }: { alerts: readonly WeatherAlert[]; land: string }) {
-  const data = useMemo<FeatureCollection>(() => ({ type: "FeatureCollection", features: alerts.flatMap((a) => (a.geometry ? [{ type: "Feature" as const, geometry: a.geometry, properties: { id: a.id } }] : [])) }), [alerts]);
+  // The very shapes whose lines are drawn (warnings-layer): the finer ones and each border once, as soon as those are here.
+  const painter = useSyncExternalStore(onPaint, thePainter, thePainter);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- drawn anew with finer shapes
+  const data = useMemo<FeatureCollection>(() => ({ type: "FeatureCollection", features: warningFeatures([...alerts]).features.filter((f) => LINED.has(f.properties!.look as string)) }), [alerts, painter]);
   // In helpings, as the warnings themselves go over: at once, hundreds of areas hold a phone's page up at each change.
   useGeoJsonLayers(WARNED, data, () => [{ id: WARNED, type: "line", source: WARNED, layout: { "line-join": "round" }, paint: { "line-color": land, "line-width": zoom(4, 6, 8, 13), "line-blur": zoom(4, 2.5, 8, 6), "line-opacity": 0.95 } }], TOP, { promoteId: "id" });
   return null;

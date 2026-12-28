@@ -86,6 +86,9 @@ async function fetchGlyphSdk() {
   console.log(`✓ Glyph SDK ${path.relative(root, file)} (${buf.length} bytes)`);
 }
 
+/** 5.5 MB few people open: the apps load a past tornado from the web app's address (lib/past-tornadoes/load). */
+const leavePastTornadoes = (dir) => rmSync(path.join(dir, "tornadoes"), { recursive: true, force: true });
+
 // Builds for different targets share .next/; never let one package another's output.
 rmSync(path.join(root, ".next"), { recursive: true, force: true });
 npx(["next", "build"], { BUILD_TARGET: target === "android" ? "mobile" : "desktop", NEXT_TELEMETRY_DISABLED: "1" });
@@ -99,6 +102,7 @@ if (target === "desktop") {
   cpSync(path.join(root, "public"), path.join(out, "public"), { recursive: true });
   // The living map's pictures come from the website (lib/living/now).
   rmSync(path.join(out, "public", "living"), { recursive: true, force: true });
+  leavePastTornadoes(path.join(out, "public"));
   // Never ship a developer's local database or env files.
   for (const junk of ["data", ".env", ".env.local", ".env.production", ".env.production.local"]) rmSync(path.join(out, junk), { recursive: true, force: true });
   // An app that opens the hosted site searches places there: 16 MB less to install. Its own server, should it ever run, asks
@@ -131,6 +135,7 @@ if (target === "desktop") {
   // Shapes of zones go with our server's packs (lib/zones/draw): an app that opens the site gets them there, and one that
   // loads the hazard map itself draws it as the weather service cuts it.
   rmSync(path.join(root, "out", "zones"), { recursive: true, force: true });
+  leavePastTornadoes(path.join(root, "out"));
   await fetchGlyphSdk();
   npx(["cap", "sync", "android"]);
   console.log("✓ static bundle synced to android/ (build it with: cd android && ./gradlew assembleRelease)");

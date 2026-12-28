@@ -33,10 +33,13 @@ import { StormMarksLayer } from "../map/layers/storm-marks-layer";
 import { TvsLayer } from "../map/layers/tvs-layer";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { UserMarker } from "../map/layers/user-marker";
+import { LayerPart } from "../map/layers/layer-part";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { mapAlive, MapView } from "../map/map-view";
 import { Frames, OpenRadar, PlayButton, RadarBar, useScanWords } from "./radar-bar";
+
+const floodTicks = () => import("../map/layers/flood-ticks").then((m) => m.FloodTicks);
 
 /** As Daily's map always opened: the region around the place. */
 const ZOOM = 6;
@@ -171,6 +174,7 @@ export default function RadarStage({
   const posts = useMemo(() => (newest ? [newest] : NONE), [newest]);
   // This page doesn't load every storm cell: the ones that come near the place are what it knows of.
   const showTvs = useAppStore((s) => s.radar.showTvs);
+  const safeColors = useAppStore((s) => s.radar.safeColors);
   const rotations = useMemo(() => (showTvs ? m.marks.flatMap(({ cell, tvs, scan }): TvsDetection[] => (cell && tvs && scan ? [{ id: cell, tvs, ...scan }] : [])) : NO_ROTATIONS), [showTvs, m.marks]);
   const open = () => setMode("severe");
   const buttons = useRef<HTMLDivElement>(null);
@@ -197,6 +201,7 @@ export default function RadarStage({
           <BesideRadarLayers loop={painted} opacity={0.8} />
           <RadarLayer {...painted.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} newestOnly={loop.newestOnly} going={loop.going} gray={loop.old?.look === "gray"} />
           <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
+          <LayerPart load={floodTicks} on={safeColors} props={{ alerts }} />
           {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} rotations={rotations} onSelect={() => router.push("/community")} />}
           <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} detections={rotations} />
           {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={(id) => showRotation(id)} />}

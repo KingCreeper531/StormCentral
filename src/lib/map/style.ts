@@ -280,9 +280,9 @@ export function layerGroup(layer: BaseLayer): LayerGroup | null {
   if (layer.type === "background") return "land";
   if (layer.type === "symbol") {
     if (sl === "place" || sl === "places" || layer.id === "place_city_far") return "placeLabels";
-    if (sl === "transportation_name" || sl === "roads") return "roadLabels";
+    if (sl === "transportation_name" || sl === "roads" || sl === "plates") return "roadLabels";
     if (sl === "water_name" || sl === "waterway" || sl === "water") return "waterLabels";
-    if (["poi", "pois", "aerodrome_label", "housenumber", "buildings", "mountain_peak"].includes(sl)) return "poiLabels";
+    if (["poi", "pois", "aerodrome_label", "housenumber", "buildings", "mountain_peak"].includes(sl) || layer.id === "poi_far") return "poiLabels";
     return null;
   }
   switch (sl) {
@@ -589,7 +589,8 @@ export function placeNamesOfOurOwn(layers: readonly BaseLayer[], s: MapStyle, ct
 
 /** A main street's names: not the highways', which are named farther out already, nor the small streets'. */
 function namesMainStreets(layer: BaseLayer): boolean {
-  if (layer.type !== "symbol" || layerGroup(layer) !== "roadLabels") return false;
+  // What stands on a plate is a number.
+  if (layer.type !== "symbol" || layerGroup(layer) !== "roadLabels" || layer.layout?.["icon-text-fit"]) return false;
   const kinds = [...filterValues(layer.filter, "kind_detail"), ...filterValues(layer.filter, "class")];
   return (kinds.includes("primary") || kinds.includes("secondary")) && !kinds.includes("residential") && !kinds.includes("minor");
 }

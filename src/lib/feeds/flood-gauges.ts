@@ -1,3 +1,4 @@
+import { gaugeName } from "../gauge-name";
 import { haversineKm, type LatLon } from "../geo";
 import { cached } from "./cache";
 import type { Feed } from "./types";
@@ -132,7 +133,7 @@ export function parseGaugeList(raw: unknown, p: LatLon, radiusKm: number): Flood
     if (distanceKm > radiusKm) continue;
     out.push({
       lid: g.lid,
-      name: g.name?.trim() || g.lid,
+      name: gaugeName(g.name ?? "") || g.lid,
       lat: g.latitude,
       lon: g.longitude,
       distanceKm,

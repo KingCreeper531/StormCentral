@@ -1,0 +1,10 @@
+{
+  "northeast": ["KBOS", "KJFK", "KPHL", "KBUF", "KBDL", "KPWM"],
+  "southeast": ["KATL", "KCLT", "KMIA", "KTPA", "KBNA", "KRDU"],
+  "midwest": ["KORD", "KDTW", "KCLE", "KSTL", "KIND", "KMKE"],
+  "south": ["KDFW", "KIAH", "KMSY", "KSAT", "KMEM", "KOKC"],
+  "plains": ["KMSP", "KOMA", "KMCI", "KFSD", "KBIS", "KICT"],
+  "mountains": ["KDEN", "KSLC", "KBOI", "KBIL", "KABQ", "KGEG"],
+  "southwest": ["KPHX", "KLAS", "KTUS", "KELP", "KSAN", "KLAX"],
+  "west": ["KSFO", "KSEA", "KPDX", "KSMF", "KRNO", "KFAT"]
+}

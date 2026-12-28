@@ -121,6 +121,12 @@ describe("what people find themselves by", () => {
     expect(named("es")).not.toContain("New York");
   });
 
+  it("names the Land Between the Lakes from zoom 9 until the tiles do", () => {
+    const at = (z: number) => far.filter((p) => p.kind === "park" && drawn("poi_far", p, z)).map((p) => p.name);
+    expect([8, 9, 11, 12].map((z) => at(z).length)).toEqual([0, 1, 1, 0]);
+    expect(far.filter((p) => p.kind === "park").some((p) => drawn("place_city_far", p, 9))).toBe(false);
+  });
+
   it("names New York's boroughs from zoom 10 on, before every other district", () => {
     const place = { kind: "neighbourhood", kind_detail: "suburb", population_rank: 12 };
     for (const name of ["Manhattan", "Brooklyn", "Queens", "The Bronx", "Staten Island"]) {

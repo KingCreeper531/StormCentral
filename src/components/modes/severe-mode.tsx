@@ -183,13 +183,14 @@ export function SevereMode() {
   // ── The map's covered edges ───────────────────────────────────────────────
   const hidden = desktop && !panelOpen;
   const hasFloat = floating && !!active;
-  const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
   const over = !desktop && !!sheet && pageH > 0 ? slabH + mapMinPx(large) + barH + sheet.peek - pageH : 0;
   // With very large text the map keeps its third, and the time bar goes under the sheet, which has the play button.
   const gives = large ? 1 : MAP_GIVES;
   const mapGives = over > 1 && over <= gives;
   const barCovered = over > gives;
+  // The open sheet lies over the time bar and then over the map; where the bar is under it already, over that much more of the map.
+  const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH + (barCovered ? over : 0)) : 0;
   const padding = useMemo<Padding>(() => {
     // On the low map of very large text the place would lie under "Show all".
     // Where all of it is taller than the screen, the sheet at rest lies over the map's foot too. With hardly any map left in

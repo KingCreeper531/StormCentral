@@ -73,6 +73,30 @@ describe("the Android background runner", () => {
     }
   });
 
+  it("notes on the widget when the warnings were last known in full, and asks for them once a check", async () => {
+    let now = NOW;
+    let answer: () => object = () => ({ status: 200, json: async () => ({ features: [] }) });
+    let asked = 0;
+    const kv = new Map([["config", JSON.stringify(HOME)], ["widget", JSON.stringify({ place: { name: "Home", lat: 40.1, lon: -96.1 }, unit: "F", now: null, alert: null })]]);
+    const check = start(kv, () => [], () => {}, () => now, undefined, undefined, (url) => (url.includes("api.weather.gov/alerts") ? (asked++, answer()) : undefined));
+    const next = async (a: () => object) => {
+      answer = a;
+      asked = 0;
+      await check();
+      now += 15 * 60_000;
+      return (JSON.parse(kv.get("widget")!) as { warnings?: object | null }).warnings;
+    };
+    const at = new Date(NOW).toISOString();
+    expect(await next(answer)).toEqual({ at });
+    expect(asked).toBe(1);
+    // One in it that nobody can read, and no answer: it was known then, and isn't now.
+    expect(await next(() => ({ status: 200, json: async () => ({ features: [{ geometry: null, properties: { id: "x" } }] }) }))).toEqual({ at, unsure: true });
+    expect(await next(() => ({ status: 503 }))).toEqual({ at, unsure: true });
+    expect(await next(() => ({ status: 200, json: async () => ({ features: [] }) }))).toEqual({ at: new Date(NOW + 45 * 60_000).toISOString() });
+    // It warns nobody there.
+    expect(await next(() => ({ status: 400 }))).toBeNull();
+  });
+
   it("holds a custom alert back while the alarm for tornado warnings rings, since its sound would end it", async () => {
     const hours = Array.from({ length: 48 }, (_, i) => NOW / 1000 + i * 3600);
     const day = [NOW / 1000 - 16 * 3600, NOW / 1000 + 8 * 3600];

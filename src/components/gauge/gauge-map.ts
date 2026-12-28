@@ -1,5 +1,6 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { AttributionControl, getVersion, Map as MlMap, MercatorCoordinate, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
+import { isKnown, KNOWN_HEIGHT } from "@/lib/gauge-post/houses";
 import { postHeight, type GaugePost } from "@/lib/gauge-post/post";
 import { labels, type How } from "@/lib/gauge-post/say";
 import { mapWorkerUrl } from "@/lib/map/style";
@@ -10,8 +11,6 @@ import { startOwnMap } from "../map/own-map-protocol";
 export const COLOR = { action: "#ffe04d", minor: "#ff9900", moderate: "#e0301e", major: "#c23bd6" } as const;
 export const WIDE = { action: 3.2, minor: 4, moderate: 4.8, major: 5.6 } as const;
 const FT = 0.3048;
-/** A house of one floor and its roof: as high as one is drawn whose height isn't known (as "3D buildings" does). */
-export const GUESSED_M = 5;
 const FLAT_ZOOM = 14.5;
 /** Meadow, woods and towns in the dark look, beside its lighter ground here. */
 const DARK_GROUND = { landcover: "#1c2b2e", landuse_town: "#1e2637" } as const;
@@ -136,9 +135,9 @@ export function gaugeMap(els: Around, first: GaugePost, how: How, { look, title,
     }
   };
 
-  /** The houses stand up once one on screen says how high it is. */
+  /** The houses stand up once somebody knows how high one on screen is. */
   const raise = () => {
-    if (tall || !on || !map.querySourceFeatures(HOUSES_SOURCE, { sourceLayer: "buildings" }).some((f) => f.properties.h)) return;
+    if (tall || !on || !map.querySourceFeatures(HOUSES_SOURCE, { sourceLayer: "buildings" }).some((f) => isKnown(f.properties))) return;
     tall = true;
     map.setLayoutProperty("tall", "visibility", "visible");
     map.setLayoutProperty("building", "visibility", "none");
@@ -148,7 +147,7 @@ export function gaugeMap(els: Around, first: GaugePost, how: How, { look, title,
     built = true;
     map.addSource("post", { type: "geojson", data: pieces(p) });
     const above = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
-    const H = ["coalesce", ["get", "h"], GUESSED_M] as never;
+    const H = KNOWN_HEIGHT as never;
     const colors = look === "dark" ? ["#33415c", "#43557a", "#5f779f"] : ["#e3e6ec", "#cfd6e2", "#b1bfd4"];
     map.addLayer({ id: "tall", type: "fill-extrusion", source: HOUSES_SOURCE, "source-layer": "buildings", minzoom: 14, filter: ["!=", ["get", "p"], 1], layout: { visibility: "none" }, paint: { "fill-extrusion-height": H, "fill-extrusion-base": ["coalesce", ["get", "m"], 0], "fill-extrusion-color": ["interpolate", ["linear"], H, 0, colors[0]!, 30, colors[1]!, 120, colors[2]!] as never } }, above);
     map.addLayer({ id: "post", type: "fill-extrusion", source: "post", paint: { "fill-extrusion-height": ["get", "to"], "fill-extrusion-base": ["get", "from"], "fill-extrusion-color": ["get", "color"], "fill-extrusion-vertical-gradient": false } });

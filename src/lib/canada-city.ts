@@ -9,6 +9,7 @@ import type { Forecast } from "./api/forecast-shape";
 import { sunPosition } from "./astro/sun";
 import { sunCrossings } from "./astro/sun-day";
 import { midnights, offsetIn } from "./nws-grid";
+import { CLEAR, CLOUDY, MOSTLY_CLEAR, MOSTLY_CLOUDY, PARTLY_CLOUDY, type SkyCode } from "./weather/sky";
 
 const HOUR = 3600;
 const HORIZON = -0.833;
@@ -85,6 +86,18 @@ const bearingOf = (m: Measure | undefined): number | null => {
 };
 
 /**
+ * Environment Canada's pictures of a dry sky, by day and by night. Its pages give no amount, only these and their words.
+ * 4, 5, 34 and 35 are a sky that clouds over or clears up.
+ */
+export const CANADA_SKY: Readonly<Record<number, SkyCode>> = {
+  0: CLEAR, 30: CLEAR,
+  1: MOSTLY_CLEAR, 31: MOSTLY_CLEAR,
+  2: PARTLY_CLOUDY, 32: PARTLY_CLOUDY, 4: PARTLY_CLOUDY, 34: PARTLY_CLOUDY, 5: PARTLY_CLOUDY, 35: PARTLY_CLOUDY, 22: PARTLY_CLOUDY,
+  3: MOSTLY_CLOUDY, 33: MOSTLY_CLOUDY,
+  10: CLOUDY,
+};
+
+/**
  * Its pictures as WMO codes, for ours. From 30 on they're a night's. Where a picture stands for a mixture, the words
  * decide: "Freezing rain" and "Ice pellets" mustn't look like rain.
  */
@@ -94,10 +107,6 @@ export function codeOf(icon: number | null | undefined, words = ""): number | nu
   if (/freezing rain/.test(w) && !/chance|possib/.test(w)) return 66;
   if (w === "drifting snow") return 36;
   switch (icon) {
-    case 0: case 30: return 0;
-    case 1: case 31: return 1;
-    case 2: case 3: case 32: case 33: case 4: case 5: case 34: case 35: case 22: return 2;
-    case 10: return 3;
     case 24: case 23: case 44: return 45;
     case 28: return 53;
     case 6: case 36: return 80;
@@ -112,7 +121,7 @@ export function codeOf(icon: number | null | undefined, words = ""): number | nu
     case 18: return 75;
     case 26: case 27: return 77;
     case 9: case 19: case 39: case 46: case 47: return 95;
-    default: return null;
+    default: return CANADA_SKY[icon ?? -1] ?? null;
   }
 }
 

@@ -1,17 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
-import { BROADCAST_KEY, savedBoot } from "@/lib/broadcast/boot";
-import { shouldBootBroadcast } from "./use-boot-broadcast";
+import { readFileSync } from "node:fs";
+import { BROADCAST_KEY, savedBoot, shouldBootBroadcast } from "@/lib/broadcast/boot";
 
 describe("booting into Broadcast mode", () => {
   it("goes to Broadcast mode on the first open when the setting is on", () => {
-    expect(shouldBootBroadcast(true, "", false)).toBe(true);
-    expect(shouldBootBroadcast(true, "?lat=35&lon=-97", false)).toBe(true);
+    expect(shouldBootBroadcast(true, "")).toBe(true);
+    expect(shouldBootBroadcast(true, "?lat=35&lon=-97")).toBe(true);
+    // The hook has the name of the saved settings itself, so that not every page loads this code.
+    expect(readFileSync("src/hooks/use-boot-broadcast.ts", "utf8")).toContain(`getItem("${BROADCAST_KEY}")`);
   });
 
-  it("stays in the app when it's off, already done in this tab, or the link picks a mode", () => {
-    expect(shouldBootBroadcast(false, "", false)).toBe(false);
-    expect(shouldBootBroadcast(true, "", true)).toBe(false);
-    expect(shouldBootBroadcast(true, "?mode=severe", false)).toBe(false);
+  it("stays in the app when it's off, or the link picks a mode", () => {
+    expect(shouldBootBroadcast(false, "")).toBe(false);
+    expect(shouldBootBroadcast(true, "?mode=severe")).toBe(false);
   });
 
   it("reads the setting as the settings save it", async () => {

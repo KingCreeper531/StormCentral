@@ -150,6 +150,24 @@ describe("a day's chance of rain", () => {
     expect([8, 12].map((h) => withDayChances(storm, null, (midnight + h * H) * 1000).daily.code[0])).toEqual([95, 2]);
   });
 
+  it("calls a dry sky by its amount of cloud, whatever word the source has: now, each hour, and a day by the average of its light hours", () => {
+    const f = forecast(day(0));
+    const isDay = f.hourly.time.map((_, i) => (i > 6 && i <= 20 ? 1 : 0));
+    const at = (cloud: (h: number) => number | null, code = 2, own = 3) => {
+      const x = withDayChances({ ...f, current: { ...f.current, code, cloud: cloud(9) }, hourly: { ...f.hourly, isDay, code: f.hourly.time.map(() => code), cloud: f.hourly.time.map((_, i) => cloud(i)) }, daily: { ...f.daily, code: [own] } });
+      return [x.current.code, x.hourly.code[15], x.daily.code[0]];
+    };
+    expect(at(() => 70)).toEqual([4, 4, 4]);
+    expect(at(() => 85, 3)).toEqual([4, 4, 4]);
+    expect(at(() => 5)).toEqual([0, 0, 0]);
+    // One gray hour doesn't make a gray day, nor does a gray night.
+    expect(at((h) => (h === 15 ? 100 : 20))).toEqual([1, 3, 1]);
+    expect(at((h) => (h > 6 && h <= 20 ? 10 : 100))[2]).toBe(0);
+    // Without an amount the source's words stay, and fog is fog.
+    expect(at(() => null, 2, 3)).toEqual([2, 2, 3]);
+    expect(at(() => 10, 45, 45)).toEqual([45, 45, 45]);
+  });
+
   it("leaves other countries, other models and days without hours alone", () => {
     // There a day's figure stays its largest hour's, today's of the hours still to come.
     expect(withDayChances(forecast([...Array<number>(12).fill(33), ...Array<number>(12).fill(20)], { lat: 48.9, lon: 2.4 })).daily.precipProbMax).toEqual([33]);

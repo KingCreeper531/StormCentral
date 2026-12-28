@@ -280,8 +280,8 @@ describe("a place the weather service gives no answer for", () => {
           drawn("beyond", "Blizzard Warning", -96.9),
           // Its storms' warnings are told by the list that's kept for those.
           drawn("old tornado", "Tornado Warning", -98),
-          // Its message had run out when the map got its newest: the flood warning took its place.
-          drawn("replaced", "Coastal Flood Watch", -98, { expires: new Date(made - MIN).toISOString(), ends: new Date(Date.now() + 300 * MIN).toISOString() }),
+          // Alaska's for the water: the message ran out hours ago, the gale goes on, and the weather service's list still had it.
+          drawn("gale", "Gale Warning", -98, { sent: new Date(made - 900 * MIN).toISOString(), expires: new Date(made - 60 * MIN).toISOString(), ends: new Date(Date.now() + 300 * MIN).toISOString() }),
           drawn("later", "Winter Storm Watch", -98, { expires: "" }),
         ],
         missing: [],
@@ -289,7 +289,7 @@ describe("a place the weather service gives no answer for", () => {
       const got = await after(5_000, load());
       expect(got.partial).toBe(true);
       expect(got.othersUpdated).toBe(new Date(made).toISOString());
-      expect(got.alerts.map((a) => a.id).sort()).toEqual(["flood", "later", "tornado", "wind"]);
+      expect(got.alerts.map((a) => a.id).sort()).toEqual(["flood", "gale", "later", "tornado", "wind"]);
       // By its number it's known as the one that was told before the weather service went quiet.
       expect(got.alerts.find((a) => a.id === "wind")).toMatchObject({ geometry: null, vtec: "/O.CON.KBOX.HW.W.0009.000000T0000Z-000000T0000Z/" });
     });
@@ -322,7 +322,7 @@ describe("a place the weather service gives no answer for", () => {
       expect(await ids()).toEqual(["goes on"]);
     });
 
-    it("doesn't pass off a map without its list, or with outlines still to come, as all there is", async () => {
+    it("says nothing by a map without its list, and tells what there is while outlines are missing", async () => {
       const wind = drawn("wind", "High Wind Warning", -98);
       const told = async (missing: string[] | null, alerts: unknown[]) => {
         vi.setSystemTime(Date.now() + 10 * MIN);
@@ -331,7 +331,7 @@ describe("a place the weather service gives no answer for", () => {
         return [got.alerts.map((a) => a.id).includes("wind"), !!got.othersUpdated, got.partial];
       };
       expect(await told(null, [])).toEqual([false, false, true]);
-      expect(await told(["flood"], [wind])).toEqual([true, false, true]);
+      expect(await told(["flood"], [wind])).toEqual([true, true, true]);
       expect(await told([], [wind])).toEqual([true, true, true]);
     });
 

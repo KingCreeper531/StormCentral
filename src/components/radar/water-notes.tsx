@@ -40,7 +40,7 @@ export function DamLine({ alert: a }: { alert: WeatherAlert }) {
   if (!talk) return null;
   return (
     <p className="mt-2 text-sm leading-[1.375rem] font-medium break-words text-ink">
-      {t("This warning speaks of a dam or levee:")} <q lang="en">{talk.sentence}</q>
+      {talk.other ? t("This warning says:") : t("This warning speaks of a dam or levee:")} <q lang="en">{talk.sentence}</q>
     </p>
   );
 }
