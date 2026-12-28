@@ -10,6 +10,7 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +77,36 @@ public class WidgetWarningTest {
         assertEquals(false, WidgetWarning.givesWay(old, tornado, true, NOW));
         assertEquals(true, WidgetWarning.givesWay(old, shown("Tornado Warning", 1130, "KOUN.TO.W.0030"), true, NOW));
         assertEquals(true, WidgetWarning.givesWay(old, shown("Flash Flood Emergency", 160, "KOUN.FF.W.0030"), true, NOW));
+    }
+
+    /** One as our server sends it, put as Android puts it. */
+    private static JSONObject sent(String event, String number, int flags, int danger) throws JSONException {
+        long at = NOW / 1000 - 60;
+        JSONObject text = new JSONObject().put("v", 1).put("t", "warn").put("at", at * 1000).put("k", "2026." + number).put("i", "urn:x").put("e", event)
+                .put("s", at).put("x", at + 2_700).put("d", danger).put("f", flags).put("h", event).put("g", new JSONArray("[[34,-98,36,-98,36,-97,34,-97]]"));
+        PushMessage m = PushMessage.read(text.toString());
+        assertEquals(event, PushMessage.Kind.WARNING, m.kind);
+        return WidgetWarning.of(Collections.singletonList(m.warning), false, 35.22, -97.44, NOW, NOW);
+    }
+
+    /** One as the weather service lists it. */
+    private static JSONObject listed(String event, String severity, String tag, String value) throws JSONException {
+        JSONObject parameters = new JSONObject();
+        if (tag != null) parameters.put(tag, new JSONArray().put(value));
+        return of(new JSONArray().put(new JSONObject().put("id", event).put("event", event).put("status", "Actual").put("messageType", "Alert").put("severity", severity)
+                .put("sent", "2026-05-20T20:55:00Z").put("expires", "2026-05-20T21:45:00Z").put("ends", "2026-05-20T21:45:00Z").put("parameters", parameters)), false, NOW);
+    }
+
+    @Test
+    public void aMessagesWarningWeighsAsMuchAsAListedOne() throws Exception {
+        JSONObject tornado = sent("Tornado Warning", "KOUN.TO.W.0029", 0, 0);
+        assertEquals(true, WidgetWarning.givesWay(listed("Severe Thunderstorm Warning", "Severe", "thunderstormDamageThreat", "DESTRUCTIVE"), tornado, true, NOW));
+        assertEquals(true, WidgetWarning.givesWay(listed("Hurricane Warning", "Extreme", null, null), tornado, true, NOW));
+        assertEquals(true, WidgetWarning.givesWay(listed("Severe Thunderstorm Warning", "Severe", null, null), sent("Flash Flood Warning", "KOUN.FF.W.0030", 0, 0), true, NOW));
+        JSONObject old = new JSONObject().put("event", "Aviso de tormenta").put("until", "2026-05-20T21:45:00Z");
+        assertEquals(true, WidgetWarning.givesWay(old, sent("Flash Flood Warning", "KOUN.FF.W.0031", 2, 3), true, NOW));
+        // And the other way round.
+        assertEquals(false, WidgetWarning.givesWay(listed("Tornado Warning", "Extreme", null, null), sent("Severe Thunderstorm Warning", "KOUN.SV.W.0101", 128, 2), true, NOW));
     }
 
     @Test

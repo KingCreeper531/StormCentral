@@ -637,7 +637,7 @@ public final class AlertsWorker extends Worker {
             if (alert == null) return;
             // By the phone's clock, as the runner compares it.
             alert.put("at", listAt == IsoTime.NONE ? own : Math.min(own, own - now + listAt));
-            JSONObject snapshot = WeatherWidgetData.storeWarning(ctx, p.lat, p.lon, alert, all == null);
+            JSONObject snapshot = WeatherWidgetData.storeWarning(ctx, p.lat, p.lon, alert, all == null || listAt == IsoTime.NONE);
             if (snapshot != null) WeatherWidgetProvider.renderAll(ctx, snapshot);
         } catch (JSONException | RuntimeException e) {
             // Then the runner does it.

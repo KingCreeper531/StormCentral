@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.regex.Pattern;
 
 /**
  * The warning on the widgets, from Android's own check and from a message of our server. The widgets' snapshot is written by
@@ -55,6 +56,8 @@ final class WidgetWarning {
     private static final int OTHER = 32;
     /** An emergency's at least, or a tornado's that is there; no other warning's comes near. */
     private static final int WORST = 150;
+    /** The weather service's severity of these is Extreme, of the other grave ones Severe: a message of our server doesn't say it. */
+    private static final Pattern EXTREME = Pattern.compile("(?:Tornado|Extreme Wind|Hurricane|Typhoon|Storm Surge|Tsunami|Blizzard) Warning|Tornado Watch");
 
     private WidgetWarning() {}
 
@@ -63,6 +66,7 @@ final class WidgetWarning {
         String event = WarningRules.str(props, "event"), severity = WarningRules.str(props, "severity");
         Integer base = RANKS.get(event);
         int rank = base == null ? OTHER : base;
+        if (severity.isEmpty() && base != null) severity = EXTREME.matcher(event).matches() ? "Extreme" : "Severe";
         rank += "Extreme".equals(severity) ? 30 : "Severe".equals(severity) ? 20 : "Moderate".equals(severity) ? 10 : "Minor".equals(severity) ? 5 : 0;
         boolean emergency = WarningRules.tornadoEmergency(props), worse = WarningRules.dangerousSituation(props), seen = WarningRules.is(props, "tornadoDetection", "OBSERVED");
         if (emergency || WarningRules.floodEmergency(props)) rank += 60;
@@ -110,8 +114,8 @@ final class WidgetWarning {
     }
 
     /**
-     * Whether the one on the widget gives way to the next. {@code alone}: a message told of that one and says nothing of the
-     * others, so a graver one stays until it's over. After a whole list only one stays that is newer than the list and as
+     * Whether the one on the widget gives way to the next. {@code alone}: a message told of that one, or a list has one that
+     * can't be read, and neither says that the others are over, so a graver one stays until it's over. After a whole list only one stays that is newer than the list and as
      * grave: one of the weather service's servers can be behind the others (keepLastGood in engine.ts does the same).
      */
     static boolean givesWay(JSONObject shown, JSONObject next, boolean alone, long own) {

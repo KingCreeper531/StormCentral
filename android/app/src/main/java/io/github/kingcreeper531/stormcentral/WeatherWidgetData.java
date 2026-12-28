@@ -219,7 +219,7 @@ final class WeatherWidgetData {
 
     /**
      * Puts the warning Android itself knows of ({@link WidgetWarning}) into the snapshot of the same place. Returns that,
-     * or null when nothing changes that is seen. {@code alone}: from a message about this warning only.
+     * or null when nothing changes that is seen. {@code alone}: others may be out that whoever told of this one doesn't say.
      */
     static synchronized JSONObject storeWarning(Context context, double lat, double lon, JSONObject alert, boolean alone) throws JSONException {
         JSONObject latest = read(context);
