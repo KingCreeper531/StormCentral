@@ -218,6 +218,8 @@ describe("the sea's warnings", () => {
     expect(sea([alert("Gale Warning", -1, 2), alert("Storm Warning", 2, 20)])).toMatch(/Gale Warning until 2:00 PM, then Storm Warning from 2:00 PM until \w+ 8:00 AM: stay off the water\./);
     expect(sea([alert("Gale Warning", -1, 2, { id: "1" }), alert("Gale Warning", 2, 8, { id: "2" })])).toMatch(/Gale Warning until 8:00 PM: stay off the water\./);
     // Hours apart are two.
+    // One that is on already and goes on (Norfolk, Virginia).
+    expect(sea([alert("Storm Warning", -1, 2), alert("Gale Warning", -3, 8)])).toMatch(/Storm Warning until 2:00 PM, then Gale Warning until 8:00 PM: stay off the water\./);
     expect(sea([alert("Gale Warning", -1, 2), alert("Storm Warning", 9, 20)])).toMatch(/Gale Warning until 2:00 PM: stay/);
   });
   it("off a Canadian town are Environment Canada's, with its name, the part they're for and no end made up", () => {
