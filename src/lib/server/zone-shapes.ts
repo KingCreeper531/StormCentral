@@ -5,7 +5,7 @@ import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { upstreamJson } from "../feeds/upstream";
 import { setZoneFinder, type ZoneFinder } from "../feeds/zone-finder";
-import { reader, readShapes, type Shapes } from "../zones/format";
+import { outlineOf, reader, readShapes } from "../zones/format";
 import type { ZoneBook } from "../zones/pack";
 
 /**
@@ -96,17 +96,13 @@ function lies(on: readonly Ring[], edges: readonly Ring[], squeeze: number): boo
     }
   return true;
 }
+/** Of all rings, holes too: the service mixes up which are holes. */
 const areaOf = (rings: readonly Ring[]) =>
   rings.reduce((all, r) => {
     let sum = 0;
     for (let i = 1; i < r.length; i++) sum += (r[i - 1]![0]! - r[0]![0]!) * (r[i]![1]! - r[0]![1]!) - (r[i]![0]! - r[0]![0]!) * (r[i - 1]![1]! - r[0]![1]!);
-    return all + sum / 2;
+    return all + Math.abs(sum / 2);
   }, 0);
-
-/** A zone's rings close up, from its file. */
-function closeRings(shapes: Shapes, zone: number): Ring[] {
-  return shapes.zones.get(zone)!.flatMap((c) => shapes.cells[c]!.rings.map((r) => r.flatMap((l, i) => (l & 1 ? shapes.lines[l >> 1]!.toReversed() : shapes.lines[l >> 1]!).slice(i ? 1 : 0).map(([x, y]) => [x / shapes.scale, y / shapes.scale]))));
-}
 
 export function zonesFrom(bytes: Uint8Array, close: (file: string) => Uint8Array): Zones {
   const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0);
@@ -120,20 +116,21 @@ export function zonesFrom(bytes: Uint8Array, close: (file: string) => Uint8Array
   const found = new Map<string, number | null>();
 
   function search(g: Outline): number | null {
-    const rings = large(ringsOf(g));
+    const all = ringsOf(g);
+    const rings = large(all);
     if (!rings.length) return null;
     const box = boxOf(rings);
     const squeeze = Math.cos((((box[1] + box[3]) / 2) * Math.PI) / 180);
-    const mine = Math.abs(areaOf(rings));
+    const mine = areaOf(all);
     let best: { zone: number; off: number } | null = null;
     // The box may be off by as much as a border, and once more by the islets.
     const [dy, dx] = [OFF_KM / 111.2 + ISLET, OFF_KM / 111.2 / squeeze + ISLET];
     head.boxes.forEach((b, zone) => {
       if (Math.abs(b[0] - box[0]) > dx || Math.abs(b[2] - box[2]) > dx || Math.abs(b[1] - box[1]) > dy || Math.abs(b[3] - box[3]) > dy || changed.includes(head.names[zone]![0]!)) return;
-      const cells = closeRings(readShapes(reader(close(head.chunks[head.chunkOf[zone]!]!))), zone);
-      const theirs = large(cells);
-      const off = Math.abs(Math.abs(areaOf(cells)) - mine);
-      if ((!best || off < best.off) && off < mine * 0.2 && lies(rings, theirs, squeeze)) best = { zone, off };
+      const near = readShapes(reader(close(head.chunks[head.chunkOf[zone]!]!)));
+      const theirs = ringsOf(outlineOf(near, near.zones.get(zone)!) ?? { type: "", coordinates: [] });
+      const off = Math.abs(areaOf(theirs) - mine);
+      if ((!best || off < best.off) && off < mine * 0.35 && lies(rings, theirs, squeeze) && lies(large(theirs), all, squeeze)) best = { zone, off };
     });
     return (best as { zone: number } | null)?.zone ?? null;
   }
