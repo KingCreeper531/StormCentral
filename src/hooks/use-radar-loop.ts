@@ -220,7 +220,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   // Also once there's a list: by the time that it's needed it can't be had any more.
   const wantsLast = !archived && (onLast || !!listed || !!scans.data);
   useEffect(() => {
-    if (!last && wantsLast) void lastLoop().then(setLast, () => {});
+    if (!last && wantsLast) void lastLoop().then((m) => (m.takeKeptClock(), setLast(m)), () => {});
   }, [last, wantsLast, online]);
   const noaaId = noaaLayer?.layer;
   const iemId = `${iemSite}-${iemProduct}`;

@@ -200,6 +200,8 @@ export const RADAR: Record<string, string> = {
   Offline: "Sin red",
   "Last radar: {age} old, no connection.": "Último radar: de hace {age}, sin conexión.",
   "Last radar: {age} old, loading a newer one.": "Último radar: de hace {age}, cargando uno más nuevo.",
+  "Last radar: no connection, and its age isn't known.": "Último radar: sin conexión, y no se sabe de cuándo es.",
+  "Last radar: its age isn't known, loading a newer one.": "Último radar: no se sabe de cuándo es, cargando uno más nuevo.",
   "1 minute": "1 minuto",
   "{n} minutes": "{n} minutos",
   "In gray, as the rain has moved since.": "En gris, porque la lluvia se ha movido desde entonces.",

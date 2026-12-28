@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { clockOffset, setClock, trueNow } from "../feeds/true-time";
 import { translator } from "../i18n/core";
-import { keepLoop, KEPT_MS, keptLoop, oldLook, oldWords } from "./last-loop";
+import { keepLoop, KEPT_MS, keptLoop, oldLook, oldWords, takeKeptClock } from "./last-loop";
 
 const store = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
@@ -9,7 +10,10 @@ const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
 const US = "conus_bref_qcd";
 const keep = (layer: string, ...min: number[]) => keepLoop({ layer, times: min.map(ago) }, NOW);
 const kept = (layer = US, now = NOW) => keptLoop([layer], now)?.times;
-beforeEach(() => store.clear());
+beforeEach(() => {
+  store.clear();
+  setClock(0, false);
+});
 
 describe("the last loop", () => {
   it("is there for the last three, and of the national radar's two the newer one", () => {
@@ -56,6 +60,32 @@ describe("the last loop", () => {
     expect(says(75)).toBe("Last radar: 1 h 15 min old, no connection. In gray, as the rain has moved since. Elsewhere the map may stay empty.");
     expect(says(121)).toBe("No connection. The last radar is over 2 hours old and isn't shown.");
     expect(says(14, false)).toBe("Last radar: 14 minutes old, loading a newer one.");
+  });
+
+  it("knows how old it is on a phone that is slow, by what our server said of its clock while there was one", () => {
+    vi.useFakeTimers({ now: NOW - 90 * 60_000 });
+    setClock(90 * 60_000, true);
+    keepLoop({ layer: US, times: [ago(10)] });
+    // Opened anew an hour later, in the dead zone: nobody tells the time.
+    setClock(0, false);
+    vi.setSystemTime(NOW - 30 * 60_000);
+    takeKeptClock();
+    expect(oldWords(Date.parse(keptLoop([US])!.times[0]!), trueNow(), true, translator("en"))).toMatch(/^Last radar: 1 h 10 min old/);
+    // What a server has said since counts, and a clock that nobody vouched for isn't kept as right.
+    setClock(0, true);
+    takeKeptClock();
+    expect(clockOffset()).toBe(0);
+    store.clear();
+    setClock(0, false);
+    keep(US, 1);
+    expect([...store.values()].join()).not.toContain("clock");
+    vi.useRealTimers();
+  });
+
+  it("doesn't call a scan from the future new: the clock is slow, and nobody knows how old it is", () => {
+    const t = translator("en");
+    expect([oldLook(NOW + 4 * 60_000, NOW), oldLook(NOW + 30 * 60_000, NOW)]).toEqual(["color", "gray"]);
+    expect(oldWords(NOW + 30 * 60_000, NOW, true, t)).toBe("Last radar: no connection, and its age isn't known. Elsewhere the map may stay empty.");
   });
 
   it("puts up with storage that is broken, from an earlier version or not there", () => {
