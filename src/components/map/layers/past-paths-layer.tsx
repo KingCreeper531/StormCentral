@@ -7,7 +7,7 @@ import { pointsAtHome } from "@/lib/past-tornadoes/format";
 import { yearOf } from "@/lib/past-tornadoes/view";
 import { usePastInView, type Known } from "@/hooks/use-past-in-view";
 import type { BBox } from "@/lib/geo";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useLayerClick } from "./use-layer-click";
 

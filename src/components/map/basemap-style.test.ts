@@ -46,7 +46,7 @@ const map = vi.hoisted(() => {
   };
 });
 const context = vi.hoisted(() => ({ baseLayers: [], dark: true, satellite: false, font: [] }));
-vi.mock("./map-view", () => ({ mapAlive: () => true, SLOTS: { base: "slot-base" }, useMapContext: () => ({ ...context, map }) }));
+vi.mock("./map-context", () => ({ mapAlive: () => true, SLOTS: { base: "slot-base" }, useMapContext: () => ({ ...context, map }) }));
 vi.mock("./elevation-protocol", () => ({ DEM_SHADE: "dem", HILLSHADE: "terrain-shade", elevationSource: () => ({}) }));
 
 let root: Root;

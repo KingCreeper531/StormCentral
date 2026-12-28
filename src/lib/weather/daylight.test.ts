@@ -3,7 +3,8 @@ import "../i18n/all";
 import { parseForecast } from "../api/forecast-shape";
 import { translator } from "../i18n/core";
 import { parseNwsGrid } from "../nws-grid";
-import { daylight, sunAllDay, sunAllDayText } from "./daylight";
+import { sunAllDay } from "./daylight";
+import { daylight, sunAllDayText } from "./daylight-panel";
 
 const HOUR = 3600;
 const MIDNIGHT = Date.parse("2026-12-25T09:00:00Z") / 1000;

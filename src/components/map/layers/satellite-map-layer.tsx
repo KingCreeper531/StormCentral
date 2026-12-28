@@ -10,7 +10,7 @@ import { deviceSavesData, overUS, SHARP_GROUND_ID, sharpGround } from "@/lib/rad
 import { whiteEdged } from "@/lib/radar/white-edge";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { useAppStore } from "@/store/app-store";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { withoutWhiteEdge } from "../white-edge-protocol";
 
 type PaintProp = Parameters<MlMap["setPaintProperty"]>[1];

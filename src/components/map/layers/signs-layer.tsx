@@ -7,7 +7,7 @@ import { placeById, rememberPlaces } from "@/lib/place-signs";
 import { PLACES_CREDIT, placesIn, type PlaceKind, type StormPlace } from "@/lib/places/places";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import {
   AIRPORT_SIGNS,
   airportNameLayers,

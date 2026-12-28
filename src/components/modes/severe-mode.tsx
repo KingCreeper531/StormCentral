@@ -12,6 +12,8 @@ import { useOpening } from "@/hooks/use-opening";
 import { useStormsSeen } from "@/hooks/use-overhead";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
+import type { NowcastMap } from "@/hooks/use-nowcast";
+import type { FramedMap } from "@/lib/map-framer";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
@@ -28,12 +30,12 @@ import { FloodZonesKey, LayerLegends, MapNotes, RoadsNote, SurgeMapKey } from ".
 import { Archive, ColorHint, Drawing, FloatingDetail, Key, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
-import { RadarMap } from "../radar/radar-map";
+import { MapStage } from "../radar/map-stage";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar } from "../radar/time-bar";
-import { ThreeDButton, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { ThreeDButton, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair, type Zooms } from "../radar/tools";
 import { keepView } from "@/lib/keep-view";
 import { takeView } from "@/lib/take-view";
 import type { Padding } from "@/lib/map/padding";
@@ -100,6 +102,8 @@ function movedView(map: MlMap, place: { lat: number; lon: number }, zoom: number
 
 const loadMove = () => import("../map/move-buttons").then((m) => m.MoveButtons);
 
+export { mapBeforePage } from "../radar/map-basics";
+
 /** With less map than this (px) over the open sheet the zoom buttons give way: two fingers do it, and the sheet's handle brings them back. */
 const ZOOM_ROOM = 130;
 
@@ -127,6 +131,8 @@ export function SevereMode() {
   const tall = useMediaQuery(TALL_QUERY);
   const coarse = useMediaQuery("(pointer: coarse)");
   const [map, setMap] = useState<MlMap | null>(null);
+  /** What there is before the map is ready: its zoom buttons work from the first moment on, and it says what's in view. */
+  const [early, setEarly] = useState<(Zooms & NowcastMap) | null>(null);
   // A rotation tapped on Daily's map: this page opens with its details.
   const cellAsked = useAppStore((s) => s.cellAsked);
   const [asked] = useState(cellAsked);
@@ -152,7 +158,7 @@ export function SevereMode() {
   /** Held sideways a phone has the time bar in one row; also one too narrow for the desktop's page, unless something is in effect there: its slab and that bar would leave the map too low for the place. */
   const oneRow = short && (desktop || (!large && !slabH));
   const barMore = useAppStore((s) => s.radar.barMore);
-  const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || oneRow || barMore });
+  const data = useRadarData({ map, early, chasersOpen: picked === "chasers", later: desktop || oneRow || barMore });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
   const opening = useOpening();
   useStormsSeen(opening);
@@ -240,13 +246,14 @@ export function SevereMode() {
   const { touched, opens } = frame;
   const given = useRef(back?.map);
   const onMapMade = useCallback(
-    (map: MlMap) => {
-      opens(map);
+    (map: FramedMap & Zooms & NowcastMap, goesOn: boolean) => {
+      setEarly(map);
+      opens(map, goesOn);
       const view = given.current;
       if (!view) return;
       given.current = null;
       touched();
-      map.jumpTo(view);
+      map.jumpTo({ ...view, center: [view.center.lng, view.center.lat], padding: map.getPadding() as Padding });
     },
     [opens, touched],
   );
@@ -418,13 +425,16 @@ export function SevereMode() {
             // Where the measuring line and the drawing tools go, clear of the cards and of a phone's slab.
             style={!desktop ? ({ "--slab-h": `${slabH}px`, "--map-tools-top": `${slabH + 12}px` } as React.CSSProperties) : legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
-            <RadarMap
+            <MapStage
               data={data}
               opening={opening}
               selection={onMap}
               onSelect={select}
               onReady={setMap}
               onMap={onMapMade}
+              framed={frame.view != null}
+              reframe={frame.view === "wide" ? frame.showWide : frame.showWarning}
+              tilted={!!(back?.map?.pitch || back?.map?.bearing)}
               padding={padding}
               calm={wanted ? null : calm}
               measuring={tools.measuring}
@@ -463,8 +473,8 @@ export function SevereMode() {
                 </div>
                 {!short && (
                   <div ref={stripRef} className="absolute right-[16px] bottom-[16px] z-[35]">
-                    {Move && <Move map={map} onTouch={touched} className="absolute right-full bottom-0 mr-2" />}
-                    <ToolStrip map={map} tools={tools} onTouch={touched} line={line} />
+                    {Move && <Move map={map ?? early} onTouch={touched} className="absolute right-full bottom-0 mr-2" />}
+                    <ToolStrip map={map} early={early} tools={tools} onTouch={touched} line={line} />
                   </div>
                 )}
               </>
@@ -498,14 +508,14 @@ export function SevereMode() {
               </div>
               {small && (
                 <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
-                  {Move && <Move map={map} onTouch={touched} className="pointer-events-auto" />}
+                  {Move && <Move map={map ?? early} onTouch={touched} className="pointer-events-auto" />}
                   {/* Not in the zoom box, which is away on a calm map. */}
                   {tilts && (
                     <div {...MAP_OVERLAY} data-chrome className={cn("on-frame map-card pointer-events-auto overflow-hidden", frame.view && "max-[22.4rem]:hidden")}>
                       <ThreeDButton map={map} line={line} className={ZOOM_BUTTON} />
                     </div>
                   )}
-                  <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={zoomAway || (!!calm && !wanted)} className="pointer-events-auto" />
+                  <ZoomPair map={map} early={early} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={zoomAway || (!!calm && !wanted)} className="pointer-events-auto" />
                 </div>
               )}
             </div>

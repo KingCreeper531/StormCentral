@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { around, edgesFor, NO_EDGES, reaches, CIRCLE_PX, type EdgeKind, type WordRoom } from "@/lib/next-hour/edges";
 import { maySnow } from "@/lib/next-hour/words";
 import type { NextHourKind } from "@/lib/next-hour/next-hour";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 
 const SRC = "next-hour";

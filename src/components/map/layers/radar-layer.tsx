@@ -8,7 +8,7 @@ import type { RadarFrame } from "@/lib/radar/frames";
 import { TILE_FADE_MS } from "@/lib/map/opening-picture";
 import { JOINED_LAYER } from "@/lib/radar/joined-basics";
 import { grayRadar, RadarLayerManager, type BufferStatus, type RadarMap } from "@/lib/radar/layer-manager";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 
 interface Props {
   frames: readonly RadarFrame[];

@@ -45,6 +45,20 @@ describe("layoutBar", () => {
     // Its frames are there already: no second hour.
     expect(layoutBar([...scans(6), ...nowcast], { hour: true }).hour).toBeNull();
   });
+
+  it("draws the model's hours without frames only when asked to, and lets nobody press them", () => {
+    expect(layoutBar([...scans(6), ...nowcast]).parts.map((p) => p.kind)).toEqual(["scans", "estimate"]);
+    const bar = layoutBar([...scans(6), ...nowcast], { later: true });
+    expect(bar.parts.map((p) => p.kind)).toEqual(["scans", "estimate", "model"]);
+    expect(bar.cells.some((c) => c.kind === "model")).toBe(false);
+    expect(bar.parts[2]!.x1).toBeCloseTo(1);
+    // The last frame there is.
+    expect(frameAt(bar, 0.99)).toBe(5 + nowcast.length);
+    // Its hour stays the estimate's, also when neither has frames.
+    expect(layoutBar(scans(6), { hour: true, later: true }).hour).toEqual(expect.objectContaining({ from: T0, to: T0 + 60 * MIN }));
+    // Once the frames are there it's their part.
+    expect(layoutBar([...scans(6), ...nowcast, ...hrrr], { later: true })).toEqual(layoutBar([...scans(6), ...nowcast, ...hrrr]));
+  });
 });
 
 describe("xOf", () => {

@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n/use-t";
 import type { TdsMark } from "@/lib/pro/nexrad/derive";
 import { frameAt, syncTime } from "@/lib/pro/sync";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map/map-context";
 import { DEBRIS } from "../map/layers/tvs-on-map";
 import { useGeoJsonLayers } from "../map/layers/use-geojson-source";
 import { useLayerClick } from "../map/layers/use-layer-click";

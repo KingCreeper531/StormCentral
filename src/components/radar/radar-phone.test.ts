@@ -7,9 +7,10 @@ import type { RadarData } from "./use-radar-data";
 
 /** The phone, by the media queries that hold on it. */
 let holds: string[] = [];
+const said = vi.hoisted(() => ({ text: "Radar shows nothing within 60 mi.", silent: false }));
 vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: (q: string) => holds.includes(q), useIsDesktop: () => false }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ loop: { playing: true, index: 0, liveCount: 1, frames: [], toggle: () => {} } }) }));
-vi.mock("./reading-line", () => ({ ReadingLine: () => null, useReadingText: () => "Radar shows nothing within 60 mi." }));
+vi.mock("./reading-line", () => ({ ReadingLine: () => null, useReadingText: () => said.text, useRadarSilent: () => said.silent }));
 
 vi.mock("../shell/place-header", () => ({ useExampleTitle: () => null, usePlaceName: () => "Norman" }));
 vi.mock("./radar-panel", () => ({ DetailBox: () => null, DetailHeader: () => null, PanelTabs: () => null, TabBody: () => null }));
@@ -28,11 +29,27 @@ const atRest = (opening: OpeningModel, more: Partial<PhoneSheetProps> = {}) =>
 /** What's seen of it. */
 const seen = (html: string) => html.replace(/<span class="[^"]*sr-only[^"]*">.*?<\/span>/g, "").replace(/<[^>]+>/g, " ").replace(/\u00a0/g, " ");
 
-beforeEach(() => void (holds = []));
+beforeEach(() => {
+  holds = [];
+  Object.assign(said, { text: "Radar shows nothing within 60 mi.", silent: false });
+});
 
 it("at rest says it all at the usual text size", () => {
   expect(seen(atRest(quiet))).toContain("Radar shows nothing within 60 mi.");
   expect(seen(atRest(warned))).toContain(NOTE);
+});
+
+it("says that the nearest radar is silent also when another warning has the line", () => {
+  const SILENT = "The nearest radar, PAPD, hasn’t sent a picture for over an hour. Rain near you could be missing here.";
+  const alert = { id: "w", event: "Winter Weather Advisory", source: "nws", severity: "Moderate", tags: [], hazards: {}, color: "#7b68ee", headline: "", description: "", areaDesc: "Fairbanks, AK", sent: "2026-12-28T12:00:00Z", expires: "2026-12-29T12:00:00Z", ends: null };
+  const ranked = [{ alert, inside: false, distanceKm: 40 }];
+  const beside = () => seen(atRest(quiet, { data: { ...data, now: Date.parse("2026-12-28T18:00:00Z"), warningZone: "America/Anchorage", alerts: { ...data.alerts, ranked } } as unknown as RadarData }));
+  expect(beside()).toContain("Winter Weather Advisory");
+  expect(beside()).not.toContain(said.text);
+  Object.assign(said, { text: SILENT, silent: true });
+  expect(beside()).toContain(SILENT);
+  // Once is enough where it's the line's own second one.
+  expect(seen(atRest(quiet)).split(SILENT)).toHaveLength(2);
 });
 
 it("with large text leaves the map its room under a warning: one line, the rest a press away", () => {

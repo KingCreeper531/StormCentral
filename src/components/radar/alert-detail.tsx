@@ -8,7 +8,8 @@ import { firstWords } from "@/lib/alert-first-words";
 import { withoutCodes } from "@/lib/alert-text";
 import { whatOf } from "@/lib/alert-what";
 import { endsAt } from "@/lib/alerting/told";
-import { whenLine, whenText } from "@/lib/alert-when";
+import { whenText } from "@/lib/alert-when";
+import { whenLine } from "@/lib/alert-when-line";
 import { ownWords } from "@/lib/own-advice";
 import { InSpanish } from "../daily/in-spanish";
 import { inEnglish, isFlooding, langOf } from "@/lib/warning-advice";
@@ -49,6 +50,7 @@ import { AlsoHere } from "./also-here";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
+import { LSR_SINCE } from "@/lib/nearby-reports";
 import { reportMagnitude, reportTitle } from "@/lib/feeds/report-words";
 import { placeName, sourceLabel } from "@/lib/feeds/report-words-more";
 import { useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
@@ -259,7 +261,7 @@ export function AlertDetail({
     <>
       {!whole && <p className="text-xs text-ink-3">{a.sender}</p>}
       <p className="text-xs text-ink-3 tabular">
-        {a.sent ? t("Issued {issued}, {when}", { issued: issuedIn(timeZone, a.sent, now, t), when: until }).replace(/, $/, "") : !whole && whenLine(a, timeZone, now, t)}
+        {a.sent ? t("Issued {issued}, {when}", { issued: issuedIn(timeZone, a.issued ?? a.sent, now, t), when: until }).replace(/, $/, "") : !whole && whenLine(a, timeZone, now, t)}
       </p>
     </>
   );
@@ -477,7 +479,7 @@ function SpotterReports({ r, now }: { r: AlertReports; now: number }) {
     <div className="mt-3 border-t border-line pt-3">
       <p className="label">
         {!r.reports.length
-          ? t("No storm reports inside this warning yet")
+          ? t(now < LSR_SINCE ? "Storm reports don't go back this far." : "No storm reports inside this warning yet")
           : r.spotters
             ? t("Storm reports in this warning: {n}, {spotters} from trained spotters and officials", { n: r.reports.length, spotters: r.spotters })
             : t("Storm reports in this warning: {n}", { n: r.reports.length })}

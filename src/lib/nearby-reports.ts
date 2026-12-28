@@ -14,6 +14,8 @@ export type NearbyReport =
   | { kind: "post"; id: string; at: number; km: number; post: PostDto };
 
 export { LSR_HOURS } from "./early";
+/** The archive we ask has no storm report before this: an empty list from then says nothing. */
+export const LSR_SINCE = Date.UTC(2004, 0, 1);
 export const HOUR_MS = 3_600_000;
 
 /** The reports of the last `hours` within `radiusKm`, newest first. A report's clock can run a little ahead of ours. */

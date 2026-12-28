@@ -26,7 +26,7 @@ interface Props {
 
 /**
  * The radar page's notes, small, in a panel that's zoomed in: how old the satellite map's pictures are
- * (radar/ground-note.tsx), and from the streets on how old the scan is (radar/scan-note.tsx). And at every zoom, that
+ * and from the streets on how old the scan is (radar/scan-note.tsx). And at every zoom, that
  * the wind on screen may still change.
  */
 export function PaneNotes({ photos, scan, radar = null, alerts = NO_ALERTS, cellsOld = null, ...props }: Props & { /** The panel shows storm cells, and the list from then is too old to draw. */ cellsOld?: number | null; /** The satellite map is on. */ photos: boolean; /** The panel shows a radar's scans. */ scan: boolean; /** The one radar they are from, live. */ radar?: string | null; alerts?: readonly WeatherAlert[] }) {

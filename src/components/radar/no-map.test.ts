@@ -26,7 +26,7 @@ afterEach(() => {
 /** The buttons that can't be pressed. */
 const off = (...parts: Parameters<typeof renderToStaticMarkup>[0][]) =>
   parts.flatMap((part) => [...renderToStaticMarkup(part).matchAll(/<button([^>]*)>(.*?)<\/button>/g)].filter(([, has]) => / disabled=""/.test(has!)).map(([, has, inside]) => /aria-label="([^"]+)"/.exec(has!)?.[1] ?? inside!.replace(/<[^>]+>/g, "")));
-const common = { map: null, onTouch: () => {} };
+const common = { map: null, early: null, onTouch: () => {} };
 
 it("switches off what only works on a map where there can't be one, and nothing else", () => {
   const parts = () => off(createElement(ToolStrip, { ...common, line: null, tools: {} as RadarTools }), createElement(ZoomPair, common), createElement(MoveButtons, common));

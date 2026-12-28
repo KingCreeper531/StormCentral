@@ -99,6 +99,17 @@ describe("the weather along a drive", () => {
     for (const calmWords of [/The forecast has no ice/, BETTER, GO, /No rain, snow or ice/]) expect(html).not.toMatch(calmWords);
   });
 
+  it("names the airports nearest to the road, one of each kind at least, and says how many more there are", () => {
+    const ice = (town: string, km: number, away: number) => ({ kind: "ice" as const, town, at: NOW, zone: "America/Chicago", km, away });
+    const html = draw({ reported: [ice("A", 5, 30), ice("B", 10, 2), ice("C", 20, 3), ice("D", 30, 4), ice("E", 40, 5), ice("F", 44, 35), { ...ice("G", 12, 8), kind: "snow" }], stretches: [stretch(0), stretch(1800)], worst: null });
+    const list = html.slice(0, html.indexOf("<ol>"));
+    expect(["A", "B", "C", "D", "E", "F"].filter((x) => list.includes(`Freezing rain at ${x}`))).toEqual(["B", "C", "D", "E"]);
+    expect(list).toMatch(/Snow, not light, at G/);
+    expect(list).toMatch(/And 2 more airports beside the way/);
+    // On a stretch the nearest of each kind.
+    expect(html.slice(html.indexOf("<ol>")).match(/Freezing rain at \w|Snow, not light, at \w/g)).toEqual(["Freezing rain at B", "Snow, not light, at G"]);
+  });
+
   it("names roads that go under water below a flash flood warning, and never as if they were all", () => {
     const road = { road: "FM 485", creek: "Elm Creek", rate: 3, km: 32.2 };
     const html = draw({ now: [warning("Flash Flood Warning", true)], flooding: { roads: [road], more: false }, better: null });

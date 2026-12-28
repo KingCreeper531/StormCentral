@@ -25,9 +25,9 @@
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" href="assets/fonts/geist.woff2?v=d92afc1a" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=3c41c5c6" />
+    <link rel="stylesheet" href="styles.css?v=b36db1fb" />
     <script src="menu.js?v=5b4805b8" defer></script>
-    <script src="turn.js?v=c07546ff" defer></script>
+    <script src="turn.js?v=cf786351" defer></script>
   </head>
 
   <body>
@@ -76,14 +76,17 @@
       <div class="disc-top">
         <h1>One photo, turned into 3D</h1>
         <p>
-          From one photo of each of these two tornadoes, a computer worked out a tornado you can go around.
+          From one photo of each of these two tornadoes, a computer worked out a tornado you can go around. The back is a guess.
         </p>
       </div>
 
       <section aria-labelledby="wide-title">
         <div class="one-text">
           <h2 id="wide-title">A wide one: Dimmitt, Texas, June 2, 1995</h2>
-          <p>The tornado stands dark in front of a bright sky. From behind, the light falls on its dust, so it looks brown there.</p>
+          <p>
+            The photo shows it dark in front of a bright sky. The back is our guess: the light falls on the dust there, so we made it brown. Three people were hurt,
+            by NOAA's record.
+          </p>
         </div>
         <div class="one-pair">
           <figure>
@@ -91,11 +94,11 @@
             <div class="turn" data-pictures="assets/one-photo/turn.bin?v=101b913c">
               <canvas width="1280" height="720" role="img" aria-label="Computer picture of a dark, wide tornado over flat fields, made from one photo" hidden></canvas>
               <img src="assets/one-photo/front.webp?v=4124be0d" alt="Computer picture of a dark, wide tornado over flat fields, made from one photo" width="1280" height="720" />
-              <button class="btn btn-primary btn-lg" type="button" hidden>Turn the tornado <span>(2.2 MB)</span></button>
+              <button class="btn btn-primary btn-lg" type="button" hidden>Turn the Dimmitt tornado <span>(2.2 MB)</span></button>
             </div>
             <p class="turn-side" hidden></p>
-            <input class="turn-slide" type="range" min="0" value="0" aria-label="Go around the tornado" hidden />
-            <p class="turn-help" aria-live="polite">Swipe over the picture, or move the slider.</p>
+            <input class="turn-slide" type="range" min="0" value="0" aria-label="Go around the Dimmitt tornado" hidden />
+            <p class="turn-help" aria-live="polite" data-how="Swipe over the picture, or move the slider."></p>
             <noscript><p class="turn-help">Turning the tornado needs JavaScript.</p></noscript>
           </figure>
           <figure>
@@ -111,21 +114,21 @@
           <h2 id="thin-title">A thin, bent one: Lakeview, Texas, April 19, 1977</h2>
           <p>
             In the photo it leans to the right. One photo can't show whether it also leaned toward the camera or away from it, so in our picture it
-            doesn't. Its size isn't known either. Turn it even a little, and the cloud above it is our own. The real one crossed nearly empty land and did
-            little damage.
+            doesn't. The photo doesn't show how big it was either. Turn it even a little, and the sky and the cloud above it are our own. The real one crossed
+            nearly empty land and did little damage.
           </p>
         </div>
         <div class="one-pair">
           <figure>
             <figcaption>Our computer picture</figcaption>
-            <div class="turn" data-pictures="assets/one-photo/lakeview-turn.bin?v=b9b44e3c">
+            <div class="turn" data-pictures="assets/one-photo/lakeview-turn.bin?v=b9b44e3c" data-sky="ours">
               <canvas width="1280" height="720" role="img" aria-label="Computer picture of a thin, bent tornado under a dark cloud, made from one photo" hidden></canvas>
               <img loading="lazy" src="assets/one-photo/lakeview-front.webp?v=d3b41bf1" alt="Computer picture of a thin, bent tornado under a dark cloud, made from one photo" width="1280" height="720" />
-              <button class="btn btn-primary btn-lg" type="button" hidden>Turn the tornado <span>(1.9 MB)</span></button>
+              <button class="btn btn-primary btn-lg" type="button" hidden>Turn the Lakeview tornado <span>(1.9 MB)</span></button>
             </div>
             <p class="turn-side" hidden></p>
-            <input class="turn-slide" type="range" min="0" value="0" aria-label="Go around the second tornado" hidden />
-            <p class="turn-help" aria-live="polite">Swipe over the picture, or move the slider.</p>
+            <input class="turn-slide" type="range" min="0" value="0" aria-label="Go around the Lakeview tornado" hidden />
+            <p class="turn-help" aria-live="polite" data-how="Swipe over the picture, or move the slider."></p>
             <noscript><p class="turn-help">Turning the tornado needs JavaScript.</p></noscript>
           </figure>
           <figure>
@@ -145,7 +148,7 @@
         <h2>What's real, and what's a guess</h2>
         <dl>
           <dt>From the photo</dt>
-          <dd>Each tornado's outline, the dust at its foot, and the sky on that side.</dd>
+          <dd>Each tornado's outline, the dust at its foot, and the sky on that side: near Dimmitt also when you turn a little, near Lakeview only in the first picture.</dd>
           <dt>From another picture</dt>
           <dd>
             The ground. It comes from aerial photos of the land south of Dimmitt and southwest of Lakeview by the U.S. Geological Survey, taken many years

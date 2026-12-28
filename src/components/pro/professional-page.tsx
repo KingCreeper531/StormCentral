@@ -8,7 +8,7 @@ export function ProfessionalPage() {
   return (
     <>
       <RedBar told />
-      <div className="absolute inset-0 top-[var(--red-h,0px)]">
+      <div className="absolute top-[var(--red-h,0px)] right-[env(safe-area-inset-right)] bottom-0 left-[var(--safe-l)] md:bottom-[env(safe-area-inset-bottom)]">
         <ProfessionalWorkspace />
       </div>
     </>

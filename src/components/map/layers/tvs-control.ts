@@ -5,7 +5,7 @@ import type { MapLook, MarkColors } from "@/lib/map-mark-colors";
 import type { StormMark } from "@/lib/map-marks";
 import { groupCount } from "@/lib/map-reports";
 import type { TvsDetection } from "@/lib/tvs-marks";
-import { mapAlive, SLOTS } from "../map-view";
+import { mapAlive, SLOTS } from "../map-context";
 import { ensureTvs, tvsIcon, tvsWordIcon } from "./mark-images";
 import { tvsOnMap } from "./tvs-on-map";
 import { TVS_SRC, tvsKind, tvsMarkLayers, tvsWordLayer, type Side } from "./tvs-style";

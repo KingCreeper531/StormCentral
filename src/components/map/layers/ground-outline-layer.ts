@@ -1,5 +1,5 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, GeoJSONSource, Map as MlMap } from "maplibre-gl";
-import { allPieces, edgesOf, type Edge } from "@/lib/map/ground-outline";
+import { allPieces, edgesOf, TIERS, type Edge } from "@/lib/map/ground-outline";
 import { buildings3dBefore } from "@/lib/map/buildings-3d";
 import { parseColor } from "@/lib/map-mark-colors";
 import { compiled, type Program } from "@/lib/living/gl";
@@ -11,8 +11,11 @@ export const GROUND_OUTLINE = "terrain-ground-outline";
 const FROM_PITCH = 15;
 /** A piece of the edge is about this long on the screen, pixels. */
 const PIECE_PX = 10;
-/** After this long the heights are asked again: finer ground may have come. */
-const AGAIN_MS = 1000;
+/**
+ * After this long the shapes and heights are asked for again, while the map moves too: finer ground may have come, and
+ * another warning. MapLibre tells of that only once its worker has cut the tiles, which takes seconds on a busy phone.
+ */
+const AGAIN_MS = 500;
 
 /** One piece is one instance: its two ends, and the line's look. */
 const VERTEX = `#version 300 es
@@ -42,10 +45,10 @@ void main() {
   // Round ends, so that pieces meet without a notch.
   float off = length(vec2(v_at.x - clamp(v_at.x, 0.0, v_long), v_at.y));
   float covers = clamp(v_wide.x * 0.5 + u_casing * 1.5 * u_ratio - off + 0.5, 0.0, 1.0);
-  // Between a tornado warning's two lines; across the round ends too, or each piece would put a dot there.
-  if (u_casing < 0.5 && v_wide.y > 0.0) covers *= clamp(abs(v_at.y) - v_wide.y * 0.5 + 0.5, 0.0, 1.0);
   if (covers <= 0.0) discard;
-  color = vec4(mix(v_color, v_casing, u_casing) * covers, covers);
+  // Between a tornado warning's two lines, whatever lies under it; across the round ends too, or each piece would put a dot there.
+  float between = v_wide.y > 0.0 ? clamp(v_wide.y * 0.5 + 0.5 - abs(v_at.y), 0.0, 1.0) : 0.0;
+  color = vec4(mix(v_color, v_casing, max(u_casing, between)) * covers, covers);
 }`;
 const FLOATS = 14;
 const PARTS = [["a_from", 3], ["a_to", 3], ["a_color", 3], ["a_casing", 3], ["a_wide", 2]] as const;
@@ -94,13 +97,13 @@ export class GroundOutline implements CustomLayerInterface {
   private edges: Edge[] = [];
   private count = 0;
   private origin = [0, 0] as readonly [number, number];
-  private looked = 0;
+  private asked = 0;
   private made = "";
   private turn = 0;
   /** The ground's height and the opened warning, as the pieces were made for. */
   private stood = "";
-  /** So many of the pieces are the opened warning's band: under all lines. */
-  private band = 0;
+  /** Where the pieces of each begin, and the end: the opened warning's band under all lines, then the tiers. */
+  private groups: number[] = [];
 
   onAdd(map: MlMap, context: WebGLRenderingContext | WebGL2RenderingContext) {
     const gl = context as WebGL2RenderingContext;
@@ -160,15 +163,15 @@ export class GroundOutline implements CustomLayerInterface {
     const { map } = this;
     const gl = map?.getCanvas().getContext("webgl2");
     if (!map || !gl || !this.buffer) return false;
-    this.looked = performance.now();
     this.stood = this.standing(map);
     const open = this.stood.slice(this.stood.indexOf(" ") + 1);
     const shown = !!map.getTerrain()?.exaggeration && map.getPitch() >= FROM_PITCH && map.getZoom() >= NEAR && this.edges.length > 0;
     const b = map.getBounds();
     const [mx, my] = [(b.getEast() - b.getWest()) * 0.1, (b.getNorth() - b.getSouth()) * 0.1];
     const step = (PIECE_PX * 360) / (512 * 2 ** map.getZoom());
-    const lines = shown ? allPieces(this.edges, { west: b.getWest() - mx, south: b.getSouth() - my, east: b.getEast() + mx, north: b.getNorth() + my }, step) : [];
-    const band = lines.filter(({ edge }) => open && edge.id === open).map(({ edge, piece }) => ({ piece, edge: { ...edge, color: "#ffffff", casing: "#000000", width: edge.width + BAND, gap: 0 } }));
+    const inView = (edges: readonly Edge[]) => allPieces(edges, { west: b.getWest() - mx, south: b.getSouth() - my, east: b.getEast() + mx, north: b.getNorth() + my }, step);
+    const lines = shown ? inView(this.edges.filter((e) => e.drawn)) : [];
+    const band = shown && open ? inView(this.edges.filter((e) => e.whole && e.id === open).map((e) => ({ ...e, color: "#ffffff", casing: "#000000", width: e.width + BAND, gap: 0 }))) : [];
     const pieces = [...band, ...lines];
     const { lng, lat } = map.getCenter();
     const origin = mercator(lng, lat);
@@ -184,7 +187,7 @@ export class GroundOutline implements CustomLayerInterface {
     this.made = made;
     this.origin = origin;
     this.count = pieces.length;
-    this.band = band.length;
+    this.groups = [0, ...Array.from({ length: TIERS + 1 }, (_, tier) => band.length + lines.filter((l) => l.edge.tier < tier).length)];
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
@@ -205,8 +208,11 @@ export class GroundOutline implements CustomLayerInterface {
     const gl = context as WebGL2RenderingContext;
     const { map, program } = this;
     if (!map || !program) return;
-    if (this.edges.length && !map.isMoving() && performance.now() - this.looked > AGAIN_MS) this.place();
-    else if (this.edges.length && this.stood !== this.standing(map)) this.place();
+    if (performance.now() - this.asked > AGAIN_MS) {
+      this.asked = performance.now();
+      void this.read();
+    }
+    if (this.edges.length && this.stood !== this.standing(map)) this.place();
     if (!this.count || !map.getTerrain() || map.getPitch() < FROM_PITCH) return;
     // In 64 bits, before it goes to the graphics chip.
     const m = Array.from(defaultProjectionData.mainMatrix as unknown as ArrayLike<number>);
@@ -222,12 +228,14 @@ export class GroundOutline implements CustomLayerInterface {
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.vao);
-    for (const [from, to] of [[0, this.band], [this.band, this.count]] as const)
+    this.groups.forEach((from, i) => {
+      const to = this.groups[i + 1] ?? from;
       for (const casing of to > from ? [1, 0] : []) {
         gl.uniform1f(program.loc("u_casing"), casing);
         this.from(gl, from);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, to - from);
       }
+    });
     gl.bindVertexArray(null);
   }
 }

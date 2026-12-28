@@ -14,7 +14,7 @@ import {
   type SatBand,
 } from "@/lib/radar/satellite";
 import { usePageHidden } from "@/hooks/use-page-hidden";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { RELEASE_HIDDEN_MS } from "./radar-layer";
 
 /** The satellite image currently on screen. */

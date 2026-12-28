@@ -4,7 +4,7 @@ import type { FeatureCollection } from "geojson";
 import type { MapStyleImageMissingEvent } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
 import type { OutlookFeature, OutlookKind } from "@/lib/api/types";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 
 const SRC = "spc-outlook";

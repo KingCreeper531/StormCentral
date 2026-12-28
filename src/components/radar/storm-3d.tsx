@@ -50,7 +50,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import type { RadarData } from "./use-radar-data";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
-import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map/map-context";
 import { Button, IconButton } from "../ui/button";
 import { Segmented } from "../ui/segmented";
 

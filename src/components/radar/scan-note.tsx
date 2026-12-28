@@ -2,22 +2,18 @@
 
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
-import { scanAge, SCAN_NOTE_ZOOM, spotWords, spotWordsBrief } from "@/lib/radar/scan-words";
+import { scanAge, spotWords, spotWordsBrief } from "@/lib/radar/scan-words";
+import { GROUND_YEARS } from "@/lib/radar/sharp-ground";
 import { useOwnMap } from "@/store/own-map-store";
 import { useStorm3d } from "@/store/storm-3d-store";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
 /**
- * Zoomed in to the streets: how old the scan on screen is, and that radar isn't that exact (lib/radar/scan-words.ts).
+ * Zoomed in to the streets (map-notes asks for it there): how old the scan on screen is, and that radar isn't that exact (lib/radar/scan-words.ts).
  * Not a live region: it changes with every frame, and the time bar already says the frame's age to a screen reader.
  */
 export function ScanNote({ data, brief = false }: { data: RadarData; /** A line in the phone's one box. */ brief?: boolean }) {
-  // Read again with every move of the map, which changes `data`.
-  return (data.zoom() ?? 0) >= SCAN_NOTE_ZOOM ? <Note data={data} brief={brief} /> : null;
-}
-
-function Note({ data, brief }: { data: RadarData; brief: boolean }) {
   const t = useT();
   const fmt = useFormat();
   const { loop } = useLoop();
@@ -41,4 +37,11 @@ function Note({ data, brief }: { data: RadarData; brief: boolean }) {
       {spotWords(frame, own || data.product.isSite, fmt.distanceKm, t)}
     </p>
   );
+}
+
+/** Close in on the satellite map: how old its pictures are, so nobody looks for a storm's damage in them. `brief`: a line in the phone's one box. */
+export function GroundNote({ brief = false }: { brief?: boolean }) {
+  const t = useT();
+  if (brief) return <span className="block">{t("Ground pictures: {from} to {to}, not today", GROUND_YEARS)}</span>;
+  return <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)}</p>;
 }

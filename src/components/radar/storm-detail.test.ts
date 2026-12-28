@@ -304,7 +304,7 @@ describe("what the radar found, in plain words", () => {
     const text = detail({ ...near, tvs: null, meso: 8, maxDbz: 61, topKft: 41, vil: 45 });
     expect(text).toContain("Rain Heavy 61 dBZ at its strongest");
     expect(text).toContain("Rotation Yes Meso, rank 8");
-    expect(text).toContain("Height of the storm 41,000 ft Echo top");
+    expect(text).toContain("Top of its strong core 41,000 ft The whole storm reaches higher");
     expect(text).toMatch(/Rain and ice inside the storm A huge amount VIL 45 kg\/m²/);
     expect(text).toContain("Hail About 2.25 in 100% chance of hail in this storm, 80% of large hail");
     expect(text).toContain("Automated, unverified signals.");
@@ -317,8 +317,8 @@ describe("what the radar found, in plain words", () => {
     expect(text).toContain("Rain and ice inside the storm Not known Too far from the radar to tell.");
     expect(text).not.toMatch(/None|hail likely|0%/);
     // Close to the radar its highest beam goes through the storm, not over it.
-    expect(detail({ ...near, topKft: 16, rangeKm: 18 })).toContain("Height of the storm At least 16,000 ft");
-    expect(detail({ ...near, topKft: 41, rangeKm: 31 })).toContain("Height of the storm 41,000 ft");
+    expect(detail({ ...near, topKft: 16, rangeKm: 18 })).toContain("Top of its strong core At least 16,000 ft");
+    expect(detail({ ...near, topKft: 41, rangeKm: 31 })).toContain("Top of its strong core 41,000 ft");
   });
   it("tells small hail without the list's stand-in for it, and no chance that's missing", () => {
     expect(detail({ ...near, maxHailIn: 0.01, hailProb: 60, severeHailProb: null })).toContain("Hail Small, under 0.50 in 60% chance of hail in this storm Rotation");

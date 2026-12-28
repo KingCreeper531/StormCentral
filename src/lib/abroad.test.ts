@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { allAsked, nearAlerts, neighboursInReach } from "./abroad";
+import { allAsked, neighboursInReach } from "./abroad";
+import { nearAlerts } from "./near-alerts";
 import { knownAbroad, nobodyWarns, usListTells } from "./abroad-words";
 import { outsideUs } from "./outside-us";
 import type { WeatherAlert } from "./api/types";

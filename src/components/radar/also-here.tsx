@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
-import { whenLine } from "@/lib/alert-when";
+import { whenLine } from "@/lib/alert-when-line";
 import { hasEnded, sameWarning } from "@/lib/alerts";
 import type { PlaceZone } from "@/lib/clock";
 import { geometryContains } from "@/lib/geo";

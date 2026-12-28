@@ -4,40 +4,56 @@
  */
 import type { Feature, FeatureCollection, Position } from "geojson";
 
+/** What lies over what, as the map's own layers have it: orders, storms' warnings, tornado warnings. Of each first the casings, then the lines. */
+export const TIERS = 3;
+
 /** An official warning's edge, near enough to be drawn in full. */
 export interface Edge {
   id: string;
+  /** Closed ones, or an area's borders, of which one that two share is there once. */
   rings: Position[][];
+  /** It's drawn as a line; and it's all of the warning's outline, which the opened one has its light band around. */
+  drawn: boolean;
+  whole: boolean;
   color: string;
   /** Around the line, and between a tornado warning's two. */
   casing: string;
   /** Of the line itself and of what is between the two, in pixels. */
   width: number;
   gap: number;
+  /** 0 to TIERS - 1. */
+  tier: number;
   order: number;
 }
 
-/** From the shapes the warnings' own layers draw (warnings-style): the storm-based ones and the orders, as those have them near by. No advisory, no watch and nothing unofficial: that would be a net over every mountain. */
+/** From the shapes the warnings' own layers draw (warnings-style): the storm-based ones, and what the authorities order, for whole zones too (lib/zones/draw: held, edge). No advisory, no watch and nothing unofficial: that would be a net over every mountain. */
 export function edgesOf({ features }: FeatureCollection): Edge[] {
   return features
-    .flatMap((f: Feature) => {
+    .flatMap((f: Feature): Edge[] => {
       const p = f.properties ?? {};
       const g = f.geometry;
-      if (p.look !== "storm" || (g?.type !== "Polygon" && g?.type !== "MultiPolygon")) return [];
+      const act = p.act === 1;
+      if (p.look !== "storm" && !(act && ["area", "held", "edge"].includes(p.look))) return [];
+      const rings = g?.type === "Polygon" ? g.coordinates : g?.type === "MultiPolygon" ? g.coordinates.flat() : g?.type === "MultiLineString" ? g.coordinates : [];
+      if (!rings.length) return [];
       const strong = p.emergency === 1;
+      const double = p.double === 1 && !act;
       return [
         {
           id: String(p.id),
-          rings: g.type === "Polygon" ? g.coordinates : g.coordinates.flat(),
-          color: String((p.act === 1 && p.line) || p.color),
+          rings,
+          drawn: p.look !== "held",
+          whole: p.look !== "edge",
+          color: String((act && p.line) || p.color),
           casing: String(p.casing),
-          width: p.act === 1 ? 3.6 : (strong ? 4.8 : 3.6) + (p.double === 1 ? (strong ? 5.4 : 3.6) : 0),
-          gap: p.double === 1 && p.act !== 1 ? (strong ? 2.2 : 1.6) : 0,
+          width: act ? 3.6 : (strong ? 4.8 : 3.6) + (double ? (strong ? 5.4 : 3.6) : 0),
+          gap: double ? (strong ? 2.2 : 1.6) : 0,
+          tier: act ? 0 : double ? 2 : 1,
           order: Number(p.order) || 0,
         },
       ];
     })
-    .sort((a, b) => a.order - b.order);
+    .sort((a, b) => a.tier - b.tier || a.order - b.order);
 }
 
 export interface View {

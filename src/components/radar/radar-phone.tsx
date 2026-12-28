@@ -7,7 +7,8 @@ import { useFormat } from "@/hooks/use-format";
 import { useHeight } from "@/hooks/use-height";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
-import { startsAt, whenLine, whenText } from "@/lib/alert-when";
+import { startsAt, whenText } from "@/lib/alert-when";
+import { whenLine } from "@/lib/alert-when-line";
 import { lacksOutline } from "@/lib/alerts";
 import { untilIn } from "@/lib/weather/view";
 import { useRivers, withRiver } from "@/lib/flood-part";
@@ -30,7 +31,7 @@ import { frameTimeLabel } from "./radar-timeline";
 import { BAR_UNIT, PlayButton } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
-import { ReadingLine, useReadingText } from "./reading-line";
+import { ReadingLine, useRadarSilent, useReadingText } from "./reading-line";
 
 /**
  * The sheet lies over the time bar when it's open, so its header keeps play, pause and the frame's time. Beside the
@@ -237,6 +238,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   };
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
   const reading = useReadingText(opening);
+  const silent = useRadarSilent();
   useRivers(ranked.map((x) => x.alert));
   const top = ranked[0];
   // Of what holds at the place, the same number as in the strip over the map; else of what's around.
@@ -285,12 +287,14 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else line = { title: t(d.alerts.allAsked ? "No tornado or thunderstorm warnings nearby" : "No US tornado or thunderstorm warnings nearby"), sub: reading ?? within, press: () => onOpen() };
   return (
     <>
-      <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 pl-4 text-left">
+      <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 py-1.5 pl-4 text-left">
         {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
         {/* With large text the count goes under these lines, so their words stay whole. */}
         <span className="min-w-0 flex-1 basis-[6.5rem]">
           <span className={cn("block text-[0.9375rem] leading-[1.25rem] font-semibold break-words", line.estimate ? "text-est tabular" : "text-ink")}>{line.title}</span>
           {line.sub && <span className={cn("block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular", brief && "sr-only")}>{line.sub}</span>}
+          {/* A dry map means nothing then, whatever else has the line. */}
+          {silent && reading && line.sub !== reading && <span className={cn("mt-0.5 block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2", brief && "sr-only")}>{reading}</span>}
         </span>
         {!detail && !named && ranked.length > 1 && <span className={cn("max-w-[6.5rem] shrink-0 text-right text-xs text-ink-2 tabular", brief && "sr-only")}>{here > 1 ? moreWords(others, t) ?? t.plural(here - 1, "and {n} more", "and {n} more") : t("{n} more nearby", { n: ranked.length - 1 })}</span>}
       </button>

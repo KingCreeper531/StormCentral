@@ -4,7 +4,7 @@ import { alertsUnknown, STALE_MS, clockOff, emergencyIn, inEffect, normalizeAler
 import { keepFailedSources } from "./hazards-kept";
 import { joinHazards } from "./join-hazards";
 import { hazardsIncomplete } from "./hazards-incomplete";
-import { nearAlerts } from "./abroad";
+import { nearAlerts } from "./near-alerts";
 import emergencies from "./alerting/emergency-checks.json";
 import type { AlertSource, WeatherAlert } from "./api/types";
 import { broadcastWarnings } from "./broadcast/warnings";

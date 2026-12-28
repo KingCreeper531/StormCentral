@@ -4,7 +4,7 @@ import type { SkySpecification } from "maplibre-gl";
 import { useEffect, useState } from "react";
 import { hazeOf, horizonSky } from "@/lib/map/horizon";
 import { weatherInView, weatherLayers } from "@/lib/map/weather-in-view";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 
 /** How often weather in the picture is looked for. */
 const MOVING_MS = 250;

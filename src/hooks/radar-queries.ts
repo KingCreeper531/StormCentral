@@ -10,6 +10,8 @@ import type { TropicalResponse } from "@/lib/feeds/tropical";
 import { type BBox } from "@/lib/geo";
 import { useAppStore } from "@/store/app-store";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
+import type { hrrrFrames } from "@/lib/radar/hrrr";
+import { standsIn } from "@/lib/radar/hrrr-when";
 import { nextFrameIn, type IntlRadarId } from "@/lib/radar/intl";
 import { trueNow } from "@/lib/feeds/true-time";
 import { noaaTimesPath } from "@/lib/early";
@@ -55,6 +57,40 @@ export function useArchivedAlerts(at: number | null) {
     staleTime: Infinity,
     retry: 1,
   });
+}
+
+/** With the model's run late, or none there: nobody asks again for this long. */
+const RUN_AGAIN_MS = 10 * 60_000;
+
+/** When a run began, and what makes frames of it. */
+export interface HrrrRun {
+  init: number;
+  frames: typeof hrrrFrames;
+}
+
+/**
+ * The HRRR run the model's frames come from: `wanted` (`hrrrInit`; null: none is), or the newest that's there while IEM is
+ * late with it. Undefined while that isn't known yet, null when there is none.
+ */
+export function useHrrrRun(wanted: number | null): HrrrRun | null | undefined {
+  // The run that was wanted is asked for once; what stands in for it, or for none, is looked at again.
+  const again = ({ state }: { state: { data?: HrrrRun | null } }) => (state.data?.init === wanted ? Infinity : RUN_AGAIN_MS);
+  const { data, isPending, fetchStatus } = useQuery({
+    queryKey: ["hrrr-run", wanted] as const,
+    queryFn: async (): Promise<HrrrRun | null> => {
+      const { newestRun, hrrrFrames } = await import("@/lib/radar/hrrr");
+      const init = await newestRun(wanted!);
+      return init === null ? null : { init, frames: hrrrFrames };
+    },
+    enabled: wanted != null,
+    // The hour's new run is looked for while the last one stays on the bar.
+    placeholderData: (last: HrrrRun | null | undefined) => (standsIn(last?.init, wanted) ? last : undefined),
+    refetchInterval: again,
+    staleTime: again,
+    retry: false,
+  });
+  // Without a line nobody is asked: that isn't "on its way".
+  return data ?? (wanted != null && isPending && fetchStatus !== "paused" ? undefined : null);
 }
 
 /** MRMS / super-res NEXRAD times from NOAA (lib/radar/noaa), when that source is in use. */

@@ -15,7 +15,7 @@ import { SEES_KM } from "@/lib/radar/joined";
 import { JoinedLayer } from "@/lib/radar/joined-layer";
 import { drawnSites, isSummer, JOINED_SOON_ZOOM, JOINED_WEST, JOINED_ZOOM, LIST_MAX_AGE_MS, momentOf, readAt, scansAt, scansToShow, shareOf, sitesInView, type JoinedScan, type LoadedScan } from "@/lib/radar/joined-view";
 import { calledBy, clearOwnMap, isUp, setOwnMap, useOwnMap, type OwnMapState } from "@/store/own-map-store";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { RELEASE_HIDDEN_MS } from "./radar-layer";
 
 const LIST_MS = 20_000;

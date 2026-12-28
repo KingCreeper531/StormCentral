@@ -43,7 +43,7 @@ def day(f):
         for t in T[T>=60]:
             best=min((d for j,d in N if ((R[j][:,FRZ]>0)&(R[j][:,0]>t-60)&(R[j][:,0]<=t)).any()),default=99)
             for k in range(4): caught[k]+=(best<KM[k+1],1)
-    return out,caught
+    return dict(out),caught
 if __name__=="__main__":
     import os;from multiprocessing import Pool
     D=sys.argv[1];days=json.load(open(f"{D}/days.json"));job=[(int(y),k,x) for y,v in days.items() for k in("ice","snow") for x in v[k]]
@@ -60,4 +60,5 @@ if __name__=="__main__":
             s,c=table(q,kinds,years);print(f"\n{q}, days for {'+'.join(kinds)}, {name}:  minutes "+"  ".join(f"{a}-{b}" for a,b in MIN)+"   within the hour")
             for k in range(4):
                 h=s[k,:3].sum(0);print(f"  {KM[k]:>2}-{KM[k+1]} km  "+"  ".join(f"{100*a/max(n,1):3.0f}% ({int(n)})" for a,n in s[k])+f"   {100*h[0]/max(h[1],1):.1f}%")
+            for far in (1,2,3): t=s[:far].sum(0);print(f"  up to {KM[far]} km  "+"  ".join(f"{100*a/max(n,1):4.1f}% ({int(n)})" for a,n in t))
             if q=="ice": print("  ice somewhere, reported by another airport within the hour before, up to "+", ".join(f"{KM[k+1]} km {100*c[k,0]/max(c[k,1],1):.0f}%" for k in range(4))+f" (of {int(c[0,1])})")

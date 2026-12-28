@@ -9,7 +9,7 @@ import type { StormReport, StormReportKind } from "@/lib/feeds/storm-reports";
 import type { StormMark } from "@/lib/map-marks";
 import { groupCount, groupReports, standAside, type MapReport } from "@/lib/map-reports";
 import { REPORT_GLYPH } from "@/lib/report-glyphs";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { ensureRing, ensureSmallSquares, ensureTiles, smallSquareId, tileId, type TileSpec } from "./mark-images";
 import { NO_STORMS, stormLines, useGroupZoom, useReportMarks } from "./report-marks";
 import { REPORT_SRC_KIND, reportSquares, reportTileLayers } from "./report-style";

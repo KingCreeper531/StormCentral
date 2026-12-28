@@ -13,7 +13,7 @@ import { drawSymbol, SYMBOL_RATIO } from "@/lib/gis/symbol-art";
 import { isSymbol, symbolOf } from "@/lib/gis/symbols";
 import { useAppStore } from "@/store/app-store";
 import { gisFileText, useGisStore, type GisLayerConfig } from "@/store/gis-store";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useLayerClick } from "./use-layer-click";
 
 /** Links are re-read this often unless the placefile asks otherwise (never faster than every 30 s). */

@@ -10,7 +10,7 @@ import { HORIZON_PITCH, MAX_PITCH, START_PITCH, type MapStyle } from "@/lib/map/
 import { untilThere } from "@/lib/until-there";
 import { useStorm3d } from "@/store/storm-3d-store";
 import { later } from "../../ui/later";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 import { tapsInLowView } from "./low-view";
 
 const HorizonLayer = later(untilThere(() => import("./horizon-layer").then((m) => m.HorizonLayer)));
