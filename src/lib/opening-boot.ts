@@ -1,3 +1,4 @@
+import { WIDE_PAGE } from "@/hooks/use-media-query";
 import maplibre from "maplibre-gl/package.json";
 import { LSR_HOURS, noaaTimesPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
 import { nationalAlertsUrl } from "@/lib/feeds/alerts";
@@ -82,7 +83,7 @@ var K=${JSON.stringify(MONTH_KEY)},k,C=[],n;try{n=localStorage.getItem(K)}catch(
 if(window.__ownMap){p(${JSON.stringify(ownMap && new URL(ownMap.url).origin)});k=n?Promise.resolve(n):fetch(${JSON.stringify(`${ownMap?.url}/current.json`)}).then(function(r){return r.ok?r.text():""}).then(function(t){try{if(t&&!localStorage.getItem(K))localStorage.setItem(K,t)}catch(e){}return t});C.push(k.then(function(t){t=JSON.parse(t).month;return function(x,y){var a=${JSON.stringify(tilePath("@M", OPENING_ZOOM, "@X" as unknown as number, "@Y" as unknown as number))}.replace("@M",t).replace("@X",x).replace("@Y",y);(window.__land=window.__land||{})[a]=fetch(${JSON.stringify(`${ownMap?.url}/`)}+a,{priority:"low"}).then(function(r){return r.ok?r.arrayBuffer():null}).catch(function(){return null})}}).catch(function(){}))}else{p("https://tiles.basemaps.cartocdn.com");a(U[b])} // our own map's style is in the app
 if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
 if(R.showWarnings!==false)a(${JSON.stringify(nationalAlertsUrl())},N);
-var o=matchMedia("(min-width: 48rem)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
+var o=matchMedia(${JSON.stringify(WIDE_PAGE)}).matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
 if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)});o(${JSON.stringify(stormReportsPath(LSR_HOURS))});
 var W=${JSON.stringify(mapWorkerUrl(maplibre.version))},H=${JSON.stringify(packsUrl("nws"))};L.push(W);
 if(R.showWarnings!==false&&(!Array.isArray(R.alertKinds)||R.alertKinds.length))l(H);
