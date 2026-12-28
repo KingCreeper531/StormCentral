@@ -84,6 +84,8 @@ public final class AlertsWorker extends Worker {
     private static final Object SEEN_LOCK = new Object();
     /** The spots the NWS last said it doesn't warn for, with when that was: what fails there needn't keep Canada's from being asked for. */
     private static final String NOT_US = "native-not-nws";
+    /** When a place's list was last known whole, by its spot (ServerList.isOld). */
+    private static final String LISTED_AT = "native-listed-at";
     private static final String SEEN_REPORTS = "native-seen-reports";
     private static final String LIGHTNING_AT = "native-lightning-at";
     private static final String BRIEFING_DAY = "native-briefing-day";
@@ -281,6 +283,8 @@ public final class AlertsWorker extends Worker {
                 warnings += r[0];
                 sent += r[1];
                 ahead = Math.min(ahead, r[4]);
+                // The weather service is asked again soon, as when nobody knew anything.
+                if (r[6] > 0) missed[0] = true;
                 // With a message that can't be read there's no "no warnings", nor a dry day.
                 if (r[3] > 0) result.problem(CheckResult.WARNINGS, p.name);
                 else known++;
@@ -391,12 +395,24 @@ public final class AlertsWorker extends Worker {
         }
     }
 
-    /** Returns {active matching warnings, notifications sent, those under which the briefing promises no dry day, messages that can't be read, how far the phone's clock is ahead of the NWS's: below zero, or 0, 1 when Canada's list may lack some}. */
+    /** The place's warnings by our server, in the form of the weather service's ({@link ServerList}); null when it doesn't know either. */
+    private static JSONObject askOurs(JSONObject cfg, Place p, long[] answered) {
+        String server = serverBase(cfg);
+        if (server == null) return null;
+        try {
+            return ServerList.asNws(new JSONObject(new String(getBytes(server + "/api/alerts?lat=" + fmt(p.lat) + "&lon=" + fmt(p.lon), "application/json", null, answered), "UTF-8")));
+        } catch (IOException | JSONException e) {
+            return null;
+        }
+    }
+
+    /** Returns {active matching warnings, notifications sent, those under which the briefing promises no dry day, messages that can't be read, how far the phone's clock is ahead of the NWS's: below zero, or 0, 1 when Canada's list may lack some, 1 when the weather service didn't answer and our server knows only a part}. */
     static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
         long[] answered = {0};
         byte[] bytes = null;
+        IOException silent = null;
         JSONObject notUs = readJson(ctx, NOT_US);
         try {
             bytes = getBytes(url, "application/geo+json", null, answered);
@@ -411,13 +427,25 @@ public final class AlertsWorker extends Worker {
                     bytes = getBytes("https://api.weather.gov/alerts/active?point=" + fmt(p.lat) + "," + fmt(p.lon), "application/geo+json", null, answered);
                 } catch (IOException again) {
                     if ("HTTP 400".equals(again.getMessage())) writeJson(ctx, NOT_US, notUs.put(spot(p), now));
-                    else if (since > NOT_US_MS) throw again;
+                    else if (since > NOT_US_MS) silent = again;
                 }
-            } else if (!refused && since > NOT_US_MS) throw e;
+            } else if (!refused && since > NOT_US_MS) silent = e;
         }
-        JSONObject answer;
+        JSONObject answer = null;
+        if (bytes != null) {
+            try {
+                answer = new JSONObject(new String(bytes, "UTF-8"));
+            } catch (JSONException e) {
+                // A page that says it's out of order.
+            }
+            // Without a list it says nothing about warnings, and none is over because of it.
+            if (answer == null || answer.optJSONArray("features") == null) silent = new IOException("no list of alerts");
+        }
+        // The weather service doesn't answer: our server may still know of some (ServerList). If not, it's as it was.
+        boolean ours = silent != null;
+        if (ours && (answer = askOurs(cfg, p, answered)) == null) throw silent;
         try {
-            answer = bytes == null ? askCanada(cfg, settings, p, answered) : new JSONObject(new String(bytes, "UTF-8"));
+            if (answer == null) answer = askCanada(cfg, settings, p, answered);
         } catch (NotCovered e) {
             // Nobody warns there: the NWS's word for it isn't kept, or one wrong moment would silence a place in the U.S.
             if (notUs.remove(spot(p)) != null) writeJson(ctx, NOT_US, notUs);
@@ -434,6 +462,7 @@ public final class AlertsWorker extends Worker {
         List<JSONObject> alerts = new ArrayList<>();
         int leading = 0;
         int unread = 0;
+        JSONObject listedAt = readJson(ctx, LISTED_AT);
         String zone = PlaceClock.zoneAt(p.lat, p.lon);
         long offset = (zone == null ? TimeZone.getDefault() : TimeZone.getTimeZone(zone)).getOffset(now);
         for (int i = 0; i < features.length(); i++) {
@@ -448,18 +477,30 @@ public final class AlertsWorker extends Worker {
                 unread++;
                 continue;
             }
+            if (ours && ServerList.isOld(answer, props, listedAt.optLong(spot(p), 0), now)) continue;
             // The NWS lists it for this very place: without an outline that's all there is to go by at night.
             if (!props.has(NightRules.AREA)) NightRules.placeAt(props, p.lat, p.lon);
             all.add(props);
             if (WarningRules.inEffect(props, now) && WarningRules.noDry(props, now, offset)) leading++;
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
+        // One of our server's that may lack some is like a message of its own: it tells, and nothing is over or changed by it.
+        if (ours && !answer.has("updated")) {
+            int sent = announce(ctx, cfg, p, alerts, null, now, IsoTime.parse(str(answer, "changed")));
+            return new int[] {alerts.size(), sent, leading, Math.max(1, unread), (int) Math.max(Math.min(0, off), Integer.MIN_VALUE), 0, 1};
+        }
+        boolean canada = bytes == null && !ours;
+        if (!canada && unread == 0) {
+            // A phone on its way would gather spots without end.
+            WarningRules.forgetDown(listedAt, now);
+            writeJson(ctx, LISTED_AT, listedAt.put(spot(p), now));
+        }
         // With one that can't be read, nothing is taken down for being missing: that one may be about it.
         long changed = unread > 0 ? IsoTime.NONE : IsoTime.parse(str(answer, "updated"));
         int sent = announce(ctx, cfg, p, alerts, all, now, changed);
-        update(ctx, cfg, p, all, bytes == null, now, changed, off);
-        if (bytes == null && CanadaText.saysNothing(answer)) throw new IOException("Canada's list may lack some");
-        return new int[] {alerts.size(), sent, leading, unread, (int) Math.max(Math.min(0, off), Integer.MIN_VALUE), bytes == null && !answer.has("updated") ? 1 : 0};
+        update(ctx, cfg, p, all, canada, now, changed, off);
+        if (canada && CanadaText.saysNothing(answer)) throw new IOException("Canada's list may lack some");
+        return new int[] {alerts.size(), sent, leading, unread, (int) Math.max(Math.min(0, off), Integer.MIN_VALUE), canada && !answer.has("updated") ? 1 : 0, 0};
     }
 
     /**

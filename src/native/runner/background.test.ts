@@ -1,6 +1,7 @@
 import vm from "node:vm";
 import { buildSync } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { readAlerts } from "../../lib/alerts";
 import stories from "../../lib/alerting/warning-checks.json";
 
 interface Story {
@@ -95,6 +96,36 @@ describe("the Android background runner", () => {
     expect(await next(() => ({ status: 200, json: async () => ({ features: [] }) }))).toEqual({ at: new Date(NOW + 45 * 60_000).toISOString() });
     // It warns nobody there.
     expect(await next(() => ({ status: 400 }))).toBeNull();
+  });
+
+  it("asks our server while the weather service doesn't answer, and says on the widget whether that's all", async () => {
+    let now = NOW;
+    const urls: string[] = [];
+    let ours: object = { status: 503 };
+    let nws: object = { status: 502 };
+    const kv = new Map([["config", JSON.stringify({ ...HOME, server: "https://example.org/" })], ["native-last-run", "1"], ["widget", JSON.stringify({ place: { name: "Home", lat: 40.1, lon: -96.1 }, unit: "F", now: null, alert: null })]]);
+    const check = start(kv, () => [], () => {}, () => now, undefined, undefined, (url) => (url.includes("api.weather.gov/alerts") ? nws : url.includes("/api/alerts") ? (urls.push(url), ours) : undefined));
+    const next = async (n: object, o: object) => {
+      [nws, ours] = [n, o];
+      urls.length = 0;
+      await check();
+      now += 10 * 60_000;
+      const { alert, warnings } = JSON.parse(kv.get("widget")!) as { alert: { event: string } | null; warnings: object };
+      return [alert?.event ?? null, warnings];
+    };
+    const list = (body: object) => ({ status: 200, json: async () => body });
+    const at = new Date(NOW).toISOString();
+    expect(await next(list({ features: [] }), { status: 503 })).toEqual([null, { at }]);
+    expect(urls).toEqual([]);
+    const { alerts } = readAlerts([tornado], NOW);
+    // Neither knows, then ours knows of one and that there may be more, then of none for sure to be all.
+    expect(await next({ status: 502 }, { status: 503 })).toEqual([null, { at, unsure: true }]);
+    expect(await next({ status: 502 }, list({ alerts, updated: at, partial: true }))).toEqual(["Tornado Warning", { at, unsure: true }]);
+    expect(urls).toEqual(["https://example.org/api/alerts?lat=40.100&lon=-96.100"]);
+    expect(await next({ status: 502 }, list({ alerts: [], updated: at, partial: true }))).toEqual(["Tornado Warning", { at, unsure: true }]);
+    expect(await next({ status: 502 }, list({ alerts: [], updated: at, covered: false }))).toEqual(["Tornado Warning", { at, unsure: true }]);
+    // Whole.
+    expect(await next({ status: 502 }, list({ alerts: [], updated: at }))).toEqual([null, { at: new Date(NOW + 50 * 60_000).toISOString() }]);
   });
 
   it("holds a custom alert back while the alarm for tornado warnings rings, since its sound would end it", async () => {

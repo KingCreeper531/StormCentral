@@ -169,7 +169,12 @@ public final class PushReceiver extends BroadcastReceiver {
         String key = p.id + "@" + p.lat + "," + p.lon;
         Asked before = ASKED.get(key);
         if (before != null && now - before.at < SHARED_MS) return before.told;
-        Future<Integer> told = ASK.submit(() -> AlertsWorker.checkWarnings(ctx, cfg, settings, p, System.currentTimeMillis())[1]);
+        Future<Integer> told = ASK.submit(() -> {
+            int[] r = AlertsWorker.checkWarnings(ctx, cfg, settings, p, System.currentTimeMillis());
+            // Our server's part of a list doesn't say that a warning is over: as if nobody had been asked.
+            if (r[6] > 0) throw new java.io.IOException("only a part");
+            return r[1];
+        });
         ASKED.put(key, new Asked(now, told));
         return told;
     }
