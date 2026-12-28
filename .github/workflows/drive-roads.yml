@@ -12,6 +12,11 @@ on:
   schedule:
     - cron: "17 9 24 * *"
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Put the file on the release for the server. Without it everything is made and checked, and nothing published.
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -48,7 +53,17 @@ jobs:
         run: |
           npx esbuild scripts/drive-roads/check.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/check.mjs"
           node "$RUNNER_TEMP/check.mjs" "$RUNNER_TEMP/roads/roads.bin"
+      # 2,000 random pairs of towns: the long ways around are in the log and the summary, to be read.
+      - name: The whole country
+        run: |
+          npx esbuild scripts/drive-roads/country.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/country.mjs"
+          status=0
+          node "$RUNNER_TEMP/country.mjs" "$RUNNER_TEMP/roads/roads.bin" >"$RUNNER_TEMP/country.txt" || status=$?
+          head -200 "$RUNNER_TEMP/country.txt"
+          { echo '```'; head -41 "$RUNNER_TEMP/country.txt"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          exit $status
       - name: Publish
+        if: github.event_name == 'schedule' || inputs.publish
         run: |
           cd "$RUNNER_TEMP/roads"
           sha256sum roads.bin >roads.bin.sha256

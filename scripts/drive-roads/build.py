@@ -68,10 +68,21 @@ def h64(s): return int(s.replace("-","")[:16],16)
 def lens(c):
     la=np.radians(c[:,1]);dx=np.diff(np.radians(c[:,0]))*np.cos((la[1:]+la[:-1])/2);return 6371008.8*np.hypot(dx,np.diff(la))
 def cover(b): return 1.0 if not b else b[1]-b[0]
+def works(r): return any("is_under_construction" in x["values"] for x in r["road_flags"] or [])
+def trucks(r): return any("hgv" in ((a["when"] or {}).get("mode") or ()) and a["access_type"]=="designated" for a in r["access_restrictions"] or [])
+def turnlane(r):
+    """Whether a "denied" without any reason is only the lane in the middle for turning left, which the map data puts down
+    to the whole road: US 50, CA 99 and US 69 were cut by that. So it is on a highway for both directions with a number,
+    speed limits or trucks. Not on one of two carriageways: that's how the Key Bridge is marked, and lanes for one half of the day."""
+    return r["class"] in("trunk","primary") and not works(r) and ref(r) is not None and (trucks(r) or bool(r["speed_limits"])) and not any(a["access_type"]=="denied" and (a["when"] or {}).get("heading") for a in r["access_restrictions"])
 def rules(r):
-    f=b=True;season="";ov=False
+    f=b=True;season="";ov=False;lane=None
     for a in r["access_restrictions"] or []:
-        w=a["when"] or {};m=w.get("mode");car=m is None or bool(CAR&set(m))
+        w=a["when"] or {};m=w.get("mode")
+        if a["access_type"]=="denied" and not any(w.values()):
+            if lane is None: lane=turnlane(r)
+            if lane: continue
+        car=m is None or bool(CAR&set(m))
         if not car or w.get("vehicle") or cover(a["between"])<.3: continue
         h=w.get("heading")
         if a["access_type"]=="denied":
@@ -117,7 +128,7 @@ def p2(f):
         cl=CL[r["class"]];fw,bw,season,ov=rules(r)
         if ov and not(fw or bw): fw=bw=True
         if not(fw or bw): continue
-        if any("is_under_construction" in x["values"] or "is_abandoned" in x["values"] for x in r["road_flags"] or []): continue
+        if any("is_abandoned" in x["values"] for x in r["road_flags"] or []): continue
         g=r["geometry"]
         c=np.frombuffer(g,"<f8",offset=9).reshape(-1,2) if g[0]==1 and g[1]==2 else None
         if c is None: continue
@@ -126,6 +137,10 @@ def p2(f):
         cs=r["connectors"];hs=np.array([h64(x["connector_id"]) for x in cs],np.uint64);at=np.array([x["at"] for x in cs])*tot
         i=np.searchsorted(sh,hs);keep=(i<len(sh))&(sh[np.minimum(i,len(sh)-1)]==hs);keep[0]=keep[-1]=True
         ks=np.nonzero(keep)[0];v=speed(r);rr=ref(r);link=r["subclass"]=="link"
+        # Under construction is what the data says of a road that isn't there yet and of I 35 while it gets a new lane.
+        # Trucks are only sent over what's there; of the rest `opened` decides.
+        doubt=0 if not works(r) or (rr and trucks(r)) else 2 if link else 1 if rr else 3
+        if doubt==3: continue
         for a,b in zip(ks[:-1],ks[1:]):
             l=at[b]-at[a]
             if l<=0 or hs[a]==hs[b]: 
@@ -134,9 +149,9 @@ def p2(f):
             m=(cum>at[a]+.01)&(cum<at[b]-.01)
             P=lambda d:[np.interp(d,cum,c[:,0]),np.interp(d,cum,c[:,1])]
             q=np.vstack([P(at[a]),c[m],P(at[b])])
-            A.append((hs[a],hs[b],l,cl,link,v[0] if fw else -1,v[1] if bw else -1,b-a,rr[0] if rr else 9));G.append(q.astype(np.float32));rf.append(rr[2] if rr else "");ss.append(season)
+            A.append((hs[a],hs[b],l,cl,link,v[0] if fw else -1,v[1] if bw else -1,b-a,rr[0] if rr else 9,doubt));G.append(q.astype(np.float32));rf.append(rr[2] if rr else "");ss.append(season)
     if not A: return
-    D=np.array(A,dtype=[("a","u8"),("b","u8"),("l","f4"),("cl","u1"),("link","u1"),("vf","f4"),("vb","f4"),("j","u2"),("rk","u1")])
+    D=np.array(A,dtype=[("a","u8"),("b","u8"),("l","f4"),("cl","u1"),("link","u1"),("vf","f4"),("vb","f4"),("j","u2"),("rk","u1"),("q","u1")])
     o="ext/"+os.path.basename(f)[:-6];np.save(o+".npy",D);np.save(o+".n.npy",np.array([len(g) for g in G],np.uint32));np.save(o+".g.npy",np.concatenate(G));pickle.dump((rf,ss),open(o+".pkl","wb"))
     return len(A)
 N=4
@@ -174,10 +189,39 @@ def join():
     print("seasonal",C.Counter(ss[ok&(ss!="")]).most_common(12))
     print("inside",ok.sum(),round(time.time()-t0))
 
+def groups(a,b,n):
+    """Which edges hang together: a number for each."""
+    p=np.arange(n)
+    def top(x):
+        while p[x]!=x: p[x]=p[p[x]];x=p[x]
+        return x
+    for x,y in zip(a,b): p[top(x)]=top(y)
+    return np.array([top(x) for x in a])
+def opened(D,rf):
+    """Which roads under construction are driven on all the same: a stretch of a numbered road that joins two ends of the
+    same road, which would stop dead without it, and then ramps between roads that are open."""
+    u,ab=np.unique(np.concatenate([D["a"],D["b"]]),return_inverse=True);a,b=ab[:len(D)],ab[len(D):];n=len(u);on=D["q"]==0
+    side=lambda m,x:np.bincount(x[m],minlength=n)
+    go,come=side(on&(D["vf"]>=0),a)+side(on&(D["vb"]>=0),b),side(on&(D["vf"]>=0),b)+side(on&(D["vb"]>=0),a)
+    stops=((go==0)!=(come==0))|(side(on,a)+side(on,b)==1);ends=C.defaultdict(set)
+    for k in np.nonzero(on&(D["link"]==0)&(rf!="")&(stops[a]|stops[b]))[0]:
+        for x in(a[k],b[k]):
+            if stops[x]: ends[x].add(rf[k])
+    i=np.nonzero(D["q"]==1)[0];by=C.defaultdict(list)
+    for r in set(rf[i]):
+        j=i[rf[i]==r]
+        for g,k in zip(groups(a[j],b[j],n),j): by[r,g].append(k)
+    for(r,_),j in by.items():
+        if len({x for k in j for x in(a[k],b[k]) if r in ends.get(x,())})>1: on[j]=True;x=j[0];print("open under construction:",r,round(D["l"][j].sum()/1000,1),"km")
+    i=np.nonzero(D["q"]==2)[0];has=(side(on,a)+side(on,b))>0;by=C.defaultdict(list)
+    for g,k in zip(groups(a[i],b[i],n),i): by[g].append(k)
+    for j in by.values():
+        if len({x for k in j for x in(a[k],b[k]) if has[x]})>1: on[j]=True
+    print("under construction, open:",(on&(D["q"]>0)).sum(),"of",(D["q"]>0).sum(),"pieces");return on
 def flat():
     z=np.load("all.npz");D=z["D"];ok=z["ok"];N=z["N"];G=z["G"];S=z["state"];rf,ss,names=pickle.load(open("all.pkl","rb"))
     off=np.concatenate([[0],np.cumsum(N.astype(np.int64))])
-    i=np.nonzero(ok)[0];D=D[i];S=S[i];rf=rf[i];ss=ss[i]
+    i=np.nonzero(ok)[0];i=i[opened(D[i],rf[i])];D=D[i];S=S[i];rf=rf[i];ss=ss[i]
     km=D["l"]/1000;dens=np.zeros(len(D))
     # junctions per km, smoothed along ~pieces of the same spot: grid cell of 0.02 deg
     mid=G[(off[i]+off[i+1])//2];cell=(np.floor((mid[:,1]-20)/.02)*4000+np.floor((mid[:,0]+130)/.02)).astype(np.int64)

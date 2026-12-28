@@ -21,4 +21,4 @@ FORECAST_DIR=/var/lib/own-forecast DRIVE_ROADS=roads.bin node drive.mjs
 
 ## The roads
 
-`scripts/drive-roads`: `build.py` reads Overture's newest release from AWS (some 10 GB, about 6 minutes on 4 cores), `pack.mjs` writes the file, `check.ts` tries it: its size, 30 trips with a published driving time, and that every road on the list of winter closures is found. © OpenStreetMap contributors, Overture Maps Foundation; the file is under the ODbL, as they are.
+`scripts/drive-roads`: `build.py` reads Overture's newest release from AWS (some 10 GB, about 6 minutes on 4 cores), `pack.mjs` writes the file, `check.ts` tries it: its size, 30 trips with a published driving time, known bridges and highways, and that every road on the list of winter closures is found. `country.ts` takes 2,000 random pairs of towns and lists every way that is over 1.6 times the straight line, to be read. The workflow publishes by itself once a month; started by hand it only makes and checks the file, unless told to publish. © OpenStreetMap contributors, Overture Maps Foundation; the file is under the ODbL, as they are.
