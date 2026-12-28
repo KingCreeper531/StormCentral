@@ -21,6 +21,9 @@ pub enum Seen {
     FullScreen(bool),
     #[cfg_attr(not(windows), allow(dead_code))]
     Zoom(f64),
+    /// A page asked for a permission, and what it was told: for the log.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    Asked(String),
     #[cfg_attr(target_os = "linux", allow(dead_code))]
     Closed,
 }

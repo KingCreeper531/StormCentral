@@ -50,7 +50,12 @@ start("--remote-debugging-port=9336");
 let p = await page(9336);
 check(p, "and starts");
 if (!p) process.exit(1);
+// The page writes its settings down a moment after it's there; changed before that, nothing would be.
+console.log(`  its settings are there at once: ${await p.say(`!!localStorage.getItem("stormcentral:v1")`)}`);
+await until(() => p.say(`!!localStorage.getItem("stormcentral:v1")`), (t) => t, 30);
 await p.say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.location = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" }; s.state.placeAsked = true; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); })()`);
+check((await p.say(`JSON.parse(localStorage.getItem("stormcentral:v1") ?? "null")?.state.location.name`)) === "Tulsa, OK", "somebody has chosen a place");
+if (failures()) process.exit(1);
 await p.send("Network.setCookie", { name: "__Host-sc_session", value: "pretend-0123456789", url: `${SITE}/`, path: "/", secure: true, httpOnly: true, sameSite: "Lax", expires: Date.now() / 1000 + 86_400 * 30 });
 await wait(8000);
 await p.send("Browser.close", {});

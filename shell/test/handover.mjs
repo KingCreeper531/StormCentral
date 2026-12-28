@@ -87,7 +87,12 @@ let p = await page(9333);
 check(p, "its page is there");
 if (!p) process.exit(1);
 console.log(`  ${await p.say("navigator.userAgent")}`);
+// The page writes its settings down a moment after it's there; changed before that, nothing would be.
+console.log(`  its settings are there at once: ${await p.say(`!!localStorage.getItem("stormcentral:v1")`)}`);
+await until(() => p.say(`!!localStorage.getItem("stormcentral:v1")`), (t) => t, 30);
 await p.say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.location = ${JSON.stringify(place)}; s.state.placeAsked = true; s.state.clock = "24"; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); localStorage.setItem("stormcentral:note", "niño ✓ 🌪"); })()`);
+check((await p.say(`JSON.parse(localStorage.getItem("stormcentral:v1") ?? "null")?.state.location.name`)) === "Tulsa, OK", "somebody has chosen a place");
+if (failures()) process.exit(1);
 // A sign-in like the server's, though nobody's.
 await p.send("Network.setCookie", { name: "__Host-sc_session", value: "pretend-0123456789", url: `${SITE}/`, path: "/", secure: true, httpOnly: true, sameSite: "Lax", expires: Date.now() / 1000 + 86_400 * 30 });
 await p.say("stormcentralDesktop.setSettings({ launchAtLogin: true })");

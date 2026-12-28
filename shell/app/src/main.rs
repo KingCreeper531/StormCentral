@@ -378,12 +378,13 @@ impl App {
         }
         builder = builder.with_initialization_script_for_main_only(bridge::script(system::PLATFORM, &token, &origin, system::SEES_PLACE, cfg!(feature = "tests")), true);
         let view = system::build_main(builder, &window)?;
-        let to = self.to.clone();
+        let (to, asked) = (self.to.clone(), self.log.clone());
         system::dress(&view, &self.home, Rc::new(move |seen| to.send(match seen {
             Seen::Failed { url, why } => Go::Failed { url, why },
             Seen::Gone { all, why } => Go::Gone { all, why },
             Seen::FullScreen(on) => Go::FullScreen(id, on),
             Seen::Zoom(z) => Go::Zoom(z),
+            Seen::Asked(what) => return asked.say(&what),
             Seen::Closed => return,
         })));
         for c in std::mem::take(&mut self.moving.cookies) {

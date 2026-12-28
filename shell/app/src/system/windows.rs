@@ -537,9 +537,11 @@ fn dress_any(v: &ICoreWebView2, home: Option<Home>, say: Rc<dyn Fn(Seen)>) -> wi
             let Some(a) = a else { return Ok(()) };
             let mut kind = COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION;
             a.PermissionKind(&mut kind)?;
-            let ours = home.as_ref().is_some_and(|h| h.has(&text(|p| a.Uri(p))));
+            let from = text(|p| a.Uri(p));
+            let ours = home.as_ref().is_some_and(|h| h.has(&from));
             let may = ours && matches!(kind, COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION | COREWEBVIEW2_PERMISSION_KIND_MULTIPLE_AUTOMATIC_DOWNLOADS | COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY);
             a.SetState(if may { COREWEBVIEW2_PERMISSION_STATE_ALLOW } else { COREWEBVIEW2_PERMISSION_STATE_DENY })?;
+            say(Seen::Asked(format!("{} for permission {}: {}", if ours { "the app's page asked".into() } else { format!("{from} asked") }, kind.0, if may { "yes" } else { "no" })));
             // Asked each time, not remembered: the answer is always the same.
             if let Ok(a) = a.cast::<ICoreWebView2PermissionRequestedEventArgs3>() { a.SetSavesInProfile(false)?; }
             Ok(())
