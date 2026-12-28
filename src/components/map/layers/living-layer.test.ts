@@ -2,6 +2,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
 import { GroundLayers, LAND_LAYER, LIGHT_LAYER } from "@/lib/living/ground-layer";
 import { LOOKS } from "@/lib/living/looks";
+import { overRelief } from "@/lib/map/relief";
 import { OVER_ALL, PlainUnder } from "@/lib/living/plain-under";
 import { UNDER_ALL } from "@/lib/radar/joined-basics";
 import { SLOTS } from "../map-view";
@@ -49,6 +50,19 @@ describe("the order on the living map", () => {
     ground.setLook(LOOKS.dark);
     expect(map.ids).toEqual(order);
   });
+});
+
+it("has its snow over the colors of the 3D ground, whichever was switched on first", () => {
+  const SHADE = "terrain-shade";
+  for (const livingFirst of [true, false]) {
+    const map = layered("water", SHADE, SLOTS.base);
+    const living = () => new GroundLayers(LOOKS.dark, 0).attach(map as unknown as MlMap, SHADE, () => SLOTS.base);
+    const relief = () => map.addLayer({ id: "relief" }, overRelief(map, SHADE));
+    if (livingFirst) living();
+    relief();
+    if (!livingFirst) living();
+    expect(map.ids.slice(0, 4)).toEqual(["water", "relief", LAND_LAYER, SHADE]);
+  }
 });
 
 describe("a plugin's picture below the radar", () => {

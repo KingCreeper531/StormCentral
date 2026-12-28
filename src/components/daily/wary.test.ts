@@ -14,7 +14,7 @@ import type { IncomingStorm } from "@/lib/storm-eta";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { Doubt, UNANSWERED } from "./doubt";
-import { QuietHero, QuietWords, useSay } from "./now";
+import { NowBlock, NowLine, QuietHero, QuietWords, useSay } from "./now";
 import { QuietFacts } from "./quiet-facts";
 import { loadChart, rainAhead, RainSection } from "./rain-section";
 import { doubt, wary } from "./stage";
@@ -137,6 +137,31 @@ describe("the next three hours under a warning the forecast missed", () => {
     expect(line(true, false)).toMatch(/Heavy at times\..*About 5\sin more by/s);
     expect(line(true, false)).not.toMatch(/usually no more/);
     expect(line(false, true)).not.toMatch(/About/);
+  });
+
+  it("names no amount beside an airport's thunderstorm or freezing rain: of that the forecast missed more", async () => {
+    vi.resetModules();
+    const given: { missed?: boolean; warned: boolean }[] = [];
+    vi.doMock("./outside-when-needed", async (real) => ({ ...(await real<object>()), RainTotalLine: ({ missed, warned }: { missed?: boolean; warned: boolean }) => (given.push({ missed, warned }), null) }));
+    const [{ RainSection: Section }, { Doubt: Unsure }] = [await import("./rain-section"), await import("./doubt")];
+    const until = NOW + 35 * 60_000;
+    for (const grave of [undefined, true]) {
+      const f = forecast([0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]);
+      const beside = { ...f, current: { ...f.current, reported: { until, near: true, grave } } } as unknown as Forecast;
+      renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Unsure, { value: until }, createElement(Section, { f: beside, now: NOW, warned: false }))));
+    }
+    vi.doUnmock("./outside-when-needed");
+    expect(given).toEqual([{ missed: true, warned: false }, { missed: false, warned: true }]);
+  });
+
+  it("keeps the forecast's word in the lines under a warning, where nothing says why an airport nearby has none of it", () => {
+    const f = forecast(Array<number>(12).fill(3));
+    const now = { ...f, current: { ...f.current, code: 3, falls: false, tempAt: null, reported: { until: NOW + 3_600_000, instead: 65 } }, daily: { time: [T - 8 * 3600], tMax: [20], tMin: [10], sunrise: [], sunset: [] } } as unknown as Forecast;
+    for (const Now of [NowLine, NowBlock]) {
+      const html = renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Now, { f: now, now: NOW })));
+      expect(html).toContain("Heavy rain");
+      expect(html).not.toContain("Overcast");
+    }
   });
 
   it("goes on saying it where an alert doesn't lead, but not where the warnings can't be had", () => {

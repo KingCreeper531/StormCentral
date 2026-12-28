@@ -6,7 +6,7 @@
  */
 import { normalizeAlert } from "../alerts";
 import type { WeatherAlert } from "../api/types";
-import { haversineKm } from "../geo";
+import { haversineKm, ON_LINE_KM } from "../geo";
 import { within, type Rings } from "../server/push/squares";
 
 /** Older than this, it may be about a warning that has been cancelled or has moved on since. */
@@ -122,9 +122,9 @@ export function readPush(json: string | undefined): PushMessage {
   }
 }
 
-/** Whether a place is in its area; null when it goes by zones and the place's aren't known. */
+/** Whether a place is in its area, as on the page (lib/geo `outlineHolds`: on its line counts); null when it goes by zones and the place's aren't known. */
 export function covers(m: { rings: Rings | null; zones: string[] }, place: { lat: number; lon: number }, zones: readonly string[] | undefined): boolean | null {
-  if (m.rings) return within(m.rings, place.lat, place.lon);
+  if (m.rings) return within(m.rings, place.lat, place.lon) || kmToEdge(m.rings, place) <= ON_LINE_KM;
   return zones ? m.zones.some((z) => zones.includes(z)) : null;
 }
 

@@ -6,7 +6,7 @@ import { frameBudget } from "@/lib/map/frame-budget";
 import { groundDetail, groundHeight, groundQuality, groundSteps, thisDevice } from "@/lib/map/ground-detail";
 import { groundOrder, homeOrder, moves, type Lying } from "@/lib/map/ground-order";
 import { TERRAIN_SOURCE } from "@/lib/map/style";
-import { reliefPaint } from "@/lib/map/relief";
+import { overRelief, reliefPaint } from "@/lib/map/relief";
 import { useLoopMaybe } from "../../radar/loop-context";
 import { DEM_SHADE, elevationSource, HILLSHADE } from "../elevation-protocol";
 import { mapAlive, useMapContext } from "../map-view";
@@ -187,7 +187,7 @@ export function Terrain3dLayer({ exaggeration, relief, onGround }: { exaggeratio
   useEffect(() => {
     if (!mapAlive(map) || !relief) return;
     const add = () => {
-      if (mapAlive(map) && map.getLayer(HILLSHADE) && !map.getLayer(RELIEF)) map.addLayer({ id: RELIEF, type: "color-relief", source: DEM_SHADE, paint: reliefPaint() } as AddLayerObject, HILLSHADE);
+      if (mapAlive(map) && map.getLayer(HILLSHADE) && !map.getLayer(RELIEF)) map.addLayer({ id: RELIEF, type: "color-relief", source: DEM_SHADE, paint: reliefPaint() } as AddLayerObject, overRelief(map, HILLSHADE));
     };
     add();
     map.on("styledata", add);

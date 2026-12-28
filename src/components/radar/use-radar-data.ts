@@ -4,14 +4,14 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useListOld } from "@/hooks/use-list-old";
 import { NONE_MS, tellsNone } from "@/lib/none";
 import { useCallback, useMemo, useState } from "react";
-import { useCanadaWarnings, useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
+import { useCanadaWarnings, useLocalAlerts } from "@/hooks/queries";
 import { useOutlook } from "@/hooks/use-outlook";
 import { useChasers, useChaserStreams, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/radar-queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
 import type { NextHourState } from "@/hooks/use-next-hour";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
-import { useMapAlerts } from "@/hooks/use-map-alerts";
+import { useHere, useMapAlerts } from "@/hooks/use-map-alerts";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
@@ -216,7 +216,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, signs, later = t
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
   const { national, warnings, drawn: holding, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, listed, isOver, list, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
-  const { here, answered } = useKnownAlerts(local);
+  const { here, answered } = useHere(local);
   // An empty list then means "unknown", not "none".
   const placeUnknown = usePlaceUnknown(local, answered, liveNow);
   const warningsFailed = nationalFailed || (!archived && placeUnknown);

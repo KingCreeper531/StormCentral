@@ -13,3 +13,8 @@ export const RELIEF: readonly (readonly [meters: number, color: string])[] = [
 
 /** MapLibre's color-relief paint. */
 export const reliefPaint = () => ({ "color-relief-color": ["interpolate", ["linear"], ["elevation"], ...RELIEF.flat()] });
+
+/** The living map's ground (lib/living/ground-layer). */
+export const LIVING_LAND = "living-land";
+/** What the colors of the heights go under: the living map's ground where it's there, or they would cover its snow, else the shading. */
+export const overRelief = (map: { getLayer(id: string): unknown }, shading: string): string => (map.getLayer(LIVING_LAND) ? LIVING_LAND : shading);

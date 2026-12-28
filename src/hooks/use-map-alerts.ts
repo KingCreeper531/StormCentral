@@ -5,14 +5,14 @@ import { useEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { getJson } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
-import { alertsUnknown, inEffect, inNationalList, sameWarning } from "@/lib/alerts";
+import { alertsUnknown, inEffect, inNationalList, sameWarning, type KnownAlerts } from "@/lib/alerts";
 import { hazardsIncomplete } from "@/lib/hazards-incomplete";
 import { inEffectAt, visibleHazards } from "@/lib/map-hazards";
 import { useAppStore } from "@/store/app-store";
 import { trueTime } from "@/lib/feeds/true-time";
 import { knownAt } from "@/lib/warnings-age";
 import type { SpotterWords } from "@/lib/warngen/on-map";
-import { qk, takeNational, useKnownAlerts, useLocalAlerts, useNationalAlerts } from "./queries";
+import { qk, takeNational, useEarlyWarnings, useKnownAlerts, useLocalAlerts, useNationalAlerts } from "./queries";
 import { useArchivedAlerts, useHazards, useSpotterWarnings } from "./radar-queries";
 import { useLasting } from "./use-lasting";
 import { useListOld } from "./use-list-old";
@@ -33,6 +33,18 @@ export const spotterWordsQuery = (out: boolean) => ({
 /** Whether the country's list (whole, and new) says that a storm's warning on the map is over: it lacks it, and was made since. */
 const cancelledSince = (a: WeatherAlert, list: AlertsResponse): boolean =>
   (a.source ?? "nws") === "nws" && a.event.endsWith("Warning") && inNationalList(a) && Date.parse(a.sent) <= Date.parse(list.listChanged ?? "") && ![...list.alerts, ...(list.noOutline ?? [])].some((b) => sameWarning(a, b));
+
+/** What is known of the place, with the warnings that so far only our server's list has (`useEarlyWarnings`): one that leads the page is on the map and in the lists as well. */
+export function useHere(local: Parameters<typeof useKnownAlerts>[0]): KnownAlerts {
+  const known = useKnownAlerts(local);
+  const loc = useAppStore((s) => s.location);
+  // The opening asks for it.
+  const early = useEarlyWarnings(loc, false);
+  return useMemo(() => {
+    const more = early?.filter((a) => !known.here.some((b) => sameWarning(a, b)));
+    return more?.length ? { ...known, here: [...known.here, ...more] } : known;
+  }, [known, early]);
+}
 
 const askingCountry = new WeakSet<QueryClient>();
 /** Asks for the country's list without waiting for its turn, nor for one kept from a moment ago. One that fails changes nothing: the next turn asks again. */
@@ -81,7 +93,7 @@ export function useMapAlerts(shown?: boolean) {
   // Of these an empty list says nothing about now: made too long ago, or before the device slept. A new one is on its way.
   const liveOld = useListOld(live, liveNow);
   const warningsOld = archiveAt == null && liveOld;
-  const { here, latest } = useKnownAlerts(useLocalAlerts());
+  const { here, latest } = useHere(useLocalAlerts());
   // An older list of the place says nothing against the country's: what that lacks has been cancelled since.
   const countryAt = live.data ? knownAt(live) : 0;
   const alone = archiveAt == null && (!live.data || (liveNow - trueTime(countryAt) > LATE_MS && !!latest && latest.at > countryAt));
