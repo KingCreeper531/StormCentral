@@ -13,6 +13,7 @@ import { alertName, nameInFull } from "@/lib/i18n/alert-name";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { crossingWords } from "@/lib/water-marks/crossings";
 import { convertDistanceKm, formatters, MPH_TO_MS } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
@@ -288,6 +289,26 @@ export function TripView({ trip, from, to, now, aged, onLeave, onAgain }: { trip
         <Section title={t("Out right now on this way")} role="alert">
           {list(trip.now)}
           <p className="mt-2 text-sm text-ink">{t("Don't drive into it. Wait until it's over.")}</p>
+        </Section>
+      )}
+
+      {trip.flooding && (
+        <Section title={t("Flash flooding on this way")}>
+          {trip.flooding.roads.length > 0 && (
+            <ul className="mb-2 space-y-2">
+              {trip.flooding.roads.map((r) => (
+                <li key={`${r.km}${r.creek}`} className="flex items-start gap-1.5 text-[0.9375rem] leading-6 text-ink">
+                  <TriangleAlert className="mt-1 size-4 shrink-0 text-caution max-[17rem]:hidden" aria-hidden />
+                  <span className="min-w-0">
+                    <span className="font-[650]">{crossingWords({ ...r, lat: 0, lon: 0 }, t)}</span> <span className="text-ink-2">{t("{far} into the drive.", { far: distance(r.km) })}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-sm font-medium text-ink">
+            {trip.flooding.roads.length > 0 ? t("Only some of the roads that flood are known. Any other can go under water too.") : t("Any road under a flash flood warning can go under water.")} {t("Turn around when there is water on the road.")}
+          </p>
         </Section>
       )}
 
