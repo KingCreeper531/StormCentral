@@ -3,6 +3,7 @@
 // stormcentral:// links all lead to that folder's StormCentral.exe, so they go on working when the folder is swapped.
 #pragma once
 #include "swap.h"
+#include <chrono>
 
 namespace storm::install {
 inline constexpr const wchar_t* PROGRAM = L"StormCentral.exe";
@@ -23,6 +24,9 @@ struct Trouble {
 /// `program` is the app's whole file, `icon` the picture for its notifications. Until the swap nothing of what's there
 /// changes: when something goes wrong before, or in it, the old app is where it was, and starts.
 std::expected<void, Trouble> install(std::string_view program, std::string_view icon, const std::string& version, const Log& log);
+/// Before an app is started again: until every process of the one before has ended, or a browser that begins finds its storage
+/// still held by the other. Nobody is ended for it.
+void wait_until_ended(std::chrono::seconds patience);
 /// What Windows runs at the next sign-in, should the power go between the swap's two renames: `Folders::mend`, without any
 /// program of ours to count on. For cmd.exe.
 std::wstring mend_line(const Folders& f);

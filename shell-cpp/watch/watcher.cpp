@@ -90,8 +90,9 @@ class Run {
 public:
     Run(From from, std::shared_ptr<Around> around, std::shared_ptr<Inbox> inbox)
         : from_(std::move(from)), around_(std::move(around)), inbox_(std::move(inbox)),
-          // One turn that never ends would leave the app deaf: it's cut off, and the page comes back.
-          engine_(MEMORY, STACK, [this] { return inbox_->stopped || Clock::now() - turn_ > 60s; }) {}
+          // One turn that never ends would leave the app deaf: it's cut off, and the page comes back. Asked to end, a turn is
+          // let finish: between a notification and the note of it nothing may break off.
+          engine_(MEMORY, STACK, [this] { return Clock::now() - turn_ > (inbox_->stopped ? 2s : 60s); }) {}
 
     void go() {
         give();
@@ -116,6 +117,7 @@ public:
 private:
     void answered(const Answered& a) {
         if (dropped_.erase(a.id)) return;
+        turn_ = Clock::now();
         const Answer none;
         const Answer& is = a.answer ? *a.answer : none;
         engine_.call("answered", engine_.number(a.id), a.answer ? engine_.number(is.status) : engine_.null(), engine_.text(is.headers), engine_.text(is.body));

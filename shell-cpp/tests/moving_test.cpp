@@ -79,6 +79,42 @@ TEST(leaves_the_old_files_as_they_were) {
     (void)app.storage(SITE);
     CHECK(!before.empty() && before == state());
 }
+TEST(an_older_copy_stands_in_for_a_place_that_is_gone) {
+    const test::Dir d;
+    const auto app = old(d);
+    const auto copies = app.dir / "Storage copies";
+    CHECK(!app.keep_copy() && !fs::exists(copies)); // Nobody had chosen a place yet.
+    const auto storage = app.dir / "Local Storage" / "leveldb";
+    const auto set = [&](const std::string& state) {
+        leveldb::DB* made = nullptr;
+        CHECK(leveldb::DB::Open({}, storage.string(), &made).ok());
+        const std::unique_ptr<leveldb::DB> db(made);
+        CHECK(db->Put({}, key(SITE, narrow("stormcentral:v1")), narrow(state)).ok());
+    };
+    const auto is_tulsa = [&] {
+        const auto kept = app.storage(SITE);
+        return items(kept) && get(*items(kept), "stormcentral:v1").find("Tulsa") != std::string::npos;
+    };
+    set(R"({"state":{"location":{"name":"Tulsa","source":"search"}}})");
+    CHECK(app.keep_copy() && fs::exists(copies));
+    // The app begins anew, as somebody who never chose; then its storage is gone altogether.
+    set(R"({"state":{"location":{"name":"Norman","source":"default"}}})");
+    CHECK(is_tulsa());
+    fs::remove_all(storage);
+    CHECK(app.is_there() && is_tulsa() && nothing(app.storage("https://other.example")));
+    // One that has a place now is right, whatever the copy says.
+    fs::create_directories(storage);
+    leveldb::Options options;
+    options.create_if_missing = true;
+    leveldb::DB* made = nullptr;
+    CHECK(leveldb::DB::Open(options, storage.string(), &made).ok());
+    delete made;
+    set(R"({"state":{"location":{"name":"Omaha"},"placeAsked":true}})");
+    CHECK(!is_tulsa());
+    // Never more than four, and what isn't one stays as it is.
+    for (const char* n : {"1", "2", "3", "4", "5", "mine"}) fs::create_directories(copies / n);
+    CHECK(app.keep_copy() && !fs::exists(copies / "1") && !fs::exists(copies / "2") && fs::exists(copies / "5") && fs::exists(copies / "mine"));
+}
 TEST(says_when_something_is_lost_and_when_nothing_was_there) {
     const test::Dir d;
     const OldApp none{d.path / "none"};

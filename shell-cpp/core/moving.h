@@ -35,7 +35,11 @@ struct OldApp {
     /// Takes away what the old app's browser left. Its copies of pages at once, the rest (`all`) once nobody will go back.
     /// By name: the folder has the app's own files too (settings, places of windows, a local database, logs).
     void forget(bool all) const;
-    /// Everything one address has kept, and nothing of any other. `origin` as in "https://app.stormcentralwx.com".
+    /// Before an installer changes anything: the storage as it is, if there's a place in it; the last four are kept. The
+    /// sign-in isn't copied. True when there's a new copy.
+    bool keep_copy() const;
+    /// Everything one address has kept, and nothing of any other. `origin` as in "https://app.stormcentralwx.com". Where the
+    /// place is missing from it, the newest copy that has one stands in.
     Kept<Item> storage(std::string_view origin) const;
     /// The cookies of exactly this site that haven't run out. `temp` is a folder of the app's own for the copy.
     Kept<Cookie> cookies(std::string_view site, const fs::path& temp) const;

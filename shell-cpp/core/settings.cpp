@@ -21,7 +21,7 @@ Store::Store(fs::path file) : file_(std::move(file)), all_(parse(read_file(file_
 Settings Store::get() const {
     const Settings d;
     const auto is = [&](const char* key, bool otherwise) { return bool_of(field(all_, key)).value_or(otherwise); };
-    return {is("closeToTray", d.close_to_tray), is("launchAtLogin", d.launch_at_login), is("trayHintShown", d.tray_hint_shown)};
+    return {is("closeToTray", d.close_to_tray), is("launchAtLogin", d.launch_at_login), is("trayHintShown", d.tray_hint_shown), is("putAway", d.put_away)};
 }
 
 bool Store::set(const Settings& s) {

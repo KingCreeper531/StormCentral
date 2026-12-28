@@ -111,8 +111,8 @@ void App::bring_along() {
     const moving::OldApp old{at_.data};
     if (is_true(field(said, "done"))) {
         moving_.done = true;
-        // Nobody goes back after two weeks.
-        if (const auto at = number_of(field(said, "at")); at && *at + 14 * 86'400 < now() && old.is_there()) {
+        // Nobody goes back after a month.
+        if (const auto at = number_of(field(said, "at")); at && *at + 30 * 86'400 < now() && old.is_there()) {
             old.forget(true);
             log_.say("moving: the old app's browser data is gone");
         }
@@ -247,6 +247,8 @@ void App::show_main() {
     main_->view->rest(false);
     main_->window.show(main_->maximized);
     main_->window.to_front();
+    say(std::string(told::STAYS));
+    tell_seen(true);
     panes_.show_panels(true);
 }
 
@@ -255,6 +257,7 @@ void App::hide_main() {
     main_->place.write(main_->window);
     main_->window.hide();
     main_->view->rest(true);
+    tell_seen(false);
     panes_.show_panels(false);
     rest_soon();
 }
@@ -274,6 +277,10 @@ void App::say(const std::string& script) {
     if (main_) main_->view->run(script);
 }
 
+void App::tell_seen(bool is) {
+    if (main_ && main_->stage == Stage::App) say(told::seen(is));
+}
+
 void App::loaded(const std::string& url) {
     // Whatever it shows: this version works here.
     install::is_good();
@@ -289,6 +296,7 @@ void App::loaded(const std::string& url) {
         if (!ours) return;
         // The page has what was told.
         if (rest_.now() == Rest::Now::No) rest_.told->forget();
+        tell_seen(main_->window.is_visible() && !main_->window.is_minimized());
         // Nothing for the page to take over, but something to say.
         if (!moving_.done && moving_.script.empty()) came_along(0, {});
     } else if (main_->stage == Stage::Splash) {
@@ -373,7 +381,10 @@ void App::ask_pane(WindowId id) {
 
 void App::moved(WindowId id) {
     if (main_ && main_->id == id) {
-        if (main_->window.is_visible()) main_->view->rest(main_->window.is_minimized());
+        if (const bool small = main_->window.is_minimized(); main_->window.is_visible()) {
+            main_->view->rest(small);
+            if (std::exchange(main_->minimized, small) != small) tell_seen(!small);
+        }
         main_->place.note(main_->window);
         main_at_ = main_->window.rect();
     } else if (auto* p = panes_.find(id)) {
@@ -468,16 +479,16 @@ void App::rest_soon() {
 }
 
 bool App::may_rest() const {
-    return !rest_.failed && panes_.all().empty() && !outside_ && keeps_running() && main_ && !main_->window.is_visible() && main_->stage == Stage::App && !main_->view->is_audible();
+    return store_.get().put_away && !rest_.failed && panes_.all().empty() && !outside_ && keeps_running() && main_ && !main_->window.is_visible() && main_->stage == Stage::App && !main_->view->is_audible();
 }
 
 /// The part of its storage that is about warnings, and the sign-in for the app's own server: the watcher starts with them.
 void App::read_page() {
     main_->view->run(std::string(told::READ), main_does(main_->id, [](App& a, const std::string& said) {
         const auto saved = told::read(said);
-        if (!saved) return a.rest_soon();
+        if (!saved) return a.say(std::string(told::STAYS)), a.rest_soon();
         a.main_->view->cookies(a.home_.url(), a.main_does(a.main_->id, [saved](App& app, const std::vector<ComPtr<ICoreWebView2Cookie>>& cookies) {
-            if (!app.may_rest() || app.rest_.now() != Rest::Now::No) return;
+            if (!app.may_rest() || app.rest_.now() != Rest::Now::No) return app.say(std::string(told::STAYS));
             std::string all;
             for (const auto& c : cookies) all += (all.empty() ? "" : "; ") + win::text_from([&](wchar_t** v) { return c->get_Name(v); }) + "=" + win::text_from([&](wchar_t** v) { return c->get_Value(v); });
             app.rest_.start({std::string(win::resource(RES_WATCH)), app.home_.origin(), *saved, std::move(all), {}});
@@ -487,7 +498,7 @@ void App::read_page() {
 
 void App::watcher_ready() {
     // Somebody opened it meanwhile, or a pop-out did.
-    if (!may_rest()) return rest_.end();
+    if (!may_rest()) return rest_.end(), say(std::string(told::STAYS));
     const auto at = main_->view->url();
     rest_.at = home_.is_main(at) ? at : "";
     rest_.away();
@@ -499,7 +510,7 @@ void App::watcher_broken(const std::string& why) {
     const bool away = rest_.now() == Rest::Now::Yes;
     log_.say((away ? "rest: the page has to watch itself: " : "rest: the page stays: ") + why);
     rest_.end();
-    if (!away) return;
+    if (!away) return say(std::string(told::STAYS));
     rest_.failed = true;
     open_main(true);
 }

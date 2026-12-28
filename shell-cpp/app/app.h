@@ -59,7 +59,7 @@ private:
         Stage stage = Stage::Splash;
         /// When the page last said something.
         Clock::time_point heard = Clock::now();
-        bool maximized = false;
+        bool maximized = false, minimized = false;
     };
     /// What came along from the Electron app, for the first page and for what the person is told.
     struct Moving {
@@ -87,6 +87,8 @@ private:
     void heard(const std::string& from, const std::string& text);
     void answer(uint64_t id, const bridge::Ask& ask);
     void ask_pane(WindowId id);
+    /// The page rests while nobody can see it, but for its checks.
+    void tell_seen(bool is);
     /// To the page.
     void say(const std::string& script);
 

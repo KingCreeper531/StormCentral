@@ -3,7 +3,10 @@
 #include "json.h"
 #include "utf8.h"
 #include <algorithm>
+#include <charconv>
+#include <expected>
 #include <format>
+#include <functional>
 #include <helpers/memenv/memenv.h>
 #include <leveldb/db.h>
 #include <leveldb/env.h>
@@ -59,34 +62,81 @@ private:
     void clear() { fs::remove_all(dir, e); }
 };
 
-Kept<Item> read_storage(const fs::path& from, std::string_view origin) {
-    // The copy is in memory: LevelDB opens files by names in the system's old encoding otherwise, and tidies up what it opens.
-    const std::unique_ptr<leveldb::Env> memory(leveldb::NewMemEnv(leveldb::Env::Default()));
-    const auto wrong = each_file(from, [&](const fs::path& f) {
-        const auto bytes = read_file(f);
-        return bytes && leveldb::WriteStringToFile(memory.get(), *bytes, "/old/" + to_utf8(f.filename())).ok();
+/// A folder's files, by name.
+using Files = std::vector<std::pair<std::string, std::string>>;
+std::expected<Files, std::string> files_of(const fs::path& dir) {
+    Files all;
+    const auto wrong = each_file(dir, [&](const fs::path& f) {
+        auto bytes = read_file(f);
+        if (bytes) all.emplace_back(to_utf8(f.filename()), std::move(*bytes));
+        return bytes.has_value();
     });
-    if (!wrong.empty()) return Lost{wrong};
+    return wrong.empty() ? std::expected<Files, std::string>(std::move(all)) : std::unexpected(wrong);
+}
+
+using Items = std::vector<Item>;
+/// Everything that browser has kept in these files, of one address or (none given) of all.
+std::expected<Items, std::string> entries(const std::expected<Files, std::string>& files, std::optional<std::string_view> origin) {
+    if (!files) return std::unexpected(files.error());
+    // LevelDB gets a copy in memory: it would open files by names in the system's old encoding, and tidy up what it opens.
+    const std::unique_ptr<leveldb::Env> memory(leveldb::NewMemEnv(leveldb::Env::Default()));
+    for (const auto& [name, bytes] : *files)
+        if (!leveldb::WriteStringToFile(memory.get(), bytes, "/old/" + name).ok()) return std::unexpected("copy: " + name);
     leveldb::Options options;
     options.env = memory.get();
     leveldb::DB* opened = nullptr;
     const auto s = leveldb::DB::Open(options, "/old", &opened);
     const std::unique_ptr<leveldb::DB> db(opened);
-    if (!s.ok()) return Lost{"open: " + s.ToString()};
+    if (!s.ok()) return std::unexpected("open: " + s.ToString());
 
-    const std::string ours = "_" + std::string(origin) + '\0';
-    std::vector<Item> all;
+    const std::string ours = origin ? "_" + std::string(*origin) + '\0' : "_";
+    Items all;
     const std::unique_ptr<leveldb::Iterator> it(db->NewIterator({}));
     for (it->Seek(ours); it->Valid() && it->key().starts_with(ours); it->Next()) {
-        const auto k = it->key(), v = it->value();
-        auto key = text({k.data() + ours.size(), k.size() - ours.size()}), value = text({v.data(), v.size()});
+        std::string_view k(it->key().data(), it->key().size());
+        const std::string_view v(it->value().data(), it->value().size());
+        k.remove_prefix(ours.size());
+        if (!origin) k.remove_prefix(std::min(k.find('\0'), k.size() - 1) + 1);
+        auto key = text(k), value = text(v);
         if (key && value) all.push_back({std::move(*key), std::move(*value)});
     }
-    if (!it->status().ok()) return Lost{"read: " + it->status().ToString()};
-    if (all.empty()) return Nothing{};
-    // What the app would fetch again goes last: should there not be room for all of it, that's what stays behind.
+    if (!it->status().ok()) return std::unexpected("read: " + it->status().ToString());
+    return all;
+}
+
+/// Somebody has said where they are (src/lib/first-visit.ts), or saved places.
+bool has_place(const Items& all) {
+    return std::ranges::any_of(all, [](const Item& i) {
+        if (i.key != "stormcentral:v1" && i.key != "stormcentral:alerts:v1") return false;
+        const Json v = parse(i.value);
+        const auto& state = field(v, "state");
+        if (i.key == "stormcentral:alerts:v1") return field(state, "places").is_array() && !field(state, "places").empty();
+        const auto source = text_or(field(field(state, "location"), "source"));
+        return is_true(field(state, "placeAsked")) || source == "search" || source == "gps";
+    });
+}
+
+/// What the app would fetch again goes last: should there not be room for all of it, that's what stays behind.
+Items in_order(Items all) {
     std::ranges::stable_sort(all, {}, [](const Item& i) { return std::pair(i.key.starts_with("stormcentral:feed:") || i.key == "stormcentral:queries", i.value.size()); });
     return all;
+}
+
+fs::path copies_dir(const fs::path& dir) { return dir / "Storage copies"; }
+/// The newest first. Each is named by when it was made.
+std::vector<fs::path> copies(const fs::path& dir) {
+    std::vector<std::pair<uint64_t, fs::path>> all;
+    std::error_code e;
+    for (fs::directory_iterator it(copies_dir(dir), e); !e && it != fs::directory_iterator(); it.increment(e)) {
+        const auto name = to_utf8(it->path().filename());
+        uint64_t at = 0;
+        const auto [end, wrong] = std::from_chars(name.data(), name.data() + name.size(), at);
+        if (wrong == std::errc() && end == name.data() + name.size()) all.emplace_back(at, it->path());
+    }
+    std::ranges::sort(all, std::greater());
+    std::vector<fs::path> out;
+    for (auto& [at, path] : all) out.push_back(std::move(path));
+    return out;
 }
 
 Kept<Cookie> read_cookies(const fs::path& file, const std::string& host) {
@@ -127,13 +177,13 @@ Kept<Cookie> read_cookies(const fs::path& file, const std::string& host) {
 
 bool OldApp::is_there() const {
     std::error_code e;
-    return fs::is_directory(storage_dir(dir), e) || cookies_file(dir);
+    return fs::is_directory(storage_dir(dir), e) || !copies(dir).empty() || cookies_file(dir);
 }
 
 void OldApp::forget(bool all) const {
     constexpr const char* copies[] = {"Cache", "Code Cache", "GPUCache", "GPUPersistentCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "Service Worker", "Shared Dictionary", "blob_storage", "Crashpad", "component_crx_cache"};
     constexpr const char* rest[] = {
-        "Local Storage", "Session Storage", "IndexedDB", "WebStorage", "Network", "Cookies", "Cookies-journal", "Trust Tokens", "Trust Tokens-journal", "DIPS", "DIPS-wal", "DIPS-shm", "SharedStorage", "Preferences", "Local State", "Network Persistent State",
+        "Storage copies", "Local Storage", "Session Storage", "IndexedDB", "WebStorage", "Network", "Cookies", "Cookies-journal", "Trust Tokens", "Trust Tokens-journal", "DIPS", "DIPS-wal", "DIPS-shm", "SharedStorage", "Preferences", "Local State", "Network Persistent State",
         "TransportSecurity", "Dictionaries", "declarative_performance_observer.db", "declarative_performance_observer.db-journal", "lockfile", "DevToolsActivePort",
     };
     std::error_code e;
@@ -145,7 +195,29 @@ void OldApp::forget(bool all) const {
 Kept<Item> OldApp::storage(std::string_view origin) const {
     std::error_code e;
     const auto from = storage_dir(dir);
-    return fs::is_directory(from, e) ? read_storage(from, origin) : Nothing{};
+    auto found = fs::is_directory(from, e) ? entries(files_of(from), origin) : Items();
+    // An older copy of it, where the place is missing now: that's what people can't do without.
+    if (!found || !has_place(*found))
+        for (const auto& copy : copies(dir))
+            if (auto all = entries(files_of(copy / "leveldb"), origin); all && has_place(*all)) return in_order(std::move(*all));
+    if (!found) return Lost{found.error()};
+    if (found->empty()) return Nothing{};
+    return in_order(std::move(*found));
+}
+
+bool OldApp::keep_copy() const {
+    // From under a running app it can be half of something: only one that can be read is worth keeping.
+    const auto files = files_of(storage_dir(dir));
+    const auto all = entries(files, {});
+    if (!all || !has_place(*all)) return false;
+    const auto to = copies_dir(dir) / std::to_string(now());
+    std::error_code e;
+    fs::remove_all(to, e);
+    for (const auto& [name, bytes] : *files)
+        if (!write_whole(to / "leveldb" / from_utf8(name), bytes)) return fs::remove_all(to, e), false;
+    const auto kept = copies(dir);
+    for (size_t i = 4; i < kept.size(); i++) fs::remove_all(kept[i], e);
+    return true;
 }
 
 Kept<Cookie> OldApp::cookies(std::string_view site, const fs::path& temp) const {

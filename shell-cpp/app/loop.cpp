@@ -54,6 +54,8 @@ LRESULT CALLBACK Loop::hear(HWND w, UINT what, WPARAM a, LPARAM b) {
     if (what == WM_NCCREATE) SetWindowLongPtrW(w, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(reinterpret_cast<const CREATESTRUCTW*>(b)->lpCreateParams));
     if (auto* me = reinterpret_cast<Loop*>(GetWindowLongPtrW(w, GWLP_USERDATA))) {
         if (what == WM_WORK) return me->work(), 0;
+        // Whoever closes all windows of a program means those one can see.
+        if (what == WM_CLOSE) return 0;
         if (me->on_message && me->on_message(what, a, b)) return 0;
     }
     return DefWindowProcW(w, what, a, b);

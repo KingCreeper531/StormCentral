@@ -1,5 +1,6 @@
 #include "install.h"
 #include "http.h"
+#include "moving.h"
 #include "pages.h"
 #include "registry.h"
 #include "win.h"
@@ -189,6 +190,8 @@ fs::path place() {
 }
 bool is_installed() { return same(win::program().parent_path(), place()); }
 
+void wait_until_ended(std::chrono::seconds patience) { (void)ends_within(place(), patience); }
+
 std::wstring mend_line(const Folders& f) {
     return std::format(LR"(/d /c if not exist "{0}\{3}" (if exist "{1}\{3}" (move "{1}" "{0}") else (move "{2}" "{0}")))", f.dir.wstring(), f.fresh.wstring(), f.previous.wstring(), PROGRAM);
 }
@@ -198,6 +201,8 @@ std::expected<void, Trouble> install(std::string_view program, std::string_view 
     const auto wrong = [](Trouble::What what, std::string why = {}) { return std::unexpected(Trouble{what, std::move(why)}); };
     const bool old = is_electron(f.dir);
     log.say(std::format("setup: {} into {} ({})", version, to_utf8(f.dir), old ? "over the Electron app" : is_there(f.dir / PROGRAM) ? "over an older version" : "new here"));
+    // First of all, whatever comes: the places and settings of the app that's there.
+    if (old) log.say(moving::OldApp{win::roaming_dir() / L"StormCentral"}.keep_copy() ? "setup: a copy of the places and settings is kept" : "setup: no copy of the places and settings: there are none, or they can't be read");
     if (!has_web_view()) {
         log.say("setup: WebView2 is missing, getting it from Microsoft");
         if (const auto got = get_web_view(); !got) return wrong(Trouble::NoWebView, got.error());

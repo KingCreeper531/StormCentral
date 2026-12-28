@@ -17,16 +17,16 @@ add_library(win STATIC win/http.cpp win/registry.cpp win/sha.cpp win/win.cpp)
 target_include_directories(win PUBLIC win)
 target_link_libraries(win PUBLIC core winhttp bcrypt ole32 shell32 user32 advapi32)
 
-add_library(install STATIC install/install.cpp)
-target_include_directories(install PUBLIC install)
-target_link_libraries(install PUBLIC win propsys)
+add_library(installing STATIC install/install.cpp)
+target_include_directories(installing PUBLIC install)
+target_link_libraries(installing PUBLIC win propsys)
 
 add_library(webview2 INTERFACE)
 target_include_directories(webview2 SYSTEM INTERFACE ${webview2_SOURCE_DIR}/build/native/include)
 target_link_libraries(webview2 INTERFACE ${webview2_SOURCE_DIR}/build/native/x64/WebView2LoaderStatic.lib version)
 
 add_executable(StormCentral app/app.cpp app/dialog.cpp app/instance.cpp app/login.cpp app/loop.cpp app/main.cpp app/notes.cpp app/outside.cpp app/panes.cpp app/picture.cpp app/rest.cpp app/tray_icon.cpp app/updates.cpp app/view.cpp app/window.cpp app/words.cpp)
-target_link_libraries(StormCentral PRIVATE install watch webview2 comctl32 dwmapi windowscodecs gdi32 runtimeobject)
+target_link_libraries(StormCentral PRIVATE installing watch webview2 comctl32 dwmapi windowscodecs gdi32 runtimeobject)
 target_compile_definitions(StormCentral PRIVATE STORM_VERSION="${STORM_VERSION}" STORM_REPO="${STORM_REPO}" STORM_URL="${STORM_URL}" STORM_BACKUP_URL="${STORM_BACKUP_URL}")
 if(STORM_KIND STREQUAL "tests")
   target_sources(StormCentral PRIVATE app/tests.cpp)
@@ -38,7 +38,7 @@ endif()
 program(StormCentral "Storm Central" StormCentral.exe "RES_TRAY RCDATA \"${ROOT}/desktop/assets/tray@2x.png\"\nRES_WATCH RCDATA \"${STORM_WATCH}\"\nRES_LICENSES RCDATA \"${STORM_LICENSES}\"" ${STORM_WATCH} ${STORM_LICENSES})
 
 add_executable(storm-setup EXCLUDE_FROM_ALL setup/main.cpp)
-target_link_libraries(storm-setup PRIVATE install comctl32)
+target_link_libraries(storm-setup PRIVATE installing comctl32)
 target_compile_definitions(storm-setup PRIVATE STORM_VERSION="${STORM_VERSION}")
 if(NOT STORM_APP)
   # A place that's the same in every kind of build tool.
@@ -51,6 +51,6 @@ program(storm-setup "Storm Central Setup" StormCentral-Setup.exe "RES_APP RCDATA
 set_target_properties(storm-setup PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${CMAKE_CURRENT_BINARY_DIR}/app>)
 
 target_sources(storm-tests PRIVATE tests/windows_test.cpp app/notes.cpp app/picture.cpp)
-target_link_libraries(storm-tests PRIVATE install windowscodecs gdi32 runtimeobject)
+target_link_libraries(storm-tests PRIVATE installing windowscodecs gdi32 runtimeobject)
 target_include_directories(storm-tests PRIVATE app)
 target_compile_definitions(storm-tests PRIVATE STORM_ROOT="${ROOT}")

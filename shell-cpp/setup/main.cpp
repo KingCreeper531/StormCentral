@@ -79,6 +79,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         if (!silent) sorry(went.error(), spanish, is_there);
     }
     // Whoever was asked to restart gets an app back, the old one if need be.
-    if (open && is_there && (went || updated)) win::start(exe, updated ? L"--updated" : L"");
+    if (!open || !is_there || (!went && !updated)) return went ? 0 : 2;
+    if (!went) install::wait_until_ended(std::chrono::seconds(15));
+    win::start(exe, updated ? L"--updated" : L"");
     return went ? 0 : 2;
 }

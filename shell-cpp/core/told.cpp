@@ -2,6 +2,11 @@
 #include <format>
 
 namespace storm::told {
+std::string seen(bool is) {
+    return std::format(R"js((()=>{{if(localStorage.getItem("stormcentral:alerts:watching")==null||(Object.getOwnPropertyDescriptor(document,"hidden")===undefined)==={})return;{}document.dispatchEvent(new Event("visibilitychange"))}})())js", is,
+                       is ? "delete document.hidden;delete document.visibilityState;" : R"js(Object.defineProperty(document,"hidden",{configurable:true,get:()=>true});Object.defineProperty(document,"visibilityState",{configurable:true,get:()=>"hidden"});)js");
+}
+
 std::optional<std::map<std::string, std::string>> read(std::string_view answer) {
     Json all = parse(answer);
     if (const auto* s = text_of(all)) all = parse(std::string(*s));

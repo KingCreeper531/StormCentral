@@ -9,6 +9,8 @@ struct Settings {
     bool close_to_tray = true;
     bool launch_at_login = false;
     bool tray_hint_shown = false;
+    /// The page put away in the tray. Only in the file: false, and the page stays.
+    bool put_away = true;
     bool operator==(const Settings&) const = default;
 };
 

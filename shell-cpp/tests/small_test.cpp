@@ -20,7 +20,9 @@ TEST(reads_what_the_old_app_wrote_and_mends_the_rest) {
     CHECK(Store(file).get() == Settings());
     write_whole(file, R"({"closeToTray": false, "launchAtLogin": "yes", "trayHintShown": true, "later": 5})");
     Store s(file);
-    CHECK(s.get() == Settings{false, false, true});
+    CHECK(s.get() == Settings{false, false, true, true});
+    write_whole(d.path / "stays.json", R"({"putAway": false})");
+    CHECK(!Store(d.path / "stays.json").get().put_away);
     auto now = s.get();
     now.launch_at_login = true;
     CHECK(s.set(now));
@@ -141,4 +143,7 @@ TEST(the_bar_reads_on_any_color) {
     CHECK(pages::back_color({}) == pages::FRAME && pages::back_color("#zz0000") == pages::FRAME);
     const auto b = pages::bar({"https://example.com/", "#f4f1e8", true});
     CHECK(count(b, "Abrir en tu navegador") == 2 && count(b, "background:#f4f1e8;color:#14171c") == 1 && count(b, "{{") == 0);
+}
+TEST(tells_the_page_whether_its_seen) {
+    CHECK(count(told::seen(true), "===undefined)===true)return;delete document.hidden;") == 1 && count(told::seen(false), "===false)return;Object.defineProperty(document,\"hidden\"") == 1);
 }
