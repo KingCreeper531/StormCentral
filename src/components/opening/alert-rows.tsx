@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { alertMeaning } from "@/lib/alert-meaning";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
-import { alertRow, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
+import { alertRow, moreWords, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
 import { isFlooding, outsideLine, slabLevel } from "@/lib/warning-advice";
 import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
@@ -151,7 +151,7 @@ export function OtherAlerts({
               className={cn("on-frame flex min-h-11 w-full items-center gap-[9px] border-t border-line text-left text-sm font-medium transition-[filter] hover:brightness-110 print:hidden", PAD)}
             >
               <ChevronDown className={cn("size-5 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
-              {open ? t("Show fewer") : t("{n} more", { n: rest.length })}
+              {open ? t("Show fewer") : (moreWords(rest.map((r) => r.alert), t) ?? t("{n} more", { n: rest.length }))}
             </button>
           )}
           {/* On paper all of them. */}

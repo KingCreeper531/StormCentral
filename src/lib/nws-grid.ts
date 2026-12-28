@@ -80,43 +80,35 @@ const cloudCode = (sky: number | null) => (sky == null ? null : sky < 20 ? 0 : s
 /** Words for "it may": the sky is shown instead, and the chance says the rest. */
 const MAYBE = new Set(["slight_chance", "chance", "isolated", "scattered", "patchy"]);
 
+const BY_FORCE: Record<string, readonly [light: number, moderate: number, heavy: number]> = {
+  thunderstorms: [95, 95, 95],
+  freezing_rain: [66, 66, 67],
+  freezing_drizzle: [56, 56, 57],
+  sleet: [66, 66, 67],
+  snow: [71, 73, 75],
+  blizzard: [71, 73, 75],
+  snow_showers: [85, 85, 86],
+  rain: [61, 63, 65],
+  rain_showers: [80, 81, 82],
+  drizzle: [51, 53, 55],
+  freezing_fog: [48, 48, 48],
+  fog: [45, 45, 45],
+};
+/** What leads when several fall in one hour, whatever their codes' numbers: rain showers (80) hid freezing rain (66). */
+const FIRST: readonly RegExp[] = [/^thunder/, /^freezing_(rain|drizzle)/];
+
 /** The forecaster's weather for an hour as a WMO code, for our icons; null when it's just the sky. */
 export function wmoOf(items: readonly WeatherItem[] | null | undefined): number | null {
-  let worst: number | null = null;
-  for (const { coverage, weather, intensity } of items ?? []) {
-    if (!weather || (coverage && MAYBE.has(coverage))) continue;
-    const step = intensity === "heavy" ? 2 : intensity === "light" || intensity === "very_light" ? 0 : 1;
-    const code =
-      weather === "thunderstorms"
-        ? 95
-        : weather === "snow" || weather === "blizzard"
-          ? [71, 73, 75][step]!
-          : weather === "snow_showers"
-            ? step === 2
-              ? 86
-              : 85
-            : weather === "freezing_rain" || weather === "sleet"
-              ? step === 2
-                ? 67
-                : 66
-              : weather === "freezing_drizzle"
-                ? step === 2
-                  ? 57
-                  : 56
-                : weather === "rain"
-                  ? [61, 63, 65][step]!
-                  : weather === "rain_showers"
-                    ? [80, 81, 82][step]!
-                    : weather === "drizzle"
-                      ? [51, 53, 55][step]!
-                      : weather === "freezing_fog"
-                        ? 48
-                        : weather === "fog"
-                          ? 45
-                          : null;
-    if (code != null && (worst == null || code > worst)) worst = code;
-  }
-  return worst;
+  const all = (items ?? []).flatMap(({ coverage, weather, intensity }) => {
+    const codes = weather && !(coverage && MAYBE.has(coverage)) ? BY_FORCE[weather] : undefined;
+    return codes ? [{ weather: weather!, code: codes[intensity === "heavy" ? 2 : intensity === "light" || intensity === "very_light" ? 0 : 1] }] : [];
+  });
+  const worst = (list: typeof all) => (list.length ? Math.max(...list.map((x) => x.code)) : null);
+  for (const kind of FIRST) if (all.some((x) => kind.test(x.weather))) return worst(all.filter((x) => kind.test(x.weather)));
+  const snow = all.filter((x) => /^(snow|blizzard)/.test(x.weather));
+  // Heavy snow keeps its name, whatever else falls; lighter with rain in the same hour is "Rain and snow".
+  if (snow.length && all.some((x) => /^(rain|drizzle)/.test(x.weather))) return snow.some((x) => x.code === 75 || x.code === 86) ? worst(snow) : 68;
+  return worst(all);
 }
 
 /** The grid forecast for one place in the app's shape (pure). */
