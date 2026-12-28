@@ -293,6 +293,23 @@ async function comesAndGoes(browser) {
   await p.close();
 }
 
+/** An old storm, chosen with the arrow keys alone, and the way back. */
+async function archive(browser) {
+  const p = await open(browser, "Archive", { sky: { warned: false }, mode: "severe" });
+  const { page, check, comes, focus, press } = p;
+  for (const name of ["More", "Tools", "Radar archive"]) await press(page.getByRole("button", { name, exact: true }));
+  const storms = page.getByRole("combobox", { name: "Notable storms" });
+  await comes("the storms are a list", storms);
+  await storms.focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+  check("the arrow keys go through them without leaving", (await storms.count()) === 1 && (await storms.evaluate((e) => e.selectedIndex)) === 3);
+  await page.keyboard.press("Enter");
+  await comes("Enter shows it", page.getByRole("button", { name: /^April 27, 2011|^Apr 27, 2011/ }));
+  await press(page.getByRole("button", { name: "Live", exact: true }));
+  check("the way back leaves the focus on the map", await until(async () => /: Map/.test(await focus())), await focus());
+  await p.close();
+}
+
 /** The weather service's English words, on a Spanish page: a Spanish voice has to know. */
 async function spanish(browser) {
   const p = await open(browser, "Spanish", { sky: { warned: true }, language: "es" });
@@ -320,7 +337,7 @@ let browser;
 try {
   if (!(await until(() => fetch(BASE).then((r) => r.ok, () => false), 30_000))) throw new Error(`Nothing answers at ${BASE}. Was it built (npm run build)?`);
   browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-  const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => spanish(browser)];
+  const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => archive(browser), () => spanish(browser)];
   // Three at a time: more, and a slow computer isn't in time.
   await Promise.all([0, 1, 2].map(async () => {
     for (let way; (way = ways.shift()); ) await way().catch((err) => wrong.push(`A way stopped: ${err.message.split("\n")[0]}`));
