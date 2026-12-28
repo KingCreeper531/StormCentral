@@ -223,6 +223,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
     <div
       {...MAP_OVERLAY}
       data-chrome
+      data-map-notes
       className={cn("on-frame map-cards pointer-events-none flex min-w-0 flex-col items-start gap-2 empty:hidden [&>*]:pointer-events-auto [&>*]:max-w-full [&>.overlay]:rounded-[9px]", className)}
     >
       {legends && <LayerLegends data={d} />}

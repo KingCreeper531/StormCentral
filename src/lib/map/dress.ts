@@ -65,8 +65,8 @@ export const SLOTS = {
 } as const;
 const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.buildings, SLOTS.storm, SLOTS.signs, SLOTS.tropical, SLOTS.warnings, SLOTS.quiet, SLOTS.words];
 const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris];
-/** The layer of our own map that names the states (../own-map/style). */
-const STATE_NAMES = "place_state";
+/** The layers of our own map that name the states and islands (../own-map/style). */
+const STATE_NAMES = ["place_state", "place_island"];
 const marker = (id: string): BaseLayer => ({ id, type: "background", layout: { visibility: "none" }, paint: { "background-opacity": 0 } });
 
 /** The place whose name the marker carries. */
@@ -122,9 +122,9 @@ export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dar
   const lines = streetLines(baseLayers, look.streets ?? [], inkOf(look.dark, look.style.basemap), look.style.counties) as unknown as BaseLayer[];
   // Over the rain and under everything that tells of a storm. MapLibre gives room to what lies higher first: over them,
   // the states pushed lightning and a hurricane's name off the map.
-  const states = layers.filter((l) => l.id === STATE_NAMES);
+  const states = layers.filter((l) => STATE_NAMES.includes(l.id));
   const slots = BELOW_LABELS.flatMap((id) => [...(id === SLOTS.streets ? lines : id === SLOTS.signs ? states : []), marker(id)]);
-  const rest = layers.filter((l) => l.id !== STATE_NAMES);
+  const rest = layers.filter((l) => !STATE_NAMES.includes(l.id));
   const { early, next } = namesAboveGround(rest);
   const under = next ? rest.findIndex((l) => l.id === next) : rest.length;
   const [below, above] = [rest.slice(0, under).filter((l) => !early.includes(l.id)), [...rest.filter((l) => early.includes(l.id)), ...rest.slice(under)]];

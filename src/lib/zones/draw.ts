@@ -6,7 +6,7 @@
  */
 import type { Feature, MultiLineString, Position } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
-import { alertCategory, isUnknownDanger, officialOrder } from "../alerts";
+import { alertCategory, isOrder, isUnknownDanger, officialOrder } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { distanceToEdgeKm, geometryContains, type PolygonalGeometry } from "../geo";
 import { dangerRank, isStormWatch } from "../warning-advice";
@@ -60,8 +60,6 @@ function placeOf({ event }: WeatherAlert): number {
   return n;
 }
 
-/** Somebody has to leave, or stay inside, now: whatever the weather is there. */
-const ORDER = /^(?:Evacuation Immediate|Civil (?:Emergency Message|Danger Warning)|Local Area Emergency|(?:Shelter In Place|Nuclear Power Plant|Radiological Hazard|Hazardous Materials|Law Enforcement|Fire) Warning)$/;
 /**
  * How serious an area alert is where it shares the ground with others: only the first one's wash is there, and its edge
  * lies on top. The rank of the lists isn't enough for that. Orders and emergencies come first (theirs is the rank of any
@@ -69,7 +67,7 @@ const ORDER = /^(?:Evacuation Immediate|Civil (?:Emergency Message|Danger Warnin
  * thunderstorms, which stands above most warnings in every list.
  */
 function seriousness(a: WeatherAlert): number {
-  const order = ORDER.test(a.event) || isUnknownDanger(a.event) || a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS");
+  const order = isOrder(a.event) || isUnknownDanger(a.event) || a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS");
   const warning = (a.category ?? alertCategory(a.event)) === "warning" || a.event.endsWith("Warning") || isStormWatch(a);
   return (order ? 4_000 : warning ? 2_000 : 0) + dangerRank(a) - placeOf(a) / 1_000;
 }
@@ -143,7 +141,8 @@ const paint: Painter["paint"] = (all, plain) => {
     made.set(a.id, { key, features });
     return features.filter(hasShape);
   });
-  for (const id of made.keys()) if (!still.has(id)) made.delete(id);
+  // (Not after a call without any: that was for some of the map's alerts only.)
+  if (still.size) for (const id of made.keys()) if (!still.has(id)) made.delete(id);
   return out.reverse().flat();
 };
 const KINDS = ["", "w:", "e:"];

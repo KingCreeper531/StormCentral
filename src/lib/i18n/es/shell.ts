@@ -11,6 +11,7 @@ export const SHELL: Record<string, string> = {
   "{app} is available.": "{app} está disponible.",
   "Update now": "Actualizar ahora",
   "{page} couldn't be loaded. Check your connection.": "No se pudo cargar {page}. Revisa tu conexión.",
+  "A warning is in effect here, and this page can't show it. Reload the page.": "Hay un aviso vigente aquí y esta página no puede mostrarlo. Recarga la página.",
   "There's a new version of Storm Central. Reload the page to go on.": "Hay una versión nueva de Storm Central. Recarga la página para continuar.",
   Reload: "Recargar",
   "Weather alerts couldn't be loaded": "No se pudieron cargar las alertas del tiempo",

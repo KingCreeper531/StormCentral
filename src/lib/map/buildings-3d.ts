@@ -82,11 +82,11 @@ const LAID_DOWN = new Set(["fill", "line", "raster", "hillshade", "color-relief"
  * everything that is laid over it. On terrain solid ones go under the first sign or name: what lies flat stays
  * together there, as the ground is painted anew for each break in it. Thin ones go right over the last area or line, be it a warning, a storm's
  * path or a line somebody measures, so that none is ever hidden; the signs over that stay as bright as they are.
- * `own`: buildings in colors of their own stand over what lies on the ground in the same colors, or it would paint them over.
+ * `over`: they stand on what lies on the ground there, a past tornado's colors or a storm's shadow, or it would paint them over.
  */
-export function buildings3dBefore(layers: readonly { id: string; type: string }[], terrain: boolean, thin: boolean, own = false): string | undefined {
+export function buildings3dBefore(layers: readonly { id: string; type: string }[], terrain: boolean, thin: boolean, over = false): string | undefined {
   const others = layers.filter((l) => !l.id.startsWith(BUILDINGS_3D_ID));
-  if (!terrain) return others.find((l) => l.id === (own ? SLOTS.buildings : SLOTS.base))?.id;
+  if (!terrain) return others.find((l) => l.id === (over ? SLOTS.buildings : SLOTS.base))?.id;
   const at = (slot: string) => others.findIndex((l) => l.id === slot);
   if (!thin) return others.slice(at(SLOTS.base)).find((l) => l.type === "symbol")?.id;
   return others[Math.max(others.findLastIndex((l) => LAID_DOWN.has(l.type)), at(SLOTS.warnings)) + 1]?.id;

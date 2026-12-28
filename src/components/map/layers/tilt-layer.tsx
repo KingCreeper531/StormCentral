@@ -34,7 +34,7 @@ export function TiltLayer({ style, horizon }: { style: MapStyle; horizon: boolea
     if (!mapAlive(map)) return;
     // A map made while 3D is on already has the tilt it should have, also a flat one (map-view.tsx).
     const locked = map.getMaxPitch() === 0;
-    // One made at the horizon stays there.
+    // One made at the horizon stays there, and for a storm in 3D it's higher already.
     map.setMaxPitch(Math.max(MAX_PITCH, map.getMaxPitch()));
     map.dragRotate.enable();
     map.touchPitch.enable();
@@ -64,17 +64,20 @@ export function TiltLayer({ style, horizon }: { style: MapStyle; horizon: boolea
       else flat();
     };
   }, [map]);
+  // Down to the horizon.
   useEffect(() => {
-    if (!mapAlive(map)) return;
-    if (!far) return void (map.getMaxPitch() > MAX_PITCH && map.setMaxPitch(MAX_PITCH));
+    if (!mapAlive(map) || !far) return;
     map.setMaxPitch(HORIZON_PITCH);
     map.setTransformCameraUpdate(({ zoom, pitch }) => (pitch > maxPitchAt(zoom) ? { pitch: maxPitchAt(zoom) } : {}));
-    const back = trueBounds(map);
     return () => {
-      back();
-      if (mapAlive(map)) map.setTransformCameraUpdate(null);
+      if (!mapAlive(map)) return;
+      map.setTransformCameraUpdate(null);
+      // On its way to flat it goes on from where it is. For a storm in 3D it's opened further right after this (radar/storm-3d).
+      if (map.dragRotate.isEnabled()) map.setMaxPitch(MAX_PITCH);
     };
   }, [map, far]);
+  // Also for a storm in 3D, which is looked at from lower down (radar/storm-3d).
+  useEffect(() => (mapAlive(map) ? trueBounds(map) : undefined), [map]);
   // Mountains come to a map that could tilt already, for its buildings, and lies flat far out.
   const { terrain3d } = style;
   const had = useRef(terrain3d);

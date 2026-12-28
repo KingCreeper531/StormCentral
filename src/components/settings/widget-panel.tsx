@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { qk } from "@/hooks/queries";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { describeSnapshot } from "@/lib/alerting/engine";
-import { readShared, writeShared } from "@/lib/native/runner-bridge";
+import { forEveryApp, readShared, writeShared } from "@/lib/native/runner-bridge";
 import { buildWidget } from "../alerts/alert-checks";
 import { useT } from "@/lib/i18n/use-t";
 import { isNativeApp } from "@/lib/platform";
@@ -41,7 +41,7 @@ export function WidgetPanel() {
       const { location: loc, units } = useAppStore.getState();
       const f = qc.getQueryData<Forecast>(qk.forecast(loc)) ?? null;
       const snap = buildWidget(qc, loc, units.temp, t.lang);
-      await writeShared({ widget: JSON.stringify(snap) });
+      await writeShared({ widget: JSON.stringify(forEveryApp(snap)) });
       const back = await readShared("widget");
       if (!back) throw new Error(t("saved, but reading it back returned nothing"));
       const snapshot = describeSnapshot(snap);

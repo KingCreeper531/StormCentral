@@ -237,7 +237,7 @@ final class AlertReader {
 
         JSONObject out = new JSONObject();
         out.put("id", first(text(p.opt("id")), lastPart(raw.opt("id")), lastPart(p.opt("@id")), event + "-" + sent + "-" + first(line, text(p.opt("areaDesc")))));
-        out.put("event", event).put("sent", sent).put("onset", zoned(p.opt("onset"))).put("ends", ends);
+        out.put("event", event).put("sent", sent).put("onset", zoned(p.opt("onset"))).put("severity", text(p.opt("severity"))).put("ends", ends);
         out.put("expires", endless ? "" : first(zoned(p.opt("expires")), ends));
         out.put("messageType", cancels ? "Cancel" : type).put("headline", headline).put("areaDesc", text(p.opt("areaDesc")));
         out.put("description", text(p.opt("description"))).put("references", references).put("parameters", params);

@@ -10,6 +10,7 @@ import { mapSun } from "@/lib/map/sun";
 import { weatherInView, weatherLayers } from "@/lib/map/weather-in-view";
 import { HOUSES_SOURCE } from "@/lib/own-map/style";
 import { useAppStore } from "@/store/app-store";
+import { standsAlone, useStorm3d } from "@/store/storm-3d-store";
 import { mapAlive, useMapContext } from "../map-view";
 import { loadOwnMap } from "../own-map-code";
 
@@ -31,11 +32,11 @@ const layersOf = (map: MlMap) =>
  * Puts the buildings where they belong now, and right under them what lies on the streets. Does nothing when all is
  * there. `was`: the layer each came before, to go back to, from the ground up.
  */
-function place(map: MlMap, terrain: boolean, weather: boolean, own: boolean, was: Map<string, string | undefined>) {
+function place(map: MlMap, terrain: boolean, weather: boolean, over: boolean, own: boolean, was: Map<string, string | undefined>) {
   const layers = layersOf(map);
   const buildings = layers.findIndex((l) => l.id === BUILDINGS_3D_ID);
   if (buildings < 0) return;
-  const before = buildings3dBefore(layers, terrain, weather, own);
+  const before = buildings3dBefore(layers, terrain, weather, over);
   if (layers[buildings + 1]?.id !== before) map.moveLayer(BUILDINGS_3D_ID, before);
   // On terrain no name is moved: its ground has an order of its own.
   const under = terrain || weather || own ? [] : layers.filter(liesOnStreet).map((l) => l.id);
@@ -67,20 +68,24 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
   const { map, baseLayers, basemap, dark, satellite } = useMapContext();
   /** Buildings that say something by their color: no weather is on that map, and neither the sun nor lit windows change them. */
   const own = useContext(OwnHouseColors);
+  /** Under a storm in 3D the flat radar is only a pale ground, with the storm's shadow on it: there they stand on that, and it isn't laid over them. */
+  const storm = useStorm3d((s) => s.map === map && standsAlone(s));
+  const over = !!own || storm;
   const [measured, setLevel] = useState<FrameLevel>("full");
   // Where they are what one came to see, all of them stand, also on a slow phone: that map has nothing else to draw.
   const level = own ? "full" : measured;
   /** On terrain there is, as long as nobody has looked: solid buildings would hide it. */
-  const [weather, setWeather] = useState(terrain);
+  const [found, setWeather] = useState(terrain);
+  const weather = found && !storm;
   /** Rain, a warning or a report in the picture: no light stands beside its color, where it could be taken for a storm's core. */
   const [warned, setWarned] = useState(true);
   const [night, setNight] = useState(false);
   const lit = !own && night && dark && !satellite && !warned && !weather && level === "full";
   const litNow = useRef(lit);
-  const look = useRef({ dark, satellite, terrain, weather, level, own });
+  const look = useRef({ dark, satellite, terrain, weather, level, own, over });
   const moved = useRef(new Map<string, string | undefined>());
   useEffect(() => {
-    look.current = { dark, satellite, terrain, weather, level, own };
+    look.current = { dark, satellite, terrain, weather, level, own, over };
     litNow.current = lit;
   });
   useEffect(() => (map ? frameBudget(map).join(BUILDINGS_3D_ID, setLevel) : undefined), [map]);
@@ -90,7 +95,7 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
     const layer = buildings3dLayer(baseLayers, look.current);
     if (!layer || map.getLayer(BUILDINGS_3D_ID) || !map.getSource(layer.source as string)) return;
     const was = (moved.current = new Map());
-    map.addLayer(layer as unknown as AddLayerObject, buildings3dBefore(layersOf(map), look.current.terrain, look.current.weather, !!look.current.own));
+    map.addLayer(layer as unknown as AddLayerObject, buildings3dBefore(layersOf(map), look.current.terrain, look.current.weather, look.current.over));
     // Abroad the houses on the map were CARTO's until now. A source that was just drawn from waits for the next picture:
     // what is asked of it before that is lost.
     if (layer.source === HOUSES_SOURCE)
@@ -112,11 +117,11 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
   // Layers that come later (a storm's path one taps, a measured way, streets switched on) have to find their place too.
   useEffect(() => {
     if (!mapAlive(map)) return;
-    const look = () => mapAlive(map) && place(map, terrain, weather, !!own, moved.current);
+    const look = () => mapAlive(map) && place(map, terrain, weather, over, !!own, moved.current);
     look();
     map.on("styledata", look);
     return () => void map.off("styledata", look);
-  }, [map, baseLayers, terrain, weather, own]);
+  }, [map, baseLayers, terrain, weather, over, own]);
 
   // On terrain rain and warnings have to show through at once, and lit windows go out for them: so they're looked for while
   // the map moves too. It only goes back to solid when it rests.

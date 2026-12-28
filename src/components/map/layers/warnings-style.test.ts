@@ -1,8 +1,11 @@
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-import { HAZARD_COLORS } from "@/lib/alerts";
+import { HAZARD_COLORS, isOrder } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
+import { contrast } from "@/lib/map-mark-colors";
 import { evaluate } from "@/lib/map/paint2d";
+import { apart, blend, rgb } from "@/lib/radar/eyes.fixture";
+import { FAMILIES } from "@/lib/radar/products";
 import { floodFeatures, tickLayers, TICKS_SRC } from "./flood-ticks";
 import { NEAR, SELECTED, warningFeatures, warningLayers, WARNINGS_SRC } from "./warnings-style";
 
@@ -65,21 +68,78 @@ describe("the warnings on the map", () => {
     it("from afar all lines are as they were, with no thick bar on the way in", () => {
       for (const zoom of [4, 5, 6, 6.99]) {
         const [plain] = Object.values(px("warn-line", zoom));
-        expect(Object.values(px("warn-line", zoom, tornado)), `zoom ${zoom}`).toEqual([plain]);
+        expect(Object.values(px("warn-tornado", zoom, tornado)).slice(1), `zoom ${zoom}`).toEqual([plain]);
         expect(plain).toBeLessThan(3.1);
       }
     });
 
     it("none is ever paler than a plain one, and an emergency is the boldest", () => {
       for (const zoom of [7, 7.5, 8, 9, 14]) {
-        const red = (a = {}) => px("warn-line", zoom, a)["warn-line"]! - (px("warn-double", zoom, a)["warn-double"] ?? 0);
+        const lineOf = (at: number, a: Partial<WeatherAlert>) => (px("warn-line", at, a)["warn-line"] ?? px("warn-tornado", at, a)["warn-tornado"])!;
+        const red = (a = {}) => lineOf(zoom, a) - (px("warn-double", zoom, a)["warn-double"] ?? 0);
         expect(red(tornado), `zoom ${zoom}`).toBeGreaterThan(1.4 * red());
         expect(red(observed)).toBe(red(tornado));
         expect(red(pds)).toBeGreaterThan(1.4 * red(tornado));
         // The casing and the selected one's band go along.
-        for (const a of [{}, tornado, pds]) for (const [id, more] of [["warn-casing", 3]] as const) expect(px(id, zoom, a)[id]! - px("warn-line", zoom, a)["warn-line"]!).toBeGreaterThan(more - 0.21);
+        for (const [a, id] of [[{}, "warn-casing"], [tornado, "warn-tornado-casing"], [pds, "warn-tornado-casing"]] as const) expect(px(id, zoom, a)[id]! - lineOf(zoom, a)).toBeGreaterThan(2.79);
       }
       expect(SELECTED.map((id) => warningLayers([]).some((l) => l.id === id))).toEqual([true, true, true, true]);
+    });
+
+    describe("an order to leave or to stay inside", () => {
+      const ORDERS = Object.keys(HAZARD_COLORS).filter(isOrder);
+      const props = (event: string, more = {}) => warningFeatures([alert(event, { event, color: HAZARD_COLORS[event]!, area: true, ...more })]).features[0]!.properties!;
+      const drawn = (p: Record<string, unknown>, zoom: number) => warningLayers([]).filter((l) => zoom >= (l.minzoom ?? 0) && zoom < (l.maxzoom ?? 25) && evaluate((l as { filter?: unknown }).filter, { zoom, props: p, type: "Polygon" }));
+
+      it("is as bold as a storm's warning, whether drawn by hand or for zones, with a band no other has", () => {
+        expect(ORDERS).toEqual(["Shelter In Place Warning", "Evacuation Immediate", "Civil Danger Warning", "Nuclear Power Plant Warning", "Radiological Hazard Warning", "Hazardous Materials Warning", "Fire Warning", "Civil Emergency Message", "Law Enforcement Warning", "Local Area Emergency"]);
+        for (const zoom of [5, 7, 9, 14]) {
+          const [storm] = Object.values(px("warn-line", zoom));
+          for (const more of [{}, { area: false }]) {
+            const p = props("Evacuation Immediate", more);
+            const width = (id: string) => evaluate((drawn(p, zoom).find((l) => l.id.replace("-far", "") === id)!.paint as Record<string, unknown>)["line-width"], { zoom, props: p, type: "Polygon" }) as number;
+            expect(width("warn-order")).toBe(storm);
+            expect(width("warn-order-casing")).toBeGreaterThan(storm! + 2.3);
+            expect(width("warn-order-band")).toBeGreaterThan(width("warn-order-casing") + 2);
+            expect(drawn(p, zoom).filter((l) => l.type === "line")).toHaveLength(3);
+          }
+        }
+        for (const event of ["Severe Thunderstorm Warning", "Flash Flood Warning", "Tornado Warning", "Winter Storm Warning"]) expect(drawn(props(event, { area: false }), 9).map((l) => l.id).join(), event).not.toMatch(/order/);
+      });
+
+      it("lies over every other line and under a tornado warning's, also far out", () => {
+        const ids = warningLayers([]).map((l) => l.id);
+        const at = (id: string) => ids.indexOf(id);
+        for (const far of ["", "-far"]) {
+          expect(at(`warn-order-casing${far}`)).toBeGreaterThan(at("warn-line"));
+          expect(at(`warn-tornado-casing${far}`)).toBeGreaterThan(at("warn-order"));
+        }
+      });
+
+      it("has a line that can be seen on a light map and in its edging, and the weather service's own color around it", () => {
+        for (const event of ORDERS) {
+          const p = props(event) as { color: string; line: string; casing: string };
+          expect(p.color, event).toBe(HAZARD_COLORS[event]);
+          expect(contrast(p.line, "#fafaf8"), event).toBeGreaterThanOrEqual(3);
+          expect(contrast(p.line, p.casing), event).toBeGreaterThanOrEqual(3);
+        }
+        expect(ORDERS.filter((event) => props(event).casing !== "#000000")).toEqual(["Nuclear Power Plant Warning", "Radiological Hazard Warning", "Hazardous Materials Warning"]);
+        // By color it's another than a severe one's, but not by much to an eye without red: that's what the band is for.
+        for (const eyes of ["usual", "protan", "deutan"] as const) expect(apart(rgb(props("Evacuation Immediate").line as string), rgb(HAZARD_COLORS["Severe Thunderstorm Warning"]!), eyes), eyes).toBeGreaterThan(15);
+      });
+
+      it("keeps its wash at every zoom, and the radar's colors stay apart under it", () => {
+        const wash = warningLayers([]).find((l) => l.id === "warn-wash")!.paint as Record<string, unknown>;
+        const strength = (event: string, zoom: number) => evaluate(wash["fill-opacity"], { zoom, props: props(event), type: "Polygon" }) as number;
+        for (const zoom of [4, 10, 12, 16]) {
+          expect(strength("Evacuation Immediate", zoom)).toBeGreaterThan(1.5 * strength("Wind Advisory", 4));
+          expect(strength("Evacuation Immediate", zoom)).toBeLessThan(0.2);
+        }
+        expect(strength("Wind Advisory", 12)).toBe(0);
+        const scale = FAMILIES.reflectivity.legend.map((l) => rgb(l.color));
+        const under = (c: readonly number[]) => blend(c, rgb(HAZARD_COLORS["Evacuation Immediate"]!), strength("Evacuation Immediate", 9));
+        scale.slice(1).forEach((c, i) => expect(apart(under(c), under(scale[i]!), "usual")).toBeGreaterThan(0.7 * apart(c, scale[i]!, "usual")));
+      });
     });
 
     it("only a flash flood warning with an outline of its own has ticks", () => {

@@ -17,6 +17,14 @@ describe("the sky an airport nearby reports", () => {
     expect(skyNear([port({ sky: undefined }), port({ id: "KPWA", lat: 35.44 })], HERE, NOW)!.id).toBe("KPWA");
     for (const none of [[far], [port({ at: NOW - 61 * 60_000 })], [port({ at: NOW + 3_600_000 })], [], undefined]) expect(skyNear(none, HERE, NOW)).toBeNull();
   });
+  it("isn't that of a station on a mountain above it, whose rain and snow aren't the place's either", () => {
+    const [summit, valley] = [port({ id: "KTOP", elevM: 1500 }), port({ id: "KPWA", lat: 35.44, elevM: 420 })];
+    expect(skyNear([summit], { ...HERE, elevM: 390 }, NOW)).toBeNull();
+    expect(skyNear([summit, valley], { ...HERE, elevM: 390 }, NOW)!.id).toBe("KPWA");
+    // Without the place's height the lowest one's stands for it, and one that doesn't tell its own counts.
+    expect(skyNear([summit, valley], HERE, NOW)!.id).toBe("KPWA");
+    expect(skyNear([port()], { ...HERE, elevM: 390 }, NOW)!.id).toBe("KOKC");
+  });
   it("wins over the forecast's word, for now and the hour we're in", () => {
     expect(codes(withSkyNear(forecast(0), NOW, port()))).toEqual([4, [1, 1, 4, 1]]);
     expect(codes(withSkyNear(forecast(3), NOW, port({ sky: 1 })))).toEqual([1, [1, 1, 1, 1]]);

@@ -242,6 +242,8 @@ export const MODES: Record<string, string> = {
   Water: "Agua",
   "Gauge reading": "Lectura del medidor",
   "Water temperature": "Temperatura del agua",
+  "Water this cold takes your breath away. The first minutes are the most dangerous. Wear a life jacket.": "El agua tan fría corta la respiración. Los primeros minutos son los más peligrosos. Ponte un chaleco salvavidas.",
+  "Cold water, by the National Weather Service": "Agua fría, del Servicio Nacional de Meteorología (en inglés)",
   "Roughly estimated from the last day's air: about half the time it's off by {off} or more.":
     "Estimación aproximada según el aire del último día: cerca de la mitad de las veces falla por {off} o más.",
   "No gauge nearby reports the water's temperature.": "Ningún medidor cercano informa la temperatura del agua.",
