@@ -3,18 +3,26 @@
  *
  *   current.json                     which month is in use, and for which squares there are streets
  *   notice.txt                       whose data it is, and its license
- *   2026-12/t/{z}/{x}/{y}.bin        a tile by itself: the world to zoom 8, the US to zoom 10
+ *   2026-12/t/{z}/{x}/{y}.bin        a tile by itself: the world to zoom 6 (before 2027-02: to zoom 8, the US to 10)
+ *   2026-12/w/{x}-{y}.bin            the world's zoom 7 and 8 of one square of zoom 6
+ *   2026-12/n/{x}-{y}.bin            the US's zoom 9 and 10 of one square of zoom 6
  *   2026-12/m/{x}-{y}.bin            the streets, zoom 11 to 15, of one square of zoom 10 (about 30 km wide)
  *   2026-12/h/{x}-{y}.bin            its houses, zoom 14, and their numbers in tiles of their own (numbersId)
  *
- * The m and h files are PMTiles. All end in .bin, because Cloudflare keeps files with that ending by itself.
+ * The w, n, m and h files are PMTiles. All end in .bin, because Cloudflare keeps files with that ending by itself.
  * A month's files never change. Small squares because the list of what is inside comes with the first bytes of a file:
  * one short request for a neighbourhood, where one file for a whole region needs two or three.
  */
 import { tileId, tileOf } from "./pmtiles";
 
 export const WORLD_ZOOM = 8;
-/** The last zoom of tiles by themselves, and the size of the squares closer in. */
+/**
+ * The last zoom of tiles by themselves, in a month with packs. The first map anybody sees is of these: one request each,
+ * and mostly at hand near everybody. Closer in, who is the first to look somewhere waits for a file once and not for
+ * each tile: measured with four tiles in view, the next zoom took 32 ms instead of 250.
+ */
+export const SINGLE_ZOOM = 6;
+/** The last zoom before the streets' files, and the size of their squares. */
 export const CELL_ZOOM = 10;
 export const STREET_ZOOMS = [11, 12, 13, 14, 15] as const;
 export const HOUSE_ZOOM = 14;
@@ -44,6 +52,8 @@ export interface Current {
   cover: Cover;
   /** Squares with a file of houses; the rest of `cover` has none. */
   houses: Cover;
+  /** Zoom 7 to 10 lie in packs (packPath), not as tiles by themselves. */
+  packs?: true;
   /** Months up to this one stay out of use: somebody went back to an older one by hand. The next month comes as usual. */
   skip?: string;
 }
@@ -67,6 +77,8 @@ export interface WorldNote {
 }
 
 export const tilePath = (month: string, z: number, x: number, y: number) => `${month}/t/${z}/${x}/${y}.bin`;
+/** The file zoom 7 to 10 of a month with packs are in. */
+export const packPath = (month: string, z: number, x: number, y: number) => `${month}/${z <= WORLD_ZOOM ? "w" : "n"}/${x >> (z - SINGLE_ZOOM)}-${y >> (z - SINGLE_ZOOM)}.bin`;
 export const cellPath = (month: string, what: "m" | "h" | "f", [x, y]: Cell) => `${month}/${what}/${x}-${y}.bin`;
 
 export function coverOf(cells: Iterable<Cell>): Cover {
@@ -108,7 +120,7 @@ const isCover = (c: unknown): c is Cover => !!c && typeof c === "object" && Obje
 export function readCurrent(raw: unknown): Current | null {
   const c = raw as Partial<Current> | null;
   if (!c || c.version !== 1 || typeof c.month !== "string" || !MONTH.test(c.month) || !isCover(c.cover) || !isCover(c.houses)) return null;
-  return { version: 1, month: c.month, cover: c.cover, houses: c.houses, ...(typeof c.skip === "string" && MONTH.test(c.skip) && { skip: c.skip }) };
+  return { version: 1, month: c.month, cover: c.cover, houses: c.houses, ...(c.packs === true && { packs: true }), ...(typeof c.skip === "string" && MONTH.test(c.skip) && { skip: c.skip }) };
 }
 
 export const WORLD_FOLDER = /^world-\d{4}-\d{2}$/;

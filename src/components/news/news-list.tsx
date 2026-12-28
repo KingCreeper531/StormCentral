@@ -3,7 +3,7 @@
 import { ExternalLink, Newspaper } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useMemo, useState } from "react";
-import { useNews } from "@/hooks/queries";
+import { useNews } from "@/hooks/use-news";
 import { useNow } from "@/hooks/use-now";
 import type { NewsItem, NewsTopic } from "@/lib/feeds/news";
 import { useT } from "@/lib/i18n/use-t";

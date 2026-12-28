@@ -1,6 +1,8 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isTransient, retryDelay, HttpError } from "@/lib/api/http";
-import { pollAgain } from "./registry";
+import { isModeId, pollAgain } from "./registry";
 
 const MIN = 60_000;
 
@@ -58,4 +60,13 @@ describe("pollAgain", () => {
   it("doesn't ask at all in a mode without gauges", () => {
     expect(pollAgain(undefined, { status: "success", data: { refreshing: true } })).toBe(false);
   });
+});
+
+it("every link into the app names a mode there is: \"/?mode=radar\" opened Daily behind the word Radar", () => {
+  const src = path.resolve(import.meta.dirname, "..");
+  const links = readdirSync(src, { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
+    .flatMap((f) => [...readFileSync(path.join(src, f), "utf8").matchAll(/[?&]mode=([a-z]+)/g)].map((m) => ({ f, mode: m[1] })));
+  expect(links.length).toBeGreaterThan(3);
+  expect(links.filter((x) => !isModeId(x.mode))).toEqual([]);
 });

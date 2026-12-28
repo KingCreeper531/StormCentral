@@ -30,7 +30,7 @@ export function GaugePage() {
   const q = useGaugePost(query);
   return (
     <>
-      <PageHead title={q.data ? `${t("River gauge")}: ${q.data.name}` : t("River gauge")} back={{ href: "/?mode=radar", label: t("Radar") }} />
+      <PageHead title={q.data ? `${t("River gauge")}: ${q.data.name}` : t("River gauge")} back={{ href: "/?mode=severe", label: t("Radar") }} />
       {q.data ? <Gauge facts={q.data} asked={q.dataUpdatedAt} failed={q.isRefetchError} /> : q.isError || !query ? <p role="alert" className={TEXT}>{t("This gauge couldn't be loaded.")}</p> : <Skeleton className="h-80 w-full" />}
     </>
   );

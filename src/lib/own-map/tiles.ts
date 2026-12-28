@@ -6,7 +6,7 @@
  * thin line, isn't one of them. A line that hangs never says so: after GIVE_UP_MS without a single byte it has failed.
  * The browser's side is passed in, so all of it can be tested; components/map/own-map-protocol.ts gives it to MapLibre.
  */
-import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, NEAR_ZOOMS, numbersId, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
+import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, NEAR_ZOOMS, numbersId, packPath, readCurrent, readWorld, SINGLE_ZOOM, tilePath, type Current, type WorldNote } from "./cells";
 import { gunzipSmall } from "./inflate";
 import { closer } from "./mvt";
 import { findEntry, readEntries, readHeader, START_BYTES, tileId, type Entry } from "./pmtiles";
@@ -33,6 +33,8 @@ const REST_MS = 60_000;
 const CURRENT_MS = 6 * 3_600_000;
 /** And that of which world, which is looked at more seldom and costs who looks at the US nothing. */
 const WORLD_MS = 30 * 60_000;
+/** Where the shelf has the world's note. */
+const WORLD_NOTE = "world.json";
 /** Squares whose lists are kept in memory. */
 const LISTS = 60;
 
@@ -103,6 +105,8 @@ export class OwnTiles {
   private readonly now: () => number;
   private current: { at: number; value: Promise<Current | null> } | null = null;
   private world: { at: number; value: Promise<WorldNote | null> } | null = null;
+  /** A file of the kept note was gone: that note isn't looked at again. */
+  private worldGone = false;
   private squares = new Map<string, Promise<Square>>();
   private failures = 0;
   /** When something last came from our storage. */
@@ -269,6 +273,10 @@ export class OwnTiles {
     if (!current) throw new Error("No map of our own to be had");
     if (!coversTile(current.cover, z, x, y)) return what === "numbers" ? null : this.abroad(what, z, x, y, signal);
     try {
+      if (current.packs && z > SINGLE_ZOOM && z <= CELL_ZOOM) {
+        const data = await this.piece(packPath(current.month, z, x, y), tileId(z, x, y), signal);
+        return data ? { data, from: "own" } : { data: new ArrayBuffer(0), from: "none" };
+      }
       if (z <= CELL_ZOOM) return { data: await this.single(tilePath(current.month, z, x, y), signal), from: "own" };
       const cell = cellOf(z, x, y);
       if (what !== "map" && !covers(current.houses, cell)) return { data: new ArrayBuffer(0), from: "none" };
@@ -293,7 +301,7 @@ export class OwnTiles {
       return null;
     }
     if (!this.world || this.now() - this.world.at >= WORLD_MS) {
-      const asked = { at: this.now(), value: this.askWorld() };
+      const asked = { at: this.now(), value: this.keptWorld() };
       this.world = asked;
       // Without an answer it's asked for again in a minute.
       void asked.value.then((w) => w ?? (asked.at -= WORLD_MS - REST_MS));
@@ -314,16 +322,40 @@ export class OwnTiles {
       return data ? { data, from: "own" } : { data: new ArrayBuffer(0), from: "none" };
     } catch (err) {
       // Renewed since: with the next tile it's looked up again.
-      if (err instanceof Gone) this.world = null;
+      if (err instanceof Gone) {
+        this.world = null;
+        this.worldGone = true;
+      }
       throw err;
     }
+  }
+
+  /** The world's note as it was at the last visit, at once, and today's as soon as it's there. */
+  private async keptWorld(): Promise<WorldNote | null> {
+    const fresh = this.askWorld();
+    if (this.worldGone) return fresh;
+    let kept: WorldNote | null = null;
+    try {
+      const data = await this.setup.shelf?.get(WORLD_NOTE);
+      kept = data ? readWorld(JSON.parse(new TextDecoder().decode(data))) : null;
+    } catch {
+      // Not whole.
+    }
+    if (!kept) return fresh;
+    const mine = this.world;
+    void fresh.then((w) => w && mine && (mine.value = Promise.resolve(w)));
+    return kept;
   }
 
   private async askWorld(): Promise<WorldNote | null> {
     try {
       return await this.whileHeard(async (signal) => {
         const res = await this.setup.fetch(`${this.setup.base}/world.json`, { signal });
-        return res.ok ? readWorld(JSON.parse(new TextDecoder().decode(await this.body(res)))) : null;
+        if (!res.ok) return null;
+        const data = await this.body(res);
+        const world = readWorld(JSON.parse(new TextDecoder().decode(data)));
+        if (world) this.setup.shelf?.put(WORLD_NOTE, data);
+        return world;
       });
     } catch {
       return null;
