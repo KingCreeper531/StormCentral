@@ -210,7 +210,7 @@ export default function PastTornadoMap({ x, moment, time, blocks, onBlocks, thre
       <div className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-canvas">
         {/* Above the map, not on it: there it would lie on a town's name. In one frame with it, so no picture of the map goes without. */}
         <p className="on-frame px-3 py-1.5 font-[650]" style={{ fontSize: "min(0.875rem, 18px)", lineHeight: 1.25 }}>
-          {t("Past: {date}", { date })}
+          {three ? t("Past: {date}. Today's houses, not those of that day.", { date }) : t("Past: {date}", { date })}
         </p>
         <div className="relative h-[min(60vh,30rem)] min-h-52">
         <OwnHouseColors value={colors}>

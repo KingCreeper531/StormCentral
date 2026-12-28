@@ -1,10 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { memo } from "react";
 import { placeOf } from "@/lib/auto-outlook/words";
 import { useT } from "@/lib/i18n/use-t";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { issuedIn } from "@/lib/weather/view";
+import { Toggle } from "../ui/toggle";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { MapStyleControls } from "../map/map-style-controls";
 import { ArchivePicker } from "./archive-picker";
@@ -12,6 +14,9 @@ import { NextHour } from "./next-hour-parts";
 import { RadarControls } from "./radar-controls";
 import type { SelectionKind } from "./radar-selection";
 import type { RadarData } from "./use-radar-data";
+
+// Its code and files come with the switch.
+const PastInView = dynamic(() => import("./past-in-view").then((m) => m.PastInView), { ssr: false });
 
 type Focus = (kind: SelectionKind, id: string, lon: number, lat: number) => void;
 
@@ -73,6 +78,11 @@ export function LayersTab({ data: d, onEvent, onFocus }: { data: RadarData; onEv
       <section className="mt-5 space-y-4 border-t border-line pt-4">
         <h3 className="text-[0.8125rem] font-semibold text-ink">{t("Radar archive")}</h3>
         <ArchivePicker timeZone={d.timeZone} onEvent={onEvent} />
+        <div>
+          <Toggle label={t("Past tornadoes")} checked={d.radar.showPast} onChange={(showPast) => d.setRadar({ showPast })} />
+          <p className="label">{t("Where tornadoes went since 2008, as thin brown lines close in. Not today's. Dashed: only the start and end are known.")}</p>
+          {d.radar.showPast && <PanelBoundary name="past-in-view"><PastInView data={d} /></PanelBoundary>}
+        </div>
       </section>
     </div>
   );

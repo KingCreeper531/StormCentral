@@ -3,7 +3,8 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { FEW, packLine, squaresNear, unpack, unpackLine, type Packed } from "./format";
 import { KNOWN } from "./known";
-import { howNear, tornadoesNear } from "./load";
+import { warnedNow } from "@/hooks/use-past-in-view";
+import { crosses, howNear, tornadoesIn, tornadoesNear } from "./load";
 import { fits, joinParts, matchAll, otherWidth, type Part, type Survey } from "./match";
 import { beside, firstWarned, momentAt, ratingPlaces, ribbon, strongest, timeAnchor, wholeZoom, yearPlaces, zoneOf } from "./view";
 
@@ -104,6 +105,10 @@ describe("the files in public/tornadoes", () => {
     expect(at(35937).k).toEqual([]);
   });
   it("are near the places they went through", () => expect(howNear(at(451537), { lat: 35.3395, lon: -97.4867 })).toBeLessThan(2));
+  it("say how many died and were hurt, as the official entries count them", () => {
+    expect([at(451537).c, at(296616).c, at(1016768).c]).toEqual([[24, 212], [161, 1150], [0, 6]]);
+    for (const f of readdirSync(dir).filter((n) => n !== "squares.json")) for (const x of read(f)) if (x.c) expect(x.h, `${f} ${x.i}`).toBe(x.c[0] > 1 ? 3 : x.c[0] ? 2 : 1);
+  });
   it("single out no home, and hold nothing but numbers and the nearest town", () => {
     for (const f of readdirSync(dir).filter((n) => n !== "squares.json")) {
       for (const x of read(f)) {
@@ -125,6 +130,11 @@ describe("the files in public/tornadoes", () => {
     const near = await tornadoesNear({ lat: 35.34, lon: -97.49 });
     expect(near.find((n) => n.tornado.i === 451537)!.km).toBeLessThan(2);
     expect(near[0]!.tornado.d[0]).toBeGreaterThan(near.at(-1)!.tornado.d[0]);
+    // The radar map's view: only what goes through it, the strongest first.
+    const box = { south: 35.3, north: 35.36, west: -97.55, east: -97.45 };
+    const seen = await tornadoesIn(box);
+    expect(seen[0]!.tornado.i).toBe(451537);
+    expect(seen.length).toBeLessThan(near.length);
     // Far out on the ocean: a real "none".
     expect(await tornadoesNear({ lat: 30, lon: -50 })).toEqual([]);
     vi.unstubAllGlobals();
@@ -169,5 +179,21 @@ describe("the names beside a path on the map", () => {
     const x = along(0, 0.2);
     const shown = (z: number) => yearPlaces(x).filter((y) => y.from <= z).length;
     expect([0, 1.5, 2.5].map((n) => shown(wholeZoom(x) + n))).toEqual([2, 6, 14]);
+  });
+});
+
+describe("past tornadoes on the radar map", () => {
+  const box = { south: 35, north: 36, west: -98, east: -97 };
+  it("are those whose way crosses the view, also without a point in it", () => {
+    expect(crosses([{ lat: 35.5, lon: -99 }, { lat: 35.5, lon: -96 }], box)).toBe(true);
+    expect(crosses([{ lat: 34, lon: -99 }, { lat: 34.9, lon: -96 }], box)).toBe(false);
+    expect(crosses([{ lat: 34.5, lon: -98.2 }, { lat: 36.5, lon: -98.1 }], box)).toBe(false);
+    expect(crosses([{ lat: 35.5, lon: -97.5 }], box)).toBe(true);
+  });
+  it("go while a tornado warning touches it, and for no other warning", () => {
+    const a = (event: string, west: number) => ({ event, geometry: { type: "Polygon", coordinates: [[[west, 35.2], [west + 0.5, 35.2], [west + 0.5, 35.5], [west, 35.2]]] } }) as unknown as Parameters<typeof warnedNow>[0][number];
+    expect(warnedNow([a("Tornado Warning", -97.5)], box)).toBe(true);
+    expect(warnedNow([a("Tornado Warning", -96)], box)).toBe(false);
+    expect(warnedNow([a("Severe Thunderstorm Warning", -97.5)], box)).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { HttpError } from "../api/http";
-import type { LatLon } from "../geo";
+import type { BBox, LatLon } from "../geo";
 import { IS_STATIC_BUNDLE, PUBLIC_APP_URL } from "../platform";
-import { squaresNear, unpack, type Packed, type PastTornado } from "./format";
+import { SQUARE, squaresNear, unpack, type Packed, type PastTornado } from "./format";
 import { lengths, nearestOn, plane } from "./line";
 
 export const NEAR_KM = 40;
@@ -62,6 +62,45 @@ export async function tornadoesNear(place: LatLon, km = NEAR_KM): Promise<NearTo
     }
   });
   return [...out.values()].sort((a, b) => b.tornado.d[0] - a.tornado.d[0]);
+}
+
+/** The map may show so many degrees from south to north at most: farther out they'd cover it. */
+export const MOST_VIEW = 2.5;
+export const closeEnough = (b: BBox) => b.north - b.south <= MOST_VIEW && b.east - b.west <= 2 * MOST_VIEW;
+
+/** The tornadoes since 2008 whose path, or the straight line between its official ends, crosses a view: the strongest first, then the newest. */
+export async function tornadoesIn(b: BBox): Promise<Omit<NearTornado, "km">[]> {
+  const low = (v: number) => Math.floor(v / SQUARE) * SQUARE;
+  const names: string[] = [];
+  for (let y = low(b.south); y <= b.north; y += SQUARE) for (let x = low(b.west); x <= b.east; x += SQUARE) names.push(`${y}_${x}`);
+  const lists = await Promise.all(names.map(file));
+  const out = new Map<number, Omit<NearTornado, "km">>();
+  lists.forEach((list, i) => {
+    for (const p of list) {
+      if (out.has(p.i)) continue;
+      const tornado = unpack(p);
+      if (crosses(tornado.path ?? [tornado.start, tornado.end], b)) out.set(p.i, { tornado, file: names[i]! });
+    }
+  });
+  return [...out.values()].sort((a, c) => c.tornado.r - a.tornado.r || c.tornado.d[0] - a.tornado.d[0]);
+}
+
+/** Whether a line has any part of it in a box (Liang and Barsky). */
+export function crosses(line: readonly LatLon[], b: BBox): boolean {
+  return line.some((p, i) => {
+    const q = line[i + 1] ?? p;
+    let [from, to] = [0, 1];
+    for (const [d, a, low, high] of [[q.lon - p.lon, p.lon, b.west, b.east], [q.lat - p.lat, p.lat, b.south, b.north]] as const) {
+      if (d === 0) {
+        if (a < low || a > high) return false;
+        continue;
+      }
+      const [s, e] = [(low - a) / d, (high - a) / d].sort((x, y) => x - y) as [number, number];
+      from = Math.max(from, s);
+      to = Math.min(to, e);
+    }
+    return from <= to;
+  });
 }
 
 /** One tornado out of its file; null when it isn't in there. */

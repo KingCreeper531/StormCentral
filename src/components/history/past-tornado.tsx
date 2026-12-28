@@ -102,10 +102,12 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
   const parts = x.outlines.length ? null : pieces.some((p) => p.rating >= 0);
   const hidden = x.outlines.length > 0 && x.r > Math.max(...x.outlines.map((o) => o.rating));
 
+  const here = moment && x.s ? x.s[Math.min(x.s.length - 1, Math.floor(moment.share * x.s.length))] : undefined;
   const ways = moment && x.d[1] > x.d[0] && (
     <div className="mt-3 print:hidden">
       <output className="block text-lg font-[650] text-ink tabular">{time}</output>
       <input type="range" min={x.d[0]} max={x.d[1]} step={1} value={minute} onChange={(e) => { setChosen(true); setMinute(Number(e.target.value)); }} aria-label={t("Where it was at a time")} aria-valuetext={time} className="h-8 w-full accent-[var(--color-accent)] pointer-coarse:h-11" />
+      {here && <p className="text-sm text-ink-2">{here === "." ? t("Fewer than three ratings on this stretch") : t("Strongest rating on this stretch: {rating}", { rating: `EF${here}` })}</p>}
     </div>
   );
 

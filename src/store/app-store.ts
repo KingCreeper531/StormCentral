@@ -109,6 +109,8 @@ export interface RadarSettings {
   showCams: boolean;
   /** Range rings around the selected radar site (else the location), every `ringStep` of the distance unit. Off unless turned on. */
   showRings: boolean;
+  /** Where tornadoes went since 2008 (lib/past-tornadoes), close in. */
+  showPast: boolean;
   ringStep: RingStep;
   /** Bearing lines every 30° across the range rings. */
   ringSpokes: boolean;
@@ -274,6 +276,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showChasers: false,
   showCams: false,
   showRings: false,
+  showPast: false,
   ringStep: DEFAULT_RING_STEP,
   ringSpokes: false,
   snow: "off",
@@ -330,6 +333,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     showChasers: r.showChasers === true,
     showCams: r.showCams === true,
     showRings: r.showRings === true,
+    showPast: r.showPast === true,
     ringStep: isRingStep(r.ringStep) ? r.ringStep : DEFAULT_RING_STEP,
     ringSpokes: r.ringSpokes === true,
     snow: isSnowMap(r.snow) ? r.snow : "off",
