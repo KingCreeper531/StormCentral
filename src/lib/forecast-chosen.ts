@@ -1,7 +1,8 @@
 import { HttpError, withTimeout } from "./api/http";
 import type { Forecast } from "./api/open-meteo";
 import { trueNow } from "./feeds/true-time";
-import { askOpenMeteo, fetchMixed, fetchOwn, fetchSteady, firstAnswer, standsIn } from "./forecast-load";
+import { askOpenMeteo, fetchMixed, fetchOwn, fetchSteady, firstAnswer } from "./forecast-load";
+import { standsIn } from "./forecast-code";
 import { hasForecastData, type ForecastSourceId } from "./forecast-source-ids";
 import { forecastSource } from "./forecast-sources";
 import type { Translator } from "./i18n/core";

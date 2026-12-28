@@ -15,7 +15,8 @@ import { dailyPage } from "@/lib/daily-page";
 import { keepView } from "@/lib/keep-view";
 import { withDayChances } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
-import { nwsReady } from "@/lib/forecast-load";
+import { haveForecastCode } from "@/lib/forecast-code";
+import * as forecastLoad from "@/lib/forecast-load";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
 import { ForecastSource } from "../daily/source-part";
@@ -31,6 +32,8 @@ import { PartFailed } from "../ui/part-failed";
 
 /** What the page's drawings are coloured with: rain, a range from low to high, the temperature's curve, and warmer than normal. */
 const COLORS = "[--curve:color-mix(in_srgb,var(--color-series-1)_26%,var(--color-ink))] in-data-[theme=dark]:[--curve:color-mix(in_srgb,var(--color-series-1)_14%,var(--color-ink))] [--range:color-mix(in_srgb,var(--color-series-1)_38%,var(--color-ink-2))] [--rain:var(--color-series-1)] [--rain-text:var(--rain)] in-data-[theme=dark]:[--rain-text:color-mix(in_srgb,var(--rain)_72%,var(--color-ink))] [--warm:var(--color-series-2)]";
+
+haveForecastCode(forecastLoad);
 
 /** Comes with the lower part of the page: without that nobody has scrolled. */
 let stayPut: (typeof import("../daily/below"))["stayPut"] | undefined;
@@ -85,7 +88,7 @@ export function DailyMode() {
   // What stands in when Open-Meteo doesn't answer: its code is there before it's needed, or an outage of ours could keep it away.
   const quiet = useSoon() && !!f;
   useEffect(() => {
-    if (quiet) void nwsReady();
+    if (quiet) void forecastLoad.nwsReady();
   }, [quiet]);
 
   const visible = layout.filter((x) => !x.hidden);

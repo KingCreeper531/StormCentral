@@ -6,6 +6,7 @@ import { preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
 import type { Connection } from "@/lib/connection";
 import { askRest } from "@/lib/early";
+import { awaitForecastCode } from "@/lib/forecast-code";
 import { savedLang } from "@/lib/i18n/lang";
 import { loadWords } from "@/lib/i18n/words";
 import { modesAhead, openingMode } from "@/modes/ahead";
@@ -59,7 +60,9 @@ export function loadOpeningCode() {
   const mode = openingMode(window.location.search, saved);
   // The words too: the page isn't drawn before it can speak its language.
   warningsFirst = afterWarnings([warmBrowserFeeds(), loadWords(savedLang(saved))], performance.now());
-  void preloadPart(MODE_CODE[mode]).then(askRest);
+  const code = preloadPart(MODE_CODE[mode]);
+  void code.then(askRest);
+  if (mode === "daily") awaitForecastCode(code);
   if (window.__ownMap) void warningsFirst.then(loadOwnMap).catch(() => {}); // the map asks again
   if (mode !== "daily") void warningsFirst.then(loadFiguresFont);
 }

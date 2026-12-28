@@ -92,15 +92,23 @@ const NOWHERE_AT_FIRST = [
   /lib\/webcam-sources/,
   /lib\/radar\/(intl|noaa)-times/,
   /record\/record-(line|text)/,
+  /opening\/storm-tracking/,
+  /daily\/(forecast-source|ten-days)\.tsx/,
+  /charts\/rain-chart/,
+  /lib\/forecast-(sources|chosen)/,
 ];
 /** Themes and plugins from elsewhere come for who has one (store/late). The settings list them. */
 const ADDONS = [/store\/addons-store/, /addons\/manifest/, /layers\/plugin-layers/, /lib\/sync\/status/];
+/** What gets the forecast (lib/forecast-code). */
+const FORECAST = [/lib\/(forecast-load|own-forecast|nws-point|border-forecast)/, /lib\/api\/(open-meteo|forecast-shape)\.ts/];
 /** And out of these pages'. */
 const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   news: [
     ...NOWHERE_AT_FIRST,
+    ...FORECAST,
     ...ADDONS,
     /hooks\/radar-queries/,
+    /lib\/join-hazards/,
     /lib\/map\/(style|preset)/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map\/switch/,
@@ -111,7 +119,9 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   ],
   settings: [
     ...NOWHERE_AT_FIRST,
+    ...FORECAST,
     /hooks\/radar-queries/,
+    /lib\/join-hazards/,
     /account-panel/,
     /addons-panel/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
@@ -126,6 +136,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /lib\/rotation-told/,
     /lib\/take-view/,
     /hooks\/radar-queries/,
+    /lib\/join-hazards/,
     /lib\/fresh-position/,
     /ui\/toggle/,
     /layers\/sign-key/,
@@ -149,6 +160,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
     ...NOWHERE_AT_FIRST,
+    ...FORECAST,
     ...ADDONS,
     /lib\/(daily-page|weather\/day-view)/,
     /lib\/fresh-position/,

@@ -13,8 +13,8 @@ import { inTime } from "@/lib/in-time";
 import { PollAs, usePageMode } from "./poll-as";
 import { urlLocation } from "./use-url-sync";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
-import { fetchAirQuality, type GridVariable } from "@/lib/api/open-meteo";
-import { keyTag, loadForecast, standsIn } from "@/lib/forecast-load";
+import type { GridVariable } from "@/lib/api/open-meteo";
+import { forecastCode, keyTag, standsIn } from "@/lib/forecast-code";
 import { translator } from "@/lib/i18n/core";
 import { currentLang } from "@/lib/i18n/use-t";
 import type { AlertSource, AlertsResponse, GnssResponse, OutlookKind, RiversResponse, SpaceWeatherResponse } from "@/lib/api/types";
@@ -111,7 +111,7 @@ export function useForecast() {
   return useQuery({
     queryKey: qk.forecast(loc),
     meta: { place: loc }, // for border-forecast.ts
-    queryFn: ({ signal }) => loadForecast(loc.lat, loc.lon, source, googleKey, signal, translator(currentLang())),
+    queryFn: async ({ signal }) => (await forecastCode()).loadForecast(loc.lat, loc.lon, source, googleKey, signal, translator(currentLang())),
     enabled,
     // After a failed load (the service busy, the connection gone), keep trying every minute
     // instead of waiting for the next scheduled refresh; while the NWS stands in, look for Open-Meteo every three.
@@ -129,7 +129,7 @@ export function useAirQuality(force = false) {
   const { enabled, refetchInterval } = usePoll("air");
   return useQuery({
     queryKey: qk.air(loc),
-    queryFn: ({ signal }) => fetchAirQuality(loc.lat, loc.lon, signal),
+    queryFn: async ({ signal }) => (await forecastCode()).fetchAirQuality(loc.lat, loc.lon, signal),
     enabled: hydrated && (enabled || force),
     // As the forecast: after a failed load, again every minute.
     refetchInterval: (q) => (q.state.status === "error" ? 60_000 : (refetchInterval ?? false)),
@@ -391,7 +391,7 @@ export function useSession() {
  */
 export function prefetchMode(qc: QueryClient, mode: ModeId, loc: LatLon) {
   const opts = { staleTime: 60_000 };
-  if (mode === "air") void qc.prefetchQuery({ queryKey: qk.air(loc), queryFn: ({ signal }) => fetchAirQuality(loc.lat, loc.lon, signal), ...opts });
+  if (mode === "air") void qc.prefetchQuery({ queryKey: qk.air(loc), queryFn: async ({ signal }) => (await forecastCode()).fetchAirQuality(loc.lat, loc.lon, signal), ...opts });
   if (mode === "severe" || mode === "professional")
     void qc.prefetchQuery({ queryKey: qk.nationalAlerts, queryFn: ({ signal }) => getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 }), ...opts });
   if (mode === "drone") {

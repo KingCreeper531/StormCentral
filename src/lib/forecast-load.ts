@@ -2,6 +2,7 @@ import { getJson, HttpError } from "./api/http";
 import { parseBlend, unlikePlace } from "./api/forecast-shape";
 import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
 import { trueNow } from "./feeds/true-time";
+import { OTHER_MS, standsIn } from "./forecast-code";
 import type { ForecastSourceId } from "./forecast-source-ids";
 import { translator, type Translator } from "./i18n/core";
 import { nwsPoint } from "./nws-point";
@@ -10,6 +11,9 @@ import { OWN_WAIT_MS, ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_M
 import type { Blend } from "./us-mix";
 import { in48, knownIn48 } from "./us-outline";
 import { inTime } from "./in-time";
+
+export { fetchAirQuality } from "./api/open-meteo";
+export { putRightAtTheBorder } from "./border-forecast";
 
 /** For when Open-Meteo doesn't answer: asked for along with it, so it's here by then. */
 const nwsCode = inTime(() => import("./nws-forecast"));
@@ -21,8 +25,6 @@ const valleyCode = inTime(() => import("./valley"));
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
-/** …and by now the National Weather Service is asked as well. */
-export const OTHER_MS = 2_500;
 
 interface Try<T> {
   /** Start after this long without an answer, or as soon as every earlier one has failed. */
@@ -74,9 +76,6 @@ export function firstAnswer<T>(tries: readonly Try<T>[], signal?: AbortSignal): 
     start(0);
   });
 }
-
-/** Whether this came because Open-Meteo has nothing. It says so itself, and that matters more than any other notice. */
-export const standsIn = (f: Pick<Forecast, "source">): boolean => f.source === "nws" || f.source === "own" || f.source === "eccc";
 
 /** Open-Meteo, asked a second time when the first request is slow. */
 export const askOpenMeteo = (lat: number, lon: number, model: string | null): Try<Forecast>[] => [
@@ -245,12 +244,4 @@ export async function loadForecast(
   if (code) return code.loadChosen(lat, lon, id, googleKey, signal, t);
   const f = await fetchMixed(lat, lon, signal, t);
   return standsIn(f) ? f : { ...f, notice: t("Couldn't load the forecast source you chose right now, so this is Open-Meteo's best match.") };
-}
-
-/** A short hash, so a changed key refetches without the key itself sitting in the query cache. */
-export function keyTag(key: string): string {
-  if (!key) return "none";
-  let h = 5381;
-  for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
 }
