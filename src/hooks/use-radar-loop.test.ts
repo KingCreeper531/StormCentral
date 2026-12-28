@@ -343,6 +343,19 @@ it.each([["knows it", true], ["says that it has a connection", false]])("is ther
   expect(loop).toMatchObject({ frames: [], unavailable: "offline" });
 });
 
+it("asks for its last pictures in the format they were kept in, also where the list of scans still came out of the browser's cache", async () => {
+  // Opened right after the connection went: the list isn't a minute old, and NOAA hasn't said what it sends.
+  for (const [small, format] of [[true, "image/png8"], [false, "image/png"]] as const) {
+    localStorage.setItem("stormcentral:last-loop", JSON.stringify([{ layer: "conus_bref_qcd", small, times: world.times }]));
+    cut(true);
+    world.renewal = "ok";
+    await reload();
+    const scans = loop.drawn.frames.filter((f) => !f.forecast);
+    expect([...new Set(scans.map((f) => /format=([^&]*)/.exec(f.tileUrl)![1]))]).toEqual([format]);
+    expect(scans).toHaveLength(6);
+  }
+});
+
 it("brings back a long loop too, which is IEM's", async () => {
   localStorage.setItem("stormcentral:last-loop", JSON.stringify([{ layer: "USCOMP-N0Q", product: "N0Q", times: [30, 15, 5].map((m) => new Date(NOW - m * MIN).toISOString()) }]));
   cut(false, 3, "never");
