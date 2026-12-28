@@ -31,7 +31,28 @@ describe("what airports beside the way report", () => {
     expect(at([airport("a", 0, 1, "FZRA")], NOW + 95 * MIN)).toEqual([]);
   });
 
-  it("leaves out light snow, plain rain and old reports", () => {
-    expect(at([airport("a", 10, 1, "-SN"), airport("b", 20, 1, "RA"), airport("c", 5, 1, "FZRA", { at: NOW - 80 * MIN })])).toEqual([]);
+  it("finds every airport beside a freeway whose line has a point only each 9 km, and tells how far it really is", () => {
+    const straight = way.filter((_, i) => i % 5 === 0);
+    for (let km = 1; km < 60; km += 0.7)
+      for (const beside of [1, 5, 9.7]) {
+        const [got] = reportedAlong(straight, () => "", NOW, NOW, [airport("a", km, beside, "SN")]);
+        expect([km, beside, got && Math.abs(got.away - beside) < 0.6, got && Math.abs(got.km - km) < 1.6]).toEqual([km, beside, true, true]);
+      }
+  });
+
+  it("goes by the height of the airport nearest to the road: a pass keeps its snow beside a dry valley, and a town doesn't get a peak's", () => {
+    // Copper Mountain and Leadville, Colorado; then Glenwood Springs and Sunlight Peak.
+    expect(at([airport("Copper", 30, 3, "SN", { elevM: 3680 }), airport("Leadville", 34, 25, "", { elevM: 3026 })])).toEqual([["snow", "Copper"]]);
+    expect(at([airport("Peak", 30, 9, "SN", { elevM: 3229 }), airport("Glenwood", 30, 2, "RA", { elevM: 1757 })])).toEqual([]);
+    // Thunder is heard at any height.
+    expect(at([airport("Peak", 30, 9, "TS", { elevM: 3229 }), airport("Glenwood", 30, 2, "", { elevM: 1757 })])).toEqual([["thunder", "Peak"]]);
+  });
+
+  it("finds the snow behind other weather in a report", () => {
+    expect(at([airport("a", 10, 1, "-RA SN"), airport("b", 20, 1, "RA -SN"), airport("c", 15, 1, "-FZRA SN")])).toEqual([["ice", "c"], ["snow", "a"]]);
+  });
+
+  it("leaves out light snow, plain rain, old reports and any from ahead of now", () => {
+    expect(at([airport("a", 10, 1, "-SN"), airport("b", 20, 1, "RA"), airport("c", 5, 1, "FZRA", { at: NOW - 95 * MIN }), airport("d", 5, 1, "FZRA", { at: NOW + 30 * MIN })])).toEqual([]);
   });
 });

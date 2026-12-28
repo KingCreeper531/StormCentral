@@ -39,6 +39,23 @@ less: many airports can't tell freezing rain.
 
 Told along with it, but without a say: of all times with ice at B, how many had such a report from another airport.
 
+## The days
+
+As drawn by the rule, and what `count.py` reads as `days.json` (`{"2012": {"ice": [...], "snow": [...]}, ...}`):
+
+| Winter | Ice | Snow alone |
+|---|---|---|
+| 2012/13 | 2012-12-07, 2012-12-28, 2013-01-11, 2013-01-25, 2013-01-27, 2013-02-11 | 2012-12-26, 2013-01-19 |
+| 2013/14 | 2013-11-30, 2013-12-20, 2014-01-05, 2014-01-10, 2014-01-30, 2014-02-19 | 2014-01-16, 2014-01-24 |
+| 2014/15 | 2014-11-22, 2015-01-02, 2015-01-12, 2015-01-18, 2015-01-29, 2015-02-16 | 2014-12-25, 2015-01-24 |
+| 2015/16 | 2015-11-27, 2015-11-30, 2016-01-08, 2016-01-26, 2016-02-16, 2016-02-24 | 2016-02-23, 2016-02-26 |
+| 2016/17 | 2016-12-17, 2016-12-25, 2017-01-02, 2017-01-14, 2017-02-16, 2017-03-17 | 2017-01-31, 2017-02-13 |
+| 2017/18 | 2017-11-22, 2017-12-15, 2018-02-06, 2018-02-07, 2018-02-20, 2018-02-21 | 2018-01-12, 2018-01-14 |
+| 2018/19 | 2018-11-15, 2019-02-04, 2019-02-05, 2019-02-06, 2019-02-12, 2019-02-20 | 2019-01-21, 2019-02-24 |
+| 2019/20 | 2019-12-01, 2019-12-16, 2019-12-19, 2019-12-29, 2020-01-11, 2020-01-18 | 2019-12-24, 2020-02-08 |
+| 2020/21 | 2020-11-10, 2021-01-01, 2021-02-10, 2021-02-11, 2021-02-14, 2021-02-15 | 2021-01-27, 2021-01-30 |
+| 2021/22 | 2022-01-21, 2022-02-03, 2022-02-22, 2022-03-05, 2022-03-06, 2022-03-30 | 2022-02-10, 2022-02-21 |
+
 ## What came out (counted once, on December 28, 2026, on all 80 days)
 
 How many reports of one airport were right about another, up to an hour before (light snow on the snow days alone):
@@ -75,3 +92,8 @@ Of all times with ice at an airport, 22 % had such a report from another one up 
 road, and a road can be salted, shaded or a bridge. "Ice" at the second airport is also rain at 32 °F or less, by its own
 thermometer. Thunder wasn't counted.
 The app leaves out reports of snow that don't say how far one sees, or come with a clear sky (`isDoubtful`); this count has them.
+
+Two things `count.py` does that the rule doesn't say: each band of minutes is tried at its middle (10, 30, 50, 75 and 105
+minutes after the report), and airports less than 0.5 km apart, which are one place, aren't held against each other. A
+second count, written from this page alone, came within 1 point for ice on three of the days. Ice after 90 to 120 minutes
+is so close to a third that other choices could tip it; the shorter time holds.
