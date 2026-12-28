@@ -1,0 +1,168 @@
+import { QueryClient } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
+import { useAppStore } from "@/store/app-store";
+import { askSooner, FIRST_MS, REST_MS, SOON_MS, stormNear } from "./ask-sooner";
+import { onNewAlert } from "./new-alerts";
+import { qk, r2 } from "./queries";
+
+const service = vi.hoisted(() => ({ asked: [] as number[], ms: 200, answer: (): unknown => ({ alerts: [] }) }));
+vi.mock("@/lib/feeds/alerts", () => ({
+  alertsFeed: {
+    load: async (sp: URLSearchParams) => {
+      expect(sp.get("now")).toBe("1");
+      service.asked.push(Date.now());
+      await new Promise((r) => setTimeout(r, service.ms));
+      return service.answer();
+    },
+  },
+}));
+
+const START = Date.UTC(2026, 4, 1, 22);
+const HOME = { lat: 35.22, lon: -97.44, name: "Norman, OK", source: "search" as const };
+const alert = (event: string, more: object = {}) => ({ id: event, event, source: "nws", tags: [], references: [], description: "", headline: null, sent: new Date(START).toISOString(), expires: new Date(START + 3_600_000).toISOString(), ends: new Date(START + 3_600_000).toISOString(), geometry: null, ...more }) as unknown as WeatherAlert;
+const list = (...alerts: WeatherAlert[]): AlertsResponse => ({ alerts, updated: new Date().toISOString() });
+const WATCH = alert("Tornado Watch");
+
+let client: QueryClient;
+let stop = () => {};
+const page = { visibilityState: "visible", on: {} as Record<string, () => void> };
+const own = (data: AlertsResponse) => client.setQueryData(qk.localAlerts(HOME), data);
+const run = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+/** Seconds between the questions, the first from the page's own answer. */
+const gaps = () => service.asked.map((at, i) => (at - (service.asked[i - 1] ?? START)) / 1000);
+const see = (visible: boolean) => {
+  page.visibilityState = visible ? "visible" : "hidden";
+  page.on.visibilitychange!();
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: START });
+  const listen = { addEventListener: (type: string, f: () => void) => (page.on[type] = f), removeEventListener: (type: string) => delete page.on[type] };
+  page.visibilityState = "visible";
+  vi.stubGlobal("document", Object.assign(page, listen));
+  vi.stubGlobal("window", listen);
+  vi.stubGlobal("navigator", { onLine: true });
+  Object.assign(service, { asked: [], ms: 200, answer: () => list() });
+  useAppStore.setState({ location: HOME, hydrated: true });
+  client = new QueryClient();
+});
+afterEach(() => {
+  stop();
+  stop = () => {};
+  client.clear();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("the place's warnings are asked for", () => {
+  it("once more, 15 seconds after the first answer, and then no sooner than ever", async () => {
+    own(list());
+    stop = askSooner(client);
+    await run(10 * 60_000);
+    expect(service.asked).toHaveLength(1);
+    expect(gaps()[0]).toBeGreaterThanOrEqual(FIRST_MS / 1000);
+    expect(gaps()[0]).toBeLessThanOrEqual((FIRST_MS / 1000) * 1.25);
+  });
+
+  it("every 20 seconds under a watch, never faster, and not all at the same moment", async () => {
+    own(list(WATCH));
+    service.answer = () => list(WATCH);
+    stop = askSooner(client);
+    await run(10 * 60_000);
+    const [, ...rest] = gaps();
+    expect(rest.length).toBeGreaterThan(20);
+    expect(Math.min(...rest)).toBeGreaterThanOrEqual(SOON_MS / 1000);
+    expect(Math.max(...rest)).toBeLessThanOrEqual((SOON_MS / 1000) * 1.25 + 1);
+    expect(new Set(rest).size).toBeGreaterThan(5);
+  });
+
+  it("until the watch is over, and with a storm on its way by the radar", async () => {
+    own(list());
+    stop = askSooner(client);
+    await run(60_000);
+    client.setQueryData(["stormEta", r2(HOME.lat), r2(HOME.lon)], { storms: [{ id: "a" }], updated: "" });
+    await run(60_000);
+    expect(service.asked.length).toBeGreaterThanOrEqual(3);
+    client.setQueryData(["stormEta", r2(HOME.lat), r2(HOME.lon)], { storms: [], updated: "" });
+    const n = service.asked.length;
+    await run(5 * 60_000);
+    expect(service.asked).toHaveLength(n);
+  });
+
+  it("not for five minutes after the service failed, refused or was slow", async () => {
+    for (const bad of [{ answer: () => Promise.reject(new Error("429")) }, { ms: 5_000 }]) {
+      Object.assign(service, { asked: [], ms: 200, answer: () => list(WATCH), ...bad });
+      own(list(WATCH));
+      stop = askSooner(client);
+      await run(REST_MS);
+      expect(service.asked).toHaveLength(1);
+      // The page's own question goes on, whoever answers it.
+      own(list(WATCH));
+      await run(60_000);
+      expect(service.asked.length).toBeLessThanOrEqual(2);
+      stop();
+    }
+  });
+
+  it("not while the page is out of sight, and at once when it comes back", async () => {
+    own(list(WATCH));
+    service.answer = () => list(WATCH);
+    stop = askSooner(client);
+    see(false);
+    await run(5 * 60_000);
+    expect(service.asked).toEqual([]);
+    see(true);
+    await run(10);
+    expect(service.asked).toHaveLength(1);
+    // Looked away for a moment only.
+    await run(1_000);
+    see(false);
+    see(true);
+    await run(5_000);
+    expect(service.asked).toHaveLength(1);
+  });
+
+  it("not without a connection, for the example, abroad, or where our server's old list stands in", async () => {
+    stop = askSooner(client);
+    vi.stubGlobal("navigator", { onLine: false });
+    own(list(WATCH));
+    await run(60_000);
+    vi.stubGlobal("navigator", { onLine: true });
+    for (const more of [{ covered: false as const }, { old: 200 }, { from: "iem" as const }]) {
+      own({ ...list(WATCH), ...more });
+      await run(60_000);
+    }
+    useAppStore.setState({ location: useAppStore.getInitialState().location });
+    client.setQueryData(qk.localAlerts(useAppStore.getState().location), list(WATCH));
+    await run(60_000);
+    expect(service.asked).toEqual([]);
+  });
+
+  it("and a new warning is told to the notifications once", async () => {
+    const tell = vi.fn();
+    const off = onNewAlert(client, tell);
+    own(list(WATCH));
+    service.answer = () => list(WATCH, alert("Tornado Warning"));
+    stop = askSooner(client);
+    await run(3 * 60_000);
+    expect(service.asked.length).toBeGreaterThan(3);
+    expect(tell).toHaveBeenCalledOnce();
+    expect(client.getQueryData<AlertsResponse>(qk.localAlerts(HOME))!.alerts).toHaveLength(2);
+    off();
+  });
+});
+
+it("knows where a storm may be near", () => {
+  vi.unstubAllGlobals(); // a page that nobody has told the time lets nothing end (true-time)
+  const near = (...alerts: WeatherAlert[]) => stormNear(list(...alerts), undefined, START);
+  for (const event of ["Tornado Watch", "Severe Thunderstorm Watch", "Flash Flood Watch", "Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning"]) expect(near(alert(event)), event).toBe(true);
+  expect(near(alert("Flood Watch", { description: "Flash flooding caused by excessive rainfall is possible." }))).toBe(true);
+  for (const event of ["Flood Watch", "Winter Storm Watch", "Wind Advisory", "Winter Storm Warning", "Flood Warning"]) expect(near(alert(event)), event).toBe(false);
+  expect(near(alert("Tornado Watch", { ends: new Date(START - 86_400_000).toISOString(), expires: new Date(START - 86_400_000).toISOString() }))).toBe(false);
+  vi.useFakeTimers({ now: START });
+  const storms = { data: { storms: [{}] as never }, dataUpdatedAt: START };
+  expect(stormNear(list(), storms, START)).toBe(true);
+  expect(stormNear(list(), { ...storms, dataUpdatedAt: START - 11 * 60_000 }, START)).toBe(false);
+  vi.useRealTimers();
+});
