@@ -2,6 +2,7 @@
 
 import { Globe, TriangleAlert } from "lucide-react";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { TOO_OLD_MS, useWorldPlace, useWorldWords } from "@/hooks/use-world-warnings";
 
@@ -10,6 +11,7 @@ import { isPast, trueTime } from "@/lib/feeds/true-time";
 import type { WeatherAlert } from "@/lib/api/types";
 import { nameInFull } from "@/lib/i18n/alert-name";
 import { warningArrival } from "@/lib/opening";
+import { MIN_PATH_KT } from "@/lib/storm-path-rules";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
@@ -139,14 +141,15 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
 }
 
 type NwsNearby = { alert: WeatherAlert; distanceKm: number };
-/** A tornado's or a flash flood's of the NWS's this near that moves here stays before all else. */
+/** A tornado's or a flash flood's of the NWS's this near stays before all else, unless it says itself that it moves elsewhere. */
 const COMES_KM = 8;
-const comes = (a: WeatherAlert, km: number, { place, say }: OpeningModel) => km <= COMES_KM && /^(Tornado|Flash Flood) Warning$/.test(a.event) && warningArrival(a, place, say.now) != null;
+const comes = (a: WeatherAlert, km: number, { place, say }: OpeningModel) => km <= COMES_KM && /^(Tornado|Flash Flood) Warning$/.test(a.event) && (!a.motion || a.motion.speedKt < MIN_PATH_KT || warningArrival(a, place, say.now) != null);
 
 /** The one line of the phone's closed sheet: that there is a warning, and which. `otherwise`: with none here, or none known. */
 function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /** The NWS's nearby, that would stand here without one of the country's own. */ also?: NwsNearby; onPress: () => void; otherwise: React.ReactNode }) {
   const t = useT();
   const unanswered = model.opening.kind === "unknown";
+  const fmt = useFormat();
   const { now, here, sources } = useHere(unanswered);
   const top = here[0];
   if (!top || (also && comes(also.alert, also.distanceKm, model))) return otherwise;
@@ -162,7 +165,7 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
           {level && ` · ${level}`}
         </span>
         <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>
-        {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("Nearby, from the US weather service: {name}", { name: nameInFull(also.alert, t) })}</span>}
+        {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("{distance} away, from the US weather service: {name}", { distance: fmt.distanceKm(also.distanceKm), name: nameInFull(also.alert, t) })}</span>}
       </span>
       {here.length > 1 && <span className="shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(here.length - 1, "and {n} more", "and {n} more")}</span>}
     </button>

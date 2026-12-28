@@ -14,10 +14,12 @@ export const TOO_OLD_MS = 15 * 60_000;
  * desktop's says `off`), asks our website: every copy asking the weather services by itself would be too much for them.
  */
 let from = IS_STATIC_BUNDLE ? PUBLIC_APP_URL : "";
-async function ask<T extends { off?: true }>(query: string, signal: AbortSignal, timeoutMs = 20_000): Promise<T> {
+export async function ask<T extends { off?: true }>(query: string, signal: AbortSignal, timeoutMs = 20_000): Promise<T> {
   const get = () => getJson<T>(`${from}/api/world-warnings${query}`, { signal, timeoutMs });
+  // The map and the place ask at the same moment: each goes by where it asked itself, not by what the other has found out since.
+  const asked = from;
   const answer = await get();
-  if (!answer.off || from || window.location.origin === PUBLIC_APP_URL) return answer;
+  if (!answer.off || asked || window.location.origin === PUBLIC_APP_URL) return answer;
   from = PUBLIC_APP_URL;
   return get();
 }

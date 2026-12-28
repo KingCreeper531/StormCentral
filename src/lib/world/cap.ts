@@ -78,14 +78,19 @@ export function readCap(xml: string, source: WorldSource): Message {
 
   // The same in several languages is one warning: alike in all that isn't words.
   const groups = new Map<string, Node[]>();
+  const seen = new Map<string, number>();
   for (const info of infos) {
     const areas = kids(info, "area").map((a) => [...kids(a, "polygon"), ...kids(a, "circle")].map((p) => p.text.trim()).join(";"));
     const key = JSON.stringify([...["onset", "expires", "severity", "urgency", "certainty"].map((tag) => textOf(info, tag)), kids(info, "responseType").map((r) => r.text), named(info, "eventCode"), areas]);
     const lang = langOf(info, source);
-    let n = 0;
-    while (groups.get(`${n} ${key}`)?.some((other) => langOf(other, source) === lang)) n++;
+    // The second one in a language is another warning.
+    const same = `${lang} ${key}`;
+    const n = seen.get(same) ?? 0;
+    seen.set(same, n + 1);
     const at = `${n} ${key}`;
-    groups.set(at, [...(groups.get(at) ?? []), info]);
+    const group = groups.get(at);
+    if (group) group.push(info);
+    else groups.set(at, [info]);
   }
   const several = groups.size > 1;
   let n = 0;

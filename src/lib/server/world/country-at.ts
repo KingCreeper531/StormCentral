@@ -6,7 +6,24 @@ import { pointsAround } from "../../abroad";
 import type { LatLon } from "../../geo";
 
 /** Each polygon's rings as steps in thousandths of a degree (scripts/world-countries.mjs). */
-type Row = { code: string; box: [number, number, number, number]; rings: Int32Array[] };
+type Row = { code: string; box: [number, number, number, number]; rings: Int32Array[]; /** Its edges by tenths of a degree of latitude, x and y of both ends each: made at the first question about it. */ bands?: Map<number, number[]> };
+const BAND = 100;
+function bandsOf(row: Row): Map<number, number[]> {
+  if (row.bands) return row.bands;
+  row.bands = new Map();
+  for (const r of row.rings)
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      const [ax, ay, bx, by] = [r[i]!, r[i + 1]!, r[j]!, r[j + 1]!];
+      if (ay === by) continue;
+      for (let b = Math.floor(Math.min(ay, by) / BAND); b <= Math.floor(Math.max(ay, by) / BAND); b++) {
+        const band = row.bands.get(b);
+        if (band) band.push(ax, ay, bx, by);
+        else row.bands.set(b, [ax, ay, bx, by]);
+      }
+    }
+  row.rings = [];
+  return row.bands;
+}
 const FILE = path.join(process.cwd(), "src/lib/server/data/world-countries.json.gz");
 let rows: Row[] | undefined;
 
@@ -31,19 +48,19 @@ function load(): Row[] {
 }
 
 /** The country a point is in (ISO 3166-1, two letters), null at sea and where nobody's code stands for it. */
-export function countryAt({ lat, lon }: LatLon): string | null {
-  rows ??= load();
+export function countryAt({ lat, lon }: LatLon, among: readonly Row[] = (rows ??= load())): string | null {
   const y = lat * 1000;
-  for (const { code, box, rings } of rows) {
+  for (const row of among) {
+    const { code, box } = row;
     // An outline over the date line goes on past 180, or before -180.
     const x = lon * 1000 + (lon * 1000 < box[0] ? 360_000 : lon * 1000 > box[2] ? -360_000 : 0);
     if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) continue;
     let inside = false;
-    for (const r of rings)
-      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
-        const [ay, by] = [r[i + 1]!, r[j + 1]!];
-        if (ay > y !== by > y && x < ((r[j]! - r[i]!) * (y - ay)) / (by - ay) + r[i]!) inside = !inside;
-      }
+    const edges = bandsOf(row).get(Math.floor(y / BAND)) ?? [];
+    for (let i = 0; i < edges.length; i += 4) {
+      const [ax, ay, bx, by] = [edges[i]!, edges[i + 1]!, edges[i + 2]!, edges[i + 3]!];
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    }
     if (inside) return code;
   }
   return null;
@@ -56,10 +73,19 @@ const REACH_KM = 10;
 /** Where no land is near: a small island the outlines don't have (Værøy, Utsira), or the open sea, for which countries warn as well. */
 const FARTHER_KM = [25, 50, 100, 200];
 
+/** The outlines that can hold any point within `km`: a few of the world's thousands. */
+function around({ lat, lon }: LatLon, km: number): Row[] {
+  const dy = (km / 110) * 1000;
+  const dx = dy / Math.max(0.02, Math.cos((Math.min(89, Math.abs(lat) + dy / 1000) * Math.PI) / 180));
+  const [x, y] = [lon * 1000, lat * 1000];
+  return (rows ??= load()).filter(({ box: [w, s, e, n] }) => y >= s - dy && y <= n + dy && [0, 360_000, -360_000].some((turn) => x + turn >= w - dx && x + turn <= e + dx));
+}
+
 const within = (p: LatLon, km: number): string[] => {
+  const among = around(p, km);
   const out = new Set<string>();
   for (const q of pointsAround(p, km)) {
-    const code = countryAt(q);
+    const code = countryAt(q, among);
     if (code) out.add(code);
   }
   return [...out];

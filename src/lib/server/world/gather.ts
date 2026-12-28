@@ -19,8 +19,10 @@ export interface Memory {
   files: Map<string, Message>;
   /** how often one was asked for in vain, and when last, */
   tries: Map<string, { n: number; at: number }>;
-  /** and of a list: what it said, and when it was changed. */
+  /** and of a list: what it said when it could last be read, and when it was changed. */
   lists: Map<string, { body: Buffer; tag: string | null }>;
+  /** Epoch ms: until then its server wants to be left alone after an answer nobody could read. */
+  notBefore?: number;
 }
 export const newMemory = (): Memory => ({ files: new Map(), tries: new Map(), lists: new Map() });
 
@@ -33,14 +35,21 @@ const AT_ONCE = 3;
 const TRIES = 4;
 const AGAIN_MS = 30 * 60_000;
 const PATIENCE_MS = 20_000;
+/** For all of a source's files. What isn't there by then counts as missing and comes the next time; later keep.ts takes the process for stuck, and what was loaded is lost. */
+const ENOUGH_MS = 50_000;
+/** Corners of one warning, and of all of a source's: everybody's places are looked up in them, in the app. */
+const CORNERS_MOST = 40_000;
+const CORNERS_ALL = 600_000;
 /** A plain name and where the app is told of. Norway's service asks for that much, and nobody's address is in it. */
 export const NAME = "StormCentral (github.com/KingCreeper531/StormCentral)";
 
-export type Ask = (url: string, most: number, since: string | null) => Promise<{ body: Buffer; tag: string | null } | "same">;
+export type Ask = (url: string, most: number, since: string | null) => Promise<{ body: Buffer; tag: string | null; /** For so many ms it's good, by its server. */ goodMs?: number } | "same">;
 
 /** Only from the host it was sent to, and no further than `most` bytes, counted as they come, unpacked. */
-export const ask: Ask = async (url, most, since) => {
-  const res = await fetch(url, { headers: { "User-Agent": NAME, ...(since && { "If-Modified-Since": since }) }, redirect: "error", signal: AbortSignal.timeout(PATIENCE_MS) });
+export const ask: Ask = (url, most, since) => load(url, most, since, PATIENCE_MS);
+export async function load(url: string, most: number, since: string | null, patienceMs: number): ReturnType<Ask> {
+  const until = Date.now() + patienceMs;
+  const res = await fetch(url, { headers: { "User-Agent": NAME, ...(since && { "If-Modified-Since": since }) }, redirect: "error", signal: AbortSignal.timeout(patienceMs) });
   if (res.status === 304 && since) return "same";
   if (res.status !== 200 || !res.body) {
     await res.body?.cancel();
@@ -48,12 +57,29 @@ export const ask: Ask = async (url, most, since) => {
   }
   const parts: Uint8Array[] = [];
   let size = 0;
-  for await (const part of res.body as unknown as AsyncIterable<Uint8Array>) {
-    if ((size += part.length) > most) throw new Error(`more than ${most} bytes from ${new URL(url).host}`);
-    parts.push(part);
+  // Once a body is coming, Node's fetch no longer hears its signal: one that comes byte by byte would never end.
+  const reader = res.body.getReader();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`too slow: ${new URL(url).host}`)), Math.max(0, until - Date.now()));
+  });
+  try {
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), late]);
+      if (done) break;
+      if ((size += value.length) > most) throw new Error(`more than ${most} bytes from ${new URL(url).host}`);
+      parts.push(value);
+    }
+  } catch (err) {
+    // Nobody waits for that: it may never answer either.
+    reader.cancel().catch(() => {});
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-  return { body: Buffer.concat(parts), tag: res.headers.get("last-modified") };
-};
+  const good = Date.parse(res.headers.get("expires") ?? "") - (Date.parse(res.headers.get("date") ?? "") || Date.now());
+  return { body: Buffer.concat(parts), tag: res.headers.get("last-modified"), ...(good > 0 && { goodMs: Math.min(good, 10 * 60_000) }) };
+}
 
 /** In a list that keeps what's over (Mexico's has 500), what was sent before this has long ended. Longest so far: five days. */
 const OLD_MS = 14 * 86_400_000;
@@ -69,11 +95,47 @@ const text = (b: Buffer) => new TextDecoder("utf-8").decode(b);
 
 /** Throws when the source's list can't be had whole: what was known before then stays, with its age. */
 export async function gather(source: WorldSource, memory: Memory, now: number, how: Ask = ask): Promise<Got> {
+  if (memory.notBefore && now < memory.notBefore) throw new Error("asked again too soon");
+  memory.notBefore = undefined;
+  // Remembered only once it could be read: a page in its place would else be "not changed since" for hours.
+  const fresh: Memory["lists"] = new Map();
+  let goodMs = 0;
+  const heard: Ask = async (url, most, since) => {
+    const got = await how(url, most, since);
+    if (got !== "same") goodMs = Math.max(goodMs, got.goodMs ?? 0);
+    return got;
+  };
+  try {
+    const got = await read(source, memory, now, heard, fresh);
+    for (const [url, list] of fresh) memory.lists.set(url, list);
+    return limited(got);
+  } catch (err) {
+    if (goodMs) memory.notBefore = now + goodMs;
+    throw err;
+  }
+}
+
+/** What's over the limits has no shape: listed, and counted as one that can't be drawn. The gravest come first. */
+export function limited({ read, out }: Got, one = CORNERS_MOST, all = CORNERS_ALL): Got {
+  let [sum, undrawn] = [0, read.undrawn];
+  const kept = out.map((o): Out => {
+    const corners = o.exact.reduce((n, rings) => rings.reduce((m, r) => m + r.length / 2, n), 0);
+    if (corners <= one && sum + corners <= all) {
+      sum += corners;
+      return o;
+    }
+    if (o.warning.area && !o.warning.area.lacking) undrawn++;
+    return { ...o, exact: [], warning: { ...o.warning, area: null } };
+  });
+  return { read: { ...read, undrawn }, out: kept };
+}
+
+async function read(source: WorldSource, memory: Memory, now: number, how: Ask, fresh: Memory["lists"]): Promise<Got> {
   const get = async (url: string, most: number): Promise<Buffer> => {
     const before = memory.lists.get(url);
     const got = await how(url, most, before?.tag ?? null);
     if (got === "same") return before!.body;
-    memory.lists.set(url, got);
+    fresh.set(url, got);
     return got.body;
   };
   const messages: Message[] = [];
@@ -95,7 +157,7 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
       if (m) messages.push(m);
       else unread++;
     }
-    const made = Date.parse(memory.lists.get(url)!.tag ?? "");
+    const made = Date.parse((fresh.get(url) ?? memory.lists.get(url))!.tag ?? "");
     if (Number.isFinite(made)) madeAt = made;
   } else {
     const named = new Set<string>();
@@ -124,8 +186,9 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
       const tried = memory.tries.get(url);
       return !memory.files.has(url) && !(tried && tried.n >= TRIES && now - tried.at < AGAIN_MS);
     });
+    const until = Date.now() + ENOUGH_MS;
     const next = async () => {
-      for (let url = todo.shift(); url; url = todo.shift()) {
+      for (let url = todo.shift(); url && Date.now() < until; url = todo.shift()) {
         const got = await how(url, CAP_MOST, null).catch(() => null);
         const m = got && got !== "same" ? take(got.body) : null;
         if (m) memory.files.set(url, m);

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import path from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +8,7 @@ vi.mock("server-only", () => ({}));
 import type { WorldSource } from "../../world/sources";
 import { sourceOf } from "../../world/sources";
 import { countriesOf, countryAt } from "./country-at";
-import { gather, newMemory, type Ask } from "./gather";
+import { gather, limited, load, newMemory, type Ask } from "./gather";
 import { unzip } from "./zip";
 
 const fixture = (name: string) => readFileSync(path.join(import.meta.dirname, "../../world/fixtures", `${name}.xml`));
@@ -153,5 +154,67 @@ describe("the keeper", () => {
       expect(kept()).toBe(false);
       vi.unstubAllEnvs();
     }
+  });
+});
+
+describe("a source that behaves badly", () => {
+  const no = sourceOf("no") as WorldSource;
+  const LIST = "https://api.met.no/weatherapi/metalerts/2.0/current.xml";
+  const file = "https://api.met.no/a";
+  const good = Buffer.from(`<rss version="2.0"><channel><item><link>${file}</link></item></channel></rss>`);
+
+  it("a page in its list's place is forgotten: the next question isn't 'has it changed since'", async () => {
+    const memory = newMemory();
+    const since: (string | null)[] = [];
+    let list = good;
+    let tag = "Mon, 28 Dec 2026 20:00:00 GMT";
+    const how: Ask = async (url, _, s) => {
+      if (url === file) return { body: fixture("no-blowing-snow"), tag: null };
+      since.push(s);
+      return s === tag ? "same" : { body: list, tag };
+    };
+    expect((await gather(no, memory, NOW, how)).out).toHaveLength(1);
+    [list, tag] = [Buffer.from("<html></html>"), "Mon, 28 Dec 2026 20:10:00 GMT"];
+    await expect(gather(no, memory, NOW, how)).rejects.toThrow("not a list");
+    [list, tag] = [good, "Mon, 28 Dec 2026 20:00:00 GMT"];
+    expect((await gather(no, memory, NOW, how)).out).toHaveLength(1);
+    expect(since).toEqual([null, tag, tag]);
+  });
+
+  it("is left alone until its bad answer has run out, and not after a good one", async () => {
+    const memory = newMemory();
+    const asked: string[] = [];
+    let body = Buffer.from("<html></html>");
+    const how: Ask = async (url) => (asked.push(url), url === file ? { body: fixture("no-blowing-snow"), tag: null } : { body, tag: null, goodMs: 65_000 });
+    await expect(gather(no, memory, NOW, how)).rejects.toThrow("not a list");
+    body = good;
+    await expect(gather(no, memory, NOW + 30_000, how)).rejects.toThrow("too soon");
+    expect(asked).toHaveLength(1);
+    await gather(no, memory, NOW + 66_000, how);
+    await gather(no, memory, NOW + 67_000, how);
+    expect(asked.filter((u) => u === LIST)).toHaveLength(3);
+  });
+
+  it("one that sends its body byte by byte is given up in time", async () => {
+    const server = createServer((_, res) => {
+      const drip = setInterval(() => res.write("x"), 20);
+      res.on("close", () => clearInterval(drip));
+    }).listen(0, "127.0.0.1");
+    await new Promise((r) => server.once("listening", r));
+    const began = Date.now();
+    await expect(load(`http://127.0.0.1:${(server.address() as { port: number }).port}/`, 1_000_000, null, 300)).rejects.toThrow();
+    expect(Date.now() - began).toBeLessThan(2_000);
+    server.closeAllConnections();
+    server.close();
+  });
+
+  it("with more corners than anybody draws, the warning is there and the shape isn't", async () => {
+    const got = await gather(no, newMemory(), NOW, async (url) => ({ body: url === file ? fixture("no-blowing-snow") : good, tag: null }));
+    const { read, out } = limited(got, 3);
+    expect(out[0]!.warning.area).toBeNull();
+    expect([out.length, out[0]!.exact, read.undrawn]).toEqual([1, [], 1]);
+    // The first in a list, the gravest, are drawn before the others.
+    const two = limited({ ...got, out: [got.out[0]!, got.out[0]!] }, 40_000, got.out[0]!.exact.flat().reduce((n, r) => n + r.length / 2, 0));
+    expect(two.out.map((o) => o.warning.area !== null)).toEqual([true, false]);
   });
 });

@@ -22,6 +22,8 @@ export type Answered =
       pack: Uint8Array<ArrayBuffer>;
       /** The shapes as they were drawn, by the warning's id. Only our server has these. */
       exact: Record<string, Exact>;
+      /** What each of them lies in: [west, south, east, north]. */
+      boxes: Record<string, readonly [number, number, number, number]>;
       /** By the warning's id. */
       words: Record<string, IssuerWords[]>;
     };
@@ -29,6 +31,13 @@ export type Answered =
 /** More than a continent's worst day so far. What's beyond is counted as unread, never silently left out. */
 const WARNINGS_MOST = 3_000;
 const memories = new Map<string, Memory>();
+
+function around(shape: Exact): [number, number, number, number] {
+  const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [ring] of shape)
+    for (let i = 0; i < ring!.length; i += 2) [box[0], box[1], box[2], box[3]] = [Math.min(box[0], ring![i]!), Math.min(box[1], ring![i + 1]!), Math.max(box[2], ring![i]!), Math.max(box[3], ring![i + 1]!)];
+  return box;
+}
 
 async function answer({ source: id, now }: Asked): Promise<Answered> {
   const source = sourceOf(id)!;
@@ -47,6 +56,7 @@ async function answer({ source: id, now }: Asked): Promise<Answered> {
       // The map's packs keep an outline and whatever stands beside it: here only what the map draws by.
       pack: encodePack(kept.filter((o) => o.warning.area).map(({ warning: w }) => ({ id: w.id, geometry: w.area!.geometry }) as unknown as WeatherAlert)),
       exact: Object.fromEntries(kept.filter((o) => o.exact.length).map((o) => [o.warning.id, o.exact])),
+      boxes: Object.fromEntries(kept.filter((o) => o.exact.length).map((o) => [o.warning.id, around(o.exact)])),
       words: Object.fromEntries(kept.map((o) => [o.warning.id, o.words])),
     };
   } catch (err) {

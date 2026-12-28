@@ -11,17 +11,18 @@ Germany was on the map before this, by a rank next to the NWS's (`parseDwd` in `
 ## From the source to the page
 
 1. **An entry for each source** (`sources.ts`): countries, addresses, how often its terms let us ask, from when its list counts as late, limits, its levels, which regions its codes mean, credit line and conditions, and the day it was compared with the issuer's own page. One without that day isn't shown. A new country is an entry, a small real sample and a test.
-2. **Asked once for everybody**, on our server only, one source after the other and spread over the interval, and only while somebody looks. Each has a limit on bytes (counted after unpacking, while they come), time and number of messages.
+2. **Asked once for everybody**, on our server only, one source after the other and spread over the interval, and only while somebody looks. Each has a limit on bytes (counted after unpacking, while they come), time and number of messages. A list is remembered ("changed since?") only once it could be read, and after one that couldn't, its server is left alone for as long as it said (`Expires`). What isn't loaded after 50 seconds counts as missing and comes the next time.
 3. **Read in a process of its own** (`server/world/helper.ts`) with a limit on memory, less claim to the processor than the app, and an end when it takes too long. (Node's limit on a thread's memory didn't hold when it was tried.) Whatever a file does there, the app and the US and Canadian warnings go on. The CAP reader looks for the tags it knows, as Canada's does, and never expands an entity from a file, so an XML bomb is only text. A file with a DOCTYPE is refused.
 4. **Kept or left out:** only status Actual, scope Public. Cancel and Update take away what their references name, also when that comes later; what has expired goes, by the corrected time (`true-time.ts`). One without an end stays only while the issuer's list names it; where that list also keeps what's over, for 48 hours. An end before the beginning is said to be unclear, never corrected. A message marked as a test that withdraws a real one leaves that one standing, with "It may have been withdrawn". AllClear isn't a warning.
-5. **Areas:** see below. Thinned once for the map, and sent in packs that never change (`hazard-packs.ts`).
+5. **Asked by many:** a place's question is answered in the app itself, beside the US's. So the country is looked up by bands of latitude, a warning's corners only where its box is near, and there's a limit on corners (40,000 for one warning, 600,000 for a source; what's over it is listed without a shape). The map's answer is made once every five seconds for everybody. Places are answered one after the other, and whatever else came in goes between two of them (`wait.test.ts` holds that). 200 places at once: the US list beside them took 0.5 s at most (20 ms alone; two cores, Dec 28, 2026).
+6. **Areas:** see below. Thinned once for the map, and sent in packs that never change (`hazard-packs.ts`).
 
 ## Two kinds of area
 
 - **Drawn by the issuer** (CAP polygon or circle): exactly that shape, with a bold line like a storm-based warning's here. The open warning says "Warned area drawn by {issuer}".
 - **Named regions** (EMMA_ID, NUTS, provinces): the official outlines of those regions, as a light wash with a thin edge. The open warning says "For the whole region {name}".
 
-A region is never made into something that looks like a storm's shape. A shape that crosses itself, lies outside its country's surroundings or has no area isn't drawn. A warning without a shape is listed with its region's name, and the country counts as "partial".
+A region is never made into something that looks like a storm's shape. A shape that lies outside its country's surroundings or has no area isn't drawn; one that crosses itself is, as it was sent. A warning without a shape is listed with its region's name, and the country counts as "partial".
 
 ## What a place says
 

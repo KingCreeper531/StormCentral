@@ -45,7 +45,7 @@ export function touchesWarned(v: { west: number; south: number; east: number; no
 /** Other countries' official warnings on the map. Nothing is loaded while only the US and Canada are in view. */
 export function WorldWarningsLayer() {
   const t = useT();
-  const { dark } = useMapContext();
+  const { dark, map } = useMapContext();
   const client = useQueryClient();
   const now = useNow(60_000);
   const view = useViewFrom(FROM_ZOOM);
@@ -81,6 +81,8 @@ export function WorldWarningsLayer() {
     const ids = [...new Set((e.features ?? []).map((f) => String(f.properties.id)))];
     if (!ids.length) return false;
     setOpen(ids);
+    // Under it may lie one of the US's that reaches over the border: that one opens as well.
+    return !(map?.getLayer("warn-fill") && map.queryRenderedFeatures(e.point, { layers: ["warn-fill"] }).length);
   });
   const shown = open.flatMap((id) => warnings.find((w) => w.id === id) ?? []).sort((a, b) => (b.level?.step ?? 0) - (a.level?.step ?? 0));
   if (!shown.length) return null;
