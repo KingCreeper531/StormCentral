@@ -2,11 +2,13 @@
  * Runs future-radar jobs on one shared worker (nowcast.worker.ts). Only the
  * newest job matters: starting one supersedes the rest.
  */
+import { restWorker } from "../worker-rest";
 import { sees } from "./eyes";
 import type { NowcastJob, NowcastLayer, NowcastResponse, ReadingJob, ReadingResponse } from "./nowcast-view";
 import type { Reading } from "./reading";
 
 let worker: Worker | null = null;
+let rest: ReturnType<typeof restWorker> | undefined;
 /** Set when the worker can't start here: no more attempts this session. */
 let broken = false;
 let nextId = 1;
@@ -21,7 +23,15 @@ function getWorker(): Worker | null {
   try {
     // A classic worker: Turbopack's worker bootstrap loads its chunks with importScripts.
     const w = new Worker(new URL("./nowcast.worker.ts", import.meta.url));
+    rest = restWorker(
+      () => {
+        w.terminate();
+        if (worker === w) worker = null;
+      },
+      () => waiting.size + reading.size > 0,
+    );
     w.onmessage = (e: MessageEvent<NowcastResponse | ReadingResponse>) => {
+      rest?.used();
       if ("reading" in e.data) {
         reading.get(e.data.id)?.(e.data.reading);
         reading.delete(e.data.id);
@@ -36,6 +46,7 @@ function getWorker(): Worker | null {
       waiting.clear();
       for (const resolve of reading.values()) resolve(null);
       reading.clear();
+      rest?.stop();
       w.terminate();
       worker = null;
       broken = true;

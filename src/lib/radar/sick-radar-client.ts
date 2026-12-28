@@ -4,6 +4,7 @@
  */
 import { nearAlerts } from "../abroad";
 import type { WeatherAlert } from "../api/types";
+import { restWorker } from "../worker-rest";
 import { areaAt } from "./areas";
 import { noaaFrame, noaaLayerFor, noaaTilesUsable } from "./noaa";
 import { readingGrid } from "./reading";
@@ -27,12 +28,21 @@ function run(job: Omit<SickJob, "id">): Promise<boolean | null> {
     if (!worker) {
       // A classic worker: Turbopack's worker bootstrap loads its chunks with importScripts.
       const w = new Worker(new URL("./sick-radar.worker.ts", import.meta.url));
+      const rest = restWorker(
+        () => {
+          w.terminate();
+          if (worker === w) worker = null;
+        },
+        () => waiting.size > 0,
+      );
       w.onmessage = (e: MessageEvent<SickAnswer>) => {
+        rest.used();
         waiting.get(e.data.id)?.(e.data.sick);
         waiting.delete(e.data.id);
       };
       w.onerror = (e) => {
         e.preventDefault();
+        rest.stop();
         w.terminate();
         worker = null;
         for (const answer of waiting.values()) answer(null);
