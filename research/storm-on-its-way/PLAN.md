@@ -112,3 +112,16 @@ The limits stay as they are. On these days the notification's limit lost 32 real
 - Beside it, deciding nothing: the same with any official warning or advisory, and both for the lost ones on all other days.
 
 A place whose list can't be had is left out and counted.
+
+# Silent first, then a ring? (written down December 28, 2026, 21:50 UTC, before it's counted)
+
+Asked for by the parent session after the test: below 50 °F, what the notification's limit would hold back comes **without a sound**, and rings when the storm turns out to be one. All these days have been opened before, so this describes; only March can prove it.
+
+- **Silent** is a notification below 50 °F whose storm has a liquid under 10 in every radar's entry, no flash within 20 miles in the last 15 minutes, no rotation, no hail, no official warning. Anything unknown rings.
+- **It rings later** at the first look, before the storm is due, at which a storm on its way to the place isn't silent any more. Counted: any storm for that place; beside it, only the same one (by the names the radars give it). A ring once the storm is due counts as none.
+- **The looks after the silent one:** every 15 minutes (Android), at 20, 25 or 30 minutes drawn at random (a phone that sleeps, seed 20261229), every 5 minutes (desktop and web while open). The storms are found anew at each look by the app's own code, with the lists as late as they are.
+- **It holds** if, with 15 minutes and with 20 to 30, of 100 real ones below 50 °F at most 10 never ring (2021/22 and 2026 each), on the named winter days at most 15 (both together), and of those that ring later at least half ring 10 minutes or more before the storm is due (all days together).
+- Beside it: how many false ones ring after all.
+- A storm that's due after midnight UTC, where the day's list ends, can't be followed to the end: left out and counted.
+
+If it holds it's built and March judges the whole. If not, nothing is built before March.
