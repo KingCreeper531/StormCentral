@@ -62,9 +62,9 @@ const mercator = ([lon, lat]: Position): [number, number] => [(lon! + 180) / 360
 function areasOf(data: FeatureCollection): Area[] {
   return data.features.flatMap((f) => {
     const g = f.geometry;
-    const lines = g?.type === "Polygon" ? g.coordinates : g?.type === "MultiPolygon" ? g.coordinates.flat() : g?.type === "LineString" ? [g.coordinates] : [];
+    const lines = g?.type === "Polygon" ? g.coordinates : g?.type === "MultiPolygon" ? g.coordinates.flat() : g?.type === "MultiLineString" ? g.coordinates : g?.type === "LineString" ? [g.coordinates] : [];
     if (!lines.length) return [];
-    const ring = g!.type !== "LineString";
+    const ring = g!.type.endsWith("Polygon");
     const [w, s, e, n] = measure(g!).box;
     const [x0, y0] = mercator([w, n]);
     const [x1, y1] = mercator([e, s]);

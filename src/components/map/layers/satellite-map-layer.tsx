@@ -1,15 +1,17 @@
 "use client";
 
-import type { AddLayerObject, Map as MlMap } from "maplibre-gl";
+import type { AddLayerObject, Map as MlMap, RasterTileSource } from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { askAgain } from "@/lib/radar/photo-again";
 import { FAR_PHOTOS_ID, FAR_PHOTOS_SOURCE, farPhotosOpacity, photoOpacity, PHOTO_LEFT } from "@/lib/radar/photo-layers";
 import { photoPaint, SATELLITE_MAP_ID, SATELLITE_MAP_SOURCE, satelliteMapPlan } from "@/lib/radar/satellite-map";
 import { deviceSavesData, overUS, SHARP_GROUND_ID, sharpGround } from "@/lib/radar/sharp-ground";
+import { whiteEdged } from "@/lib/radar/white-edge";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { useAppStore } from "@/store/app-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-context";
+import { withoutWhiteEdge } from "../white-edge-protocol";
 
 type PaintProp = Parameters<MlMap["setPaintProperty"]>[1];
 
@@ -72,11 +74,17 @@ export function SatelliteMapLayer() {
     map.addSource(SHARP_GROUND_ID, sharp.source);
     // Hidden, it asks for no tiles.
     let shown = false;
+    let cut = false;
     map.addLayer({ id: SHARP_GROUND_ID, type: "raster", source: SHARP_GROUND_ID, minzoom: sharp.from, layout: { visibility: "none" }, paint: latest.current[SHARP_GROUND_ID] } as AddLayerObject, before);
 
     const place = () => {
       const b = map.getBounds();
-      const here = overUS({ west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() });
+      const view = { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() };
+      const here = overUS(view);
+      if (here && whiteEdged(view) !== cut) {
+        cut = !cut;
+        map.getSource<RasterTileSource>(SHARP_GROUND_ID)?.setTiles(cut ? sharp.source.tiles.map(withoutWhiteEdge) : sharp.source.tiles);
+      }
       if (here === shown) return;
       shown = here;
       map.setLayoutProperty(SHARP_GROUND_ID, "visibility", here ? "visible" : "none");

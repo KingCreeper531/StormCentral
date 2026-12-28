@@ -204,7 +204,7 @@ export function AllWarnings({ data: d, all, here, selectedId, onFocus }: { data:
               return (
                 <li key={group.event}>
                   <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? null : group.event)} className="flex w-full gap-2.5 py-2.5 pr-4 pl-4 text-left transition-colors hover:bg-surface-2 md:px-6">
-                    <HazardSwatch color={group.warnings[0]!.color} className="mt-1.5" />
+                    <HazardSwatch color={group.warnings[0]!.color} event={group.event} className="mt-1.5" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[0.8125rem] leading-5 font-semibold text-ink">{groupName(group, t)}</span>
                       <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">

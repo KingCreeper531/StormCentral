@@ -201,6 +201,18 @@ it("lets its scan go only once the map has painted its own whole", async () => {
   expect(canvases.scan!.style.opacity).toBe("0");
 });
 
+it("draws the border of a warning for whole zones, which comes as lines of its own beside the wash", () => {
+  const { p } = open();
+  const [w, s, e, n] = [-84.6, 30.1, -84, 30.7];
+  const props = (look: string) => ({ id: look, look, color: "#ff69b4", casing: "#000", quiet: 0, emergency: 0, double: 0, order: 1 });
+  const edge = { type: "Feature" as const, properties: props("edge"), geometry: { type: "MultiLineString" as const, coordinates: [[[w, s], [w, n], [e, n]], [[e, n], [e, s], [w, s]]] } };
+  p.setWarnings({ type: "FeatureCollection", features: [edge] });
+  expect(canvases.warnings!.on).toEqual(["line"]);
+  // Lines only: nothing is filled between their ends.
+  p.setWarnings({ type: "FeatureCollection", features: [{ ...edge, properties: props("wash") }] });
+  expect(canvases.warnings!.on).toEqual([]);
+});
+
 it("shows a scan too old for the colors of now without them, as the map does", () => {
   const { p } = open();
   const look = { opacity: 0.85, crisp: false, on: { id: "a", safe: false } };

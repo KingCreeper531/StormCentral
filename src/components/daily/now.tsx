@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { Snowflake, Umbrella, WifiOff } from "lucide-react";
 import { useForecast } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
@@ -143,19 +143,30 @@ const Sentences = ({ children }: { children: string }) => children.split(/(?<=\.
   </span>
 ));
 
+const HOUR_MS = 3_600_000;
+/** The longest of these sentences since the hour or the place (`of`) began. */
+export function useLongest(of: string, text: string): string {
+  const [room, setRoom] = useState({ of, text });
+  const held = room.of === of && room.text.length >= text.length ? room.text : text;
+  if (held !== room.text || of !== room.of) setRoom({ of, text: held });
+  return held;
+}
 /**
  * The day's sentences. `asking`: a tornado warning may come in their place in a moment, so they promise nothing until it's
- * known: the temperature stays, "Dry and sunny all day" waits, with its room kept.
+ * known: the temperature stays, "Dry and sunny all day" waits, with its room kept. And they keep the room of the longest
+ * there was in this hour: when an airport's report comes a moment later, "Rain now, over by 10 PM." can become "Rain now.",
+ * and nothing below may move for it.
  */
 function Calm({ f, say, asking, full }: { f: Forecast; say: Say; asking: boolean | undefined; full: string }) {
-  if (!asking) return <Sentences>{full}</Sentences>;
+  const held = useLongest(`${f.lat},${f.lon},${Math.floor(say.now / HOUR_MS)}`, full);
+  if (!asking && held === full) return <Sentences>{full}</Sentences>;
   return (
     <span className="grid *:[grid-area:1/1]">
       <span className="invisible" aria-hidden>
-        <Sentences>{full}</Sentences>
+        <Sentences>{held}</Sentences>
       </span>
       <span>
-        <Sentences>{quietHeading(f, { ...say, noDry: true }) ?? ""}</Sentences>
+        <Sentences>{asking ? (quietHeading(f, { ...say, noDry: true }) ?? "") : full}</Sentences>
       </span>
     </span>
   );

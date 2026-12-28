@@ -82,11 +82,11 @@ it("starts the map's code before the page where no picture shows a warning first
   expect(await asks({ terrain3d: true })).toBe(1);
   satelliteMap(true);
   expect(await asks({})).toBe(1);
-  // Its file may be a while: the page doesn't wait for that.
+  // Its file may never come: the page does, with its warnings.
   vi.useFakeTimers();
   code.late = true;
   const page = asks({});
-  await vi.advanceTimersByTimeAsync(900);
+  await vi.advanceTimersByTimeAsync(8_000);
   expect(await page).toBe(1);
   vi.useRealTimers();
   satelliteMap(false);

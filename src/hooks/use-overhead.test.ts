@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Reading } from "@/components/radar/radar-reading";
+import { LATER } from "@/components/daily/doubt";
 import { useDoubt, wary } from "@/components/daily/stage";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { lookAtClock } from "@/lib/device-clock";
@@ -677,4 +678,16 @@ it("says nothing dry on a page opened after a storm's radar went silent", async 
     expect(seen, JSON.stringify(lost)).toEqual([unsure, unsure]);
     await act(async () => (root.unmount(), client.clear()));
   }
+});
+
+it("a report of rain that the forecast doesn't have counts also under a warning for a later day", async () => {
+  const until = NOW + 40 * MIN;
+  const rain = { current: { reported: { until } }, utcOffsetSeconds: -18_000 } as unknown as Forecast;
+  const later = { ...NO_STORM, opening: { ...NO_STORM.opening, alerts: [{ event: "Winter Storm Warning", severity: "Severe", expires: new Date(NOW + 60 * 3_600_000).toISOString(), onset: new Date(NOW + 48 * 3_600_000).toISOString() }] } } as unknown as OpeningModel;
+  const root = createRoot(barePage());
+  let said: number | null = null;
+  const Page = ({ m, f }: { m: OpeningModel; f?: Forecast }) => ((said = useDoubt(m, f)), null);
+  const doubt = async (m: OpeningModel, f?: Forecast) => (await act(async () => root.render(createElement(Page, { m, f }))), said);
+  expect([await doubt(later), await doubt(later, rain), await doubt(NO_STORM, rain), await doubt(NO_STORM)]).toEqual([LATER, until, until, null]);
+  await act(async () => root.unmount());
 });

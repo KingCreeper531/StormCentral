@@ -56,8 +56,8 @@ export function useStandsIn(d: RadarData, zoom = openingZoom(d), broadcasting = 
   return flat && !broadcasting && !archived && !radar.satelliteMap;
 }
 
-/** The page waits this long at most for the map's code when no picture will stand in. */
-const MAP_WITH_PAGE_MS = 900;
+/** The page waits this long at most for the map's code when no picture will stand in: on a slow line what the page asks for would share it with that file. */
+const MAP_WITH_PAGE_MS = 8_000;
 /**
  * Before the page is put together: without a picture the map is what shows a warning's outline, so its code starts first
  * and both are drawn in one go. One after the other, the outline came half a second later on a slow phone.

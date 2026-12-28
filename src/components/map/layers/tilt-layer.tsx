@@ -25,7 +25,8 @@ export function TiltLayer({ style }: { style: MapStyle }) {
     if (!mapAlive(map)) return;
     // A map made while 3D is on already has the tilt it should have, also a flat one (map-view.tsx).
     const locked = map.getMaxPitch() === 0;
-    map.setMaxPitch(MAX_PITCH);
+    // A storm in 3D has it higher already, and this comes later than it.
+    map.setMaxPitch(Math.max(MAX_PITCH, map.getMaxPitch()));
     map.dragRotate.enable();
     map.touchPitch.enable();
     map.keyboard.enableRotation();

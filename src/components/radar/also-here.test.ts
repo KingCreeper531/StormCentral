@@ -1,0 +1,56 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, expect, it, vi } from "vitest";
+import "@/lib/i18n/all";
+import { translator, type Lang } from "@/lib/i18n/core";
+import type { WeatherAlert } from "@/lib/api/types";
+import { setTapped } from "@/lib/tapped";
+import { AlsoHere, othersHere } from "./also-here";
+
+const page = vi.hoisted(() => ({ lang: "en" }));
+vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
+
+const NOW = Date.parse("2026-12-28T17:00:00Z");
+const alert = (id: string, event: string, more: Partial<WeatherAlert> = {}) =>
+  ({ id, event, tags: [], severity: "Moderate", sent: "2026-12-28T12:00:00Z", effective: "2026-12-28T12:00:00Z", onset: "2026-12-28T12:00:00Z", expires: "2026-12-29T00:00:00Z", ends: "2026-12-29T00:00:00Z", color: "#228b22", area: true, geometry: null, source: "nws", ...more }) as unknown as WeatherAlert;
+const WIND = alert("wind", "High Wind Warning");
+const FLOOD = alert("flood", "Coastal Flood Warning");
+const SURF = alert("surf", "High Surf Advisory");
+const FAR = alert("far", "Winter Storm Warning");
+const tap = (ids: string[], alerts = [FAR, SURF, FLOOD, WIND]) => ({ ids, alerts, open: () => {} });
+const others = (...of: Parameters<typeof othersHere>) => othersHere(...of).map((a) => a.id);
+
+afterEach(() => {
+  setTapped(undefined);
+  page.lang = "en";
+});
+
+it("names the others where the map was tapped, the most serious first, and not itself", () => {
+  const at = tap(["wind", "flood", "surf"]);
+  expect(others(at, WIND, NOW)).toEqual(["flood", "surf"]);
+  expect(others(at, FLOOD, NOW)).toEqual(["wind", "surf"]);
+});
+
+it("says nothing for one that is alone there, or was opened from a list", () => {
+  expect(others(tap(["wind"]), WIND, NOW)).toEqual([]);
+  expect(others(tap(["wind", "flood"]), FAR, NOW)).toEqual([]);
+  expect(others(undefined, WIND, NOW)).toEqual([]);
+});
+
+it("leaves out what is over or was cancelled since, and follows an update", () => {
+  const newer = alert("flood-2", "Coastal Flood Warning", { references: ["flood"] });
+  const over = alert("surf", "High Surf Advisory", { ends: "2026-12-28T16:00:00Z", expires: "2026-12-28T16:00:00Z" });
+  expect(others(tap(["wind", "flood", "surf"], [WIND, newer, over]), WIND, NOW)).toEqual(["flood-2"]);
+  // Its own newer version isn't another one, seen from either.
+  expect(others(tap(["wind", "flood"], [WIND, newer]), newer, NOW)).toEqual(["wind"]);
+  expect(others(tap(["wind", "flood"], [WIND, newer]), FLOOD, NOW)).toEqual(["wind"]);
+});
+
+it("is a list of buttons with the name and the time, in Spanish too", () => {
+  const html = () => renderToStaticMarkup(createElement(AlsoHere, { alert: WIND, now: NOW, timeZone: "America/New_York" }));
+  expect(html()).toBe("");
+  setTapped(tap(["wind", "flood"]));
+  expect(html()).toMatch(/Also here.*<button type="button".*Coastal Flood Warning.*Until 7:00/);
+  page.lang = "es";
+  expect(html()).toMatch(/También aquí.*Aviso/);
+});

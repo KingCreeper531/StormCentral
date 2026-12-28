@@ -5,13 +5,14 @@ import { useFormat } from "@/hooks/use-format";
 import { alertMeaning } from "@/lib/alert-meaning";
 import { whenLine } from "@/lib/alert-when-line";
 import type { NearAlert } from "@/lib/near-alerts";
-import { lacksOutline, tagLabel } from "@/lib/alerts";
+import { isOrder, lacksOutline, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
 import { isExample } from "@/lib/first-visit";
 import { useRivers, withRiver } from "@/lib/flood-part";
 import { alertName, tagsBeside } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
+import { orderLine } from "@/lib/map-mark-colors";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { EmptyState } from "../ui/empty-state";
@@ -20,9 +21,10 @@ import { sentenceCase } from "./radar-legend";
 /** A warning in the list of those nearby. */
 export type RankedAlert = NearAlert;
 
-/** Hazard colour as the 8 px square swatch (the one hazard-colour encoding in lists, peek and details). */
-export function HazardSwatch({ color, className }: { color: string; className?: string }) {
-  return <span aria-hidden className={cn("size-2 shrink-0 rounded-[2px]", className)} style={{ background: color }} />;
+/** Hazard colour as the 8 px square swatch (the one hazard-colour encoding in lists, peek and details). An order's (`event`) has the edge its outline has on the map. */
+export function HazardSwatch({ color, event, className }: { color: string; event?: string; className?: string }) {
+  const edge = event && isOrder(event) ? orderLine(color) : null;
+  return <span aria-hidden className={cn("size-2 shrink-0 rounded-[2px]", className)} style={{ background: color, ...(edge && { boxShadow: `0 0 0 2px ${edge.line}, 0 0 0 3px ${edge.casing}` }) }} />;
 }
 
 /**
@@ -81,7 +83,7 @@ export function AlertList({
                 selected ? "border-accent bg-surface-2" : "border-transparent hover:bg-surface-2",
               )}
             >
-              <HazardSwatch color={a.color} className="mt-1.5" />
+              <HazardSwatch color={a.color} event={a.event} className="mt-1.5" />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                   <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{withRiver(alertName(t.lang, a), a, t)}</span>

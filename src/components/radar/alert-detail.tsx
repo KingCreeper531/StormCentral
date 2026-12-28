@@ -34,7 +34,7 @@ import { type PathTown } from "@/lib/storm-path";
 import { thePainter } from "@/lib/zones/painter";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
-import { isFlood, isSurge } from "@/lib/surge/when";
+import { isSurge, readForDams } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
 import { withArticle } from "@/lib/weather/say-time";
@@ -46,6 +46,7 @@ import { LayerPart } from "../map/layers/layer-part";
 import { IconButton } from "../ui/button";
 import Link from "../ui/link";
 import { AlertTag, HazardSwatch } from "./alert-list";
+import { AlsoHere } from "./also-here";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
@@ -271,7 +272,7 @@ export function AlertDetail({
         <div>{issued}</div>
       ) : (
         <div className="flex items-start gap-3">
-          <HazardSwatch color={a.color} className="mt-2" />
+          <HazardSwatch color={a.color} event={a.event} className="mt-2" />
           <div className="min-w-0 flex-1">
             <h3 className="text-base leading-6 font-semibold text-ink">{event}</h3>
             <div className="mt-0.5">{issued}</div>
@@ -291,7 +292,7 @@ export function AlertDetail({
 
       {own && !over && !replaced && isSurge(a.event) && <LayerPart load={surgeHere} urgent props={{ place: loc, text: `${a.headline ?? ""} ${a.description}`, now, timeZone }} />}
 
-      {!over && !replaced && isFlood(a) && <LayerPart load={damLine} urgent props={{ alert: a }} />}
+      {!over && !replaced && readForDams(a) && <LayerPart load={damLine} urgent props={{ alert: a }} />}
 
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
@@ -303,6 +304,9 @@ export function AlertDetail({
           <p className="mt-0.5 text-xs text-ink-2">{t("This is general safety advice, not part of the warning.")}</p>
         </div>
       )}
+
+      {/* Under what to do, which nothing pushes down. */}
+      {!whole && <AlsoHere alert={a} now={now} timeZone={timeZone} />}
 
       {what && (
         <div className="mt-2">
