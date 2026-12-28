@@ -101,6 +101,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
     };
   }, [queryClient]);
 
+  // The place's warnings again soon where a storm may be near. In time for the first one, 15 seconds after the page's own.
+  useEffect(() => {
+    let stop = () => {};
+    const start = setTimeout(() => void import("@/hooks/ask-sooner").then((m) => (stop = m.askSooner(queryClient)), () => {}), 8000);
+    return () => {
+      clearTimeout(start);
+      stop();
+    };
+  }, [queryClient]);
+
   useEffect(() => {
     restoreAll();
     // With a connection the weather service and our server get a moment for a newer list first.
