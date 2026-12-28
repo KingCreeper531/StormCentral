@@ -32,6 +32,8 @@ export interface IntlRadar {
   stepMin: number;
   /** How long after its time a frame is reliably available (grid-timed sources). */
   latencyMin: number;
+  /** The soonest a frame was ever listed after its time, in minutes, where that was measured: before the next one can be there nobody asks (`nextFrameIn`). */
+  soonestMin?: number;
   /** Where the times come from: the WMS capabilities, JMA's list, or the fixed grid. */
   times: "caps" | "jma" | "grid";
   maxzoom: number;
@@ -92,6 +94,7 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
     },
     stepMin: 6,
     latencyMin: 8,
+    soonestMin: 2,
     times: "caps",
     maxzoom: 9,
     tileSize: 512,
@@ -169,6 +172,20 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
 };
 
 export const isIntlRadarId = (v: unknown): v is IntlRadarId => typeof v === "string" && (INTL_RADAR_IDS as readonly string[]).includes(v);
+
+/** From when a frame counts as late: then it's asked for more seldom, or a source that is down would be asked all day. */
+const OVERDUE_MS = 4 * 60_000;
+/**
+ * How long until a source's next frame can be listed, and how often to ask from then on: every half minute while it's
+ * due, every two minutes when it's late. Null for a source whose delay nobody has measured.
+ */
+export function nextFrameIn(src: IntlRadarId, newest: string | undefined, now: number): { due: number; every: number } | null {
+  const { stepMin, soonestMin } = INTL_RADARS[src];
+  const at = Date.parse(newest ?? "");
+  if (soonestMin == null || !Number.isFinite(at)) return null;
+  const due = at + (stepMin + soonestMin) * 60_000 - now;
+  return { due: Math.max(0, due), every: due < -OVERDUE_MS ? 120_000 : 30_000 };
+}
 
 const intersects = (a: readonly number[], b: readonly number[]) => a[0]! < b[2]! && a[2]! > b[0]! && a[1]! < b[3]! && a[3]! > b[1]!;
 

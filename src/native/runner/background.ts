@@ -15,11 +15,12 @@
  * which is also what the widget (WeatherWidgetProvider.java) reads.
  */
 import "../../lib/i18n/all";
-import { clockOff, normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
+import { clockOff, readAlerts, type RawAlertFeature } from "../../lib/alerts";
 import type { AlertsResponse } from "../../lib/api/types";
 import { warnedByCanada } from "../../lib/canada";
 import { airQualityUrl, blendUrl, forecastUrl, parseAirQuality, parseBlend, parseForecast } from "../../lib/api/open-meteo";
 import { checkRules, checkWarnings, forPhoneClock, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
+import type { WarnedList } from "../../lib/alerting/known-list";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
 import { homePlace } from "../../lib/alerting/watch";
 import { BLEND_RUN_URL, parseBlendRun, unlikePlace, type Forecast } from "../../lib/api/forecast-shape";
@@ -77,23 +78,27 @@ function notify(n: AppNotification) {
 /** How far the phone's clock was off by the last list of warnings. */
 let off = 0;
 
+/** The weather service's list for a place. */
+async function askNws(lat: number, lon: number): Promise<WarnedList> {
+  const point = `point=${lat.toFixed(3)},${lon.toFixed(3)}`;
+  const ask = (words: string) => getJson(`https://api.weather.gov/alerts/active?${words}${point}`, { Accept: "application/geo+json" });
+  // Refused as it's asked: once more with the point alone, as on the page (lib/feeds/alerts.ts).
+  const raw = (await ask("status=actual&message_type=alert,update&").catch((err) => (/^Error: HTTP 400 /.test(String(err)) ? ask("") : Promise.reject(err)))) as { features?: RawAlertFeature[]; updated?: string };
+  // Without a list it says nothing about warnings, and none is over because of it.
+  if (!Array.isArray(raw?.features)) throw new Error("no list of alerts");
+  off = clockOff(raw.updated, Date.now());
+  // Forecasts are read by the right time too: what is now, and which day is today.
+  setClock(off, true);
+  const { alerts, unread } = readAlerts(raw.features, io.now());
+  return { alerts, unread: unread.length };
+}
+
 const io: EngineIO = {
   now: () => Date.now() + off,
-  fetchAlerts: async (lat, lon) => {
-    const point = `point=${lat.toFixed(3)},${lon.toFixed(3)}`;
-    const ask = (words: string) => getJson(`https://api.weather.gov/alerts/active?${words}${point}`, { Accept: "application/geo+json" });
-    // Refused as it's asked: once more with the point alone, as on the page (lib/feeds/alerts.ts).
-    const raw = (await ask("status=actual&message_type=alert,update&").catch((err) => (/^Error: HTTP 400 /.test(String(err)) ? ask("") : Promise.reject(err)))) as { features?: RawAlertFeature[]; updated?: string };
-    // Without a list it says nothing about warnings, and none is over because of it.
-    if (!Array.isArray(raw?.features)) throw new Error("no list of alerts");
-    off = clockOff(raw.updated, Date.now());
-    // Forecasts are read by the right time too: what is now, and which day is today.
-    setClock(off, true);
-    return normalizeAlerts(raw.features, io.now());
-  },
+  fetchAlerts: async (lat, lon) => (await askNws(lat, lon)).alerts,
   fetchWarned: async (lat, lon) => {
     try {
-      return { alerts: await io.fetchAlerts(lat, lon) };
+      return await askNws(lat, lon);
     } catch (err) {
       // Not its area: where Canada warns, our server has its list (as AlertsWorker.askCanada). Without that nobody can say.
       if (!/^Error: HTTP 400 /.test(String(err)) || !warnedByCanada({ lat, lon }, null)) throw err;
