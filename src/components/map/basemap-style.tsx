@@ -1,7 +1,6 @@
 "use client";
 
 import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   basemapOps,
@@ -21,17 +20,19 @@ import {
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { DEM_SHADE, elevationSource, HILLSHADE } from "./elevation-protocol";
+import { LayerPart } from "./layers/layer-part";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
 
-// Their code comes with their switches.
+// Their code comes with their switches, through LayerPart: a file that doesn't come must never take the page with it.
 export const loadTerrain = () => import("./layers/terrain-3d-layer").then((m) => m.Terrain3dLayer);
-const Terrain3dLayer = dynamic(loadTerrain, { ssr: false });
-const Buildings3dLayer = dynamic(() => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer), { ssr: false });
+const loadBuildings = () => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer);
 
 type LayoutProp = Parameters<MlMap["setLayoutProperty"]>[1];
 type PaintProp = Parameters<MlMap["setPaintProperty"]>[1];
 
 const COUNTIES = "county-lines";
+/** The shading goes on without the ground in 3D after this. */
+const GROUND_LATE_MS = 5_000;
 
 /** Our county lines for zoomed-out views, fetched once (scripts/vendor-county-lines.mjs). */
 let countyLines: Promise<GeoJSONSourceSpecification["data"] | null> | null = null;
@@ -114,6 +115,12 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   // On a map that opens in 3D it waits for the ground: without that, its tiles would come as fine out to the horizon.
   const [grounded, setGrounded] = useState(!terrain);
   if (!terrain && !grounded) setGrounded(true);
+  // Not for ever: its file may be late, or not come at all.
+  useEffect(() => {
+    if (grounded) return;
+    const late = setTimeout(setGrounded, GROUND_LATE_MS, true);
+    return () => clearTimeout(late);
+  }, [grounded]);
   const shading = shade > 0 && grounded;
   const paint = useRef<Record<string, unknown>>({});
   useEffect(() => {
@@ -224,8 +231,8 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   }, [map, tilting, dark]);
   return (
     <>
-      {terrain && <Terrain3dLayer exaggeration={style.exaggeration} relief={relief} onGround={setGrounded} />}
-      {allow3d && style.buildings3d && <Buildings3dLayer terrain={terrain} />}
+      <LayerPart load={loadTerrain} on={terrain} props={{ exaggeration: style.exaggeration, relief, onGround: setGrounded }} />
+      <LayerPart load={loadBuildings} on={allow3d && style.buildings3d} props={{ terrain }} />
     </>
   );
 }

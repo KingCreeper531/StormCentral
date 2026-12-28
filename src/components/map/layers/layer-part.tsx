@@ -15,7 +15,7 @@ type Load<P> = () => Promise<React.ComponentType<P>>;
  * The code of a layer few people have on (`on`): nobody else loads it. A load that fails is tried again until it's
  * there (at once when the layer is switched on anew), unless the server no longer has the file (`gone`). `failed` stays until then, not taken back for each new try.
  */
-function useLayerPart<P>(load: Load<P>, on: boolean, urgent = false) {
+export function useLayerPart<P>(load: Load<P>, on: boolean, urgent = false) {
   const { Part, failed, gone, retry } = usePart(load, on);
   const [missing, setMissing] = useState(false);
   if (missing !== (on && !Part && (missing || failed))) setMissing(!missing);
