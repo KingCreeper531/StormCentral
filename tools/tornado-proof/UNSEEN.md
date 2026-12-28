@@ -19,6 +19,20 @@ Written 2026-12-28 09:22 UTC. Every day from December 24, 2026 on is closed to a
 3. **At the end the whole time is run once more** from the archives. Days whose checksum differs are named, and the first run counts. If the keeper's machine is lost, the second run stands in, and the checksums show whether it is the same.
 4. A source that is missing in the archive is missing for the version. Such days are named, none is left out for it.
 
+## If NOAA changes its files on the way
+Written 2026-12-28 10:28 UTC, before the first run on any of these days. Path 2 has built a watch for it (`guard.py` on tornado-early).
+1. **A frozen version speaks on every day, as it was frozen.** The watch is no part of version 1 or 2, neither here nor on a block. No day is left out, waved through or stopped because its weather or its numbers look odd: that would bend the count.
+2. **Only the watch's first half is used here: what the files say about themselves** (name and version, process number, fields, grid, units). It is run for each day without the values. Its second half, where the day's values lie, isn't run on these days at all, as its numbers tell about the weather.
+3. **A version's time ends on the last day before a source it uses is replaced:** the file names another version than on the days it was taught on, or a notice of the Weather Service gives the hour from which a new version of ProbSevere, MRMS or HRRR runs. The day of the change is out already. This hangs on NOAA's date alone, not on weather, marks or tornadoes. A repair under the same version number is written down and changes nothing.
+4. Days after the end are run and told apart, and decide nothing. The version may be taught anew; then it is another version with its own first day.
+5. **When versions are compared, the time ends for all of them** with the first change that touches one. If fewer than 300 tornadoes are left, it is told as "too few to judge" and not made up from elsewhere.
+6. **Files that are missing** are asked for once more at the end. What is still missing then is missing for the version; the day counts, and the gap is named.
+7. Before each run the keeper reads the list of the Weather Service's change notices.
+
+*What each uses:* version 1 the storm lists, ProbSevere and raw radar; version 2 MRMS and HRRR as well. MRMS says its version nowhere in its files, so there only the notice counts.
+
+*Looked at on 2026-12-28, heads of files only, no values:* on seven days of 2026 (January 15, March 15, May 15, July 15, September 15, November 15, December 20) HRRR, MRMS and ProbSevere say the same about themselves as on the days taught since August 2025. A notice of October 2026 has NOAA's new model RRFS run beside HRRR and replace others; none was found that ends HRRR.
+
 ## What nobody does before the count
 - **No tornado record, storm report, survey or warning of these days is loaded** by anybody who builds, joins or keeps a tornado model, for whatever purpose. That goes for work on the app too: who works on a tornado model gets no app work on storms since December 24, 2026.
 - No scores, maps or pictures of marks on these days are looked at, by the keeper neither. If a run breaks, only the error is read.
