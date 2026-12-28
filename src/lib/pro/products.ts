@@ -19,6 +19,7 @@ import { FAMILIES, type ProductFamily } from "../radar/products";
 import type { NoaaLayer } from "../radar/noaa";
 import { INTL_RADARS, type IntlRadarId } from "../radar/intl";
 import { DEFAULT_LATENCY_MIN, GIBS_WMS, gibsTime, SATELLITE_ATTRIBUTION, SLOT_MS, satelliteSlot, type GoesSat } from "../radar/satellite";
+import { picturesFor, slotsToAsk } from "../radar/satellite-there";
 import type { RadarFrame } from "../radar/frames";
 import { PRO_SERVER } from "./server";
 import type { DecodedScaleId } from "./scales";
@@ -207,17 +208,27 @@ export function mrmsLayer(id: ProProductId): NoaaLayer | null {
  */
 export const SAT_LATENCY_MS = DEFAULT_LATENCY_MIN * 60_000;
 
+const gibsName = (layer: string, sat: GoesSat) => `GOES-${sat === "west" && !EAST_ONLY.has(layer) ? "West" : "East"}_${layer}`;
+
+/** Which pictures of which GIBS layer a loop needs to know about; null for other products. */
+export function satelliteAsk(id: ProProductId, sat: GoesSat, loopTimes: readonly number[], count: number, now: number): { layer: string; slots: number[] } | null {
+  const p = PRO_PRODUCTS[id];
+  if (p.kind !== "gibs") return null;
+  return { layer: gibsName(p.layer, sat), slots: slotsToAsk(loopTimes.length ? loopTimes : Array.from({ length: count }, (_, i) => now - i * SLOT_MS), Math.min(count, 10)) };
+}
+
 function gibsUrl(layer: string, sat: GoesSat, slotMs: number): string {
-  const name = `GOES-${sat === "west" && !EAST_ONLY.has(layer) ? "West" : "East"}_${layer}`;
+  const name = gibsName(layer, sat);
   return `${GIBS_WMS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=${name}&STYLES=&FORMAT=image/png&TRANSPARENT=TRUE&CRS=EPSG:3857&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}&TIME=${gibsTime(slotMs)}`;
 }
 
 /**
  * Satellite frames for a loop: one GIBS image per 10-minute slot paired with
  * the loop's times (several radar frames share a slot), or the newest `count`
- * slots when there's no loop to follow yet.
+ * slots when there's no loop to follow yet. Only those NASA has (`have`, lib/radar/satellite-there):
+ * for the others it sends empty pictures.
  */
-export function satelliteFrames(id: ProProductId, sat: GoesSat, loopTimes: readonly number[], count: number, now = Date.now()): RadarFrame[] {
+export function satelliteFrames(id: ProProductId, sat: GoesSat, loopTimes: readonly number[], count: number, now = Date.now(), have: readonly number[] = []): RadarFrame[] {
   const p = PRO_PRODUCTS[id];
   if (p.kind === "nowcoast") {
     const t = Math.floor(now / SLOT_MS) * SLOT_MS + SAT_LATENCY_MS;
@@ -225,15 +236,9 @@ export function satelliteFrames(id: ProProductId, sat: GoesSat, loopTimes: reado
     return [{ id: `nowcoast-${p.layer}-${t}`, time: t, tileUrl: url, maxzoom: 8, tileSize: 512, attribution: "GOES imagery: NOAA nowCOAST" }];
   }
   if (p.kind !== "gibs") return [];
-  const slots = new Set<number>();
-  for (const t of loopTimes) slots.add(satelliteSlot(t));
-  if (!slots.size) {
-    const newest = satelliteSlot(now);
-    for (let i = 0; i < count; i++) slots.add(newest - i * SLOT_MS);
-  }
-  return [...slots]
-    .sort((a, b) => a - b)
-    .slice(-Math.min(count, 10))
+  const max = Math.min(count, 10);
+  const slots = loopTimes.length ? picturesFor(loopTimes, have, max) : have.filter((h) => h <= satelliteSlot(now)).slice(-max);
+  return slots
     .map((slot) => ({ id: `gibs-${p.layer}-${sat}-${slot}`, time: slot + SAT_LATENCY_MS, tileUrl: gibsUrl(p.layer, sat, slot), maxzoom: p.maxzoom, attribution: SATELLITE_ATTRIBUTION }));
 }
 

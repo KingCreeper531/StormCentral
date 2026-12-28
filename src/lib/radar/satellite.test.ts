@@ -8,10 +8,45 @@ import {
   satelliteSlot,
   satelliteTileUrl,
   satelliteTimes,
-  slotsFor,
 } from "./satellite";
+import { isPicture, newestAt, picturesFor, satelliteSees, slotsToAsk, stampUrl } from "./satellite-there";
 
 const at = (iso: string) => Date.parse(iso);
+/** Every 10 minutes from one time to another. */
+const every10 = (from: string, to: string) => Array.from({ length: (at(to) - at(from)) / 600_000 + 1 }, (_, i) => at(from) + i * 600_000);
+const DAY = every10("2026-10-07T00:00:00Z", "2026-10-07T23:50:00Z");
+const slotsFor = (times: readonly number[]) => picturesFor(times, DAY, MAX_SLOTS);
+
+describe("the pictures there are", () => {
+  it("tells an empty answer, or one that is no picture, from a dark one", () => {
+    expect([83, 100].some((n) => isPicture("image/png", n))).toBe(false);
+    expect([106, 298, 2450].every((n) => isPicture("image/png", n))).toBe(true);
+    expect(isPicture("text/xml", 900)).toBe(false);
+  });
+
+  it("shows the last one before a hole, and none where there is none", () => {
+    const have = [at("2026-12-28T20:20:00Z"), at("2026-12-28T20:30:00Z"), at("2026-12-28T20:50:00Z")];
+    expect(newestAt(have, at("2026-12-28T20:40:00Z"))).toBe(have[1]);
+    expect(newestAt(have, at("2026-12-28T20:10:00Z"))).toBeNull();
+    // 21:20 would be the picture of 21:00, which isn't there yet.
+    expect(picturesFor([at("2026-12-28T21:00:00Z"), at("2026-12-28T21:20:00Z")], have, 8)).toEqual([have[1], have[2]]);
+    expect(picturesFor([at("2026-12-28T21:20:00Z")], [], 8)).toEqual([]);
+  });
+
+  it("asks about the loop's own, and some further back at both ends", () => {
+    const end = at("2026-12-28T21:48:00Z");
+    expect(slotsToAsk([end], 8)).toEqual(every10("2026-12-28T20:30:00Z", "2026-12-28T21:20:00Z"));
+    const loop = Array.from({ length: 30 }, (_, i) => end - i * 240_000);
+    expect(slotsToAsk(loop, 8)).toEqual(every10("2026-12-28T19:20:00Z", "2026-12-28T21:20:00Z"));
+    expect(slotsToAsk([], 8)).toEqual([]);
+    expect(stampUrl("GOES-West_ABI_Band13_Clean_Infrared", end - 480_000)).toMatch(/WIDTH=32&.*BBOX=-20037508,.*TIME=2026-12-28T21:40:00Z$/);
+  });
+
+  it("knows where neither satellite sees", () => {
+    for (const [lon, lat] of [[-99, 19], [-77, -12], [-150, 61]] as const) expect(satelliteSees(pickSatellite(lon), lon, lat), `${lon}`).toBe(true);
+    for (const [lon, lat] of [[13, 52], [77, 28], [-156, 85]] as const) expect(satelliteSees(pickSatellite(lon), lon, lat), `${lon}`).toBe(false);
+  });
+});
 
 describe("satelliteSlot", () => {
   it("floors (t − latency) to a 10-minute boundary", () => {
@@ -28,7 +63,7 @@ describe("satelliteSlot", () => {
   });
 });
 
-describe("slotsFor", () => {
+describe("picturesFor", () => {
   it("dedupes a 12-frame, 5-minute loop to 6 images, oldest first", () => {
     const end = at("2026-10-07T14:57:00Z"); // scans at :02, :07 … :57
     const times = Array.from({ length: 12 }, (_, i) => end - (11 - i) * 300_000);
@@ -62,7 +97,7 @@ describe("satelliteTimes", () => {
     expect(times).toEqual(observed.map((f) => f.time));
     const slots = slotsFor([...times, current]);
     expect(slots).toEqual(slotsFor(observed.map((f) => f.time)));
-    expect(slots.every((s) => s <= satelliteSlot(last))).toBe(true);
+    expect(slots.every((s: number) => s <= satelliteSlot(last))).toBe(true);
     expect(current).toBe(last);
   });
 

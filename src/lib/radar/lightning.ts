@@ -80,6 +80,11 @@ export interface Bolt {
   age: number;
 }
 
+/** Whether a lightning.json still says something about now: until its own minutes are over. */
+export function flashesHold(file: LightningFile, now = Date.now()): boolean {
+  return now - Date.parse(file.generated) < (Number(file.minutes) || 15) * 60_000;
+}
+
 /** The flashes of a lightning.json still inside its window at `now`. */
 export function boltsFromFile(file: LightningFile, now = Date.now()): Bolt[] {
   const generated = Date.parse(file.generated);
