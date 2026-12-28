@@ -41,7 +41,7 @@ let stayPut: (typeof import("../daily/below"))["stayPut"] | undefined;
 const loadBelow = () =>
   import("../daily/below").then((m) => ((stayPut = m.stayPut), m.Below));
 /** On a phone they come with the lower part; on a wide screen they're under the first screen as well. */
-const loadDays = () => import("../daily/ten-days").then((m) => m.TenDays);
+const loadDays = () => import("../daily/below").then((m) => m.TenDays);
 const loadEditor = () => import("../daily/editor").then((m) => m.Editor);
 
 /** What somebody reads further down stays where it is when a warning comes or goes (`storm`) and the page changes around it (lib/stay-put). A class: only that can look right before the page changes. */
