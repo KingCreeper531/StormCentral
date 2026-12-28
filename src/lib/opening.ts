@@ -14,7 +14,7 @@ import { alertCategory, inEffect, inNationalList, lacksOutline, tagLabel, withou
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
 import { withRiver } from "./flood-part";
-import { compassWord, destination, distanceToGeometryKm, geometryContains, haversineKm, type LatLon } from "./geo";
+import { compassWord, destination, distanceToGeometryKm, geometryContains, haversineKm, outlineHolds, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { alertName, nameInFull } from "./i18n/alert-name";
 import { isVague, maybeSoon } from "./only-rain";
@@ -93,7 +93,7 @@ export function alertsFor(place: LatLon, local: readonly WeatherAlert[], nationa
   const seen = new Set<string>();
   // Of two copies the later counts, also when that has left the place.
   const one = new Set(withoutCopies([...local, ...national]));
-  const here = [...local, ...national.filter((a) => geometryContains(a.geometry, place))].filter((a) => one.has(a));
+  const here = [...local, ...national.filter((a) => outlineHolds(a.geometry, place))].filter((a) => one.has(a));
   return inEffect(here, now)
     .filter((a) => {
       if (seen.has(a.id) || replaced.has(a.id) || NOT_FOR_PLACES.has(a.source) || isTest(a) || isOver(a)) return false;
@@ -114,7 +114,7 @@ export type Coverage = "inside" | "outside" | "area" | "unknown";
  * rounded), and having no drawn area isn't "unknown". `holds`: what's known more
  * exactly than by the outline (the map's zones, `Painter.holds`); null is right at a border.
  */
-export function coverageOf(a: Pick<WeatherAlert, "geometry" | "area">, place: LatLon, applies = false, holds: boolean | null = geometryContains(a.geometry, place)): Coverage {
+export function coverageOf(a: Pick<WeatherAlert, "geometry" | "area">, place: LatLon, applies = false, holds: boolean | null = outlineHolds(a.geometry, place)): Coverage {
   if (holds) return a.area ? "area" : "inside";
   if (applies) return "area";
   return a.geometry && holds != null ? "outside" : "unknown";

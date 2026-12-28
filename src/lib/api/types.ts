@@ -45,6 +45,8 @@ export interface WeatherAlert {
   rank: number;
   motion: StormMotion | null;
   geometry: PolygonalGeometry | null;
+  /** Only our server's early list has it so far (hooks/early-warnings): when it goes, nobody has said that it ended. */
+  early?: boolean;
   /** Who issued it (NWS when absent). */
   source?: AlertSource;
   /** Warning / watch / advisory / statement / marine / discussion (lib/alerts `alertCategory`). */

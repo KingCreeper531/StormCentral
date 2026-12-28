@@ -100,7 +100,7 @@ export function DailyMode() {
   // Offline, the request waits for the connection instead of failing.
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const resetKey = f ? `${f.lat},${f.lon}` : "loading";
-  const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm, warned: unsure != null || wary(model) };
+  const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm, warned: unsure != null || wary(model), wary: wary(model) };
   const phone = width === "phone";
   // A phone shows none of it at first: the temperature and the hours come before its code.
   const { Part: Below, failed: belowFailed, gone: belowGone, retry: retryBelow } = usePart(loadBelow, !phone || !page.designed || !!f || failed);
