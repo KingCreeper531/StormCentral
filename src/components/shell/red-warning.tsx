@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { qk } from "@/hooks/queries";
 import { preloadPart, usePart } from "@/hooks/use-part";
 import type { AlertsResponse } from "@/lib/api/types";
+import { page } from "@/lib/old-page";
 import { likelyRoom, makeRoom } from "@/lib/red-room";
 import { askAgain } from "@/lib/until-there";
 import { useAppStore } from "@/store/app-store";
@@ -27,8 +28,14 @@ export function RedWarning() {
     if (known?.alerts.some((a) => a.event === "Tornado Warning")) makeRoom(likelyRoom(window.innerWidth), true);
   }, [qc]);
   useEffect(() => {
-    if (!failed || gone) return;
-    return askAgain(retry, true);
+    if (!failed) return;
+    // Our server says "gone" once too while it's being changed: it's still asked for, only without haste.
+    page.cannotWarn = gone;
+    const stop = askAgain(retry, !gone);
+    return () => {
+      stop();
+      page.cannotWarn = false;
+    };
   }, [failed, gone, retry]);
   return Part && open ? <Part /> : null;
 }

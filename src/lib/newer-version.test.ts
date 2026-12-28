@@ -222,18 +222,54 @@ describe("a page that was left open", () => {
       return gone.fileGone;
     };
 
-    it("loads itself again without a return, once nobody has touched it for half a minute", async () => {
+    it("loads itself again without a return, once nobody has touched it for three minutes", async () => {
       status = 404;
       const gone = await opened();
       expect(await gone(missing)).toBe(true);
-      await vi.advanceTimersByTimeAsync(20_000);
+      await wait(150);
       win.dispatchEvent(new Event("pointerdown"));
-      await vi.advanceTimersByTimeAsync(25_000);
+      await wait(150);
+      // Reading on without a finger: a screen reader's steps, the page's own scroll bar.
+      for (const type of ["focusin", "selectionchange", "scroll"]) {
+        doc.dispatchEvent(new Event(type));
+        await wait(150);
+      }
       expect(loads).toEqual([]);
       await wait(60);
       expect(loads).toEqual([`?mode=daily&lat=35.2226&lon=-97.4395&version=${NEW}`]);
+      await wait(1200);
+      expect(loads).toHaveLength(1);
+    });
+
+    it("does so sooner out of sight", async () => {
+      status = 404;
+      doc.hidden = true;
+      await (await opened())(missing);
+      await wait(60);
+      expect(loads).toHaveLength(1);
+    });
+
+    it("isn't held up for days by a warning that lasts for days, nor by one that it can't show itself", async () => {
+      status = 404;
+      const out = (event: string) => (warnings = [{ id: "w", event, tags: [], ends: new Date(Date.now() + 5000 * MIN).toISOString() }]);
+      out("Extreme Heat Warning");
+      await (await opened())(missing);
+      await wait(240);
+      expect(loads).toHaveLength(1);
+      out("Tornado Warning");
+      store.clear();
+      await (await opened())(missing);
+      const { page: known } = await import("./old-page");
       await wait(600);
       expect(loads).toHaveLength(1);
+      known.cannotWarn = true;
+      const say = vi.fn();
+      const off = (await import("./newer-version")).whenStillOld(say, OLD);
+      await wait(30);
+      expect(say).toHaveBeenCalledTimes(1);
+      off();
+      await wait(420);
+      expect(loads).toHaveLength(2);
     });
 
     it("stays under a warning, and until the warnings are known", async () => {
@@ -242,7 +278,7 @@ describe("a page that was left open", () => {
       await gone(missing);
       await vi.advanceTimersByTimeAsync(300_000);
       expect(loads).toEqual([]);
-      warnings = [{ id: "t", event: "Tornado Warning", ends: new Date(Date.now() + 60 * MIN).toISOString() }];
+      warnings = [{ id: "t", event: "Tornado Warning", tags: [], ends: new Date(Date.now() + 60 * MIN).toISOString() }];
       await wait(300);
       expect(loads).toEqual([]);
       warnings = [];
@@ -253,7 +289,7 @@ describe("a page that was left open", () => {
     it("asks our server less and less often while it can't", async () => {
       status = 404;
       await (await opened())(missing);
-      warnings = [{ id: "t", event: "Flood Warning", ends: new Date(Date.now() + 600 * MIN).toISOString() }];
+      warnings = [{ id: "t", event: "Tornado Warning", tags: [], ends: new Date(Date.now() + 600 * MIN).toISOString() }];
       await wait(3600);
       const first = asked.filter((u) => u === "/api/health").length;
       await wait(3600);

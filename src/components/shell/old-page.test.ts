@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
+import { page } from "@/lib/old-page";
 import { OldPage } from "./old-page";
 
 const now = vi.hoisted(() => ({ late: false, path: "/", alerts: [] as unknown[] }));
@@ -18,6 +19,10 @@ const said = (o: Partial<typeof now> = {}) => {
 it("says that the page has to be loaded again once it couldn't do so itself, never beside a warning or on air", () => {
   expect(said()).toContain("There&#x27;s a new version of Storm Central. Reload the page to go on.");
   const alert = (event: string) => ({ id: event, event, tags: [], source: "nws", severity: "Severe" }) as unknown as WeatherAlert;
-  expect(said({ alerts: [alert("Flood Advisory"), alert("Flood Warning"), alert("Tornado Watch")] })).toContain("Reload");
+  expect(said({ alerts: [alert("Flood Advisory"), alert("Flood Warning"), alert("Winter Storm Warning"), alert("Extreme Heat Warning"), alert("Tornado Watch")] })).toContain("Reload");
   for (const quiet of [{ late: false }, { path: "/broadcast" }, { path: "/pro-window" }, { alerts: [alert("Tornado Warning")] }]) expect(said(quiet), JSON.stringify(quiet)).toBe("");
+  // The red bar's own code is gone: nothing else on the page says a word then.
+  page.cannotWarn = true;
+  expect(said({ alerts: [alert("Tornado Warning")] })).toContain("Reload");
+  page.cannotWarn = false;
 });

@@ -106,8 +106,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     // Early on, while its file is certainly there: a page that's open for days may be from a version whose files are gone.
     let stop = () => {};
     const start = setTimeout(() => {
-      void import("@/lib/open-page").then((m) => (stop = m.watchOpenPage(queryClient)), () => {});
-      void import("@/components/shell/old-page").then((m) => setOld(() => m.OldPage), () => {});
+      void import("@/lib/open-page").then(
+        (m) => {
+          stop = m.watchOpenPage(queryClient);
+          setOld(() => m.OldPage);
+        },
+        () => {},
+      );
     }, 10_000);
     return () => {
       clearTimeout(start);
