@@ -138,8 +138,16 @@ function notThere({ airport: { town, station, at }, km }: NearestReport, code: n
 /** The nearer of two reports, but one that is named before one that isn't. */
 export const nearer = (a: Reported | null, b: Reported | null, now: number): Reported | null => (a && b ? ((now <= a.named) === (now <= b.named) ? b.km < a.km : now <= b.named) ? b : a : (a ?? b));
 
-/** A Canadian station's word where the forecast has something falling too, as an airport's (`nowWord`). */
-export const stationWord = (s: StationNow | null | undefined): NowWord | null => (s?.code != null && (!isStorm(s.code) || s.km <= HEARD_KM) ? { code: s.code, at: s.at } : null);
+/**
+ * A Canadian station's word where the forecast has something falling too, as an airport's (`nowWord`). Its snow counts by
+ * its own air where the forecast (`temp`, °C) is too warm for it, but as "either" at most: how high the station lies isn't
+ * known, and it was counted in the United States only.
+ */
+export function stationWord(s: StationNow | null | undefined, temp: number | null): NowWord | null {
+  if (s?.code == null || (isStorm(s.code) && s.km > HEARD_KM)) return null;
+  const either = isSnow(s.code) && !fitsSnow(temp) && snowHere({ airport: s, km: s.km }, null, temp!);
+  return { code: s.code, at: s.at, ...(either && { snow: "either" }) };
+}
 
 /** Rain and snow, or which of the two isn't known (lib/weather/wmo). */
 const [BOTH, EITHER] = [68, 69];

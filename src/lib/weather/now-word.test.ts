@@ -55,12 +55,12 @@ describe("snow at an airport that is cold enough for it, under a forecast that i
   const here = (...a: Parameters<typeof under>) => under(...a).current.code;
   it("is the place's by the airport's own air: snow, or rain or snow where it isn't clear", () => {
     // December 28, 2026. Mount Pocono at 20:34 UTC, 34 °F, 9 minutes old, and Burlington at 19:33, 33 °F, 39 minutes old: light rain on the page.
-    expect([here(at(1.1)), here(at(0.6, 39)), here(at(0.6))]).toEqual([69, 69, 71]);
-    // Old ones that stood against rain: Mount Pocono at 11:33 (36 °F) and 12:34 (35 °F), Burlington at 20:33 (33 °F).
-    expect([here(at(2.2, 40), 2.8), here(at(1.7, 41), 2.8), here(at(0.6, 40))]).toEqual([69, 69, 69]);
+    expect([here(at(1.1)), here(at(0.6, 39)), here(at(0.6))]).toEqual([69, 71, 71]);
+    // Old ones at an airport above 1 °C that stood against rain: Mount Pocono at 11:33 (36 °F) and 12:34 (35 °F).
+    expect([here(at(2.2, 40), 2.8), here(at(1.7, 41), 2.8)]).toEqual([69, 69]);
     expect([1, 1.1, 3, 3.1].map((t) => here(at(t)))).toEqual([71, 69, 69, 61]);
-    // From 20 km on a degree less, and less sure from a forecast of 3 °C on; from 40 km on nothing.
-    expect([1, 1.1, 2, 2.1].map((t) => here(at(t, 9, { miles: 15 }), 3))).toEqual([71, 69, 69, 61]);
+    // From 20 km on less sure from a forecast of 3 °C on; from 40 km on nothing.
+    for (const minutes of [9, 59]) expect([1, 1.1, 3, 3.1].map((t) => here(at(t, minutes, { miles: 15 }), 3))).toEqual([71, 69, 69, 61]);
     expect([3.1, 4, 4.1].map((temp) => here(at(0, 9, { miles: 15 }), temp))).toEqual([69, 69, 61]);
     expect([here(at(0), 6), here(at(-3, 9, { miles: 26 }))]).toEqual([71, 61]);
     expect([here(at(undefined)), here(at(0, 61))]).toEqual([61, 61]);
@@ -105,8 +105,8 @@ describe("snow at an airport that is cold enough for it, under a forecast that i
       return [quietHeading(p, { ...EN, t: translator(lang) })!.split(". ")[0], rainHeading(p, { ...EN, t: translator(lang) })?.title].map((x) => x?.replace(/\s/g, " "));
     };
     expect(said(at(0.6))).toEqual(["Light snow now.", expect.stringMatching(/^Light rain or snow until/)]);
-    expect(said(at(0.6, 39))).toEqual(["Rain or snow now.", expect.stringMatching(/^Rain or snow until/)]);
-    expect(said(at(0.6, 39), 0.2, "es")).toEqual(["Lluvia o nieve ahora.", expect.stringMatching(/^Lluvia o nieve al menos/)]);
+    expect(said(at(1.6))).toEqual(["Rain or wet snow now.", expect.stringMatching(/^Rain or wet snow until/)]);
+    expect(said(at(1.6), 0.2, "es")).toEqual(["Lluvia o nieve húmeda ahora.", expect.stringMatching(/^Lluvia o nieve húmeda al menos/)]);
     // Its light snow doesn't hide the forecast's heavy rain.
     expect(said(at(0.6), 4)).toEqual(["Light snow now.", expect.stringMatching(/^Heavy rain or snow until/)]);
     expect(said(at(1.6, 9, { falls: "-RA" }), 4)[1]).toMatch(/^Heavy rain/);

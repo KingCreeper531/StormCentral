@@ -10,7 +10,7 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { usAqiCategory } from "@/lib/science/air";
 import { tendencyAt } from "@/lib/science/pressure";
-import { snowIn } from "@/lib/snow";
+import { snowIn, snowsNow } from "@/lib/snow";
 import { cn } from "@/lib/utils";
 import { isLittle, rainToCome } from "@/lib/weather/rain-to-come";
 import { currentHourIndex, dayFmtIn } from "@/lib/weather/view";
@@ -88,7 +88,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   /** With a small chance too, only what tomorrow brings is left to say. */
   const onlyNext = unsaid && (chance ?? 0) < 50;
   // "0.40 in" of melted snow reads like less than half an inch of snow. Said once: with today's figure, or with tomorrow's when only that one is snow.
-  const snowy = nextDay != null && snowIn(f, now, nextDay * 1000);
+  const snowy = snowsNow(f) || (nextDay != null && snowIn(f, now, nextDay * 1000));
   const nextSnows = nextDay != null && snowIn(f, nextDay * 1000, (f.daily.time[d + 2] ?? nextDay + 86_400) * 1000);
   const snowNext = !snowy && nextSnows;
   const tomorrow = nextDay != null && later != null && !(unsaid && isLittle(later)) ? `${fmt.precip(later, false)}${snowNext ? ` ${t("as water")}` : ""} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(middayOf(nextDay))}` : null;

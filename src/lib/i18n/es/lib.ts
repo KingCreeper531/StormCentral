@@ -86,6 +86,7 @@ export const LIB: Record<string, string> = {
   "Heavy freezing rain": "Lluvia helada fuerte",
   Snow: "Nieve",
   "Rain and snow": "Lluvia y nieve",
+  "Rain or wet snow": "Lluvia o nieve húmeda",
   "Snow grains": "Granos de nieve",
   "Light showers": "Chubascos ligeros",
   Showers: "Chubascos",

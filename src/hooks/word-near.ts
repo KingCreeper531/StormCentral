@@ -29,9 +29,9 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   const airports = all?.map((a) => (haversineKm(place, a) > closer ? { ...a, tempC: undefined } : a));
   const heard = stationNear(station, now, temp);
   const reported = nearer(reportedNear(airports, here, now, temp), heard, now);
-  // A dry airport across the border says nothing against a station as near that reports something.
-  const dry = heard && heard.km <= DRY_KM ? null : dryNear(airports, here, now);
-  const [ours, theirs] = [nowWord(airports, here, now, temp), stationWord(station)];
+  const [ours, theirs] = [nowWord(airports, here, now, temp), stationWord(station, temp)];
+  // A dry airport across the border says nothing against a station as near that reports something, also snow that counts by its own air.
+  const dry = station && station.km <= DRY_KM && (heard || (theirs?.snow && theirKm < Infinity)) ? null : dryNear(airports, here, now);
   // The more dangerous word first (thunder, freezing rain), then the nearer one.
   const grave = heard && theirKm < Infinity && danger(theirs?.code ?? null);
   const word = !ours || (theirs && !danger(ours.code) && (grave || (ours.km ?? 0) > theirKm)) ? theirs : ours;
