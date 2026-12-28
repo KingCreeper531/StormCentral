@@ -104,7 +104,8 @@ export function untilBy(clock: Clock, ms: number, now: number, lang: "en" | "es"
           : `${MONTHS.en[d.getUTCMonth()]} ${d.getUTCDate()}`;
   if (lang === "es") {
     const at = `${/^0?1\D/.test(time) ? "la" : "las"} ${time}`;
-    return day ? `el ${day} a ${at}` : at;
+    // "Hasta el mar" is as far as the sea.
+    return day ? `el ${day === "mar" ? "martes" : day} a ${at}` : at;
   }
   return day ? `${day} ${time}` : time;
 }

@@ -153,7 +153,8 @@ final class WarningText {
         if (es) at = (at.startsWith("1:") || at.startsWith("01:") ? "la " : "las ") + at;
         if (day("yyyy-MM-dd", ms, zone, es).equals(day("yyyy-MM-dd", now, zone, es))) return at;
         String day = day(Math.abs(ms - now) < 6 * DAY ? "EEE" : es ? "d MMM" : "MMM d", ms, zone, es);
-        return es ? "el " + day + " a " + at : day + " " + at;
+        // "Hasta el mar" is as far as the sea.
+        return es ? "el " + day.replaceFirst("^mar\\.?$", "martes") + " a " + at : day + " " + at;
     }
 
     /**

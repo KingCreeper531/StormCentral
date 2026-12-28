@@ -426,6 +426,9 @@ public class WarningRulesTest {
             tornado.remove("onset");
             assertEquals("Until midnight Wednesday CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
             assertEquals("Hasta la medianoche del miércoles CST. " + rest, WarningText.body(tornado, none, now, norman, true, true));
+            // "Hasta el mar" is as far as the sea.
+            tornado.put("ends", "2026-12-29T18:00:00-06:00");
+            assertEquals("Hasta el martes a las 18:00 CST. " + rest, WarningText.body(tornado, none, IsoTime.parse("2026-12-28T12:00:00-06:00"), norman, true, true));
             tornado.put("ends", "2026-12-23T00:00:00-06:00");
             assertEquals("Until midnight tonight CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
             // Where the place's clock isn't known: by the phone's.
