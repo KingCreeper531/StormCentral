@@ -10,6 +10,7 @@ import { fallsIn } from "./hour-row";
 import { atHour } from "./say-time";
 import { hourSpan } from "./say-hours";
 import { convertTemp, UNIT_PRESETS } from "./units";
+import { fmtIn } from "./view";
 
 // As if the phone were in Norman, so times there carry no zone name.
 vi.stubEnv("TZ", "America/Chicago");
@@ -770,7 +771,9 @@ describe("a few hundred odd forecasts", () => {
       const all = moments(f, now);
       /** The moment a clock means. The night the clocks go back a reading comes twice: then the one that fits, if any. */
       const when = (text: string, fits: (x: number) => boolean = () => true) => {
-        const m = all.filter((x) => x >= now - HOUR && atHour(f.timezone, x, en) === text.replace(/\.$/, ""));
+        // "4 AM Tuesday": then it's that day's.
+        const [, clock, day] = /^(.*?)(?: (\w+day))?\.?$/.exec(text)!;
+        const m = all.filter((x) => x >= now - HOUR && atHour(f.timezone, x, en) === clock && (!day || fmtIn(f.timezone, { weekday: "long" }, en.locale).format(x) === day));
         expect(m.length, `${where}: no such time as "${text}"`).toBeGreaterThan(0);
         return m.find(fits) ?? m[0]!;
       };

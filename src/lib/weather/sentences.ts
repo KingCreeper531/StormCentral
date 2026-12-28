@@ -392,12 +392,8 @@ const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
  * "4 AM", or "4 AM Tuesday" where the hour alone would be taken for today's: one long rain counts as a whole, also past
  * midnight, and at 6 AM "heavy snow from 4 AM" was read as over already. In the evening the night's own hours need no day.
  */
-function hourAhead(f: Forecast, now: number, at: number, t: Translator): string {
-  const time = atHour(f.timezone, at, t);
-  if (at <= nextMidnight(f, now) || (period(f, now).night && at - now < 12 * HOUR)) return time;
-  const day = fmtIn(f.timezone, { weekday: "long" }, t.locale).format(at);
-  return t.lang === "es" ? `${time} del ${day}` : `${time} ${day}`;
-}
+const hourAhead = (f: Forecast, now: number, at: number, t: Translator): string =>
+  atHour(f.timezone, at, t) + (at <= Math.max(nextMidnight(f, now), period(f, now).end) ? "" : `${t.lang === "es" ? " del" : ""} ${fmtIn(f.timezone, { weekday: "long" }, t.locale).format(at)}`);
 
 function fromThen(f: Forecast, now: number, h: Hour, t: Translator): string {
   const kind = dangerOf(f, h);
