@@ -34,7 +34,8 @@ from truth import km
 from turn import turning
 
 # A scan is looked at when its Level III files are there, at most so long after its start.
-WAIT_S, KDP_S = 900, 300
+# If its files come later than that, they still count, as in the whole-day version, up to LATE_S.
+WAIT_S, KDP_S, LATE_S, SOON_S = 900, 300, 1800, 300
 PIECE_S, CALC_S = netjoin.PIECE_S, netjoin.CALC_S
 
 
@@ -200,12 +201,12 @@ class Loop:
         there, jobs = {}, {}
         for s, w in self.on.items():
             w = np.array(w)
-            if w[-1] < now - WAIT_S - scan.AFTER_S:
+            if w[-1] < now - LATE_S - scan.AFTER_S:
                 continue
             # As scan.py does it: every 5 minutes, counted from when the storm was first worth a look, the nearest working radar at its place
             # then; a scan is for this storm if it was worth a look from 4 minutes before the scan's start until its two lowest tilts were done.
             begin = self.since[s] - scan.SCAN_S
-            for start in begin + 300 * np.arange(max(0, (now - WAIT_S - begin) // 300), max(0, (now - begin) // 300) + 1):
+            for start in begin + 300 * np.arange(max(0, (now - LATE_S - begin) // 300), max(0, (now - begin) // 300) + 1):
                 y, x, _ = scan.known(self.was[s], start)
                 d = km(scan.SLAT, scan.SLON, y, x)
                 for i in np.argsort(d)[:3]:
@@ -218,17 +219,18 @@ class Loop:
                     if not len(t) or np.abs(t - start).min() > 1200:
                         continue  # not working then: the next nearest
                     for q in t[(t >= start) & (t < start + 300)]:
-                        if ((w >= q - scan.AFTER_S) & (w <= q + scan.SCAN_S)).any():
+                        # Not if it was last worth one exactly 4 minutes before: the whole-day version ends there.
+                        if q < w[-1] + scan.AFTER_S and ((w >= q - scan.AFTER_S) & (w <= q + scan.SCAN_S)).any():
                             jobs.setdefault((int(q), site, i), []).append(s)
                     break
         for (q, site, i), want in sorted(jobs.items()):
             if (site, q) in self.done or now < q + scan.SCAN_S:
                 continue
-            if now > q + WAIT_S:
-                self.done.add((site, q))
-                self.late["files_never_came" if self.feed.level3(site, q, now) is None else "left_out"] += 1
-                continue
             f = self.feed.level3(site, q, now)
+            if now > q + LATE_S or f and now > max(q + WAIT_S, f[2] + SOON_S):
+                self.done.add((site, q))
+                self.late["left_out" if f else "files_never_came"] += 1
+                continue
             if f is None or not (f[3] or now >= q + KDP_S):
                 continue
             if until and self.clock() > until:

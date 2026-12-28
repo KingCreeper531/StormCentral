@@ -22,7 +22,12 @@ One process follows the weather as it comes. After every ProbSevere file it writ
 | 2025-04-02 | 145, 144, **144** | 202, 202, **202** | 97.5 of 100 | 0.080 |
 
 - The one mark more, and one of the 202 that comes 1.5 minutes later, are the same storm in the day's first minute: the whole-day version had marked it just before 12 UTC, when the run wasn't speaking yet.
-- The few chances that differ moved no mark. The inputs of the first step were the same in all 11,491 rows checked, so it lies in the radar pictures or how they are assigned; not cleared up further.
+- **Why a few chances differed** (found afterwards; the shares in the table were too high, because storms at almost the same spot had been paired wrongly: really 0.3 and 0.6 of 100 chances, at most 0.048):
+  - the loop looked at a scan that began exactly 240 seconds after a storm was last worth a look, the whole-day version doesn't: put right.
+  - one scan's files came 13 minutes late and the loop had let it go after 15 without a calculation in between: they now count up to 30 minutes, as there.
+  - at two places in the two days the whole-day version looked because the storm was worth it again *later*. A live run can't know that, so this stays.
+  - the first minutes after 12 UTC, where the two begin differently.
+  After the change every cut-out of both days was compared again, without the network: inside the day only those two differ. The two whole replays with the network were not repeated to the end (the first 5 and 2.5 hours: no difference but in the first minutes).
 
 **2. As if live:** real arrival times of the storm lists plus a minute, looks as soon as they are done, real computing time:
 
