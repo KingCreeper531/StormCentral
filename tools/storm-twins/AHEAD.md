@@ -1,6 +1,6 @@
 # Does the air a storm runs into say whether it makes a tornado?
 
-**Draft, December 28, 2026. No day has been read for it and nothing counted.** It becomes the rule when the open points at the end are filled from build days, a fresh reader has read it and the keeper of the days has given days.
+**Draft, December 28, 2026. The number of pairs comes first: "First gate" at the end, written before anything was counted.** It becomes the rule when the open points at the end are filled from build days, a fresh reader has read it and the keeper of the days has given days.
 
 **The question.** Two storms of the same day rotate alike and stand in like air. Is the low-level shear stronger where the one that makes a tornado is going, in the next 30 to 60 minutes?
 
@@ -55,7 +55,22 @@ the helicity for the measured motion.
 - Most storms that make tornadoes have no steady rotation near the ground half an hour before (381 of 468 in our count). Here it's 20 minutes, and weak rotation is let in if both have it.
 
 ## Open, to be filled before it's a rule
-- [ ] Days: build days and one closed part, from the keeper. From August 23, 2016 on.
+- [x] Days, from the keeper: build on `teach` (663 days, October 14, 2020 to 2022). Closed part: 309 days from August 2014 on, set aside for this question, shut. Those before August 23, 2016 would be left out (HRRR 1).
 - [ ] Error of the path at 45 minutes; the usual upload time of HRRR in those years.
 - [ ] SD of the rotation, pairs per day, spread by spells, number of pairs needed.
 - [ ] Fresh reader.
+
+## First gate: enough pairs? (written December 28, 2026, before any was counted)
+**What has to be visible.** The draft above asked for a true 57 of 100, which takes about 600 independent pairs. The keeper expects that to be out of reach, and so do we. The least that would be worth it is a **true 60 of 100**:
+the storm with the more dangerous air ahead is the right one 3 times of 5. Seeing that in 8 of 10 cases, with the whole 99% range above 50, takes **292 independent pairs** ((2.576 + 0.842)² × 0.25 / 0.10²). Less than 60 in one pair wouldn't help
+a forecast much, so there's no second, softer number. That's our own choice, not a measured one.
+
+**What is counted,** on `teach` only, from storm lists and tornado records, nothing about the air:
+1. First tornadoes of a storm (none within 25 km of its way in the 2 hours before). The storm is a cell of 40 dBZ or more on the list of a radar 25 to 120 km away at t, 20 minutes before, and is found on its own way back 20 minutes earlier; its motion is 5 m/s or more.
+2. Of those: with at least one partner at t, same rules, 40 to 400 km away, alive at t + 30, no tornado within 25 km of its way from 60 minutes before t to 60 after.
+3. The same for storms with rotation on the lists (rank 3 or more, or a TVS, in the 30 minutes before t) on both sides. This is the count that matters, as the question is about storms that rotate alike. Line 2 is only the outer limit.
+
+**How it's carried over:** tornado storms with a partner per tornado on `teach`, times the 1,679 tornadoes of the 309 days. That's **too high on purpose**: those before August 23, 2016 are still in, nothing is taken off for unlike rotation, unlike air,
+missing model runs, false rotation (it stopped both tries before) or for storms of one spell being alike. Each tornado storm counts as one, however many partners it has.
+
+**Verdict:** if line 3 gives fewer than 292, the question ends here and the 309 days stay shut. If it gives more, the losses are counted next (rotation measured from the scans, then the air on the sides), with the same 292.
