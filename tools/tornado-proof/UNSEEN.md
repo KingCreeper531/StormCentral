@@ -12,6 +12,9 @@ Written 2026-12-28 09:22 UTC. Every day from December 24, 2026 on is closed to a
 | Version | Frozen | SHA-256 of frozen.json | First day | Last day |
 |---|---|---|---|---|
 | 1 | 2026-12-25, 78cd3b3c | 8557051497ab7ed2eb243f4b9f3fa6863e551d6444d0614406bf54b72d5fd472 | 2026-12-26 | 2027-06-30 |
+| 2 | 2026-12-28 11:39 UTC, c821d0e4 on tornado-together | ce794689260de01c43a58e500f8b455e61d37de448c0c73b3558dd8c58c18bc1 | 2026-12-28 | 2027-06-30 |
+
+*Version 2 was frozen and pushed 21 minutes before its first day began. Its runs on these days begin when the parent session allows them, as for version 1; they give the same rows whenever they are made.*
 
 ## How the marks are collected
 1. **The frozen program runs on the archives, as in the exam.** A file counts only from the time it was uploaded, and that time stands in the archives. So a run on the next day or months later gives the same marks. Checked before: the same 11,912 rows on another machine.

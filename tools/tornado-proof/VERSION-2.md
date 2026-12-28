@@ -43,6 +43,7 @@ Decided by the parent session on 2026-12-28, 09:51 UTC, and written here at 09:5
 3. The keeper runs three open days from the raw files and gets the builder's rows.
    - *Done, 2026-12-28 11:38 UTC:* six days instead of three, all 29,355 rows the same to the byte.
 4. The exam: the 55 closed days, once, to catch a gross mistake; more right marks than ProbTor at the same number. Version 1 has used these days, version 2's makers know only its totals. *How, written 11:38 UTC, before it:* version 2 gets the path 1 rows of version 1's own exam (its exam model, SHA-256 of the rows cc4d79139d50…), because the final model has learned days next to the exam days. Path 2's models and the line leave out 3 days on both sides by themselves. The program is version 1's `exam.py`, unchanged, and the tornadoes are the same table as then.
+   - *Done, 2026-12-28 13:39 UTC:* passed, 25 right marks to ProbTor's 8.2 of 77 (`exam/README.md`). **With that version 2 is frozen and checked.** Block 1 waits for the parent session's word.
 5. *Frozen on 2026-12-28 at 11:39 UTC: c821d0e4 on tornado-together, frozen.json ce794689260d….* Every file's checksum pushed, and the time it takes: 170 days in one night on the keeper's machine.
 
 ---

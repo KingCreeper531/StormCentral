@@ -25,3 +25,34 @@
 **How it was run.** Just before, the frozen program was run on its three open days with exactly the frozen packages: 11,912 rows, all the same as the builder's. The candidate's 39,120 rows were written at 07:37 UTC (SHA-256 cc4d79139d5036c1489f3050cb8fcdb7efb7eeb283b51cb1050281c4e90fab86), and only then the tornadoes were fetched. One download failed once and was repeated; all 55 days are complete. Counted a second way with `contest.py`: the same 22 of 89, 26 tornadoes found.
 
 The 55 days are used up for this version and for small changes of it.
+
+---
+
+# The exam of version 2
+
+2026-12-28, 12:03 to 13:39 UTC, once, on the parent session's word. Run by the keeper: the same `exam.py` at c2633db7, unchanged, the version frozen at c821d0e4 (tornado-together, `version-2/`), the same 55 days and the same tornado table. Every number is in `result-ce794689260d.json` (SHA-256 e461b001d19bc281abce733eb82bf907e532382bdb0665d988c3ba2e418e7218), as the program wrote it.
+
+**PASSED: 25 right marks to ProbTor's 8.2** at the same storms and the same number of marks (77), strong level; a day 0.07 to 0.60 more (90% range). That was the one condition.
+
+**A pass was expected and proves little,** and this one isn't a second, independent pass: version 1 is one half of version 2, and the days are the same.
+
+| The same 55 days, 90% ranges | marks a day | right of 100 | found of 100 | EF2 and stronger | minutes before touchdown, middle | right marks before or without a warning |
+|---|---|---|---|---|---|---|
+| **Version 2, strong level** | 1.4 | 32.5 [22.6 to 37.4] | 19.0 [7.9 to 24.7] | 9 of 13 | -0.1 | 3 of 25 |
+| Version 1, strong level | 1.6 | 24.7 [9.1 to 33.3] | 20.6 [5.3 to 28.8] | 9 of 13 | -3.7 | 3 of 22 |
+| **Version 2, weaker level** | 2.1 | 25.4 [15.2 to 29.1] | 22.2 [6.7 to 31.1] | 9 of 13 | -0.4 | 5 of 29 |
+| Version 1, weaker level | 2.4 | 23.1 [13.2 to 29.5] | 24.6 [10.9 to 31.6] | 9 of 13 | -1.0 | 6 of 31 |
+
+**Version 2 beside version 1** is for information and changes neither. One comparison was settled before any number: right marks at version 1's number of marks (89). Version 2 has 26, version 1 has 22: +4, 90% range -1 to +12, and 0 without the three biggest days. **So these days don't show that version 2 is better.** October 2027 decides that (`VERSION-2.md`).
+
+**What isn't so good:**
+- **One of the block's four limits would have been missed here:** 19.0 of 100 tornadoes found instead of 20. 55 days are too few for these limits, so they were only shown.
+- **All 25 right marks fall on 6 of the 55 days.** Without the biggest day (2024-05-21): 30.4 of 100 right, 15.4 found.
+- **It is late:** 13 of the 25 right marks have a tornado still to come (version 1: 9 of 22). In the middle the first right mark comes as the tornado touches down.
+- **The warnings find twice as many** (39.7 of 100), with 7 minutes ahead. At their number of marks it is 44 right ones to 43.
+
+**Were the days still good for it?** Above it says that they are used up for version 1 and small changes of it. Version 2 isn't a change of version 1 made after its exam: the line was fixed on December 25 at 07:30 UTC, version 1's exam was counted at 07:44, and nothing in version 2 was chosen by it. Its two levels come from numbers of marks alone. Its makers did know version 1's totals here when it was frozen.
+
+**How it was run.** Path 1's part is version 1's own exam rows (cc4d7913…), because the final model has learned days next to these. Path 2's kept models and the line leave out 3 days on both sides by themselves. The 52,241 rows were done at 13:38 UTC, and their SHA-256 (327d902e7a8451978c84bafbb0d79eae152b26c6a444655a807bf6910f30e499) was pushed before any tornado was read for them (a766b1d59). On three days NOAA's archive lacks one or two of path 2's 381 radar grids. Counted a second way by the keeper: the same 25 of 77, 24 tornadoes found.
+
+The 55 days are used up for version 2 too.
