@@ -127,6 +127,9 @@ export class PlainUnder {
     id: UNDER_HOUSES,
     type: "custom",
     render: (gl) => this.safely(() => this.keep(gl as WebGL2RenderingContext, gl.drawingBufferWidth, gl.drawingBufferHeight)),
+    // Nothing to keep on terrain. But without this MapLibre begins a new set of the ground's tiles here: the layers after it would find them empty, and rain would shine on the ground instead of covering it.
+    renderToTerrainTile: () => {},
+    terrainTileRevision: 1,
   };
 
   /** Right after the layer `from` and right after the layer `to`: whatever comes later before `to` lies between them. `ground`: the top of the living ground. */
