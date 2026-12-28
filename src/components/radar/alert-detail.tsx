@@ -272,7 +272,7 @@ export function AlertDetail({
       )}
       {GAUGE_POST_ON && gauge && gaugeHref(a, rivers?.riverOf(a)) && (
         <Link href={gaugeHref(a, rivers?.riverOf(a))!} className="mt-2.5 inline-block text-[0.8125rem] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
-          {t("See this gauge as a post in 3D")}
+          {t("The gauge on a map, and in 3D")}
         </Link>
       )}
 
