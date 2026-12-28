@@ -199,6 +199,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /lib\/map\/(ground|relief|three-d|frame-budget|buildings-3d)/,
     /layers\/(terrain|tilt|buildings-3d|flood-layer|outlook-layer|snow-layer|waves-layer)/,
     /draw\/drawing-layer/,
+    /lib\/broadcast\/map-style/,
     /store\/broadcast-store/,
     /open-meteo-marine/,
     /signs-(layer|style)/,

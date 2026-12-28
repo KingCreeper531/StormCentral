@@ -4,6 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useSize } from "@/hooks/use-height";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { airMapStyle } from "@/lib/broadcast/map-style";
 import { arrowOver } from "@/lib/broadcast/estimate";
 import { airFormat, COVERED_BELOW } from "@/lib/broadcast/layout";
 import { nearestFrame, zoomBy } from "@/lib/broadcast/scenes";
@@ -217,7 +218,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   }, []);
   return (
     <>
-      <RadarMap data={d} opening={null} selection={selection} onSelect={select} onReady={setMap} padding={NO_PADDING} measuring={false} onStopMeasuring={nothing} broadcasting drawings={drawings} zoom={zoom} />
+      <RadarMap data={d} opening={null} selection={selection} onSelect={select} onReady={setMap} padding={NO_PADDING} measuring={false} onStopMeasuring={nothing} onAir={airMapStyle} drawings={drawings} zoom={zoom} />
       {drawing && <DrawCanvas map={map} />}
       <AirPicture layout={layout} held={still ? map : null} moved={moved} />
     </>

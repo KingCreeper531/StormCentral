@@ -136,7 +136,7 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
     const id = data.alerts.drawn ? pressedWarning(data.alerts.map, on, spot) : null;
     if (id && data.alerts.all.some((a) => a.id === id)) onSelect("alert", id);
   };
-  useEarlyGestures(host, early, made?.map ?? null, onTap);
+  useEarlyGestures(host, early, made?.map ?? null, !over && !measuring, onTap);
   const { ground, dressed, dark } = useEarlyLand(data, !!early && !over);
   const { onReady } = props;
   const [there, setThere] = useState(!first);

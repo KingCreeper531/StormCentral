@@ -10,12 +10,12 @@ import { useSafeLoop } from "@/hooks/use-safe-loop";
 import { useStreetKinds } from "@/hooks/use-street-kinds";
 import type { WeatherAlert } from "@/lib/api/types";
 import { BROADCAST_EVENTS } from "@/lib/broadcast/warnings";
-import { airMapStyle } from "@/lib/broadcast/map-style";
 import { cellSeverity } from "@/lib/feeds/cell-path";
 import type { Insets } from "@/lib/map-labels";
 import { type StormMark } from "@/lib/map-marks";
 import type { DressedStyle } from "@/lib/map/dress";
 import type { FlatCameraState } from "@/lib/map/flat-camera";
+import type { MapStyle } from "@/lib/map/style";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/kinds";
@@ -245,8 +245,8 @@ export interface RadarMapProps {
   padding: Partial<Insets>;
   measuring: boolean;
   onStopMeasuring: () => void;
-  /** On air: broadcast mode's marks in place of the map's own warnings, tracks, names and buttons. */
-  broadcasting?: boolean;
+  /** On air, and the basemap's look there: broadcast mode's marks in place of the map's own warnings, tracks, names and buttons. */
+  onAir?: (style: MapStyle, dark: boolean) => MapStyle;
   /** Your own drawings are shown. */
   drawings?: boolean;
   /** Under a red warning: only the place, the warnings, the radar, the storms heading here and what nobody may miss (lib/radar/calm). */
@@ -260,7 +260,8 @@ export interface RadarMapProps {
 }
 
 /** The radar's map with every layer, bottom to top. */
-export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, onMap, padding, measuring, onStopMeasuring, broadcasting = false, drawings = true, calm = null, zoom, before = null, onNoMap }: RadarMapProps) {
+export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, onMap, padding, measuring, onStopMeasuring, onAir, drawings = true, calm = null, zoom, before = null, onNoMap }: RadarMapProps) {
+  const broadcasting = !!onAir;
   const fmt = useFormat();
   const { loc, layers: chosen, radar, now, archived, product, warningZone, model } = d;
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
@@ -308,7 +309,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       zoom={zoom ?? openingZoom(d)}
       allow3d
       controls={false}
-      restyle={broadcasting ? airMapStyle : visit3d ? inVisit : undefined}
+      restyle={onAir ?? (visit3d ? inVisit : undefined)}
       town={town}
       streets={streets}
       padding={edges}
@@ -322,7 +323,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {radar.satelliteMap && <SatelliteMapLayer />}
       {/* The ground as it is now: on air its key would be missing. */}
       <LayerPart load={livingLayer} on={d.living && !broadcasting} props={{ d }} />
-      <StreetLinesLayer onAir={broadcasting} />
+      <StreetLinesLayer onAir={onAir} />
       {/* Neither is for a small video, where their words would be missing. */}
       <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />
       <LayerPart load={crossings} on={wet.length > 0} props={{ wet }} />

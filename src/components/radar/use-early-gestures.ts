@@ -15,14 +15,15 @@ const between = (all: readonly Spot[]): Spot => ({ x: all.reduce((n, p) => n + p
 const apart = ([a, b]: readonly Spot[]) => (a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0);
 
 /**
- * Fingers, the mouse and its wheel on the picture before the map (./map-stage): one drags, two zoom as well. What is
- * still down when the map is made goes on moving that until it lets go: the map itself never heard it come down. `onTap`:
- * a press that didn't move, also on the map as long as the picture lies on it.
+ * Fingers, the mouse and its wheel on the picture before the map (./map-stage): one drags, two zoom as well. As long as
+ * the picture lies on the map (`lies`) that's done here, also once the map is made: a finger that came down just before
+ * it hears nothing of it, and one that came down on it is let go when the page gives the new map its edges. Whatever is
+ * still down when the picture goes moves the map until it lets go. `onTap`: a press that didn't move.
  */
-export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, camera: FlatCamera | null, map: MlMap | null, onTap: (at: Spot) => void) {
-  const on = useRef({ camera, map, onTap });
+export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, camera: FlatCamera | null, map: MlMap | null, lies: boolean, onTap: (at: Spot) => void) {
+  const on = useRef({ camera, map, lies, onTap });
   useLayoutEffect(() => {
-    on.current = { camera, map, onTap };
+    on.current = { camera, map, lies, onTap };
   });
   useEffect(() => {
     const el = host.current;
@@ -44,14 +45,18 @@ export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, came
       held = null;
     };
     const press = (e: PointerEvent) => {
-      const { camera } = on.current;
+      const { camera, map, lies } = on.current;
       if (!onMap(e) || e.button !== 0) return;
       tap = down.size || !e.isPrimary ? null : { id: e.pointerId, at: spot(e) };
       // The map has this one: ours would pull at it too.
-      if (!camera) return letGo(e);
+      if (!(camera ?? (lies && map))) return letGo(e);
       if (down.size === 2) return;
       down.set(e.pointerId, spot(e));
-      (held ??= camera).grab(e);
+      if (camera) (held ??= camera).grab(e);
+    };
+    /** What the map begins a gesture of its own with. It comes right after `press`. A click still gets to it. */
+    const ours = (e: Event) => {
+      if (down.size && onMap(e)) e.stopPropagation();
     };
     const move = (e: PointerEvent) => {
       if (tap?.id === e.pointerId && apart([tap.at, spot(e)]) > TAP_PX) tap = null;
@@ -63,7 +68,8 @@ export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, came
       const closer = apart(was) > 0 && apart(is) > 0 ? Math.log2(apart(is) / apart(was)) : 0;
       const { camera, map } = on.current;
       if (camera) camera.drag(from, to, closer, e);
-      else map?.jumpTo(moved(map, from, to, closer));
+      // By a person: the page doesn't put it back into its own view then.
+      else map?.jumpTo(moved(map, from, to, closer), { originalEvent: e });
     };
     const up = (e: PointerEvent) => {
       if (down.delete(e.pointerId) && !down.size) letGo(e);
@@ -84,6 +90,8 @@ export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, came
       rest = setTimeout(() => !down.size && camera.letGo(e), WHEEL_REST_MS);
     };
     around.addEventListener("pointerdown", press);
+    around.addEventListener("touchstart", ours, true);
+    around.addEventListener("mousedown", ours, true);
     around.addEventListener("wheel", wheel, { passive: false });
     // On the window: what was pressed may lie under the map by now.
     window.addEventListener("pointermove", move);
@@ -92,6 +100,8 @@ export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, came
     return () => {
       clearTimeout(rest);
       around.removeEventListener("pointerdown", press);
+      around.removeEventListener("touchstart", ours, true);
+      around.removeEventListener("mousedown", ours, true);
       around.removeEventListener("wheel", wheel);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
