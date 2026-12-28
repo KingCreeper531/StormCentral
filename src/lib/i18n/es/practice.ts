@@ -8,6 +8,7 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "Not a real warning": "No es un aviso real",
   "Practice, not a real warning.": "Simulacro, no es un aviso real.",
   Practice: "Simulacro",
+  "The practice couldn't load. Trying again.": "No se pudo cargar el simulacro. Se reintentará.",
   "Practice a tornado warning": "Hacer un simulacro de tornado",
   "Try out a tornado warning before a real one comes: a real tornado's radar moves over your town, you go to your safe place, and see how long it took.":
     "Prueba un aviso de tornado antes de que llegue uno real: el radar de un tornado real pasa sobre tu ciudad, vas a tu lugar seguro y ves cuánto tardaste.",
@@ -129,7 +130,7 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "A mobile home isn't safe in a tornado, not even one that is tied down. Find a sturdy building nearby that you can get to quickly. When tornadoes are forecast, you can also stay with someone who has one.":
     "Una casa móvil no es segura en un tornado, ni siquiera si está anclada. Busca un edificio sólido cercano al que puedas llegar rápido. Cuando se pronostiquen tornados, también puedes quedarte con alguien que tenga uno.",
   "Leave early: be there already when a tornado watch comes. Decide now which building it is, and how you get there.":
-    "Sal temprano: ya debes estar allí cuando llegue una vigilancia de tornado. Decide desde ahora qué edificio es y cómo llegar.",
+    "Sal con anticipación: ya debes estar allí cuando llegue una vigilancia de tornado. Decide desde ahora qué edificio es y cómo llegar.",
   "There is no time: “I'm in my safe place” wasn't tapped.": "No hay un tiempo: no se tocó “Estoy en mi lugar seguro”.",
   "A real warning can leave you a few minutes, or no time at all: some tornadoes come without one. When it comes, go right away.":
     "Un aviso real puede dejarte unos minutos, o nada de tiempo: algunos tornados llegan sin aviso. Cuando llegue, ve de inmediato.",

@@ -6,6 +6,7 @@ import { MASK_ZOOM } from "../flood-zones/mask";
 import { packZones } from "../flood-zones/mask-pack";
 import { LruCache } from "../lru";
 import { decodePng } from "./png";
+import { turns } from "./turns";
 
 const DAY = 86_400_000;
 /** FEMA changes its map county by county, a few times a year. */
@@ -39,22 +40,7 @@ const saved = new LruCache<Saved>({ maxEntries: 8_000, maxBytes: 48_000_000, siz
 const inflight = new Map<string, Promise<FloodZones>>();
 const keyOf = (t: Tile) => `${t.x}/${t.y}`;
 
-let running = 0;
-const waiting: (() => void)[] = [];
-/** At most AT_ONCE of these run; the rest wait their turn, and give up when it comes after `until`. */
-async function inTurn<T>(until: number, run: () => Promise<T>): Promise<T> {
-  if (waiting.length >= IN_LINE) throw new Error("Too many flood zones are being asked for");
-  if (running >= AT_ONCE) await new Promise<void>((go) => waiting.push(go));
-  else running++;
-  try {
-    if (Date.now() > until) throw new Error("FEMA took too long");
-    return await run();
-  } finally {
-    const next = waiting.shift();
-    if (next) next();
-    else running--;
-  }
-}
+const inTurn = turns(AT_ONCE, IN_LINE, "flood zones");
 
 async function get(url: string): Promise<Response> {
   const res = await fetch(url, { cache: "no-store", headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(PATIENCE_MS) });

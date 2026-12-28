@@ -32,13 +32,13 @@ export const AIR_ADVICE: Readonly<Record<AdviceKind, AirAdvice>> = {
   // WEA: "Busque refugio ahora en un sotano o en el interior de un cuarto en el nivel mas bajo de un edificio seguro."
   tornado: { lead: "Take cover now!", rest: "Move to a basement or an interior room on the lowest floor." },
   // WEA: "Take cover NOW in an interior room of a sturdy building, away from windows."
-  // WEA: "Busque refugio ahora." and "Moverse INMEDIATAMENTE al interior del edificio, alejado de ventanas."
+  // WEA: "Busque refugio ahora." and "Moverse INMEDIATAMENTE al interior del edificio, alejado de ventanas." It leaves out the room and "sturdy": ours is its English, word for word.
   wind: { lead: "Take cover now!", rest: "Move to an interior room of a sturdy building, away from windows." },
   // SVR: "For your protection move to an interior room on the lowest floor of a building."
   // SVRSPN: "Para su protección, muévase a una habitación interior en el piso más bajo de un edificio."
   severe: { lead: "For your protection", rest: "move to an interior room on the lowest floor of a building." },
   // WEA (sent only for destructive storms): "Take shelter in a sturdy building, away from windows."
-  // WEA: "Tome refugio en un edificio, alejado de las ventanas."
+  // WEA: "Tome refugio en un edificio, alejado de las ventanas." With "sólido" as in its English: a mobile home is no shelter.
   destructive: { lead: "Take shelter", rest: "in a sturdy building, away from windows." },
   // FFW: "Turn around, don't drown when encountering flooded roads."
   // FFWSPN: "Vire, no se ahogue cuando se encuentre con carreteras inundadas."

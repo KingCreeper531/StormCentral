@@ -6,6 +6,7 @@
 import type { SavedPlace } from "../alerting/types";
 import { addWords } from "../i18n/core";
 import { EVENTS } from "../i18n/es/events";
+import { fillEs } from "../i18n/es/fill";
 import { LIB } from "../i18n/es/lib";
 import { NOTIFY } from "../i18n/es/notify";
 import { PUSH } from "../i18n/es/push";
@@ -17,7 +18,7 @@ import { listedIn, notesFor, type Note, type NoteData, type TellIO } from "./tel
 
 declare const self: ServiceWorkerGlobalScope;
 
-addWords("es", { ...LIB, ...EVENTS, ...NOTIFY, ...PUSH });
+addWords("es", { ...LIB, ...EVENTS, ...NOTIFY, ...PUSH }, fillEs);
 
 /** So long after the last contact our server is told that this browser is still here. */
 const RENEW_MS = 5 * 86_400_000;

@@ -15,8 +15,7 @@ import { isTransient, retryDelay } from "@/lib/api/http";
 import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
 import { isTheirsAfterAll, wasWatched } from "@/lib/first-visit";
-import { followAppLinks } from "@/lib/native/app-links";
-import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
+import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE, isNativeApp } from "@/lib/platform";
 import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme } from "@/lib/theme";
 import type { AddonsParts } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
@@ -24,6 +23,7 @@ import { ADDONS } from "@/store/late";
 import { isComing, restore, useFrom, useLate } from "@/store/late-store";
 import { savedLang } from "@/lib/i18n/lang";
 import { useLang } from "@/lib/i18n/use-t";
+import { untilThere } from "@/lib/until-there";
 import { loadWords } from "@/lib/i18n/words";
 import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
 
@@ -44,6 +44,8 @@ const savedSettings = () => browserStorage()?.getItem(APP_STORE_KEY) ?? null;
 
 // A page in another language than English needs its words: they come in while React goes over the server's markup.
 if (typeof window !== "undefined") void loadWords(savedLang(savedSettings()));
+// Whoever goes by the phone's position has its warnings follow at once: that code comes along with the page's own.
+if (typeof window !== "undefined" && savedSettings()?.includes('"source":"gps"')) void import("@/lib/follow-phone").catch(() => {});
 
 /**
  * Restores the saved settings and alerts; other stores do that as they arrive (store/late-store). The first
@@ -92,7 +94,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (/[?&]version=/.test(window.location.search)) void import("@/lib/loaded-again").then((m) => m.loadedAgain(), () => {}); // lib/version-param
     // Early on, while its file is certainly there: a page that's open for days may be from a version whose files are gone.
     let stop = () => {};
-    const start = setTimeout(() => void import("@/lib/newer-version").then((m) => (stop = m.watchForNewer(queryClient)), () => {}), 10_000);
+    const start = setTimeout(() => void import("@/lib/open-page").then((m) => (stop = m.watchOpenPage(queryClient)), () => {}), 10_000);
     return () => {
       clearTimeout(start);
       stop();
@@ -104,7 +106,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     // With a connection the weather service and our server get a moment for a newer list first.
     setTimeout(showKeptWarnings, navigator.onLine ? 3000 : 0, queryClient);
     // Android: a link to the website that opened the app goes to its page.
-    void followAppLinks();
+    if (isNativeApp()) void untilThere(() => import("@/lib/native/app-links"))().then((m) => m.followAppLinks());
     // Not in the Android bundle: its assets come from the app's local file server.
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production" && !IS_STATIC_BUNDLE) {
       // Only with "?push" does it load what our server can wake (public/sw.js).

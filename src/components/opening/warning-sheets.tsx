@@ -13,7 +13,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { isAnswered, untilText, warningName, whatToDo } from "@/lib/opening";
 import { hasTrackedTime } from "@/lib/opening-tracks";
-import { agencyOf, creditLine, inEnglish, wordsOf } from "@/lib/warning-advice";
+import { agencyOf, creditLine, inEnglish, langOf, wordsOf } from "@/lib/warning-advice";
 import { oneStop } from "@/lib/weather/say-time";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -57,6 +57,7 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
   const w = whatToDo(alert, m.opening.alerts, m.say);
   // What the slab leaves out with two dangers at once.
   const lead = m.opening.warning?.alert.id === alert.id && m.opening.warning;
+  const lang = langOf(alert, t);
   const english = inEnglish(alert, t) && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t("In English:")}</p>;
   const credited = w.steps.some((s) => s.credit);
   return (
@@ -76,7 +77,7 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
         <section key={x.name} className="border-t border-line pt-[11px] pb-3">
           <h3 className="text-[0.8125rem] leading-[1.125rem] font-semibold text-ink-2">{wordsOf(x.agency, t, x.name)}</h3>
           {english}
-          <div className="mt-1 space-y-2 text-[0.9375rem] leading-[1.3125rem] text-pretty">
+          <div lang={lang} className="mt-1 space-y-2 text-[0.9375rem] leading-[1.3125rem] text-pretty">
             {x.official.map((p) => (
               <p key={p}>{p}</p>
             ))}
@@ -88,7 +89,7 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
         <section className="border-t border-line pt-[11px] pb-3">
           <h3 className="text-[0.8125rem] leading-[1.125rem] font-semibold text-ink-2">{wordsOf(w.agency, t)}</h3>
           {english}
-          <div className="mt-1 space-y-2 text-[0.9375rem] leading-[1.3125rem] text-pretty">
+          <div lang={lang} className="mt-1 space-y-2 text-[0.9375rem] leading-[1.3125rem] text-pretty">
             {w.official.map((p) => (
               <p key={p}>{p}</p>
             ))}
@@ -119,6 +120,8 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
   );
 }
 
+/** For whoever reads Spanish on a phone set to English. */
+const loadInSpanish = () => import("../daily/in-spanish").then((m) => m.InSpanish);
 const loadDetail = () => import("../radar/alert-detail").then((m) => m.AlertDetail);
 
 /** The full warning as its agency wrote it, while the details' own code isn't there. */
@@ -128,7 +131,7 @@ function PlainText({ alert: a }: { alert: WeatherAlert }) {
     <div className="space-y-3 border-t border-line pt-3 pb-4 text-[0.9375rem] leading-[1.3125rem] text-pretty">
       {inEnglish(a, t) && <p className="text-[0.8125rem] text-ink-2">{t("In English:")}</p>}
       {[a.headline, a.description && withoutCodes(a.description), a.instruction].filter(Boolean).map((text, i) => (
-        <p key={i} className="whitespace-pre-line">
+        <p key={i} lang={langOf(a, t)} className="whitespace-pre-line">
           {text}
         </p>
       ))}
@@ -157,6 +160,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
   const open = !!view;
   const quiet = useQuiet();
   const { Part: AlertDetail } = useDialogPart(loadDetail, view?.kind === "read", quiet || m.opening.alerts.length > 0);
+  const { Part: InSpanish } = useDialogPart(loadInSpanish, open, quiet || m.opening.alerts.length > 0);
   useDialogFocus(box, open);
   useScrollLock(open);
 
@@ -240,6 +244,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
               <p id="warning-sheet-sub" className="mt-1 text-[0.84375rem] leading-[1.1875rem] text-ink-2">
                 {sub}
               </p>
+              {InSpanish && <InSpanish />}
               {(over || gone) && <p className="mt-1 text-[0.84375rem] leading-[1.1875rem] font-semibold">{over ? t("This one has ended.") : t("This one is no longer listed for this place.")}</p>}
             </div>
           </div>

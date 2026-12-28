@@ -48,6 +48,8 @@ import { LAYERS } from "./layers";
 import { LIB } from "./lib";
 import { MAP } from "./map";
 import { MAP_DETAIL } from "./map-detail";
+import { SURGE } from "./surge";
+import { WATER_MARKS } from "./water-marks";
 import { MARINE } from "./marine";
 import { MODES } from "./modes";
 import { NEXT_HOUR } from "./next-hour";
@@ -64,7 +66,10 @@ import { OUTLOOK_RECORD } from "./outlook-record";
 import { RECORD } from "./record";
 import { SETTINGS } from "./settings";
 import { SHELL } from "./shell";
+import { keepTitle } from "./title";
 import { WHAT_CAME } from "./what-came";
+
+export { fillEs } from "./fill";
 
 export const ES: Readonly<Record<string, string>> = {
   ...LIB,
@@ -77,6 +82,8 @@ export const ES: Readonly<Record<string, string>> = {
   ...RADAR,
   ...MAP,
   ...MAP_DETAIL,
+  ...SURGE,
+  ...WATER_MARKS,
   ...MARINE,
   ...COMMUNITY,
   ...SETTINGS,
@@ -102,3 +109,6 @@ export const ES: Readonly<Record<string, string>> = {
   ...AUTO_OUTLOOK,
   ...NEXT_HOUR,
 };
+
+// Whoever loads these words shows them. (Not the service worker and Android's runner: they have no page.)
+if (typeof document !== "undefined" && document.head) keepTitle();

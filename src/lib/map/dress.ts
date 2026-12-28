@@ -8,7 +8,7 @@
 import type { StyleSpecification } from "maplibre-gl";
 import type { LatLon } from "../geo";
 import { withoutTown } from "../map-place-label";
-import { streetLines, type StreetKind } from "./street-lines";
+import { inkOf, streetLines, type StreetKind } from "./street-lines";
 import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, layerGroup, namesAboveGround, placeNamesOfOurOwn, type BaseLayer, type MapStyle } from "./style";
 
 /**
@@ -25,11 +25,11 @@ import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, layerGroup, namesAbove
  *   warnings, then names                                         SLOTS.warnings
  *   what falls in front of it all (rain, snow)                   SLOTS.tracks: over the names, under every sign one can tap
  * Each is a component of its own (components/map/layers) that is only mounted while its setting is on and takes its
- * layers and sources with it when it goes. Its code comes through next/dynamic, so that who has it off loads nothing:
+ * layers and sources with it when it goes. Its code comes through later() (ui/later), so that who has it off loads nothing:
  * components/map/layers/buildings-3d-layer.tsx, mounted by basemap-style.tsx, is the example.
  * On 3D terrain, fills and lines are laid onto the ground, and whatever stands there and was drawn before them hides them.
  * What stands up has to go over the last of them there, whatever slot that is in, and be thin enough to show it (buildings3dBefore).
- * All of them share one budget of drawing time (./frame-budget). The map tilts while `tilts` (./style) says so.
+ * All of them share one budget of drawing time (./frame-budget); 3D terrain gives way first. The map tilts while `tilts` (./style) says so.
  */
 export const SLOTS = {
   /** Plugin imagery that stands in for the basemap, under the GOES clouds. */
@@ -47,6 +47,10 @@ export const SLOTS = {
   signs: "slot-signs",
   tropical: "slot-tropical",
   warnings: "slot-warnings",
+  /** Names that give way to every other word (counties, exits): over the warnings' color, but whatever stands higher gets its room first. */
+  quiet: "slot-quiet",
+  /** Our own words on the map, after its towns' names: "Rotating" beside a storm, a hurricane's name, a spotter's warning. */
+  words: "slot-words",
   tracks: "slot-tracks",
   sites: "slot-sites",
   cells: "slot-cells",
@@ -59,8 +63,10 @@ export const SLOTS = {
   /** Tornado debris (Pro): the more serious sign, over the detected rotation it comes with. */
   debris: "slot-debris",
 } as const;
-const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.buildings, SLOTS.storm, SLOTS.signs, SLOTS.tropical, SLOTS.warnings];
+const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.buildings, SLOTS.storm, SLOTS.signs, SLOTS.tropical, SLOTS.warnings, SLOTS.quiet, SLOTS.words];
 const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris];
+/** The layer of our own map that names the states (../own-map/style). */
+const STATE_NAMES = "place_state";
 const marker = (id: string): BaseLayer => ({ id, type: "background", layout: { visibility: "none" }, paint: { "background-opacity": 0 } });
 
 /** The place whose name the marker carries. */
@@ -96,7 +102,7 @@ const set = (to: Record<string, unknown> | undefined, values: Record<string, unk
 
 export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dark: boolean; town?: NamedPlace | null; /** Streets drawn as lines over the radar (./street-lines). */ streets?: readonly StreetKind[]; /** Something lies under the map until it has land of its own (./opening-picture). */ clear?: boolean }): DressedStyle {
   const baseLayers = raw.layers as unknown as BaseLayer[];
-  const ops = new Map(basemapOps(baseLayers, look.style, { dark: look.dark, satellite: false }).map((op) => [op.id, op]));
+  const ops = new Map(basemapOps(baseLayers, look.style, { dark: look.dark, satellite: false, countiesOver: look.streets?.includes("county") }).map((op) => [op.id, op]));
   const towns = new Map(look.town ? townFilters(baseLayers, look.town).map((t) => [t.id, t.filter]) : []);
   const layers = baseLayers.map((l): BaseLayer => {
     const op = ops.get(l.id);
@@ -111,11 +117,15 @@ export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dar
   const { poiLabels, labelSize, roadLabels, streetLines: named } = look.style;
   const own = placeNamesOfOurOwn(baseLayers, { ...DEFAULT_MAP_STYLE, poiLabels, labelSize }, { dark: look.dark, satellite: false }, font);
   const streetNames = earlyStreetNames(baseLayers, { ...DEFAULT_MAP_STYLE, roadLabels, streetLines: named, labelSize }, { dark: look.dark, satellite: false }).layers;
-  const lines = streetLines(baseLayers, look.streets ?? [], !look.dark) as unknown as BaseLayer[];
-  const slots = BELOW_LABELS.flatMap((id) => (id === SLOTS.streets ? [...lines, marker(id)] : [marker(id)]));
-  const { early, next } = namesAboveGround(layers);
-  const under = next ? layers.findIndex((l) => l.id === next) : layers.length;
-  const [below, above] = [layers.slice(0, under).filter((l) => !early.includes(l.id)), [...layers.filter((l) => early.includes(l.id)), ...layers.slice(under)]];
+  const lines = streetLines(baseLayers, look.streets ?? [], inkOf(look.dark, look.style.basemap), look.style.counties) as unknown as BaseLayer[];
+  // Over the rain and under everything that tells of a storm. MapLibre gives room to what lies higher first: over them,
+  // the states pushed lightning and a hurricane's name off the map.
+  const states = layers.filter((l) => l.id === STATE_NAMES);
+  const slots = BELOW_LABELS.flatMap((id) => [...(id === SLOTS.streets ? lines : id === SLOTS.signs ? states : []), marker(id)]);
+  const rest = layers.filter((l) => l.id !== STATE_NAMES);
+  const { early, next } = namesAboveGround(rest);
+  const under = next ? rest.findIndex((l) => l.id === next) : rest.length;
+  const [below, above] = [rest.slice(0, under).filter((l) => !early.includes(l.id)), [...rest.filter((l) => early.includes(l.id)), ...rest.slice(under)]];
   return {
     style: { ...raw, layers: [...below, ...slots, ...([...(own?.layers ?? []), ...streetNames] as unknown as BaseLayer[]), ...above, ...ABOVE_LABELS.map(marker)] as unknown as StyleSpecification["layers"] },
     baseLayers,

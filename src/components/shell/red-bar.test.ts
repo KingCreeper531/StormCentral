@@ -97,13 +97,13 @@ describe("the red warning's bar", () => {
     for (const path of ["/settings", "/news", "/news/read", "/login", "/pro", "/privacy"]) expect(on(path), path).not.toContain("Checking warnings");
   });
 
-  it("says how old \"nothing\" has become once the services refuse, as Daily, Radar and Air do, and in the end that it can't be checked", () => {
+  it("says that nobody can check once the services refuse and the list is over two minutes old, as Daily, Radar and Air do: \"nothing\" from then says nothing of now", () => {
     page.path = "/alerts";
-    const shows = (min: number, error: Error | null, screen: React.ComponentType = RedBar, failed = 0) => {
+    const shows = (min: number, error: Error | null, screen: React.ComponentType = RedBar) => {
       const client = new QueryClient();
       const queryKey = qk.localAlerts(DEFAULT_LOCATION);
       const got = Date.now() - min * 60_000;
-      client.getQueryCache().build(client, { queryKey }).setState({ status: error ? "error" : "success", data: { alerts: [], updated: at(-min) }, dataUpdatedAt: got, error, errorUpdatedAt: error ? Date.now() - failed * 60_000 : 0, errorUpdateCount: error ? 3 : 0, fetchStatus: "idle" });
+      client.getQueryCache().build(client, { queryKey }).setState({ status: error ? "error" : "success", data: { alerts: [], updated: at(-min) }, dataUpdatedAt: got, error, errorUpdatedAt: error ? Date.now() : 0, errorUpdateCount: error ? 3 : 0, fetchStatus: "idle" });
       const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(screen)));
       return /Warnings as of [^,]+, the weather service isn(?:'|&#x27;)t answering|We can(?:'|&#x27;)t check warnings right now/.exec(html)?.[0].replace("&#x27;", "'") ?? null;
     };
@@ -111,9 +111,7 @@ describe("the red warning's bar", () => {
     for (const screen of [RedBar, Daily, AlertBanner]) {
       expect(shows(1, refused, screen)).toBeNull();
       expect(shows(3, null, screen)).toBeNull();
-      expect(shows(3, refused, screen)).toMatch(/^Warnings as of \d/);
-      expect(shows(3, refused, screen, 2.5)).toBeNull();
-      expect(shows(11, refused, screen)).toBe("We can't check warnings right now");
+      for (const min of [3, 11]) expect(shows(min, refused, screen)).toBe("We can't check warnings right now");
     }
     page.path = "/settings";
     expect(shows(3, refused)).toBeNull();
@@ -130,9 +128,10 @@ describe("the red warning's bar", () => {
     place.example = false;
   });
 
-  it("is for what the opening counts as red, while it lasts", () => {
+  it("is for every warning to act on, while it lasts", () => {
     expect(bar(alert("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] }))).toContain("data-red-bar");
-    for (const other of [alert("Severe Thunderstorm Warning"), alert("Tornado Watch"), alert("Tornado Warning", { expires: at(-1), ends: at(-1) })]) expect(bar(other), other.event).not.toContain("data-red-bar");
+    expect(bar(alert("Severe Thunderstorm Warning"))).toMatch(/on-urgent.*Move indoors now/);
+    for (const other of [alert("Tornado Watch"), alert("Tornado Warning", { expires: at(-1), ends: at(-1) })]) expect(bar(other), other.event).not.toContain("data-red-bar");
     expect(bar()).not.toContain("data-red-bar");
   });
 });

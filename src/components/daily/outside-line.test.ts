@@ -88,7 +88,7 @@ describe("cold", () => {
     expect(say(f(20, [null, null, null]), now, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes.");
   });
   it("in Spanish", () => {
-    expect(say(forecast(NOW, MORNING, 15), NOW, [], es, metric)).toMatch(/^La piel descubierta puede congelarse en tan solo 10 minutos, hasta esta tarde\.$/);
+    expect(say(forecast(NOW, MORNING, 15), NOW, [], es, metric)).toMatch(/^La piel descubierta puede congelarse en tan solo 10 minutos, hasta el final de la tarde\.$/);
   });
   it("steps back behind an official alert, and only one about the cold", () => {
     expect(say(forecast(NOW, MORNING, 15), NOW, [alert("Cold Weather Advisory", NOW)], en, imperial)).toBeUndefined();

@@ -6,7 +6,7 @@ import { transformSync } from "esbuild";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import checks from "../src/lib/alerting/reader-checks.json";
 import { readAlerts, type RawAlertFeature } from "../src/lib/alerts";
-import { ES } from "../src/lib/i18n/es";
+import { ES, fillEs } from "../src/lib/i18n/es";
 import { addWords, translator } from "../src/lib/i18n/core";
 import { ask, EVERY_MS, forCounty, groups, floodMeans, isDue, nameOf, NotCovered, questions, radarPicture, stateNumber, untilOf, wordOf, type Answer } from "../src/lifeboat/ask";
 import { LIFEBOAT } from "../src/lifeboat/words";
@@ -210,7 +210,7 @@ describe("what it says", () => {
     const now = Date.parse("2026-12-25T11:30:00Z");
     const { alerts } = readAlerts(floods as unknown as RawAlertFeature[], now);
     expect(forCounty(floods, "NJC027")).toHaveLength(3);
-    addWords("es", ES);
+    addWords("es", ES, fillEs);
     const said = (lang: "en" | "es") => alerts.map((a) => untilOf(a, "America/New_York" as never, now, translator(lang)));
     expect(said("en")).toEqual(["until Sat 10:00 AM EST", "until further notice", "from 7:00 AM EST until Sun 10:00 PM EST"]);
     expect(said("es")[1]).toBe("hasta nuevo aviso");
@@ -227,7 +227,7 @@ describe("what it says", () => {
   });
 
   it("calls an emergency by its name", () => {
-    addWords("es", ES);
+    addWords("es", ES, fillEs);
     const said = (event: string, description: string, parameters: object) => {
       const f = alert(event) as unknown as { properties: Record<string, unknown> };
       Object.assign(f.properties, { description, parameters });

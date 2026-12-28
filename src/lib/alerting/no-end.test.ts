@@ -4,7 +4,8 @@ import { hasEnded, inEffect, normalizeAlerts, type RawAlertFeature } from "../al
 import { translator } from "../i18n/core";
 import { parseWwa } from "../feeds/hazards";
 import { alertRow, endsLine } from "../opening";
-import { announceLonger, announceNew, type Said } from "../opening-tracks";
+import { announceLonger } from "../calm-words";
+import { announceNew, type Said } from "../opening-tracks";
 import { readPush } from "../push/message";
 import { inForce, noteNews, packNews, readMessage, type NwsMessage } from "../server/push/news";
 import { UNIT_PRESETS } from "../weather/units";

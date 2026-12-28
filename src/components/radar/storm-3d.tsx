@@ -16,7 +16,7 @@ import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence } from "@/lib/opening";
-import { skyFor } from "@/lib/map/sky";
+import { skyFor } from "@/lib/map/stands";
 import { standBack, type Spot } from "@/lib/map/stand-back";
 import { mapSun } from "@/lib/map/sun";
 import { MAX_PITCH, TERRAIN_SOURCE } from "@/lib/map/style";

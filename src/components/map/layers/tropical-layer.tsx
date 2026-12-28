@@ -2,7 +2,7 @@
 
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import type { ExpressionSpecification } from "maplibre-gl";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { PlaceZone } from "@/lib/clock";
 import type { TropicalStorm } from "@/lib/feeds/tropical";
 import { useT } from "@/lib/i18n/use-t";
@@ -13,6 +13,7 @@ import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
 
 const SRC = "tropical";
+const NAMES_SRC = "tropical-names";
 /** Layers that select a storm, bottom to top. The invisible hit layers widen thin lines and small dots for touch. */
 const HIT_LAYERS = ["trop-cone-fill", "trop-line-hit", "trop-point-hit"];
 
@@ -151,24 +152,41 @@ export function TropicalLayer({ storms, timeZone, now, selectedId, onSelect }: {
         layout: { "text-field": ["get", "label"], "text-font": font, "text-size": 10, "text-offset": [0, 1.1], "text-anchor": "top" },
         paint: { "text-color": textFg, "text-halo-color": halo, "text-halo-width": 1.2, "text-opacity": ["case", DIM, 0.5, 1] },
       },
+    ],
+    SLOTS.tropical,
+  );
+
+  // Over the map's own names, in a source of its own: no city takes a storm's name its place, and where two storms are close both are named.
+  const names = useMemo<FeatureCollection>(() => ({ type: "FeatureCollection", features: data.features.filter((f) => f.properties?.kind === "current") }), [data]);
+  useGeoJsonLayers(
+    NAMES_SRC,
+    names,
+    (font) => [
       {
         id: "trop-names",
         type: "symbol",
-        source: SRC,
-        filter: kind("current"),
+        source: NAMES_SRC,
         layout: {
           // Name at every zoom; the intensity label joins it from zoom 4.
           "text-field": ["step", ["zoom"], ["get", "name"], 4, ["case", ["==", ["get", "label"], ""], ["get", "name"], ["concat", ["get", "name"], " ", ["get", "label"]]]],
           "text-font": font,
           "text-size": 12,
-          "text-anchor": "left",
-          "text-offset": [1.1, 0],
+          // On whichever side there's room: at landfall a city's name or a road's sign often has the right one.
+          "text-variable-anchor": ["left", "right", "bottom", "top"],
+          "text-radial-offset": 1.1,
+          "text-justify": "auto",
+          // And where there is none, over them.
+          "text-allow-overlap": true,
         },
         paint: { "text-color": textFg, "text-halo-color": halo, "text-halo-width": 1.4, "text-opacity": ["case", DIM, 0.5, 1] },
       },
     ],
-    SLOTS.tropical,
+    SLOTS.tracks,
   );
+  // Its strength on the days ahead gets its room before counties, exits and whatever else gives way.
+  useEffect(() => {
+    if (mapAlive(map) && map.getLayer("trop-labels")) map.moveLayer("trop-labels", SLOTS.words);
+  }, [map]);
 
   // One click can hit several layers (a point inside a cone); select once, the top-most storm.
   const lastEvent = useRef<Event | null>(null);

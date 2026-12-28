@@ -29,6 +29,8 @@ import type { RadarLoop } from "./use-radar-loop";
 const source = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSize: f.tileSize ?? 256, minzoom: f.minzoom ?? 0, maxzoom: f.maxzoom });
 /** So long the sentence waits for the place's time zone. */
 const ZONE_MS = 4_000;
+/** With no connection for a newer one, "rain here now" stands no longer than a picture is old on an ordinary day. */
+const OFFLINE_OLD_MIN = 6;
 /** The pictures it's read from reach back this far. */
 const BACK_MIN = 40;
 
@@ -67,7 +69,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
       alive = false;
     };
   }, [on, shared]);
-  const { frames, liveCount } = loop;
+  const { frames, liveCount, offline } = loop;
   const pair = useMemo(() => {
     if (!on) return null;
     const live = shared ? frames.slice(0, liveCount) : usable && layer && listed ? noaaFrames(layer, listed, 10, BACK_MIN * 60_000) : [];
@@ -77,7 +79,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const [read, setRead] = useState<{ key: string; place: string; time: number; reading: Reading | null } | null>(null);
   const place = `${lat.toFixed(3)},${lon.toFixed(3)}`;
   const [older, newer] = pair ?? [];
-  const key = older && newer ? `${older.id}|${newer.id}|${place}` : null;
+  const key = older && newer && !(shared && loop.busy) ? `${older.id}|${newer.id}|${place}` : null;
   useEffect(() => {
     if (!key || !older || !newer) return;
     let alive = true;
@@ -98,7 +100,8 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const down = on && !shared && (usable === false || times.isError);
   // What the nearest airports report: asked last, once there's a sentence, which stands without it. Also when that only says why there's no picture.
   const airports = useQuery({ ...airportsNow({ lat, lon }), refetchInterval: 5 * 60_000, enabled: !archived && nowcastSupported() && !!area && (!near || read?.place === place || broken || down) });
-  const reports = useMemo(() => reportsNear(airports.data?.airports, { lat, lon }, now), [airports.data, lat, lon, now]);
+  const elevM = forecast.data?.elevation;
+  const reports = useMemo(() => reportsNear(airports.data?.airports, { lat, lon, elevM }, now), [airports.data, lat, lon, elevM, now]);
   // Nor is it told aloud by a clock that changes a moment later: until the forecast has named the place's. But a storm doesn't wait long for that.
   const unnamed = timeZone === null && forecast.isLoading;
   const late = useLasting(unnamed, ZONE_MS);
@@ -131,7 +134,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     if (!last) return broken ? without(t("The radar picture couldn't be loaded."), "failed") : down && iceAlone(around) ? full(iceAlone(around)!) : null;
     if (!last.reading) return without(t("The radar picture couldn't be loaded."), "failed");
     const ageMin = Math.max(0, (now - last.time) / 60_000);
-    if (ageMin > OLD_MIN) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
+    if (ageMin > (offline ? OFFLINE_OLD_MIN : OLD_MIN)) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
     return full(readingWords(last.reading, { ...around, ageMin, silent, far, rainAlert, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
-  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, t]);
+  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, offline, t]);
 }

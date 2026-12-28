@@ -3,10 +3,11 @@
 import { useEffect, useRef } from "react";
 import { useFirstAnswerComing } from "@/hooks/use-first-answer";
 import { usePageHidden } from "@/hooks/use-page-hidden";
+import { weakLine } from "@/lib/weak-line";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { TILE_FADE_MS } from "@/lib/map/opening-picture";
 import { JOINED_LAYER } from "@/lib/radar/joined-basics";
-import { RadarLayerManager, type BufferStatus, type RadarMap } from "@/lib/radar/layer-manager";
+import { grayRadar, RadarLayerManager, type BufferStatus, type RadarMap } from "@/lib/radar/layer-manager";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 
 interface Props {
@@ -20,6 +21,8 @@ interface Props {
   newestOnly?: boolean;
   /** The frame the loop goes to once it's in, or -1. */
   going?: number;
+  /** Too old for the colors of now: this and all other radar on the map loses them. */
+  gray?: boolean;
 }
 
 /** Hidden this long, the loop lets go of every frame but the one on screen. */
@@ -34,7 +37,7 @@ export const RELEASE_HIDDEN_MS = 20_000;
  * keeps only the frame on screen; shown again, the loop buffers back up (from
  * the service worker's tile cache, so it's quick).
  */
-export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatus, newestOnly = false, going = -1 }: Props) {
+export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatus, newestOnly = false, going = -1, gray = false }: Props) {
   const { map } = useMapContext();
   const mgr = useRef<RadarLayerManager | null>(null);
   const hidden = usePageHidden(RELEASE_HIDDEN_MS);
@@ -51,9 +54,13 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
       attribution: 'NEXRAD via <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>',
       tileFadeMs: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TILE_FADE_MS,
       onStatus: (s) => statusCb.current(s),
+      weak: weakLine,
     });
     mgr.current = m;
+    const back = () => m.retry();
+    window.addEventListener("online", back);
     return () => {
+      window.removeEventListener("online", back);
       if (mapAlive(map)) m.destroy();
       mgr.current = null;
     };
@@ -62,6 +69,11 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
   // The first time the country's warnings are on their way (hooks/queries: useHazards), a slow line is theirs.
   const waiting = useFirstAnswerComing(["hazards", "nws"]);
   useEffect(() => mgr.current?.setWaiting(waiting), [waiting, map]);
+
+  useEffect(() => {
+    if (!map) return;
+    grayRadar(map as unknown as RadarMap, gray);
+  }, [gray, map]);
 
   // Before the frames come in (below).
   const goingTo = frames[going]?.id;

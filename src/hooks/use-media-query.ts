@@ -23,3 +23,6 @@ export function useMediaQuery(query: string): boolean {
  * `md:`: in pixels, a window between the two (a tablet, a laptop with twice the text size) had neither menu.
  */
 export const useIsDesktop = () => useMediaQuery("(min-width: 48rem)");
+
+/** Someone asked their device for less motion: a radar loop waits for a press then, on its newest picture. */
+export const STILL = "(prefers-reduced-motion: reduce)";

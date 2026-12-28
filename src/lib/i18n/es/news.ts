@@ -2,7 +2,7 @@
 export const NEWS: Record<string, string> = {
   "Weather news": "Noticias del tiempo",
   News: "Noticias",
-  "The newest weather stories, updated every few minutes.": "Las noticias del tiempo más recientes, actualizadas cada pocos minutos.",
+  "The newest weather stories, updated every few minutes.": "Las noticias del tiempo más recientes, actualizadas cada pocos minutos. Están en inglés.",
   Topics: "Temas",
   "Severe storms": "Tormentas severas",
   Tropical: "Tropical",

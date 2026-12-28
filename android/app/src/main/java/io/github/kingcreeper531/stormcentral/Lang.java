@@ -28,10 +28,15 @@ final class Lang {
         return es ? spanish : en;
     }
 
-    /** Fills {name} placeholders: fill("Hoy en {place}", "place", name). */
+    /** Fills {name} placeholders: fill("Hoy en {place}", "place", name). "las {time}" is "la 1:05 p. m." at one o'clock and "en unos {n} min" "en 1 min", as in i18n/core.ts. */
     static String fill(String template, Object... pairs) {
         String s = template;
-        for (int i = 0; i + 1 < pairs.length; i += 2) s = s.replace("{" + pairs[i] + "}", String.valueOf(pairs[i + 1]));
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            String value = String.valueOf(pairs[i + 1]);
+            if (value.matches("(?s)0?1[:\\s].*")) s = s.replace("las {" + pairs[i] + "}", "la {" + pairs[i] + "}");
+            if (value.equals("1")) s = s.replace("unos {" + pairs[i] + "}", "{" + pairs[i] + "}");
+            s = s.replace("{" + pairs[i] + "}", value);
+        }
         return s;
     }
 
@@ -92,7 +97,7 @@ final class Lang {
                 {"Brisk Wind Advisory", "Advertencia de viento vigoroso"},
                 {"Lake Wind Advisory", "Advertencia de viento en lagos"},
                 {"Marine Weather Statement", "Comunicado del tiempo marítimo"},
-                {"Shelter In Place Warning", "Aviso de refugio en el lugar"},
+                {"Shelter In Place Warning", "Aviso de refugiarse en el lugar"},
                 {"Civil Danger Warning", "Aviso de peligro civil"},
                 {"Nuclear Power Plant Warning", "Aviso de planta nuclear"},
                 {"Radiological Hazard Warning", "Aviso de peligro radiológico"},
@@ -140,7 +145,7 @@ final class Lang {
                 {"Wind Advisory", "Advertencia de viento"},
                 {"Extreme Wind Warning", "Aviso de vientos extremos"},
                 {"Red Flag Warning", "Aviso de bandera roja"},
-                {"Fire Weather Watch", "Vigilancia de tiempo de incendios"},
+                {"Fire Weather Watch", "Vigilancia de incendios"},
                 {"Dense Fog Advisory", "Advertencia de niebla densa"},
                 {"Freezing Fog Advisory", "Advertencia de niebla helada"},
                 {"Dense Smoke Advisory", "Advertencia de humo denso"},
@@ -155,11 +160,21 @@ final class Lang {
                 {"Special Marine Warning", "Aviso marítimo especial"},
                 {"Gale Warning", "Aviso de vientos de galerna"},
                 {"Gale Watch", "Vigilancia de vientos de galerna"},
-                {"Storm Warning", "Aviso de tormenta"},
+                {"Storm Warning", "Aviso de vientos de tormenta"},
                 {"Beach Hazards Statement", "Comunicado de peligros en la playa"},
                 {"Rip Current Statement", "Comunicado de corrientes marinas"},
                 {"High Surf Advisory", "Advertencia de oleaje fuerte"},
                 {"High Surf Warning", "Aviso de oleaje fuerte"},
+                {"Tsunami Warning", "Aviso de tsunami"},
+                {"Tsunami Watch", "Vigilancia de tsunami"},
+                {"Tsunami Advisory", "Advertencia de tsunami"},
+                {"Hurricane Force Wind Warning", "Aviso de vientos con fuerza de huracán"},
+                {"Hurricane Force Wind Watch", "Vigilancia de vientos con fuerza de huracán"},
+                {"Storm Watch", "Vigilancia de vientos de tormenta"},
+                {"Freezing Spray Advisory", "Advertencia de rocío marino congelado"},
+                {"Mesoscale Discussion", "Discusión de mesoescala"},
+                {"Mesoscale Precipitation Discussion", "Discusión de mesoescala sobre precipitación"},
+                {"911 Telephone Outage", "Falla del servicio telefónico 911"},
         };
         for (String[] p : pairs) EVENTS.put(p[0], p[1]);
     }

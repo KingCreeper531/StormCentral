@@ -22,6 +22,9 @@ export function archiveLabel(at: number, timeZone: PlaceZone, locale?: string): 
   }
 }
 
+/** The strip goes with a press of its own: from a keyboard on to the map, not back to the top of the page. */
+const onToMap = (e: React.MouseEvent) => void (!e.detail && useAppStore.getState().archiveAt == null && document.querySelector<HTMLElement>(".maplibregl-canvas")?.focus({ preventScroll: true }));
+
 /** Move the archive time by `ms`; past now, back to live. */
 function shiftArchive(ms: number) {
   const { archiveAt, setArchiveAt } = useAppStore.getState();
@@ -69,10 +72,16 @@ export function ArchiveStrip({
         <IconButton size="sm" label={t("An hour earlier")} onClick={() => shiftArchive(-3_600_000)} disabled={archiveAt <= ARCHIVE_START}>
           <ChevronLeft className="size-4" aria-hidden />
         </IconButton>
-        <IconButton size="sm" label={t("An hour later")} onClick={() => shiftArchive(3_600_000)}>
+        <IconButton size="sm" label={t("An hour later")} onClick={(e) => {
+            shiftArchive(3_600_000);
+            onToMap(e);
+          }}>
           <ChevronRight className="size-4" aria-hidden />
         </IconButton>
-        <Button size="sm" variant="primary" className="ml-auto" onClick={() => setArchiveAt(null)}>
+        <Button size="sm" variant="primary" className="ml-auto" onClick={(e) => {
+            setArchiveAt(null);
+            onToMap(e);
+          }}>
           {t("Live")}
         </Button>
       </div>

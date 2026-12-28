@@ -1,9 +1,9 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
-import { isIce, type NearestReport, type ReportsNear } from "../aviation/now";
+import { AGED_MIN, isIce, isThunder, isWetThere, type NearestReport, type ReportsNear } from "../aviation/now";
 import { weatherText, WX_NAMES, type WxGroup } from "../aviation/weather";
 import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
-import { precipKind, roundMinutes, type PrecipKind } from "../weather/rain-outlook";
+import { fitsMix, precipKind, roundMinutes, type PrecipKind } from "../weather/rain-outlook";
 import { atSide } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
 import { canadaInView, FAR_KM, SEES_WELL_KM } from "./areas";
@@ -119,7 +119,7 @@ const LEAST_SURE = ["maybe", "probably", "here"] as const;
 function lightRain({ here, broad }: Reading, { temp, island, far, falls, airports }: How, kind: PrecipKind): Sure {
   if (here !== 1 || kind !== "rain" || temp == null || island || far) return "here";
   const nearest = airports?.nearest;
-  return nearest ? (nearest.falls ? "here" : "probably") : broad || falls ? "here" : "probably";
+  return nearest ? (isWetThere(nearest.falls) ? "here" : "probably") : broad || falls ? "here" : "probably";
 }
 
 /** That the nearest airport reports rain doesn't make it surer in the heat: counted, 65 of 100 for "probably" and 36 for "maybe". */
@@ -216,7 +216,10 @@ function kindAt({ temp, code, airports }: Around): PrecipKind {
   const reported = airports?.nearest?.falls;
   const daily = fallsNow(code);
   // Where it's warmer than 2 °C an airport's snow, 40 km off or up a mountain, isn't the place's: counted, 22 times in 236.
-  const kind = (reported && (temp != null && here === "rain" ? "rain" : kindOf(reported))) ?? (daily === "ice" ? "mix" : daily) ?? here;
+  // And between 0 and 2 °C snow or rain that doesn't fit the place's own heat leaves both open.
+  const theirs = reported && kindOf(reported);
+  const said = here === "mix" && (theirs === "snow" || theirs === "rain") && !fitsMix(theirs, temp!) ? "mix" : theirs;
+  const kind = (reported && (temp != null && here === "rain" ? "rain" : said)) ?? (daily === "ice" ? "mix" : daily) ?? here;
   // And below freezing nobody is told of plain rain: where the nearest airport had some, it was snow 66 times, rain 29, freezing rain 4.
   return kind === "rain" && (here === "snow" || (here === "mix" && (airports?.ice || daily === "ice"))) ? "mix" : kind;
 }
@@ -291,7 +294,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     if (silent) own();
   } else {
     if (r.here || silent) own();
-    if (r.over) light = falling(r.over, kind, !nearest ? "unknown" : reported ? "wet" : "dry", { ...how, temp: heat });
+    if (r.over) light = falling(r.over, kind, !nearest ? "unknown" : isWetThere(reported) ? "wet" : "dry", { ...how, temp: heat });
     if (light) parts.push({ text: t(LIGHT[kind][light]), meaning: `light-${light}` });
     // The nearest airport's word where the radar sees nothing, or where it reports more than the radar shows (whose weakest snow is "Snow").
     const shown = r.here && sureHere === "maybe" ? 0 : r.here ? Math.max(r.here, kind === "rain" ? 1 : 2) : light ? 1 : 0;
@@ -310,7 +313,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     : ice
       ? { minutes: same && (r.here || r.over) ? 0 : Infinity, hail: false, ice: true }
       : null;
-  const weather: Weather = danger && !(ice && !strong && !may && soon === null) ? "storm" : ice ? "ice" : r.here || (light && light !== "maybe") || reported ? kind : silent ? "unknown" : r.coming && r.coming.minutes <= TIMED_MIN ? "soon" : "dry";
+  const weather: Weather = danger && !(ice && !strong && !may && soon === null) ? "storm" : ice ? "ice" : r.here || (light && light !== "maybe") || isWetThere(reported) ? kind : silent ? "unknown" : r.coming && r.coming.minutes <= TIMED_MIN ? "soon" : "dry";
   return { text: parts.map((x) => x.text).join(" "), meaning: parts.map((x) => x.meaning).join("-"), weather, ...(danger && { danger }) };
 }
 
@@ -319,18 +322,17 @@ function kindOf({ phenomena, descriptor }: WxGroup): PrecipKind | null {
   const [snow, rain] = [phenomena.some((p) => /SN|SG|IC/.test(p) || (p === "GS" && descriptor !== "TS")), phenomena.some((p) => /RA|DZ/.test(p))];
   return phenomena.includes("PL") || (snow && rain) ? "mix" : snow ? "snow" : rain ? "rain" : null;
 }
-/** On the radar's scale: 1 light, 2, 3 heavy. */
-const strength = (w: WxGroup) => (w.intensity === "heavy" ? 3 : w.intensity !== "light" && w.phenomena.some((p) => /SN|RA|PL|GR/.test(p)) ? 2 : 1);
+/** On the radar's scale: 1 light, 2, 3 heavy, or with thunder, which no picture of rain tells of. */
+const strength = (w: WxGroup) => (w.intensity === "heavy" || isThunder(w) ? 3 : w.intensity !== "light" && w.phenomena.some((p) => /SN|RA|PL|GR/.test(p)) ? 2 : 1);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** The sensor couldn't tell the kind: that's for the airport's card, here it's precipitation. */
 const NAMES = { ...WX_NAMES, UP: "Precipitation" };
-/** From so many minutes on a report's age is told. */
-const AGED_MIN = 30;
+/** From AGED_MIN on a report's age is told. */
 /** "The airport at Duluth, 12 mi north, reports light snow." */
 function airportWords({ airport, km, deg, minutes, falls }: NearestReport, unseen: boolean, how: Around): string {
   const { t } = how;
-  const v = { town: airport.town ?? "", distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: falls ? lower(weatherText(falls, t, NAMES)) : t("nothing falling"), n: Math.round(minutes / 5) * 5 };
+  const v = { town: airport.town ?? "", distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: falls ? lower(weatherText(falls, t, NAMES)).replace(/^thunderstorm\b/, "a thunderstorm") : t("nothing falling"), n: Math.round(minutes / 5) * 5 };
   const town = airport.town !== null;
   if (minutes >= AGED_MIN) {
     if (unseen) return town ? t("Radar shows nothing here, but the airport at {town}, {distance} {side}, reported {weather} {n} minutes ago.", v) : t("Radar shows nothing here, but the airport {distance} {side} reported {weather} {n} minutes ago.", v);

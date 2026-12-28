@@ -18,13 +18,15 @@ const key = (request: string | { url: string }) => address(request).replace(/#.*
 let keptUnder: Map<string, string>;
 /** When our server gave out what's kept. */
 let cameAt: number | null = null;
+/** The line goes in the middle of an answer. */
+let breaks = false;
 /** In a page that's made for whoever is signed in: the server says that nobody may keep it. */
 const FOR_ONE = "signed in as";
 /** What the server says its answers are. */
 let kind: string;
 /** The rules our server sends with everything (next.config.ts): how the worker knows its answers. */
 const OURS = { "Content-Security-Policy": "default-src 'self'; connect-src 'self' https://api.open-meteo.com" };
-const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ ...OURS, "Content-Type": type, ...(cameAt && { Date: new Date(cameAt).toUTCString() }), ...(body.includes(FOR_ONE) && { "Cache-Control": "private, no-cache, no-store, max-age=0" }) }), blob: async () => new Blob([body]), text: async () => body, clone: () => answer(body, url, type) });
+const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ ...OURS, "Content-Type": type, ...(cameAt && { Date: new Date(cameAt).toUTCString() }), ...(body.includes(FOR_ONE) && { "Cache-Control": "private, no-cache, no-store, max-age=0" }) }), blob: async () => (breaks ? refuse() : Object.assign(new Blob([body]), { said: body })), arrayBuffer: async () => body, text: async () => body, clone: () => answer(body, url, type) });
 /** Cloudflare's answer while the server is gone, or none at all until `comes` is called. */
 let gone: { status: number; body?: string; type?: string; headers?: Record<string, string> } | "hangs" | null;
 let comes: () => void;
@@ -47,9 +49,12 @@ async function load(request: string | { url: string; cache?: string }, init?: { 
   const { pathname } = new URL(address(request));
   return answer(special[pathname] ?? browser, address(request), "/" in special && /\.(js|css)$/.test(pathname) ? (pathname.endsWith("js") ? "application/javascript" : "text/css") : kind);
 }
-const cache = (kept: Kept) => ({
+/** Whether the device has no room for more in this store. */
+let full: (name: string) => boolean;
+const cache = (kept: Kept, name = "") => ({
   match: async (r: string) => (kept.has(key(r)) ? answer(kept.get(key(r))!, keptUnder.get(key(r))) : undefined),
   put: async (r: string, response: { body: string; url: string }) => {
+    if (full(name)) throw new DOMException("full", "QuotaExceededError");
     kept.set(key(r), response.body);
     keptUnder.set(key(r), response.url);
   },
@@ -65,7 +70,7 @@ const refuse = async () => {
   throw new DOMException("no", "UnknownError");
 };
 const caches = {
-  open: async (name: string) => (refuses === "open" ? refuse() : refuses === "match" ? { match: refuse, put: refuse, delete: refuse, keys: refuse } : cache(stores.get(name) ?? stores.set(name, new Map()).get(name)!)),
+  open: async (name: string) => (refuses === "open" ? refuse() : refuses === "match" ? { match: refuse, put: refuse, delete: refuse, keys: refuse } : cache(stores.get(name) ?? stores.set(name, new Map()).get(name)!, name)),
   keys: async () => [...stores.keys()],
   delete: async (name: string) => stores.delete(name),
 };
@@ -86,6 +91,8 @@ beforeEach(() => {
   keptUnder = new Map();
   kind = "application/javascript; charset=UTF-8";
   refuses = null;
+  breaks = false;
+  full = () => false;
   gone = null;
   special = {};
   askedHow = [];
@@ -111,13 +118,18 @@ beforeEach(() => {
   /** One made here has no address of its own. */
   class Response {
     url = "";
-    constructor(public body: string) {}
+    body: string;
+    constructor(body: string | { said: string }, { headers }: { headers?: Headers } = {}) {
+      this.body = typeof body === "string" ? body : body.said;
+      if (headers) this.headers = headers;
+    }
+    headers = new Headers();
     static redirect = (to: string) => new Response(`go to ${to}`);
     clone() {
       return this;
     }
   }
-  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Response, Number, Date, Math, setTimeout: (f: () => void, ms: number) => (waits.push(ms), setTimeout(f, ms / 200)) });
+  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Response, Headers, Number, Date, Math, setTimeout: (f: () => void, ms: number) => (waits.push(ms), setTimeout(f, ms / 200)) });
   waits = [];
 });
 
@@ -382,7 +394,8 @@ describe("the app's files in the service worker", () => {
     server = browser = "start what's after the #";
     const script = `${ORIGIN}/_next/static/chunks/worker.js`;
     const ask = (url: string, destination: string) => send("fetch", { request: { method: "GET", mode: "same-origin", destination, url } });
-    expect((await ask(`${script}#params=decoder`, "worker"))!.url).toBe(`${script}#params=decoder`);
+    // Without an address of its own it gets the one that was asked for.
+    expect((await ask(`${script}#params=decoder`, "worker"))!.url).toBe("");
     // From here on it's a kept one. The browser takes a worker's address from the answer, if that has one.
     server = null;
     const second = (await ask(`${script}#params=surfaces`, "worker"))!;
@@ -455,7 +468,63 @@ describe("the app's files in the service worker", () => {
   });
 });
 
+it("hands on code whole or not at all: of a file that breaks off half way Chrome would run the half there is, and nothing would ask for it again", async () => {
+  stores = new Map();
+  server = browser = "the radar";
+  const get = (path: string) => send("fetch", { request: { method: "GET", mode: "no-cors", url: ORIGIN + path, destination: "script" } });
+  for (const file of ["/_next/static/chunks/radar.js", "/vendor/maplibre-gl-worker.mjs"]) {
+    breaks = true;
+    await expect(get(file)).rejects.toThrow();
+    expect(stores.get("app-shell-v1")?.has(ORIGIN + file) ?? false).toBe(false);
+    breaks = false;
+    expect((await get(file))!.body).toBe("the radar");
+    expect(stores.get("app-shell-v1")!.has(ORIGIN + file)).toBe(true);
+  }
+});
+
 it("is the same icon in the app, its browser tab and the website", () => {
   const [app, ...others] = ["public/icon.svg", "src/app/icon.svg", "website/assets/icon.svg"].map((f) => readFileSync(f, "utf8"));
   for (const other of others) expect(other).toBe(app);
+});
+
+describe("the radar's pictures in the service worker", () => {
+  const NOAA = "https://opengeo.ncep.noaa.gov/geoserver/conus/ows?service=WMS&version=1.3.0&request=GetMap&layers=conus_bref_qcd&styles=&format=image/png8&transparent=true&crs=EPSG:3857&width=512&height=512";
+  const picture = (n: number) => `${NOAA}&bbox=${n},0,1,1&time=2026-12-28T10%3A34%3A07.000Z`;
+  const get = async (url: string) => (await send("fetch", { request: { method: "GET", mode: "cors", url } }))?.body;
+  beforeEach(() => {
+    stores = new Map();
+    kind = "image/png; mode=8bit";
+    server = browser = "rain";
+  });
+
+  it("are there without a connection, by the scan's time", async () => {
+    expect(await get(picture(1))).toBe("rain");
+    server = null;
+    expect(await get(picture(1))).toBe("rain");
+    await expect(get(picture(2))).rejects.toThrow("Failed to fetch");
+  });
+
+  it("aren't kept where they have no time, or when an error page comes in place of one", async () => {
+    expect(await get(`${NOAA}&bbox=1,0,1,1`)).toBeUndefined(); // the browser's own business
+    kind = "text/xml;charset=UTF-8";
+    await get(picture(1));
+    expect(stores.get("radar-pictures-v1")?.size ?? 0).toBe(0);
+  });
+
+  it("have a limit, and the oldest go first", async () => {
+    for (let n = 0; n < 705; n++) await get(picture(n));
+    const left = [...stores.get("radar-pictures-v1")!.keys()];
+    expect(left.length).toBeLessThanOrEqual(700);
+    expect([left.includes(picture(0)), left.includes(picture(704))]).toEqual([false, true]);
+  });
+
+  it("make room for the app itself on a full device: without it nobody sees a warning", async () => {
+    await get(picture(1));
+    full = (name) => name.startsWith("app-shell") && stores.has("radar-pictures-v1");
+    kind = "text/html; charset=utf-8";
+    server = browser = "the app";
+    await send("fetch", { request: { method: "GET", mode: "navigate", url: `${ORIGIN}/` } });
+    expect([...stores.get("app-shell-v1")!.values()]).toEqual(["the app"]);
+    expect(stores.has("radar-pictures-v1")).toBe(false);
+  });
 });

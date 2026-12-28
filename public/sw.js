@@ -5,8 +5,9 @@
  * IEM RIDGE tiles addressed by scan timestamp (ridge::SITE-PROD-YYYYMMDDHHMM)
  * are immutable, so they're served cache-first. That makes radar loops
  * re-buffer from disk after pans, zooms, product flips and reloads, instead
- * of re-hitting the network. The cache is bounded by entry count and age so
- * it can't grow without limit (radar is only interesting for a few hours).
+ * of re-hitting the network. NOAA's pictures are kept the same way, in a store
+ * of their own, so the last loop still plays without a connection. Both are
+ * bounded by entry count and age (radar is only interesting for a few hours).
  */
 
 // Warnings that our server sends while the app is closed (src/lib/push/worker.ts, built by scripts/build-push-worker.mjs).
@@ -21,9 +22,20 @@ const CACHE = "radar-tiles-v1";
 const MAX_ENTRIES = 4000;
 const MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const STAMP = "x-sw-cached-at";
+/**
+ * NOAA's radar pictures, each addressed by its scan's time as well. The browser keeps them itself for up to 2.5 hours,
+ * but throws them away as it likes: the last loop has to be there when the connection is gone (src/lib/radar/last-loop.ts).
+ * They're 512 px wide, about 20 KB: this is some 12 MB, and a loop with the map moved four times.
+ */
+const PICTURES = "radar-pictures-v1";
+const MAX_PICTURES = 600;
+const PICTURE_AGE_MS = 2.5 * 60 * 60 * 1000;
+const PICTURE = /^https:\/\/opengeo\.ncep\.noaa\.gov\/geoserver\/\w+\/ows\?.*request=GetMap&.*&time=\d{4}-/;
+/** What the radar has kept: each store's most entries and longest age. */
+const RADAR = { [CACHE]: [MAX_ENTRIES, MAX_AGE_MS], [PICTURES]: [MAX_PICTURES, PICTURE_AGE_MS] };
 const IMMUTABLE_TILE = /\/cache\/tile\.py\/1\.0\.0\/ridge::[A-Z]{3,6}-[A-Z0-9]{3}-\d{12}\/\d+\/\d+\/\d+\.png$/;
 
-let putsSinceTrim = 0;
+const putsSinceTrim = { [CACHE]: 0, [PICTURES]: 0 };
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -40,7 +52,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       for (const name of await caches.keys()) {
-        if (name.startsWith("radar-tiles-") && name !== CACHE) await caches.delete(name);
+        if (name.startsWith("radar-") && !RADAR[name]) await caches.delete(name);
         if (name.startsWith("app-shell-") && name !== SHELL) await caches.delete(name);
       }
       // Earlier versions kept the icon here for good.
@@ -52,7 +64,7 @@ self.addEventListener("activate", (event) => {
         const page = await shell.match(key);
         if (page && isPrivate(page)) await shell.delete(key);
       }
-      await trim(true);
+      for (const name of Object.keys(RADAR)) await trim(name, true);
       await self.clients.claim();
     })(),
   );
@@ -72,8 +84,9 @@ self.addEventListener("notificationclick", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
-  if (IMMUTABLE_TILE.test(request.url)) {
-    event.respondWith(cacheFirst(request, event));
+  const radar = IMMUTABLE_TILE.test(request.url) ? CACHE : PICTURE.test(request.url) ? PICTURES : null;
+  if (radar) {
+    event.respondWith(cacheFirst(radar, request, event));
     return;
   }
   const url = new URL(request.url);
@@ -90,25 +103,28 @@ const store = (name) => caches.open(name).catch(() => null);
 /** What a store has kept; nothing when it can't be read. */
 const kept = async (cache, request, how) => cache?.match(request, how).catch(() => undefined);
 
-async function cacheFirst(request, event) {
-  const cache = await store(CACHE);
+async function cacheFirst(name, request, event) {
+  const cache = await store(name);
   const hit = await kept(cache, request);
   if (hit) {
     const at = Number(hit.headers.get(STAMP));
-    if (!at || Date.now() - at < MAX_AGE_MS) return hit;
+    if (!at || Date.now() - at < RADAR[name][1]) return hit;
   }
   const response = await fetch(request);
-  // Only cache readable (CORS) successes; opaque responses would poison the cache.
-  if (cache && response.ok && response.type !== "opaque") {
+  // Only cache readable (CORS) successes; opaque responses would poison the cache. NOAA says "OK" to its error pages too.
+  if (cache && response.ok && response.type !== "opaque" && /^image\//.test(response.headers.get("Content-Type") || "")) {
+    const copy = response.clone();
     event.waitUntil(
       (async () => {
-        const headers = new Headers(response.headers);
+        const headers = new Headers(copy.headers);
         headers.set(STAMP, String(Date.now()));
-        const body = await response.clone().arrayBuffer();
-        await cache.put(request, new Response(body, { status: response.status, statusText: response.statusText, headers }));
-        if (++putsSinceTrim >= 200) {
-          putsSinceTrim = 0;
-          await trim(false);
+        // One whose question was called off half way has no whole body: this throws then, and nothing is kept.
+        const body = await copy.arrayBuffer();
+        // No room on the device: the older half goes, and the next picture has some.
+        await cache.put(request, new Response(body, { status: copy.status, statusText: copy.statusText, headers })).catch(() => trim(name, false, 0.5));
+        if (++putsSinceTrim[name] >= 100) {
+          putsSinceTrim[name] = 0;
+          await trim(name, false);
         }
       })().catch(() => {}),
     );
@@ -116,20 +132,30 @@ async function cacheFirst(request, event) {
   return response;
 }
 
-/** Evict oldest-inserted entries over budget (Cache.keys() is insertion-ordered). */
-async function trim(purgeExpired) {
-  const cache = await caches.open(CACHE);
+/** Evict oldest-inserted entries over budget (Cache.keys() is insertion-ordered). `share`: keep no more than that of what's there. */
+async function trim(name, purgeExpired, share = 1) {
+  const [most, age] = RADAR[name];
+  const cache = await caches.open(name);
   const keys = await cache.keys();
-  const excess = keys.length - MAX_ENTRIES;
+  const excess = Math.max(0, keys.length - Math.min(most, Math.floor(keys.length * share)));
   for (let i = 0; i < excess; i++) await cache.delete(keys[i]);
   if (!purgeExpired) return;
   const now = Date.now();
-  for (const req of keys.slice(Math.max(0, excess))) {
+  for (const req of keys.slice(excess)) {
     const res = await cache.match(req);
     const at = Number(res && res.headers.get(STAMP));
-    if (!at || now - at > MAX_AGE_MS) await cache.delete(req);
+    if (!at || now - at > age) await cache.delete(req);
   }
 }
+
+/** Keeps a page or a file of the app. When the device has no room, the radar's pictures make some: without the app nobody sees a warning. */
+const keepShell = (cache, name, response) => {
+  const again = response.clone();
+  return cache.put(name, response).catch(async () => {
+    for (const radar of Object.keys(RADAR)) await caches.delete(radar);
+    await cache.put(name, again);
+  });
+};
 
 // ─── Offline app shell ──────────────────────────────────────────────────────
 //
@@ -149,7 +175,7 @@ async function trim(purgeExpired) {
 const SHELL = "app-shell-v1";
 const SHELL_MAX = 400;
 /** The files kept with it. */
-const APP_FILE = /^\/(_next\/static|icons|vendor|fonts\/map)\//;
+const APP_FILE = /^\/(_next\/static|icons|vendor|fonts\/map|water)\//;
 const FALLBACK = "fallback-v1";
 /** The app's icon, on every page and on the "server isn't answering" page. */
 const ICON = "/icon.svg";
@@ -237,7 +263,7 @@ async function shellPage(request, event) {
     if (await isAnothers(response)) return down || response;
   }
   // Only one that is shown is kept: the files of one that came too late were never loaded.
-  if (cache && mayKeep(response)) event.waitUntil(cache.put(pageOf(request), response.clone()).catch(() => {}));
+  if (cache && mayKeep(response)) event.waitUntil(keepShell(cache, pageOf(request), response.clone()).catch(() => {}));
   return response;
 }
 
@@ -259,7 +285,7 @@ self.addEventListener("message", (event) => {
         if (await kept(cache, name)) return;
         const response = await fetch(request);
         if (!(await isTheFile(name, response.clone()))) throw new Error("not the file");
-        await cache.put(name, response);
+        await keepShell(cache, name, response);
       };
       await Promise.all(ours.map((url) => keepFile(url).catch(() => {})));
       if (await whole(cache, "/")) return;
@@ -268,7 +294,7 @@ self.addEventListener("message", (event) => {
       const page = await fetch("/");
       if (!mayKeep(page) || (await isAnothers(page))) return;
       await Promise.all((await filesOf(page)).map(keepFile));
-      await cache.put("/", page);
+      await keepShell(cache, "/", page);
     })().catch(() => {}),
   );
 });
@@ -306,12 +332,13 @@ function nameOf(request) {
   return url.pathname.startsWith("/_next/static/") && request.destination !== "worker" ? url.origin + url.pathname : url.href;
 }
 
+const CODE = /\.(m?js|css)$/;
 /** Whether an answer is the file that was asked for, and not something else in its place: it's kept across updates. */
 async function isTheFile(name, response) {
   if (!response.ok || response.type !== "basic") return false;
   const type = response.headers.get("Content-Type") || "";
-  const code = /\.(js|css)$/.exec(new URL(name).pathname);
-  if (code ? !type.includes(code[1] === "js" ? "javascript" : "css") : /^text\/html/i.test(type)) return false;
+  const code = CODE.exec(new URL(name).pathname);
+  if (code ? !type.includes(code[1] !== "css" ? "javascript" : "css") : /^text\/html/i.test(type)) return false;
   return (await response.blob()).size > 0;
 }
 
@@ -325,15 +352,19 @@ async function shellAsset(request, event) {
   // An answer without an address gets the one that's asked for now.
   if (hit) return request.destination === "worker" ? new Response(hit.body, hit) : hit;
   const response = await fetch(request);
+  const [seen, copy, whole] = [response.clone(), response.clone(), response.clone()];
   if (cache && response.ok) {
-    const [seen, copy] = [response.clone(), response.clone()];
     event.waitUntil(
       isTheFile(name, seen)
-        .then((good) => (good ? cache.put(name, copy) : undefined))
+        .then((good) => (good ? keepShell(cache, name, copy) : undefined))
         .then(() => (Math.random() < 0.05 ? trimShell() : undefined))
         .catch(() => {}),
     );
   }
+  // Code that breaks off half way with the line: handed on as it comes, Chrome runs the half there is and calls the file
+  // loaded. Then nothing asks for it again, and nobody is told that the app can't start (src/lib/not-started.ts). Whole
+  // or not at all, it fails as it would without this worker.
+  if (CODE.test(new URL(name).pathname) && response.ok) return new Response(await whole.blob(), response);
   return response;
 }
 

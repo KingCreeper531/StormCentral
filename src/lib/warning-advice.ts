@@ -308,6 +308,9 @@ export function agencyOf(a: Pick<WeatherAlert, "source" | "sender">, t: Translat
 /** Its text is English and the reader's language isn't: say so before it. Germany's comes in German. */
 export const inEnglish = (a: Pick<WeatherAlert, "source">, t: Translator) => t.lang !== "en" && a.source !== "dwd";
 
+/** The language of its text for `lang`, or a Spanish voice reads the English to its own rules. Undefined: the page's. */
+export const langOf = (a: Pick<WeatherAlert, "source">, t: Translator) => (a.source === "dwd" ? "de" : inEnglish(a, t) ? "en" : undefined);
+
 /** "In the words of National Weather Service"; `name`: of which warning, where there are two. Spanish joins "de el" for a service. */
 export const wordsOf = (agency: string, t: Translator, name?: string) =>
   (name ? t("{name}, in the words of {agency}", { name, agency }) : t("In the words of {agency}", { agency })).replace("palabras de Servicio", "palabras del Servicio");

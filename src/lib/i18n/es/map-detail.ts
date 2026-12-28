@@ -92,6 +92,8 @@ export const MAP_DETAIL: Record<string, string> = {
   "No high-risk zone on FEMA's map in this view": "Ninguna zona de alto riesgo del mapa de FEMA en esta vista",
   "Zoom in to see FEMA's flood zones": "Acerca el mapa para ver las zonas inundables de FEMA",
   "Flood zones aren't shown in the distance": "Las zonas inundables no se muestran a lo lejos",
+  "Loading satellite photos": "Cargando fotos satelitales",
+  "Satellite photos didn't load. Trying again.": "Las fotos satelitales no se cargaron. Se reintentará.",
   "Loading flood zones": "Cargando zonas inundables",
   "Flood zones didn't load. Trying again.": "Las zonas inundables no se cargaron. Se reintentará.",
   "Some flood zones didn't load. Trying again.": "Algunas zonas inundables no se cargaron. Se reintentará.",

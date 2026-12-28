@@ -82,7 +82,7 @@ export const HISTORY: Record<string, string> = {
   "a mile": "una milla",
   "a kilometer": "un kilómetro",
   "Wind gust": "Ráfaga de viento",
-  "severe (1 in)": "severo (1 in)",
+  "severe (1 in)": "severo (1 pulgada)",
   "Top of scale: {size}": "Tope de la escala: {size}",
   "radar hail estimates": "las estimaciones de granizo del radar",
   "storm reports": "los reportes de tormenta",

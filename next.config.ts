@@ -161,8 +161,18 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
     },
     {
+      // The living map's hills and city lights (scripts/living): made once.
+      source: "/living/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }, { key: "Access-Control-Allow-Origin", value: "*" }],
+    },
+    {
       source: "/vendor/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+    },
+    {
+      // Names for the map (lib/map/names). A new list gets a new folder.
+      source: "/names/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
     },
     {
       // Who lives and what is mapped where (lib/places). A file has the checksum of its contents in its name, so it never changes.
@@ -173,6 +183,11 @@ async function headers() {
       // The height of the land around a place (lib/valley): mountains stay as they are.
       source: "/valleys/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+    },
+    {
+      // Roads that go under water (lib/water-marks). As with /places, the name has the checksum of the contents.
+      source: "/water/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
     },
     {
       source: "/sw.js",
@@ -198,6 +213,8 @@ const nextConfig: NextConfig = {
   env: {
     // Always defined, so client code can branch on it and dead branches are dropped.
     NEXT_PUBLIC_BUILD_TARGET: isStaticExport ? "mobile" : "web",
+    // The living map's pictures (lib/living/now): the apps leave them out (scripts/build-native) and ask the website.
+    NEXT_PUBLIC_LIVING_FROM: target === "web" ? "" : (process.env.NEXT_PUBLIC_APP_URL || "https://app.stormcentralwx.com").replace(/\/+$/, ""),
     // Whether the website offers warnings while it's closed (lib/server/push/keys.ts). Built in, so that where it's off no page
     // loads or asks anything for it: once it's switched on, the next version of the app has it. Off again is off at once.
     NEXT_PUBLIC_PUSH_WEB: !isStaticExport && process.env.PUSH_WEB === "on" && process.env.PUSH_WATCH === "send" ? "on" : "",

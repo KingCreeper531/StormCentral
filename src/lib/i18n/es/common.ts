@@ -1,5 +1,8 @@
 /** Words and phrases used all over the app (buttons, states, units of time). */
 export const COMMON: Record<string, string> = {
+  // The tab's titles that stand nowhere else (es/title.ts)
+  "Storm Central — Open-data weather, radar & spotter network": "Storm Central — El tiempo, el radar y la red de observadores, con datos abiertos",
+  "Professional mode panel": "Panel del modo profesional",
   Language: "Idioma",
   Automatic: "Automático",
   Save: "Guardar",
