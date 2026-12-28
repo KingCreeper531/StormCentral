@@ -96,6 +96,9 @@ def groups(d, D, title):
     for name, g in (("words", d.word), ("season", SEASON(d)), ("officially warned", d.warned), ("never touched by a limit", d.always)):
         for v in sorted(g.dropna().unique()):
             print(f"  {name}: {v}", say(D.share(d.lit, g == v)))
+    month = pd.to_datetime(d.day).dt.month
+    for name, m in (("December to February", month.isin([12, 1, 2])), ("below 35 F", d.temp < 35), ("December to February and below 35 F", month.isin([12, 1, 2]) & (d.temp < 35))):
+        print(f"  WINTER, {name}: {int((m & d.lit.astype(bool)).sum())} of {int(m.sum())} had lightning, on {d.day[m & d.lit.astype(bool)].nunique()} of {d.day[m].nunique()} days;", say(D.share(d.lit, m)))
     for k, (name, cut) in CUTS.items():
         for a, b in zip(cut, cut[1:]):
             if (m := d[k].between(a, b, inclusive="left")).any():
@@ -143,6 +146,9 @@ def main(F, half, chosen=None):
             if chosen:
                 v = score(d, y, D, LIMITS[chosen])
                 print(f"  LIMIT {chosen}: lost {say(v['lost'])}, below 50 F {say(v['lost_cold'])}; taken away below 50 F {say(v['away_cold'])}, all {say(v['away'])}")
+                for q, z in (("December to February", pd.to_datetime(d.day).dt.month.isin([12, 1, 2])), ("below 35 F", d.temp < 35)):
+                    z = z.to_numpy() & d.lit.to_numpy(bool)
+                    print(f"  WINTER with lightning, {q}: {int(z.sum())}, of which lose the word: {int((z & ~v['stays']).sum())}")
                 print("  with it, of 100 that still say storm, with lightning", say(D.share(d.lit, v["stays"])), "; below 50 F", say(D.share(d.lit, v["stays"] & (d.temp < 50).to_numpy())))
     k = c[~c.named].reset_index(drop=True)
     k["warned"] = warned(w, k.t, k.lat, k.lon)

@@ -67,6 +67,8 @@ A value that isn't known keeps the word. A place keeps the sentence if any of it
 
 **What it would have lost, by name:** the named days, and every tornado from November to March of 2021 and 2022 (Storm Events): was a storm within 10 miles of its start, and would the limit have taken the word from all of them?
 
+**Winter storms with lightning, a number of its own** (added before the count, December 28, 15:42 UTC): how many of the moments, and of the storms, from December to February, and below 35 °F at any time of year, had lightning, however few they are, and what the limit does to them.
+
 **Ranges:** 95%, whole days drawn again 2,000 times (seed 20261228).
 
 **Fake control:** the same places at the same moment with the lightning of the other moment of that day. It shows how much lightning lies about anyway.
