@@ -21,6 +21,7 @@ import { saidByLead } from "@/lib/opening-tracks";
 import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
+import { WorldPart } from "../opening/world-part";
 import { useExampleTitle } from "../shell/place-header";
 import { HANDLE, Sheet, TOUCH_HANDLE_EXTRA, type Detent } from "../ui/sheet";
 import { HazardSwatch, type RankedAlert } from "./alert-list";
@@ -180,7 +181,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
         {tab !== "radar" && (opening.tracks.length > 0 || opening.trackNote) && (
           <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />
         )}
-        <CheckLine model={opening} className="border-t-0 border-b px-4" />
+        <CheckLine bar model={opening} className="border-t-0 border-b px-4" />
         <ReadingLine model={opening} className="border-b border-line px-4 py-2.5" />
         <TabBody tab={tab} data={d} selection={selection} actions={actions} />
       </div>
@@ -285,8 +286,9 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   // Beside the storm that leads stands whether a warning is out here: "none nearby" under it would play that down.
   else if (opening.opening.kind === "storm") line = { title: t("Warnings and radar layers"), sub: within, press: () => onOpen() };
   else line = { title: t(d.alerts.allAsked ? "No tornado or thunderstorm warnings nearby" : "No US tornado or thunderstorm warnings nearby"), sub: reading ?? within, press: () => onOpen() };
-  return (
-    <>
+  const abroad = !detail && !top?.inside && !d.archived && (opening.opening.world || notice?.about === "unknown");
+  // Abroad, whoever has the sheet closed sees that there's a warning too.
+  const said = (
       <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 py-1.5 pl-4 text-left">
         {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
         {/* With large text the count goes under these lines, so their words stay whole. */}
@@ -298,6 +300,10 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
         </span>
         {!detail && !named && ranked.length > 1 && <span className={cn("max-w-[6.5rem] shrink-0 text-right text-xs text-ink-2 tabular", brief && "sr-only")}>{here > 1 ? moreWords(others, t) ?? t.plural(here - 1, "and {n} more", "and {n} more") : t("{n} more nearby", { n: ranked.length - 1 })}</span>}
       </button>
+  );
+  return (
+    <>
+      {abroad ? <WorldPart is="line" model={opening} also={top} onPress={toWarnings} otherwise={said} /> : said}
       {!reading && <ReadingLine model={opening} />}
     </>
   );

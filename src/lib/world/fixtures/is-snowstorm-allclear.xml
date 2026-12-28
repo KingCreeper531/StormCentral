@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>is-IMO-f665c117-ab8f-4c44-a0e0-b2d31c50e1ec</identifier>
+  <sender>IMO-Icelandic_Met_Office</sender>
+  <sent>2026-12-28T15:15:38-00:00</sent>
+  <status>Actual</status>
+  <msgType>Alert</msgType>
+  <scope>Public</scope>
+  <info>
+    <language>is-IS</language>
+    <category>Met</category>
+    <event>Veðurviðvörun: Hríð</event>
+    <responseType>AllClear</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>alertType</valueName>
+      <value>Snow storm</value>
+    </eventCode>
+    <onset>2026-12-29T23:00:00-00:00</onset>
+    <expires>2026-12-30T17:00:00-00:00</expires>
+    <senderName>IMO - Meteorologist on duty</senderName>
+    <headline>Norðaustan hríð</headline>
+    <description>Norðaustan 13-20 m/s og snjókoma eða skafrenningur með slæmu skyggni og versnandi færð, einkum á fjallvegum.</description>
+    <web>http://www.vedur.is/#spasvaedi=ve</web>
+    <contact>forecaster@vedur.is</contact>
+    <parameter>
+      <valueName>Color</valueName>
+      <value>Yellow</value>
+    </parameter>
+    <resource>
+      <resourceDesc>Icon: Snjó Stormur</resourceDesc>
+      <mimeType>image/png</mimeType>
+      <size>19010</size>
+      <uri>https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png</uri>
+      <digest>eba317ed1a2f6f99d2a52473bba8a83264f68bbf</digest>
+    </resource>
+    <area>
+      <areaDesc>Vestfirðir</areaDesc>
+      <polygon>65.81,-24.11 66.06,-23.86 66.3,-23.27 66.56,-23.1 66.52,-22.87 66.47,-22.58 65.99,-22 65.7,-22 65.69,-22.54 65.65,-23.01 65.6,-23.39 65.59,-23.65 65.71,-24.01 65.81,-24.11</polygon>
+      <geocode>
+        <valueName>Spásvæði</valueName>
+        <value>Vestfirðir</value>
+      </geocode>
+    </area>
+  </info>
+  <info>
+    <language>en-US</language>
+    <category>Met</category>
+    <event>Weather Warning: Snow Storm</event>
+    <responseType>AllClear</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>alertType</valueName>
+      <value>Snow storm</value>
+    </eventCode>
+    <onset>2026-12-29T23:00:00-00:00</onset>
+    <expires>2026-12-30T17:00:00-00:00</expires>
+    <senderName>IMO - Meteorologist on duty</senderName>
+    <headline>Northeast snowstorm</headline>
+    <description>Northeast gale, 13-20 m/s and snow and blowing snow with poor visibility and deteriorating road conditions, especially on mountain roads.</description>
+    <web>http://en.vedur.is/#forec_area=ve</web>
+    <contact>forecaster@vedur.is</contact>
+    <parameter>
+      <valueName>Color</valueName>
+      <value>Yellow</value>
+    </parameter>
+    <resource>
+      <resourceDesc>Icon: Snow Storm</resourceDesc>
+      <mimeType>image/png</mimeType>
+      <size>19010</size>
+      <uri>https://cdn.vedur.is/cap/v1/icons/yellow_wind_snow.png</uri>
+      <digest>eba317ed1a2f6f99d2a52473bba8a83264f68bbf</digest>
+    </resource>
+    <area>
+      <areaDesc>Westfjords</areaDesc>
+      <polygon>65.81,-24.11 66.06,-23.86 66.3,-23.27 66.56,-23.1 66.52,-22.87 66.47,-22.58 65.99,-22 65.7,-22 65.69,-22.54 65.65,-23.01 65.6,-23.39 65.59,-23.65 65.71,-24.01 65.81,-24.11</polygon>
+      <geocode>
+        <valueName>Forecast Region</valueName>
+        <value>Westfjords</value>
+      </geocode>
+    </area>
+  </info>
+</alert>

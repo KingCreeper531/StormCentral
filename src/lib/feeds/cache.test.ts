@@ -192,6 +192,19 @@ describe("cached", () => {
     });
   });
 
+  it("lets go of the place that was asked for longest ago, not of one that somebody still comes for", async () => {
+    const asked = vi.fn(async (n: number) => n);
+    const ask = (n: number) => cached(`recent-test:${n}`, 60 * MIN, () => asked(n));
+    for (let n = 0; n < 250; n++) await ask(n);
+    await ask(0);
+    await ask(250);
+    asked.mockClear();
+    for (const n of [0, 2, 249, 250]) await ask(n);
+    expect(asked).not.toHaveBeenCalled();
+    await ask(1);
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps what everybody shares when thousands of places are asked for", async () => {
     const kind = key().replace(/\d/g, "x");
     await cached(`${kind}:national`, MIN, async () => "warnings");
