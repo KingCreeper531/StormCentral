@@ -5,6 +5,7 @@
  */
 import type { Map as MlMap } from "maplibre-gl";
 import { SLOTS } from "./dress";
+import { groundBox } from "./ground-in-view";
 
 /** Thin lines and signs of the map itself, which come after the basemap too, and what the living map lays around the radar. */
 const NOT_WEATHER = /^(slot-|street-|sign-|own-|early-|place-name-room|buildings-3d|living-|satmap|terrain-|county-lines)/;
@@ -113,7 +114,7 @@ function squaresOf(gl: WebGL2RenderingContext, tile: PictureTile): Uint8Array | 
 /** Areas, lines and signs only: quick enough to ask while the map moves. */
 export function drawnInView(map: MlMap, layers: readonly Layer[]): boolean {
   const ids = layers.filter((l) => DRAWN.has(l.type)).map((l) => l.id);
-  return ids.length > 0 && map.queryRenderedFeatures({ layers: ids }).length > 0;
+  return ids.length > 0 && map.queryRenderedFeatures(groundBox(map), { layers: ids }).length > 0;
 }
 
 export type Rain = "none" | "some" | "over";

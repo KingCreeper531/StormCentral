@@ -234,7 +234,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         touchPitch: false,
         // Flat unless something is in 3D (BasemapStyle unlocks tilting); starting tilted means
         // the first fly to the location keeps the tilt instead of cutting it short.
-        ...(tilted ? { pitch: startPitch(view, up), maxPitch: MAX_PITCH } : { maxPitch: 0 }),
+        ...(tilted ? { pitch: startPitch(view, up), maxPitch: Math.max(MAX_PITCH, startPitch(view, up)) } : { maxPitch: 0 }),
         // Bounded per-source cache of tiles off screen: with one source per radar
         // frame (up to 20+ in a loop) this is what keeps GPU memory flat during
         // long loops and after panning around. 48 here meant about a thousand

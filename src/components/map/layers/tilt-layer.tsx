@@ -1,10 +1,16 @@
 "use client";
 
 import type { Map as MlMap, SkySpecification } from "maplibre-gl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { HORIZON_PITCH, maxPitchAt } from "@/lib/map/horizon";
+import { trueBounds } from "@/lib/map/ground-in-view";
 import { skyFor, stands } from "@/lib/map/stands";
 import { MAX_PITCH, START_PITCH, type MapStyle } from "@/lib/map/style";
+import { untilThere } from "@/lib/until-there";
+import { later } from "../../ui/later";
 import { mapAlive, useMapContext } from "../map-view";
+
+const HorizonLayer = later(untilThere(() => import("./horizon-layer").then((m) => m.HorizonLayer)));
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tiltUp = (map: MlMap) => void map.easeTo({ pitch: START_PITCH, duration: reduced() ? 0 : 900 });
@@ -13,10 +19,13 @@ const flattening = new WeakSet<MlMap>();
 
 /**
  * The map tilts and turns (right-drag, two fingers, Shift with the arrow keys) while something is in 3D: mounted for that
- * long. The page has the button that lays it flat again (hooks/use-map-tilt).
+ * long. The page has the button that lays it flat again (hooks/use-map-tilt). `horizon`: with a mouse and without 3D
+ * terrain, down to the horizon. Tilted that far, a phone would load 3 to 69 % more, the most on terrain.
  */
-export function TiltLayer({ style }: { style: MapStyle }) {
+export function TiltLayer({ style, horizon }: { style: MapStyle; horizon: boolean }) {
   const { map, dark } = useMapContext();
+  const [mouse] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
+  const far = horizon && mouse && !style.terrain3d;
   const latest = useRef(style);
   useEffect(() => {
     latest.current = style;
@@ -25,7 +34,8 @@ export function TiltLayer({ style }: { style: MapStyle }) {
     if (!mapAlive(map)) return;
     // A map made while 3D is on already has the tilt it should have, also a flat one (map-view.tsx).
     const locked = map.getMaxPitch() === 0;
-    map.setMaxPitch(MAX_PITCH);
+    // One made at the horizon stays there.
+    map.setMaxPitch(Math.max(MAX_PITCH, map.getMaxPitch()));
     map.dragRotate.enable();
     map.touchPitch.enable();
     map.keyboard.enableRotation();
@@ -54,6 +64,17 @@ export function TiltLayer({ style }: { style: MapStyle }) {
       else flat();
     };
   }, [map]);
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    if (!far) return void (map.getMaxPitch() > MAX_PITCH && map.setMaxPitch(MAX_PITCH));
+    map.setMaxPitch(HORIZON_PITCH);
+    map.setTransformCameraUpdate(({ zoom, pitch }) => (pitch > maxPitchAt(zoom) ? { pitch: maxPitchAt(zoom) } : {}));
+    const back = trueBounds(map);
+    return () => {
+      back();
+      if (mapAlive(map)) map.setTransformCameraUpdate(null);
+    };
+  }, [map, far]);
   // Mountains come to a map that could tilt already, for its buildings, and lies flat far out.
   const { terrain3d } = style;
   const had = useRef(terrain3d);
@@ -63,7 +84,7 @@ export function TiltLayer({ style }: { style: MapStyle }) {
     if (terrain3d && !before && mapAlive(map) && map.getPitch() < 5) tiltUp(map);
   }, [map, terrain3d]);
   useEffect(() => {
-    if (mapAlive(map)) map.setSky(skyFor(dark) as SkySpecification);
-  }, [map, dark]);
-  return null;
+    if (mapAlive(map) && !far) map.setSky(skyFor(dark) as SkySpecification);
+  }, [map, dark, far]);
+  return far ? <HorizonLayer /> : null;
 }

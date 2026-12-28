@@ -49,6 +49,9 @@ function map({ wet = true, ...parts }: { wet?: boolean; state?: string; texture?
     getCenter: () => ({ lng, lat }),
     getContainer: () => ({ clientWidth: 1000, clientHeight: 800 }),
     getZoom: () => 15,
+    getPadding: () => ({}),
+    getPitch: () => 50,
+    getVerticalFieldOfView: () => 36.87,
     getBounds: () => near,
     getLayoutProperty: () => "visible",
     style: { tileManagers: "tileManagers" in parts ? parts.tileManagers : { rain: { getRenderableIds: () => ["1"], getTileByID: () => tile } } },
@@ -96,7 +99,7 @@ describe("a warning, a watch or a storm's outline in view", () => {
   /** Dry by its radar, and `shown` is all that's in the picture. */
   const dry = (shown: string | null) => {
     const { on } = map({ wet: false });
-    return Object.assign(on, { queryRenderedFeatures: ({ layers }: { layers: string[] }) => (shown && layers.includes(shown) ? [{}] : []) }) as MlMap;
+    return Object.assign(on, { queryRenderedFeatures: (_: unknown, { layers }: { layers: string[] }) => (shown && layers.includes(shown) ? [{}] : []) }) as MlMap;
   };
   const all = weatherLayers([{ id: SLOTS.base, type: "background" }, ...rain, ...drawn], new Set());
 
