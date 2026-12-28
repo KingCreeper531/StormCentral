@@ -43,7 +43,8 @@ describe("the pictures there are", () => {
   });
 
   it("knows where neither satellite sees", () => {
-    for (const [lon, lat] of [[-99, 19], [-77, -12], [-150, 61]] as const) expect(satelliteSees(pickSatellite(lon), lon, lat), `${lon}`).toBe(true);
+    // Guam and Saipan lie near the edge of what GOES-West sees: 78 degrees from the point under it.
+    for (const [lon, lat] of [[-99, 19], [-77, -12], [-150, 61], [144.8, 13.4], [145.7, 15.2]] as const) expect(satelliteSees(pickSatellite(lon), lon, lat), `${lon}`).toBe(true);
     for (const [lon, lat] of [[13, 52], [77, 28], [-156, 85]] as const) expect(satelliteSees(pickSatellite(lon), lon, lat), `${lon}`).toBe(false);
   });
 });

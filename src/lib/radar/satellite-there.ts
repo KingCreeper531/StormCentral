@@ -49,7 +49,7 @@ export const lonLatOf = (x: number, y: number): [number, number] => [(x / 200375
 /** Degrees of longitude the satellites stand over. */
 const OVER: Record<GoesSat, number> = { east: -75.2, west: -137.2 };
 /** Past this angle from the point under it a satellite sees nothing of use, and GIBS's picture ends. */
-const SEES_DEG = 77;
+const SEES_DEG = 81;
 
 /** Whether the satellite sees a place at all: Europe and most of Asia are behind the Earth for both. */
 export function satelliteSees(sat: GoesSat, lon: number, lat: number): boolean {
