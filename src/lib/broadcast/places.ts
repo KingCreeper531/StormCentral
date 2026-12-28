@@ -53,7 +53,7 @@ const countyName = (s: string) => {
   return out;
 };
 
-interface County {
+export interface County {
   name: string;
   state: string;
 }
@@ -78,7 +78,7 @@ function countiesIn(text: string): County[] {
 }
 
 /** The counties in the NWS's area list: "Kanawha, WV; Putnam, WV". */
-function countiesOf(areaDesc: string): County[] {
+export function countiesOf(areaDesc: string): County[] {
   return areaDesc.split(/;\s*/).flatMap((item) => {
     const m = /^(.+),\s*([A-Z]{2})$/.exec(item.trim());
     return m && US_STATES[m[2]!] ? [{ name: m[1]!, state: US_STATES[m[2]!]! }] : [];
