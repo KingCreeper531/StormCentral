@@ -19,10 +19,10 @@ fi
 export PYTHONPATH="$W/code/tools/torp-rebuild"; P="$W/venv/bin/python"; cd "$PYTHONPATH"
 if [ "$what" = test ]; then
   rm -rf "$W/test"; echo '{"key": "2025/04/24/KAMA/KAMA20250424_010639_V06", "t": 0, "points": []}' > "$W/test.jsonl"
-  "$P" run.py "$W/test.jsonl" "$W/test" 1 --every; "$P" "$HERE/voice.py" digits "$W/test" "$W/forest.joblib"; grep -m1 'model name' /proc/cpuinfo; exit
+  "$P" "$HERE/polite.py" run.py "$W/test.jsonl" "$W/test" 1 --every; "$P" "$HERE/voice.py" digits "$W/test" "$W/forest.joblib"; grep -m1 'model name' /proc/cpuinfo; exit
 fi
 "$P" "$HERE/voice.py" part "$W/places.parquet" "$HERE/parts.json" "$what" "$W/part.parquet"
-[ -f "$W/jobs.jsonl" ] || { "$P" "$HERE/voice.py" jobs "$W/part.parquet" "$W/jobs.tmp"; mv "$W/jobs.tmp" "$W/jobs.jsonl"; }
-"$P" run.py "$W/jobs.jsonl" "$W/run" 5 --every
+[ -f "$W/jobs.jsonl" ] || { "$P" "$HERE/polite.py" "$HERE/voice.py" jobs "$W/part.parquet" "$W/jobs.tmp"; mv "$W/jobs.tmp" "$W/jobs.jsonl"; }
+"$P" "$HERE/polite.py" run.py "$W/jobs.jsonl" "$W/run" 5 --every
 "$P" "$HERE/voice.py" say "$W/part.parquet" "$W/run" "$W/forest.joblib" "$W/chances-$what.parquet"
 sha256sum "$W/chances-$what.parquet"; echo "volumes that failed: $(cat "$W"/run/*.csv | awk -F, '$6!="" && $1!="key"' | wc -l)"
