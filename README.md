@@ -8,3 +8,5 @@ Pictures for branch buildings-look-3 (4d54b4217), today on the left, new on the 
 - [Phone, 412 x 915](buildings-4-phone.jpg)
 
 Trial, branch horizon-70-grays: [the map tilted to 70 degrees, haze at the horizon](horizon-70.jpg)
+
+Finished, branch horizon-computers: [haze when dry, none in a storm](horizon-70-finished.jpg)
