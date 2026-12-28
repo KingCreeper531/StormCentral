@@ -23,6 +23,7 @@ it("says that the page has to be loaded again once it couldn't do so itself, nev
   for (const quiet of [{ late: false }, { path: "/broadcast" }, { path: "/pro-window" }, { alerts: [alert("Tornado Warning")] }]) expect(said(quiet), JSON.stringify(quiet)).toBe("");
   // The red bar's own code is gone: nothing else on the page says a word then.
   page.cannotWarn = true;
-  expect(said({ alerts: [alert("Tornado Warning")] })).toContain("Reload");
+  expect(said({ alerts: [alert("Tornado Warning")] })).toContain("A warning is in effect here, and this page can&#x27;t show it.");
+  expect(said()).toContain("a new version");
   page.cannotWarn = false;
 });
