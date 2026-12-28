@@ -127,7 +127,8 @@ export function untilIn(zone: PlaceZone, at: Date | number | string, now: number
   const d = new Date(at);
   const clock = clockIn(zone, d, t.locale);
   const day = dayUnlessToday(zone, d, now, t.locale);
-  if (t.lang === "es") return day ? `el ${day} a ${withArticle(clock)}` : withArticle(clock);
+  // "Hasta el mar" is as far as the sea.
+  if (t.lang === "es") return (day ? `el ${day === "mar" ? "martes" : day} a ` : "") + withArticle(clock);
   return day ? `${day} ${clock}` : clock;
 }
 

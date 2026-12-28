@@ -32,7 +32,8 @@ describe("warningFrame", () => {
     ["Radar, phone", { width: 390, height: 354, padding: { bottom: 44 } }],
     ["a landscape phone", { width: 700, height: 300 }],
     ["2560 px", { width: 2100, height: 1000 }],
-  ])("shows the whole warning and the place in the free part of the map: %s", (_, size) => {
+    ["Radar, a phone held sideways, 740 x 360, between the warning and the sheet", { width: 740, height: 210, padding: { top: 103, bottom: 45, left: 8, right: 8 }, edge: 5 }],
+  ] as [string, Partial<FrameInput> & { edge?: number }][])("shows the whole warning and the place in the free part of the map: %s", (_, { edge = 10, ...size }) => {
     const { input, frame } = frameOf(size);
     expect(frame).not.toBeNull();
     const pad = { top: 0, right: 0, bottom: 0, left: 0, ...input.padding };
@@ -40,8 +41,8 @@ describe("warningFrame", () => {
       const { x, y } = onScreen(frame!, input, p);
       expect(x).toBeGreaterThanOrEqual(pad.left + 10);
       expect(x).toBeLessThanOrEqual(input.width - pad.right - 10);
-      expect(y).toBeGreaterThanOrEqual(pad.top + 10);
-      expect(y).toBeLessThanOrEqual(input.height - pad.bottom - 10);
+      expect(y).toBeGreaterThanOrEqual(pad.top + edge);
+      expect(y).toBeLessThanOrEqual(input.height - pad.bottom - edge);
     }
   });
 

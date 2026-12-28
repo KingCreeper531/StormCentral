@@ -18,6 +18,7 @@ import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/rad
 import { OLD_MIN } from "@/lib/radar/nowcast-view";
 import type { Eye, NowcastGap } from "@/lib/radar/nowcast-view";
 import type { Translator } from "@/lib/i18n/core";
+import { useCanDraw } from "@/lib/map/can-draw";
 import { trueNow, trueTime } from "@/lib/feeds/true-time";
 import { comesSmall, NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 import { weakLine } from "@/lib/weak-line";
@@ -308,7 +309,9 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   );
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
-  const [playing, setPlaying] = useState(autoplay && !saves);
+  const [wanted, setPlaying] = useState(autoplay && !saves);
+  // Without a map there is nothing to play on. The steps stay: the time, and the archive's warnings, go by them.
+  const playing = useCanDraw() && wanted;
   // Once asked for they stay: paused again, the loop is there to step through.
   const [asked, setAsked] = useState(false);
   if (playing && !asked) setAsked(true);

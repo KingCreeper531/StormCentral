@@ -106,4 +106,11 @@ describe("the radar camera's padding", () => {
   it("leaves a third of the map to frame things in", () => {
     expect(clampPadding({ top: 300, right: 0, bottom: 300, left: 0 }, 800, 600)).toEqual({ top: 195, right: 0, bottom: 195, left: 0 });
   });
+  it("keeps a low map's place out from under the warning: a phone held sideways, 740 x 360", () => {
+    const pad = clampPadding({ top: 103, right: 8, bottom: 45, left: 8 }, 740, 210);
+    expect(pad).toEqual({ top: 103, right: 8, bottom: 45, left: 8 });
+    // With nothing but cover some of it is left all the same.
+    const { top, bottom } = clampPadding({ top: 180, right: 8, bottom: 45, left: 8 }, 740, 210);
+    expect(210 - top - bottom).toBeGreaterThanOrEqual(47);
+  });
 });

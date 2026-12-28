@@ -7,6 +7,7 @@ import { useAppStore } from "@/store/app-store";
 import { Reading } from "./radar-reading";
 
 const said = vi.hoisted(() => ({ now: null as ReadingSaid | null, shown: [] as (string | undefined)[] }));
+vi.mock("@/lib/map/can-draw", () => ({ useCanDraw: () => true }));
 vi.mock("@/hooks/use-radar-reading", () => ({ useRadarReading: () => said.now }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ loop: {} }) }));
 vi.mock("./reading-line", () => ({ setReading: (s: ReadingSaid | null) => void said.shown.push(s?.text) }));

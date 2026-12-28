@@ -2,18 +2,15 @@
  * One word for what falls now. The sky's word is a weather code, the sentence beside it the 15-minute amounts, and an
  * airport nearby may say a third thing: of 56 pages where one of them had something falling, two stood against each
  * other on 46. So all of them are asked here, once: the most dangerous word leads (thunder, then ice), then the
- * nearest airport's, then the forecast's own.
+ * nearest airport's, then the forecast's own. And where the forecast is dry, an airport nearby that has rain or snow is
+ * told of as what it is, a report from there.
  */
 import type { Forecast } from "../api/forecast-shape";
-import type { NowWord } from "../aviation/word";
-import { isIce, isSnow, isStorm } from "../day-chance";
-import { fitsMix, intensityOf, precipKind, SLOT_MS, WET_MM } from "./rain-outlook";
+import { isIce, isStorm } from "../day-chance";
+import { intensityOf, precipKind, SLOT_MS, WET_MM } from "./rain-outlook";
 import { measuredNow } from "./day-view";
 
 const isWet = (code: number | null | undefined): code is number => code != null && code >= 51;
-const OLDEST_MS = 3_600_000;
-/** Everything heavy, and the word without "heavy". */
-const LESS: Record<number, number> = { 55: 53, 57: 56, 65: 63, 67: 66, 75: 73, 82: 81, 86: 85 };
 
 /** Whether the 15 minutes we're in have rain or snow (mm); null without the figure. */
 function amountNow(f: Forecast, now: number): number | null {
@@ -28,30 +25,34 @@ const hourCode = (f: Forecast, now: number) => f.hourly.code[f.hourly.time.findI
 /** Thunder and freezing rain never give way to a milder word. */
 export const worse = (a: number | null, b: number | null): number | null => [a, b].find(isStorm) ?? [a, b].find((x) => x != null && isIce(x)) ?? a;
 
-/** Whether something may fall now by the forecast, its word or its amounts: only then an airport is asked. */
+/** Whether something falls now by the forecast, its word or its amounts. */
 export const fallsNow = (f: Forecast, now: number): boolean => (amountNow(f, now) ?? 0) >= WET_MM || (isWet(f.current.code) && measuredNow(f.current.time, now));
 
-/** The forecast with the word for now that everything on the page agrees on; `current.falls` says that it falls. */
-export function withNowWord(f: Forecast, now: number, airport: NowWord | null | undefined): Forecast {
+/** What an airport's report comes to at the place: its word, the same without "heavy", and thunder too far off to be heard. */
+export interface Heard {
+  heard?: number;
+  less?: number;
+  /** Something falls there, but what it is doesn't fit the place. */
+  falling?: boolean;
+  thunder?: Forecast["current"]["thunder"];
+}
+
+/** The forecast with the word for now that everything on the page agrees on; `current.falls` says that it falls. `airport`: once one has answered (`withAirport`). */
+export function withNowWord(f: Forecast, now: number, { heard, less, falling, thunder }: Heard = {}): Forecast {
   const { code, temp, cloud, time } = f.current;
   const mm = amountNow(f, now);
   if (!measuredNow(time, now)) return f;
-  const fresh = airport && now - airport.at <= OLDEST_MS ? airport : null;
-  const put = (word: number, falls = true) => ({ ...f, current: { ...f.current, code: word, falls, ...(fresh?.thunder && !isStorm(word) && { thunder: fresh.thunder }) } });
+  const put = (word: number, falls = true) => ({ ...f, current: { ...f.current, code: word, falls, ...(thunder && !isStorm(word) && { thunder }) } });
   const wet = isWet(code) || (mm ?? 0) >= WET_MM;
   if (!wet) return f;
   const kind = precipKind(temp);
-  // An airport's snow, up to 40 km off or up a mountain, isn't the place's where it's warm, nor its rain where it freezes.
-  const says = fresh?.code != null && (isStorm(fresh.code) || (isSnow(fresh.code) || isIce(fresh.code) ? kind !== "rain" : kind !== "snow")) ? fresh.code : null;
-  // Between 0 and 2 °C an airport's snow or rain that doesn't fit the place's own heat says that something falls, not what: then the forecast's word stays, where it has one.
-  const heard = says != null && kind === "mix" && isWet(code) && !isStorm(says) && !isIce(says) && !fitsMix(isSnow(says) ? "snow" : "rain", temp!) ? null : says;
   // Nothing at all in these 15 minutes, and no airport that says otherwise. Under 0.1 mm it can well snow: gauges had less than that in 93 of 100 hours with light snow.
-  if (mm === 0 && says == null) return isStorm(code) || isIce(code!) ? f : put(cloud == null ? 3 : cloud < 20 ? 0 : cloud < 50 ? 1 : cloud < 80 ? 2 : 3, false);
+  if (mm === 0 && heard == null && !falling) return isStorm(code) || isIce(code!) ? f : put(cloud == null ? 3 : cloud < 20 ? 0 : cloud < 50 ? 1 : cloud < 80 ? 2 : 3, false);
   const force = intensityOf(mm ?? 0);
   const step = { light: 0, moderate: 1, heavy: 2 }[force];
   const byAmount = (kind === "snow" ? [71, 73, 75] : [61, 63, 65])[step]!;
   // More than a drizzle by its amounts isn't one.
   const own = !isWet(code) || (code <= 55 && step > 0) ? byAmount : code;
-  const word = heard == null ? own : mm != null && force === "light" ? (LESS[heard] ?? heard) : heard;
+  const word = heard == null ? own : mm != null && force === "light" ? less! : heard;
   return put(worse(worse(word, code), hourCode(f, now))!);
 }

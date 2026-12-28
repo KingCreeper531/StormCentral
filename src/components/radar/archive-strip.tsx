@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, History } from "lucide-react";
 import type { PlaceZone } from "@/lib/clock";
 import { trueNow } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
+import { focusMap } from "@/lib/map/can-draw";
 import { ARCHIVE_START } from "@/lib/radar/archive";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
@@ -21,7 +22,7 @@ export function archiveLabel(at: number, timeZone: PlaceZone, locale?: string): 
 }
 
 /** The strip goes with a press of its own: from a keyboard on to the map, not back to the top of the page. */
-const onToMap = (e: React.MouseEvent) => void (!e.detail && useAppStore.getState().archiveAt == null && document.querySelector<HTMLElement>(".maplibregl-canvas")?.focus({ preventScroll: true }));
+const onToMap = (e: React.MouseEvent) => void (!e.detail && useAppStore.getState().archiveAt == null && focusMap());
 
 /** Move the archive time by `ms`; past now, back to live. */
 function shiftArchive(ms: number) {

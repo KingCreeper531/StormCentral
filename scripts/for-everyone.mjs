@@ -74,15 +74,21 @@ const TOWNS = [["a", "Moore", "Oklahoma", 35.34, -97.49], ["b", "Moore", "Texas"
 /* ---------- The page ---------- */
 
 /** `sky.warned`: change it, and the next time that the page asks it has the other list. */
-async function open(browser, name, { path = "/", mode = "daily", language = "en", sky, clock = false, refuse = false }) {
+async function open(browser, name, { path = "/", mode = "daily", language = "en", sky, clock = false, refuse = false, noMap = false }) {
   const context = await browser.newContext({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true, locale: "en-US", timezoneId: "America/Chicago", serviceWorkers: "block" });
   const page = await context.newPage();
   pages.set(name, page);
   const taken = [];
   page.setDefaultTimeout(15_000);
   if (clock) await page.clock.install();
-  await context.addInitScript(([state, refuse]) => {
+  await context.addInitScript(([state, refuse, noMap]) => {
     if (!localStorage.getItem("stormcentral:v1")) localStorage.setItem("stormcentral:v1", JSON.stringify({ state, version: 1 }));
+    if (noMap) {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...more) {
+        return /webgl/.test(kind) ? null : get.call(this, kind, ...more);
+      };
+    }
     if (refuse) {
       let answer = "default";
       Object.defineProperty(Notification, "permission", { get: () => answer });
@@ -94,7 +100,7 @@ async function open(browser, name, { path = "/", mode = "daily", language = "en"
     new MutationObserver((all) => {
       for (const at of new Set(all.map((m) => region(m.target)).filter(Boolean))) if (at.textContent.trim()) window.told.push([at.getAttribute("role") === "alert" ? "alarm" : "calm", at.textContent.trim()]);
     }).observe(document, { subtree: true, childList: true, characterData: true });
-  }, [{ location: PLACE, placeAsked: true, mode, language }, refuse]);
+  }, [{ location: PLACE, placeAsked: true, mode, language }, refuse, noMap]);
   await context.route((url) => url.origin !== new URL(BASE).origin, (r) => {
     const url = r.request().url();
     const json = (body) => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify(body) });
@@ -359,7 +365,10 @@ async function reading(browser) {
         page.evaluate(() => {
           const name = (e) => e.getAttribute("data-block") ?? e.getAttribute("aria-label") ?? e.getAttribute("aria-labelledby") ?? e.querySelector("h2, h3, [role=heading]")?.textContent;
           const parts = [...document.querySelectorAll("main section, main [data-block]")].filter((e) => !e.querySelector("section, [data-block]") && e.getClientRects().length);
-          return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: Math.max(0, Math.min(r.bottom, innerHeight - 64) - Math.max(r.top, 52)) }]));
+          // Between the page's bars, as the page itself measures it (lib/stay-put).
+          const { scrollPaddingTop: over, scrollPaddingBottom: under } = getComputedStyle(document.documentElement);
+          const [from, to] = [parseFloat(over) || 0, innerHeight - (parseFloat(under) || 0)];
+          return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: Math.max(0, Math.min(r.bottom, to) - Math.max(r.top, from)) }]));
         });
       let before = await at();
       sky.warned = warned;
@@ -409,6 +418,41 @@ async function archive(browser) {
   await p.close();
 }
 
+/** On a device that can't draw a map: it's said, there's something in its place, and the warning loses nothing. */
+async function noMap(browser, warned) {
+  const p = await open(browser, warned ? "No map, warned" : "No map, ordinary day", { sky: { warned }, mode: "severe", noMap: true });
+  const { page, check, comes, focus, press, told, screen } = p;
+  const SAYS = "This device can't draw the map. Forecasts and warnings still work.";
+  await comes("something is there in the map's place", page.getByRole("region", { name: "Map" }).getByText(SAYS));
+  const said = async () => (await told()).filter(([, text]) => text === SAYS);
+  check("it's told", await until(async () => (await said()).length, 15_000), await told());
+  await page.waitForTimeout(1500);
+  check("once, and quietly", (await said()).map(([how]) => how).join() === "calm", await said());
+  if (warned) {
+    check("the alarm comes, and before it", (await told()).findIndex(([how, text]) => how === "alarm" && /Take cover now/.test(text)) === 0, await told());
+    await comes("what to do is there", page.getByRole("button", { name: "What to do" }));
+  } else await comes("it says there's no warning", page.getByText(/No (storm )?warnings/));
+  for (const name of ["Zoom in", /^(Pause|Play) radar loop$/]) check(`${name} is off`, await page.getByRole("button", { name }).first().isDisabled());
+  await press(page.getByRole("button", { name: "More", exact: true }));
+  await press(page.getByRole("button", { name: "Tools", exact: true }));
+  for (const name of ["Measure distance and bearing", "Draw on the map", "Export loop"]) {
+    await comes(name, page.getByRole("button", { name }));
+    check(`${name} is off`, await page.getByRole("button", { name }).first().isDisabled());
+  }
+  await screen("No map");
+  if (!warned) {
+    await press(page.getByRole("button", { name: "Radar archive", exact: true }));
+    const storms = page.getByRole("combobox", { name: "Notable storms" });
+    await comes("the archive still opens, for its warnings", storms);
+    await storms.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await press(page.getByRole("button", { name: "Live", exact: true }));
+    check("the way back leaves the focus in the map's place", await until(async () => /^region: Map/.test(await focus())), await focus());
+  }
+  await p.close();
+}
+
 /** The weather service's English words, on a Spanish page: a Spanish voice has to know. */
 async function spanish(browser) {
   const p = await open(browser, "Spanish", { sky: { warned: true }, language: "es" });
@@ -438,7 +482,7 @@ try {
   if (!(await until(() => fetch(BASE).then((r) => r.ok, () => false), 30_000))) throw new Error(`Nothing answers at ${BASE}. Was it built (npm run build)?`);
   // Without a graphics card (GitHub's machines have none) Chrome draws a map only when it's told to do it in software.
   browser = await chromium.launch({ ...(process.env.CHROME && { executablePath: process.env.CHROME }), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-  const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => archive(browser), () => reading(browser), () => spanish(browser)];
+  const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications, noMap].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => archive(browser), () => reading(browser), () => spanish(browser)];
   // Three at a time: more, and a slow computer isn't in time.
   await Promise.all([0, 1, 2].map(async () => {
     for (let way; (way = ways.shift()); )

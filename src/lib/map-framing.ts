@@ -62,8 +62,10 @@ export function warningFrame(i: FrameInput): MapFrame | null {
   if (!i.area || !geometryContains(i.area, i.place)) return null;
   const pad = { top: 0, right: 0, bottom: 0, left: 0, ...i.padding };
   const w = i.width - pad.left - pad.right - 2 * MARGIN;
-  const h = i.height - pad.top - pad.bottom - 2 * MARGIN;
-  if (w < 60 || h < 40) return null;
+  // On a phone held sideways, between the warning and the sheet, the margin would be most of what is free.
+  const free = i.height - pad.top - pad.bottom;
+  const h = Math.max(free - 2 * MARGIN, free * 0.8);
+  if (w < 60 || h < 49) return null;
 
   const arrows = (i.marks ?? []).map((m) => stormArrow(m, i.now, { kmPerPx: 0, place: i.place }));
   const points: LatLon[] = [
@@ -102,7 +104,7 @@ export function warningFrame(i: FrameInput): MapFrame | null {
     }
   }
   const halfW = (i.width - pad.left - pad.right) / 2 / px;
-  const halfH = (i.height - pad.top - pad.bottom) / 2 / px;
+  const halfH = free / 2 / px;
   return {
     bounds: { west: toLon(cx - halfW), east: toLon(cx + halfW), north: toLat(cy - halfH), south: toLat(cy + halfH) },
     center: { lat: toLat(cy), lon: toLon(cx) },

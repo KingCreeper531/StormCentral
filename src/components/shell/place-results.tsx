@@ -165,6 +165,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   const [full, setFull] = useState(false);
   const q = useDebounced(term.trim(), 120);
   const here = useAppStore((s) => s.location);
+  const refused = useAppStore((s) => s.paletteOpen === "denied");
   const places = useQuery({ ...geocode(q, here), enabled: q.length >= 2 });
 
   /** Counts up when a GPS fix still on its way isn't wanted any more: a place was typed. */
@@ -288,6 +289,8 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
 
   return (
     <>
+      {/* Why the search opened by itself, above the field: this part comes later, and "order" puts it there. A screen reader has just heard it from the question. */}
+      {refused && <p className="order-first px-4 pt-3 text-sm text-ink">{t("Location is off. Type your town or ZIP.")}</p>}
       {/* Always mounted so screen readers announce changes. With something typed its line is kept free, so that it moves no row away from the finger. */}
       <p role="status" aria-live="polite" className={cn("shrink-0 px-4 text-xs text-ink-2", (status || term.trim()) && "min-h-[1.875rem] pt-2.5 pb-1")}>
         {status}
