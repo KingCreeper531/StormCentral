@@ -59,7 +59,10 @@ export function CalmVoice({ model: { opening: o, place, say }, said }: { model: 
   useEffect(
     () =>
       whenSeen(() => {
-        const text = [!quiet && announceLonger(o.alerts, said, place, say), !quiet && announceOver(o.alerts, lists, held.current, said, place, say, beside)].filter(Boolean).join(" ");
+        if (quiet) return;
+        // First: what it says of a lowered warning has its end in it.
+        const over = announceOver(o.alerts, lists, held.current, said, place, say, beside);
+        const text = [announceLonger(o.alerts, said, place, say), over].filter(Boolean).join(" ");
         if (!text || !region.current) return;
         region.current.textContent = text;
         clearTimeout(timer.current);
