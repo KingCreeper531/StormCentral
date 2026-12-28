@@ -1,11 +1,11 @@
 """
 One day's raw radar and storm lists → one table of storms and scans. No outcome is read anywhere here.
 
-  python read.py <rows> <first.txt> <first.json> <decode-one.cjs> <out> <days.txt> [processes] [near|far|all]
+  python read.py <rows> <folder of first.py> <decode-one.cjs> <out> <days.txt> [processes] [near|far|all]
 
 near (<day>.parquet): each volume of the radar nearest to a storm is fetched once. For every storm worth a look (LOOK):
   the turning's maps of the two lowest tilts around the listed place (tornado-look/v2/turn.py), 7 x 8 x 15
-and for storms that are, or within half an hour get, above the border:
+and for storms that are, or within half an hour get, above the reading border (an eighth of the first step's level, RADAR-ONLY.md, point 9):
   spots    the strongest rotations within 15 km of where the tornado usually is (tornado-scans)
   debris   km2 of low correlation with echo within 3 km of the strongest rotation of 15 m/s or more within 7 km
   a        network A's picture, 5 x 72 x 72 bytes (tornado-ahead); w: network W's, 10 x 80 x 80, and the couplet (tornado-warned)
@@ -301,6 +301,21 @@ def content(d):
     return h.hexdigest()[:16]
 
 
+def chances(first, day, d):
+    """The first step's: on `teach` from the fold that hasn't learned from the day, elsewhere the mean of the five."""
+    import lightgbm as lgb
+    import rows as R
+    import which_days as D
+
+    if day in D.TEACH:
+        p = np.load(f"{first}/chances/{day}.npy").astype(float)
+        if len(p) != len(d):
+            raise SystemExit(f"{day}: the chances don't belong to these rows")
+        return p
+    x = d[R.C].to_numpy(np.float32)
+    return np.mean([lgb.Booster(model_file=f"{first}/first-fold{f}.txt").predict(x, num_threads=1) for f in range(5)], 0) if len(d) else np.zeros(0)
+
+
 def melting(d, border):
     """0 C above the sea, by the hour, for the rows of storms above the border and half an hour before. {(hour, row): km}"""
     at, out = d[d.p >= border].groupby("storm").t.agg(["min", "max"]), {}
@@ -316,13 +331,11 @@ def melting(d, border):
 
 if __name__ == "__main__":
     import which_days as D
-    import lightgbm as lgb
-    import rows as R
 
-    folder, model, level, script, to, listed, *n = sys.argv[1:]
+    folder, first, script, to, listed, *n = sys.argv[1:]
     n, what = int(n[0]) if n else 4, n[1] if len(n) > 1 else "all"
     os.makedirs(to, exist_ok=True)
-    m, border = lgb.Booster(model_file=model), json.load(open(level))["border"]
+    border = json.load(open(f"{first}/first.json"))["reading border"]
     with Pool(n) as pool, ThreadPoolExecutor(12) as ex:
         for day in D.may_read(open(listed).read().split()):
             for kind in ("near", "far") if what == "all" else (what,):
@@ -331,7 +344,8 @@ if __name__ == "__main__":
                     continue
                 a = time.time()
                 d = pd.read_parquet(f"{folder}/{day}.parquet")
-                d["p"] = m.predict(d[R.C].to_numpy(np.float32), num_threads=n) if len(d) else 0.0
+                if "p" not in d:  # pack.py has put it in already
+                    d["p"] = chances(first, day, d)
                 say = dict(day=day, storms=int(d.storm.nunique()), rows=len(d), above=int((d.p >= border).sum()))
                 got, sec, size, count, bad = [], {}, 0, 0, []
                 if (d.p >= LOOK).any():

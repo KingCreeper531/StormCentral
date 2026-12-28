@@ -32,3 +32,17 @@ Build the decoder on a checkout of main: `esbuild tools/radar-only/decode.ts --b
 - The ten numbers against tornado-volume's own code on 12 storms: nearly all the same; a few changes over 10 minutes differ, because the older picture was cut out around the storm's place then.
 - Read twice, with 4 and with 3 processes: the same checksum ("same if") on three days.
 - The trial was read with the model's own melting level and before the further look; these days are read again with the rest.
+
+## The first step and the reading border (2026-12-28, before any reading of `teach`)
+`first.py` on the 663 days, lists alone, five folds with 3 days clear: 2.7 marks a day begin at 0.1639, so **the reading border is 0.0205**. All of it is in `first.json`, the models are on the branch `radar-only-data`. The level comes from numbers of marks alone; how good the first step is was not looked at.
+
+**What `teach` costs at that border:** 2.15 GB a day by the archive's file lists (every seventh day, 95 of them; 0 to 15), so **1.4 TB**. About half a second of 4 cores for a storm in a scan, measured on two busy days of the trial: **about 21 hours on one machine, 11 on two.**
+
+## Reading on another machine
+```
+pip install numpy==2.5.3 pandas==3.0.5 pyarrow==27.0.0 scipy==1.18.1 scikit-image==0.26.0 numba==0.68.1 pyproj==3.8.0 eccodes==2.50.2 requests lightgbm==4.7.0
+git worktree add data origin/radar-only-data
+export OMP_NUM_THREADS=1 NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python -W ignore tools/radar-only/read.py data/packed data/first data/decode-one.cjs <out> <days.txt> 4 all
+```
+It goes on where it stopped. One `<day>.parquet` and `<day>-far.parquet` a day, each with a `.json` that says time, size, failures and "same if", the checksum of the content. `data/same.json` has three days to compare first.
