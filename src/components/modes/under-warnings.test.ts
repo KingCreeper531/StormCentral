@@ -136,7 +136,20 @@ describe("a warning at the water", () => {
     expect(es).not.toMatch(good);
     expect(es).toContain("no si es seguro salir");
   });
-  it("under an advisory keeps its word, and names the hours", () => {
+  it("isn't called good under an advisory that is on, at a pond as at the sea, and says why", () => {
+    const events = ["Wind Advisory", "Lake Wind Advisory", "High Surf Advisory", "Coastal Flood Advisory", "Lakeshore Flood Advisory", "Dense Fog Advisory", "Cold Water Advisory", "Small Craft Advisory", "Beach Hazards Statement"];
+    for (const event of events) {
+      const own = page(AnglerModePage, [alert(event, -1, 6)]);
+      expect(own, event).not.toMatch(good);
+      expect(own, event).toContain(NOT_SAFETY);
+      expect(own, event).toContain(`${event} until 6:00 PM: it can be dangerous on the water and along the shore.`);
+    }
+    expect(page(AnglerModePage, [], 0, {}, [], [alert("Small Craft Advisory", -1, 6)])).not.toMatch(good);
+    // The town's own word of care comes after the order for the water beside it.
+    expect(page(AnglerModePage, [alert("Coastal Flood Advisory", -1, 9)], 0, {}, [], [alert("Gale Warning", -1, 10)])).toMatch(/Gale Warning until 10:00 PM: stay off the water\.\|Coastal Flood Advisory until/);
+    expect(page(AnglerModePage, [alert("Heat Advisory", -1, 6)])).toMatch(good);
+  });
+  it("before an advisory keeps its word, and names the hours", () => {
     const s = page(AnglerModePage, [alert("Small Craft Advisory", 2, 6)]);
     expect(s).toMatch(good);
     expect(s).toContain("|Small Craft Advisory|Solunar major period");
@@ -218,7 +231,7 @@ describe("the sea's warnings", () => {
     for (const event of ["Strong Wind Warning", "Special Ice Warning"]) {
       const s = sea([canadas(event)]);
       expect(s, event).toContain(`${event}: it can be dangerous on the water and along the shore.`);
-      expect(s, event).toMatch(/\|(Good|Excellent)\|/);
+      expect(s, event).not.toMatch(/stay off the water|\|(Good|Excellent)\|/);
     }
     expect(sea([])).not.toMatch(/Environment|Safety:/);
     expect(page(DroneModePage, [], 0, {}, [], [canadas("Gale Warning")])).toContain("Data source: Environment and Climate Change Canada.");

@@ -101,7 +101,9 @@ function AnglerMode() {
   const until = now + 24 * 3_600_000;
   const on = onWater(opening.alerts, !doubt, now, until);
   const off = onWater(atSea, true, now, until);
-  const gray = on.gray || off.gray || blind;
+  // "52, Good" under a wind advisory with gusts to 50 mph: a boat tips over on a small pond too. One still to come leaves this hour its word.
+  const advised = [opening.alerts, atSea].some((list) => advisedBetween(list, "water", now, now + 1, now));
+  const gray = on.gray || off.gray || blind || advised;
   const stop = warnedBetween([...opening.alerts, ...atSea], now, now + 1, now, true)?.level === "stop";
   // Of a warning, also one right beside the place.
   const grave = [on, off].some(({ main }) => main?.level === "stop") || (!!doubt && !asking && !unanswered);
@@ -118,8 +120,8 @@ function AnglerMode() {
   const { main } = on;
   const danger = [
     main && !main.alert && (!asking && !unanswered ? t("{warning}: stay off the water.", { warning: doubt! }) : [`${doubt}.`, unanswered && t("Before you go out on the water, look elsewhere whether a warning is on."), checked].filter(Boolean).join(" ")),
-    ...words(on),
-    ...words(off),
+    // An order to stay off the water before a word of care, whosever it is.
+    ...(off.main?.level === "stop" && on.main?.level !== "stop" ? [off, on] : [on, off]).flatMap(words),
     blind && t("We can't check the warnings for the water right now."),
   ].filter((x): x is string => !!x);
 
@@ -151,14 +153,15 @@ function AnglerMode() {
 
   const cur = model.hours[0]!;
   const tz = f.timezone;
-  // Hour by hour what stands against being at the water, for the chart: gray under a warning, its name under anything.
+  // Hour by hour what stands against being at the water, for the chart: gray under a warning or an advisory, its name under anything.
   const all = [...opening.alerts, ...atSea];
   const marks = model.hours.map(({ t: at }) => {
     const [from, to] = [Math.max(at, now), at + 3_600_000];
     // One right beside the place counts for now.
     const found = standsAgainst(all, !blind && (!doubt || (!asking && !unanswered && at > now)), from, to, now, true);
-    const alert = found ? found.alert : (advisedBetween(all, "water", from, to, now) ?? advisedBetween(all, "watch", from, to, now));
-    return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown", name: alert ? alertRow(alert, say).name : (doubt ?? t("We can't check warnings right now")) } : null;
+    const advisory = advisedBetween(all, "water", from, to, now);
+    const alert = found && (found.level !== "care" || !advisory) ? found.alert : (advisory ?? advisedBetween(all, "watch", from, to, now));
+    return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown" || !!advisory, name: alert ? alertRow(alert, say).name : (doubt ?? t("We can't check warnings right now")) } : null;
   });
   const keys = [...new Map(marks.flatMap((m) => (m ? [[`${m.gray} ${m.name}`, m] as const] : []))).values()];
   const bands = [
@@ -261,7 +264,7 @@ function NoSeaWarnings() {
   );
 }
 
-function BiteNow({ bite, sea, danger, grave, gray, only }: { bite: BiteIndex; sea: readonly WeatherAlert[]; /** What the official warnings say to being out there, or that nobody can tell. */ danger: string[]; /** Of a warning, not of an advisory, a watch or that nobody can say. */ grave: boolean; /** Then nothing here is green or called good: a glance would read it as a go-ahead. */ gray: boolean; /** A warning to act on is on right now. */ only: boolean }) {
+function BiteNow({ bite, sea, danger, grave, gray, only }: { bite: BiteIndex; sea: readonly WeatherAlert[]; /** What the official warnings say to being out there, or that nobody can tell. */ danger: string[]; /** Of a warning, not of an advisory, a watch or that nobody can say. */ grave: boolean; /** Also under an advisory. Then nothing here is green or called good: a glance would read it as a go-ahead. */ gray: boolean; /** A warning to act on is on right now. */ only: boolean }) {
   const t = useT();
   // How well they bite is nothing to say to somebody who should be indoors, least of all "feeding burst likely before the storm".
   if (only)

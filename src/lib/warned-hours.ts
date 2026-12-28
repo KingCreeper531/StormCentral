@@ -45,7 +45,7 @@ const holdsIn = (a: WeatherAlert, from: number, to: number, now: number) => !isO
  * visibility knows of dust or ash.
  */
 const CARE = {
-  water: /\b(small craft|hazardous seas|high surf|(coastal|lakeshore) flood(ing)?|wind(?! chill)|fog|dense smoke|freezing spray)\b.*\badvisory\b|^(beach hazards|rip current) statement$|^(strong wind|special ice|high water level) warning$/i,
+  water: /\b(small craft|hazardous seas|high surf|(coastal|lakeshore) flood(ing)?|wind(?! chill)|fog|dense smoke|freezing spray|cold water)\b.*\badvisory\b|^(beach hazards|rip current) statement$|^(strong wind|special ice|high water level) warning$/i,
   watch: /^(gale|storm|hurricane( force wind)?|typhoon|tropical storm|storm surge|high wind|(coastal|lakeshore) flood(ing)?|hazardous seas|(heavy )?freezing spray|(snow )?squall|waterspout|tsunami) watch$/i,
   air: /^(gale|storm|hurricane( force wind)?|typhoon|tropical storm|high wind|(snow )?squall) watch$/i,
   wind: /\bwind(?! chill)\b.*\badvisory\b/i,
