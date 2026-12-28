@@ -3,6 +3,7 @@
 import { Globe, TriangleAlert } from "lucide-react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { Fragment } from "react";
+import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { TOO_OLD_MS, useWorldPlace, useWorldWords } from "@/hooks/use-world-warnings";
 
@@ -152,6 +153,7 @@ const comes = (a: WeatherAlert, km: number, { place, say }: OpeningModel) => km 
 function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /** The NWS's nearby, that would stand here without one of the country's own. */ also?: NwsNearby; onPress: () => void; otherwise: React.ReactNode }) {
   const t = useT();
   const unanswered = model.opening.kind === "unknown";
+  const fmt = useFormat();
   const { now, here, sources } = useHere(unanswered);
   const top = here[0];
   if (!top || (also && comes(also.alert, also.distanceKm, model))) return otherwise;
@@ -167,7 +169,7 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
           {level && ` · ${level}`}
         </span>
         <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>
-        {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("Nearby, from the US weather service: {name}", { name: nameInFull(also.alert, t) })}</span>}
+        {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("{distance} away, from the US weather service: {name}", { distance: fmt.distanceKm(also.distanceKm), name: nameInFull(also.alert, t) })}</span>}
       </span>
       {here.length > 1 && <span className="shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(here.length - 1, "and {n} more", "and {n} more")}</span>}
     </button>

@@ -76,9 +76,20 @@ function holding(source: WorldSource, p: LatLon, now: number): WorldPlaceNow["wa
   });
 }
 
+/**
+ * These questions are answered in the app itself, one after the other, and whatever else came in meanwhile goes between two
+ * of them: however many ask at once, a US warning waits for one place at the most (./wait.test.ts).
+ */
+let line: Promise<unknown> = Promise.resolve();
+function inTurn<T>(work: () => T): Promise<T> {
+  const mine = line.then(() => new Promise((r) => setImmediate(r))).then(work);
+  line = mine.catch(() => {});
+  return mine;
+}
+
 export async function placeNow(p: LatLon): Promise<WorldPlaceNow> {
   if (!kept()) return { off: true, home: "without", country: null, sources: [], without: true, warnings: [], empty: false };
-  const { home, near } = countriesOf(p);
+  const { home, near } = await inTurn(() => countriesOf(p));
   const foreign = (codes: readonly string[]) => codes.filter((c) => !OURS.has(c));
   const of = (codes: readonly string[]) => shown().filter((x) => x.countries.some((c) => codes.includes(c)));
   const asked = of(foreign(near));
@@ -87,6 +98,11 @@ export async function placeNow(p: LatLon): Promise<WorldPlaceNow> {
     // Norway's first look takes six seconds: worth the wait before "we can't get them" is said.
     await soon(asked.map((x) => x.id), 9_000);
   }
+  return inTurn(() => answerFor(p, home, near, asked));
+}
+
+function answerFor(p: LatLon, home: string[], near: string[], asked: readonly WorldSource[]): WorldPlaceNow {
+  const foreign = (codes: readonly string[]) => codes.filter((c) => !OURS.has(c));
   const now = trueNow();
   const mine = foreign(home);
   const warnings = shown().flatMap((x) => {

@@ -94,7 +94,7 @@ export const WORLD: Record<string, string> = {
   "No official warning here right now": "Ahora no hay ningún aviso oficial aquí",
   "Some of them couldn't be read.": "Algunos no se pudieron leer.",
   "This warning is from the US National Weather Service, for its side of the border. Its area reaches here.": "Este aviso es del Servicio Nacional de Meteorología de EE. UU., para su lado de la frontera. Su zona llega hasta aquí.",
-  "Nearby, from the US weather service: {name}": "Cerca, del servicio meteorológico de EE. UU.: {name}",
+  "{distance} away, from the US weather service: {name}": "A {distance}, del servicio meteorológico de EE. UU.: {name}",
   "Danger: {what}": "Peligro: {what}",
   wind: "viento", thunderstorms: "tormentas eléctricas", "a tornado": "un tornado", hail: "granizo", rain: "lluvia", flooding: "inundación", "flash floods": "inundaciones repentinas",
   "rain and flooding": "lluvia e inundación", "high sea or flooding on the coast": "mar fuerte o inundación en la costa", "storm surge": "marejada ciclónica", "high waves": "oleaje fuerte", snow: "nieve", "snow or ice": "nieve o hielo",
