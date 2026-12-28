@@ -1,0 +1,40 @@
+
+years differ by 0 points; put in: nothing 0
+  A  under5   found  +0.40, half a 99.4% range  3.07; leaves out zero by days   1.0 of 100, by days and years   1.0
+  A  minutes  found  -0.26, half a 99.4% range  0.75; leaves out zero by days   3.0 of 100, by days and years   3.0
+  B  under5   found  -0.22, half a 99.4% range  2.82; leaves out zero by days   1.0 of 100, by days and years   1.0
+  B  minutes  found  +0.07, half a 99.4% range  0.73; leaves out zero by days   3.0 of 100, by days and years   3.0
+  C1 under5   found  +0.14, half a 99.4% range  4.83, with years as unit  8.10; leaves out zero by days   3.0 of 100, by days and years   0.0
+  C1 minutes  found  -0.01, half a 99.4% range  1.12, with years as unit  1.88; leaves out zero by days   5.0 of 100, by days and years   1.0
+  C2 under5   found  +0.15, half a 99.4% range  7.93, with years as unit  9.75; leaves out zero by days   0.0 of 100, by days and years   0.0
+  C2 minutes  found  -0.08, half a 99.4% range  1.85, with years as unit  2.25; leaves out zero by days   0.0 of 100, by days and years   0.0
+
+years differ by 3 points; put in: nothing 0
+  A  under5   found  +0.36, half a 99.4% range  3.10; leaves out zero by days   1.0 of 100, by days and years   1.0
+  A  minutes  found  -0.25, half a 99.4% range  0.76; leaves out zero by days   2.0 of 100, by days and years   2.0
+  B  under5   found  -0.28, half a 99.4% range  2.82; leaves out zero by days   1.0 of 100, by days and years   1.0
+  B  minutes  found  +0.08, half a 99.4% range  0.73; leaves out zero by days   3.0 of 100, by days and years   3.0
+  C1 under5   found  +0.46, half a 99.4% range  4.80, with years as unit 10.92; leaves out zero by days  10.0 of 100, by days and years   2.0
+  C1 minutes  found  -0.08, half a 99.4% range  1.12, with years as unit  2.42; leaves out zero by days   8.0 of 100, by days and years   1.0
+  C2 under5   found  +0.24, half a 99.4% range  7.91, with years as unit 13.30; leaves out zero by days   6.0 of 100, by days and years   1.0
+  C2 minutes  found  -0.10, half a 99.4% range  1.84, with years as unit  3.03; leaves out zero by days   7.0 of 100, by days and years   2.0
+
+years differ by 3 points; put in: A 5
+  A  under5   found  +5.03, half a 99.4% range  3.06; leaves out zero by days 100.0 of 100, by days and years 100.0
+  A  minutes  found  -1.26, half a 99.4% range  0.74; leaves out zero by days  98.0 of 100, by days and years  98.0
+
+years differ by 3 points; put in: A 10
+  A  under5   found  +9.64, half a 99.4% range  3.00; leaves out zero by days 100.0 of 100, by days and years 100.0
+  A  minutes  found  -2.26, half a 99.4% range  0.72; leaves out zero by days 100.0 of 100, by days and years 100.0
+
+years differ by 3 points; put in: C1 15
+  C1 under5   found +14.33, half a 99.4% range  4.68, with years as unit 11.03; leaves out zero by days 100.0 of 100, by days and years  76.0
+  C1 minutes  found  -3.12, half a 99.4% range  1.09, with years as unit  2.45; leaves out zero by days 100.0 of 100, by days and years  72.0
+
+years differ by 3 points; put in: C2 5
+  C2 under5   found  +4.87, half a 99.4% range  7.81, with years as unit 13.22; leaves out zero by days  21.0 of 100, by days and years   6.0
+  C2 minutes  found  -1.12, half a 99.4% range  1.82, with years as unit  2.99; leaves out zero by days  20.0 of 100, by days and years   4.0
+
+years differ by 3 points; put in: C2 10
+  C2 under5   found  +9.46, half a 99.4% range  7.69, with years as unit 13.08; leaves out zero by days  66.0 of 100, by days and years  16.0
+  C2 minutes  found  -2.12, half a 99.4% range  1.79, with years as unit  2.96; leaves out zero by days  63.0 of 100, by days and years  22.0

@@ -1,111 +1,169 @@
-# How much warning do people get before a tornado? The rules
+# How much warning do people get before a tornado? The rules, second version
 
-Written before counting. No warning had been laid over a tornado when this was written. What had been looked at is listed at the end.
+The first version said that no warning had been laid over a tornado. That was wrong for this project: it was done on December 25, 2026 (branch `question-night-warnings`). The session that writes this plan didn't know that count when it wrote the first version, and has read its results since. So **A, B and C1 are a second count with other definitions, not a first look**, and nothing about them is blind. In this folder nothing has been counted yet.
 
-Years: 2008 to 2022 only. 2023 and later are closed for this question: not downloaded, not opened, not quoted. "Tornado" means one that began before 2023-01-01 00:00 UTC. The archive is asked for warnings up to that minute only.
+**Years: 2008 to 2022 only.** Later years are not downloaded or opened here. For the subject as a whole they aren't untouched: December's count used 259 days of 2023 to 2025. Those results are in its tables, so numbers that include them aren't quoted here.
+
+## Can this show anything new?
+
+Hardly, for the three questions as asked.
+
+| | known already | what this count could add | likely answer |
+|---|---|---|---|
+| **A. night** | Anderson-Frey and Brooks 2021, all tornadoes of 2003 to 2017. December's count: undecided in both halves | about twice December's tornadoes in one count, so a range of about 4 points either way instead of 5 | "can't tell": December's differences were 2 to 4 points |
+| **B. radar distance** | Brotzge 2013: worse far away. December: no such thing, rather the reverse | nothing safe: weak tornadoes far out are recorded less often, and that alone can turn the answer round | "this record can't show it" |
+| **C1. before and after 2012** | Brooks and Correia 2018, in detail, at each strength | nothing new, a confirmation up to 2022 | "clear" or "can't tell", with four years before 2012 |
+| **C2. 2012 to 2022** | published to 2016. Nothing found after that | the years 2017 to 2022 | "can't tell", unless it changed by some 13 points in ten years |
+
+One smaller question is left that this data can answer well and that we haven't found answered: **D, along the way.** It is described below, and it is a proposal. Counting only D, or stopping, are both good outcomes.
 
 ## What is known already
 
-Opened and read (the parts on time of day, radar distance and minutes):
+**Read (the parts used here):**
 
-- Chamberlain and others 2023 (Weather and Forecasting 38, 773): 3,991 tornadoes in 75 outbreaks, 2008 to 2014. A storm's first tornado had a warning in 71 of 100 cases by day and 62 of 100 by night (sunset to sunrise). The first tornado of a storm is warned less often than later ones.
-- Brotzge and others 2013 (Weather and Forecasting 28, 1261): two years. Warned within 100 km of a radar: 78 of 100, farther away: 69 of 100. Minutes hardly differed. F2 and stronger: 92 of 100, weaker: 73 of 100.
+- **Brooks and Correia 2018** (Weather and Forecasting 33, 1501), all tornadoes 1986 to 2016. Those warned in advance had 18.8 minutes on average from 1986 to 2011, and 15.6 from 2012 to 2016. The share warned in advance fell to about 50 of 100 in 2013 to 2016. Another 12 of 100 were warned only while on the ground. The minutes hardly depend on strength, the share warned does. They compare October 2007 to 2011 with 2012 to 2016 at each strength, and trace the drop to fewer false alarms being wanted and to warnings of 30 instead of 45 minutes. They also show that counting the unwarned as 0 minutes mixes up "how often" and "how long".
+- **Chamberlain and others 2023** (Weather and Forecasting 38, 773), 75 outbreaks, 2008 to 2014. A storm's first tornado was warned in 71 of 100 cases by day, 62 at night (sunset to sunrise). Later ones more often.
+- **Brotzge and others 2013** (Weather and Forecasting 28, 1261), two years. Warned within 100 km of a radar 78 of 100, farther 69. Minutes hardly differed.
+- **Stumpf and Gerard 2021** ("Threats-in-Motion"): places just inside the near edge of a new warning get far fewer minutes than those farther on. Shown on single storms.
 
-Known only from abstracts, search summaries or what the two papers above say about them, because the papers could not be opened from here:
+**Read in full or in part for December's count, taken from its `KNOWN.md`:**
 
-- Brooks and Correia 2018: from 1986 to 2011 more and more tornadoes were warned (about 30 to 75 of 100), and those with a warning had about 18.5 minutes throughout. From 2012 on warnings were shorter, fewer were false alarms, fewer tornadoes were warned, and the minutes fell to about 15.
-- Erickson and Brooks 2006: whether tornadoes without a warning go in as 0 minutes decides what the average seems to say. The rise from 5 to 13 minutes was a rise in the share warned, not in the minutes.
-- Brotzge and Erickson 2009 and 2010: 26 of 100 tornadoes from 2000 to 2004 had no warning. Weak ones, lone ones, the first of a day and those at night were missed more often, and distance from the radar mattered.
-- Krocak and others 2021: the first tornado of a day is warned less often and later.
-- Stumpf and Gerard 2021 ("Threats-in-Motion"): people just inside the near edge of a new warning get far fewer minutes than those at its far edge.
-- Ashley and others 2008: tornadoes at night kill about twice as often.
-- A check of 461 tornado entries of 2014 and 2015 (Donavon and Cogil 2020): 36 had a wrong time or place, many of the times by one or two hours.
+- **Anderson-Frey and Brooks 2021**, whole country, all tornadoes of 2003 to 2017. Warned: 60.9 of 100 by day, 73.1 around sunset, 63.5 later at night. The plain share is *higher* at night than by day. Night is worse only against what wind and moisture would suggest (66.8).
+- Strader and others 2022: a tornado at night is about twice as likely to kill.
 
-So these are **not** new, and the page must not sell them as new: night is worse, far from the radar is worse, weak tornadoes are missed more, things changed in 2012. What may be new is only this: all tornadoes of 15 years instead of outbreaks or two years, minutes along the whole path, the size of the differences at equal strength, and what happened from 2012 to 2022. Even that is said as "we have not found it published", not as "first".
+**Known from abstracts and search summaries only:** Krocak and others 2021 (the first tornado of a day is warned less often), Brotzge and Erickson 2009 and 2010 (26 of 100 unwarned in 2000 to 2004), Donavon and Cogil 2020 (36 of 461 entries with a wrong time or place, many by one or two hours).
+
+**December's count** (its places and times of touchdown only, plain shares with 5 minutes or more of warning, first and closed half):
+
+- Night against day with the rest held equal: -3.4 and -2.3 points. Undecided. One minute of error in night's times would undo it (first half two).
+- By day under 50 km from a radar 39.8 and 37.6 of 100, beyond 100 km 40.2 and 45.3.
+- By day before 2012 52.0 and 53.2, from 2012 to 2018 35.3 and 38.9.
+
+## If the two counts disagree
+
+Both are shown, with what differs between them. The page then says "it depends on how one counts", and gives no answer to that question. December's count isn't replaced by this one.
+
+**It is also the test of the code.** `count.py overlay`, then `count.py old`: the same days up to 2022, only the start point, one warning's own minutes, December's cut of the day. The groups from before 2012 lie wholly inside both counts: they must come within 2 points of December's shares for day and for night. If they don't, nothing else is run until the cause is found.
 
 ## Data
 
-- Tornadoes: NOAA Storm Events, one file per year (file versions are written down with the results). It gives start and end time and place for each county's piece of a path. The yearly SPC files are used only to compare the number of tornadoes.
-- Warnings: Iowa Environmental Mesonet, tornado warnings with every later change of their shape. Severe thunderstorm warnings for one side question. Flash flood warnings are not needed for the main questions and are left out.
-- Radars: the NEXRAD sites from the same archive. Hammond, Louisiana, is left out (New Orleans' radar stood at Slidell in these years). Langley Hill, Washington, counts from October 2011.
-- People: Census 2010 block group centers.
-- Area: the lower 48 states and Washington, D.C. Waterspouts over water are not counted.
+- **Tornadoes:** NOAA Storm Events, one file per year. It gives time and place of start and end for each county's piece.
+- **Warnings:** Iowa Environmental Mesonet, all tornado warnings with every change of shape. Checked: of about 41,300 warnings one has no shape.
+- **Radars:** the NEXRAD sites from the same archive, without Hammond, Louisiana. Langley Hill, Washington, counts from October 2011.
+- **Area:** lower 48 states and Washington, D.C. Waterspouts over water aren't counted.
+
+**Checked before any warning was read:**
+
+- *Time zones.* Only CST-6 (14,773 pieces), EST-5, MST-7 and PST-8 occur in the area. None has summer time or lacks a number. Compared with SPC's file by place, 98.4 of 100 pieces agree to the minute. 55 of about 19,000 are off by an hour or more.
+- *Number of tornadoes.* 21,163 pieces become 18,350 tornadoes on 2,516 days. Every year is within 3 of 100 of SPC's number, except 2014 (+4.5). There SPC's yearly file lacks some 40 tornadoes of August that Storm Events has. All other months of 2014 agree within 3 tornadoes.
 
 ## One tornado
 
-1. Pieces in neighboring counties are joined when the next one begins within 3 km and 3 minutes of where and when the last one ended. Each piece has at most one follower and one predecessor, the closest. The joined tornado has its strongest piece's rating.
-2. The path of each piece is a straight line from its start to its end. Points are set along it at most 1 km apart, both ends included. The time at a point is worked out evenly between the piece's start and end time.
-3. Times in the record are standard time all year. The hours given in the record's zone (for example CST-6) are added.
-4. Strength: EF0 and unrated (EFU) together, EF1, EF2, EF3 and stronger. EFU was only used from 2016 on. Before, such tornadoes were mostly EF0.
+1. Times are turned into UTC first, then pieces are joined.
+2. Where the record names the next county, the piece that begins there within 10 km and 15 minutes of the end is the next one. Where it names none, 3 km and 3 minutes count, and the county must be another one. Each piece has at most one before and one after it, the closest. The tornado has its strongest piece's rating.
+3. Straight line from start to end of each piece, points at most 1 km apart, time spread evenly, rounded down to the minute.
+4. Strength: EF0 with unrated (EFU, used from 2016 on), EF1, EF2, EF3 and stronger.
+5. Without coordinates or ending before they begin: left out (9 pieces). Faster than 100 mph, or longer than 2 miles in no time: only the start point is used (243 pieces).
 
-## What counts as warned
+## Warned, and the minutes
 
-A point is **warned** when the tornado reaches it at time t and the point lies inside the shape of a tornado warning that has been on for at least one full minute at t and has neither run out nor been canceled. The shape is the one valid at t: a point that was cut out by an update before the tornado came is not warned. Severe thunderstorm warnings and watches don't count. No tolerance at the edges.
+- A point is **warned** if the tornado reaches it at minute t, a warning's shape valid at t covers it, and it has been covered for at least one full minute. A warning's last minute counts. Points cut out by an update aren't warned.
+- **Minutes:** from when the point came under warning until t. Warnings that follow each other with at most one minute between them count as one. Above 60 counts as 60. Unwarned is 0.
+- **One warning only** (a check): from when that warning, in any of its shapes, first covered the point without a break. If several are on, the earliest counts.
 
-## Minutes
+For each tornado, the average over its points. Each tornado counts once.
 
-- The minutes at a point are the time from when the point **came under** warning until the tornado arrived. If warnings followed each other over the point without a break (at most one minute), the first of them counts, since the person has been warned since then.
-- Minutes above 60 count as 60, so that a few very long chains don't make the average.
-- A point without a warning at t has **0 minutes**. That includes warnings that came after the tornado.
-- A tornado's minutes are the average over its points, and its share without warning is the share of its points that had none. Every tornado then counts once, long or short.
+**Four numbers, always in this order:** (1) share with **less than 5 minutes or none**, (2) share with none, (3) minutes with the unwarned as 0, (4) minutes where there was a warning, never alone. Beside them the share whose warning came with the tornado or within 10 minutes after.
 
-Always given together:
+**The start point stands beside every number, at the same size.** Minutes averaged along a path grow with a tornado's duration alone, even if the warning was no better. The average duration is given for every group.
 
-- **minutes, with the unwarned as 0**
-- **share without any warning**
-- as a third number, never alone: minutes only where there was a warning
+## The groups
 
-## Night
+- **Day:** sun above -0.833 degrees at the start. **Night:** below -6 degrees. **Twilight:** between, always shown, in neither group.
+- **Distance:** average over the points to the nearest radar: under 30 miles, 30 to 60, 60 to 90, 90 and more.
+- **Seasons:** December to February, March to May, June to August, September to November. **Regions:** west of 100 W, 100 to 92, 92 to 85, east of 85.
+- **First of the day:** no earlier tornado within 300 km from 12 to 12 UTC.
 
-By the sun's height at the tornado's start: **day** is sun above the horizon (-0.833 degrees), **night** is sun more than 6 degrees below it (dark). In between is twilight, which is shown apart and is in neither group.
+## The formulas
 
-## The three main questions
+- **Same strength:** the mean in each of the four strength groups, averaged with fixed shares, those of all 18,350 tornadoes, twilight included. If a group is empty (in a drawn sample too), it drops out on that side and the others' shares grow in proportion.
+- **A** = night minus day. **B** = 60 miles and more minus under 30.
+- **C1** = mean of the 11 yearly values 2012 to 2022 minus mean of the 4 yearly values 2008 to 2011. Every year counts alike.
+- **C2** = straight line by least squares through the 11 yearly values 2012 to 2022, every year alike, as change over ten years.
+- **Region, season and the rest equal too:** a linear regression over the tornadoes with strength, region, season, distance or light, and year as groups. The number is the compared group's coefficient. No cells, so none can be empty.
 
-"Same strength" means: the number is worked out for each of the four strength groups, and the four are then averaged with the shares the groups have among all tornadoes counted.
+Main outcomes are the share under 5 minutes and the minutes with zeros: eight main numbers. The share without any warning stands beside, with ranges, but without an answer of its own. (The first version had it as a main number. The share under 5 minutes says more to a person and can be compared with December's.)
 
-- **A. Night against day**, same strength.
-- **B. Distance to the nearest radar**, same strength: under 30 miles, 30 to 60, 60 to 90, 90 and more. The distance is the average over the path's points. The comparison that counts: 60 miles and more against under 30.
-- **C. 2008 to 2022**, same strength, every year shown. Two comparisons count: C1, the years 2012 to 2022 against 2008 to 2011 (the cut is from the published work, so finding it again is a confirmation). C2, the trend within 2012 to 2022, as a straight line, given as the change over ten years.
+## Ranges and answers
 
-Each has two outcomes: minutes with zeros, and share without warning. That makes eight main numbers.
+- Blocks of five days (12 to 12 UTC, cut at New Year) are drawn again, 20,000 times, seed 20261228. For C within each year. 95% range for every number, 99.4% (0.05 / 8) for the eight.
+- **C1 and C2 also with whole years as the unit:** C1 by Welch's formula from the 4 and 11 yearly values, C2 from the scatter of the 11 around the line. Every single year is shown. Four years are few, and the page says so.
+- **Clear:** the 99.4% range leaves out zero (for C both ranges), it is at least 5 points or 2 minutes, **and** each of these has the same sign and at least half the size: start point only; EF1 and stronger; without the ten days with the most tornadoes; for A with first of the day held equal; for B and C EF2 and stronger; for C with each year left out once (C1: each of 2008 to 2011). **Small:** the same, but below 5 points or 2 minutes.
+- **No difference worth noting:** the 99.4% range (for C both) lies inside 5 points or 2 minutes and doesn't leave out zero.
+- **Can't tell:** everything else. That isn't a "no".
+- **B never says that people far from a radar are warned as well or better.** If it comes out that way, the page says that this record can't show it, because weak tornadoes far out are recorded less often. Beside B stands the number of tornadoes recorded per area for each distance and strength.
 
-## Ranges
+**How wide the ranges will be** (`sim.py`: made-up warnings on the real list of tornadoes, half a 99.4% range):
 
-- The unit is the day, from 12:00 to 12:00 UTC, so that a night isn't cut in two. Whole days are drawn again with replacement, 2,000 times, with all their tornadoes. The 95% range is given for every number. All counts name tornadoes **and** days.
-- Because there are eight main numbers, one is called clear only if its 99.4% range (0.05 divided by 8) leaves out zero.
-- Worth telling a person: 2 minutes, or 5 of 100 tornadoes. Clear but smaller is called small. If the 95% range lies wholly inside these bounds, we say there is no difference worth noting. Otherwise, if it isn't clear, we say that we can't tell.
+| | under 5 minutes or none | minutes |
+|---|---|---|
+| A | 3 points, really about 4 | 0.8, really about 1 |
+| B | 3 points, really about 4 | 0.7, really about 1 |
+| C1, days / years | 5 / 8 to 11 points | 1.1 / 1.9 to 2.4 |
+| C2, days / years | 8 / 10 to 13 points | 1.9 / 2.3 to 3.0 |
 
-## Wrong times and other faults
+"Really": December's real ranges were a third wider than its made-up ones. With nothing put in and years that differ by chance by 3 points, days alone leave out zero for C in 6 to 10 of 100 runs, days and years together in 1 to 2. In 100 runs that can't be told from the allowed 0.6 with certainty. A step of 15 points in 2012 would leave zero out in 76 of 100 runs, a real change of 10 points within 2012 to 2022 in only 16.
 
-The main count takes the record as it stands. Nothing is corrected so that it fits a warning, since that would only ever move tornadoes to "warned".
+## Wrong times
 
-- Without coordinates, or ending before they begin: left out and counted.
-- A piece longer than 2 miles with no duration, or faster than 100 mph: only its start point is used. Counted.
-- Wrong by an hour: a check moves every wholly unwarned tornado by 60 minutes both ways and counts how many would then be warned on at least half of their points. The same with 40 and 80 minutes shows how many fit by chance. The surplus is the estimate of wrong hours. The main results are repeated with all that fit at 60 minutes left out.
-- Wrong by minutes: everything is repeated with all tornadoes 5 minutes earlier and 5 minutes later.
+The record stays as it is.
 
-## Checks, fixed now
+- **One group's times wrong:** for each of the eight, by how many minutes the times of night, of the far group, or of the years from 2012 on would have to be wrong, all one way, for the difference to be gone (C2: growing evenly from 0 in 2012 to the full amount in 2022). It always stands beside the result.
+- **Random errors** of up to 5 minutes for each tornado, average of 20 runs. All 5 minutes earlier, all 5 later.
+- **Wrong hours:** wholly unwarned tornadoes are moved by every 10 minutes from 180 earlier to 180 later. Shown is the share that would then be warned on half their way. For one and two hours, earlier and later apart and for each group: the surplus over the moves 30 minutes farther out (the most) and over the mean of those 30 minutes farther and nearer (the least), divided by the part of warned tornadoes that stops being warned when moved by 30 minutes.
+- Leaving out all that would fit an hour off is called "the most it could change". Beside it as many are left out at random as fit by chance.
 
-Each main number is repeated with: only the warning in force at t, without the chain; only the tornado's start point; night from sunset to sunrise; 5 minutes earlier and later; the suspected wrong hours left out; a tolerance of 1 mile around the shape; the ten days with the most tornadoes left out; EF1 and stronger only; and same strength, part of the country and season together. For C2 also: whole years drawn instead of days.
+**Further checks, shown but without a vote:** one warning only, a mile of tolerance around the shapes, region and season held equal. **The fake:** night and day, near and far are dealt out again 200 times within the same strength, region, season and distance or light. The difference has to vanish.
 
-If a check turns the sign or takes away more than half of a difference, the page says so next to the number.
+## D, along the way (proposal)
+
+*When a tornado has been on the ground for ten minutes, how many of the places it then reaches still have less than 5 minutes of warning or none, against the place where the same tornado began?*
+
+- Tornadoes with at least 10 minutes on the ground: 3,650 on 1,152 days. Compared are the start point and the point reached after 10 minutes, for the same tornado. So night, strength, region and recording can't mix into the difference.
+- One main number, the difference of the two shares. Blocks of five days, 95% range. Shown for each strength and year.
+- That it falls is to be expected. New would be how many are still without warning at that time.
+- Tornadoes that last are stronger and better warned, so it holds only for those.
+- What a person could take from it: a warning that comes for a place farther on is worth acting on even if none was there at first, and a place on the way is not sure to have one.
+
+If only D is counted, A, B and C aren't. The script for it is written and tested before the "go" for it.
+
+## No county map
+
+50 of about 3,100 counties have 20 tornadoes on 20 different days. One county's share would have a range of some 20 points either way, and the reader's made-up maps with fewer days named a dozen counties as different that weren't. So there is no map by county, and no county or weather office is compared with another. The four regions are shown as a side finding.
 
 ## Side findings
 
-Everything else, and called that: the four seasons, five parts of the country, strength, first tornado of a day against later ones, start of the path against its end, counting by miles or by people living within 5 km of the path instead of by tornadoes, how long warnings lasted per year, and how many unwarned points had a severe thunderstorm warning. They get 95% ranges and no "clear".
+Seasons, regions, strength, single years, first of the day: 95% ranges, no "clear", and called side findings. People living along the path, severe thunderstorm and flash flood warnings are left out: they don't answer the question asked.
 
-**County map:** a county gets a color only with at least 20 tornadoes touching it on at least 10 different days. The others are gray. Every colored county has its range. A county is called different from the country only if that holds after allowing for the number of counties looked at (10% false discovery rate).
+## What the page may not say
+
+- "People had X minutes." It's tornadoes, not people, and when a warning was sent, not when it was heard.
+- "You have X minutes", or any average as time to spare.
+- Our minutes beside the Weather Service's or the published 13, 15 and 18.8. They count differently.
+- "Warnings got worse or better since 2012", or anything "because of" the change, the night or the distance. Fewer false alarms came with it.
+- One county, region or weather office warns better than another.
+- Anything about a place being safer, or about not needing to act.
+
+The page begins with the share under 5 minutes or none, and ends with: **A warning means go now, at any hour, in any county. Leave the alerts on your phone loud at night.**
 
 ## What this can't show
 
-- Whether anybody heard the warning, was awake, or did something. Only when it was sent.
-- Why. Night, distance, kind of storm and region come together, and the kind of storm isn't in these data.
-- Tornadoes nobody recorded. Weak ones at night and far from towns are missed most, and a warning is itself a reason to go and look. So the real share without warning is probably higher than any count from this record.
-- Better surveys over the years add weak, short tornadoes. That alone can make later years look worse. The EF1 and stronger check is there for it.
-- Nothing about false alarms, and so nothing about whether warnings got better or worse on the whole. Fewer false alarms is what was bought with some of the missed ones.
+- Whether anybody heard the warning or did something. Why: kind of storm, night, place and season come together, and the kind of storm isn't in these data.
+- Tornadoes nobody recorded. A warning is itself a reason to go and look, so the real share without one is probably higher.
+- Better surveys add weak, short tornadoes over the years and may move some from EF0 to EF1. The checks with EF1 and EF2 help, but don't settle it.
 
-New numbers from this carry the mark "Measured once", since no closed years are opened for it.
+New numbers carry the mark "Measured once".
 
-## Looked at before writing this
+## Before counting
 
-Only the shape of the files: columns and missing values, tornadoes per year and strength, durations and speeds (of 21,188 pieces, 224 were faster than 100 mph and 6 were longer than 2 miles with no duration), that every tornado warning from 2008 to 2013 but one has a shape, and one test download of two days in April 2011 to see the columns. Nothing of it says how much warning there was.
+`test_count.py` holds the made-up cases: a path over a time zone line, an update that cuts a point out, a point put back, two warnings at once, gaps of 1 and 2 minutes, a warning in the tornado's minute, empty groups, wrong hours, the answers. All pass. `count.py overlay` refuses to start until a file `go` lies in the data folder. Main calculation, tables and fakes have run once from end to end on made-up warnings.
