@@ -72,8 +72,8 @@ void main() {
   if (there <= 0.0) discard;
   vec4 ground = texelFetch(u_ground, ivec2(gl_FragCoord.xy), 0);
   // A house, or a street's name beneath one: not the living ground.
-  if (u_houses && ground.rgb != texelFetch(u_bare, ivec2(gl_FragCoord.xy), 0).rgb) discard;
-  color = vec4(max(vec3(0.0), (u_plain * ground.a - ground.rgb) * u_way) * there, 0.0);
+  bool house = u_houses && ground.rgb != texelFetch(u_bare, ivec2(gl_FragCoord.xy), 0).rgb;
+  color = house ? vec4(0.0) : vec4(max(vec3(0.0), (u_plain * ground.a - ground.rgb) * u_way) * there, 0.0);
 }`;
 /** The map's own alpha again. */
 export const AGAIN = `#version 300 es
@@ -91,6 +91,12 @@ export class PlainUnder {
   /** And without buildings in 3D. */
   private bare: Copy | null = null;
   private houses = false;
+  /** Buildings stand on the flat map, and the radar shows something in the picture. Copies for them are only made while it does. */
+  private stand = false;
+  private echoes = false;
+  private query: WebGLQuery | null = null;
+  /** Pictures were drawn since that weren't counted. */
+  private missed = false;
   /** The radar at half the size and at a quarter, and what is around it. */
   private drawn: Copy | null = null;
   private less: Copy | null = null;
@@ -154,6 +160,7 @@ export class PlainUnder {
       for (const id of [UNDER_ALL, OVER_ALL, UNDER_HOUSES]) if (map.getLayer(id)) map.removeLayer(id);
       if (gl) {
         for (const c of [this.ground, this.bare, this.drawn, this.less, this.there]) if (c) free(gl, c);
+        if (this.query) gl.deleteQuery(this.query);
         if (this.programs) for (const p of Object.values(this.programs)) gl.deleteProgram(p.program);
       }
     }
@@ -180,6 +187,8 @@ export class PlainUnder {
   }
 
   private readonly forget = () => {
+    this.query = null;
+    this.echoes = false;
     this.programs = this.ground = this.bare = this.drawn = this.less = this.there = null;
     this.open = false;
   };
@@ -199,7 +208,7 @@ export class PlainUnder {
   /** Everything that may fail is tried before the picture is changed. */
   private prepare(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    this.open = this.houses = false;
+    this.open = this.houses = this.stand = false;
     if (!this.programs) {
       // Half the size can't be taken of a picture with smoothed edges: MapLibre has none unless it's asked for.
       if (gl.getContextAttributes()?.antialias) throw new Error("The map's edges are smoothed");
@@ -227,8 +236,33 @@ export class PlainUnder {
   private keep(gl: WebGL2RenderingContext, width: number, height: number) {
     const map = this.map;
     if (!this.on || !this.programs || this.parted || !map?.getLayer(BUILDINGS_3D_ID) || map.getZoom() < BUILDINGS_FROM || map.getTerrain()) return;
+    this.stand = true;
+    if (!this.echoes) return;
     this.bare = this.copied(gl, this.bare, width, height);
     this.houses = true;
+  }
+
+  /** Counts what is drawn meanwhile, if anybody needs to know: the answer comes a picture or two later, and nothing waits for it. */
+  private counted(gl: WebGL2RenderingContext, draw: () => void) {
+    if (this.stand && this.query) this.missed = true;
+    const query = this.stand && !this.query ? gl.createQuery() : null;
+    if (!query) return draw();
+    this.query = query;
+    this.missed = false;
+    gl.beginQuery(gl.ANY_SAMPLES_PASSED, query);
+    draw();
+    gl.endQuery(gl.ANY_SAMPLES_PASSED);
+    const look = () => {
+      if (this.query !== query) return;
+      if (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) return void requestAnimationFrame(look);
+      const some = !!gl.getQueryParameter(query, gl.QUERY_RESULT);
+      gl.deleteQuery(query);
+      this.query = null;
+      // The first echo: once more, now with the copy. And the last picture of a movement has to have been counted.
+      if (some ? !this.echoes : this.missed) this.map?.triggerRepaint();
+      this.echoes = some;
+    };
+    requestAnimationFrame(look);
   }
 
   private copied(gl: WebGL2RenderingContext, old: Copy | null, width: number, height: number): Copy {
@@ -305,7 +339,9 @@ export class PlainUnder {
     gl.enable(gl.BLEND);
     gl.blendEquationSeparate(darker ? gl.FUNC_REVERSE_SUBTRACT : gl.FUNC_ADD, gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.ZERO, gl.ONE);
-    gl.drawArrays(gl.TRIANGLES, 0, ACROSS * DOWN * 6);
+    // Without the copy nobody can tell houses from ground yet: that one picture stays as it is.
+    if (this.stand && !this.houses) gl.colorMask(false, false, false, false);
+    this.counted(gl, () => gl.drawArrays(gl.TRIANGLES, 0, ACROSS * DOWN * 6));
     gl.blendEquation(gl.FUNC_ADD);
     gl.disable(gl.BLEND);
 
