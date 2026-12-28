@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { FEW, packLine, squaresNear, unpack, unpackLine, type Packed } from "./format";
+import { CLOSED_FROM } from "../../../scripts/past-tornadoes/sources";
 import { KNOWN } from "./known";
 import { warnedNow } from "@/hooks/use-past-in-view";
 import { crosses, howNear, nearestFirst, tornadoesIn, tornadoesNear } from "./load";
@@ -127,7 +128,7 @@ describe("the files in public/tornadoes", () => {
   it("are near the places they went through", () => expect(howNear(at(451537), { lat: 35.3395, lon: -97.4867 })).toBeLessThan(2));
   it("say how many died and were hurt, as the official entries count them", () => {
     expect([at(451537).c, at(296616).c, at(1016768).c]).toEqual([[24, 212], [161, 1150], [0, 6]]);
-    for (const f of readdirSync(dir).filter((n) => n !== "squares.json")) for (const x of read(f)) if (x.c) expect(x.h, `${f} ${x.i}`).toBe(x.c[0] > 1 ? 3 : x.c[0] ? 2 : 1);
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".json") && n !== "squares.json")) for (const x of read(f)) if (x.c) expect(x.h, `${f} ${x.i}`).toBe(x.c[0] > 1 ? 3 : x.c[0] ? 2 : 1);
   });
   it("count the dead of a tornado that crossed a county line on one page, and keep two of one county apart", () => {
     const one = (file: string, id: number) => read(`${file}.json`).find((x) => x.i === id);
@@ -136,10 +137,14 @@ describe("the files in public/tornadoes", () => {
     expect(one("36_-100", 110644)?.l).toBe(21.9);
   });
   it("never rate a stretch or block above the whole tornado", () => {
-    for (const f of readdirSync(dir).filter((n) => n !== "squares.json")) for (const x of read(f)) expect(Math.max(-1, ...[...(x.s ?? "")].filter((c) => c !== ".").map(Number), ...(x.b ?? []).map((b) => b.length - 3)), `${f} ${x.i}`).toBeLessThanOrEqual(x.r);
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".json") && n !== "squares.json")) for (const x of read(f)) expect(Math.max(-1, ...[...(x.s ?? "")].filter((c) => c !== ".").map(Number), ...(x.b ?? []).map((b) => b.length - 3)), `${f} ${x.i}`).toBeLessThanOrEqual(x.r);
+  });
+  it("have nothing of the storms that test forecasts not made public yet, and say so to whoever looks for data", () => {
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".json") && n !== "squares.json")) for (const x of read(f)) expect(x.d[0] * MIN, `${f} ${x.i}`).toBeLessThan(CLOSED_FROM);
+    expect(readFileSync(path.join(dir, "README.md"), "utf8").split("\n")[0]).toBe("Not for building or testing forecasts: these outcomes are closed to them.");
   });
   it("single out no home, and hold nothing but numbers and the nearest town", () => {
-    for (const f of readdirSync(dir).filter((n) => n !== "squares.json")) {
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".json") && n !== "squares.json")) {
       for (const x of read(f)) {
         for (const [, , ...counts] of x.b ?? []) expect(counts.reduce((a, b) => a + b, 0), `${f} ${x.i}`).toBeGreaterThanOrEqual(FEW);
         const extra = Object.keys(x).filter((k) => !"i n g z d r l w a h c p t s q b o v u k".split(" ").includes(k));
@@ -149,7 +154,7 @@ describe("the files in public/tornadoes", () => {
   });
   it("are all in the list, and one that doesn't come is never said to be empty", async () => {
     const squares = JSON.parse(readFileSync(path.join(dir, "squares.json"), "utf8")) as string[];
-    expect(readdirSync(dir).filter((f) => !/^(known|squares)/.test(f)).sort()).toEqual(squares.map((s) => `${s}.json`).sort());
+    expect(readdirSync(dir).filter((f) => !/^(known|squares|README)/.test(f)).sort()).toEqual(squares.map((s) => `${s}.json`).sort());
     let there = false;
     vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(url.startsWith("/") && (there || url.endsWith("squares.json")) ? new Response(readFileSync(path.join("public", url))) : new Response("", { status: 404 }))));
     await expect(tornadoesNear({ lat: 35.34, lon: -97.49 })).rejects.toThrow("404");

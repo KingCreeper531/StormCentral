@@ -9,9 +9,9 @@ export const PAST_TORNADOES: Record<string, string> = {
   "Show tornadoes near here": "Mostrar tornados cerca de aquí",
   "One tornado in the official record came within {distance} since 2008.": "Un tornado del registro oficial pasó a menos de {distance} desde 2008.",
   "{n} tornadoes in the official record came within {distance} since 2008.": "{n} tornados del registro oficial pasaron a menos de {distance} desde 2008.",
-  "No tornado in the official record came within {distance} since 2008. The record covers the United States and is some months behind.":
-    "Ningún tornado del registro oficial pasó a menos de {distance} desde 2008. El registro cubre Estados Unidos y lleva unos meses de retraso.",
-  "The record is some months behind, so the newest ones are missing.": "El registro lleva unos meses de retraso, así que faltan los más recientes.",
+  "No tornado in the official record came within {distance} since 2008. The record covers the United States and ends in {month}.":
+    "Ningún tornado del registro oficial pasó a menos de {distance} desde 2008. El registro cubre Estados Unidos y termina en {month}.",
+  "The record here ends in {month}, so newer ones are missing.": "El registro termina aquí en {month}, así que faltan los más recientes.",
   "Well-known tornadoes": "Tornados conocidos",
   "couldn't be rated": "no se pudo clasificar",
   "Couldn't be rated": "No se pudo clasificar",
@@ -49,7 +49,7 @@ export const PAST_TORNADOES: Record<string, string> = {
   "The strongest first": "Primero los más fuertes",
   "The first {rating} damage was found {from} from its start, the last {to}.": "El primer daño {rating} se encontró a {from} de su comienzo, el último a {to}.",
   "{rating} damage was found on one stretch, about {from} from its start.": "Se encontró daño {rating} en un solo tramo, a unos {from} de su comienzo.",
-  "The record has no number of people hurt.": "El registro no tiene el número de heridos.",
+  "The record lists nobody as hurt.": "El registro no cuenta a nadie como herido.",
   "The numbers of people are the official entries', with deaths they call indirect.": "Los números de personas son los de los registros oficiales, con las muertes que llaman indirectas.",
   "Each stretch shows the strongest rating found along it, and is as wide as the survey's ratings lie there. Closer in, the stretches get shorter.":
     "Cada tramo muestra la clasificación más fuerte que se encontró en él, y es tan ancho como el lugar donde están las clasificaciones de la inspección. De cerca, los tramos son más cortos.",
@@ -61,8 +61,8 @@ export const PAST_TORNADOES: Record<string, string> = {
   "One of EF2 or stronger in the official record since 2008 went through this view.": "Uno de EF2 o más fuerte del registro oficial desde 2008 pasó por esta vista.",
   "{n} of EF2 or stronger in the official record since 2008 went through this view.": "{n} de EF2 o más fuertes del registro oficial desde 2008 pasaron por esta vista.",
   "The official record since 2008 has none of EF2 or stronger in this view.": "El registro oficial desde 2008 no tiene ninguno de EF2 o más fuerte en esta vista.",
-  "The record covers only the United States and is some months behind.": "El registro cubre solo Estados Unidos y lleva unos meses de retraso.",
-  "The record is some months behind.": "El registro lleva unos meses de retraso.",
+  "The record covers only the United States and ends in {month}.": "El registro cubre solo Estados Unidos y termina en {month}.",
+  "The record ends in {month}.": "El registro termina en {month}.",
   "Houses in 3D": "Casas en 3D",
   "Where it was at a time": "Dónde estaba a cada hora",
   "The houses are the ones that stand there today, not those of that day.": "Las casas son las que hay hoy, no las de aquel día.",

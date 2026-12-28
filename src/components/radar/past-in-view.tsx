@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { useAppStore } from "@/store/app-store";
 import { crosses, nearestFirst } from "@/lib/past-tornadoes/load";
 import { formatters } from "@/lib/weather/units";
-import { ratingName, tornadoName, tornadoWords } from "../history/past-tornado-words";
+import { ratingName, recordEnds, tornadoName, tornadoWords } from "../history/past-tornado-words";
 import Link from "../ui/link";
 import type { RadarData } from "./use-radar-data";
 
@@ -38,7 +38,7 @@ export function PastInView({ data: d }: { data: RadarData }) {
   return (
     <>
       <p role="status" className="mt-1.5 text-sm leading-6 text-ink">
-        {said} {!why && (usOnly ? t("The record covers only the United States and is some months behind.") : t("The record is some months behind."))}
+        {said} {!why && (usOnly ? t("The record covers only the United States and ends in {month}.", { month: recordEnds(t) }) : t("The record ends in {month}.", { month: recordEnds(t) }))}
       </p>
       {list.length > 0 && (
         <>

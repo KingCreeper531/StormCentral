@@ -3,11 +3,15 @@ import { dateFormat } from "@/lib/intl";
 import type { Translator } from "@/lib/i18n/core";
 import type { PastTornado } from "@/lib/past-tornadoes/format";
 import { KNOWN } from "@/lib/past-tornadoes/known";
+import until from "@/lib/past-tornadoes/until.json";
 import { zoneOf } from "@/lib/past-tornadoes/view";
 import { US_STATES } from "@/lib/us-states";
 import { formatters } from "@/lib/weather/units";
 
 const KM = 1.609344;
+
+/** The last month the official record has here ("August 2026"): nobody may take what is missing after it for none. */
+export const recordEnds = (t: Translator) => dateFormat(t.locale, { timeZone: "UTC", month: "long", year: "numeric" }).format(Date.parse(`${until.month}-15T00:00:00Z`));
 
 /** "Moore, Oklahoma" for a well-known one, else the town it began near. */
 export function tornadoName(x: PastTornado, t: Translator): string {
@@ -35,7 +39,7 @@ export function tornadoWords(x: PastTornado, t: Translator, units: Parameters<ty
     /** How many died and were hurt, once and plainly, as the official entries count them. */
     people: (died: number, hurt: number) => {
       const n = (k: number) => ({ n: k.toLocaleString(t.locale) });
-      return [died && t.plural(died, "One person died in this tornado.", "{n} people died in this tornado.", n(died)), hurt ? t.plural(hurt, "One person was hurt.", "{n} people were hurt.", n(hurt)) : t("The record has no number of people hurt.")].filter(Boolean).join(" ");
+      return [died && t.plural(died, "One person died in this tornado.", "{n} people died in this tornado.", n(died)), hurt ? t.plural(hurt, "One person was hurt.", "{n} people were hurt.", n(hurt)) : t("The record lists nobody as hurt.")].filter(Boolean).join(" ");
     },
     minutes: (n: number) => t.plural(n, "{n} minute", "{n} minutes"),
     wind: (mph: number) => show.wind(mph * 0.44704),

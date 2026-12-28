@@ -12,7 +12,7 @@ import { useAppStore } from "@/store/app-store";
 import Link from "../ui/link";
 import { Button } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
-import { measured, ratingName, tornadoName, tornadoWords } from "./past-tornado-words";
+import { measured, ratingName, recordEnds, tornadoName, tornadoWords } from "./past-tornado-words";
 
 /** So many are listed at first, and with each "Show more". */
 const PAGE = 10;
@@ -63,7 +63,7 @@ export default function PastTornadoList({ place }: { place: { lat: number; lon: 
       <div role="status">
         {list && (
           <p className="text-[0.9375rem] leading-relaxed text-ink">
-            {list.length ? t.plural(list.length, "One tornado in the official record came within {distance} since 2008.", "{n} tornadoes in the official record came within {distance} since 2008.", { distance: reach }) : t("No tornado in the official record came within {distance} since 2008. The record covers the United States and is some months behind.", { distance: reach })}
+            {list.length ? t.plural(list.length, "One tornado in the official record came within {distance} since 2008.", "{n} tornadoes in the official record came within {distance} since 2008.", { distance: reach }) : t("No tornado in the official record came within {distance} since 2008. The record covers the United States and ends in {month}.", { distance: reach, month: recordEnds(t) })}
           </p>
         )}
       </div>
@@ -94,7 +94,7 @@ export default function PastTornadoList({ place }: { place: { lat: number; lon: 
                 {t("Show more ({n} left)", { n: list.length - shown })}
               </Button>
             )}
-            <p className="mt-3 note">{t("The record is some months behind, so the newest ones are missing.")}</p>
+            <p className="mt-3 note">{t("The record here ends in {month}, so newer ones are missing.", { month: recordEnds(t) })}</p>
           </>
         )
       )}

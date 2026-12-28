@@ -10,6 +10,12 @@ const EVENTS = "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/";
 const WARNINGS = "https://mesonet.agron.iastate.edu/cgi-bin/request/gis/watchwarn.py?accept=shapefile&limitps=yes&phenomena=TO&significance=W&limit1=yes";
 export const EF = ["EF0", "EF1", "EF2", "EF3", "EF4", "EF5"];
 
+/**
+ * Storms from here on are left out, and not even asked for: they test forecasts that have not been made public, and what
+ * came of them has to stay unknown until then. Only move it on the word of whoever runs those tests.
+ */
+export const CLOSED_FROM = Date.UTC(2026, 11, 24);
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function get(url: string): Promise<Buffer> {
   let last = "";
@@ -102,7 +108,9 @@ export async function officialYear(year: number): Promise<{ parts: Entry[]; unus
       county: `${v("STATE")}-${v("CZ_FIPS")}`,
       month: v("BEGIN_YEARMONTH"),
     };
-    if ([p.id, p.from, p.to, p.start.lat, p.start.lon, p.end.lat, p.end.lon, p.miles, p.yards].every(Number.isFinite) && p.to >= p.from) parts.push(p);
+    if ([p.id, p.from, p.to, p.start.lat, p.start.lon, p.end.lat, p.end.lon, p.miles, p.yards].every(Number.isFinite) && p.to >= p.from) {
+      if (p.from < CLOSED_FROM) parts.push(p);
+    }
     else unusable++;
   }
   return { parts, unusable };
@@ -118,8 +126,8 @@ async function ask(layer: number, q: Record<string, string>) {
   return d;
 }
 
-/** The end of the last year asked for, as the survey's server writes it. */
-const before = (last: number) => `timestamp '${last + 1}-01-02 00:00:00'`;
+/** The end of the last year asked for, or CLOSED_FROM, as the survey's server writes it. */
+const before = (last: number) => `timestamp '${new Date(Math.min(Date.UTC(last + 1, 0, 2), CLOSED_FROM)).toISOString().slice(0, 19).replace("T", " ")}'`;
 
 /** The survey's paths. Rating -1: couldn't be rated; -2: not said to be a tornado's. */
 export async function surveyPaths(last: number): Promise<Survey[]> {
@@ -214,7 +222,7 @@ const stamp = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.sli
  * there's only the first outline, which ends at the first update, and a place would seem to have lost its warning.
  */
 export async function warningsYear(year: number): Promise<Warned[]> {
-  const zip = await kept(`warnings-${year}.zip`, () => get(`${WARNINGS}&addsvs=yes&sts=${year}-01-01T00:00Z&ets=${year + 1}-01-01T00:00Z`));
+  const zip = await kept(`warnings-${year}.zip`, () => get(`${WARNINGS}&addsvs=yes&sts=${year}-01-01T00:00Z&ets=${new Date(Math.min(Date.UTC(year + 1, 0, 1), CLOSED_FROM)).toISOString().slice(0, 16)}Z`));
   const files = Object.fromEntries([...unzip(zip)].map((f) => [f.name.split(".").at(-1)!, f.data]));
   const [dbf, shp] = [files.dbf!(), files.shp!()];
   const [count, head, size] = [dbf.readUInt32LE(4), dbf.readUInt16LE(8), dbf.readUInt16LE(10)];

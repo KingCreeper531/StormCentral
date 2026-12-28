@@ -11,7 +11,7 @@ import { joinParts, matchAll, otherWidth, sameLine, type Official, type Survey }
 import { KNOWN } from "../../src/lib/past-tornadoes/known";
 import type { LatLon } from "../../src/lib/geo";
 import { STATE_ABBR } from "./states";
-import { officialYear, surveyOutlines, surveyPaths, surveyPoints, warningsYear, type Entry, type Warned } from "./sources";
+import { CLOSED_FROM, officialYear, surveyOutlines, surveyPaths, surveyPoints, warningsYear, type Entry, type Warned } from "./sources";
 
 const OUT = "public/tornadoes";
 const FIRST = 2008;
@@ -186,7 +186,7 @@ for (let year = BEFORE; year <= LAST; year++) {
         c[q.rating]!++;
         blocks.set(key, c);
       }
-      const b = [...blocks].filter(([, c]) => c.reduce((a, v) => a + v, 0) >= FEW).map(([key, c]) => [...key.split(",").map(Number), ...c.slice(0, c.findLastIndex((v) => v > 0) + 1)]);
+      const b = [...blocks].sort(([p], [q]) => (p < q ? -1 : 1)).filter(([, c]) => c.reduce((a, v) => a + v, 0) >= FEW).map(([key, c]) => [...key.split(",").map(Number), ...c.slice(0, c.findLastIndex((v) => v > 0) + 1)]);
       if (b.length) x.b = b;
       if (hand) {
         const area = (r: LatLon[]) => Math.abs(r.map(geo.to).reduce((sum, p, i, all) => sum + p[0] * all[(i + 1) % all.length]![1] - all[(i + 1) % all.length]![0] * p[1], 0)) / 2;
@@ -240,6 +240,16 @@ for (const [square, list] of files) {
   if (text.length > most[1]) most = [square, text.length];
   writeFileSync(`${OUT}/${square}.json`, text);
 }
+const until = Math.max(...[...files.values()].flat().map((x) => x.d[0]));
+writeFileSync("src/lib/past-tornadoes/until.json", `${JSON.stringify({ month: new Date((until - 6 * 60) * 60_000).toISOString().slice(0, 7) })}\n`);
+writeFileSync(
+  `${OUT}/README.md`,
+  `Not for building or testing forecasts: these outcomes are closed to them.
+
+Every tornado of NOAA's Storm Events, for the pages of past tornadoes only. Made by scripts/past-tornadoes, not by hand.
+Storms since ${new Date(CLOSED_FROM).toISOString().slice(0, 10)} are left out.
+`,
+);
 writeFileSync(`${OUT}/squares.json`, JSON.stringify([...files.keys()].sort()));
 say(`${looked.length} pairs not joined that may be one tornado: ${looked.join("; ")}`);
 say(`all: ${JSON.stringify(total)}; ${files.size} files, ${(bytes / 1e6).toFixed(1)} MB, the largest ${most[0]} with ${Math.round(most[1] / 1000)} KB`);
