@@ -38,6 +38,14 @@ final class WarningText {
         // A river's flood says which one, how bad it gets and when it's highest (floodLead in src/lib/rivers.ts).
         String river = Rivers.lead(props, now, es);
         String lead = (Rivers.says(props) ? river : says(props, es) + " " + river).trim();
+        // A flash flood called considerable, said once: in English with the bulletin's own line, unless that has the stronger word.
+        String said = Said.detail(props);
+        String tag = considerable(es);
+        if (lead.contains(tag + ".")) {
+            boolean grave = Said.graveFlood(said);
+            if (!es || grave) lead = lead.replace(tag + ".", es ? "Inundaciones repentinas que ponen en peligro la vida." : "").trim();
+            if (!es && !grave) said = said.toLowerCase(Locale.US).startsWith("flash flooding") ? tag + said.substring(14) : (tag + ". " + said).trim();
+        }
         String[] also = also(props, all, now, es);
         String danger = WarningRules.danger(props);
         // On a locked phone some forty letters are read, so what to do comes first, and where, if water is there too:
@@ -66,7 +74,7 @@ final class WarningText {
         else if (!water.isEmpty()) detail = act.isEmpty() ? (own + " " + water).trim() : "";
         else if (!own.isEmpty()) detail = own.trim();
         else {
-            detail = Said.detail(props);
+            detail = said;
             if (es && !detail.isEmpty() && !detail.equals(Said.areas(props))) detail = "En inglés: " + detail;
             detail = Said.cutTo(detail, DETAIL);
         }
@@ -76,6 +84,10 @@ final class WarningText {
         StringBuilder body = new StringBuilder();
         for (String part : parts) if (!part.isEmpty()) body.append(body.length() > 0 ? " " : "").append(part);
         return body.toString();
+    }
+
+    private static String considerable(boolean es) {
+        return es ? "Inundaciones repentinas considerables" : "Considerable flash flooding";
     }
 
     /** The longest that the weather service's own words get. */
@@ -203,7 +215,7 @@ final class WarningText {
         StringBuilder tags = new StringBuilder();
         if (WarningRules.floodEmergency(props)) {
             if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundaciones repentinas" : "Flash flood emergency");
-        } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, es ? "Inundaciones repentinas considerables" : "Considerable flash flooding");
+        } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, considerable(es));
         if (WarningRules.is(props, "tornadoDetection", "OBSERVED")) tag(tags, es ? "Tornado observado" : "Tornado observed");
         else if (WarningRules.tornadoPossible(props)) tag(tags, es ? "Posible tornado" : "Tornado possible");
         if (WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE")) tag(tags, es ? "Destructivo" : "Destructive");

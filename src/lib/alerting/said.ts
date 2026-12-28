@@ -87,7 +87,8 @@ export const isMilder = (a: Parameters<typeof milderIn>[0], told: Record<string,
 export function detailOf(a: Pick<WeatherAlert, "event" | "tags" | "headline" | "description" | "areaDesc">): string {
   const headline = oneLine(headlineOf(a));
   const same = headline ? repeats(headline, a) : "all";
-  const what = same ? gravest(whatIn(a.description, a.event), a) : "";
+  // "Life threatening flash flooding. Thunderstorms producing flash flooding in and around the Museum Fire scar." is one sentence.
+  const what = same ? gravest(whatIn(a.description, a.event), a).replace(/^(life.threatening flash flooding)\. (Thunderstorms|Heavy rain) producing flash flooding\b/i, (_, grave: string, by: string) => `${grave} caused by ${by.toLowerCase()}`) : "";
   return what || (same === "all" ? "" : headline) || oneLine(a.areaDesc || "");
 }
 

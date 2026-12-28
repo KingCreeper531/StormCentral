@@ -195,7 +195,13 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
       ? translate(lang, "From {start}.", { start: from })
       : translate(lang, "From {start} until {time}.", { start: from, time: endBy(clock, Date.parse(end), now, lang, h24, start!) });
   // What the title says already isn't said again.
-  const tags = tagsBeside(a).filter((t) => t !== "PDS").map((t) => (t === "CONSIDERABLE" && /flood/i.test(a.event) ? "Considerable flash flooding" : tagLabel(t)));
+  // A flash flood called considerable, said once: in English with the bulletin's own line, unless that has the stronger word.
+  const line = detailOf(a);
+  const flash = /flood/i.test(a.event) && a.tags.includes("CONSIDERABLE");
+  const grave = /life.threatening/i.test(line);
+  const said = flash && !grave && lang === "en" ? line.replace(/^(flash flooding)?/i, (same) => (same ? "Considerable flash flooding" : "Considerable flash flooding. ")) : line;
+  const tags = tagsBeside(a).filter((t) => t !== "PDS" && !(flash && t === "CONSIDERABLE")).map(tagLabel);
+  if (flash && lang !== "en") tags.push(grave ? "Life-threatening flash flooding" : "Considerable flash flooding");
   const flood = floodLead(a, now, translator(lang));
   const level = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
   if (level && !floodOf(a)) tags.push(level);
@@ -213,7 +219,6 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const passes = near ? translate(lang, near.tornado ? "Tornado around {time} near {place}." : "Storm around {time} near {place}.", { place: place.name.split(",")[0]!.trim(), time: untilBy(clock, near.at, near.at, lang, h24) }) : "";
   // The bulletin's own words are English: to others, what to do in theirs, and only what we have none for with a word before it.
   const own = both || action || act ? " " : lang !== "en" && HURRICANE.has(warningKind(a)) && !a.advice ? whatToDo(a, listed, now, lang) : ownLine(a, translator(lang));
-  const said = detailOf(a);
   const surge = surgeIn(a);
   const water = surge ? translate(lang, surgeSays(surge), surge) : "";
   const detail = (flood ? translate(lang, NOT_THROUGH) : water ? (act ? "" : `${own} ${water}`) : lang === "en" ? said : own || (said && said !== a.areaDesc ? `${translate(lang, "In English:")} ${said}` : said)).replace(/\s+/g, " ").trim();

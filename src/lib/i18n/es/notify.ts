@@ -6,6 +6,7 @@ export const NOTIFY: Record<string, string> = {
   "Do what officials tell you": "Haz lo que digan las autoridades",
   "Shelter now: it's too late to leave": "Refúgiate ahora: ya es tarde para evacuar",
   "Shelter inside, away from windows and water": "Refúgiate adentro, lejos de ventanas y del agua",
+  "Life-threatening flash flooding": "Inundaciones repentinas que ponen en peligro la vida",
   "Considerable flash flooding": "Inundaciones repentinas considerables",
   "Tornado around {time} near {place}.": "Tornado hacia {time} cerca de {place}.",
   "Storm around {time} near {place}.": "Tormenta hacia {time} cerca de {place}.",

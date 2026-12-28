@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { getJson } from "@/lib/api/http";
 import { trueNow } from "@/lib/feeds/true-time";
 import { useAppStore } from "@/store/app-store";
-import { waterFor } from "./alert-checks";
+import { waterFor } from "./water-for";
 
 vi.mock("@/lib/api/http", async (real) => ({ ...(await real<typeof import("@/lib/api/http")>()), getJson: vi.fn() }));
 afterEach(() => vi.mocked(getJson).mockReset());

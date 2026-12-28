@@ -170,11 +170,25 @@ final class Said {
         return oneLine(WarningRules.str(props, "areaDesc"));
     }
 
+    /** "Life threatening flash flooding. Thunderstorms producing flash flooding in and around the Museum Fire scar." is one sentence. */
+    private static final Pattern TWICE = Pattern.compile("(?i)^(life.threatening flash flooding)\\. (Thunderstorms|Heavy rain) producing flash flooding\\b");
+    private static final Pattern GRAVE_FLOOD = Pattern.compile("(?i)life.threatening[^.]*flash flooding");
+
+    private static String once(String what) {
+        Matcher m = TWICE.matcher(what);
+        return m.find() ? m.group(1) + " caused by " + m.group(2).toLowerCase(Locale.US) + what.substring(m.end()) : what;
+    }
+
+    /** Whether the bulletin's own line of a flash flood has a stronger word than the tag "considerable". */
+    static boolean graveFlood(String said) {
+        return GRAVE_FLOOD.matcher(said).find();
+    }
+
     /** What a warning's notification says after the times. */
     static String detail(JSONObject props) {
         String headline = headline(props);
         String same = headline.isEmpty() ? "all" : repeats(headline, props);
-        String what = same.isEmpty() ? "" : gravest(whatIn(WarningRules.str(props, "description"), WarningRules.str(props, "event")), props);
+        String what = same.isEmpty() ? "" : once(gravest(whatIn(WarningRules.str(props, "description"), WarningRules.str(props, "event")), props));
         return !what.isEmpty() ? what : !same.equals("all") ? headline : areas(props);
     }
 
