@@ -1,6 +1,6 @@
 {
- "state": "draft, not frozen",
- "utc": "2026-12-28 11:19",
+ "state": "frozen",
+ "utc": "2026-12-28 11:39",
  "sha256": {
   "README.md": "dfe44cf709dab5e602528f539a4c20dbd243f74434b57f9a19a98248bb267419",
   "compare.py": "a9239b90364d42d34a6a6ed651584034cdf3f8adfb1c5baa1e13e6f64d46f871",
