@@ -8,6 +8,7 @@ import { cellDanger, hailUnseen } from "./feeds/hail-unseen";
 import { nearCanada } from "./abroad";
 import { haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
+import type { Weather } from "./radar/reading-words";
 import { maybeSoon, MINUTES_HOLD, rainKind, unwarned } from "./only-rain";
 import { oneEach } from "./one-each";
 import { placeNow } from "./rotation-told";
@@ -67,11 +68,23 @@ export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number,
 }
 
 /**
+ * What comes down at the place itself now, by the radar picture's own sentence (lib/radar/reading-words `weather`) or by
+ * a storm overhead too weak to count above. "strong": the picture has a strong one here or on its way that the list
+ * doesn't know of, or freezing rain.
+ */
+export function fallsHere(cells: readonly StormCell[], at: LatLon, now: number, weather: Weather | null): "weak" | "strong" | null {
+  if (weather === "storm" || weather === "ice") return "strong";
+  if (weather === "rain" || weather === "snow" || weather === "mix") return "weak";
+  return cells.some((c) => Math.abs(c.lat - at.lat) < 0.5 && stormCourse(c, at, now)?.kind === "over") ? "weak" : null;
+}
+
+/**
  * That in words, and a note under it. Null where a warning speaks: under a tornado's nothing, under another storm's, or
  * while it isn't known whether there is one, nothing that calms. `whole`: the list is recent and has every storm, not
- * only detected rotations; without that nobody says "none".
+ * only detected rotations; without that nobody says "none". `here`: what falls at the place (`fallsHere`): "none is coming"
+ * in the rain speaks of the strong ones only, and of nothing calm beside a strong one that isn't on the list.
  */
-export function stormsNearWords(s: StormsNear, t: Translator, warned: Warned, whole: boolean): { line: string; note: string | null } | null {
+export function stormsNearWords(s: StormsNear, t: Translator, warned: Warned, whole: boolean, here: ReturnType<typeof fallsHere> = null): { line: string; note: string | null } | null {
   if (warned === "here" || warned === "tornado") return null;
   switch (s.is) {
     case "over":
@@ -83,16 +96,16 @@ export function stormsNearWords(s: StormsNear, t: Translator, warned: Warned, wh
     case "unsure":
       return { line: s.n === 1 ? t("Of one storm near enough to reach you it isn't known where it goes.") : t("Of {n} storms near enough to reach you it isn't known where they go.", { n: s.n }), note: null };
   }
-  if (warned || !whole) return null;
-  const note = t("By their motion now. Storms turn, and new ones form.");
+  if (warned || !whole || here === "strong") return null;
+  const note = here ? t("By their motion now. A weaker one can bring rain or snow here. Storms turn, and new ones form.") : t("By their motion now. Storms turn, and new ones form.");
   switch (s.is) {
     case "later":
       return { line: t("A storm is moving toward you, more than an hour away."), note };
     case "close":
       return { line: t("A storm may pass close by you."), note };
     case "near":
-      return { line: t("A storm is near you and moving away. None on the list is coming toward you."), note };
+      return { line: here ? t("A strong storm is near you and moving away. None of the strong ones is coming toward you.") : t("A storm is near you and moving away. None on the list is coming toward you."), note };
     case "none":
-      return { line: t("None of the storms on the list is coming toward you."), note };
+      return { line: here ? t("None of the strong storms is coming toward you.") : t("None of the storms on the list is coming toward you."), note };
   }
 }

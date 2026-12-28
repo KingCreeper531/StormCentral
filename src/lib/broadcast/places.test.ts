@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import "../i18n/all";
-import { fullPlaceName } from "../us-states";
+import { fullPlaceName } from "../us-states-in-text";
 import { motionIn, placeLines, warnedPlaces } from "./places";
 
 const en = translator("en");

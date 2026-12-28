@@ -9,9 +9,10 @@ import { useMagnitude } from "@/hooks/use-magnitude";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { compassWord } from "@/lib/geo";
+import { hailGrows, hailReported } from "@/lib/hail-reported";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import { cellEta, cellHeading, cellSeverity } from "@/lib/feeds/cell-path";
-import { MESO_RANK } from "@/lib/feeds/cell-track";
+import { CELL_OLD_MS, MESO_RANK } from "@/lib/feeds/cell-track";
 import { HAIL_RANGE_KM, hailUnseen } from "@/lib/feeds/hail-unseen";
 import { placeName, reportTitle, type ReportGroup } from "@/lib/feeds/report-words";
 import { reportCounty, REPORT_GROUPS, reportGroup, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
@@ -21,9 +22,9 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { maybeSoon, MINUTES_HOLD } from "@/lib/only-rain";
 import { placeInSentence, whole } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
-import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
+import { ANOTHER_NOTE, anotherCanFollow, COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
 import { listedCells, NEAR_LIST_KM, type ListedCell, type StormOrder } from "@/lib/storm-list";
-import { cellOnlyRain, stormsNear, stormsNearWords } from "@/lib/storms-near";
+import { cellOnlyRain, fallsHere, stormsNear, stormsNearWords } from "@/lib/storms-near";
 import { timeAgo } from "@/lib/time";
 import { TVS_FAR_KM, TVS_NEAR_KM, TVS_TITLE, tvsCells } from "@/lib/tvs-marks";
 import { TVS_CAUTION, TVS_WARNED, TVS_MEANING, tvsNear } from "@/lib/tvs-words";
@@ -35,8 +36,9 @@ import { CELL_COLORS, CELL_LEVEL_LABEL } from "../map/layers/storm-cells-layer";
 import { TvsIcon } from "../map/layers/mark-icons";
 import { REPORT_COLORS, REPORT_GROUP_COLORS } from "../map/layers/storm-reports-layer";
 import { Button, IconButton } from "../ui/button";
-import { EmptyState } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 import { Segmented } from "../ui/segmented";
+import { useWeatherHere } from "./reading-line";
 import { HazardSwatch } from "./alert-list";
 
 const NO_CELLS: readonly StormCell[] = [];
@@ -45,13 +47,14 @@ const NO_WARNINGS: readonly WeatherAlert[] = [];
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const GROUP_LABEL: Record<ReportGroup, string> = { tornado: "Tornado", hail: "Hail", wind: "Wind", flood: "Flood", other: "Other" };
 
-function Fact({ label, tech, children }: { label: string; /** What the radar calls it, for who knows that. */ tech?: string | false | null; children: React.ReactNode }) {
+function Fact({ label, tech, note, children }: { label: string; /** What the radar calls it, for who knows that. */ tech?: string | false | null; /** What to know about it. */ note?: string | null; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="label">{label}</dt>
       <dd className="mt-0.5 text-lg leading-6 font-medium break-words text-ink tabular">
         {children}
         {tech && <span className="block text-xs leading-4 font-normal text-ink-2">{tech}</span>}
+        {note && <span className="mt-1 block text-xs leading-[1.125rem] font-normal text-ink-2">{note}</span>}
       </dd>
     </div>
   );
@@ -108,7 +111,7 @@ export function StormReportDetail({
       <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         {magnitude && <Fact label={r.measured ? t("Measured") : r.measured === false ? t("Estimated") : t("Magnitude")}>{magnitude}</Fact>}
         <Fact label={t("Time")}>{clockIn(timeZone, r.time, t.locale)}</Fact>
-        <div className="col-span-2">
+        <div className="col-span-full">
           <Fact label={t("Location")}>{where || "—"}</Fact>
         </div>
         {r.source && <Fact label={t("Source")}>{t(sourceLabel(r.source))}</Fact>}
@@ -262,6 +265,9 @@ export function StormCellDetail({
   const course = courseUnder(going, warned);
   const comes = course && courseWords(course, t, fmt.distanceKm, untilIn(timeZone, c.time, now, t));
   const { tvs } = c;
+  // Most hail reported is smaller than the radar's size, and most small hail stays small: said only where no warning holds, or may.
+  const calm = at === "calm" && !warned;
+  const hailNote = calm ? (hailReported(c.maxHailIn, t, fmt.units) ?? (now - Date.parse(c.time) <= CELL_OLD_MS ? hailGrows(c.maxHailIn, t, fmt.units) : null)) : null;
   // The weather service gives VIL out to there, and calls it too high for some storms before that already.
   const tooFar = (c.rangeKm ?? 0) > HAIL_RANGE_KM;
   // The minutes are bold: split the sentence around them.
@@ -282,7 +288,7 @@ export function StormCellDetail({
       <div>
         {comes && <p className="mb-0.5 text-lg leading-6 font-semibold text-ink tabular">{comes.line}</p>}
         <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
-        {comes?.note && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t(COURSE_NOTE)}</p>}
+        {comes?.note && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{[t(COURSE_NOTE), !warned && anotherCanFollow(c, location, now, cells) && t(ANOTHER_NOTE)].filter(Boolean).join(" ")}</p>}
         {look && <p className="mt-1 text-sm leading-[1.375rem] text-ink">{look}</p>}
       </div>
       {at === "warned" && <p className="text-sm leading-[1.375rem] font-semibold text-ink">{t("An official warning is in effect where this storm is.")}</p>}
@@ -306,7 +312,7 @@ export function StormCellDetail({
         <Fact label={t("Rain")} tech={c.maxDbz != null && t("{n} dBZ at its strongest", { n: Math.round(c.maxDbz) })}>{c.maxDbz != null ? t(rainWord(c.maxDbz, c.hailProb)) : "—"}</Fact>
         <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? t("Toward the {dir}, {speed}", { dir: t(compassWord(cellHeading(c.motion))), speed: fmt.wind(c.motion.speedKt * KT_TO_MS) }) : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
         <div className="col-span-full">
-          <Fact label={t("Hail")} tech={hailUnseen(c) ? t("Too far from the radar to tell hail.") : c.hailProb != null && (c.severeHailProb != null ? t("{n}% chance of hail in this storm, {m}% of large hail", { n: c.hailProb, m: c.severeHailProb }) : t("{n}% chance of hail in this storm", { n: c.hailProb }))}>
+          <Fact label={t("Hail")} note={hailNote} tech={hailUnseen(c) ? t("Too far from the radar to tell hail.") : c.hailProb != null && (c.severeHailProb != null ? t("{n}% chance of hail in this storm, {m}% of large hail", { n: c.hailProb, m: c.severeHailProb }) : t("{n}% chance of hail in this storm", { n: c.hailProb }))}>
             {hailUnseen(c) ? t("Not known") : c.maxHailIn != null && c.maxHailIn > 0 ? hailSize(c.maxHailIn, fmt.precip, t) : c.hailProb === 0 ? sentence(t("none")) : "—"}
           </Fact>
         </div>
@@ -499,7 +505,9 @@ export function StormCellList({
   const far = abroad && top.every((x) => x.km > NEAR_CELL_KM);
   const weak = far && !rotationsOnly && cells.some((c) => haversineKm(location, c) <= NEAR_CELL_KM);
   const none = coming.is === "none";
-  const said = stormsNearWords(coming, t, warned, !waits && !rotationsOnly);
+  const weather = useWeatherHere();
+  const here = useMemo(() => fallsHere(known ?? cells, location, now, weather), [known, cells, location, now, weather]);
+  const said = stormsNearWords(coming, t, warned, !waits && !rotationsOnly, here);
   const answer = said && (
     <div className="px-4 pt-0.5 pb-2.5">
       <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{said.line}</p>

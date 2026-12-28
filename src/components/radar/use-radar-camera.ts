@@ -37,6 +37,8 @@ function boundsOf(g: PolygonalGeometry): Bounds {
   ];
 }
 
+/** What was picked is shown no nearer than this: a storm needs what's around it. */
+const MOST_ZOOM = 9;
 /**
  * The map's camera: its padding follows what covers the map, so centring and framing use the part people can see;
  * and `showPoint`/`showArea` frame what was picked in a list. While `framed`, the map shows a view of
@@ -45,7 +47,7 @@ function boundsOf(g: PolygonalGeometry): Bounds {
  */
 export function useRadarCamera(map: MlMap | null, padding: Padding, framed: boolean, reframe: () => void, bar = 0) {
   /** A request to frame bounds, not from further away than now if `near`; `n` makes repeat requests for the same bounds distinct. */
-  const [request, setRequest] = useState<{ bounds: Bounds; near: boolean; n: number } | null>(null);
+  const [request, setRequest] = useState<{ bounds: Bounds; near: boolean; most: number; n: number } | null>(null);
   const done = useRef(0);
   /** The map whose padding has been set before. */
   const padded = useRef<MlMap | null>(null);
@@ -85,8 +87,8 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
         // Fit inside the padded area with a 32 px margin, then animate camera and padding together.
         const margin = { top: pad.top + 32, right: pad.right + 32, bottom: pad.bottom + 32, left: pad.left + 32 };
         const cam =
-          map.cameraForBounds(request.bounds, { padding: margin, absolutePadding: true, maxZoom: 9 }) ??
-          map.cameraForBounds(request.bounds, { padding: pad, absolutePadding: true, maxZoom: 9 });
+          map.cameraForBounds(request.bounds, { padding: margin, absolutePadding: true, maxZoom: request.most }) ??
+          map.cameraForBounds(request.bounds, { padding: pad, absolutePadding: true, maxZoom: request.most });
         if (cam?.center) {
           map.flyTo({ center: cam.center, zoom: request.near ? Math.max(cam.zoom ?? 0, map.getZoom()) : cam.zoom, padding: pad, duration: 900, essential: true });
           return;
@@ -116,9 +118,10 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
     };
   }, [map, padding, request, framed, bar]);
 
-  const show = useCallback((bounds: Bounds, near = false) => setRequest((r) => ({ bounds, near, n: (r?.n ?? 0) + 1 })), []);
+  const show = useCallback((bounds: Bounds, near = false, most = MOST_ZOOM) => setRequest((r) => ({ bounds, near, most, n: (r?.n ?? 0) + 1 })), []);
   /** Centres the map on a point with `d` degrees to each side in view; `near`: closer in already, it stays that close. */
   const showPoint = useCallback((p: { lat: number; lon: number }, { d = 0.6, near = true } = {}) => show([[p.lon - d, p.lat - d], [p.lon + d, p.lat + d]], near), [show]);
-  const showArea = useCallback((g: PolygonalGeometry) => show(boundsOf(g)), [show]);
+  /** All of an area, as near as it fits but no nearer than `most`. */
+  const showArea = useCallback((g: PolygonalGeometry, most?: number) => show(boundsOf(g), false, most), [show]);
   return { showPoint, showArea };
 }

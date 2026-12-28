@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import "./all";
-import { suspensionText, PERMANENT_SUSPENSION } from "../community";
+import { suspensionText, PERMANENT_SUSPENSION } from "../community-more";
 import { stormTitle } from "../feeds/tropical-parse";
 import { satelliteLabel } from "../radar/satellite";
 import { timeAgo } from "../time";

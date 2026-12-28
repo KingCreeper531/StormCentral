@@ -27,7 +27,8 @@ import { describeCode } from "@/lib/weather/wmo";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { Meter } from "../ui/meter";
-import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { ErrorNote, Skeleton } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 import { Figure, LEAD_FIGURE, Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 

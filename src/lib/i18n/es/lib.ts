@@ -74,6 +74,7 @@ export const LIB: Record<string, string> = {
   Overcast: "Nublado",
   Fog: "Niebla",
   "Freezing fog": "Niebla helada",
+  "Drifting snow": "Nieve arrastrada por el viento",
   "Light drizzle": "Llovizna ligera",
   Drizzle: "Llovizna",
   "Heavy drizzle": "Llovizna fuerte",

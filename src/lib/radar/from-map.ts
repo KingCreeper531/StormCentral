@@ -1,5 +1,6 @@
 /** The estimate's wider picture put together from what the map has loaded anyway. For the worker (nowcast.worker.ts). The sentence (reading.ts) has a picture of its own: one way of reading is easier to keep right than two. */
-import { latToY, lonToX, tilesFor, WORLD_M, type Grid, type NowcastSource } from "./nowcast-view";
+import { latToY, lonToX, WORLD_M, type Grid, type NowcastSource } from "./nowcast-view";
+import { tilesFor } from "./nowcast-tiles";
 
 /**
  * The tiles' pixels against the grid's, at most. Measured with the sentence: read from tiles twice as fine, 4 of 38 rainy places said something else

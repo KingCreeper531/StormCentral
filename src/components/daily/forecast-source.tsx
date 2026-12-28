@@ -4,6 +4,7 @@ import { ChevronDown, KeyRound } from "lucide-react";
 import { useState } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useDialogPart } from "@/hooks/use-dialog-part";
+import { usePart } from "@/hooks/use-part";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { FORECAST_SOURCES, forecastSource, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
 import { trueTime } from "@/lib/feeds/true-time";
@@ -12,12 +13,13 @@ import { dataFrom } from "@/lib/own-age";
 import { ownOffered } from "@/lib/own-offered";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
-import { RecordLine } from "../record/record-line";
 import { Button } from "../ui/button";
 import { ErrorNote } from "../ui/misc";
 import { ForecastNotice } from "./forecast-notice";
 import { rich } from "./rich";
 
+/** It waits for an answer of our server anyway, below everything else: nothing stands there until both are in. */
+const loadRecordLine = () => import("../record/record-line").then((m) => m.RecordLine);
 /** Few people ever open it: its code comes then. */
 const loadKeyForm = () => import("./google-key-form").then((m) => m.GoogleKeyForm);
 
@@ -40,6 +42,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const checking = loading && source === "google" && hasKey && f.source !== "google";
   const showKey = source === "google" && (!hasKey || keyOpen);
   const { Part: KeyForm, failed: noForm } = useDialogPart(loadKeyForm, showKey);
+  const { Part: RecordLine } = usePart(loadRecordLine, !!f.mixed);
   const minutes = Math.max(0, Math.round((now - f.fetchedAt) / 60_000));
   const from = f.source && isForecastSourceId(f.source) ? t(forecastSource(f.source).short) : f.source === "nws" ? "NWS" : f.source === "eccc" ? "Environment Canada" : f.mixed ? t("NOAA via Open-Meteo") : "Open-Meteo";
   const chosen = forecastSource(source);
@@ -83,7 +86,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
         )}
       </div>
       {/* Only the mix is counted, not the other sources in the list. */}
-      {f.mixed && <RecordLine />}
+      {f.mixed && RecordLine && <RecordLine />}
       {showKey && KeyForm && <KeyForm onDone={() => setKeyOpen(false)} />}
       {showKey && noForm && <ErrorNote error={new TypeError("offline")} what="the form" />}
       {checking && !showKey && (

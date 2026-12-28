@@ -12,7 +12,7 @@ async function takes(at: unknown, from: unknown) {
   Object.defineProperty(document, "activeElement", { value: at, configurable: true });
   const focus = vi.fn();
   const Panel = () => {
-    const ref = useRef({ focus, contains: () => false } as unknown as HTMLElement);
+    const ref = useRef({ focus, scrollIntoView: vi.fn(), contains: () => false } as unknown as HTMLElement);
     usePanelFocus(ref, "draw");
     return null;
   };

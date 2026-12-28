@@ -1,7 +1,7 @@
 "use client";
 
 import { Meter } from "@/components/ui/meter";
-import { suspensionText, TIERS } from "@/lib/community";
+import { suspensionText, TIERS } from "@/lib/community-more";
 import { useT } from "@/lib/i18n/use-t";
 
 /** The profile page's text that needs the app language (the page itself renders on the server). */

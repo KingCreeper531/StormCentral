@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { Section, Sections } from "@/components/ui/section";
-import { TIERS } from "@/lib/community";
+import { TIERS } from "@/lib/community-more";
 import { useT } from "@/lib/i18n/use-t";
 
 const PROSE = "text-sm leading-[1.3125rem] text-ink-2";

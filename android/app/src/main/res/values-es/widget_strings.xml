@@ -33,6 +33,7 @@
     <string name="widget_cond_partly_cloudy">Parcialmente nublado</string>
     <string name="widget_cond_overcast">Nublado</string>
     <string name="widget_cond_fog">Niebla</string>
+    <string name="widget_cond_drifting_snow">Nieve arrastrada</string>
     <string name="widget_cond_drizzle">Llovizna</string>
     <string name="widget_cond_rain">Lluvia</string>
     <string name="widget_cond_rain_and_snow">Lluvia y nieve</string>

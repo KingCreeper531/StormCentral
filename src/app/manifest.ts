@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { FRAME_COLOR } from "@/lib/theme";
+import { FRAME_COLOR } from "@/lib/theme-boot";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

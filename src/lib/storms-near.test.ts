@@ -6,7 +6,7 @@ import "./i18n/all";
 import { translator } from "./i18n/core";
 import { incomingStorms } from "./storm-eta";
 import type { Warned } from "./storm-course";
-import { cellOnlyRain, stormsNear, stormsNearWords } from "./storms-near";
+import { cellOnlyRain, fallsHere, stormsNear, stormsNearWords } from "./storms-near";
 
 const HOME = { lat: 41.52, lon: -72.08 };
 const NOW = Date.parse("2026-12-25T06:30:00Z");
@@ -71,6 +71,26 @@ describe("whether any storm comes", () => {
           const c = storm(side, km, from, 40);
           if (incomingStorms([c], HOME, NOW, { inside: () => false, clear: () => true }).length) expect(["comes", "over"]).toContain(is(c).is);
         }
+  });
+  it("speaks of the strong ones only while it rains at the place, and of nothing calm beside a strong one the list doesn't have", () => {
+    const shower = storm(0, 2, 270, 20, { maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 38 });
+    const list = [AWAY(), shower];
+    expect(is(...list)).toEqual({ is: "none" });
+    const here = (weather: Parameters<typeof fallsHere>[3], cells = list) => fallsHere(cells, HOME, NOW, weather);
+    expect(here(null)).toBe("weak");
+    expect(here("dry", [AWAY()])).toBeNull();
+    expect(here("soon", [AWAY()])).toBeNull();
+    for (const w of ["rain", "snow", "mix"] as const) expect(here(w, [AWAY()])).toBe("weak");
+    for (const w of ["storm", "ice"] as const) expect(here(w)).toBe("strong");
+    // Seen over the place half an hour ago: nobody knows.
+    expect(here(null, [{ ...shower, time: new Date(NOW - 30 * 60_000).toISOString() }])).toBeNull();
+    const say = (s: Parameters<typeof stormsNearWords>[0], h: ReturnType<typeof fallsHere>) => stormsNearWords(s, translator("en"), null, true, h)?.line ?? null;
+    expect(say({ is: "none" }, "weak")).toBe("None of the strong storms is coming toward you.");
+    expect(say({ is: "near" }, "weak")).toBe("A strong storm is near you and moving away. None of the strong ones is coming toward you.");
+    for (const s of ["none", "near", "close", "later"] as const) expect(say({ is: s }, "strong")).toBeNull();
+    // What alarms stays as it is.
+    for (const h of ["weak", "strong"] as const) expect([say({ is: "over" }, h), say({ is: "unsure", n: 1 }, h)]).toEqual([say({ is: "over" }, null), say({ is: "unsure", n: 1 }, null)]);
+    for (const s of ["none", "near"] as const) expect(stormsNearWords({ is: s }, translator("es"), null, true, "weak")!.line).not.toBe(say({ is: s }, "weak"));
   });
   it("has each sentence in Spanish, and none that calms under a warning or from half a list", () => {
     const all = [{ is: "over" }, { is: "comes", n: 1, eta: 9 }, { is: "comes", n: 2, eta: 9 }, { is: "unsure", n: 1 }, { is: "unsure", n: 3 }, { is: "later" }, { is: "close" }, { is: "near" }, { is: "none" }] as const;

@@ -589,6 +589,8 @@ final class WeatherWidgetData {
                 return "\u26C5";
             case 3:
                 return "\u2601\uFE0F";
+            case 36:
+                return "\uD83C\uDF2C\uFE0F";
             case 45:
             case 48:
                 return "\uD83C\uDF2B\uFE0F";
@@ -639,6 +641,9 @@ final class WeatherWidgetData {
                 break;
             case 3:
                 res = R.string.widget_cond_overcast;
+                break;
+            case 36:
+                res = R.string.widget_cond_drifting_snow;
                 break;
             case 45:
             case 48:
