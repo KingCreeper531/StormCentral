@@ -12,7 +12,7 @@ import { barePage } from "./test-page";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-23T18:08:00Z");
-const world = vi.hoisted(() => ({ now: 0, renewal: "ok" as "ok" | "failed" | "never", online: true, noaa: true, iem: true, weak: false, later: false, times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
+const world = vi.hoisted(() => ({ draws: true, now: 0, renewal: "ok" as "ok" | "failed" | "never", online: true, noaa: true, iem: true, weak: false, later: false, times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
 vi.mock("./radar-queries", () => {
   const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
   // The same object until something about it changes, as React Query has it.
@@ -26,6 +26,7 @@ vi.mock("./use-mosaic-areas", () => {
   const [areas, beside] = [{ area: "conus", seen: true, others: [], abroad: [], lower48: true, canada: false }, { beside: [], missing: [] }];
   return { useMosaicAreas: () => areas, useBeside: () => beside };
 });
+vi.mock("@/lib/map/can-draw", () => ({ useCanDraw: () => world.draws }));
 vi.mock("./use-now", () => ({ useNow: () => world.now }));
 vi.mock("./use-online", () => ({ useOnline: () => world.online }));
 vi.mock("@/lib/radar/noaa", async (real) => ({ ...(await real<object>()), noaaTilesUsable: async () => world.noaa }));
@@ -60,7 +61,7 @@ const estimate = () => Array.from({ length: 6 }, (_, i) => ({ id: `nowcast-${i}`
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
-  Object.assign(world, { now: 0, renewal: "ok", online: true, noaa: true, iem: true, weak: false });
+  Object.assign(world, { draws: true, now: 0, renewal: "ok", online: true, noaa: true, iem: true, weak: false });
   const kept = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
   world.times = Array.from({ length: 6 }, (_, i) => new Date(NOW - (5 - i) * 6 * MIN).toISOString());
@@ -86,6 +87,17 @@ it("starts as soon as a second scan is in, whatever else comes in meanwhile", as
   await draw();
   await status((_, i) => i === 5 || i === 4);
   await pass(120);
+  expect(loop.drawn.index).toBe(4);
+});
+
+it("stands still where the device can't draw a map, whatever is pressed, and still steps", async () => {
+  world.draws = false;
+  await draw();
+  await status(() => true);
+  await act(async () => loop.toggle());
+  await pass(20_000);
+  expect([loop.playing, loop.drawn.index]).toEqual([false, 5]);
+  await act(async () => loop.step(-1));
   expect(loop.drawn.index).toBe(4);
 });
 
