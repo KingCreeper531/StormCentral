@@ -94,8 +94,8 @@ export interface RadarLoop {
   newestOnly: boolean;
   /** With `newestOnly`: the frame somebody has stepped to, while its pictures load; else -1. The one before stays on the map, and in the bar with its own time. */
   going: number;
-  /** That frame's pictures failed. They're asked for again with the next scan. */
-  goingFailed: boolean;
+  /** The frame it's going to, or else the one in view, when nothing but errors came for it: an empty map there isn't a dry one. It's asked for again with the next scan. */
+  lost: RadarFrame | undefined;
   /** Another layer at the loop's times loads something for the frame it is going to: the loop goes there once all of it is in. */
   onWait: (layer: string, waits: boolean) => void;
   ready: boolean[];
@@ -498,6 +498,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const oldAt = frames.findLast((f, i) => !f.forecast && ready[i])?.time ?? lastScan;
   const shade = look === "color" && last!.oldLook(oldAt!, now) !== "color" ? "gray" : look;
 
+  const aim = going < 0 ? drawn.index : going;
+
   return {
     frames: shown,
     index: named ? drawn.index : 0,
@@ -520,7 +522,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     playing: playing && !unavailable,
     newestOnly,
     going: named ? going : -1,
-    goingFailed: going >= 0 && !!failed[going],
+    lost: failed[aim] ? shown[aim] : undefined,
     onWait,
     ready: named ? ready : NOT_READY,
     buffered: named ? ready.filter(Boolean).length : 0,

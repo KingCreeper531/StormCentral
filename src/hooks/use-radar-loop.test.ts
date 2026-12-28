@@ -292,7 +292,7 @@ it("stands on the newest scan where data is saved, and plays with the older ones
   // One that fails doesn't leave an empty map either.
   await act(async () => loop.setIndex(0));
   await act(async () => loop.onStatus({ ready: loop.drawn.frames.map(newest), failed: loop.drawn.frames.map((_, i) => i === 0), loaded: 1, total: loop.drawn.frames.length, pictures: true }));
-  expect(loop).toMatchObject({ going: 0, goingFailed: true, index: 5 });
+  expect(loop).toMatchObject({ going: 0, lost: { id: loop.drawn.frames[0]!.id }, index: 5 });
   await act(async () => loop.toggle());
   expect(loop).toMatchObject({ playing: true, newestOnly: false, going: -1 });
   await status(() => true);
@@ -449,4 +449,19 @@ it("takes the model's frames from the run that's there, each at its own time, an
   await draw();
   await status(() => true);
   expect([model().length, loop.noModel]).toEqual([0, "missing"]);
+});
+
+it("names the frame in view when nothing but errors came for it, and which one that is", async () => {
+  const forecast = loop.drawn.frames.findLastIndex((f) => f.forecast);
+  const bad = (which: number[]) => act(async () => loop.onStatus({ ready: loop.drawn.frames.map((_, i) => !which.includes(i)), failed: loop.drawn.frames.map((_, i) => which.includes(i)), loaded: 1, total: loop.drawn.frames.length, pictures: true }));
+  await act(async () => loop.setIndex(forecast));
+  await bad([2]);
+  expect(loop.lost).toBeUndefined();
+  await bad([2, forecast]);
+  expect(loop.lost).toMatchObject({ forecast: true, time: loop.drawn.frames[forecast]!.time });
+  await act(async () => loop.setIndex(2));
+  expect(loop.lost).toBe(loop.drawn.frames[2]);
+  // Tried again, and it's here.
+  await bad([]);
+  expect(loop.lost).toBeUndefined();
 });
