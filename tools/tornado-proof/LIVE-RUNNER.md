@@ -13,7 +13,8 @@ For whoever sets the server up. Written 2026-12-28, 23:45 UTC, by the keeper. Th
 | Download | about 90 MB in a quiet hour, 550 in a stormy one, 900 at worst; **65 to 75 GB a month** | much less in winter, up to 7 GB on the biggest day |
 | Disk | a few MB a day to keep, about 5 GB to work with: **set 20 GB aside** | 10 GB |
 
-- **"About 1 GB" was version 1 alone.** If the server can't spare 4.5 GB beside its other work, say so before anything is built on it. Then version 1 runs alone; nothing else may be squeezed for it.
+- **The memory isn't promised yet.** The app's work comes first on that server. It is decided by January 25, 2027, with numbers from the trial week. The joining session tries to press both versions under 2.5 GB with the same marks; the limits here are set anew then. If there isn't room for both, version 1 runs alone.
+- **If the app's own server fails,** this one stands in for it: stop the runner at once, start it again afterwards. Nobody has to ask.
 - The program uses `/dev/shm` for files that live for seconds. They count as memory; 1 GB is enough.
 - *Not known yet:* how fast the American stores answer from Europe. The replays and the trial week will show it. A calculation should be done within 30 seconds, also on a stormy day.
 
@@ -44,7 +45,7 @@ After=network-online.target time-sync.target
 ```
 (`StartLimitIntervalSec` and `After` belong under `[Unit]`.) It starts by itself after a reboot, reads back the last two hours and goes on. Missed time is never made up: **a missed hour counts against the models,** so a quick restart matters more than a clean one.
 
-**Work on the server that needs a restart:** Tuesdays between 13 and 16 UTC, from the registration on. Urgent security updates at any time. Never moved because of the weather, and please don't check the weather for it. Automatic reboots off, or in that window.
+**Work on the server that needs a restart:** Tuesdays between 13 and 16 UTC, from the registration on. Urgent security updates at any time. Never moved because of the weather, and please don't check the weather for it. Automatic restarts for security updates may stay, at a fixed time (09:30 UTC at the earliest); write the time down and don't move it afterwards.
 
 ## What you may see, and what not
 
@@ -65,8 +66,8 @@ After=network-online.target time-sync.target
 - Delete nothing before the keeper says so (about the end of 2027).
 
 ## The order
-1. You: the user, clock, packages and the memory limit, and one line on whether 4.5 GB are really free.
+1. You: the user, clock and packages; the memory limit once it is decided.
 2. The joining session: the archive with its checksum. They get no access; you run what they send.
 3. **Replays** of three open days on this server, for both versions together. Their output may be read and goes to the joining session and the keeper.
-4. **Seven days of trial** on real weather, by January 31, 2027. The program keeps only times, sizes and errors, and those are deleted before the first day.
+4. **Seven days of trial** on real weather, done by January 25, 2027, so that the memory can be decided. The program keeps only times, sizes and errors, and those are deleted before the first day.
 5. The keeper publishes the registration, at least 24 hours before the first day: **February 1, 2027, 12 UTC.**

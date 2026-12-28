@@ -48,10 +48,10 @@ One file for each calculation and version, also when there is no storm and when 
 
 ## 5. When the server or a source is down
 - **A missed hour counts against us.** There are no marks in it, and every tornado in it is missed. ProbTor, TVS and the warnings go on counting.
-- That holds for every reason: a crash, a power cut, an update, a source that is down, our own mistake.
+- That holds for every reason: a crash, a power cut, an update, a source that is down, our own mistake. **Also when the server is needed for something else:** if the app's own server fails, this one stands in for it, and the runner is stopped for that time. The app comes first; the hours count as missed.
 - **If one source is missing,** the program does what the frozen one does without it and writes that down.
 - **After a restart** the program reads back what it needs. What it writes from then on counts, even if it isn't quite warm yet.
-- **Planned work on the server** is done on Tuesdays between 13 and 16 UTC, or at any time if it is urgent for safety. It is never moved because of the weather, in neither direction.
+- **Planned work on the server** is done on Tuesdays between 13 and 16 UTC, or at any time if it is urgent for safety. Its security updates may restart it by themselves, at 09:30 UTC at the earliest, for a few minutes. None of it is ever moved because of the weather, in neither direction, and all of it counts as missed time.
 - Beside the result stands a second count of only the hours in which it was running, with the share of time it ran. **It decides nothing.**
 
 ## 6. What makes a version pass
@@ -86,3 +86,4 @@ Every file, stamp, mark and tornado is published with the result, right or wrong
 ---
 *Changes:*
 - 2026-12-28 23:51 UTC: part 2 says when a replay passes, and part 6 that late grids are no excuse. Asked for by the joining session, before the keeper had seen a replay of the finished program. Known by then: with an unfinished one 97 (path 1's rows) and 89 of 100 (path 2's) were equal on 2023-03-31, a day with many late grids, and 96 to 100 on two others.
+- 2026-12-28 23:52 UTC: part 5 names two more reasons that count as missed time, the app's right of way on the server and restarts for security updates. Asked for by the parent session.
