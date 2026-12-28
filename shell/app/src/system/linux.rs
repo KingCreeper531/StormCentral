@@ -1,6 +1,6 @@
 //! For working on the app on a Linux computer. People there have the Electron app.
 use super::Seen;
-use crate::{Proxy, updates::How};
+use crate::{Proxy, outside::OutsideGo, updates::How};
 use std::{path::{Path, PathBuf}, process::Command, rc::Rc};
 use storm_core::{address::Home, bridge::Note, files::Log, places::{Monitor, Rect}};
 use tao::{platform::unix::WindowExtUnix, window::{Icon, Window}};
@@ -81,6 +81,6 @@ pub fn dress(v: &WebView, _: &Home, say: Rc<dyn Fn(Seen)>) {
     });
     v.webview().connect_web_process_terminated(move |_, why| say(Seen::Gone { all: false, why: format!("{why:?}") }));
 }
-pub fn dress_outside(v: &WebView, say: Rc<dyn Fn(String)>) {
-    v.webview().connect_load_failed(move |_, _, _, e| { if !e.matches(webkit2gtk::NetworkError::Cancelled) { say(e.message().into()) } true });
+pub fn dress_outside(v: &WebView, say: Rc<dyn Fn(OutsideGo)>) {
+    v.webview().connect_load_failed(move |_, _, _, e| { if !e.matches(webkit2gtk::NetworkError::Cancelled) { say(OutsideGo::Failed(e.message().into())) } true });
 }

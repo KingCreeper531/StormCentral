@@ -51,7 +51,7 @@ console.log("The place");
 const at0 = await a.later("new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude }), (e) => ok({ code: e.code }), { timeout: 8000 }))");
 console.log(`  ${JSON.stringify(at0)}`);
 // A test computer mostly doesn't know where it is. Refused (1) would be the shell's doing on Windows; a Mac asks its person.
-check(at0?.v && (process.platform === "darwin" || at0.v.code !== 1), "the page may ask for it", at0);
+check(at0?.v && (process.platform !== "win32" || at0.v.code !== 1), "the page may ask for it", at0);
 
 console.log("Pop-outs");
 await a.say(`(window.w1 = window.open("/pro-window?view=p2&ws=1", "stormcentral-pro-1-p2", "popup,width=960,height=720"), 1)`);
@@ -113,6 +113,14 @@ check((await a.say("typeof stormcentralDesktop")) === "undefined", "that page ha
 await s.up();
 check((await until(() => a.say("document.querySelector('h1')?.textContent"), (t) => t === "App", 40)) === "App", "and comes back by itself");
 check((await a.later("stormcentralDesktop.getSettings()"))?.v?.closeToTray === true, "with its bridge");
+
+if (process.platform === "win32") {
+  s.sick(true);
+  await a.say("(location.reload(), 1)");
+  check(/reach Storm|conectar con Storm/.test((await until(() => a.say("document.querySelector('h1')?.textContent"), (t) => /reach Storm|conectar con Storm/.test(t ?? ""), 20)) ?? ""), "a server that only answers with an error counts as gone");
+  s.sick(false);
+  await until(() => a.say("document.querySelector('h1')?.textContent"), (t) => t === "App", 40);
+}
 
 console.log("The next start");
 const last = (await a.windows()).main;

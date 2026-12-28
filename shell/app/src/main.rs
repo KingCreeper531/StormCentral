@@ -90,6 +90,7 @@ pub fn token() -> String {
 enum Stage {
     Splash,
     App,
+    Backup,
     Offline,
 }
 
@@ -663,10 +664,12 @@ impl App {
         // Whatever it shows: this version works here.
         system::works();
         if self.home.has(url) {
-            if m.stage.get() != Stage::App {
+            // Its backup is the website: no bridge there, so nothing to hear from it either (look).
+            let stage = if self.home.is_main(url) { Stage::App } else { Stage::Backup };
+            if m.stage.get() != stage {
                 self.log.say("the app is loaded");
                 m.heard.set(Instant::now());
-                m.stage.set(Stage::App);
+                m.stage.set(stage);
             }
             // Nothing for the page to take over, but something to say.
             if !self.moving.done && self.moving.script.is_none() && self.home.is_main(url) {
@@ -755,7 +758,13 @@ impl App {
                 }
             }
             "about" => system::tell(self.parent(), &format!("Storm Central {}", updates::VERSION), &format!("{}\n\n{}\n{} {}", w.about_why, self.home.url, system::VIEW, wry::webview_version().unwrap_or_default())),
-            "close" => { if let Some(id) = self.main.as_ref().map(|m| m.window.id()) { self.window(id, WindowEvent::CloseRequested) } }
+            "close" => {
+                let front = |w: &Window| w.is_focused().then(|| w.id());
+                let id = self.outside.as_ref().and_then(|o| front(&o.window)).or_else(|| self.panes.open.borrow().iter().find_map(|p| front(&p.window))).or(self.main.as_ref().map(|m| m.window.id()));
+                if let Some(id) = id {
+                    self.window(id, WindowEvent::CloseRequested);
+                }
+            }
             "reload" => { if let Some(m) = &self.main { let _ = m.view.reload(); } }
             "tools" => { if let Some(m) = &self.main { m.view.open_devtools() } }
             "zoom-in" | "zoom-out" | "zoom-reset" => {

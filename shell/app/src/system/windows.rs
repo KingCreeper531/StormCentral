@@ -1,6 +1,6 @@
 //! Windows: WebView2, the engine Edge has.
 use super::Seen;
-use crate::{Proxy, updates::How, words::words};
+use crate::{Proxy, outside::OutsideGo, updates::How, words::words};
 use std::result::Result;
 use std::{cell::RefCell, collections::HashMap, ffi::c_void, path::{Path, PathBuf}, process::Command, rc::Rc, sync::Arc};
 use storm_core::{address::{self, Home}, bridge::Note, files::Log, pages, places::{Monitor, Rect}};
@@ -471,7 +471,7 @@ fn dress_any(v: &ICoreWebView2, home: Option<Home>, say: Rc<dyn Fn(Seen)>) -> wi
     unsafe {
         // Edge's own page for that would show for a moment before ours.
         v.Settings()?.SetIsBuiltInErrorPageEnabled(false)?;
-        let s = say.clone();
+        let (s, ours) = (say.clone(), home.clone());
         // Which page it was: Source is still the one before.
         let asked = Rc::new(RefCell::new(String::new()));
         let at = asked.clone();
@@ -484,10 +484,14 @@ fn dress_any(v: &ICoreWebView2, home: Option<Home>, say: Rc<dyn Fn(Seen)>) -> wi
             let (mut ok, mut status) = (BOOL(1), COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN);
             a.IsSuccess(&mut ok)?;
             a.WebErrorStatus(&mut status)?;
-            // A 404 or 502 has a page of its own to show; one replaced by another isn't a failure.
+            // Another site's 404 has a page of its own to show. Our server's 502 has too, and nothing on it watches for warnings.
+            // One replaced by another isn't a failure.
             let mut http = 0;
             if let Ok(a) = a.cast::<ICoreWebView2NavigationCompletedEventArgs2>() { a.HttpStatusCode(&mut http)?; }
-            if !ok.as_bool() && http == 0 && status != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED {
+            let down = http >= 500 && ours.as_ref().is_some_and(|h| h.has(&asked.borrow()));
+            if down {
+                s(Seen::Failed { url: asked.borrow().clone(), why: format!("HTTP {http}") });
+            } else if !ok.as_bool() && http == 0 && status != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED {
                 s(Seen::Failed { url: asked.borrow().clone(), why: why(status).into() });
             }
             Ok(())
@@ -557,12 +561,27 @@ pub fn dress(v: &WebView, home: &Home, say: Rc<dyn Fn(Seen)>) {
     }
 }
 
-pub fn dress_outside(v: &WebView, say: Rc<dyn Fn(String)>) {
+pub fn dress_outside(v: &WebView, say: Rc<dyn Fn(OutsideGo)>) {
     let view = v.webview();
+    let failed = say.clone();
     let _ = dress_any(&view, None, Rc::new(move |s| match s {
-        Seen::Failed { why, .. } | Seen::Gone { why, .. } => say(why),
+        Seen::Failed { why, .. } | Seen::Gone { why, .. } => failed(OutsideGo::Failed(why)),
         _ => {}
     }));
+    unsafe {
+        // Ctrl+W, as in a browser. The way back (Alt+Left) and reloading are WebView2's own.
+        let _ = v.controller().add_AcceleratorKeyPressed(&AcceleratorKeyPressedEventHandler::create(Box::new(move |_, a| {
+            let Some(a) = a else { return Ok(()) };
+            let (mut kind, mut key) = (COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP, 0);
+            a.KeyEventKind(&mut kind)?;
+            a.VirtualKey(&mut key)?;
+            if kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && key == u32::from(b'W') && windows::Win32::UI::Input::KeyboardAndMouse::GetKeyState(0x11) < 0 {
+                a.SetHandled(true)?;
+                say(OutsideGo::Pressed("close".into()));
+            }
+            Ok(())
+        })), &mut Default::default());
+    }
     // Every request it makes, not only whole pages: https, and nothing of this computer or the home network.
     let env = v.environment();
     let mut t = Default::default();

@@ -1,7 +1,7 @@
 //! macOS: WKWebView, the engine Safari has. What it leaves out for an app of one's own is added here: failures of a page,
 //! `confirm`, the place, notifications, the menu bar and the Dock.
 use super::Seen;
-use crate::{Proxy, updates::How, words::{is_spanish, words}};
+use crate::{Proxy, outside::OutsideGo, updates::How, words::{is_spanish, words}};
 use block2::{Block, RcBlock};
 use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, ffi::{class_addMethod, class_replaceMethod}, msg_send, rc::Retained, runtime::{AnyClass, AnyObject, Bool, Imp, NSObject, ProtocolObject, Sel}, sel};
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSAlertStyle, NSApplication, NSScreen, NSWorkspace};
@@ -492,6 +492,6 @@ fn known(v: &WebView, say: Rc<dyn Fn(Seen)>) {
 pub fn dress(v: &WebView, _: &Home, say: Rc<dyn Fn(Seen)>) {
     known(v, say);
 }
-pub fn dress_outside(v: &WebView, say: Rc<dyn Fn(String)>) {
-    known(v, Rc::new(move |s| if let Seen::Failed { why, .. } | Seen::Gone { why, .. } = s { say(why) }));
+pub fn dress_outside(v: &WebView, say: Rc<dyn Fn(OutsideGo)>) {
+    known(v, Rc::new(move |s| if let Seen::Failed { why, .. } | Seen::Gone { why, .. } = s { say(OutsideGo::Failed(why)) }));
 }

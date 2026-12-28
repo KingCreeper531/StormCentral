@@ -208,6 +208,8 @@ pub fn install(program: &[u8], version: &str, log: &Log) -> Result<(), Trouble> 
         }
     }
     let _ = fs::remove_dir_all(&f.new);
+    let began = Instant::now();
+    let after = |what: &str| log.say(&format!("setup: {what} after {:.1} s", began.elapsed().as_secs_f32()));
     fs::create_dir_all(&f.new).map_err(wrong)?;
     let exe = f.new.join(PROGRAM);
     storm_core::files::write_whole(&exe, program).map_err(wrong)?;
@@ -217,6 +219,7 @@ pub fn install(program: &[u8], version: &str, log: &Log) -> Result<(), Trouble> 
         let _ = fs::remove_dir_all(&f.new);
         return Err(Trouble::DoesntStart);
     }
+    after("it starts here,");
     // One of ours quits when it's told to; the Electron app has quit itself to start this, or is ended.
     if !old && f.dir.join(PROGRAM).exists() && !running(&f.dir).is_empty() {
         let _ = Command::new(f.dir.join(PROGRAM)).arg("--quit").status();
@@ -227,9 +230,13 @@ pub fn install(program: &[u8], version: &str, log: &Log) -> Result<(), Trouble> 
         while Instant::now() < end && !running(&f.dir).is_empty() {
             std::thread::sleep(Duration::from_millis(250));
         }
-        ask_to_quit(&f.dir);
+        if !running(&f.dir).is_empty() {
+            log.say("setup: the Electron app still runs, asking it to quit");
+            ask_to_quit(&f.dir);
+        }
     }
     stop(&f.dir, Duration::from_secs(15));
+    after("the version before has ended,");
     if let Ok(k) = CURRENT_USER.create(RUN_ONCE) {
         let _ = k.set_string("StormCentral", format!("cmd.exe {}", mend_line(&f)));
     }

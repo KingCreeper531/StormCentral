@@ -69,7 +69,7 @@ impl Outside {
             .with_on_page_load_handler({ let to = to.clone(); move |e, _| if matches!(e, PageLoadEvent::Finished) { to.send(Go::OutsideBar) } })
             .with_html(pages::bar(&asked));
         let bar = system::build_child(bar, &window)?;
-        let (new, went) = (to.clone(), to.clone());
+        let (new, came) = (to.clone(), to.clone());
         let page = WebViewBuilder::new()
             .with_bounds(below_bar(&window))
             .with_visible(false)
@@ -87,10 +87,10 @@ impl Outside {
                 NewWindowResponse::Deny
             })
             .with_download_started_handler(|_, _| false)
-            .with_on_page_load_handler(move |e, url| if matches!(e, PageLoadEvent::Started) { went.send(Go::Outside(OutsideGo::Came(url))) });
+            .with_on_page_load_handler(move |e, url| if matches!(e, PageLoadEvent::Started) { came.send(Go::Outside(OutsideGo::Came(url))) });
         let page = system::build_outside(page, &window)?;
-        let failed = to.clone();
-        system::dress_outside(&page, Rc::new(move |why| failed.send(Go::Outside(OutsideGo::Failed(why)))));
+        let went = to.clone();
+        system::dress_outside(&page, Rc::new(move |go| went.send(Go::Outside(go))));
         let o = Outside { window, bar, page, now: RefCell::new(Now { asked, at: None, failed: false }), log: log.clone() };
         o.load();
         Ok(o)
