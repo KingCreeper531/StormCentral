@@ -23,7 +23,7 @@ import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex } from "../weather/view";
 import { todayIndex } from "../weather/day-view";
 import { isStorm } from "../day-chance";
-import { advisedBetween, warnedBetween, type Care } from "../warned-hours";
+import { advisedBetween, isGaleAtSea, warnedBetween, type Care } from "../warned-hours";
 import { warnedByCanada } from "../canada";
 import { canadaNotification } from "./canada-words";
 import { clockAround, clockBy, clockOf, dayKeyAt, endBy, formatTemp, hashId, untilBy } from "./format";
@@ -415,11 +415,11 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
           return firstHit(series.filter((p) => !thunder(p.t) && clear(Math.max(p.t, now), p.t + 3_600_000)), rule.op, rule.value);
         };
         hit = good(list);
-        // What is out for the sea beside a harbor town isn't in its own list. Asked only there, and when it's about to be told; without an answer the next check asks again.
-        if (hit && water && io.fetchAtSea && seaNear(place) && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds)) {
+        // What is out for the sea beside a harbor town isn't in its own list; for flying only the gales count, as on its page. Asked only there, and when it's about to be told; without an answer the next check asks again.
+        if (hit && io.fetchAtSea && seaNear(place) && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds)) {
           const sea = await io.fetchAtSea(place.lat, place.lon).catch(() => null);
           // Off a Canadian town the weather service's silence says nothing.
-          hit = sea && (sea.canada || !warnedByCanada(place, f.timezone)) ? good([...list, ...sea.alerts]) : null;
+          hit = sea && (sea.canada || !warnedByCanada(place, f.timezone)) ? good([...list, ...(water ? sea.alerts : sea.alerts.filter(isGaleAtSea))]) : null;
         }
         if (!hit) continue;
       }

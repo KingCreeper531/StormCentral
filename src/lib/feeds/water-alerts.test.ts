@@ -17,13 +17,28 @@ const names = (...all: WeatherAlert[]) => waterAlertsNear(all, MONTEREY).alerts.
 
 describe("what is out for the water beside a town", () => {
   it("is that of the nearest zone, and a worse warning of one behind it", () => {
-    expect(names(alert("Small Craft Advisory", 0.9), alert("Gale Watch", 0.9), alert("Small Craft Advisory", 4.7), alert("Storm Watch", 4.7))).toEqual(["Small Craft Advisory 0.9", "Gale Watch 0.9"]);
+    expect(names(alert("Small Craft Advisory", 0.9), alert("Gale Watch", 0.9), alert("Small Craft Advisory", 4.7), alert("Storm Watch", 4.7))).toEqual(["Storm Watch 4.7", "Small Craft Advisory 0.9", "Gale Watch 0.9"]);
+    expect(names(alert("Gale Watch", 0.9), alert("Gale Watch", 4.7))).toEqual(["Gale Watch 0.9"]);
     const both = waterAlertsNear([alert("Small Craft Advisory", 0.9), alert("Gale Warning", 4.7), alert("Storm Warning", 6)], MONTEREY);
     expect([both.alerts.map((a) => a.id), both.farther]).toEqual([["Storm Warning 6", "Small Craft Advisory 0.9"], ["Storm Warning 6"]]);
     // Not one that is no worse than what is out right there.
     expect(names(alert("Storm Warning", 0.9), alert("Gale Warning", 4.7), alert("Tropical Storm Warning", 4.7))).toEqual(["Storm Warning 0.9"]);
     expect(names(alert("Gale Warning", 4.7))).toEqual(["Gale Warning 4.7"]);
     expect(names(alert("Gale Warning", 9), alert("Storm Warning", 300))).toEqual([]);
+  });
+  it("is what goes on behind it when the nearest one's is over, the one that lasts longest first", () => {
+    const H = 3_600_000;
+    const timed = (event: string, km: number, from: number, to: number, o: Partial<WeatherAlert> = {}) => ({ ...alert(event, km), onset: new Date(Date.now() + from * H).toISOString(), ends: new Date(Date.now() + to * H).toISOString(), ...o }) as WeatherAlert;
+    // Crescent City, California, on December 28, 2026.
+    const both = waterAlertsNear([timed("Gale Warning", 0.9, -5, 2), timed("Hazardous Seas Warning", 5, 2, 20)], MONTEREY);
+    expect([both.alerts.map((a) => a.event), both.farther]).toEqual([["Hazardous Seas Warning", "Gale Warning"], ["Hazardous Seas Warning 5"]]);
+    expect(names(timed("Storm Warning", 0.9, -5, 2), timed("Storm Warning", 5, -5, 7))).toEqual(["Storm Warning 5", "Storm Warning 0.9"]);
+    // Nothing new in one that is over sooner, or begins and ends within.
+    expect(names(timed("Storm Warning", 0.9, -5, 7), timed("Gale Warning", 5, 1, 6), timed("Storm Warning", 6, -5, 3))).toEqual(["Storm Warning 0.9"]);
+    // An earlier start counts too.
+    expect(names(timed("Gale Warning", 0.9, 5, 9), timed("Gale Warning", 5, -1, 9))).toHaveLength(2);
+    // Canada's have no times: beside one as bad that has, it says nothing more.
+    expect(names(timed("Gale Warning", 0.9, -5, 7), { ...alert("Gale Warning", 5), source: "eccc", ends: null, expires: "" })).toEqual(["Gale Warning 0.9"]);
   });
   it("leaves the land's own to its list, and what says nothing of being out there", () => {
     expect(names(alert("Coastal Flood Advisory", 0), alert("High Wind Warning", 0), alert("Low Water Advisory", 0.9), alert("Marine Weather Statement", 0.9))).toEqual([]);

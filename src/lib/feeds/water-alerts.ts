@@ -1,3 +1,4 @@
+import { endsAt } from "../alerting/told";
 import { alertCategory } from "../alerts";
 import { HttpError } from "../api/http-error";
 import type { WeatherAlert } from "../api/types";
@@ -11,7 +12,7 @@ import { badParams, parseLatLon } from "./upstream";
 /**
  * A small craft advisory or a gale warning is out for a zone at sea or on a Great Lake: a harbor town's own list never
  * has it (Monterey, Sausalito and Half Moon Bay on December 28, 2026), and whoever fishes there wasn't told. So for a
- * place on land near such water, what is out for the nearest of those zones with anything out, and worse behind it.
+ * place on land near such water, what is out for the nearest of those zones with anything out, and what is worse or lasts longer behind it.
  */
 export interface WaterAlertsResponse {
   /** Without their outlines; empty too where there's no such water. On the water itself they're in the place's own list as well. */
@@ -42,6 +43,10 @@ const AT_SEA = ({ event, atSea }: WeatherAlert) => !!atSea || event === "Special
 /** How bad a warning at sea is; 0 for what is less than one. */
 const badness = ({ event }: WeatherAlert) => (!/Warning$/.test(event) || /^(Strong Wind|Special Ice)/.test(event) ? 0 : /^(Hurricane|Typhoon)/.test(event) ? 3 : /^(Tropical )?Storm/.test(event) ? 2 : 1);
 
+const begins = (a: WeatherAlert) => Date.parse(a.onset ?? "") || 0;
+/** Without an end that can be read it goes on. */
+const ends = (a: WeatherAlert) => endsAt(a) || Infinity;
+
 /** Whether any corner is near enough at all, before the sums: most of the country's outlines are far away. */
 function maybeNear({ geometry }: WeatherAlert, p: LatLon): boolean {
   const [dy, dx] = [NEAR_KM / 110, NEAR_KM / (110 * Math.cos((p.lat * Math.PI) / 180))];
@@ -51,7 +56,7 @@ function maybeNear({ geometry }: WeatherAlert, p: LatLon): boolean {
   return p.lon > w - dx && p.lon < e + dx && p.lat > s - dy && p.lat < n + dy;
 }
 
-/** Of the nearest zone with anything out, and of one farther out within the five miles a warning that is worse: a boat crosses into it. */
+/** Of the nearest zone with anything out, and of those farther out within the five miles each warning or watch that is worse or goes on when the nearest one's doesn't: a boat crosses into it. */
 export function waterAlertsNear(all: readonly WeatherAlert[], p: LatLon, canadas: { a: WeatherAlert; km: number }[] = []): WaterAlertsResponse {
   // Beside a county line inland a tropical storm's would be near as well.
   if (!seaNear(p)) return { alerts: [], farther: [] };
@@ -62,13 +67,17 @@ export function waterAlertsNear(all: readonly WeatherAlert[], p: LatLon, canadas
   }));
   const [storms, zones] = [near.filter(({ a }) => a.event === "Special Marine Warning"), near.filter(({ a }) => a.event !== "Special Marine Warning")];
   const nearest = Math.min(...zones.map(({ km }) => km)) + SAME_KM;
-  const here = zones.filter(({ km }) => km <= nearest);
-  const worst = Math.max(0, ...here.map(({ a }) => badness(a)));
-  const out = zones.filter(({ a, km }) => km > nearest && badness(a) > worst);
-  const gravest = Math.max(...out.map(({ a }) => badness(a)));
-  const farther = out.filter(({ a }) => badness(a) === gravest).map(({ a }) => a);
+  const here = zones.filter(({ km }) => km <= nearest).map(({ a }) => a);
+  // Of two as bad the one that lasts longer comes first, and is named.
+  const gravest = (a: WeatherAlert, b: WeatherAlert) => badness(b) - badness(a) || (ends(a) === ends(b) ? 0 : ends(b) - ends(a));
+  const farther: WeatherAlert[] = [];
+  for (const a of zones.filter(({ a, km }) => km > nearest && (badness(a) > 0 || / Watch$/.test(a.event))).map(({ a }) => a).sort(gravest)) {
+    // Not when one that is said is as bad for as long. Canada's have no times: beside any as bad they say nothing more.
+    const covered = [...here, ...farther].some((b) => badness(b) >= badness(a) && (badness(b) > 0 || b.event === a.event) && begins(b) <= Math.max(begins(a), trueNow()) && (ends(b) >= ends(a) || ends(a) === Infinity));
+    if (!covered) farther.push(a);
+  }
   return {
-    alerts: [...storms.map(({ a }) => a), ...farther, ...here.map(({ a }) => a).sort((a, b) => badness(b) - badness(a))].map((a) => ({ ...a, geometry: null })),
+    alerts: [...storms.map(({ a }) => a), ...[...farther, ...here].sort(gravest)].map((a) => ({ ...a, geometry: null })),
     farther: farther.map((a) => a.id),
   };
 }

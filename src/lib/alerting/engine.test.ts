@@ -826,8 +826,12 @@ describe("checkRules", () => {
       expect(await sent(async () => [], rules[1], [], undefined, false)).toEqual([1, 1]);
       // It speaks of the first good hour after it.
       expect((await sent(async () => [alert("s", "Small Craft Advisory", { ...at, ends: iso(3), expires: iso(3) })]))[0]).toBe(1);
-      // Flying isn't about the water, and what its own list rules out needs no asking.
-      expect(await sent(async () => [alert("s", "Gale Warning", at)], rules[2])).toEqual([1, 0]);
+      // For flying a gale off the beach counts, as on its page, and nothing that is about the water alone.
+      for (const rule of [rules[0], rules[2]]) {
+        expect(await sent(async () => [alert("s", "Gale Warning", at)], rule), rule[0]).toEqual([0, 2]);
+        for (const event of ["Small Craft Advisory", "Hazardous Seas Warning"]) expect(await sent(async () => [alert("s", event, at)], rule), `${rule[0]} ${event}`).toEqual([1, 1]);
+      }
+      // What its own list rules out needs no asking.
       expect(await sent(async () => [], rules[1], [alert("w", "High Wind Warning", at)])).toEqual([0, 0]);
     });
     it("leaves out the hours with thunder in the forecast", async () => {

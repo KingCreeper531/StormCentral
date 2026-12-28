@@ -103,7 +103,7 @@ function AnglerMode() {
   const off = onWater(atSea, true, now, until);
   // "52, Good" under a wind advisory with gusts to 50 mph: a boat tips over on a small pond too. One still to come leaves this hour its word.
   const advised = [opening.alerts, atSea].some((list) => advisedBetween(list, "water", now, now + 1, now));
-  const gray = on.gray || off.gray || blind || advised;
+  const gray = on.gray || off.gray || blind || sea.asking || advised;
   const stop = warnedBetween([...opening.alerts, ...atSea], now, now + 1, now, true)?.level === "stop";
   // Of a warning, also one right beside the place.
   const grave = [on, off].some(({ main }) => main?.level === "stop") || (!!doubt && !asking && !unanswered);
@@ -122,6 +122,7 @@ function AnglerMode() {
     main && !main.alert && (!asking && !unanswered ? t("{warning}: stay off the water.", { warning: doubt! }) : [`${doubt}.`, unanswered && t("Before you go out on the water, look elsewhere whether a warning is on."), checked].filter(Boolean).join(" ")),
     // An order to stay off the water before a word of care, whosever it is.
     ...(off.main?.level === "stop" && on.main?.level !== "stop" ? [off, on] : [on, off]).flatMap(words),
+    sea.asking && t("Checking the water's warnings."),
     blind && t("We can't check the warnings for the water right now."),
   ].filter((x): x is string => !!x);
 
@@ -158,10 +159,10 @@ function AnglerMode() {
   const marks = model.hours.map(({ t: at }) => {
     const [from, to] = [Math.max(at, now), at + 3_600_000];
     // One right beside the place counts for now.
-    const found = standsAgainst(all, !blind && (!doubt || (!asking && !unanswered && at > now)), from, to, now, true);
+    const found = standsAgainst(all, !blind && !sea.asking && (!doubt || (!asking && !unanswered && at > now)), from, to, now, true);
     const advisory = advisedBetween(all, "water", from, to, now);
     const alert = found && (found.level !== "care" || !advisory) ? found.alert : (advisory ?? advisedBetween(all, "watch", from, to, now));
-    return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown" || !!advisory, name: alert ? alertRow(alert, say).name : (doubt ?? t("We can't check warnings right now")) } : null;
+    return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown" || !!advisory, name: alert ? alertRow(alert, say).name : (doubt ?? t(sea.asking ? "Checking warnings" : "We can't check warnings right now")) } : null;
   });
   const keys = [...new Map(marks.flatMap((m) => (m ? [[`${m.gray} ${m.name}`, m] as const] : []))).values()];
   const bands = [

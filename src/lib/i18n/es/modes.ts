@@ -212,6 +212,7 @@ export const MODES: Record<string, string> = {
   "Farther out off {place}, {warning}": "Más adentro frente a {place}, {warning}",
   "Farther out on the water, {warning}": "Más adentro en el agua, {warning}",
   "{warning}, then {next}": "{warning}, luego {next}",
+  "Checking the water's warnings.": "Comprobando los avisos para el agua.",
   "We can't check the warnings for the water right now.": "No podemos comprobar los avisos para el agua en este momento.",
   "We don't have Environment Canada's warnings for the water. Look there before you go out:": "No tenemos los avisos de Environment Canada para el agua. Consúltalos antes de salir:",
   "On the water near you, {warning}": "En el agua cerca de ti, {warning}",

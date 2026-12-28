@@ -251,6 +251,15 @@ describe("the sea's warnings", () => {
     Object.assign(near, { zone: "America/Chicago", canada: false });
     expect(sea([])).not.toMatch(/Environment|right now/);
   });
+  it("isn't called good while the answer about the water is still to come, and says that it's being asked for", () => {
+    const good = /\|(Fair|Good|Excellent)\|/;
+    expect(page(AnglerModePage, [])).toMatch(good);
+    near.sea = true;
+    const s = page(AnglerModePage, []);
+    expect(s).toContain("Checking the water's warnings.");
+    expect(s).not.toMatch(good);
+    expect(sea([])).toMatch(good);
+  });
   it("is unknown for a harbor town when the last answer is old, and inland never", () => {
     const inland = sea([], 20);
     expect(inland).not.toContain("We can't check the warnings for the water");

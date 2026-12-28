@@ -15,7 +15,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { useForecast } from "@/hooks/queries";
 import { useGnss, useSpaceWeather, useWaterAlerts } from "@/hooks/later-queries";
 import { lastChecked } from "@/lib/opening";
-import { advisedBetween, doubtWords, standsAgainst, warnedBetween } from "@/lib/warned-hours";
+import { advisedBetween, doubtWords, isGaleAtSea, standsAgainst, warnedBetween } from "@/lib/warned-hours";
 import { useOpening } from "@/hooks/use-opening";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
@@ -86,7 +86,7 @@ function DroneMode() {
   const known = !asking && !unanswered;
   // A gale off the beach is the wind a drone meets there, and the town's own list never has it.
   const sea = useWaterAlerts(now);
-  const gales = useMemo(() => sea.alerts.filter((a) => /^(gale|storm|hurricane|typhoon|tropical storm|special marine)\b.* warning$/i.test(a.event) && !alerts.some((b) => b.id === a.id)), [sea.alerts, alerts]);
+  const gales = useMemo(() => sea.alerts.filter((a) => isGaleAtSea(a) && !alerts.some((b) => b.id === a.id)), [sea.alerts, alerts]);
 
   const sky = gnss.data ?? null;
   const skyTimeline = gnss.data?.timeline;

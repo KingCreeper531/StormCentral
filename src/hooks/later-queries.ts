@@ -178,20 +178,21 @@ export const waterAlertsUrl = ({ lat, lon }: LatLon) => `/api/water-alerts?lat=$
 const SEA_OLD_MS = 15 * 60_000;
 /**
  * What is out for the sea or the Great Lake beside a place on land, whose own list never has it (feeds/water-alerts).
- * `unknown`: there is such water, and nobody can say. Inland nobody is asked.
+ * `unknown`: there is such water, and nobody can say; `asking`: the first answer is still to come. Inland nobody is asked.
  */
-export function useWaterAlerts(now: number): { alerts: readonly WeatherAlert[]; farther: readonly string[]; canada?: boolean | null; unknown: boolean } {
+export function useWaterAlerts(now: number): { alerts: readonly WeatherAlert[]; farther: readonly string[]; canada?: boolean | null; unknown: boolean; asking: boolean } {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("waterAlerts");
   const near = seaNear(loc);
-  const { data, dataUpdatedAt, failureCount } = useQuery({
+  const { data, dataUpdatedAt, failureCount, fetchStatus } = useQuery({
     queryKey: ["waterAlerts", r2(loc.lat), r2(loc.lon)] as const,
     queryFn: ({ signal }) => getJson<WaterAlertsResponse>(waterAlertsUrl(loc), { signal, timeoutMs: 25_000 }),
     enabled: enabled && near,
     refetchInterval: ({ state }) => refetchInterval && (state.error ? 30_000 : refetchInterval),
     staleTime: 2 * 60_000,
   });
-  return { alerts: data?.alerts ?? NO_ALERTS, farther: data?.farther ?? NO_IDS, canada: data?.canada, unknown: near && (data ? now - trueTime(dataUpdatedAt) > SEA_OLD_MS : failureCount > 0) };
+  const failed = failureCount > 0 || fetchStatus === "paused";
+  return { alerts: data?.alerts ?? NO_ALERTS, farther: data?.farther ?? NO_IDS, canada: data?.canada, unknown: near && (data ? now - trueTime(dataUpdatedAt) > SEA_OLD_MS : failed), asking: near && !data && !failed };
 }
 const NO_ALERTS: readonly WeatherAlert[] = [];
 const NO_IDS: readonly string[] = [];
