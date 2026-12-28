@@ -361,7 +361,7 @@ export function AlertDetail({
       {/* After what the warning says and what to do: an estimate never pushes that down. */}
       {(eta != null || soon) && (
         <div className="mt-3 border-t border-line pt-3">
-          <h4 className="label">{loc.name}</h4>
+          <h3 className="label">{loc.name}</h3>
           <p className="mt-0.5 text-sm font-medium text-ink">{anyMinute(eta != null ? clock(now + eta * 60_000) : null, t, eta == null || isSoon(coverageOf(a, loc, own) !== "outside", eta))}</p>
           {eta != null && <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>}
         </div>
