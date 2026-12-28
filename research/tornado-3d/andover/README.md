@@ -7,7 +7,7 @@ it is), `turn_andover.py` (the video), `rad.py` (the radar check, needs arm-pyar
 **Data.** The City Hall camera's film on
 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Andover_Tornado,_April_29,_2022,_City_Hall_East_Camera.webm)
 (City of Andover, whose [own copy](https://www.youtube.com/watch?v=hBB_yOXU4QA) the Commons page names as its source). The city said on
-December 28, 2026 that this video may be shared with credit to the City of Andover. It didn't answer for the City Hall West Camera, so that one isn't used. The
+December 28, 2026 that this video and the City Hall West Camera's may be used and shown with the credit "Video: City of Andover, Kansas". West isn't used yet: it's only on YouTube, and it shows the same side. The
 [survey](https://www.weather.gov/ict/event_20220430) of the National Weather Service: 12.9 miles, up to 440 yards of damage. Aerial pictures from USGS The
 National Map. Radar KICT.
 
