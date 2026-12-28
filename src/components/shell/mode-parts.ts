@@ -24,18 +24,17 @@ let warningsFirst: Promise<unknown> = Promise.resolve();
 /** The radar's page waits this long at most, once its code is in, for the loading screen to say whether there's a warning. */
 const WORDS_FIRST_MS = 400;
 let saw = () => {};
-/** The loading screen has shown the place's warning, or knows of none (map-loading). */
-export const warningSaid = () => saw();
-/** When the app opens. Later the page around it has said so for long. */
-let saidFirst = () => Promise.resolve();
 /**
+ * Only when the app opens: later the page around it has said so for long.
  * Starting the page's code and putting the page together take a slow phone a second. The code comes so soon that this
  * began before the loading screen had shown the warning, and "Take cover now" waited for it.
  */
-function sayFirst() {
-  const said = new Promise<void>((ok) => (saw = ok));
-  saidFirst = () => Promise.race([said, new Promise<void>((ok) => setTimeout(ok, WORDS_FIRST_MS))]);
-}
+let said: Promise<unknown> = Promise.resolve();
+/** The loading screen has shown the place's warning, or knows of none (map-loading). */
+export const warningSaid = () => saw();
+/** That, or so many ms. */
+const within = (ms: number, it: Promise<unknown>) => Promise.race([it, new Promise((r) => setTimeout(r, ms))]);
+
 let severeCode: Promise<typeof import("../modes/severe-mode-file")> | null = null;
 function severePage() {
   severeCode ??= warningsFirst.then(() => import("../modes/severe-mode-file"));
@@ -50,13 +49,13 @@ function severePage() {
  */
 export function afterWarnings(ready: readonly (Promise<unknown> | undefined)[], started: number): Promise<unknown> {
   if (started < SLOW_START_MS) return Promise.resolve();
-  return Promise.race([Promise.allSettled(ready), new Promise((r) => setTimeout(r, WARNINGS_FIRST_MS))]);
+  return within(WARNINGS_FIRST_MS, Promise.allSettled(ready));
 }
 
 /** Each mode is its own chunk: what is on screen first doesn't wait for the others. */
 export const MODE_CODE: Record<ModeId, () => Promise<React.ComponentType>> = {
   daily: () => import("../modes/daily-mode").then((m) => m.DailyMode),
-  severe: () => severePage().then((m) => saidFirst().then(() => m.start())),
+  severe: () => severePage().then((m) => within(WORDS_FIRST_MS, said).then(() => m.start())),
   drone: () => import("../modes/drone-mode").then((m) => m.DroneModePage),
   angler: () => import("../modes/angler-mode").then((m) => m.AnglerModePage),
   air: () => import("../modes/air-mode").then((m) => m.AirModePage),
@@ -84,7 +83,7 @@ export function loadOpeningCode() {
   // The words too: the page isn't drawn before it can speak its language.
   warningsFirst = afterWarnings([warmBrowserFeeds(), loadWords(savedLang(saved))], performance.now());
   if (mode === "severe") {
-    sayFirst();
+    said = new Promise<void>((ok) => (saw = ok));
     // Right behind the page's own code: later it would share the line with all the country's warnings.
     const file = severePage().then((m) => m.radarMapFile());
     file.catch(() => {}); // the page asks again
