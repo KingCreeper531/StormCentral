@@ -63,7 +63,6 @@ The voice: `third-voice.parquet` on torp-rebuild-data (9b46989e), SHA-256 822a78
 |---|---|---|---|---|---|
 | without the voice | 544 | 44.5 | 338 | 190 | 539 |
 | with the voice | 552 | 45.3 | 333 | 173 | 549 |
-| the voice alone (shown) | 470 | 38.0 | 258 | 141 | 482 |
 
 | What a lead asked for | |
 |---|---|
@@ -74,9 +73,10 @@ The voice: `third-voice.parquet` on torp-rebuild-data (9b46989e), SHA-256 822a78
 | the voice's weight above zero in both halves | 0.10 and 0.15: yes |
 
 - **What moved:** a few more right marks (+8, 90% range -6 to +22) and fewer tornadoes known 10 minutes ahead (-17, 90% range -35 to -3). Both are shown only and decide nothing. The loss is on the odd half alone, and without the three biggest days its range reaches zero.
-- **It does know something else, but not enough to help here:** of 912 tornadoes that the join misses although it had a place there in time, 601 stand higher among all places by the voice. Only 26 of them come among the highest 1 of 100.
 - **A weakness told before the count:** 1,876 places near New Orleans are silent because the rule asks the nearest radar even on days when it wasn't running. That is under 1 of 100 places, and it wasn't changed.
 
-All numbers: `counted/third-torp/result.txt`, both lists beside it.
+**Taken out on 2026-12-28:** what the voice does by itself, beside our own list, stood here and in `result.txt` for a short time. By the rule of December 25, numbers that set our rebuild of TORP's recipe against our own AI aren't made public before TORP's authors have them from us. The keeper has the lines; their SHA-256, with a random ending so that nobody can guess them: 798aee19f9d9d67a5cfcb77da9d557677d1deda129a3a715dee1f5c0c7bc643d.
+
+The other numbers: `counted/third-torp/result.txt`, both lists beside it.
 
 **Counted again by the keeper with other code, 2026-12-28, 13:19 UTC: not a lead either.** 334 with the voice, 338 without: -4, 90% range -18 to +11, 95% range -21 to +14; even half +2, odd half -6, without the three biggest days 0. Right marks 553 to 544. The weights are the same to the third digit and no chance differs by more than 0.002; the one tornado more comes from places right at the level. The voice is closed.
