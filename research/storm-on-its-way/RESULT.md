@@ -24,7 +24,7 @@ A storm stays a storm
 - **on the page** with a vertical liquid of at least 5, or at least 50 °F at the place, or a flash within 20 miles of the storm in the last 15 minutes,
 - **for the notification** with a vertical liquid of at least 10, or such a flash. *(In the app from 50 °F up only.)*
 
-Official warnings, rotation and hail always keep both.
+Official warnings, rotation of rank 5 and more and hail always keep both.
 
 | of 100 | page, 2021/22 | page, 2026 | notification, 2021/22 | notification, 2026 |
 |---|---|---|---|---|
@@ -53,6 +53,11 @@ Nothing else hangs on it: every line on the page and every named day had its tem
 At 50 °F and above that lost 4.9 of 100 real ones [3.4 to 6.9] in 2026 and took 66 of 100 false ones away [58 to 72]; in 2021 and 2022 3.6 and 66.
 
 **Looked at afterwards, not used** (put together after 2026 was opened, `mixed.txt`): the page's liquid of 5 for the notifications below 50 °F. That would have lost 17.3 of 100 there [4 to 34], 13 of 75, and taken 72 false ones away.
+
+**Two stricter rules, asked by a reader** (`stricter.py`, `stricter.txt`, days already opened):
+
+- *Hail that isn't known* keeps the storm a storm, too. It changes nothing in the counts (6 of 4,416 false ones in 2026 more), so the app does it.
+- *Rotation of any rank* would undo nearly all of it. The page would take 3 of 100 false ones below 50 °F away instead of 75, the notification 15 instead of 51 at all temperatures: the radars see some weak rotation in nearly every bright band. So it stays at rank 5 and more.
 
 ## Named winter storm days
 
