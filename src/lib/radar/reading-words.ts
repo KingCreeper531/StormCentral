@@ -1,5 +1,5 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
-import { AGED_MIN, isIce, isThunder, type NearestReport, type ReportsNear } from "../aviation/now";
+import { AGED_MIN, isIce, isThunder, isWetThere, type NearestReport, type ReportsNear } from "../aviation/now";
 import { weatherText, WX_NAMES, type WxGroup } from "../aviation/weather";
 import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
@@ -119,7 +119,7 @@ const LEAST_SURE = ["maybe", "probably", "here"] as const;
 function lightRain({ here, broad }: Reading, { temp, island, far, falls, airports }: How, kind: PrecipKind): Sure {
   if (here !== 1 || kind !== "rain" || temp == null || island || far) return "here";
   const nearest = airports?.nearest;
-  return nearest ? (nearest.falls ? "here" : "probably") : broad || falls ? "here" : "probably";
+  return nearest ? (isWetThere(nearest.falls) ? "here" : "probably") : broad || falls ? "here" : "probably";
 }
 
 /** That the nearest airport reports rain doesn't make it surer in the heat: counted, 65 of 100 for "probably" and 36 for "maybe". */
@@ -294,7 +294,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     if (silent) own();
   } else {
     if (r.here || silent) own();
-    if (r.over) light = falling(r.over, kind, !nearest ? "unknown" : reported?.phenomena.length ? "wet" : "dry", { ...how, temp: heat });
+    if (r.over) light = falling(r.over, kind, !nearest ? "unknown" : isWetThere(reported) ? "wet" : "dry", { ...how, temp: heat });
     if (light) parts.push({ text: t(LIGHT[kind][light]), meaning: `light-${light}` });
     // The nearest airport's word where the radar sees nothing, or where it reports more than the radar shows (whose weakest snow is "Snow").
     const shown = r.here && sureHere === "maybe" ? 0 : r.here ? Math.max(r.here, kind === "rain" ? 1 : 2) : light ? 1 : 0;
@@ -313,7 +313,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     : ice
       ? { minutes: same && (r.here || r.over) ? 0 : Infinity, hail: false, ice: true }
       : null;
-  const weather: Weather = danger && !(ice && !strong && !may && soon === null) ? "storm" : ice ? "ice" : r.here || (light && light !== "maybe") || reported ? kind : silent ? "unknown" : r.coming && r.coming.minutes <= TIMED_MIN ? "soon" : "dry";
+  const weather: Weather = danger && !(ice && !strong && !may && soon === null) ? "storm" : ice ? "ice" : r.here || (light && light !== "maybe") || isWetThere(reported) ? kind : silent ? "unknown" : r.coming && r.coming.minutes <= TIMED_MIN ? "soon" : "dry";
   return { text: parts.map((x) => x.text).join(" "), meaning: parts.map((x) => x.meaning).join("-"), weather, ...(danger && { danger }) };
 }
 
@@ -332,7 +332,7 @@ const NAMES = { ...WX_NAMES, UP: "Precipitation" };
 /** "The airport at Duluth, 12 mi north, reports light snow." */
 function airportWords({ airport, km, deg, minutes, falls }: NearestReport, unseen: boolean, how: Around): string {
   const { t } = how;
-  const v = { town: airport.town ?? "", distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: falls ? lower(weatherText(falls, t, NAMES)) : t("nothing falling"), n: Math.round(minutes / 5) * 5 };
+  const v = { town: airport.town ?? "", distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: falls ? lower(weatherText(falls, t, NAMES)).replace(/^thunderstorm\b/, "a thunderstorm") : t("nothing falling"), n: Math.round(minutes / 5) * 5 };
   const town = airport.town !== null;
   if (minutes >= AGED_MIN) {
     if (unseen) return town ? t("Radar shows nothing here, but the airport at {town}, {distance} {side}, reported {weather} {n} minutes ago.", v) : t("Radar shows nothing here, but the airport {distance} {side} reported {weather} {n} minutes ago.", v);

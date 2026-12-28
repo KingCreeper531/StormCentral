@@ -20,14 +20,14 @@ const DESCRIPTORS = ["MI", "PR", "BC", "DR", "BL", "SH", "TS", "FZ"];
 const PHENOMENA = ["DZ", "RA", "SN", "SG", "IC", "PL", "GR", "GS", "UP", "BR", "FG", "FU", "VA", "DU", "SA", "HZ", "PY", "PO", "SQ", "FC", "SS", "DS"];
 const [ONE, SOME] = [DESCRIPTORS.join("|"), `(?:${PHENOMENA.join("|")})`];
 const WX = new RegExp(`^(\\+|-|VC)?(${ONE})?(${SOME}*)$`);
-/** Two in one, against the rules, but stations send them: "VCTSRA" or "-VCTSRA" 113 times in five states in one week of July 2026. */
-const WITH_THUNDER = new RegExp(`^(\\+|-)?(?:(TS)(FZ)|VCTS)(${SOME}+)$`);
+/** Two or three in one, against the rules, but stations send them: "VCTSRA" or "-VCTSRA" 113 times in five states in one week of July 2026. */
+const WITH_THUNDER = new RegExp(`^(\\+|-)?(TS(?=FZ)|VCTS)(FZ)?(${SOME}+)$`);
 
 export function parseWeather(token: string): WxGroup | null {
   const both = token.match(WITH_THUNDER);
   if (both) {
-    const [, sign = "", here, descriptor = "", rest] = both;
-    return { ...parseWeather(sign + descriptor + rest)!, code: token, thunder: here ? "here" : "nearby" };
+    const [, sign = "", where, descriptor = "", rest] = both;
+    return { ...parseWeather(sign + descriptor + rest)!, code: token, thunder: where === "TS" ? "here" : "nearby" };
   }
   const m = token.match(WX);
   if (!m) return null;

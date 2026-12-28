@@ -37,7 +37,7 @@ export function withNowWord(f: Forecast, now: number, airport: NowWord | null | 
   const mm = amountNow(f, now);
   if (!measuredNow(time, now)) return f;
   const fresh = airport && now - airport.at <= OLDEST_MS ? airport : null;
-  const put = (word: number, falls = true) => ({ ...f, current: { ...f.current, code: word, falls, ...(fresh?.thunder && falls && !isStorm(word) && { thunder: fresh.thunder }) } });
+  const put = (word: number, falls = true) => ({ ...f, current: { ...f.current, code: word, falls, ...(fresh?.thunder && !isStorm(word) && { thunder: fresh.thunder }) } });
   const wet = isWet(code) || (mm ?? 0) >= WET_MM;
   if (!wet) return f;
   const kind = precipKind(temp);

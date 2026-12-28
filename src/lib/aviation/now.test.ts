@@ -57,6 +57,11 @@ describe("what the nearest airports report", () => {
     expect(by(airport("KHWO", 11, "", 37), fxe, pmp, mia)).toBe("KFXE");
     expect(by(airport("KHWO", 11, "", 37), mia, airport("KPMP", 20, "TS", 7))).toBe("KPMP");
     expect(by(airport("KHWO", 11, "", 37), mia, airport("KPMP", 20, "-TSFZRA", 7))).toBe("KPMP");
+    // Not over a nearer airport's ice, nor from further than it's heard over a nearer one's rain.
+    const old = airport("KHWO", 11, "", 37);
+    expect([by(old, airport("KAAA", 14, "FZRA"), airport("KBBB", 15, "TSRA")), by(old, airport("KAAA", 14, "-RA"), airport("KBBB", 38, "TSRA")), by(old, airport("KAAA", 12, "-RA"), fxe)]).toEqual(["KAAA", "KAAA", "KFXE"]);
+    // Rain and thunder in two words: Biloxi, January 25, 2026.
+    expect(near(airport("KBIX", 5, "TS -RA")).nearest?.falls).toMatchObject({ code: "-RA", intensity: "light", thunder: "here" });
     // A fresh dry one keeps the word, and thunder only near an airport isn't thunder at it.
     expect(by(airport("KHWO", 11, "", 27), fxe)).toBe("KHWO");
     expect(by(airport("KHWO", 11, "", 37), airport("KFXE", 13, "-VCTSRA", 4))).toBe("KHWO");

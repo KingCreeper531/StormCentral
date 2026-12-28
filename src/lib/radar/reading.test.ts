@@ -345,9 +345,9 @@ describe("readingWords", () => {
   });
 
   it("tells of an airport's thunder, which no picture of rain has", () => {
-    expect(at(null, "rain", { reports: "TS", temp: 28 }, { faint: false })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports thunderstorm.");
-    expect(at(null, "rain", { reports: "-TSRA", temp: 28 }, { here: 1 })).toBe("Light rain here now. The airport at Duluth, 12 mi north, reports thunderstorm with light rain.");
-    expect(at(null, "mix", { reports: "TSFZRA" }, { faint: false })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports thunderstorm with freezing rain.");
+    expect(at(null, "rain", { reports: "TS", temp: 28 }, { faint: false })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports a thunderstorm.");
+    expect(at(null, "rain", { reports: "-TSRA", temp: 28 }, { here: 1 })).toBe("Light rain here now. The airport at Duluth, 12 mi north, reports a thunderstorm with light rain.");
+    expect(at(null, "mix", { reports: "TSFZRA" }, { faint: false })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports a thunderstorm with freezing rain.");
   });
 
   it("doesn't tell of snow where it's warm, nor of plain rain where it freezes", () => {

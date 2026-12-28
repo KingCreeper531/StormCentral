@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { MRMS_BUCKET, NOAA_MAPS, readMap } from "../../mosaic/noaa";
-import { fallingIn } from "../../src/lib/aviation/now";
+import { fallingIn, isWetThere } from "../../src/lib/aviation/now";
 import { haversineKm } from "../../src/lib/geo";
 import { translator } from "../../src/lib/i18n/core";
 import { farFromRadar } from "../../src/lib/radar/areas";
@@ -79,7 +79,7 @@ const map = async (m: { key: string }, name: string) => readMap(new Uint8Array(a
 const scans: Scans = { newer: await map(newest, "newer.gz"), older: older && (await map(older, "older.gz")), gapMin: older ? (newest.time - older.time) / MIN : 1, ageMin: 0 };
 
 const t = translator("en");
-const falls = (a: Airport) => a.falls.split(" ").some(fallingIn);
+const falls = (a: Airport) => a.falls.split(" ").some((token) => isWetThere(fallingIn(token)));
 const inside = (a: Airport) => a.lat > 24 && a.lat < 49.5 && a.lon > -125.5 && a.lon < -66 && !farFromRadar(a);
 const fresh = airports.filter((a) => now - a.at < FRESH_MS && inside(a));
 const wet = fresh.filter(falls);

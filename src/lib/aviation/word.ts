@@ -1,9 +1,7 @@
 /** What falls at the airport nearest to a place, as a weather code: a report beats the forecast's word for now. Its code loads only where something falls (hooks/use-now-word). */
 import type { LatLon } from "../geo";
-import { isIce, isThunder, reportsNear, type AirportsNowResponse, type NearestReport } from "./now";
+import { HEARD_KM, isIce, isThunder, isWetThere, reportsNear, type AirportsNowResponse, type NearestReport } from "./now";
 
-/** Thunder is heard about 10 miles away, and up to there it's time to go inside. */
-const HEARD_KM = 16.1;
 /** 33 °F: from here down rain can freeze where it lands. */
 const FREEZES_C = 0.56;
 
@@ -12,7 +10,7 @@ export interface NowWord {
   code: number | null;
   /** When it was reported, epoch ms. */
   at: number;
-  /** A thunderstorm too far off to be heard here, or one with freezing rain, which has the word. */
+  /** A thunderstorm too far off to be heard here, one without rain, or with freezing rain, which has the word. */
   thunder?: { town: string; km: number; deg: number };
 }
 
@@ -30,6 +28,8 @@ export function nowWord(airports: AirportsNowResponse["airports"] | undefined, p
   const { town, at } = nearest.airport;
   const hail = falls.phenomena.includes("GR");
   const thunder = town && isThunder(falls) ? { thunder: { town, km: nearest.km, deg: nearest.deg } } : null;
+  // Thunder alone says nothing about rain here.
+  if (!isWetThere(falls)) return thunder && { code: null, at, ...thunder };
   if (!isIce(falls) && (isThunder(falls) || hail)) return nearest.km <= HEARD_KM ? { code: hail ? 96 : 95, at } : town ? { code: null, at, thunder: { town, km: nearest.km, deg: nearest.deg } } : null;
   const kind = falls.phenomena.find((p) => p === "DZ" || p === "RA" || p === "SN" || p === "SG");
   if (!kind) return null;
