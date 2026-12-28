@@ -383,3 +383,7 @@ Then the reading of the 188 days began (`to-read/version-2.txt` without the rese
 - **They are quiet days:** 1.97 places a day with a chance of 0.3 or more, version 4's days with 1 to 3 tornadoes 6.3, without any 0.31. The radar's own numbers show the same (838 places a day with rotation of 8 and more; 1,714 and 787), so it is the weather, not a fault.
 - **Handed over:** `version-2-days/` on `tornado-tables` (11743d49), SHA-256 of `places.parquet` 2b7e58cd…5268. The unchecked copy here is gone.
 - **The 119 reserve days** begin with one command, `read_new.sh`. It checks the days and the models first and reads nothing without a written release, which it keeps beside the files. Tried on one of the 188 days: the same tables again. **Not started.** About 4 hours by the last pace.
+
+## A stop for days to come
+
+2026-12-28 10:24 UTC. `guard.py` looks whether NOAA's files changed since the models were taught, and gives no chances if so (`README-GUARD.md`, `test_guard.py`, `guard-taught.json`). Real files of HRRR 3, ProbSevere 2 and RRFS are caught. MRMS says nothing about its version, so MRMS v13 is only caught by its values or its form. No try, nothing learned about tornadoes; the values of the 188 days were used once to see how often it stops wrongly, without any outcome.

@@ -1,0 +1,24 @@
+good | 2025-11-24, as taught, with ProbSevere | no stop
+good | 2025-04-02, ProbSevere left out | no stop
+good | 2025-04-02, ProbSevere 2 where 3.0 is expected | ProbSevere's models isn't as on the taught days; ProbSevere's numbers isn't as on the taught days; ProbSevere isn't as on the taught days
+good | 2020-10-16, HRRR's version 3 | HRRR cape3 isn't as on the taught days; HRRR's index isn't as on the taught days
+   RRFS says: process 134 grid 1127 683 template 1 | HRRR: process 83, grid 1799 1059, template 30
+good | RRFS's fields under HRRR's name and index | HRRR's head of td2 isn't as on the taught days
+good | another process number in HRRR's heads | HRRR's head of cape3 isn't as on the taught days; HRRR's head of mlcape isn't as on the taught days; HRRR's head of mlcin isn't as on the taught days and 18 more
+good | CAPE from another layer in the index | HRRR mlcape isn't as on the taught days
+good | seven more fields in HRRR | HRRR's index isn't as on the taught days
+good | only another order: told, no stop | no stop
+good | no HRRR at all | more than a fifth of the HRRR runs are missing
+good | MRMS's rotation on a coarser grid | MRMS's head of ll isn't as on the taught days
+good | no rain picture | ref: more than a fifth of the files are missing
+good | values of 2024-05-26, as taught | no stop
+good | temperature in Celsius | e_t2 50: farther out than on any taught day
+good | the core's top 0.8 times | top to smooth: farther out than on any taught day
+good | no air for three of ten places | the hourly air is missing for more than a fifth of the places
+good | a quarter of the radar scans gone | more than a fifth of the radar scans are missing or can't be read
+2025-04-17 STOP e_t2 50: farther out than on any taught day
+2025-04-17: no chances. Somebody has to look at it (README-GUARD.md).
+good | guard.py score with a wrong temperature | ends with 3
+good | the same, waved through by hand after a look | no stop
+good | HRRR's version 3 can't be waved through | ends with 3
+all good
