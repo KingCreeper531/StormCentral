@@ -18,7 +18,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, CustomTerrainRender
 import { R_EARTH_KM } from "../pro/nexrad/sweep";
 import { NOAA_REFLECTIVITY, scaleColor } from "../pro/scales";
 import { HIDDEN, levelDbz, LOWEST_LEVEL } from "./joined";
-import { JOINED_LAYER } from "./joined-basics";
+import { JOINED_LAYER, UNDER_ALL } from "./joined-basics";
 import { movedKm, SOFT_KM, TELLS_CELL, type LoadedScan } from "./joined-view";
 import { safeColor } from "./safe-colors";
 
@@ -536,8 +536,9 @@ export class JoinedLayer {
 
   /** The picture of all scans over the map. */
   private paint(gl: WebGL2RenderingContext, tile: boolean) {
-    // A tile of the ground may be see-through; the map itself never is.
-    const program = this.program(gl, tile ? "paint-tile" : "paint", FULL_VERTEX, FULL_FRAGMENT.replace("UNDER_ALPHA", tile ? "picture.a" : "1.0"));
+    // A tile of the ground may be see-through, and so is an empty picture; the map itself never is.
+    const through = tile || !!this.map?.getLayer(UNDER_ALL);
+    const program = this.program(gl, through ? "paint-through" : "paint", FULL_VERTEX, FULL_FRAGMENT.replace("UNDER_ALPHA", through ? "picture.a" : "1.0"));
     this.colors ??= texture(gl, 256, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, levelPalette(this.safe), gl.LINEAR);
     if (!program || !this.sum || !this.under || !this.colors) return;
     gl.useProgram(program.program);
@@ -553,7 +554,7 @@ export class JoinedLayer {
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
     gl.bindVertexArray(null);
-    if (tile) {
+    if (through) {
       gl.uniform1i(program.loc("u_clear"), 1);
       gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

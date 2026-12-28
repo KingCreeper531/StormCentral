@@ -25,6 +25,22 @@ export const MAP: Record<string, string> = {
   "Dark or light with the app's theme": "Oscuro o claro según el tema de la app",
   Streets: "Calles",
   Terrain: "Relieve",
+  "Living map": "Mapa vivo",
+  "Snow (NOAA's latest analysis), high rivers and, on the dark map, night with city lights of 2016. Needs a fast device.":
+    "Nieve (el último análisis de la NOAA), ríos crecidos y, en el mapa oscuro, la noche con las luces de las ciudades de 2016. Necesita un dispositivo rápido.",
+  "The living map is paused: this device couldn't draw it fast enough.":
+    "El mapa vivo está en pausa: este dispositivo no podía dibujarlo lo bastante rápido.",
+  "For the lower 48 states. Key and credits on the map says what it shows and what it can't.":
+    "Para los 48 estados contiguos. Clave y créditos, en el mapa, dice lo que muestra y lo que no puede mostrar.",
+  "High rivers: measured at {time} or later": "Ríos crecidos: medidos {time} o después",
+  "Snow isn't available right now.": "La nieve no está disponible ahora.",
+  "River levels aren't available right now.": "El nivel de los ríos no está disponible ahora.",
+  "Wet ground isn't available right now.": "El suelo mojado no está disponible ahora.",
+  "The satellite map covers it.": "El mapa satelital lo tapa.",
+  "Off on this device for now: it saves data, or its battery is low.": "Apagado por ahora en este dispositivo: ahorra datos o le queda poca batería.",
+  "Snow on the ground: {time}": "Nieve en el suelo: {time}",
+  "Rain of the 6 hours until {time}": "Lluvia de las 6 horas hasta: {time}",
+  "Plants: the 8 days until {day}": "Vegetación: los 8 días hasta el {day}",
   "Terrain shading": "Sombreado del relieve",
   "3D terrain": "Relieve en 3D",
   "3D buildings": "Edificios en 3D",

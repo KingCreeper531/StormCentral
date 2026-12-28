@@ -36,6 +36,8 @@ export type RoadMode = "off" | "major" | "all";
 
 export interface MapStyle {
   basemap: BasemapId;
+  /** The ground as it is right now: snow on it, night over it, high rivers (lib/living). */
+  living: boolean;
   /** Terrain shading strength, 0 (off) to 1. */
   hillshade: number;
   /** Mountains in 3D on the radar map (tilt with right-drag or two fingers). */
@@ -70,6 +72,7 @@ const LINE: LineStyle = { show: true, color: null, width: 1 };
 
 export const DEFAULT_MAP_STYLE: MapStyle = {
   basemap: "auto",
+  living: false,
   hillshade: 0,
   terrain3d: false,
   exaggeration: 1.5,
@@ -124,6 +127,7 @@ export function normalizeMapStyle(raw: unknown): MapStyle {
   const hillshade = clamp(s.hillshade, [0, 1], d.hillshade);
   return {
     basemap: oneOf(s.basemap, BASEMAPS, d.basemap),
+    living: bool(s.living, d.living),
     // Styles saved or shared before 3D terrain turned the shading on by itself can have one without the other.
     hillshade: terrain3d && hillshade < LEAST_SHADE_IN_3D ? SHADE_WITH_3D : hillshade,
     terrain3d,
