@@ -19,8 +19,8 @@ import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, layerGroup, namesAbove
  *
  * Where to plug in something new for the map's looks, from the ground up:
  *   what changes the ground (water of a flood, shadows, night)   before SLOTS.base; what must cover the radar: SLOTS.flood
+ *   buildings in 3D (./buildings-3d), solid: right before SLOTS.base, so that rain, warnings and names lie over them
  *   the radar                                                    SLOTS.radar
- *   buildings in 3D (./buildings-3d), then light in them         SLOTS.buildings
  *   a storm in 3D                                                SLOTS.storm
  *   warnings, then names                                         SLOTS.warnings
  *   what falls in front of it all (rain, snow)                   SLOTS.tracks: over the names, under every sign one can tap
@@ -41,7 +41,7 @@ export const SLOTS = {
   /** Thin lines of streets and houses over the radar, then FEMA's flood zones, then the signs of hospitals, airports and schools. */
   streets: "slot-streets",
   flood: "slot-flood",
-  /** Buildings in 3D, and after them a storm in 3D: over the radar on the ground, under every sign and warning. */
+  /** What stands over the radar on the ground, and after it a storm in 3D: under every sign and warning. */
   buildings: "slot-buildings",
   storm: "slot-storm",
   signs: "slot-signs",
