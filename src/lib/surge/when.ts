@@ -20,5 +20,7 @@ export const surgeShown = (saved: unknown, alerts: readonly { event: string }[])
 
 /** A flood or flash flood warning, or a watch for one. */
 export const isFlood = (a: { event: string }) => /^(Flash )?Flood Wa/.test(a.event);
+/** One whose text is read for a dam in trouble: those, and orders and messages of the local authorities, which often come first. */
+export const readForDams = (a: { event: string }) => isFlood(a) || /^(Evacuation Immediate|Civil (Emergency Message|Danger Warning)|Local Area Emergency)$/.test(a.event);
 /** One under which something may be said about water on the roads. */
 export const wetsRoads = (a: { event: string }) => isFlood(a) || a.event === "Coastal Flood Warning";
