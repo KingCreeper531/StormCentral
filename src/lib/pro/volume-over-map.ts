@@ -8,7 +8,7 @@ import { haversineKm, type LatLon } from "../geo";
 import { azimuthIndex, slantRange, type Sweep } from "./nexrad/sweep";
 import { polarOf } from "./nexrad/sweep-read";
 import { volumePoints } from "./volume-points";
-import { focusFromRadar, topOf, type VolumeOptions, type VolumePoints } from "./volume3d";
+import { focusFromRadar, type VolumeOptions, type VolumePoints } from "./volume3d";
 
 const R_EARTH_M = 6_371_008.8;
 /** The map's own earth is a little bigger: its circumference at the equator is 1 there. */
@@ -47,7 +47,7 @@ export interface StormOverMap {
   cells: Uint8Array;
   /** One byte for each block of COARSE cells: whether there's anything in or right beside it. */
   coarse: Uint8Array;
-  /** Four bytes for each spot under the block: how dark the storm's shadow is there (0), whether it stands over it (1), and how near that is (2). */
+  /** Four bytes for each spot under the block: how dark the storm's shadow is there (0), whether it stands over it (1), how near that is (2), and how much of what's there is shown (3): the storm fades out towards the block's edge, the rain doesn't. */
   floor: Uint8Array;
   /** The storm reaches so far from its middle along the ground, meters: nine tenths of its stronger rain. */
   reachM: number;
@@ -83,26 +83,38 @@ function storms(p: VolumePoints, sweeps: readonly Sweep[]): ReadonlySet<number> 
   return some;
 }
 
+/** How high echo goes, km over the sea, and whether it may go on above that. */
+export interface Top {
+  km: number;
+  more: boolean;
+}
+
 /**
- * The highest echo of `min` dBZ and more, km over the sea, and whether the storm may go on above it: close to a radar its
- * steepest beam passes under a tall storm's top. `steepest`: that beam's angle, degrees.
+ * The highest echo of `min` dBZ and more within `withinKm` of the middle, and whether it may go on above it: close to a
+ * radar its steepest beam passes under a tall storm's top. That's asked of all of the storm and not of its highest spot
+ * alone: where that beam still saw echo, nobody knows how high it goes. `steepest`: the beam's angle, degrees.
  */
-export function topSeen(p: VolumePoints, min: number, steepest: number): { km: number; more: boolean } | null {
-  let best = -1;
-  for (let i = 0; i < p.count; i++) if (p.values[i]! >= min && (best < 0 || p.positions[3 * i + 2]! > p.positions[3 * best + 2]!)) best = i;
-  if (best < 0) return null;
-  const [x, y, z] = [p.positions[3 * best]!, p.positions[3 * best + 1]!, p.positions[3 * best + 2]!];
-  const away = Math.hypot(x - p.radar.x, y - p.radar.y);
-  // The earth falls away under the beam (4/3 of its radius, as everywhere here).
-  const angle = Math.atan2(z - p.radar.z - away ** 2 / ((8 / 3) * (R_EARTH_M / 1000)), away) / DEG;
-  return { km: z, more: angle > steepest - 0.5 };
+export function topSeen(p: VolumePoints, min: number, steepest: number, withinKm = Infinity): Top | null {
+  let km = -Infinity;
+  let more = false;
+  for (let i = 0; i < p.count; i++) {
+    if (p.values[i]! < min) continue;
+    const [x, y, z] = [p.positions[3 * i]!, p.positions[3 * i + 1]!, p.positions[3 * i + 2]!];
+    if (Math.hypot(x, y) > withinKm) continue;
+    km = Math.max(km, z);
+    if (more) continue;
+    const away = Math.hypot(x - p.radar.x, y - p.radar.y);
+    // The earth falls away under the beam (4/3 of its radius, as everywhere here).
+    more = Math.atan2(z - p.radar.z - away ** 2 / ((8 / 3) * (R_EARTH_M / 1000)), away) / DEG > steepest - 0.5;
+  }
+  return km > -Infinity ? { km, more } : null;
 }
 
 /** With more than this many beams' room open between two of them nothing is worked out: too far apart to guess. */
 const MOST_BEAMS_OPEN = 2;
 /** The storm fades out over so many of the last kilometers. */
 const EDGE_KM = 13;
-/** Where a storm stands is where so much of its rain (from and to these dBZ) is this near the ground, km; a radar far off sees nothing that low, and then all of it counts. */
+/** Where a storm stands is where so much of its rain (from and to these dBZ) is this near the ground, km, or in the lowest beam that passes there: far from a radar, or from one on a mountain, that's higher up. */
 const STANDS = { from: 32, to: 42, belowKm: 3.5 };
 /** What's worked out between two beams is drawn this much thinner than what was measured, where there's room between them for two cells or more: less can't be told apart. */
 const WORKED_OUT = 0.8;
@@ -115,6 +127,8 @@ const LIT = { through: 0.42, facing: 0.42, up: 0.16 };
 /** The storm's surface is looked for over so many cells each way: over one alone every ripple of the beams would show. */
 const SURFACE = 2;
 const HEIGHTS = [1 / 6, 1 / 2, 5 / 6];
+/** What's told of a storm's height is of the echo this near to its middle, km: another one beside it can be three times as tall. */
+const OWN_KM = 12;
 /** So far around where it stands the ground is cleared for it, km. */
 const AROUND_KM = 6;
 /** Room over the highest echo. */
@@ -212,12 +226,16 @@ export function stormOverMap(sweeps: readonly Sweep[], { focus, radiusKm, thresh
   const read = beams.map((s) => reader(s, threshold));
   const layer = nx * ny;
   const [echo, held, saw] = [0, 0, 0].map(() => new Float32Array(layer * nz)) as [Float32Array, Float32Array, Float32Array];
+  // Over each spot: how much of it is shown, and the layer up to which its rain counts as coming down.
+  const shows = new Float32Array(layer);
+  const lows = new Uint16Array(layer).fill(Math.ceil(STANDS.belowKm / stepKm));
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
       const [east, south] = [(i + 0.5) * stepM - radiusKm * 1000, (j + 0.5) * stepM - radiusKm * 1000];
       const out = Math.hypot(east, south) / 1000;
       const fade = Math.min(1, (radiusKm - out) / EDGE_KM);
       if (fade <= 0) continue;
+      shows[j * nx + i] = fade;
       const { km, az } = polarOf(radar, ...placeOn(o.x + east * o.perM, o.y + south * o.perM));
       if (some && !some.has(speckCell(km * Math.sin(az * DEG) - middle.x, km * Math.cos(az * DEG) - middle.y))) continue;
       const seen: Seen[] = [];
@@ -226,6 +244,7 @@ export function stormOverMap(sweeps: readonly Sweep[], { focus, radiusKm, thresh
         if (b) seen.push(b);
       }
       if (!seen.some((b) => b.part)) continue;
+      lows[j * nx + i] = Math.max(lows[j * nx + i]!, Math.ceil((seen[0]!.z + seen[0]!.half) / stepKm));
       for (let k = 0; k < nz; k++) {
         // Three heights a cell: where the beams are as close together as the cells, one of them would hit or miss them by turns.
         let [part, sum, measured] = [0, 0, 0];
@@ -249,7 +268,7 @@ export function stormOverMap(sweeps: readonly Sweep[], { focus, radiusKm, thresh
     cells[4 * c + 1] = Math.round(255 * held[c]!);
     cells[4 * c + 3] = Math.round(255 * Math.min(1, saw[c]! / held[c]!));
   }
-  const { floor, reachM } = under(held, echo, shine(cells, echo, size, stepKm, light), size, stepM);
+  const { floor, reachM } = under(held, echo, shine(cells, echo, size, stepKm, light), size, stepM, shows, lows);
   return { origin: focus, size, stepM, upM: stepM, bottomM: stepM / 2, cells, floor, reachM, coarse: coarseOf(cells, size), palette: paletteOf(scale) };
 }
 
@@ -326,29 +345,31 @@ function spread(f: Float32Array, nx: number, ny: number, r: number) {
 }
 
 /** What the storm does to the ground: its shadow, where it stands, and how far that reaches from its middle. */
-function under(held: Float32Array, echo: Float32Array, light: Float32Array, [nx, ny, nz]: StormOverMap["size"], stepM: number): Pick<StormOverMap, "floor" | "reachM"> {
+function under(held: Float32Array, echo: Float32Array, light: Float32Array, [nx, ny, nz]: StormOverMap["size"], stepM: number, shows: Float32Array, lows: Uint16Array): Pick<StormOverMap, "floor" | "reachM"> {
   const floor = new Uint8Array(4 * nx * ny).fill(255);
   const stands = new Float32Array(nx * ny);
-  const strong = (c: number) => (held[c]! < 0.05 ? 0 : Math.max(0, Math.min(1, (echo[c]! / held[c]! - STANDS.from) / (STANDS.to - STANDS.from))) * Math.min(1, 1.5 * held[c]!));
-  const low = Math.min(nz, Math.ceil((STANDS.belowKm * 1000) / stepM));
-  let seen = false;
-  for (let c = 0; c < low * nx * ny && !seen; c++) seen = strong(c) > 0.5;
   const far: number[] = [];
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
       const c = j * nx + i;
+      const shown = shows[c]!;
       let [most, any] = [0, 0];
       for (let k = 0; k < nz; k++) {
-        const s = strong(k * nx * ny + c);
+        const a = k * nx * ny + c;
+        // By what the radar saw, however little of it is shown: the line mustn't close where only the picture ends.
+        const part = shown ? held[a]! / shown : 0;
+        if (part < 0.05) continue;
+        const s = Math.max(0, Math.min(1, (echo[a]! / held[a]! - STANDS.from) / (STANDS.to - STANDS.from))) * Math.min(1, 1.5 * part);
         any = Math.max(any, s);
-        if (k < low || !seen) most = Math.max(most, s);
+        if (k < lows[c]!) most = Math.max(most, s);
       }
       // Out by the block's edge: past it nothing is known of a shadow, and it mustn't end in a line.
       const inside = Math.min(1, (1 - Math.max(Math.abs(2 * (i + 0.5) / nx - 1), Math.abs(2 * (j + 0.5) / ny - 1))) / 0.3);
       floor[4 * c] = Math.round((255 * (1 - light[c]!) * inside) / (1 - LIGHT.least));
-      floor[4 * c + 1] = Math.round(255 * Math.min(1, most));
-      stands[c] = Math.min(1, most) * inside;
-      if (any > 0.5) far.push(Math.hypot(i + 0.5 - nx / 2, j + 0.5 - ny / 2));
+      floor[4 * c + 1] = Math.round(255 * most);
+      floor[4 * c + 3] = Math.round(255 * shown);
+      stands[c] = most * Math.min(1, 1.5 * shown) * inside;
+      if (any * Math.min(1, 1.5 * shown) > 0.5) far.push(Math.hypot(i + 0.5 - nx / 2, j + 0.5 - ny / 2));
     }
   spread(stands, nx, ny, Math.round((AROUND_KM * 1000) / stepM));
   for (let c = 0; c < stands.length; c++) floor[4 * c + 2] = Math.round(255 * Math.min(1, 2.5 * stands[c]!));
@@ -388,10 +409,14 @@ export interface StormLook {
 }
 
 export interface StormScan extends StormOverMap {
-  /** topSeen for 18 dBZ, the weather service's echo top. */
-  top: { km: number; more: boolean };
-  /** The highest heavy rain (50 dBZ), km over the sea; null with none. */
-  heavyKm: number | null;
+  /** topSeen for 18 dBZ, the weather service's echo top, of the storm that was asked for. */
+  top: Top;
+  /** No: there's no echo where that storm should be, and `top` is of all that's shown. */
+  own: boolean;
+  /** The highest heavy rain (50 dBZ) of the same; null with none. */
+  heavy: Top | null;
+  /** The highest echo of all that's shown in full, km over the sea: the scale beside it goes that high. */
+  highestKm: number;
   /** The radar's ground, km over the sea. */
   groundKm: number;
   /** How far the radar is, and how high over the radar's own ground the middle of its lowest beam passes there, km. */
@@ -409,9 +434,12 @@ export function stormScan(sweeps: readonly Sweep[], o: VolumeOptions & StormLook
   const kept: number[] = [];
   for (let i = 0; i < all.count; i++) if (some.has(speckCell(all.positions[3 * i]!, all.positions[3 * i + 1]!))) kept.push(i);
   const every = only(all, kept);
-  const top = topSeen(every, 18, last.elevation);
-  if (!top) return null;
+  const seen = (min: number, withinKm?: number) => topSeen(every, min, last.elevation, withinKm);
+  const highest = seen(18);
+  if (!highest) return null;
+  const its = seen(18, OWN_KM);
+  const top = its ?? highest;
   const awayKm = haversineKm(first, o.focus);
   const lowestKm = awayKm * Math.tan(first.elevation * DEG) + awayKm ** 2 / ((8 / 3) * (R_EARTH_M / 1000));
-  return { ...stormOverMap(sweeps, o, o.across, top.km, some, o.light), top, heavyKm: topOf(every, 50), groundKm: first.heightM / 1000, awayKm, lowestKm };
+  return { ...stormOverMap(sweeps, o, o.across, highest.km, some, o.light), top, own: !!its, heavy: seen(50, its ? OWN_KM : undefined), highestKm: Math.max(top.km, seen(18, o.radiusKm - EDGE_KM)?.km ?? 0), groundKm: first.heightM / 1000, awayKm, lowestKm };
 }

@@ -110,9 +110,10 @@ void main() {
   if (way.z > -0.0005) discard;
   vec2 at = (eye.xy - way.xy * eye.z / way.z - low.xy) / (high.xy - low.xy);
   if (at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0) discard;
-  vec3 g = texture(floor_at, at).rgb;
+  vec4 g = texture(floor_at, at);
   float wide = max(fwidth(g.g), 0.0005);
-  float line = 1.0 - smoothstep(0.6, 1.8, abs(g.g - 0.35) / wide);
+  // Where the storm fades out towards its block's edge the line does too: the rain goes on there.
+  float line = g.a * (1.0 - smoothstep(0.6, 1.8, abs(g.g - 0.35) / wide));
   // The ground's own color over the pale radar around it, then the shadow on that, then the line.
   float bare = clear.a * g.b, a = shadow * g.r;
   vec4 c = vec4(clear.rgb * bare, bare);

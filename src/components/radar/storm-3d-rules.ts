@@ -1,6 +1,8 @@
 /** When a storm in 3D gives way (storm-3d.tsx). While it stands alone the flat radar is put away: that must never be so where the storm isn't. */
-import { haversineKm, type LatLon } from "@/lib/geo";
+import { cellHeading } from "@/lib/feeds/cell-path";
+import { destination, haversineKm, type LatLon } from "@/lib/geo";
 import { MAX_PITCH } from "@/lib/map/style";
+import type { Storm3dCell } from "@/store/storm-3d-store";
 
 /** What's going on around the storm. */
 export interface Around {
@@ -76,3 +78,43 @@ export function tooNear(o: { /** From its middle along the ground. */ eyeM: numb
 /** The scan nearest a moment: a volume takes some five minutes, and is of its middle. */
 const HALF_MS = 2.5 * 60_000;
 export const nearestScan = <V extends { time: number }>(scans: readonly V[], at: number): V | null => scans.reduce<V | null>((best, v) => (!best || Math.abs(v.time + HALF_MS - at) < Math.abs(best.time + HALF_MS - at) ? v : best), null);
+
+/** From this age on the card says how far the storm has likely gone since its scan, and at this one the scan is put away: the storm's own mark leaves the map then too (lib/feeds/cell-track). */
+export const AGE_MS = { word: 10 * 60_000, old: 20 * 60_000 };
+
+const KM_PER_KT_MS = 1.852 / 3_600_000;
+/** Further than this from its last place a storm isn't followed by its motion alone. */
+const FOLLOWED_MS = 30 * 60_000;
+
+/** Where a storm is at a moment, going on as it did. */
+export function placeAt({ lat, lon, time, motion }: Storm3dCell, at: number): LatLon {
+  if (!motion || time == null || !Number.isFinite(time)) return { lat, lon };
+  const ms = Math.max(-FOLLOWED_MS, Math.min(FOLLOWED_MS, at - time));
+  return destination({ lat, lon }, cellHeading(motion), ms * motion.speedKt * KM_PER_KT_MS);
+}
+
+/** How far a storm has likely gone since its scan, km: null for a new one or one that stands still, NaN when nobody knows its way. */
+export function movedSince(cell: Storm3dCell, scan: number, now: number): number | null {
+  if (cell.replay || now - scan < AGE_MS.word) return null;
+  if (!cell.motion) return NaN;
+  const km = (now - scan) * cell.motion.speedKt * KM_PER_KT_MS;
+  return km < 1 ? null : Math.round(km);
+}
+
+/** Radars give a storm's id away again: one this far from where it should be is another storm. */
+const SAME_STORM_KM = 30;
+/** The same storm as the newest list has it. Not in it any more, it stays as it was, with its motion. */
+export function newestOf(cell: Storm3dCell, list: readonly { id: string; lat: number; lon: number; time: string; motion: Storm3dCell["motion"] }[]): Storm3dCell {
+  const now = cell.replay ? undefined : list.find((c) => c.id === cell.id);
+  const time = now ? Date.parse(now.time) : NaN;
+  if (!now || !(time > (cell.time ?? 0)) || haversineKm(now, placeAt(cell, time)) > SAME_STORM_KM) return cell;
+  return { ...cell, lat: now.lat, lon: now.lon, time, motion: now.motion ?? cell.motion };
+}
+
+/** The lower quarter of the heights in a picture of the ground (Terrarium's colors), km over the sea. Water counts as its surface. */
+export function lowGround(rgba: Uint8ClampedArray): number {
+  const m: number[] = [];
+  for (let i = 0; i < rgba.length; i += 4) if (rgba[i + 3] === 255) m.push(Math.max(0, rgba[i]! * 256 + rgba[i + 1]! + rgba[i + 2]! / 256 - 32768));
+  if (!m.length) throw new Error("no ground in the picture");
+  return m.sort((a, b) => a - b)[Math.floor(m.length / 4)]! / 1000;
+}

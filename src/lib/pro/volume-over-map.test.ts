@@ -187,9 +187,53 @@ describe("a storm over the map", () => {
     };
     expect(stormScan([old(0.5)], options)?.top.km).toBeGreaterThan(0.5);
   });
+  /** Round storms over the land, each to its own height over the sea. */
+  const ALL = [0.5, 0.9, 1.3, 1.8, 2.4, 3.1, 4, 5.1, 6.4, 8, 10, 12.5, 15.6, 19.5];
+  const scene = (all: { km: number; az: number; wide: number; top: number; dbz: number }[]) =>
+    ALL.map((e) =>
+      sweep(e, (az, km) => {
+        const hit = all.find((s) => Math.hypot(km * Math.sin(((az - s.az) * Math.PI) / 180), km * Math.cos(((az - s.az) * Math.PI) / 180) - s.km) < s.wide && beamAt(km * Math.cos((e * Math.PI) / 180), e) < s.top);
+        return hit?.dbz ?? null;
+      }),
+    );
+  it("tells the height of the storm asked for, and not of a taller one beside it", () => {
+    const low = { km: 60, az: 272, wide: 6, top: 5, dbz: 48 };
+    for (const beside of [94, 90]) {
+      const s = stormScan(scene([low, { km: beside, az: 272, wide: 5, top: 15, dbz: 55 }]), { ...options, focus: destination(RADAR, 272, 60), radiusKm: 36 })!;
+      expect(s.own).toBe(true);
+      expect(s.top.km).toBeLessThan(5.1);
+      expect(s.top.km).toBeGreaterThan(4);
+      expect(s.heavy).toBeNull();
+    }
+  });
+  it("says \"at least\" of a storm too near the radar, whatever stands further out", () => {
+    const o = { ...options, focus: destination(RADAR, 272, 5), radiusKm: 36 };
+    const near = { km: 5, az: 272, wide: 4, top: 15, dbz: 55 };
+    const s = stormScan(scene([near, { km: 30, az: 272, wide: 5, top: 9, dbz: 45 }]), o)!;
+    expect(s.top.more).toBe(true);
+    expect(s.heavy?.more).toBe(true);
+    expect(s.top.km).toBeLessThan(4);
+  });
+  it("says so when nothing is where the storm should be", () => {
+    const s = stormScan(scene([{ km: 60, az: 272, wide: 5, top: 9, dbz: 45 }]), { ...options, focus: destination(RADAR, 272, 40), radiusKm: 36 })!;
+    expect(s.own).toBe(false);
+    expect(s.top.km).toBeGreaterThan(7);
+  });
+  it("draws its line around all strong rain, far from a radar on a mountain too, and leaves it open where only the picture ends", () => {
+    // A long line of storms away from a radar 2,280 m up; the block is 100 km out.
+    const wall = ALL.map((e) => ({ ...sweep(e, (az, km) => (Math.abs(az - 272) < 8 && km > 60 ? 52 : null)), heightM: 2280 }));
+    const s = stormScan(wall, { ...options, focus: destination(RADAR, 272, 100), radiusKm: 36 })!;
+    const [nx, ny] = s.size;
+    const row = Array.from({ length: nx }, (_, i) => s.floor.subarray(4 * ((ny / 2) * nx + i)).slice(0, 4));
+    const middle = row.filter((_, i) => Math.abs(i + 0.5 - nx / 2) * s.stepM < 34_000);
+    // Over the line's level all along it, where the picture has faded nearly away as well.
+    expect(Math.min(...middle.map((p) => p[1]!))).toBeGreaterThan(0.35 * 255);
+    expect(row[nx / 2]![3]).toBe(255);
+    expect(row[Math.round(nx / 2 + 33_000 / s.stepM)]![3]).toBeLessThan(70);
+  });
   it("says the same of a storm that's drawn coarser", () => {
     const [fine, coarse] = [stormScan(tower([0.5, 10]), options)!, stormScan(tower([0.5, 10]), { ...options, across: 64 })!];
     expect(coarse.cells.length).toBeLessThan(fine.cells.length);
-    expect([coarse.top, coarse.heavyKm]).toEqual([fine.top, fine.heavyKm]);
+    expect([coarse.top, coarse.heavy]).toEqual([fine.top, fine.heavy]);
   });
 });

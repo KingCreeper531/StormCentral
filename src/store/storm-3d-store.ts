@@ -1,10 +1,16 @@
 import { create } from "zustand";
+import type { Level2Volume } from "@/lib/pro/nexrad/aws";
+import type { LatLon } from "@/lib/geo";
+import type { Top } from "@/lib/pro/volume-over-map";
 
 /** The storm somebody asked to see in 3D over the map (components/radar/storm-3d.tsx). */
 export interface Storm3dCell {
   id: string;
   lat: number;
   lon: number;
+  /** When it was there, epoch ms, and how it moves: a scan of another time shows it elsewhere (storm-3d-rules: placeAt). */
+  time?: number;
+  motion?: { fromDeg: number; speedKt: number } | null;
   /** The radar that found it: "KTLX". */
   icao: string;
   /** A storm of the archive: its name, in the page's language, and the moment the time bar stood at. It never passes for now: whatever shows it says "Replay" and the date. */
@@ -19,13 +25,14 @@ export type Storm3dState =
   | { is: "empty"; mb: number; time: number }
   | { is: "failed" }
   | { is: "none" }
-  | { is: "shown"; time: number; /** Over the ground under it: its top, and how high its heaviest rain goes (null: none that heavy). */ heightKm: number; heavyKm: number | null; more: boolean; awayKm: number; blindKm: number; /** When a newer one is there. */ newer: number | null };
+  | { is: "old"; time: number; newer: Level2Volume | null }
+  | { is: "shown"; time: number; /** Over the ground under it: its top, and how high its heaviest rain goes (null: none that heavy), and whether they may go on above that. */ height: Top; heavy: Top | null; /** No: nothing is where the storm should be, and `height` is of all that's shown. */ own: boolean; /** The ground's height isn't known: all of them are over the sea. */ overSea: boolean; /** The middle of what's shown, where the storm was at the scan's time. */ at: LatLon; /** So far it has likely gone since, km; null while that's not worth a word, NaN when nobody knows. */ movedKm: number | null; awayKm: number; blindKm: number; newer: Level2Volume | null };
 
 export const useStorm3d = create<{
   cell: Storm3dCell | null;
   state: Storm3dState;
-  /** The scan that may be loaded, by its time. On a phone each one is asked for. */
-  wanted: number | null;
+  /** The scan that may be loaded. Itself and not its time: the list of them only has the last few. On a phone each one is asked for. */
+  wanted: Level2Volume | null;
   /** What lies between the beams is worked out and drawn too. */
   filled: boolean;
   /** This device's graphics can't draw it. */

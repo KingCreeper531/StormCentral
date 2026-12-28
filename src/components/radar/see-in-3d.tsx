@@ -20,7 +20,7 @@ export function SeeIn3d({ cell }: { cell: StormCell }) {
   const site = radarSite(cell.radar);
   if (!site || (!on && !roomForMap())) return null;
   return (
-    <Button className="w-full" onClick={() => (on ? closeStorm3d() : showStorm3d({ id: cell.id, lat: cell.lat, lon: cell.lon, icao: site.icao }))}>
+    <Button className="w-full" onClick={() => (on ? closeStorm3d() : showStorm3d({ id: cell.id, lat: cell.lat, lon: cell.lon, time: Date.parse(cell.time), motion: cell.motion, icao: site.icao }))}>
       <Box className="size-4" aria-hidden />
       {t(on ? "Close the 3D storm" : "See it in 3D over the map")}
     </Button>

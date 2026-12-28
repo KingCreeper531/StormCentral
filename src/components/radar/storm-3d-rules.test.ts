@@ -3,7 +3,8 @@ import { closeStorm3d, sameTime, showStorm3d, standsAlone, useStorm3d } from "@/
 import { ARCHIVE_EVENTS } from "@/lib/radar/archive-events";
 import { antennaOf } from "@/lib/radar/site-utils";
 import { WARNINGS_SRC } from "../map/layers/warnings-style";
-import { endsBy, inPicture, nearestScan, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
+import { destination, haversineKm } from "@/lib/geo";
+import { AGE_MS, endsBy, inPicture, lowGround, movedSince, nearestScan, newestOf, placeAt, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
 
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
 const TULSA = { lat: 36.154, lon: -95.9928 };
@@ -37,7 +38,7 @@ describe("the flat radar", () => {
     expect(inPicture(map({ x: 200, y: 300 }, STORM, 6), STORM)).toBe(false);
   });
   it("is only put away for a storm that's drawn and in the picture", () => {
-    const shown = { is: "shown", time: 0, heightKm: 12, heavyKm: 9, more: true, awayKm: 22, blindKm: 0.2, newer: null } as const;
+    const shown = { is: "shown", time: 0, height: { km: 12, more: true }, heavy: null, own: true, overSea: false, at: STORM, movedKm: null, awayKm: 22, blindKm: 0.2, newer: null } as const;
     const alone = () => standsAlone(useStorm3d.getState());
     expect(alone()).toBe(false);
     showStorm3d({ id: "a", ...STORM, icao: "KTLX" });
@@ -120,4 +121,48 @@ describe("an old storm", () => {
 it("knows where every radar of the archive stands: files from before 2008 don't say", () => {
   for (const e of ARCHIVE_EVENTS) expect(antennaOf(e.site), e.id).toMatchObject({ lat: expect.any(Number), lon: expect.any(Number), heightM: expect.any(Number) });
   expect(antennaOf("nowhere")).toBeUndefined();
+});
+
+describe("a storm that moves", () => {
+  const T = Date.parse("2026-05-01T22:00:00Z");
+  const MIN = 60_000;
+  // 40 knots from the west: 74 km an hour.
+  const cell = { id: "TLX-A1", ...STORM, icao: "KTLX", time: T, motion: { fromDeg: 270, speedKt: 40 } };
+  const listed = (o: object) => ({ id: "TLX-A1", ...STORM, time: new Date(T + 20 * MIN).toISOString(), motion: cell.motion, ...o });
+
+  it("is where it was at the scan's time, before and after the list's", () => {
+    expect(haversineKm(placeAt(cell, T), STORM)).toBeLessThan(0.01);
+    const later = placeAt(cell, T + 20 * MIN);
+    expect(haversineKm(later, STORM)).toBeCloseTo(24.7, 1);
+    expect(later.lon).toBeGreaterThan(STORM.lon);
+    expect(placeAt(cell, T - 10 * MIN).lon).toBeLessThan(STORM.lon);
+    expect(placeAt({ ...cell, motion: null }, T + 20 * MIN)).toEqual(STORM);
+  });
+  it("is told from its new place once a newer scan is asked for", () => {
+    const moved = destination(STORM, 80, 25);
+    const now = newestOf(cell, [listed(moved)]);
+    expect(haversineKm(now, STORM)).toBeCloseTo(25, 1);
+    expect(haversineKm(placeAt(now, T + 20 * MIN), moved)).toBeLessThan(0.01);
+    // Gone from the list it goes on as it did, and an id given to another storm far off isn't it.
+    expect(newestOf(cell, [])).toBe(cell);
+    expect(newestOf(cell, [listed(destination(STORM, 200, 150))])).toBe(cell);
+    // Nor is an older one newer, and a storm of the archive isn't looked for among today's.
+    expect(newestOf(cell, [listed({ time: new Date(T - MIN).toISOString() })])).toBe(cell);
+    const replay = { ...cell, replay: { name: "a", at: T } };
+    expect(newestOf(replay, [listed(moved)])).toBe(replay);
+  });
+  it("says from ten minutes on how far it has likely gone", () => {
+    expect(movedSince(cell, T, T + AGE_MS.word - 1)).toBeNull();
+    expect(movedSince(cell, T, T + 15 * MIN)).toBe(19);
+    expect(movedSince({ ...cell, motion: null }, T, T + 15 * MIN)).toBeNaN();
+    expect(movedSince({ ...cell, replay: { name: "a", at: T } }, T, T + 15 * MIN)).toBeNull();
+  });
+});
+
+it("takes the low ground under a storm, not the one peak in it", () => {
+  const color = (m: number) => [Math.floor((m + 32768) / 256), (m + 32768) % 256, 0, 255];
+  const picture = (m: number[]) => Uint8ClampedArray.from(m.flatMap(color));
+  expect(lowGround(picture([3374, 1402, 1400, 1500, 2100, 1410, 3000, 1390]))).toBeCloseTo(1.402, 2);
+  expect(lowGround(picture([-20, -20, -20, 5]))).toBe(0);
+  expect(() => lowGround(new Uint8ClampedArray(16))).toThrow();
 });
