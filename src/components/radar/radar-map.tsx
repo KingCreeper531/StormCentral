@@ -400,7 +400,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         />
       )}
       <LayerPart load={chasers} on={COMMUNITY_ENABLED && layers.showChasers} props={{ chasers: d.chaserList, isLive: (c: (typeof d.chaserList)[number]) => !!d.liveOf(c), fetchedAt: trueTime(d.chasers.dataUpdatedAt), now, onSelect: (u: string) => onSelect("chaser", u) }} />
-      <LayerPart load={pastPaths} on={!calm && !broadcasting && radar.showPast} props={{ alerts: d.alerts.all }} />
+      <LayerPart load={pastPaths} on={!calm && !broadcasting && radar.showPast} props={{ known: d.alerts }} />
       <LayerPart load={rangeRings} on={!calm && radar.showRings} props={{ center: product.site ?? loc, step: radar.ringStep, unit: fmt.units.distance, spokes: radar.ringSpokes }} />
       {layers.showTvs && !broadcasting && <RotationsNow detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />

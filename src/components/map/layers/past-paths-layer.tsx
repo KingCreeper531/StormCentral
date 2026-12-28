@@ -3,8 +3,7 @@
 import type { FeatureCollection } from "geojson";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { usePastInView } from "@/hooks/use-past-in-view";
-import type { WeatherAlert } from "@/lib/api/types";
+import { usePastInView, type Known } from "@/hooks/use-past-in-view";
 import type { BBox } from "@/lib/geo";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useGeoJsonLayers } from "./use-geojson-source";
@@ -13,9 +12,10 @@ import { useLayerClick } from "./use-layer-click";
 /**
  * Where tornadoes went since 2008, close in: thin brown lines with their year, under every warning and name. A brown
  * nothing of now has, and that no road has either. Dashed where only the official start and end are known. A press opens its page.
- * While a tornado warning touches the view there are none (use-past-in-view).
+ * While a tornado or severe thunderstorm warning
+ * touches the view, or nobody knows whether one does, there are none (use-past-in-view).
  */
-export function PastPathsLayer({ alerts }: { alerts: readonly WeatherAlert[] }) {
+export function PastPathsLayer({ known }: { known: Known }) {
   const { map, dark, satellite } = useMapContext();
   const router = useRouter();
   const [view, setView] = useState<BBox | null>(null);
@@ -29,7 +29,7 @@ export function PastPathsLayer({ alerts }: { alerts: readonly WeatherAlert[] }) 
     map.on("moveend", look);
     return () => void map.off("moveend", look);
   }, [map]);
-  const { list } = usePastInView(view, alerts);
+  const { list } = usePastInView(view, known);
   const data = useMemo<FeatureCollection>(
     () => ({
       type: "FeatureCollection",

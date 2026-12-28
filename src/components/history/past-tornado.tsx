@@ -106,7 +106,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
   const here = moment && stretchAt(x, moment.share);
   // In 3D it stands on the map itself, or one would take every house there for destroyed.
   const rated = !here ? null : here.rating < 0 ? t("Fewer than three ratings on this stretch") : t("Strongest damage on this stretch: EF{n}.", { n: here.rating });
-  const onMap = !three ? null : blocks ? t("Each block has the color of its strongest damage. Not every house had it.") : x.outlines.length ? t("Not every house in an outline had its damage.") : !here ? null : here.rating < 0 ? rated : `${rated} ${here.less ? t("Single blocks were less.") : t("Not every house had it.")}`;
+  const onMap = !three ? null : blocks ? t("Each block has the color of its strongest damage. Not every house had it.") : x.outlines.length ? t("Not every house in an outline had its damage.") : !here ? null : here.rating < 0 ? rated : [rated, t("Not every house had it."), here.less && t("Single blocks were less.")].filter(Boolean).join(" ");
   const ways = moment && x.d[1] > x.d[0] && (
     <div className="mt-3 print:hidden">
       <output className="block text-lg font-[650] text-ink tabular">{time}</output>

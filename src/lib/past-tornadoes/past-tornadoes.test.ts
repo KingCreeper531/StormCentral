@@ -221,10 +221,11 @@ describe("past tornadoes on the radar map", () => {
     expect(crosses([{ lat: 34.5, lon: -98.2 }, { lat: 36.5, lon: -98.1 }], box)).toBe(false);
     expect(crosses([{ lat: 35.5, lon: -97.5 }], box)).toBe(true);
   });
-  it("go while a tornado warning touches it, and for no other warning", () => {
+  it("go while a tornado or severe thunderstorm warning touches it, and for no other", () => {
     const a = (event: string, west: number) => ({ event, geometry: { type: "Polygon", coordinates: [[[west, 35.2], [west + 0.5, 35.2], [west + 0.5, 35.5], [west, 35.2]]] } }) as unknown as Parameters<typeof warnedNow>[0][number];
     expect(warnedNow([a("Tornado Warning", -97.5)], box)).toBe(true);
     expect(warnedNow([a("Tornado Warning", -96)], box)).toBe(false);
-    expect(warnedNow([a("Severe Thunderstorm Warning", -97.5)], box)).toBe(false);
+    expect(warnedNow([a("Severe Thunderstorm Warning", -97.5)], box)).toBe(true);
+    expect(warnedNow([a("Flood Warning", -97.5), a("Tornado Watch", -97.5)], box)).toBe(false);
   });
 });
