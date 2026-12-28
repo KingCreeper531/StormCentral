@@ -28,3 +28,25 @@ it("believes a Canadian station that reports snow, not the dry airport across th
 it("never talks away the word of Environment Canada's own forecast, which is a station's", async () => {
   expect((await word(null, "eccc")).reported?.instead).toBeUndefined();
 });
+
+it("takes the nearer of a Canadian station's rain and an American airport's snow, unless that is ice", async () => {
+  const [report, was] = [airports[0]!, { ...airports[0]! }];
+  const said = async (falls: string, km: number, source = "open-meteo", { theirs = 61, minutes = 14, temp = 2.8 } = {}) => {
+    Object.assign(report, { falls, tempC: 0, elevM: 190 });
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const client = new QueryClient();
+    client.setQueryData(["aviation", "canada", WINDSOR.lat, WINDSOR.lon], { what: "Light rain", code: theirs, name: "Windsor Airport", km, at: NOW - minutes * 60_000 });
+    const base = forecast(source);
+    const f = { ...base, current: { ...base.current, code: 63, temp }, hourly: { time: base.hourly.time, code: [63] } } as Forecast;
+    return (await wordNear(client, WINDSOR, f)).onto(f, NOW).current.code;
+  };
+  // Detroit's airport is 9 km away.
+  expect([await said("-SN", 8), await said("-SN", 8, "eccc"), await said("-SN", 12)]).toEqual([61, 61, 71]);
+  expect(await said("-FZRA", 8)).not.toBe(71);
+  // By distance too where Environment Canada's own forecast stands in: heavy rain so near isn't lost to light rain further off.
+  expect([await said("+RA", 12, "eccc"), await said("+RA", 8, "eccc"), await said("+RA", 12)]).toEqual([65, 61, 65]);
+  // The station's freezing rain comes first from further off too, but not an old report of it, nor where it's too warm for it.
+  const ice = { theirs: 66, temp: 1.5 };
+  expect([await said("+RA", 12, "eccc", ice), await said("+RA", 12, "open-meteo", ice), await said("+RA", 12, "eccc", { ...ice, minutes: 65 }), await said("+RA", 12, "eccc", { theirs: 66 })]).toEqual([66, 66, 65, 65]);
+  Object.assign(report, { tempC: undefined, elevM: undefined }, was);
+});

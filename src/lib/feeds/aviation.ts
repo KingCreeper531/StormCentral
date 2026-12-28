@@ -115,6 +115,15 @@ const IN_FEET = new Set("KBFZ K8D4 KI93 KN66 K98D K4V9 KK61 K9K7 KO61 KXNI KN24 
 /** The Air Force's missile sites in Montana, North Dakota and Wyoming are called Alpha, Juliet or Mike: no town anybody knows. */
 const MISSILE_SITE = /^K1[A-Z][MNW]$/;
 
+/** Its air in a report, °C: to a tenth in the remarks ("T00061006") where that fits the whole degrees ("01/M01"), else those. */
+export function heatIn(report: string): number | undefined {
+  const [, minus, whole] = /\s(M?)(\d\d)\/(?:M?\d\d)?(?=\s|$)/.exec(report) ?? [];
+  const degrees = whole ? (minus ? -1 : 1) * Number(whole) || 0 : undefined;
+  const [, below, tenths] = /\sRMK\b.*\sT([01])(\d{3})(?:[01]\d{3})?(?=\s|$)/.exec(report) ?? [];
+  const exact = tenths ? ((below === "1" ? -1 : 1) * Number(tenths)) / 10 || 0 : undefined;
+  return exact != null && (degrees == null || Math.abs(exact - degrees) <= 1) ? exact : degrees;
+}
+
 /** So much older is the report before that says whether it goes on: airports report once an hour, and more often when the weather changes. */
 const [BEFORE_MS, BEFORE_MOST_MS] = [20 * MIN, 75 * MIN];
 /** What each airport had by its reports of the last hours. */
@@ -141,10 +150,11 @@ export function parseAirportsNow(raw: unknown, nowMs = trueNow(), past: Past = n
     }
     if ((newest.get(id)?.at ?? -Infinity) >= at) continue;
     const elevM = IN_FEET.has(id) ? null : num(m.elev);
+    const tempC = heatIn(m.rawOb);
     // No airport either, those sites.
     const station = MISSILE_SITE.test(id) ? "" : stationOf(m.name);
     const place = { town: MISSILE_SITE.test(id) ? null : townOf(m.name), ...(station != null && { station }) };
-    newest.set(id, { id, ...place, lat: round3(lat), lon: round3(lon), at, falls, ...skyIn(body), ...(elevM != null && { elevM: Math.round(elevM) }), doubtful });
+    newest.set(id, { id, ...place, lat: round3(lat), lon: round3(lon), at, falls, ...skyIn(body), ...(elevM != null && { elevM: Math.round(elevM) }), ...(tempC != null && { tempC }), doubtful });
   }
   const goesOn = ({ id, at, falls }: AirportNow) => {
     const before = (past.get(id) ?? []).filter((r) => at - r.at >= BEFORE_MS).sort((a, b) => b.at - a.at)[0];
