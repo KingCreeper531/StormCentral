@@ -1,6 +1,6 @@
 # Version 2 live, as an experiment somebody has to switch on: the plan
 
-Written 2026-12-28, 21:04 UTC. A plan only: nothing is built, rented or running. **Short answer: it fits a small machine of its own for about 9 euros a month. It doesn't fit on our server or on GitHub's free runners. A mark would be on the screen about 8 minutes after the radar scan began, and about 1 minute after the moment the test counted it from.**
+Written 2026-12-28, 21:04 UTC; the keeper's corrections taken in at 21:07 UTC (their conditions: `LIVE.md`, part 10, on tornado-look-test, a proposal until the parent session confirms it). A plan only: nothing is built, rented or running. **Short answer: it fits a small machine of its own for about 9 euros a month. It doesn't fit on our server or on GitHub's free runners. A mark would be on the screen about 8 minutes after the radar scan began, and about 1 minute after the moment the test counted it from.**
 
 ## 1. What it needs
 Measured on open days of 2023 and 2024. Path 1 (radar, storm lists, ProbSevere) from its live replays, path 2 (NOAA's national grids, weather model) today on one core, four-minute step by step.
@@ -38,42 +38,50 @@ Prices for Hetzner's CX23 and CX33 with an address, without tax, from [a price l
 
 - The grids are faster (complete 1.5 minutes after their time, 2 at most) but bring something new only every 4 minutes.
 - **The half hour begins with the calculation,** and the test already counted the wait before it. New is only the way to the screen: about 1 minute of the 30.
-- **What that means for a person:** in the final test the middle right mark of version 2 began 5 minutes before touchdown. On a screen that is about 4. In 70 of its 166 right marks the tornado was already down or over. The warnings, counted the same way, had 7.5 minutes.
+- **What that means for a person:** in the final test, of the tornadoes that version 2 found, the middle one had its first right mark 5 minutes before touchdown. On a screen that is about 4. In 70 of its 166 right marks the tornado was already down or over. For the tornadoes the warnings found, counted the same way, it was 7.5 minutes.
 
 ## 3. When it must show nothing
 **Rule: a mark is on the screen only while everything it was tested with is there.** Otherwise all marks go at once, and one sentence stands there: "The experiment isn't running (since 21:14). This says nothing about the weather. Warnings are shown as always."
 
 | What happens | Then |
 |---|---|
-| no new calculation for 6 minutes (the longest gap in the six-hour try was 5) | nothing. The app decides by the time in the file, so a dead machine can't leave old marks standing |
+| no new calculation for 6 minutes (the longest gap in the six-hour try was 5). This is ProbSevere's limit too: only a new file of it starts a calculation | nothing. The app decides by the time in the file, so a dead machine can't leave old marks standing |
 | national grids older than 12 minutes, or the weather model's run older than 4 hours | nothing. Version 2 would go on with path 1 alone, and that isn't what was tested as version 2 |
 | no storm list from any radar for 15 minutes, or more than half of the wanted scans failed in 10 minutes | nothing |
 | one radar silent | its storms get no mark, and the map says that the experiment doesn't see there |
-| a start or restart | nothing for 30 minutes. Reading back 2 hours took 72 seconds for path 1, but its chances were all the same again only after 30 minutes |
+| a start or restart | nothing for 30 minutes. Reading back 2 hours took 72 seconds for path 1, but its chances were all the same again only after 30 minutes. Path 2 needs its own number, measured before the first day; the longer one counts |
 | the clock is off by more than 5 seconds, a checksum differs, or NOAA replaces a source | nothing until a person has looked |
 
-"No mark" and "not running" must never look alike. The limits are proposals, to be fixed before the first day. How often they would have struck can be counted on open days, without any tornado.
+**After a silence** a mark comes back only with its old beginning, and only within its 30 minutes. A silence of more than 30 minutes is a restart.
+
+"No mark" and "not running" must never look alike. The limits are proposals. They are fixed before the first day by how often they would have struck on open days, without looking at any tornado.
 
 ## 4. The same as the frozen version, and the closed days
 **Before it starts,** on open days only: three whole days, one of them very stormy, replayed at real speed on the rented machine. Each mark is laid beside the frozen program's, and each difference is named. Path 1's loop reached 99.6 of 100 equal chances. Two differences are known: the frozen program takes a radar as working if it has a scan up to 20 minutes later, which nobody can know live, and about a quarter of the storm lists come later than it assumes.
 
-**While it runs:** each calculation is written down at once with its files and checksums, one chained to the next. Once a week the keeper takes three hours by lot, runs the frozen program on the archives, and compares the marks. Under 99 of 100 equal, it goes off until the reason is known.
+**While it runs:** each calculation is written down at once with its files and checksums, one chained to the next. Once a week a program compares three hours, drawn by lot among those with enough rotating storms (over the whole week nearly all hours are empty, and empty is always equal). It tells the keeper only "enough" or "too few" storms and the shares:
+- **(a) the frozen program with the files that the live run says it had, at those times.** At least 99 of 100 chances equal, and every mark. Only this one can stop the run.
+- **(b) the frozen program on the archives, as in the test.** Only reported: live lists really do come later than the test assumes, so it can't be fully equal. What is normal for it is measured on open days first.
+
+A changed live program gets a new checksum and a written reason, never "how it did".
 
 **The live run is not version 2's test.** That stays the frozen program on the archives, counted once in October 2027. No result of the live run changes it.
 
 **The closed days are the hard part:** every day since December 24 is closed to all who build, and a live map shows exactly those days.
-- Nobody who builds, joins or keeps a tornado model opens the live page, its files or its logs, or is told how it did. If something breaks, they get the error, times and sizes only, no place and no storm.
-- Screens are built and tested with a replay of an open day from before 2023, marked as one.
+- Nobody who builds, joins or keeps a tornado model, or decides about its versions, opens the live page, its files or its logs, or is told how it did. If something breaks, they get the error, times and sizes only, no place and no storm.
+- Screens are built and tested with a replay of a day from `version-2/open-days.txt`, marked as one.
 - Whoever watches the marks tells the builders nothing about them, not even "it was good yesterday".
 - Marks are told apart from the record: no page counts hits before October 2027.
+- Marks stay out of the time slider, replays, saved pictures, posts, notifications and the pictures on air.
+- How many people had it on is kept for each day, the number only: a mark that is seen makes people look, and a tornado that somebody looks for is found more often. That could help version 2 against version 1 in October 2027, and the result will name it.
 - If a builder does see something, the day is named to the keeper. The frozen versions can't be bent by it, a later version can.
 
 ## 5. The words beside a mark
 > **Experiment. Not a warning.**
-> A computer sees signs that a tornado may come within 10 km of this storm in the next 30 minutes. **About 6 of 10 such marks are wrong.** About 3 of 4 tornadoes get no mark, so no mark doesn't mean you're safe. **Follow the warnings of the National Weather Service.**
+> A computer sees signs that a tornado may be on the ground or come within 10 km of this storm in the next 30 minutes. **About 6 of 10 such marks are wrong.** About 3 of 4 tornadoes get no mark, so no mark doesn't mean you're safe. **Follow the warnings of the National Weather Service.**
 
 - From the final test of 170 days: 42 of 100 marks right (90% range 37 to 46), 25 of 100 tornadoes found. **On 55 calmer days 32 of 100 were right,** so on ordinary days nearly 7 of 10 are wrong. That belongs into the "more" text.
-- Off for everybody until switched on, with these words first. No notification, no sound, no "tornado" in a headline, no warning colour, never above or in place of a warning. No chance in percent: only the two levels were tested.
+- Off for everybody until switched on, with these words first. No notification, no sound, no "tornado" in a headline, no warning colour, never above or in place of a warning. **Only the strong level is shown,** the one the four limits were judged on, and no chance in percent.
 - No live 3D tracking.
 
 ## What would have to be built, in this order
