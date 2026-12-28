@@ -29,6 +29,7 @@ import type { StormReport } from "@/lib/feeds/storm-reports";
 import { satelliteTimes } from "@/lib/radar/satellite";
 import type { RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
+import { useStormPathStore } from "@/store/storm-path-store";
 import { useDrawStore } from "@/store/draw-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
@@ -140,6 +141,7 @@ const webcams = () => import("../map/layers/webcams-layer").then((m) => m.Webcam
 const buoys = () => import("../map/layers/buoys-layer").then((m) => m.BuoysLayer);
 const chasers = () => import("../map/layers/chasers-layer").then((m) => m.ChasersLayer);
 const rangeRings = () => import("../map/layers/range-rings-layer").then((m) => m.RangeRingsLayer);
+const pastPaths = () => import("../map/layers/past-paths-layer").then((m) => m.PastPathsLayer);
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
 /** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
@@ -298,6 +300,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const open = d.alerts.all.find((a) => a.id === picked("alert"));
   const flood = open?.event === "Flood Warning" ? open : null;
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
+  const past = useStormPathStore((s) => s.past);
   const drawings = useBroadcastStore((s) => !broadcasting || s.parts.drawing);
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS);
   const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
@@ -409,6 +412,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         />
       )}
       <LayerPart load={chasers} on={COMMUNITY_ENABLED && layers.showChasers} props={{ chasers: d.chaserList, isLive: (c: (typeof d.chaserList)[number]) => !!d.liveOf(c), fetchedAt: trueTime(d.chasers.dataUpdatedAt), now, onSelect: (u: string) => onSelect("chaser", u) }} />
+      <LayerPart load={pastPaths} on={!calm && !broadcasting && past} props={{ known: d.alerts }} />
       <LayerPart load={rangeRings} on={!calm && radar.showRings} props={{ center: product.site ?? loc, step: radar.ringStep, unit: fmt.units.distance, spokes: radar.ringSpokes }} />
       {layers.showTvs && !broadcasting && <RotationsNow detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
