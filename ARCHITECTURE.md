@@ -551,6 +551,14 @@ The loop parks when the tab is hidden, pauses under immersive map modes, and ren
 
 `npm test` runs Vitest across astronomy (validated against real 2024 moon phases and a Chicago solstice sunset), wind and pressure science, scoring, DOP, storm-motion ETA, radar frame/playback/layer-manager logic (with a mock map), upstream parsers, image metadata stripping, password hashing, chart geometry and a schema-drift test that runs every table through Drizzle on a database created from the bootstrap DDL. A registry test checks that every feed route is also available to the Android app's in-app dispatcher, so the two can't drift apart.
 
+**For everyone** (`npm run check:everyone`, `scripts/for-everyone.mjs`): opens the built app and goes the five most important ways with the keyboard alone, by the accessibility tree a screen reader gets: is there a warning and what to do, will it rain, the radar, another place, notifications; each on an ordinary day and with a tornado warning on, then a warning that comes and goes, and Spanish. About 30 seconds, with made-up weather and nothing asked of the internet. What it holds:
+
+- **Told once, wherever somebody is.** The alarm (`opening/opening-host.tsx`) says a new warning at once, and again only when it gets worse. An open dialog hides the rest of the page from a screen reader, so there the alarm speaks in the dialog; not in the practice, which gives way to `RealNotice`. That a warning lasts longer or is over is told without the alarm (`opening/calm-voice.tsx`, `lib/calm-words.ts`, loaded after the page): over only by an answer about now, by kind, and with what else is still in effect.
+- **The focus is never lost.** A press that takes its own button along ("Open radar") leaves it on the new page's `<main id="main">`, whose name is read out. A switch stays the same element when its note comes (`ui/toggle.tsx`), and the note of the one that was pressed is read out.
+- **Past the menu with one press.** The first stop of the Tab key is a link to `#main` (`app/layout.tsx`), seen only while it has the focus. It's the server's HTML in both languages, so no page's code grows. On pages about something else `#main` begins before the red warning's bar.
+- **Its language.** A warning's own words have a `lang` (`langOf`), or a Spanish voice reads English to its own rules.
+- **Less motion.** Where the device asks for it, a radar loop waits on its newest picture for a press (`STILL`).
+
 ## 8. Desktop and Android apps
 
 ```
