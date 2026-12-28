@@ -249,12 +249,10 @@ async function notifications(browser, warned) {
   await comes("the switch says what it does", notify);
   await screen("Alerts");
   await press(notify, "Space");
-  check("it says that it's on", (await notify.getAttribute("aria-checked")) === "true");
   check("a refusal is told", await until(async () => (await told()).some(([, text]) => /^Notifications are blocked/.test(text))), await told());
+  check("and the switch is off again: nobody counts on warnings that never come", (await notify.getAttribute("aria-checked")) === "false");
   check("the focus stays on the switch", (await page.evaluate(() => document.activeElement?.getAttribute("role"))) === "switch", await focus());
   check("the switch itself says why nothing comes", /blocked/.test(await notify.evaluate((e) => document.getElementById(e.getAttribute("aria-describedby") ?? "")?.textContent ?? "")));
-  await page.keyboard.press("Space");
-  check("and it can be switched off again", (await notify.getAttribute("aria-checked")) === "false");
   await p.close();
 }
 

@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
  *
  * A switch never says "on" and does nothing. `waiting`: it's on, and shows once
  * something else is there; the track is drawn hollow, with what it waits for
- * under it. `blocked`: it can't work here at all; greyed out, with why under it.
+ * under it. `blocked`: it can't work here at all; greyed out, with why under it. `why`: it went back to off, or is off
+ * though somebody wants it, for this.
  * `noteId`: the row writes that itself, in the element with this id.
  *
  * The note comes and goes in a place of its own, so the switch stays the same element: made anew, the keyboard's focus
@@ -22,6 +23,7 @@ export function Toggle({
   hideLabel = false,
   waiting,
   blocked,
+  why,
   noteId,
 }: {
   checked: boolean;
@@ -30,12 +32,13 @@ export function Toggle({
   hideLabel?: boolean;
   waiting?: React.ReactNode;
   blocked?: React.ReactNode;
+  why?: React.ReactNode;
   noteId?: string;
 }) {
   const own = useId();
   const [pressed, setPressed] = useState(false);
   const id = noteId ?? own;
-  const note = blocked || (checked ? waiting : null);
+  const note = blocked || (checked ? waiting : why);
   const hollow = checked && !!note;
   const row = (
     <label

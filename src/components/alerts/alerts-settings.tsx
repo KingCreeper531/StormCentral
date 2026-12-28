@@ -245,10 +245,16 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
   const [tested, setTested] = useState<"no" | "sent" | "failed">("no");
   const t = useT();
 
-  // The switch always follows the tap; if permission is refused, the line under it says so.
-  const setEnabled = (on: boolean) => {
+  /** They pressed it, and the device's question was closed or refused. */
+  const [asked, setAsked] = useState(false);
+  // The switch follows the tap at once. Without permission it goes back to off and says why: left on, somebody would
+  // count on warnings that never come.
+  const setEnabled = async (on: boolean) => {
     notifyMe(on);
-    if (on && perm !== "granted") void request();
+    setAsked(false);
+    if (!on || perm === "granted" || (await request()) === "granted") return;
+    notifyMe(false);
+    setAsked(true);
   };
   const test = async () => {
     if (perm !== "granted" && (await request()) !== "granted") return;
@@ -271,9 +277,13 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       ? t("Notifications are blocked. Allow them for Storm Central in your browser or system settings.")
       : perm === "unsupported"
         ? t("This browser can't show notifications.")
-        : perm === "default"
+        : perm === "default" && !asked
           ? t("Allow notifications when your device asks, or tap Send a test notification.")
-          : null;
+          : asked && perm !== "granted"
+            ? t("Off, because notifications weren't allowed. Press the switch again and choose Allow.")
+            : null;
+  // Blocked since in the browser's or the phone's settings: off too, for nothing comes. What they chose stays, for when it's allowed again.
+  const barred = perm === "denied" || perm === "unsupported";
   const unwatched = watched.length === 0;
   useOutlineHere(); // a border town is known once it's there
   const unwarned = watched.filter(nobodyWarns);
@@ -293,7 +303,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
   return (
     <Section title={t("Notifications")} subtitle={t("Warnings for your places, and your custom alerts")}>
       <div className="divide-y divide-line">
-        <Toggle label={t("Notify me")} checked={settings.enabled} onChange={setEnabled} waiting={refused ?? nothing} />
+        <Toggle label={t("Notify me")} checked={settings.enabled && !barred} onChange={(on) => void setEnabled(on)} waiting={refused ?? nothing} why={(barred || asked) && refused} />
         {(nowhere || (exampleWatched && settings.enabled && settings.watchCurrent)) && (
           <div className="py-2.5" role="status">
             <NeedsPlace className="text-sm" />
@@ -370,7 +380,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           settings={settings}
           places={saved.map((p) => p.name)}
           here={example || exampleWatched ? null : here.name}
-          onNotify={() => setEnabled(true)}
+          onNotify={() => void setEnabled(true)}
           onSettings={setSettings}
           onSave={() => (example || exampleWatched ? useAppStore.getState().setPaletteOpen(true) : addPlace(useAppStore.getState().location))}
           refresh={nativeChecks.read}
