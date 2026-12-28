@@ -128,6 +128,22 @@ describe("a warning that is lowered but still on", () => {
     expect(tell([], 92, { lists: lists(92, 92, true) })).toContain("No longer in effect");
   });
 
+  it("isn't told as lowered by a list that lacks some, or by the one it was seen in", () => {
+    const [worse, plain] = [storm("DESTRUCTIVE"), alert("Severe Thunderstorm Warning", { id: "plain" })];
+    tell([worse, plain], 5);
+    expect(tell([plain], 6, { lists: { nws: { at: ms(6), whole: false } } })).toBeNull();
+    expect(tell([plain], 7, { lists: { nws: { at: ms(4), whole: true } } })).toBeNull();
+    expect(tell([plain], 8)).toMatch(/Move indoors now\.$/);
+  });
+
+  it("knows of one that turned red while the other country's list was lost", () => {
+    const theirs = alert("Severe Thunderstorm Warning", { id: "eccc-1", source: "eccc" });
+    const lists = (min: number, eccc: number): Lists => ({ nws: { at: ms(min), whole: true }, eccc: { at: ms(eccc), whole: eccc === min } });
+    tell([theirs, storm("CONSIDERABLE")], 0, { lists: lists(0, 0) });
+    expect(tell([storm("DESTRUCTIVE")], 2, { lists: lists(2, 0) })).toBeNull();
+    expect(tell([storm("CONSIDERABLE")], 4, { lists: lists(4, 4) })).toMatch(/Move indoors now\.$/);
+  });
+
   it("names the plain one when an emergency goes back to it, and says the emergency again when it comes back", () => {
     const emergency = alert("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] });
     expect(both([emergency], 0)[0]).toContain("Flash Flood Emergency");

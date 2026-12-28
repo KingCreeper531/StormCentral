@@ -70,18 +70,30 @@ export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held
   const worst = (list: WeatherAlert[]) => list.reduce((a, b) => (seriousness(b) > seriousness(a) ? b : a));
   const over: string[] = [];
   const lower: string[] = [];
+  /** Kinds that seem lowered, only not for sure: they're kept as they were. */
+  const waits = new Set<string>();
+  /** Lists that had one of a kind that is on by another list, and may have it still. */
+  const left: [kind: string, source: string, at: number, until: number][] = [];
   for (const [kind, was] of held) {
     const on = now.get(kind);
-    // The lists that had one of this kind and may have it still, for all that's known: they can't be had, or not from after its end.
-    for (const [source, seen] of was.seen) {
+    // The lists that may still have what they had, for all that's known: they weren't asked again, can't be had or lack some,
+    // or, where the warning's time ran out, aren't from after its end.
+    const unsure = [...was.seen].filter(([source, seen]) => {
       const list = lists[source as keyof Lists];
-      if (on?.some((b) => (b.source ?? "nws") === source) || (list?.whole && list.at > seen && (say.now < was.until || list.at >= was.until))) was.seen.delete(source);
-    }
+      const listed = on?.some((b) => (b.source ?? "nws") === source);
+      return !(list?.whole && list.at > seen && (listed || say.now < was.until || list.at >= was.until));
+    });
     if (on) {
-      // Theirs may be the worse one, and still on.
-      if (was.seen.size) continue;
       const a = worst(on);
-      if (seriousness(a) >= was.level) continue;
+      if (seriousness(a) >= was.level) {
+        for (const [source, at] of unsure) if (!on.some((b) => (b.source ?? "nws") === source)) left.push([kind, source, at, was.until]);
+        continue;
+      }
+      // The worse one may still be on.
+      if (unsure.length) {
+        waits.add(kind);
+        continue;
+      }
       if (warningName(a, t) !== was.name) over.push(was.name);
       else if (was.red && slabLevel(a) !== "red") {
         const w = describeWarning(a, place, say, { applies: true });
@@ -92,7 +104,7 @@ export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held
       for (const b of on) for (const name of namesOf(b, said, "")) if (said.levels[`${name}@`] != null) said.levels[`${name}@`] = seriousness(b);
       continue;
     }
-    if (was.seen.size) continue;
+    if (unsure.length) continue;
     over.push(was.name);
     held.delete(kind);
     for (const name of was.names) {
@@ -102,19 +114,20 @@ export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held
   }
   for (const [kind, on] of now) {
     const a = worst(on);
+    const seen = new Map(on.map((b) => [b.source ?? "nws", lists[b.source ?? "nws"]?.at ?? 0] as [string, number]));
     const was = held.get(kind);
-    const seen = new Map(on.map((b) => [b.source ?? "nws", lists[b.source ?? "nws"]?.at ?? 0]));
-    if (was?.seen.size) {
-      // What stood in a list that can't be had is kept as it was, beside what is new.
-      for (const [source, at] of seen) was.seen.set(source, at);
+    if (was && waits.has(kind)) {
+      for (const [source, at] of seen) if (!was.seen.has(source)) was.seen.set(source, at);
       for (const b of on) for (const name of namesOf(b, said, "")) was.names.add(name);
       continue;
     }
+    const still = left.filter(([k]) => k === kind);
+    for (const [, source, at] of still) seen.set(source, at);
     held.set(kind, {
       name: warningName(a, t),
       level: seriousness(a),
       red: slabLevel(a) === "red",
-      until: Math.max(...on.map((b) => endOf(b, say.now))),
+      until: Math.max(...on.map((b) => endOf(b, say.now)), ...still.map(([, , , until]) => until)),
       names: new Set(on.flatMap((b) => namesOf(b, said, ""))),
       seen,
     });
