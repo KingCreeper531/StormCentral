@@ -15,16 +15,19 @@ import {
   type MapStyle,
 } from "@/lib/map/style";
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
+import { untilThere } from "@/lib/until-there";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { later } from "../ui/later";
 import { DEM_SHADE, elevationSource, HILLSHADE } from "./elevation-protocol";
-import { LayerPart } from "./layers/layer-part";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
 
-// Their code comes with their switches, through LayerPart: a file that doesn't come must never take the page with it.
-export const loadTerrain = () => import("./layers/terrain-3d-layer").then((m) => m.Terrain3dLayer);
+// Their code comes with their switches, and is asked for until it's there.
+export const loadTerrain = untilThere(() => import("./layers/terrain-3d-layer").then((m) => m.Terrain3dLayer));
 /** Tilting and turning: while something is in 3D. */
-export const loadTilt = () => import("./layers/tilt-layer").then((m) => m.TiltLayer);
-const loadBuildings = () => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer);
+export const loadTilt = untilThere(() => import("./layers/tilt-layer").then((m) => m.TiltLayer));
+const Terrain3dLayer = later(loadTerrain);
+const TiltLayer = later(loadTilt);
+const Buildings3dLayer = later(untilThere(() => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer)));
 
 type LayoutProp = Parameters<MlMap["setLayoutProperty"]>[1];
 type PaintProp = Parameters<MlMap["setPaintProperty"]>[1];
@@ -184,9 +187,9 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   }, [map]);
   return (
     <>
-      <LayerPart load={loadTilt} on={allow3d && tilts(style)} props={{ style }} />
-      <LayerPart load={loadTerrain} on={terrain} props={{ exaggeration: style.exaggeration, relief, onGround: setGrounded }} />
-      <LayerPart load={loadBuildings} on={allow3d && style.buildings3d} props={{ terrain }} />
+      {allow3d && tilts(style) && <TiltLayer style={style} />}
+      {terrain && <Terrain3dLayer exaggeration={style.exaggeration} relief={relief} onGround={setGrounded} />}
+      {allow3d && style.buildings3d && <Buildings3dLayer terrain={terrain} />}
     </>
   );
 }

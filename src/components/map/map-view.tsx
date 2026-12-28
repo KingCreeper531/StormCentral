@@ -18,7 +18,6 @@ import type { StreetKind } from "@/lib/map/street-lines";
 import { clampPadding, type Padding } from "@/lib/map/padding";
 import { stands, startPitch } from "@/lib/map/stands";
 import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, tilts, type BaseLayer, type MapStyle } from "@/lib/map/style";
-import { laidFlat } from "@/lib/map/laid-flat";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -211,12 +210,13 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       setWorkerUrl(mapWorkerUrl(getVersion()));
       workerConfigured = true;
     }
-    const tilted = allow3d && interactive && tilts(useMapStyleStore.getState().style);
-    if (tilted) loadTilt().catch(() => {});
-    if (tilted && useMapStyleStore.getState().style.terrain3d) loadTerrain().catch(() => {});
+    const saved = useMapStyleStore.getState().style;
+    const chosen = look.current.restyle?.(saved, isDarkBasemap(basemapId)) ?? saved;
+    const tilted = allow3d && interactive && tilts(chosen);
+    if (tilted) void loadTilt();
+    if (tilted && chosen.terrain3d) void loadTerrain();
     const view = lastView.current;
-    // What the radar page remembers isn't for the picture on air.
-    const up = stands(useMapStyleStore.getState().style, view?.zoom ?? zoom) && !(!restyle && laidFlat());
+    const up = stands(chosen, view?.zoom ?? zoom);
     const styleUrl = basemapUrl(basemapId, MAPTILER_KEY);
     const noTiles = !!ownLang && ownGone.current;
     let map: MlMap;

@@ -7,7 +7,7 @@ import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
 
 // The files of everything in 3D don't come, as with a weak signal or right after an update.
-const files = vi.hoisted(() => ({ come: false, asked: 0, again: [] as (() => void)[] }));
+const files = vi.hoisted(() => ({ come: false, asked: 0 }));
 const file = vi.hoisted(() => (name: string) => () => {
   files.asked++;
   if (!files.come) throw new Error("Loading chunk 1 failed");
@@ -16,7 +16,6 @@ const file = vi.hoisted(() => (name: string) => () => {
 vi.mock("./layers/terrain-3d-layer", file("Terrain3dLayer"));
 vi.mock("./layers/buildings-3d-layer", file("Buildings3dLayer"));
 vi.mock("./layers/tilt-layer", file("TiltLayer"));
-vi.mock("@/lib/until-there", async (real) => ({ ...(await real<object>()), askAgain: (f: () => void) => (files.again.push(f), () => {}) }));
 const map = vi.hoisted(() => {
   const layers = new Set<string>();
   const nothing = () => {};
@@ -70,7 +69,7 @@ const open = async (style: Partial<MapStyle>) => {
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules();
-  Object.assign(files, { come: false, asked: 0, again: [] });
+  Object.assign(files, { come: false, asked: 0 });
   map.layers.clear();
   const page = barePage();
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
@@ -92,7 +91,9 @@ it.each<[string, Partial<MapStyle>]>([
   // Its own, and the one that tilts the map.
   expect(files.asked).toBe(2);
   expect(warning).toBe(true);
-  expect(files.again.length).toBeGreaterThan(0);
+  await pass(500);
+  expect(files.asked).toBeGreaterThan(2);
+  expect(warning).toBe(true);
 });
 
 it("shades the flat map when the ground's file doesn't come", async () => {

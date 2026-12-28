@@ -16,7 +16,6 @@ import { cellSeverity } from "@/lib/feeds/cell-path";
 import type { Insets } from "@/lib/map-labels";
 import { placeLabel, type StormMark } from "@/lib/map-marks";
 import type { DressedStyle } from "@/lib/map/dress";
-import { laidFlat } from "@/lib/map/laid-flat";
 import { stands } from "@/lib/map/stands";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
@@ -33,6 +32,7 @@ import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
+import { inVisit, useVisit3d } from "@/store/visit-3d-store";
 import { DrawingLayer } from "../draw/drawing-layer";
 import { AviationLayer } from "../map/layers/aviation-layer";
 import { FloodLayer } from "../map/layers/flood-layer";
@@ -335,8 +335,10 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   );
   // What others are watching changes by itself as little as possible, the archive has its times to wait for, and the
   // satellite map has no land to draw: they open as they are. A map that opens tilted has none either: the picture is flat.
-  const [wasLaid] = useState(laidFlat);
-  const flat = !useMapStyleStore((s) => stands(s.style, zoom ?? openingZoom(d))) || wasLaid;
+  // The 3D button's, never the picture's on air.
+  const visit3d = useVisit3d((s) => s.on);
+  useEffect(() => () => useVisit3d.setState({ on: false }), []);
+  const flat = !useMapStyleStore((s) => stands(s.style, zoom ?? openingZoom(d)));
   const standsIn = flat && !broadcasting && !archived && !radar.satelliteMap;
   const picture = useCallback((map: MlMap, dressed: DressedStyle | null) => <Opening map={map} dressed={dressed} data={d} marks={marks} rotations={rotations} />, [d, marks, rotations]);
   const town = useMemo(() => (broadcasting || !placeLabel(loc.name) ? null : { name: loc.name, lat: loc.lat, lon: loc.lon }), [broadcasting, loc.name, loc.lat, loc.lon]);
@@ -348,7 +350,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       zoom={zoom ?? openingZoom(d)}
       allow3d
       controls={false}
-      restyle={broadcasting ? airMapStyle : undefined}
+      restyle={broadcasting ? airMapStyle : visit3d ? inVisit : undefined}
       town={town}
       streets={streets}
       padding={edges}

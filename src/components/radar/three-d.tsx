@@ -7,10 +7,10 @@ import { createPortal } from "react-dom";
 import { useMapTilt } from "@/hooks/use-map-tilt";
 import { useT } from "@/lib/i18n/use-t";
 import { BUILDINGS_FROM } from "@/lib/map/buildings-3d";
-import { laidFlat, layFlat } from "@/lib/map/laid-flat";
-import { START_PITCH } from "@/lib/map/style";
+import { START_PITCH, tilts } from "@/lib/map/style";
 import { afterTap, triedToTilt, type Touches } from "@/lib/map/three-d";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { useVisit3d } from "@/store/visit-3d-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button, IconButton } from "../ui/button";
 
@@ -74,16 +74,16 @@ function useNear(map: MlMap): boolean {
 }
 
 /**
- * The 3D button by the zoom buttons. A tap has the buildings stand up and tilts the map, the next lays it flat again.
+ * The 3D button by the zoom buttons. A tap has the buildings stand up and tilts the map for this visit, the next takes it back.
  * From far away no building can be seen: then a line in `line`, the foot of the map, says to zoom in.
  * The same line comes once for somebody who tries to tilt a flat map. The switches are in Layers, Map style.
  */
 export function ThreeD({ map, line, wide, className }: { map: MlMap; /** Where the line goes. */ line: HTMLElement | null; /** With a word under it. */ wide?: boolean; className: string }) {
   const t = useT();
-  const tilt = useMapTilt(map);
+  const visit = useVisit3d((s) => s.on);
+  const tilt = useMapTilt(map, visit);
   const near = useNear(map);
   const style = useMapStyleStore((s) => s.style);
-  const set = useMapStyleStore((s) => s.setStyle);
   const button = useRef<HTMLButtonElement>(null);
   const [asked, setAsked] = useState(false);
   const off = !tilt;
@@ -98,13 +98,22 @@ export function ThreeD({ map, line, wide, className }: { map: MlMap; /** Where t
     return stop;
   }, [map, off, canSay]);
 
-  // What the person does to the tilt is remembered; what the map does by itself isn't.
+  // Switched on or off in the settings: they have the say again.
+  const { buildings3d } = style;
+  const before = useRef(buildings3d);
   useEffect(() => {
-    if (off) return layFlat(false);
-    const tilted = (e: { originalEvent?: unknown }) => e.originalEvent && layFlat(map.getPitch() < 1);
+    if (before.current !== buildings3d) useVisit3d.setState({ on: false });
+    before.current = buildings3d;
+  }, [buildings3d]);
+  /** Laid flat by the person: then it doesn't tilt by itself. */
+  const laid = useRef(false);
+  useEffect(() => {
+    const tilted = (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) laid.current = map.getPitch() < 1;
+    };
     map.on("pitchend", tilted);
     return () => void map.off("pitchend", tilted);
-  }, [map, off]);
+  }, [map]);
   // Far out a map with only buildings lies flat. It tilts by itself when somebody comes close, once it's at rest.
   const lies = !!tilt?.flat && !style.terrain3d;
   const far = useRef(!near);
@@ -115,7 +124,7 @@ export function ThreeD({ map, line, wide, className }: { map: MlMap; /** Where t
       if (map.isMoving()) return;
       far.current = false;
       map.off("moveend", up);
-      if (!laidFlat()) map.easeTo({ pitch: START_PITCH, duration: 700 });
+      if (!laid.current) map.easeTo({ pitch: START_PITCH, duration: 700 });
     };
     map.on("moveend", up);
     up();
@@ -123,22 +132,26 @@ export function ThreeD({ map, line, wide, className }: { map: MlMap; /** Where t
   }, [map, near, lies]);
 
   const turnOn = () => {
-    layFlat(false);
+    laid.current = false;
     // The line goes, and its button with it: the focus stays by the map's buttons.
     if (line?.contains(document.activeElement)) button.current?.focus({ preventScroll: true });
     setAsked(false);
     offered();
-    // What's on already only has to be tilted; else the map tilts by itself (map/basemap-style).
-    if (tilt?.flat) tilt.toggle();
-    set({ buildings3d: true });
+    // What's on already only has to be tilted; else the map tilts by itself (map/layers/tilt-layer).
+    if (tilt) tilt.toggle();
+    else useVisit3d.setState({ on: true });
   };
   const press = () => {
     const next = afterTap({ on: !!tilt, flat: !tilt || tilt.flat, terrain: style.terrain3d, near });
-    if (next === "tilt" || next === "flatten") {
-      layFlat(next === "flatten");
+    if (next === "flatten") {
+      laid.current = true;
+      // Takes back what the button did; what the settings have in 3D is only laid flat.
+      useVisit3d.setState({ on: false });
+      if (tilts(style)) tilt!.toggle();
+    } else if (next === "tilt") {
+      laid.current = false;
       tilt!.toggle();
-    }
-    else if (next === "buildings") turnOn();
+    } else if (next === "buildings") turnOn();
     else setAsked(!asked);
   };
   const label = t(!tilt ? (near ? "3D buildings" : "3D view") : tilt.flat ? "Tilt the map" : "Flat again, north up");

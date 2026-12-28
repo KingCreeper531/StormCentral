@@ -3,10 +3,11 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { CalendarClock, Clapperboard, Minus, PencilLine, Plus, Ruler } from "lucide-react";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { usePart } from "@/hooks/use-part";
 import { useT } from "@/lib/i18n/use-t";
+import { untilThere } from "@/lib/until-there";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
-import { useLayerPart } from "../map/layers/layer-part";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { MapTool } from "./on-demand";
 import { GHOST_BUTTON } from "./time-bar";
@@ -71,11 +72,11 @@ function useZoom(map: MlMap | null, onTouch: () => void) {
   );
 }
 
-const threeD = () => import("./three-d").then((m) => m.ThreeD);
+const threeD = untilThere(() => import("./three-d").then((m) => m.ThreeD));
 
 /** The 3D button (./three-d). Its code comes once there's a map to tilt; its place is kept until then. */
 export function ThreeDButton({ map, ...rest }: { map: MlMap | null; line: HTMLElement | null; wide?: boolean; className: string }) {
-  const { Part } = useLayerPart(threeD, !!map);
+  const { Part } = usePart(threeD, !!map);
   if (map && Part) return <Part map={map} {...rest} />;
   return (
     <button disabled className={rest.className}>
