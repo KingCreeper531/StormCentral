@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const loadNws = vi.fn();
-vi.mock("@/lib/server/nws-map", () => ({ nwsMap: () => loadNws() }));
-vi.mock("@/lib/server/town-near", () => ({ townNear: () => Promise.resolve("Norman, OK") }));
-
 const airportsNow = vi.fn(async () => null as unknown);
-vi.mock("@/lib/feeds/aviation", () => ({ airportsNow }));
+const stormList = vi.fn(async () => ({ alerts: [], updated: "" }) as object);
+vi.mock("@/lib/server/nws-map", () => ({ nwsMap: () => loadNws(), stormList: () => stormList(), airports: () => airportsNow() }));
+vi.mock("@/lib/server/town-near", () => ({ townNear: () => Promise.resolve("Norman, OK") }));
 
 const ANSWER = { seconds: 600, km: 16, roads: [["I 35", 16]], off: [0, 0], around: [], line: [[35.2, -97.4, 0, 0], [35.3, -97.5, 600, 16]], places: [{ at: 0, zone: "America/Chicago" }, { at: 1, zone: "America/Chicago" }], weather: null };
 async function ask(body: unknown, on = true) {
@@ -60,6 +59,22 @@ describe("/api/drive", () => {
     expect(await (await ask(q)).json()).toMatchObject({ incomplete: true, checked: null });
     loadNws.mockResolvedValue({ alerts: [], missing: [] });
     expect((await (await ask(q)).json()).checked).toBeGreaterThan(0);
+  });
+
+  it("has a tornado warning that only the country's list has, and never says none while that is an archive's, old, unreadable, or doesn't come", async () => {
+    vi.stubGlobal("fetch", async () => Response.json(ANSWER));
+    loadNws.mockResolvedValue({ alerts: [], missing: [] });
+    const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
+    const tornado = { id: "iem-1", event: "Tornado Warning", tags: [], sent: at(-2), effective: at(-2), expires: at(40), ends: null, geometry: { type: "Polygon", coordinates: [[[-97.6, 35.1], [-97.3, 35.1], [-97.3, 35.4], [-97.6, 35.4], [-97.6, 35.1]]] } };
+    stormList.mockResolvedValueOnce({ alerts: [tornado], from: "iem" });
+    expect(await (await ask(q)).json()).toMatchObject({ now: [{ event: "Tornado Warning", act: true }], incomplete: true });
+    for (const list of [{ alerts: [], from: "iem" }, { alerts: [], old: 150 }, { alerts: [], unread: 1 }, { alerts: [], noOutline: [tornado] }]) {
+      stormList.mockResolvedValueOnce(list);
+      expect(await (await ask(q)).json(), JSON.stringify(list)).toMatchObject({ incomplete: true, better: null });
+    }
+    stormList.mockRejectedValueOnce(new Error("down"));
+    expect(await (await ask(q)).json()).toMatchObject({ incomplete: true });
+    expect(await (await ask(q)).json()).toMatchObject({ incomplete: false });
   });
 
   it("doesn't wait for airports that don't come", async () => {

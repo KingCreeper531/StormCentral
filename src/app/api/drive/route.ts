@@ -1,10 +1,10 @@
-import { airportsNow } from "@/lib/feeds/aviation";
+import { withoutCopies } from "@/lib/alerts";
 import { trueNow } from "@/lib/feeds/true-time";
 import type { DriveAnswer } from "@/lib/drive/answer";
 import { DRIVES } from "@/lib/drive/setting";
 import { makeTrip } from "@/lib/drive/trip";
 import { readJson } from "@/lib/server/body";
-import { nwsMap } from "@/lib/server/nws-map";
+import { airports, nwsMap, stormList } from "@/lib/server/nws-map";
 import { clientIp, memoryRateLimit } from "@/lib/server/rate-limit";
 import { townNear } from "@/lib/server/town-near";
 import { exactOf } from "@/lib/server/zone-shapes";
@@ -12,6 +12,8 @@ import { exactOf } from "@/lib/server/zone-shapes";
 /** The drive server beside the app (drive-server/): only reachable from this machine. */
 const SERVER = process.env.DRIVE_SERVER ?? "http://127.0.0.1:8091";
 const WAIT_MS = 10_000;
+/** The weather service that hangs, and then the archive. */
+const STORMS_MS = 8_000;
 const AIRPORTS_MS = 1_500;
 /** Somebody trying times of leaving. */
 const PER_IP_PER_MINUTE = 20;
@@ -53,20 +55,27 @@ export async function POST(req: Request) {
 async function tripFor(from: { lat: number; lon: number }, to: { lat: number; lon: number }, wanted: number): Promise<Response> {
   // Somebody who leaves "now" pressed a moment ago.
   const leave = Math.max(wanted, trueNow());
-  const [answer, alerts, airports] = await Promise.all([
+  const within = <T>(ms: number, asked: Promise<T>): Promise<T | null> => Promise.race([asked.catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), ms))]);
+  const [answer, map, storms, reports] = await Promise.all([
     fetch(`${SERVER}/drive`, { method: "POST", body: JSON.stringify({ from, to, leave }), signal: AbortSignal.timeout(WAIT_MS), cache: "no-store" })
       .then(async (res) => ({ status: res.status, body: (await res.json()) as DriveAnswer | { error: string } }))
       .catch(() => null),
     nwsMap().catch(() => ({ alerts: [], missing: null, asOf: undefined })),
-    // An extra: nobody waits long for it. The map's file, which is there most of the time.
-    Promise.race([airportsNow().catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), AIRPORTS_MS))]),
+    within(STORMS_MS, stormList()),
+    // An extra: nobody waits long for it. It's there most of the time.
+    within(AIRPORTS_MS, airports()),
   ]);
   if (!answer) return say(503, "away");
   if ("error" in answer.body) return say(answer.status, answer.body.error);
   const now = trueNow();
-  const old = alerts.asOf !== undefined && now - alerts.asOf > OLD_MS;
+  const old = map.asOf !== undefined && now - map.asOf > OLD_MS;
+  // The map's list has a storm's warning up to ten minutes late while the weather service itself doesn't answer. The
+  // country's list then is an archive's, or an old one: it can name warnings, but never say that there are no others.
+  const known = new Set(map.alerts.map((a) => a.id));
+  const alerts = withoutCopies([...map.alerts, ...(storms?.alerts ?? []).filter((a) => !known.has(a.id))]);
+  const sure = !!storms && !storms.from && !storms.old && !storms.unread && !storms.noOutline?.length;
   // Neither the list nor a single warning: nothing was looked at.
-  const none = alerts.missing === null && !alerts.alerts.length;
-  const trip = await makeTrip(answer.body, [from, to], leave, { alerts: alerts.alerts, incomplete: old || alerts.missing === null || alerts.missing.length > 0, checked: none ? null : (alerts.asOf ?? now), age: now - (alerts.asOf ?? now), exact: exactOf, airports }, (p) => townNear(p).catch(() => null));
+  const none = map.missing === null && !alerts.length;
+  const trip = await makeTrip(answer.body, [from, to], leave, { alerts, incomplete: old || !sure || map.missing === null || map.missing.length > 0, checked: none ? null : (map.asOf ?? now), age: now - (map.asOf ?? now), exact: exactOf, airports: reports }, (p) => townNear(p).catch(() => null));
   return Response.json(trip, { headers: { "Cache-Control": "no-store" } });
 }

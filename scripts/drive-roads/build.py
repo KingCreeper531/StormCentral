@@ -3,7 +3,7 @@
 Reads the newest release's road segments that touch the 48 states from AWS (some 10 GB), keeps motorways down to secondary
 roads that cars may use, cuts them at junctions, fills in missing speeds with the middle one of like roads (same kind and
 state, as many junctions around) and leaves flat arrays in ./flat for pack.mjs. About 7 minutes on 4 cores; 3 GB of disk.
-Needs pyarrow, numpy, shapely and pyshp. State outlines: Census Bureau.
+Needs pyarrow, numpy, shapely and pyshp. State outlines, on land and with their waters: Census Bureau.
 """
 import glob,json,os,pickle,re,subprocess,sys,time,urllib.request,resource,collections as C
 from concurrent.futures import ThreadPoolExecutor
@@ -150,6 +150,8 @@ def extract():
 
 def join():
     urllib.request.urlretrieve('https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_state_5m.zip','nation.zip');subprocess.run(['unzip','-qo','nation.zip','-d','nat'],check=True)
+    # The states with their waters: by the coast alone every bridge that goes more than 3 km from land was left out, and with it the road to Key West.
+    urllib.request.urlretrieve('https://www2.census.gov/geo/tiger/TIGER2025/STATE/tl_2025_us_state.zip','waters.zip');subprocess.run(['unzip','-qo','waters.zip','-d','nat'],check=True)
     t0=time.time()
     D=[];N=[];G=[];rf=[];ss=[]
     for f in sorted(glob.glob("ext/*.npy")):
@@ -158,12 +160,13 @@ def join():
     D=np.concatenate(D);N=np.concatenate(N);G=np.concatenate(G);rf=np.array(rf,object);ss=np.array(ss,object);off=np.concatenate([[0],np.cumsum(N.astype(np.int64))])
     print("pieces",len(D),round(time.time()-t0))
     S=shapefile.Reader("nat/cb_2025_us_state_5m");st=[(r["STUSPS"],shape(s.__geo_interface__)) for r,s in zip(S.records(),S.shapes()) if r["STUSPS"] not in("AK","HI","PR","VI","GU","MP","AS")]
+    W=shapefile.Reader("nat/tl_2025_us_state");water={r["STUSPS"]:shapely.simplify(shape(s.__geo_interface__),.0005) for r,s in zip(W.records(),W.shapes())}
     print(len(st),"states with DC")
-    us=shapely.union_all([g for _,g in st]).buffer(.03);shapely.prepare(us)
+    us=shapely.union_all([shapely.union_all([g for _,g in st]).buffer(.03)]+[water[n] for n,_ in st]);shapely.prepare(us)
     mid=G[(off[:-1]+off[1:])//2];ok=shapely.contains_xy(us,mid[:,0].astype(float),mid[:,1].astype(float))
     state=np.full(len(D),255,np.uint8)
     for k,(n,g) in enumerate(st): 
-        g=g.buffer(.02);shapely.prepare(g);x0,y0,x1,y1=g.bounds;i=np.nonzero(ok&(state==255)&(mid[:,0]>=x0)&(mid[:,0]<=x1)&(mid[:,1]>=y0)&(mid[:,1]<=y1))[0];state[i[shapely.contains_xy(g,mid[i,0].astype(float),mid[i,1].astype(float))]]=k
+        g=shapely.union_all([g.buffer(.02),water[n]]);shapely.prepare(g);x0,y0,x1,y1=g.bounds;i=np.nonzero(ok&(state==255)&(mid[:,0]>=x0)&(mid[:,0]<=x1)&(mid[:,1]>=y0)&(mid[:,1]<=y1))[0];state[i[shapely.contains_xy(g,mid[i,0].astype(float),mid[i,1].astype(float))]]=k
     np.savez("all.npz",D=D,N=N,G=G,ok=ok,state=state);pickle.dump((rf,ss,[n for n,_ in st]),open("all.pkl","wb"))
     for c in range(5):
         m=ok&(D["cl"]==c)&(D["link"]==0);tw=(D["vf"]>=0)&(D["vb"]>=0)

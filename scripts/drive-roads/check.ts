@@ -1,6 +1,6 @@
 /**
  * Whether a file of roads may be used: node check.mjs <roads.bin>. It has to be about as large as the last ones, bring 30
- * trips in about the published time, and have every road that is closed in winter where the list says.
+ * trips in about the published time, go over ten long bridges, and have every road that is closed in winter where the list says.
  */
 import { statSync } from "node:fs";
 import { closedEdges } from "../../drive-server/drive";
@@ -14,6 +14,24 @@ if (mb < 55 || mb > 95) wrong.push(`${mb.toFixed(0)} MB, usually about 69`);
 const roads = await Roads.open(file);
 const gone = closedEdges(roads).filter((c) => !c.edges.size);
 if (gone.length) wrong.push(`no road where these close in winter: ${gone.map((c) => c.closure.name).join(", ")}`);
+// Over water, where the ways once went around or ended: the bridge, and at most so many km with it.
+const over: [name: string, a: [number, number], b: [number, number], km: number][] = [
+  ["the Chesapeake Bay Bridge-Tunnel", [36.85, -76.28], [37.27, -76.02], 75],
+  ["the Overseas Highway", [25.09, -80.44], [24.56, -81.78], 175],
+  ["the Mackinac Bridge", [45.87, -84.73], [45.78, -84.73], 20],
+  ["the Lake Pontchartrain Causeway", [29.98, -90.15], [30.36, -90.07], 60],
+  ["the Chesapeake Bay Bridge", [38.98, -76.49], [38.97, -76.32], 30],
+  ["the bridge to Dauphin Island", [30.38, -88.11], [30.25, -88.11], 25],
+  ["the Bonner Bridge", [35.83, -75.56], [35.6, -75.47], 45],
+  ["the bridge to Grand Isle", [29.25, -90.21], [29.24, -89.99], 45],
+  ["the Sunshine Skyway", [27.73, -82.68], [27.52, -82.57], 40],
+  ["the Astoria-Megler Bridge", [46.19, -123.83], [46.27, -123.95], 20],
+];
+for (const [name, a, b, km] of over) {
+  const way = roads.way({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] });
+  console.log(`${name}: ${way ? `${Math.round(way.km)} km` : "no way"}`);
+  if (!way || way.km > km) wrong.push(`${name} isn't in it`);
+}
 const misses = trips.map((t) => {
   const [a, b] = [t.a, t.b].map(([lat, lon]) => ({ lat: lat!, lon: lon! }));
   const way = roads.way(a!, b!);
