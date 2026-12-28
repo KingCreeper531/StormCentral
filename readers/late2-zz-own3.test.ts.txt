@@ -1,0 +1,168 @@
+/* What the device keeps of the warnings when somebody goes from place to place, with the real feeds and slow services. */
+import { environmentManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import "@/lib/feeds/browser";
+import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
+import { readKeptWarnings } from "@/lib/kept-warnings";
+import { useAppStore } from "@/store/app-store";
+import { knownAlerts, qk, useLocalAlerts } from "./queries";
+import { askSooner } from "./ask-sooner";
+import { appendFileSync } from "node:fs";
+
+// Some modules look once, as they load, whether they're in a browser.
+vi.hoisted(() => void ((globalThis as { window?: unknown }).window = { addEventListener() {}, removeEventListener() {}, localStorage: {} }));
+
+let NOW = Date.UTC(2026, 4, 1, 22);
+const BOX = { type: "Polygon", coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 36], [-98, 35]]] };
+type P = { lat: number; lon: number; name: string; source: "gps" | "search" };
+const A: P = { lat: 35.22, lon: -97.44, name: "A", source: "gps" };
+const NEAR: P = { lat: 35.24, lon: -97.44, name: "B near", source: "gps" };
+const FAR: P = { lat: 41.5, lon: -90.5, name: "B far", source: "search" };
+
+const feature = (id: string, event: string, sent: number, more: object = {}, geometry: unknown = BOX) => ({
+  id: `https://api.weather.gov/alerts/${id}`, type: "Feature", geometry,
+  properties: { id, event, status: "Actual", messageType: "Alert", severity: "Extreme", urgency: "Immediate", certainty: "Observed", sent: new Date(sent).toISOString(), effective: new Date(sent).toISOString(), onset: new Date(sent).toISOString(), expires: new Date(NOW + 3 * 3_600_000).toISOString(), ends: new Date(NOW + 3 * 3_600_000).toISOString(), areaDesc: "Cleveland, OK", senderName: "NWS Norman OK", headline: event, description: "x", instruction: null, references: [], parameters: {}, geocode: { UGC: ["OKC027"], SAME: ["040027"] }, affectedZones: [], ...more },
+});
+const raw = (updated: number, ...features: object[]) => ({ type: "FeatureCollection", features, updated: new Date(updated).toISOString() });
+const parsed = (updated: number, ...events: string[]) => ({ alerts: events.map((e) => ({ id: e, event: e, source: "nws", tags: [], references: [], description: "", headline: null, hazards: {}, severity: "Extreme", rank: 90, sent: new Date(updated).toISOString(), effective: new Date(updated).toISOString(), expires: new Date(NOW + 3 * 3_600_000).toISOString(), ends: new Date(NOW + 3 * 3_600_000).toISOString(), geometry: BOX }) as unknown as WeatherAlert), updated: new Date(updated).toISOString(), listChanged: new Date(updated).toISOString() });
+
+type Plan = { ms: number; body?: () => unknown; status?: number; fail?: boolean };
+let nws: (point: string) => Plan;
+let server: (at: string) => Plan;
+const storage: Record<string, string> = {};
+let client: QueryClient;
+let unsub = () => {};
+let stopSoon = () => {};
+
+const respond = (p: Plan, signal?: AbortSignal | null) =>
+  new Promise<Response>((ok, no) => {
+    const t = setTimeout(() => (p.fail ? no(new TypeError("Failed to fetch")) : ok(new Response(JSON.stringify(p.body?.() ?? {}), { status: p.status ?? 200, headers: { "content-type": "application/json" } }))), p.ms);
+    signal?.addEventListener("abort", () => (clearTimeout(t), no(signal.reason)));
+  });
+
+beforeEach(() => {
+  NOW += 86_400_000; // the feeds' own cache lives on from test to test
+  vi.useFakeTimers({ now: NOW });
+  for (const k of Object.keys(storage)) delete storage[k];
+  const on: Record<string, ((e?: unknown) => void)[]> = {};
+  const listen = { addEventListener: (t: string, f: () => void) => (on[t] ??= []).push(f), removeEventListener: (t: string, f: () => void) => (on[t] = (on[t] ?? []).filter((x) => x !== f)) };
+  vi.stubGlobal("window", { ...listen, localStorage: storage });
+  vi.stubGlobal("document", { ...listen, visibilityState: "visible" });
+  vi.stubGlobal("navigator", { onLine: true });
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((ms: number) => {
+    const c = new AbortController();
+    setTimeout(() => c.abort(new DOMException("timed out", "TimeoutError")), ms);
+    return c.signal;
+  });
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const u = new URL(url, "https://stormcentral.app");
+    if (u.host === "api.weather.gov") {
+      const point = u.searchParams.get("point") ?? "national";
+      return respond(nws(point), init?.signal);
+    }
+    const at = u.searchParams.get("lat") ?? "national";
+    return respond(server(at), init?.signal);
+  });
+  environmentManager.setIsServer(() => false);
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 30 * 60_000 } } });
+});
+afterEach(async () => {
+  unsub();
+  stopSoon();
+  unsub = stopSoon = () => {};
+  client.clear();
+  await vi.advanceTimersByTimeAsync(180_000); // what hangs runs out: the feeds share it
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  environmentManager.setIsServer(() => true);
+});
+
+/** Opens a place as the page does: one observer, of the open place. */
+function open(p: P) {
+  unsub();
+  useAppStore.setState({ location: p, hydrated: true });
+  Object.assign(useAppStore.getInitialState(), { hydrated: true, location: p });
+  const Page = () => (useLocalAlerts(), null);
+  renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+  const q = client.getQueryCache().find({ queryKey: qk.localAlerts(p) })!;
+  const look = () => { const st = client.getQueryState<AlertsResponse>(qk.localAlerts(p)); const m = `${st?.dataUpdatedAt}`; if (m !== memo) { memo = m; page = names(knownAlerts(client, p).here); } };
+  memo = "x"; look();
+  const off = new QueryObserver(client, q.options as QueryObserverOptions).subscribe(look);
+  unsub = off;
+}
+let memo = ""; let page = "";
+const run = (s: number) => vi.advanceTimersByTimeAsync(s * 1000);
+const names = (a: WeatherAlert[]) => a.map((x) => x.event).sort().join("+") || "-";
+const kept = () => {
+  const k = storage["stormcentral:warnings"];
+  if (!k) return "nothing kept";
+  const o = JSON.parse(k) as { key: string; data: AlertsResponse };
+  return `${o.key.split(",")[2]}: ${names(o.data.alerts)}`;
+};
+/** What a page that's opened again without a signal would show for the place. */
+const reopened = (p: P) => names(readKeptWarnings(qk.localAlerts(p), p, Date.now())?.data.alerts ?? []);
+const shown = (p: P) => names(knownAlerts(client, p).here);
+
+
+const TREE = process.cwd().split("/").pop()!;
+const say = (what: string, o: object) => appendFileSync("/tmp/claude-0/s/321482972071/scratchpad/lateread-probes/own3.txt", `${what} [${TREE}]: ${JSON.stringify(o)}\n`);
+const T = (at?: number) => feature("tor", "Tornado Warning", at ?? NOW + 500);
+const TOR = () => raw(NOW + 1000, T());
+const NONE = () => raw(NOW - 60_000);
+const failing = () => ({ ms: 50, fail: true });
+const oursWith = (...events: string[]) => () => ({ ms: 100, body: () => parsed(NOW - 60_000, ...events) });
+const at = () => { const k = storage["stormcentral:warnings"]; return k ? Math.round((Date.now() - (JSON.parse(k) as { at: number }).at) / 1000) : null; };
+const state = (p: P) => ({ page, kept: kept(), keptAgeS: at(), reopened: reopened(p) });
+const soon = () => void (stopSoon = askSooner(client));
+const isA = (pt: string) => pt.startsWith("35.220") || pt.startsWith("35.22");
+const C: P = { lat: 44.9, lon: -93.2, name: "C", source: "search" };
+
+
+if (process.env.NEXT_PUBLIC_BUILD_TARGET === "mobile") await import("@/lib/native/local-api");
+const W = process.env.NEXT_PUBLIC_BUILD_TARGET === "mobile" ? "android " : "";
+it("A1 a quicker question on its way as the place is changed (no slow service needed: 3 s)", async () => {
+  // NEAR was open a while ago. At A a quick question is on its way when NEAR is opened; its own takes 10 s. A's says: new warning / cancelled.
+  for (const [what, first, then] of [["new", () => raw(NOW - 60_000, feature("w", "Tornado Watch", NOW - 60_000, {}, null)), () => raw(Date.now(), feature("w", "Tornado Watch", NOW - 60_000, {}, null), T(Date.now() - 500))], ["cancelled", () => raw(NOW + 1000, T()), () => raw(Date.now())]] as const) {
+    nws = () => ({ ms: 200, body: NONE });
+    server = oursWith();
+    open(NEAR); await run(8); soon(); await run(100);
+    let ms = 200; let body: () => unknown = first;
+    nws = (pt) => (pt.startsWith("35.220") ? { ms, body } : { ms: 60_000, fail: true });
+    open(A); await run(5);
+    ms = 3_000; body = then; server = () => ({ ms: 60_000, fail: true });
+    // until the quick one is on its way
+    let n = 0; const real = globalThis.fetch;
+    vi.stubGlobal("fetch", (u: string, i?: RequestInit) => { if (String(u).includes("35.220")) n++; return real(u as never, i); });
+    for (let i = 0; i < 400 && !n; i++) await run(0.1);
+    open(NEAR); const at0 = kept(); await run(5);
+    say(`${W}A1 ${what}`, { asked: n, atSwitch: at0, after: state(NEAR), drawnAnew: shown(NEAR) });
+    unsub(); stopSoon(); client.clear(); vi.stubGlobal("fetch", real); await run(180); NOW += 86_400_000; vi.setSystemTime(NOW);
+  }
+});
+it("T1 two tabs at two places", async () => {
+  const load = async () => { vi.resetModules(); const q = await import("./queries"); const a = await import("./ask-sooner"); const s = await import("@/store/app-store"); const c = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 30 * 60_000 } } });
+    let stop = () => {}; let un = () => {};
+    const go = (p: P) => { un(); s.useAppStore.setState({ location: p, hydrated: true }); Object.assign(s.useAppStore.getInitialState(), { hydrated: true, location: p }); const Page = () => (q.useLocalAlerts(), null); renderToString(createElement(QueryClientProvider, { client: c }, createElement(Page))); un = new QueryObserver(c, c.getQueryCache().find({ queryKey: q.qk.localAlerts(p) })!.options as QueryObserverOptions).subscribe(() => {}); };
+    return { go, soon: () => (stop = a.askSooner(c)), end: () => (un(), stop(), c.clear()) }; };
+  nws = (pt) => ({ ms: 200, body: isA(pt) ? TOR : NONE });
+  server = oursWith();
+  const [one, two] = [await load(), await load()];
+  one.go(A); await run(8); one.soon(); await run(2);
+  const line: string[] = [kept()];
+  two.go(FAR); await run(8); two.soon(); line.push(kept());
+  for (let i = 0; i < 16; i++) { await run(5); line.push(kept()); }
+  // Without a signal: the second tab looks at C (never seen) and back.
+  nws = server = failing;
+  await run(1); const before = kept(); two.go(C); await run(1); two.go(FAR); await run(1);
+  say(`${W}T1 one tab home with a tornado warning, the other far away without`, { each5s: line.join(" | "), offline: { before, afterTheOtherTabLookedAround: kept() } });
+  one.end(); two.end();
+});
+it("T2 the quicker questions' code never came: 90 s away, back without a signal", async () => {
+  nws = (pt) => ({ ms: 200, body: isA(pt) ? TOR : NONE });
+  server = oursWith();
+  open(A); await run(8); open(FAR); await run(90); nws = server = failing; open(A); await run(1);
+  say(`${W}T2`, state(A));
+});

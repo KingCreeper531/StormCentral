@@ -1,0 +1,81 @@
+diff --git a/src/hooks/ask-sooner.ts b/src/hooks/ask-sooner.ts
+index bf4cc1b8d..86f66e1fc 100644
+--- a/src/hooks/ask-sooner.ts
++++ b/src/hooks/ask-sooner.ts
+@@ -8,7 +8,7 @@ import { trueNow } from "@/lib/feeds/true-time";
+ import { isExample } from "@/lib/first-visit";
+ import type { LatLon } from "@/lib/geo";
+ import type { StormEtaResponse } from "@/lib/storm-eta";
+-import { keepWarnings, keptKey } from "@/lib/kept-warnings";
++import { idsOf, keepWarnings, keptIds, keptKey } from "@/lib/kept-warnings";
+ import { knownAt, OLD_MS } from "@/lib/warnings-age";
+ import { useAppStore } from "@/store/app-store";
+ import { askLocalAlerts, knownAlerts, putLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
+@@ -61,10 +61,9 @@ export function stormNear(own: AlertsResponse, storms: { data?: Pick<StormEtaRes
+ function keepShown(client: QueryClient, loc: LatLon) {
+   const key = qk.localAlerts(loc);
+   const own = client.getQueryState<AlertsResponse>(key);
+-  if (!own?.data) return;
+-  const { alerts } = own.data;
++  if (!own?.data || (own.data.elsewhere && !keptKey)) return;
+   const { here } = knownAlerts(client, loc);
+-  if (keptKey !== `${key}` || here.length !== alerts.length || here.some((a) => !alerts.includes(a))) keepWarnings(key, knownAt(own), { ...own.data, alerts: here });
++  if (keptKey !== `${key}` || keptIds !== idsOf(here)) keepWarnings(key, knownAt(own), { ...own.data, alerts: here, ...(own.data.listChanged && { listChanged: here.reduce((x, { sent }) => (Date.parse(sent) > Date.parse(x) ? sent : x), own.data.listChanged) }) });
+ }
+ 
+ export function askSooner(client: QueryClient): () => void {
+@@ -178,9 +177,8 @@ export function askSooner(client: QueryClient): () => void {
+       // Put there, it starts the page's minute anew just the same: nobody is to wait longer for that.
+       if (e.action.manual) owed ??= minute + MINUTE_MS > Date.now() ? minute + MINUTE_MS : null;
+       else [minute, owed] = [Date.now(), null];
+-      // Once the answer itself is noted.
+-      queueMicrotask(() => here() === loc && keepShown(client, loc));
+     }
++    if (loc && e.action.type === "success" && name === "alerts" && scope === "local") queueMicrotask(() => here() === loc && keepShown(client, loc));
+     if (name === "alerts" && scope === "local" && e.action.type === "error" && !(e.action.error instanceof HttpError)) lineWas();
+     if (name === "stormEta" || (name === "alerts" && scope === "local")) plan();
+   });
+diff --git a/src/hooks/kept-between-places.test.ts b/src/hooks/kept-between-places.test.ts
+index 34c0ecf92..d8ad7e1e1 100644
+--- a/src/hooks/kept-between-places.test.ts
++++ b/src/hooks/kept-between-places.test.ts
+@@ -187,6 +187,7 @@ async function hangs(ours: string[], late: () => unknown) {
+   server = oursWith();
+   open(NEAR);
+   await run(5);
++  stopSoon = askSooner(client);
+   unsub();
+   await run(600);
+   nws = (pt) => (pt.startsWith("35.220") ? { ms: 9_000, body: late } : { ms: 60_000, fail: true });
+diff --git a/src/hooks/queries.ts b/src/hooks/queries.ts
+index d01ebb10a..5f7cc0c49 100644
+--- a/src/hooks/queries.ts
++++ b/src/hooks/queries.ts
+@@ -260,7 +260,7 @@ export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | u
+   const cached = client.getQueryCache().findAll({ queryKey: ["alerts", "local"], predicate: (q) => q.state.data != null });
+   const answers = cached.map(({ queryKey, state }): SpotAnswer => {
+     const [, , lat, lon] = queryKey as ReturnType<typeof qk.localAlerts>;
+-    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: knownAt(state as OwnAnswer) };
++    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: Math.min(knownAt(state as OwnAnswer), Date.now()) };
+   });
+   const last = lastAnswers.get(client);
+   return lastKnown(last ? [...answers, last] : answers, loc, own?.data && { ...own.data, asked: loc, at: knownAt(own) });
+diff --git a/src/lib/kept-warnings.ts b/src/lib/kept-warnings.ts
+index 9515c6dfb..d35110a01 100644
+--- a/src/lib/kept-warnings.ts
++++ b/src/lib/kept-warnings.ts
+@@ -23,10 +23,14 @@ export interface KeptWarnings {
+ 
+ /** The place whose list this page has kept last. */
+ export let keptKey = "";
++export let keptIds = "";
++export const idsOf = (alerts: readonly WeatherAlert[]) => alerts.map((a) => a.id).sort().join();
++export const resetKept = () => void ([keptKey, keptIds] = ["", ""]);
+ 
+ /** Keeps the place's list, in place of the last one: a warning that was cancelled goes with it. `old`: once it's shown the page tells its age (lib/warnings-age), before anybody has failed to answer. */
+ export function keepWarnings(key: readonly unknown[], at: number, data: AlertsResponse): void {
+   keptKey = `${key}`;
++  keptIds = idsOf(data.alerts);
+   // On a full device the saved forecast makes room (app/providers): it comes again by itself, and no warning may be lost for it.
+   for (const room of ["", "stormcentral:queries"])
+     try {
