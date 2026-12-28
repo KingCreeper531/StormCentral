@@ -65,7 +65,7 @@ describe.each(["en", "es"] as const)("a red warning of Canada's, in %s", (lang) 
   });
 
   it("of the sea comes before one for the wind of the same color: it may mean leaving", () => {
-    for (const color of ["red", "orange"]) for (const sea of ["coastal flooding", "storm surge"]) expect(open(list(["wind", color], [sea, color])).warning!.action).toBe(t("Leave now if you are told to"));
+    for (const color of ["red", "orange"]) for (const sea of ["coastal flooding", "storm surge"]) expect(open(list(["wind", color], [sea, color])).warning!.action).toBe(t("Do what officials tell you"));
   });
 
   it("for a tornado sends nobody to a basement beside an orange or red one for rain, and does beside a yellow one", () => {

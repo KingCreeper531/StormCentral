@@ -329,7 +329,7 @@ export const OPENING: Record<string, string> = {
   "Change out of wet clothes right away, and bring pets inside.": "Quítate de inmediato la ropa mojada y mete a las mascotas en la casa.",
   "Do hard work at the coolest time of the day, and drink before you are thirsty.": "Haz el trabajo pesado a la hora más fresca del día y bebe antes de tener sed.",
   "Look in on people who are old, sick or frail. Without air conditioning, a library or a mall is cooler.": "Pregunta cómo están las personas mayores, enfermas o frágiles. Si no tienes aire acondicionado, ve a una biblioteca o a un centro comercial: allí está más fresco.",
-  "Strong wind and high water are possible. Be ready to leave if you are told to.": "Puede haber viento fuerte y subir mucho el agua. Prepárate para evacuar si te lo indican.",
+  "Strong wind and high water are possible. Do what officials tell you.": "Puede haber viento fuerte y subir mucho el agua. Haz lo que digan las autoridades.",
   "Roads and walkways can become icy. Put off travel if you can.": "Las carreteras y las aceras pueden congelarse. Aplaza los viajes si puedes.",
   "You may suddenly see nothing of the road. Put off travel if you can.": "De repente puede no verse nada de la carretera. Aplaza los viajes si puedes.",
   "This heat can harm you. Drink water and rest in the shade.": "Este calor puede hacerte daño. Bebe agua y descansa a la sombra.",
