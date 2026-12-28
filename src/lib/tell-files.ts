@@ -6,6 +6,8 @@ export const forecastIcons = (): string[] =>
 
 /** On a weak line the page's own files and the warnings come first. */
 const ICONS_MS = 25_000;
+/** So long after the last file of the app: should the browser not have kept one itself, getting it again mustn't compete with a warning. */
+const QUIET_MS = 3_000;
 
 /**
  * On a first visit the app's files come past the service worker, which isn't there yet. It's told which ones the page has
@@ -22,9 +24,14 @@ export async function tellFiles(first: boolean): Promise<void> {
     keep(performance.getEntriesByType("resource").map((e) => e.name));
     // Not what the worker has seen itself: that is kept already.
     const late = (list: PerformanceEntry[]) => list.filter((e) => /\/_next\/static\//.test(e.name) && !(e as PerformanceResourceTiming).workerStart).map((e) => e.name);
+    const urls: string[] = [];
+    let quiet: ReturnType<typeof setTimeout> | undefined;
     new PerformanceObserver((list) => {
-      const urls = late(list.getEntries());
-      if (urls.length) keep(urls);
+      const more = late(list.getEntries());
+      if (!more.length) return;
+      urls.push(...more);
+      clearTimeout(quiet);
+      quiet = setTimeout(() => keep(urls.splice(0)), QUIET_MS);
     }).observe({ type: "resource" });
   }
   setTimeout(() => keep(forecastIcons().map((url) => location.origin + url)), ICONS_MS);

@@ -25,7 +25,13 @@ it("has the worker keep the files that finish after it was told of the others: t
   await tellFiles(true);
   expect(kept).toEqual([at("app.js")]);
   comes([{ name: at("map.js"), workerStart: 0 }, { name: at("seen-by-the-worker.js"), workerStart: 12 }, { name: "https://tiles.example.com/1.png", workerStart: 0 }]);
-  expect(kept).toEqual([at("app.js"), at("map.js")]);
+  // Not while more is coming in.
+  await vi.advanceTimersByTimeAsync(2_000);
+  comes([{ name: at("words.js"), workerStart: 0 }]);
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(kept).toEqual([at("app.js")]);
+  await vi.advanceTimersByTimeAsync(1_100);
+  expect(kept).toEqual([at("app.js"), at("map.js"), at("words.js")]);
 });
 
 it("has a file for every icon a forecast can show", () => {
