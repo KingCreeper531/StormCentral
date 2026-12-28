@@ -103,3 +103,29 @@ Since bfcd4b04 it writes one chained and numbered file for every calculation, wi
 **When it may start.** The first counted day is the first 12 UTC that comes at least a day after the registration is public. The keeper gives that date once a version is frozen, and nothing starts without the owner's yes.
 
 **Trying it out before.** The live stores can be tried on real weather without a proof day being lost, as long as nothing about the storms gets out: only times, sizes, delays, errors and memory may be stored or shown, no chance, place or mark. Days before a version's registration never count for it.
+
+## 10. If a frozen version is shown live, as an experiment somebody switches on
+Written 2026-12-28 21:06 UTC as the keeper's answer to the joining session's plan (`tools/tornado-together/LIVE-PLAN.md`, ceba17eb0). A proposal until the parent session confirms it, and nothing starts without the owner's yes. Parts 1 to 9 are about a hidden run that is a proof. **This one is seen, so it proves nothing,** and the count stays the frozen program on the archives (`UNSEEN.md`).
+
+**Does being seen spoil the days?**
+- **Not for the versions that are frozen.** They can't be bent any more, and neither can their last day (June 30, 2027), the limits or the way they are counted. Whatever is still open about October's count is fixed before the first day somebody sees a mark.
+- **Not for a later version's test either,** because it counts only on days that begin after its own freeze. But what was seen may have shaped it. So days that were shown live before its freeze never count for it, also not from the archives, and blocks 2 and 3 hold none of them.
+- **It can help version 2 a little:** somebody who sees a mark looks harder, and a tornado that is seen gets into NOAA's record. Version 1 has no such help. So the number of people who had it switched on is kept for each day, only the number, and October's result names it.
+
+**Who may see it**
+1. Nobody who builds, joins or keeps a tornado model, and nobody who decides which version is next: that includes the parent session. They don't open the page, its files or logs, and don't ask how it did.
+2. Whoever watches may say to them that it runs or doesn't, nothing about marks or storms. If something slips out, the day and what was said go to the keeper and into the ledger.
+3. Marks stay out of everything that lasts or travels: the time slider, replays, saved pictures, posts, notifications, the pictures on air. No page and no message counts hits before October's count.
+4. Errors reach the builders without place, storm or number of marks.
+
+**What is shown**
+5. **Only the strong level.** The four limits were met by that one; the weaker was only reported.
+6. A mark that was there before a silence comes back only with its old beginning and only within its 30 minutes. After more than 30 minutes of silence it is a restart.
+7. Every change of the live program gets a new checksum and a line saying why. The reason may be an error or a source, never how the marks did. Switching it off is always allowed and changes nothing about the count.
+
+**The weekly check, without anybody seeing a mark**
+8. A program does all of it: it draws the hours, runs both sides and compares. It tells the keeper only "enough to compare" or "too few", and the share that is equal.
+9. **The hours are drawn among those with enough rotating storms,** otherwise three hours of a week are nearly always empty and equal. The program doesn't say which hours, or how many there were.
+10. **Two comparisons, only the first can stop it:**
+   - *Is it the same program?* The frozen program gets the files that the live run says it had, at the times it had them. At least 99 of 100 chances have to be equal (0.001 apart at most), and every mark.
+   - *Were the assumed times honest?* The frozen program on the archives as in the test. This one will differ, because about a quarter of the storm lists come later than the test assumes. What is normal is measured on open days before the start. It is reported, and it stops nothing.
