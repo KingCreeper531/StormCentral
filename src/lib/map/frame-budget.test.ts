@@ -69,7 +69,7 @@ describe("the budget of drawing time", () => {
     rest();
     expect(budget.level).toBe("full");
   });
-  it("goes up again only after a quiet moment, and waits longer each time it was too much", () => {
+  it("goes up again only after a quiet moment, and only one time", () => {
     vi.useFakeTimers();
     const { budget, draw, rest, state } = moving();
     const slow = () => {
@@ -86,10 +86,8 @@ describe("the budget of drawing time", () => {
     vi.advanceTimersByTime(QUIET_MS);
     expect(budget.level).toBe("full");
     slow();
-    vi.advanceTimersByTime(QUIET_MS);
+    vi.advanceTimersByTime(QUIET_MS * 9);
     expect(budget.level).toBe("less");
-    vi.advanceTimersByTime(QUIET_MS);
-    expect(budget.level).toBe("full");
     vi.useRealTimers();
   });
 });

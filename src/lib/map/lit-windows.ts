@@ -17,7 +17,7 @@ const CELLS = [4, 8] as const;
 const CLOSER = 17;
 /** How many are lit: an office at night, and a house of flats. */
 const SHARES = [0.16, 0.3] as const;
-const WALL = [44, 53, 68] as const;
+const WALL = [46, 48, 52] as const;
 /** Warm, but too pale for any of the key's yellows. */
 const LAMP = [232, 216, 182] as const;
 

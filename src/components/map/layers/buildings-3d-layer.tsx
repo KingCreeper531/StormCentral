@@ -65,7 +65,7 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
   const [level, setLevel] = useState<FrameLevel>("full");
   /** On terrain there is, as long as nobody has looked: solid buildings would hide it. */
   const [weather, setWeather] = useState(terrain);
-  /** A warning or a report in the picture: no light stands beside its color. */
+  /** Rain, a warning or a report in the picture: no light stands beside its color, where it could be taken for a storm's core. */
   const [warned, setWarned] = useState(true);
   const [night, setNight] = useState(false);
   const lit = night && dark && !satellite && !warned && !weather && level === "full";
@@ -127,7 +127,7 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
       } else {
         const rain = rainInView(map, all);
         const drawn = drawnInView(map, all);
-        setWarned(drawn);
+        setWarned(drawn || rain !== "none");
         setWeather(terrain ? rain !== "none" || drawn : rain === "over");
       }
     };

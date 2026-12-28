@@ -8,8 +8,8 @@
  *
  * It only looks at times between two pictures in a row while the map is moved: a map at rest draws nothing. A phone
  * starts at "less" and gets everything once it has shown that it can: nobody should see it jerk first. Nothing changes
- * under a finger: a new step comes when the map rests. What was too much is tried again after a quiet moment, and each
- * time it is too much again that takes twice as long.
+ * under a finger: a new step comes when the map rests. What was too much is tried again one time after a quiet
+ * moment: it may have been the tiles that were just coming in.
  */
 export type FrameLevel = "full" | "less" | "least";
 const LEVELS: readonly FrameLevel[] = ["full", "less", "least"];
@@ -24,7 +24,7 @@ export const LOOK_AT = 30;
 const PAUSE_MS = 400;
 
 /** A map at rest for so long gets the next step up again. */
-export const QUIET_MS = 15_000;
+export const QUIET_MS = 10_000;
 
 /** The part of MapLibre's map this needs. */
 export interface MovingMap {
@@ -44,7 +44,7 @@ export function makeFrameBudget(map: MovingMap, { now = () => performance.now(),
   let at = first;
   /** It was too much once: the picture times of a movement alone don't bring it back, or it would go up and down for as long as the map moves. */
   let slowed = false;
-  let quiet = QUIET_MS;
+  let retried = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** The step the movement has shown to be right. */
   let next = first;
@@ -56,19 +56,17 @@ export function makeFrameBudget(map: MovingMap, { now = () => performance.now(),
       at = next;
       for (const f of [...members.values()]) f(LEVELS[at]!);
     }
-    if (at > first && members.size) timer = setTimeout(again, quiet);
+    if (at > 0 && slowed && !retried && members.size) timer = setTimeout(again, QUIET_MS);
   };
   const again = () => {
     if (map.isMoving()) return;
-    next = Math.max(first, at - 1);
+    retried = true;
+    next = at - 1;
     settle();
   };
   const to = (step: number) => {
     times = [];
-    if (step > next) {
-      if (slowed) quiet *= 2;
-      slowed = true;
-    }
+    if (step > next) slowed = true;
     next = step;
     if (!map.isMoving()) settle();
   };
@@ -99,7 +97,7 @@ export function makeFrameBudget(map: MovingMap, { now = () => performance.now(),
         members.delete(name);
         // One part less: there may be room for the others again.
         slowed = false;
-        quiet = QUIET_MS;
+        retried = false;
         times = [];
         last = null;
         next = first;

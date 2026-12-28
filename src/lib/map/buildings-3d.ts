@@ -35,14 +35,15 @@ export const buildingTop: Json = ["to-number", ["coalesce", ...num("h", "height"
 export const buildingFoot: Json = ["min", ["to-number", ["coalesce", ...num("m", "min_height", "render_min_height"), 0], 0], buildingTop];
 
 /**
- * Walls and roofs from the ground to the roofs of towers. Grays, because every color on the map means weather. Under rain
+ * Walls and roofs from the ground to the roofs of towers. Plain grays without any blue: every color on the map means
+ * weather, and a bluish gray is light rain. Under rain
  * a sixth of them shows: there they differ more, or nobody would see a city under a storm.
  */
 const COLORS = {
-  dark: { wall: ["#262d39", "#343d4d", "#4a566b"], roof: ["#333c4b", "#4a566c", "#7383a0"] },
-  light: { wall: ["#d3d3d4", "#c9cbd0", "#bcc1ca"], roof: ["#f4f2ef", "#eeedec", "#e6e7ea"] },
+  dark: { wall: ["#26282c", "#36383c", "#4c4f53"], roof: ["#3b3d41", "#54565b", "#7e8186"] },
+  light: { wall: ["#d3d3d2", "#cacac9", "#bebebe"], roof: ["#f3f2f0", "#eeedeb", "#e7e6e5"] },
   photo: { wall: ["#a3a19c", "#aeaca7", "#b8b6b1"], roof: ["#c6c4be", "#d0cec9", "#dad8d3"] },
-  rain: { wall: ["#39404c", "#39404c", "#39404c"], roof: ["#aab4c4", "#b8c1cf", "#c6cedb"] },
+  rain: { wall: ["#3f4043", "#3f4043", "#3f4043"], roof: ["#b2b4b7", "#bfc1c4", "#cccdd0"] },
 } as const;
 /** How much of the light has a side it comes from. */
 const LIGHT = { dark: 0.45, light: 0.4, photo: 0.45, rain: 0.8 } as const;

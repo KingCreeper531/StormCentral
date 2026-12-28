@@ -9,11 +9,9 @@ import {
   countyLineWidth,
   DEFAULT_MAP_STYLE,
   earlyStreetNames,
-  hazeOf,
   insertionPoints,
   isPlain,
   MAX_PITCH,
-  maxPitchAt,
   placeNamesOfOurOwn,
   skyFor,
   START_PITCH,
@@ -205,7 +203,6 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     if (!mapAlive(map) || !tilting) return;
     const tiltable = map.getMaxPitch() > 0;
     map.setMaxPitch(MAX_PITCH);
-    map.setTransformCameraUpdate(({ zoom, pitch }) => (pitch > maxPitchAt(zoom) ? { pitch: maxPitchAt(zoom) } : {}));
     map.dragRotate.enable();
     map.touchPitch.enable();
     map.keyboard.enableRotation();
@@ -237,13 +234,8 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     };
   }, [map, tilting]);
   useEffect(() => {
-    if (!mapAlive(map) || !tilting) return;
-    map.setSky(skyFor({ dark, satellite }) as SkySpecification);
-    const behind = map.getContainer().style;
-    const before = behind.backgroundColor;
-    behind.backgroundColor = hazeOf({ dark, satellite });
-    return () => void (behind.backgroundColor = before);
-  }, [map, tilting, dark, satellite]);
+    if (mapAlive(map) && tilting) map.setSky(skyFor(dark) as SkySpecification);
+  }, [map, tilting, dark]);
   const exaggeration = style.exaggeration;
   useEffect(() => {
     if (mapAlive(map) && map.getTerrain()) map.setTerrain({ source: DEM_3D, exaggeration });
