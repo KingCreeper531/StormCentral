@@ -113,3 +113,37 @@ it("still says in the open sheet that a storm was lost from sight: \"No warnings
   expect(seen(atRest(lost))).not.toContain("gone silent");
   expect(atRest(lost)).toContain("gone silent");
 });
+
+it("folds under a slab that says it all, and only then", () => {
+  const alert = { id: "w", event: "Flash Flood Warning", color: "#8b0000", tags: [] };
+  const ranked = [{ alert, inside: true, distanceKm: 0 }];
+  const led = { ...quiet, opening: { ...quiet.opening, kind: "orange", warning: { alert }, alerts: [alert] } } as unknown as OpeningModel;
+  const near = (list: object[]) => ({ ...data, alerts: { ...data.alerts, ranked: list } }) as unknown as RadarData;
+  const html = atRest(led, { data: near(ranked) });
+  expect(seen(html)).not.toContain("Flash Flood Warning");
+  expect(html).toContain('aria-label="Radar &amp; layers"');
+  // One that the slab doesn't name, a storm on its way, the play button in it: the line stays.
+  expect(seen(atRest({ ...quiet, opening: { ...quiet.opening, alerts: [] }, say: {} } as unknown as OpeningModel, { data: near(ranked) }))).toContain("Flash Flood Warning");
+  expect(seen(atRest({ ...led, trackNote: NOTE, trackNoteBrief: NOTE } as unknown as OpeningModel, { data: near(ranked) }))).toContain(NOTE);
+  expect(seen(atRest(led, { data: near(ranked), barCovered: true }))).toContain("Flash Flood Warning");
+  holds = [LARGE];
+  expect(seen(atRest(led, { data: near(ranked) }))).toContain("Flash Flood Warning");
+});
+
+it("says how many warnings are near when it folds under one at the place", () => {
+  const alert = { id: "w", event: "Flash Flood Warning", color: "#8b0000", tags: [] };
+  const beside = { alert: { id: "t", event: "Tornado Warning", color: "#ff0000", tags: [] }, inside: false, distanceKm: 22 };
+  const led = { ...quiet, opening: { ...quiet.opening, kind: "orange", warning: { alert }, alerts: [alert] } } as unknown as OpeningModel;
+  const all = { ...data, alerts: { ...data.alerts, ranked: [{ alert, inside: true, distanceKm: 0 }, beside] } } as unknown as RadarData;
+  expect(seen(atRest(led, { data: all }))).toContain("1 more warning nearby");
+});
+
+it("doesn't fold under a storm's warning before its tracks have answered", () => {
+  const alert = { id: "w", event: "Tornado Warning", color: "#ff0000", tags: [] };
+  const led = { ...quiet, opening: { ...quiet.opening, kind: "red", warning: { alert }, alerts: [alert] } };
+  const here = { ...data, alerts: { ...data.alerts, ranked: [{ alert, inside: true, distanceKm: 0 }] } } as unknown as RadarData;
+  const foot = (trackStatus: string) => seen(atRest({ ...led, trackStatus } as unknown as OpeningModel, { data: here }));
+  expect(foot("loading")).toContain("Tornado Warning");
+  expect(foot("ready")).not.toContain("Tornado Warning");
+  expect(foot("failed")).not.toContain("Tornado Warning");
+});

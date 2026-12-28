@@ -21,10 +21,12 @@ import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { LatLon, PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
 import { cached } from "./cache";
-import { canadaList, type CanadaList, type EcccProps } from "./canada-list";
+import { canadaList, type CanadaList, type EcccFeature, type EcccProps } from "./canada-list";
 import { heldShapes, type ListedAlert, type SourceAlerts } from "./held-shapes";
 import type { Feed } from "./types";
 import { featuresOf, upstreamJson } from "./upstream";
+import { sameParts, setParts } from "../zones/parts";
+import { zoneFinder } from "./zone-finder";
 
 const WWA = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query";
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
@@ -37,7 +39,7 @@ interface GeoFeature<P> {
   properties: P;
 }
 interface FeatureCollection<P> {
-  features?: GeoFeature<P>[];
+  features?: (GeoFeature<P> & { file?: EcccFeature["file"] })[];
 }
 
 export interface HazardsResponse extends AlertsResponse {
@@ -270,6 +272,32 @@ export function withoutSpecks(g: { type: string; coordinates: unknown }): { type
   return coordinates.length ? { type: "MultiPolygon", coordinates } : g;
 }
 
+/** Drawn from a polygon of their own, always exactly that one, whatever zone it may look like. */
+const OWN_POLYGON = /^(?:Tornado|Severe Thunderstorm|Flash Flood|Extreme Wind|Snow Squall|Dust Storm|Special Marine) Warning$/;
+
+/** Notes which zones each alert's rows are, where our server knows them (zones/parts.ts); what is none it knows stays as it was drawn. */
+export function noteZones(alerts: readonly WeatherAlert[], rows: readonly GeoFeature<WwaProps>[]): void {
+  const finder = zoneFinder();
+  if (!finder) return;
+  const of = new Map<string, { zones: Set<number>; rest: GeoFeature<WwaProps>[] }>();
+  for (const row of rows) {
+    const id = row.properties.cap_id;
+    if (!id || !row.geometry || OWN_POLYGON.test(row.properties.prod_type ?? "")) continue;
+    const got = of.get(id) ?? { zones: new Set(), rest: [] };
+    of.set(id, got);
+    const zone = finder.find(row.geometry);
+    if (zone === null) got.rest.push(row);
+    else got.zones.add(zone);
+  }
+  for (const a of alerts) {
+    const { zones, rest } = of.get(a.id) ?? {};
+    if (!zones?.size) continue;
+    // As it was drawn, whatever the time is by now: one that ends in this very moment is still in the list. No shape of what's left: then all of it stays as it is.
+    const left = rest!.length ? parseWwa({ features: rest!.map((f) => ({ ...f, geometry: withoutSpecks(f.geometry!) })) }, 0)[0]?.geometry : null;
+    if (left !== undefined) setParts(a, { build: finder.build, zones: [...zones].sort((x, y) => x - y), rest: left });
+  }
+}
+
 /**
  * These alerts with their shapes, simplified to about a kilometer and rounded to two decimals: zones are drawn for the
  * overview, and with a third decimal and every islet the map of a busy day weighs twice as much.
@@ -286,7 +314,9 @@ async function wwaShapes(which: string[] | "all") {
   // A zone the service has no shape for came as well: it mustn't keep the alert's other zones off the map.
   const zones = new Map<string | undefined, number>();
   for (const { properties: p } of rows) zones.set(p.cap_id, (zones.get(p.cap_id) ?? 0) + 1);
-  return parseWwa({ features }).map((alert) => ({ alert, zones: zones.get(alert.id)! }));
+  const alerts = parseWwa({ features });
+  noteZones(alerts, rows);
+  return alerts.map((alert) => ({ alert, zones: zones.get(alert.id)! }));
 }
 
 /** What the map has within some kilometers of a place, for a phone without our server: some 35 KB, not the whole country's megabytes. */
@@ -403,7 +433,7 @@ const ECCC_RISK: Record<string, string> = { Moderate: "#facc15", Severe: "#f9731
 const titleCase = (s: string) => s.replace(/(^|[^\p{L}'’])(\p{L})/gu, (_, before: string, c: string) => before + c.toUpperCase());
 
 /** What is out of Canada's list, which entries are one alert, and which regions each names: collected once, there can be hundreds for one. */
-function ecccAlerts(features: readonly { id?: string | number; properties: EcccProps }[], now: number) {
+function ecccAlerts(features: readonly { id?: string | number; file?: EcccFeature["file"]; properties: EcccProps }[], now: number) {
   const out = (p: EcccProps) => !!p.alert_name_en && p.status_en?.toLowerCase() !== "ended" && !isPast(Date.parse(p.event_end_datetime || p.expiration_datetime || ""), now);
   // By color too: two regions with one text, one of them in red, are two alerts.
   const key = (p: EcccProps) => [p.alert_code, p.alert_name_en, p.risk_colour_en, p.province, p.published ?? p.publication_datetime, (p.alert_text_en ?? "").slice(0, 120)].join("|");
@@ -412,11 +442,16 @@ function ecccAlerts(features: readonly { id?: string | number; properties: EcccP
   /**
    * By Canada's own number of the alert ("5591…0506" of "5591…0506_fea1-816"), which stays through all its updates, so
    * that one somebody has open or on air goes on in its newest version. With province and kind it was never two at once
-   * in fifteen lists; should it be, both go by their words, or they could change places with the list's order.
+   * in fifteen lists; should it be, both go by their words, or they could change places with the list's order. Before the
+   * list has what a file says (canada-early.ts), the plain one is where the alert goes on: in the file's newer words, or
+   * else where most of the list's own regions are. Not where it has just come, or is over.
    */
   const ids = new Map<string, string>();
   const shared = new Map<string, number>();
-  for (const { id: of, properties: p } of features) {
+  /** By id, once a file speaks of it: in how many regions each of its alerts goes on. */
+  const goesOn = new Map<string, Map<string, number>>();
+  const filed = new Set<string>();
+  for (const { id: of, file, properties: p } of features) {
     if (!out(p)) continue;
     const k = key(p);
     if (!ids.has(k)) {
@@ -424,14 +459,21 @@ function ecccAlerts(features: readonly { id?: string | number; properties: EcccP
       ids.set(k, id);
       shared.set(id, (shared.get(id) ?? 0) + 1);
     }
+    const id = ids.get(k)!;
+    if (file) filed.add(id);
+    const on = goesOn.get(id) ?? new Map<string, number>();
+    goesOn.set(id, on.set(k, (on.get(k) ?? 0) + (file === "on" ? 10_000 : file === "new" || file === "over" ? 0 : 1)));
     if (!p.feature_name_en) continue;
     const names = areasOf.get(k) ?? new Map<string, string>();
     if (!names.has(p.feature_name_en)) names.set(p.feature_name_en, p.feature_name_fr || p.feature_name_en);
     areasOf.set(k, names);
   }
   const idOf = (p: EcccProps) => {
-    const id = ids.get(key(p))!;
-    return shared.get(id)! > 1 ? `${id}-${shortHash(key(p))}` : id;
+    const k = key(p);
+    const id = ids.get(k)!;
+    if (shared.get(id) === 1) return id;
+    const [first, second] = filed.has(id) ? [...goesOn.get(id)!].sort((a, b) => b[1] - a[1]) : [];
+    return first?.[0] === k && first[1] > second![1] ? id : `${id}-${shortHash(k)}`;
   };
   return { out, key, idOf, areas: (p: EcccProps) => areasOf.get(key(p)) ?? new Map<string, string>() };
 }
@@ -618,7 +660,7 @@ export const restoreShapes = (alerts: readonly WeatherAlert[]) =>
   loadNws.restore(
     alerts.map((a) => {
       const now = wwaAlert(a);
-      return JSON.stringify(now) === JSON.stringify(a) ? a : now;
+      return JSON.stringify(now) === JSON.stringify(a) ? a : sameParts(a, now);
     }),
   );
 

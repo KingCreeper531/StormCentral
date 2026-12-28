@@ -1,9 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { inEffect } from "@/lib/alerts";
+import { warnedByCanada } from "@/lib/canada";
 import { reportsNear } from "@/lib/aviation/now";
 import type { PageStorm } from "@/lib/radar/reading-storm";
 import { areaAt, farFromRadar, SEES_WELL_KM } from "@/lib/radar/areas";
@@ -40,6 +41,7 @@ const BACK_MIN = 40;
  */
 export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: PageStorm | null = null): ReadingSaid | null {
   const t = useT();
+  const qc = useQueryClient();
   const now = useNow(60_000);
   const timeZone = usePlaceZone();
   const units = useAppStore((s) => s.units);
@@ -100,6 +102,20 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const down = on && !shared && (usable === false || times.isError);
   // What the nearest airports report: asked last, once there's a sentence, which stands without it. Also when that only says why there's no picture.
   const airports = useQuery({ ...airportsNow({ lat, lon }), refetchInterval: 5 * 60_000, enabled: !archived && nowcastSupported() && !!area && (!near || read?.place === place || broken || down) });
+  // Where no words can be made of a radar, a Canadian station's report stands in for them.
+  const zone = forecast.data?.timezone;
+  const { data: station } = useQuery({
+    queryKey: ["aviation", "station", lat, lon],
+    queryFn: async () => {
+      const m = await import("./word-near");
+      const seen = await qc.fetchQuery(m.canadaStation({ lat, lon }));
+      return (at: number, warm: number | null) => m.stationNear(seen, at, warm);
+    },
+    enabled: !archived && !near && !!zone && warnedByCanada({ lat, lon }, zone),
+    retry: false,
+    refetchInterval: 5 * 60_000,
+  });
+  const there = station?.(now, temp ?? null)?.say({ t, units, now });
   const elevM = forecast.data?.elevation;
   const reports = useMemo(() => reportsNear(airports.data?.airports, { lat, lon, elevM }, now), [airports.data, lat, lon, elevM, now]);
   // Nor is it told aloud by a clock that changes a moment later: until the forecast has named the place's. But a storm doesn't wait long for that.
@@ -128,6 +144,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     const around = { temp, tempOld, code, airports: reports, km, t };
     const full = (said: ReadingSaid): ReadingSaid => (waiting ? { ...said, waiting } : said);
     const without = (text: string, meaning: string) => full(withIce({ text, meaning, weather: "unknown" }, around));
+    if (!near && there) return full({ text: there, meaning: "station", weather: "unknown" });
     if (!near) return area ? without(t("No radar is near enough to tell what falls here."), "far") : { text: intlRadarsInView([lon, lat, lon, lat]).length ? t("The radar here can't be told in words.") : t("No radar reaches here."), meaning: "blind", weather: "unknown", spoken: true };
     // The last scan's words stay until the next one is read, but never another place's.
     const last = read?.place === place ? read : null;
@@ -136,5 +153,5 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     const ageMin = Math.max(0, (now - last.time) / 60_000);
     if (ageMin > (offline ? OFFLINE_OLD_MIN : OLD_MIN)) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
     return full(readingWords(last.reading, { ...around, ageMin, silent, far, rainAlert, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
-  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, offline, t]);
+  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, offline, t, there]);
 }

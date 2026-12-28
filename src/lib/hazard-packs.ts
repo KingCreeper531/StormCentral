@@ -28,13 +28,15 @@ export interface PackRef {
 /** What `/api/hazards?…&as=packs` answers. A server that has no packs answers with the alerts themselves. */
 export interface HazardPacks extends Omit<HazardsResponse, "alerts"> {
   packs: PackRef[];
+  /** The packs name zones and bring their shapes along (lib/zones/pack.ts). */
+  byZone?: true;
   /** How many alerts that makes, without those that are over. */
   count: number;
 }
 
 /** A pack's address is made from what's in it: the start of its SHA-1, as base64url. */
 export const PACK_ID_LENGTH = 16;
-export const packsUrl = (sources: string) => `/api/hazards?sources=${sources}&as=packs`;
+export const packsUrl = (sources: string) => `/api/hazards?sources=${sources}&as=${sources === "nws" ? "zones" : "packs"}`;
 export const packUrl = (id: string) => `/api/hazards?pack=${id}`;
 
 type Ring = number[][];
@@ -65,7 +67,8 @@ export function encodePack(alerts: readonly WeatherAlert[]): Uint8Array<ArrayBuf
   let at = [0, 0]; // the corner before, in thousandths
   const texts = alerts.map((alert) => {
     const g = alert.geometry;
-    if (!g || !polygonsOf(g).every((rings) => rings.every(scaleOf))) return alert;
+    // One without a type names zones (lib/zones/pack.ts): it goes as it is.
+    if (!g?.type || !polygonsOf(g).every((rings) => rings.every(scaleOf))) return alert;
     const polygons = polygonsOf(g);
     count(polygons.length * 2 + (g.type === "Polygon" ? 1 : 0));
     for (const rings of polygons) {

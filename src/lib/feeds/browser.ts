@@ -83,7 +83,7 @@ export async function browserFeed<T>(url: string, server: Server<T>, signal?: Ab
     const source = searchParams.get("sources") ?? "";
     const packed: Server<HazardsResponse> = async (_, begun) => {
       // The list is asked for while the code that puts it together comes in (packsUrl in lib/hazard-packs.ts).
-      const list = whole(`${HAZARDS}?sources=${source}&as=packs`, begun);
+      const list = whole(`${HAZARDS}?sources=${source}&as=${source === "nws" ? "zones" : "packs"}`, begun);
       list.catch(() => {}); // it's waited for there
       const code = await packsCode();
       if (!code) throw new Error("The code for the packs isn't coming in");

@@ -328,18 +328,19 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** The sensor couldn't tell the kind: that's for the airport's card, here it's precipitation. */
 const NAMES = { ...WX_NAMES, UP: "Precipitation" };
-/** From AGED_MIN on a report's age is told. */
-/** "The airport at Duluth, 12 mi north, reports light snow." */
+/** "The airport at Duluth, 12 mi north, reports light snow.", or the weather station, where it's no airport. */
 function airportWords({ airport, km, deg, minutes, falls }: NearestReport, unseen: boolean, how: Around): string {
   const { t } = how;
-  const v = { town: airport.town ?? "", distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: falls ? lower(weatherText(falls, t, NAMES)).replace(/^thunderstorm\b/, "a thunderstorm") : t("nothing falling"), n: Math.round(minutes / 5) * 5 };
-  const town = airport.town !== null;
+  const { station, town } = airport;
+  const name = station ?? town;
+  const who = station != null ? (station ? t("the weather station at {station}", { station }) : t("the weather station")) : town ? t("the airport at {town}", { town }) : t("the airport");
+  const v = { who: unseen ? who : who.charAt(0).toUpperCase() + who.slice(1), distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: falls ? lower(weatherText(falls, t, NAMES)).replace(/^thunderstorm\b/, "a thunderstorm") : t("nothing falling"), n: Math.round(minutes / 5) * 5 };
   if (minutes >= AGED_MIN) {
-    if (unseen) return town ? t("Radar shows nothing here, but the airport at {town}, {distance} {side}, reported {weather} {n} minutes ago.", v) : t("Radar shows nothing here, but the airport {distance} {side} reported {weather} {n} minutes ago.", v);
-    return town ? t("The airport at {town}, {distance} {side}, reported {weather} {n} minutes ago.", v) : t("The airport {distance} {side} reported {weather} {n} minutes ago.", v);
+    if (unseen) return name ? t("Radar shows nothing here, but {who}, {distance} {side}, reported {weather} {n} minutes ago.", v) : t("Radar shows nothing here, but {who} {distance} {side} reported {weather} {n} minutes ago.", v);
+    return name ? t("{who}, {distance} {side}, reported {weather} {n} minutes ago.", v) : t("{who} {distance} {side} reported {weather} {n} minutes ago.", v);
   }
-  if (unseen) return town ? t("Radar shows nothing here, but the airport at {town}, {distance} {side}, reports {weather}.", v) : t("Radar shows nothing here, but the airport {distance} {side} reports {weather}.", v);
-  return town ? t("The airport at {town}, {distance} {side}, reports {weather}.", v) : t("The airport {distance} {side} reports {weather}.", v);
+  if (unseen) return name ? t("Radar shows nothing here, but {who}, {distance} {side}, reports {weather}.", v) : t("Radar shows nothing here, but {who} {distance} {side} reports {weather}.", v);
+  return name ? t("{who}, {distance} {side}, reports {weather}.", v) : t("{who} {distance} {side} reports {weather}.", v);
 }
 
 const placed = (e: Echo, { km, t }: Pick<How, "km" | "t">, kind: PrecipKind, names: typeof WHAT) => ({ what: t(names[kind][e.strength - 1]!), distance: km(Math.max(1, Math.round(e.km))), side: atSide(t(compassWord(e.deg)), t) });

@@ -45,6 +45,8 @@ export interface WeatherAlert {
   rank: number;
   motion: StormMotion | null;
   geometry: PolygonalGeometry | null;
+  /** Only our server's early list has it so far (hooks/early-warnings): when it goes, nobody has said that it ended. */
+  early?: boolean;
   /** Who issued it (NWS when absent). */
   source?: AlertSource;
   /** Warning / watch / advisory / statement / marine / discussion (lib/alerts `alertCategory`). */
@@ -57,6 +59,8 @@ export interface WeatherAlert {
   atSea?: true;
   /** A spotter's warning whose text can't be put together (lib/warngen/on-map): the code for it didn't load, or this version's is gone. */
   noText?: "failed" | "gone";
+  /** A spotter's warning in three letters, for its label on the map. */
+  short?: string;
   /** The full product on the issuer's site. */
   url?: string | null;
   /** Earlier messages this one updates (NWS gives each update of a warning a new id). */

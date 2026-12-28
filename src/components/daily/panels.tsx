@@ -45,6 +45,8 @@ export interface PanelContext {
   stern?: boolean;
   /** Nothing about how hard it rains or snows (stage.tsx, `wary`). */
   warned?: boolean;
+  /** The same without `Doubt`. */
+  wary?: boolean;
   /** Across the whole page. */
   strip?: boolean;
 }
@@ -113,7 +115,7 @@ const OWN: ReadonlySet<DailyPanelId> = new Set(["storms", "radar", "severe", "no
 const RENDER: Record<DailyPanelId, (c: PanelContext & { f: Forecast }) => React.ReactNode> = {
   storms: () => <StormsPanel />,
   hero: ({ f, now }) => <NowBlock f={f} now={now} className="page-section" />,
-  nowcast: ({ f, now, warned }) => <RainSection f={f} now={now} warned={warned} className="page-section" />,
+  nowcast: ({ f, now, wary }) => <RainSection f={f} now={now} warned={wary} className="page-section" />,
   hourly: ({ f, now, stern, warned }) => <HoursSection f={f} now={now} stern={stern} warned={warned} look="band" className="page-section" />,
   radar: (c) => <RadarPanel {...c} />,
   severe: () => <SevereRiskPanel />,

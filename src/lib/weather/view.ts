@@ -72,7 +72,7 @@ const HOUR = 3_600_000;
  * `locale`: the display language's (`t.locale`, "5:45 p. m."); the device's when omitted.
  */
 export function clockIn(zone: PlaceZone, at: Date | number | string, locale?: string): string {
-  const d = at instanceof Date ? at : new Date(at);
+  const d = new Date(at);
   const tz = zoneFor(zone);
   const fmt = clockFmt(tz, false, locale);
   const there = fmt.format(d);
@@ -124,11 +124,11 @@ const withArticle = (clock: string) => `${/^0?1\D/.test(clock) ? "la" : "las"} $
  * "el mié a las 12:00 p. m.".
  */
 export function untilIn(zone: PlaceZone, at: Date | number | string, now: number, t: Lang): string {
-  const d = at instanceof Date ? at : new Date(at);
+  const d = new Date(at);
   const clock = clockIn(zone, d, t.locale);
   const day = dayUnlessToday(zone, d, now, t.locale);
   // "Hasta el mar" is as far as the sea.
-  if (t.lang === "es") return day ? `el ${day.replace(/^mar\.?$/, "martes")} a ${withArticle(clock)}` : withArticle(clock);
+  if (t.lang === "es") return (day ? `el ${day === "mar" ? "martes" : day} a ` : "") + withArticle(clock);
   return day ? `${day} ${clock}` : clock;
 }
 

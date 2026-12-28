@@ -268,14 +268,15 @@ describe("readingWords", () => {
     rainAlert?: boolean;
     silent?: { icao: string; minutes: number };
     town?: null;
+    station?: string;
     lang?: "en" | "es";
   }
   const all = (over: Reading["over"], kind: "rain" | "snow" | "mix", more: More = {}, r: Partial<Reading> = {}) => {
-    const { reports, behind, minutes = 5, town, lang = "en", ...how } = more;
+    const { reports, behind, minutes = 5, town, station, lang = "en", ...how } = more;
     const airport = (falls: string | undefined, name: string, km: number): NearestReport | null =>
-      falls === undefined ? null : { airport: { id: name, town: town === null ? null : name, lat: 47, lon: -92, at: 0, falls }, km, deg: 2, minutes, falls: falls ? fallingIn(falls) : null };
+      falls === undefined ? null : { airport: { id: name, town: town === null ? null : name, ...(station != null && { station }), lat: 47, lon: -92, at: 0, falls }, km, deg: 2, minutes, falls: falls ? fallingIn(falls) : null };
     const [near, other] = [airport(reports, "Duluth", 19), airport(behind, "Cloquet", 34)];
-    const airports = { nearest: near, ice: [near, other].find((a) => isIce(a?.falls)) ?? null };
+    const airports = { falling: [], nearest: near, ice: [near, other].find((a) => isIce(a?.falls)) ?? null };
     return readingWords({ ...base, faint: !r.nearest, over, ...r }, { clock, ageMin: 0, temp: TEMP[kind], airports, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang), ...how });
   };
   const at = (...a: Parameters<typeof all>) => all(...a).text;
@@ -319,6 +320,12 @@ describe("readingWords", () => {
     expect(at(null, "snow", { reports: "-SN", town: null }, dry)).toBe("Radar shows nothing here, but the airport 12 mi north reports light snow.");
     expect(at(null, "snow", { reports: "-SN", lang: "es" }, dry)).toBe("El radar no muestra nada aquí, pero el aeropuerto de Duluth, a 12 mi al norte, reporta nieve débil.");
     expect(at(null, "snow", { reports: "-SN", town: null, lang: "es" }, dry)).toBe("El radar no muestra nada aquí, pero el aeropuerto que está a 12 mi al norte reporta nieve débil.");
+    // Central Park is no airport.
+    const park = { reports: "-SN", station: "Central Park, New York" };
+    expect(at(null, "snow", park, dry)).toBe("Radar shows nothing here, but the weather station at Central Park, New York, 12 mi north, reports light snow.");
+    expect(at(null, "snow", { ...park, lang: "es", minutes: 40 }, dry)).toBe("El radar no muestra nada aquí, pero la estación meteorológica de Central Park, New York, a 12 mi al norte, reportó nieve débil hace 40 minutos.");
+    expect(at(15, "rain", { reports: "RA", station: "Central Park, New York" })).toContain("The weather station at Central Park, New York, 12 mi north, reports rain.");
+    expect(at(null, "snow", { ...park, station: "" }, dry)).toBe("Radar shows nothing here, but the weather station 12 mi north reports light snow.");
     expect(at(null, "snow", { reports: "-SN" }, { nearest })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports light snow. Heavier snow 40 mi northeast, hardly moving.");
     // Nothing near is heavier than heavy.
     expect(at(null, "snow", { reports: "+SN" }, { nearest })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports heavy snow. Snow 40 mi northeast, hardly moving.");

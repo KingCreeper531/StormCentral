@@ -20,7 +20,7 @@ const loadResults = () => import("./place-results").then((m) => m.PlaceResults);
  */
 export function CommandPalette() {
   const t = useT();
-  const open = useAppStore((s) => s.paletteOpen);
+  const open = !!useAppStore((s) => s.paletteOpen);
   const setOpen = useAppStore((s) => s.setPaletteOpen);
   const [term, setTerm] = useState("");
   const [entered, setEntered] = useState(false);

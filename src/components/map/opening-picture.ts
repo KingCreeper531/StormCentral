@@ -98,6 +98,7 @@ export class OpeningPicture {
   /** The view each part was last drawn for. */
   private readonly at: Partial<Record<LayerOf, FlatView>> = {};
   private background: DressedStyle["background"] = null;
+  private dark = false;
   private style: { layers: BaseLayer[]; source: string; url: string; maxzoom: number; ground: string } | null = null;
   private frame: RadarFrame | null = null;
   private crisp = false;
@@ -141,8 +142,9 @@ export class OpeningPicture {
     else this.load();
   }
 
-  setStyle({ style, baseLayers, background }: DressedStyle) {
+  setStyle({ style, baseLayers, background, dark }: DressedStyle) {
     this.background = background;
+    this.dark = dark;
     const all = style.layers as unknown as BaseLayer[];
     const layers = pictureLayers(all).filter((l) => l.source);
     const source = layers[0]?.source;
@@ -444,7 +446,7 @@ export class OpeningPicture {
       const ctx = this.begin("warnings", v);
       const [x0, y0, x1, y1] = [-v.x / v.scale, -v.y / v.scale, (v.width - v.x) / v.scale, (v.height - v.y) / v.scale];
       const near = this.areas.filter(({ box: b }) => b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0).map((a): Shape => ({ ...a, trace: (c) => traceArea(c, a, v) }));
-      for (const layer of warningLayers([]) as unknown as BaseLayer[]) paintLayer(ctx, layer, near, v.zoom);
+      for (const layer of warningLayers([], this.dark) as unknown as BaseLayer[]) paintLayer(ctx, layer, near, v.zoom);
       // The first ones on top.
       for (const s of this.triangles().reverse()) {
         ctx.save();

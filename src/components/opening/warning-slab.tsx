@@ -58,6 +58,7 @@ export function WarningSlab({
   retrying = false,
   onPress,
   pressLabel,
+  more,
   className,
 }: {
   warning: WarningWords;
@@ -70,6 +71,8 @@ export function WarningSlab({
   onPress?: () => void;
   /** Where a press leads, for screen readers: "Open radar". */
   pressLabel?: string;
+  /** `bar`: a button at the end of its words, for the alerts that have no row of their own there. */
+  more?: React.ReactNode;
   className?: string;
 }) {
   const t = useT();
@@ -150,12 +153,12 @@ export function WarningSlab({
             {w.both ? (
               <p className="mt-1 text-[0.90625rem] leading-[1.1875rem] font-semibold text-pretty">
                 {w.both.short}
-                {old && <> {old}</>}
+                {old && <> {old}</>} {more}
               </p>
             ) : (
               <p className="mt-[3px] text-[0.90625rem] leading-[1.1875rem]">
                 {[says(w) ? w.threat : null, where, w.outside ?? `${w.agency}.`].filter(Boolean).join(" ")}
-                {old && <> {old}</>}
+                {old && <> {old}</>} {more}
               </p>
             )}
           </div>
