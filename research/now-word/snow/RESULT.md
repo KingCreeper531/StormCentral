@@ -103,3 +103,5 @@ Nothing was built. The rule is met from 10 to 20 km and missed nearer by, which 
 **Seen afterwards, so it proves nothing by itself:** the rule's measure was strict under 10 km. Up to 1 °C at the airport, which the page tells of today, had 53 (37-72) there in the same winter
 and would have missed too. The sentence's own older measure, 50 of 100, is reached at 1 to 2 °C under 10 km in all three winters (51, 52, 70; reports up to 15 minutes old 62, 54, 75), and not at
 2 to 3 °C (60, 32, 43). Where something fell it was snow in 84, 86 and 79.
+
+It stays unbuilt. Whoever wants it writes a new rule first and counts it on a winter nobody has looked at (2025/26 or 2026/27).
