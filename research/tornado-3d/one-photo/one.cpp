@@ -16,8 +16,10 @@ static inline F spin(F d, F r) { return SPIN * (d < r ? 1 : powf(r / d, 1.6f)); 
 struct Air { F cloud, dust, roof = 0; };
 static F DZ[8], DL[8], DR[8]; // the dust at the foot: height, how far out to the left and to the right
 static F KK = 1, DECK = 1, DECKNOW = 1, DUST = 1, BITS_N = 46, FADE = 0, FS = 1, SHEATH = 1, WHITE = 1; static V LT(1.17f, .97f, .62f); // grid size, how much of our own cloud base, how thick the foot's dust, things in the air, where the funnel fades into the cloud, size of the foot, the light's colour
+static V TINT(1, 1, 1); // the cloud's colour, when the film gave it one
+static F ZOOM = 1; // 1 = a picture 46 degrees wide; less when the photo shows a narrower piece: haze and far trees get lower with it
 static F BASE = 640; // the cloud's lower side, near the tornado
-static void load_scene(const char *f) { ifstream in(f); in >> BASE; for (int i = 0; i < 8; i++) in >> DZ[i] >> DL[i] >> DR[i]; in >> KK >> DECK >> DUST >> BITS_N >> FADE >> LT.x >> LT.y >> LT.z >> SHEATH >> WHITE; FS = 0; for (int i = 0; i < 8; i++) FS += (DL[i] + DR[i]) / 16 / 137.5f; for (int i = 0; i < 8; i++) { DZ[i] /= FS; DL[i] /= FS; DR[i] /= FS; } if (!in) { fprintf(stderr, "scene.txt: cloud base, then 8 rows of dust, then the settings\n"); exit(1); } }
+static void load_scene(const char *f) { ifstream in(f); in >> BASE; for (int i = 0; i < 8; i++) in >> DZ[i] >> DL[i] >> DR[i]; in >> KK >> DECK >> DUST >> BITS_N >> FADE >> LT.x >> LT.y >> LT.z >> SHEATH >> WHITE; FS = 0; for (int i = 0; i < 8; i++) FS += (DL[i] + DR[i]) / 16 / 137.5f; for (int i = 0; i < 8; i++) { DZ[i] /= FS; DL[i] /= FS; DR[i] /= FS; } if (!in) { fprintf(stderr, "scene.txt: cloud base, then 8 rows of dust, then the settings\n"); exit(1); } F q; if (in >> q) ZOOM = q; V c; if (in >> c.x >> c.y >> c.z) TINT = c; }
 static inline F ridge(F n) { return 1 - fabsf(2 * n - 1); }
 static Air near(V p) { // everything that turns with the tornado
   Air o{0, 0}; if (p.z < -5) return o; F z = max(p.z, 0.f); Row r = at(z); F cx = (r.cl + r.cr) * .5f, cr = (r.cr - r.cl) * .5f, sx = (r.sl + r.sr) * .5f, sr = (r.sr - r.sl) * .5f;
@@ -114,12 +116,12 @@ static bool pole(V o, V d, F &t, V &c) { bool any = false; for (size_t i = 0; i 
     if (fabsf(d.y * .966f - d.x * -.259f) > 1e-4f) { F ny = .966f, nx = -.259f; F s = ((px - o.x) * nx + (py - o.y) * ny) / (d.x * nx + d.y * ny); if (s > .5f && s < t) { V e = o + d * s; F u = (e.x - px) * ny - (e.y - py) * nx; if (fabsf(u) < 1.25f && fabsf(e.z - ht + .55f) < .07f) { t = s; c = V(.045f, .036f, .028f); any = true; } } } }
   return any; }
 static F HAZE = 1 / 26000.f;
-static F woods(V d) { F a = atan2f(d.x, d.y); return .0006f + .0030f * powf(tex(SOFT, a * 1.7f, .3f, .4f), 2.f) + .0040f * step(.50f, .75f, tex(SOFT, a * 6.1f, .1f, .8f)) * (.2f + .9f * tex(CLOUD, a * 43, .7f, .2f) * (.5f + tex(CLOUD, a * 171, .2f, .5f))); } // far trees and farms on the horizon
+static F woods(V d) { F a = atan2f(d.x, d.y) / ZOOM; return ZOOM * (.0006f + .0030f * powf(tex(SOFT, a * 1.7f, .3f, .4f), 2.f) + .0040f * step(.50f, .75f, tex(SOFT, a * 6.1f, .1f, .8f)) * (.2f + .9f * tex(CLOUD, a * 43, .7f, .2f) * (.5f + tex(CLOUD, a * 171, .2f, .5f)))); } // far trees and farms on the horizon
 static V back(V o, V d, F &t, bool &g) { // what's behind the air: ground, a pole, the sky
   t = 1e9f; g = false; V c(0); if (d.z < -1e-4f) { F s = -o.z / d.z; for (int i = 0; i < 4; i++) { V p = o + d * s; s += (p.z - gh(p.x, p.y)) / -d.z * .8f; } if (s < 30000) { t = s; g = true; } }
   V pc; F tp = t; bool ip = pole(o, d, tp, pc); if (ip) { t = tp; g = true; }
   V hz = horizon(d);
-  if (!g) { F lo = .55f * expf(-d.z * 38); if (d.z < woods(d)) return hz * .20f + V(.006f, .008f, .006f); V s = AWAY <= 0 ? sky(d) : AWAY >= 1 ? sky(d, SKY2) : mix(sky(d), sky(d, SKY2), AWAY); return s * (1 - lo) + hz * (.85f * lo); }
+  if (!g) { F lo = .55f * expf(-d.z * 38 / ZOOM); if (d.z < woods(d)) return hz * .20f + V(.006f, .008f, .006f); V s = AWAY <= 0 ? sky(d) : AWAY >= 1 ? sky(d, SKY2) : mix(sky(d), sky(d, SKY2), AWAY); return s * (1 - lo) + hz * (.85f * lo); }
   V p = o + d * t; V alb = ip ? pc : ground(p, d, t, V(0, 0, 1)); V L(0); F dt = hypotf(p.x, p.y);
   for (size_t q = 0; q < LD.size(); q++) L = L + LC[q] * (ip ? .5f : LD[q].z) * (LD[q].z > .5f ? .3f : 1); for (size_t q = 0; q < KD.size(); q++) { F x = 0; if (dt < 1600) for (int m = 0; m < 14; m++) x += thick(p + KD[q] * (20.f + m * 62)) * 62; L = L + KC[q] * ((ip ? .5f : KD[q].z + .04f) * (.12f + .88f * expf(-x))); } 
   c = alb * L * .3183f; if (!ip) { F fr = powf(1 + d.z, 5.f); c = c + hz * (.015f * fr); }
@@ -143,14 +145,14 @@ static V render(V o, V d, F jit) {
     if (x > 1e-6f) { V L = grid(GLOW, V(m.x, m.y, min(m.z, 760.f * KK))) * mix(1.f, .25f, step(700 * KK, 1100 * KK, m.z)); bool in = fabsf(m.x) < NX * NC * .5f && fabsf(m.y) < NX * NC * .5f && m.z < NZ * NC;
       V kl(0); F ph = .75f; if (in) kl = key(m); else { for (size_t q = 0; q < KD.size(); q++) { F y = deck(m + KD[q] * 70, false) * 120 + deck(m + KD[q] * 230, false) * 260; kl = kl + KC[q] * (.0796f * (.8f * expf(-y) + .16f * expf(-y * .25f))); } } { F cs = 0, bk = 0, bw = 0; for (size_t q = 0; q < KD.size(); q++) { F g_ = dot(d, KD[q]), y_ = KC[q].y; cs = max(cs, g_); bk += y_ * max(-g_, 0.f); bw += y_; } ph = .62f + .95f * powf(max(cs, 0.f), 9.f) + .9f * bk / max(bw, 1e-4f); } // thin dust in front of the light glows
       L = L + kl * ph; if (in) { F h = thick(m + V(m.x, m.y, 0) * (7.f / max(gx, 20.f))) * 12; L = L * (.62f + .50f * expf(-h * 1.6f)); }
-      V alb = (V(.80f, .82f, .84f) * (WHITE * (k.cloud - k.roof) + k.roof) + V(.50f, .40f, .30f) * k.dust) * (1 / x); F ab = 1 - expf(-x * st), hf = expf(-j * HAZE); V S = alb * L * .62f; col = col + (S * hf + hz * .10f * (1 - hf)) * (tr * ab); tr *= 1 - ab; }
+      V alb = (V(.80f * TINT.x, .82f * TINT.y, .84f * TINT.z) * (WHITE * (k.cloud - k.roof) + k.roof) + V(.50f, .40f, .30f) * k.dust) * (1 / x); F ab = 1 - expf(-x * st), hf = expf(-j * HAZE); V S = alb * L * .62f; col = col + (S * hf + hz * .10f * (1 - hf)) * (tr * ab); tr *= 1 - ab; }
     s += st; }
   tr = max(0.f, tr - .008f) / .992f; if (!g) bg = mix(plain(bg), bg, tr); // what's dimmed by dust shows the light's colour, not the film's
   return col + bg * tr; }
 
 int main(int n, char **a) { // one shape sky W H spp < "file t cx cy cz tx ty tz fov seed"; writes raw light
   make_noise(); load_shape(a[1]); load_scene("scene.txt"); NC *= KK; KS *= KK; CX *= KK; CZ *= KK; load_sky(a[2]); load_fields(); bits(); int W = atoi(a[3]), H = atoi(a[4]), spp = atoi(a[5]); if (n > 6) { ifstream in(a[6]); F v; while (in >> v) POLES.push_back(v); } char f[512]; F t, c[3], g[3], fov; int seed; vector<F> out(W * H * 3); F last = -1e9f;
-  while (scanf("%500s %f %f %f %f %f %f %f %f %d", f, &t, c, c + 1, c + 2, g, g + 1, g + 2, &fov, &seed) == 10) { T = t; { F front = -c[1] / (hypotf(c[0], c[1]) + 1), dn = DECK >= 1 ? 1 : DECK * (1 - step(.55f, .92f, front)); if (dn != DECKNOW) last = -1e9f; DECKNOW = dn; AWAY = 1 - step(.78f, .985f, front); } if (t != last) { light(t); last = t; } V O(c[0], c[1], c[2]), fw = norm(V(g[0], g[1], g[2]) - O), rt = norm(cross(fw, V(0, 0, 1))), up = cross(rt, fw); F k = tanf(fov * .00872665f);
+  while (scanf("%500s %f %f %f %f %f %f %f %f %d", f, &t, c, c + 1, c + 2, g, g + 1, g + 2, &fov, &seed) == 10) { T = t; { F front = -c[1] / (hypotf(c[0], c[1]) + 1), dn = DECK >= 1 ? 1 : DECK * (1 - (ZOOM < 1 ? step(.997f, .9999f, front) : step(.55f, .92f, front))); if (dn != DECKNOW) last = -1e9f; DECKNOW = dn; AWAY = 1 - (ZOOM < 1 ? step(.997f, .9999f, front) : step(.78f, .985f, front)); } if (t != last) { light(t); last = t; } V O(c[0], c[1], c[2]), fw = norm(V(g[0], g[1], g[2]) - O), rt = norm(cross(fw, V(0, 0, 1))), up = cross(rt, fw); F k = tanf(fov * .00872665f);
 #pragma omp parallel for schedule(dynamic, 2)
     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { V s(0); for (int q = 0; q < spp; q++) { uint32_t h = (j * W + i) * 11 + q * 3 + seed * 91711; F x = (i + (spp > 1 ? ((q & 1) + rnd(h)) * .5f : .5f)) / W * 2 - 1, y = (1 - (j + (spp > 1 ? ((q >> 1 & 1) + rnd(h + 1)) * .5f : .5f)) / H * 2) * H / W; s = s + render(O, norm(fw + rt * (x * k) + up * (y * k)), rnd(h + 2)); } F *o = &out[(j * W + i) * 3]; o[0] = s.x / spp; o[1] = s.y / spp; o[2] = s.z / spp; }
     FILE *h = fopen(f, "wb"); fwrite(out.data(), 4, out.size(), h); fclose(h); printf("%s\n", f); fflush(stdout); } }

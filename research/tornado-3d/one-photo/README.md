@@ -3,12 +3,14 @@
 Research only; nothing here is part of the app. One photo gives the outline from **one** side. The far side, the depth and
 the sky behind the tornado can't be seen in it: here they are guesses, and every picture and film made with this says so.
 
-Two photos so far, both public domain. Neither is kept here, nor are the films and pages.
+Three photos so far, all public domain. Neither is kept here, nor are the films and pages.
 
 - **Dimmitt, Texas, June 2, 1995** (`dimmitt.json`): NOAA/NSSL, Harald Richter, the lowest of three in
   [this file](https://commons.wikimedia.org/wiki/File:Dimmit_Sequence.jpg). Wide, dark, lit from behind.
 - **El Reno, Oklahoma, April 30, 1978** (`el-reno.json`): photo courtesy of NSSL, from
   [this page](https://www.spc.noaa.gov/faq/tornado/torscans.htm). A thin, bent, white rope, lit from the front.
+- **Lakeview, Texas, April 19, 1977** (`lakeview.json`): photo courtesy of NSSL, from the same page. Thin, strongly bent, dark in
+  front of a bright strip of sky. Only the part around the tornado, enlarged.
 
 ## The next photo, step by step
 
@@ -38,6 +40,11 @@ Marking takes most of an hour the first time; the computer's look takes 2 to 3 m
 **The ground from above** (`fields`, may be left out): `python3 fields_get.py 16 34.4995 -102.3292 12 fields.png` fetches a square of
 6 km from the U.S. Geological Survey's public domain aerial photos (The National Map), here farmland south of Dimmitt. Choose
 a square without a town. It's today's fields, not those of the day, and not the tornado's exact place.
+
+**When the tornado is small in the photo**, cut out the part around it (`photo.png`, about 700 pixels wide) and give `fov` for that part. `zoom`
+(below 1) lowers the haze and brings in our own storm cloud as soon as the camera leaves the photo's side, because otherwise the
+tornado's top would hang free; `cloud_colour` gives that cloud the photo's tint, `far_smooth` keeps only the broad light of the small
+piece of sky. `yaw` is then the angle from the tornado to the middle of the picture.
 
 **The sky from elsewhere** (`far_level`, `far_dark`, `far_patch`, `far_clouds`, may be left out): black patches in the photo are dust and low
 cloud near the tornado. From the photo's side they stay; from elsewhere they're filled in from the clean sky round them, and a
@@ -89,6 +96,12 @@ because the photo is only 700 pixels wide; no poles, road or houses.
 No size is known: the funnel was simply taken as 1,000 m high, so everything in metres could be larger or smaller, the
 distance too. The place and width of the rope come from the photo. Its brightness was set by hand to match. The storm
 cloud above it, seen from the other sides, is made up, and so is the ground (the photo's pasture isn't rebuilt).
+
+## And for Lakeview
+
+No size is known: the cloud base was simply taken as about 440 m high. The outline and the sky on that side come from the photo. Whether the
+tornado leaned toward the camera or away from it can't be seen, so ours leans only sideways. The storm cloud is ours from 5° on, so the
+picture changes suddenly there. The funnel's lowest piece, invisible in the photo, is drawn as a very thin line.
 
 ## Two photos of the same real tornado
 
