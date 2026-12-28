@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DEFAULT_LOCATION, useAppStore, type AppLocation } from "@/store/app-store";
-import { followPhone } from "./location-follower";
+import { followPhone } from "./follow-phone";
 
 const naming = vi.hoisted(() => ({ answer: (() => Promise.resolve("")) as () => Promise<string> }));
 vi.mock("@/lib/api/open-meteo", () => ({ reverseGeocode: () => naming.answer() }));

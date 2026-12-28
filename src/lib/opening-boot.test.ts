@@ -214,6 +214,7 @@ describe("the head's opening script", () => {
     expect(boot({ state: { location: TULSA } }).place).toBe("Tulsa, OK");
     expect(boot({ state: { location: TULSA }, search: "?lat=30.4383&lon=-84.2807&name=Tallahassee%2C+FL" }).place).toBe("Tallahassee, FL");
     expect(boot({ state: { location: TULSA }, search: "?lat=30.4383&lon=-84.2807" }).place).toBe("30.44, -84.28");
+    expect(boot({ state: { location: TULSA }, search: "?lat=30.4383&lon=-84.2807&name=My+location" }).place).toBe("30.44, -84.28");
     // The same place under another name, as hooks/use-url-sync has it: the saved one stays.
     expect(boot({ state: { location: TULSA }, search: "?lat=36.1540&lon=-95.9928&name=x" }).place).toBe("Tulsa, OK");
     expect(boot({ state: { location: TULSA }, search: "?lat=99&lon=0&name=x" }).place).toBe("Tulsa, OK");

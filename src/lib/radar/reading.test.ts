@@ -294,6 +294,10 @@ describe("readingWords", () => {
     expect(at(5, "mix", { code: 71 })).toBe("Light snow here now.");
     expect(at(15, "mix", { code: 61 })).toBe("Light rain is probably falling here.");
     expect(at(15, "mix", { code: 71, reports: "-RA" })).toBe("Light rain is probably falling here.");
+    // Just above freezing a report over half an hour old doesn't say which of the two.
+    expect(at(15, "mix", { reports: "-SN", minutes: 53 })).toMatch(/^Light rain or snow /);
+    expect(at(15, "mix", { reports: "-SN", minutes: 25 })).toMatch(/^Light snow /);
+    expect(at(15, "snow", { reports: "-SN", minutes: 53 })).toMatch(/^Light snow /);
     // What's near comes after that, and is more.
     expect(at(10, "snow", {}, { nearest })).toBe("Light snow is probably falling here. Heavier snow 40 mi northeast, hardly moving.");
     expect(at(10, "snow", { lang: "es" }, { nearest })).toBe("Probablemente cae nieve ligera aquí. Nieve más fuerte a 40 mi al noreste, casi no se mueve.");

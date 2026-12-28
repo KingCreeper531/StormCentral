@@ -1,9 +1,10 @@
 "use client";
 
 import { LocateFixed, MapPin, Search, X } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { TYPE_ON_LINUX, useGeolocate } from "@/hooks/use-geolocate";
 import { useQuestionRoom } from "@/hooks/use-question-room";
+import { ours } from "@/lib/api/open-meteo";
 import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
@@ -54,7 +55,20 @@ export function PlaceQuestion() {
           : "";
   const room = useQuestionRoom(box, foot, `${t.lang} ${place} ${said} ${saved.length}`);
   const bar = room?.as === "bar";
+  // Once it has been painted the example's map may come. (Closed or answered sooner: then too.)
+  const shown = !!room?.shown;
+  useEffect(() => {
+    if (!shown) return;
+    const go = () => useAppStore.setState({ asksFirst: false });
+    const timer = requestAnimationFrame(() => setTimeout(go));
+    return () => {
+      cancelAnimationFrame(timer);
+      go();
+    };
+  }, [shown]);
   useLayoutEffect(() => () => void setTimeout(toPlace, FOCUS_MS), []);
+  // While somebody reads it: the position has its name sooner then.
+  useEffect(() => void ours().then((o) => o.readyToName(), () => {}), []);
 
   const here = (
     <Button key="here" variant={typing ? "secondary" : "primary"} className={ANSWER} onClick={() => void locate()} disabled={locating}>
