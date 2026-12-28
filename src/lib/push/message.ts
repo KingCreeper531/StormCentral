@@ -6,7 +6,6 @@
  */
 import { normalizeAlert } from "../alerts";
 import type { WeatherAlert } from "../api/types";
-import { TOLD_TO } from "../hurricane-says";
 import { haversineKm, ON_LINE_KM } from "../geo";
 import { within, type Rings } from "../server/push/squares";
 
