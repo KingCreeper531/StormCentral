@@ -10,8 +10,9 @@ import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { isStriped } from "@/lib/radar/frames";
 import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
-import { noRadarSees } from "@/lib/radar/unseen";
-import { seesLightning } from "@/lib/radar/beyond";
+import { lookedAt, noRadarSees } from "@/lib/radar/unseen";
+import { REACH_KM } from "@/lib/radar/areas";
+import { haversineKm } from "@/lib/geo";
 import { surgeShown, wetsRoads } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
@@ -65,6 +66,8 @@ export function SurgeMapKey({ data: d, variant }: { data: RadarData; variant?: "
   return <LayerPart load={surgeKey} on={kind !== "off"} urgent props={{ data: d, kind, variant }} says={says} />;
 }
 
+const unseenNote = () => import("./few-parts").then((m) => m.UnseenNote);
+
 const roadsNote = () => import("./few-parts").then((m) => m.RoadsNote);
 /** That not every road that floods is marked. */
 export const RoadsNote = ({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) => <LayerPart load={roadsNote} on={!d.archived && d.alerts.all.some(wetsRoads)} props={{ variant }} />;
@@ -90,9 +93,14 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   const { loop } = useLoop();
   const { loc, bbox, placeName } = d;
   const at = [loc.lon, loc.lat, loc.lon, loc.lat] as const;
-  const inView = !!bbox && loc.lon >= bbox.west && loc.lon <= bbox.east && loc.lat >= bbox.south && loc.lat <= bbox.north;
-  const unseen = noRadarSees(loc, d.layers.intlRadar);
-  const blind = loop.area && inView && unseen;
+  // Dragged away from the place, the middle of the map is what is looked at: a corner with radar says nothing of it.
+  const { inView, eye } = lookedAt(loc, bbox);
+  const unseen = noRadarSees(eye, d.layers.intlRadar);
+  const { site } = d.product;
+  const nowhere = loop.unavailable === "nowhere" || (!loop.unavailable && !loop.isLoading && !!bbox && unseen);
+  // One radar was picked, and what is looked at lies past its picture.
+  const past = !nowhere && !loop.unavailable && !!site && !!bbox && haversineKm(site, eye) > REACH_KM;
+  const blind = nowhere || past;
   const far = loop.area && inView && !blind && !seenWell(loc) && !(d.layers.intlRadar && intlRadarsInView(at).length > 0);
   const list = (names: string[]) => new Intl.ListFormat(t.locale).format(names.map((n) => t(n)));
   const names = (ids: readonly (keyof typeof MOSAIC_AREAS)[]) => list(ids.map((id) => MOSAIC_AREAS[id].name));
@@ -114,14 +122,13 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
     if (f?.forecast && !f.nowcast && loop.pastNoaa) return { about: "edge", text: t("Past the edge of NOAA's radar the map has no forecast.") };
     return isStriped(f) ? { about: "striped", text: brief ? t("Striped: unknown. It may rain.") : t("Striped: what moves in there comes from beyond what the radar shows. It may rain."), ear: t("Part of the estimate is unknown. It may rain there.") } : null;
   };
+  const short = t("No radar here. It may rain.");
   const text =
-    // The place by its name from the first moment, before the map has told where it looks.
-    loop.unavailable === "nowhere" && !(unseen && (inView || !bbox))
-      ? t("No radar sees this part of the map. It may rain there all the same.")
-      : loop.unavailable === "no-archive"
+    // What isn't in the archive says nothing of the weather then.
+    loop.unavailable === "no-archive" || (blind && d.archived)
         ? t("The radar archive has the lower 48 states only.")
-        : blind || loop.unavailable === "nowhere"
-          ? t("No radar sees {place}. It may rain there all the same.", { place: placeName })
+        : blind
+          ? short
           : far
             ? t("The nearest radar is too far from {place} to see most of the rain there.", { place: placeName })
           : abroadFailed
@@ -132,27 +139,25 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
             ? t("The radar for {places} couldn't be loaded.", { places: names(loop.missing) })
             : null;
   const seen = text ?? lacks(loop.frames[loop.index])?.text;
-  // Without radar the clouds and the lightning still come from the satellites, as far as those see (the oval of their lightning is the smaller one).
-  const { satellite, showLightning } = d.layers;
-  const eyes = !brief && !d.archived && (blind || loop.unavailable === "nowhere") && (satellite === "off" || !showLightning) && seesLightning(inView || !bbox ? loc : { lat: (bbox.south + bbox.north) / 2, lon: (bbox.west + bbox.east) / 2 });
   // These come and go with the pictures. Spoken where they stand they'd be heard again on every pass of the loop, also
   // under a tornado warning: a screen reader is told once, by the whole loop.
   const told = text ? [] : [...new Map(loop.frames.flatMap((f) => lacks(f) ?? []).map((n) => [n.about, { about: `${n.about} ${loc.lat},${loc.lon}`, text: n.ear ?? n.text }])).values()];
   return (
     <>
       <ToldOnce notes={told} />
-      {seen && (
+      {seen && !(blind && !brief && !d.archived) && (
         // Under a warning with very large text, on the smallest phones and held sideways, no room is left beside the place: then it's only read out.
         <p role={text ? "status" : undefined} className={cn(NOTE, brief && "max-[15rem]:px-[10px] max-[15rem]:py-[6px] max-[11rem]:sr-only [@media(max-height:13.5rem)]:sr-only")}>
           <CircleAlert className={cn("mt-px size-3.5 shrink-0 text-caution", brief && "max-[15rem]:hidden")} aria-hidden />
           <span>{seen}</span>
         </p>
       )}
-      {eyes && (
-        <Button size="sm" className="self-start" onClick={() => d.setRadar({ satellite: satellite === "off" ? "infrared" : satellite, showLightning: true })}>
-          {t("Show clouds and lightning from satellites")}
-        </Button>
-      )}
+      <LayerPart
+        load={unseenNote}
+        on={!brief && !d.archived && !!(blind || far)}
+        props={{ data: d, eye, why: far ? "far" : past ? "site" : inView || !bbox ? "place" : loop.unavailable ? "view" : "middle", note: NOTE }}
+        says={blind ? { loading: short, failed: short, card: "overlay px-2.5 py-2" } : undefined}
+      />
     </>
   );
 }
@@ -170,7 +175,7 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
       {[said.satellite, said.lightning].map(
         (s, i) =>
           s && (
-            <p key={i} role={s.failed ? "status" : undefined} className={s.failed ? NOTE : "overlay px-2.5 py-1 text-xs text-ink-2 tabular"}>
+            <p key={i} role={s.failed ? "status" : undefined} className={s.failed ? NOTE : "overlay px-2.5 py-1 text-xs text-ink-2 tabular max-[24rem]:max-w-[8.5rem]!"}>
               {s.failed && <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />}
               {s.text}
             </p>

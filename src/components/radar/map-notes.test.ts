@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/lib/i18n/all";
 import { translator, type Lang } from "@/lib/i18n/core";
 import { MapNotes } from "./map-notes";
+import { UnseenNote } from "./unseen-note";
 
-const page = vi.hoisted(() => ({ lang: "en", index: 0, frames: [] as object[], loop: {} as object, told: [] as string[], said: {} as object }));
+const page = vi.hoisted(() => ({ lang: "en", index: 0, frames: [] as object[], loop: {} as object, told: [] as string[], said: {} as object, part: undefined as object | undefined, temp: null as number | null }));
 const frame = { time: 1_760_000_000_000, nowcast: true, forecast: true, unknown: 0.2 };
 vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
 vi.mock("@/hooks/radar-queries", () => ({ useIntlTimes: () => [] }));
@@ -13,8 +14,12 @@ vi.mock("@/hooks/use-safe-colors", () => ({ useCanRecolor: () => true }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ said: page.said, loop: { frames: page.frames, index: page.index, liveCount: 0, area: "conus", drawn: { frames: [] }, beside: [], without: [], missing: [], ...page.loop } }) }));
 // What the region for a screen reader is given at each picture.
 vi.mock("../ui/told-once", () => ({ ToldOnce: ({ notes }: { notes: { about: string; text: string }[] }) => (page.told.push(notes.map((n) => `${n.about}: ${n.text}`).join(" ")), null) }));
+vi.mock("@/hooks/queries", () => ({ useForecast: () => ({ data: page.temp == null ? undefined : { current: { temp: page.temp } } }) }));
+vi.mock("../map/layers/layer-part", () => ({ LayerPart: ({ on = true, props }: { on?: boolean; props: { why?: string } }) => (on && props.why && (page.part = props), null) }));
 vi.mock("./ground-note", () => ({ GroundNote: () => null }));
 vi.mock("./scan-note", () => ({ ScanNote: () => null }));
+
+const strip = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'");
 
 const loc = { lat: 35.2, lon: -97.4 };
 const data = { loc, bbox: { west: -99, east: -96, south: 34, north: 37 }, placeName: "Norman", layers: { satellite: "off", modelField: "off" }, radar: { snow: "off" }, product: {}, alerts: { all: [] }, now: frame.time };
@@ -79,27 +84,60 @@ describe("a loop that plays, for a screen reader", () => {
 describe("where no radar looks", () => {
   const city = { lat: 19.43, lon: -99.13 };
   const bbox = { west: -104, east: -94, south: 15, north: 24 };
-  const there = (over: object = {}, led = false) => {
-    Object.assign(page, { frames: [], loop: { area: null, unavailable: "nowhere" } });
-    const at = { ...data, loc: city, bbox, placeName: "Mexico City", layers: { ...data.layers, showLightning: true }, ...over };
-    return renderToStaticMarkup(createElement(MapNotes, { data: at, legends: false, led, onPickDate: () => {} } as unknown as React.ComponentProps<typeof MapNotes>)).replace(/<[^>]*>/g, " ");
+  const nowhere = { area: null, unavailable: "nowhere" };
+  const kfws = { icao: "KFWS", lat: 32.57, lon: -97.3 };
+  const looking = (over: object = {}, loop: object = nowhere, led = false) => {
+    Object.assign(page, { frames: [], loop, part: undefined });
+    const at = { ...data, loc: city, bbox, placeName: "Mexico City", ...over, layers: { ...data.layers, intlRadar: true, showLightning: true, ...(over as { layers?: object }).layers } };
+    return strip(renderToStaticMarkup(createElement(MapNotes, { data: at, legends: false, led, onPickDate: () => {} } as unknown as React.ComponentProps<typeof MapNotes>)));
   };
-  const offer = "Show clouds and lightning from satellites";
+  /** The words come with the parts few people need: what those are given is drawn here. */
+  const there = (over?: object, loop?: object, temp: number | null = 20) => {
+    page.temp = temp;
+    looking(over, loop);
+    return page.part ? renderToStaticMarkup(createElement(UnseenNote, page.part as React.ComponentProps<typeof UnseenNote>)) : "";
+  };
   it("says that an empty map isn't dry weather, in both languages", () => {
-    expect(there()).toContain("No radar sees Mexico City. It may rain there all the same.");
-    expect(there({ bbox: { west: -100, east: -90, south: 0, north: 10 } })).toContain("No radar sees this part of the map. It may rain there all the same.");
+    expect(strip(there())).toContain("No radar sees Mexico City. It may rain there all the same.");
+    expect(strip(there({ bbox: { west: -100, east: -90, south: 0, north: 10 } }))).toContain("No radar sees this part of the map. It may rain there all the same.");
     page.lang = "es";
-    expect(there()).toContain("Ningún radar cubre Mexico City. Puede llover allí de todos modos.");
-    expect(there()).toContain("Ver nubes y rayos desde los satélites");
+    expect(strip(there())).toContain("Ningún radar cubre Mexico City. Puede llover allí de todos modos.");
+    expect(strip(there())).toContain("Nubes y rayos");
   });
-  it("offers what the satellites see, until both are on", () => {
-    expect(there()).toContain(offer);
-    expect(there({ layers: { satellite: "infrared", showLightning: false } })).toContain(offer);
-    expect(there({ layers: { satellite: "visible", showLightning: true } })).not.toContain(offer);
+  it("speaks of snow in the cold, and of a radar that is only switched off", () => {
+    expect(strip(there({}, nowhere, -5))).toContain("It may rain or snow there all the same.");
+    const berlin = { loc: { lat: 52.5, lon: 13.4 }, placeName: "Berlin", bbox: { west: 10, east: 16, south: 50, north: 55 }, layers: { intlRadar: false } };
+    expect(strip(there(berlin))).toMatch(/No radar sees Berlin\. .* Other countries' radar is switched off\./);
+    expect(strip(there())).not.toContain("switched off");
   });
-  it("not under a warning on a phone, not in the archive, and not where the satellites don't look", () => {
-    expect(there({}, true)).not.toContain(offer);
-    expect(there({ archived: true })).not.toContain(offer);
-    expect(there({ loc: { lat: 13.45, lon: 100.5 }, bbox: { west: 98, east: 103, south: 11, north: 16 } })).not.toContain(offer);
+  it("goes by the middle of a map that was dragged away, not by a corner with radar", () => {
+    const loc = { lat: 32.78, lon: -96.8 };
+    const gulf = { west: -96, east: -86, south: 20, north: 29.5 };
+    expect(strip(there({ loc, placeName: "Dallas", bbox: gulf }, { area: "conus" }))).toContain("No radar sees the middle of the map.");
+    expect(there({ loc, placeName: "Dallas", bbox: { west: -100, east: -94, south: 30, north: 35 } }, { area: "conus" })).toBe("");
+  });
+  it("one radar that was picked and doesn't reach the place", () => {
+    const denver = { loc: { lat: 39.74, lon: -104.99 }, placeName: "Denver", bbox: { west: -107, east: -103, south: 38, north: 41 } };
+    expect(strip(there({ ...denver, product: { site: kfws, isSite: true } }, { area: null }))).toContain("The radar KFWS doesn't reach Denver. It may rain there all the same.");
+    expect(there({ loc: { lat: 32.78, lon: -96.8 }, bbox: { west: -99, east: -95, south: 31, north: 34 }, product: { site: kfws, isSite: true } }, { area: null })).toBe("");
+  });
+  it("has a switch for what the satellites see, that stays and says whether it's on", () => {
+    const pressed = (layers: object) => /aria-pressed="(\w+)"/.exec(there({ layers }))?.[1];
+    expect(pressed({ satellite: "off", showLightning: true })).toBe("false");
+    expect(pressed({ satellite: "infrared", showLightning: false })).toBe("false");
+    expect(pressed({ satellite: "visible", showLightning: true })).toBe("true");
+    expect(there({ loc: { lat: 13.45, lon: 100.5 }, bbox: { west: 98, east: 103, south: 11, north: 16 } })).not.toContain("aria-pressed");
+    // Too far from the nearest radar: the map's own note says that, and the switch stands under it.
+    const nassau = { loc: { lat: 25.05, lon: -77.35 }, placeName: "Nassau", bbox: { west: -80, east: -75, south: 23, north: 27 } };
+    expect(strip(there(nassau, { area: "conus" })).trim()).toBe("Clouds and lightning");
+    expect(looking(nassau, { area: "conus" })).toContain("The nearest radar is too far from Nassau");
+  });
+  it("is a few words under a warning on a phone, and in the archive says only what that lacks", () => {
+    expect(looking({}, nowhere, true)).toContain("No radar here. It may rain.");
+    expect(page.part).toBeUndefined();
+    const past = looking({ archived: true });
+    expect(past).toContain("The radar archive has the lower 48 states only.");
+    expect(past).not.toContain("It may rain");
+    expect(page.part).toBeUndefined();
   });
 });
