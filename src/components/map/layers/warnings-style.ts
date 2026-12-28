@@ -18,7 +18,7 @@ export const WARNINGS_SRC = "warnings";
  *
  * Not by color alone: near enough (`NEAR`), a tornado warning's line is a double one, with its casing's color between.
  * What the authorities order (to leave, to stay inside: `isOrder`) lies in a broad band of its color, bold as a storm's,
- * whether it's for zones or drawn by hand: over all other lines, and under a tornado warning's only.
+ * whether it's for zones or drawn by hand: over every other area's line, and under the storms', which it would hide.
  * With the color-blind safe colors on, a flash flood warning's has ticks to its inside, too (./flood-ticks).
  */
 type Look = "storm" | "area" | "outline" | "spotter" | "none";
@@ -122,8 +122,12 @@ const line = (id: string, extra: number, filter: ExpressionSpecification, color:
   }));
 /** The layers whose filter is the selected one's id. */
 export const SELECTED = ["warn-selected-edge", "warn-selected"].flatMap((id) => [id, `${id}-far`]);
-/** Three kinds of lines over each other: everybody's, then orders, then tornado warnings. What only takes taps or is a wash has none. */
-const REST: ExpressionSpecification = ["all", ["!", ACT], ["!", DOUBLE]];
+/**
+ * Lines over each other: areas', then orders', then storms', and a tornado warning's on top. Where an order shares an edge
+ * with a storm's warning, its band still shows on both sides; the other way round nothing would be left of the storm's.
+ * What only takes taps or is a wash has none.
+ */
+const STORM: ExpressionSpecification = ["all", ["!", ACT], ["!", DOUBLE], only("storm")];
 const ORDERED: ExpressionSpecification = ["all", ACT, only("storm", "area", "edge")];
 const NONE: ExpressionSpecification = ["==", ["get", "id"], ""];
 
@@ -147,7 +151,10 @@ export const warningLayers = (font: string[], dark = false): LayerSpecification[
     layout: { "fill-sort-key": ORDER },
     paint: { "fill-color": ["get", "color"], "fill-opacity": ["match", ["get", "look"], "storm", ["case", ACT, ACT_WASH, 0.1], "spotter", 0.08, 0] },
   },
-  ...line("warn-casing", 3, ["all", REST, only("storm")], ["get", "casing"], 0.92),
+  // The selected one: a light band in a dark edge around its line, on any map.
+  ...line("warn-selected-edge", 9, NONE, "#000000", 0.85),
+  ...line("warn-selected", 6, NONE, "#ffffff"),
+  ...line("warn-area", 0, ["all", ["!", ACT], only("area", "edge", "outline")], ["get", "color"], edge(dark)),
   {
     id: "warn-order-band",
     type: "line",
@@ -156,12 +163,10 @@ export const warningLayers = (font: string[], dark = false): LayerSpecification[
     layout: { "line-join": "round", ...ORDER_LINE },
     paint: { "line-color": ["get", "color"], "line-width": ["interpolate", ["linear"], ["zoom"], 5, 8, 8, 18], "line-opacity": 0.5 },
   },
-  // The selected one: a light band in a dark edge around its line, on any map.
-  ...line("warn-selected-edge", 9, NONE, "#000000", 0.85),
-  ...line("warn-selected", 6, NONE, "#ffffff"),
-  ...line("warn-line", 0, ["all", REST, only("storm", "area", "edge", "outline")], ["get", "color"], edge(dark)),
   ...line("warn-order-casing", 3, ORDERED, ["get", "casing"]),
   ...line("warn-order", 0, ORDERED, ["get", "line"]),
+  ...line("warn-casing", 3, STORM, ["get", "casing"], 0.92),
+  ...line("warn-line", 0, STORM, ["get", "color"]),
   ...line("warn-tornado-casing", 3, DOUBLE, ["get", "casing"], 0.92),
   ...line("warn-tornado", 0, DOUBLE, ["get", "color"]),
   {

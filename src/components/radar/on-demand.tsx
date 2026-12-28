@@ -69,8 +69,8 @@ export const ColorHint = (props: { data: RadarData; moved?: MlMap | null; inKey?
  * opens it finds it there. Until then, or without it, it's open all the same: Escape closes it, and a tap on the map
  * (`map`: whose clicks the tool takes) opens nothing.
  */
-export function MapTool<P extends object>({ load, open, onClose, map = null, props }: { load: () => Promise<React.ComponentType<P>>; open: boolean; onClose: () => void; map?: MlMap | null; props: P }) {
-  const { Part, failed, gone, retry } = useDialogPart(load, open);
+export function MapTool<P extends object>({ load, open, onClose, map = null, meanwhile, now = false, props }: { load: () => Promise<React.ComponentType<P>>; open: boolean; onClose: () => void; map?: MlMap | null; /** Stands there until the code is, on a slow line. */ meanwhile?: React.ReactNode; /** Its turn has come: don't wait for a quiet page or a press. */ now?: boolean; props: P }) {
+  const { Part, failed, gone, retry } = useDialogPart(load, open, now);
   const waiting = open && !Part;
   useHotkeys({ Escape: onClose }, waiting);
   const asked = useRef<Element | null>(null);
@@ -90,7 +90,7 @@ export function MapTool<P extends object>({ load, open, onClose, map = null, pro
         <Part {...props} />
       </AskedFrom>
     );
-  return failed ? <LoadFailed gone={gone} onRetry={retry} onClose={onClose} className="top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] translate-x-[var(--map-tools-shift,-50%)]" /> : null;
+  return failed ? <LoadFailed gone={gone} onRetry={retry} onClose={onClose} className="top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] translate-x-[var(--map-tools-shift,-50%)]" /> : meanwhile;
 }
 
 /** Distance and bearing. Inside the map: it takes its clicks. */
@@ -101,8 +101,21 @@ export function Measuring({ open, ...props }: { open: boolean } & Parameters<Awa
 export const Drawing = ({ open, onClose, ...props }: { open: boolean; onClose: () => void } & Parameters<Awaited<ReturnType<typeof drawOverMap>>>[0]) => <MapTool load={drawOverMap} open={open} onClose={onClose} map={props.map} props={props} />;
 /** Pick a past date. */
 export const Archive = ({ open, ...props }: { open: boolean } & Parameters<Awaited<ReturnType<typeof archivePanel>>>[0]) => <MapTool load={archivePanel} open={open} onClose={props.onClose} props={props} />;
-/** What the colors and the marks mean, and the credits. */
-export const Key = ({ open, ...props }: { open: boolean } & Parameters<Awaited<ReturnType<typeof keyPanel>>>[0]) => <MapTool load={keyPanel} open={open} onClose={props.onClose} props={props} />;
+/** What the colors and the marks mean, and the credits. Its code comes with the first radar picture: from then on there's something to ask about. */
+export function Key({ open, ...props }: { open: boolean } & Parameters<Awaited<ReturnType<typeof keyPanel>>>[0]) {
+  const { loop } = useLoop();
+  return <MapTool load={keyPanel} open={open} onClose={props.onClose} now={loop.buffered > 0} meanwhile={<KeyComing className={props.className} style={props.style} />} props={props} />;
+}
+/** The press is answered at once: on a slow line the key's code takes seconds. */
+function KeyComing({ className, style }: Pick<React.ComponentProps<"section">, "className" | "style">) {
+  const t = useT();
+  return (
+    <section {...MAP_OVERLAY} aria-label={t("Key and credits")} aria-busy className={cn("on-frame map-card px-3.5 py-3 text-sm text-ink", className)} style={style}>
+      <h3 className="font-semibold">{t("Key and credits")}</h3>
+      <p role="status" className="mt-1 text-ink-2">{t("Loading")}</p>
+    </section>
+  );
+}
 
 export const FLOATING_DETAIL = "on-frame map-card pointer-events-auto max-h-full overflow-y-auto overscroll-contain";
 /** The card of what's selected (`id`), on the map of a large screen. It fades with the animation library, which comes once the page is quiet or with the first press; without it the card is simply there. */
