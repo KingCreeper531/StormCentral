@@ -21,6 +21,12 @@ Decided by the parent session on 2026-12-28, 09:49 UTC, and written here at 09:5
 5. **Block 1 goes to version 1 as it is frozen,** on the words "open block 1", after point 2.
 6. If version 2 passes an exam of its own, it may have a block. **That says whether it is good enough by itself, not that it is better than version 1,** and the result has to say so.
 
+### Decided: version 2 is the line, without a third voice
+The parent session's word, which reached the keeper on 2026-12-28 at 11:14 UTC, before the third voice had handed over any chance, so before anything could be counted with it: **version 2 is the present line** (tornado-together 54a113b9, SHA-256 of the line 191766f0bf05a1518c4fde07c0e49ab477a2bb67ef2cc6fd7684ccccb72ab6f8), and it goes into block 1 beside version 1.
+- **It breaks no rule.** The rule asked for one decision in writing, with a checksum, before the reserve days are read. It came earlier than it had to and with less known, so no result can have helped to choose.
+- **What it takes away:** the third voice can't take the line's place in version 2 any more, also not with a 95% range above zero. Below, all points about that place are void. The voice is still counted once by `THIRD.md`. If it wins there, it may go into a version 3 for block 2, whose rule is written before its own count.
+- **October's number is thereby the line's:** marks with a tornado still to come at 5 marks a day, 99%.
+
 ### Version 2 speaks on block 1 too, if it is ready in time
 Decided by the parent session on 2026-12-28, 09:51 UTC, and written here at 09:51 UTC, before the third voice is counted. It replaces points 5 and 6 where they differ.
 - **Everything of version 2 is frozen first,** with checksums: code, models, levels, and the way it runs from raw files. The keeper checks it and writes "version 2 is frozen and checked". Only after that come the words "open block 1".
