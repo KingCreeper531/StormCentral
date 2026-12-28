@@ -13,7 +13,7 @@ import { setClock } from "@/lib/feeds/true-time";
 import type { IncomingStorm } from "@/lib/storm-eta";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { Doubt, UNANSWERED } from "./doubt";
+import { Doubt, LATER, UNANSWERED } from "./doubt";
 import { NowBlock, NowLine, QuietHero, QuietWords, useSay } from "./now";
 import { QuietFacts } from "./quiet-facts";
 import { loadChart, rainAhead, RainSection } from "./rain-section";
@@ -113,6 +113,26 @@ describe("the next three hours under a warning the forecast missed", () => {
     expect(page(model({ alerts: [] }), none)).toMatch(/Dry until.*Nothing measurable/s);
   });
 
+  it("nor under a winter storm's or a tropical storm's warning, which leads no page", () => {
+    for (const event of ["Winter Storm Warning", "Blizzard Warning", "Ice Storm Warning", "Tropical Storm Warning"]) {
+      const m = model({ alerts: [alert(event)] });
+      // Not as beside a thunderstorm's: these say nothing of how severe the day's thunderstorms could be (`RiskLine`).
+      expect(doubt(m), event).toBe(UNANSWERED);
+      expect(page(m, none), event).toBe("");
+    }
+    for (const event of ["Tornado Watch", "Severe Thunderstorm Warning", "Special Marine Warning"]) expect(doubt(model({ alerts: [alert(event), alert("Tropical Storm Warning")] })), event).toBeGreaterThanOrEqual(0);
+    expect(doubt(model({ alerts: [alert("High Wind Warning")] }))).toBeNull();
+  });
+
+  it("under one for a later day leaves today alone, and says nothing dry of the days ahead", () => {
+    const later = (hours: number, offset?: number) => doubt(model({ alerts: [{ ...alert("Winter Storm Warning"), onset: new Date(NOW + hours * 3_600_000).toISOString() }] }), offset);
+    expect([later(17), later(30)]).toEqual([UNANSWERED, LATER]);
+    // To the end of the place's day it counts for today: with its midnight just past, for 23 hours.
+    const sinceMidnight = (offset: number) => ((NOW / 1000 + offset) % 86_400) / 3600;
+    const offset = Array.from({ length: 24 }, (_, i) => i * 3600 - 43_200).find((x) => sinceMidnight(x) < 1)!;
+    expect([later(22, offset), later(25, offset)]).toEqual([UNANSWERED, LATER]);
+  });
+
   it("keeps the rain the forecast has", () => {
     const html = page(model({ alerts: [alert("Flash Flood Warning")] }), [0, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(html).toContain("Heavy rain");
@@ -180,7 +200,7 @@ describe("the next three hours under a warning the forecast missed", () => {
       expect(page(m, none)).not.toMatch(DRY);
     }
     const good = model({ alerts: [] });
-    expect([good.asking, good.unanswered, good.doubt]).toEqual([false, false, null]);
+    expect([good.asking, good.unanswered, good.known]).toEqual([false, false, true]);
     const down = { ...model({ alerts: [] }), unanswered: true };
     expect(page(down, none)).not.toMatch(DRY);
     expect(doubt({ ...model({ alerts: [alert("Tornado Watch")] }), unanswered: true })).toBe(0);

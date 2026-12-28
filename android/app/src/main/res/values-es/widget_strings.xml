@@ -26,6 +26,8 @@
     <string name="widget_at">las %1$s</string>
     <string name="widget_at_one">la %1$s</string>
     <string name="widget_day_at">el %1$s a %2$s</string>
+    <string name="widget_warnings_checked">Avisos comprobados por última vez: %1$s</string>
+    <string name="widget_warnings_unknown">No se pueden comprobar los avisos</string>
     <string name="widget_updated">Actualizado %1$s</string>
     <string name="widget_day_time">%1$s %2$s</string>
     <string name="widget_cond_clear">Despejado</string>
