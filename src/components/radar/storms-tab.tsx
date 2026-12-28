@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { useIncomingStorms } from "@/hooks/queries";
+import { useForecast, useIncomingStorms } from "@/hooks/queries";
 import { useIn48 } from "@/hooks/use-in48";
 import { trueTime } from "@/lib/feeds/true-time";
 import { haversineKm } from "@/lib/geo";
@@ -41,7 +41,8 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
   const outside = useIn48(loc) === false;
   // Asked for by the storm tracking on this page, where it hangs on that (hooks/use-opening).
   const told = useIncomingStorms(false);
-  const rain = !!told.data?.overRain && now - trueTime(told.dataUpdatedAt) <= 3 * 60_000;
+  const sky = useForecast().data?.current;
+  const rain = !!told.data?.overRain && !sky?.thunder && (sky?.code ?? 0) < 95 && now - trueTime(told.dataUpdatedAt) <= 3 * 60_000;
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   // The storms overhead first: "No active tropical cyclones" at the top read as "no storm". One out near the place leads.
   const near = d.storms.some((s) => haversineKm(s, loc) <= NEAR_CYCLONE_KM);

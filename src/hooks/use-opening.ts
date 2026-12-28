@@ -244,8 +244,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const overhead = overheadNow(answer, now);
   const recent = isRecent(answer, now);
   const known = useWasOver(place, now);
-  // What is over the place is no storm: said only where none is warned, and while the server's answer is new (lib/storm-word).
-  const rain = echoes && !here.some((a) => PATH_EVENTS.has(a.event));
+  // What is over the place is no storm: said only where none is warned, while the server's answer is new, and not where an
+  // airport nearby reports thunder: near freezing the satellites miss some of the lightning (lib/storm-word).
+  const sky = forecast.data?.current;
+  const rain = echoes && !sky?.thunder && (sky?.code ?? 0) < 95 && !here.some((a) => PATH_EVENTS.has(a.event));
   // A new answer without it because its radar has stopped sending isn't one that it's gone (lib/silent-radar).
   const wasOver = overhead || status === "off" ? 0 : over && !recent ? (rain ? 0 : tracksAt) : (lost?.over ?? (recent ? 0 : known));
   const lostDue = overhead || wasOver || status === "off" ? undefined : lost?.due;

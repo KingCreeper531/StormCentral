@@ -564,6 +564,12 @@ it("a strong echo that is no storm is told as rain or snow, without thunder, and
   // The server doesn't say it: then it stays a storm.
   expect((await look(0, over))[1]).toBe(`A storm is over you or right beside you now. ${THUNDER}`);
   expect(await look(0, { ...over, overRain: true })).toEqual(["frame", RAIN, RAIN]);
+  // An airport nearby reports thunder, or it is heard here: then it's a storm.
+  for (const current of [{ thunder: { town: "Altoona", km: 12, deg: 90 } }, { code: 95 }]) {
+    client.setQueryData(qk.forecast(useAppStore.getState().location), { current });
+    expect((await look(0, { ...over, overRain: true }))[1]).toMatch(/^A storm is over you/);
+  }
+  client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { code: 61 } });
   // One with an arrival of its middle doesn't lead the page as a strong storm either.
   const slow = { id: "CCX-B", etaMin: 1, arrivesAt: NOW + MIN, level: 0, distanceKm: 1, headingDeg: 90, speedKt: 20, maxHailIn: 0, maxDbz: 52, tvs: null, meso: null, radar: "CCX", stormId: "B", lat: HERE.lat, lon: HERE.lon - 0.01, over: NOW - 2 * MIN };
   expect((await look(0, { ...over, overRain: true, storms: [slow] }))[1]).toBe(RAIN);

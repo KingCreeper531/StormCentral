@@ -8,6 +8,9 @@
  * 15,000 feet, the freezing level lies under 8,000 feet above the ground, and no flash was seen within 10 miles in the
  * last 15 minutes. On days of 2026 kept for the test that took the word from 68 of 100 without lightning below 50 °F, and
  * from 0.1 of 100 with it (2 of 100 below 50 °F).
+ * Near freezing the satellites miss some lightning: of the airports' thunder reports below 50 °F it would have lost 2 of
+ * 100 on those days and 6 of 100 in 2021 and 2022, but 15 of 100 in the ice storm of January 2026. So thunder at an airport nearby keeps the word
+ * too (hooks/use-opening); that wasn't counted.
  * Rotation, hail and official warnings always keep the word, and so does whatever isn't known.
  */
 import type { StormCell } from "./feeds/storm-cells";
