@@ -9,7 +9,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const target = process.argv[2];
@@ -120,6 +120,10 @@ if (target === "desktop") {
   // The background runner (alert checks and the widget while the app is closed) is a separate,
   // self-contained script; Capacitor copies it from out/ into the APK's assets.
   npx(["esbuild", "src/native/runner/background.ts", "--bundle", "--format=iife", "--target=es2019", "--platform=neutral", "--main-fields=module,main", ...OWN_FORECAST, "--minify", "--outfile=out/runners/background.js"]);
+  // The plugin's engine (QuickJS 2025-04-26) looks ahead for arrow functions. Meeting a pattern with a letter like ’ there, it
+  // leaves an error behind that nobody threw, and the plugin takes that for the whole script's: no check of the runner's ran.
+  // One that is caught clears it.
+  appendFileSync(path.join(root, "out", "runners", "background.js"), "try{throw 0}catch(e){}\n");
   // The offline page (Capacitor's server.errorPath when a hosted app doesn't load) retries the build's addresses.
   if (process.env.STORMCENTRAL_URL) {
     const file = path.join(root, "out", "offline.html");
