@@ -6,10 +6,10 @@
  */
 import type { Feature, MultiLineString, Position } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
-import { officialOrder } from "../alerts";
+import { alertCategory, isUnknownDanger, officialOrder } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { distanceToEdgeKm, geometryContains, type PolygonalGeometry } from "../geo";
-import { byDanger } from "../warning-advice";
+import { dangerRank, isStormWatch } from "../warning-advice";
 import { around, degreesOf, outlineOf, reader, readShapes, type Shapes } from "./format";
 import { packZonesOf, partsOf, together } from "./parts";
 import { painted, type Painter } from "./painter";
@@ -60,6 +60,20 @@ function placeOf({ event }: WeatherAlert): number {
   return n;
 }
 
+/** Somebody has to leave, or stay inside, now: whatever the weather is there. */
+const ORDER = /^(?:Evacuation Immediate|Civil (?:Emergency Message|Danger Warning)|Local Area Emergency|(?:Shelter In Place|Nuclear Power Plant|Radiological Hazard|Hazardous Materials|Law Enforcement|Fire) Warning)$/;
+/**
+ * How serious an area alert is where it shares the ground with others: only the first one's wash is there, and its edge
+ * lies on top. The rank of the lists isn't enough for that. Orders and emergencies come first (theirs is the rank of any
+ * other warning, or below an advisory's), and no warning lies under a watch, except the one for tornadoes or
+ * thunderstorms, which stands above most warnings in every list.
+ */
+function seriousness(a: WeatherAlert): number {
+  const order = ORDER.test(a.event) || isUnknownDanger(a.event) || a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS");
+  const warning = (a.category ?? alertCategory(a.event)) === "warning" || a.event.endsWith("Warning") || isStormWatch(a);
+  return (order ? 4_000 : warning ? 2_000 : 0) + dangerRank(a) - placeOf(a) / 1_000;
+}
+
 /**
  * The outer edge of all of an alert's zones together: a border between two of them isn't its edge. Files for close up
  * have a border between their regions each for itself, so what's left of a file is held against the others'.
@@ -91,7 +105,7 @@ function edges(of: readonly (readonly [zone: number, s: Shapes])[]): Position[][
  * (`held`), its borders (`edge`) and its wash (`wash`).
  */
 const paint: Painter["paint"] = (all, plain) => {
-  const alerts = all.flatMap((x) => (x.look === "area" ? [x.a] : [])).sort((a, b) => byDanger(a, b) || placeOf(a) - placeOf(b));
+  const alerts = all.flatMap((x) => (x.look === "area" ? [x.a] : [])).sort((a, b) => seriousness(b) - seriousness(a));
   const taken = new Set<number | string>();
   const still = new Set<string>();
   const out = alerts.map((a) => {
@@ -117,7 +131,7 @@ const paint: Painter["paint"] = (all, plain) => {
     const key = `${of.map(([zone, s]) => `${zone}/${nameOf(s)}`).join()}:${[...cells].map(([s, c]) => `${nameOf(s)}/${c.join()}`).join(";")}:${pieces.length}`;
     const last = made.get(a.id);
     const base = plain(a, "area");
-    const properties = { ...base.properties!, order: Number(base.properties!.order) - placeOf(a) / 1_000 };
+    const properties = { ...base.properties!, order: seriousness(a) };
     if (last?.key === key) return last.features.map((f, i): Feature => ({ ...f, properties: { ...properties, ...LOOKS[i], id: `${KINDS[i]}${a.id}` } })).filter(hasShape);
 
     const held = of.length ? together([...of.map(([zone, s]) => outline(s, zone)), rest]) : a.geometry;

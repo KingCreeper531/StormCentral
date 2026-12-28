@@ -21,21 +21,21 @@ const lookOf = (a: WeatherAlert, elsewhere?: ReadonlySet<string>): Look =>
   elsewhere?.has(a.event) && (a.source ?? "nws") === "nws" ? "none" : a.source === "spotter" ? "spotter" : a.category === "discussion" || (a.source === "spc" && a.area === false) ? "outline" : a.area ? "area" : "storm";
 const LAYER_ORDER: Record<Look, number> = { area: 0, outline: 0, spotter: 1, storm: 2, none: 2 };
 
-/** Watches for what kills: as clear from afar as a warning. */
-const LOUD_WATCH = /^(?:Tornado|Severe Thunderstorm|Hurricane|Typhoon|Tropical Storm|Storm Surge|Tsunami) Watch$/;
+/** For what kills: as clear from afar as a warning. */
+const LOUD = /^(?:Tornado|Severe Thunderstorm|Hurricane|Typhoon|Tropical Storm|Storm Surge) Watch$|^Tsunami/;
 /**
  * Whose edges step back over the country (`width`): advisories, statements and most watches cover it zone by zone
  * on any winter day, and a storm warning has to be found between them. By name: the sea's are one category, whether
  * advisory or warning. No warning and nothing with "emergency" in its name is ever quiet.
  */
 export function isQuiet({ event, category }: Pick<WeatherAlert, "event" | "category">): boolean {
-  if (/warning|emergency/i.test(event) || LOUD_WATCH.test(event)) return false;
+  if (/warning|emergency|911/i.test(event) || LOUD.test(event)) return false;
   return /(?:Advisory|Statement|Watch)$/.test(event) || /^(?:adv|stat|wat)/.test(category ?? alertCategory(event));
 }
 
 /** The polygons as the map's layers read them (warnings-style). */
 export function warningFeatures(alerts: WeatherAlert[], elsewhere?: ReadonlySet<string>): FeatureCollection {
-  const feature = (a: WeatherAlert, look: Look): Feature => ({
+  const feature = (a: WeatherAlert, look: Look, emergency = a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS") ? 1 : 0): Feature => ({
     type: "Feature",
     geometry: a.geometry!,
     properties: {
@@ -43,8 +43,8 @@ export function warningFeatures(alerts: WeatherAlert[], elsewhere?: ReadonlySet<
       color: a.color,
       casing: casingFor(a.color),
       look,
-      quiet: look === "area" && isQuiet(a) ? 1 : 0,
-      emergency: a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS") ? 1 : 0,
+      quiet: look === "area" && !emergency && isQuiet(a) ? 1 : 0,
+      emergency,
       order: LAYER_ORDER[look] * 10_000 + (isTornadoNow(a) ? 1_000 : 0) + a.rank,
       label: look === "spotter" ? `SPOTTER ${a.short ?? ""}`.trim() : "",
     },

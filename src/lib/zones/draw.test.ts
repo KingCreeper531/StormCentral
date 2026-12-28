@@ -1,6 +1,7 @@
 import type { Feature } from "geojson";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { warningFeatures } from "@/components/map/layers/warnings-style";
+import { alertCategory, baseRank, HAZARD_COLORS } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { geometryContains, type PolygonalGeometry } from "../geo";
 import { coverageOf } from "../opening";
@@ -50,6 +51,27 @@ describe("area alerts on the map", () => {
       const order = Object.fromEntries(of(features, "edge").map((f) => [f.properties!.id, f.properties!.order as number]));
       expect(order["e:Storm Warning"]).toBeGreaterThan(order["e:Gale Warning"]!);
     }
+  });
+
+  it("never leave an order or an emergency under the weather on the same ground, nor a warning under a watch", () => {
+    const real = (event: string, more = {}) => Object.assign(alert(event, [1], baseRank(event)), { category: alertCategory(event) }, more);
+    const first = (...list: WeatherAlert[]) => {
+      const { features } = warningFeatures(list);
+      const top = (look: string) => of(features, look).sort((a, b) => b.properties!.order - a.properties!.order)[0]!.properties!.id.replace(/^[we]:/, "");
+      expect([top("edge"), top("held")]).toEqual([top("wash"), top("wash")]);
+      expect(washedBy(features, 0.5)).toHaveLength(1);
+      expect(Math.max(...features.map((f) => f.properties!.order as number))).toBeLessThan(10_000); // under every storm's outline
+      return top("wash");
+    };
+    const weather = ["Hurricane Warning", "Blizzard Warning", "High Wind Warning", "Red Flag Warning", "Tornado Watch", "Wind Advisory"].map((e) => real(e));
+    for (const e of ["Evacuation Immediate", "Shelter In Place Warning", "Civil Emergency Message", "Civil Danger Warning", "Nuclear Power Plant Warning", "Radiological Hazard Warning", "Hazardous Materials Warning", "Law Enforcement Warning", "Fire Warning", "Local Area Emergency", "Dam Break Emergency"])
+      expect(first(...weather, real(e)), e).toBe(e);
+    expect(first(...weather, real("Flash Flood Statement", { tags: ["FLASH FLOOD EMERGENCY"] }))).toBe("Flash Flood Statement");
+    expect(first(real("Storm Watch"), real("Hazardous Seas Warning"))).toBe("Hazardous Seas Warning");
+    const watches = Object.keys(HAZARD_COLORS).filter((e) => e.endsWith(" Watch") && !/^(Tornado|Severe Thunderstorm)/.test(e));
+    expect(watches.length).toBeGreaterThan(20);
+    for (const w of watches) for (const e of ["Gale Warning", "Coastal Flood Warning", "Freeze Warning"]) expect(first(real(w), real(e)), w).toBe(e);
+    expect(first(real("Gale Warning"), real("Tornado Watch"))).toBe("Tornado Watch");
   });
 
   it("have each border once, and take taps by their whole outline", () => {
