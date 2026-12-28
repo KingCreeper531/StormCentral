@@ -1,7 +1,9 @@
-import { featureFilter, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
+import { createExpression, featureFilter, latest, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 import { FAMILIES } from "../radar/products";
 import { HAZARD_COLORS } from "../alerts";
+import { warningLayers } from "@/components/map/layers/warnings-style";
+import { casingFor } from "../map-mark-colors";
 import { apart, rgb as bytes, type Rgb } from "./__fixtures__/apart";
 import type { BaseLayer } from "./style";
 import { streetKinds, streetLines, type StreetKind } from "./street-lines";
@@ -129,6 +131,17 @@ describe("streetLines", () => {
             for (const eyes of ["usual", "protan", "deutan"] as const) expect(apart(road, bytes(HAZARD_COLORS[warning]!), eyes), `${look} ${value} dBZ, ${warning}, ${eyes}`).toBeGreaterThan(17); // The yellow freeway came to 15.
         }
       }
+  });
+
+  it("leaves no warning that is as pale as a freeway without a dark edge", () => {
+    // A dust storm's outline is all but white to color-blind eyes: only its black edge tells it from a freeway.
+    const near = Object.entries(HAZARD_COLORS).filter(([event, color]) => /Warning$/.test(event) && (["usual", "protan", "deutan"] as const).some((eyes) => apart(bytes("#ffffff"), bytes(color), eyes) <= 30));
+    expect(near.map(([event]) => event)).toEqual(expect.arrayContaining(["Dust Storm Warning", "Blowing Dust Warning"]));
+    for (const [event, color] of near) expect(casingFor(color), event).toBe("#000000");
+    const paint = (id: string) => (warningLayers(["x"]).find((l) => l.id === id) as unknown as { paint: Record<string, unknown> }).paint;
+    const px = (id: string, zoom: number) => (createExpression(paint(id)["line-width"] as never, latest.paint_line["line-width"] as never).value as { evaluate: (g: unknown, f: unknown) => number }).evaluate({ zoom }, { type: "Polygon", properties: { look: "storm", emergency: 0, quiet: 0 }, geometry: [] });
+    for (const zoom of [11, 14]) expect(px("warn-casing", zoom) - px("warn-line", zoom), `zoom ${zoom}`).toBeGreaterThan(2.9);
+    expect(paint("warn-casing")["line-opacity"]).toBeGreaterThan(0.9);
   });
 
   it("tells a freeway from a main road from a side street", () => {

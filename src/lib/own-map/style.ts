@@ -24,19 +24,22 @@ export const CITIES_SOURCE = "cities";
 /**
  * Where each is, the zoom from which the tiles have it (it goes on from there without a gap), and how many thousand
  * people live in and around it: where two are too close, the bigger one stays. Those the tiles do have in time are here for that alone, or
- * Austin would keep Houston off the map and Boston's place would go to a smaller neighbor.
+ * Austin would keep Houston off the map and Boston's place would go to a smaller neighbor. By the name the tiles know it by.
  */
-const FAR_CITIES: Record<string, [lon: number, lat: number, until: number, people: number]> = {
-  Denver: [-104.99, 39.74, 4, 2960], Minneapolis: [-93.27, 44.98, 4, 3690], Detroit: [-83.05, 42.33, 4, 4340], "Saint Louis": [-90.2, 38.63, 4, 2800], Dallas: [-96.8, 32.78, 5, 7640], "Kansas City": [-94.58, 39.1, 4, 2190],
+const FAR_CITIES: Record<string, [lon: number, lat: number, until: number, people: number, but?: { /** In English. */ en?: string; /** Not from 3 on. */ from?: number; /** Before bigger ones, whose names have room on their other side. */ first?: true }]> = {
+  Denver: [-104.99, 39.74, 4, 2960], Minneapolis: [-93.27, 44.98, 4, 3690], Detroit: [-83.05, 42.33, 4, 4340, { first: true }], "Saint Louis": [-90.2, 38.63, 4, 2800], Dallas: [-96.8, 32.78, 5, 7640], "Kansas City": [-94.58, 39.1, 4, 2190],
   "Salt Lake City": [-111.89, 40.76, 5, 1260], Boston: [-71.06, 42.36, 5, 4940], Nashville: [-86.78, 36.16, 5, 2010], Anchorage: [-149.9, 61.22, 5, 400], Honolulu: [-157.86, 21.31, 5, 1010],
   "San Diego": [-117.16, 32.72, 5, 3270], Austin: [-97.74, 30.27, 5, 2280], Charlotte: [-80.84, 35.23, 5, 2660], Indianapolis: [-86.16, 39.77, 5, 2110], "Oklahoma City": [-97.52, 35.47, 5, 1430],
   Billings: [-108.5, 45.78, 6, 185], "San Juan": [-66.11, 18.47, 7, 2080], Ponce: [-66.61, 18.01, 7, 280], "Mayagüez": [-67.14, 18.2, 7, 220],
   "New York": [-74.006, 40.713, 5, 19570], "Los Angeles": [-118.24, 34.05, 5, 13200], Chicago: [-87.624, 41.876, 5, 9440], Houston: [-95.37, 29.76, 5, 7120], "San Francisco": [-122.42, 37.77, 5, 4570],
+  "Montréal": [-73.57, 45.5, 5, 4290, { en: "Montreal" }], Halifax: [-63.59, 44.65, 5, 470],
+  // A stone's throw from El Paso, which it would keep off the map farther out.
+  "Ciudad Juárez": [-106.48, 31.74, 11, 1510, { from: 10 }],
 };
 /** The tiles have the states' names, but not this one. It stands in the sea south of the island: on it, it would cover the towns. */
 /** New York's five, which the tiles bring with zoom 12: without them its map names a corner of Jersey City and not Manhattan. */
 /** Those of them with another name in Spanish, as the tiles write it. */
-const FAR_IN_SPANISH: Record<string, string> = { "New York": "Nueva York", "Saint Louis": "San Luis" };
+const FAR_IN_SPANISH: Record<string, string> = { "New York": "Nueva York", "Saint Louis": "San Luis", "Los Angeles": "Los Ángeles", "Oklahoma City": "Ciudad de Oklahoma", Indianapolis: "Indianápolis", "Montréal": "Montreal" };
 const BOROUGHS: Record<string, [lon: number, lat: number]> = { Manhattan: [-73.98, 40.765], Brooklyn: [-73.945, 40.672], Queens: [-73.85, 40.73], "The Bronx": [-73.885, 40.84], "Staten Island": [-74.13, 40.605] };
 const BOROUGH_ZOOM = { from: 10, tiles: 13, until: 16 } as const;
 /**
@@ -266,7 +269,7 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   const isCity: Json = is("kind", "locality");
   const farCities: Layer = {
     id: "place_city_far", type: "symbol", source: CITIES_SOURCE, minzoom: 3, maxzoom: BOROUGH_ZOOM.tiles, filter: all([">=", ["zoom"], get("from")], ["<", ["zoom"], get("until")]),
-    layout: { ...dotted, "symbol-sort-key": ["-", 0, num("people", 0)], "icon-image": ["case", isCity, "dot", ""], "text-field": lang === "es" ? ["coalesce", get("name:es"), get("name")] : get("name"), "text-font": BOLD, "text-max-width": 9, "text-size": zoom(4, 11, 7, 12, 10, 12, 12, boroughSize), "text-transform": ["case", isCity, "none", "uppercase"], "text-letter-spacing": ["case", isCity, 0, 0.08] },
+    layout: { ...dotted, "symbol-sort-key": num("order", 0), "icon-image": ["case", isCity, "dot", ""], "text-field": nameIn(lang), "text-font": BOLD, "text-max-width": 9, "text-size": zoom(4, 11, 7, 12, 10, 12, 12, boroughSize), "text-transform": ["case", isCity, "none", "uppercase"], "text-letter-spacing": ["case", isCity, 0, 0.08] },
     paint: { "text-color": ["case", is("kind", "region"), c.stateName, c.city], "text-halo-color": c.halo, "text-halo-width": 1.2, ...dot },
   };
   // A filter knows only the zoom of the tile, so whole numbers. A place the tiles bring early for being alone out there
@@ -315,7 +318,7 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
 }
 
 const farPlaces = () => [
-  ...Object.entries(FAR_CITIES).map(([name, [lon, lat, until, people]]) => ({ kind: "locality", name, from: 3, until, people, ...(FAR_IN_SPANISH[name] && { "name:es": FAR_IN_SPANISH[name] }), at: [lon, lat] })),
+  ...Object.entries(FAR_CITIES).map(([name, [lon, lat, until, people, but]]) => ({ kind: "locality", name, from: but?.from ?? 3, until, people, order: but?.first ? -1e6 : -people, ...(but?.en && { "name:en": but.en }), ...(FAR_IN_SPANISH[name] && { "name:es": FAR_IN_SPANISH[name] }), at: [lon, lat] })),
   { kind: "region", ...PUERTO_RICO },
   ...Object.entries(BOROUGHS).map(([name, at]) => ({ kind: "neighbourhood", name, from: BOROUGH_ZOOM.from, until: BOROUGH_ZOOM.tiles, at })),
 ].map(({ at, ...properties }) => ({ type: "Feature", properties, geometry: { type: "Point", coordinates: at } }));

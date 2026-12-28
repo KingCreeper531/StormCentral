@@ -71,8 +71,11 @@ describe("what people find themselves by", () => {
       "Salt Lake City": [5, 4, 11], Boston: [5, 4, 12], Nashville: [5, 5, 11], Anchorage: [5, 3, 10], Honolulu: [5, 4, 11], "San Diego": [5, 4, 12], Austin: [5, 5, 12], Charlotte: [5, 5, 11], Indianapolis: [5, 5, 12], "Oklahoma City": [5, 5, 11],
       "New York": [5, 2, 14], "Los Angeles": [5, 2, 14], Chicago: [5, 3, 13], Houston: [5, 3, 12], "San Francisco": [5, 3, 12],
       Billings: [6, 6, 9], "San Juan": [7, 8, 10], Ponce: [7, 8, 9], "Mayagüez": [7, 8, 8],
+      "Montréal": [5, 4, 12], Halifax: [5, 4, 10],
     };
-    expect(far.filter((p) => p.kind === "locality").map((p) => p.name).sort()).toEqual(Object.keys(inTiles).sort());
+    // Beside El Paso, and missing in the tiles before 11.
+    expect([9, 10, 11].map((z) => far.some((p) => p.name === "Ciudad Juárez" && drawn("place_city_far", p, z)))).toEqual([false, true, false]);
+    expect(far.filter((p) => p.kind === "locality" && p.name !== "Ciudad Juárez").map((p) => p.name).sort()).toEqual(Object.keys(inTiles).sort());
     for (const [name, [, min_zoom, population_rank]] of Object.entries(inTiles))
       for (let z = 3; z <= 8; z++) {
         const own = far.filter((p) => p.name === name && drawn("place_city_far", p, z)).length;
@@ -82,9 +85,11 @@ describe("what people find themselves by", () => {
       }
     expect(drawn("place_city_dot", { kind: "locality", kind_detail: "city", name: "Phoenix", population_rank: 12, min_zoom: 3 }, 3)).toBe(true);
     // Where two of them are too close the bigger one stays.
-    const people = (name: string) => (far.find((p) => p.name === name) as unknown as { people: number }).people;
+    const people = (name: string) => -(far.find((p) => p.name === name) as unknown as { order: number }).order;
     expect([people("Houston") > people("Austin"), people("Los Angeles") > people("San Diego"), people("New York") > people("Boston"), people("Saint Louis") > people("Kansas City")]).toEqual([true, true, true, true]);
-    expect((layers("dark").find((l) => l.id === "place_city_far") as unknown as { layout: Record<string, unknown> }).layout["symbol-sort-key"]).toEqual(["-", 0, ["coalesce", ["get", "people"], 0]]);
+    // Chicago's name lay over Detroit at zoom 3, and has room on the other side of its dot.
+    expect(people("Detroit")).toBeGreaterThan(people("Chicago"));
+    expect((layers("dark").find((l) => l.id === "place_city_far") as unknown as { layout: Record<string, unknown> }).layout["symbol-sort-key"]).toEqual(["coalesce", ["get", "order"], 0]);
     expect(far.filter((p) => p.kind === "region").map((p) => p.name)).toEqual(["Puerto Rico"]);
   });
 
@@ -106,8 +111,8 @@ describe("what people find themselves by", () => {
       return (style.sources[CITIES_SOURCE] as unknown as { data: { features: { properties: Record<string, string> }[] } }).data.features
         .map((f) => String((createExpression(field as never, latest.layout_symbol["text-field"] as never).value as { evaluate: (g: unknown, f: unknown) => unknown }).evaluate({ zoom: 4 }, { type: "Point", properties: f.properties, geometry: [] })));
     };
-    expect(named("en")).toEqual(expect.arrayContaining(["New York", "Saint Louis", "Boston"]));
-    expect(named("es")).toEqual(expect.arrayContaining(["Nueva York", "San Luis", "Boston"]));
+    expect(named("en")).toEqual(expect.arrayContaining(["New York", "Saint Louis", "Boston", "Montreal"]));
+    expect(named("es")).toEqual(expect.arrayContaining(["Nueva York", "San Luis", "Boston", "Los Ángeles", "Ciudad de Oklahoma", "Indianápolis", "Montreal"]));
     expect(named("es")).not.toContain("New York");
   });
 
