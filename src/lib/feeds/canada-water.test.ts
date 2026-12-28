@@ -42,7 +42,8 @@ describe("Environment Canada's warnings for the water", () => {
   });
   it("takes no warning from an area that nobody looks after now, nor its silence for calm", () => {
     expect(near(area("a", "Lake", box(-77, 44, -76, 45), [["Lake", [["Squall warning", "IN EFFECT"]]]], "2026-08-19T23:48:47Z"))).toEqual({ near: [], known: null });
-    expect(near()).toEqual({ near: [], known: null });
+    // No area near: nothing is missed there.
+    expect(near()).toEqual({ near: [], known: true });
   });
   it("gets over an area without an outline or a name, and not over half a list", () => {
     expect(near(area("a", "Lake", null), { id: "b", geometry: box(-77, 44, -76, 45), properties: {} }, ONTARIO).near).toHaveLength(1);

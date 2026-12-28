@@ -21,7 +21,7 @@ export interface WaterAlertsResponse {
   alerts: WeatherAlert[];
   /** Which of them (ids) are out for a zone behind the nearest. */
   farther: string[];
-  /** Whether Environment Canada's are in it: false when its list couldn't be had or is old, null where it has no area or looks after none now. */
+  /** Whether Environment Canada's are in it: false when its list couldn't be had or is old, null where nobody looks after its area now. */
   canada?: boolean | null;
   /** One for the water that may be this place's is out and can't be placed yet. */
   partial?: true;

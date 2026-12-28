@@ -124,7 +124,7 @@ const io: EngineIO = {
     const server = readConfig()?.server?.replace(/\/+$/, "");
     // The bundled app has none of its own to ask: then only the page, which asks the weather service's map, knows of it.
     if (!server || /^https?:\/\/localhost\b/.test(server)) return { alerts: [] };
-    const sea = (await getJson(`${server}/api/water-alerts?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`)) as WaterAlertsResponse;
+    const sea = (await getJson(`${server}/api/water-alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`)) as WaterAlertsResponse;
     if (!Array.isArray(sea?.alerts)) throw new Error("no list of alerts at sea");
     return sea;
   },

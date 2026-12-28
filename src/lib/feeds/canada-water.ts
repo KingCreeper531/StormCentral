@@ -79,8 +79,8 @@ export function canadaWater({ lat, lon }: LatLon, km: number): Promise<CanadaWat
   return cached(`canada-water:${box}`, LIST_MS, async () => parseCanadaWater(await ask(`${URL}&bbox=${box}`), trueNow()));
 }
 
-/** The warnings near a place and how far off, and whether the nearest area is looked after now: null where none is, or there is none. */
+/** The warnings near a place and how far off, and whether the nearest area is looked after now: null where it isn't. Without an area there's nothing to be missed: Brampton lies miles from the lake. */
 export function canadaNear({ areas }: CanadaWater, p: LatLon, km: number): { near: { a: WeatherAlert; km: number }[]; known: true | null } {
   const close = areas.map((x) => ({ ...x, km: distanceToGeometryKm(x.geometry, p) })).filter((x) => x.km <= km).sort((a, b) => a.km - b.km);
-  return { near: close.flatMap(({ alerts, km }) => alerts.map((a) => ({ a, km }))), known: close[0]?.tended || null };
+  return { near: close.flatMap(({ alerts, km }) => alerts.map((a) => ({ a, km }))), known: !close.length || close[0]!.tended || null };
 }
