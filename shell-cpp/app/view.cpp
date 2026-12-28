@@ -143,6 +143,8 @@ HRESULT View::dress() {
 void View::add_script(size_t which) {
     if (which == look_.scripts.size()) {
         look_.scripts.clear();
+        // The window had the keyboard before there was a page to give it to.
+        if (GetFocus() == in_ && visible_) focus();
         if (heard_->ready) heard_->ready(S_OK);
         return;
     }

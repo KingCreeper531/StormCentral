@@ -62,6 +62,7 @@ TEST(keeps_things_in_the_registry) {
 }
 TEST(turns_text_into_windows_and_back) {
     for (const std::string s : {"", "niño ✓ 🌪", "C:\\Users\\Ñandú"}) CHECK_FOR(s, win::narrow(win::wide(s)) == s);
+    CHECK(to_utf8(L"Ñ\xd800x") == "Ñ\xef\xbf\xbdx" && from_utf8("Ñandú 🌪").wstring() == L"Ñandú \xd83c\xdf2a");
     CHECK(win::quoted(L"C:\\a b\\") == L"\"C:\\a b\\\\\"" && win::random_word().size() == 32 && win::random_word() != win::random_word());
 }
 TEST(asks_for_nothing_that_isnt_encrypted) {

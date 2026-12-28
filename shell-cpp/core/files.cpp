@@ -1,4 +1,5 @@
 #include "files.h"
+#include "utf8.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -38,8 +39,13 @@ bool on_the_disk(std::FILE* f) {
 }
 
 std::string to_utf8(const fs::path& path) {
-    const auto s = path.u8string();
-    return {s.begin(), s.end()};
+#ifdef _WIN32
+    // Windows allows names that are no text; the library would throw at them.
+    const auto& s = path.native();
+    return utf8::from_utf16le({reinterpret_cast<const char*>(s.data()), s.size() * sizeof(wchar_t)});
+#else
+    return path.native();
+#endif
 }
 fs::path from_utf8(std::string_view s) { return fs::path(std::u8string(s.begin(), s.end())); }
 
