@@ -113,12 +113,12 @@ export const SpeedButton = memo(function SpeedButton({ speed, onSpeed, className
 const ageOnScreen = (f: RadarFrame, now: number, own: OwnMap, t: Translator) => agoLabel(frameOnScreen(f, own).time, own.state === "shown" ? now + own.clock : now, t);
 
 /** What the frame is, under or beside its time: how old a scan is, its day in the archive, or that it wasn't observed. */
-function frameNote(loop: RadarLoop, now: number, own: OwnMap, t: Translator, archived: boolean, zone: PlaceZone): string {
+function frameNote(loop: RadarLoop, now: number, own: OwnMap, t: Translator, archived: boolean, zone: PlaceZone, /** A phone has no room for the model's name beside its hour. */ from = "forecast, HRRR from {time}"): string {
   const f = loop.frames[loop.index];
   if (!f) return "";
   if (archived) return fmtIn(zone, { month: "short", day: "numeric", year: "numeric" }, t.locale).format(f.time);
   if (f.nowcast) return t("our estimate");
-  if (f.forecast) return t(f.run ? "forecast, HRRR from {time}" : "forecast, HRRR", { time: roundTime(f.run!, zone, t) });
+  if (f.forecast) return t(f.run ? from : "forecast, HRRR", { time: roundTime(f.run!, zone, t) });
   return ageOnScreen(f, now, own, t);
 }
 
@@ -490,9 +490,9 @@ export function PhoneTimeBar({
   const time = (
     <p className={cn("min-w-max flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-auto min-w-[calc(128*var(--u))] flex-none")}>
       <FrameTime loop={loop} timeZone={timeZone} className="block min-w-[calc(80*var(--u))] text-[calc(18.5*var(--u))] max-[379px]:text-[calc(16.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
-      {/* Only the time sets the width: it's never cut, and the bar doesn't shift while the loop plays. */}
-      <span className="block w-0 min-w-full truncate">
-        {frameNote(loop, now, own, t, archived, timeZone)}
+      {/* Only the time sets the width: it's never cut, and the bar doesn't shift while the loop plays. An older forecast's hour stands in a second line, and the row has room for that. */}
+      <span className={cn("block w-0 min-w-full", frame?.run ? "leading-[calc(13.5*var(--u))] text-balance line-clamp-2" : "truncate")}>
+        {frameNote(loop, now, own, t, archived, timeZone, "forecast from {time}")}
         {/* The radar's name where there's room for all of it. */}
         {from && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}
       </span>

@@ -893,6 +893,8 @@ export const RADAR: Record<string, string> = {
   Later: "Después",
   "forecast, HRRR": "pronóstico, HRRR",
   "forecast, HRRR from {time}": "pronóstico, HRRR de las {time}",
+  "forecast from {time}": "pronóstico de las {time}",
+  "The forecast pictures couldn't be loaded. Trying again automatically.": "No se pudieron cargar las imágenes del pronóstico. Se vuelve a intentar automáticamente.",
   "Show all": "Ver todo",
   "NOAA {source} mosaic, with Environment and Climate Change Canada's radars": "Mosaico {source} de la NOAA, con los radares de Environment and Climate Change Canada",
   "NOAA and Environment Canada": "NOAA y Environment Canada",
