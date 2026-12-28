@@ -27,7 +27,10 @@ Written 2026-12-28 10:28 UTC, before the first run on any of these days. Path 2 
 4. Days after the end are run and told apart, and decide nothing. The version may be taught anew; then it is another version with its own first day.
 5. **When versions are compared, the time ends for all of them** with the first change that touches one. If fewer than 300 tornadoes are left, it is told as "too few to judge" and not made up from elsewhere.
 6. **Files that are missing** are asked for once more at the end. What is still missing then is missing for the version; the day counts, and the gap is named.
-7. Before each run the keeper reads the list of the Weather Service's change notices.
+7. **Who looks, and when:** the keeper, on every day a run is made, reads the Weather Service's change notices since the last time and lets the watch read the heads of the files. Before the count all notices from December 2026 to the last day are read once more. Each look is written into the ledger, also when nothing was found.
+8. **A change found later counts from its real date backwards,** whichever version it helps or harms. That goes for changes without a notice too, such as a silent one of MRMS, if its date can be shown from NOAA's own files or words. A suspicion from our marks or their results is no such proof.
+
+*Points 1 to 6 agreed and point 8 asked for by the parent session on 2026-12-28, 10:28 UTC.*
 
 *What each uses:* version 1 the storm lists, ProbSevere and raw radar; version 2 MRMS and HRRR as well. MRMS says its version nowhere in its files, so there only the notice counts.
 
