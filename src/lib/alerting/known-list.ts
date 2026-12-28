@@ -6,7 +6,7 @@ import { isOver, slabLevel } from "../warning-advice";
 import type { SavedPlace } from "./types";
 
 /** A place's list, with whether it may lack a warning. */
-export type WarnedList = Pick<AlertsResponse, "alerts" | "partial" | "unread" | "old">;
+export type WarnedList = Pick<AlertsResponse, "alerts" | "partial" | "unread" | "old" | "listChanged">;
 
 /** BESIDE_KM in lib/none-out, whose rule this is (`beside`): not taken from there, or every page's first load would grow by it. */
 export const BESIDE_KM = 2;

@@ -9,7 +9,7 @@ import { fitsMix, precipKind } from "../weather/rain-outlook";
 import { isSky, moreCloud, type SkyCode } from "../weather/sky";
 import { convertDistanceKm, type UnitPrefs } from "../weather/units";
 import { describeCode } from "../weather/wmo";
-import { AHEAD_MS, HEARD_KM, isIce, isThunder, isWetThere, reportsNear, type AirportNow, type AirportsNowResponse, type NearestReport } from "./now";
+import { AHEAD_MS, atItsHeight, HEARD_KM, isIce, isThunder, isWetThere, reportsNear, type AirportNow, type AirportsNowResponse, type NearestReport } from "./now";
 import type { WxGroup } from "./weather";
 
 /** So long nothing on the page says "dry" beside a report of rain or snow: until the airport's next hourly one is here (as `OLDEST_AGED_MS` in lib/aviation/now). */
@@ -58,21 +58,22 @@ const facts = (r: Pick<Reported, "what" | "at" | "town" | "station" | "km">, { t
 /**
  * Rain and snow are named where something fell at the place too, beside a dry forecast, in 50 of 100 cases or more: from
  * under 10 km, and for a quarter of an hour (54 of 100). Up to half an hour it was 48, later 41 to 44, and from 10 to 20 km
- * 22 to 41 (40 pairs of airports, December 2025, January and April 2026).
+ * 22 to 41 (40 pairs of airports, December 2025, January and April 2026). Where the report before had some too it was 56 up
+ * to half an hour, then 49 (72 places, November 2025, February and March 2026).
  */
-const [NAMED_KM, NAMED_MS] = [10, 15 * 60_000];
+const [NAMED_KM, NAMED_MS, GOES_ON_MS] = [10, 15 * 60_000, 30 * 60_000];
 /**
  * "Light snow at Harrisburg airport, 6 mi away, 12 min ago." Ice, thunder and hail (`grave`) within 10 miles, and as long as
  * it counts. Beside a dry forecast something fell at the place in 60 of 100 looks with freezing rain so near, in 29 to 38
  * from further off; it thundered there or in sight in 55, from further off in 38 and 27 (counted, ARCHITECTURE.md).
  * Freezing drizzle is named too for safety, not by a count: automatic stations have no sensor for it.
  */
-const told = (r: Omit<Reported, "say" | "until" | "named">, grave = false): Reported => ({
+const told = (r: Omit<Reported, "say" | "until" | "named">, grave = false, goesOn = false): Reported => ({
   ...r,
   until: r.at + REPORT_MS,
   near: r.km < NAMED_KM,
   ...(grave && { grave }),
-  named: grave ? (r.km <= HEARD_KM ? r.at + REPORT_MS : 0) : r.km < NAMED_KM ? r.at + NAMED_MS : 0,
+  named: grave ? (r.km <= HEARD_KM ? r.at + REPORT_MS : 0) : r.km < NAMED_KM ? r.at + (goesOn ? GOES_ON_MS : NAMED_MS) : 0,
   say(say) {
     const { t } = say;
     const v = facts(r, say);
@@ -157,7 +158,7 @@ export function reportedNear(airports: AirportsNowResponse["airports"] | undefin
     if (!thunder && !has("UP") && !has("GR") && !fits(frozen, temp)) continue;
     const what = thunder ? STORM : has("GR") ? "Hail" : has("PL") ? "Ice pellets" : code != null ? describeCode(code).label : has("UP") ? "Precipitation" : null;
     if (!what) continue;
-    const r = told({ what, at: airport.at, town: airport.town, station: airport.station, km }, thunder || has("GR") || isIce(falls));
+    const r = told({ what, at: airport.at, town: airport.town, station: airport.station, km }, thunder || has("GR") || isIce(falls), airport.goesOn);
     if (now <= r.named) return r;
     nearest ??= r;
   }
@@ -200,15 +201,15 @@ export function withReported(named: Forecast, f: Forecast, now: number, reported
   const said = f.source === "eccc" ? { ...reported, named: reported.until } : reported;
   // One that isn't named only keeps the page from promising a dry day.
   if (now > said.named) return { ...named, current: { ...named.current, reported: said } };
-  return { ...named, current: { ...named.current, thunder: reported.what === STORM ? undefined : named.current.thunder, code: Math.max(2, named.current.code ?? 2), reported: said }, hourly: { ...named.hourly, code: (code[at] ?? 3) < 3 ? code.map((c, i) => (i === at ? 3 : c)) : code } };
+  return { ...named, current: { ...named.current, thunder: reported.what === STORM ? undefined : named.current.thunder, code: Math.max(2, named.current.code ?? 2), reported: said }, hourly: { ...named.hourly, code: isSky(code[at]) ? code.map((c, i) => (i === at ? 3 : c)) : code } };
 }
 
 /** So near, and for so long, an airport's sky is the place's: further off and later it's another's. */
 const SKY_KM = 10;
 /** The sky the nearest airport reports; null without one. */
-export function skyNear(airports: AirportsNowResponse["airports"] | undefined, place: LatLon, now: number): AirportNow | null {
+export function skyNear(airports: AirportsNowResponse["airports"] | undefined, place: LatLon & { elevM?: number | null }, now: number): AirportNow | null {
   const near = (airports ?? []).filter((a) => a.sky != null && haversineKm(place, a) <= SKY_KM && now - a.at <= OLDEST_MS && a.at - now <= AHEAD_MS);
-  return near.sort((a, b) => haversineKm(place, a) - haversineKm(place, b))[0] ?? null;
+  return atItsHeight(near, place.elevM).sort((a, b) => haversineKm(place, a) - haversineKm(place, b))[0] ?? null;
 }
 /** With that sky in place of the forecast's, for now and the hour the chart calls "Now". Only where nothing falls, here or nearby, and not in place of what a Canadian station says of its own city. */
 export function withSkyNear(f: Forecast, now: number, airport: AirportNow | null): Forecast {

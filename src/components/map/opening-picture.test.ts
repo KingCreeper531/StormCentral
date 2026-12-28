@@ -177,6 +177,17 @@ it("doesn't wait for a fade that people don't get, or that no page shows", async
   expect(canvases.warnings!.style.opacity).toBe("0");
 });
 
+it("doesn't call the radar missing once the loop has gone on from the first scan, however long the land takes", async () => {
+  const { map, waits } = await whole();
+  mapHasIt(map);
+  map.has.delete("land"); // no connection: it never comes
+  while (canvases.scan!.style.opacity !== "0") await pass(FRAME, map);
+  expect(waits.at(-1) ?? false).toBe(false);
+  map.paint.set("radar-lyr-a", 0);
+  await pass(2_000, map);
+  expect(waits.at(-1) ?? false).toBe(false);
+});
+
 it("lets its scan go only once the map has painted its own whole", async () => {
   const { map } = await whole();
   mapHasIt(map);

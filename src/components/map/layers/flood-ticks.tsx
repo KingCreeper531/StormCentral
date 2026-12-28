@@ -40,7 +40,7 @@ export const tickLayers = (): LayerSpecification[] => [ticks("flood-ticks-casing
 
 /** The flash flood warnings with an outline of their own, as the map's lines have them. */
 export function floodFeatures(alerts: WeatherAlert[]) {
-  const { features, ...all } = warningFeatures(alerts.filter((a) => warningKind(a) === "flashFlood"));
+  const { features, ...all } = warningFeatures(alerts.filter((a) => !a.area && warningKind(a) === "flashFlood"));
   return { ...all, features: features.filter((f) => f.properties!.look === "storm") };
 }
 

@@ -82,3 +82,10 @@ it("a street's name covers the line that runs under it, on every ground, and is 
   for (const [dark, satellite] of [[true, false], [false, false], [true, true]] as const) expect(paint(true, dark, satellite)["text-halo-width"]).toBe(2);
   expect(paint(false, true, false)).toMatchObject({ "text-color": "#444", "text-halo-width": 1 });
 });
+
+it("a district's small name gets a street name's strong edge on a photo, a city's keeps its own, and off the photo both are the basemap's", () => {
+  const names: BaseLayer[] = ["place_suburb", "place_city"].map((id) => ({ id, type: "symbol", source: "protomaps", "source-layer": "places", paint: { "text-color": "#444", "text-halo-width": 1 } }));
+  const paint = (satellite: boolean) => basemapOps(names, DEFAULT_MAP_STYLE, { dark: true, satellite }).map((o) => o.paint);
+  expect(paint(true).map((p) => [p["text-color"], p["text-halo-width"]])).toEqual([["#ffffff", 2], ["#ffffff", 1.2]]);
+  expect(paint(false).map((p) => [p["text-color"], p["text-halo-width"]])).toEqual([["#444", 1], ["#444", 1]]);
+});

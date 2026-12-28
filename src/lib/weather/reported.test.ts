@@ -43,6 +43,14 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
       expect([quietHeading(p, say()), hoursHeading(p, quiet), rainHeading(p, quiet)?.title, nextRain(p, quiet)?.line].join(" ")).not.toMatch(/dry|no rain|little chance|sunny|clear/i);
     }
   });
+  it("the hour we're in has a cloud then, however much cloud the forecast had", () => {
+    for (const code of [0, 1, 2, 3, 4]) {
+      const f = dry(-1, { now: code });
+      const cloudy = { ...f, hourly: { ...f.hourly, code: f.hourly.code.map(() => code) } } as Forecast;
+      const at = f.hourly.time.findIndex((t) => t * 1000 > NOW);
+      expect(page(cloudy, [airport("-SN")]).hourly.code[at], `code ${code}`).toBe(3);
+    }
+  });
   it("rain, snow, ice and thunder, also where the sensor can't tell the kind", () => {
     const what = (falls: string, temp = 1) => heading(dry(temp), [airport(falls)])?.split(" at ")[0];
     expect(["-SN", "SN", "+SN", "-RA", "DZ", "FZRA", "-FZDZ", "PL", "TSRA", "VCTS -TSRA", "UP", "-SHSN", "GR"].map((x) => what(x))).toEqual(["Light snow", "Snow", "Heavy snow", "Light rain", "Drizzle", "Freezing rain", "Freezing drizzle", "Ice pellets", "Thunderstorm", "Thunderstorm", "Precipitation", "Light snow", "Hail"]);
@@ -68,6 +76,13 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     const until = (minutes: number) => page(dry(), [airport("-SN", { minutes })]).current.reported?.until;
     expect([until(18), until(60), until(76)]).toEqual([NOW + 57 * 60_000, NOW + 15 * 60_000, undefined]);
   });
+  it("names it for half an hour where the report before had some too", () => {
+    const at = (minutes: number, over: Partial<AirportNow> = { goesOn: true }) => heading(dry(), [{ ...airport("-SN", { minutes }), ...over }]);
+    expect([at(16), at(30)].map((x) => x?.split(" at ")[0])).toEqual(["Light snow", "Light snow"]);
+    for (const x of [at(31), at(16, {})]) expect(x).not.toMatch(/^Light snow/);
+    // Not from further off.
+    expect(heading(dry(), [{ ...airport("-SN", { miles: 7, minutes: 5 }), goesOn: true }])).not.toMatch(/^Light snow/);
+  });
   it("names rain and snow from under 10 km, thunder and ice from 10 miles, and says dry beside none", () => {
     const quiet = (temp: number, ...airports: AirportNow[]) => quietHeading(page(dry(temp), airports), { ...say(), noDry: true })?.replace(/\s/g, " ") ?? "";
     expect(quiet(-1, airport("-SN", { miles: 6.1 }))).toMatch(/^Light snow at/);
@@ -83,6 +98,15 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
   it("hears freezing rain 8 miles off under a dry forecast, by any age that counts", () => {
     // Indianapolis, February 5, 2025, 5 and 5:45 PM: light freezing rain at the airport and at Eagle Creek, 33 °F, none by HRRR.
     for (const minutes of [6, 22]) expect(heading(dry(0.6, { cloud: 100, code: () => 3 }), [airport("-FZRA", { miles: 8, minutes, town: "Indianapolis" })])).toMatch(new RegExp(`^Freezing rain at Indianapolis airport, 8 mi away, ${minutes} min ago\\.`));
+  });
+  it("says that freezing rain comes again where an airport nearby has just had some", () => {
+    // Rain from 1 PM on, which freezes from 4 PM on.
+    const later = dry(0.5, { chance: (i) => (i >= 13 && i < 20 ? 80 : 1), code: (i) => (i >= 16 && i < 20 ? 66 : i >= 13 && i < 20 ? 61 : 2), mm: (i) => (i >= 13 && i < 20 ? 1 : 0) });
+    const ice = (falls: string, over = {}, lang: "en" | "es" = "en") => heading(later, [airport(falls, { minutes: 40, ...over })], lang);
+    expect(ice("-FZRA")).toMatch(/40 min ago\. Freezing rain again from 4 PM/);
+    expect(ice("-FZRA", {}, "es")).toMatch(/hace 40 min\. Lluvia [a-z ]+ de nuevo desde las 4 p\.m\./);
+    // Not after drizzle or snow, nor where the report isn't named.
+    for (const x of [ice("-FZDZ"), ice("-SN", { minutes: 5 }), ice("-FZRA", { miles: 12 })]) expect(x).not.toMatch(/again/);
   });
   it("one that is named goes before a nearer one that isn't", () => {
     expect(heading(dry(), [airport("-SN", { miles: 3, minutes: 50, town: "Capital City" }), airport("SN", { miles: 5 })])).toMatch(/^Snow at Harrisburg airport, 5 mi away/);

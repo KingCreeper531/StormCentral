@@ -175,6 +175,8 @@ interface How extends Around {
   falls?: "rain" | "snow" | "ice" | null;
   /** The weather service tells of storms or floods here (`tellsOfRain`): then no rain is made smaller. */
   rainAlert?: boolean;
+  /** The forecast has more in the hours after (rain-later.ts): what ends here is a pause. */
+  more?: boolean;
   /** The clock so many minutes from now, "12:35 PM". */
   clock: (minutes: number) => string;
   /** The storm of the arrival line (lib/opening.ts), when there is one: its words, "Strong storm about 12:35 PM", and the minutes until then. Both lines have one time that way. `title` null: a warned storm, whose heading ("Tornado Warning approaching") has the time. */
@@ -359,7 +361,7 @@ function near(e: Echo & { going: Going }, how: Pick<How, "km" | "t">, kind: Prec
   return { text, meaning: `near-${e.strength}-${e.going}` };
 }
 
-function first(r: Reading, { ageMin, km, silent, far, t }: How, kind: PrecipKind, names: typeof WHAT, timed: boolean, sure: Sure): Part {
+function first(r: Reading, { ageMin, km, silent, far, more, t }: How, kind: PrecipKind, names: typeof WHAT, timed: boolean, sure: Sure): Part {
   const what = (s: Strength) => t(names[kind][s - 1]!);
   const where = (e: Echo) => placed(e, { km, t }, kind, names);
   const left = (minutes: number) => minutes - ageMin;
@@ -371,7 +373,9 @@ function first(r: Reading, { ageMin, km, silent, far, t }: How, kind: PrecipKind
     const meaning = `here-${r.here}`;
     if (r.ends == null || r.ends > TIMED_MIN) return { text: t("{what} here now.", { what: what(r.here) }), meaning };
     const n = left(r.ends);
-    return { text: n < 2 ? t("{what} here now, about to end (our estimate).", { what: what(r.here) }) : t("{what} here now, ending in about {n} minutes (our estimate).", { what: what(r.here), n: roundMinutes(n) }), meaning: `${meaning}-ending` };
+    const v = { what: what(r.here), n: roundMinutes(n) };
+    if (more) return { text: n < 2 ? t("{what} here now, a pause soon (our estimate).", v) : t("{what} here now, a pause in about {n} minutes (our estimate).", v), meaning: `${meaning}-pausing` };
+    return { text: n < 2 ? t("{what} here now, about to end (our estimate).", v) : t("{what} here now, ending in about {n} minutes (our estimate).", v), meaning: `${meaning}-ending` };
   }
   if (r.coming) {
     const n = left(r.coming.minutes);

@@ -17,7 +17,8 @@ const SOON_MS = 1000;
 export default function ForecastDetail({ f, now, of, i, live, tap, stern, warned }: DetailProps) {
   const t = useT();
   const { units } = useFormat();
-  const until = useContext(Doubt) ?? 0;
+  // An airport's report of rain that the forecast doesn't have counts for the tapped hour too, whatever else is in doubt.
+  const until = Math.max(useContext(Doubt) ?? 0, f.current.reported?.until ?? 0);
   const { title, lines } = (of === "hour" ? hourDetail : dayDetail)(f, i, { t, units, now, stern, warned, until });
   const top = useRef<HTMLParagraphElement>(null);
   // Below the edge of the screen or behind the tabs it would seem that nothing had happened: only as far as needed, and

@@ -45,6 +45,26 @@ describe("whether a warning speaks of a dam or levee in trouble (most of these a
     "The dam cannot hold.",
     "The levee will not hold much longer.",
     "Water is topping the dam.",
+    // Missed until December 28, 2026, among all first warnings for a dam or levee failure since 2007.
+    "AT 830 AM CDT...THERE IS A FLOOD PROTECTION BREECH AT LINDEN AVENUE...EAST OF 4TH STREET SOUTH.",
+    "* A SMALL BREACH HAS DEVELOPED IN THE ARCADIA CANAL APPROXIMATELY 6 MILES WEST OF ASHTON, IDAHO",
+    "* AT 1015 PM EDT THE PUBLIC REPORTED REPORTED DAWSON'S POND HAD FAILED CAUSING FLOODING ON HIGHWAY 21",
+    "AT 518 PM EST...FLOODING WAS REPORTED NEAR THE FAIRFIELD AND BOLIVAR AREAS DUE TO ICE JAMMING AND A LEVY BREAK.",
+    "* AT 701 AM CDT...THE MISSOURI RIVER WAS BEGINNING TO TOP THE LEVEE WEST OF WATSON MISSOURI.",
+    "THE BIRDS POINT NEW MADRID FLOODWAY LEVEE HAS BEEN ACTIVATED.",
+    "REPORTED THAT A LEVEE ALONG THE WEST SIDE OF THE\nWABASH RIVER...2 TO 3 MILES NORTHEAST OF SAINT FRANCISVILLE...MAY\nFAIL THIS AFTERNOON OR EVENING.",
+    "THE GRDA REPORTED THE FLOODGATES ON THE HUDSON DAM (GRDA REFERS TO THIS AS KERR DAM) WERE TO BE OPENED.",
+    "Maui County officials are continuing evacuations in the Haiku and Pauwela areas down slope of the Kaupakalua Dam.",
+    "THE WATER RELEASE FROM THE LUIS LEON RESERVOIR WILL CONTINUE TODAY.",
+    // Orders and messages of local authorities, 2001 to 2026.
+    "GREENWOOD COUNTY EMERGENCY MANAGEMENT IS REQUESTING ALL RESIDENTS BELOW FALL RIVER DAM TO EVACUATE IMMEDIATELY.",
+    "A DIKE HAS BEEN BREACHED IN SAWYER. RESIDENTS OF SAWYER ARE REQUESTED TO EVACUATE.",
+    "THE CLASS 1 EMERGENCY AT LAKE TAHOMA WILL CONTINUE UNTIL DAM INSPECTORS EVALUATE THE DAM DURING DAYLIGHT HOURS.",
+    "PLEASE BE ADVISED THAT THE CONDITIONS AT THE LOLLIE LEVEE HAVE DETERIORATED IN THE LAST HOUR.",
+    "BEAVER DAM GATES WILL BE OPEN TO 7 FEET.",
+    "THE U.S. ARMY CORPS OF ENGINEERS IS INCREASING THE WATER FLOW FROM TABLE ROCK DAM.",
+    "LCRA to open Mansfield Dam floodgates on 7/18.",
+    "THIS RAIN MAY RESULT IN INTERNAL FLOODING OR TOP THE LEVY IN THE CITY OF HOUSTON.",
   ])("yes: %s", (text) => expect(said(text)).not.toBeNull());
   it.each([
     "For the Connecticut River...including Montague, Northampton, Holyoke Dam, Holyoke, Springfield, Thompsonville, Hartford...",
@@ -71,7 +91,21 @@ describe("whether a warning speaks of a dam or levee in trouble (most of these a
     "La represa no está fallando.",
     "This is not related to the possible overtopping of the Hesperia Dam.",
     "This is a drill. Edenville Dam has failed.",
+    "- Some locations that will experience flooding include...\nLake Charles, Canal Point, Clear Lake and Big Pond.",
+    "Water flows out of Clear Lake. A power failure was reported near the canal.",
+    "Embankment Road is flooded.",
+    "WHILE THE SITUATION CONTINUES TO REMAIN STABLE, EMERGENCY OFFICIALS ARE CONTINUING TO MONITOR THE DAM AS WATER IS RELEASED TODAY.",
+    "THE UNNAMED EARTHEN DAM NORTH OF PIPERS GAP ROAD IS NO LONGER A THREAT FOR DAM FAILURE. SIGNIFICANT FLOODING OR DAM FAILURE IS NO LONGER EXPECTED.",
+    "THE EVACUATION ORDER HAS BEEN LIFTED. WILEY WILSON CONTINUES TO HAVE ROTATING SHIFTS MONITORING THE DAM AND SPILLWAY.",
+    "THE BLUE RIDGE LAKE DAM HAS BEEN INSPECTED. THE DAM IS SAFE.",
+    "DUE TO A TECHNOLOGICAL FAILURE AT TOM STEED RESERVOIR...CUSTOMERS ARE ASKED TO CONSERVE WATER.",
+    "A wildfire is burning out of control. Residents below Peterson Dam should evacuate immediately.",
+    "The failure of a beaver dam is causing flooding.",
   ])("no: %s", (text) => expect(said(text)).toBeNull());
+  it("knows a pond or canal from a dam or levee: the page doesn't call it one", () => {
+    expect(damTalk("At 1015 PM the public reported Dawson's Pond had failed.")!.other).toBe(true);
+    expect(damTalk("At 757 AM the failure of Fitchville Pond Dam was reported.")!.other).toBe(false);
+  });
   it("quotes the sentence that says it, without the weather service's headings", () => {
     expect(said("* Flash Flood Warning for...\nA Dam Break on the Pigeon River below Walters Dam in...\nWestern Cocke County in east Tennessee...")).toBe("A Dam Break on the Pigeon River below Walters Dam.");
     expect(said("...FLOOD WARNING FOR THE FAILURE OF HILLIARDS POND DAM...\n\n* WHAT...Flooding caused by a dam or levee failure is occurring.")).toBe("Flooding caused by a dam or levee failure is occurring.");
@@ -105,6 +139,15 @@ describe("which dams are marked", () => {
   it("the main dam, not each of its dikes", () => {
     const douglas = [dam("Douglas Dam", -111.55, { also: ["Douglas Lake"] }), dam("Douglas Dam - Saddle Dam No. 9", -111.49, { also: ["Douglas Lake"] })];
     expect(names("excessive water release from the Douglas Dam", WORLD, douglas)).toEqual(["Douglas Dam -111.55"]);
+  });
+  it("without the word Dam only by its whole name, after 'failure of', where one alone can be meant", () => {
+    const lure = [dam("Lake Lure Dam", -111.55), dam("Lure", -111.52)];
+    for (const text of ["FLASH FLOOD WARNING FOR THE FAILURE OF LAKE LURE ON THE BROAD RIVER", "The failure of Lake Lure is imminent."]) expect(names(text, WORLD, lure)).toEqual(["Lake Lure Dam -111.55"]);
+    // Two of that name, too far away, a longer name, or only near it.
+    expect(names("the failure of Lake Lure", WORLD, [...lure, dam("Lake Lure", -111.5)])).toEqual([]);
+    expect(names("the failure of Lake Lure", WORLD, [dam("Lake Lure Dam", -90)])).toEqual([]);
+    expect(names("the failure of Lake Lure Village levee", WORLD, lure)).toEqual([]);
+    expect(names("A dam failure. Lake Lure is flooded.", WORLD, lure)).toEqual([]);
   });
   it("two in one sentence", () => {
     const two = [dam("Secord Dam", -111.55), dam("Smallwood Dam", -111.52)];

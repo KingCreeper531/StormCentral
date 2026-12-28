@@ -11,7 +11,7 @@ const NOW = Date.parse("2026-12-25T04:00:00Z");
 const END = NOW + 7 * H;
 const forecast = (mm: (number | null)[], { mixed = true, quarters = null as number[] | null, snow = 0, temp = 14, code = {} as Record<number, number> } = {}) =>
   ({
-    timezone: "America/New_York", ...(mixed && { mixed: true }),
+    timezone: "America/New_York", current: {}, ...(mixed && { mixed: true }),
     hourly: { time: mm.map((_, i) => NOW / 1000 + (i + 1) * 3600), code: mm.map((_, i) => code[i] ?? 63), precip: mm, snowfall: mm.map(() => snow), temp: mm.map(() => temp) },
     minutely15: quarters && { time: quarters.map((_, i) => NOW / 1000 + (i + 1) * 900), precip: quarters },
   }) as unknown as Forecast;

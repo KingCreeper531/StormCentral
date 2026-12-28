@@ -26,11 +26,12 @@ export const showingIn = async (reg: ServiceWorkerRegistration) => (await notesI
 
 /**
  * Shows it in place of the one with its tag. That one is closed first: Safari would keep both, and other browsers would
- * make no sound for a second one.
+ * make no sound for a second one. `needed`: asked right before, as the browser may have taken its time until then.
  */
-export async function showNote(reg: ServiceWorkerRegistration, { title, body, silent, stay = !silent, data, instead = [] }: Note): Promise<void> {
+export async function showNote(reg: ServiceWorkerRegistration, { title, body, silent, stay = !silent, data, instead = [] }: Note, needed = () => true): Promise<void> {
   const gone = new Set([data.tag, ...instead]);
   for (const n of await notesIn(reg)) if (gone.has(tagIn(n))) n.close();
+  if (!needed()) return;
   // Browsers don't show an SVG here. The badge is the white mark in Android's status bar.
   const options = { body, tag: data.tag, data, silent, icon: "/icon-192.png", badge: "/notification-96.png", requireInteraction: stay };
   await reg.showNotification(title, options);

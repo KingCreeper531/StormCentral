@@ -507,6 +507,7 @@ public final class AlertsWorker extends Worker {
             WarningRules.forgetOthers(rang, told);
             writeJson(ctx, SEEN_ALERT_RANG, rang);
             writeTold(ctx, told, levels, spots);
+            showOnWidgets(ctx, cfg, p, alerts, all, now, listAt);
             return sent;
         }
     }
@@ -542,6 +543,8 @@ public final class AlertsWorker extends Worker {
                 boolean out = n.gone && (!WarningRules.isAt(spot, p.lat, p.lon) || n.event.startsWith("eccc:") != canada);
                 if (!n.gone) WarningRules.stillListed(missing, n.event, p.id, listAt);
                 if (out || (n.gone && !WarningRules.goneForGood(missing, n.event, p.id, listAt))) continue;
+                // Cancelled. One past its end leaves the widget by itself.
+                if (n.props == null && n.ends > now) clearFromWidgets(ctx, p, n.event);
                 if (WarningRules.isAnothers(spots, n.event, p.id, watched)) continue;
                 boolean down = true;
                 for (double level : WarningRules.LEVELS) {
@@ -624,6 +627,31 @@ public final class AlertsWorker extends Worker {
         Map<String, double[]> at = new HashMap<>();
         for (Place p : watched(cfg)) at.put(p.id, new double[] {p.lat, p.lon});
         return at;
+    }
+
+    /** The widgets say it with the notification, not when the background runner has its next turn. */
+    private static void showOnWidgets(Context ctx, JSONObject cfg, Place p, List<JSONObject> alerts, List<JSONObject> all, long now, long listAt) {
+        try {
+            long own = System.currentTimeMillis();
+            JSONObject alert = WidgetWarning.of(all == null ? alerts : all, Lang.spanish(cfg), p.lat, p.lon, now, own);
+            if (alert == null) return;
+            // By the phone's clock, as the runner compares it.
+            alert.put("at", listAt == IsoTime.NONE ? own : Math.min(own, own - now + listAt));
+            JSONObject snapshot = WeatherWidgetData.storeWarning(ctx, p.lat, p.lon, alert, all == null || listAt == IsoTime.NONE);
+            if (snapshot != null) WeatherWidgetProvider.renderAll(ctx, snapshot);
+        } catch (JSONException | RuntimeException e) {
+            // Then the runner does it.
+        }
+    }
+
+    /** With its notification a cancelled warning leaves the widgets too. */
+    private static void clearFromWidgets(Context ctx, Place p, String event) {
+        try {
+            JSONObject snapshot = WeatherWidgetData.clearWarning(ctx, p.lat, p.lon, event);
+            if (snapshot != null) WeatherWidgetProvider.renderAll(ctx, snapshot);
+        } catch (JSONException | RuntimeException e) {
+            // Then the runner does it.
+        }
     }
 
     /** One per warning, place and danger: a warning that got worse is a new notification. */
