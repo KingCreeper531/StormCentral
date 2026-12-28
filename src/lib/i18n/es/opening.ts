@@ -200,6 +200,9 @@ export const OPENING: Record<string, string> = {
   "In the words of {agency}": "En palabras de {agency}",
   "Also in effect here": "También vigente aquí",
   "This one has ended.": "Este ya terminó.",
+  "No longer in effect for {place}: {warnings}.": "Ya no vigente en {place}: {warnings}.",
+  "No longer in effect for your area: {warnings}.": "Ya no vigente en tu zona: {warnings}.",
+  "Still in effect: {warnings}.": "Sigue vigente: {warnings}.",
   "This one is no longer listed for this place.": "Este ya no aparece en la lista para este lugar.",
 
   // ─── opening.ts: no warning, or no answer ──────────────────────────────────

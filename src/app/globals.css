@@ -403,6 +403,41 @@ select option {
   outline-offset: var(--focus-offset, 2px);
 }
 
+/* The page as a whole takes the focus where a press took its own button along: no ring around everything. */
+#main:focus {
+  outline: none;
+}
+/* The way past the menu (app/layout): there for the Tab key and a screen reader, seen only while it has the focus. */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-frame);
+  color: var(--color-frame-ink);
+  font-weight: 600;
+  --focus-offset: -4px;
+}
+.skip-link:focus {
+  outline-color: var(--color-frame-mark);
+}
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+html:not([lang="es"]) .skip-link [lang="es"],
+html[lang="es"] .skip-link [lang="en"],
+body:not(:has(#main)) .skip-link {
+  display: none;
+}
+@media print {
+  .skip-link {
+    display: none;
+  }
+}
+
 /*
  * Surfaces in the frame's, the slabs' and the sky's colours. Each one also
  * points the ordinary tokens (surface, line, ink, accent) at its own colours,

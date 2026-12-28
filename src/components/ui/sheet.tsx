@@ -137,6 +137,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
             type="button"
             onClick={cycle}
             className="flex h-5 w-full items-center justify-center pointer-coarse:h-7"
+            aria-expanded={detent !== "peek"}
             aria-label={detent === "full" ? t("Collapse panel") : t("Expand panel")}
           >
             <span className="h-1 w-9 rounded-full bg-line-strong" />

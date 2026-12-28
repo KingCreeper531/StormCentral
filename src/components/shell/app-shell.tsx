@@ -144,6 +144,7 @@ function useAsksPlace(): boolean {
 }
 
 export function AppShell() {
+  const t = useT();
   // First: a layer's link is behind the #, which the next one doesn't keep.
   useLayerLink();
   useUrlSync(LINKED);
@@ -172,6 +173,12 @@ export function AppShell() {
   const now = useNow(60_000);
   const asks = useAsksPlace();
   const def = MODES[mode];
+  const main = useRef<HTMLElement>(null);
+  // A press that took its own button along ("Open radar") leaves the keyboard on the new page, whose name is read out;
+  // not at the top of everything. After the old page has faded away. Not when the app opens.
+  useEffect(() => {
+    if (useAppStore.getState().previousMode) setTimeout(() => document.activeElement === document.body && main.current?.focus({ preventScroll: true }), 250);
+  }, [mode]);
   const immersive = def.immersiveMap;
   const full = !immersive && !!def.fullWidth;
 
@@ -209,6 +216,10 @@ export function AppShell() {
       <OpeningHost />
 
       <main
+        ref={main}
+        id="main"
+        tabIndex={-1}
+        aria-label={t(def.label)}
         className={
           immersive
             ? // The map fills exactly the space the rail, the top bar and the phone tab bar leave.

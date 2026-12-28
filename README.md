@@ -21,6 +21,7 @@ npm run dev                  # http://localhost:3000
 | Command | What it does |
 |---|---|
 | `npm run check` | Typecheck, lint and tests (CI runs it on every pull request) |
+| `npm run check:everyone` | After a build: goes the five most important ways with the keyboard alone and by what a screen reader gets, with and without a tornado warning (no internet needed) |
 | `npm run check:sentence` | Holds Radar's sentence against what 24 airports reported within the last hour or so (no key; asks NOAA and Iowa State University once in five minutes) |
 | `npm run build` / `npm start` | Production build of the web app |
 | `npm run desktop:build`, `desktop:dist` | Windows app (Electron) |

@@ -1,0 +1,342 @@
+/**
+ * The five most important ways through the app, with the keyboard alone and by what a screen reader gets: is there a
+ * warning for me and what do I do; will it rain today; what does the radar show; change my place; switch on
+ * notifications. Each on an ordinary day and with a tornado warning on, on a screen of a phone's size.
+ *
+ *   npm run build && npm run check:everyone
+ *
+ * About a minute. It starts the built app itself, or takes the address of one that runs: node scripts/for-everyone.mjs
+ * http://localhost:3000. CHROME names a browser, else Playwright's own. Weather, warnings and places are made up here
+ * and nothing is asked of the internet, so it's the same every time. Ends with 1 when something is wrong. What only a
+ * real screen reader can tell (how it sounds, whether a phone's own gestures get through) it doesn't.
+ */
+import { spawn } from "node:child_process";
+import { chromium } from "playwright-core";
+
+const PORT = 3217;
+const BASE = process.argv[2] ?? `http://localhost:${PORT}`;
+const PLACE = { lat: 37.6872, lon: -97.3301, name: "Wichita, Kansas", country: "US", source: "search" };
+const MIN = 60_000;
+const wrong = [];
+let checked = 0;
+
+/* ---------- Made-up weather ---------- */
+
+const iso = (min) => new Date(Date.now() + min * MIN).toISOString().replace(/\.\d+Z/, "+00:00");
+
+function tornadoWarning() {
+  const { lat, lon } = PLACE;
+  const [w, e, s, n] = [lon - 0.2, lon + 0.2, lat - 0.2, lat + 0.2];
+  const vtec = (min) => new Date(Date.now() + min * MIN).toISOString().replace(/[-:]/g, "").slice(2, 13) + "Z";
+  return {
+    id: "https://api.weather.gov/alerts/urn:oid:check",
+    type: "Feature",
+    geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] },
+    properties: {
+      id: "urn:oid:check", event: "Tornado Warning", headline: "Tornado Warning issued by NWS Wichita KS", areaDesc: "Sedgwick, KS", senderName: "NWS Wichita KS",
+      severity: "Extreme", certainty: "Observed", urgency: "Immediate", status: "Actual", messageType: "Alert", category: "Met", response: "Shelter",
+      sent: iso(-3), effective: iso(-3), onset: iso(-3), expires: iso(40), ends: iso(40), references: [], affectedZones: [], geocode: { SAME: ["020173"], UGC: ["KSC173"] },
+      description: "A severe thunderstorm capable of producing a tornado was located over Goddard, moving northeast at 30 mph.\n\nHAZARD...Tornado.\n\nSOURCE...Radar indicated rotation.",
+      instruction: "TAKE COVER NOW! Move to a basement or an interior room on the lowest floor of a sturdy building. Avoid windows.",
+      parameters: { VTEC: [`/O.NEW.KICT.TO.W.0012.${vtec(-3)}-${vtec(40)}/`], tornadoDetection: ["RADAR INDICATED"] },
+    },
+  };
+}
+
+/** Open-Meteo's answer to whatever is asked: 10 degrees, and rain from two hours on. */
+function forecast(url) {
+  const { searchParams: q } = new URL(url);
+  const secs = (ms) => Math.floor(ms / 1000);
+  const midnight = Math.floor(Date.now() / 864e5) * 864e5;
+  const value = (name, ms) => (/weather_code/.test(name) ? (ms > Date.now() + 120 * MIN ? 63 : 3) : /precipitation_probability/.test(name) ? 80 : /precipitation|rain|showers/.test(name) ? (ms > Date.now() + 120 * MIN ? 2 : 0) : /snow|is_day/.test(name) ? 0 : /pressure/.test(name) ? 1015 : /visibility/.test(name) ? 16000 : /sunrise|sunset/.test(name) ? secs(ms + (/rise/.test(name) ? 7 : 18) * 60 * MIN) : 10);
+  const list = (key, step, n) => {
+    const names = q.get(key)?.split(",");
+    const at = Array.from({ length: n }, (_, i) => midnight + i * step);
+    return names && { [key]: { time: at.map(secs), ...Object.fromEntries(names.map((name) => [name, at.map((ms) => value(name, ms))])) } };
+  };
+  const current = q.get("current")?.split(",");
+  return { latitude: PLACE.lat, longitude: PLACE.lon, utc_offset_seconds: 0, timezone: "UTC", timezone_abbreviation: "UTC", elevation: 400, ...(current && { current: { time: secs(Date.now()), interval: 900, ...Object.fromEntries(current.map((name) => [name, value(name, Date.now())])) } }), ...list("hourly", 60 * MIN, 384), ...list("daily", 864e5, 16), ...list("minutely_15", 15 * MIN, 192) };
+}
+
+const TOWNS = [["a", "Moore", "Oklahoma", 35.34, -97.49], ["b", "Moore", "Texas", 29.06, -99.01]].map(([id, name, region, lat, lon]) => ({ id, name, region, country: "United States", countryCode: "US", lat, lon }));
+
+/* ---------- The page ---------- */
+
+/** `sky.warned`: change it, and the next time that the page asks it has the other list. */
+async function open(browser, name, { path = "/", mode = "daily", language = "en", sky, clock = false, refuse = false }) {
+  const context = await browser.newContext({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true, locale: "en-US", timezoneId: "America/Chicago", serviceWorkers: "block" });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+  if (clock) await page.clock.install();
+  await context.addInitScript(([state, refuse]) => {
+    if (!localStorage.getItem("stormcentral:v1")) localStorage.setItem("stormcentral:v1", JSON.stringify({ state, version: 1 }));
+    if (refuse) {
+      let answer = "default";
+      Object.defineProperty(Notification, "permission", { get: () => answer });
+      Notification.requestPermission = () => new Promise((done) => setTimeout(() => done((answer = "denied")), 400));
+    }
+    // What is told, in the order it's told: every text that comes into a region which was there before it.
+    window.told = [];
+    const region = (n) => (n.nodeType === 1 ? n : n.parentElement)?.closest("[role=alert],[role=status],[aria-live=polite],[aria-live=assertive]");
+    new MutationObserver((all) => {
+      for (const at of new Set(all.map((m) => region(m.target)).filter(Boolean))) if (at.textContent.trim()) window.told.push([at.getAttribute("role") === "alert" ? "alarm" : "calm", at.textContent.trim()]);
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  }, [{ location: PLACE, placeAsked: true, mode, language }, refuse]);
+  await context.route((url) => url.origin !== new URL(BASE).origin, (r) => {
+    const url = r.request().url();
+    const json = (body) => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify(body) });
+    if (/api\.weather\.gov\/alerts/.test(url)) return json({ type: "FeatureCollection", updated: new Date().toISOString(), features: sky.warned ? [tornadoWarning()] : [] });
+    if (/open-meteo\.com\/v1\//.test(url)) return json(forecast(url));
+    return r.abort();
+  });
+  await context.route((url) => url.origin === new URL(BASE).origin && url.pathname.startsWith("/api/"), (r) => {
+    const { pathname } = new URL(r.request().url());
+    if (pathname === "/api/places") return r.fulfill({ json: { places: TOWNS } });
+    if (pathname === "/api/auth/me") return r.fulfill({ json: { user: null } });
+    if (pathname === "/api/storm-eta") return r.fulfill({ json: { storms: [], passing: [], turning: [], updated: new Date().toISOString() } });
+    return r.fulfill({ status: 503, json: {} });
+  });
+  await page.goto(BASE + path);
+
+  const check = (what, ok, saw = "") => {
+    checked++;
+    if (!ok) wrong.push(`${name}: ${what}${saw && ` (${typeof saw === "string" ? saw : JSON.stringify(saw)})`}`);
+  };
+  /** Waits for it, and doesn't stop everything when it never comes. */
+  const comes = async (what, locator) => {
+    const ok = await locator.first().waitFor({ state: "attached" }).then(() => true, () => false);
+    check(what, ok, ok ? "" : "never came");
+    return ok;
+  };
+  const focus = () =>
+    page.evaluate(() => {
+      const e = document.activeElement;
+      return !e || e === document.body ? "nothing" : `${e.getAttribute("role") ?? e.tagName.toLowerCase()}: ${(e.getAttribute("aria-label") ?? e.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 90)}`;
+    });
+  const press = async (locator, key = "Enter") => {
+    await locator.first().focus();
+    await page.keyboard.press(key);
+  };
+  const told = () => page.evaluate(() => window.told);
+  /** Of the whole screen: everything that can be pressed says what it does, there's one page and one alarm, and headings leave no step out. */
+  const screen = async (which) => {
+    const { nodes } = await (await context.newCDPSession(page)).send("Accessibility.getFullAXTree");
+    const shown = nodes.filter((n) => !n.ignored);
+    const role = (n) => n.role?.value;
+    const mute = shown.filter((n) => /^(button|link|switch|checkbox|radio|tab|slider|combobox|textbox|searchbox|option|menuitem|dialog|img|image)$/.test(role(n)) && !n.name?.value?.trim());
+    check(`${which}: everything has a name`, !mute.length, mute.map(role));
+    check(`${which}: one main part`, shown.filter((n) => role(n) === "main").length === 1);
+    const levels = await page.evaluate(() => [...(document.querySelector("[aria-modal=true],dialog[open]") ?? document.querySelector("main")).querySelectorAll("h1,h2,h3,h4,h5")].filter((h) => h.checkVisibility()).map((h) => +h.tagName[1]));
+    check(`${which}: no step left out in the headings`, levels.every((l, i) => !i || l <= levels[i - 1] + 1), levels.join(" "));
+  };
+  return { page, context, check, comes, focus, press, told, screen, close: () => context.close() };
+}
+
+/* ---------- The ways ---------- */
+
+/** Until something holds, or not within five seconds. */
+async function until(fn, ms = 5000) {
+  for (const end = Date.now() + ms; ; await new Promise((r) => setTimeout(r, 100))) {
+    const v = await fn();
+    if (v || Date.now() > end) return v;
+  }
+}
+
+async function warningAndRain(browser, warned) {
+  const p = await open(browser, warned ? "Warning, warned" : "Warning, ordinary day", { sky: { warned } });
+  const { page, check, comes, focus, press, told, screen } = p;
+  const alarms = async () => (await told()).filter(([how]) => how === "alarm");
+  if (warned) {
+    await comes("the slab is a region with the warning's name", page.getByRole("region", { name: "Official warning: Tornado Warning" }));
+    await comes("what to do is the page's heading", page.getByRole("heading", { level: 1, name: "Take cover now" }));
+    await until(async () => (await alarms()).length);
+  } else await comes("it says there's none, and by whom", page.getByText(/^No warnings for Wichita/));
+  await page.waitForTimeout(1500);
+  // Past the menu with the first press.
+  await page.keyboard.press("Tab");
+  check("the first stop leads past the menu", (await focus()) === "a: Skip to the page", await focus());
+  await page.keyboard.press("Enter");
+  check("and there it is", await page.evaluate(() => document.activeElement?.id === "main"), await focus());
+  await screen("Daily");
+  if (warned) {
+    await page.keyboard.press("Tab");
+    check("the next stop is what to do", (await focus()) === "button: What to do now", await focus());
+    await page.keyboard.press("Enter");
+    const steps = page.getByRole("dialog", { name: "Take cover now" });
+    await comes("the steps are a dialog with a name", steps);
+    check("with the steps as a list", (await steps.getByRole("listitem").count()) >= 3);
+    check("the focus is in it", await until(() => page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"))), await focus());
+    await screen("What to do");
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
+    check("and stays in it", await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]")), await focus());
+    await page.keyboard.press("Escape");
+    check("Escape leads back", await until(async () => (await focus()) === "button: What to do now"), await focus());
+    await press(page.getByRole("button", { name: "Read the warning" }));
+    await comes("the full text", page.getByRole("dialog", { name: "Tornado Warning" }).getByText(/capable of producing a tornado/));
+    await screen("Full text");
+    await page.keyboard.press("Escape");
+    check("Escape leads back from it", await until(async () => (await focus()) === "button: Read the warning"), await focus());
+  }
+  const said = await alarms();
+  check(warned ? "the warning is told once" : "no alarm is told", said.length === (warned ? 1 : 0), said);
+  if (warned) check("with what to do", /Tornado Warning until .*Take cover now\. Wichita is inside the warning area\./.test(said[0]?.[1] ?? ""), said);
+
+  // Will it rain today?
+  if (warned) {
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const bar = page.locator("[data-warning-bar]").getByRole("button", { name: /^Take cover now Tornado Warning until / });
+    await comes("scrolled away, the warning stays in sight", bar);
+    await press(bar);
+    check("and leads to the steps", await until(async () => /^dialog: /.test(await focus())), await focus());
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => scrollTo(0, 0));
+    check("back at its block the bar goes", await until(async () => !(await page.locator("[data-warning-bar]").count())));
+  } else check("no bar on an ordinary day", !(await page.locator("[data-warning-bar]").count()));
+  await comes("the hours are a list", page.getByRole("list", { name: "Hourly forecast" }));
+  const hours = page.getByRole("list", { name: "Hourly forecast" }).getByRole("button");
+  check("each hour says its weather", /Rain/i.test((await until(async () => (await hours.count()) > 12)) ? await page.getByRole("list", { name: "Hourly forecast" }).ariaSnapshot() : ""));
+  check("a region says when it rains", (await page.getByRole("region", { name: /rain/i }).count()) > 0);
+  await p.close();
+}
+
+async function radar(browser, warned) {
+  const p = await open(browser, warned ? "Radar, warned" : "Radar, ordinary day", { sky: { warned } });
+  const { page, check, comes, focus, press, screen } = p;
+  const open_ = page.getByRole("button", { name: "Open radar" });
+  if (await comes("the button that opens it", open_)) await press(open_);
+  check("the focus goes along, and the page says its name", await until(async () => /^main: Radar|^tab|^canvas/.test(await focus()) || (await page.evaluate(() => document.activeElement?.id === "main"))), await focus());
+  await comes("the page has its name", page.getByRole("main", { name: "Radar" }));
+  await comes("the map is a region", page.getByRole("region", { name: "Map" }));
+  if (warned) {
+    await comes("the warning is there too", page.getByRole("region", { name: "Official warning: Tornado Warning" }));
+    await comes("and what to do", page.getByRole("button", { name: "What to do" }));
+  } else await comes("it says there's none", page.getByText(/No (storm )?warnings/));
+  await comes("the map can be zoomed without two fingers", page.getByRole("button", { name: "Zoom in" }));
+  const handle = page.getByRole("button", { name: "Expand panel" });
+  if (await comes("the panel can be opened without a drag", handle)) {
+    check("and says that it's closed", (await handle.getAttribute("aria-expanded")) === "false");
+    await press(handle);
+    check("and that it's open", await until(async () => (await page.getByRole("button", { name: /(Expand|Collapse) panel/ }).getAttribute("aria-expanded")) === "true"));
+    check("the focus stays on it", /panel/.test(await focus()), await focus());
+  }
+  await screen("Radar");
+  await p.close();
+}
+
+async function changePlace(browser, warned) {
+  const p = await open(browser, warned ? "Place, warned" : "Place, ordinary day", { sky: { warned } });
+  const { page, check, comes, focus, press, told, screen } = p;
+  const button = page.getByRole("button", { name: /^Location: Wichita/ });
+  await comes("the button says the place and what it does", button);
+  await page.waitForTimeout(1000);
+  await press(button);
+  await comes("the search is a dialog", page.getByRole("dialog", { name: "Search places" }));
+  check("one can type at once", await until(async () => /^combobox/.test(await focus())), await focus());
+  await page.keyboard.type("Moore");
+  await comes("a row is named by its place alone", page.getByRole("option", { name: "Moore, Oklahoma, United States", exact: true }));
+  check("how many there are is told", await until(async () => (await told()).some(([, text]) => /2 places found/.test(text))));
+  await screen("Search");
+  await page.keyboard.press("ArrowDown");
+  check("the arrow keys go through them", (await page.getByRole("listbox", { name: "Results" }).getByRole("option", { selected: true }).getAttribute("aria-label")) === "Moore, Texas, United States");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  check("Enter takes it, and the new place is read out", await until(async () => /^button: Location: Moore, Oklahoma/.test(await focus())), await focus());
+  await press(page.getByRole("button", { name: /^Location: Moore/ }));
+  await page.keyboard.press("Escape");
+  check("Escape leaves without a change", await until(async () => /^button: Location: Moore, Oklahoma/.test(await focus())), await focus());
+  await p.close();
+}
+
+async function notifications(browser, warned) {
+  const p = await open(browser, warned ? "Notifications, warned" : "Notifications, ordinary day", { sky: { warned }, path: "/settings", refuse: true });
+  const { page, check, comes, focus, press, told, screen } = p;
+  const tab = page.getByRole("tab", { name: "General" });
+  await comes("the settings' tabs", tab);
+  if (warned) await comes("the warning is on this page too", page.getByRole("button", { name: /Take cover now Tornado Warning/ }));
+  await page.waitForTimeout(1000);
+  await press(tab, "ArrowRight");
+  const notify = page.getByRole("switch", { name: "Notify me" });
+  await comes("the switch says what it does", notify);
+  await screen("Alerts");
+  await press(notify, "Space");
+  check("a refusal is told", await until(async () => (await told()).some(([, text]) => /^Notifications are blocked/.test(text))), await told());
+  check("and the switch is off again: nobody counts on warnings that never come", (await notify.getAttribute("aria-checked")) === "false");
+  check("the focus stays on the switch", (await page.evaluate(() => document.activeElement?.getAttribute("role"))) === "switch", await focus());
+  check("the switch itself says why nothing comes", /blocked/.test(await notify.evaluate((e) => document.getElementById(e.getAttribute("aria-describedby") ?? "")?.textContent ?? "")));
+  await p.close();
+}
+
+/** A warning that comes while somebody is in a dialog, an unchanged list, and the end of it. */
+async function comesAndGoes(browser) {
+  const sky = { warned: false };
+  const p = await open(browser, "A warning comes and goes", { sky, clock: true });
+  const { page, check, comes, told } = p;
+  /** Small steps: what is told goes after 20 seconds. */
+  const wait = async (seconds, stop = () => false) => {
+    for (let s = 0; s < seconds && !(await stop()); s += 5) {
+      await page.clock.fastForward(5000);
+      await page.waitForTimeout(100);
+    }
+  };
+  await comes("the page", page.getByText(/^No warnings for Wichita/));
+  await wait(15);
+  await page.getByRole("button", { name: /^Location:/ }).click();
+  await comes("the search", page.getByRole("dialog", { name: "Search places" }));
+  sky.warned = true;
+  const inDialog = () => page.evaluate(() => /Tornado Warning/.test(document.querySelector("[aria-modal=true] [role=alert]")?.textContent ?? ""));
+  await wait(120, inDialog);
+  check("the alarm is in the dialog, which hides the rest of the page", await inDialog());
+  check("and it's seen over the dialog", await until(() => page.evaluate(() => { const e = document.querySelector("[data-warning-bar]"); const r = e?.getBoundingClientRect(); return !!r && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })));
+  check("the tab's title begins with it", (await page.title()).startsWith("Tornado Warning"), await page.title());
+  await page.keyboard.press("Escape");
+  await wait(120);
+  const alarms = (await told()).filter(([how]) => how === "alarm");
+  check("told once, however often the list comes", alarms.length === 1, alarms);
+  sky.warned = false;
+  const over = async () => (await told()).some(([how, text]) => how === "calm" && text === "No longer in effect for Wichita: Tornado Warning.");
+  await wait(150, over);
+  check("its end is told", await over(), (await told()).slice(-3));
+  await wait(60);
+  check("and the title is the page's own again", (await page.title()).startsWith("Storm Central"), await page.title());
+  check("and only once", (await told()).filter(([, text]) => /No longer in effect/.test(text)).length === 1);
+  await p.close();
+}
+
+/** The weather service's English words, on a Spanish page: a Spanish voice has to know. */
+async function spanish(browser) {
+  const p = await open(browser, "Spanish", { sky: { warned: true }, language: "es" });
+  const { page, check, comes, told, press } = p;
+  await comes("what to do", page.getByRole("heading", { level: 1, name: "Refúgiate ahora" }));
+  check("the alarm", await until(async () => (await told()).some(([how, text]) => how === "alarm" && /^Aviso de tornado hasta .* Refúgiate ahora\./.test(text))), await told());
+  check("the page's language", await until(() => page.evaluate(() => document.documentElement.lang === "es")));
+  await page.waitForTimeout(1000);
+  await page.keyboard.press("Tab");
+  check("the way past the menu", (await p.focus()) === "a: Ir a la página", await p.focus());
+  for (const name of ["Qué hacer ahora", "Leer el aviso"]) {
+    await press(page.getByRole("button", { name }));
+    await comes(name, page.getByRole("dialog").getByText(/Move to a basement/));
+    const wrongly = await page.evaluate(() => [...document.querySelectorAll("[role=dialog] p")].filter((x) => /\b(the|over|issued by)\b/.test(x.textContent) && x.closest("[lang]").lang !== "en").map((x) => x.textContent.slice(0, 60)));
+    check(`${name}: English words are marked as English`, !wrongly.length, wrongly);
+    await page.keyboard.press("Escape");
+  }
+  await p.close();
+}
+
+/* ---------- */
+
+const server = process.argv[2] ? null : spawn("npx", ["next", "start", "-p", String(PORT)], { stdio: "ignore", detached: true });
+let browser;
+try {
+  if (!(await until(() => fetch(BASE).then((r) => r.ok, () => false), 30_000))) throw new Error(`Nothing answers at ${BASE}. Was it built (npm run build)?`);
+  browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => spanish(browser)];
+  // Three at a time: more, and a slow computer isn't in time.
+  await Promise.all([0, 1, 2].map(async () => {
+    for (let way; (way = ways.shift()); ) await way().catch((err) => wrong.push(`A way stopped: ${err.message.split("\n")[0]}`));
+  }));
+} finally {
+  await browser?.close();
+  if (server) process.kill(-server.pid);
+}
+console.log(wrong.length ? `${wrong.length} of ${checked} checks are wrong:\n${wrong.map((x) => `  ${x}`).join("\n")}` : `All ${checked} checks are right.`);
+process.exitCode = wrong.length ? 1 : 0;

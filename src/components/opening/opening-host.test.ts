@@ -9,11 +9,13 @@ import { Announcer } from "./opening-host";
 
 // Drawn without a browser: effects run right away, and each region is an object with its words.
 const regions = vi.hoisted(() => [] as { textContent: string }[]);
+let dialogs: unknown[] = [];
+const region = vi.hoisted(() => () => ({ textContent: "", cloneNode: () => ({ textContent: "", isConnected: true, remove(this: { isConnected: boolean }) { this.isConnected = false; } }) }));
 vi.mock("react", async (real) => ({
   ...(await real<typeof import("react")>()),
   useEffect: (run: () => void) => void run(),
   useRef: (init: unknown) => {
-    const ref = { current: init === null ? { textContent: "" } : init };
+    const ref = { current: init === null ? region() : init };
     if (init === null) regions.push(ref.current as { textContent: string });
     return ref;
   },
@@ -29,10 +31,12 @@ beforeEach(() => {
   vi.useFakeTimers();
   regions.length = 0;
   looked = [];
+  dialogs = [];
   vi.stubGlobal("document", {
     get visibilityState() {
       return visibility;
     },
+    querySelectorAll: () => dialogs,
     addEventListener: (_: string, f: () => void) => looked.push(f),
     removeEventListener: (_: string, f: () => void) => (looked = looked.filter((x) => x !== f)),
   });
@@ -74,16 +78,26 @@ it("keeps it for when somebody looks, on a page opened in the background", () =>
   expect(alarm.textContent).toContain("Tornado Warning");
 });
 
-it("says in the quiet region, for a while, that a warning lasts longer", () => {
+it("speaks in a dialog that is open, which hides the page's own region from a screen reader", () => {
   visibility = "visible";
-  open("c");
-  vi.advanceTimersByTime(400);
-  regions.length = 0;
-  const alarm = open("d", { until: 60, updates: ["c"] });
-  vi.advanceTimersByTime(400);
-  const [, , calm] = regions;
+  const put: { textContent: string; isConnected: boolean; remove: () => void }[] = [];
+  const dialog = (practice = false) => ({ matches: () => practice, appendChild: (x: (typeof put)[0]) => (put.push(x), x) });
+  dialogs = [dialog()];
+  const alarm = open("in-dialog");
+  const words = () => put.map((x) => x.textContent);
+  vi.advanceTimersByTime(300);
+  // The region first, then its words: ones that come with it aren't read out.
+  expect(words()).toEqual([""]);
+  vi.advanceTimersByTime(200);
+  expect(words()[0]).toContain("Tornado Warning");
   expect(alarm.textContent).toBe("");
-  expect(calm!.textContent).toMatch(/^Tornado Warning now until /);
   vi.advanceTimersByTime(20_000);
-  expect(calm!.textContent).toBe("");
+  expect(put[0]!.isConnected).toBe(false);
+  // The practice isn't told of a real one: it would pass for a part of it.
+  dialogs = [dialog(true)];
+  regions.length = 0;
+  const own = open("in-practice");
+  vi.advanceTimersByTime(600);
+  expect(own.textContent).toContain("Tornado Warning");
+  expect(put).toHaveLength(1);
 });

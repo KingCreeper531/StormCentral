@@ -65,6 +65,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: OPENING_BOOT_SCRIPT }} />
       </head>
       <body className="font-sans">
+        {/* The first stop of the Tab key, seen only then: past the menu to the page, whose first words are the warning's. In
+            both languages, as it's no part of the app's code. */}
+        <a href="#main" className="skip-link">
+          <span lang="en">Skip to the page</span>
+          <span lang="es">Ir a la página</span>
+        </a>
         <Providers>{children}</Providers>
       </body>
     </html>
