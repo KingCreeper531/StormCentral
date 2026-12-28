@@ -1,0 +1,46 @@
+
+1. Under 10 km: 13425 looks, 12 places. Mean error F | A | C; A less than F by; C less than F by
+  all: 1.01 | 1.11 | 1.05; -0.11 (-0.18 to -0.03); -0.05 (-0.12 to 0.02) n=13425
+  January: 0.92 | 0.73 | 0.72; 0.19 (0.12 to 0.26); 0.21 (0.14 to 0.28) n=3520
+  April: 1.04 | 1.20 | 1.15; -0.16 (-0.34 to -0.02); -0.11 (-0.29 to 0.03) n=3417
+  July: 1.01 | 1.14 | 1.07; -0.13 (-0.22 to -0.03); -0.06 (-0.15 to 0.05) n=2926
+  October: 1.04 | 1.37 | 1.27; -0.33 (-0.45 to -0.20); -0.23 (-0.34 to -0.10) n=3562
+  2 or more apart: A nearer in 43.31 (39.10 to 48.08) of 100, 2976 looks
+  2 or more apart: C nearer in 49.21 (44.43 to 54.22) of 100, 2772 looks
+  0-20 min old: A -0.02 (-0.10 to 0.06), C -0.01 (-0.09 to 0.07) less, n=8406
+  20-40 min old: A -0.21 (-0.28 to -0.14), C -0.12 (-0.19 to -0.05) less, n=2640
+  40-76 min old: A -0.30 (-0.38 to -0.22), C -0.11 (-0.18 to -0.05) less, n=2379
+
+2. 10 to 20 km, rain or snow there: 1487 looks, 16 places. Mean error F | A | C; A less than F by; C less than F by
+  all: 1.55 | 1.15 | 1.14; 0.40 (0.26 to 0.59); 0.41 (0.27 to 0.60) n=1487
+  January: 0.90 | 0.66 | 0.66; 0.25 (0.14 to 0.42); 0.25 (0.13 to 0.43) n=717
+  April: 1.23 | 0.76 | 0.73; 0.47 (0.30 to 0.72); 0.50 (0.32 to 0.75) n=478
+  July: 4.54 | 3.71 | 3.71; 0.83 (0.20 to 1.71); 0.83 (0.19 to 1.72) n=223
+  October: 0.76 | 0.69 | 0.68; 0.07 (-0.25 to 0.53); 0.08 (-0.28 to 0.56) n=69
+  2 or more apart: A nearer in 77.29 (69.27 to 85.14) of 100, 251 looks
+  2 or more apart: C nearer in 79.84 (70.56 to 88.00) of 100, 243 looks
+  0-20 min old: A 0.42 (0.26 to 0.64), C 0.42 (0.25 to 0.64) less, n=865
+  20-40 min old: A 0.39 (0.26 to 0.55), C 0.41 (0.27 to 0.57) less, n=393
+  40-76 min old: A 0.32 (0.17 to 0.50), C 0.36 (0.22 to 0.56) less, n=229
+
+2. 10 to 20 km, dry there (shown): 14385 looks, 18 places. Mean error F | A | C; A less than F by; C less than F by
+  all: 1.43 | 1.76 | 1.66; -0.33 (-0.39 to -0.27); -0.24 (-0.29 to -0.17) n=14385
+  January: 1.18 | 1.29 | 1.27; -0.12 (-0.29 to 0.05); -0.10 (-0.28 to 0.07) n=3087
+  April: 1.06 | 1.33 | 1.19; -0.27 (-0.36 to -0.19); -0.14 (-0.21 to -0.06) n=3386
+  July: 2.14 | 2.53 | 2.43; -0.38 (-0.47 to -0.29); -0.29 (-0.36 to -0.20) n=4057
+  October: 1.19 | 1.69 | 1.57; -0.50 (-0.59 to -0.40); -0.38 (-0.48 to -0.28) n=3855
+  2 or more apart: A nearer in 34.76 (31.06 to 38.27) of 100, 3720 looks
+  2 or more apart: C nearer in 37.78 (34.24 to 41.14) of 100, 3216 looks
+  0-20 min old: A -0.30 (-0.36 to -0.23), C -0.29 (-0.36 to -0.22) less, n=5890
+  20-40 min old: A -0.28 (-0.34 to -0.21), C -0.18 (-0.24 to -0.11) less, n=4417
+  40-76 min old: A -0.44 (-0.52 to -0.37), C -0.21 (-0.28 to -0.16) less, n=4078
+
+4. The hours after, under 10 km, and 10 to 20 while something falls: share of the correction left
+  +1 h: 0.6; on April and October less error by 0.11 (0.05 to 0.17), without 1.09
+  +2 h: 0.5; on April and October less error by 0.08 (0.04 to 0.13), without 1.10
+  +3 h: 0.4; on April and October less error by 0.07 (0.03 to 0.11), without 1.12
+  +6 h: 0.3; on April and October less error by 0.03 (0.00 to 0.06), without 1.17
+
+5. Airport 5 or more from the forecast
+  under 10 km: 162 of 13425; airport nearer in 36.42 (23.81 to 50.00); with another airport within 3: 34.15 (13.33 to 57.89) n=41; without: 37.19 (22.34 to 52.99)
+  10 to 20 km, wet: 32 of 1487; airport nearer in 90.62 (64.71 to 98.25); with another airport within 3: 91.67 (68.75 to 100.00) n=24; without: 87.50 (0.00 to 100.00)
