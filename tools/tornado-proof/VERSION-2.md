@@ -25,6 +25,8 @@ None is left out for its result. If path 2 can't read all, the days are taken in
 - *Frozen, 07:30 UTC:* the line stands in `tools/tornado-together/version-2-line.json` (a0378372, SHA-256 191766f0bf05a1518c4fde07c0e49ab477a2bb67ef2cc6fd7684ccccb72ab6f8), read by the keeper. Path 1's rows come from `storms/late-lists/as-counted.parquet`; for condition 4 `real.parquet` goes through the same line, which isn't learned again.
 - *Path 2's models are kept too* (`tools/tornado-early/results/models-4.sha256`, 3ef92bb6c, that list's own SHA-256 a70d5229f8e1248717f9a5e0b0ee840405c6149d22db159031904afee3674dfa). Learned again from the same 438 days, they give version 4's chances on 20 days exactly. The reading of the 188 days began on 2026-12-25 at 09:50 UTC, in the drawn order and without the truth; the 119 stay unread.
 
+**The program** is `tools/tornado-together/once.py` (91e6602c5), read by the keeper on 2026-12-28 09:13 UTC: it asks these conditions and no others.
+
 **Once.** tornado-together counts, the keeper counts again. Nobody looks at outcomes on these days with path 2's or the joined chances before that.
 
 **One version, one count** (added 07:27 UTC, before any of these days was read). The parent session keeps the 119 reserve days unread until two other ideas are through (path 2's ZDR column, *not passed, 07:50 UTC*, and a trial with changed storms). So:
@@ -54,7 +56,7 @@ None is left out for its result. If path 2 can't read all, the days are taken in
 2. If both reach it, the one with more tornadoes before touchdown in the middle is taken. Both together isn't tried.
 3. **One change at most, and once:** the parent session says in writing which list it is, with its checksum, before any of the 119 reserve days is read. After that nothing about version 2 changes any more.
 4. The count on the 307 days is then the one written for ALONE above: tornadoes with a right mark before touchdown at 2.7 marks a day, minus idea 6 alone, 99%, with the same conditions. The line isn't counted there.
-5. The voice speaks on the 307 days from the same models, unchanged, made without seeing an outcome. Days it learned from fall out for both sides, and their number is told first.
+5. The voice speaks on the 307 days from the same models, unchanged, made without seeing an outcome. Days it learned from fall out for both sides, and their number is told first. *Added 2026-12-28 09:13 UTC, before any chance of a voice was seen:* it is asked twice, at the places with path 1's times as counted and at those with the storm lists' real times, because condition 4 needs both. The first decides, the second can only take a pass away.
 6. If neither reaches it, everything stays as written: the line, its number, 5 marks a day.
 
 **Version 1 isn't touched by any of this.** It is frozen, has passed its exam and waits for block 1. A list for version 2 can't go into a block before its count on the 307 days, a run from the raw files, a freeze and an exam. Block 1 opens only after the decision of point 3, so that nothing seen in it can help to choose.
