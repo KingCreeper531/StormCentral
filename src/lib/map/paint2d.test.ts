@@ -37,7 +37,7 @@ describe("evaluate", () => {
 });
 
 describe("paintLayer", () => {
-  const warning = (look: string, emergency = 0) => shape({ id: "1", color: "#ff0000", casing: "#ffffff", look, emergency });
+  const warning = (look: string, emergency = 0, quiet = 0) => shape({ id: "1", color: "#ff0000", casing: "#ffffff", look, emergency, quiet });
   const paint = (shapes: Shape[], zoom = 8) => {
     const c = canvas();
     for (const l of warningLayers([])) paintLayer(c.ctx, l as unknown as BaseLayer, shapes, zoom);
@@ -56,6 +56,11 @@ describe("paintLayer", () => {
     // Watches and advisories: a light wash with a thin edge. Discussions: an outline, nothing inside.
     expect(paint([warning("area")]).map((d) => [d.how, d.width])).toEqual([["fill", undefined], ["line", 1.2]]);
     expect(paint([warning("outline")]).map((d) => [d.how, d.width])).toEqual([["line", 2]]);
+    // An advisory's edge steps back from afar, and no other's does.
+    const edge = (zoom: number, quiet: number) => paint([warning("area", 0, quiet)], zoom).filter((d) => d.how === "line").map((d) => [d.width, d.alpha].map((n) => Number(n!.toFixed(3))))[0];
+    expect([3, 4, 7.5, 8, 12].map((z) => edge(z, 1))).toEqual([[0.7, 0.5], [0.7, 0.5], [1.137, 0.85], [1.2, 0.85], [1.2, 0.85]]);
+    expect([4, 5, 6.5, 8].map((z) => edge(z, 0))).toEqual([[1.1, 0.85], [1.1, 0.85], [1.15, 0.85], [1.2, 0.85]]);
+    expect([4, 6.5, 8].map((z) => paint([warning("storm")], z).at(-1)!).map((d) => [Number(d.width!.toFixed(3)), d.alpha])).toEqual([[2, 1], [2.8, 1], [3.6, 1]]);
     // Not official: dashed.
     expect(paint([warning("spotter")]).at(-1)!.dash).toEqual([5.2, 3.12]);
     // What something else draws.

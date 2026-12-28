@@ -1,5 +1,6 @@
 import type { FeatureCollection } from "geojson";
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
+import { alertCategory } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { casingFor } from "@/lib/map-mark-colors";
 import { byDanger, isTornadoNow } from "@/lib/warning-advice";
@@ -26,6 +27,19 @@ const SPOTTER_SHORT: Record<string, string> = {
   "Spotter Significant Weather Advisory": "SWA",
 };
 
+/** Watches for what kills: as clear from afar as a warning. */
+const LOUD_WATCH = /^(?:Tornado|Severe Thunderstorm|Hurricane|Typhoon|Tropical Storm|Storm Surge|Tsunami) Watch$/;
+/**
+ * Whose edges step back over the country (`width`): advisories, statements and most watches cover it zone by zone
+ * on any winter day, and a storm warning has to be found between them. By name: the sea's are one category, whether
+ * advisory or warning. No warning and nothing with "emergency" in its name is ever quiet.
+ */
+export function isQuiet({ event, category }: Pick<WeatherAlert, "event" | "category">): boolean {
+  if (/warning|emergency/i.test(event) || LOUD_WATCH.test(event)) return false;
+  const kind = category ?? alertCategory(event);
+  return kind === "advisory" || kind === "statement" || kind === "watch" || (kind === "marine" && /(?:Advisory|Statement|Watch)$/.test(event));
+}
+
 /** The polygons as the map's layers read them (warnings-style). */
 export const warningFeatures = (alerts: WeatherAlert[], elsewhere?: ReadonlySet<string>): FeatureCollection => ({
   type: "FeatureCollection",
@@ -42,6 +56,7 @@ export const warningFeatures = (alerts: WeatherAlert[], elsewhere?: ReadonlySet<
         color: a.color,
         casing: casingFor(a.color),
         look,
+        quiet: look === "area" && isQuiet(a) ? 1 : 0,
         emergency: a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS") ? 1 : 0,
         order: LAYER_ORDER[look] * 10_000 + (isTornadoNow(a) ? 1_000 : 0) + a.rank,
         label: look === "spotter" ? `SPOTTER ${SPOTTER_SHORT[a.event] ?? ""}`.trim() : "",
@@ -50,16 +65,22 @@ export const warningFeatures = (alerts: WeatherAlert[], elsewhere?: ReadonlySet<
 });
 
 const EMERGENCY: ExpressionSpecification = ["==", ["get", "emergency"], 1];
-/** A width that grows from the far view, where warnings are small, to the near one, `extra` px more for the casing. */
+const QUIET: ExpressionSpecification = ["==", ["get", "quiet"], 1];
+/**
+ * A width that grows from the far view, where warnings are small, to the near one, `extra` px more for the casing. Between
+ * zoom 4 and 8 a quiet edge (`isQuiet`) comes up to any other's.
+ */
 const width = (extra: number): ExpressionSpecification => [
   "interpolate",
   ["linear"],
   ["zoom"],
-  5,
-  ["match", ["get", "look"], "storm", ["case", EMERGENCY, 3.2 + extra * 0.8, 2 + extra * 0.8], "outline", 1.8 + extra * 0.8, 1.1 + extra * 0.8],
-  8,
-  ["match", ["get", "look"], "storm", ["case", EMERGENCY, 4.8 + extra, 3.6 + extra], "outline", 2 + extra, 1.2 + extra],
-];
+  ...[4, 5, 8].flatMap((zoom) => {
+    const near = Math.max(0, (zoom - 5) / 3);
+    const w = (far: number, close: number) => far + (close - far) * near + extra * (0.8 + 0.2 * near);
+    return [zoom, ["match", ["get", "look"], "storm", ["case", EMERGENCY, w(3.2, 4.8), w(2, 3.6)], "outline", w(1.8, 2), ["case", QUIET, w(0.7 + (zoom - 4) / 8, 1.2), w(1.1, 1.2)]]];
+  }),
+] as unknown as ExpressionSpecification;
+const EDGE: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 4, ["match", ["get", "look"], "area", ["case", QUIET, 0.5, 0.85], 1], 7.5, ["match", ["get", "look"], "area", 0.85, 1]];
 
 /** What's more dangerous lies on top, whenever it came. */
 const ORDER: ExpressionSpecification = ["get", "order"];
@@ -105,7 +126,7 @@ export const warningLayers = (font: string[]): LayerSpecification[] => [
     source: WARNINGS_SRC,
     filter: ["match", ["get", "look"], ["storm", "area", "outline"], true, false],
     layout: { "line-join": "round", ...ORDER_LINE },
-    paint: { "line-color": ["get", "color"], "line-width": width(0), "line-opacity": ["match", ["get", "look"], "area", 0.85, 1] },
+    paint: { "line-color": ["get", "color"], "line-width": width(0), "line-opacity": EDGE },
   },
   {
     id: "warn-spotter-casing",
