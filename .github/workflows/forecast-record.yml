@@ -2,13 +2,13 @@
 # said before with what was measured there (record/README.md has the rules). The files go to the forecast-record-data
 # branch, which holds only them and two vercel.json files that turn Vercel off for it: a run never touches main or
 # starts a deploy. The app reads record.json from there.
-# A source that is down is a warning on the run's page and a gap in the record, and mails nobody. The run fails only when
-# nothing could be saved three days in a row.
+# A source that is down is a warning on the run's page and a gap in the record. The run fails, once the files are out, when
+# nothing could be saved three days in a row, and from 20:00 UTC on when fewer than nine airports in ten have ours that day.
 name: Forecast record
 on:
   schedule:
     # 9:20 AM and 12:50 PM Eastern in winter (an hour later in summer). The second one adds only what the first one missed.
-    # GitHub starts them hours late or not at all: an outside timer starts it at 3:05 and 4:05 PM too (shorts/cron-job-org.ts).
+    # GitHub starts them hours late or not at all: an outside timer starts it at 2:05 and 4:05 PM too (shorts/cron-job-org.ts).
     - cron: "20 14 * * *"
     - cron: "50 17 * * *"
   workflow_dispatch:
@@ -67,3 +67,6 @@ jobs:
       - name: Nothing saved for three days
         run: |
           if [ -e "$RUNNER_TEMP/record-failed" ]; then echo "::error::No forecast was saved three days in a row."; exit 1; fi
+      - name: Too few airports today
+        run: |
+          if [ -e "$RUNNER_TEMP/record-short" ]; then echo "::error::$(cat "$RUNNER_TEMP/record-short")"; exit 1; fi

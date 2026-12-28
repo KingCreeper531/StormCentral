@@ -18,7 +18,10 @@ the page says from which day on the new one counts, as long as days from before 
 
 - **When:** once a day, at about 14:20 UTC (9:20 AM Eastern, 6:20 AM Pacific). A second run at 17:50 UTC only adds
   what the first one couldn't get. GitHub starts both late or, now and then, not at all, so an outside timer starts the job at
-  3:05 and 4:05 PM Eastern as well (`shorts/cron-job-org.ts`). Nothing is saved after 23:00 UTC. Each day's file says when it was saved.
+  2:05 and 4:05 PM Eastern as well (`shorts/cron-job-org.ts`). Nothing is saved after 23:00 UTC. Each day's file says when it was saved
+  (`saved`, one time for each run) and which airports' own forecast came from a later run than the first (`later`).
+  December 28, 2026 has two times and no `later` yet: 56 airports are from the first (as in commit 947b1dc91 of the data branch), the
+  42 others from the second (615ac0bfe). Both runs were started by hand, because GitHub had started none.
 - **Ours:** the app's best match, through the app's own code (`src/lib/us-mix.ts`, `src/lib/day-chance.ts`). The job
   asks Open-Meteo only for the figures these need for a high, a low and a chance of rain. `record/ours.test.ts` checks
   that this gives the same result as the app's whole request.
@@ -81,6 +84,6 @@ On the branch `forecast-record-data`, never on main:
 | `../src/lib/forecast-record.ts` | The counting |
 
 At most 900 Open-Meteo calls a day are made, counted over all runs; all airports take 561, the rest is for requests that failed. A source that is down makes a warning in the run;
-the run fails only when no forecast could be saved three days in a row.
+the run fails when no forecast could be saved three days in a row, and from 20:00 UTC on when fewer than nine airports in ten have ours that day.
 
 Try it: `npx tsx record/main.ts` writes to `record/out/`.

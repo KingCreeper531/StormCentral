@@ -73,9 +73,9 @@ const PLANS: Plan[] = [
   { name: "storm outlook", workflow: "auto-outlook.yml", inputs: {}, hours: EVERY, minutes: [8, 26] },
   // Every hour: videos that had no voice to read them, or that YouTube didn't take (retry.ts).
   { name: "retry", workflow: "youtube-retry.yml", inputs: {}, hours: EVERY, minutes: [25] },
-  // 20:05 and 21:05 UTC in winter, an hour earlier in summer: GitHub's own two starts can both be dropped, and nothing is
-  // saved after 23:00 UTC (record/run.ts). A day that's whole already is left as it is; the later one is for when this one fails.
-  { name: "forecast record", workflow: "forecast-record.yml", inputs: {}, hours: [15, 16], minutes: [5] },
+  // 19:05 and 21:05 UTC in winter, an hour earlier in summer: GitHub's own two starts can both be dropped, and nothing is
+  // saved after 23:00 UTC (record/run.ts). Each adds only the airports that are missing; the last fails when it's too few.
+  { name: "forecast record", workflow: "forecast-record.yml", inputs: {}, hours: [14, 16], minutes: [5] },
   // Every hour, away from GitHub's own 27th minute. Still one estimate an hour (research/next-hour/record.py).
   { name: "next hour record", workflow: "next-hour-record.yml", inputs: {}, hours: EVERY, minutes: [50] },
 ];

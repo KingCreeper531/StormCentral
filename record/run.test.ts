@@ -177,6 +177,33 @@ describe("a run", () => {
     expect(r.forecasts).toMatchObject({ ours: {}, trouble: [expect.stringContaining("503")] });
   });
 
+  it("says which airports came from a later run, and which from none", async () => {
+    const some = (upTo: number, now: number) => net({ now, meteo: (url, n) => (n > upTo ? down() : each(url.searchParams.get("latitude")!.split(","), place)) }).tools;
+    const a = (await runOnce(stations, empty(), some(2, AT))).forecasts!;
+    expect(a).not.toHaveProperty("later");
+    const b = (await runOnce(stations, { saved: [a], measured: [] }, some(2, AT + 3 * HOUR * 1000))).forecasts!;
+    const c = (await runOnce(stations, { saved: [b], measured: [] }, net({ now: AT + 5 * HOUR * 1000 }).tools)).forecasts!;
+    expect(c.saved).toHaveLength(3);
+    expect(Object.keys(c.ours).filter((id) => !(id in c.later!))).toEqual(Object.keys(a.ours));
+    expect(Object.keys(c.later!).filter((id) => c.later![id] === 1)).toEqual(Object.keys(b.ours).filter((id) => !(id in a.ours)));
+    expect(Object.values(c.later!).filter((n) => n === 2)).toHaveLength(30 - 2 * TOGETHER);
+  });
+
+  it("a day with too few airports fails the last run, not the ones before it", async () => {
+    const at = (time: string) => Date.parse(`${TODAY}T${time}:00Z`);
+    const short = async (time: string, had: number) => {
+      const ours = Object.fromEntries(stations.slice(0, had).map((s) => [s.id, [[41, 40, 0]]])) as SavedDay["ours"];
+      return (await runOnce(stations, { saved: [{ ...savedOn(TODAY), ours, saved: ["x"] }], measured: [] }, net({ now: at(time), meteo: down }).tools)).short;
+    };
+    expect(await short("19:05", 5)).toBeNull();
+    expect(await short("21:05", 5)).toBe(5);
+    expect(await short("21:05", 26)).toBe(26);
+    expect(await short("21:05", 27)).toBeNull();
+    // Too late to save anything: the day is as short as it was.
+    expect(await short("23:10", 5)).toBe(5);
+    expect((await runOnce(stations, empty(), net({ now: at("21:05") }).tools)).short).toBeNull();
+  });
+
   it("the Weather Service being down leaves ours saved", async () => {
     const { tools, json, warnings } = net({ nws: down });
     const r = await runOnce(stations, empty(), tools);

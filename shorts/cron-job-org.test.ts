@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { desiredJobs, firstSecret, KEY_NAMES, syncJobs } from "./cron-job-org";
-import { FROM_H, TO_H } from "../record/run";
+import { FROM_H, LAST_H, TO_H } from "../record/run";
 
 describe("cron-job.org setup", () => {
   const jobs = desiredJobs("KingCreeper531/StormCentral", "ghp_x");
@@ -61,6 +61,8 @@ describe("cron-job.org setup", () => {
       expect(h + behind).toBeGreaterThanOrEqual(FROM_H);
       expect(h + behind + (minutes[0]! + 45) / 60).toBeLessThan(TO_H);
     }
+    // Only the last one may fail for a short day: after the others there's another.
+    for (const behind of [4, 5]) expect(hours.map((h) => h + behind >= LAST_H)).toEqual([false, true]);
   });
 
   it("updates the jobs it made before, creates the rest and deletes ones no longer wanted", async () => {

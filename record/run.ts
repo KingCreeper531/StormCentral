@@ -46,6 +46,9 @@ const READ_AFTER = 2;
 const READ_UNTIL = 10;
 /** Days with nothing saved in a row before the run fails, today included. */
 export const TOO_MANY = 3;
+/** Ours for fewer than this share of the airports is a short day. From this UTC hour on the run then fails, so that somebody looks: before it, the outside timer starts another (shorts/cron-job-org.ts). */
+export const ENOUGH = 0.9;
+export const LAST_H = 20;
 
 /** With the reason underneath: "fetch failed" alone doesn't say whether it was the name, the connection or the time. */
 const why = (err: unknown) => {
@@ -134,6 +137,8 @@ export interface Outcome {
   record: RecordFile;
   /** No forecast saved for `TOO_MANY` days in a row. */
   failed: boolean;
+  /** How many airports have ours today, when that's too few and no other start is due any more. */
+  short: number | null;
 }
 
 export async function runOnce(stations: readonly Station[], store: Store, tools: Tools): Promise<Outcome> {
@@ -151,7 +156,10 @@ export async function runOnce(stations: readonly Station[], store: Store, tools:
     const day: SavedDay = old ? structuredClone(old) : { day: today, saved: [], calls: 0, formula: MIX_FORMULA, ours: {}, nws: {} };
     const whole = stations.every((s) => any(day.ours[s.id]) && any(day.nws[s.id]));
     if (!whole) {
+      const had = new Set(stations.filter((s) => any(day.ours[s.id])).map((s) => s.id));
       const trouble = (await Promise.all([saveOurs(day, stations, tools), saveNws(day, stations, tools)])).flat();
+      const added = stations.filter((s) => !had.has(s.id) && any(day.ours[s.id]));
+      if (day.saved.length && added.length) day.later = { ...day.later, ...Object.fromEntries(added.map((s) => [s.id, day.saved.length])) };
       trouble.forEach(tools.warn);
       day.saved.push(new Date(start).toISOString());
       if (trouble.length) day.trouble = trouble;
@@ -180,5 +188,6 @@ export async function runOnce(stations: readonly Station[], store: Store, tools:
   const record = countRecord(airports, saved, [...store.measured, ...measured], today, new Date(tools.now()).toISOString());
   const savedNow = !!forecasts && Object.keys(forecasts.ours).length > 0;
   const failed = running && (before.every((d) => !has(d)) || (hour >= SECOND_H && !!forecasts && !savedNow && before.slice(0, TOO_MANY - 1).every((d) => !has(d))));
-  return { forecasts, measured, record, failed };
+  const ours = Object.values(saved.find((s) => s.day === today)?.ours ?? {}).filter(any).length;
+  return { forecasts, measured, record, failed, short: hour >= LAST_H && ours < ENOUGH * stations.length ? ours : null };
 }
