@@ -81,8 +81,8 @@ export const ALERTS: Record<string, string> = {
   "How far ahead": "Con cuánta anticipación",
   "Up to 1 hour ahead": "Hasta 1 hora antes",
   "Up to {n} min ahead": "Hasta {n} min antes",
-  "A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time":
-    "Una tormenta fuerte en el radar (granizo, rotación o núcleo intenso) que llegará a un lugar vigilado en menos de una hora, con su hora de llegada",
+  "A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time. One that looks like only rain or snow isn't told, so a storm can be missed.":
+    "Una tormenta fuerte en el radar (granizo, rotación o núcleo intenso) que llegará a un lugar vigilado en menos de una hora, con su hora de llegada. No se avisa de una que parece ser solo lluvia o nieve, así que puede faltar alguna tormenta.",
   "Morning briefing": "Resumen matutino",
   "Briefing time": "Hora del resumen",
   "Lightning nearby": "Rayos cerca",

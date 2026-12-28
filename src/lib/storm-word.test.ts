@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
 import { overheadLine, type Speaking } from "./opening";
 import { overCells } from "./storm-eta";
-import { mayBeNone } from "./storm-word";
+import { lowLiquid, mayBeNone } from "./storm-word";
 
 const NOW = Date.parse("2026-12-28T15:00:00Z");
 const HERE = { lat: 40.52, lon: -78.39 };
@@ -31,5 +31,13 @@ describe("what may be no storm", () => {
       expect(line).not.toMatch(/storm|heavy|thunder/i);
     }
     expect(overheadLine("maybe", false, say)).toBe("A storm may be over you now.");
+  });
+});
+
+describe("a storm on its way with little liquid", () => {
+  const of = (...more: Partial<StormCell>[]) => lowLiquid(more.map((m) => ({ ...echo, ...m })));
+  it("is what every radar has of it", () => {
+    expect([of({ vil: 4 }), of({ vil: 5 }), of({ vil: 9 }), of({ vil: 10 }), of({ vil: null })]).toEqual(["echo", "quiet", "quiet", null, null]);
+    expect([of({ vil: 4 }, { vil: 6 }), of({ vil: 4 }, { vil: 12 }), of({ vil: 4 }, { vil: 4, meso: 5 }), of()]).toEqual(["quiet", null, null, null]);
   });
 });

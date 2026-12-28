@@ -22,7 +22,8 @@ vi.mock("@/lib/feeds/hazards", () => ({ hazardsFeed: { load: (sp: URLSearchParam
 
 let freezing: number | null = null;
 let flash: boolean | null = null;
-vi.mock("@/lib/server/freezing-level", () => ({ freezingLevelM: async () => freezing }));
+let air: number | null = null;
+vi.mock("@/lib/server/freezing-level", () => ({ freezingLevelM: async () => freezing, airF: async () => air }));
 vi.mock("@/lib/server/glm", () => ({ glmNear: async () => flash }));
 
 const get = async (q: string) => {
@@ -120,6 +121,36 @@ describe("GET /api/storm-eta", () => {
     expect(body.turning).toHaveLength(1);
     cells = [arriving];
     expect(((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms[0]!.turns).toBeUndefined();
+  });
+
+  it("sends no notification for what is most likely only rain, and calls it that in the cold, only when all of it is known", async () => {
+    const rain = { ...arriving, tvs: null, meso: null, maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 52, vil: 4 };
+    const said = async (...list: object[]) => {
+      cells = list as StormCell[];
+      return ((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms.map((s) => (s.echo ? "echo" : s.quiet ? "quiet" : "storm")).join();
+    };
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    [air, flash] = [41, false];
+    expect(await said(rain)).toBe("echo");
+    expect(await said({ ...rain, vil: 7 })).toBe("quiet");
+    for (const more of [{ vil: 10 }, { vil: null }, { maxHailIn: 0.5 }, { severeHailProb: 30 }, { tvs: "TVS" }]) expect(await said({ ...rain, ...more }), JSON.stringify(more)).toBe("storm");
+    for (const warm of [50, null]) {
+      air = warm;
+      expect(await said(rain)).toBe("quiet");
+    }
+    air = 41;
+    for (const seen of [true, null]) {
+      flash = seen;
+      expect(await said(rain)).toBe("storm");
+    }
+    flash = false;
+    warnings = () => Promise.reject(new Error("down"));
+    expect(await said(rain)).toBe("storm");
+    // Five of them don't keep a storm behind them from its notification.
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    const row = Array.from({ length: 6 }, (_, i) => ({ ...rain, id: `TLX-B${i}`, stormId: `B${i}`, ...destination(HOME, 270, 10 + 5 * i), vil: i < 5 ? 4 : 30 }));
+    expect(await said(...row)).toBe("echo,echo,echo,echo,echo,storm");
+    [air, flash] = [null, null];
   });
 
   it("still refuses a request without a place", async () => {

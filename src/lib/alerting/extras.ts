@@ -423,7 +423,8 @@ export async function checkStorms(cfg: WatchConfig, io: ExtrasIO): Promise<AppNo
   const seen = readJson<Record<string, Note>>(io, STORMS_KEY, {});
   const sent: AppNotification[] = [];
   for (const place of watchedPlaces(cfg)) {
-    const storms: IncomingStorm[] = await fetchStorms(place.lat, place.lon).catch(() => []);
+    // Not of one that is most likely only rain or snow (lib/storm-word): half of these notifications came for nothing, in winter more.
+    const storms: IncomingStorm[] = (await fetchStorms(place.lat, place.lon).catch(() => [])).filter((x) => !x.quiet);
     const told = (x: IncomingStorm) => {
       // Also under the name another radar gives it: which one stands for the storm can change from look to look.
       const before = [x.id, ...(x.also ?? [])].flatMap((id) => toldOf(seen, place, `:${id}`, now, STORM_REPEAT_MS));

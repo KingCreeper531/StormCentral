@@ -23,6 +23,32 @@ export const LOW_FREEZING_M = 8000 * 0.3048;
 /** 10 miles, as counted. */
 export const FLASH_KM = 16.1;
 
+type Seen = Pick<StormCell, "tvs" | "meso" | "maxHailIn" | "severeHailProb">;
+const plain = (c: Seen): boolean => !isRotating(c) && (c.maxHailIn ?? 0) < 0.5 && (c.severeHailProb ?? 0) < 30;
+
 /** By what the radar's list says of it alone, it may be no storm: nothing but a strong echo with a low top. */
-export const mayBeNone = (c: Pick<StormCell, "tvs" | "meso" | "maxHailIn" | "severeHailProb" | "topKft">): boolean =>
-  !isRotating(c) && (c.maxHailIn ?? 0) < 0.5 && (c.severeHailProb ?? 0) < 30 && c.topKft != null && c.topKft < LOW_TOP_KFT;
+export const mayBeNone = (c: Seen & Pick<StormCell, "topKft">): boolean => plain(c) && c.topKft != null && c.topKft < LOW_TOP_KFT;
+
+/*
+ * The same for one that is on its way (branch question-storm-on-its-way, research/storm-on-its-way). Of what the page and
+ * the notifications called a storm heading for a place, half had lightning, thunder or a report there until 30 minutes
+ * after its time; from December to February a third and less. The best sign is lightning at the storm itself.
+ * - The page doesn't call it a storm where its liquid is under 5, it's under 50 °F at the place and no flash was seen
+ *   within 20 miles of the storm in the last 15 minutes. On days of 2026 kept for the test that took the word from 75 of
+ *   100 false ones below 50 °F, and from none of 100 real ones (6 of 100 below 50 °F, of only 15).
+ * - No notification for one with a liquid under 10 and no such flash. That took away 95 of 100 false ones below 50 °F
+ *   and 72 at all temperatures, and 5 of 100 real ones: 18 below 50 °F (of 66), 13 on days of big winter storms.
+ * An official warning, rotation and hail always keep both, and so does whatever isn't known.
+ */
+/** kg/m². */
+const QUIET_LIQUID = 10;
+const ECHO_LIQUID = 5;
+export const ECHO_F = 50;
+/** 20 miles, as counted. */
+export const STORM_FLASH_KM = 32.2;
+
+/** What may be done with a storm on its way, by all radars' entries of it alone. Lightning, and for "echo" the temperature, are still to be asked. */
+export function lowLiquid(entries: readonly (Seen & Pick<StormCell, "vil">)[]): "echo" | "quiet" | null {
+  if (!entries.length || !entries.every((c) => plain(c) && c.vil != null && c.vil < QUIET_LIQUID)) return null;
+  return entries.every((c) => c.vil! < ECHO_LIQUID) ? "echo" : "quiet";
+}

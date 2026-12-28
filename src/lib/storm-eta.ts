@@ -54,6 +54,10 @@ export interface IncomingStorm {
   onlyRain?: true;
   /** From the server, for the notifications: it turns, but not so that it may lead as a rotating storm (`turning` has it too). */
   turns?: true;
+  /** From the server alone: too little speaks for a storm to send a notification (lib/storm-word). */
+  quiet?: true;
+  /** The same for the page: it's rain or snow, by the radar. Then it's `quiet` too. */
+  echo?: true;
 }
 
 /**
@@ -90,6 +94,8 @@ export interface PassingStorm {
   unwarned?: true;
   hailUnseen?: true;
   over?: number;
+  /** Only of one that arrives. */
+  echo?: undefined;
 }
 
 export interface StormEtaResponse {

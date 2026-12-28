@@ -853,6 +853,9 @@ export const RADAR: Record<string, string> = {
   "Farther than {distance} ({n})": "A más de {distance} ({n})",
   "This list isn't up to date. Newer storms may be missing.": "Esta lista no está al día. Pueden faltar tormentas más recientes.",
   // storms-near.ts
+  "Rain or snow is coming toward you, by the radar, in about {n} min.": "Lluvia o nieve viene hacia ti, según el radar, en unos {n} min.",
+  "Rain or snow is coming toward you, by the radar, near you within the hour.": "Lluvia o nieve viene hacia ti, según el radar, cerca de ti en menos de una hora.",
+  "Rain or snow is coming toward you, by the radar, near you within the hour, maybe soon.": "Lluvia o nieve viene hacia ti, según el radar, cerca de ti en menos de una hora, quizá pronto.",
   "A storm is coming toward you, near you within the hour.": "Una tormenta viene hacia ti, cerca de ti en menos de una hora.",
   "A storm is coming toward you, near you within the hour, maybe soon.": "Una tormenta viene hacia ti, cerca de ti en menos de una hora, quizá pronto.",
   "{n} storms are coming toward you, the first within the hour, maybe soon.": "{n} tormentas vienen hacia ti, la primera en menos de una hora, quizá pronto.",
