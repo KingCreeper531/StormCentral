@@ -805,10 +805,10 @@ describe("checkRules", () => {
     });
     it("doesn't call out to fish under what is out for the water beside a harbor town, which its own list lacks", async () => {
       const at = { onset: iso(-1), ends: iso(14), expires: iso(14) };
-      const sent = async (sea: () => Promise<WeatherAlert[]>, [metric, op, value]: readonly [string, string, number] = rules[1], own: WeatherAlert[] = [], where = { ...place, name: "Monterey, CA", lat: 36.6, lon: -121.894 }, canada?: boolean | null, timezone = calm.timezone) => {
+      const sent = async (sea: () => Promise<WeatherAlert[]>, [metric, op, value]: readonly [string, string, number] = rules[1], own: WeatherAlert[] = [], where = { ...place, name: "Monterey, CA", lat: 36.6, lon: -121.894 }, canada?: boolean | null, timezone = calm.timezone, partial?: true) => {
         const { io } = fakeIO({});
         let asked = 0;
-        Object.assign(io, { fetchForecast: async () => ({ ...calm, timezone }), fetchAlerts: async () => own, fetchAtSea: async () => (asked++, { alerts: await sea(), canada }) });
+        Object.assign(io, { fetchForecast: async () => ({ ...calm, timezone }), fetchAlerts: async () => own, fetchAtSea: async () => (asked++, { alerts: await sea(), canada, partial }) });
         const c = { ...cfg(), places: [where], drone: { altitudeM: 100, profileId: "" }, rules: [{ id: "r", placeId: "home", metric, op, value, hours: 12, enabled: true }] } as unknown as WatchConfig;
         const first = (await checkRules(c, io)).sent.length;
         await checkRules(c, io);
@@ -824,6 +824,8 @@ describe("checkRules", () => {
       const halifax = { ...place, name: "Halifax", lat: 44.65, lon: -63.57 };
       for (const [canada, told] of [[true, [1, 1]], [false, [0, 2]], [null, [0, 2]]] as const) expect(await sent(async () => [], rules[1], [], halifax, canada, "America/Halifax"), `${canada}`).toEqual(told);
       expect(await sent(async () => [], rules[1], [], undefined, false)).toEqual([1, 1]);
+      // Nor while one may be missing in the list.
+      expect(await sent(async () => [], rules[1], [], undefined, undefined, calm.timezone, true)).toEqual([0, 2]);
       // It speaks of the first good hour after it.
       expect((await sent(async () => [alert("s", "Small Craft Advisory", { ...at, ends: iso(3), expires: iso(3) })]))[0]).toBe(1);
       // For flying a gale off the beach counts, as on its page, and nothing that is about the water alone.
