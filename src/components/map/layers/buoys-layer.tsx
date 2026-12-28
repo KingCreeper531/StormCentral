@@ -6,7 +6,8 @@ import type { Buoy } from "@/lib/feeds/buoys";
 import { SLOTS } from "../map-view";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
-import { BUOY_SELECTED_SRC, buoyFeature, buoyLayers, BUOYS_SRC, buoySelectedLayers } from "./marine-style";
+import { BUOY_SELECTED_SRC, BUOYS_SRC } from "./marine-style";
+import { buoyFeature, buoyLayers, buoySelectedLayers } from "./buoys-style";
 
 /**
  * NOAA NDBC buoys and coastal stations: a dot per station coloured by its

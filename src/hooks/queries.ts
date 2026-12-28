@@ -29,7 +29,6 @@ import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
 import { knownAt, newest } from "@/lib/warnings-age";
 import { joinHazards, keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
-import type { NewsResponse } from "@/lib/feeds/news";
 import type { WeatherAlert } from "@/lib/api/types";
 import { hearAnswer } from "@/lib/device-clock";
 import { trueNow } from "@/lib/feeds/true-time";
@@ -258,22 +257,10 @@ export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | u
 }
 
 /** An answer for the whole country, as the newest that is known of it. */
-const takeNational = (client: QueryClient) => (answer: AlertsResponse) => {
+export const takeNational = (client: QueryClient) => (answer: AlertsResponse) => {
   hearAnswer(answer);
   return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
 };
-
-const askingCountry = new WeakSet<QueryClient>();
-/** Asks for the country's list without waiting for its turn, nor for one kept from a moment ago. One that fails changes nothing: the next turn asks again. */
-export async function askNationalNow(client: QueryClient): Promise<void> {
-  if (askingCountry.has(client)) return;
-  askingCountry.add(client);
-  const take = takeNational(client);
-  const put = (answer: AlertsResponse) => void client.setQueryData(qk.nationalAlerts, take(answer));
-  await getJson<AlertsResponse>("/api/alerts?scope=national&now=1", { timeoutMs: 25_000, helpings: { part: put } })
-    .then(put, () => {})
-    .finally(() => askingCountry.delete(client));
-}
 
 export function useNationalAlerts(force = false) {
   const hydrated = useAppStore((s) => s.hydrated);
@@ -345,16 +332,6 @@ export function useHazards(enabled: boolean, us = true) {
       staleTime: ({ state: { data } }: { state: { data?: HazardsResponse } }) => (data?.part ? 0 : 45_000),
     })),
     combine: joinHazards,
-  });
-}
-
-/** The newest weather stories (refreshed every 10 minutes while the page is open). */
-export function useNews() {
-  return useQuery({
-    queryKey: qk.news,
-    queryFn: ({ signal }) => getJson<NewsResponse>("/api/news", { signal, timeoutMs: 25_000 }),
-    refetchInterval: 10 * 60_000,
-    staleTime: 5 * 60_000,
   });
 }
 
