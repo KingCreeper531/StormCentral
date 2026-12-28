@@ -1,5 +1,6 @@
 /** A trip as the page shows it, from what the drive server and the warnings say. Pure; the names of towns are put in by who has them. */
 import type { WeatherAlert } from "../api/types";
+import type { Crossing } from "../water-marks/crossings";
 import { alertCategory, calledEvent } from "../alerts";
 import type { AirportNow } from "../aviation/now";
 import type { LatLon, PolygonalGeometry } from "../geo";
@@ -8,6 +9,7 @@ import { abroadOn } from "./abroad";
 import { alertsAlong, type AlertAlong, type DrivePoint, endOf, hasOutline } from "./alerts-along";
 import type { DriveAnswer } from "./answer";
 import { closedOn, NOT_PLACED } from "./closures";
+import { type Flooding, floodingAlong, isFlashFlood } from "./flooding";
 import { type Kind, kindsOf, NO_FORECAST, weigh, WEIGHT } from "./kinds";
 import { type Reported, reportedAlong } from "./reported";
 
@@ -83,6 +85,8 @@ export interface Trip {
   over: TripWarning[];
   /** What airports beside the way report right now, for the part they reach within the hour (reported.ts). */
   reported: Reported[];
+  /** Roads that go under water, where a flash flood warning is out on the way (flooding.ts); null without one. */
+  flooding: Flooding | null;
   /** Some warnings couldn't be had: then none of the lists says that there are no others. */
   incomplete: boolean;
   /** Countries the way goes through where nobody's warnings are looked at. As with `incomplete`, no list is the whole one then. */
@@ -190,6 +194,8 @@ export interface WarningsNow {
   exact?: (a: WeatherAlert) => PolygonalGeometry | null;
   /** What every airport reports, where that's known. */
   airports?: readonly AirportNow[] | null;
+  /** The roads that go under water. Only asked for where a flash flood warning is on the way. */
+  crossings?: () => Promise<readonly Crossing[]>;
 }
 
 /** The second: the places somebody asked for, which may lie far from the first and last road there is. */
@@ -226,6 +232,10 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
   const over = byName(out.filter((x) => !isAct(x.alert) && !later.has(x.alert)), zoneAt);
   const abroad = abroadOn(whole);
   const reported = reportedAlong(places.map(({ at, zone }) => ({ lat: line[at]![0], lon: line[at]![1], seconds: line[at]![2], km: line[at]![3], zone })), leave, nowAt + (warnings.age ?? 0), warnings.airports ?? []);
+
+  // Now or then: water stays on a road, and a warning is mostly followed by another.
+  const floods = [...new Set([...out, ...there].map((x) => x.alert))].filter(isFlashFlood);
+  const flooding = floods.length ? floodingAlong(road, answer.roads, road[0]![3], floods, (await warnings.crossings?.().catch(() => [])) ?? []) : null;
 
   const cold = reported.some((r) => r.kind === "ice") || (!!weather && (weather.temp.some((v) => v === null || v <= COLD) || weather.kinds[0]!.some((b) => kindsOf(b).some((k) => k === "iceLikely" || k === "icePossible"))));
   const beyondThunder = (at: number) => !!weather && at + answer.seconds * 1000 > weather.run + THUNDER_MS;
@@ -294,6 +304,7 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
     now,
     over,
     reported,
+    flooding,
     incomplete,
     abroad,
     checked: warnings.checked,

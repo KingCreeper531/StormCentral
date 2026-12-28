@@ -28,6 +28,17 @@ const town = ({ lon }: { lon: number }) => Promise.resolve(`T${Math.round((lon +
 const make = (a: DriveAnswer, alerts: WeatherAlert[] = [], incomplete = false) => makeTrip(a, doors(a), LEAVE, { alerts, incomplete, checked: LEAVE }, town);
 
 describe("a trip", () => {
+  it("looks for roads that flood only where a flash flood warning is on the way, and goes on without their list", async () => {
+    const a = answer([[0, 0, 0, 0]]);
+    const creek = { lon: -121.9, lat: 47.0001, road: "I-90", creek: "Issaquah Creek", rate: 3 };
+    let asked = 0;
+    const flooding = async (alerts: WeatherAlert[], crossings = async () => (asked++, [creek])) => (await makeTrip(a, doors(a), LEAVE, { alerts, incomplete: false, checked: LEAVE, crossings }, town)).flooding;
+    expect(await flooding([alert("Flood Watch", 0, 2)])).toBeNull();
+    expect(asked).toBe(0);
+    expect((await flooding([alert("Flash Flood Warning", 0, 2)]))!.roads).toMatchObject([{ road: "I-90", creek: "Issaquah Creek" }]);
+    expect(await flooding([alert("Flash Flood Warning", 0, 2)], () => Promise.reject(new Error("gone")))).toEqual({ roads: [], more: false });
+  });
+
   it("joins places into stretches, and finds the worst", async () => {
     const t = await make(answer([[rain, rain, snow, snow | fog, snow | fog, 0, 0, rain]]));
     expect(t.stretches!.map((s) => [s.start, s.end, s.kinds])).toEqual([["T0", "T1", ["rain"]], ["T2", "T4", ["snow", "fog"]], ["T5", "T6", []], ["T7", "T7", ["rain"]]]);
