@@ -1,2 +1,32 @@
-/** Where the list of crossings is: its name has the checksum of its contents. Made with scripts/make-crossings.py. */
-export const CROSSINGS_FILE = "/water/crossings.8143fa2396.json";
+/** Where the lists of crossings are, by square: longitude and latitude in steps of CROSSINGS_SIDE. A name has the checksum of its contents. Made with scripts/make-crossings.py. */
+export const CROSSINGS_SIDE = 8;
+export const CROSSINGS_FILES: Readonly<Record<string, string>> = {
+  "-20,2": "-20_2.4d850dcddd",
+  "-19,7": "-19_7.c01476f06d",
+  "-19,8": "-19_8.64451c2bdb",
+  "-17,7": "-17_7.d9b8985468",
+  "-16,4": "-16_4.91cf2e98c7",
+  "-16,5": "-16_5.2593317ee1",
+  "-16,6": "-16_6.a13ba6b1d4",
+  "-15,4": "-15_4.747ea287b0",
+  "-15,5": "-15_5.58bcc96f9a",
+  "-15,6": "-15_6.57bdf7f7d9",
+  "-14,3": "-14_3.e944831f22",
+  "-14,4": "-14_4.03ea201a2d",
+  "-14,5": "-14_5.361eed2cca",
+  "-14,6": "-14_6.f5adfd69ff",
+  "-13,3": "-13_3.3e926e0303",
+  "-13,4": "-13_4.c995da27cd",
+  "-13,5": "-13_5.4e38a51ac1",
+  "-13,6": "-13_6.2e1b1dd05d",
+  "-12,3": "-12_3.0959aef24e",
+  "-12,4": "-12_4.4d812e3509",
+  "-12,5": "-12_5.14b28fabc0",
+  "-11,3": "-11_3.7ef2b118f3",
+  "-11,4": "-11_4.b811d7fa3d",
+  "-11,5": "-11_5.cd004e8c16",
+  "-10,4": "-10_4.4dd16958f5",
+  "-10,5": "-10_5.714738a5ae",
+  "-9,2": "-9_2.90cc082f23",
+  "-9,5": "-9_5.46ce070efe",
+};

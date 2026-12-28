@@ -46,8 +46,20 @@ def river(raw: str | None) -> str:
     return ("~" if small != s else "") + words(small)
 
 
+def other_names(raw: str | None, name: str) -> str:
+    """What else a dam is called, for finding the one a warning names."""
+    key = lambda s: re.sub(r"[^a-z0-9]+| dam$", " ", s.lower()).strip()
+    seen, out = {key(name)}, []
+    for part in re.split(r"[;,/]| AKA | A\.K\.A\. ", raw or "", flags=re.I):
+        s = re.sub(r"\s+", " ", part).strip(" .()-")
+        if len(s) > 3 and key(s) not in seen:
+            seen.add(key(s))
+            out.append(words(s))
+    return "; ".join(out)
+
+
 file = sys.argv[1] if len(sys.argv) > 1 else urllib.request.urlretrieve(URL)[0]
-columns = ["NAME", "RIVER_OR_STREAM", "LATITUDE", "LONGITUDE", "HAZARD_POTENTIAL"]
+columns = ["NAME", "OTHER_NAMES", "RIVER_OR_STREAM", "LATITUDE", "LONGITUDE", "HAZARD_POTENTIAL"]
 rows, left = {}, collections.Counter()
 for r in pq.read_table(file, columns=columns).to_pylist():
     if r["HAZARD_POTENTIAL"] != "High":
@@ -59,8 +71,8 @@ for r in pq.read_table(file, columns=columns).to_pylist():
     elif not name:
         left["no name"] += 1
     else:
-        rows[round(lon, 4), round(lat, 4), name] = river(r["RIVER_OR_STREAM"])
-table = [[*k, v] for k, v in sorted(rows.items())]
+        rows[round(lon, 4), round(lat, 4), name] = [river(r["RIVER_OR_STREAM"]), *filter(None, [other_names(r["OTHER_NAMES"], name)])]
+table = [[*k, *v] for k, v in sorted(rows.items())]
 text = json.dumps(table, separators=(",", ":"), ensure_ascii=False)
 out = ROOT / "public/water"
 out.mkdir(exist_ok=True)

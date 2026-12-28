@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import "@/lib/i18n/all";
 import { translator } from "../i18n/core";
-import { type Dam, damName, damsToMark, speaksOfDam } from "./dams";
+import { type Dam, damName, damsToMark, damTalk } from "./dams";
 import { DAMS_FILE } from "./dams-file";
 
-describe("whether a warning speaks of a dam in trouble (texts of the weather service, 2017 to 2026)", () => {
+const said = (text: string) => damTalk(`Flash Flood Warning\n\n${text}\n\nTurn around, don't drown when encountering flooded roads.`)?.sentence ?? null;
+
+describe("whether a warning speaks of a dam or levee in trouble (the weather service's own texts, 2015 to 2026)", () => {
   it.each([
     "* At 1032 PM EDT, failure of Edenville dam is ongoing with\nuncontrolled flow.",
     "* At 419 PM PST, Dam operators reported A hazardous situation is\ndeveloping with the Oroville Dam auxiliary spillway.",
@@ -14,45 +16,86 @@ describe("whether a warning speaks of a dam in trouble (texts of the weather ser
     "* At 454 PM EDT, emergency management reported flash flooding in\nCarter County. High flow of water from Watauga Dam will continue.",
     "* WHAT...Flooding caused by upstream dam release is occurring.",
     "HAZARD...Life threatening flash flooding due to a partial breach of Hilliards Pond dam.",
-  ])("yes: %s", (text) => expect(speaksOfDam(`Flash Flood Warning\n\n${text}\n\nTurn around, don't drown.`)).toBe(true));
+    "Emergency management reported water is flowing over the dam along Smith Brother's Lake southwest of Claxton, Georgia, and is flooding nearby areas.",
+    "THE THREAT FOR EARTHEN POND DAM BREAKS REMAINS HIGH.",
+    "HOWEVER THE DAM REMAINS IN A WEAKENED STATE.",
+    "* IMPACTS...Record flooding from the release of water over Oxford Dam and Lookout Shoals Dam.",
+    "...FLASH FLOOD EMERGENCY FOR the Cedar River below the Chapel Dam...",
+    "Runoff upstream that is coming out of Elgo Dam due to rainfall and snow melt will continue.",
+    "At 323 PM CDT, local law enforcement reported that the Osmond levee has broke.",
+    "Emergency declared at Lake Wilson Dam. Failure is imminent.",
+    "The dam could give way at any time.",
+    "The gates of the dam were opened.",
+    "La represa de Guajataca esta fallando.",
+  ])("yes: %s", (text) => expect(said(text)).not.toBeNull());
   it.each([
     "For the Connecticut River...including Montague, Northampton, Holyoke Dam, Holyoke, Springfield, Thompsonville, Hartford...",
     "* WHERE...Pequannock River below Macopin Dam.",
-    "* IMPACTS...At 7.0 feet, Flood stage. The park above Falls Village Dam begins to flood, and water reaches the fields.",
+    "* IMPACTS...At 7.0 feet, Flood stage. The park above Falls Village Dam begins to flood. Water also begins to flow over Millville Dam.",
     "* IMPACTS...At 683.0 feet, Lock and Dam 3 may end operations.",
     "- Some locations that will experience flooding include...\nAndrews, Murphy, Hiawasse Dam, Hayesville.",
+    "* For more information on lake levels or dam releases, people are\nencouraged to visit https://lakes.duke-energy.com",
+    "Sanford dam was reported as intact. If the water behind the dam happened to be released, flooding would follow.",
+    "There is no threat of failure at the dam.",
+    "Dam failure is no longer expected.",
+    "Reports of a dam failure are false.",
+    "A beaver dam broke along the creek.",
+    "An ice dam gave way on the river.",
     "Flash flooding is ongoing. Be aware of road failures.",
-  ])("no, only a place's name: %s", (text) => expect(speaksOfDam(`Flood Warning\n\n${text}\n\nTurn around, don't drown.`)).toBe(false));
+  ])("no: %s", (text) => expect(said(text)).toBeNull());
+  it("quotes the sentence that says it, without the weather service's headings", () => {
+    expect(said("* Flash Flood Warning for...\nA Dam Break on the Pigeon River below Walters Dam in...\nWestern Cocke County in east Tennessee...")).toBe("A Dam Break on the Pigeon River below Walters Dam.");
+    expect(said("...FLOOD WARNING FOR THE FAILURE OF HILLIARDS POND DAM...\n\n* WHAT...Flooding caused by a dam or levee failure is occurring.")).toBe("Flooding caused by a dam or levee failure is occurring.");
+    expect(said(`The dam is failing ${"and more ".repeat(60)}`)!.length).toBeLessThan(270);
+  });
 });
 
-const dam = (name: string, lon: number, river = "Salt River", near = false): Dam => ({ name, lon, lat: 33.56, river, near });
+const dam = (name: string, lon: number, over: Partial<Dam> = {}): Dam => ({ name, lon, lat: 33.56, also: [], river: "Salt River", near: false, ...over });
 const square = { type: "Polygon" as const, coordinates: [[[-111.6, 33.5], [-111.5, 33.5], [-111.5, 33.6], [-111.6, 33.6], [-111.6, 33.5]]] };
-const VIEW = { west: -112, south: 33, east: -111, north: 34 };
+const WORLD = { west: -180, south: -80, east: 180, north: 80 };
 describe("which dams are marked", () => {
-  const all = [dam("Stewart Mountain Dam", -111.54), dam("Saddleback", -111.55), dam("Just Above Dam", -111.48), dam("Far Dam", -111.2)];
-  const names = (text: string) => damsToMark(all, [{ geometry: square, text }], VIEW).map((d) => `${d.name}${d.named ? "!" : ""}`);
-  it("only the one the warning names", () => expect(names("releasing approximately 6500 cfs from Stewart Mountain Dam.")).toEqual(["Stewart Mountain Dam!"]));
-  it("else those in the area and right beside it", () => expect(names("Flooding caused by upstream dam release is occurring.")).toEqual(["Stewart Mountain Dam", "Saddleback", "Just Above Dam"]));
-  it("none without an outline or a warning", () => {
-    expect(damsToMark(all, [], VIEW)).toEqual([]);
-    expect(damsToMark(all, [{ geometry: null, text: "dam failure" }], VIEW)).toEqual([]);
+  const all = [dam("Stewart Mountain Dam", -111.54), dam("Saddleback", -111.55), dam("Cypress Lake Dam", -111.55), dam("Walters", -111.4), dam("Upper", -111.52), dam("Loiza Dam", -111.51, { also: ["Carraizo Dam"] }), dam("Stewart Mountain Dam", -90)];
+  const names = (text: string, view = WORLD, list = all) => damsToMark(list, [{ geometry: square, text }], view).map((d) => `${d.name} ${d.lon}`);
+  it("the one the warning names, the nearest of two with that name", () => expect(names("SRP was releasing approximately 6500 cfs from Stewart Mountain Dam.")).toEqual(["Stewart Mountain Dam -111.54"]));
+  it("also when it stands outside of the outline, 10 km up the river, or under its other name", () => {
+    expect(names("The failure of Walters Dam is imminent.")).toEqual(["Walters -111.4"]);
+    expect(names("The spillway of Carraizo Dam is open and releasing water.")).toEqual(["Loiza Dam -111.51"]);
   });
+  it("none in its place: when it's out of the picture, not in the list, has no name, or is a levee or a farm pond", () => {
+    expect(names("failure of Stewart Mountain Dam", { ...WORLD, west: -111.53 })).toEqual([]);
+    for (const text of ["imminent failure of Kaupakalua Dam", "Flooding caused by upstream dam release is occurring.", "A Levee Failure on the Green River", "A Dam Failure of a farm pond at the head of Joes Fork"]) expect(names(text)).toEqual([]);
+  });
+  it("a longer name isn't the shorter one in it, and 'the upper dam' isn't one called Upper", () => {
+    expect(names("failure of the Little Cypress Lake Dam")).toEqual([]);
+    expect(names("failure of the Cypress Lake Dam")).toEqual(["Cypress Lake Dam -111.55"]);
+    expect(names("The upper dam is failing.")).toEqual([]);
+  });
+  it("a dam that's only a place's name in the same warning isn't marked", () => expect(names("The failure of Walters Dam is imminent.\n\n* Locations impacted include...\nStewart Mountain Dam.")).toEqual(["Walters -111.4"]));
+  it("the main dam, not each of its dikes", () => {
+    const douglas = [dam("Douglas Dam", -111.55, { also: ["Douglas Lake"] }), dam("Douglas Dam - Saddle Dam No. 9", -111.49, { also: ["Douglas Lake"] })];
+    expect(names("excessive water release from the Douglas Dam", WORLD, douglas)).toEqual(["Douglas Dam -111.55"]);
+  });
+  it("two in one sentence", () => {
+    const two = [dam("Secord Dam", -111.55), dam("Smallwood Dam", -111.52)];
+    expect(names("high flows are being passed through Secord and Smallwood Dams.", WORLD, two)).toHaveLength(2);
+  });
+  it("none without an outline", () => expect(damsToMark(all, [{ geometry: null, text: "failure of Walters Dam" }], WORLD)).toEqual([]));
 });
 
 it("a dam's name with its river, as far as they're known", () => {
   const t = translator("en");
   expect(damName(dam("Stewart Mountain Dam", 0), t)).toBe("Stewart Mountain Dam, on Salt River");
-  expect(damName(dam("Allen", 0, "Kelsey Cr", true), t)).toBe("Allen (dam), near Kelsey Cr");
-  expect(damName(dam("Lake Lynn Dam", 0, ""), t)).toBe("Lake Lynn Dam");
-  expect(damName(dam("Oroville", 0, "Feather River"), translator("es"))).toBe("Oroville (presa), en Feather River");
+  expect(damName(dam("Allen", 0, { river: "Kelsey Cr", near: true }), t)).toBe("Allen (dam), near Kelsey Cr");
+  expect(damName(dam("Lake Lynn Dam", 0, { river: "" }), t)).toBe("Lake Lynn Dam");
+  expect(damName(dam("Oroville", 0, { river: "Feather River" }), translator("es"))).toBe("Oroville (presa), en Feather River");
 });
 
 it("the list has names, rivers and places, and never how a dam was graded", () => {
-  const rows = JSON.parse(readFileSync(`public${DAMS_FILE}`, "utf8")) as [number, number, string, string][];
+  const rows = JSON.parse(readFileSync(`public${DAMS_FILE}`, "utf8")) as [number, number, string, string, string?][];
   expect(rows.length).toBeGreaterThan(15_000);
   for (const r of rows) {
-    expect(r).toHaveLength(4);
-    expect(r[2]).not.toMatch(/^(poor|fair|unsatisfactory|satisfactory|not rated)$/i);
+    expect(r.length === 4 || r.length === 5).toBe(true);
+    expect(r.slice(2).join("|")).not.toMatch(/(^|\|)(poor|fair|unsatisfactory|satisfactory|not rated)(\||$)/i);
   }
-  expect(rows.find((r) => r[2] === "Edenville Dam")).toEqual([-84.3883, 43.8167, "Edenville Dam", "Tittabawassee River"]);
+  expect(rows.find((r) => r[2] === "Edenville Dam")!.slice(0, 4)).toEqual([-84.3883, 43.8167, "Edenville Dam", "Tittabawassee River"]);
 });

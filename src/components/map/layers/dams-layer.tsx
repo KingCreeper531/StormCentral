@@ -1,35 +1,34 @@
 "use client";
 
 import { useQueries } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { getJson } from "@/lib/api/http";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
-import { type BBox, geometryContains } from "@/lib/geo";
+import { distanceToGeometryKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { damName, DAMS_ZOOM, damsToMark, type DamWarning, loadDams, speaksOfDam } from "@/lib/water-marks/dams";
+import { touches } from "@/lib/water-marks/crossings";
+import { damName, DAMS_ZOOM, damsToMark, damTalk, type DamWarning, loadDams } from "@/lib/water-marks/dams";
 import { useViewFrom, useWaterList, useWaterMarks } from "./use-water-marks";
 import { WaterCard } from "./water-card";
 
-/** Texts asked for at a time: the map's river flood warnings come without theirs. */
-const MOST_TEXTS = 8;
+/** Texts asked for at a time, the nearest to the middle first: the map's river flood warnings come without theirs. */
+const AT_ONCE = 8;
 
-function touches(a: WeatherAlert, view: BBox): boolean {
-  const g = a.geometry;
-  if (!g) return false;
-  const rings = g.type === "Polygon" ? [g.coordinates[0]!] : g.coordinates.map((p) => p[0]!);
-  // A corner in view, or the view inside the area.
-  return rings.some((r) => r.some(([lon, lat]) => lon! >= view.west && lon! <= view.east && lat! >= view.south && lat! <= view.north)) || geometryContains(g, { lat: (view.south + view.north) / 2, lon: (view.west + view.east) / 2 });
-}
-
-/** Dams whose failure would cost lives, only while a flood warning in view speaks of a dam (`floods`: the open flood warnings and watches). */
+/** A dam that a flood warning in view names as in trouble (`floods`: the open flood warnings and watches). No other dam: a mark beside the wrong one sends people the wrong way. */
 export function DamsLayer({ floods }: { floods: readonly WeatherAlert[] }) {
   const t = useT();
   const view = useViewFrom(DAMS_ZOOM);
-  const here = useMemo(() => (view ? floods.filter((a) => a.event.endsWith("Warning") && touches(a, view)) : []), [floods, view]);
-  const without = here.filter((a) => a.lean && a.source === "nws").slice(0, MOST_TEXTS);
-  const texts = useQueries({
-    queries: without.map((a) => ({
+  const here = useMemo(() => {
+    if (!view) return [];
+    const middle = { lat: (view.south + view.north) / 2, lon: (view.west + view.east) / 2 };
+    const km = new Map(floods.filter((a) => a.event.endsWith("Warning") && touches(a, view)).map((a) => [a, distanceToGeometryKm(a.geometry!, middle)]));
+    return [...km.keys()].sort((a, b) => km.get(a)! - km.get(b)!);
+  }, [floods, view]);
+  const without = here.filter((a) => a.lean && a.source === "nws");
+  const [some, setSome] = useState(AT_ONCE);
+  const { texts, waiting } = useQueries({
+    queries: without.slice(0, some).map((a) => ({
       // The same answer as for the warning's own details (hooks/later-queries).
       queryKey: ["alertText", a.id] as const,
       queryFn: ({ signal }: { signal: AbortSignal }) => getJson<AlertTextResponse>(`/api/alerts?id=${encodeURIComponent(a.id)}`, { signal }),
@@ -37,28 +36,34 @@ export function DamsLayer({ floods }: { floods: readonly WeatherAlert[] }) {
       retry: 1,
       refetchInterval: ({ state }: { state: { status: string } }) => state.status === "error" && 60_000,
     })),
-    combine: (all) => JSON.stringify(all.map((q) => (q.data?.replaced ? "" : (q.data?.alert?.description ?? "")))),
+    combine: (all) => ({ texts: JSON.stringify(all.map((q) => (q.data?.replaced ? "" : (q.data?.alert?.description ?? "")))), waiting: all.some((q) => q.isPending) }),
   });
+  if (!waiting && some < without.length) setSome(some + AT_ONCE);
   const warnings = useMemo<DamWarning[]>(() => {
-    const late = new Map(without.map((a, i) => [a.id, (JSON.parse(texts) as string[])[i]]));
-    return here.map((a) => ({ geometry: a.geometry, text: `${a.headline ?? ""}\n\n${late.get(a.id) || a.description || ""}` })).filter((w) => speaksOfDam(w.text));
+    const late = JSON.parse(texts) as string[];
+    const of = new Map(without.map((a, i) => [a.id, late[i]]));
+    return here.map((a) => ({ geometry: a.geometry, text: `${a.headline ?? ""}\n\n${of.get(a.id) || a.description || ""}` })).filter((w) => damTalk(w.text));
     // `without` follows from `here`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [here, texts]);
-  const all = useWaterList(loadDams, warnings.length > 0);
-  const shown = useMemo(() => (all && view ? damsToMark(all, warnings, view) : []), [all, view, warnings]);
+  const { list } = useWaterList(warnings.length > 0 ? loadDams : null);
+  const shown = useMemo(() => (list && view ? damsToMark(list, warnings, view) : []), [list, view, warnings]);
   const [d, close] = useWaterMarks("dam", DAMS_ZOOM, shown);
   if (!d) return null;
   return (
     <WaterCard title={damName(d, t)} onClose={close}>
+      <p className="text-ink">{t("The warning here names this dam. Read the warning.")}</p>
       <p>{t("If this dam failed, people below it would likely die. That is true of it at any time.")}</p>
-      <p className="text-ink">{d.named ? t("The warning here names this dam. Read the warning.") : t("The warning here speaks of a dam. That may be another one, also one without a mark. Read the warning.")}</p>
       <p className="text-xs">
-        {t("National Inventory of Dams, US Army Corps of Engineers, 2025")}
+        <a href="https://source.coop/seerai/hifld" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+          {t("National Inventory of Dams, US Army Corps of Engineers, 2025")}
+        </a>
         {", "}
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-          {t("copy by SeerAI, Inc., CC BY 4.0, names shortened")}
+          {t("copy by SeerAI, Inc., CC BY 4.0")}
         </a>
+        {", "}
+        {t("shortened to dams whose failure would cost lives, names changed")}
       </p>
     </WaterCard>
   );

@@ -1,23 +1,43 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
-import { CROSSINGS_ZOOM, crossingWords, inFloods, loadCrossings } from "@/lib/water-marks/crossings";
+import { BESIDE, CROSSINGS_ZOOM, crossingsIn, crossingWords, inFloods, OFTEN, OFTEN_OR_NOT, touches } from "@/lib/water-marks/crossings";
+import { setCrossingsShown } from "@/lib/water-marks/shown";
 import { useViewFrom, useWaterList, useWaterMarks } from "./use-water-marks";
 import { WaterCard } from "./water-card";
 
-/** Roads that go under water in floods, from zoom 11 and only inside an open flood warning or watch (`floods`). */
+/** A mark and a little room. */
+const MARK_PX = 22;
+
+/** Roads that go under water in floods, from zoom 11 and only inside an open flood warning or watch (`floods`). The lists are only asked for when one of those touches the picture. */
 export function CrossingsLayer({ floods }: { floods: readonly WeatherAlert[] }) {
   const t = useT();
   const view = useViewFrom(CROSSINGS_ZOOM);
-  const all = useWaterList(loadCrossings, !!view);
-  const shown = useMemo(() => (all && view ? inFloods(all, floods, view) : []), [all, view, floods]);
+  const here = useMemo(() => (view ? floods.filter((a) => touches(a, view)) : []), [floods, view]);
+  const wanted = here.length > 0;
+  const load = useMemo(() => (view && wanted ? () => crossingsIn(view) : null), [view, wanted]);
+  const { list, failed } = useWaterList(load);
+  const shown = useMemo(() => (list && view ? inFloods(list, here, view, view.pixel * MARK_PX) : []), [list, view, here]);
+  const state = shown.length ? "some" : failed ? "failed" : "none";
+  useEffect(() => {
+    setCrossingsShown(state);
+    return () => setCrossingsShown("none");
+  }, [state]);
   const [c, close] = useWaterMarks("crossing", CROSSINGS_ZOOM, shown);
   if (!c) return null;
   return (
     <WaterCard title={crossingWords(c, t)} onClose={close}>
-      <p>{c.often ? t("Bridge inspectors rate it as going under more often than every 3 years. Whether it is under water now isn't known here.") : t("Bridge inspectors rate it as going under every few years. Whether it is under water now isn't known here.")}</p>
+      <p>
+        {c.rate === OFTEN
+          ? t("By the bridge inspectors' rating. Whether it is under water now isn't known here.")
+          : c.rate === OFTEN_OR_NOT
+            ? t("By the bridge inspectors' rating, which leaves open how often. Whether it is under water now isn't known here.")
+            : c.rate === BESIDE
+              ? t("By the bridge inspectors' rating about once in 3 to 10 years; the bridge itself stays above the water. Whether the road is under water now isn't known here.")
+              : t("By the bridge inspectors' rating about once in 3 to 10 years. Whether it is under water now isn't known here.")}
+      </p>
       <p className="text-ink">{t("A crossing without a mark can flood too. Turn around when there is water on the road.")}</p>
       <p className="text-xs">{t("US DOT bridge inventory, 2025")}</p>
     </WaterCard>

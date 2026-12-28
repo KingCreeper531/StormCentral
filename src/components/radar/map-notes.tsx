@@ -12,7 +12,7 @@ import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
-import { surgeShown } from "@/lib/surge/when";
+import { isFlood, surgeShown } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
 import { LayerPart } from "../map/layers/layer-part";
@@ -50,7 +50,7 @@ export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line
   return <LayerPart load={floodKey} on={props.data.layers.showFlood} props={props} says={says} />;
 }
 
-const surgeKey = () => import("./surge-parts").then((m) => m.SurgeKey);
+const surgeKey = () => import("./few-parts").then((m) => m.SurgeKey);
 
 /** What the storm surge map's colors mean (surge-key), while there is one. */
 export function SurgeMapKey({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) {
@@ -59,6 +59,10 @@ export function SurgeMapKey({ data: d, variant }: { data: RadarData; variant?: "
   const says = { loading: t("Loading the map key"), failed: t("The map key couldn't load. Trying again."), card: variant === "line" ? undefined : "overlay px-2.5 py-2" };
   return <LayerPart load={surgeKey} on={kind !== "off"} urgent props={{ data: d, kind, variant }} says={says} />;
 }
+
+const roadsNote = () => import("./few-parts").then((m) => m.RoadsNote);
+/** That not every road that floods is marked, while some are. */
+export const RoadsNote = ({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) => <LayerPart load={roadsNote} on={!d.archived && d.alerts.all.some(isFlood)} props={{ variant }} />;
 
 /** The outlook's and the snow map's own legends, while those layers are on: few have them on. */
 export function LayerLegends({ data: d }: { data: RadarData }) {
@@ -222,6 +226,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
       {legends ? (
         <>
           <SurgeMapKey data={d} />
+          <RoadsNote data={d} />
           <FloodZonesKey data={d} />
           <GroundNote data={d} />
           <ScanNote data={d} />
@@ -229,6 +234,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
       ) : (
         // A phone's map is small: one box, a line each, and with large text the flood zones' words stay on top.
         <div className="overlay max-h-[24svh] overflow-y-auto px-2 py-1 text-[0.6875rem] leading-[1.35] text-ink-2 tabular empty:hidden">
+          <RoadsNote data={d} variant="line" />
           {!calm && <SurgeMapKey data={d} variant="line" />}
           {!calm && <FloodZonesKey data={d} variant="line" />}
           <ScanNote data={d} brief />

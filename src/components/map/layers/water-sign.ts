@@ -9,6 +9,7 @@ const DRAWING = {
   dam: ["M15 3h3.5L22 21h-7z", "M1.5 8c1.5 0 1.5 1.5 3 1.5S6.5 8 8 8s1.5 1.5 3 1.5", "M1.5 16c1.5 0 1.5 1.5 3 1.5S6.5 16 8 16s1.5 1.5 3 1.5"],
 } as const;
 export type WaterSign = keyof typeof DRAWING;
+export const SIGN_BLUE = "#1559b0";
 const RATIO = 2;
 const SIZE = 20;
 
@@ -23,7 +24,7 @@ function draw(kind: WaterSign): ImageData | null {
   g.fill();
   g.beginPath();
   g.roundRect(1.25, 1.25, SIZE - 2.5, SIZE - 2.5, 4);
-  g.fillStyle = "#1559b0";
+  g.fillStyle = SIGN_BLUE;
   g.fill();
   g.translate(4, 4);
   g.scale((SIZE - 8) / 24, (SIZE - 8) / 24);

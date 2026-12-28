@@ -1,5 +1,5 @@
 import type { WeatherAlert } from "../api/types";
-import { type BBox, distanceToGeometryKm } from "../geo";
+import { type BBox, distanceToGeometryKm, haversineKm } from "../geo";
 import type { Translator } from "../i18n/core";
 import { inBox } from "./crossings";
 import { DAMS_FILE } from "./dams-file";
@@ -10,6 +10,8 @@ export interface Dam {
   lon: number;
   lat: number;
   name: string;
+  /** What else it is called. */
+  also: string[];
   river: string;
   /** On a small stream that runs into `river`. */
   near: boolean;
@@ -17,47 +19,113 @@ export interface Dam {
 
 export const DAMS_ZOOM = 8;
 
-/** 300 KB on the line: only asked for while a warning in view speaks of a dam. */
-export const loadDams = listOnce<[number, number, string, string], Dam>(DAMS_FILE, ([lon, lat, name, river]) => ({ lon, lat, name, river: river.replace("~", ""), near: river.startsWith("~") }));
+type Row = [lon: number, lat: number, name: string, river: string, also?: string];
+/** 330 KB on the line: only asked for while a warning in view speaks of a dam. */
+export const loadDams = listOnce<Row, Dam>(DAMS_FILE, ([lon, lat, name, river, also]) => ({ lon, lat, name, also: also?.split("; ") ?? [], river: river.replace("~", ""), near: river.startsWith("~") }));
 
-const DAM = /\bdams?\b/i;
-const DANGER = /\b(fail(s|ed|ure|ures|ing)?|breach(e[sd]|ing)?|releas(e[sd]?|ing)|overtop(s|ped|ping)?|spillways?|collaps(e[sd]?|ing)|compromised|seepage|erod(e[sd]?|ing)|burst|high flows?|dam[ -]?break|in danger)\b/i;
+const DAM = /\b(dams?|levees?|represas?|presas?|diques?)\b/i;
+/** Dams nobody built. */
+const NOT_BUILT = /\b(beaver|debris|ice|log|logs)([ -]jam)?[ -]dams?\b/gi;
+const TROUBLE =
+  /\b(fail(s|ed|ure|ures|ing)?|breach(e[sd]|ing)?|releas(e[sd]?|ing)|overtop(s|ped|ping)?|spillways?|collaps(e[sd]?|ing)|compromised|seepage|erod(e[sd]?|ing)|burst|break(s|ing)?|broken?|weaken(s|ed|ing)?|discharg(e[sd]?|ing)|in danger|high flows?|coming out of|emergency for .{0,80}(below|downstream of)|(flow(s|ed|ing)?|pour(s|ed|ing)?|spill(s|ed|ing)?|going|water) over|g(i|a)v(e|es|en|ing) way|wash(ed|ing)? out|gates? (at|of|on) .{0,40}(open(ed|ing)?|release)|gates? (is|are|was|were|have|has)( been| being)? open(ed)?|fall(a|ar|ando|ó|o)|romp(e|er|iendo|ió)|colaps(a|ar|ando|ó|o)|desbord(a|ar|ando|ó|e)|descargas?|compuertas? .{0,40}abiert(a|o)s?|abiert(a|o)s? .{0,20}compuertas?)\b/i;
+/** A sentence after one with a dam in it, about the same: "Emergency declared at Lake Wilson Dam. Failure is imminent." */
+const GOES_ON = /^(a |the |this |its? )?(potential |possible |imminent )?(failure|breach|collapse|structure|embankment|gates|(is|has|could|may|will|was) )/i;
+/** All-clears, and what is only supposed. */
+const ALL_CLEAR =
+  /\bno longer\b|\bnot? (an? )?(immediate |imminent |current |known )*(threat|danger|risk|concern|sign|indication|report)|\b(is|are|was|were|has|have|will|does|did)(n't| not)( been| be)?( currently)? (in danger|expected|fail|failed|failing|breach|breached|threatened|a threat)|\b(remains?|reported as|is|are) (intact|stable|safe)\b|\b(false|unfounded)\b|\bhappened to be\b|\bif (the|this) .{0,40}\b(were|was) to\b/i;
+/** Lines that stand under every warning of an office. */
+const STANDING = /for more information|people are encouraged to|encouraged to visit|https?:|www\./i;
 /** What a gauge's text says of a level of water, whatever is happening now. */
-const AT_A_LEVEL = /^\s*(\*|-)?\s*(impacts?\b|(at|above|below|near) [\d.]+ (feet|ft)\b)/i;
+const AT_A_LEVEL = /^\W*(impacts?\W+)?(at|above|below|near) [\d.]+ (feet|ft)\b/i;
+
+/** `sentence`: the warning's own words. `about`: all of those that speak of a dam in trouble. */
+export interface DamTalk {
+  sentence: string;
+  about: string;
+}
+const LONGEST = 260;
+/** "Flash Flood Warning for... A Dam Break on the Pigeon River below Walters Dam in... Western Cocke County" */
+const HEADING = /^\W*(flash )?flood warning for\.\.\.\s*/i;
 
 /**
- * Whether a warning speaks of a dam in trouble, or of water let out of one. Most that have the word only name a place by
- * it ("including Holyoke Dam", "Pequannock River Below Macopin Dam"): in 560 flood warnings of December 2026, 12 of the 19 with the word were like that.
+ * Where a warning speaks of a dam or levee in trouble, or of water let out of one. Most that have the word only name a
+ * place by it ("including Holyoke Dam", "Pequannock River Below Macopin Dam"). The weather service tags dam failures, but
+ * its alerts come without that tag, so it's read from the words. One line too many costs less than one too few.
  */
-export function speaksOfDam(text: string): boolean {
-  return text
-    .split(/\n\s*\n|(?<=[.!?])\s+(?=[A-Z*])|\n(?=\s*[*-] )/)
-    .some((s) => DAM.test(s) && DANGER.test(s) && !AT_A_LEVEL.test(s));
+export function damTalk(text: string): DamTalk | null {
+  const found: string[] = [];
+  for (const paragraph of text.split(/\n\s*\n|\n(?=\s*[*-] )|\n(?=[A-Z ]{4,30}\.\.\.)/)) {
+    const line = paragraph.replace(/\s+/g, " ").trim();
+    if (AT_A_LEVEL.test(line)) continue;
+    let dam = false;
+    for (const s of line.split(/(?<=[^.][.!?])\s+(?=[A-Z*¡"])/)) {
+      const words = s.replace(NOT_BUILT, " ");
+      const here = DAM.test(words);
+      if ((here || (dam && GOES_ON.test(words))) && TROUBLE.test(words) && !ALL_CLEAR.test(words) && !STANDING.test(words)) found.push(s);
+      dam = here;
+    }
+  }
+  if (!found.length) return null;
+  // The headline runs in capitals; a sentence of the text says the same and more.
+  const full = found.filter((s) => /[a-z]{3}/.test(s) && s.split(" ").length > 5);
+  const best = full.find((s) => /^\W*At \d/.test(s)) ?? full.find((s) => !HEADING.test(s)) ?? full[0] ?? found[0]!;
+  const sentence = best
+    .replace(/^[*\-\s.]+/, "")
+    .replace(HEADING, "")
+    .replace(/ in\.\.\. .*$/, "")
+    .replace(/^[A-Z][A-Z /]+\.\.\.\s*/, "")
+    .replace(/^[\s.]+|[\s.]+$/g, "");
+  return { sentence: sentence.length > LONGEST ? `${sentence.slice(0, LONGEST).replace(/\s+\S*$/, "")}…` : `${sentence}.`, about: found.join("\n") };
 }
 
-/** The dam may stand at the very end of the warned area, or just above it. */
-const BESIDE_KM = 3;
-const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-/** What a dam is called by in a text: without "dam" and what else every other one has. */
-const called = (name: string) => plain(name.replace(/\([^)]*\)/g, " ")).replace(/( (dam|reservoir|lake))+$/, "");
+/** So far around a warning's outline a dam it names is looked for: the outline is where the water goes, not where it comes from. */
+const AROUND_KM = 30;
+const plain = (s: string) => s.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+/** What a dam is called by in a text, without "dam" and what else every other one has. */
+const called = (name: string) => plain(name).replace(/( (dam|reservoir|lake|pond|dike))+$/, "");
+/** Names that are only words: "the upper dam" isn't the one called "Upper". */
+const ONLY_WORDS = /^((the|upper|lower|middle|north|south|east|west|main|big|little|old|new|flood|control|detention|storage|water|supply|city|county|town|farm|pond|lake|river|creek|earthen|private|local|multiple|several|no|site|number|structure|\d+)( |$))+$/;
+/** What may stand before a dam's name. Any other word belongs to the name: "Little Cypress Lake Dam" isn't "Cypress Lake Dam". */
+const BEFORE = new Set("the a at of to from for near below above behind over by in on and or with around downstream upstream along that this is through past out reported including operators failure breach".split(" "));
+
+/** Whether the text has one of these names, followed by "Dam". */
+function isNamed(names: readonly string[], words: string): boolean {
+  return names.some((n) => {
+    const name = called(n);
+    if (name.length < 4 || ONLY_WORDS.test(name)) return false;
+    for (let at = words.indexOf(` ${name} `); at >= 0; at = words.indexOf(` ${name} `, at + 1)) {
+      if (!/^( (lake|reservoir|pond))?( hydro\w*)? dams?\b|^ and( \w+){1,4} dams\b/.test(words.slice(at + name.length + 1))) continue;
+      const before = words.slice(0, at).trim().split(" ").pop()!;
+      if (!before || before === "." || BEFORE.has(before) || (before === "lake" && words.includes(` lake ${name} `))) return true;
+    }
+    return false;
+  });
+}
 
 export interface DamWarning {
   geometry: WeatherAlert["geometry"];
   text: string;
 }
-export type MarkedDam = Dam & { /** The warning has its name. */ named: boolean };
 
-/** The dams to mark: in or right beside an area whose warning speaks of a dam. Where one of them is named there, only that one. */
-export function damsToMark(all: readonly Dam[], warnings: readonly DamWarning[], view: BBox): MarkedDam[] {
-  const out = new Map<Dam, MarkedDam>();
+/**
+ * The dams to mark: only those a warning names as in trouble. They are looked for around the whole warning, and only then
+ * cut to the view: with the named one out of the picture no other may stand in for it.
+ */
+export function damsToMark(all: readonly Dam[], warnings: readonly DamWarning[], view: BBox): Dam[] {
+  const out = new Set<Dam>();
   for (const { geometry, text } of warnings) {
-    if (!geometry) continue;
-    const words = ` ${plain(text)} `;
-    const near = all.filter((d) => inBox(d, view) && distanceToGeometryKm(geometry, d) <= BESIDE_KM);
-    const named = near.filter((d) => called(d.name).length > 3 && (words.includes(` ${called(d.name)} dam `) || words.includes(` ${called(d.name)} reservoir dam `) || words.includes(` ${called(d.name)} lake dam `)));
-    for (const d of named.length ? named : near) if (named.length || !out.has(d)) out.set(d, { ...d, named: named.length > 0 });
+    const talk = damTalk(text);
+    if (!geometry || !talk) continue;
+    // A full stop ends a name too.
+    const words = ` ${talk.about.replace(/([.!?,;:])\s/g, " . ").split(" . ").map(plain).join(" . ")} `;
+    const near = (d: Dam) => ({ d, km: distanceToGeometryKm(geometry, d) });
+    const named = all.filter((d) => isNamed([d.name], words)).map(near);
+    // Another name is often that of the main dam, on each of its side dikes.
+    const also = all.filter((d) => d.also.length && !isNamed([d.name], words) && isNamed(d.also, words)).map(near).filter(({ d }) => !named.some((o) => haversineKm(o.d, d) < AROUND_KM));
+    // Of several with one name, the nearest.
+    for (const { d, km } of [...named, ...also]) if (km <= AROUND_KM && !named.some((o) => o.km < km && called(o.d.name) === called(d.name))) out.add(d);
   }
-  return [...out.values()];
+  return [...out].filter((d) => inBox(d, view));
 }
 
 /** "Stewart Mountain Dam on the Salt River", as far as the list has the river. */

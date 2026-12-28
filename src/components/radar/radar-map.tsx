@@ -69,7 +69,7 @@ import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
-import { surgeShown } from "@/lib/surge/when";
+import { isFlood, surgeShown } from "@/lib/surge/when";
 import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import type { RadarData } from "./use-radar-data";
 
@@ -124,11 +124,11 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
 }
 
 /** The river an open flood warning names. */
-const autoOutlook = () => import("../map/layers/few-parts").then((m) => m.AutoOutlookLayer);
-const satelliteLayer = () => import("../map/layers/few-parts").then((m) => m.SatelliteLayer);
-const crossings = () => import("../map/layers/few-parts").then((m) => m.CrossingsLayer);
-const dams = () => import("../map/layers/few-parts").then((m) => m.DamsLayer);
-const surgeLayer = () => import("./surge-parts").then((m) => m.SurgeLayer);
+const autoOutlook = () => import("./few-parts").then((m) => m.AutoOutlookLayer);
+const satelliteLayer = () => import("./few-parts").then((m) => m.SatelliteLayer);
+const crossings = () => import("./few-parts").then((m) => m.CrossingsLayer);
+const dams = () => import("./few-parts").then((m) => m.DamsLayer);
+const surgeLayer = () => import("./few-parts").then((m) => m.SurgeLayer);
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
 
 const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);
@@ -258,7 +258,6 @@ function OwnDrawing() {
 const NO_MARKS: readonly StormMark[] = [];
 const NO_ROTATIONS: readonly TvsDetection[] = [];
 const NO_REPORTS: StormReport[] = [];
-const FLOOD = /^(Flash )?Flood Wa/;
 /** What a red warning puts away until "Show all" (RadarMapProps.calm). */
 const PUT_AWAY = { showFlood: false, surge: "off", satellite: "off", modelField: "off", showOutlook: false, showNextHour: false, showTropical: false, showWaves: false, showLightning: false, showSites: false, showCells: false, showCams: false, showBuoys: false, showAviation: false, showChasers: false } as const satisfies Partial<RadarSettings>;
 
@@ -292,7 +291,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   const surge = archived ? "off" : surgeShown(layers.surge, d.alerts.all);
-  const floods = useMemo(() => (broadcasting || archived ? [] : d.alerts.all.filter((a) => FLOOD.test(a.event))), [broadcasting, archived, d.alerts.all]);
+  const floods = useMemo(() => (broadcasting || archived ? [] : d.alerts.all.filter(isFlood)), [broadcasting, archived, d.alerts.all]);
   const flood = d.alerts.all.find((a) => a.id === picked("alert") && a.event === "Flood Warning");
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const drawings = useBroadcastStore((s) => !broadcasting || s.parts.drawing);
