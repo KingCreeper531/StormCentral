@@ -126,3 +126,15 @@ export function antennaOf(id: string) {
   const site = radarSite(id);
   return site && { lat: site.lat, lon: site.lon, heightM: NEXRAD_SITES.find((s) => s[0] === site.icao)?.[5] };
 }
+
+/** Lines lie flat on the ground: on a tilted map one that runs across the view keeps only the cosine of its width. So many times wider they're drawn, in half steps; not more, or those that run away from the eye would be bands. */
+export const lineTimes = (pitch: number) => Math.round(2 * Math.min(2.5, 1 / Math.cos((pitch * Math.PI) / 180))) / 2;
+
+/** A line's width so many times over. MapLibre has a zoom only at the top of an expression, so it's what comes out that's multiplied. */
+export function wider(width: unknown, times: number): unknown {
+  if (width == null) return times;
+  if (typeof width === "number") return width * times;
+  if (!Array.isArray(width)) return width;
+  const from = width[0] === "interpolate" ? 4 : width[0] === "step" ? 2 : 0;
+  return from ? width.map((v: unknown, i) => (i >= from && (i - from) % 2 === 0 ? wider(v, times) : v)) : ["*", times, width];
+}

@@ -40,7 +40,7 @@ import { archiveLabel } from "./archive-strip";
 import { closeStorm3d, sameTime, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
 import { ON_GROUND, Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
 import { BESIDE_M, Heights, scaleTop, stepOf } from "./storm-3d-heights";
-import { AGE_MS, antennaOf, endsBy, inPicture, lowGround, movedSince, nearestScan, newestOf, placeAt, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
+import { AGE_MS, antennaOf, endsBy, inPicture, lineTimes, lowGround, movedSince, nearestScan, newestOf, placeAt, shareSeen, tooNear, viewBack, WARNINGS, wider, type Around } from "./storm-3d-rules";
 import { useLoop } from "./loop-context";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { RadarData } from "./use-radar-data";
@@ -117,11 +117,16 @@ async function groundUnder(at: LatLon): Promise<number> {
 }
 const GROUND = { zoom: 9, km: 12, across: 48, waitMs: 5_000 };
 
-/** The warnings' outlines once more, over the storm: it never covers an official warning. */
+/** The warnings' outlines once more, over the storm: it never covers an official warning. As wide as they'd be seen from above, or in this low view their far edges would be thin dashes. */
 const OVER = "-over-storm";
 function warningsOver(map: MlMap) {
-  for (const l of map.getStyle().layers)
-    if (l.type === "line" && l.source === WARNINGS && !l.id.endsWith(OVER) && !map.getLayer(l.id + OVER) && map.getLayer(LAYER)) map.addLayer({ ...l, id: l.id + OVER }, SLOTS.tracks);
+  const times = lineTimes(map.getPitch());
+  for (const l of map.getStyle().layers) {
+    if (l.type !== "line" || l.source !== WARNINGS || l.id.endsWith(OVER) || !map.getLayer(LAYER)) continue;
+    const width = wider(l.paint?.["line-width"], times) as number;
+    if (!map.getLayer(l.id + OVER)) map.addLayer({ ...l, id: l.id + OVER, paint: { ...l.paint, "line-width": width } }, SLOTS.tracks);
+    else if (JSON.stringify(map.getPaintProperty(l.id + OVER, "line-width")) !== JSON.stringify(width)) map.setPaintProperty(l.id + OVER, "line-width", width);
+  }
 }
 function withoutWarningsOver(map: MlMap) {
   for (const l of map.getStyle().layers) if (l.id.endsWith(OVER)) map.removeLayer(l.id);
@@ -395,6 +400,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       map.once("render", () => layer.current === made && setStands(made));
       warningsOver(map);
       map.on("idle", over);
+      map.on("moveend", over);
       map.on("render", look);
     } catch {
       // Graphics that can't: the flat map stays, and the card says so.
@@ -404,6 +410,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       layer.current = null;
       setStands(null);
       map.off("idle", over);
+      map.off("moveend", over);
       map.off("render", look);
       if (mapAlive(map)) {
         withoutWarningsOver(map);
@@ -527,6 +534,7 @@ function Storm3dCard({ now, timeZone, place, newest, load }: { now: number; time
                   : cell.replay
                     ? t(inView ? "Replay: {time}" : "The 3D storm is out of the picture. Replay: {time}", { time })
                     : t(!inView ? "The 3D storm is out of the picture. Its scan is from {time}, {n} min ago" : "3D, {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) }) + (inView && s.movedKm != null ? `. ${Number.isNaN(s.movedKm) ? t("The storm has likely moved on since.") : t("The storm has likely moved about {distance} since.", { distance: fmt.distanceKm(s.movedKm) })}` : "");
+  const blind = shown && inView && !near && s.blindKm > BLIND_KM && !s.overSea ? blindHeight(s.blindKm, fmt) : null;
   return (
     <section ref={box} aria-label={t("Storm in 3D")} className="overlay flex max-h-[min(20rem,45svh)] flex-col px-[min(0.75rem,12px)] py-[min(0.5rem,8px)] text-[min(0.8125rem,18px)] leading-[1.35] text-ink-2 tabular" style={{ maxWidth: "min(28rem, 100%)" }}>
       <div className={cn("flex items-center justify-between gap-x-3 gap-y-1.5", !shown && "flex-wrap")}>
@@ -536,6 +544,8 @@ function Storm3dCard({ now, timeZone, place, newest, load }: { now: number; time
               {/* Whatever else the line says: it isn't now. */}
               {cell.replay && near && inView && `${t("Replay: {time}", { time })}. `}
               {line}
+              {/* Gaps by the ground would pass for a storm that doesn't reach down. */}
+              {blind && `${line.endsWith(".") ? "" : "."} ${t("Lowest {height} not seen by the radar.", { height: blind })}`}
             </span>
             <Info className="size-[min(1rem,20px)] shrink-0" aria-hidden />
           </button>
@@ -600,6 +610,9 @@ const timeOf = (time: number, replay: Storm3dCell["replay"], timeZone: PlaceZone
 /** Thousands of feet or hundreds of meters, down: "at least" has to hold. */
 const down = (km: number, unit: string) => ((step) => Math.floor((km * 1000) / step + 1e-6) * step)(unit === "ft" ? 304.8 : 100);
 
+/** How high the lowest beam passes, to 500 ft or 100 m. */
+const blindHeight = (km: number, fmt: ReturnType<typeof useFormat>) => ((step) => fmt.height(Math.round((km * 1000) / step) * step))(fmt.units.height === "ft" ? 152.4 : 100);
+
 /** The picture in words, from the numbers it's drawn from. */
 function InWords({ s, cell, place, filled, timeZone }: { s: Extract<Storm3dState, { is: "shown" }>; cell: Storm3dCell; place: LatLon & { name: string }; filled: boolean; timeZone: PlaceZone }) {
   const t = useT();
@@ -620,11 +633,11 @@ function InWords({ s, cell, place, filled, timeZone }: { s: Extract<Storm3dState
         {s.own && s.heavy && s.heavy.km > 0.35 && ` ${t(s.heavy.more ? "Its heaviest rain reaches at least {height}." : "Its heaviest rain reaches up to {height}.", { height: height(s.heavy.km) })}`}
       </p>
       <p>
-        {t("Real height, not stretched. Only {distance} around the storm's middle are shown: the rain can go on past that.", { distance: fmt.distanceKm(RADIUS_KM) })}{" "}
+        {t("Real height, not stretched. Only {distance} around the storm's middle are shown: the rain can go on past that. The weakest rain is left out.", { distance: fmt.distanceKm(RADIUS_KM) })}{" "}
         {pale && `${t("Pale on the ground around it is the flat radar, from {time}.", { time: timeOf(pale.time, cell.replay, timeZone, t) })} `}
         {t("The line on the ground shows where its stronger rain comes down.")}{" "}
         {t(filled ? "The radar looks in bands. Between them it's worked out, and drawn softer. Wide gaps stay open: they aren't clear air." : "The radar looks in bands. Between them it didn't look: gaps aren't clear air.")}
-        {s.blindKm > BLIND_KM && ` ${t("The radar is {distance} away and its lowest beam passes about {height} {above} there.", { distance: fmt.distanceKm(s.awayKm), above, height: fmt.height(((step) => Math.round((s.blindKm * 1000) / step) * step)(fmt.units.height === "ft" ? 152.4 : 100)) })}`}
+        {s.blindKm > BLIND_KM && ` ${t("The radar is {distance} away and its lowest beam passes about {height} {above} there.", { distance: fmt.distanceKm(s.awayKm), above, height: blindHeight(s.blindKm, fmt) })}`}
       </p>
     </>
   );
