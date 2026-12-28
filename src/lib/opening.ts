@@ -694,6 +694,8 @@ export interface Opening {
   storm: StormWords | null;
   /** Why there's no "No warnings": they can't be checked, haven't been yet or not since one ended, one is right beside the place, or nobody we ask covers it. Under a storm that leads too. */
   notice: { about: "unknown" | "checking" | "uncovered" | "partial" | "beside" | "ended"; title: string; detail: string; /** Where to look instead. */ link?: { label: string; href: string } } | null;
+  /** The NWS has no say here, nor has Canada: this country's own warnings may be known (components/world/world-place). */
+  world: boolean;
   /** Only from a recent answer that was empty, on a quiet day; under a storm only where `official` says the same. */
   noWarnings: { title: string; detail: string } | null;
   /** Under a storm that leads: what can be said of official warnings here (lib/none-out). `officialNow` words it. */
@@ -941,6 +943,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
 
   return {
     kind,
+    world: !covered && !input.canada && !example,
     calm: kind === "quiet" && !input.overhead && out.is !== "beside" && covered && !coming && !input.turning?.length && !(example && (alerts.length || !fresh)),
     warning: level ? describeWarning(alerts[0]!, place, say, { applies: true, alerts }) : null,
     rows,

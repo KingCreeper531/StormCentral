@@ -105,6 +105,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Watch, warning and advisory polygons (zone- and county-based) | [NWS WWA map service](https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer) |
 | Mesoscale discussions, watch boxes, precipitation discussions | SPC and WPC via the [Iowa Environmental Mesonet API](https://mesonet.agron.iastate.edu/api/1/docs) |
 | Canadian warnings (map, pages and notifications) and radar | [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/) (GeoMet) |
+| Warnings of other countries (map and pages, no notifications) | Germany: [Deutscher Wetterdienst](https://www.dwd.de/), [Norway](https://api.met.no/), [Finland](https://alerts.fmi.fi/), [Iceland](https://api.vedur.is/), Mexico (SMN), Algeria (ONM) and New Zealand (MetService), all CC BY 4.0; Chile (DMC); Ecuador (INAMHI), Costa Rica (IMN) and Botswana (DMS) through the Alert Hub, public domain. Which country a place is in: Natural Earth (public domain); [Japan Meteorological Agency](https://www.data.jma.go.jp/developer/xmlpull.html) (PDL 1.0; outlines edited) |
 | German warnings and radar | [Deutscher Wetterdienst](https://www.dwd.de/opendata) (GeoServer) |
 | Finnish, Dutch and Japanese radar | [FMI](https://en.ilmatieteenlaitos.fi/open-data), [KNMI](https://www.knmi.nl/), [JMA](https://www.jma.go.jp/bosai/nowc/) |
 | Convective outlook and hazard probabilities | [Storm Prediction Center](https://www.spc.noaa.gov) |

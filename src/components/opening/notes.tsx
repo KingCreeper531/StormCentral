@@ -14,6 +14,7 @@ import { StormMarkIcon } from "../map/layers/mark-icons";
 import { ArrowWords, COVER, fitWords, PAD, PlainHeading, slabButton } from "./parts";
 import { RotationKey, type Mapped } from "./rotation-key";
 import { openWarningText } from "./sheet-store";
+import { WorldPart } from "./world-part";
 
 type Model = OpeningModel;
 
@@ -216,14 +217,14 @@ export function StormLead({
  * place the National Weather Service doesn't cover. Nothing when a warning or
  * "we can't check warnings" already leads, or a watch is shown.
  */
-export function CheckLine({ model: m, className }: { model: Pick<Model, "opening">; className?: string }) {
+export function CheckLine({ model: m, className, bar }: { model: Model; className?: string; /** What leads is only a bar on this page: the rest of it is here. */ bar?: boolean }) {
   const { noWarnings, notice, kind, official } = m.opening;
   // Said beside the storm that leads (officialNow).
   if (kind === "storm" && (noWarnings || official?.is === "ran")) return null;
   const line = noWarnings ?? (notice?.about === "unknown" ? null : notice);
   if (!line) return null;
   const Icon = noWarnings ? ShieldCheck : notice?.about === "beside" ? TriangleAlert : notice?.about === "uncovered" ? Globe : notice?.about === "partial" ? Info : Clock;
-  return (
+  const lines = (
     <div {...WARNING_LINE} className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem] md:pt-[13px] md:pb-3.5", className)}>
       <Icon className="mt-2 size-[1.3125rem] shrink-0" aria-hidden />
       <p className="min-w-0 break-words">
@@ -237,4 +238,6 @@ export function CheckLine({ model: m, className }: { model: Pick<Model, "opening
       </p>
     </div>
   );
+  // Abroad that country's own warnings take the line's place, as soon as they and their code are here.
+  return !noWarnings && m.opening.world ? <WorldPart is="place" model={m} bar={bar} className={className} otherwise={lines} /> : lines;
 }
