@@ -1,28 +1,40 @@
 /**
- * Which GOES pictures NASA really has. GIBS gets them 30 to 50 minutes after their time, piece by piece, with holes that
- * close later or never. Asked for one it doesn't have, it answers 200 with a see-through picture, which on the map would
- * pass for a sky without clouds. Its own list of times isn't enough: it names pictures 20 minutes before they're there.
- * So each is asked for once in stamp size, the whole Earth on 32 pixels, and only those that aren't empty go on the map.
+ * Which GOES pictures NASA really has. GIBS gets them some 20 to 50 minutes after their time, piece by piece within a minute
+ * or two, with holes that close later or never. Its map service (WMS) answers with a see-through picture for one it hasn't
+ * got, which on the map would pass for a sky without clouds, and its list of times names pictures long before they're there.
+ * Its tiles (WMTS) say 404. So each picture's tile of the whole Earth is asked for by its headers alone, and only those that
+ * are there go on the map.
  */
-import { GIBS_WMS, gibsTime, satelliteSlot, SLOT_MS, type GoesSat } from "./satellite";
+import { satelliteSlot, SLOT_MS, tileUrlFor } from "./satellite";
 
 /** One that isn't there yet is asked for again after this long; after an error sooner. */
 export const THERE_AGAIN_MS = 3 * 60_000;
 export const THERE_RETRY_MS = 30_000;
+/** A new picture's first tile is there up to two minutes before its last: so long it waits. */
+export const WHOLE_MS = 2 * 60_000;
+/** One this old has long been whole: it doesn't wait. */
+const OLD_MS = 45 * 60_000;
 /** How many pictures further back are looked at: the newest is often 40 minutes old, with a hole before it. */
 const BACK = 5;
 
-/** What each satellite sees of the Earth, in web mercator meters. */
-const DISK: Record<GoesSat, string> = { east: "-14000000,-6000000,-2000000,6000000", west: "-20037508,-6000000,-8037508,6000000" };
-
-export function stampUrl(layer: string, slot: number): string {
-  const sat = layer.startsWith("GOES-West") ? "west" : "east";
-  return `${GIBS_WMS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=${layer}&STYLES=&FORMAT=image/png&TRANSPARENT=TRUE&CRS=EPSG:3857&WIDTH=32&HEIGHT=32&BBOX=${DISK[sat]}&TIME=${gibsTime(slot)}`;
+/** What is known of one picture: when its first tile was seen, and whether it may go on the map. */
+export interface There {
+  slot: number;
+  since: number | null;
+  there: boolean;
 }
 
-/** An empty stamp has 83 bytes and an all black one (written before it's made) 100; the visible channel at night has 106 and more, the others some 2,000. */
-const EMPTY_BYTES = 102;
-export const isPicture = (type: string | null, bytes: number) => !!type?.startsWith("image/") && bytes > EMPTY_BYTES;
+/** After asking for `slot`: `found` whether its first tile is there. */
+export function seen(slot: number, found: boolean, now: number, before?: There): There {
+  const since = found ? (before?.since ?? now) : null;
+  return { slot, since, there: since !== null && (now - slot >= OLD_MS || now - since >= WHOLE_MS) };
+}
+
+/** When to ask again; never once it may go on the map. */
+export const askNext = (t: There | undefined, failed: boolean): number | false => (t?.there ? false : failed ? THERE_RETRY_MS : t?.since ? WHOLE_MS + 1_000 : THERE_AGAIN_MS);
+
+/** The address of its one tile of the whole Earth. */
+export const firstTile = (layer: string, slot: number) => tileUrlFor(layer, slot).replace("{z}/{y}/{x}", "0/0/0");
 
 /** The newest picture there is at `slot`, or null. */
 export const newestAt = (have: readonly number[], slot: number) => have.findLast((h) => h <= slot) ?? null;
@@ -41,24 +53,4 @@ export function slotsToAsk(times: readonly number[], max: number): number[] {
 export function picturesFor(times: readonly number[], have: readonly number[], max: number): number[] {
   const out = slotsOf(times).flatMap((s) => newestAt(have, s) ?? []);
   return [...new Set(out)].slice(-max);
-}
-
-/** A point in web mercator meters as [longitude, latitude]. */
-export const lonLatOf = (x: number, y: number): [number, number] => [(x / 20037508.342789) * 180, (Math.atan(Math.sinh(y / 6378137)) * 180) / Math.PI];
-
-/** Degrees of longitude the satellites stand over. */
-const OVER: Record<GoesSat, number> = { east: -75.2, west: -137.2 };
-/** Past this angle from the point under it a satellite sees nothing of use, and GIBS's picture ends. */
-const SEES_DEG = 81;
-
-/** Whether the satellite sees a place at all: Europe and most of Asia are behind the Earth for both. */
-export function satelliteSees(sat: GoesSat, lon: number, lat: number): boolean {
-  const r = Math.PI / 180;
-  return Math.cos(lat * r) * Math.cos((lon - OVER[sat]) * r) >= Math.cos(SEES_DEG * r);
-}
-
-/** Whether it sees any of a view: zoomed out to the world, the clouds over the US stay while the middle is Africa. */
-export function satelliteSeesAny(sat: GoesSat, v: { west: number; east: number; south: number; north: number }): boolean {
-  const steps = [0, 0.25, 0.5, 0.75, 1];
-  return steps.some((x) => steps.some((y) => satelliteSees(sat, v.west + (v.east - v.west) * x, v.south + (v.north - v.south) * y)));
 }
