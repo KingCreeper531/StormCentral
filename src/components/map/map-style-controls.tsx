@@ -1,12 +1,12 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import dynamic from "next/dynamic";
 import { useEffect, useId } from "react";
 import { useProSatellite } from "@/hooks/use-pro-satellite";
 import { colorName } from "@/lib/color-names";
 import { useT } from "@/lib/i18n/use-t";
 import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode, TERRAIN_SOURCE } from "@/lib/map/style";
+import { later } from "../ui/later";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -93,8 +93,8 @@ function Heading({ children }: { children: React.ReactNode }) {
   return <h4 className="pt-1 text-[12px] font-semibold text-ink-2">{children}</h4>;
 }
 
-/** What the living map (lib/living) is made of, and of when. */
-const LivingNow = dynamic(() => import("./living-now").then((m) => m.LivingNow), { ssr: false });
+/** The living map's switch (lib/living), what it is made of, and of when. */
+const LivingSwitch = later(() => import("./living-now").then((m) => m.LivingSwitch));
 
 /**
  * The map's look (lib/map/style.ts), for every map in the app: basemap,
@@ -144,11 +144,10 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
         />
       </div>
 
-      {/* Never on air. The words come after the switch: its place is kept. */}
-      {!onAir && (
-        <div className="min-h-15">
-          <Toggle label={t("Living map")} checked={style.living} onChange={(living) => set({ living })} />
-          <LivingNow on={style.living} covered={covered} />
+      {/* Never on air. Its place is kept until it's here. */}
+      {onAir || (
+        <div className="min-h-16">
+          <LivingSwitch covered={covered} />
         </div>
       )}
 

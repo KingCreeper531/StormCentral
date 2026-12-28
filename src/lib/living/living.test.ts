@@ -7,7 +7,7 @@ import { LEVELS } from "./now";
 import { AGAIN, AROUND_IT, CELLS, CHANGE } from "./plain-under";
 import { weatherOf } from "./weather";
 import { sunPosition } from "../astro/sun";
-import { NOAA_REFLECTIVITY, scaleColor } from "../pro/scales";
+import { DECODED_SCALES, NOAA_REFLECTIVITY, NOAA_VELOCITY, scaleColor } from "../pro/scales";
 import { GROUNDS } from "../map/style";
 import { safeColor } from "../radar/safe-colors";
 import { BOTTOM, COLUMNS, LEFT, piecesIn, RIGHT, ROWS, TOP } from "./area";
@@ -158,6 +158,16 @@ describe("the ground beside the radar, for all eyes and both palettes", () => {
       say("like an echo", what, eyes, palette, least.toFixed(1));
       expect(least, `${eyes}, ${palette}`).toBeGreaterThan(8.5);
     }
+  });
+  // All of the ground is plain there (living-layer): snow, cities and hills in the light are as gray as calm wind.
+  it.each(["bare land by day", "land at night"] as const)("looks like no wind on the velocity picture either: %s", (what) => {
+    const ground = groundOf(LOOKS.dark, { ...PLACES[what], near: 1 });
+    for (const scale of [NOAA_VELOCITY, DECODED_SCALES.vel])
+      for (const eyes of Object.keys(EYES) as Eyes[]) {
+        const least = Math.min(...Array.from({ length: 81 }, (_, i) => i * 2 - 80).map((kt) => apart(ground, each((i) => mix(TODAY.dark[i]!, scaleColor(scale, kt)![i]! / 255, 0.85)), eyes)));
+        say("like wind", what, eyes, least.toFixed(1));
+        expect(least, eyes).toBeGreaterThan(8.5);
+      }
   });
   it("is as bright at the edges of a city as it looks from afar, and never brighter than its middle", () => {
     const bright = Array.from({ length: 21 }, (_, i) => lab(groundOf(LOOKS.dark, { night: 1, lights: i / 20 }), "usual")[0]);

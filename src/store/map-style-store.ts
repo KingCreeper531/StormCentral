@@ -54,7 +54,7 @@ export const useMapStyleStore = create<MapStyleState>()(
         }),
       reset: () => set({ style: DEFAULT_MAP_STYLE, lent: {} }),
       // The living map is a switch of its own: another look, also somebody else's, leaves it as it is.
-      apply: (style) => set((s) => ({ style: { ...normalizeMapStyle(style), living: s.style.living }, lent: {} })),
+      apply: (style) => set({ style: normalizeMapStyle({ ...style, living: get().style.living }), lent: {} }),
       savePreset: (raw) => {
         const name = cleanName(raw);
         const { presets, style } = get();
@@ -72,11 +72,12 @@ export const useMapStyleStore = create<MapStyleState>()(
       importCode: (code) => {
         const got = decodeStyle(code);
         if (!got) return null;
-        const { presets } = get();
+        const { presets, apply } = get();
         const known = presets.find((x) => same(x.style, got.style));
         const preset = known ?? { id: newId(), name: got.name, style: got.style };
         const saved = !!known || presets.length < LIMITS.saved;
-        set({ style: { ...got.style, living: get().style.living }, lent: {}, ...(known || !saved ? {} : { presets: [...presets, preset] }) });
+        apply(got.style);
+        if (saved && !known) set({ presets: [...presets, preset] });
         return { preset, saved };
       },
     }),

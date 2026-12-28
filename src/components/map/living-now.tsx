@@ -4,9 +4,24 @@ import { useNow } from "@/hooks/use-now";
 import { useT } from "@/lib/i18n/use-t";
 import { untilIn } from "@/lib/weather/view";
 import { useLivingStore } from "@/store/living-store";
+import { useMapStyleStore } from "@/store/map-style-store";
+import { Toggle } from "../ui/toggle";
 
 /** Also in the key (radar/living-key). */
 export const PAUSED = "The living map is paused: this device couldn't draw it fast enough.";
+export const GRAYS = "The ground is plain while the radar shows this product: snow and city lights could be taken for its colors.";
+
+export function LivingSwitch({ covered }: { covered: boolean }) {
+  const t = useT();
+  const on = useMapStyleStore((s) => s.style.living);
+  const set = useMapStyleStore((s) => s.setStyle);
+  return (
+    <>
+      <Toggle label={t("Living map")} checked={on} onChange={(living) => set({ living })} />
+      <LivingNow on={on} covered={covered} />
+    </>
+  );
+}
 
 /** Under the living map's switch: what it is, and while it's on, of when each part is and which can't be had right now. */
 export function LivingNow({ on, covered }: { on: boolean; covered: boolean }) {
@@ -34,7 +49,7 @@ function Now({ covered }: { covered: boolean }) {
       <p>{t("For the lower 48 states. Key and credits on the map says what it shows and what it can't.")}</p>
       {drawn && (
         <>
-          <p>{drawn.snow ? t("Snow on the ground: {time}", { time: at(drawn.snow) }) : t("Snow isn't available right now.")}</p>
+          <p>{view?.grays ? t(GRAYS) : drawn.snow ? t("Snow on the ground: {time}", { time: at(drawn.snow) }) : t("Snow isn't available right now.")}</p>
           <p>{drawn.rivers ? t("High rivers: measured at {time} or later", { time: at(drawn.rivers) }) : t("River levels aren't available right now.")}</p>
           {dark && <p>{drawn.wet ? t("Rain of the 6 hours until {time}", { time: at(drawn.wet) }) : t("Wet ground isn't available right now.")}</p>}
           {dark && drawn.green && <p>{t("Plants: the 8 days until {day}", { day: new Intl.DateTimeFormat(t.locale, { month: "short", day: "numeric", timeZone: "UTC" }).format(drawn.green) })}</p>}

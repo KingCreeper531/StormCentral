@@ -5,7 +5,7 @@ import { LOOKS } from "@/lib/living/looks";
 import { OVER_ALL, PlainUnder } from "@/lib/living/plain-under";
 import { UNDER_ALL } from "@/lib/radar/joined-basics";
 import { SLOTS } from "../map-view";
-import { underLines, WARNED } from "./living-layer";
+import { markTop, TOP, underLines, WARNED } from "./living-layer";
 
 /** A map that only knows the order of its layers. */
 function layered(...ids: string[]) {
@@ -22,12 +22,13 @@ function layered(...ids: string[]) {
 }
 
 describe("the order on the living map", () => {
-  const order = ["water", LAND_LAYER, "roads", LIGHT_LAYER, WARNED, SLOTS.base, "radar"];
+  const order = ["water", LAND_LAYER, "roads", LIGHT_LAYER, WARNED, TOP, SLOTS.base, "radar"];
   const begin = () => {
     const map = layered("water", "roads", SLOTS.base, "radar");
+    markTop(map as unknown as MlMap, new Set(["water", "roads", SLOTS.base]));
     const ground = new GroundLayers(LOOKS.dark, 0);
     const attach = () => ground.attach(map as unknown as MlMap, "roads", () => underLines(map as unknown as MlMap));
-    return { map, ground, attach, warn: () => map.addLayer({ id: WARNED }, SLOTS.base) };
+    return { map, ground, attach, warn: () => map.addLayer({ id: WARNED }, TOP) };
   };
   it("has the plain band of a warning's line above the city lights, whichever comes first", () => {
     const first = begin();
@@ -47,6 +48,22 @@ describe("the order on the living map", () => {
     expect(map.ids).not.toContain(LIGHT_LAYER);
     ground.setLook(LOOKS.dark);
     expect(map.ids).toEqual(order);
+  });
+});
+
+describe("a plugin's picture below the radar", () => {
+  const base = new Set(["water", "roads", SLOTS.base]);
+  const plugin = (map: ReturnType<typeof layered>) => map.addLayer({ id: "plugin" }, SLOTS.base);
+  const living = (map: ReturnType<typeof layered>) => {
+    markTop(map as unknown as MlMap, base);
+    new GroundLayers(LOOKS.dark, 0).attach(map as unknown as MlMap, "roads", () => underLines(map as unknown as MlMap));
+  };
+  it("lies over the city lights, whichever came first", () => {
+    for (const steps of [[plugin, living], [living, plugin]]) {
+      const map = layered("water", "roads", SLOTS.base, "radar");
+      for (const step of steps) step(map);
+      expect(map.ids).toEqual(["water", LAND_LAYER, "roads", LIGHT_LAYER, TOP, "plugin", SLOTS.base, "radar"]);
+    }
   });
 });
 

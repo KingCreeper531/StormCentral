@@ -16,10 +16,12 @@ import { GroundLayers, isPieceKind, LIGHT_LAYER, type PictureKind } from "@/lib/
 import { LOOKS, type LookName } from "@/lib/living/looks";
 import { fresh, LEVELS, PARTS, pictureName, LIVING_URL, STILL_URL, unpackLine, type Part } from "@/lib/living/now";
 import { nightAt } from "@/lib/living/sun";
+import { watchPictures } from "@/lib/living/slow";
 import { frameBudget } from "@/lib/map/frame-budget";
 import { GROUNDS, insertionPoints, TERRAIN_SOURCE } from "@/lib/map/style";
 import { PlainUnder } from "@/lib/living/plain-under";
 import { weatherOf, weatherPicture } from "@/lib/living/weather";
+import { useMapStyleStore } from "@/store/map-style-store";
 import { NOT_THERE, useLivingStore } from "@/store/living-store";
 import { basemapSource } from "../basemap-places";
 import type { RadarData } from "../../radar/use-radar-data";
@@ -36,12 +38,15 @@ const RIVERS = "living-rivers";
 const STREETS = "living-streets";
 export const WARNED = "living-warned";
 const CREDITED = "living-credit";
+/** The top of the living ground: right on the basemap, so under every plugin's picture, whichever came first. */
+export const TOP = "living-top";
 const NOW_MS = 10 * 60_000;
 /** The sun moves half a degree in this time: about a pixel of the whole country. */
 const SUN_MS = 2 * 60_000;
 /** The map, its radar and warnings come first. This begins when they're there, or after this long. */
 const WAIT_MS = 6_000;
 
+const GRAY: ReadonlySet<PictureKind> = new Set(["snow", "lights", "relief"]);
 const byLevel = ["match", ["get", "level"], ...LEVELS.flatMap((l) => [l, FLOOD_COLOR[l]]), "#ffffff"] as unknown as ExpressionSpecification;
 /** Night reaches a street's lamps from this far in: before that the cities are one glow. */
 const STREETS_ZOOM = 7.5;
@@ -53,7 +58,15 @@ const AGAIN_MS = [5_000, 30_000];
 const THEN_MS = 3 * 60_000;
 
 /** The ground's layers and all that belongs to them go under the bands of the warnings' lines: a line stays clear on city lights and on any river. */
-export const underLines = (map: Pick<MlMap, "getLayer">) => [WARNED, SLOTS.base].find((id) => map.getLayer(id));
+export const underLines = (map: Pick<MlMap, "getLayer">) => [WARNED, TOP].find((id) => map.getLayer(id));
+/** Puts the mark for the top of the living ground on the map; `base`: the basemap's own layers. */
+export function markTop(map: Pick<MlMap, "getLayer" | "getLayersOrder" | "addLayer">, base: ReadonlySet<string>) {
+  if (map.getLayer(TOP)) return;
+  const order = map.getLayersOrder();
+  const slot = order.indexOf(SLOTS.base);
+  const last = order.findLastIndex((id, i) => i < slot && base.has(id));
+  map.addLayer({ id: TOP, type: "background", layout: { visibility: "none" } }, order[last + 1]);
+}
 
 const zoom = (...stops: number[]) => ["interpolate", ["linear"], ["zoom"], ...stops] as ExpressionSpecification;
 
@@ -71,6 +84,10 @@ interface Props {
   cells: readonly StormCell[];
   /** Radar pictures are on the map. */
   radar: boolean;
+  /** They show something whose neutral color is a gray (velocity and the like): snow, city lights and hills in the light would pass for it. */
+  grays: boolean;
+  /** Something see-through lies over the whole map (a model's field, waves, the snow map): the ground under it is plain. */
+  field: boolean;
 }
 /** It looks for what it needs itself, and a fault in it stays in it: the first load has a line for it and no more. */
 export function LivingLayer({ d }: { d: RadarData }) {
@@ -82,7 +99,7 @@ export function LivingLayer({ d }: { d: RadarData }) {
   if (satellite || d.archived) return null;
   return (
     <PanelBoundary name="living-layer">
-      <Living alerts={d.alerts.map} drawn={d.alerts.drawn} cells={cells} radar={radar} timeZone={d.timeZone} />
+      <Living alerts={d.alerts.map} drawn={d.alerts.drawn} cells={cells} radar={radar} grays={d.product.family !== "reflectivity"} field={d.layers.modelField !== "off" || d.layers.showWaves || d.radar.snow !== "off"} timeZone={d.timeZone} />
     </PanelBoundary>
   );
 }
@@ -106,7 +123,6 @@ function Living({ timeZone, ...props }: Props & { timeZone: PlaceZone }) {
   // A map that jerks gives this up before anything that tells of weather. It goes on listening, so that it may come back.
   const [slow, setSlow] = useState(false);
   useEffect(() => (map ? frameBudget(map).join("living-map", (level) => setSlow(level === "least")) : undefined), [map]);
-  useEffect(() => useLivingStore.setState(slow ? { slow, drawn: null, view: null } : { slow }), [slow]);
   const [begun, setBegun] = useState(false);
   useEffect(() => {
     if (!mapAlive(map)) return;
@@ -118,10 +134,37 @@ function Living({ timeZone, ...props }: Props & { timeZone: PlaceZone }) {
       map.off("idle", begin);
     };
   }, [map]);
-  return map && begun && saves === false && !slow ? <Ground map={map} underLand={insertionPoints(baseLayers).hillshade} {...props} /> : null;
+  const on = begun && saves === false && !slow;
+  // In 3D every picture of the loop draws the ground anew: there a map can be too slow without being moved.
+  const [stuck, setStuck] = useState(false);
+  const terrain = useMapStyleStore((s) => s.style.terrain3d);
+  useEffect(() => (on && terrain ? watchPictures(() => setStuck(true)) : undefined), [on, terrain]);
+  useEffect(() => () => setStuck(false), [terrain]);
+  const paused = slow || (stuck && terrain);
+  useEffect(() => useLivingStore.setState(paused ? { slow: true, drawn: null, view: null } : { slow: false }), [paused]);
+  if (!map || !on || paused) return null;
+  return (
+    <>
+      {/* Before any of the ground's own layers: effects run from the first one down. */}
+      <Top map={map} />
+      <Ground map={map} underLand={insertionPoints(baseLayers).hillshade} {...props} />
+    </>
+  );
 }
 
-function Ground({ map, underLand, alerts, drawn, cells, radar }: Props & { map: MlMap; underLand: string | undefined }) {
+function Top({ map }: { map: MlMap }) {
+  const { baseLayers } = useMapContext();
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    markTop(map, new Set(baseLayers.map((l) => l.id)));
+    return () => {
+      if (mapAlive(map) && map.getLayer(TOP)) map.removeLayer(TOP);
+    };
+  }, [map, baseLayers]);
+  return null;
+}
+
+function Ground({ map, underLand, alerts, drawn, cells, radar, grays, field }: Props & { map: MlMap; underLand: string | undefined }) {
   const { dark } = useMapContext();
   const look = useMemo<LookName>(() => (dark ? "dark" : /streets|voyager/i.test(map.getStyle()?.name ?? "") ? "streets" : "light"), [map, dark]);
   const { data: now, isError } = useQuery({ queryKey: ["living"], queryFn: ({ signal }) => fetchLiving(signal), refetchInterval: (q) => (q.state.data && Object.values(q.state.data).includes(null) ? 60_000 : NOW_MS), staleTime: NOW_MS / 2 });
@@ -153,11 +196,13 @@ function Ground({ map, underLand, alerts, drawn, cells, radar }: Props & { map: 
   useEffect(() => ground?.setLook(LOOKS[look]), [ground, look]);
   useEffect(() => ground?.setTime(time), [ground, time]);
 
-  // Plain ground under every echo.
+  // Plain ground under every echo; and everywhere where that can't be, or where the radar's own colors are grays.
+  const [underWorks, setUnderWorks] = useState(true);
+  useEffect(() => ground?.setPlainly(grays || !underWorks), [ground, grays, underWorks]);
   const under = useRef<PlainUnder | null>(null);
   useEffect(() => {
     if (!ground || !mapAlive(map)) return;
-    const u = new PlainUnder([0, 0, 0], (works) => ground.setPlainly(!works));
+    const u = new PlainUnder([0, 0, 0], setUnderWorks);
     u.attach(map, SLOTS.outlook, SLOTS.radar);
     under.current = u;
     return () => {
@@ -175,7 +220,7 @@ function Ground({ map, underLand, alerts, drawn, cells, radar }: Props & { map: 
   const wide = map.getCanvas().width > 1400;
   const times = Object.fromEntries(PARTS.map((p) => [p, fresh(p, now?.[p], time) ? now![p] : null])) as Record<Part, number | null>;
   const width = wide ? FAR_WIDTHS[1] : FAR_WIDTHS[0];
-  const has = (kind: PictureKind) => LOOKS[look].parts.includes(kind);
+  const has = (kind: PictureKind) => LOOKS[look].parts.includes(kind) && !(grays && GRAY.has(kind));
   const still = (kind: PictureKind, size: number) => (has(kind) ? `${STILL_URL}/${kind}-${size}.webp` : null);
   const live = (part: Part, size: number) => (has(part) && times[part] ? `${LIVING_URL}/${pictureName(part, times[part], size)}` : null);
   usePicture(ground, "home", still("home", FAR_WIDTHS[0]));
@@ -199,7 +244,7 @@ function Ground({ map, underLand, alerts, drawn, cells, radar }: Props & { map: 
   const snow = times.snow;
   useEffect(() => {
     if (!ground || !mapAlive(map)) return;
-    const kinds = LOOKS[look].parts.filter(isPieceKind).filter((k) => k !== "snow" || snow);
+    const kinds = LOOKS[look].parts.filter(isPieceKind).filter((k) => (k !== "snow" || snow) && !(grays && GRAY.has(k)));
     const pieces = new PieceLoader(kinds, (kind, piece) => (kind === "snow" ? `${LIVING_URL}/${pictureName("snow", snow!, `near-${piece}`)}` : `${STILL_URL}/near/${kind}-${piece}.webp`), (key, image) => ground.setPiece(key, image));
     const see = () => {
       const b = map.getBounds();
@@ -211,7 +256,7 @@ function Ground({ map, underLand, alerts, drawn, cells, radar }: Props & { map: 
       map.off("moveend", see);
       pieces.stop();
     };
-  }, [map, ground, snow, look]);
+  }, [map, ground, snow, look, grays]);
 
   const rivers = fresh("rivers", now?.rivers?.time, time) ? now!.rivers : null;
   const data = useMemo<FeatureCollection>(
@@ -231,7 +276,7 @@ function Ground({ map, underLand, alerts, drawn, cells, radar }: Props & { map: 
     const line = { type: "line", source: RIVERS, minzoom: RIVERS_ZOOM, layout: { "line-join": "round", "line-cap": "round" } } as const;
     // MapLibre names a source while a layer of it is in range: this one always is, and draws nothing.
     map.addSource(CREDITED, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: CREDIT });
-    map.addLayer({ id: CREDITED, type: "line", source: CREDITED }, SLOTS.base);
+    map.addLayer({ id: CREDITED, type: "line", source: CREDITED }, TOP);
     const before = underLines(map);
     const layers: AddLayerObject[] = [
       { ...line, id: `${RIVERS}-glow`, paint: { "line-color": byLevel, "line-width": zoom(5, 5, 7, 9, 9, 15, 13, 30), "line-blur": zoom(5, 4, 7, 7, 9, 12, 13, 24), "line-opacity": zoom(5, 0, 6.2, 0.5) } },
@@ -253,7 +298,7 @@ function Ground({ map, underLand, alerts, drawn, cells, radar }: Props & { map: 
   }, [map, data]);
 
   // Lamps along the streets, under the light: that lets them show only where the satellite saw light at night.
-  const nights = !!LOOKS[look].light;
+  const nights = !!LOOKS[look].light && !grays;
   useEffect(() => {
     if (!mapAlive(map) || !ground || !nights) return;
     const source = basemapSource(map)?.[0];
@@ -306,14 +351,16 @@ function Ground({ map, underLand, alerts, drawn, cells, radar }: Props & { map: 
           close,
           home: view.west < -66.9 && view.east > -124.8 && view.south < 49.4 && view.north > 24.5,
           // If the lights can't be drawn there's nothing to explain.
-          lights: !!ground?.works && !!LOOKS[look].light && night > 0.1,
+          lights: !!ground?.works && nights && night > 0.1,
+          grays,
+          field,
         },
       });
     };
     see();
     map.on("moveend", see);
     return () => void map.off("moveend", see);
-  }, [map, ground, look, time, rivers]);
+  }, [map, ground, look, time, rivers, nights, grays, field]);
 
   return drawn ? <UnderWarnings key={look} alerts={alerts} land={GROUNDS[look]} /> : null;
 }
@@ -322,7 +369,7 @@ function Ground({ map, underLand, alerts, drawn, cells, radar }: Props & { map: 
 function UnderWarnings({ alerts, land }: { alerts: readonly WeatherAlert[]; land: string }) {
   const data = useMemo<FeatureCollection>(() => ({ type: "FeatureCollection", features: alerts.flatMap((a) => (a.geometry ? [{ type: "Feature" as const, geometry: a.geometry, properties: { id: a.id } }] : [])) }), [alerts]);
   // In helpings, as the warnings themselves go over: at once, hundreds of areas hold a phone's page up at each change.
-  useGeoJsonLayers(WARNED, data, () => [{ id: WARNED, type: "line", source: WARNED, layout: { "line-join": "round" }, paint: { "line-color": land, "line-width": zoom(4, 6, 8, 13), "line-blur": zoom(4, 2.5, 8, 6), "line-opacity": 0.95 } }], SLOTS.base, { promoteId: "id" });
+  useGeoJsonLayers(WARNED, data, () => [{ id: WARNED, type: "line", source: WARNED, layout: { "line-join": "round" }, paint: { "line-color": land, "line-width": zoom(4, 6, 8, 13), "line-blur": zoom(4, 2.5, 8, 6), "line-opacity": 0.95 } }], TOP, { promoteId: "id" });
   return null;
 }
 

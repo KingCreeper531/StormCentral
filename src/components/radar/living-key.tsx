@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { snowColor } from "@/lib/living/looks";
 import { REACH_MILES } from "@/lib/living/now";
 import { untilIn } from "@/lib/weather/view";
-import { PAUSED } from "../map/living-now";
+import { GRAYS, PAUSED } from "../map/living-now";
 import { useLivingStore } from "@/store/living-store";
 
 /** How deep the snow of each step is in the picture (lib/server/living: DEPTHS), in the middle of the step. */
@@ -29,7 +29,10 @@ export function LivingKey() {
   return (
     <div className="space-y-2.5 border-t border-line pt-3">
       <h4 className="font-semibold text-ink">{t("Living map: the lower 48 states")}</h4>
-      {drawn.snow ? (
+      {view.field && <p>{t("Under what covers the whole map (a model's field, waves or the snow map) the ground is plain.")}</p>}
+      {view.grays ? (
+        <p>{t(GRAYS)}</p>
+      ) : drawn.snow ? (
         <div>
           <p>{t("Snow on the ground, NOAA's analysis of {time}. What fell or melted since isn't on it.", { time: untilIn(timeZone, drawn.snow, clock, t) })}</p>
           <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
@@ -62,8 +65,8 @@ export function LivingKey() {
           </div>
         )
       )}
-      {dark && (drawn.wet || drawn.green) && <p>{[drawn.wet && t("Darker ground: rain of the last 6 hours."), drawn.green && t("Greener: plants, the last 8 days.")].filter(Boolean).join(" ")}</p>}
-      {dark && !drawn.wet && <p>{t("Wet ground isn't available right now.")}</p>}
+      {dark && !view.grays && (drawn.wet || drawn.green) && <p>{[drawn.wet && t("Darker ground: rain of the last 6 hours."), drawn.green && t("Greener: plants, the last 8 days.")].filter(Boolean).join(" ")}</p>}
+      {dark && !view.grays && !drawn.wet && <p>{t("Wet ground isn't available right now.")}</p>}
       {view.lights && <p>{t("City lights: NASA, 2016. Not live, so they don't show power cuts.")}</p>}
     </div>
   );

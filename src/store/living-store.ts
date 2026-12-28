@@ -21,7 +21,7 @@ interface LivingState {
   /** The place's time zone, for the times. */
   timeZone: PlaceZone;
   /** What of it is in view. `close`: near enough for rivers. `home`: some of the 48 states is. */
-  view: { look: LookName; night: number; rivers: readonly Level[]; close: boolean; home: boolean; lights: boolean } | null;
+  view: { look: LookName; night: number; rivers: readonly Level[]; close: boolean; home: boolean; lights: boolean; /** No snow and no lights, as the radar's own colors are grays now. */ grays: boolean; /** Something lies over all of it. */ field: boolean } | null;
 }
 export const NOT_THERE: LivingState = { drawn: null, resting: false, slow: false, timeZone: undefined, view: null };
 export const useLivingStore = create<LivingState>()(() => NOT_THERE);
