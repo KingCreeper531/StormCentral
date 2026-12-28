@@ -80,6 +80,8 @@ export interface IssuerWords {
   headline: string | null;
   description: string;
   instruction: string | null;
+  /** In this language it has only the names: what it says of the warning is in its first one. */
+  partial?: true;
 }
 
 /** What we last got of a country's warnings. Times in epoch ms, by the right time (feeds/true-time). */

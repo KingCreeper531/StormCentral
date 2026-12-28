@@ -7,7 +7,7 @@ import { useWorldWords } from "@/hooks/use-world-warnings";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import type { WorldSourceNow } from "@/lib/world/answers";
-import type { WorldWarning } from "@/lib/world/types";
+import type { IssuerWords, WorldWarning } from "@/lib/world/types";
 import { aboutOf, areaOf, asksOf, bestLang, issuedOf, leadsWith, levelOf, titleOf, whenOf } from "@/lib/world/words";
 import { NO_LEVEL } from "../map/layers/world-warnings-style";
 
@@ -18,6 +18,21 @@ function languageName(lang: string): string {
   } catch {
     return lang;
   }
+}
+
+/** Where the issuer has only names in the reader's language: its sentence in its own, marked as that, and not one of ours in its place. */
+export function OwnSentence({ words }: { words: readonly IssuerWords[] }) {
+  const t = useT();
+  const own = words.find((w) => !w.partial);
+  if (!own?.description) return null;
+  return (
+    <div lang={t.locale} dir="auto" className="mt-1.5">
+      <p className="text-[0.8125rem] text-ink-2">{t("The issuer's own text, in {language}:", { language: new Intl.DisplayNames([t.locale], { type: "language" }).of(own.lang) ?? own.lang })}</p>
+      <p lang={own.lang} dir="auto" className="break-words whitespace-pre-line">
+        {own.description}
+      </p>
+    </div>
+  );
 }
 
 /** Another country's warning: in our words from its codes, and one tap away in the issuer's own. */
@@ -37,7 +52,7 @@ export function WorldWarningItem({ warning: w, source, now }: { warning: WorldWa
   return (
     <article className="py-2">
       <div className="flex items-start gap-2.5">
-        <span aria-hidden className="mt-1 size-3 shrink-0 rounded-[3px] border border-black/40" style={{ background: w.level?.color ?? NO_LEVEL }} />
+        <span aria-hidden className="mt-1 size-3 shrink-0 rounded-[3px] border border-ink/60" style={{ background: w.level?.color ?? NO_LEVEL }} />
         <div className="min-w-0 flex-1 text-[0.875rem] leading-[1.1875rem] text-ink-2">
           <h3 lang={own ? nameLang : undefined} dir="auto" className="font-semibold break-words text-ink">
             {own ? name : titleOf(w, t)}
@@ -81,6 +96,7 @@ export function WorldWarningItem({ warning: w, source, now }: { warning: WorldWa
               {text.headline && <p className="font-semibold">{text.headline}</p>}
               <p>{text.description}</p>
               {text.instruction && <p>{text.instruction}</p>}
+              {text.partial && <OwnSentence words={words.data!.words} />}
             </div>
           ) : (
             <p role="status">{words.isError ? t("The issuer's text couldn't be loaded.") : t("Loading")}</p>

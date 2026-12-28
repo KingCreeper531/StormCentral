@@ -23,9 +23,9 @@ Not CAP but its own XML (`lib/world/jma.ts`, `server/world/japan.ts`). Its lists
 
 - At the start, and after more than some ten hours without a look, the list of the last week is read (3.8 MB, only looked through for addresses), and some 200 files. After that the short list every three minutes, and what's new in it. A warning whose last file is older than a week would be missed right after a start: on Dec 28, 2026 there was none.
 - A file that can't be had or read leaves what was known, and the country counts as "partial" until it's there. A drill (訓練) or a test (試験) is passed over. One taken back (取消) leaves the last with "It may have been withdrawn" until the next file. No real one of these three was seen yet: their tests are real files with that one word changed.
-- Names in English and Spanish are the agency's own, from its dictionary, and so are the towns' in English. Its sentence is there in Japanese only. No times of an end: it gives none.
+- Names in English and Spanish are the agency's own, from its dictionary, and so are the towns' in English. Its sentence is there in Japanese only: it stands as that, marked, in the open warning and under one that leads. No times of an end: it gives none.
 - Shapes: the agency's outlines of the towns, thinned to 150 m, and those of one warning put together without the borders between them (`scripts/japan-areas.mjs`, `server/world/japan-areas.ts`). When it splits a town, the script has to run again; until then that part is told as one we can't draw.
-- Colors as on its own page for other languages. Its danger warnings and emergency warnings lead a place's page.
+- Colors as on its own page for other languages. Its gravest is nearly black: on a dark map such a color gets a light edge and wash. Its danger warnings and emergency warnings lead a place's page.
 - Not here: warnings of rivers (指定河川洪水予報), tsunamis and volcanoes, which are other files.
 
 ## Hong Kong and Malaysia
@@ -48,7 +48,7 @@ One question to our server, with the place. **Who is asked:** the sources of all
 
 | the lists that count | with nothing for the place |
 | --- | --- |
-| all new and whole | No warning from the weather service of {country} here right now |
+| all new and whole | No **weather** warning from the weather service of {country} here right now, and right under it what of the same service we don't read (Japan's rivers, tsunamis and volcanoes) |
 | some couldn't be read, or ended without a word | We may be missing a warning here: not all could be read |
 | some have no shape | Some warnings of {issuer} can't be placed. There may be one here |
 | old, silent, quiet for 30 days | how old, or that we can't get them |

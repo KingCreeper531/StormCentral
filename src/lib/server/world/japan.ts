@@ -76,7 +76,7 @@ function warningsOf(report: JmaReport, key: string, stamp: string, source: World
         url: null,
       },
       exact,
-      words: words.map((w) => ({ lang: w.lang, event: w.event, headline: w.lang === "ja" ? report.title : w.event, description: [w.notes, w.lang === "ja" && report.text].filter(Boolean).join("\n\n"), instruction: null })),
+      words: words.map((w) => ({ lang: w.lang, event: w.event, headline: w.lang === "ja" ? report.title : w.event, description: [w.notes, w.lang === "ja" && report.text].filter(Boolean).join("\n\n"), instruction: null, ...(w.lang !== "ja" && { partial: true as const }) })),
     };
   });
 }

@@ -19,7 +19,7 @@ import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } fr
 import { useAppStore } from "@/store/app-store";
 import { warningsBeside } from "../opening/near-warning";
 import { NO_LEVEL } from "../map/layers/world-warnings-style";
-import { SourceCredit, WorldWarningItem } from "./warning-item";
+import { OwnSentence, SourceCredit, WorldWarningItem } from "./warning-item";
 
 /**
  * At a place abroad: that country's own warnings, or what can be said without any. `otherwise`: the line that stands there
@@ -57,8 +57,8 @@ function WorldPlace({ className, unanswered, otherwise }: { className?: string; 
             ? t("Some warnings of {issuer} can't be placed. There may be one here.", { issuer: mine.find((s) => s.tells.is === "partial")!.issuer })
             : mine.length && mine.every((s) => s.tells.is === "whole")
               ? data.country
-                ? t("No warning from the weather service of {country} here right now", { country: new Intl.DisplayNames([t.locale], { type: "region" }).of(data.country)! })
-                : t("No official warning here right now")
+                ? t("No weather warning from the weather service of {country} here right now", { country: new Intl.DisplayNames([t.locale], { type: "region" }).of(data.country)! })
+                : t("No official weather warning here right now")
               : null;
   return (
     <section aria-label={t("Official warnings here")} className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem]", className)}>
@@ -126,7 +126,7 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
   const lang = bestLang(Object.keys(lead.names), t)!;
   const text = words?.find((w) => w.lang === lang);
   return (
-    <section aria-label={text?.headline ?? lead.names[lang]} className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4")} style={{ borderLeft: `10px solid ${lead.level!.color}` }}>
+    <section aria-label={text?.headline ?? lead.names[lang]} className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4")} style={{ borderLeft: `10px solid ${lead.level!.color}`, boxShadow: "inset 2px 0 0 rgb(255 255 255 / 0.8)" }}>
       <p className="font-semibold">{[titleOf(lead, t), levelOf(lead, source.issuer, t)].filter(Boolean).join(" · ")}</p>
       <h1 lang={lang} dir="auto" className={cn("font-bold break-words", bar ? "text-base leading-5" : "my-1 text-[1.625rem] leading-[1.15] tracking-[-0.02em]")}>
         {text?.headline ?? lead.names[lang]}
@@ -139,6 +139,7 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
           {text.instruction && <p>{text.instruction}</p>}
         </div>
       )}
+      {!bar && text?.partial && <OwnSentence words={words!} />}
       <p className={cn("text-[0.8125rem] text-ink-2", !bar && "mt-1.5")}>{issuedOf(lead, source.issuer, source.zone, now, t)}</p>
     </section>
   );
@@ -162,7 +163,7 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
   const level = levelOf(top, source.issuer, t);
   return (
     <button type="button" onClick={onPress} className="flex min-h-14 min-w-0 flex-1 items-center gap-x-2.5 pl-4 text-left">
-      <span aria-hidden className="mt-4 size-3 shrink-0 self-start rounded-[3px] border border-black/40" style={{ background: top.level?.color ?? NO_LEVEL }} />
+      <span aria-hidden className="mt-4 size-3 shrink-0 self-start rounded-[3px] border border-ink/60" style={{ background: top.level?.color ?? NO_LEVEL }} />
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">
           {own ? <span lang={lang}>{name}</span> : titleOf(top, t)}

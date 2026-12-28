@@ -25,3 +25,12 @@ it("a warning a few hundred meters across is a dot until it's large enough to se
   expect(dots(0.0065)[0]!.properties).toMatchObject({ id: "de:1", until: expect.closeTo(8.7, 0) });
   expect(dots(8)).toEqual([]);
 });
+
+it("the gravest colors are never the ones a dark map swallows", () => {
+  const box = { type: "Polygon" as const, coordinates: [[[10, 50], [18, 50], [18, 55], [10, 55], [10, 50]]] };
+  const look = (color: string, dark: boolean) => worldFeatures([{ id: "a", begins: null, level: { color, word: "", step: 1 }, area: { by: "regions" } } as unknown as WorldWarning], new Map([["a", box]]), 0, dark).features[0]!.properties!;
+  // Japan's emergency and danger warnings, Germany's violet: its own color inside, a light edge around it.
+  for (const c of ["#0c000c", "#aa00aa", "#880e4f"]) expect(look(c, true)).toMatchObject({ color: c, edge: "#ffffff", wash: "#ffffff", lost: 1 });
+  for (const c of ["#f2e700", "#ff2800", "#e53935", "#fb8c00"]) expect(look(c, true)).toMatchObject({ lost: 0, wash: c });
+  expect(look("#0c000c", false)).toMatchObject({ lost: 0, wash: "#0c000c" });
+});
