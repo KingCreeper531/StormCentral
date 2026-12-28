@@ -240,8 +240,9 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     if (!mapAlive(map) || !tilting) return;
     map.setSky(skyFor({ dark, satellite }) as SkySpecification);
     const behind = map.getContainer().style;
+    const before = behind.backgroundColor;
     behind.backgroundColor = hazeOf({ dark, satellite });
-    return () => void (behind.backgroundColor = "");
+    return () => void (behind.backgroundColor = before);
   }, [map, tilting, dark, satellite]);
   const exaggeration = style.exaggeration;
   useEffect(() => {

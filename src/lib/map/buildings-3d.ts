@@ -16,7 +16,7 @@ const GROWN = 14.7;
 /** A house of one floor and its roof. */
 export const GUESSED_HEIGHT = 5;
 /** Farther out, a slow phone only gets the ones that stand out. */
-const TALL = 10;
+export const TALL = 10;
 /** And all of them again where only a few streets fit on the screen: most places have no tall ones. */
 const ALL_FROM = 16;
 /**
@@ -71,7 +71,7 @@ const LAID_DOWN = new Set(["fill", "line", "raster", "hillshade", "color-relief"
  * somebody measures, so that none is ever hidden; the signs over that stay as bright as they are.
  */
 export function buildings3dBefore(layers: readonly { id: string; type: string }[], thin: boolean): string | undefined {
-  const others = layers.filter((l) => l.id !== BUILDINGS_3D_ID);
+  const others = layers.filter((l) => !l.id.startsWith(BUILDINGS_3D_ID));
   if (!thin) return others.find((l) => l.id === SLOTS.base)?.id;
   const last = Math.max(others.findLastIndex((l) => LAID_DOWN.has(l.type)), others.findIndex((l) => l.id === SLOTS.warnings));
   return others[last + 1]?.id;
@@ -104,10 +104,11 @@ export function buildings3dPaint(look: Omit<Buildings3dLook, "level">, level: Fr
   };
 }
 
-/** Which ones: not the outline of a building whose parts are drawn, on photos only what is higher than its picture shows, and on a slow phone fewer. */
-export function buildings3dFilter(level: FrameLevel, satellite = false): Json {
+/** Which ones: not the outline of a building whose parts are drawn, on photos only what is higher than its picture shows, and on a slow phone fewer. `lit`: without the tall ones, which come with windows (./lit-windows). */
+export function buildings3dFilter(level: FrameLevel, satellite = false, lit = false): Json {
   const whole: Json = ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "p"], 1], ["!=", ["get", "hide_3d"], true]];
   const tall: Json = [">=", buildingTop, TALL];
+  if (lit) return ["all", whole, ["<", buildingTop, TALL]];
   if (satellite || level === "least") return ["all", whole, tall];
   return level === "full" ? whole : ["all", whole, ["any", [">=", ["zoom"], ALL_FROM], tall]];
 }
