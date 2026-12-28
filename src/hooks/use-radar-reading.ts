@@ -22,6 +22,7 @@ import { convertDistanceKm } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
 import { useAlertsHere, useForecast } from "./queries";
 import { useIntlTimes, useNoaaTimes, useRadarScans } from "./radar-queries";
+import { useFarRadars } from "./use-far-radars";
 import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
 import { usePlaceZone } from "./use-place-zone";
@@ -34,6 +35,7 @@ const ZONE_MS = 4_000;
 /** With no connection for a newer one, "rain here now" stands no longer than a picture is old on an ordinary day. */
 const OFFLINE_OLD_MIN = 6;
 const NONE = [] as const;
+const AGAIN_MS = 25_000;
 /** The pictures it's read from reach back this far. */
 const BACK_MIN = 40;
 
@@ -55,7 +57,8 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const rainAlert = useMemo(() => inEffect(alerts, now).some((a) => tellsOfRain(a.event)), [alerts, now]);
   const area = useMemo(() => areaAt({ lat, lon }), [lat, lon]);
   // Further away there's no sentence about the picture; from 200 km on it says what can be missing (`far`).
-  const own = useMemo(() => (area === null ? intlRadarsInView([lon, lat, lon, lat]).find((r) => r.times === "own")?.id : undefined), [area, lat, lon]);
+  const abroadKnown = useFarRadars(area === null ? [lon, lat, lon, lat] : null);
+  const own = useMemo(() => (area === null ? intlRadarsInView([lon, lat, lon, lat]).find((r) => r.times === "own")?.id : undefined), [area, lat, lon, abroadKnown]);
   const near = useMemo(() => !!own || areaAt({ lat, lon }, SEES_WELL_KM) !== null, [own, lat, lon]);
   const farUS = useMemo(() => !own && farFromRadar({ lat, lon }), [own, lat, lon]);
   const on = !archived && near && nowcastSupported();
@@ -84,6 +87,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   }, [on, own, ownListed, shared, frames, liveCount, usable, layer, listed]);
 
   const [read, setRead] = useState<{ key: string; place: string; time: number; reading: Reading | null } | null>(null);
+  const [tries, setTries] = useState(0);
   const place = `${lat.toFixed(3)},${lon.toFixed(3)}`;
   const [older, newer] = pair ?? [];
   const key = older && newer && !(shared && loop.busy) ? `${older.id}|${newer.id}|${place}` : null;
@@ -98,7 +102,14 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     };
     // The key says it all: the frames themselves are new objects with every list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, tries]);
+  // One that couldn't be had (a server that was busy for a moment) is tried again, not only with the next picture.
+  const lost = !!key && read?.key === key && !read.reading;
+  useEffect(() => {
+    if (!lost) return;
+    const timer = setTimeout(() => setTries((n) => n + 1), AGAIN_MS);
+    return () => clearTimeout(timer);
+  }, [lost, tries]);
 
   // Only when the picture has nothing to show is it worth asking whether the nearest radar is in it at all.
   const seen = read?.place === place ? read.reading : null;
@@ -153,6 +164,8 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     const full = (said: ReadingSaid): ReadingSaid => (waiting ? { ...said, waiting } : said);
     const without = (text: string, meaning: string) => full(withIce({ text, meaning, weather: "unknown" }, around));
     if (!near && there) return full({ text: there, meaning: "station", weather: "unknown" });
+    // Whether a radar looks here isn't known before the list of those abroad is.
+    if (abroadKnown !== "here") return abroadKnown === "failed" ? without(t("The radar picture couldn't be loaded."), "failed") : null;
     if (!near) return area ? without(t("No radar is near enough to tell what falls here."), "far") : { text: intlRadarsInView([lon, lat, lon, lat]).length ? t("The radar here can't be told in words.") : t("No radar reaches here."), meaning: "blind", weather: "unknown", spoken: true };
     // The last scan's words stay until the next one is read, but never another place's.
     const last = read?.place === place ? read : null;
@@ -163,5 +176,5 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     // Without a map the loop has no pictures to call old: it only says that there's no connection.
     if (ageMin > (offline || loop.unavailable === "offline" ? OFFLINE_OLD_MIN : OLD_MIN)) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
     return full(readingWords(last.reading, { ...around, ageMin, silent, far, part: !!blind?.part, highest: own === "opera", rainAlert, more, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
-  }, [lat, lon, archived, near, far, own, blind, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, more, code, reports, waiting, silent, arrives, offline, loop.unavailable, t, there]);
+  }, [lat, lon, archived, near, far, abroadKnown, own, blind, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, more, code, reports, waiting, silent, arrives, offline, loop.unavailable, t, there]);
 }

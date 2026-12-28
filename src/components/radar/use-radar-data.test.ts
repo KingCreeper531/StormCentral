@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/lib/radar/intl-far";
 import { qk } from "@/hooks/queries";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { StormCell } from "@/lib/feeds/storm-cells";

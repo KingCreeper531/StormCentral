@@ -12,6 +12,12 @@ export const OWN_SOURCES = ["opera", "brazil"] as const;
 export type OwnSourceId = (typeof OWN_SOURCES)[number];
 export const isOwnSource = (v: unknown): v is OwnSourceId => (OWN_SOURCES as readonly unknown[]).includes(v);
 
+/**
+ * The box a source's tiles cover, [w, s, e, n]: wider than its picture, for the land around that no radar of it sees. Without
+ * stripes it would look dry beside striped neighbors (Russia, Egypt, Argentina). No other radar of ours is in it.
+ */
+export const OWN_BOXES: Record<OwnSourceId, [number, number, number, number]> = { opera: [-35, 25, 62, 76], brazil: [-83, -56, -30, 13] };
+
 export const OWN_TILE = 512;
 /** From here on a kilometer is more than two pixels: nearer, the map enlarges these. */
 export const OWN_MAXZOOM = 7;

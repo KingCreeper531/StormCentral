@@ -1,6 +1,7 @@
 import { act, createElement } from "react";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import "@/lib/radar/intl-far";
 import { barePage } from "@/hooks/test-page";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { useAbroad } from "@/store/abroad-store";
@@ -8,12 +9,12 @@ import { MatchedFrames } from "./intl-radar-layer";
 import { IntlRadarLayers } from "./intl-radar-part";
 
 // Which frames of another country's radar are on the map, and which one shows, by a manager that only takes notes.
-const on = vi.hoisted(() => ({ list: [] as string[], shown: null as string | null, says: (() => {}) as (ready: string[], failed?: string[]) => void, retries: 0 }));
+const on = vi.hoisted(() => ({ list: [] as string[], shown: null as string | null, says: (() => {}) as (ready: string[], failed?: string[]) => void, retries: 0, holed: [] as string[] }));
 vi.mock("@/lib/radar/layer-manager", () => ({
   RadarLayerManager: class {
     frameList: { id: string }[] = [];
     constructor(_: unknown, opts: { onStatus: (s: object) => void }) {
-      on.says = (ready, failed = []) => opts.onStatus({ ready: this.frameList.map((f) => ready.includes(f.id)), failed: this.frameList.map((f) => failed.includes(f.id)) });
+      on.says = (ready, failed = []) => opts.onStatus({ ready: this.frameList.map((f) => ready.includes(f.id)), failed: this.frameList.map((f) => failed.includes(f.id)), holed: this.frameList.map((f) => failed.includes(f.id) || on.holed.includes(f.id)) });
     }
     sync(frames: { id: string }[]) {
       this.frameList = frames;
@@ -119,10 +120,16 @@ it("tells when the picture that should show failed, which would look like dry we
     await act(async () => on.says([first], [second]));
     expect(state()).toBe("failed");
     const before = on.retries;
-    await act(async () => vi.advanceTimersByTime(66_000));
+    await act(async () => vi.advanceTimersByTime(26_000));
     expect(on.retries).toBe(before + 1);
     await inNow(first, second);
     expect(state()).toBe("in");
+    // Some of its tiles are missing: there it would look dry as well.
+    on.holed = [second];
+    await inNow(first, second);
+    expect(state()).toBe("failed");
+    on.holed = [];
+    await inNow(first, second);
     // The one before stands in for the next: that isn't the next one's time.
     listed.times = [...listed.times, "2026-12-28T20:50:00Z"];
     await map([at("2026-12-28T20:41:00Z"), at("2026-12-28T20:51:00Z")]);

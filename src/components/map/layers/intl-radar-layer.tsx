@@ -20,7 +20,7 @@ export interface MatchedProps {
   shownOnly?: boolean;
   going?: number;
   onWait?: RadarLoop["onWait"];
-  /** After every change: the frame that shows, the one that should, and those that are in or failed (true). */
+  /** After every change: the frame that shows, the one that should, and those that are in, or failed or have holes (true). */
   onDrawn?: (m: RadarLayerManager, now: RadarFrame | undefined, due: RadarFrame | undefined, done: ReadonlyMap<string, boolean>) => void;
 }
 
@@ -30,7 +30,7 @@ export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly =
   const me = useId();
   const mgr = useRef<RadarLayerManager | null>(null);
   const alone = usePageHidden(RELEASE_HIDDEN_MS) || shownOnly;
-  /** The frames whose pictures are in, or failed (true). */
+  /** The frames whose pictures are in, or failed or have holes (true). */
   const done = useRef(new Map<string, boolean>());
   const shown = useRef<RadarFrame | null>(null);
   const draw = useRef(() => {});
@@ -40,7 +40,7 @@ export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly =
     const m: RadarLayerManager = new RadarLayerManager(map as unknown as RadarMap, {
       beforeId: () => SLOTS.heat,
       onStatus: (s) => {
-        done.current = new Map(m.frameList.flatMap((f, i) => (s.ready[i] || s.failed[i] ? [[f.id, s.failed[i]!]] : [])));
+        done.current = new Map(m.frameList.flatMap((f, i) => (s.ready[i] || s.failed[i] ? [[f.id, s.holed[i]!]] : [])));
         draw.current();
       },
     });

@@ -1001,6 +1001,8 @@ export const RADAR: Record<string, string> = {
   "Radar in {place}: {time}, {ago}. Striped: no radar sees it.": "Radar en {place}: {time}, {ago}. A rayas: ningún radar lo cubre.",
   "Radar in {place}: {time}, {ago}. That is old: rain has moved since.": "Radar en {place}: {time}, {ago}. Es antiguo: la lluvia ya se ha movido.",
   "Radar from {agency}": "Radar de {agency}",
+  "The radar here can't be shown right now.": "El radar de aquí no se puede mostrar en este momento.",
+  "Striped: no radar sees it.": "A rayas: ningún radar lo cubre.",
   "Radar in {place}: no picture for this time.": "Radar en {place}: no hay imagen de esta hora.",
   "Radar shows nothing within {distance}.": "El radar no muestra nada a menos de {distance}.",
   "No radar is near enough to tell what falls here.": "Ningún radar está lo bastante cerca para saber qué cae aquí.",

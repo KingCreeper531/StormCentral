@@ -36,6 +36,7 @@ import { inVisit, useVisit3d } from "@/store/visit-3d-store";
 import { FloodLayer } from "../map/layers/flood-layer";
 import { AddedLayers } from "../map/layers/added-layers";
 import { LightningLayer } from "../map/layers/lightning-layer";
+import { useFarRadars } from "@/hooks/use-far-radars";
 import { intlRadarsInView } from "@/lib/radar/intl";
 import { LayerPart, OnceThere } from "../map/layers/layer-part";
 import { later } from "../ui/later";
@@ -186,9 +187,12 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   // Other countries' radar is matched to the loop's observed scans (forecast frames get none).
   const loopTimes = useMemo(() => frames.map((f) => (f.forecast ? Number.NaN : f.time)), [frames]);
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
+  // Asked again when the list of those outside the US and Canada is there.
+  const known = useFarRadars(layers.intlRadar ? view : null);
+  const abroadNow = known === "here" && intlRadarsInView(view).length > 0;
   return (
     <>
-      <LayerPart load={abroad} on={layers.intlRadar && intlRadarsInView(view).length > 0} props={{ view, loopTimes, index, opacity, crossfadeMs: loop.crossfadeMs, safe, shownOnly: loop.newestOnly, going: loop.going, onWait: loop.onWait }} />
+      <LayerPart load={abroad} on={layers.intlRadar && abroadNow} props={{ view, loopTimes, index, opacity, crossfadeMs: loop.crossfadeMs, safe, shownOnly: loop.newestOnly, going: loop.going, onWait: loop.onWait }} />
       <BesideRadarLayers loop={painted} opacity={opacity} />
       <RadarLayer
         frames={painted.drawn.frames}

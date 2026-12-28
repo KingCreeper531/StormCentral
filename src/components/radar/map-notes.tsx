@@ -4,6 +4,7 @@ import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/radar-queries";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
+import { useFarRadars } from "@/hooks/use-far-radars";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
@@ -117,7 +118,11 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
     if (f?.forecast && !f.nowcast && loop.pastNoaa) return { about: "edge", text: t("Past the edge of NOAA's radar the map has no forecast.") };
     return isStriped(f) ? { about: "striped", text: brief ? t("Striped: unknown. It may rain.") : t("Striped: what moves in there comes from beyond what the radar shows. It may rain."), ear: t("Part of the estimate is unknown. It may rain there.") } : null;
   };
+  const known = useFarRadars(d.layers.intlRadar && bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null);
   const text =
+    known !== "here"
+      ? known === "failed" ? t("The radar here can't be shown right now.") : t("Loading radar")
+      :
     // The place by its name from the first moment, before the map has told where it looks.
     loop.unavailable === "nowhere" && !(unseen && (inView || !bbox))
       ? t("No radar sees this part of the map.")

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import "./intl-far";
 import { noRadarSees } from "./unseen";
 
 it("knows the places no radar of ours sees", () => {

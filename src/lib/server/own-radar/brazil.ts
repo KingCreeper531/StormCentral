@@ -2,6 +2,7 @@ import "server-only";
 import { retryOnce } from "@/lib/api/http";
 import { BR_HEIGHT, BR_PER_DEGREE, BR_WIDTH, BRAZIL_RADARS, toBrazil } from "@/lib/radar/own/brazil";
 import { CLEAR, levelOf, UNSEEN } from "@/lib/radar/own/levels";
+import { OWN_BOXES } from "@/lib/radar/own/tiles";
 import { openHdf5 } from "./hdf5";
 import type { Get, OwnSource } from "./source";
 
@@ -19,6 +20,8 @@ const READY_MS = 22 * 60_000;
 const SCAN_AGE_MS = 20 * 60_000;
 /** The radars that sent anything for so long before count as working. */
 const WORKING_MS = 100 * 60_000;
+/** When the catalogue has stood still for longer, there's nothing to show, only to say. */
+const STILL_MS = 60 * 60_000;
 /** So many of those have to be in a picture before there is one: it's made once, and what comes later is missing from it for good. */
 const ENOUGH = 0.7;
 /** Five blocks of many heights can be larger than the one height we want. */
@@ -106,6 +109,7 @@ export const BRAZIL: OwnSource = {
   height: BR_HEIGHT,
   toPicture: toBrazil,
   loopMs: STEP_MS,
+  box: OWN_BOXES.brazil,
   listMs: 2 * 60_000,
   // Every ten minutes up to the newest that has most of the working radars in it: the catalogue stands still now and then.
   async list(now, from, get) {
@@ -113,8 +117,8 @@ export const BRAZIL: OwnSource = {
     const radars = new Set(newestScans(items).map((x) => x.site)).size;
     let newest = Math.floor((now - READY_MS) / STEP_MS) * STEP_MS;
     const inIt = (time: number) => newestScans(items.filter((it) => scanOf(it) > time - SCAN_AGE_MS && scanOf(it) <= time)).length;
-    while (newest > now - WORKING_MS && inIt(newest) < ENOUGH * radars) newest -= STEP_MS;
-    if (!radars || newest <= now - WORKING_MS) throw new Error("no radar of Brazil's has a new picture");
+    while (newest > now - STILL_MS && inIt(newest) < ENOUGH * radars) newest -= STEP_MS;
+    if (!radars || newest <= now - STILL_MS) throw new Error("no radar of Brazil's has a new picture");
     return Array.from({ length: Math.max(0, Math.floor((newest - from) / STEP_MS) + 1) }, (_, i) => newest - i * STEP_MS);
   },
   async read(time, px, get: Get) {

@@ -7,7 +7,7 @@ import type { NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { LatLon } from "@/lib/geo";
 import { areaAt, areaForLoop, areasInView, canadaInView, lower48InView, REACH_KM, type MosaicAreaId } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { intlRadarsInView, matchTimes, type MapRadarId } from "@/lib/radar/intl";
+import { intlRadarsInView, isOutside, matchTimes, onFar, wantFar, type MapRadarId } from "@/lib/radar/intl";
 import { noaaFrame, noaaLayerFor } from "@/lib/radar/noaa";
 import type { NowcastMap } from "./use-nowcast";
 
@@ -49,6 +49,7 @@ export function useMosaicAreas(over: MosaicMap | undefined): MosaicAreas {
       const b = map.getBounds();
       const box = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] as const;
       const areas = areasInView(box).join(",");
+      if (isOutside(box)) wantFar();
       const intl = intlRadarsInView(box).map((r) => r.id).join(",");
       const lower48 = lower48InView(box);
       const canada = canadaInView(box);
@@ -56,7 +57,12 @@ export function useMosaicAreas(over: MosaicMap | undefined): MosaicAreas {
     };
     update();
     map.on("moveend", update);
-    return () => void map.off("moveend", update);
+    // (The radars outside the US and Canada come later: then it looks again.)
+    const off = onFar(update);
+    return () => {
+      map.off("moveend", update);
+      off();
+    };
   }, [map]);
 
   const at = view && view.map === map ? view : null;

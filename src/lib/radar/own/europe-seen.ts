@@ -12,9 +12,6 @@ const ROWS = "3fff8 3ffffe 1ffffff 7fffffe 1ffffffc 1fff00003ffffff8 3fffe0001ff
 
 const [WEST, NORTH, COLS] = [-28, 73, 64];
 
-/** The box around it all: [w, s, e, n]. */
-export const EUROPE_BOUNDS: [number, number, number, number] = [WEST, NORTH - ROWS.length, WEST + COLS, NORTH];
-
 const seen = (row: string, col: number) => (parseInt(row.at(-1 - (col >> 2)) ?? "0", 16) >> (col & 3)) & 1;
 
 /** Whether Europe's radars see any of this view [w, s, e, n]; of a place, given as a view without a size, whether they see it. */

@@ -16,9 +16,6 @@
  */
 import { haversineKm, type LatLon } from "../geo";
 import { MOSAIC_AREAS, NOAA_BLIND } from "./areas";
-import { BRAZIL_RADARS } from "./own/brazil";
-import { EUROPE_BOUNDS, europeSees } from "./own/europe-seen";
-import { OWN_MAXZOOM, OWN_MINZOOM, OWN_TILE, ownTileUrl } from "./own/tiles";
 import type { RadarFrame } from "./frames";
 
 /** The ones on the radar map. */
@@ -82,10 +79,12 @@ export function wms(base: string, layer: string, style: string, iso: string, siz
   return `${base}${base.includes("?") ? "&" : "?"}${q}${extra}`;
 }
 
-/** `20261019172500` (JMA's UTC stamp) ↔ ISO. */
-export const jmaStamp = (iso: string) => iso.replace(/[-:T]/g, "").slice(0, 12) + "00";
-
-export const INTL_RADARS: Record<MapRadarId, IntlRadar & { id: MapRadarId }> = {
+/**
+ * Canada's is always here: maps of the northern states show it. The others come with intl-far.ts, asked for by the first map
+ * outside (`wantFar`): until then `intlRadarsInView` has none of them, and whoever asks has to look at `farState` before
+ * saying that there's no radar.
+ */
+export const INTL_RADARS = {
   eccc: {
     id: "eccc",
     country: "Canada",
@@ -119,61 +118,7 @@ export const INTL_RADARS: Record<MapRadarId, IntlRadar & { id: MapRadarId }> = {
     tileUrl: (iso) => wms("https://geo.weather.gc.ca/geomet", "RADAR_1KM_RRAI", "", iso, 512),
     capsUrl: "https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=GetCapabilities&layer=RADAR_1KM_RRAI",
   },
-  opera: {
-    id: "opera",
-    country: "Europe",
-    agency: "EUMETNET OPERA",
-    short: "OPERA",
-    bounds: EUROPE_BOUNDS,
-    sees: europeSees,
-    mayLag: 60,
-    // Every 5, but a loop takes every other one (server/own-radar/europe.ts).
-    stepMin: 10,
-    latencyMin: 10,
-    times: "own",
-    maxzoom: OWN_MAXZOOM,
-    minzoom: OWN_MINZOOM,
-    tileSize: OWN_TILE,
-    measures: "reflectivity",
-    tileUrl: ownTileUrl("opera"),
-  },
-  brazil: {
-    id: "brazil",
-    country: "Brazil",
-    agency: "INPE",
-    short: "INPE",
-    bounds: [-58, -36, -32, -4],
-    sees: (view) => BRAZIL_RADARS.some((r) => reaches([r], r.km, view)),
-    mayLag: 60,
-    stepMin: 10,
-    latencyMin: 22,
-    times: "own",
-    maxzoom: OWN_MAXZOOM,
-    minzoom: OWN_MINZOOM,
-    tileSize: OWN_TILE,
-    measures: "reflectivity",
-    tileUrl: ownTileUrl("brazil"),
-  },
-  jma: {
-    id: "jma",
-    country: "Japan",
-    agency: "Japan Meteorological Agency",
-    short: "JMA",
-    bounds: [118, 20, 150, 48],
-    stepMin: 5,
-    latencyMin: 5,
-    times: "jma",
-    maxzoom: 10,
-    minzoom: 4,
-    tileSize: 256,
-    measures: "precipitation rate",
-    attribution: "Radar: Japan Meteorological Agency",
-    tileUrl: (iso) => {
-      const s = jmaStamp(iso);
-      return `https://www.jma.go.jp/bosai/jmatile/data/nowc/${s}/none/${s}/surf/hrpns/{z}/{x}/{y}.png`;
-    },
-  },
-};
+} as Partial<Record<MapRadarId, IntlRadar & { id: MapRadarId }>> as Record<MapRadarId, IntlRadar & { id: MapRadarId }>;
 
 export const isIntlRadarId = (v: unknown): v is MapRadarId => typeof v === "string" && (INTL_RADAR_IDS as readonly string[]).includes(v);
 
@@ -204,7 +149,7 @@ export function intlMinutes(loopTimes: readonly number[]): number {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Whether one of these radars reaches into the view. */
-const reaches = (radars: readonly LatLon[], km: number, [w, s, e, n]: readonly number[]) => radars.some((x) => haversineKm(x, { lat: clamp(x.lat, s!, n!), lon: clamp(x.lon, w!, e!) }) <= km);
+export const reaches = (radars: readonly LatLon[], km: number, [w, s, e, n]: readonly number[]) => radars.some((x) => haversineKm(x, { lat: clamp(x.lat, s!, n!), lon: clamp(x.lon, w!, e!) }) <= km);
 
 /** Whether a source has something to add to the view: its box touches it, and where NOAA leads, one of its radars sees a part of the view beyond NOAA's picture. */
 function adds(r: IntlRadar, view: readonly number[]): boolean {
@@ -222,7 +167,7 @@ function adds(r: IntlRadar, view: readonly number[]): boolean {
 /** The sources that add something to the view [w, s, e, n]. */
 export function intlRadarsInView(view: readonly number[] | null): (typeof INTL_RADARS)[MapRadarId][] {
   if (!view) return [];
-  return INTL_RADAR_IDS.map((id) => INTL_RADARS[id]).filter((r) => adds(r, view));
+  return Object.values(INTL_RADARS).filter((r) => adds(r, view));
 }
 
 export function intlFrame(r: IntlRadar, time: string): RadarFrame {
@@ -278,3 +223,39 @@ export function matchTimes(times: readonly string[], loop: readonly number[], to
 /** Frames of another country's radar matched to a loop's times. */
 export const matchFrames = (r: IntlRadar, times: readonly string[], loop: readonly number[], toleranceMin = 12) =>
   matchTimes(times, loop, toleranceMin, (iso) => intlFrame(r, iso));
+
+/** Whether a view [w, s, e, n] reaches where only intl-far.ts knows the radars: Europe and all that's east of it as far as Japan, or south of the equator. */
+export const isOutside = ([w, s, e, n]: readonly number[]) => (e! > -35 && n! > 25 && w! < 152) || s! < -2;
+
+/** "no": nobody has asked for the others yet. "failed": they're asked for again by themselves. */
+export type FarState = "no" | "loading" | "failed" | "here";
+let far: FarState = "no";
+const listeners = new Set<() => void>();
+export const farState = () => far;
+export const onFar = (tell: () => void) => (listeners.add(tell), () => void listeners.delete(tell));
+function become(state: FarState) {
+  far = state;
+  for (const tell of listeners) tell();
+}
+/** For intl-far.ts. */
+export function addRadars(more: Partial<typeof INTL_RADARS>) {
+  Object.assign(INTL_RADARS, more);
+  become("here");
+}
+const FAR_AGAIN_MS = 20_000;
+let asking = false;
+/** Gets the others, and keeps trying. */
+export function wantFar() {
+  if (asking || far === "here") return;
+  asking = true;
+  if (far === "no") become("loading");
+  import("./intl-far").catch(() => {
+    become("failed");
+    setTimeout(() => {
+      asking = false;
+      wantFar();
+    }, FAR_AGAIN_MS);
+  });
+}
+/** Whether there may be a radar here that isn't known yet: then nobody may say that there's none. */
+export const farUnknown = (view: readonly number[]) => far !== "here" && isOutside(view);

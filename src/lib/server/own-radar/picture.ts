@@ -28,7 +28,7 @@ interface Sheet {
   blocks: (Uint8Array | number)[];
 }
 
-type Shape = Pick<OwnSource, "width" | "height" | "toPicture">;
+type Shape = Pick<OwnSource, "width" | "height" | "toPicture" | "box">;
 
 export interface Picture {
   of: Shape;
@@ -152,6 +152,8 @@ export async function tileOf(picture: Picture, z: number, x: number, y: number):
   const n = OWN_TILE * 2 ** z;
   const lonAt = (px: number) => (px / n) * 360 - 180;
   const latAt = (py: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * py) / n))) * 180) / Math.PI;
+  const colAt = (lon: number) => Math.round(((lon + 180) / 360) * n);
+  const rowAt = (lat: number) => Math.round(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
   const M = OWN_TILE / MESH + 1;
   const mesh = new Float64Array(M * M * 2);
   const at = [0, 0];
@@ -164,7 +166,11 @@ export async function tileOf(picture: Picture, z: number, x: number, y: number):
       [x0, y0, x1, y1] = [Math.min(x0, at[0]!), Math.min(y0, at[1]!), Math.max(x1, at[0]!), Math.max(y1, at[1]!)];
     }
   }
-  if (!(x1 > 0 && y1 > 0 && x0 < width && y0 < height)) return null;
+  const [bw, bs, be, bn] = picture.of.box;
+  // Past the picture nobody looks either, as far as the source's box goes.
+  const inBox = { x0: Math.max(0, colAt(bw) - x * OWN_TILE), x1: Math.min(OWN_TILE, colAt(be) - x * OWN_TILE), y0: Math.max(0, rowAt(bn) - y * OWN_TILE), y1: Math.min(OWN_TILE, rowAt(bs) - y * OWN_TILE) };
+  const beside = !(x1 > 0 && y1 > 0 && x0 < width && y0 < height);
+  if (beside && !(inBox.x0 < inBox.x1 && inBox.y0 < inBox.y1)) return null;
   // The finest one with no more than two of its pixels to one on the tile.
   const step = Math.max(0, Math.min(STEPS - 1, Math.floor(Math.log2(Math.max(1, ((x1 - x0) / OWN_TILE) * 1.2)))));
   const sheet = picture.sheets[step]!;
@@ -174,6 +180,9 @@ export async function tileOf(picture: Picture, z: number, x: number, y: number):
   let last = -1;
   let block: Uint8Array | number = UNSEEN;
   const scale = 1 / 2 ** step;
+  // Counted over the whole map, so that they go on from one tile to the next.
+  const shift = ((x + y) * OWN_TILE) % 9;
+  const stripe = (px: number, py: number) => ((px + py + shift) % 9 < 2 ? STRIPE : BETWEEN);
   for (let py = 0; py < OWN_TILE; py++) {
     const j = py >> 4;
     const fy = ((py & 15) + 0.5) / MESH;
@@ -188,7 +197,14 @@ export async function tileOf(picture: Picture, z: number, x: number, y: number):
       for (let k = 0; k < MESH; k++) {
         const cx = Math.floor((lx + dx * (k + 0.5)) * scale);
         const cy = Math.floor((ly + dy * (k + 0.5)) * scale);
-        if (cx < 0 || cy < 0 || cx >= sheet.width || cy >= sheet.height) continue;
+        const px = i * MESH + k;
+        if (!(cx >= 0 && cy >= 0 && cx < sheet.width && cy < sheet.height)) {
+          if (px >= inBox.x0 && px < inBox.x1 && py >= inBox.y0 && py < inBox.y1) {
+            raw[row + px] = stripe(px, py);
+            any = true;
+          }
+          continue;
+        }
         const id = (cy >> 8) * sheet.cols + (cx >> 8);
         if (id !== last) {
           last = id;
@@ -202,9 +218,7 @@ export async function tileOf(picture: Picture, z: number, x: number, y: number):
         }
         const v = typeof block === "number" ? block : block[(cy & 255) * BLOCK + (cx & 255)]!;
         if (v === CLEAR) continue;
-        const px = i * MESH + k;
-        // Counted over the whole map, so that they go on from one tile to the next.
-        raw[row + px] = v === UNSEEN ? ((px + py + (((x + y) * OWN_TILE) % 9)) % 9 < 2 ? STRIPE : BETWEEN) : v === FAR_CLEAR ? FAR : v;
+        raw[row + px] = v === UNSEEN ? stripe(px, py) : v === FAR_CLEAR ? FAR : v;
         any = true;
       }
     }

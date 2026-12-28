@@ -36,7 +36,7 @@ const KEEP_BYTES = 48 << 20;
 /** After this long without anybody looking at a country, everything of it goes. */
 const IDLE_MS = 15 * 60_000;
 /** A picture that failed isn't tried again sooner. */
-const FAILED_MS = 60_000;
+const FAILED_MS = 20_000;
 /** So long a tile waits for its picture: a new loop has a dozen of them ahead of it. */
 const TILE_WAIT_MS = 25_000;
 /** Working on a picture takes some 100 MB for a second. With less than this left on the machine (a build of the app is running) it's put off. */
@@ -52,8 +52,8 @@ const PUT_OFF_TIMES = 10;
 /** Where a picture takes this much of a processor, a new one is made every ten minutes instead of five. */
 const SLOW_CPU_MS = 2_000;
 
-/** `OWN_RADAR_OFF=all`, or some of OWN_SOURCES with commas between: a way to turn it off without a new version. */
-const isOff = (src: OwnSourceId) => (process.env.OWN_RADAR_OFF ?? "").split(",").some((x) => x.trim() === "all" || x.trim() === src);
+/** Off unless the server's environment names it, so that it's turned on and off without a new version: `OWN_RADAR=opera,brazil`. */
+const isNamed = (src: OwnSourceId) => (process.env.OWN_RADAR ?? "").split(",").some((x) => x.trim() === src);
 
 interface Entry {
   src: OwnSourceId;
@@ -93,12 +93,25 @@ const s: State = (g.__stormcentralOwnRadar ??= { watched: {}, pictures: new Map(
 const fail = (what: string) => new Error(`Own radar: ${what}`);
 const keyOf = (src: OwnSourceId, time: number) => `${src} ${time}`;
 
-const get: Get = async (url) => {
-  const res = await fetch(url, { cache: "no-store", headers: HEADERS, signal: AbortSignal.timeout(FILE_WAIT_MS) });
+const get: Get = async (url, ms = FILE_WAIT_MS) => {
+  const res = await fetch(url, { cache: "no-store", headers: HEADERS, signal: AbortSignal.timeout(ms) });
   if (!res.ok) throw new HttpError(`Own radar: ${res.status} from ${new URL(url).host}`, res.status, url);
   if (Number(res.headers.get("content-length") ?? 0) > MAX_FILE) throw fail("too big a file");
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes.length > MAX_FILE) throw fail("too big a file");
+  // Counted while it comes: the server that sends it needn't say how long it is, and the warnings live in this memory too.
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  if (res.body)
+    for await (const part of res.body as unknown as AsyncIterable<Uint8Array>) {
+      size += part.length;
+      if (size > MAX_FILE) throw fail("too big a file"); // Leaving the loop ends the download.
+      parts.push(part);
+    }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    bytes.set(part, at);
+    at += part.length;
+  }
   return bytes;
 };
 /** Notes that somebody looks at a country, and starts the time anew after which everything of it goes. */
@@ -221,10 +234,13 @@ function letGo() {
 }
 
 /** Whether this server makes pictures of a country at all. */
-export const isOn = (src: OwnSourceId) => !process.env.VERCEL && !isOff(src);
+export const isOn = (src: OwnSourceId) => !process.env.VERCEL && isNamed(src);
 
-/** Whether there can be a picture of this time at all: nobody makes this server look for others. */
-export const canHave = (time: number, now = trueNow()) => time % STEP_MS === 0 && time <= now && time >= now - BACK_MS - 60 * 60_000;
+/** A page's list may be this old. Until then the pictures of between a loop's steps are asked for, which only the newest ones are. */
+const LATE_MS = 30 * 60_000;
+/** Whether a loop can have a picture of this time: nobody makes this server fetch others. (They are 28 at most, and KEEP is more.) */
+export const canHave = (src: OwnSourceId, time: number, now = trueNow()) =>
+  time % STEP_MS === 0 && time <= now && time >= now - BACK_MS - LATE_MS && (time % SOURCES[src].loopMs === 0 || time >= now - LATE_MS);
 
 /** A tile as a PNG; null where it has nothing to show. Rejects when its picture can't be had, or not in time. */
 export async function ownTile(src: OwnSourceId, time: number, z: number, x: number, y: number): Promise<Buffer | null> {

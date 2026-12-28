@@ -19,7 +19,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ src: string; t
   const row = /^(\d{1,3})\.png$/.exec(p.y);
   if (!isOwnSource(p.src) || time === null || !row || !/^\d$/.test(p.z) || !/^\d{1,3}$/.test(p.x)) return none(404);
   const [z, x, y] = [Number(p.z), Number(p.x), Number(row[1])];
-  if (z < OWN_MINZOOM || z > OWN_MAXZOOM || x >= 2 ** z || y >= 2 ** z || !isOn(p.src) || !canHave(time)) return none(404);
+  if (z < OWN_MINZOOM || z > OWN_MAXZOOM || x >= 2 ** z || y >= 2 ** z || !isOn(p.src) || !canHave(p.src, time)) return none(404);
   try {
     const png = await ownTile(p.src, time, z, x, y);
     return new Response(png ? new Uint8Array(png) : EMPTY, { headers: { ...ANYONE, "Content-Type": "image/png", "Cache-Control": "public, max-age=18000, s-maxage=86400, immutable" } });

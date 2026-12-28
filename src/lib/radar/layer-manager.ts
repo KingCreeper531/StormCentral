@@ -105,6 +105,8 @@ export interface BufferStatus {
   ready: boolean[];
   /** Per frame: only errors came back. It's empty until its pictures are asked for again. */
   failed: boolean[];
+  /** Per frame: some of its tiles came back as errors. There it's empty. */
+  holed: boolean[];
   loaded: number;
   total: number;
   /** Whether any scan's picture is in: false once those that finished only failed, null while there's no telling (or nothing to load here). */
@@ -678,12 +680,13 @@ export class RadarLayerManager {
     if (this.destroyed) return;
     const loaded = this.frames.map((f) => this.settled(f));
     const failed = this.frames.map((f, i) => loaded[i]! && this.onlyFailed(f.id));
+    const holed = this.frames.map((f) => this.failed.has(f.id));
     const ready = loaded.map((l, i) => l && !failed[i]);
     this.buffer();
     const pictures = this.hasPictures(loaded);
-    const key = `${pictures}${ready.map((r, i) => (r ? 1 : failed[i] ? "x" : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
+    const key = `${pictures}${ready.map((r, i) => +r + (failed[i] ? 2 : 0) + (holed[i] ? 4 : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
     if (key === this.lastStatusKey) return;
     this.lastStatusKey = key;
-    this.opts.onStatus?.({ ready, failed, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
+    this.opts.onStatus?.({ ready, failed, holed, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
   }
 }

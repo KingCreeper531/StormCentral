@@ -80,6 +80,9 @@ describe("a picture", () => {
     expect([pixel(414, 85)[3], pixel(414, 89)[3], pixel(508, 75)[3], pixel(508, 79)[3], pixel(400, 0)[3], pixel(405, 0)[3]]).toEqual([255, 0, 255, 0, 0, 255]);
     // Nothing of the picture: the other side of the world. All dry: the east of the block.
     expect(await tileOf(picture, 3, 1, 3)).toBeNull();
+    // Egypt is past the picture's end: striped, not dry.
+    const egypt = decodePng((await tileOf(picture, 6, 37, 26))!);
+    expect(egypt.rgba.filter((v, i) => i % 4 === 3 && v === 0).length).toBe(0);
     const west = decodePng((await tileOf(picture, 7, 62, 44))!);
     const rgba = new Uint8ClampedArray(west.rgba);
     expect(new Set(rgba.filter((_, i) => i % 4 === 3))).toEqual(new Set([0x28, 0xb0]));
@@ -99,12 +102,15 @@ describe("Europe's radar on the server", () => {
   };
   let asked: string[] = [];
   let mainDown = false;
+  let stale = false;
+  let endless: (() => Response) | null = null;
   let gate: Promise<void> | null = null;
 
   beforeEach(() => {
     vi.useFakeTimers({ now, toFake: ["Date"] });
     vi.spyOn(console, "error").mockImplementation(() => {});
-    [asked, mainDown, gate] = [[], false, null];
+    [asked, mainDown, gate, stale, endless] = [[], false, null, false, null];
+    vi.stubEnv("OWN_RADAR", "opera,brazil");
     vi.mocked(loadavg).mockReturnValue([0, 0, 0]);
     forgetOwnRadar();
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
@@ -112,8 +118,10 @@ describe("Europe's radar on the server", () => {
       expect(init.headers).toEqual({ "User-Agent": "StormCentral radar" });
       if (mainDown && url.includes("eumetsat")) return new Response(null, { status: 503 });
       const day = /prefix=([^&]+)/.exec(url)?.[1];
+      if (day && stale && url.includes("eumetsat")) return new Response(xml(name("20261227T2340")));
       if (day) return new Response(lists[decodeURIComponent(day).slice(0, 10)]);
       await gate;
+      if (endless) return endless();
       return url.includes("T0000") ? new Response(null, { status: 404 }) : new Response(file);
     });
   });
@@ -123,6 +131,12 @@ describe("Europe's radar on the server", () => {
     vi.unstubAllEnvs();
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("asks the twin when the store stands still, and takes the newer of the two", async () => {
+    stale = true;
+    expect(new Date((await ownTimes("opera", 60)).at(-1)!).toISOString()).toBe("2026-12-28T00:25:00.000Z");
+    expect(asked.filter((u) => u.includes("list-type")).map((u) => new URL(u).host)).toEqual(["s3.r1.cloud.eumetsat.int", "s3.r1.cloud.eumetsat.int", "object-store.os-api.cci1.ecmwf.int", "object-store.os-api.cci1.ecmwf.int"]);
   });
 
   // First, while no picture before it is being rested from.
@@ -161,7 +175,7 @@ describe("Europe's radar on the server", () => {
     asked = [];
     for (const bad of [tile("20261228T0021"), tile("20261229T0000"), tile("20261227T1000"), tile("20261228T0020", "8"), tile("20261228T0020", "7", "128"), tile("20261228T0020", "7", "64", "44"), tile("x"), tile("20261228T0020", "7", "64", "44.png", "france")]) expect((await bad).status).toBe(404);
     expect(asked).toEqual([]);
-    expect([canHave(now + 60_000), canHave(Date.UTC(2026, 11, 28, 0, 30))]).toEqual([false, true]);
+    expect([now + 60_000, Date.UTC(2026, 11, 28, 0, 30), Date.UTC(2026, 11, 27, 23, 45), Date.UTC(2026, 11, 27, 23, 40)].map((t) => canHave("opera", t))).toEqual([false, true, false, true]);
   });
 
   it("never keeps a failure, and doesn't try it again at once", async () => {
@@ -172,15 +186,23 @@ describe("Europe's radar on the server", () => {
     expect(asked).toHaveLength(n);
   });
 
-  it("can be turned off without a new version, all of it or a country", async () => {
-    vi.stubEnv("OWN_RADAR_OFF", "brazil, opera");
-    expect((await tile("20261228T0020")).status).toBe(404);
-    expect((await timesRoute(new Request("http://app.test/api/radar/intl?src=opera"))).status).toBe(502);
-    vi.stubEnv("OWN_RADAR_OFF", "all");
-    expect((await tile("20261228T0020")).status).toBe(404);
+  it("is only on where the server's environment names it", async () => {
+    for (const none of ["", "brazil"]) {
+      vi.stubEnv("OWN_RADAR", none);
+      expect((await tile("20261228T0020")).status).toBe(404);
+      expect((await timesRoute(new Request("http://app.test/api/radar/intl?src=opera"))).status).toBe(502);
+    }
     expect(asked).toEqual([]);
-    vi.stubEnv("OWN_RADAR_OFF", "brazil");
+    vi.stubEnv("OWN_RADAR", "brazil, opera");
     expect((await tile("20261228T0020")).status).toBe(200);
+  });
+
+  it("stops a file that never ends while it's coming in", async () => {
+    let sent = 0;
+    endless = () => new Response(new ReadableStream({ pull: (c) => void c.enqueue(new Uint8Array((sent += 1 << 20) && 1 << 20)) }));
+    await expect(ownPicture("opera", Date.UTC(2026, 11, 28, 0, 20))).rejects.toThrow("too big");
+    // From both stores, 12 MB and a little each.
+    expect(sent).toBeLessThan(32 << 20);
   });
 
   it("isn't on the backup copy, where every tile would fetch a whole picture", async () => {

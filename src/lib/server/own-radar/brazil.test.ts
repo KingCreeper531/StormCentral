@@ -81,5 +81,7 @@ it("offers a moment only when most of the working radars are in it, and stays wi
   expect(await list([...all.slice(1).map((s) => item(s, 5, plain(1))), item(all[0]!, 40, plain(1))])).toEqual(["20:00", "19:00"]);
   // One new scan, the others from half an hour before.
   expect(await list([item(all[0]!, 0, plain(1)), ...all.map((s) => item(s, 30, plain(1)))])).toEqual(["19:40", "19:00"]);
+  // Nothing for over an hour: nothing to show.
+  await expect(list(all.map((s) => item(s, 60, plain(1))))).rejects.toThrow("no radar");
   await expect(list([])).rejects.toThrow("no radar");
 });

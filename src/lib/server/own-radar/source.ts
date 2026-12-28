@@ -1,7 +1,7 @@
 import type { OwnSourceId } from "@/lib/radar/own/tiles";
 
-/** Fetches a file whole, with our plain name, a time limit and a limit on its size. Rejects on anything but a 200. */
-export type Get = (url: string) => Promise<Uint8Array<ArrayBuffer>>;
+/** Fetches a file whole, with our plain name, a limit on its size and one on the time (`ms`, 30 s by default). Rejects on anything but a 200. */
+export type Get = (url: string, ms?: number) => Promise<Uint8Array<ArrayBuffer>>;
 
 /** One country's (or continent's) radar as our server makes pictures of it. */
 export interface OwnSource {
@@ -10,6 +10,8 @@ export interface OwnSource {
   width: number;
   height: number;
   toPicture: (lat: number, lon: number, out: Float64Array | number[]) => Float64Array | number[];
+  /** What its tiles cover, [w, s, e, n] (OWN_BOXES): outside the picture that's striped. */
+  box: readonly [number, number, number, number];
   /** A loop takes the pictures of these steps, and the newest. */
   loopMs: number;
   /** So long a list stands, where that's longer than usual (LIST_MS in service.ts). */

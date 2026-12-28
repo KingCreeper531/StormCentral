@@ -10,8 +10,8 @@ import { paintedFrames } from "@/lib/radar/recolor-client";
 import { useAbroad } from "@/store/abroad-store";
 import { MatchedFrames, type MatchedProps } from "./intl-radar-layer";
 
-/** Our server doesn't try a picture that failed any sooner than after a minute (own-radar/service.ts). */
-const AGAIN_MS = 65_000;
+/** Our server doesn't try a picture that failed any sooner than after 20 seconds (own-radar/service.ts). */
+const AGAIN_MS = 25_000;
 
 export { OwnRadarNote } from "../../radar/own-radar-note";
 

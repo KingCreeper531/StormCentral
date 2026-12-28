@@ -353,6 +353,8 @@ async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promi
   const key = `${src.template}|${g.west}|${g.north}`;
   const scan = small.get(key) ?? (await draw(src, g, null, signal));
   if (!scan) return null;
+  // One with holes is asked for again.
+  if (scan.marks && scan.holed) return scan;
   small.set(key, scan);
   if (small.size > KEEP) small.delete(small.keys().next().value!);
   return scan;

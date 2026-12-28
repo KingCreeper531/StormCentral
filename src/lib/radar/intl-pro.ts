@@ -1,4 +1,5 @@
 /** The radar pictures of other countries that the Pro page has as products of their own, beside the map's (intl.ts): Germany's, whose radars Europe's has too. DWD's terms (dwd.de/copyright, read December 28, 2026): all its freely available geodata services under CC BY 4.0, with its name. */
+import "./intl-far";
 import { INTL_RADARS, type IntlRadar, type IntlRadarId, wms } from "./intl";
 
 export const PRO_RADARS: Record<IntlRadarId, IntlRadar> = {

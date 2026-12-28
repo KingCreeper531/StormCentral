@@ -2,30 +2,39 @@ import "server-only";
 import { EU_HEIGHT, EU_PROJ, EU_WIDTH, toPicture } from "@/lib/radar/own/europe";
 import { EUROPE_SITES } from "@/lib/radar/own/europe-sites";
 import { CLEAR, levelOf, UNSEEN } from "@/lib/radar/own/levels";
-import { readStamp, stampOf } from "@/lib/radar/own/tiles";
+import { OWN_BOXES, readStamp, stampOf } from "@/lib/radar/own/tiles";
 import { openHdf5, text } from "./hdf5";
 import type { OwnSource } from "./source";
 
 /** Europe's radar from OPERA's open file store (radar/own/europe.ts has whose it is and the terms). */
 
-/** The store and its twin, which gets its own copy of everything: each is tried on its own. */
+/** The store and its twin, which gets its own copy of everything. */
 const STORES = ["https://s3.r1.cloud.eumetsat.int/openradar-24h", "https://object-store.os-api.cci1.ecmwf.int/openradar-24h-backup"] as const;
-/** The one that answered last is asked first. */
+/** The one that did best last time is asked first. */
 let first = 0;
+/** So long one of them has for an answer before the other is asked too. A list takes under a second, a file one or two. */
+const LIST_MS = 5_000;
+const FILE_MS = 10_000;
+/** A list whose newest picture is older than this may be of a store that stands still: pictures come 4 to 7 minutes after their time. */
+const STANDS_STILL_MS = 15 * 60_000;
 
-async function fromStores<T>(ask: (base: string) => Promise<T>): Promise<T> {
+/** Asks one store, and the other when that one fails or, by `good`, has too little. The better of two poor answers is the one with more (`worth`). */
+async function fromStores<T>(ask: (base: string) => Promise<T>, good: (got: T) => boolean = () => true, worth: (got: T) => number = () => 0): Promise<T> {
+  let best: { got: T; n: number } | null = null;
   let why: unknown;
   for (let i = 0; i < STORES.length; i++) {
     const n = (first + i) % STORES.length;
     try {
       const got = await ask(STORES[n]!);
-      first = n;
-      return got;
+      if (!best || worth(got) > worth(best.got)) best = { got, n };
+      if (good(got)) break;
     } catch (err) {
       why = err;
     }
   }
-  throw why;
+  if (!best) throw why;
+  first = best.n;
+  return best.got;
 }
 
 const NODATA = -9999000;
@@ -82,22 +91,24 @@ export const EUROPE: OwnSource = {
   toPicture,
   // Every other one, and the newest: half as much to load for whoever looks, and for our server.
   loopMs: 10 * 60_000,
+  box: OWN_BOXES.opera,
   async list(now, from, get) {
     const days = [...new Set([dayOf(from), dayOf(now)])];
-    const lists = await fromStores((base) =>
-      Promise.all(
+    const newest = (times: readonly number[]) => times.reduce((a, b) => Math.max(a, b), 0);
+    return fromStores(async (base) => {
+      const lists = await Promise.all(
         days.map(async (day, i) => {
           // Names sort by time: a day has three kinds of them every quarter of an hour, and only the last hours are of use.
           const after = i === 0 ? `&start-after=${encodeURIComponent(`${day}/OPERA/COMP/OPERA@${stampOf(from)}`)}` : "";
-          return timesIn(new TextDecoder().decode(await get(`${base}/?list-type=2&max-keys=1000&prefix=${encodeURIComponent(`${day}/OPERA/COMP/OPERA@`)}${after}`)));
+          return timesIn(new TextDecoder().decode(await get(`${base}/?list-type=2&max-keys=1000&prefix=${encodeURIComponent(`${day}/OPERA/COMP/OPERA@`)}${after}`, LIST_MS)));
         }),
-      ),
-    );
-    return lists.flat();
+      );
+      return lists.flat();
+    }, (times) => now - newest(times) < STANDS_STILL_MS, newest);
   },
   async read(time, px, get) {
     const name = `${dayOf(time)}/OPERA/COMP/OPERA@${stampOf(time)}@0@DBZH.h5`;
-    const bytes = await fromStores((base) => get(`${base}/${name.split("/").map(encodeURIComponent).join("/")}`));
+    const bytes = await fromStores((base) => get(`${base}/${name.split("/").map(encodeURIComponent).join("/")}`, FILE_MS));
     return (await readCirrus(bytes, px)).radars;
   },
 };

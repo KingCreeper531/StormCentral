@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { INTL_RADARS, intlFrame, intlRadarsInView, jmaStamp, intlMinutes, matchFrames } from "./intl";
+import { INTL_RADARS, intlFrame, intlRadarsInView, intlMinutes, matchFrames } from "./intl";
+import { jmaStamp } from "./intl-far";
 import { PRO_RADARS } from "./intl-pro";
 import { gridTimes, parseJmaTimes } from "./intl-times";
 
