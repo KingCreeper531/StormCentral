@@ -24,10 +24,10 @@ import { currentHourIndex } from "../weather/view";
 import { todayIndex } from "../weather/day-view";
 import { isStorm } from "../day-chance";
 import { advisedBetween, isGaleAtSea, warnedBetween, type Care } from "../warned-hours";
+import type { LatLon } from "../geo";
 import { warnedByCanada } from "../canada";
 import { canadaNotification } from "./canada-words";
 import { clockAround, clockBy, clockOf, dayKeyAt, endBy, formatTemp, hashId, untilBy } from "./format";
-import { seaNear } from "../sea-near";
 import { knownList, type WarnedList } from "./known-list";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import { ownLine } from "../own-advice";
@@ -52,6 +52,8 @@ export interface EngineIO {
   fetchWarned?(lat: number, lon: number): Promise<WarnedList>;
   /** What is out for the sea or the Great Lake beside a place on land (feeds/water-alerts); an error when nobody can say. Left out where there's no server to ask. */
   fetchAtSea?(lat: number, lon: number): Promise<{ alerts: readonly WeatherAlert[]; canada?: boolean | null; partial?: true }>;
+  /** Whether there is such water near a place (lib/sea-near). Its map of the coasts is 8 KB, so it's the caller's to bring; where it can't be had the place counts as near, and is asked about. */
+  nearSea?(p: LatLon): boolean | Promise<boolean>;
   /** The country's warnings, where they're here anyway: one right beside a place counts against a good hour there. Not in Android's check while the app is closed. */
   country?(): readonly WeatherAlert[];
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
@@ -411,6 +413,15 @@ function alarmRings(io: EngineIO): boolean {
 /** Rules that wait for a good hour outdoors: such a notification reads like a go-ahead. */
 const isGoAhead = ({ metric, op }: AlertRule) => (op === "above" ? metric === "flyability" || metric === "bite" : metric === "uavWind");
 
+/** By the caller's map of the coasts; without an answer the place counts as beside the water. */
+async function nearSea(io: EngineIO, place: LatLon): Promise<boolean> {
+  try {
+    return (await io.nearSea?.(place)) ?? true;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Evaluate enabled custom alerts. Each rule notifies at most once per local
  * day of the hour that meets it.
@@ -459,7 +470,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         };
         hit = good(list);
         // What is out for the sea beside a harbor town isn't in its own list; for flying only the gales count, as on its page. Asked only there, and when it's about to be told; without an answer the next check asks again.
-        if (hit && io.fetchAtSea && seaNear(place) && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds)) {
+        if (hit && io.fetchAtSea && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds) && (await nearSea(io, place))) {
           const sea = await io.fetchAtSea(place.lat, place.lon).catch(() => null);
           // Off a Canadian town the weather service's silence says nothing, nor does a list that may lack one.
           hit = sea && !sea.partial && (sea.canada || !warnedByCanada(place, f.timezone)) ? good([...list, ...(water ? sea.alerts : sea.alerts.filter(isGaleAtSea))]) : null;

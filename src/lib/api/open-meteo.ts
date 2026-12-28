@@ -1,5 +1,5 @@
 /**
- * Open-Meteo clients (forecast, air quality, geocoding). Called directly from
+ * Open-Meteo clients (forecast, air quality). Called directly from
  * the browser: the API is CORS-enabled, free, and per-IP rate limits mean
  * each user spends their own quota rather than a shared server key's.
  *
@@ -9,16 +9,13 @@
 import { trueNow } from "../feeds/true-time";
 import { withDayChances } from "../day-chance";
 import type { BBox } from "../geo";
-import { BLEND_RUN_URL, blendUrl, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
-import { getJson, HttpError, isTimeout, qs } from "./http";
+import { BLEND_RUN_URL, blendUrl, forecastUrl, parseBlendRun, parseForecast, type Forecast, type RawForecast } from "./forecast-shape";
+import { getJson, HttpError, qs } from "./http";
+import { AIR_URL, remap, type RawBlock, type Series } from "./open-meteo-basics";
 import { in48, knownIn48 } from "../us-outline";
-import type { BdcPlace } from "../place-name";
 
 export { blendUrl, forecastUrl, parseBlend, parseForecast, type Forecast } from "./forecast-shape";
 
-export const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
-/** Our own place search and names. Only who searches or shares a position needs them. */
-export const ours = () => import("../place-search/client");
 
 /** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. `cache`: as in fetch(). */
 export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null, cache?: RequestCache): Promise<Forecast> {
@@ -120,7 +117,6 @@ export interface ValueGrid {
   variable: GridVariable;
 }
 
-// ─── Geocoding ──────────────────────────────────────────────────────────────
 
 export interface Place {
   id: string;
@@ -132,24 +128,4 @@ export interface Place {
   lon: number;
   /** A town beside it, where the rest doesn't tell it from another in the list. */
   beside?: string;
-}
-
-/**
- * The name of a position, e.g. "Norman, OK" or "3 mi N of Norman, OK". From our own outlines, without telling anybody
- * where it is; only when those can't be had, from BigDataCloud's free client endpoint, which is told it to about a
- * kilometre. Fails when our server is only slow: then nobody else is asked. `forReader`: with distances in their unit and
- * language.
- */
-export async function reverseGeocode(lat: number, lon: number, signal?: AbortSignal, forReader = false): Promise<string> {
-  const own = await ours().then((o) => o.ownName({ lat, lon }, forReader)).catch((err) => {
-    if (isTimeout(err)) throw err;
-    return null;
-  });
-  signal?.throwIfAborted();
-  if (own) return own;
-  const r = await getJson<BdcPlace>(`https://api.bigdatacloud.net/data/reverse-geocode-client?${qs({ latitude: lat.toFixed(2), longitude: lon.toFixed(2), localityLanguage: "en" })}`, {
-    signal,
-    timeoutMs: 8000,
-  });
-  return (await import("../place-name")).placeLabel(r);
 }

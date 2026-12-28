@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { latToY, lonToX, NOWCAST_LEADS, viewGrid, WORLD_M, xToLon, yToLat, type Eye, type Grid, type NowcastJob, type NowcastResponse } from "./nowcast-view";
 import { wmsUrl } from "./nowcast-tiles";
+import { sees as seen } from "./eyes";
 import { wideGrid } from "./sight";
 
 // The worker with canvases that hold pixels, and a NOAA whose rain lies on the ground: every picture shows its own piece of it.
@@ -88,7 +89,7 @@ async function estimate(box: Box, sees: Eye = { area: "conus" }, address = (scan
   const job: NowcastJob = {
     type: "run",
     id: 1,
-    layers: [{ id: "loop", sees, older: source("0"), newer: source(String(GAP_MIN)), gapMin: GAP_MIN, behindMin: 0 }],
+    layers: [{ id: "loop", sees: seen(sees), older: source("0"), newer: source(String(GAP_MIN)), gapMin: GAP_MIN, behindMin: 0 }],
     grid,
     view: box,
     tilesAt: 7,
@@ -457,7 +458,7 @@ it("stripes the south of a map past 55° north when NOAA's wider picture is miss
   refuses = (url) => url.host === "noaa.test" && !isTile(url);
   const scans = (s: typeof noaa) => ({ older: s("0"), newer: s(String(GAP_MIN)), gapMin: GAP_MIN, behindMin: 0 });
   await import("./nowcast.worker");
-  const job: NowcastJob = { type: "run", id: 1, layers: [{ id: "loop", sees: { area: "conus" }, ...scans(noaa) }, { id: "eccc", sees: { abroad: "eccc" }, ...scans(eccc) }], grid, view: box, tilesAt: 7, leads: NOWCAST_LEADS };
+  const job: NowcastJob = { type: "run", id: 1, layers: [{ id: "loop", sees: seen({ area: "conus" }), ...scans(noaa) }, { id: "eccc", sees: seen({ abroad: "eccc" }), ...scans(eccc) }], grid, view: box, tilesAt: 7, leads: NOWCAST_LEADS };
   (globalThis as unknown as { self: { onmessage: (e: { data: NowcastJob }) => void } }).self.onmessage({ data: job });
   await vi.waitFor(() => expect(posted).toHaveLength(1), { timeout: 20_000 });
   expect(posted[0]!.ok).toBe(true);

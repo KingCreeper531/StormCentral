@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
-import { usePart } from "@/hooks/use-part";
+import { useKeptPart } from "@/hooks/use-kept-part";
 import { useQuiet } from "@/hooks/use-soon";
 import { useT } from "@/lib/i18n/use-t";
 import { mainTracks, saidByLead } from "@/lib/opening-tracks";
-import { askAgain } from "@/lib/until-there";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "../ui/misc";
 import { PAD } from "./parts";
@@ -24,10 +22,7 @@ export function StormTracking(props: React.ComponentProps<typeof Whole>) {
   const said = saidByLead(m.opening, m.tracks);
   const waiting = m.trackStatus === "loading" && !!m.opening.warning;
   const shown = !!m.trackNote || (!said && (m.tracks.length > 0 || waiting));
-  const { Part, failed, gone, retry } = usePart(loadTracking, useQuiet() || shown);
-  useEffect(() => {
-    if (failed && !gone) return askAgain(retry, true);
-  }, [failed, gone, retry]);
+  const { Part } = useKeptPart(loadTracking, useQuiet() || shown, true);
   if (!shown) return null;
   if (Part) return <Part {...props} />;
   const small = size !== "column";

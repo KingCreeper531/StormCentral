@@ -8,7 +8,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useNowWord } from "@/hooks/use-now-word";
 import { useOpening } from "@/hooks/use-opening";
-import { usePart } from "@/hooks/use-part";
+import { meanwhile, useKeptPart } from "@/hooks/use-kept-part";
 import { useSoon } from "@/hooks/use-soon";
 import type { DailyItem } from "@/lib/daily-layout";
 import { dailyPage } from "@/lib/daily-page";
@@ -40,7 +40,7 @@ let stayPut: (typeof import("../daily/below"))["stayPut"] | undefined;
 const loadBelow = () =>
   import("../daily/below").then((m) => ((stayPut = m.stayPut), m.Below));
 /** On a phone they come with the lower part; on a wide screen they're under the first screen as well. */
-const loadDays = () => import("../daily/ten-days").then((m) => m.TenDays);
+const loadDays = () => import("../daily/below").then((m) => m.TenDays);
 const loadEditor = () => import("../daily/editor").then((m) => m.Editor);
 
 /** What somebody reads further down stays where it is when a warning comes or goes (`storm`) and the page changes around it (lib/stay-put). A class: only that can look right before the page changes. */
@@ -107,10 +107,11 @@ export function DailyMode() {
   const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm, warned: unsure != null || wary(model), wary: wary(model) };
   const phone = width === "phone";
   // A phone shows none of it at first: the temperature and the hours come before its code.
-  const { Part: Below, failed: belowFailed, gone: belowGone, retry: retryBelow } = usePart(loadBelow, !phone || !page.designed || !!f || failed);
+  const { Part: Below, failed: belowFailed, gone: belowGone, retry: retryBelow } = useKeptPart(loadBelow, !phone || !page.designed || !!f || failed);
 
   const outlook = page.top.has("outlook");
-  const { Part: TenDays } = usePart(loadDays, !phone && outlook);
+  const { Part: TenDays, ...daysComing } = useKeptPart(loadDays, !phone && outlook);
+  const daysWords = f && meanwhile(t, daysComing, t("10-day forecast"));
 
   // The page as it is stays until the tools are there.
   if (editing)
@@ -150,7 +151,7 @@ export function DailyMode() {
               <h2 id="ten-days" className="sr-only">
                 {t("10-day forecast")}
               </h2>
-              <div className="mx-6 border-t border-line">{f && TenDays ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
+              <div className="mx-6 border-t border-line">{f && TenDays ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : daysWords ? <p role="status" className="my-4 min-h-[3.75rem] text-sm text-ink-2">{daysWords}</p> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
             </section>
           )}
           {Below ? (

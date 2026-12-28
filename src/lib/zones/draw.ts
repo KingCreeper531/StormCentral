@@ -9,7 +9,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { alertCategory, isOrder, isUnknownDanger, officialOrder } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { distanceToEdgeKm, geometryContains, type PolygonalGeometry } from "../geo";
-import { dangerRank, isStormWatch } from "../warning-advice";
+import { dangerRank, isStormWatch } from "../warning-kind";
 import { around, degreesOf, outlineOf, reader, readShapes, type Shapes } from "./format";
 import { packZonesOf, partsOf, together } from "./parts";
 import { painted, type Painter } from "./painter";

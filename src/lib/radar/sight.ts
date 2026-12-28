@@ -3,10 +3,8 @@
  * the hour would be missing from the estimate without a word. So the worker marks those pixels before it moves them.
  */
 import { haversineKm, type LatLon } from "../geo";
-import { type MosaicAreaId, NOAA_LEADS, SEES_KM, SITES } from "./areas";
-import { INTL_RADARS } from "./intl";
 import { UNKNOWN } from "./nowcast";
-import { latToY, lonToX, MAX_LAT, WORLD_M, xToLon, yToLat, type Eye, type Grid } from "./nowcast-view";
+import { latToY, lonToX, MAX_LAT, WORLD_M, xToLon, yToLat, type Grid, type Sight } from "./nowcast-view";
 
 const KM_PER_DEG = 111;
 
@@ -36,28 +34,22 @@ export function wideGrid([w, s, e, n]: readonly [number, number, number, number]
   return { west, south, east, north, width: Math.round((east - west) / px), height: Math.round((north - south) / px) };
 }
 
-/** How far inside of what these areas' radars see a place is, km; below 0 none of them sees it. */
-function kmInSight(p: LatLon, areas: ReadonlySet<MosaicAreaId>): number {
-  let best = -Infinity;
-  for (const r of SITES) if (areas.has(r.area)) best = Math.max(best, Math.min(SEES_KM, r.reach) - haversineKm(p, r));
-  return best;
-}
-
 /** How far inside a box a place is, about, km; below 0 it's outside. */
 const within = ({ lat, lon }: LatLon, [w, s, e, n]: readonly [number, number, number, number]) => Math.min(lat - s, n - lat, lon - w, e - lon) * KM_PER_DEG;
 
 /** How far inside of what these radars see a place is, km; below 0 it's outside. */
-export function sightOf(eyes: readonly Eye[]): (p: LatLon) => number {
-  const areas = new Set<MosaicAreaId>(eyes.flatMap((e) => ("area" in e ? [e.area] : [])));
-  const others = eyes.flatMap((e): ((p: LatLon) => number)[] => {
-    if ("at" in e) return [(p) => e.km - haversineKm(p, e.at)];
-    if (!("abroad" in e)) return [];
-    const { bounds, beyondNoaa } = INTL_RADARS[e.abroad];
-    // Its picture is only used past NOAA's (keepBeyondNoaa): what's within that has been taken out, and isn't seen by it.
-    if (beyondNoaa) return [(p) => Math.min(...NOAA_LEADS.map((box) => -within(p, box)), Math.max(...beyondNoaa.radars.map((r) => beyondNoaa.reachKm - haversineKm(p, r))))];
-    return [(p) => within(p, bounds)];
+export function sightOf(sights: readonly Sight[]): (p: LatLon) => number {
+  const each = sights.map((s): ((p: LatLon) => number) => {
+    if ("box" in s) return (p) => within(p, s.box);
+    const { radars, without = [] } = s;
+    return (p) => {
+      let best = -Infinity;
+      for (const r of radars) best = Math.max(best, r.km - haversineKm(p, r));
+      for (const box of without) best = Math.min(best, -within(p, box));
+      return best;
+    };
   });
-  return (p) => Math.max(areas.size ? kmInSight(p, areas) : -Infinity, ...others.map((f) => f(p)));
+  return (p) => Math.max(-Infinity, ...each.map((f) => f(p)));
 }
 
 /** Between two of these many points along the longer side it's worked out by how near they are. */
