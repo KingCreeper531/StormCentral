@@ -309,6 +309,8 @@ function skyOf(f: Forecast, list: readonly number[]): Sky {
   if (gray === 1) return over >= 0.6 ? "cloudy" : "gray";
   if (over || !codes.every((c) => c <= MOSTLY_CLOUDY)) return null;
   const clear = share((c) => c <= 1);
+  // "Mostly cloudy" now, by an airport nearby, and "mostly sunny" for the rest of the day read as two skies.
+  if (clear >= 0.6 && f.current.code === MOSTLY_CLOUDY) return null;
   return clear === 1 ? "sunny" : clear >= 0.6 ? "mostly" : gray >= 0.6 ? "gray" : "partly";
 }
 
@@ -407,7 +409,10 @@ function fromThen(f: Forecast, now: number, h: Hour, t: Translator): string {
   // In the hour we're in, while the sky and the 15 minutes don't have it: no time that's past, and nothing certain.
   if (h.from <= now) return t(kind === "storm" ? "thunderstorms possible" : kind === "heavy" ? "heavy snow possible" : "freezing rain possible");
   const time = hourAhead(f, now, h.from, t);
-  if (isLikely(h)) return t("{what} from {time}", { what: t(NOUN[kind]), time });
+  // Behind "Freezing rain at Millbrook airport, 40 min ago." it comes again.
+  const { reported } = f.current;
+  const again = kind === "freezing" && !!reported && now <= reported.named && /^Freezing rain/.test(reported.what);
+  if (isLikely(h)) return t(again ? "{what} again from {time}" : "{what} from {time}", { what: t(NOUN[kind]), time });
   // No hour of it is likely, all of them together are: "80% chance of freezing rain" is neither certain nor just "possible".
   if ((h.own ?? 0) >= LIKELY) return t("{p}% chance of {what} from {time}", { p: Math.round(h.own!), what: t(NOUN[kind]), time });
   // Only dangers are said when they're unlikely. Two sentences, for the Spanish "posibles" and "posible".

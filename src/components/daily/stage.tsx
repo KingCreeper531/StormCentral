@@ -91,6 +91,7 @@ export function doubt({ opening: { warning, storm, alerts, example }, tracks, un
 /**
  * `doubt`, also for an hour after a storm that was here has left the tracking, or shortly after Radar read rain over the
  * place, and while an airport nearby reports thunder: "Dry and sunny for the rest of the day" beside that reads wrong.
+ * And as long as one's report of rain or snow counts that the forecast doesn't have, also under a warning for a later day.
  */
 export function useDoubt(m: OpeningModel, f?: Forecast): number | null {
   const { now } = m.say;
@@ -98,7 +99,7 @@ export function useDoubt(m: OpeningModel, f?: Forecast): number | null {
   const here = useOverhead(m.place, now);
   const known = doubt(m, f?.utcOffsetSeconds);
   // Thunder at the airport says more than a warning of rain does.
-  const asked = f?.current.thunder && (known ?? -1) < 0 ? 0 : known;
+  const asked = f?.current.thunder && (known ?? -1) < 0 ? 0 : known == null || known === LATER ? (f?.current.reported?.until ?? known) : known;
   // A strong storm near is reason enough, also when nobody saw it coming, and so is one lost from sight with its radar.
   const until = m.near || m.lost ? Math.max(asked ?? 0, now + HOUR_MS) : asked;
   return here ? Math.max(here, until ?? 0) : until;

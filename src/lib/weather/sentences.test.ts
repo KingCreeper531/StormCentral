@@ -79,6 +79,8 @@ describe("quietHeading", () => {
     expect(tonightLow(forecast({ daily }), say(3))).toBe("Tonight 48°");
     // Midnight isn't the day's coldest hour, and 11 AM not its warmest: those are over.
     expect(q(16, { daily })).toBe("Dry and sunny for the rest of the day. Down to 56° by 11 PM.");
+    // The airport's "Mostly cloudy" stands above it: no second sky.
+    expect(q(16, { daily, current: { cloud: 75 } })).toBe("Dry for the rest of the day. Down to 56° by 11 PM.");
     const early: Hourly = { temp: (h) => (h === 1 ? 25 : fToC(DAY_F[h % 24]!)) };
     expect(q(12, { daily: { ...daily, tMax: [26, 23, 23, 23, 23, 23, 23] }, hourly: early })).toBe("Dry and sunny for the rest of the day. 72° by 3 PM.");
   });
