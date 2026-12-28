@@ -9,19 +9,15 @@ const HIDDEN_MS = 60_000;
  */
 export function restWorker(end: () => void, busy: () => boolean): { used(): void; stop(): void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const wait = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (busy()) return wait();
-      stop();
-      end();
-    }, document.hidden ? HIDDEN_MS : IDLE_MS);
-  };
   const stop = () => {
     clearTimeout(timer);
-    document.removeEventListener("visibilitychange", wait);
+    document.removeEventListener("visibilitychange", used);
   };
-  document.addEventListener("visibilitychange", wait);
-  wait();
-  return { used: wait, stop };
+  const used = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => (busy() ? used() : (stop(), end())), document.hidden ? HIDDEN_MS : IDLE_MS);
+  };
+  document.addEventListener("visibilitychange", used);
+  used();
+  return { used, stop };
 }
