@@ -896,6 +896,7 @@ describe("format and metrics", () => {
     expect(until("2026-12-21T23:45:00-08:00")).toBe("11:45 PM");
     expect(until("2026-12-23T12:00:00-08:00")).toBe("Wed 12 PM");
     expect(until("2026-12-23T12:00:00-08:00", "es")).toBe("el mié a las 12 p. m.");
+    expect(until("2026-12-22T13:00:00-08:00", "es")).toBe("el martes a la 1 p. m.");
     expect(until("2026-12-21T13:00:00-08:00", "es")).toBe("la 1 p. m.");
     expect(until("2027-01-04T12:00:00-08:00")).toBe("Jan 4 12 PM");
   });

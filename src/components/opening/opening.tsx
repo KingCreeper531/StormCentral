@@ -36,6 +36,8 @@ export function OpeningLead({
   mapped = true,
   onPress,
   pressLabel,
+  more,
+  others,
 }: {
   model: OpeningModel;
   /** `auto`: the bar on a phone on its side, else full. */
@@ -45,6 +47,9 @@ export function OpeningLead({
   /** `bar` only: what pressing the lead does (the other pages open Radar). */
   onPress?: () => void;
   pressLabel?: string;
+  /** Radar on a low screen: a button in the slab for the other alerts, and what it opens in the place of their rows. */
+  more?: React.ReactNode;
+  others?: React.ReactNode;
 }) {
   const short = useShortScreen();
   const bar = size === "bar" || (size === "auto" && short);
@@ -56,13 +61,13 @@ export function OpeningLead({
     <>
       <WarningsAge model={m} />
       {o.warning ? (
-        <WarningSlab warning={o.warning} place={m.place} size={as} stale={o.stale} onRetry={m.retry} retrying={m.retrying} {...press} />
+        <WarningSlab warning={o.warning} place={m.place} size={as} stale={o.stale} onRetry={m.retry} retrying={m.retrying} more={more} {...press} />
       ) : o.kind === "unknown" ? (
         <UnknownNote model={m} size={as} />
       ) : o.kind === "storm" ? (
         <StormLead model={m} size={as} mapped={mapped} {...press} />
       ) : null}
-      <OtherAlerts opening={o} say={m.say} show={bar ? 1 : 2} inline={bar} {...(!o.warning && o.kind !== "storm" && press)} />
+      {others ?? <OtherAlerts opening={o} say={m.say} show={bar ? 1 : 2} inline={bar} {...(!o.warning && o.kind !== "storm" && press)} />}
       {o.storm && o.kind !== "storm" && <ApproachingRow storm={o.storm} />}
       {!bar && Near && <Near model={m} Row={AlertRow} />}
     </>

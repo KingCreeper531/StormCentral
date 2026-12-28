@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { destination, distanceToGeometryKm, interpolate, type PolygonalGeometry } from "./geo";
+import { destination, distanceToGeometryKm, interpolate, type PolygonalGeometry, outlineHolds } from "./geo";
 import { measuredFrom } from "./measured-from";
 
 /** About 91 km wide and 111 km tall. */
@@ -35,4 +35,18 @@ it("measures shared answers from the person's own place, nearest first", () => {
   const out = measuredFrom([far, near], me);
   expect(out.map((x) => x.id)).toEqual(["near", "far"]);
   expect(out[0]!.distanceKm).toBeCloseTo(3, 2);
+});
+
+it("counts a place on a warning's line in, whichever way rounding falls: three real ones the weather service was asked about", () => {
+  const line = (...[a, b, c]: [number, number][]) => ({ type: "Polygon" as const, coordinates: [[a!, b!, c!, a!]] });
+  // Each on the line from the first corner to the second; the third is to one side of it, then to the other.
+  for (const [p, a, b] of [
+    [{ lat: 18.106, lon: -66.062 }, [-66.09, 18.11], [-66.02, 18.1]],
+    [{ lat: 31.903, lon: -82.071 }, [-82.12, 32.05], [-82.07, 31.9]],
+    [{ lat: 39.945, lon: -74.737 }, [-74.68, 39.93], [-74.87, 39.98]],
+  ] as [{ lat: number; lon: number }, [number, number], [number, number]][])
+    for (const side of [0.3, -0.3]) expect(outlineHolds(line(a, b, [a[0], a[1] + side]), p), `${p.lat} ${side}`).toBe(true);
+  // Twenty metres off it is off it.
+  expect(outlineHolds(line([-82, 32], [-81, 32], [-81.5, 33]), { lat: 31.9998, lon: -81.5 })).toBe(false);
+  expect(outlineHolds(null, { lat: 1, lon: 1 })).toBe(false);
 });

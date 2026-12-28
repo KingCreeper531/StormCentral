@@ -6,6 +6,7 @@ import { useProSatellite } from "@/hooks/use-pro-satellite";
 import { colorName } from "@/lib/color-names";
 import { useT } from "@/lib/i18n/use-t";
 import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode, TERRAIN_SOURCE } from "@/lib/map/style";
+import { later } from "../ui/later";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -92,6 +93,34 @@ function Heading({ children }: { children: React.ReactNode }) {
   return <h4 className="pt-1 text-[12px] font-semibold text-ink-2">{children}</h4>;
 }
 
+/** Dark, light or streets: here, and among what a phone's Layers begin with. */
+export function BasemapChoice() {
+  const t = useT();
+  const basemap = useMapStyleStore((s) => s.style.basemap);
+  const set = useMapStyleStore((s) => s.setStyle);
+  return (
+    <div>
+      <p className="label mb-1.5">{t("Basemap")}</p>
+      <Segmented<BasemapId>
+        ariaLabel={t("Basemap")}
+        size="sm"
+        stretch
+        value={basemap}
+        onChange={(basemap) => set({ basemap })}
+        options={[
+          { value: "auto", label: t("Auto"), title: t("Dark or light with the app's theme") },
+          { value: "dark", label: t("Dark") },
+          { value: "light", label: t("Light") },
+          { value: "streets", label: t("Streets") },
+        ]}
+      />
+    </div>
+  );
+}
+
+/** The living map's switch (lib/living), what it is made of, and of when. */
+const LivingSwitch = later(() => import("./living-now").then((m) => m.LivingSwitch));
+
 /**
  * The map's look (lib/map/style.ts), for every map in the app: basemap,
  * terrain shading and 3D, borders, roads, labels and colours. Turning on 3D
@@ -123,22 +152,14 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
   return (
     <div className="space-y-4">
       <MapPresets />
-      <div>
-        <p className="label mb-1.5">{t("Basemap")}</p>
-        <Segmented<BasemapId>
-          ariaLabel={t("Basemap")}
-          size="sm"
-          stretch
-          value={style.basemap}
-          onChange={(basemap) => set({ basemap })}
-          options={[
-            { value: "auto", label: t("Auto"), title: t("Dark or light with the app's theme") },
-            { value: "dark", label: t("Dark") },
-            { value: "light", label: t("Light") },
-            { value: "streets", label: t("Streets") },
-          ]}
-        />
-      </div>
+      <BasemapChoice />
+
+      {/* Never on air. Its place is kept until it's here. */}
+      {onAir || (
+        <div className="min-h-16">
+          <LivingSwitch covered={covered} />
+        </div>
+      )}
 
       <Heading>{t("Terrain")}</Heading>
       <Slider

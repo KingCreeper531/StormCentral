@@ -11,6 +11,12 @@
   "engines": {
     "node": ">=22.12.0"
   },
+  "imports": {
+    "#turns": {
+      "browser": "./src/lib/feeds/turns.browser.ts",
+      "default": "./src/lib/feeds/turns.ts"
+    }
+  },
   "scripts": {
     "postinstall": "node scripts/vendor-maplibre-worker.mjs && node scripts/vendor-county-lines.mjs && node scripts/build-push-worker.mjs",
     "dev": "next dev",
@@ -51,6 +57,7 @@
     "@tanstack/query-sync-storage-persister": "^5.104.1",
     "@tanstack/react-query": "^5.104.1",
     "@tanstack/react-query-persist-client": "^5.104.1",
+    "amqplib": "^2.4.5",
     "drizzle-orm": "^0.45.3",
     "geist": "^1.7.2",
     "jsfive": "^0.4.2",

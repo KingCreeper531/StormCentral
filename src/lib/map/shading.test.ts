@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { groundOf, hillshadePaint, type Ground } from "./shading";
 
-const GROUNDS: Ground[] = ["light", "dark", "photo"];
+const GROUNDS: Ground[] = ["light", "dark", "photo", "relief"];
 const ZOOMS = [5, 6, 7, 8, 9, 10, 11, 12];
 
 /** Mean steepness (rise over run) at each of ZOOMS, worked out from the elevation tiles the map uses there. */

@@ -161,6 +161,11 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
     },
     {
+      // The living map's hills and city lights (scripts/living): made once.
+      source: "/living/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }, { key: "Access-Control-Allow-Origin", value: "*" }],
+    },
+    {
       source: "/vendor/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
     },
@@ -172,6 +177,11 @@ async function headers() {
     {
       // Who lives and what is mapped where (lib/places). A file has the checksum of its contents in its name, so it never changes.
       source: "/places/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    },
+    {
+      // The finer shapes of the weather service's zones (scripts/zones), named after what's in them.
+      source: "/zones/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
     },
     {
@@ -208,13 +218,18 @@ const nextConfig: NextConfig = {
   env: {
     // Always defined, so client code can branch on it and dead branches are dropped.
     NEXT_PUBLIC_BUILD_TARGET: isStaticExport ? "mobile" : "web",
+    // The living map's pictures (lib/living/now): the apps leave them out (scripts/build-native) and ask the website.
+    NEXT_PUBLIC_LIVING_FROM: target === "web" ? "" : (process.env.NEXT_PUBLIC_APP_URL || "https://app.stormcentralwx.com").replace(/\/+$/, ""),
     // Whether the website offers warnings while it's closed (lib/server/push/keys.ts). Built in, so that where it's off no page
     // loads or asks anything for it: once it's switched on, the next version of the app has it. Off again is off at once.
     NEXT_PUBLIC_PUSH_WEB: !isStaticExport && process.env.PUSH_WEB === "on" && process.env.PUSH_WATCH === "send" ? "on" : "",
     NEXT_PUBLIC_GITHUB_REPO: process.env.GITHUB_REPOSITORY ?? "",
   },
-  // Our own place search reads its three files from the disk (lib/server/place-search).
-  outputFileTracingIncludes: Object.fromEntries(["/api/places", "/api/places/names", "/api/places/named", "/api/posts"].map((r) => [r, ["src/lib/place-search/data/*"]])),
+  // Our own place search reads its three files from the disk (lib/server/place-search), and the hazard map its zones (server/zone-shapes).
+  outputFileTracingIncludes: {
+    ...Object.fromEntries(["/api/places", "/api/places/names", "/api/places/named", "/api/posts"].map((r) => [r, ["src/lib/place-search/data/*"]])),
+    ...(target === "desktop" && { "/api/hazards": ["src/lib/zones/data/*"] }),
+  },
   // Vercel always talks to a remote (Turso) database through the web client
   // (lib/db/client), so the native SQLite driver, two Linux builds of ~10 MB
   // each, stays out of every function. Function size counts toward Vercel's

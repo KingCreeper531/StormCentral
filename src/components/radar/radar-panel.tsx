@@ -14,7 +14,6 @@ import { PartFailed } from "../ui/part-failed";
 import { onRovingKey } from "../ui/roving";
 import { HazardSwatch } from "./alert-list";
 import { selectionTitle, type ActiveSelection, type Selection, type SelectionKind } from "./radar-selection";
-import { ReportsTab } from "./reports-tab";
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
 import { WarningsTab } from "./warnings-tab";
@@ -94,17 +93,19 @@ export interface PanelActions {
 const loadLayers = () => import("./layers-tab").then((m) => m.LayersTab);
 const loadChasers = () => import("./chaser-streams").then((m) => m.ChaserStreams);
 const loadStorms = () => import("./storms-tab").then((m) => m.StormsTab);
+const loadReports = () => import("./reports-tab").then((m) => m.ReportsTab);
 
 /** The chosen tab's contents, the same in the desktop column and the phone sheet. */
 export function TabBody({ tab, data: d, selection, actions }: { tab: PanelTab; data: RadarData; selection: Selection | null; actions: PanelActions }) {
   const t = useT();
   const { Part: Layers, ...layers } = useDialogPart(loadLayers, tab === "radar");
   const { Part: Storms, ...storms } = useDialogPart(loadStorms, tab === "storms");
+  const { Part: Reports, ...reports } = useDialogPart(loadReports, tab === "reports");
   const { Part: Chasers, ...chasers } = useDialogPart(loadChasers, tab === "chasers");
   const waits = ({ failed, gone, retry }: typeof layers) => (failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" /> : <Skeleton className="m-4 h-96" />);
   switch (tab) {
     case "reports":
-      return <ReportsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
+      return Reports ? <Reports data={d} selection={selection} onFocus={actions.focusPoint} /> : waits(reports);
     case "alerts":
       return <WarningsTab data={d} selectedId={selection?.kind === "alert" ? selection.id : null} onFocus={actions.focusAlert} />;
     case "storms":

@@ -10,11 +10,11 @@ import type { IncomingStorm } from "@/lib/storm-eta";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import { PhoneLead } from "./brief-lead";
 
-const page = vi.hoisted(() => ({ lang: "en", large: true }));
-vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: (q: string) => page.large && q.includes("15rem"), useIsDesktop: () => false }));
+const page = vi.hoisted(() => ({ lang: "en", large: true, low: false }));
+vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: (q: string) => (q.includes("15rem") ? page.large : page.low && q.includes("520px")), useIsDesktop: () => false }));
 vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
 vi.mock("./warnings-age", () => ({ WarningsAge: () => null }));
-beforeEach(() => Object.assign(page, { lang: "en", large: true }));
+beforeEach(() => Object.assign(page, { lang: "en", large: true, low: false }));
 
 const now = Date.parse("2026-12-24T03:00:00Z");
 const place = { name: "Norman, OK", lat: 35.22, lon: -97.44 };
@@ -96,5 +96,28 @@ describe("a warning over Radar's map, on a phone with very large text", () => {
     expect(html(tornado)).toContain("What to do");
     page.large = true;
     expect(words(html(watch))).toMatch(/Flood Watch/);
+  });
+});
+
+describe("a tornado warning over Radar's map, on a phone held sideways", () => {
+  beforeEach(() => Object.assign(page, { large: false, low: true }));
+  /** The rows under the slab that are in sight. */
+  const rows = (h: string) => (h.includes('class="[--focus-offset:-3px] hidden') ? "folded" : "rows");
+  it("has a watch and an advisory by name in the slab, not in a row that takes the map", () => {
+    const h = html(tornado, watch, alert("Wind Advisory", [], 10));
+    expect(rows(h)).toBe("folded");
+    expect(h).toMatch(/<button type="button" aria-expanded="false" aria-controls="[^"]+"[^>]*>Flood Watch and 1 more/);
+    expect(h).toContain("What to do");
+    expect(html(tornado, alert("Wind Advisory", [], 10))).toMatch(/aria-expanded="false"[^>]*>Wind Advisory</);
+    page.lang = "es";
+    expect(html(tornado, watch)).toMatch(/aria-expanded="false"[^>]*>Vigilancia|aria-expanded="false"[^>]*>[A-ZÁÉ]/);
+  });
+  it("never folds another warning, nor an emergency", () => {
+    for (const other of [flood, alert("Severe Thunderstorm Warning"), alert("Tornado Warning", [], 119), alert("Civil Emergency Message", [], 5)]) expect(rows(html(tornado, other, watch))).toBe("rows");
+  });
+  it("folds only there: not upright, and not under another warning", () => {
+    expect(rows(html(flood, watch))).toBe("rows");
+    page.low = false;
+    expect(rows(html(tornado, watch))).toBe("rows");
   });
 });

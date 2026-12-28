@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useMeasure } from "@/hooks/use-measure";
 import { useSheetDrag } from "@/hooks/use-sheet-drag";
 import { useT } from "@/lib/i18n/use-t";
@@ -14,7 +14,7 @@ export const HANDLE = 20;
 export const TOUCH_HANDLE_EXTRA = 8;
 
 interface SheetProps {
-  /** Mobile detent (controlled). Ignored on desktop. */
+  /** How far it is open (controlled). */
   detent: Detent;
   onDetentChange: (d: Detent) => void;
   /** Always-visible header row (title, tabs, summary). Dragging it moves the sheet. */
@@ -22,19 +22,9 @@ interface SheetProps {
   children: React.ReactNode;
   ariaLabel: string;
   /** Visible height (px) of the header strip when peeking. */
-  peekHeight?: number;
-  /** Desktop placement/size classes (the sheet renders as a side panel there). */
-  desktopClassName?: string;
-  /**
-   * Phones: content docked on top of the sheet (e.g. a map transport). It rides
-   * 8 px above the sheet's top edge at peek and half, follows it while it is
-   * dragged, and hides at the full detent, where it would be off-screen.
-   */
-  accessory?: React.ReactNode;
-  /** Phones: the visible height (px) of each detent, reported whenever the layout changes. */
+  peekHeight: number;
+  /** The visible height (px) of each detent, reported whenever the layout changes. */
   onLayout?: (heights: Record<Detent, number>) => void;
-  /** Phones: "frame" puts the sheet in the frame's raised colour (`on-frame-2`), with everything in it. */
-  tone?: "surface" | "frame";
   /** Touch: how far (px) above the sheet a press still counts for its handle. Less where something else to press ends close above. */
   handleReach?: number;
 }
@@ -58,25 +48,16 @@ function useViewportLayout() {
   const [layout, setLayout] = useState(measureLayout);
   useEffect(() => {
     const on = () => setLayout(measureLayout());
+    // (Also when the phone is turned.)
     window.addEventListener("resize", on);
-    window.addEventListener("orientationchange", on);
-    return () => {
-      window.removeEventListener("resize", on);
-      window.removeEventListener("orientationchange", on);
-    };
+    return () => window.removeEventListener("resize", on);
   }, []);
   return layout;
 }
 
-/**
- * Responsive sheet. Phones: a bottom sheet above the tab bar with
- * peek / half / full detents — drag the header or tap the handle. Desktop:
- * a plain side panel positioned by `desktopClassName`; it sizes to its
- * content and scrolls once it reaches its max height.
- */
-export function Sheet({ detent, onDetentChange, header, children, ariaLabel, peekHeight = 76, desktopClassName, accessory, onLayout, tone = "surface", handleReach = 16 }: SheetProps) {
+/** A phone's bottom sheet above the tab bar, with peek / half / full detents: drag the header or tap the handle. */
+export function Sheet({ detent, onDetentChange, header, children, ariaLabel, peekHeight, onLayout, handleReach = 16 }: SheetProps) {
   const t = useT();
-  const desktop = useIsDesktop();
   const { vh, top, bottom } = useViewportLayout();
   const [headerRef, headerSize] = useMeasure<HTMLDivElement>();
   // The drag handle is taller on touch screens (h-7, not h-5): the peek grows with it, or the
@@ -88,7 +69,6 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
   const { ref, grab, style } = useSheetDrag({
     rest: full - heights[detent],
     end: full - peek,
-    off: desktop,
     letGo: (y, speed) => {
       // Where it would come to with that speed, or nearly.
       const projected = full - (y + speed * 0.18);
@@ -103,17 +83,8 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
   });
 
   useEffect(() => {
-    if (!desktop) layoutCb.current?.({ peek, half: Math.round(full * 0.48), full });
-  }, [desktop, peek, full]);
-
-  if (desktop) {
-    return (
-      <aside aria-label={ariaLabel} className={cn("overlay flex flex-col overflow-hidden", desktopClassName)}>
-        <div className="shrink-0 border-b border-line">{header}</div>
-        <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
-      </aside>
-    );
-  }
+    layoutCb.current?.({ peek, half: Math.round(full * 0.48), full });
+  }, [peek, full]);
 
   const cycle = () => onDetentChange(detent === "full" ? "peek" : ORDER[ORDER.indexOf(detent) + 1]!);
 
@@ -121,17 +92,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
     <div ref={ref} className="fixed right-0 left-[var(--rail-w)] z-30" style={{ ...style, height: `calc(${full}px - max(0px, var(--over-h, 0px) - 12px))`, bottom }}>
       {/* The handle is 28 px high under a finger; the unseen strip above its middle makes that 44. */}
       <div aria-hidden className="absolute bottom-full left-1/2 hidden w-40 -translate-x-1/2 touch-none select-none pointer-coarse:block" style={{ height: handleReach }} onPointerDown={grab} onClick={cycle} />
-      {accessory && (
-        <div
-          className={cn(
-            "pointer-events-none absolute inset-x-3 bottom-full mb-2 transition-opacity duration-150 [&>*]:pointer-events-auto",
-            detent === "full" && "invisible opacity-0",
-          )}
-        >
-          {accessory}
-        </div>
-      )}
-      <section aria-label={ariaLabel} className={cn("flex h-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] border-t border-line safe-x", tone === "frame" ? "on-frame-2" : "bg-surface-1")}>
+      <section aria-label={ariaLabel} className="on-frame-2 flex h-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] border-t border-line safe-x">
         <div ref={headerRef} className="shrink-0 touch-none select-none" onPointerDown={grab}>
           <button
             type="button"

@@ -188,6 +188,9 @@ const knownNames = () => (names ??= new Map([...Object.keys(HAZARD_COLORS), "Adm
  */
 export const isUnknownDanger = (event: string): boolean => /warning|emergency/i.test(event) && !PRACTICE.test(event) && !knownNames().has(squashed(event));
 
+/** An event's place in the weather service's own order, for two of one rank: a storm warning comes before a gale warning. An unknown name's is last. */
+export const officialOrder = (event: string): number => [...Object.keys(HAZARD_COLORS), event].indexOf(event);
+
 /** Fallback colour by category for events missing from HAZARD_COLORS (and other countries' products). */
 export const CATEGORY_COLORS: Record<AlertCategory, string> = {
   warning: "#e5484d",

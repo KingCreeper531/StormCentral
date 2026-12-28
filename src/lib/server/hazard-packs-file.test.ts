@@ -45,7 +45,7 @@ describe("the packs' file", () => {
     expect(readPacks(dir, NOW + 6 * HOUR)).not.toBeNull();
     expect(readPacks(dir, NOW + 6 * HOUR + 1)).toBeNull();
     expect(readPacks(dir, NOW - 2 * 60_000)).toBeNull();
-    for (const other of [{ format: 2, at: NOW, packs: {} }, { at: NOW, packs: {} }, { format: 1, packs: {} }, { format: 1, at: NOW }, null, []]) {
+    for (const other of [{ format: 1, at: NOW, packs: {} }, { at: NOW, packs: {} }, { format: 2, packs: {} }, { format: 2, at: NOW }, null, []]) {
       writeFileSync(file(), gzipSync(JSON.stringify(other)));
       expect(readPacks(dir, NOW), JSON.stringify(other)).toBeNull();
     }
@@ -112,7 +112,7 @@ describe("the packs' file", () => {
   });
 
   /** An alert is kept as the version that wrote it made it. Has it other fields now? Then FORMAT has to go up, and this with it. */
-  it("holds alerts with the fields of format 1", () => {
+  it("holds alerts with the fields of format 2", () => {
     expect(Object.keys(wwa("a", -100)).sort()).toEqual(
       ["area", "areaDesc", "category", "certainty", "color", "description", "effective", "ends", "event", "expires", "geometry", "hazards", "headline", "id", "instruction", "lean", "motion", "rank", "sender", "sent", "severity", "source", "tags", "urgency", "url"],
     );

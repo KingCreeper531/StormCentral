@@ -62,6 +62,15 @@ describe("that a warning is over", () => {
     expect(tell([], 1, { beside: "Tornado Warning right beside Norman" })).toBe("No longer in effect for Norman: Tornado Warning. Tornado Warning right beside Norman.");
   });
 
+  it("isn't said of one that only our server's early list had, but is once the place's own list has had it too", () => {
+    const early = { ...tornado, early: true };
+    tell([early], 0, { lists: {} });
+    expect(tell([], 1)).toBeNull();
+    tell([early], 2, { lists: {} });
+    tell([tornado], 3);
+    expect(tell([], 4)).toBe("No longer in effect for Norman: Tornado Warning.");
+  });
+
   it("leaves out what was never said: a watch", () => {
     tell([alert("Tornado Watch")], 0);
     expect(tell([], 1)).toBeNull();
@@ -96,6 +105,17 @@ describe("a warning of another country's service", () => {
 
 describe("a warning that is lowered but still on", () => {
   const storm = (threat: string) => alert("Severe Thunderstorm Warning", { tags: [threat] });
+
+  it("is told once, also where only our server's early list has the weaker one", () => {
+    tell([storm("DESTRUCTIVE")], 0);
+    const weaker = { ...storm("CONSIDERABLE"), early: true };
+    expect(tell([weaker], 1)).toMatch(/Move indoors now\.$/);
+    for (const min of [2, 3, 4, 5]) expect(tell([weaker], min)).toBeNull();
+    held.clear();
+    tell([alert("Tornado Warning", { tags: ["TORNADO EMERGENCY"] })], 6);
+    expect(tell([{ ...tornado, early: true }], 7)).toMatch(/^No longer in effect for Norman: Tornado Emergency\./);
+    for (const min of [8, 9]) expect(tell([{ ...tornado, early: true }], min)).toBeNull();
+  });
 
   it("isn't over: what to do now is told, and when it goes back up that's told as new", () => {
     expect(both([storm("DESTRUCTIVE")], 0)[0]).toMatch(/Severe Thunderstorm Warning.*Take cover now\./);
