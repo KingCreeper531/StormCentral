@@ -78,11 +78,11 @@ export function WorldWarningsLayer() {
   useGeoJsonLayers(WORLD_SRC, features, worldLayers, SLOTS.warnings);
   const [open, setOpen] = useState<readonly string[]>([]);
   useLayerClick(["world-fill", "world-dot"], (e) => {
+    // Where one of the US's reaches over the border, that one opens, and no card lies over its outline. The country's own are on the place's page.
+    if (map?.getLayer("warn-fill") && map.queryRenderedFeatures(e.point, { layers: ["warn-fill"] }).length) return false;
     const ids = [...new Set((e.features ?? []).map((f) => String(f.properties.id)))];
     if (!ids.length) return false;
     setOpen(ids);
-    // Under it may lie one of the US's that reaches over the border: that one opens as well.
-    return !(map?.getLayer("warn-fill") && map.queryRenderedFeatures(e.point, { layers: ["warn-fill"] }).length);
   });
   const shown = open.flatMap((id) => warnings.find((w) => w.id === id) ?? []).sort((a, b) => (b.level?.step ?? 0) - (a.level?.step ?? 0));
   if (!shown.length) return null;
