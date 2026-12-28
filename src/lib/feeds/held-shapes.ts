@@ -16,12 +16,22 @@ import type { WeatherAlert } from "../api/types";
 import { warmFor } from "./cache";
 import { trueNow, trueTime } from "./true-time";
 
+/** An alert that is out and can't be drawn yet. */
+export interface Unseen {
+  event: string;
+  /** "BOX"; empty when it isn't named. */
+  office: string;
+  atSea?: true;
+}
+
 /** An alert on the list: how many shapes (zones) it's drawn with, how dangerous it is, and when it ends. */
 export interface ListedAlert {
   id: string;
   zones: number;
   rank: number;
   end: number;
+  /** Its kind and the office that sent it, for when its shape is missing. */
+  what?: Unseen;
   /** For the kinds `storms` has as well: when it was issued. */
   issued?: number;
 }
@@ -39,6 +49,8 @@ export interface SourceAlerts {
   alerts: WeatherAlert[];
   /** Alerts that are out but whose shapes aren't here yet; null when it isn't known what's out. */
   missing: string[] | null;
+  /** What those are, for whoever must know whether one of them could matter. */
+  unseen?: Unseen[];
   /** It may lack some (HazardsResponse). */
   unsure?: true;
   /** When the list is from, if it couldn't be loaded anew for longer than usual. */
@@ -142,13 +154,17 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
     for (const a of recent(stormsAt, KEEP_STORMS_MS) ? storms : []) if (endsAt(a) > now) out.set(a.id, a);
     const known = recent(listedAt, KEEP_LIST_MS);
     const missing: string[] = [];
+    const unseen: Unseen[] = [];
     for (const r of known ? listed : []) {
       if (r.end <= now || over(r)) continue;
       const a = shapes.get(r.id);
       if (a) out.set(r.id, a);
-      else missing.push(r.id);
+      else {
+        missing.push(r.id);
+        if (r.what) unseen.push(r.what);
+      }
     }
-    const next: SourceAlerts = { alerts: [...out.values()], missing: known ? missing : null, ...(known && Date.now() - listedAt > USUAL_MS && { asOf: trueTime(listedAt) }) };
+    const next: SourceAlerts = { alerts: [...out.values()], missing: known ? missing : null, ...(known && unseen.length > 0 && { unseen }), ...(known && Date.now() - listedAt > USUAL_MS && { asOf: trueTime(listedAt) }) };
     if (next.asOf !== last.asOf || !sameOnes(next.alerts, last.alerts) || !sameOnes(next.missing, last.missing)) last = next;
     return last;
   }

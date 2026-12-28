@@ -329,6 +329,13 @@ describe("the US map", () => {
     expect(r.alerts[1]).toMatchObject({ id: "urn:a", source: "nws", lean: true, area: true, ends: null, expires: "2026-10-20T00:00:00.000Z", geometry: { type: "MultiPolygon", coordinates: [square(-97, 35), square(-97, 35)] } });
   });
 
+  it("knows the kind and the office of one whose outline is missing", async () => {
+    const { load } = await usMap([{ id: "urn:a" }, { id: "urn:b", event: "Gale Warning", shapeless: true }]);
+    await load();
+    const { missing, unseen } = await (await import("./hazards")).loadNws();
+    expect([missing, unseen]).toEqual([["urn:b"], [{ event: "Gale Warning", office: "OUN" }]]);
+  });
+
   it("takes an empty list for a failure, never for a country without alerts", async () => {
     const { state, load } = await usMap([{ id: "urn:a" }], { empty: true });
     expect(await load()).toMatchObject({ alerts: [], failed: ["nws"] });

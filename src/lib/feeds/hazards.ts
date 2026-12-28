@@ -192,6 +192,10 @@ type WwaFacts = Pick<WeatherAlert, "id" | "event" | "sent" | "effective" | "expi
 const wwaAlert = ({ id, event, sent, effective, onset, expires, ends, sender, url, geometry, atSea }: WwaFacts): WeatherAlert =>
   alert({ source: "nws", id, event, sent, effective, ...ahead(onset ?? null, sent), expires, ends, sender, lean: true, url, geometry, ...(atSea && { atSea }) });
 
+/** "BOX" of "KBOX". */
+const officeOf = ({ wfo }: WwaProps) => (wfo ?? "").replace(/^[KP](?=[A-Z]{3}$)/, "");
+const isAtSea = ({ phenom }: WwaProps) => (/^M[FS]$/.test(phenom ?? "") ? { atSea: true as const } : {});
+
 /** When it's over, by the map service's list: a warning until further notice has only the time its message runs out there. */
 const endOf = (p: WwaProps) => endsAt({ lean: true, event: p.prod_type ?? "", description: "", headline: null, ends: NEVER_ENDS.test(p.prod_type ?? "") ? null : p.ends?.trim() || null, expires: p.expiration ?? "" });
 
@@ -215,10 +219,10 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), toler
         // Without an end it's taken to go on.
         expires: iso(p.expiration) ?? iso(p.ends) ?? "",
         ends: NEVER_ENDS.test(p.prod_type!) ? null : iso(p.ends),
-        sender: p.wfo ? `NWS ${p.wfo.replace(/^[KP](?=[A-Z]{3}$)/, "")}` : "National Weather Service",
+        sender: p.wfo ? `NWS ${officeOf(p)}` : "National Weather Service",
         url: p.url ?? null,
         geometry,
-        ...(/^M[FS]$/.test(p.phenom ?? "") && { atSea: true as const }),
+        ...isAtSea(p),
       }),
     ];
   });
@@ -232,7 +236,7 @@ async function listWwa(): Promise<ListedAlert[]> {
   const out = new Map<string, ListedAlert>();
   for (let offset = 0, more = true; more; offset += WWA_PAGE) {
     const page = await upstreamJson<{ features?: { attributes: WwaProps }[]; exceededTransferLimit?: boolean }>(
-      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,issuance,expiration,ends&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
+      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,phenom,wfo,issuance,expiration,ends&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
       { timeoutMs: 20_000 },
     );
     const rows = featuresOf(page);
@@ -247,6 +251,7 @@ async function listWwa(): Promise<ListedAlert[]> {
           id: p.cap_id,
           zones: 1,
           rank: baseRank(p.prod_type),
+          what: { event: p.prod_type, office: officeOf(p), ...isAtSea(p) },
           end: endOf(p) || Infinity,
           ...(STORM_EVENTS.includes(p.prod_type) && { issued: Date.parse(p.issuance ?? "") || Infinity }),
         });

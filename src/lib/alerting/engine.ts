@@ -49,7 +49,7 @@ export interface EngineIO {
   /** The same, by whoever warns there (Canada's list too), and whether some may be missing in it. An error with 400: nobody does. */
   fetchWarned?(lat: number, lon: number): Promise<WarnedList>;
   /** What is out for the sea or the Great Lake beside a place on land (feeds/water-alerts); an error when nobody can say. Left out where there's no server to ask. */
-  fetchAtSea?(lat: number, lon: number): Promise<{ alerts: readonly WeatherAlert[]; canada?: boolean | null }>;
+  fetchAtSea?(lat: number, lon: number): Promise<{ alerts: readonly WeatherAlert[]; canada?: boolean | null; partial?: true }>;
   /** The country's warnings, where they're here anyway: one right beside a place counts against a good hour there. Not in Android's check while the app is closed. */
   country?(): readonly WeatherAlert[];
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
@@ -418,8 +418,8 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         // What is out for the sea beside a harbor town isn't in its own list; for flying only the gales count, as on its page. Asked only there, and when it's about to be told; without an answer the next check asks again.
         if (hit && io.fetchAtSea && seaNear(place) && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds)) {
           const sea = await io.fetchAtSea(place.lat, place.lon).catch(() => null);
-          // Off a Canadian town the weather service's silence says nothing.
-          hit = sea && (sea.canada || !warnedByCanada(place, f.timezone)) ? good([...list, ...(water ? sea.alerts : sea.alerts.filter(isGaleAtSea))]) : null;
+          // Off a Canadian town the weather service's silence says nothing, nor does a list that may lack one.
+          hit = sea && !sea.partial && (sea.canada || !warnedByCanada(place, f.timezone)) ? good([...list, ...(water ? sea.alerts : sea.alerts.filter(isGaleAtSea))]) : null;
         }
         if (!hit) continue;
       }

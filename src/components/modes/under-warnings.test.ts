@@ -15,7 +15,7 @@ import { AnglerModePage } from "./angler-mode";
 import { DroneModePage } from "./drone-mode";
 
 const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
-const near = vi.hoisted(() => ({ sea: false, zone: "America/Chicago", canada: undefined as boolean | null | undefined }));
+const near = vi.hoisted(() => ({ sea: false, zone: "America/Chicago", canada: undefined as boolean | null | undefined, partial: undefined as true | undefined }));
 vi.mock("@/lib/sea-near", () => ({ seaNear: () => near.sea }));
 vi.mock("@/lib/i18n/use-t", async (real) => ({ ...(await real<object>()), useLang: () => shown.lang, useT: () => translator(shown.lang) }));
 vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => false }));
@@ -47,7 +47,7 @@ function page(part: typeof DroneModePage, alerts: WeatherAlert[], min = 0, list:
   client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: new Date(NOW - min * 60_000).toISOString(), ...list }, { updatedAt: NOW - min * 60_000 });
   if (country.length) client.setQueryData(qk.nationalAlerts, { alerts: country, updated: new Date(NOW).toISOString() }, { updatedAt: NOW });
   const r2 = (x: number) => Math.round(x * 100) / 100;
-  if (sea) client.setQueryData(["waterAlerts", r2(DEFAULT_LOCATION.lat), r2(DEFAULT_LOCATION.lon)], { alerts: sea, farther: sea.filter((a) => a.id.startsWith("far ")).map((a) => a.id), canada: near.canada }, { updatedAt: NOW - seaMin * 60_000 });
+  if (sea) client.setQueryData(["waterAlerts", r2(DEFAULT_LOCATION.lat), r2(DEFAULT_LOCATION.lon)], { alerts: sea, farther: sea.filter((a) => a.id.startsWith("far ")).map((a) => a.id), canada: near.canada, partial: near.partial }, { updatedAt: NOW - seaMin * 60_000 });
   // What the satellites and the sun do is known, and quiet.
   client.setQueryData(qk.kp, { series: Array.from({ length: 20 }, (_, i) => ({ time: iso(3 * i - 30), kp: 1, source: "observed" })), maxNext24h: 1 });
   client.setQueryData(qk.gnss(DEFAULT_LOCATION), { elementsFetched: iso(-1), time: NOW, count: 24, byConstellation: {}, sats: [], dop: null, timeline: Array.from({ length: 30 }, (_, i) => ({ time: NOW + i * H, count: 24, pdop: 1 })) });
@@ -62,7 +62,7 @@ afterEach(() => {
   vi.useRealTimers();
   setClock(0, false);
   shown.lang = "en";
-  Object.assign(near, { sea: false, zone: "America/Chicago", canada: undefined });
+  Object.assign(near, { sea: false, zone: "America/Chicago", canada: undefined, partial: undefined });
 });
 
 describe("what stands against an hour outdoors", () => {
@@ -267,6 +267,15 @@ describe("the sea's warnings", () => {
     expect(s).toContain("Checking the water's warnings.");
     expect(s).not.toMatch(good);
     expect(sea([])).toMatch(good);
+  });
+  it("isn't called good while one may be missing in the list, on both pages said", () => {
+    Object.assign(near, { sea: true, partial: true });
+    const s = sea([]);
+    expect(s).toContain("Some warnings for the water may be missing.");
+    expect(s).not.toMatch(/\|(Fair|Good|Excellent)\||can't check/);
+    expect(page(DroneModePage, [], 0, {}, [], [])).toContain("Some warnings for the water may be missing.");
+    shown.lang = "es";
+    expect(sea([])).toContain("Es posible que falten algunos avisos para el agua.");
   });
   it("is unknown for a harbor town when the last answer is old, and inland never", () => {
     const inland = sea([], 20);

@@ -1,5 +1,5 @@
 /**
- * Where the sea or a Great Lake is near, for src/lib/sea-near.ts: the National Weather Service's marine zones and
+ * Where the sea or a Great Lake is near, for src/lib/sea-near.ts (and which office warns there, for feeds/water-alerts.ts): the National Weather Service's marine zones and
  * Environment Canada's marine areas, laid on a grid of sixteenths of a degree, with every cell that has a spot within
  * five miles of one, or eight of Canada's. `node scripts/place-search/run.mjs build-sea <folder for the downloads>`. Run by hand; the zones hardly change.
  */
@@ -52,7 +52,21 @@ function lay(rings: ArrayLike<number>[]) {
     for (let i = 0; i + 1 < cuts.length; i += 2) for (let lon = cuts[i]!; lon < cuts[i + 1]!; lon += 1 / PER / FINE / 2) mark(lon, lat);
   }
 }
-for (const { rings } of shapes(get(ZONES, "mz16ap26.zip"))) lay(rings);
+/** Which waters each forecast office warns for: its zones' west, south, east and north, in degrees, east of 130° E. */
+const offices = new Map<string, [number, number, number, number]>();
+/** As the map of warnings names them (San Juan "TJSJ"); Palau's and Micronesia's zones are Guam's. */
+const OFFICE: Record<string, string> = { SJU: "TJSJ", PQW: "GUM", PQE: "GUM" };
+for (const { is, rings } of shapes(get(ZONES, "mz16ap26.zip"))) {
+  lay(rings);
+  const office = OFFICE[is.WFO!] ?? is.WFO!;
+  const box = offices.get(office) ?? [360, 90, 0, -90];
+  for (const ring of rings)
+    for (let i = 0; i + 1 < ring.length; i += 2) {
+      const [e, lat] = [x(ring[i]!), ring[i + 1]!];
+      [box[0], box[1], box[2], box[3]] = [Math.min(box[0], e), Math.min(box[1], lat), Math.max(box[2], e), Math.max(box[3], lat)];
+    }
+  offices.set(office, box);
+}
 const canada = JSON.parse(readFileSync(get(CANADA, "canada-marine.json"), "utf8")) as { features: { geometry: { coordinates: [number, number][][] } | null }[] };
 if (canada.features.length < 150) throw new Error("Canada's areas aren't all there");
 // Four of them have no outline.
@@ -97,3 +111,8 @@ const lines = Array.from({ length: rows }, (_, r) => pack(near.subarray(r * cols
 const body = `/** Made by scripts/place-search/build-sea.ts from the National Weather Service's marine zones and Environment Canada's marine areas. A row of cells to a line, from ${-SOUTH}° S. */\nexport const SEA_GRID = ${JSON.stringify(lines.join("\n"))}.split("\\n");\n`;
 writeFileSync("src/lib/sea-grid-data.ts", body);
 console.log(`${body.length} characters`);
+const outward = ([w, s, e, n]: [number, number, number, number]) => [Math.floor(w * 10) / 10, Math.floor(s * 10) / 10, Math.ceil(e * 10) / 10, Math.ceil(n * 10) / 10];
+writeFileSync(
+  "src/lib/sea-offices-data.ts",
+  `/** Made by scripts/place-search/build-sea.ts: the waters each forecast office warns for, as degrees east of 130° E and north: west, south, east, north. */\nexport const SEA_OFFICES: Record<string, readonly [number, number, number, number]> = {\n${[...offices].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, box]) => `  ${name}: ${JSON.stringify(outward(box)).replaceAll(",", ", ")},\n`).join("")}};\n`,
+);
