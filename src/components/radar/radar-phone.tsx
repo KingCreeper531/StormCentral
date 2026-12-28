@@ -122,7 +122,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     >
       {/* The slab over the map names what holds at the place. What's near it is said here. */}
       {folded ? (
-        <span className="flex-1 pl-4 text-xs text-ink-2 tabular">{!!near && t("{n} more nearby", { n: near })}</span>
+        <span className="flex-1 pl-4 text-xs text-ink-2 tabular">{!!near && t.plural(near, "{n} more warning nearby", "{n} more warnings nearby")}</span>
       ) : (
         <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
       )}

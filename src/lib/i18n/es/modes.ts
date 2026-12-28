@@ -46,6 +46,8 @@ export const MODES: Record<string, string> = {
   "No US storm warnings nearby": "No hay avisos de tormenta de EE. UU. cerca",
   "Within {distance} of {place}": "A menos de {distance} de {place}",
   "{n} more nearby": "{n} más en la zona",
+  "{n} more warning nearby": "{n} aviso más en la zona",
+  "{n} more warnings nearby": "{n} avisos más en la zona",
   "Radar & layers": "Radar y capas",
   "Hide panel": "Ocultar panel",
   "Warnings and layers": "Avisos y capas",

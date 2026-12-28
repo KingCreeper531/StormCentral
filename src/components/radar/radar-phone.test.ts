@@ -135,7 +135,7 @@ it("says how many warnings are near when it folds under one at the place", () =>
   const beside = { alert: { id: "t", event: "Tornado Warning", color: "#ff0000", tags: [] }, inside: false, distanceKm: 22 };
   const led = { ...quiet, opening: { ...quiet.opening, kind: "orange", warning: { alert }, alerts: [alert] } } as unknown as OpeningModel;
   const all = { ...data, alerts: { ...data.alerts, ranked: [{ alert, inside: true, distanceKm: 0 }, beside] } } as unknown as RadarData;
-  expect(seen(atRest(led, { data: all }))).toContain("1 more nearby");
+  expect(seen(atRest(led, { data: all }))).toContain("1 more warning nearby");
 });
 
 it("doesn't fold under a storm's warning before its tracks have answered", () => {

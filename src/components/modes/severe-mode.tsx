@@ -284,6 +284,14 @@ export function SevereMode() {
   });
 
   // ── The time bar ──────────────────────────────────────────────────────────
+  // Its other form has a menu of its own: left open, it would open by itself when the bar changes back.
+  const { setMenu } = tools;
+  const formed = useRef(oneRow);
+  useEffect(() => {
+    if (formed.current === oneRow) return;
+    formed.current = oneRow;
+    setMenu(false);
+  }, [oneRow, setMenu]);
   const pressed = useRef<{ button: HTMLElement; at: number } | null>(null);
   const openedNow = useRef(false);
   const onMore = useCallback(
