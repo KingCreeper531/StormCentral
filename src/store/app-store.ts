@@ -179,7 +179,8 @@ export interface AppState {
   /** Professional mode: adds the Pro workspace (multi-panel radar, sampling, soundings) to the modes. */
   professional: boolean;
   composerOpen: boolean;
-  paletteOpen: boolean;
+  /** The place search is open; "denied": because the location was refused, which it says. */
+  paletteOpen: boolean | "denied";
   setMode: (mode: ModeId) => void;
   setLocation: (loc: AppLocation) => void;
   setPlaceAsked: () => void;
@@ -203,7 +204,7 @@ export interface AppState {
   /** Radar history: the radar views show this past time (epoch ms) instead of now, null when live. Not saved. */
   archiveAt: number | null;
   setArchiveAt: (t: number | null) => void;
-  setPaletteOpen: (open: boolean) => void;
+  setPaletteOpen: (open: boolean | "denied") => void;
   /** River gauges picked on the Angler page, each for its place (lib/river-gauges). */
   riverGauges: GaugePick[];
   /** Picks a gauge for the place that's selected now. */

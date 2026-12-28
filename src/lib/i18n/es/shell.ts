@@ -66,6 +66,7 @@ export const SHELL: Record<string, string> = {
   "This is the weather in {place}.": "Este es el tiempo en {place}.",
   "Use my location": "Usar mi ubicación",
   "Type your town": "Escribe tu ciudad",
+  "Location is off. Type your town or ZIP.": "La ubicación está desactivada. Escribe tu ciudad o código postal.",
   "Location is off for Storm Central. Type your town instead, or allow it in your settings.": "La ubicación está desactivada para Storm Central. Escribe tu ciudad o permítela en tu configuración.",
   "Your location couldn't be found. Type your town instead.": "No se pudo encontrar tu ubicación. Escribe tu ciudad.",
   "Use my current location": "Usar mi ubicación actual",

@@ -56,7 +56,7 @@ export function PlaceQuestion() {
   const bar = room?.as === "bar";
   // Whoever said no types the town: that search opens by itself, or it was four taps to the weather.
   useEffect(() => {
-    if (denied) setPaletteOpen(true);
+    if (denied) setPaletteOpen("denied");
   }, [denied, setPaletteOpen]);
   useLayoutEffect(() => () => void setTimeout(toPlace, FOCUS_MS), []);
 

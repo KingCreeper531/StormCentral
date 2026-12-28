@@ -113,6 +113,8 @@ export function SevereMode() {
   const t = useT();
   const desktop = useIsDesktop();
   const short = useMediaQuery(SHORT_QUERY);
+  /** A phone, also held sideways where it has the desktop's page. */
+  const small = !desktop || short;
   const columnWidth = useColumnWidth();
   const float = useMediaQuery(FLOAT_QUERY);
   const tall = useMediaQuery(TALL_QUERY);
@@ -374,7 +376,7 @@ export function SevereMode() {
             />
           )}
           <div
-            className={cn("relative isolate min-w-0 flex-1 overflow-hidden", desktop && !short ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
+            className={cn("relative isolate min-w-0 flex-1 overflow-hidden", !small ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
             // Where the measuring line and the drawing tools go, clear of the cards and of a phone's slab.
             style={!desktop ? ({ "--slab-h": `${slabH}px`, "--map-tools-top": `${slabH + 12}px` } as React.CSSProperties) : legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
@@ -390,7 +392,7 @@ export function SevereMode() {
               measuring={tools.measuring}
               onStopMeasuring={() => tools.setMeasuring(false)}
             />
-            <Drawing open={tools.drawing} onClose={tools.toggleDrawing} map={map} wide={!desktop || short} />
+            <Drawing open={tools.drawing} onClose={tools.toggleDrawing} map={map} wide={small} />
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {desktop && (
@@ -432,16 +434,15 @@ export function SevereMode() {
 
             {/* Along the foot of the map: what belongs to the layers that are on. */}
             <div
-              className={cn("pointer-events-none absolute z-[33] flex items-end justify-between gap-2", desktop && !short ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
+              className={cn("pointer-events-none absolute z-[33] flex items-end justify-between gap-2", !small ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                {/* A phone has it in the Key: here it lay on the little map there is. */}
-                {desktop && <ColorHint data={data} />}
-                <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
+                {!sheetOver && !(large && barCovered) && <ColorHint data={data} moved={small ? map : null} />}
+                <MapNotes data={data} legends={!small} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
-              {(!desktop || short) && (
+              {small && (
                 <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}
             </div>
@@ -451,19 +452,18 @@ export function SevereMode() {
               timeZone={timeZone}
               onEvent={actions.showEvent}
               onClose={() => tools.setArchive(false)}
-              className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
+              className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", !small ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
             />
             {tools.key && (
               <KeyPanel
                 data={data}
                 map={map}
-                phone={!desktop || short}
+                phone={small}
                 calm={!!calm && !wanted}
                 onClose={closeKey}
-                ask={!desktop && <ColorHint data={data} />}
-                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodZonesKey data={data} variant="key" /></div>}
-                className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
-                style={desktop && !short ? { top: legendH + 24 } : undefined}
+                extra={small && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodZonesKey data={data} variant="key" /></div>}
+                className={cn("absolute z-40", !small ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
+                style={!small ? { top: legendH + 24 } : undefined}
               />
             )}
 
@@ -482,7 +482,7 @@ export function SevereMode() {
           </div>
         </div>
 
-        {desktop && !short ? (
+        {!small ? (
           <DesktopTimeBar {...bar} columnWidth={panelOpen ? columnWidth : null} />
         ) : (
           // Under the open sheet nothing here can be seen, so the keyboard doesn't go there either (the sheet has its own play button).

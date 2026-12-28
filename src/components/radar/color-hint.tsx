@@ -1,9 +1,11 @@
 "use client";
 
+import type { Map as MlMap } from "maplibre-gl";
 import { X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { IconButton } from "../ui/button";
@@ -18,11 +20,16 @@ const wasClosed = () => {
   }
 };
 
-/** The way to the color-blind safe colors, along the foot of the map, where the notes make room for each other (at the top it lay over the tools), and in the Key on a phone: light, moderate and heavy rain look alike to many. Gone for good once used or closed, and not there while a warning holds for the place. */
-export function ColorLine({ data: d }: { data: RadarData }) {
+/**
+ * The way to the color-blind safe colors: light, moderate and heavy rain look alike to many. Along the foot of the map,
+ * where the notes make room for each other (at the top it lay over the tools), and not there while a warning holds for
+ * the place. It's gone from there for good once used or closed, and on a phone (`moved`: its map) once somebody has
+ * moved the map: it's small. From then on it stands in the Key (`inKey`), as long as the colors aren't on.
+ */
+export function ColorLine({ data: d, moved, inKey = false }: { data: RadarData; moved?: MlMap | null; inKey?: boolean }) {
   const t = useT();
   const setRadar = useAppStore((s) => s.setRadar);
-  const [state, setState] = useState<"ask" | "on" | "closed">(() => (wasClosed() ? "closed" : "ask"));
+  const [state, setState] = useState<"ask" | "on" | "closed">(() => (!inKey && wasClosed() ? "closed" : "ask"));
   const box = useRef<HTMLDivElement>(null);
   const done = (next: "on" | "closed") => {
     setState(next);
@@ -33,11 +40,20 @@ export function ColorLine({ data: d }: { data: RadarData }) {
     }
   };
   const can = useCanRecolor() && d.product.family === "reflectivity";
-  const warned = d.alerts.ranked.some((r) => r.inside && /warning/i.test(r.alert.event));
+  const warned = !inKey && d.alerts.ranked.some((r) => r.inside && /warning/i.test(r.alert.event));
   // Whoever has the safe colors on isn't asked; the words after the press stay.
-  if (state === "closed" || !can || warned || (state === "ask" && d.radar.safeColors)) return null;
+  const shown = state !== "closed" && can && !warned && !(state === "ask" && d.radar.safeColors);
+  const asking = shown && state === "ask";
+  useEffect(() => {
+    if (!moved || !asking) return;
+    // The page moves the map too, without an event of somebody's.
+    const start = (e: { originalEvent?: unknown }) => e.originalEvent && done("closed");
+    moved.on("movestart", start);
+    return () => void moved.off("movestart", start);
+  }, [moved, asking]);
+  if (!shown) return null;
   return (
-    <div ref={box} {...MAP_OVERLAY} className="on-frame map-card pointer-events-auto flex w-fit max-w-full items-center text-[0.8125rem] leading-[1.125rem] text-ink-2 max-[15rem]:hidden">
+    <div ref={box} {...MAP_OVERLAY} className={cn(inKey && "mt-2", "on-frame map-card pointer-events-auto flex w-fit max-w-full items-center text-[0.8125rem] leading-[1.125rem] text-ink-2 max-[15rem]:hidden")}>
       <div role="status" className="min-w-0">
         {state === "on" && <p className="px-2 py-1">{t("Color-blind safe colors are on. You can change that under Layers.")}</p>}
       </div>
@@ -56,9 +72,11 @@ export function ColorLine({ data: d }: { data: RadarData }) {
           {t("Colors hard to tell apart?")}
         </button>
       )}
-      <IconButton size="sm" label={t("Close")} onClick={() => done("closed")} className="shrink-0">
-        <X className="size-3.5" aria-hidden />
-      </IconButton>
+      {!inKey && (
+        <IconButton size="sm" label={t("Close")} onClick={() => done("closed")} className="shrink-0">
+          <X className="size-3.5" aria-hidden />
+        </IconButton>
+      )}
     </div>
   );
 }

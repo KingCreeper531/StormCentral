@@ -52,11 +52,19 @@ function Field({ label, htmlFor, aside, children }: { label: string; htmlFor?: s
   );
 }
 
+/** The groups somebody opened in this visit: they are open again when the tab is. */
+const opened = new Set<string>();
+
 /** One subject of the list. `fold`: only its name until it's pressed, and how much in it is on (`on`): what's hidden mustn't surprise on the map. `plain`: its name where it stands open. */
 export function Group({ title, plain = title, fold = false, on = 0, children }: { title: string; plain?: string; fold?: boolean; on?: number; children: React.ReactNode }) {
   const t = useT();
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => opened.has(title));
+  const toggle = () => {
+    if (open) opened.delete(title);
+    else opened.add(title);
+    setOpen(!open);
+  };
   if (!fold)
     return (
       <section className="space-y-4 border-t border-line pt-4 first:border-t-0 first:pt-0">
@@ -67,7 +75,7 @@ export function Group({ title, plain = title, fold = false, on = 0, children }: 
   return (
     <section>
       <h3>
-        <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} className="flex min-h-12 w-full items-center gap-3 text-left text-sm font-semibold text-ink [--focus-offset:-3px]">
+        <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle} className="flex min-h-12 w-full items-center gap-3 text-left text-sm font-semibold text-ink [--focus-offset:-3px]">
           <span className="min-w-0 flex-1 break-words">{title}</span>
           {on > 0 && <span className="shrink-0 text-[0.8125rem] font-normal text-ink-2 tabular">{t("{n} on", { n: on })}</span>}
           <ChevronDown className={cn("size-5 shrink-0 text-ink-2", open && "rotate-180")} aria-hidden />

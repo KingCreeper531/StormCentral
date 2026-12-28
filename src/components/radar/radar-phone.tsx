@@ -115,7 +115,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   );
   const peek = folded ? (
     // Beside the handle, which a press on the rest of the row stands in for.
-    <div {...FIXED_WARNING_LINE} onClick={() => onOpen()} style={{ height: FOLDED, marginTop: -handle }} className="flex justify-end pr-2">
+    <div {...FIXED_WARNING_LINE} onClick={() => onOpen()} style={{ marginTop: -handle }} className="flex h-[44px] justify-end pr-2">
       {layers}
     </div>
   ) : (
