@@ -52,7 +52,11 @@ const out = await runOnce(
   {
     json: async (url) => {
       const res = await fetch(url, { headers: { "User-Agent": "StormCentral (github.com/KingCreeper531/StormCentral)", Accept: "application/json" }, signal: AbortSignal.timeout(60_000) });
-      if (!res.ok) throw new Error(`${res.status} from ${new URL(url).host}`);
+      if (!res.ok) {
+        // Open-Meteo says which allowance is used up: the minute's, the hour's or the day's.
+        const { reason } = (await res.json().catch(() => ({}))) as { reason?: unknown };
+        throw new Error(`${res.status} from ${new URL(url).host}${typeof reason === "string" ? `: ${reason}` : ""}`);
+      }
       return res.json();
     },
     heights: async (name) => readFileSync(`public/valleys/${name}.txt`, "utf8"),
@@ -67,9 +71,8 @@ for (const m of out.measured) write("measured", m.day, m);
 writeFileSync(join(dir, "record.json"), lines(out.record));
 
 const said = out.forecasts;
-console.log(said ? `Saved ${said.day}: ours for ${Object.keys(said.ours).length} airports, the Weather Service's for ${Object.keys(said.nws).length}, ${said.calls} Open-Meteo calls today.` : "No forecasts to save.");
+console.log(said ? `Saved ${said.day}: ours for ${Object.keys(said.ours).length} airports, the Weather Service's for ${Object.keys(said.nws).length}, ${said.calls} Open-Meteo calls today.${said.short ? " A short day." : ""}` : "No forecasts to save.");
 console.log(`Read ${out.measured.map((m) => m.day).join(", ") || "no new reports"}. Counted days: ${out.record.days}.`);
-if (out.short != null) writeFileSync(join(process.env.RUNNER_TEMP || dir, "record-short"), `Ours is saved for only ${out.short} of ${airports.length} airports today.\n`);
 if (out.failed) {
   // The workflow fails on this once the files are published.
   writeFileSync(join(process.env.RUNNER_TEMP || dir, "record-failed"), "");

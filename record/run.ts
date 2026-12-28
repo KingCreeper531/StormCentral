@@ -1,4 +1,5 @@
 /** One run: saves today's forecasts, reads what was measured, counts. Everything it asks for comes in through `Tools`, so a test can stand in for the network. */
+import type { RawForecast } from "../src/lib/api/forecast-shape";
 import { addDays, countRecord, type Airport, type MeasuredDay, type RecordFile, type Said, type SavedDay } from "../src/lib/forecast-record";
 import { parseNwsGrid } from "../src/lib/nws-grid";
 import { MIX_FORMULA } from "../src/lib/us-mix";
@@ -28,12 +29,16 @@ export interface Tools {
 
 /** Open-Meteo calls a day, over all runs. One place in one request is one call: all airports take 561, the rest is for requests that failed. */
 export const MOST_CALLS = 900;
-/** Places in one request, and the pause after it: Open-Meteo allows 600 calls a minute, and others share GitHub's addresses. */
-export const TOGETHER = 14;
-const PAUSE_MS = 6_000;
-/** The pauses after a request that failed. After as many in a row, or the ninth of the run, the next run goes on: this one would only use up its calls. */
-const AGAIN_MS = [60_000, 120_000, 240_000];
-const MOST_FAILED = 8;
+/** Places in one request, and the pause after it: five requests for all airports and five for the Blend. Open-Meteo allows 600 calls a minute, and others share GitHub's addresses. */
+export const TOGETHER = 56;
+const PAUSE_MS = 20_000;
+/** The pauses after a request that failed. After as many in a row, or when the next would end later than this after the start, the next run goes on: the job has 45 minutes. */
+const AGAIN_MS = [180_000, 360_000, 720_000];
+const LONGEST_MS = 28 * 60_000;
+/** No connection was made: that request asked for nothing. */
+const NEVER_ASKED = /\((UND_ERR_CONNECT_TIMEOUT|ECONNREFUSED|ENOTFOUND|EAI_AGAIN)\)$/;
+/** Its own answer that the allowance of the hour or the day is used up: a wait of minutes doesn't help. */
+const USED_UP = /\b(hourly|daily)\b.*limit/i;
 /** The Weather Service gets one request a second at most. */
 const NWS_PAUSE_MS = 1_000;
 /** From this UTC hour on it's the day's second run: before it, today isn't lost yet. */
@@ -46,9 +51,8 @@ const READ_AFTER = 2;
 const READ_UNTIL = 10;
 /** Days with nothing saved in a row before the run fails, today included. */
 export const TOO_MANY = 3;
-/** Ours for fewer than this share of the airports is a short day. From this UTC hour on the run then fails, so that somebody looks: before it, the outside timer starts another (shorts/cron-job-org.ts). */
+/** Ours for fewer than this share of the airports is a short day, and its file says so. */
 export const ENOUGH = 0.9;
-export const LAST_H = 20;
 
 /** With the reason underneath: "fetch failed" alone doesn't say whether it was the name, the connection or the time. */
 const why = (err: unknown) => {
@@ -70,11 +74,13 @@ async function saveOurs(day: SavedDay, stations: readonly Station[], tools: Tool
   } catch {
     // Not known: the app takes the Blend as a new one then, too.
   }
-  const batches = Array.from({ length: Math.ceil(missing.length / TOGETHER) }, (_, i) => missing.slice(i * TOGETHER, (i + 1) * TOGETHER));
-  let failed = 0;
+  const start = tools.now();
+  // `base`: the first answer, kept when only the Blend's failed.
+  const batches = Array.from({ length: Math.ceil(missing.length / TOGETHER) }, (_, i): { of: Station[]; base?: RawForecast[] } => ({ of: missing.slice(i * TOGETHER, (i + 1) * TOGETHER) }));
   let inARow = 0;
   while (batches.length) {
-    const batch = batches.shift()!;
+    const next = batches.shift()!;
+    const batch = next.of;
     if (day.calls + 3 * batch.length > MOST_CALLS) {
       trouble.add("The day's Open-Meteo calls were used up.");
       break;
@@ -82,11 +88,15 @@ async function saveOurs(day: SavedDay, stations: readonly Station[], tools: Tool
     try {
       const ask = async (url: string, of = batch.length) => {
         day.calls += of;
-        const got = answers(await tools.json(url), of);
+        const raw = await tools.json(url).catch((err: unknown) => {
+          if (NEVER_ASKED.test(why(err))) day.calls -= of;
+          throw err;
+        });
+        const got = answers(raw, of);
         await tools.wait(PAUSE_MS);
         return got;
       };
-      const base = await ask(baseUrl(batch));
+      const base = (next.base ??= await ask(baseUrl(batch)));
       const blend = await ask(nbmUrl(batch));
       const other = batch.filter((_, i) => unlikePlace(blend[i], base[i]!.elevation));
       const land = other.length ? await ask(nbmUrl(other, true), other.length) : [];
@@ -100,8 +110,8 @@ async function saveOurs(day: SavedDay, stations: readonly Station[], tools: Tool
     } catch (err) {
       trouble.add(`Open-Meteo: ${why(err)}`);
       const pause = AGAIN_MS[inARow++];
-      if (!pause || ++failed > MOST_FAILED) break;
-      batches.push(batch);
+      if (!pause || USED_UP.test(why(err)) || tools.now() + pause - start > LONGEST_MS) break;
+      batches.push(next);
       await tools.wait(pause);
     }
   }
@@ -137,8 +147,6 @@ export interface Outcome {
   record: RecordFile;
   /** No forecast saved for `TOO_MANY` days in a row. */
   failed: boolean;
-  /** How many airports have ours today, when that's too few and no other start is due any more. */
-  short: number | null;
 }
 
 export async function runOnce(stations: readonly Station[], store: Store, tools: Tools): Promise<Outcome> {
@@ -162,6 +170,8 @@ export async function runOnce(stations: readonly Station[], store: Store, tools:
       if (day.saved.length && added.length) day.later = { ...day.later, ...Object.fromEntries(added.map((s) => [s.id, day.saved.length])) };
       trouble.forEach(tools.warn);
       day.saved.push(new Date(start).toISOString());
+      if (stations.filter((s) => any(day.ours[s.id])).length < ENOUGH * stations.length) day.short = true;
+      else delete day.short;
       if (trouble.length) day.trouble = trouble;
       else delete day.trouble;
       forecasts = day;
@@ -188,6 +198,5 @@ export async function runOnce(stations: readonly Station[], store: Store, tools:
   const record = countRecord(airports, saved, [...store.measured, ...measured], today, new Date(tools.now()).toISOString());
   const savedNow = !!forecasts && Object.keys(forecasts.ours).length > 0;
   const failed = running && (before.every((d) => !has(d)) || (hour >= SECOND_H && !!forecasts && !savedNow && before.slice(0, TOO_MANY - 1).every((d) => !has(d))));
-  const ours = Object.values(saved.find((s) => s.day === today)?.ours ?? {}).filter(any).length;
-  return { forecasts, measured, record, failed, short: hour >= LAST_H && ours < ENOUGH * stations.length ? ours : null };
+  return { forecasts, measured, record, failed };
 }
