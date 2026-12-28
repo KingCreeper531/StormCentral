@@ -5,6 +5,10 @@ import { ElevationTiles, type Pixels } from "@/lib/map/elevation-tiles";
 import { TERRAIN_SOURCE } from "@/lib/map/style";
 import { OWN_MAP_URL, ownGroundOn } from "@/lib/own-map/switch";
 
+/** The terrain shading (basemap-style), its layer and its source. */
+export const HILLSHADE = "terrain-shade";
+export const DEM_SHADE = "terrain-dem-shade";
+
 const SCHEME = "elevation";
 const SIZE = TERRAIN_SOURCE.tileSize;
 /** Heights are colours here: nothing may touch them on the way. */
