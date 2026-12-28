@@ -81,8 +81,8 @@ export function snowHere({ airport, km, minutes }: Pick<NearestReport, "airport"
 }
 /** 33 °F: from here down rain can freeze where it lands. */
 export const FREEZES_C = 0.56;
-/** Freezing rain within earshot of the place, whose own air at the place's height lets it freeze: it counts however warm the forecast. Where that had above 2 °C and something fell, it was ice in 19 of 29 looks. */
-export const iceHere = ({ airport, km, falls }: Pick<NearestReport, "airport" | "km" | "falls">, elevM: number | null | undefined): boolean => isIce(falls) && km <= HEARD_KM && (airAt(airport, elevM) ?? Infinity) <= FREEZES_C;
+/** Freezing rain within earshot of the place, whose own air lets it freeze, there or at the place's height: it counts however warm the forecast. The cold lies low then, so a place further down isn't warmer for sure: with 0.56 to 2 °C by the height, 54 of 66 looks had ice, snow, something unknown or rain at 33 °F or less there (two winters). Where that had above 2 °C and something fell, it was ice in 19 of 29 looks: in 12 of 13 beside a dry forecast, but only in 7 of 15 beside one with rain. It isn't sure there, and errs on the safe side. */
+export const iceHere = ({ airport, km, falls }: Pick<NearestReport, "airport" | "km" | "falls">, elevM: number | null | undefined): boolean => isIce(falls) && km <= HEARD_KM && Math.min(airport.tempC ?? Infinity, airAt(airport, elevM) ?? Infinity) <= FREEZES_C;
 /** From so many minutes on a report is an old one: a dry one can give way to fresher ones (reportsNear), and its age is told. */
 export const AGED_MIN = 30;
 /** So many airports are asked for freezing rain: the nearest alone told of it at 59 of 185 places that had some, three at 78. */

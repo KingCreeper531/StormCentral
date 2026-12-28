@@ -708,7 +708,7 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const kinds = spell.map((h) => fallingAt(f, h.from, h.to));
   const icy = spell.filter((_, k) => kinds[k] === "freezing");
   const ice = first === "freezing" || kinds[0] === "freezing" ? undefined : (icy.find(isLikely) ?? icy[0]);
-  const turns = first != null && first !== "freezing" && (kinds.some((k) => k !== kinds[0]) || (first === "snow" && kinds[0] === "rain" && precipKind(f.hourly.temp[spell[0]!.i]) === "rain"));
+  const turns = first != null && first !== "freezing" && (kinds.some((k) => k !== kinds[0]) || (first === "snow" && spell.some((h, k) => kinds[k] === "rain" && precipKind(f.hourly.temp[h.i]) === "rain")));
   const falls = first == null ? fallingAt(f, from, to) : ice ? "freezing" : turns ? "mix" : first;
   const force = intensityOf(q[peak]!.mm);
   const own = first != null && !turns && !heavy(q[peak]!.mm) && (force === "light" || !/^Light|drizzle/i.test(describeCode(word).label));

@@ -22,8 +22,9 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   if (!all && station === undefined) throw new Error("Nobody answered");
   const now = Date.now();
   // A Canadian station tells its own country's weather: an airport further off, across the border, doesn't overrule it.
-  // Nor the word of Environment Canada's own forecast, which is a station's.
-  const closer = source === "eccc" ? 0 : station && now - station.at <= 3_600_000 ? station.km : Infinity;
+  const theirKm = station && now - station.at <= 3_600_000 ? station.km : Infinity;
+  // Nor does its air the word of Environment Canada's own forecast, which is a station's.
+  const closer = source === "eccc" ? 0 : theirKm;
   const here = { ...place, elevM: elevation };
   const airports = all?.map((a) => (haversineKm(place, a) > closer ? { ...a, tempC: undefined } : a));
   const heard = stationNear(station, now, temp);
@@ -32,7 +33,8 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   const dry = heard && heard.km <= DRY_KM ? null : dryNear(airports, here, now);
   const [ours, theirs] = [nowWord(airports, here, now, temp), stationWord(station)];
   // The more dangerous word first (thunder, freezing rain), then the nearer one.
-  const word = !ours || (theirs && (ours.km ?? 0) > closer && !danger(ours.code)) ? theirs : ours;
+  const grave = heard && theirKm < Infinity && danger(theirs?.code ?? null);
+  const word = !ours || (theirs && !danger(ours.code) && (grave || (ours.km ?? 0) > theirKm)) ? theirs : ours;
   const sky = skyNear(airports, here, now);
   return { onto: (f: Forecast, at: number) => withSkyNear(withReported(withAirport(f, at, word), f, at, reported, dry), at, sky) };
 }

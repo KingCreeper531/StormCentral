@@ -222,7 +222,7 @@ function kindAt({ temp, elevM, code, airports }: Around, storm: boolean): Precip
   const theirs = reported && kindOf(reported);
   // As on Daily: a near airport's own air can tell that its snow is the place's. Never in place of a strong storm.
   const cold = !storm && theirs && reported!.phenomena.some((p) => p === "SN" || p === "SG") && temp != null && !(temp <= 2 && fitsMix("snow", temp)) ? snowHere(nearest!, elevM, temp) : null;
-  if (cold) return cold === "snow" ? theirs! : "mix";
+  if (cold) return cold === "snow" && !reported!.phenomena.some((p) => p === "RA" || p === "DZ") ? "snow" : "mix";
   const here = precipKind(temp);
   const daily = fallsNow(code);
   // Where it's warmer than 2 °C an airport's snow, 40 km off or up a mountain, isn't the place's: counted, 22 times in 236.
@@ -242,7 +242,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   const { airports, silent, far, track, t } = how;
   const nearest = airports?.nearest ?? null;
   const reported = nearest?.falls ?? null;
-  const kind = kindAt(how, r.strongIn !== null || r.strongMay || !!track || isStorm(how.code) || r.here === 4 || r.coming?.strength === 4 || [r.nearest, r.beside].some((e) => e?.going === "here" && e.strength === 4));
+  const kind = kindAt(how, r.strongIn !== null || r.strongMay || !!track || isStorm(how.code) || r.here === 4 || r.coming?.strength === 4 || [r.nearest, r.beside].some((e) => e?.strength === 4));
   const parts: Part[] = [];
   const sureHere = how.rainAlert ? "here" : reaches(r, heat, how, kind);
   /** The edge of a storm is never told without the storm. */

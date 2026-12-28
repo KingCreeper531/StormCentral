@@ -382,6 +382,10 @@ describe("readingWords", () => {
     expect(at(null, "rain", cold, { here: 1, strongIn: 20 })).toMatch(/^Light rain here now\..*strong storm/);
     expect(at(null, "rain", cold, { here: 1, strongMay: true })).toMatch(/strong storm may/);
     expect(at(null, "rain", cold, { coming: { km: 20, deg: 270, strength: 4, minutes: 14 } })).toMatch(/hail/);
+    for (const near of ["nearest", "beside"] as const) for (const going of ["here", "past", "away", "nowhere", null] as const) expect(at(null, "rain", cold, { ...(near === "beside" && { here: 1 }), [near]: { km: 11, deg: 270, strength: 4, going } }), `${near} ${going}`).toMatch(/hail/);
+    // Snow with ice pellets isn't rain.
+    expect(at(null, "rain", { ...cold, reports: "-SNPL" }, { here: 1 })).toMatch(/^Snow here now\./);
+    expect(at(null, "rain", { ...cold, reports: "-SNRA" }, { here: 1 })).toMatch(/^Rain or snow here now\./);
     // Ice pellets alone keep the airport's own sentence.
     expect(at(null, "rain", { ...cold, reports: "PL" }, { here: 1 })).toMatch(/^Light rain here now\..*ice pellets\.$/);
     expect(at(null, "rain", { ...cold, code: 95 }, { here: 1 })).toMatch(/^Light rain here now/);

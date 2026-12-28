@@ -143,8 +143,8 @@ export const stationWord = (s: StationNow | null | undefined): NowWord | null =>
 
 /** Rain and snow, or which of the two isn't known (lib/weather/wmo). */
 const [BOTH, EITHER] = [68, 69];
-/** Snow with rain or pellets in it, in whatever order it's reported. */
-const isMixed = ({ phenomena, descriptor }: WxGroup) => descriptor !== "FZ" && phenomena.some((p) => p === "SN" || p === "SG") && phenomena.some((p) => p === "RA" || p === "DZ" || p === "PL");
+/** Snow with rain in it, in whatever order it's reported. With ice pellets alone it's snow: nobody is told of rain for them. */
+const isMixed = ({ phenomena, descriptor }: WxGroup) => descriptor !== "FZ" && phenomena.some((p) => p === "SN" || p === "SG") && phenomena.some((p) => p === "RA" || p === "DZ");
 /** The code of what falls there, for all but thunder and hail; null for what the codes have no word for. */
 function codeOf(falls: WxGroup): number | null {
   const kind = falls.phenomena.find((p) => p === "DZ" || p === "RA" || p === "SN" || p === "SG");
@@ -204,11 +204,11 @@ export function nowWord(airports: AirportsNowResponse["airports"] | undefined, p
   const code = codeOf(falls);
   if (code == null) return null;
   const mixed = isMixed(falls);
-  // Cold enough by the forecast, then by its own air.
-  const snow = !(mixed || isSnow(code)) ? null : fitsSnow(temp) ? (mixed ? "snow" : null) : snowHere(nearest, place.elevM, temp!);
+  // Cold enough by the forecast, where its rain counts only above freezing, then by its own air.
+  const snow = !(mixed || isSnow(code)) ? null : fitsSnow(temp) ? (mixed && temp != null && temp > 0 ? "snow" : null) : snowHere(nearest, place.elevM, temp!);
   const ice = iceHere(nearest, place.elevM);
   // Too warm for its snow by either: then its rain counts.
-  const rain = mixed && !snow ? codeOf({ ...falls, phenomena: falls.phenomena.filter((p) => p === "RA" || p === "DZ") }) : null;
+  const rain = mixed && !snow && !fitsSnow(temp) ? codeOf({ ...falls, phenomena: falls.phenomena.filter((p) => p === "RA" || p === "DZ") }) : null;
   return { code: snow && mixed ? BOTH : (rain ?? code), at, km: nearest.km, ...thunder, ...(snow && { snow }), ...(ice && { ice }) };
 }
 

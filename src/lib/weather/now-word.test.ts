@@ -70,18 +70,30 @@ describe("snow at an airport that is cold enough for it, under a forecast that i
     expect([here(at(-1, 9, { elevM: 401 })), here(at(0, 9, { elevM: 401 })), here(at(-9, 9, { elevM: 701 }))]).toEqual([71, 69, 61]);
   });
   it("is both where the airport has both, in whatever order, and what the forecast has as well", () => {
-    expect(["-RASN", "-SNRA", "-SNPL", "-RASNPL"].map((falls) => here(at(0.6, 9, { falls })))).toEqual([68, 68, 68, 68]);
+    expect(["-RASN", "-SNRA", "-RASNPL"].map((falls) => here(at(0.6, 9, { falls })))).toEqual([68, 68, 68]);
+    // With ice pellets alone it's snow: no rain is reported.
+    expect(["-SNPL", "+SNPL", "-PLSN"].map((falls) => here(at(0.6, 9, { falls })))).toEqual([71, 73, 71]);
     // Unclear, it's either; too warm by both, rain; cold by the forecast, both.
     expect([here(at(2, 9, { falls: "-SNRA" })), here(at(8, 9, { falls: "-SNRA" }), 9, 51), here(at(undefined, 9, { falls: "-SNRA" }), 0.5)]).toEqual([69, 61, 68]);
     expect(reportedNear([at(0.6, 9, { falls: "-SNRA" })], { ...BOSTON, elevM: 101 }, NOW, 4)?.what).toBe("Rain and snow");
     expect([here(at(0.6, 40), 1.7, 71), here(at(3), -1), here(at(3, 50), 0.5)]).toEqual([71, 71, 71]);
   });
+  it("changes nothing below freezing: heavy snow in the forecast stays that", () => {
+    const cold = (falls: string, own: number, mm: number) => under(at(-2, 9, { falls }), -3, own, 101, mm).current.code;
+    const both = (falls: string) => [cold(falls, 75, 3), cold(falls, 73, 0.8)];
+    // Rain first doesn't fit such cold: the forecast's own word stands. Snow first is snow, as strong as it's reported.
+    expect(["-RASN", "RASN", "-RASNPL"].map(both)).toEqual([[75, 73], [75, 73], [75, 73]]);
+    expect(["-SNRA", "-SNPL", "-PLSN", "+SNPL"].map(both)).toEqual([[71, 71], [71, 71], [71, 71], [75, 75]]);
+  });
   it("leaves rain and thunder their rules, and freezing rain within 10 miles goes by the airport's own air", () => {
     expect([here(at(0.6, 9, { falls: "-RA" })), here(at(0.6), 3.3, 95)]).toEqual([61, 95]);
     const ice = (miles: number, tempC: number | undefined = -0.6) => at(tempC, 9, { miles, falls: "-FZRA" });
     expect([here(ice(6)), here(ice(12)), here(at(undefined, 9, { miles: 6, falls: "-FZRA" }))]).toEqual([66, 61, 61]);
-    // Not where it's warmer at the place's height.
-    expect(here(at(-0.6, 9, { miles: 6, falls: "-FZRA", elevM: 301 }))).toBe(61);
+    // Also at a place 75 m lower, though it's 0.8 °C there by the height (Evans Mills by Fort Drum, NY, December 28, 2026):
+    // cold air lies low in freezing rain, and 54 of 66 such looks had ice, snow, something unknown or rain at 33 °F or less there.
+    expect([here(at(0.3, 9, { miles: 5, falls: "-FZRA", elevM: 176 })), here(at(0.6, 9, { miles: 5, falls: "-FZRA", elevM: 176 }))]).toEqual([66, 61]);
+    // And at one so much higher that it freezes there.
+    expect([here(at(1.2, 9, { miles: 5, falls: "-FZRA", elevM: 0 })), here(at(1.5, 9, { miles: 5, falls: "-FZRA", elevM: 0 }))]).toEqual([66, 61]);
     expect(reportedNear([ice(2)], { ...BOSTON, elevM: 101 }, NOW, 4)?.what).toBe("Freezing rain");
     // Beside a nearer airport's snow too.
     expect(here([at(0), ice(6)])).toBe(66);
@@ -98,6 +110,32 @@ describe("snow at an airport that is cold enough for it, under a forecast that i
     // Its light snow doesn't hide the forecast's heavy rain.
     expect(said(at(0.6), 4)).toEqual(["Light snow now.", expect.stringMatching(/^Heavy rain or snow until/)]);
     expect(said(at(1.6, 9, { falls: "-RA" }), 4)[1]).toMatch(/^Heavy rain/);
+  });
+  it("heavy rain that comes after the snow is still said, and warm hours aren't called snow", () => {
+    // Light rain now; from 11:30 PM on `mm` in 15 minutes, and from midnight on `warm`.
+    const later = (temp: number, warm: number, mm: number, code = 63, cold = 1) => {
+      const f = forecast(61, 0.2, temp);
+      const from = Date.parse("2026-12-25T04:00:00Z") / 1000;
+      f.minutely15 = { time: Array.from({ length: 12 }, (_, k) => from + (k + 1) * 900), precip: Array.from({ length: 12 }, (_, k) => (k < 4 ? 0.2 : mm)) };
+      f.hourly.temp = f.hourly.temp.map((_, i) => (i < cold ? temp : warm));
+      f.hourly.code = f.hourly.code.map((_, i) => (i < 2 ? 61 : code));
+      f.hourly.precip = f.hourly.precip.map((_, i) => (i < 2 ? 0.8 : mm * 4));
+      return withAirport(f, NOW, nowWord([at(0.6, 9, { miles: 2 })], { ...BOSTON, elevM: 101 }, NOW, temp));
+    };
+    const title = (f: Forecast, lang: "en" | "es" = "en") => rainHeading(f, { ...EN, t: translator(lang) })?.title.replace(/\s/g, " ");
+    for (const temp of [1, 3.3]) {
+      const f = later(temp, 8, 3, 65);
+      expect(quietHeading(f, EN), `${temp}`).toMatch(/snow now/i);
+      expect(title(f), `${temp}`).toMatch(/^Heavy rain from midnight/);
+      expect(title(f, "es"), `${temp}`).toMatch(/^Lluvia fuerte desde/);
+      expect(rainTotal(f, EN, NOW + 5 * HOUR, { flood: null, wary: false })).toEqual({ force: "Heavy at times.", total: null, flood: null });
+      expect(rainTotal(f, EN, NOW + 5 * HOUR, { flood: "Flood Watch", wary: false })).toMatchObject({ force: expect.stringMatching(/heavy/i), total: null });
+    }
+    // 46 °F from midnight on: no "Snow until at least 2 AM".
+    for (const temp of [1, 1.5, 3.3]) expect(title(later(temp, 8, 0.8)), `${temp}`).toMatch(/^(?:Light r|R)ain or snow until/);
+    // Nor where only the later hours are that warm.
+    for (const temp of [1, 1.5]) for (const cold of [2, 3]) expect(title(later(temp, 8, 0.8, 63, cold)), `${temp} ${cold}`).toMatch(/^(?:Light r|R)ain or snow until/);
+    expect(title(later(1, 1, 0.8))).toMatch(/^(?:Light s|S)now until/);
   });
   it("has no melted inches that read as its depth", () => {
     const total = (a: AirportNow[], flood: string | null = null) => rainTotal(under(a.length ? a : at(9, 9, { falls: "-RA" }), 3.3), EN, NOW + 5 * HOUR, { flood, wary: false });
