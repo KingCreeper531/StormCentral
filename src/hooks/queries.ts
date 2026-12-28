@@ -168,11 +168,15 @@ export const keepLocal = (client: QueryClient, loc: LatLon) => (data: AlertsResp
   return data;
 };
 
+/** When the last answer came for a place left meanwhile. */
+const LATE = ["late"];
 /** Puts an answer there that isn't the page's own question's. Of a place left meanwhile, it isn't noted once the open one's is. */
 export const putLocal = (client: QueryClient, loc: LatLon) => (data: AlertsResponse) => {
   client.setQueryData(qk.localAlerts(loc), data);
   const open = `${qk.localAlerts(useAppStore.getState().location)}`;
-  if (`${qk.localAlerts(loc)}` === open || keptKey !== open) keepLocal(client, loc)(data);
+  const left = `${qk.localAlerts(loc)}` !== open;
+  if (left) client.setQueryData(LATE, Date.now());
+  if (!left || keptKey !== open) keepLocal(client, loc)(data);
 };
 
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
@@ -246,7 +250,9 @@ export function useKnownAlerts({ data, dataUpdatedAt }: OwnAnswer): KnownAlerts 
   // already (readWarningsFirst) may cover both, and would be shown, or read out, for the wrong one.
   // With no storage there's nothing to read (app/providers: restoreStores).
   const read = useAppStore((s) => s.hydrated) || !useAppStore.persist;
-  return useMemo(() => (read ? knownAlerts(client, loc, { data, dataUpdatedAt }) : NOTHING_YET), [read, client, loc, data, dataUpdatedAt]);
+  // The answer for a place left meanwhile may have a warning that holds this one too, or say that one is over: then it's looked at again.
+  const { data: late = 0 } = useQuery<number>({ queryKey: LATE, enabled: false });
+  return useMemo(() => (late >= 0 && read ? knownAlerts(client, loc, { data, dataUpdatedAt }) : NOTHING_YET), [read, late, client, loc, data, dataUpdatedAt]);
 }
 
 export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | undefined = client.getQueryState<AlertsResponse>(qk.localAlerts(loc))): KnownAlerts {
