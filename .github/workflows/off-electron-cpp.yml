@@ -1,0 +1,99 @@
+# The C++ desktop app with the system's own web view (shell-cpp/), built and tried on Windows, with the same tests as the Rust
+# one (shell/test/). Only on this branch; nothing is published.
+name: Off Electron, C++
+on:
+  push:
+    branches: [off-electron]
+    paths: ["shell-cpp/**", ".github/workflows/off-electron-cpp.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: off-electron-cpp-${{ github.sha }}
+env:
+  OLD: https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0
+jobs:
+  core:
+    name: Decisions
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: sudo apt-get install -y -q libsqlite3-dev
+      # With every wrong step in memory ending it.
+      - run: node shell-cpp/build.mjs --unit
+        env: { CFLAGS: "-fsanitize=address,undefined -fno-sanitize=vptr -fno-sanitize-recover=undefined", CXXFLAGS: "-fsanitize=address,undefined -fno-sanitize=vptr -fno-sanitize-recover=undefined", ASAN_OPTIONS: "detect_leaks=1" }
+
+  windows:
+    name: Windows, ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The hour, and ten minutes in each state for the memory, are for commits that say so.
+        part: ${{ fromJSON(contains(github.event.head_commit.message, 'hour') && '["try", "handover", "watch"]' || contains(github.event.head_commit.message, 'memory') && '["try", "handover", "memory"]' || '["try", "handover"]') }}
+    runs-on: ${{ matrix.part == 'memory' && 'windows-2022' || 'windows-latest' }}
+    timeout-minutes: 100
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Unit tests
+        if: matrix.part == 'try'
+        run: node shell-cpp/build.mjs --unit
+      - name: Build it for tests
+        if: matrix.part == 'try' || matrix.part == 'watch'
+        run: node shell-cpp/build.mjs --tests
+      - name: Try it
+        if: matrix.part == 'try'
+        run: node shell/test/shell.mjs dist/shell-cpp/StormCentral.exe
+      - name: With the page put away
+        if: matrix.part == 'try' && !cancelled()
+        run: node shell/test/away.mjs dist/shell-cpp/StormCentral.exe
+      - name: Without our server
+        if: matrix.part == 'try' && !cancelled()
+        run: node shell/test/kept.mjs dist/shell-cpp/StormCentral.exe
+      - name: Out of sight for a while
+        if: matrix.part == 'try' && !cancelled()
+        run: node shell/test/watch.mjs dist/shell-cpp/StormCentral.exe 4
+      - name: Out of sight for an hour
+        if: matrix.part == 'watch'
+        run: node shell/test/away.mjs dist/shell-cpp/StormCentral.exe --minutes 60
+      - name: Build the installers
+        if: matrix.part == 'handover'
+        run: |
+          mkdir -p "$RUNNER_TEMP/i"
+          for v in 0.11.0 0.12.0; do STORM_VERSION=$v SKIP_MSIX=$([ $v = 0.12.0 ] && echo 1) node shell-cpp/build.mjs --probe; ls -la dist/shell-cpp; cp dist/shell-cpp/StormCentral-Setup-$v.exe dist/shell-cpp/*.appx "$RUNNER_TEMP/i/" || true; done
+          cp dist/shell-cpp/StormCentral.exe "$RUNNER_TEMP/i/app.exe"
+          # One whose app doesn't start here: some other program is in it.
+          STORM_VERSION=0.10.9 STORM_APP='C:\Windows\System32\where.exe' node shell-cpp/build.mjs && cp dist/shell-cpp/StormCentral-Setup-0.10.9.exe "$RUNNER_TEMP/i/"
+          curl -sfL -o "$RUNNER_TEMP/i/old.exe" "$OLD/StormCentral-Setup-0.10.0.exe"
+      - name: What ships has its protections on, and no way in for tests
+        if: matrix.part == 'handover' && !cancelled()
+        run: |
+          dumpbin=$(ls "/c/Program Files/Microsoft Visual Studio/"*/*/VC/Tools/MSVC/*/bin/Hostx64/x64/dumpbin.exe | tail -1)
+          node shell-cpp/build.mjs > /dev/null
+          for f in dist/shell-cpp/StormCentral.exe dist/shell-cpp/StormCentral-Setup-*.exe; do
+            echo "$f"; "$dumpbin" -headers -loadconfig "$(cygpath -w "$f")" > look.txt
+            grep -iE "Control Flow Guard|High Entropy|NX compatible|Dynamic base|CET compatible|CF instrumented|Dependent load flag|size of image|linker version" look.txt
+            for need in "Control Flow Guard" "High Entropy" "NX compatible" "Dynamic base" "CET compatible" "CF instrumented"; do grep -qi "$need" look.txt || { echo "missing: $need"; exit 1; }; done
+            ! grep -aqE "STORM_(TEST_PORT|BROWSER_ARGS|DATA|SITE|RELEASES|WEATHER|ASK|REST_AFTER_MS|LOW)" "$f" && ! node -e 'const b=require("fs").readFileSync(process.argv[1]);process.exit(b.includes(Buffer.from("STORM_","utf16le"))?0:1)' "$f" || { echo "a test's switch is in it"; exit 1; }
+          done
+      - name: From the real 0.10.0 to it
+        if: matrix.part == 'handover' && !cancelled()
+        run: cd "$RUNNER_TEMP/i" && node "$GITHUB_WORKSPACE/shell/test/handover.mjs" old.exe StormCentral-Setup-0.11.0.exe StormCentral-Setup-0.12.0.exe StormCentral-Setup-0.10.9.exe
+      - name: The Store's version, from 0.10.0 to it
+        if: matrix.part == 'handover' && !cancelled()
+        run: |
+          cd "$RUNNER_TEMP/i" && curl -sfL -o old.appx "$OLD/StormCentral-0.10.0-store.appx"
+          node "$GITHUB_WORKSPACE/shell/test/store.mjs" old.appx StormCentral-0.11.0-store.appx
+      - name: Without WebView2
+        if: matrix.part == 'handover' && !cancelled()
+        run: cd "$RUNNER_TEMP/i" && node "$GITHUB_WORKSPACE/shell/test/noview.mjs" old.exe StormCentral-Setup-0.11.0.exe
+      - name: Memory
+        if: matrix.part == 'memory'
+        run: |
+          SKIP_MSIX=1 node shell-cpp/build.mjs --probe
+          node shell/test/memory.mjs cpp-away dist/shell-cpp/StormCentral.exe --note

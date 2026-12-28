@@ -1,0 +1,9 @@
+// Made by CMakeLists.txt from the files in shell/core/src, which both shells have.
+#pragma once
+#include <string_view>
+
+namespace storm::texts {
+inline constexpr std::string_view bridge = R"~~~~(@BRIDGE@)~~~~";
+inline constexpr std::string_view pane = R"~~~~(@PANE@)~~~~";
+inline constexpr std::string_view icon = R"~~~~(@ICON@)~~~~";
+}

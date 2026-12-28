@@ -1,0 +1,56 @@
+# The app and its installer.
+get_filename_component(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
+string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" VERSION_NUMBERS "${STORM_VERSION}")
+string(REPLACE "." "," VERSION_NUMBERS "${VERSION_NUMBERS},0")
+
+# program(<target> <description> <file name> <more resources>)
+function(program target DESCRIPTION FILENAME MORE)
+  configure_file(win/program.rc.in generated/${target}.rc @ONLY)
+  target_sources(${target} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated/${target}.rc)
+  target_include_directories(${target} PRIVATE win)
+  # The manifest is the other shell's (shell/app/app.manifest), in the .rc file.
+  set_target_properties(${target} PROPERTIES WIN32_EXECUTABLE ON LINK_FLAGS "/MANIFEST:NO")
+  set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/generated/${target}.rc PROPERTIES OBJECT_DEPENDS "${ARGN}")
+endfunction()
+
+add_library(win STATIC win/http.cpp win/registry.cpp win/sha.cpp win/win.cpp)
+target_include_directories(win PUBLIC win)
+target_link_libraries(win PUBLIC core winhttp bcrypt ole32 shell32 user32 advapi32)
+
+add_library(install STATIC install/install.cpp)
+target_include_directories(install PUBLIC install)
+target_link_libraries(install PUBLIC win propsys)
+
+add_library(webview2 INTERFACE)
+target_include_directories(webview2 SYSTEM INTERFACE ${webview2_SOURCE_DIR}/build/native/include)
+target_link_libraries(webview2 INTERFACE ${webview2_SOURCE_DIR}/build/native/x64/WebView2LoaderStatic.lib version)
+
+add_executable(StormCentral app/app.cpp app/dialog.cpp app/instance.cpp app/login.cpp app/loop.cpp app/main.cpp app/notes.cpp app/outside.cpp app/panes.cpp app/picture.cpp app/rest.cpp app/tray_icon.cpp app/updates.cpp app/view.cpp app/window.cpp app/words.cpp)
+target_link_libraries(StormCentral PRIVATE install watch webview2 comctl32 dwmapi windowscodecs gdi32 runtimeobject)
+target_compile_definitions(StormCentral PRIVATE STORM_VERSION="${STORM_VERSION}" STORM_REPO="${STORM_REPO}" STORM_URL="${STORM_URL}" STORM_BACKUP_URL="${STORM_BACKUP_URL}")
+if(STORM_KIND STREQUAL "tests")
+  target_sources(StormCentral PRIVATE app/tests.cpp)
+  target_compile_definitions(StormCentral PRIVATE STORM_TESTS STORM_PROBE)
+  target_link_libraries(StormCentral PRIVATE ws2_32)
+elseif(STORM_KIND STREQUAL "probe")
+  target_compile_definitions(StormCentral PRIVATE STORM_PROBE)
+endif()
+program(StormCentral "Storm Central" StormCentral.exe "RES_TRAY RCDATA \"${ROOT}/desktop/assets/tray@2x.png\"\nRES_WATCH RCDATA \"${STORM_WATCH}\"\nRES_LICENSES RCDATA \"${STORM_LICENSES}\"" ${STORM_WATCH} ${STORM_LICENSES})
+
+add_executable(storm-setup EXCLUDE_FROM_ALL setup/main.cpp)
+target_link_libraries(storm-setup PRIVATE install comctl32)
+target_compile_definitions(storm-setup PRIVATE STORM_VERSION="${STORM_VERSION}")
+if(NOT STORM_APP)
+  # A place that's the same in every kind of build tool.
+  set(STORM_APP ${CMAKE_CURRENT_BINARY_DIR}/app/StormCentral.exe)
+  set_target_properties(StormCentral PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${CMAKE_CURRENT_BINARY_DIR}/app>)
+  add_dependencies(storm-setup StormCentral)
+endif()
+file(TO_CMAKE_PATH "${STORM_APP}" STORM_APP)
+program(storm-setup "Storm Central Setup" StormCentral-Setup.exe "RES_APP RCDATA \"${STORM_APP}\"" ${STORM_APP})
+set_target_properties(storm-setup PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${CMAKE_CURRENT_BINARY_DIR}/app>)
+
+target_sources(storm-tests PRIVATE tests/windows_test.cpp app/notes.cpp app/picture.cpp)
+target_link_libraries(storm-tests PRIVATE install windowscodecs gdi32 runtimeobject)
+target_include_directories(storm-tests PRIVATE app)
+target_compile_definitions(storm-tests PRIVATE STORM_ROOT="${ROOT}")
