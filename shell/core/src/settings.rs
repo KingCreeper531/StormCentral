@@ -9,11 +9,13 @@ pub struct Settings {
     pub close_to_tray: bool,
     pub launch_at_login: bool,
     pub tray_hint_shown: bool,
+    /// The page put away in the tray. Only in the file: false, and the page stays.
+    pub put_away: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { close_to_tray: true, launch_at_login: false, tray_hint_shown: false }
+        Settings { close_to_tray: true, launch_at_login: false, tray_hint_shown: false, put_away: true }
     }
 }
 
@@ -52,7 +54,7 @@ impl Store {
     pub fn get(&self) -> Settings {
         let d = Settings::default();
         let is = |key: &str, or: bool| self.all.get(key).and_then(Value::as_bool).unwrap_or(or);
-        Settings { close_to_tray: is("closeToTray", d.close_to_tray), launch_at_login: is("launchAtLogin", d.launch_at_login), tray_hint_shown: is("trayHintShown", d.tray_hint_shown) }
+        Settings { close_to_tray: is("closeToTray", d.close_to_tray), launch_at_login: is("launchAtLogin", d.launch_at_login), tray_hint_shown: is("trayHintShown", d.tray_hint_shown), put_away: is("putAway", d.put_away) }
     }
     /// False when it couldn't be written; it counts until the app ends all the same.
     pub fn set(&mut self, s: Settings) -> bool {
@@ -83,7 +85,7 @@ mod tests {
         assert_eq!(Store::open(file.clone()).get(), Settings::default());
         std::fs::write(&file, r#"{"closeToTray": false, "launchAtLogin": "yes", "trayHintShown": true, "later": 5}"#).unwrap();
         let mut s = Store::open(file.clone());
-        assert_eq!(s.get(), Settings { close_to_tray: false, launch_at_login: false, tray_hint_shown: true });
+        assert_eq!(s.get(), Settings { close_to_tray: false, launch_at_login: false, tray_hint_shown: true, put_away: true });
         assert!(s.set(Settings { launch_at_login: true, ..s.get() }));
         let again: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
         assert_eq!(again, json!({"closeToTray": false, "launchAtLogin": true, "trayHintShown": true, "later": 5}));

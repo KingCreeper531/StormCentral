@@ -49,11 +49,14 @@ await say(first, "history.replaceState(null, '', '/?mode=daily')");
 await say(first, `window.stormcentralDesktop.setSettings({ closeToTray: true })`);
 await wait(500);
 // As a person closes it: a page's own window.close() goes past the app.
-if (process.platform === "win32")
-  spawnSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${child.pid}).CloseMainWindow()`], { stdio: "ignore" });
-else if (process.platform === "darwin")
-  spawnSync("osascript", ["-e", `tell application "System Events" to tell (first process whose unix id is ${child.pid})\nset frontmost to true\nkeystroke "w" using command down\nend tell`], { stdio: "inherit" });
-else spawnSync("wmctrl", ["-c", "Storm"], { stdio: "inherit" });
+function closeWindow() {
+  if (process.platform === "win32")
+    spawnSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${child.pid}).CloseMainWindow()`], { stdio: "ignore" });
+  else if (process.platform === "darwin")
+    spawnSync("osascript", ["-e", `tell application "System Events" to tell (first process whose unix id is ${child.pid})\nset frontmost to true\nkeystroke "w" using command down\nend tell`], { stdio: "inherit" });
+  else spawnSync("wmctrl", ["-c", "Storm"], { stdio: "inherit" });
+}
+closeWindow();
 check(/page is put away/.test(await until(async () => logged(), (l) => /page is put away/.test(l), 30)) && (await until(pages, (l) => l?.length === 0, 5))?.length === 0, "closed to the tray, the page is put away", await pages());
 check((await until(async () => logged(), (l) => /watch: looked for warnings/.test(l), 60)).includes("watch: looked for warnings"), "the app looks for warnings itself");
 for (const s of [0, 45]) {
@@ -78,6 +81,13 @@ const kept = await until(() => say(back, `document.readyState === "complete" && 
 console.log(`  loaded after ${Date.now() - began} ms: ${kept}`);
 check(String(kept).includes("seen-alerts") && String(kept).includes("fired-rules"), "and knows what was told meanwhile", kept);
 check(/mode=daily|daily/.test(back?.url ?? ""), "where it was", back?.url);
+// Something in the note that the checks can't go on with: the page has to be back by itself, out of sight.
+await say(back, `localStorage.setItem("stormcentral:alerts:watching", ${JSON.stringify(JSON.stringify({ ...note(), watch: { ...note().watch, places: "none" } }))})`);
+closeWindow();
+check(/has to watch itself/.test(await until(async () => logged(), (l) => /has to watch itself/.test(l), 40)), "a watcher that can't go on says so");
+check(await until(app, (t) => t, 30), "and the page is back by itself");
+await wait(6000);
+check((await pages())?.length === 1, "to stay");
 console.log(logged().split("\n").slice(-25).join("\n"));
 spawnSync(process.platform === "win32" ? "taskkill" : "kill", process.platform === "win32" ? ["/F", "/T", "/PID", String(child.pid)] : [String(child.pid)]);
 console.log(failures() ? `${failures()} failed` : "all passed");

@@ -42,7 +42,7 @@ console.log("One that does");
 await s.say(`(localStorage.setItem("stormcentral:alerts:watching", ${JSON.stringify(JSON.stringify(note()))}), history.replaceState(null, "", "/?mode=daily"), 1)`);
 await s.say("(window.turns = [], document.addEventListener('visibilitychange', () => turns.push(document.visibilityState)), 1)");
 await s.ask({ do: "close" });
-check((await until(() => s.say("turns"), (t) => t?.length, 3))?.[0] === "hidden", "hears that nobody sees it");
+check((await until(() => s.say("turns"), (t) => t?.at(-1) === "hidden", 3))?.at(-1) === "hidden", "hears that nobody sees it");
 await s.again();
 check((await until(() => s.say("turns"), (t) => t?.at(-1) === "visible", 5))?.at(-1) === "visible" && (await s.say("document.hidden")) === false, "and that it's seen again");
 await s.ask({ do: "close" });

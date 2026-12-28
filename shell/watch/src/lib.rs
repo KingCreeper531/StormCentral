@@ -174,9 +174,10 @@ fn run(from: From, around: Arc<dyn Around>, say: Sender<Heard>, heard: Receiver<
         let (rt, mut script) = (Runtime::new().map_err(|e| e.to_string())?, String::new());
         rt.set_memory_limit(MEMORY);
         rt.set_max_stack_size(STACK);
+        // Asked to end, a turn is let finish: between a notification and the note of it nothing may break off.
         // One turn that never ends would leave the app deaf: it's cut off, and the page comes back.
         let turn_began = Arc::new(AtomicU64::new(0));
-        rt.set_interrupt_handler(Some(Box::new({ let t = turn_began.clone(); move || stopped.load(Ordering::Relaxed) || began.elapsed().as_millis() as u64 > t.load(Ordering::Relaxed) + 60_000 })));
+        rt.set_interrupt_handler(Some(Box::new({ let t = turn_began.clone(); move || began.elapsed().as_millis() as u64 > t.load(Ordering::Relaxed) + if stopped.load(Ordering::Relaxed) { 2_000 } else { 60_000 } })));
         let cx = Context::full(&rt).map_err(|e| e.to_string())?;
         flate2::read::GzDecoder::new(SCRIPT).read_to_string(&mut script).map_err(|e| e.to_string())?;
         cx.with(|c| -> Result<(), String> {

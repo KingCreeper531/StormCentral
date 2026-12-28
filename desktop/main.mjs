@@ -94,6 +94,7 @@ const rest = createRest({
     lastUrl = mainWindow.webContents.getURL();
     mainWindow.destroy();
   },
+  on: () => settings.get().putAway,
   bringBack: () => openAgain({ hidden: true }),
   open: () => showWindow(),
   tray: (status) => tray?.setStatus(status),

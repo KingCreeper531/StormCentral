@@ -5,10 +5,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { around } from "./around.testing";
 import { temperatureIcon } from "./icon";
 import { WATCH_NOTE_KEY, type WatchNote } from "@/lib/native/watch-note";
 
 let script: vm.Script;
+const app = (answer: (url: string, now: number) => unknown, saved: Record<string, string>) => around(script, answer, saved, { site: SITE });
 const dir = mkdtempSync(path.join(tmpdir(), "watcher-"));
 beforeAll(() => {
   const file = path.join(dir, "watch.js");
@@ -42,64 +44,6 @@ const tornado = (now = ISSUED, more: object = {}) => ({
   },
 });
 
-/** The app around it: time stands still but for `pass`. */
-function app(answer: (url: string, now: number) => unknown, saved: Record<string, string>) {
-  let now = Date.UTC(2026, 11, 28, 22, 11);
-  const told: { title: string; body: string; tag: string; silent: boolean; stays: boolean }[] = [];
-  const seen = { told, urls: [] as string[], kept: { ...saved } as Record<string, string | null>, tray: [] as { tooltip: string; badge?: string; iconDataUrl?: string }[], closed: [] as string[], log: [] as string[], broken: [] as string[] };
-  const showing = new Map<string, object>();
-  const waiting: [number, unknown, number][] = [];
-  const context = vm.createContext({
-    host: {
-      ask: (id: number, url: string) => {
-        seen.urls.push(url);
-        waiting.push([id, answer(url, now), now + 400]);
-      },
-      drop: () => {},
-      keep: (k: string, v: string | null) => void (seen.kept[k] = v),
-      notify: (n: string) => {
-        const said = JSON.parse(n) as (typeof told)[0];
-        told.push(said);
-        showing.set(said.tag, { tag: said.tag, title: said.title, body: said.body, at: now });
-        return true;
-      },
-      close: (tag: string) => (seen.closed.push(tag), showing.delete(tag)),
-      showing: () => JSON.stringify([...showing.values()]),
-      tray: (w: string) => seen.tray.push(JSON.parse(w)),
-      log: (l: string) => seen.log.push(l),
-      even: () => now,
-      broken: (why: string) => seen.broken.push(why),
-    },
-    clock: () => now,
-  });
-  // Its clock is ours. (The language's own Date otherwise.)
-  vm.runInContext("Date = class extends Date { constructor(...a) { super(...(a.length ? a : [clock()])); } static now() { return clock(); } };", context);
-  script.runInContext(context);
-  const began = context.start(SITE, JSON.stringify(saved)) as boolean;
-  async function pass(ms: number) {
-    const until = now + ms;
-    for (;;) {
-      for (let quiet = 0; quiet < 25; quiet++) {
-        await Promise.resolve();
-        for (const [id, a, due] of waiting.splice(0)) {
-          // It takes a moment, as everywhere: a round that comes just as often as answers are kept would get the old one.
-          if (due > now) {
-            waiting.push([id, a, due]);
-            continue;
-          }
-          quiet = 0;
-          const [status, body] = Array.isArray(a) ? a : a == null ? [null, ""] : [200, a];
-          context.answered(id, status, JSON.stringify([["content-type", "application/json"]]), typeof body === "string" ? body : JSON.stringify(body));
-        }
-        await new Promise((r) => setImmediate(r));
-      }
-      const wait = context.turn() as number;
-      if (now >= until) return;
-      now = Math.min(until, now + Math.max(1, wait), ...waiting.map(([, , due]) => Math.max(now + 1, due)));
-    }
-  }
-  return { ...seen, began, pass, sleep: (ms: number) => void (now += ms), now: () => now };
-}
 const list = (now: number, ...features: unknown[]) => ({ type: "FeatureCollection", features, updated: new Date(now - 30_000).toISOString() });
 const saved = (n: WatchNote) => ({ [WATCH_NOTE_KEY]: JSON.stringify(n) });
 const isPoint = (url: string) => url.startsWith("https://api.weather.gov/alerts/active?") && url.includes("point=35.22");
@@ -173,6 +117,50 @@ describe("the desktop app's watcher", () => {
     a.sleep(8 * 3_600_000);
     await a.pass(5_000);
     expect(a.urls.filter(isPoint).length).toBeGreaterThan(before);
+  });
+
+  it("after ten minutes without a network tells at once what came meanwhile", async () => {
+    let network = true;
+    let out = false;
+    const a = app((url, now) => (network && isPoint(url) ? list(now, ...(out ? [tornado()] : [])) : null), saved(note()));
+    await a.pass(3 * MIN);
+    network = false;
+    out = true;
+    await a.pass(10 * MIN);
+    expect(a.told).toEqual([]);
+    expect(a.broken).toEqual([]);
+    network = true;
+    await a.pass(35_000);
+    expect(a.told).toHaveLength(1);
+  });
+
+  it("goes on when the clock is set, forward or back", async () => {
+    for (const jump of [3 * 3_600_000, -3 * 3_600_000]) {
+      let issued = 0;
+      let off = 0;
+      const a = app((url, now) => (isPoint(url) ? list(now - off, ...(issued ? [tornado(issued)] : [])) : null), saved(note()));
+      await a.pass(3 * MIN);
+      a.sleep(jump);
+      off = jump;
+      await a.pass(10_000);
+      issued = a.now() - off - MIN;
+      await a.pass(MIN + 10_000);
+      expect(a.told, `${jump}`).toHaveLength(1);
+      await a.pass(10 * MIN);
+      expect(a.told).toHaveLength(1);
+    }
+  });
+
+  it("asks for Canada's where the weather service doesn't warn", async () => {
+    const n = structuredClone(note());
+    Object.assign(n.watch!.places[0]!, { name: "Winnipeg", lat: 49.8951, lon: -97.1384, country: "CA" });
+    Object.assign(n.tray.place, { name: "Winnipeg", lat: 49.8951, lon: -97.1384, country: "CA" });
+    const alert = (now: number) => ({ id: "ca-1", event: "Tornado Warning", severity: "Extreme", certainty: "Observed", urgency: "Immediate", headline: "Tornado Warning", description: "A tornado.", instruction: "Take cover now.", areaDesc: "Winnipeg", sender: "ECCC", sent: new Date(now - MIN).toISOString(), effective: new Date(now - MIN).toISOString(), onset: null, expires: new Date(ISSUED + 60 * MIN).toISOString(), ends: null, tags: [], rank: 90, color: "#f00", geometry: null, zones: [], source: "eccc", references: [] });
+    const a = app((url, now) => (url.startsWith("https://api.weather.gov/alerts") ? [400, "{}"] : url.includes("/api/canada-alerts?") ? { alerts: [alert(ISSUED)], updated: new Date(now).toISOString() } : null), saved(n));
+    await a.pass(5 * MIN);
+    expect(a.told).toHaveLength(1);
+    expect(a.told[0]!.title).toMatch(/Winnipeg/);
+    expect(a.broken).toEqual([]);
   });
 
   it("looks for nothing with notifications off, but keeps the icon", async () => {

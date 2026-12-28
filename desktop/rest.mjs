@@ -20,7 +20,14 @@ const PATIENCE_MS = 40_000;
 const MOST_BYTES = 32 << 20;
 /** The part of the page's storage that is about warnings. */
 const OURS = "stormcentral:alerts:";
-const READ = `JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith(${JSON.stringify(OURS)}))))`;
+/**
+ * Read, and in the same instant the page can't tell of anything any more: what it told is in the storage by then
+ * (alerting/engine notes each at once), and what it would tell now is the watcher's to tell. So nothing is told twice or not at
+ * all. STAYS gives it back.
+ */
+export const READ = `(() => { const all = JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith(${JSON.stringify(OURS)}))));
+  const own=window.Notification;window.__stormStays=()=>{window.Notification=own;delete window.__stormStays};window.Notification=class{static permission="denied";static requestPermission(){return Promise.resolve("denied")}constructor(){throw new Error("the app tells now")}}; return all; })()`;
+export const STAYS = "window.__stormStays?.()";
 
 /**
  * A page in a window that's hidden or minimized isn't told so (backgroundThrottling: false keeps its clocks running), and would
@@ -43,6 +50,7 @@ export const seenScript = (seen) =>
  * @property {(status: import("./tray.mjs").TrayStatus) => void} tray
  * @property {(line: string) => void} log
  * @property {string} file Where what was told is kept until the page has it.
+ * @property {() => boolean} [on] Switched off in settings.json ("putAway": false) the page stays, as before.
  * @property {number} [after]
  */
 
@@ -78,19 +86,23 @@ export function createRest(around) {
 
   async function rest() {
     const win = around.window();
-    if (watching || failed || !win || win.isDestroyed() || win.isVisible() || !around.mayGo() || !existsSync(SCRIPT)) return;
+    if (watching || failed || around.on?.() === false || !win || win.isDestroyed() || win.isVisible() || !around.mayGo() || !existsSync(SCRIPT)) return;
     const page = win.webContents;
     // Somebody listens to the weather radio, or it's the page for when there's no connection.
     if (page.isLoading() || page.isCurrentlyAudible() || !page.getURL().startsWith(`${around.origin()}/`)) return hidden();
     try {
       const saved = await page.executeJavaScript(READ);
-      if (win.isDestroyed() || win.isVisible() || typeof saved !== "string") return;
-      const next = watch(saved);
-      if (!next) return log("rest: this page leaves no note of what to watch, so it stays");
+      if (win.isDestroyed()) return;
+      const next = win.isVisible() || typeof saved !== "string" ? null : watch(saved);
+      if (!next) {
+        await page.executeJavaScript(STAYS);
+        return win.isVisible() ? undefined : log("rest: this page leaves no note of what to watch, so it stays");
+      }
       watching = next;
       around.putAway();
       log("rest: the page is put away");
     } catch (err) {
+      if (!win.isDestroyed()) page.executeJavaScript(STAYS).catch(() => {});
       broken(err);
     }
   }

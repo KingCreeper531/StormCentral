@@ -1,8 +1,11 @@
 //! What was told while the page was put away, between its storage and the watcher (src/native/desktop/watch.ts).
 use std::collections::HashMap;
 
-/// The part of the page's storage that is about warnings, as a list of pairs.
-pub const READ: &str = r#"(()=>{try{return JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith("stormcentral:alerts:")))}catch{return ""}})()"#;
+/// The part of the page's storage that is about warnings, as a list of pairs. In the same instant the page can't tell of
+/// anything any more: what it told is in the storage by then (alerting/engine notes each at once), and what it would tell now is
+/// the watcher's to tell. `STAYS` gives it back.
+pub const READ: &str = r#"(()=>{try{const all=JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith("stormcentral:alerts:")));const own=window.Notification;window.__stormStays=()=>{window.Notification=own;delete window.__stormStays};window.Notification=class{static permission="denied";static requestPermission(){return Promise.resolve("denied")}constructor(){throw new Error("the app tells now")}};return all}catch{return ""}})()"#;
+pub const STAYS: &str = "window.__stormStays?.()";
 
 /// A page in a window that's hidden or minimized isn't told so by the web view, and would draw its map for nobody. This tells
 /// it, as a browser does, and only one whose checks don't lean on being seen: those leave the note that the watcher goes by.

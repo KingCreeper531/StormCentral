@@ -21,7 +21,7 @@ vi.mock("electron", () => {
   }
   return { Notification, net: { fetch: (/** @type {any[]} */ ...a) => answer(...a) }, powerMonitor: { on() {}, off() {} }, nativeImage: { createFromPath: () => ({}) }, Menu: {}, Tray: class {} };
 });
-const { createRest } = await import("./rest.mjs");
+const { createRest, READ, STAYS } = await import("./rest.mjs");
 
 beforeAll(() => void execFileSync(process.execPath, ["scripts/build-watcher.mjs", "desktop/watch.js"], { stdio: "ignore" }), 60_000);
 /** @type {string} */
@@ -68,6 +68,17 @@ it("puts the page away, tells of a warning, and hands on what was told", async (
   const kept = a.make().take();
   expect(Object.keys(kept)).toContain("stormcentral:alerts:kv:seen-alerts");
   expect(existsSync(a.file)).toBe(false);
+});
+
+it("from the moment its storage is read a page can't tell of anything, until it's to stay", () => {
+  class Notification { static permission = "granted"; }
+  const window = /** @type {any} */ ({ Notification });
+  const run = (/** @type {string} */ code) => new Function("window", "localStorage", `return ${code}`)(window, { "stormcentral:alerts:v1": "{}", other: "x" });
+  expect(JSON.parse(run(READ))).toEqual({ "stormcentral:alerts:v1": "{}" });
+  expect(window.Notification.permission).toBe("denied");
+  expect(() => new window.Notification("x")).toThrow();
+  run(STAYS);
+  expect(window.Notification).toBe(Notification);
 });
 
 it("keeps a page that leaves no note, plays something or is seen again", async () => {

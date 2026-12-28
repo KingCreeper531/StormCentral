@@ -19,6 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: cargo test --locked -p storm-core
+      - name: Real nights, told by the page and by the watcher
+        working-directory: .
+        run: npm ci --ignore-scripts --no-audit --no-fund && ALL_NIGHTS=1 npx vitest run src/native/desktop desktop/rest.test.mjs
 
   windows:
     name: Windows, ${{ matrix.part }}

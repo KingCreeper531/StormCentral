@@ -3,7 +3,7 @@
 //! it comes back, out of sight, and watches as before.
 use crate::{App, Go, Proxy, Stage, system};
 use serde_json::{Value, json};
-use std::{collections::HashMap, path::PathBuf, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{Sender, channel}}, time::Duration};
+use std::{collections::HashMap, path::PathBuf, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}, mpsc::{Sender, channel}}, time::Duration};
 use storm_core::{bridge::Note, files::{Log, write_whole}, told, tray};
 use storm_watch::{Around, From, Watcher, now_ms};
 
@@ -24,30 +24,41 @@ pub enum RestGo {
     Soon(u64),
     /// The part of the page's storage that is about warnings.
     Read(String),
-    Notify(Value, Sender<bool>),
+    /// With whether its watcher has ended since: then the page tells of it.
+    Notify(Value, Sender<bool>, Arc<AtomicBool>),
     Close(String),
     Tray(Value),
-    Keep(String, Option<String>),
     Broken(String),
 }
 
-struct ToApp(Proxy, Log, Arc<AtomicBool>);
+struct ToApp {
+    to: Proxy,
+    log: Log,
+    over: Arc<AtomicBool>,
+    kept: Arc<Mutex<HashMap<String, Option<String>>>>,
+    file: PathBuf,
+}
 impl Around for ToApp {
     fn notify(&self, note: Value) -> bool {
         let (say, hear) = channel();
-        self.0.send(Go::Rest(RestGo::Notify(note, say)));
+        self.to.send(Go::Rest(RestGo::Notify(note, say, self.over.clone())));
         // The app may be waiting for this thread to end meanwhile: then the page tells of it.
         for _ in 0..200 {
             if let Ok(shown) = hear.recv_timeout(Duration::from_millis(50)) { return shown; }
-            if self.2.load(Ordering::Relaxed) { break; }
+            if self.over.load(Ordering::Relaxed) { break; }
         }
         false
     }
-    fn close(&self, tag: &str) { self.0.send(Go::Rest(RestGo::Close(tag.into()))) }
-    fn tray(&self, words: Value) { self.0.send(Go::Rest(RestGo::Tray(words))) }
-    fn keep(&self, key: &str, value: Option<&str>) { self.0.send(Go::Rest(RestGo::Keep(key.into(), value.map(Into::into)))) }
-    fn log(&self, line: &str) { self.1.say(&format!("watch: {line}")) }
-    fn broken(&self, why: &str) { self.0.send(Go::Rest(RestGo::Broken(why.into()))) }
+    fn close(&self, tag: &str) { self.to.send(Go::Rest(RestGo::Close(tag.into()))) }
+    fn tray(&self, words: Value) { self.to.send(Go::Rest(RestGo::Tray(words))) }
+    /// Here and not by way of the app: when the page comes back, all of it has to be there.
+    fn keep(&self, key: &str, value: Option<&str>) {
+        let Ok(mut kept) = self.kept.lock() else { return };
+        kept.insert(key.into(), value.map(Into::into));
+        if write_whole(&self.file, json!(*kept).to_string().as_bytes()).is_err() { self.log.say("rest: what was told can't be written"); }
+    }
+    fn log(&self, line: &str) { self.log.say(&format!("watch: {line}")) }
+    fn broken(&self, why: &str) { self.to.send(Go::Rest(RestGo::Broken(why.into()))) }
 }
 
 pub struct Rest {
@@ -58,7 +69,7 @@ pub struct Rest {
     count: u64,
     file: PathBuf,
     /// What the page's storage lacks.
-    kept: HashMap<String, Option<String>>,
+    kept: Arc<Mutex<HashMap<String, Option<String>>>>,
     /// Where the page was.
     pub at: Option<String>,
     /// Notifications still on the screen, the page's and the watcher's.
@@ -67,7 +78,7 @@ pub struct Rest {
 
 impl Rest {
     pub fn new(file: PathBuf) -> Rest {
-        let kept = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let kept = Arc::new(Mutex::new(std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()));
         Rest { watcher: None, over: Arc::default(), failed: false, turn: 0, count: 0, file, kept, at: None, showing: HashMap::new() }
     }
     pub fn on(&self) -> bool {
@@ -75,12 +86,13 @@ impl Rest {
     }
     /// For the page's storage, before it reads that.
     pub fn script(&self, origin: &str) -> Option<String> {
-        told::script(origin, &self.kept, &crate::token())
+        told::script(origin, &*self.kept.lock().ok()?, &crate::token())
     }
     /// The page has it.
     pub fn taken(&mut self) {
-        if !self.on() && !self.kept.is_empty() {
-            self.kept.clear();
+        let Ok(mut kept) = self.kept.lock() else { return };
+        if self.watcher.is_none() && !kept.is_empty() {
+            kept.clear();
             let _ = std::fs::remove_file(&self.file);
         }
     }
@@ -116,7 +128,7 @@ impl App {
     }
 
     fn may_rest(&self) -> bool {
-        !self.rest.failed && !self.rest.on() && self.panes.open.borrow().is_empty() && self.outside.is_none() && self.keeps_running()
+        self.store.get().put_away && !self.rest.failed && !self.rest.on() && self.panes.open.borrow().is_empty() && self.outside.is_none() && self.keeps_running()
             && self.main.as_ref().is_some_and(|m| !m.window.is_visible() && m.stage.get() == Stage::App && !system::is_audible(&m.view))
     }
 
@@ -133,7 +145,8 @@ impl App {
                 }
             }
             RestGo::Read(r) => self.put_away(&r),
-            RestGo::Notify(note, say) => {
+            RestGo::Notify(_, _, over) if over.load(Ordering::Relaxed) => {}
+            RestGo::Notify(note, say, _) => {
                 let text = |k: &str| note[k].as_str().unwrap_or_default().to_string();
                 self.rest.count += 1;
                 let n = Note { id: OURS + self.rest.count, title: text("title"), body: text("body"), tag: text("tag"), silent: note["silent"] == true, stays: note["stays"] == true };
@@ -149,18 +162,17 @@ impl App {
             // One that comes when the page is back already is out of date.
             RestGo::Tray(words) if self.rest.on() => { if let (Some(t), Some(s)) = (&mut self.tray, tray::status(&words)) { t.set(&s) } }
             RestGo::Tray(_) => {}
-            RestGo::Keep(key, value) => {
-                self.rest.kept.insert(key, value);
-                if write_whole(&self.rest.file, json!(self.rest.kept).to_string().as_bytes()).is_err() { self.log.say("rest: what was told can't be written"); }
-            }
             RestGo::Broken(why) => self.rest_broken(&why),
         }
     }
 
     fn put_away(&mut self, read: &str) {
-        if !self.may_rest() { return; }
+        if !self.may_rest() { return self.say(told::STAYS); }
         let Some(m) = &self.main else { return };
-        let Some(saved) = told::read(read) else { return self.rest_soon() };
+        let Some(saved) = told::read(read) else {
+            self.say(told::STAYS);
+            return self.rest_soon();
+        };
         let origin = storm_core::address::origin(&self.home.url).unwrap_or_default();
         let cookie = m.view.cookies_for_url(&self.home.url).unwrap_or_default().iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; ");
         let from = From {
@@ -174,13 +186,16 @@ impl App {
         };
         self.rest.at = m.view.url().ok().filter(|u| self.home.is_main(u));
         self.rest.over = Arc::default();
-        match Watcher::start(from, Box::new(ToApp(self.to.clone(), self.log.clone(), self.rest.over.clone()))) {
+        match Watcher::start(from, Box::new(ToApp { to: self.to.clone(), log: self.log.clone(), over: self.rest.over.clone(), kept: self.rest.kept.clone(), file: self.rest.file.clone() })) {
             Ok(w) => {
                 self.rest.watcher = Some(w);
                 self.close_main();
                 self.log.say("rest: the page is put away");
             }
-            Err(e) => self.log.say(&format!("rest: the page stays: {e}")),
+            Err(e) => {
+                self.say(told::STAYS);
+                self.log.say(&format!("rest: the page stays: {e}"));
+            }
         }
     }
 
