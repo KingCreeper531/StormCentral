@@ -29,7 +29,7 @@ const degrees = (f: Forecast, i: number, now = f.fetchedAt) => {
 
 it("knows a place's region by where it lies and how high", () => {
   const at = { PWM: [43.642, -70.304, 19], IND: [39.71, -86.27, 241], DEN: [39.85, -104.66, 1656], ICT: [37.65, -97.43, 407], PHX: [33.43, -112.01, 337], SEA: [47.45, -122.31, 137], MSY: [29.99, -90.25, 1], CLE: [41.41, -81.85, 238] } as const;
-  expect(Object.values(at).map((p) => regionOf(...p))).toEqual(["coast", "east", "mountains", "plains", "west", "coast", "coast", "east"]);
+  expect(Object.values(at).map((p) => regionOf(p[0], p[1], p[2]))).toEqual(["coast", "east", "mountains", "plains", "west", "coast", "coast", "east"]);
 });
 
 describe("the range of a day's high and low", () => {
