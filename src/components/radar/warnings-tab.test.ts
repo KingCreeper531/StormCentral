@@ -30,7 +30,7 @@ const warning: WeatherAlert = {
 };
 
 /** What the list on Radar says, on a device in New York, before the forecast has loaded unless its zone is given. */
-function list(source: "gps" | "search", forecast?: string, place = PIERRE) {
+function list(source: "gps" | "search", forecast?: string, place = PIERRE, areaDesc = warning.areaDesc) {
   vi.stubEnv("TZ", "America/New_York");
   setTimePrefs({ clock: "24" });
   setTimePrefs({ clock: "auto" });
@@ -39,7 +39,7 @@ function list(source: "gps" | "search", forecast?: string, place = PIERRE) {
   store.location = { ...place, source };
   store.radar = { ...store.radar, warningsView: "list" };
   const client = new QueryClient();
-  const answer = { alerts: [warning], updated: new Date(NOW).toISOString() };
+  const answer = { alerts: [{ ...warning, areaDesc }], updated: new Date(NOW).toISOString() };
   client.setQueryData(qk.localAlerts(store.location), answer);
   client.setQueryData(qk.nationalAlerts, answer);
   if (forecast) client.setQueryData(qk.forecast(store.location), { timezone: forecast });
@@ -58,6 +58,15 @@ describe("Radar's list of warnings", () => {
     expect(list("gps")).toContain("Until 9:00 PM EDT");
     expect(list("gps", undefined, { ...PIERRE, lon: -99.9 })).toContain("Until 8:00 PM CDT");
     expect(list("gps", "America/Chicago")).toContain("Until 8:00 PM CDT");
+  });
+
+  it("says how far one is beside the area that is that far, never beside another of its areas", () => {
+    const beside = { ...PIERRE, lat: PIERRE.lat + 0.6 };
+    expect(list("search", undefined, beside)).toMatch(/\d+ mi away/);
+    // Forecast zones: which of them is the nearest isn't known.
+    const zones = list("search", undefined, beside, "Haakon; Stanley; Hughes");
+    expect(zones).toContain("Haakon and 2 more");
+    expect(zones).not.toContain("mi away");
   });
 });
 

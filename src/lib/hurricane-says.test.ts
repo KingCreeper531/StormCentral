@@ -4,12 +4,13 @@ import { warningNotification } from "./alerting/engine";
 import type { SavedPlace, WatchConfig } from "./alerting/types";
 import { normalizeAlerts, type RawAlertFeature } from "./alerts";
 import type { WeatherAlert } from "./api/types";
-import { DO_SO, tellsIn, TOLD_TO } from "./hurricane-says";
+import { DO_SO, tellsIn } from "./hurricane-says";
 import "./i18n/all";
 import { translator } from "./i18n/core";
 import { describeWarning, openingState, whatToDo, type Speaking } from "./opening";
 import { announceNew } from "./opening-tracks";
 import { ownWords } from "./own-advice";
+import { TOLD_TO } from "./push/message";
 import { UNIT_PRESETS } from "./weather/units";
 
 /** Hurricane Ian as the page had it at Fort Myers Beach: the newest bulletin of every warning, at that time. */

@@ -13,6 +13,9 @@ import { within, type Rings } from "../server/push/squares";
 /** Older than this, it may be about a warning that has been cancelled or has moved on since. */
 export const LATE_MS = 5 * 60_000;
 
+/** What a hurricane's bulletin tells people to do comes as a number (`tellsIn` in lib/hurricane-says): a sentence it is read from again. */
+export const TOLD_TO = ["", "Leave if evacuation orders are given.", "It is too late to leave.", "Move to upper floors.", "Remain sheltered."];
+
 interface Known {
   at: number;
   /** The event (told.ts), or the message where that has no number. */
