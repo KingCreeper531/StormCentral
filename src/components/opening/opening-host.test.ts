@@ -9,11 +9,13 @@ import { Announcer } from "./opening-host";
 
 // Drawn without a browser: effects run right away, and each region is an object with its words.
 const regions = vi.hoisted(() => [] as { textContent: string }[]);
+let dialogs: unknown[] = [];
+const region = vi.hoisted(() => () => ({ textContent: "", cloneNode: () => ({ textContent: "", isConnected: true, remove(this: { isConnected: boolean }) { this.isConnected = false; } }) }));
 vi.mock("react", async (real) => ({
   ...(await real<typeof import("react")>()),
   useEffect: (run: () => void) => void run(),
   useRef: (init: unknown) => {
-    const ref = { current: init === null ? { textContent: "" } : init };
+    const ref = { current: init === null ? region() : init };
     if (init === null) regions.push(ref.current as { textContent: string });
     return ref;
   },
@@ -29,10 +31,12 @@ beforeEach(() => {
   vi.useFakeTimers();
   regions.length = 0;
   looked = [];
+  dialogs = [];
   vi.stubGlobal("document", {
     get visibilityState() {
       return visibility;
     },
+    querySelectorAll: () => dialogs,
     addEventListener: (_: string, f: () => void) => looked.push(f),
     removeEventListener: (_: string, f: () => void) => (looked = looked.filter((x) => x !== f)),
   });
@@ -72,18 +76,4 @@ it("keeps it for when somebody looks, on a page opened in the background", () =>
   see("visible");
   vi.advanceTimersByTime(400);
   expect(alarm.textContent).toContain("Tornado Warning");
-});
-
-it("says in the quiet region, for a while, that a warning lasts longer", () => {
-  visibility = "visible";
-  open("c");
-  vi.advanceTimersByTime(400);
-  regions.length = 0;
-  const alarm = open("d", { until: 60, updates: ["c"] });
-  vi.advanceTimersByTime(400);
-  const [, , calm] = regions;
-  expect(alarm.textContent).toBe("");
-  expect(calm!.textContent).toMatch(/^Tornado Warning now until /);
-  vi.advanceTimersByTime(20_000);
-  expect(calm!.textContent).toBe("");
 });

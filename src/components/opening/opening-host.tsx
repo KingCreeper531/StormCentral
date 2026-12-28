@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
-import { announceLonger, announceNew, type Said } from "@/lib/opening-tracks";
+import { usePart } from "@/hooks/use-part";
+import { useQuiet } from "@/hooks/use-soon";
+import { announceNew, type Said } from "@/lib/opening-tracks";
 import { whenSeen } from "@/lib/when-seen";
 import { useAppStore } from "@/store/app-store";
 import { useWarningSheet } from "./sheet-store";
@@ -13,30 +15,27 @@ const said: Said = { ends: {}, levels: {} };
 /** Long enough to be read out; then it's gone, so nobody comes across the words a second time. */
 const CLEAR_MS = 20_000;
 
+const loadCalm = () => import("./calm-voice").then((m) => m.CalmVoice);
+
 /**
  * Tells screen readers about a new warning to act on, once: not on every
  * refresh, not every minute, and not again for an update that changes
- * nothing. That it lasts longer is said once, without the alarm. The slab itself is a labelled region, not a live one. That
- * warnings can't be checked is said once too, more quietly.
+ * nothing. The slab itself is a labelled region, not a live one. That
+ * warnings can't be checked is said once too, more quietly, and so is that one
+ * lasts longer or is over (./calm-voice).
  */
-export function Announcer({ model: { opening: o, place, say }, redOnly = false, unchecked = !redOnly, age = null }: { model: OpeningModel; /** For a page that shows nothing but red warnings: it says nothing of the others. */ redOnly?: boolean; /** Whether it says that warnings can't be checked. */ unchecked?: boolean; /** How old they are, where the page itself doesn't say that aloud. */ age?: string | null }) {
+export function Announcer({ model, redOnly = false, unchecked = !redOnly, age = null }: { model: OpeningModel; /** For a page that shows nothing but red warnings: it says nothing of the others. */ redOnly?: boolean; /** Whether it says that warnings can't be checked. */ unchecked?: boolean; /** How old they are, where the page itself doesn't say that aloud. */ age?: string | null }) {
+  const { opening: o, place, say } = model;
   const quiet = !!o.example || (redOnly && o.warning?.level !== "red");
   const alarm = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLDivElement>(null);
-  /** What's no alarm, and goes again too: that a warning lasts longer. */
-  const calm = useRef<HTMLDivElement>(null);
+  const { Part: Calm } = usePart(loadCalm, useQuiet());
   /** Takes the words away again. */
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hush = useRef(() => {});
 
   // Another place: the last one's warning isn't to be found beside its page, not for a moment.
   const { lat, lon } = place;
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-      for (const region of [alarm, calm]) if (region.current) region.current.textContent = "";
-    },
-    [lat, lon],
-  );
+  useEffect(() => () => hush.current(), [lat, lon]);
 
   useEffect(() => {
     if (quiet) return;
@@ -44,23 +43,23 @@ export function Announcer({ model: { opening: o, place, say }, redOnly = false, 
     // said: when the place changes in between (the saved one is read a moment after the page starts), it's said there.
     // And only in front of somebody: a tab opened in the background would say it to nobody.
     return whenSeen(() => {
-      const [text, longer] = [announceNew(o.alerts, said, place, say), announceLonger(o.alerts, said, place, say)];
-      if (!(text || longer) || !alarm.current || !calm.current) return;
-      clearTimeout(timer.current);
-      if (text) alarm.current.textContent = text;
-      if (longer) calm.current.textContent = longer;
-      timer.current = setTimeout(() => {
-        for (const region of [alarm, calm]) if (region.current) region.current.textContent = "";
-      }, CLEAR_MS);
+      const text = announceNew(o.alerts, said, place, say);
+      const own = alarm.current;
+      if (!text || !own) return;
+      hush.current();
+      own.textContent = text;
+      const timer = setTimeout(() => hush.current(), CLEAR_MS);
+      hush.current = () => {
+        clearTimeout(timer);
+        own.textContent = "";
+      };
     }, 300);
   }, [o.alerts, quiet, place, say]);
 
   // Over, or not known any more: nobody comes across its words then.
   const leads = o.warning != null;
   useEffect(() => {
-    if (leads) return;
-    clearTimeout(timer.current);
-    for (const region of [alarm, calm]) if (region.current) region.current.textContent = "";
+    if (!leads) hush.current();
   }, [leads]);
 
   // Also when only some of them could be loaded: what's missing can't be heard from a list without it.
@@ -73,7 +72,7 @@ export function Announcer({ model: { opening: o, place, say }, redOnly = false, 
     <>
       <div ref={alarm} role="alert" className="sr-only print:hidden" />
       <div ref={status} role="status" className="sr-only print:hidden" />
-      <div ref={calm} role="status" className="sr-only print:hidden" />
+      {Calm && <Calm model={model} said={said} redOnly={redOnly} />}
     </>
   );
 }
