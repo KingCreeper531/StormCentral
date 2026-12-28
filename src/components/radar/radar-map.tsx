@@ -70,7 +70,7 @@ import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
-import { isFlood, surgeShown } from "@/lib/surge/when";
+import { isFlood, surgeShown, wetsRoads } from "@/lib/surge/when";
 import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import type { RadarData } from "./use-radar-data";
 
@@ -303,7 +303,8 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   const surge = archived ? "off" : surgeShown(layers.surge, d.alerts.all);
-  const floods = useMemo(() => (broadcasting || archived ? [] : d.alerts.all.filter(isFlood)), [broadcasting, archived, d.alerts.all]);
+  const wet = useMemo(() => (broadcasting || archived ? [] : d.alerts.all.filter(wetsRoads)), [broadcasting, archived, d.alerts.all]);
+  const floods = useMemo(() => wet.filter(isFlood), [wet]);
   const open = d.alerts.all.find((a) => a.id === picked("alert"));
   const flood = open?.event === "Flood Warning" ? open : null;
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
@@ -358,7 +359,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
       <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />
-      <LayerPart load={crossings} on={floods.length > 0} props={{ floods }} />
+      <LayerPart load={crossings} on={wet.length > 0} props={{ wet }} />
       <LayerPart load={dams} on={floods.length > 0} props={{ floods }} />
       {!broadcasting && layers.showFlood && (
         <OnceThere load={floodKey}>
