@@ -117,12 +117,12 @@ export const noaaCheckUrl = (format = SMALL) =>
     .replace(`height=${NOAA_TILE}`, "height=8")
     .replace("{bbox-epsg-3857}", "-10900000,4100000,-10800000,4200000");
 
-/** One tiny picture in a format. The server answers a format it doesn't have with an error page, not an error status. */
-async function tryFormat(format: string): Promise<"picture" | "refused" | "unreachable"> {
+/** One tiny picture in a format. `again`: not out of the browser's cache, which knows nothing of the line. The server answers a format it doesn't have with an error page, not an error status. */
+async function tryFormat(format: string, again = false): Promise<"picture" | "refused" | "unreachable"> {
   try {
     const url = noaaCheckUrl(format);
     const signal = AbortSignal.timeout(8000);
-    const res = (await takeEarly(url, signal)) ?? (await fetch(url, { mode: "cors", credentials: "omit", signal }));
+    const res = (await takeEarly(url, signal)) ?? (await fetch(url, { mode: "cors", credentials: "omit", signal, ...(again && { cache: "no-store" }) }));
     return res.ok && (res.headers.get("content-type") ?? "").startsWith("image/") ? "picture" : "refused";
   } catch {
     return "unreachable";
@@ -142,7 +142,7 @@ let usable: Promise<boolean> | null = null;
 export function noaaTilesUsable(/** Something else failed: is it still there? */ again = false): Promise<boolean> {
   if (again) usable = null;
   usable ??= (async () => {
-    const small = await tryFormat(SMALL);
+    const small = await tryFormat(SMALL, again);
     if (small === "unreachable") {
       usable = null;
       return false;

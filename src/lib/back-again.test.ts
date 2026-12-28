@@ -107,3 +107,23 @@ it("spares the battery: nothing while nobody looks, or while the phone knows of 
   await vi.advanceTimersByTimeAsync(5 * 60_000);
   expect(asked.filter((u) => u === "/api/health").length).toBeLessThan(15);
 });
+
+it("has the radar look too, once, so that it says how old it is: its own turn comes only every minute or two", async () => {
+  await vi.advanceTimersByTimeAsync(30_000);
+  line = "none";
+  await client.refetchQueries({ queryKey: place() });
+  asked = [];
+  await vi.advanceTimersByTimeAsync(2_600);
+  expect(asked).toEqual(["/api/health", "radar"]);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(asked.filter((a) => a === "radar")).toHaveLength(1);
+});
+
+it("notices a line that was gone before it began to watch", async () => {
+  await cut();
+  stops.pop()!();
+  stops.push(watchForLine(client));
+  line = "good";
+  await vi.advanceTimersByTimeAsync(2_600);
+  expect(client.getQueryState(place())!.status).toBe("success");
+});

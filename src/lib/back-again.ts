@@ -10,13 +10,17 @@ import { HttpError } from "./api/http-error";
  * of the end of it: the warnings came with their next turn, up to half a minute on, the radar after up to a minute and
  * more. So once neither the weather service nor our server can be reached, one tiny question goes out every few seconds
  * while somebody looks. Any answer will do, also that our server is down: it came over the line. Without a line these
- * questions reach nobody, so they're no burden on a server in trouble.
+ * questions reach nobody, so they're no burden on a server in trouble. When one fails, the radar looks as well,
+ * and says how old it is.
  */
 const WAITS_MS = [2_000, 3_000, 3_000, 5_000, 5_000, 8_000, 10_000];
 /** After ten minutes the battery counts for more. */
 const LONG_MS = 30_000;
 const LONG_AFTER = 70;
 const PATIENCE_MS = 4_000;
+/** The lists of scans (hooks/radar-queries). */
+const RADAR = new Set(["noaa-times", "scans"]);
+const RADAR_MS = 20_000;
 
 /** Not even an error came back. */
 const unanswered = (q: Query | undefined): boolean => {
@@ -28,9 +32,10 @@ const unanswered = (q: Query | undefined): boolean => {
 export function watchForLine(client: QueryClient): () => void {
   let turn = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const own = () => client.getQueryCache().find({ queryKey: qk.localAlerts(useAppStore.getState().location) });
+  const lists = () => [qk.localAlerts(useAppStore.getState().location), qk.nationalAlerts].map((queryKey) => client.getQueryCache().find({ queryKey }));
+  const silent = () => lists().some(unanswered);
   // With the device's own word for it there's an event when that ends.
-  const lost = () => unanswered(own()) && navigator.onLine !== false && !document.hidden;
+  const lost = () => silent() && navigator.onLine !== false && !document.hidden;
 
   async function catchUp() {
     const wants = (alerts: boolean) => ({ type: "active", predicate: (q: Query) => (q.queryKey[0] === "alerts") === alerts && (q.state.fetchFailureCount > 0 || q.state.error != null || q.isStale()) }) as const;
@@ -53,6 +58,9 @@ export function watchForLine(client: QueryClient): () => void {
         turn = 0;
         await catchUp();
       }
+      // The radar asks for new scans every minute or two only: it's to say now that there's no connection, and how old it
+      // is. (Its list may still come out of the browser's cache for a minute.)
+      if (!back) void client.refetchQueries({ type: "active", predicate: (q) => RADAR.has(String(q.queryKey[0])) && q.state.status !== "error" && Date.now() - q.state.dataUpdatedAt > RADAR_MS });
     }
     timer = undefined;
     plan();
@@ -60,10 +68,11 @@ export function watchForLine(client: QueryClient): () => void {
 
   const heard = client.getQueryCache().subscribe(({ query }) => {
     if (query.queryKey[0] !== "alerts") return;
-    if (!unanswered(own())) turn = 0;
+    if (!silent()) turn = 0;
     plan();
   });
   document.addEventListener("visibilitychange", plan);
+  plan(); // it may be gone already
   return () => {
     clearTimeout(timer);
     timer = undefined;
