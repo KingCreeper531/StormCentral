@@ -11,6 +11,7 @@
  */
 import type { Forecast } from "./api/forecast-shape";
 import { isIce, isStorm, withDayChances } from "./day-chance";
+import { skyCode } from "./weather/sky";
 
 type Series = (number | null)[];
 
@@ -163,7 +164,7 @@ const BEND = 3;
 const SLIGHT = 20;
 const SURE = 60;
 const isWet = (code: number | null) => code != null && code >= 51;
-const skyOf = (cloud: number | null) => (cloud == null ? 2 : cloud < 20 ? 0 : cloud < 50 ? 1 : cloud < 80 ? 2 : 3);
+const skyOf = (cloud: number | null) => (cloud == null ? 2 : skyCode(cloud));
 /** Rain or snow for an icon, from an hour's amounts (mm, cm) and temperature. */
 function wetCode(mm: number | null, cm: number | null, tempC: number | null): number {
   if ((cm ?? 0) > 0 || (tempC != null && tempC <= 0)) return (cm ?? 0) >= 1.5 ? 75 : (cm ?? 0) >= 0.5 ? 73 : 71;

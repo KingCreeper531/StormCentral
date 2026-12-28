@@ -42,6 +42,7 @@
     <string name="widget_cond_clear">Clear</string>
     <string name="widget_cond_mostly_clear">Mostly clear</string>
     <string name="widget_cond_partly_cloudy">Partly cloudy</string>
+    <string name="widget_cond_mostly_cloudy">Mostly cloudy</string>
     <string name="widget_cond_overcast">Overcast</string>
     <string name="widget_cond_fog">Fog</string>
     <string name="widget_cond_drifting_snow">Drifting snow</string>

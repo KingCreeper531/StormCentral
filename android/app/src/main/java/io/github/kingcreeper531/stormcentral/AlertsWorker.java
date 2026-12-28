@@ -835,7 +835,7 @@ public final class AlertsWorker extends Worker {
     /** Today from Open-Meteo, for when the app and its background script have stored nothing for the place lately. */
     private static StoredForecast.Today fetchToday(Place p, String model) throws Exception {
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(p.lat) + "&longitude=" + fmt(p.lon)
-                + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,wind_gusts_10m_max,uv_index_max"
+                + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,cloud_cover_mean,wind_gusts_10m_max,uv_index_max"
                 + "&hourly=precipitation_probability,weather_code,precipitation,snowfall&timezone=auto&forecast_days=1&timeformat=unixtime"
                 + (model != null && model.matches("[a-z0-9_]{1,40}") ? "&models=" + model : "");
         JSONObject res = new JSONObject(get(url, "application/json"));
@@ -850,6 +850,8 @@ public final class AlertsWorker extends Worker {
         StoredForecast.course(t, d.getJSONArray("weather_code").optInt(0, -1), hoursAhead(res), res.optLong("utc_offset_seconds", 0), System.currentTimeMillis());
         // The largest hour's chance, which runs low: as for places elsewhere (someChance in lib/day-chance.ts).
         t.some = 10;
+        JSONArray cloud = d.optJSONArray("cloud_cover_mean");
+        if (cloud != null) t.code = StoredForecast.sky(t.code, cloud.optDouble(0, Double.NaN));
         t.wet = d.getJSONArray("precipitation_sum").optDouble(0, 0) >= 0.1 || t.code >= 95;
         return t;
     }

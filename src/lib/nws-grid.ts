@@ -9,6 +9,7 @@ import type { Forecast } from "./api/forecast-shape";
 import { trueNow } from "./feeds/true-time";
 import { sunPosition } from "./astro/sun";
 import { sunCrossings } from "./astro/sun-day";
+import { skyCode } from "./weather/sky";
 
 const HOUR = 3600;
 const DAY = 86_400;
@@ -75,7 +76,7 @@ export function midnights(zone: string, now: number, count: number): number[] {
   });
 }
 
-const cloudCode = (sky: number | null) => (sky == null ? null : sky < 20 ? 0 : sky < 50 ? 1 : sky < 80 ? 2 : 3);
+const cloudCode = (sky: number | null) => (sky == null ? null : skyCode(sky));
 
 /** Words for "it may": the sky is shown instead, and the chance says the rest. */
 const MAYBE = new Set(["slight_chance", "chance", "isolated", "scattered", "patchy"]);

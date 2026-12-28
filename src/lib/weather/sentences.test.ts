@@ -102,6 +102,11 @@ describe("quietHeading", () => {
   it("describes the sky only when it holds", () => {
     const sky = (code: Hourly["code"]) => q(9, { hourly: { code } });
     expect(sky(() => 3)).toMatch(/^Dry and cloudy all day\./);
+    expect(sky(() => 4)).toMatch(/^Dry and mostly cloudy all day\./);
+    expect(sky((h) => (h % 4 ? 4 : 3))).toMatch(/^Dry and mostly cloudy all day\./);
+    expect(sky((h) => (h % 4 ? 4 : 1))).toMatch(/^Dry and mostly cloudy all day\./);
+    expect(sky((h) => (h % 2 ? 4 : 1))).toMatch(/^Dry and partly sunny all day\./);
+    expect(sky((h) => (h < 14 ? 1 : 3))).toMatch(/^Dry all day\./);
     expect(sky((h) => (h % 4 ? 1 : 2))).toMatch(/^Dry and mostly sunny all day\./);
     expect(sky(() => 2)).toMatch(/^Dry and partly sunny all day\./);
     expect(sky((h) => (h < 14 ? 0 : 3))).toMatch(/^Dry all day\./);

@@ -30,6 +30,8 @@ const CODES: Record<number, CodeInfo> = {
   1: { label: "Mostly clear", icon: "cloudy-1-~", scene: "partly", intensity: 0 },
   2: { label: "Partly cloudy", icon: "cloudy-2-~", scene: "partly", intensity: 0 },
   3: { label: "Overcast", icon: "cloudy", scene: "cloudy", intensity: 0 },
+  // Ours, between the two before it (./sky).
+  4: { label: "Mostly cloudy", icon: "cloudy-2-~", scene: "cloudy", intensity: 0 },
   // Blown along the ground: none of it falls.
   36: { label: "Drifting snow", icon: "wind", scene: "cloudy", intensity: 0 },
   45: { label: "Fog", icon: "fog-~", scene: "fog", intensity: 0 },
@@ -69,7 +71,7 @@ export function describeCode(code: number | null | undefined): CodeInfo {
 export function iconName(code: number | null | undefined, isDay: boolean, opts?: { gustMs?: number }): string {
   const info = describeCode(code);
   // Strong gusts under a benign sky deserve the wind glyph.
-  if (opts?.gustMs != null && opts.gustMs >= 17 && (code ?? 0) <= 3) return "wind";
+  if (opts?.gustMs != null && opts.gustMs >= 17 && (code ?? 0) <= 4) return "wind";
   return info.icon.replace("~", isDay ? "day" : "night");
 }
 
