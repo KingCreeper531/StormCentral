@@ -10,6 +10,7 @@ import { whatOf } from "@/lib/alert-what";
 import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
 import { ownWords } from "@/lib/own-advice";
+import { InSpanish } from "../daily/in-spanish";
 import { inEnglish, isFlooding, langOf } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
 import { getJson } from "@/lib/api/http";
@@ -279,6 +280,9 @@ export function AlertDetail({
           )}
         </div>
       )}
+
+      {/* The sheet that shows it whole has its own. */}
+      {!whole && <InSpanish className="mt-1" />}
 
       {!whole && <Covers alert={a} place={loc} own={own} past={over} />}
 

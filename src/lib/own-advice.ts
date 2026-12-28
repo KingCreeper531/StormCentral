@@ -8,9 +8,9 @@
 import type { WeatherAlert } from "./api/types";
 import { calledEvent } from "./alerts";
 import type { Translator } from "./i18n/core";
-import { BOTH_ADVICE, inEnglish, shortInstruction, warningKind } from "./warning-advice";
+import { actionFor, BOTH_ADVICE, inEnglish, shortInstruction, slabLevel, warningKind } from "./warning-advice";
 
-export const OWN_ADVICE: readonly [RegExp, string][] = [
+export const OWN_ADVICE: readonly [RegExp, ...string[]][] = [
   [/tornado (warning|emergency)|extreme wind warning/i, "Take cover now"],
   [/special marine warning/i, "Move to safe harbor now"],
   [/thunderstorm warning/i, "Move indoors now"],
@@ -28,8 +28,8 @@ export const OWN_ADVICE: readonly [RegExp, string][] = [
   [/cold|wind chill/i, "This cold can harm you outside. Cover bare skin."],
   [/wind advisory/i, "Branches and power lines can come down. Secure loose things outside."],
   [/heat/i, "Stay in the coolest place you can, and drink plenty of water."],
-  [/ice storm|freezing rain/i, "Roads and walkways can be coated with ice, and branches and power lines can come down under it."],
-  [/(blizzard|winter storm|lake effect snow) warning/i, "Snow and wind can take away all sight of the road within moments, and roads can close."],
+  [/ice storm|freezing rain/i, "Put off travel if you can", "Roads and walkways can be coated with ice, and branches and power lines can come down under it."],
+  [/(blizzard|winter storm|lake effect snow) warning/i, "Put off travel if you can", "Snow and wind can take away all sight of the road within moments, and roads can close."],
   [/winter|snow/i, "Travel can become difficult. Allow extra time."],
   [/fog/i, "You may suddenly see very little on the road. Slow down."],
   [/smoke|air quality/i, "Put off hard work outside until the air is better. If you have to be out, an N95 mask keeps out smoke; a cloth one doesn't."],
@@ -41,14 +41,16 @@ export const OWN_ADVICE: readonly [RegExp, string][] = [
   [/avalanche/i, "Stay off steep snow slopes, and off the ground below them."],
 ];
 
-type Of = Pick<WeatherAlert, "event" | "tags" | "source">;
+type Of = Pick<WeatherAlert, "event" | "tags" | "source" | "severity" | "category">;
 
 /** "Refúgiate ahora."; "" in English, for other countries' alerts, and where nothing here fits. */
 export function ownLine(a: Of, t: Translator): string {
   if (t.lang === "en" || (a.source ?? "nws") !== "nws") return "";
   const event = calledEvent(a);
-  const words = OWN_ADVICE.find(([is]) => is.test(event))?.[1];
-  return words ? t(words).replace(/([^.])$/, "$1.") : "";
+  // One to act on now: the page's own words, which go by its tags too. A storm with destructive wind sends to shelter, not only indoors.
+  if (slabLevel(a) && warningKind(a) !== "other") return `${actionFor(a, t)}.`;
+  const [, ...words] = OWN_ADVICE.find(([is]) => is.test(event)) ?? [];
+  return words.map((w) => t(w).replace(/([^.])$/, "$1.")).join(" ");
 }
 
 /** The same for the full text's page, with where to go for a warning to act on. `flooding`: a flash flood or storm surge is there too, and nobody is sent to a basement. */

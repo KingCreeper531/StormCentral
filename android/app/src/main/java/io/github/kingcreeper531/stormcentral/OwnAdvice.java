@@ -1,5 +1,6 @@
 package io.github.kingcreeper531.stormcentral;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -26,8 +27,8 @@ final class OwnAdvice {
             {"cold|wind chill", "Este frío puede hacerte daño afuera. Cubre la piel descubierta."},
             {"wind advisory", "Pueden caer ramas y cables eléctricos. Asegura lo que esté suelto afuera."},
             {"heat", "Quédate en el lugar más fresco que puedas y bebe mucha agua."},
-            {"ice storm|freezing rain", "Las carreteras y las aceras pueden cubrirse de hielo, y su peso puede tirar ramas y cables eléctricos."},
-            {"(blizzard|winter storm|lake effect snow) warning", "La nieve y el viento pueden ocultar por completo la carretera en un momento, y puede haber carreteras cerradas."},
+            {"ice storm|freezing rain", "Aplaza los viajes si puedes. Las carreteras y las aceras pueden cubrirse de hielo, y su peso puede tirar ramas y cables eléctricos."},
+            {"(blizzard|winter storm|lake effect snow) warning", "Aplaza los viajes si puedes. La nieve y el viento pueden ocultar por completo la carretera en un momento, y puede haber carreteras cerradas."},
             {"winter|snow", "Puede ser difícil viajar. Sal con más tiempo."},
             {"fog", "De repente puede verse muy poco en la carretera. Reduce la velocidad."},
             {"smoke|air quality", "Deja el trabajo pesado al aire libre para cuando mejore el aire. Si tienes que salir, una mascarilla N95 protege del humo; una de tela no."},
@@ -41,8 +42,11 @@ final class OwnAdvice {
 
     private OwnAdvice() {}
 
-    /** "Refúgiate ahora."; "" where nothing fits. */
-    static String line(String event) {
+    /** "Refúgiate ahora."; "" where nothing fits. {@code worst}: destructive wind, or a "particularly dangerous situation"; {@code flood}: a flash flood emergency. As actionFor on the page, whatever its name. */
+    static String line(String event, boolean worst, boolean flood) {
+        String name = event.toLowerCase(Locale.US);
+        if (flood && !name.contains("tornado") && !name.endsWith(" watch")) return "Ve a un terreno más alto ahora.";
+        if (worst && name.contains("thunderstorm warning")) return "Refúgiate ahora.";
         for (String[] l : LINES) {
             if (Pattern.compile(l[0], Pattern.CASE_INSENSITIVE).matcher(event).find()) return l[1].endsWith(".") ? l[1] : l[1] + ".";
         }

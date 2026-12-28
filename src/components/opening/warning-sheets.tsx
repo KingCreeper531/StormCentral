@@ -120,6 +120,8 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
   );
 }
 
+/** For whoever reads Spanish on a phone set to English. */
+const loadInSpanish = () => import("../daily/in-spanish").then((m) => m.InSpanish);
 const loadDetail = () => import("../radar/alert-detail").then((m) => m.AlertDetail);
 
 /** The full warning as its agency wrote it, while the details' own code isn't there. */
@@ -158,6 +160,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
   const open = !!view;
   const quiet = useQuiet();
   const { Part: AlertDetail } = useDialogPart(loadDetail, view?.kind === "read", quiet || m.opening.alerts.length > 0);
+  const { Part: InSpanish } = useDialogPart(loadInSpanish, open, quiet || m.opening.alerts.length > 0);
   useDialogFocus(box, open);
   useScrollLock(open);
 
@@ -241,12 +244,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
               <p id="warning-sheet-sub" className="mt-1 text-[0.84375rem] leading-[1.1875rem] text-ink-2">
                 {sub}
               </p>
-              {/* For whoever reads Spanish on a phone set to English (daily/in-spanish at the end of Daily). */}
-              {t.lang === "en" && (
-                <button type="button" lang="es" onClick={() => useAppStore.setState({ language: "es" })} className="min-h-11 underline">
-                  Ver en español
-                </button>
-              )}
+              {InSpanish && <InSpanish />}
               {(over || gone) && <p className="mt-1 text-[0.84375rem] leading-[1.1875rem] font-semibold">{over ? t("This one has ended.") : t("This one is no longer listed for this place.")}</p>}
             </div>
           </div>

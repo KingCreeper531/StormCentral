@@ -39,7 +39,7 @@ export function Below({ page, width, columns, c, quiet, outlook, underDays, sour
         <Arranged items={page.saved} wide={columns} c={c} />
       )}
       <PageFoot onCustomize={onCustomize} f={c.f} now={c.now} narrow={phone} source={source} />
-      <InSpanish className="mx-auto mb-4 block min-h-11 px-4 text-[0.90625rem] print:hidden" />
+      <InSpanish className="mb-4 px-4 text-center text-[0.90625rem] print:hidden" />
     </>
   );
 }

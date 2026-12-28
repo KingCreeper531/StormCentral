@@ -380,6 +380,30 @@ public class WarningRulesTest {
         assertEquals(1, WarningRules.newsFor(told, levels, listed, "saved", now).size());
     }
 
+    /** As the page's own first words, by the tags too (src/lib/own-advice.test.ts). */
+    @Test
+    public void saysInSpanishWhatToDoByItsTags() throws Exception {
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        String[][] cases = {
+                {"Severe Thunderstorm Warning", "thunderstormDamageThreat", "DESTRUCTIVE", "Refúgiate ahora."},
+                {"Severe Thunderstorm Warning", "thunderstormDamageThreat", "CONSIDERABLE", "Entra a un edificio ahora."},
+                {"Severe Thunderstorm Warning", "flashFloodDamageThreat", "CATASTROPHIC", "Ve a un terreno más alto ahora."},
+                {"Flash Flood Warning", "flashFloodDamageThreat", "CATASTROPHIC", "Ve a un terreno más alto ahora."},
+                {"Flash Flood Warning", "flashFloodDamageThreat", "CONSIDERABLE", "Ve a un terreno más alto ahora."},
+                {"Tornado Warning", "tornadoDamageThreat", "CATASTROPHIC", "Refúgiate ahora."},
+                {"Tornado Warning", "tornadoDamageThreat", "CONSIDERABLE", "Refúgiate ahora."},
+        };
+        for (String[] c : cases) {
+            JSONObject props = new JSONObject().put("event", c[0]).put("headline", "For Cleveland County").put("expires", "2026-05-20T16:45:00-05:00")
+                    .put("parameters", new JSONObject().put(c[1], new org.json.JSONArray().put(c[2])));
+            String says = WarningText.body(props, new ArrayList<JSONObject>(), now, PlaceClock.written(WarningRules.endText(props)), true, false);
+            assertTrue(c[0] + " " + c[2] + ": " + says, says.endsWith(c[3]));
+        }
+        JSONObject pds = new JSONObject().put("event", "Severe Thunderstorm Warning").put("description", "THIS IS A PARTICULARLY DANGEROUS SITUATION. SEEK SHELTER NOW!").put("expires", "2026-05-20T16:45:00-05:00");
+        String says = WarningText.body(pds, new ArrayList<JSONObject>(), now, PlaceClock.written(WarningRules.endText(pds)), true, false);
+        assertTrue(says, says.endsWith("Refúgiate ahora."));
+    }
+
     /** As the page words them (src/lib/alerting/engine.test.ts). */
     @Test
     public void asksWhetherTheExampleIsTheirPlace() throws Exception {

@@ -11,11 +11,13 @@ vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(now.lang as Lang) })
 
 describe("the way to Spanish on a page in English", () => {
   it("is in Spanish, and gone once the page is", () => {
-    expect(renderToStaticMarkup(createElement(InSpanish))).toMatch(/<button type="button" lang="es"[^>]*>Ver en español<\/button>/);
+    expect(renderToStaticMarkup(createElement(InSpanish))).toMatch(/^<div lang="es"[^>]*><button type="button"[^>]*>Ver en español<\/button>/);
     now.lang = "es";
     expect(renderToStaticMarkup(createElement(InSpanish))).toBe("");
   });
-  it("stands on a warning's sheet too", () => {
-    expect(readFileSync("src/components/opening/warning-sheets.tsx", "utf8")).toMatch(/t\.lang === "en" && \([\s\S]{0,60}lang="es"[^\n]*language: "es"[\s\S]{0,120}Ver en español/);
+  it("stands on every place that shows a warning whole", () => {
+    expect(readFileSync("src/components/opening/warning-sheets.tsx", "utf8")).toContain("{InSpanish && <InSpanish />}");
+    // Radar's and the professional workspace's.
+    expect(readFileSync("src/components/radar/alert-detail.tsx", "utf8")).toContain("{!whole && <InSpanish");
   });
 });

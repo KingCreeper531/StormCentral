@@ -50,7 +50,7 @@ final class WarningText {
         }
         String also = also(props, all, now, es);
         // To a reader of Spanish what to do, as the headline is English; or that headline with a word before it.
-        String own = !es ? "" : also.isEmpty() ? OwnAdvice.line(event(props)) : " ";
+        String own = !es ? "" : also.isEmpty() ? OwnAdvice.line(event(props), WarningRules.dangerousSituation(props) || WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE"), WarningRules.floodEmergency(props)) : " ";
         if (example && also.isEmpty() && on(props, now)) {
             String danger = WarningRules.danger(props);
             if (es && (danger.equals("tornado") || danger.equals("flood"))) own = " ";
