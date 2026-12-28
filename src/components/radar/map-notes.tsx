@@ -225,7 +225,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
   const t = useT();
   const { layers, timeZone, waves, model } = d;
   const drawn = useDrawStore((s) => s.open || s.shapes.length > 0);
-  const few = drawn || layers.showOutlook || layers.satellite !== "off" || layers.showLightning || layers.showAviation || layers.showAutoOutlook || (!calm && layers.showWaves) || (!d.archived && !calm && d.radar.snow !== "off");
+  const few = drawn || layers.showOutlook || layers.satellite !== "off" || layers.showAviation || layers.showAutoOutlook || (!calm && layers.showWaves) || (!d.archived && !calm && d.radar.snow !== "off");
   const fewComing = (card?: string) => <LayerPart load={fewThere} on={few} props={{}} says={{ loading: t("Loading map layers"), failed: t("Some layers of the map didn't load. Trying again."), card }} />;
   // Asked again with every move of the map, which changes `d`.
   const streets = (brief = false) => <LayerPart load={scanNote} on={(d.zoom() ?? 0) >= SCAN_NOTE_ZOOM} props={{ data: d, brief }} />;

@@ -56,3 +56,9 @@ export function satelliteSees(sat: GoesSat, lon: number, lat: number): boolean {
   const r = Math.PI / 180;
   return Math.cos(lat * r) * Math.cos((lon - OVER[sat]) * r) >= Math.cos(SEES_DEG * r);
 }
+
+/** Whether it sees any of a view: zoomed out to the world, the clouds over the US stay while the middle is Africa. */
+export function satelliteSeesAny(sat: GoesSat, v: { west: number; east: number; south: number; north: number }): boolean {
+  const steps = [0, 0.25, 0.5, 0.75, 1];
+  return steps.some((x) => steps.some((y) => satelliteSees(sat, v.west + (v.east - v.west) * x, v.south + (v.north - v.south) * y)));
+}

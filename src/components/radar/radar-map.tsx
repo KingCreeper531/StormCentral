@@ -31,6 +31,7 @@ import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
 import { inVisit, useVisit3d } from "@/store/visit-3d-store";
 import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
+import { LightningLayer } from "../map/layers/lightning-layer";
 import { LayerPart, OnceThere } from "../map/layers/layer-part";
 import { later } from "../ui/later";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -79,11 +80,11 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <LayerPart load={satelliteLayer} props={{ band, times: loop.newestOnly ? [sat.current] : sat.times, current: sat.current, timeZone: data.timeZone, onSay }} />;
 }
 
-const lightningLayer = () => import("./few-parts").then((m) => m.LightningLayer);
+/** It's on for everybody at first, so its code is here. */
 function Lightning() {
   const { say } = useLoop();
   const onSay = useCallback((s: LayerSaid | null) => say("lightning", s), [say]);
-  return <LayerPart load={lightningLayer} props={{ onSay }} />;
+  return <LightningLayer onSay={onSay} />;
 }
 
 /** Tropical storms: on most days there are none, anywhere. */

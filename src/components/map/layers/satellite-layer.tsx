@@ -15,7 +15,7 @@ import {
   type GoesSat,
   type SatBand,
 } from "@/lib/radar/satellite";
-import { picturesFor, satelliteSees, slotsToAsk } from "@/lib/radar/satellite-there";
+import { picturesFor, satelliteSeesAny, slotsToAsk } from "@/lib/radar/satellite-there";
 import type { PlaceZone } from "@/lib/clock";
 import { useT } from "@/lib/i18n/use-t";
 import { useSatelliteThere } from "@/hooks/use-satellite-there";
@@ -243,9 +243,10 @@ export function SatelliteLayer({ band, times, current, opacity = 0.75, timeZone,
   useEffect(() => {
     if (!map) return;
     const look = () => {
-      const { lng, lat } = map.getCenter();
+      const { lng } = map.getCenter();
+      const b = map.getBounds();
       setSat((prev) => pickSatellite(lng, prev));
-      setSees(satelliteSees(pickSatellite(lng), lng, lat));
+      setSees(satelliteSeesAny(pickSatellite(lng), { west: b.getWest(), east: b.getEast(), south: b.getSouth(), north: b.getNorth() }));
     };
     look();
     map.on("moveend", look);

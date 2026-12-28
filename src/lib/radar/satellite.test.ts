@@ -9,7 +9,7 @@ import {
   satelliteTileUrl,
   satelliteTimes,
 } from "./satellite";
-import { isPicture, newestAt, picturesFor, satelliteSees, slotsToAsk, stampUrl } from "./satellite-there";
+import { isPicture, newestAt, picturesFor, satelliteSees, satelliteSeesAny, slotsToAsk, stampUrl } from "./satellite-there";
 
 const at = (iso: string) => Date.parse(iso);
 /** Every 10 minutes from one time to another. */
@@ -40,6 +40,14 @@ describe("the pictures there are", () => {
     expect(slotsToAsk(loop, 8)).toEqual(every10("2026-12-28T19:20:00Z", "2026-12-28T21:20:00Z"));
     expect(slotsToAsk([], 8)).toEqual([]);
     expect(stampUrl("GOES-West_ABI_Band13_Clean_Infrared", end - 480_000)).toMatch(/WIDTH=32&.*BBOX=-20037508,.*TIME=2026-12-28T21:40:00Z$/);
+  });
+
+  it("shows what it sees of a view whose middle it doesn't", () => {
+    // The whole world with Africa in the middle has the US in it; Europe alone has nothing.
+    expect(satelliteSeesAny("east", { west: -130, east: 170, south: -60, north: 75 })).toBe(true);
+    expect(satelliteSeesAny("east", { west: 10, east: 30, south: 45, north: 55 })).toBe(false);
+    // Past the date line longitudes go on counting.
+    expect(satelliteSeesAny("west", { west: 170, east: 200, south: 45, north: 60 })).toBe(true);
   });
 
   it("knows where neither satellite sees", () => {
