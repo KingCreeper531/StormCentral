@@ -54,6 +54,16 @@ async function connect() {
   }
 }
 if (electron) void connect();
+/** What's on the screen, small enough for the log. */
+function screen(what) {
+  const f = path.join(dir, "screen.png"), j = path.join(dir, "screen.jpg");
+  try {
+    if (process.platform === "win32") execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -A System.Windows.Forms,System.Drawing;$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;[Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size);$s=New-Object Drawing.Bitmap $i,640,([int](640*$b.Height/$b.Width));$s.Save('${j}',[Drawing.Imaging.ImageFormat]::Jpeg)`]);
+    else if (process.platform === "darwin") { execFileSync("screencapture", ["-x", "-t", "jpg", f]); execFileSync("sips", ["-Z", "640", "-s", "format", "jpeg", "-s", "formatOptions", "50", f, "--out", j]); }
+    else execFileSync("bash", ["-c", `import -window root -resize 640x -quality 60 ${j}`]);
+    console.log(`##PICTURE ${name} screen-${what} data:image/jpeg;base64,${readFileSync(j).toString("base64")}`);
+  } catch (e) { console.log(`no picture: ${String(e).slice(0, 200)}`); }
+}
 let seen = 0; const results = {}; const until = began + minutes * 60000; let sampled = 0; let peak = 0;
 while (Date.now() < until && ended === null) {
   await wait(1000);
@@ -62,7 +72,7 @@ while (Date.now() < until && ended === null) {
   for (const l of lines) { let o; try { o = JSON.parse(l); } catch { continue; }
     if (o.jpg) { console.log(`##PICTURE ${name} ${o.what} ${o.jpg}`); delete o.jpg; }
     if (o.what === "first") { o.pageAskedAfter = Math.round(o.origin - began); o.paintedAfter = o.painted && Math.round(o.painted - began); }
-    results[o.what ?? "engine"] = o; console.log(`${name}: ${JSON.stringify(o)}`); }
+    results[o.what ?? "engine"] = o; if (o.what === "flat" || o.what === "tilted") screen(o.what); console.log(`${name}: ${JSON.stringify(o)}`); }
   if (Date.now() - sampled > 60000) { sampled = Date.now(); const p = ours(); const sum = p.reduce((n, x) => n + x.mb, 0); peak = Math.max(peak, sum); console.log(`${name}: memory after ${Math.round((Date.now() - began) / 1000)} s: ${Math.round(sum)} MB in ${p.length}: ${p.map((x) => `${x.name} ${Math.round(x.mb)}`).join(", ")}`); }
 }
 if (ended !== null) console.log(`${name}: ENDED ${ended}\n${log.slice(-3000)}`);

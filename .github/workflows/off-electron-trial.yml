@@ -7,8 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: off-electron-trial
-  cancel-in-progress: true
+  group: off-electron-trial-${{ github.sha }}
 env:
   OLD: https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0
 jobs:
@@ -17,12 +16,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, windows-2022, macos-14, macos-latest, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+        os: [windows-latest, windows-2022, macos-15, macos-15-intel, ubuntu-24.04]
         what: [new, old, hidden]
         exclude:
           - { os: windows-2022, what: hidden }
           - { os: macos-15-intel, what: hidden }
-          - { os: ubuntu-24.04-arm, what: hidden }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults: { run: { shell: bash, working-directory: shell/trial } }
@@ -34,7 +32,7 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = Windows ]; then powershell -Command "Get-CimInstance Win32_VideoController | select Name,DriverVersion | fl; (Get-CimInstance Win32_OperatingSystem).Caption"
           elif [ "$RUNNER_OS" = macOS ]; then sw_vers; system_profiler SPDisplaysDataType | head -30; sysctl hw.memsize hw.ncpu
-          else sudo apt-get update -qq; sudo apt-get install -y -qq libwebkit2gtk-4.1-dev xvfb openbox dbus-x11 libgl1-mesa-dri > /dev/null; pkg-config --modversion webkit2gtk-4.1; free -m; nproc; fi
+          else sudo apt-get update -qq; sudo apt-get install -y -qq libwebkit2gtk-4.1-dev xvfb openbox dbus-x11 imagemagick libgl1-mesa-dri > /dev/null; pkg-config --modversion webkit2gtk-4.1; free -m; nproc; fi
       - name: Build
         if: matrix.what != 'old'
         run: cargo build --release --locked && ls -la target/release/ | grep trial
@@ -55,8 +53,32 @@ jobs:
           case "$RUNNER_OS-$RUNNER_ARCH" in
             Windows-*) curl -sfLO "$OLD/StormCentral-Setup-$v.exe"; ls -la *.exe
               powershell -Command "Start-Process -Wait -FilePath .\\StormCentral-Setup-$v.exe -ArgumentList '/S'"
-              dir="$(cygpath "$LOCALAPPDATA")/Programs/StormCentral"; ls -d "$(cygpath "$LOCALAPPDATA")"/Programs/*; du -sm "$dir"; app="$dir/StormCentral.exe" ;;
+              dir="$(cygpath "$LOCALAPPDATA")/Programs/stormcentral-desktop"; ls -d "$(cygpath "$LOCALAPPDATA")"/Programs/*; du -sm "$dir"; app="$dir/StormCentral.exe" ;;
             macOS-*) curl -sfLO "$OLD/StormCentral-$v.dmg"; ls -la *.dmg; hdiutil attach -nobrowse -mountpoint /tmp/sc "StormCentral-$v.dmg" > /dev/null; cp -R /tmp/sc/StormCentral.app /tmp/; du -sm /tmp/StormCentral.app; app=/tmp/StormCentral.app/Contents/MacOS/StormCentral ;;
             Linux-*) a=amd64; [ "$RUNNER_ARCH" = X64 ] || a=arm64; curl -sfLO "$OLD/StormCentral-$v-linux-$a.deb"; ls -la *.deb; sudo apt-get install -y -qq "./StormCentral-$v-linux-$a.deb" > /dev/null; du -sm /opt/StormCentral; app=/usr/bin/storm-central ;;
           esac
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- bash -c "openbox & node try.mjs old $app --electron"; else node try.mjs old "$app" --electron; fi
+
+  sizes:
+    name: Sizes, ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults: { run: { shell: bash, working-directory: shell/trial } }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tauri
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -qq; sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev > /dev/null; fi
+          cd tauri && cargo build --release && ls -la target/release | grep tauri-trial
+      - name: Swift
+        if: runner.os == 'macOS'
+        run: swiftc -O swift/main.swift -o /tmp/swift-trial && strip /tmp/swift-trial && ls -la /tmp/swift-trial
+      - name: What Linux could take instead
+        if: runner.os == 'Linux'
+        run: |
+          curl -sf https://cef-builds.spotifycdn.com/index.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s).linux64.versions.find(v=>v.channel==="stable");console.log("CEF",v.cef_version,v.files.filter(f=>f.type==="minimal").map(f=>f.name+" "+Math.round(f.size/1048576)+" MB").join())})'
+          for v in 22.04 24.04 26.04; do docker run --rm ubuntu:$v bash -c 'apt-get update -qq > /dev/null 2>&1; . /etc/os-release; echo "$PRETTY_NAME"; for p in libwebkit2gtk-4.1-0 libqt6webenginecore6; do apt-cache show $p | grep -E "^(Package|Version|Size|Installed-Size|Filename)" | head -5; done'; done
