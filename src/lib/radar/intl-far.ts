@@ -1,4 +1,4 @@
-/** Whoever imports this has the radars outside the US and Canada in intl.ts's table at once: the Pro page, the server and tests. (Without Italy's, which a server may not make.) */
+/** For tests: the radars outside the US and Canada are in intl.ts's table at once, without Italy's. A page mustn't import it: it would put Europe's whole picture under Italy's (intl-load.ts). */
 import { addRadars } from "./intl";
 import { FAR } from "./intl-table";
 

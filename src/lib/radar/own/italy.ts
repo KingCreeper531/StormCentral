@@ -11,7 +11,9 @@
  * Not used: their download interface, which wants every question to look as if it came from their own page.
  *
  * Their tiles don't say what a color stands for, only "weak" to "strong". Measured against OPERA's numbers for the same
- * moments (196,000 places on December 20 and 22, 2026): a hundred steps of half a dBZ from 10 to 60, right to about 1.5 dBZ.
+ * moments (264,000 places on December 20 and 22, 2026): a hundred steps of half a dBZ from 10 to 60. Sorted by strength the two agree to
+ * 1 to 3 dBZ up to 47. Of stronger ones there were hardly any (13 places over 50, none in summer), so there it's a guess, and
+ * nothing is ever over 60. The note on the map says that the strength is our estimate.
  */
 
 /** The map tiles the picture is put together from: zoom 7, 256 pixels, some 0.9 km each in Italy. */

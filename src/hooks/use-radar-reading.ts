@@ -58,7 +58,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const area = useMemo(() => areaAt({ lat, lon }), [lat, lon]);
   // Further away there's no sentence about the picture; from 200 km on it says what can be missing (`far`).
   const abroadKnown = useFarRadars(area === null ? [lon, lat, lon, lat] : null);
-  const own = useMemo(() => (area === null && abroadKnown === "here" ? intlRadarsInView([lon, lat, lon, lat]).find((r) => r.times === "own")?.id : undefined), [area, lat, lon, abroadKnown]);
+  const own = area === null && abroadKnown === "here" ? intlRadarsInView([lon, lat, lon, lat]).find((r) => r.times === "own")?.id : undefined;
   const near = useMemo(() => !!own || areaAt({ lat, lon }, SEES_WELL_KM) !== null, [own, lat, lon]);
   const farUS = useMemo(() => !own && farFromRadar({ lat, lon }), [own, lat, lon]);
   const on = !archived && near && nowcastSupported();
@@ -82,7 +82,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const { frames, liveCount, offline } = loop;
   const pair = useMemo(() => {
     if (!on) return null;
-    const live = own ? (ownListed ?? []).map((iso) => intlFrame(INTL_RADARS[own], iso)) : shared ? frames.slice(0, liveCount) : usable && layer && listed ? noaaFrames(layer, listed, 10, BACK_MIN * 60_000) : [];
+    const live = own ? (ownListed ?? []).map((iso) => intlFrame(INTL_RADARS[own].whole ?? INTL_RADARS[own], iso)) : shared ? frames.slice(0, liveCount) : usable && layer && listed ? noaaFrames(layer, listed, 10, BACK_MIN * 60_000) : [];
     return motionPair(live.filter((f) => f.tileUrl && !f.approximate));
   }, [on, own, ownListed, shared, frames, liveCount, usable, layer, listed]);
 

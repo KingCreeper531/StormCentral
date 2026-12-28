@@ -270,7 +270,7 @@ export const canHave = (src: OwnSourceId, time: number, now = trueNow()) =>
   time % STEP_MS === 0 && time <= now && time >= now - BACK_MS - LATE_MS && (time % SOURCES[src].loopMs === 0 || time >= now - LATE_MS);
 
 /** A tile as a PNG; null where it has nothing to show. Rejects when its picture can't be had, or not in time. */
-export async function ownTile(src: OwnSourceId, time: number, z: number, x: number, y: number, side: Side | undefined = SOURCES[src].side): Promise<Buffer | null> {
+export async function ownTile(src: OwnSourceId, time: number, z: number, x: number, y: number, side: Side | null | undefined = SOURCES[src].side): Promise<Buffer | null> {
   looked(src);
   let late: ReturnType<typeof setTimeout> | undefined;
   const wait = new Promise<never>((_, no) => (late = setTimeout(() => no(fail("not ready yet")), TILE_WAIT_MS)));

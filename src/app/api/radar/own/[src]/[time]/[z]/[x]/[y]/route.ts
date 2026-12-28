@@ -1,4 +1,4 @@
-import { CUT, isOwnSource, OWN_MAXZOOM, OWN_MINZOOM, readStamp } from "@/lib/radar/own/tiles";
+import { CUT, isOwnSource, OWN_MAXZOOM, OWN_MINZOOM, PAST, readStamp } from "@/lib/radar/own/tiles";
 import { canHave, isOn, ownTile } from "@/lib/server/own-radar/service";
 
 /** One see-through pixel, for the tiles with nothing on them. */
@@ -19,12 +19,12 @@ export async function GET(_req: Request, ctx: { params: Promise<{ src: string; t
   const row = /^(\d{1,3})\.png$/.exec(p.y);
   // Europe's without Italy, beside Italy's own.
   const cut = p.src === CUT;
-  const src = cut ? "opera" : p.src;
+  const src = cut ? "opera" : p.src === PAST ? "italy" : p.src;
   if (!isOwnSource(src) || time === null || !row || !/^\d$/.test(p.z) || !/^\d{1,3}$/.test(p.x)) return none(404);
   const [z, x, y] = [Number(p.z), Number(p.x), Number(row[1])];
   if (z < OWN_MINZOOM || z > OWN_MAXZOOM || x >= 2 ** z || y >= 2 ** z || !isOn(src) || (cut && !isOn("italy")) || !canHave(src, time)) return none(404);
   try {
-    const png = await ownTile(src, time, z, x, y, cut ? "rest" : undefined);
+    const png = await ownTile(src, time, z, x, y, cut ? "rest" : p.src === PAST ? null : undefined);
     return new Response(png ? new Uint8Array(png) : EMPTY, { headers: { ...ANYONE, "Content-Type": "image/png", "Cache-Control": "public, max-age=18000, s-maxage=86400, immutable" } });
   } catch (err) {
     console.error("[api]", err instanceof Error ? err.message : err);

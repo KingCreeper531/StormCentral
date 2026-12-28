@@ -162,7 +162,7 @@ const italian = (() => {
 })();
 
 /** A tile of the map (Web Mercator, OWN_TILE pixels) as a PNG, or null when nothing of the picture is on it. */
-export async function tileOf(picture: Picture, z: number, x: number, y: number, side?: Side): Promise<Buffer | null> {
+export async function tileOf(picture: Picture, z: number, x: number, y: number, side?: Side | null): Promise<Buffer | null> {
   const { width, height, toPicture } = picture.of;
   const n = OWN_TILE * 2 ** z;
   const lonAt = (px: number) => (px / n) * 360 - 180;

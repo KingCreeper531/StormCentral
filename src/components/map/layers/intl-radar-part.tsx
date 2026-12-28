@@ -4,7 +4,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntlTimes } from "@/hooks/radar-queries";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
-import { INTL_RADARS, intlMinutes, intlRadarsInView, matchFrames, type IntlRadar, type MapRadarId } from "@/lib/radar/intl";
+import { useT } from "@/lib/i18n/use-t";
+import { intlMinutes, intlRadarsInView, matchFrames, type IntlRadar, type MapRadarId } from "@/lib/radar/intl";
+import { italyFailed } from "@/lib/radar/intl-load";
 import { credited } from "@/lib/radar/own/credits";
 import { paintedFrames } from "@/lib/radar/recolor-client";
 import { useAbroad } from "@/store/abroad-store";
@@ -24,44 +26,54 @@ export { OwnRadarNote } from "../../radar/own-radar-note";
  * the colour-blind safe ones). Those our own server makes come in NOAA's.
  */
 export function IntlRadarLayers({ view, loopTimes, index, opacity, crossfadeMs, safe = false, shownOnly, going = -1, onWait }: { view: [number, number, number, number] | null; loopTimes: readonly number[]; index: number; opacity: number; crossfadeMs: number; safe?: boolean } & Pick<MatchedProps, "shownOnly" | "going" | "onWait">) {
-  // Re-evaluated only when the set of sources in view changes, not on every pan.
-  const inViewKey = intlRadarsInView(view).map((r) => r.id).join(",");
-  const sources = useMemo<IntlRadar[]>(() => (inViewKey ? inViewKey.split(",").map((id) => INTL_RADARS[id as MapRadarId]) : []), [inViewKey]);
+  // (The entries stay the same objects from one pan to the next.)
+  const sources: IntlRadar[] = intlRadarsInView(view);
   const hasLoop = loopTimes.some(Number.isFinite);
   const results = useIntlTimes(
     sources.map((s) => s.id),
     intlMinutes(loopTimes),
   );
+  const noItaly = sources.some((s, i) => s.id === "italy" && results[i]?.isError && !results[i].isFetching);
+  useEffect(() => {
+    if (noItaly) italyFailed();
+  }, [noItaly]);
   return (
     <>
       {sources.map((s, i) => {
         const times = results[i]?.data?.times ?? [];
         const own = hasLoop ? loopTimes : times.slice(-1).map((t) => Date.parse(t));
-        return <MatchedSource key={s.id} source={s} times={times} loopTimes={own} index={hasLoop ? index : 0} opacity={opacity} crossfadeMs={crossfadeMs} safe={safe} shownOnly={shownOnly} going={hasLoop ? going : -1} onWait={onWait} />;
+        return <MatchedSource key={s.id + !!s.whole} source={s} times={times} loopTimes={own} index={hasLoop ? index : 0} opacity={opacity} crossfadeMs={crossfadeMs} safe={safe} shownOnly={shownOnly} going={hasLoop ? going : -1} onWait={onWait} />;
       })}
     </>
   );
 }
 
 function MatchedSource({ source, times: listed, loopTimes, index, opacity, crossfadeMs, safe, shownOnly, going, onWait }: { source: IntlRadar; times: string[]; loopTimes: readonly number[]; index: number; opacity: number; crossfadeMs: number; safe: boolean; going: number } & Pick<MatchedProps, "shownOnly" | "onWait">) {
+  const t = useT();
   // A loop that has grown asks for a longer list: until that's here, the one there was.
   const [last, setLast] = useState(listed);
   if (listed.length && listed !== last) setLast(listed);
   const times = listed.length ? listed : last;
   const matched = useMemo(() => {
     const { frames, index: at } = matchFrames(source, times, loopTimes, source.mayLag ?? source.stepMin * 2 + 2);
-    return { frames: credited(source.id, frames), index: at };
-  }, [source, times, loopTimes]);
+    return { frames: credited(source.id, frames, t), index: at };
+  }, [source, times, loopTimes, t]);
   const tell = useAbroad((s) => s.tell);
   const again = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tried = useRef(false);
   const onDrawn = useCallback<NonNullable<MatchedProps["onDrawn"]>>(
     (m, now, due, done) => {
       // While the one before still stands, the note mustn't give it the next one's time.
-      tell(source.id as MapRadarId, !now ? "none" : now !== due || !done.has(now.id) ? "loading" : done.get(now.id) ? "failed" : "in");
+      const state = !now ? "none" : now !== due || !done.has(now.id) ? "loading" : done.get(now.id) ? "failed" : "in";
+      tell(source.id as MapRadarId, state);
+      // Not at the first try, which a server that was busy for a moment fails too. Europe's has something for its half.
+      if (state === "in") tried.current = false;
+      if (state === "failed" && tried.current && source.id === "italy") italyFailed();
       // Not only with the next picture: until then the map would be empty.
       if ([...done.values()].includes(true))
         again.current ??= setTimeout(() => {
           again.current = null;
+          tried.current = true;
           m.retry();
         }, AGAIN_MS);
     },

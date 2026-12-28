@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useT } from "@/lib/i18n/use-t";
 import { useIntlTimes, useNoaaTimes, useRadarProducts } from "@/hooks/radar-queries";
 import { useRadarLayer, type LayerLoop } from "@/hooks/use-radar-layer";
 import { useRadarLoop } from "@/hooks/use-radar-loop";
@@ -463,7 +464,8 @@ function IntlSource({ product, frameCount, onFeed }: SourceProps) {
   const r = PRO_RADARS[def.kind === "intl" ? def.source : "eccc"];
   const [q] = useIntlTimes([r.id], Math.min(250, frameCount * r.stepMin + 20));
   const list = q?.data?.times;
-  const frames = useMemo(() => credited(r.id, (list ?? []).slice(-frameCount).map((t) => intlFrame(r, t))), [list, frameCount, r]);
+  const tr = useT();
+  const frames = useMemo(() => credited(r.id, (list ?? []).slice(-frameCount).map((t) => intlFrame(r, t)), tr), [list, frameCount, r, tr]);
   useReport(onFeed, {
     frames,
     family: null,

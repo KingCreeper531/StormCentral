@@ -49,7 +49,7 @@ export function useMosaicAreas(over: MosaicMap | undefined): MosaicAreas {
       const b = map.getBounds();
       const box = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] as const;
       const areas = areasInView(box).join(",");
-      if (isOutside(box)) wantFar();
+      if (isOutside(box)) wantFar(box);
       const intl = intlRadarsInView(box).map((r) => r.id).join(",");
       const lower48 = lower48InView(box);
       const canada = canadaInView(box);

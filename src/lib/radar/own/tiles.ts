@@ -22,6 +22,8 @@ export const OWN_BOXES: Record<OwnSourceId, [number, number, number, number]> = 
 
 /** Europe's picture without Italy (italy.ts), in addresses. */
 export const CUT = "opera.it";
+/** Italy's with what it sees beyond the line. Nobody draws it: a place's words are read from it. */
+export const PAST = "italy.all";
 
 export const OWN_TILE = 512;
 /** From here on a kilometer is more than two pixels: nearer, the map enlarges these. */
@@ -42,7 +44,7 @@ export function readStamp(stamp: string): number | null {
   return time % STEP_MS === 0 && stampOf(time) === stamp ? time : null;
 }
 
-export const ownTileUrl = (src: OwnSourceId | typeof CUT) => (iso: string) => `${FROM}/api/radar/own/${src}/${stampOf(Date.parse(iso))}/{z}/{x}/{y}.png`;
+export const ownTileUrl = (src: OwnSourceId | typeof CUT | typeof PAST) => (iso: string) => `${FROM}/api/radar/own/${src}/${stampOf(Date.parse(iso))}/{z}/{x}/{y}.png`;
 /** Where the pages inside the apps get the list of times; null on the website, whose server makes it. */
 export const ownTimesUrl = (src: string, minutes: number) => (FROM ? `${FROM}/api/radar/intl?src=${src}&minutes=${minutes}` : null);
 

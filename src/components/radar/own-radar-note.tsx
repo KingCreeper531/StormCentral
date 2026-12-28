@@ -20,21 +20,24 @@ const OLD_MS = 20 * 60_000;
 export function OwnRadarNote({ data: d }: { data: RadarData }) {
   const { bbox } = d;
   const states = useAbroad((s) => s.states);
-  if (!bbox) return null;
-  return intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north])
-    .map((r, i, all) => (r.times === "own" || states[r.id] === "failed") && <When key={r.id} data={d} r={r} state={states[r.id]} said={all.slice(0, i).some((o) => states[o.id] === "loading")} />);
+  const { loop } = useLoop();
+  const all = intlRadarsInView(bbox && [bbox.west, bbox.south, bbox.east, bbox.north]);
+  const lists = useIntlTimes(all.map((r) => r.id), intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
+  const gone = lists.map((q) => q.isError || (q.isSuccess && !q.data.times.length));
+  // Then the note about what couldn't be loaded says it for all at once (map-notes.tsx).
+  const told = loop.foreign && gone.every(Boolean);
+  return all
+    .map((r, i) => (r.times === "own" || states[r.id] === "failed") && <When key={r.id} data={d} r={r} list={lists[i]} state={gone[i] && !told ? "failed" : states[r.id]} said={all.slice(0, i).some((o) => states[o.id] === "loading")} />);
 }
 
 /** `said`: one before it is loading already, and says so (Italy and the rest of Europe are two pictures side by side). */
-function When({ data: d, r, state, said }: { data: RadarData; r: (typeof INTL_RADARS)[MapRadarId]; state: PictureState | undefined; said: boolean }) {
+function When({ data: d, r, list, state, said }: { data: RadarData; list: ReturnType<typeof useIntlTimes>[number] | undefined; r: (typeof INTL_RADARS)[MapRadarId]; state: PictureState | undefined; said: boolean }) {
   const t = useT();
   const { loop } = useLoop();
-  const [list] = useIntlTimes([r.id], intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
   const times = list?.data?.times;
   // An empty map mustn't pass for a dry one. (Not spoken on every round of the loop: the place's own sentence says it too.)
   if (state === "failed") return <p className={NOTE}>{t("The radar for {places} couldn't be loaded.", { places: t(r.country) })}</p>;
   if (list?.isPending) return <p className={NOTE}>{t("Loading radar")}</p>;
-  // Without a list the note about what couldn't be loaded says so (map-notes.tsx).
   if (!times?.length) return null;
   const shown = loop.frames[loop.index];
   if (shown?.forecast) return null;
@@ -50,6 +53,8 @@ function When({ data: d, r, state, said }: { data: RadarData; r: (typeof INTL_RA
       {!when ? t("Radar in {place}: no picture for this time.", { place }) : old ? t("Radar in {place}: {time}, {ago}. That is old: rain has moved since.", when) : t("Radar in {place}: {time}, {ago}. Striped: no radar sees it.", when)}
       {/* INPE's files don't mark what a hill hides, so the map can't stripe it. */}
       {when && r.id === "brazil" && ` ${t("Hills can hide rain from these radars.")}`}
+      {/* Its colors come without numbers (own/italy.ts). */}
+      {when && r.id === "italy" && ` ${t("How strong the rain is there is our estimate.")}`}
     </p>
   );
 }

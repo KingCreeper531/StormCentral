@@ -1,12 +1,12 @@
 /**
  * The radars outside the US and Canada that the map has (intl.ts says what each field means). A file of its own, for the
- * first map that looks there: intl-load.ts puts them in intl.ts's table, or intl-far.ts for whoever wants them at once.
+ * first map that looks there: intl-load.ts puts them in intl.ts's table, or intl-far.ts for tests.
  */
 import { type INTL_RADARS, reaches } from "./intl";
 import { BRAZIL_RADARS } from "./own/brazil";
 import { europeSees } from "./own/europe-seen";
 import { allInItaly, touchesItaly } from "./own/italy";
-import { OWN_BOXES, OWN_MAXZOOM, OWN_MINZOOM, OWN_TILE, ownTileUrl } from "./own/tiles";
+import { OWN_BOXES, OWN_MAXZOOM, OWN_MINZOOM, OWN_TILE, ownTileUrl, PAST } from "./own/tiles";
 
 /** `20261019172500` (JMA's UTC stamp) ↔ ISO. */
 export const jmaStamp = (iso: string) => iso.replace(/[-:T]/g, "").slice(0, 12) + "00";
@@ -81,6 +81,7 @@ export const WITH_ITALY: Pick<typeof INTL_RADARS, "italy" | "opera"> = {
     sees: touchesItaly,
     latencyMin: 12,
     tileUrl: ownTileUrl("italy"),
+    whole: { ...FAR.opera, id: "italy", bounds: OWN_BOXES.italy, tileUrl: ownTileUrl(PAST) },
   },
-  opera: { ...FAR.opera, cut: true, sees: (view) => europeSees(view) && !allInItaly(view), tileUrl: ownTileUrl("opera.it") },
+  opera: { ...FAR.opera, whole: FAR.opera, sees: (view) => europeSees(view) && !allInItaly(view), tileUrl: ownTileUrl("opera.it") },
 };

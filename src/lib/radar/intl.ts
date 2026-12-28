@@ -38,8 +38,8 @@ export interface IntlRadar {
   beyondNoaa?: { radars: readonly LatLon[]; reachKm: number };
   /** What it sees, where its box takes in a lot that no radar does. */
   sees?: (view: readonly number[]) => boolean;
-  /** Another source draws a part of its area. */
-  cut?: true;
+  /** Another source draws what's beyond a line: where a place's own words come from instead, which have to tell of rain beyond it. */
+  whole?: IntlRadar;
   /** How many minutes older than a loop's picture its own may be and still go with it. By default two steps and a little; the map has to say how old it is where it's more. */
   mayLag?: number;
   /** Minutes between frames. */
@@ -131,8 +131,10 @@ const OVERDUE_MS = 4 * 60_000;
  * due, every two minutes when it's late. Null for a source whose delay nobody has measured.
  */
 export function nextFrameIn(src: IntlRadarId, newest: string | undefined, now: number): { due: number; every: number } | null {
-  if (!isIntlRadarId(src)) return null;
-  const { stepMin, soonestMin } = INTL_RADARS[src];
+  // (Professional mode asks before this table has the ones far away.)
+  const r = isIntlRadarId(src) ? INTL_RADARS[src] : undefined;
+  if (!r) return null;
+  const { stepMin, soonestMin } = r;
   const at = Date.parse(newest ?? "");
   if (soonestMin == null || !Number.isFinite(at)) return null;
   const due = at + (stepMin + soonestMin) * 60_000 - now;
@@ -176,7 +178,7 @@ export function intlFrame(r: IntlRadar, time: string): RadarFrame {
   // The services know their times to the second only: "…:00.000Z" gets an error in place of a picture.
   const iso = new Date(time).toISOString().replace(".000Z", "Z");
   return {
-    id: `intl-${r.id}${r.cut ? "-cut" : ""}-${iso}`,
+    id: `intl-${r.id}${r.whole ? "-cut" : ""}-${iso}`,
     time: Date.parse(iso),
     tileUrl: r.tileUrl(iso),
     maxzoom: r.maxzoom,
@@ -239,23 +241,26 @@ function become(state: FarState) {
   far = state;
   for (const tell of listeners) tell();
 }
-/** For intl-load.ts and intl-far.ts. */
-export function addRadars(more: Partial<typeof INTL_RADARS>) {
+let look: ((view: readonly number[]) => void) | undefined;
+/** For intl-load.ts and intl-far.ts. `then` is told of every view that's asked about from now on. */
+export function addRadars(more: Partial<typeof INTL_RADARS>, then?: typeof look) {
+  look = then;
   Object.assign(INTL_RADARS, more);
   become("here");
 }
 const FAR_AGAIN_MS = 20_000;
 let asking = false;
-/** Gets the others, and keeps trying. */
-export function wantFar() {
+/** Gets the others for a view outside, and keeps trying. */
+export function wantFar(view: readonly number[]) {
+  if (far === "here") look?.(view);
   if (asking || far === "here") return;
   asking = true;
   if (far === "no") become("loading");
-  import("./intl-load").then((m) => m.arrive()).catch(() => {
+  import("./intl-load").then((m) => m.arrive(view)).catch(() => {
     become("failed");
     setTimeout(() => {
       asking = false;
-      wantFar();
+      wantFar(view);
     }, FAR_AGAIN_MS);
   });
 }
