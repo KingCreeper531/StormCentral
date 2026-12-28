@@ -234,10 +234,10 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
     text("watername_lake", "water", 7, undefined, all(isPoint, ["has", "name"], not(is("kind", "ocean", "sea", "swimming_pool", "fountain"))), { ...water, "text-size": zoom(7, 10, 14, 12, 17, 14) }, c.waterName, wet),
     text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", "park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place),
-    { ...text("road_number", "roads", 7.5, 16, all(["has", "shield_text"], is("kind", "highway"), not(link), STATEWIDE, ["any", is("network", "US:I"), [">=", ["zoom"], 9]]), {
+    { ...text("road_number", "roads", 7.5, 16, all(["has", "shield_text"], ["any", is("kind", "highway"), is("kind_detail", "trunk", "primary")], not(link), STATEWIDE, ["any", is("network", "US:I"), all(is("network", "US:US"), [">=", ["zoom"], 8]), all(is("kind", "highway"), [">=", ["zoom"], 9]), [">=", ["zoom"], 10]]), {
       "symbol-placement": "line", "symbol-spacing": 420, "text-rotation-alignment": "viewport", "icon-rotation-alignment": "viewport", "text-padding": 24, "icon-padding": 24,
-      "text-field": ["case", is("network", "US:I"), ["concat", "I-", get("shield_text")], is("network", "US:US"), ["concat", "US ", get("shield_text")], get("shield_text")],
-      "text-font": BOLD, "text-size": zoom(7.5, 9, 14, 10), "icon-image": "plate", "icon-text-fit": "both", "icon-text-fit-padding": [1, 3, 1, 3],
+      "text-field": get("shield_text"), "symbol-sort-key": ["match", get("network"), "US:I", 0, "US:US", 1, 2],
+      "text-font": BOLD, "text-size": zoom(7.5, 9, 14, 10), "icon-image": ["match", get("network"), "US:I", "interstate", "US:US", "us", "plate"], "icon-text-fit": "both", "icon-text-fit-padding": [1, 3, 1, 3],
     }, c.plateName, { "text-halo-width": 0, "icon-color": c.plate }) },
     text("place_suburb", "places", 12, 17, is("kind", "neighbourhood", "macrohood"), { "text-size": zoom(12, 9.5, 16, 12.5), "text-letter-spacing": 0.05, "text-transform": "uppercase", "text-padding": 6 }, c.suburb, overRain),
     // Single farms and named spots only close in: Norway has dozens to a valley.
@@ -265,7 +265,7 @@ export function ownStyle({ look, lang, origin }: OwnStyle): StyleSpecification {
   return {
     version: 8,
     name: `Storm Central ${look}`,
-    sprite: `${origin}${FONT_FOLDER}/marks`,
+    sprite: `${origin}${FONT_FOLDER}/marks-2`,
     "font-faces": Object.fromEntries(Object.entries(FONT_FILES).map(([name, font]) => [name, Object.entries(LETTERS).map(([letters, range]) => ({ url: file(font, letters), "unicode-range": range }))])),
     sources: {
       [MAP_SOURCE]: { type: "vector", tiles: ["own-map://map/{z}/{x}/{y}"], minzoom: 0, maxzoom: MAP_MAX_ZOOM, attribution: OSM_CREDIT },

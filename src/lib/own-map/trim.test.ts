@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, placeNamesOfOurOwn, type BaseLayer } from "../map/style";
 import { pointAt, pointOf, readTile, writeTile, type Feature, type Kind, type Props } from "./mvt";
 import { GREENS, OWN_LOOKS, ownStyle } from "./style";
-import { isFree, trimHouses, trimTile } from "./trim";
+import { isFree, numberOf, trimHouses, trimTile } from "./trim";
 
 const shape = Uint8Array.of(9, 50, 34);
 const feature = (type: Kind, props: Props): Feature => ({ type, props, shape });
@@ -153,5 +153,23 @@ describe("the style", () => {
     expect(kinds.lastIndexOf(false)).toBeLessThan(kinds.indexOf(true));
     // The person's settings know every layer.
     expect(basemapOps(s.layers as unknown as BaseLayer[], DEFAULT_MAP_STYLE, { dark: false, satellite: false })).toHaveLength(s.layers.length);
+  });
+});
+
+describe("a road's number", () => {
+  const number = (props: Props) => Object.values(numberOf(props) ?? {}).reverse().join(" ");
+  it("is the first US highway's where several share the road, and there where only the reference has it", () => {
+    expect(number({ shield_text: "160", network: "US:US", ref: "US 54;US 160" })).toBe("US:US 54");
+    expect(number({ ref: "US 54" })).toBe("US:US 54");
+    expect(number({ shield_text: "231", network: "US:US:Business", ref: "US 31W;US 231 Business" })).toBe("US:US 31W");
+    expect(number({ shield_text: "70", network: "US:I", ref: "I 70;US 40" })).toBe("US:I 70");
+    expect(number({ shield_text: "96", network: "US:KS", ref: "K 96" })).toBe("US:KS 96");
+  });
+  it("is none for a business loop, a county's road and a road without one", () => {
+    expect(([{ shield_text: "68", network: "US:US:Business", ref: "US 68 Business" }, { shield_text: "611", network: "US:FL:Pinellas", ref: "CR 611" }, { name: "Main Street" }] as Props[]).map(numberOf)).toEqual([null, null, null]);
+  });
+  it("comes with the US highways from zoom 8 and with the states' from zoom 10", () => {
+    const at = (z: number, network: string) => readTile(trimTile(writeTile([{ name: "roads", extent: 4096, features: [{ type: 2, shape: Uint8Array.of(9, 50, 34, 10, 2, 2), props: { kind: "major_road", kind_detail: "trunk", shield_text: "7", network } }] }]), z))[0]!.features[0]!.props.shield_text;
+    expect([at(7, "US:US"), at(8, "US:US"), at(9, "US:KS"), at(10, "US:KS")]).toEqual([undefined, "7", undefined, "7"]);
   });
 });

@@ -12,6 +12,26 @@ const towns = new Set(TOWNS);
 const POIS = new Set(["park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"]);
 const MAIN = new Set(["primary", "trunk", "secondary", "tertiary"]);
 
+/**
+ * A road's number as its plate has it. Where two highways share a road the world's map has the number of just one, and
+ * on some stretches none, while `ref` has all of them ("US 54;US 160"): the first US highway in it is what people call
+ * the road. An interstate's number stays. A business loop or a county's road (US:US:Business, US:FL:Pinellas) has none.
+ */
+export function numberOf(p: Props): { shield_text: string; network: string } | null {
+  const network = String(p.network ?? "");
+  const text = String(p.shield_text ?? "");
+  if (network === "US:I" && text) return { shield_text: text, network };
+  for (const ref of String(p.ref ?? "").split(";")) {
+    const us = /^\s*US[ -]?(\d+[A-Z]?)\s*$/.exec(ref);
+    if (us) return { shield_text: us[1]!, network: "US:US" };
+  }
+  // Today's rule for the rest: also a motorway's abroad, whose network is as short.
+  return text && network && network.length <= 5 ? { shield_text: text, network } : null;
+}
+
+/** From which zoom on a number is drawn: the interstates', then the US highways', then the rest. */
+const firstZoom = (network: string, motorway: boolean) => (network === "US:I" ? 7 : network === "US:US" ? 8 : motorway ? 9 : 10);
+
 const NAMES = ["name", "name:en", "name:es", "script"];
 type Rule = (p: Props, z: number, type: Feature["type"]) => readonly string[] | null;
 
@@ -39,7 +59,8 @@ const RULES: Record<string, Rule> = {
     const named = kind === "highway" || detail === "primary" || detail === "trunk" ? z >= 12 : MAIN.has(detail) && z >= 13;
     if (named) own.push("name");
     // The highways' numbers.
-    if (kind === "highway" && p.shield_text && String(p.network ?? "none at all").length <= 5 && z >= 7 && (p.network === "US:I" || z >= 9)) own.push("shield_text", "network");
+    const number = numberOf(p);
+    if (number && (kind === "highway" || detail === "trunk" || detail === "primary") && z >= firstZoom(number.network, kind === "highway")) own.push("shield_text", "network");
     return own;
   },
   // Our own houses come from Overture, from zoom 14.
@@ -102,7 +123,7 @@ export function trimTile(tile: Uint8Array, z: number, below: readonly { dx: numb
     const features: Feature[] = [];
     for (const f of l.features) {
       const keys = rule(f.props, z, f.type);
-      if (keys) features.push({ type: f.type, shape: f.shape, props: pick(f.props, keys) });
+      if (keys) features.push({ type: f.type, shape: f.shape, props: pick(l.name === "roads" ? { ...f.props, ...numberOf(f.props) } : f.props, keys) });
     }
     return { ...l, features };
   });
