@@ -186,6 +186,16 @@ def main():
     far = shapes(names, range(len(names)), n, o, arcs, rings, FAR["scale"])
     boxes = [[round(float(v), 4) for v in b] for b in shapely.bounds(whole)]
     head = json.dumps({"sources": now, "names": names, "keys": [sorted(keys.get(x, ())) for x in names], "boxes": boxes, "chunkOf": [chunk_of[i] for i in range(len(names))]}, separators=(",", ":")).encode()
+    # A file that's half there would take the zones off the map without anybody noticing.
+    if (DATA / "zones.gz").exists():
+        old = gzip.decompress((DATA / "zones.gz").read_bytes())
+        before = json.loads(old[4 : 4 + struct.unpack(">I", old[:4])[0]])["names"]
+        gone = sorted(set(before) - set(names))
+        say(f"{len(set(names) - set(before))} zones are new, {len(gone)} no longer there: {' '.join(gone[:40])}")
+        for letter in "ZCFM":
+            had = sum(n[0] == letter for n in before)
+            if sum(n[0] == letter for n in gone) > max(10, had * 0.1):
+                raise SystemExit(f"more than a tenth of the zones {letter} would be gone: look at the files first")
     # The files' folder is named after everything there is, so what's under an address never changes.
     build = hashlib.sha1(b"".join([head, far, *files])).hexdigest()[:10]
     head = json.dumps({"build": build, **json.loads(head)}, separators=(",", ":")).encode()

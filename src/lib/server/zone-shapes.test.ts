@@ -7,6 +7,7 @@ import { setZoneFinder } from "../feeds/zone-finder";
 import { distanceToEdgeKm, geometryContains, type PolygonalGeometry } from "../geo";
 import { outlineOf, reader, readShapes } from "../zones/format";
 import { partsOf } from "../zones/parts";
+import sources from "../zones/data/sources.json";
 import samples from "../zones/fixtures/rows.json";
 import { zonesFrom } from "./zone-shapes";
 
@@ -18,7 +19,10 @@ const ROOT = path.resolve(import.meta.dirname, "../../..");
 const file = gunzipSync(readFileSync(path.join(ROOT, "src/lib/zones/data/zones.gz")));
 const close = (build: string, n: number) => new Uint8Array(readFileSync(path.join(ROOT, "public/zones", build, `${n}.bin`)));
 const book = zonesFrom(file, close);
-const rows = samples as { zone: string; geometry: { type: "Polygon" | "MultiPolygon"; coordinates: never } }[];
+/** Once the shapes are made anew from later files (workflow "Zone shapes"), a zone of those rows may be another by now. */
+const SAME_FILES = sources["8"] === "z_16ap26" && sources["2"] === "c_16ap26" && sources["9"] === "fz16ap26" && sources["5"] === "mz16ap26" && sources["6"] === "oz16ap26";
+const all = samples as { zone: string; geometry: { type: "Polygon" | "MultiPolygon"; coordinates: never } }[];
+const rows = SAME_FILES ? all : all.filter((r) => book.names.includes(r.zone) && book.find(r.geometry) !== null);
 /** Zones of different files can be the very same area. */
 const sameArea = (a: number, name: string) => {
   const b = book.names.indexOf(name);
@@ -35,6 +39,7 @@ describe("which zone a row of the hazard map is", () => {
     length.writeUInt32BE(text.length);
     const unnoted = zonesFrom(Buffer.concat([length, text, file.subarray(4 + n)]), close);
     expect(rows.length).toBeGreaterThan(20);
+    if (SAME_FILES) expect(rows).toHaveLength(all.length);
     for (const r of rows)
       for (const b of [book, unnoted]) {
         const zone = b.find(r.geometry);
@@ -58,8 +63,8 @@ describe("which zone a row of the hazard map is", () => {
   it("counts only for the very same outline once the service has other files than ours", () => {
     const b = zonesFrom(file, close);
     const noted = rows.filter((r) => b.find(r.geometry) !== null);
-    expect(b.now({ 8: "z_16ap26", 2: "c_16ap26", 9: "fz16ap26", 5: "mz16ap26", 6: "oz16ap26" })).toBe(false);
-    expect(b.now({ 8: "z_10mr27", 2: "c_10mr27", 9: "fz10mr27", 5: "mz10mr27", 6: "oz10mr27" })).toBe(true);
+    expect(b.now(sources)).toBe(false);
+    expect(b.now({ 8: "z_other", 2: "c_other", 9: "fz_other", 5: "mz_other", 6: "oz_other" })).toBe(true);
     const still = noted.filter((r) => b.find(r.geometry) !== null);
     // Most rows are, corner for corner, what was noted; a changed zone would not be.
     expect(still.length).toBeGreaterThan(5);

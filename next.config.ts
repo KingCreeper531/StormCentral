@@ -208,8 +208,11 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_PUSH_WEB: !isStaticExport && process.env.PUSH_WEB === "on" && process.env.PUSH_WATCH === "send" ? "on" : "",
     NEXT_PUBLIC_GITHUB_REPO: process.env.GITHUB_REPOSITORY ?? "",
   },
-  // Our own place search reads its three files from the disk (lib/server/place-search).
-  outputFileTracingIncludes: Object.fromEntries(["/api/places", "/api/places/names", "/api/posts"].map((r) => [r, ["src/lib/place-search/data/*"]])),
+  // Our own place search reads its three files from the disk (lib/server/place-search), and the hazard map its zones (server/zone-shapes).
+  outputFileTracingIncludes: {
+    ...Object.fromEntries(["/api/places", "/api/places/names", "/api/posts"].map((r) => [r, ["src/lib/place-search/data/*"]])),
+    ...(target === "desktop" && { "/api/hazards": ["src/lib/zones/data/*"] }),
+  },
   // Vercel always talks to a remote (Turso) database through the web client
   // (lib/db/client), so the native SQLite driver, two Linux builds of ~10 MB
   // each, stays out of every function. Function size counts toward Vercel's
