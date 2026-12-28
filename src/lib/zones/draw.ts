@@ -143,7 +143,8 @@ const paint: Painter["paint"] = (all, plain) => {
     made.set(a.id, { key, features });
     return features.filter(hasShape);
   });
-  for (const id of made.keys()) if (!still.has(id)) made.delete(id);
+  // (Not after a call without any: that was for some of the map's alerts only.)
+  if (still.size) for (const id of made.keys()) if (!still.has(id)) made.delete(id);
   return out.reverse().flat();
 };
 const KINDS = ["", "w:", "e:"];

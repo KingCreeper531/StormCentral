@@ -1,5 +1,6 @@
 import type { Feature } from "geojson";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { floodFeatures } from "@/components/map/layers/flood-ticks";
 import { warningFeatures } from "@/components/map/layers/warnings-style";
 import { alertCategory, baseRank, HAZARD_COLORS } from "../alerts";
 import type { WeatherAlert } from "../api/types";
@@ -131,6 +132,17 @@ describe("area alerts on the map", () => {
     const list = [alert("Wind Advisory", [1, 2], 14), alert("Flood Watch", [2], 24)];
     const [a, b] = [warningFeatures(list), warningFeatures([...list, alert("Freeze Watch", [3], 20)])];
     for (const f of a.features) expect(b.features.find((g) => g.properties!.id === f.properties!.id)!.geometry).toBe(f.geometry);
+  });
+
+  it("stay the same objects also after the map's flash flood ticks were drawn, which are for some of the alerts only", () => {
+    const flood = { ...alert("Flash Flood Warning", [], 80), category: "warning", area: false, geometry: { type: "Polygon", coordinates: [[[0, 0], [0.1, 0], [0.1, 0.1], [0, 0]]] } } as unknown as WeatherAlert;
+    const list = [alert("Wind Advisory", [1, 2], 14), flood, alert("Flash Flood Warning", [3], 80)];
+    const before = warningFeatures(list);
+    expect(floodFeatures(list).features.map((f) => f.properties!.look)).toEqual(["storm"]);
+    const after = warningFeatures([...list]);
+    const areas = before.features.filter((f) => f.properties!.look !== "storm");
+    expect(areas.length).toBeGreaterThan(1);
+    for (const f of areas) expect(after.features.find((g) => g.properties!.id === f.properties!.id)!.geometry).toBe(f.geometry);
   });
 
   it("keep the country's shapes when those for close up can't be had, and ask for what's in view only", async () => {

@@ -120,7 +120,8 @@ function DroneMode() {
       const clearance = ceiling?.baseM != null ? ceiling.baseM - altitudeM : null;
       // No green hour under a warning, nor while nobody can say whether one is on.
       // One right beside the place counts for now.
-      const against = standsAgainst(alerts, known && !(doubt && time <= now), time, time + 3_600_000, now);
+      const sure = known && !(doubt && time <= now);
+      const against = standsAgainst(alerts, sure && !sea.asking && !sea.unknown, time, time + 3_600_000, now);
       // An advisory only where the forecast's own figures don't say it already, or it has none.
       const fine = (...keys: string[]) => scored.factors.every((x) => !keys.includes(x.key) || x.status === "go" || x.unknown);
       const from = Math.max(time, now);
@@ -133,7 +134,7 @@ function DroneMode() {
             key: "warnings",
             label: t("Official warnings"),
             status: against?.level === "stop" ? "no-go" : "caution",
-            detail: words ? words : [doubt, checked].filter(Boolean).join(". "),
+            detail: words ? words : sure ? t(sea.asking ? "Checking the water's warnings." : "We can't check the warnings for the water right now.") : [doubt, checked].filter(Boolean).join(". "),
           })
         : scored;
       const result = {
@@ -150,7 +151,7 @@ function DroneMode() {
       };
       return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result };
     });
-  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t, alerts, known, doubt, checked, say, gales, sea.farther, loc.name]);
+  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t, alerts, known, doubt, checked, say, gales, sea.farther, sea.asking, sea.unknown, loc.name]);
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;
   if (!f || !hours.length)
