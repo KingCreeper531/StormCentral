@@ -3,6 +3,8 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
+import { firstPlace, type Where } from "@/lib/first-place";
+import { translator } from "@/lib/i18n/core";
 import { WarningSquares } from "./warning-squares";
 
 const NOW = Date.parse("2026-12-23T22:40:00Z");
@@ -13,8 +15,9 @@ const alert = (id: string, more: Partial<WeatherAlert>): WeatherAlert => ({
 });
 const none = { tornadoes: 0, maxHailIn: null, maxWindMph: null, reports: [] } as unknown as AlertReports;
 const two = { ...none, reports: [{}, {}] } as unknown as AlertReports;
+const where: Where = (a) => [firstPlace(a, { lat: 35, lon: -97 }, translator("en"))];
 const words = (items: WeatherAlert[], reports: AlertReports) =>
-  renderToString(createElement(WarningSquares, { items, reportsFor: () => reports, selectedId: null, onSelect: () => {}, now: NOW, timeZone: "America/Chicago", emptyTitle: "" }))
+  renderToString(createElement(WarningSquares, { items, reportsFor: () => reports, selectedId: null, onSelect: () => {}, now: NOW, timeZone: "America/Chicago", emptyTitle: "", where }))
     .replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 describe("the warning squares", () => {
@@ -31,5 +34,10 @@ describe("the warning squares", () => {
   });
   it("add the state to forecast zones, which come without", () => {
     expect(words([alert("b", { event: "Special Weather Statement", areaDesc: "Johnston; Bryan", states: ["OK"] })], none)).toContain("Johnston, OK");
+  });
+  it("say how far one is that isn't over the place, in words a screen reader has too", () => {
+    const say = (away: string | false) => renderToString(createElement(WarningSquares, { items: [alert("a", {})], reportsFor: () => none, selectedId: null, onSelect: () => {}, now: NOW, timeZone: "America/Chicago", emptyTitle: "", where: () => ["Santa Rosa, FL and 1 more", away] as [string, string | false] })).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(say("12 mi away")).toMatch(/Santa Rosa, FL and 1 more 12 mi away 50 min left/);
+    expect(say(false)).not.toContain("away");
   });
 });
