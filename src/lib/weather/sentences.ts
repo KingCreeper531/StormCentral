@@ -15,7 +15,7 @@ import type { Translator } from "../i18n/core";
 import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
 import { atHour, oneStop } from "./say-time";
 import { hourSpan } from "./say-hours";
-import { convertTemp, formatters, type UnitPrefs } from "./units";
+import { convertDistanceKm, convertTemp, formatters, type UnitPrefs } from "./units";
 import { worse } from "./now-word";
 import { dayFmtIn } from "./view";
 import { measuredNow } from "./day-view";
@@ -488,13 +488,24 @@ function chanceOfAll(f: Forecast, now: number, list: readonly Hour[], chance: nu
 /** So many letters of a heading with ice, thunder or heavy snow in it are five lines on a phone 320 pixels wide. */
 const ROOM = 110;
 
+/** "Light snow at Harrisburg airport, 6 mi away, 18 min ago.": what an airport nearby has, where nothing falls by the forecast. */
+function reportedAt(f: Forecast, { t, units, now }: Say): string | null {
+  const r = f.current.reported;
+  if (!r) return null;
+  const v = { what: t(r.what), town: r.town ?? "", distance: `${Math.max(1, Math.round(convertDistanceKm(r.km, units.distance)))}\u00a0${units.distance}`, n: Math.max(1, Math.round((now - r.at) / MIN)) };
+  return r.town ? t("{what} at {town} airport, {distance} away, {n} min ago.", v) : t("{what} at an airport {distance} away, {n} min ago.", v);
+}
+
 /** The heading of a day without a warning: "Dry and sunny all day. 72° by 3 PM.", "70% chance of rain from about 4 PM. 72° by 3 PM." */
-export function quietHeading(f: Forecast, say: Say): string | null {
+export function quietHeading(f: Forecast, asked: Say): string | null {
+  const there = reportedAt(f, asked);
+  // Whatever it says of the hours to come: not that they're dry.
+  const say = there ? { ...asked, noDry: true } : asked;
   const { t, now } = say;
-  if (hourNow(f, now) < 0) return null;
+  if (hourNow(f, now) < 0) return there;
   const { night, morning, end } = period(f, now);
   const list = hours(f, now, end);
-  if (!list) return null;
+  if (!list) return there;
 
   let first: string | null = null;
   /** Ice, thunder or heavy snow to come. */
@@ -530,12 +541,14 @@ export function quietHeading(f: Forecast, say: Say): string | null {
       else first = littleSentence(f, say, night, morning, end, list);
     }
   }
+  // A smaller chance beside a report of now says nothing.
+  if (there) first = first && (dangers.length || wet || firstRain(f, now, list, end) || (chanceFrom(f, now, list) ?? 0) >= LIKELY) ? `${there} ${first}` : there;
   if (first == null) return null;
   // The night's low can come after 6 AM: the same window as `tonightLow`.
   const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
   const said = [oneStop(first), temp].filter(Boolean).join(" ");
   // The first screen of a small phone has room for so much: the danger stays, the temperature goes.
-  return (dangers.length && said.length > ROOM ? oneStop(first) : said) || null;
+  return ((dangers.length || there) && said.length > ROOM ? oneStop(first) : said) || null;
 }
 
 /** Up to when "today" or "tonight" reaches (ms); null for a forecast that doesn't have now. */

@@ -275,7 +275,7 @@ describe("readingWords", () => {
     const airport = (falls: string | undefined, name: string, km: number): NearestReport | null =>
       falls === undefined ? null : { airport: { id: name, town: town === null ? null : name, lat: 47, lon: -92, at: 0, falls }, km, deg: 2, minutes, falls: falls ? fallingIn(falls) : null };
     const [near, other] = [airport(reports, "Duluth", 19), airport(behind, "Cloquet", 34)];
-    const airports = { nearest: near, ice: [near, other].find((a) => isIce(a?.falls)) ?? null };
+    const airports = { falling: [], nearest: near, ice: [near, other].find((a) => isIce(a?.falls)) ?? null };
     return readingWords({ ...base, faint: !r.nearest, over, ...r }, { clock, ageMin: 0, temp: TEMP[kind], airports, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang), ...how });
   };
   const at = (...a: Parameters<typeof all>) => all(...a).text;

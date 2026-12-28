@@ -15,6 +15,7 @@ import { dailyPage } from "@/lib/daily-page";
 import { keepView } from "@/lib/keep-view";
 import { withDayChances } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
+import { REPORT_MS } from "@/lib/weather/now-word";
 import { nwsReady } from "@/lib/forecast-load";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
@@ -77,7 +78,10 @@ export function DailyMode() {
   // Our own storm tracking leads only where it's part of the opening; moved down the page, it's shown there.
   const model = useOpening({ estimate: !editing && page.top.has("storms") });
   const storm = leads(model);
-  const unsure = useDoubt(model);
+  const doubt = useDoubt(model);
+  // An airport nearby has rain or snow that the forecast doesn't: nothing on the page says that it's dry, as long as the report counts.
+  const reported = f?.current.reported;
+  const unsure = reported ? Math.max(doubt ?? 0, reported.at + REPORT_MS) : doubt;
   useFrameTone(editing ? "frame" : model.tone);
 
   // Offline, the request waits for the connection instead of failing.

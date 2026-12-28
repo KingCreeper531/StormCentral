@@ -169,7 +169,8 @@ export function QuietHero({ f, now, asking, className }: Opens) {
   const say = useSay(now);
   const c = f.current;
   const d = todayIndex(f, now);
-  const sky = t(describeCode(c.code).label);
+  // No "Clear" over an airport's snow.
+  const sky = c.reported && (c.code ?? 0) < 3 ? "" : t(describeCode(c.code).label);
   const heading = quietHeading(f, say);
   const example = useExampleTitle();
   // The question has it too, until it's closed.
@@ -191,7 +192,7 @@ export function QuietHero({ f, now, asking, className }: Opens) {
         {!((say.noDry || asking) && (c.code ?? 0) < 50) && <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-[min(2rem,11cqi)] w-[min(8.1875rem,45cqi)] in-data-[icons=dot]:top-2 in-data-[icons=dot]:-right-1 in-data-[icons=dot]:w-[min(6rem,33cqi)] md:[@media(max-height:499px)]:-right-6 md:[@media(max-height:499px)]:w-[6.5rem]" />}
       </div>
       <p className="mt-3.5 text-base leading-[1.3125rem] text-ink-2 md:mt-[1.625rem] md:text-[1.0625rem] md:[@media(max-height:499px)]:mt-3 md:leading-[1.4375rem]">
-        {c.feelsLike == null ? (heading || say.noDry) && sky : heading || say.noDry ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
+        {c.feelsLike == null ? (heading || say.noDry) && sky : sky && (heading || say.noDry) ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
       {(example || heading || !say.noDry) && <div className="@container">
         <h1 className="mt-0.5 mb-3 text-[min(1.6875rem,var(--word))] leading-[1.185] font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[min(1.75rem,var(--word))] md:leading-[1.286] xl:text-[min(1.875rem,var(--word))] xl:leading-[1.2]" style={longest(example ?? heading ?? sky)}>

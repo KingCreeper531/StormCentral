@@ -27,8 +27,8 @@ export const NOW_KM = 60;
 const NEAR_KM = 40;
 /** Up to an hour old a report is nearly as good as a new one (counted). */
 const OLDEST_MS = 60 * 60_000;
-/** Freezing rain is told a little longer, with its age: airports report every hour, a few minutes late. */
-const OLDEST_ICE_MS = 75 * 60_000;
+/** What's told with its age is told a little longer: airports report every hour, a few minutes late, and between two reports of snow the page would say "dry". */
+const OLDEST_AGED_MS = 75 * 60_000;
 /** A clock may be a little off. A report from further ahead isn't one. */
 export const AHEAD_MS = 10 * 60_000;
 /** So many airports are asked for freezing rain: the nearest alone told of it at 59 of 185 places that had some, three at 78. */
@@ -69,6 +69,8 @@ export interface ReportsNear {
   nearest: NearestReport | null;
   /** The nearest with freezing rain or drizzle, of the three nearest. */
   ice: NearestReport | null;
+  /** All where something falls, the nearest first. */
+  falling: NearestReport[];
 }
 
 export const isIce = (falls: WxGroup | null | undefined) => falls?.descriptor === "FZ";
@@ -80,7 +82,7 @@ export function reportsNear(airports: readonly AirportNow[] | undefined, p: LatL
       const groups = airport.falls.split(" ").flatMap((token) => fallingIn(token) ?? []);
       return { airport, km: haversineKm(p, airport), deg: bearingDeg(p, airport), minutes: Math.max(0, (now - airport.at) / 60_000), falls: groups.find(isIce) ?? groups[0] ?? null };
     })
-    .filter(({ airport, km }) => km <= NEAR_KM && now - airport.at <= OLDEST_ICE_MS && airport.at - now <= AHEAD_MS)
+    .filter(({ airport, km }) => km <= NEAR_KM && now - airport.at <= OLDEST_AGED_MS && airport.at - now <= AHEAD_MS)
     .sort((a, b) => a.km - b.km);
-  return { nearest: near.find((r) => now - r.airport.at <= OLDEST_MS) ?? null, ice: near.slice(0, ICE_OF).find((r) => isIce(r.falls)) ?? null };
+  return { nearest: near.find((r) => now - r.airport.at <= OLDEST_MS) ?? null, falling: near.filter((r) => r.falls), ice: near.slice(0, ICE_OF).find((r) => isIce(r.falls)) ?? null };
 }
