@@ -122,6 +122,23 @@ it("isn't replaced by a late answer for the place left", async () => {
   expect(kept()).toBe("41.5: Flash Flood Warning");
 });
 
+it("has home's new tornado warning as soon as somebody is back home, with or without a signal", async () => {
+  for (const back of [() => ({ ms: 500, body: TOR }), failing]) {
+    await lookAway(FAR);
+    nws = back;
+    if (back === failing) server = failing;
+    open(A);
+    await run(0.01);
+    expect([shown(A), reopened(A)]).toEqual(["Tornado Warning", "Tornado Warning"]);
+    await run(120);
+    expect(reopened(A)).toBe("Tornado Warning");
+    client.clear();
+    stopSoon();
+    NOW += 86_400_000;
+    vi.setSystemTime(NOW);
+  }
+});
+
 it("has it again within seconds before the quicker questions' code is there", async () => {
   await lookAway(FAR);
   stopSoon();
@@ -129,6 +146,39 @@ it("has it again within seconds before the quicker questions' code is there", as
   open(A);
   await run(1);
   expect(reopened(A)).toBe("Tornado Warning");
+});
+
+it.each([6, 90])("has the warning home had before, after %d seconds at another place and back without a signal", async (away) => {
+  nws = (pt) => ({ ms: 200, body: pt.startsWith("35") ? TOR : NONE });
+  server = oursWith();
+  open(A);
+  await run(5);
+  stopSoon = askSooner(client);
+  open(FAR);
+  await run(away);
+  nws = server = failing;
+  open(A);
+  const at = Date.now();
+  await run(1);
+  expect(reopened(A)).toBe("Tornado Warning");
+  // As old as it is. (Within a minute the feed gives its own copy once more.)
+  if (away > 60) expect((JSON.parse(storage["stormcentral:warnings"]!) as { at: number }).at).toBeLessThanOrEqual(at - away * 1000);
+  await run(300);
+  expect(reopened(A)).toBe("Tornado Warning");
+});
+
+it("keeps what the place just left knew of this one: its newer warning holds both", async () => {
+  nws = (pt) => ({ ms: 200, body: pt.startsWith("35.220") ? NONE : TOR });
+  server = oursWith();
+  open(A);
+  await run(5);
+  stopSoon = askSooner(client);
+  open(NEAR);
+  await run(6);
+  nws = server = failing;
+  open(A);
+  await run(1);
+  expect([shown(A), reopened(A)]).toEqual(["Tornado Warning", "Tornado Warning"]);
 });
 
 /** B was open ten minutes ago and its new question hangs; home's own answer comes late, and its warning's outline holds B too. */

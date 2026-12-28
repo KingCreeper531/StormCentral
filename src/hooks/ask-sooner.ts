@@ -8,9 +8,10 @@ import { trueNow } from "@/lib/feeds/true-time";
 import { isExample } from "@/lib/first-visit";
 import type { LatLon } from "@/lib/geo";
 import type { StormEtaResponse } from "@/lib/storm-eta";
-import { OLD_MS } from "@/lib/warnings-age";
+import { keepWarnings, keptKey } from "@/lib/kept-warnings";
+import { knownAt, OLD_MS } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
-import { askLocalAlerts, putLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
+import { askLocalAlerts, knownAlerts, putLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
 
 /*
  * The page asks for the place's warnings once a minute. Where a storm may be near, a new one mustn't wait that long: under
@@ -50,6 +51,20 @@ export function stormNear(own: AlertsResponse, storms: { data?: Pick<StormEtaRes
   if (inEffect(own.alerts, now).some((a) => isStormWatch(a) || STORM_WARNINGS.some((event) => event === a.event))) return true;
   const { data, dataUpdatedAt = 0 } = storms ?? {};
   return !!data && Date.now() - dataUpdatedAt < STORMS_MS && (data.storms.length > 0 || !!data.over);
+}
+
+/**
+ * The device keeps what the page shows of the open place. Back at one that has an answer, it does so at once, with the age
+ * of that answer: without a signal no other comes. And where another place's newer list has a warning that holds this
+ * one too, the place's own mustn't take it away.
+ */
+function keepShown(client: QueryClient, loc: LatLon) {
+  const key = qk.localAlerts(loc);
+  const own = client.getQueryState<AlertsResponse>(key);
+  if (!own?.data) return;
+  const { alerts } = own.data;
+  const { here } = knownAlerts(client, loc);
+  if (keptKey !== `${key}` || here.length !== alerts.length || here.some((a) => !alerts.includes(a))) keepWarnings(key, knownAt(own), { ...own.data, alerts: here });
 }
 
 export function askSooner(client: QueryClient): () => void {
@@ -163,6 +178,8 @@ export function askSooner(client: QueryClient): () => void {
       // Put there, it starts the page's minute anew just the same: nobody is to wait longer for that.
       if (e.action.manual) owed ??= minute + MINUTE_MS > Date.now() ? minute + MINUTE_MS : null;
       else [minute, owed] = [Date.now(), null];
+      // Once the answer itself is noted.
+      queueMicrotask(() => here() === loc && keepShown(client, loc));
     }
     if (name === "alerts" && scope === "local" && e.action.type === "error" && !(e.action.error instanceof HttpError)) lineWas();
     if (name === "stormEta" || (name === "alerts" && scope === "local")) plan();
@@ -170,6 +187,8 @@ export function askSooner(client: QueryClient): () => void {
   const place = useAppStore.subscribe((s, was) => {
     if (s.location === was.location && s.hydrated === was.hydrated) return;
     [minute, owed] = [0, null];
+    const loc = here();
+    if (loc && s.location !== was.location) keepShown(client, loc);
     plan();
   });
   document.addEventListener("visibilitychange", seen);
