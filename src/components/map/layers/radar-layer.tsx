@@ -55,6 +55,7 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
       tileFadeMs: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TILE_FADE_MS,
       onStatus: (s) => statusCb.current(s),
       weak: weakLine,
+      views: true,
     });
     mgr.current = m;
     const back = () => m.retry();
