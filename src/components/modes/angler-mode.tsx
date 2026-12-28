@@ -15,7 +15,7 @@ import { anglerModel } from "@/lib/weather/hourly-scores";
 import { currentHourIndex, fmtIn } from "@/lib/weather/view";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow } from "@/lib/opening";
-import { standsAgainst, warnedBetween } from "@/lib/warned-hours";
+import { advisedBetween, standsAgainst, warnedBetween } from "@/lib/warned-hours";
 import { cn } from "@/lib/utils";
 import { useForecast } from "@/hooks/queries";
 import { useRivers } from "@/hooks/later-queries";
@@ -82,9 +82,13 @@ function AnglerMode() {
   // The index is about the fish. Whether to be out there, the warnings above this page say.
   const { opening, known, asking, unanswered, doubt, checked, say } = useOpening({ estimate: false });
   const against = standsAgainst(opening.alerts, known, now, now + 24 * 3_600_000, now);
+  const advisory = against ? undefined : advisedBetween(opening.alerts, "water", now, now + 24 * 3_600_000, now);
   const row = against?.alert && alertRow(against.alert, say);
-  const danger = row
-    ? t(against!.level === "stop" ? "{warning}: stay off the water." : "{warning}: storms are likely, so be careful on the water.", { warning: [row.name, row.until].filter(Boolean).join(" ") })
+  const named = (r: ReturnType<typeof alertRow>) => [r.name, r.until].filter(Boolean).join(" ");
+  const danger = advisory
+    ? t("{warning}: it can be dangerous on the water and along the shore.", { warning: named(alertRow(advisory, say)) })
+    : row
+    ? t(against!.level === "stop" ? "{warning}: stay off the water." : "{warning}: storms are likely, so be careful on the water.", { warning: named(row) })
     : against && (!asking && !unanswered ? t("{warning}: stay off the water.", { warning: doubt! }) : [`${doubt}.`, unanswered && t("Before you go out on the water, look elsewhere whether a warning is on."), checked].filter(Boolean).join(" "));
 
   const sites = rivers.data?.sites ?? NO_SITES;

@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { useForecast } from "@/hooks/queries";
 import { useGnss, useSpaceWeather } from "@/hooks/later-queries";
 import { alertRow } from "@/lib/opening";
-import { standsAgainst } from "@/lib/warned-hours";
+import { advisedBetween, standsAgainst } from "@/lib/warned-hours";
 import { useOpening } from "@/hooks/use-opening";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
@@ -109,12 +109,16 @@ function DroneMode() {
       // No green hour under a warning, nor while nobody can say whether one is on.
       // One right beside the place counts for now.
       const against = standsAgainst(alerts, known && !(doubt && time <= now), time, time + 3_600_000, now);
-      const row = against?.alert && alertRow(against.alert, say);
-      const judged = against
+      // An advisory only where the forecast's own figures don't say it already.
+      const fine = (...keys: string[]) => scored.factors.every((x) => !keys.includes(x.key) || x.status === "go");
+      const advisory = against ? undefined : ((fine("wind", "gust") && advisedBetween(alerts, "wind", time, time + 3_600_000, now)) || (fine("visibility") && advisedBetween(alerts, "fog", time, time + 3_600_000, now)) || undefined);
+      const told = against?.alert ?? advisory;
+      const row = told && alertRow(told, say);
+      const judged = against || advisory
         ? withFactor(scored, {
             key: "warnings",
             label: t("Official warnings"),
-            status: against.level === "stop" ? "no-go" : "caution",
+            status: against?.level === "stop" ? "no-go" : "caution",
             detail: row ? [row.name, row.until].filter(Boolean).join(" ") : [doubt, checked].filter(Boolean).join(". "),
           })
         : scored;

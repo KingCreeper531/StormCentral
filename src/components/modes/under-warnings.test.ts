@@ -84,6 +84,29 @@ describe("what stands against an hour outdoors", () => {
   });
 });
 
+describe("an advisory about being out there", () => {
+  it("is said beside the bite index, and leaves the index", () => {
+    for (const event of ["Small Craft Advisory", "High Surf Advisory", "Dense Fog Advisory", "Wind Advisory", "Coastal Flood Advisory"]) {
+      const s = page(AnglerModePage, [alert(event, -1, 3)]);
+      expect(s, event).toContain(`${event} until 3:00 PM: it can be dangerous on the water and along the shore.`);
+      expect(s).toContain("Main factors");
+    }
+    for (const event of ["Heat Advisory", "Wind Chill Advisory", "Winter Weather Advisory"]) expect(page(AnglerModePage, [alert(event, -1, 3)]), event).not.toContain("Safety:");
+    // What weighs more is said instead.
+    expect(page(AnglerModePage, [alert("Small Craft Advisory", -1, 3), alert("Gale Warning", 5, 9)])).toContain("stay off the water");
+  });
+  it("makes an hour of flying yellow where the forecast has neither the wind nor the fog, and never red", () => {
+    for (const event of ["Wind Advisory", "Dense Fog Advisory"]) {
+      const s = page(DroneModePage, [alert(event, -1, 2)]);
+      expect(s, event).toContain("1 PM: Fly with caution");
+      expect(s).toContain("2 PM: Good to fly");
+      expect(s).toContain(`Official warnings|${event} until 2:00 PM`);
+      expect(s).not.toContain("12 PM: Grounded");
+    }
+    expect(page(DroneModePage, [alert("Small Craft Advisory", -1, 2)])).toContain("12 PM: Good to fly");
+  });
+});
+
 describe("UAV", () => {
   const green = (s: string) => /Good to fly|Bueno para volar|Buenas condiciones/.test(s);
   it("is good to fly on a calm day, and never in an hour with a warning", () => {

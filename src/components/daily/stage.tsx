@@ -13,7 +13,7 @@ import { firstScreen, stagePlan, staysArranged, type StageBlock, type StageParts
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { slabLevel } from "@/lib/warning-advice";
+import { slabLevel, warnsOfWet } from "@/lib/warning-advice";
 import { hoursHeading } from "@/lib/weather/sentences";
 import { withReading } from "@/lib/weather/day-view";
 import { useAppStore } from "@/store/app-store";
@@ -78,10 +78,11 @@ const endOf = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) || 0;
  * by, also when it doesn't lead, or an alert about one. The sky goes unsaid until the warning or a storm statement ends,
  * or an hour after the storm. Under a watch, which runs for hours, it can well be clear. Also while the warnings can't be had.
  */
-export function doubt({ opening: { warning, storm, alerts, example }, tracks, unshown, unanswered }: OpeningModel): number | null {
+export function doubt({ opening: { warning, storm, alerts, example }, tracks, unshown, unanswered, say }: OpeningModel): number | null {
   // At the example's place none leads, and they count all the same, as its storms do.
   const acts = warning ? [warning.alert] : example != null ? alerts.filter(slabLevel) : [];
-  const stormy = alerts.filter(ofStorm);
+  // A winter storm's or a tropical storm's leads no page, and runs for a day or more.
+  const stormy = alerts.filter((a) => ofStorm(a) || warnsOfWet(a, say.now));
   const until = Math.max(0, ...acts.map(endOf), ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks, ...unshown].map((s) => (s ? s.at + HOUR_MS : 0)));
   return acts.length || until > 0 || stormy.length ? until : unanswered ? UNANSWERED : null;
 }

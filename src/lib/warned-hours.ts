@@ -17,14 +17,27 @@ const OUT_THERE = /\b(wind(?! chill)|gale|storm|hurricane|typhoon|surf|surge|tsu
 export type Against = "stop" | "care";
 export const against = (a: WeatherAlert): Against | null => (saysOver(a) ? null : slabLevel(a) || OUT_THERE.test(a.event) ? "stop" : isStormWatch(a) ? "care" : null);
 
+/** Whether it's in effect in that time. Without a time that can be read it is. */
+const holdsIn = (a: WeatherAlert, from: number, to: number, now: number) => !isOver(a, now) && !(Date.parse(a.onset ?? "") >= to) && !(endsAt(a) <= from);
+
+/**
+ * Advisories about being out there. None makes an hour red, and they weigh less than everything in `standsAgainst`.
+ * `wind` and `fog` are for flying, where the forecast's own wind and visibility mostly say it already.
+ */
+const ADVISORIES = {
+  water: /\b(small craft|hazardous seas|high surf|(coastal|lakeshore) flood(ing)?|wind(?! chill)|fog|dense smoke|freezing spray)\b.*\badvisory\b/i,
+  wind: /\bwind(?! chill)\b.*\badvisory\b/i,
+  fog: /\b(fog|dense smoke)\b.*\badvisory\b/i,
+};
+/** The first such advisory in effect in that time. */
+export const advisedBetween = (alerts: readonly WeatherAlert[], about: keyof typeof ADVISORIES, from: number, to: number, now: number): WeatherAlert | undefined => alerts.find((a) => ADVISORIES[about].test(a.event) && !saysOver(a) && holdsIn(a, from, to, now));
+
 /** The alert that weighs most on the time between two moments (epoch ms), of those in effect then; null without one. `now`: what is over by then doesn't count. */
 export function warnedBetween(alerts: readonly WeatherAlert[], from: number, to: number, now: number): { alert: WeatherAlert; level: Against } | null {
   let found: { alert: WeatherAlert; level: Against } | null = null;
   for (const alert of alerts) {
     const level = against(alert);
-    if (!level || found?.level === "stop" || (found && level === "care") || isOver(alert, now)) continue;
-    // Without a time that can be read it holds.
-    if (Date.parse(alert.onset ?? "") >= to || endsAt(alert) <= from) continue;
+    if (!level || found?.level === "stop" || (found && level === "care") || !holdsIn(alert, from, to, now)) continue;
     found = { alert, level };
   }
   return found;

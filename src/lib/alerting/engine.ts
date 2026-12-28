@@ -23,7 +23,7 @@ import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex } from "../weather/view";
 import { todayIndex } from "../weather/day-view";
 import { isStorm } from "../day-chance";
-import { warnedBetween } from "../warned-hours";
+import { advisedBetween, warnedBetween } from "../warned-hours";
 import { canadaNotification } from "./canada-words";
 import { clockAround, clockBy, clockOf, dayKeyAt, endBy, formatTemp, hashId, untilBy } from "./format";
 import { knownList, type WarnedList } from "./known-list";
@@ -396,7 +396,10 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         // Nobody is called out while one to act on is on, not even for tonight: it's told once that's over, if it's still so.
         if (warnedBetween(list, now, now + 1, now)?.level === "stop") continue;
         const thunder = (at: number) => isStorm(f.hourly.code[fallsIn(f, f.hourly.time.indexOf(at / 1000))]);
-        hit = firstHit(series.filter((p) => !thunder(p.t) && !warnedBetween(list, Math.max(p.t, now), p.t + 3_600_000, now)), rule.op, rule.value);
+        // Nor into one with an advisory about being out there: the page says it beside the hour, a notification has no room for it.
+        const about = rule.metric === "bite" ? (["water"] as const) : (["wind", "fog"] as const);
+        const clear = (from: number, to: number) => !warnedBetween(list, from, to, now) && !about.some((x) => advisedBetween(list, x, from, to, now));
+        hit = firstHit(series.filter((p) => !thunder(p.t) && clear(Math.max(p.t, now), p.t + 3_600_000)), rule.op, rule.value);
         if (!hit) continue;
       }
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);

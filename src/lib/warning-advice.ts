@@ -263,6 +263,11 @@ export function slabLevel(a: Named & Pick<WeatherAlert, "source" | "severity">):
 /** Storms are likely in the hours to come, whatever a forecast has for the place. In Android: `WarningRules.watches`. */
 export const isStormWatch = (a: Pick<WeatherAlert, "event">) => /^(tornado|severe thunderstorm) watch$/i.test(a.event);
 
+/** Warnings of rain or snow that mostly lead no page. "Hurricane Force Wind Warning" is none. In Android: `WarningRules.noDry`. */
+const WET_WARNING = /\b((winter |ice |tropical |snow)storm|blizzard|snow ?squall|snow(fall)?|rain(fall)?|hurricane|typhoon|flash flood) warning$/i;
+/** Whether it warns of rain or snow for now or the day at hand, 18 hours: a forecast without any may have missed it, and nothing promises dry weather. */
+export const warnsOfWet = (a: Pick<WeatherAlert, "event"> & Partial<Pick<WeatherAlert, "onset">>, now: number): boolean => WET_WARNING.test(a.event) && !(Date.parse(a.onset ?? "") > now + 18 * 3_600_000);
+
 /** Canada's come with their own, by its colors. */
 const adviceOf = (a: Named): Advice => a.advice ?? ADVICE[warningKind(a)];
 

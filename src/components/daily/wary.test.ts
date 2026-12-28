@@ -110,6 +110,17 @@ describe("the next three hours under a warning the forecast missed", () => {
     expect(page(model({ alerts: [] }), none)).toMatch(/Dry until.*Nothing measurable/s);
   });
 
+  it("nor under a winter storm's or a tropical storm's warning, which leads no page", () => {
+    for (const event of ["Winter Storm Warning", "Blizzard Warning", "Ice Storm Warning", "Tropical Storm Warning"]) {
+      const m = model({ alerts: [alert(event)] });
+      expect(doubt(m), event).toBe(0);
+      expect(page(m, none), event).toBe("");
+    }
+    expect(doubt(model({ alerts: [alert("High Wind Warning")] }))).toBeNull();
+    // Tomorrow's leaves today alone.
+    expect(doubt(model({ alerts: [{ ...alert("Winter Storm Warning"), onset: new Date(NOW + 30 * 3_600_000).toISOString() }] }))).toBeNull();
+  });
+
   it("keeps the rain the forecast has", () => {
     const html = page(model({ alerts: [alert("Flash Flood Warning")] }), [0, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(html).toContain("Heavy rain");

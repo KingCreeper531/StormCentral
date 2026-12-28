@@ -151,6 +151,7 @@ export const MODES: Record<string, string> = {
   "Likely this hour": "Probables en esta hora",
   "Possible this hour": "Posibles en esta hora",
   "{warning}: stay off the water.": "{warning}: no salgas al agua.",
+  "{warning}: it can be dangerous on the water and along the shore.": "{warning}: puede ser peligroso estar en el agua y en la orilla.",
   "{warning}: storms are likely, so be careful on the water.": "{warning}: es probable que haya tormentas, ten cuidado en el agua.",
   "Before you go out on the water, look elsewhere whether a warning is on.": "Antes de salir al agua, mira en otro sitio si hay algún aviso.",
   Grounded: "En tierra",
