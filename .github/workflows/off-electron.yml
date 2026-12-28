@@ -4,7 +4,7 @@
 name: Off Electron
 on:
   push:
-    branches: [off-electron]
+    branches: [desktop-shells]
     paths-ignore: ["shell-cpp/**", "shell/test/where.mjs", ".github/workflows/off-electron-where.yml", "desktop/**", ".github/workflows/off-electron-rest.yml", ".github/workflows/off-electron-memory.yml", ".github/workflows/off-electron-cpp.yml", "tools/shell-contest/**", "**.md"]
 permissions:
   contents: read
@@ -19,6 +19,9 @@ jobs:
     defaults: { run: { working-directory: shell } }
     steps:
       - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+        shell: bash
+        working-directory: .
       - run: cargo test --locked -p storm-core
         continue-on-error: true
       - name: Real nights, told by the page and by the watcher
@@ -38,6 +41,9 @@ jobs:
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+        shell: bash
+        working-directory: .
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm ci --ignore-scripts --no-audit --no-fund && node scripts/build-watcher.mjs

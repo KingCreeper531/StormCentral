@@ -4,7 +4,7 @@
 name: Off Electron, C++
 on:
   push:
-    branches: [off-electron]
+    branches: [desktop-shells]
     paths: ["shell-cpp/**", ".github/workflows/off-electron-cpp.yml"]
 permissions:
   contents: read
@@ -18,6 +18,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+        shell: bash
+        working-directory: .
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -40,6 +43,9 @@ jobs:
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+        shell: bash
+        working-directory: .
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm ci --ignore-scripts --no-audit --no-fund

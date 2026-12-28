@@ -3,7 +3,7 @@
 name: Off Electron, put away
 on:
   push:
-    branches: [off-electron]
+    branches: [desktop-shells]
     paths: [".github/workflows/off-electron-rest.yml", "desktop/**", "src/native/desktop/**", "shell/test/rest.mjs"]
 permissions:
   contents: read
@@ -22,6 +22,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+        shell: bash
+        working-directory: .
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm ci --ignore-scripts --no-audit --no-fund && node scripts/build-watcher.mjs desktop/watch.js

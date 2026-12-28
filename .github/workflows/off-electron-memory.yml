@@ -3,7 +3,7 @@
 name: Off Electron, memory
 on:
   push:
-    branches: [off-electron]
+    branches: [desktop-shells]
     paths: [".github/workflows/off-electron-memory.yml", "shell/test/memory.mjs"]
 permissions:
   contents: read
@@ -25,6 +25,9 @@ jobs:
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+        shell: bash
+        working-directory: .
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Electron 0.10.0

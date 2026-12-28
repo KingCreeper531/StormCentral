@@ -3,7 +3,7 @@
 name: Off Electron, where
 on:
   push:
-    branches: [off-electron]
+    branches: [desktop-shells]
     paths: [".github/workflows/off-electron-where.yml", "shell/test/where.mjs"]
 permissions:
   contents: read
@@ -16,6 +16,9 @@ jobs:
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+        shell: bash
+        working-directory: .
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - if: matrix.app == 'electron'
