@@ -1,0 +1,17 @@
+0 642
+50 642
+100 642
+150 642
+200 642
+250 642
+300 642
+350 642
+400 642
+450 642
+500 642
+550 642
+600 642
+DONE 642 gauges; levels there, share of the hours, middle 0.9959701946472019 ; gauges without any: 0
+left out, at or above flood stage in more than 5% of the hours: 0 []
+floods kept, by size: [ 95 180 190 257 208 197] ; thrown out as slips: [1 0 0 0 1 0] ; for gaps: [4 3 8 6 7 8]
+4359 high waters, 1127 floods

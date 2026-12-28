@@ -1,0 +1,4 @@
+         crests  rain_known  with_10_mm
+kind                                   
+circle     4359       0.999       0.944
+outline    4359       0.999       0.944
