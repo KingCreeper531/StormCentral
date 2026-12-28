@@ -11,6 +11,8 @@ import { FAMILIES, familiesAvailable, legendGradient } from "@/lib/radar/product
 import { legendOf } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
+import { useOwnMap } from "@/store/own-map-store";
+import { useStorm3d } from "@/store/storm-3d-store";
 import { LayerPart } from "../map/layers/layer-part";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { EstimateArrowIcon, TvsIcon } from "../map/layers/mark-icons";
@@ -21,6 +23,7 @@ import { IconButton } from "../ui/button";
 import { ProductSwitch, ScaleWords, useCaption, useLegendColors } from "./legend-card";
 import { useLoop } from "./loop-context";
 import { ColorHint } from "./on-demand";
+import { ownMapCaption } from "./own-map-line";
 import { OwnMapNote } from "./own-map-parts";
 import { PlaceCreditsButton } from "./place-credits";
 import { sentenceCase } from "./radar-legend";
@@ -61,7 +64,10 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
   const stops = legendOf(product.family, useLegendColors());
   const newest = loop.liveCount > 0 ? loop.frames[loop.liveCount - 1]?.time : undefined;
   const age = newest ? Math.max(0, Math.round((now - newest) / 60_000)) : null;
-  const caption = useCaption(product, now, data.timeZone);
+  const scan = useCaption(product, now, data.timeZone);
+  // The key names our own map too when that's the one on the screen, and not one storm in 3D.
+  const ours = ownMapCaption(useOwnMap(), now, t);
+  const caption = (!useStorm3d((s) => s.says) && ours) || scan;
   const from = loop.foreign ? caption : loop.sourceLabel ? `NOAA ${loop.sourceLabel}` : product.site ? `${product.site.icao} ${product.productCode}` : loop.product;
   return (
     <section ref={box} tabIndex={-1} {...MAP_OVERLAY} data-chrome aria-label={t("Key and credits")} className={cn("on-frame map-card pointer-events-auto flex min-h-0 flex-col overflow-hidden outline-none", className)} style={style}>

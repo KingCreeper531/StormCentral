@@ -4,12 +4,14 @@ import { ChevronLeft, ChevronRight, History } from "lucide-react";
 import type { PlaceZone } from "@/lib/clock";
 import { trueNow } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
+import { ARCHIVE_START, archiveTime } from "@/lib/radar/archive";
+import { ARCHIVE_EVENTS } from "@/lib/radar/archive-events";
 import { focusMap } from "@/lib/map/can-draw";
-import { ARCHIVE_START } from "@/lib/radar/archive";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { Button, IconButton } from "../ui/button";
+import { ReplayIn3d } from "./see-in-3d";
 
 /** "May 20, 2013, 3:00 PM CDT": an archive time, always with its date and zone. */
 export function archiveLabel(at: number, timeZone: PlaceZone, locale?: string): string {
@@ -50,6 +52,8 @@ export function ArchiveStrip({
   const setArchiveAt = useAppStore((s) => s.setArchiveAt);
   if (archiveAt == null) return null;
   const overlay = variant === "overlay";
+  // At its own moment only: an hour later the storm is somewhere else.
+  const event = ARCHIVE_EVENTS.find((e) => archiveTime(e.at) === archiveAt);
   return (
     <div
       role="status"
@@ -82,6 +86,7 @@ export function ArchiveStrip({
           {t("Live")}
         </Button>
       </div>
+      {overlay && event && <ReplayIn3d event={event} />}
     </div>
   );
 }

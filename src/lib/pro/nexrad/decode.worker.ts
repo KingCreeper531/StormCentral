@@ -14,6 +14,7 @@ import type { DecodeRequest, DecodeResponse, PartsResponse, PatternResponse, Tra
 import type { Sweep } from "./sweep";
 import { sweepColors } from "./sweep-colors";
 import { maxTrails } from "./trail";
+import { sectorOf } from "./sector";
 import { VolumeShelf, type RadarVolume, type Site } from "./volume";
 import { WARM_UP, WhenIdle } from "./warm-up";
 
@@ -22,8 +23,8 @@ declare const self: DedicatedWorkerGlobalScope;
 /** Recent Level II volumes, each downloaded only as far as it was needed, so changing tilt or moment doesn't start again. */
 const shelf = new VolumeShelf();
 
-async function fetchBytes(url: string): Promise<Uint8Array> {
-  const res = await fetch(url);
+async function fetchBytes(url: string, init?: RequestInit): Promise<Uint8Array> {
+  const res = await fetch(url, init);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());
 }
@@ -54,7 +55,9 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
 async function work(req: DecodeRequest): Promise<boolean> {
   if (req.kind === "l2volume") {
     try {
-      const r = await (req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!)).all(req.moment, req.site);
+      // Pieces of a live volume may wait for other downloads; the archive's whole files go the usual way.
+      const later = (url: string) => fetchBytes(url, { priority: "low" });
+      const r = req.toward && req.live ? await sectorOf(req.urls, later, req.moment, req.toward) : await (req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!)).all(req.moment, req.site);
       const buffers = r.sweeps.flatMap(buffersOf);
       self.postMessage({ id: req.id, ok: true, sweeps: r.sweeps, complete: r.complete } satisfies VolumeResponse, buffers as Transferable[]);
     } catch (err) {

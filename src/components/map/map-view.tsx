@@ -1,7 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type PaddingOptions, type StyleSpecification } from "maplibre-gl";
+import { AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { haversineKm, type BBox } from "@/lib/geo";
@@ -21,6 +21,7 @@ import { stands, startPitch } from "@/lib/map/stands";
 import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, tilts, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
+import { viewToKeep, type View } from "@/store/storm-3d-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle, loadTerrain, loadTilt } from "./basemap-style";
 import type { AddonsParts } from "@/store/addons-store";
@@ -189,7 +190,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     look.current = { restyle, town, streets, clear: !!opening };
   });
   /** The previous map's camera: a rebuilt map picks up where it was, not at the starting view. */
-  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number; /** It was in 3D. */ tiltable: boolean; padding: PaddingOptions } | null>(null);
+  const lastView = useRef<(View & { /** It was in 3D. */ tiltable: boolean }) | null>(null);
   /** The centre last flown to. Only a new one moves the map (not a zoom change, nor a rebuilt map). */
   const followed = useRef(center);
 
@@ -215,7 +216,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         container: container.current,
         center: view?.center ?? [center.lon, center.lat],
         zoom: view?.zoom ?? zoom,
-        bearing: view?.bearing ?? 0,
+        // Nobody could turn a flat map back.
+        bearing: (tilted && view?.bearing) || 0,
         interactive,
         attributionControl: false,
         ...(BASEMAP_KEY && { transformRequest: (url: string) => ({ url: withBasemapKey(url, BASEMAP_KEY) }) }),
@@ -432,8 +434,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       probe = null;
       running?.abort();
       window.removeEventListener("online", probeBasemap);
-      const c = map.getCenter();
-      lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), tiltable: map.getMaxPitch() > 0, padding: map.getPadding() };
+      lastView.current = { ...viewToKeep(map), tiltable: map.getMaxPitch() > 0 };
       setLoaded(UNLOADED);
       setEarly(null);
       setSatellite(false);
