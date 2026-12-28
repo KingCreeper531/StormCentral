@@ -61,16 +61,17 @@ export function CommandPalette() {
   const isTyped = useCallback((typed: string) => inputRef.current?.value.trim() === typed, []);
 
   return (
-    <Fade show={open} className="fixed inset-0 z-[60] flex flex-col md:items-center md:bg-black/60 md:px-4 md:pt-[12vh]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <Fade show={open} className="fixed inset-0 z-[60] flex flex-col md:items-center md:bg-black/60 md:px-4 md:pt-[12vh] low:pt-0" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={t("Search places")}
         onKeyDown={(e) => e.key === "Escape" && close()}
-        className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-surface-1 pt-[env(safe-area-inset-top)] md:max-w-[560px] md:flex-none md:rounded-[var(--radius-panel)] md:border md:border-line md:pt-0"
+        // In a low window all of it scrolls under the field: with a keyboard up there's room for one result.
+        className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-surface-1 pt-[env(safe-area-inset-top)] md:max-w-[560px] md:flex-none low:flex-1 low:overflow-y-auto low:overscroll-contain md:rounded-[var(--radius-panel)] md:border md:border-line md:pt-0"
       >
-        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line pr-2 pl-4 md:h-12 md:pr-3">
+        <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line pr-2 pl-4 md:h-12 md:pr-3 low:sticky low:top-0 low:z-[1] low:bg-surface-1">
           <Search className="size-4 shrink-0 text-ink-2" aria-hidden />
           <input
             ref={inputRef}
@@ -88,8 +89,8 @@ export function CommandPalette() {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            // 16 px on phones so iOS doesn't zoom the page on focus.
-            className="h-full min-w-0 flex-1 bg-transparent text-base text-ink md:text-[0.9375rem]"
+            // 16 px on phones, held sideways too, so iOS doesn't zoom the page on focus.
+            className="h-full min-w-0 flex-1 bg-transparent text-base text-ink md:text-[0.9375rem] low:text-base"
             // The whole header row reads as the field; a focus outline around the bare input would be noise.
             style={{ outline: "none" }}
             role="combobox"
