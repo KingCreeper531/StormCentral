@@ -9,6 +9,8 @@ import { type AlsoFile, alsoSearch, joined } from "../place-search/also";
 import { cellOf, KIND, type PlaceList, readList } from "../place-search/format";
 import { nameOf } from "../place-search/naming";
 import { type FoundPlace, placeSearch } from "../place-search/search";
+import { nameKey } from "../place-search/text";
+import { type NamedAnswer, wholeTown } from "../warned-towns";
 import { cornerOf, type NameSquare, SQUARE, squareOf, type Town } from "../place-search/squares";
 
 /**
@@ -128,6 +130,27 @@ export const placeData = () => list();
 export async function findPlaces(query: string, near: LatLon | null): Promise<FoundPlace[]> {
   const { search, townWeight, also } = await list();
   return joined(search(query, near), also(query, near), query, townWeight, near);
+}
+
+/** Every town, or part of one, with one of these names in the box: which of two is meant is for who asks (lib/warned-towns). */
+export async function placesNamed(names: readonly string[], [west, south, east, north]: readonly [number, number, number, number]): Promise<NamedAnswer> {
+  const { places } = await list();
+  const { kind, weight, cells, lat, lon, name } = places;
+  const asked = new Map<string, string[]>();
+  for (const n of names) for (const key of new Set([nameKey(n), nameKey(wholeTown(n))])) if (key) asked.set(key, [...(asked.get(key) ?? []), n]);
+  const out: NamedAnswer = {};
+  for (let y = Math.floor(south); y <= Math.floor(north); y++)
+    for (let x = Math.floor(west); x <= Math.floor(east); x++) {
+      const cell = cellOf(y, x);
+      for (let p = cells[cell]!; p < cells[cell + 1]!; p++) {
+        if (kind[p] !== KIND.place && kind[p] !== KIND.part) continue;
+        const at = { lat: round(y + lat(p) / 65_536), lon: round(x + lon(p) / 65_536) };
+        if (at.lat < south || at.lat > north || at.lon < west || at.lon > east) continue;
+        const called = name(p);
+        for (const n of asked.get(nameKey(called)) ?? []) (out[n] ??= []).push({ name: called, ...at, weight: weight[p]! });
+      }
+    }
+  return out;
 }
 
 /** Where each square's outlines lie in names.bin, which stays on the disk. */
