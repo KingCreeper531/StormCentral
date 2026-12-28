@@ -198,19 +198,12 @@ export const TERRAIN_SOURCE = {
 
 /** The map can be tilted and turned: there is something standing on it. */
 export const tilts = (s: Pick<MapStyle, "terrain3d" | "buildings3d">) => s.terrain3d || s.buildings3d;
-/** How far the map tilts in 3D. More shows the horizon and asks every feed for a far bigger area; a little over 60, MapLibre takes coarser tiles far away, up to 60 % fewer. */
+/** How far the map tilts in 3D. More shows the horizon and asks every feed for a far bigger area; a little over 60, MapLibre takes coarser tiles far away, up to 60 % fewer. Down to the horizon: ./horizon. */
 export const MAX_PITCH = 60.5;
 /** The tilt 3D starts at, so turning it on shows something. */
 export const START_PITCH = 50;
 /** The tilt a map made in 3D starts with: that of the map it takes the place of, also a flat one, if that one was in 3D too. */
 export const startPitch = (before: { pitch: number; tiltable: boolean } | null): number => (before?.tiltable ? before.pitch : START_PITCH);
-
-/** Sky and haze at the horizon when the map is tilted. */
-export function skyFor(dark: boolean): Record<string, unknown> {
-  return dark
-    ? { "sky-color": "#05070c", "horizon-color": "#141b29", "fog-color": "#0b0f17", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.75, "atmosphere-blend": 0 }
-    : { "sky-color": "#a9c8ec", "horizon-color": "#e4edf7", "fog-color": "#eef2f7", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.75, "atmosphere-blend": 0 };
-}
 
 // ── Sorting basemap layers into groups ──────────────────────────────────────
 

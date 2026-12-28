@@ -1,6 +1,6 @@
 "use client";
 
-import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
+import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap } from "maplibre-gl";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef } from "react";
 import {
@@ -13,7 +13,6 @@ import {
   isPlain,
   MAX_PITCH,
   placeNamesOfOurOwn,
-  skyFor,
   START_PITCH,
   tilts,
   type MapStyle,
@@ -23,6 +22,9 @@ import { useMapStyleStore } from "@/store/map-style-store";
 import { elevationSource } from "./elevation-protocol";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
 
+const Nothing = () => null;
+// Down to the horizon only with a mouse: tilted that far, a phone loads 3 to 69 % more, the most on 3D terrain.
+const HorizonLayer = dynamic(() => (window.matchMedia("(pointer: coarse)").matches ? Promise.resolve(Nothing) : import("./layers/horizon-layer").then((m) => m.HorizonLayer, () => Nothing)), { ssr: false });
 // Its code comes with the switch.
 const Buildings3dLayer = dynamic(() => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer), { ssr: false });
 
@@ -202,7 +204,8 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     begun.current = map;
     if (!mapAlive(map) || !tilting) return;
     const tiltable = map.getMaxPitch() > 0;
-    map.setMaxPitch(MAX_PITCH);
+    // The horizon may have opened it further by now.
+    map.setMaxPitch(Math.max(MAX_PITCH, map.getMaxPitch()));
     map.dragRotate.enable();
     map.touchPitch.enable();
     map.keyboard.enableRotation();
@@ -233,13 +236,15 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
       else flat();
     };
   }, [map, tilting]);
-  useEffect(() => {
-    if (mapAlive(map) && tilting) map.setSky(skyFor(dark) as SkySpecification);
-  }, [map, tilting, dark]);
   const exaggeration = style.exaggeration;
   useEffect(() => {
     if (mapAlive(map) && map.getTerrain()) map.setTerrain({ source: DEM_3D, exaggeration });
   }, [map, exaggeration]);
 
-  return allow3d && style.buildings3d ? <Buildings3dLayer terrain={terrain} /> : null;
+  return (
+    <>
+      {tilting && <HorizonLayer />}
+      {allow3d && style.buildings3d && <Buildings3dLayer terrain={terrain} />}
+    </>
+  );
 }
