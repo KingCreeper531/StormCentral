@@ -62,6 +62,15 @@ describe("that a warning is over", () => {
     expect(tell([], 1, { beside: "Tornado Warning right beside Norman" })).toBe("No longer in effect for Norman: Tornado Warning. Tornado Warning right beside Norman.");
   });
 
+  it("isn't said of one that only our server's early list had, but is once the place's own list has had it too", () => {
+    const early = { ...tornado, early: true };
+    tell([early], 0, { lists: {} });
+    expect(tell([], 1)).toBeNull();
+    tell([early], 2, { lists: {} });
+    tell([tornado], 3);
+    expect(tell([], 4)).toBe("No longer in effect for Norman: Tornado Warning.");
+  });
+
   it("leaves out what was never said: a watch", () => {
     tell([alert("Tornado Watch")], 0);
     expect(tell([], 1)).toBeNull();

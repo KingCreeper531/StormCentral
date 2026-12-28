@@ -271,7 +271,7 @@ export const useEarlyWarnings = (loc: LatLon, enabled: boolean) =>
     queryFn: async ({ signal }) => {
       await new Promise((r) => setTimeout(r, EARLY_MS));
       const list: AlertsResponse = await (await fetch("/api/alerts?scope=national", { signal })).json();
-      return !list.old && !list.from && list.alerts;
+      return !list.old && !list.from && list.alerts.map((a) => ({ ...a, early: true }));
     },
     enabled: enabled && !IS_STATIC_BUNDLE,
   }).data;

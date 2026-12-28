@@ -95,7 +95,10 @@ export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held
       delete said.levels[`${name}@`];
     }
   }
-  for (const [kind, on] of now) {
+  for (const [kind, all] of now) {
+    // One that only the early list had may have been over before, or may still come: its going says nothing.
+    const on = all.filter((a) => !a.early);
+    if (!on.length) continue;
     const a = worst(on);
     held.set(kind, {
       name: warningName(a, t),

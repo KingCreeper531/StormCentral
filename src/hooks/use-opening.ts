@@ -209,10 +209,11 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     const over = (a: WeatherAlert) => left && geometryContains(a.geometry, place) && geometryContains(a.geometry, latest.asked) && !here.some((b) => b.id === a.id);
     return [
       ...around,
-      ...(early || NO_ALERTS),
       ...(usable(national.dataUpdatedAt) ? (national.data?.alerts ?? NO_ALERTS).filter((a) => !over(a)) : NO_ALERTS),
       ...own,
       ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "dwd" || (a.source === "eccc" && !own.some((b) => b.id === a.id))) : NO_ALERTS),
+      // Last: a copy that another list has too counts as that list's.
+      ...(early || NO_ALERTS),
     ];
   }, [around, early, here, latest, place, national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, own, now, unknown]);
 
