@@ -4,6 +4,7 @@ A stop for days to come: have NOAA's files changed since the models were taught?
 
   python guard.py headers <taught.json> <list of taught days> [how many]      what the files said about themselves on the taught days
   python guard.py values  <taught.json> <tables> <list of taught days>        where the values of a day lay on the taught days
+  python guard.py files   <taught.json> <day> [probsevere]                    only what the files say; needs no tables and shows nothing of the weather
   python guard.py check   <taught.json> <tables> <day> [probsevere]           says what is wrong; ends with 0 (fine) or 3 (stop)
   python guard.py score   <taught.json> <models> <fields> <tables> <day> <out folder>   check, and score.py's chances only if all is fine
 
@@ -283,6 +284,13 @@ if __name__ == "__main__":
         T["values"] = teach({d: numbers(tables, d) for d in days}, days)
         json.dump(T, open(taught, "w"), indent=1)
         print(len(days), "days,", len(T["values"]), "numbers")
+    elif what == "files":
+        day = sys.argv[3]
+        stops, gaps = changed(T, looks(day, storms="probsevere" in sys.argv))
+        for k, x in [*(("GAP", x) for x in gaps), *(("STOP", x) for x in stops)]:
+            print(f"{day} {k} {x}")
+        print(f"{day}: {'CHANGED or missing' if stops else 'the files are as on the taught days'}")
+        sys.exit(3 if stops else 0)
     else:
         tables, day = (sys.argv[3], sys.argv[4]) if what == "check" else (sys.argv[5], sys.argv[6])
         files, values, gaps = check(T, tables, day, storms="probsevere" in sys.argv, keep=os.environ.get("KEEP"))

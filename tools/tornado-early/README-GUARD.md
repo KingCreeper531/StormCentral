@@ -7,6 +7,13 @@ The models of version 4 were taught on NOAA's files of 2020 to 2025. If NOAA rep
 
 Days in the order of the calendar, for the check over 28 days. It takes about 15 seconds a day. **What it prints names a number that is off, but no value. The values in KEEP say something about the weather of unseen days: nobody reads them before the count.**
 
+## For a count, only the first half (the keeper's rule, 2026-12-28, `UNSEEN.md` on `tornado-look-test`)
+    python guard.py files guard-taught.json <day> probsevere
+
+- On days nobody can have seen, only **what the files say** is asked, by the keeper. A frozen version speaks on every day as it is; its time ends on the last day before NOAA replaces a source it uses, never by weather or by marks.
+- **Where the values lie isn't asked there,** and nothing goes into KEEP: a stop for odd weather, even one waved through by hand, would bend the count. So `check` and `score` don't belong into a frozen folder, and not on block 1 either (it has days before ProbSevere 3.0).
+- **Both halves are for a live app:** there a wrong stop costs little, and going on with changed files costs a lot.
+
 ## What it looks at
 - **What the files say about themselves,** against 32 taught days since August 6, 2025, when ProbSevere became version 3.0:
   - HRRR, all 28 runs of a day: how many fields the index lists, name, level and hour of the 21 fields used; of 3 runs also the head of each field (process number, 83 for HRRR; grid; projection; units' tables).
