@@ -158,7 +158,7 @@ export const LISTED_TO_THE_END = /^eccc:|\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
 
 /**
  * Until when the last message about an event stays on the list, by event and place, as `Told`. Missing before that, it was
- * cancelled, replaced or lowered; after that, the next bulletin may only be late.
+ * cancelled, replaced or lowered; after that, which only happens to one without an end, the next bulletin may only be late.
  */
 export type Runs = Record<string, number>;
 
