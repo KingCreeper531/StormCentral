@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HttpError } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 // The page has it by then: loading it here takes real time, and the clock in these tests runs on meanwhile.
 import "@/lib/feeds/browser";
@@ -109,7 +110,7 @@ describe("the place's warnings are asked for", () => {
   });
 
   it("not sooner for a while after the service failed, refused or was slow, but each minute all the same", async () => {
-    for (const [bad, ms] of [[{ answer: () => Promise.reject(new Error("429")) }, REST_MS], [{ ms: 5_000 }, SLOW_REST_MS]] as const) {
+    for (const [bad, ms] of [[{ answer: () => Promise.reject(new HttpError("Upstream 429", 429)) }, REST_MS], [{ ms: 5_000 }, SLOW_REST_MS]] as const) {
       vi.setSystemTime(START);
       client.clear();
       Object.assign(service, { asked: [], ms: 200, answer: (): unknown => list(WATCH) }, bad);
@@ -121,6 +122,62 @@ describe("the place's warnings are asked for", () => {
       expect(rest.length).toBeLessThanOrEqual(ms / 60_000 + 1);
       stop();
     }
+  });
+
+  describe("after a moment without a signal", () => {
+    const failed = () => Promise.reject(new TypeError("Failed to fetch"));
+    /** The page's own question, as it ends without a line; every minute it's asked again. */
+    const pageFails = (err: Error) => client.fetchQuery({ queryKey: qk.localAlerts(HOME), queryFn: () => Promise.reject(err), staleTime: 0, retry: false }).catch(() => {});
+    const quickAgain = async (ms: number) => {
+      const n = service.asked.length;
+      service.answer = () => list(WATCH);
+      await run(ms);
+      return service.asked.length - n;
+    };
+    beforeEach(async () => {
+      own(list(WATCH));
+      service.answer = failed;
+      stop = askSooner(client);
+      await run(25_000);
+      expect(service.asked).toHaveLength(1);
+    });
+
+    it("again within a minute or so, and every 20 seconds from then on", async () => {
+      expect(await quickAgain(3 * 60_000)).toBeGreaterThanOrEqual(5);
+    });
+
+    it("not again for five minutes when the next one gets no answer either: that may be the service", async () => {
+      await run(75_000);
+      expect(service.asked.length).toBeLessThanOrEqual(3);
+      expect(await quickAgain(3 * 60_000)).toBeLessThanOrEqual(4);
+    });
+
+    it("at once when the device says that it's back", async () => {
+      service.answer = () => list(WATCH);
+      page.on.online!();
+      await run(1_000);
+      expect(service.asked).toHaveLength(2);
+    });
+
+    it("as soon as the page has its warnings again, where not even our server was reached", async () => {
+      await run(75_000);
+      await pageFails(new TypeError("Failed to fetch"));
+      own(list(WATCH));
+      expect(await quickAgain(60_000)).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it("not sooner for five minutes after a refusal, also when the device was without a signal since", async () => {
+    own(list(WATCH));
+    service.answer = () => Promise.reject(new HttpError("Upstream 429", 429));
+    stop = askSooner(client);
+    await run(25_000);
+    expect(service.asked).toHaveLength(1);
+    service.answer = () => list(WATCH);
+    page.on.online!();
+    await run(4 * 60_000);
+    const [, ...rest] = gaps();
+    for (const gap of rest) expect(gap).toBeGreaterThanOrEqual(35);
   });
 
   it("no later than each minute after a slow answer or one from an older copy of the list", async () => {
