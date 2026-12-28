@@ -8,7 +8,7 @@
 import type { StyleSpecification } from "maplibre-gl";
 import type { LatLon } from "../geo";
 import { withoutTown } from "../map-place-label";
-import { streetLines, type StreetKind } from "./street-lines";
+import { inkOf, streetLines, type StreetKind } from "./street-lines";
 import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, layerGroup, namesAboveGround, placeNamesOfOurOwn, type BaseLayer, type MapStyle } from "./style";
 
 /**
@@ -61,6 +61,8 @@ export const SLOTS = {
 } as const;
 const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.buildings, SLOTS.storm, SLOTS.signs, SLOTS.tropical, SLOTS.warnings];
 const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris];
+/** The layer of our own map that names the states (../own-map/style). */
+const STATE_NAMES = "place_state";
 const marker = (id: string): BaseLayer => ({ id, type: "background", layout: { visibility: "none" }, paint: { "background-opacity": 0 } });
 
 /** The place whose name the marker carries. */
@@ -96,7 +98,7 @@ const set = (to: Record<string, unknown> | undefined, values: Record<string, unk
 
 export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dark: boolean; town?: NamedPlace | null; /** Streets drawn as lines over the radar (./street-lines). */ streets?: readonly StreetKind[]; /** Something lies under the map until it has land of its own (./opening-picture). */ clear?: boolean }): DressedStyle {
   const baseLayers = raw.layers as unknown as BaseLayer[];
-  const ops = new Map(basemapOps(baseLayers, look.style, { dark: look.dark, satellite: false }).map((op) => [op.id, op]));
+  const ops = new Map(basemapOps(baseLayers, look.style, { dark: look.dark, satellite: false, countiesOver: look.streets?.includes("county") }).map((op) => [op.id, op]));
   const towns = new Map(look.town ? townFilters(baseLayers, look.town).map((t) => [t.id, t.filter]) : []);
   const layers = baseLayers.map((l): BaseLayer => {
     const op = ops.get(l.id);
@@ -111,11 +113,14 @@ export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dar
   const { poiLabels, labelSize, roadLabels, streetLines: named } = look.style;
   const own = placeNamesOfOurOwn(baseLayers, { ...DEFAULT_MAP_STYLE, poiLabels, labelSize }, { dark: look.dark, satellite: false }, font);
   const streetNames = earlyStreetNames(baseLayers, { ...DEFAULT_MAP_STYLE, roadLabels, streetLines: named, labelSize }, { dark: look.dark, satellite: false }).layers;
-  const lines = streetLines(baseLayers, look.streets ?? [], !look.dark) as unknown as BaseLayer[];
-  const slots = BELOW_LABELS.flatMap((id) => (id === SLOTS.streets ? [...lines, marker(id)] : [marker(id)]));
-  const { early, next } = namesAboveGround(layers);
-  const under = next ? layers.findIndex((l) => l.id === next) : layers.length;
-  const [below, above] = [layers.slice(0, under).filter((l) => !early.includes(l.id)), [...layers.filter((l) => early.includes(l.id)), ...layers.slice(under)]];
+  const lines = streetLines(baseLayers, look.streets ?? [], inkOf(look.dark, look.style.basemap), look.style.counties) as unknown as BaseLayer[];
+  // Over the rain, but a warning's outline goes over them: from afar the names of states lay across the red boxes.
+  const states = layers.filter((l) => l.id === STATE_NAMES);
+  const slots = BELOW_LABELS.flatMap((id) => [...(id === SLOTS.streets ? lines : id === SLOTS.warnings ? states : []), marker(id)]);
+  const rest = layers.filter((l) => l.id !== STATE_NAMES);
+  const { early, next } = namesAboveGround(rest);
+  const under = next ? rest.findIndex((l) => l.id === next) : rest.length;
+  const [below, above] = [rest.slice(0, under).filter((l) => !early.includes(l.id)), [...rest.filter((l) => early.includes(l.id)), ...rest.slice(under)]];
   return {
     style: { ...raw, layers: [...below, ...slots, ...([...(own?.layers ?? []), ...streetNames] as unknown as BaseLayer[]), ...above, ...ABOVE_LABELS.map(marker)] as unknown as StyleSpecification["layers"] },
     baseLayers,
