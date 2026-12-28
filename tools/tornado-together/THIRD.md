@@ -55,7 +55,7 @@ Written 2026-12-25, 11:36 UTC, before a chance of any real voice was seen, so th
 
 ## Counted once: the TORP rebuild, 2026-12-28, 13:15 UTC
 
-**Not a lead.** With the voice the join finds 333 tornadoes with a right mark before touchdown, without it 338: -5, 90% range -19 to +10, 95% range -22 to +13. It doesn't become a part of version 3, and it isn't tried in another form on these days. (Counted here; the keeper counts again.)
+**Not a lead.** With the voice the join finds 333 tornadoes with a right mark before touchdown, without it 338: -5, 90% range -19 to +10, 95% range -22 to +13. It doesn't become a part of version 3, and it isn't tried in another form on these days.
 
 The voice: `third-voice.parquet` on torp-rebuild-data (9b46989e), SHA-256 822a780f..., all 259,455 places, each once. It has a scan at 247,199 of them, an object within 10 km at 176,522, and is silent at 12,256. The forest learned from no day after 2018, so no day was left out. It is a rebuild of TORP's published recipe, not NOAA's TORP.
 
@@ -78,3 +78,5 @@ The voice: `third-voice.parquet` on torp-rebuild-data (9b46989e), SHA-256 822a78
 - **A weakness told before the count:** 1,876 places near New Orleans are silent because the rule asks the nearest radar even on days when it wasn't running. That is under 1 of 100 places, and it wasn't changed.
 
 All numbers: `counted/third-torp/result.txt`, both lists beside it.
+
+**Counted again by the keeper with other code, 2026-12-28, 13:19 UTC: not a lead either.** 334 with the voice, 338 without: -4, 90% range -18 to +11, 95% range -21 to +14; even half +2, odd half -6, without the three biggest days 0. Right marks 553 to 544. The weights are the same to the third digit and no chance differs by more than 0.002; the one tornado more comes from places right at the level. The voice is closed.
