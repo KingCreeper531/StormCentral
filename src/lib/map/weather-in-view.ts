@@ -118,6 +118,8 @@ export function drawnInView(map: MlMap, layers: readonly Layer[]): boolean {
 }
 
 export type Rain = "none" | "some" | "over";
+/** The loop's pictures (lib/radar/layer-manager): all of them are on the map, and all but one are at 0. */
+const LOOP_PICTURE = /^radar-lyr-/;
 /** So many new pictures of rain are looked at each time while the map moves: each makes the graphics chip wait. */
 const MOVING_READS = 2;
 /** Rain lies over the place from this share of it on. */
@@ -132,11 +134,12 @@ function readable(tile: PictureTile): boolean | null {
 }
 
 /**
- * Rain on any of the loop's pictures, also on those between two looks at the bar: or it would change with every scan.
+ * While the loop `plays`: rain on any of its pictures, or it would change with every scan. While it stands only the one
+ * that is seen counts, not what is forecast for an hour nobody has gone to.
  * "some": in sight. "over": over most of the place itself, as much around the middle of the picture as fits on the
  * screen without a tilt. `reads`: so many new pictures may be looked at now, each takes a moment; the others wait for the next time.
  */
-export function rainInView(map: MlMap, layers: readonly Layer[], reads = Infinity): Rain {
+export function rainInView(map: MlMap, layers: readonly Layer[], reads = Infinity, plays = true): Rain {
   const gl = map.getCanvas().getContext("webgl2");
   const { lng, lat } = map.getCenter();
   const { clientWidth, clientHeight } = map.getContainer();
@@ -149,6 +152,7 @@ export function rainInView(map: MlMap, layers: readonly Layer[], reads = Infinit
   let found: Rain = "none";
   for (const l of layers) {
     if (DRAWN.has(l.type) || map.getLayoutProperty(l.id, "visibility") === "none") continue;
+    if (!plays && LOOP_PICTURE.test(l.id) && map.getPaintProperty(l.id, "raster-opacity") === 0) continue;
     const tiles = l.type === "raster" && l.source ? (map.style.tileManagers?.[l.source] as unknown as PictureTiles | undefined) : undefined;
     if (!gl || typeof tiles?.getRenderableIds !== "function" || typeof tiles.getTileByID !== "function") {
       found = "some";
@@ -180,10 +184,10 @@ export interface InView {
   /** The buildings give way to it: on terrain to all of that, on flat ground only to rain over the place itself. */
   weather: boolean;
 }
-/** `moves`: only quick looks, and what they don't find may be there all the same. */
-export function weatherInView(map: MlMap, layers: readonly Layer[], terrain: boolean, moves: boolean): InView {
+/** `moves`: only quick looks, and what they don't find may be there all the same. `plays`: as for rainInView. */
+export function weatherInView(map: MlMap, layers: readonly Layer[], terrain: boolean, moves: boolean, plays = true): InView {
   // Before any rain: whatever the radar has, nobody's warning is hidden behind a house.
-  if (drawnInView(map, layers)) return { any: true, weather: terrain || (!moves && rainInView(map, layers) === "over") };
-  const rain = rainInView(map, layers, moves ? MOVING_READS : Infinity);
+  if (drawnInView(map, layers)) return { any: true, weather: terrain || (!moves && rainInView(map, layers, Infinity, plays) === "over") };
+  const rain = rainInView(map, layers, moves ? MOVING_READS : Infinity, plays);
   return { any: rain !== "none", weather: terrain ? rain !== "none" : rain === "over" };
 }

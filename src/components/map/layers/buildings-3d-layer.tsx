@@ -11,6 +11,7 @@ import { weatherInView, weatherLayers } from "@/lib/map/weather-in-view";
 import { HOUSES_SOURCE } from "@/lib/own-map/style";
 import { useAppStore } from "@/store/app-store";
 import { standsAlone, useStorm3d } from "@/store/storm-3d-store";
+import { useLoopMaybe } from "../../radar/loop-context";
 import { mapAlive, useMapContext } from "../map-context";
 import { loadOwnMap } from "../own-map-code";
 
@@ -63,6 +64,15 @@ function putBack(map: MlMap, id: string, was: Map<string, string | undefined>) {
   if (map.getLayer(id)) map.moveLayer(id, before && map.getLayer(before) ? before : id.startsWith("street-") ? SLOTS.streets : undefined);
 }
 
+/** Tells whether the loop plays. A part of its own: the loop changes with every picture, and the buildings needn't be gone through for each. */
+function LoopPlays({ tell }: { tell: (plays: boolean) => void }) {
+  const loop = useLoopMaybe()?.loop;
+  // A map without one has no pictures but those that are seen, or a bar of its own.
+  const plays = !loop || loop.playing;
+  useEffect(() => tell(plays), [plays, tell]);
+  return null;
+}
+
 /** The buildings standing up (lib/map/buildings-3d). Mounted while they're on; they need no tiles the flat ones haven't loaded. */
 export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
   const { map, baseLayers, basemap, dark, satellite } = useMapContext();
@@ -80,6 +90,7 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
   /** Rain, a warning or a report in the picture: no light stands beside its color, where it could be taken for a storm's core. */
   const [warned, setWarned] = useState(true);
   const [night, setNight] = useState(false);
+  const [plays, setPlays] = useState(true);
   const lit = !own && night && dark && !satellite && !warned && !weather && level === "full";
   const litNow = useRef(lit);
   const look = useRef({ dark, satellite, terrain, weather, level, own, over });
@@ -132,7 +143,7 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
     const look = () => {
       last = performance.now();
       const moves = map.isMoving();
-      const found = weatherInView(map, layers(), terrain, moves);
+      const found = weatherInView(map, layers(), terrain, moves, plays);
       // While it moves it only goes to glass, and back to solid when it rests.
       if (!moves || found.any) setWarned(found.any);
       if (!moves || (terrain && found.weather)) setWeather(found.weather);
@@ -148,7 +159,7 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
       map.off("render", drawn);
       map.off("idle", look);
     };
-  }, [map, basemap, terrain, own]);
+  }, [map, basemap, terrain, own, plays]);
 
   useEffect(() => {
     if (!mapAlive(map) || !map.getLayer(BUILDINGS_3D_ID)) return;
@@ -189,5 +200,5 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
       clearInterval(timer);
     };
   }, [map, dark, satellite, terrain, weather, own, archived]);
-  return null;
+  return <LoopPlays tell={setPlays} />;
 }
