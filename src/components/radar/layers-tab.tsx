@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 import { issuedIn } from "@/lib/weather/view";
 import { Toggle } from "../ui/toggle";
 import { SHORT_QUERY } from "./column-size";
+import { untilThere } from "@/lib/until-there";
+import { later } from "../ui/later";
+import { useStormPathStore } from "@/store/storm-path-store";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -18,6 +21,9 @@ import { NextHour } from "./next-hour-parts";
 import { Group, RadarControls } from "./radar-controls";
 import type { SelectionKind } from "./radar-selection";
 import type { RadarData } from "./use-radar-data";
+
+// Its code and files come with the switch.
+const PastInView = later(untilThere(() => import("./past-in-view").then((m) => m.PastInView)));
 
 type Focus = (kind: SelectionKind, id: string, lon: number, lat: number) => void;
 
@@ -119,6 +125,7 @@ export const LayerControls = memo(function LayerControls({ data: d, onAir = fals
 /** Everything the map can show, how it looks, and a past date to look back at. */
 export function LayersTab({ data: d, onEvent, onFocus }: { data: RadarData; onEvent: (e: ArchiveEvent) => void; onFocus: Focus }) {
   const t = useT();
+  const past = useStormPathStore((s) => s.past);
   const desktop = useIsDesktop();
   const low = useMediaQuery(SHORT_QUERY);
   const phone = !desktop || low;
@@ -129,6 +136,11 @@ export function LayersTab({ data: d, onEvent, onFocus }: { data: RadarData; onEv
       <div className={phone ? "border-t border-line" : "mt-5 border-t border-line pt-4"}>
         <Group fold={phone} title={t("Radar archive")}>
           <ArchivePicker timeZone={d.timeZone} onEvent={onEvent} />
+          <div>
+            <Toggle label={t("Past tornadoes")} checked={past} onChange={useStormPathStore.getState().setPast} />
+            <p className="label">{t("Where tornadoes went since 2008, as thin brown lines close in. Not today's. Dashed: only the start and end are known.")}</p>
+            {past && <PanelBoundary name="past-in-view"><PastInView data={d} /></PanelBoundary>}
+          </div>
         </Group>
       </div>
     </div>
