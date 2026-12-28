@@ -889,4 +889,6 @@ it("names a watch that a line has no room for, and only counts the others", () =
   expect(moreWords([wind!, watch!], t)).toBe("Winter Storm Watch and 1 more");
   expect(moreWords([watch!], t)).toBe("Winter Storm Watch");
   expect(moreWords([wind!, frost!], t)).toBeNull();
+  // Warnings among them: then only the count, or the watch would pass for the worst of it.
+  expect(moreWords([{ event: "Flood Warning", tags: [] }, watch!, wind!], t)).toBeNull();
 });

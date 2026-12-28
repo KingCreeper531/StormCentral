@@ -594,7 +594,8 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
     pds: /PARTICULARLY\s+DANGEROUS\s+SITUATION/i.test(description),
   });
   // Below the mildest advisory, and at sea below the mildest there: every list is asked for anew each minute, so it moves up in time.
-  const later = LATER.test(p.event) && Date.parse(p.onset ?? "") - trueNow() > LATER_MS;
+  // A flash flood watch mostly comes as a "Flood Watch" that says so in its text: it stays above.
+  const later = LATER.test(p.event) && !/flash\s+flood/i.test(description) && Date.parse(p.onset ?? "") - trueNow() > LATER_MS;
   const kind = later ? (alertCategory(p.event) === "marine" ? "marine" : "advisory") : null;
   // With an outline it's about a storm. For whole counties, "patchy black ice", the weather service puts it below its advisories.
   const base = kind ? CATEGORY_RANK[kind] - 0.5 : p.event === "Special Weather Statement" && !f.geometry ? CATEGORY_RANK.statement : baseRank(p.event);

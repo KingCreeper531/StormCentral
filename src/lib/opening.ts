@@ -211,8 +211,9 @@ export function warningName(a: Pick<WeatherAlert, "event" | "tags"> & Partial<Pi
   return withRiver(alertName(t.lang, a), a, t);
 }
 
-/** "Winter Storm Watch and 1 more", for a line that has no room for `rest`: of a watch, which may stand below an advisory, the name. Null without one. */
+/** "Winter Storm Watch and 1 more", for a line that has no room for `rest`: of a watch, which may stand below an advisory, the name. Null without one, and where a warning is among them: a watch named there would pass for the worst of it. */
 export function moreWords(rest: readonly Parameters<typeof warningName>[0][], t: Translator): string | null {
+  if (rest.some((a) => / Warning$/.test(a.event))) return null;
   const watch = rest.find((a) => / Watch$/.test(a.event));
   return watch ? [warningName(watch, t), rest.length > 1 && t.plural(rest.length - 1, "and {n} more", "and {n} more")].filter(Boolean).join(" ") : null;
 }
