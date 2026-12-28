@@ -39,6 +39,18 @@ it("takes the saved forecast's room on a full device", () => {
   expect(readKeptWarnings(NORMAN, HERE, NOW)).not.toBeNull();
 });
 
+it("takes a warning that was cancelled away on a device without any room, and puts up with storage that's blocked", () => {
+  keepWarnings(NORMAN, NOW, list(20));
+  vi.stubGlobal("window", { localStorage: new Proxy(saved, { set: () => { throw new DOMException("full", "QuotaExceededError"); } }) });
+  // One that can't be written leaves the last one: too long is better than missing.
+  keepWarnings(NORMAN, NOW, list(20, 30));
+  expect(readKeptWarnings(NORMAN, HERE, NOW)).not.toBeNull();
+  keepWarnings(NORMAN, NOW, list());
+  expect(readKeptWarnings(NORMAN, HERE, NOW)).toBeNull();
+  vi.stubGlobal("window", Object.defineProperty({}, "localStorage", { get: () => { throw new DOMException("no", "SecurityError"); } }));
+  expect(() => keepWarnings(NORMAN, NOW, list())).not.toThrow();
+});
+
 it("knows of none once they're all over", () => {
   keepWarnings(NORMAN, NOW, list(5, 20));
   expect(readKeptWarnings(NORMAN, HERE, NOW + 19 * 60_000)).not.toBeNull();
