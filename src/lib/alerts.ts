@@ -809,7 +809,7 @@ class JoinedHazards implements HazardsResponse {
 }
 /** The last answer put together, by its first part: the same parts are the same answer. */
 const joined = new WeakMap<HazardsResponse, JoinedHazards>();
-function join(answers: readonly HazardsResponse[]): HazardsResponse | undefined {
+function join(answers: readonly HazardsResponse[]): JoinedHazards | undefined {
   const [first] = answers;
   if (!first) return undefined;
   const last = joined.get(first);

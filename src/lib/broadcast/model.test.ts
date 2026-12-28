@@ -187,7 +187,7 @@ describe("what the picture says", () => {
     expect(status({ state: "failed" })).toBe("Warnings unavailable, check weather.gov");
     expect(status({ nearby: { warnings: 0, other: "Winter Storm Warning", all: true, covered: true } })).toBe("Winter Storm Warning");
     // Only the storm warnings were looked at: it doesn't claim more.
-    expect(status({ nearby: { warnings: 0, other: null, all: false, covered: true } })).toBe("No storm warnings for Culbertson");
+    expect(status({ nearby: { warnings: 0, other: null, all: false, covered: true } })).toBe("No severe storm warnings for Culbertson");
     expect(status({ nearby: { standsIn: true, warnings: 0, other: null, all: false, covered: true } })).toBe("Warnings unavailable, check weather.gov");
     expect(status({ nearby: { old: true, warnings: 0, other: null, all: false, covered: true } })).toBe("Warnings unavailable, check weather.gov");
     expect(status({ nearby: { warnings: 2, other: null, all: true, covered: true } })).toBe("2 storm warnings nearby");
@@ -204,8 +204,8 @@ describe("what the picture says", () => {
     expect(card({ covered: "loading" })[0]).toBe("Warnings are loading");
     for (const unknown of [{ covered: "failed" as const }, { standsIn: true }, { old: true }]) expect(card(unknown)[0]).toBe("Warnings couldn't be loaded");
     expect(card({ all: true })).toEqual(["No warnings for Toronto", "A storm warning that starts comes on by itself."]);
-    expect(card({})[0]).toBe("No storm warnings for Toronto");
-    expect(card({}, "en", true)[0]).toBe("No U.S. storm warnings in view");
+    expect(card({})[0]).toBe("No severe storm warnings for Toronto");
+    expect(card({}, "en", true)[0]).toBe("No U.S. severe storm warnings in view");
     expect(card({ covered: false }, "en", true)[0]).toBe("Warnings are for the U.S. only");
   });
 
@@ -237,7 +237,7 @@ describe("what the picture says", () => {
     expect(airModel(input({ radar: { ...radar, frame: null, failed: true, none: true } })).radar!.label).toBe("No radar here");
     expect(airModel(input({ radar: { ...radar, frame: null, failed: true } })).radar!.label).toBe("Radar unavailable");
     expect(airModel(input({ radar: null })).radar).toBeNull();
-    expect(words(airModel(quiet({ scene: true, place: "Wide view", nearby: { warnings: 0, other: null, all: false, covered: true } })).place!.status)).toBe("No U.S. storm warnings in view");
+    expect(words(airModel(quiet({ scene: true, place: "Wide view", nearby: { warnings: 0, other: null, all: false, covered: true } })).place!.status)).toBe("No U.S. severe storm warnings in view");
   });
 
   it("credits the map, the radar and every layer on it, each once", () => {

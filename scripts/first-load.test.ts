@@ -54,6 +54,8 @@ const NOWHERE_AT_FIRST = [
   /hooks\/later-queries/,
   /hooks\/new-alerts/,
   /lib\/abroad-words/,
+  /lib\/(all-warnings|us-state-at|us-states-data)/,
+  /radar\/all-warnings/,
   /lib\/alert-first-words/,
   /lib\/calm-words/,
   /lib\/sun-theme/,

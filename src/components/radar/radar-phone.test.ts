@@ -51,7 +51,7 @@ it("with large text has its second line only where there's room, and for a scree
   holds = [LARGE];
   expect(seen(atRest(quiet))).toContain("Radar shows nothing");
   holds = [LARGE, LOW];
-  expect(seen(atRest(quiet))).toContain("No storm warnings nearby");
+  expect(seen(atRest(quiet))).toContain("No tornado or thunderstorm warnings nearby");
   expect(seen(atRest(quiet))).not.toContain("Radar shows nothing");
   expect(atRest(quiet)).toContain("Radar shows nothing");
   holds = [LARGE];
