@@ -67,7 +67,8 @@ export function encodePack(alerts: readonly WeatherAlert[]): Uint8Array<ArrayBuf
   let at = [0, 0]; // the corner before, in thousandths
   const texts = alerts.map((alert) => {
     const g = alert.geometry;
-    if (!g || !polygonsOf(g).every((rings) => rings.every(scaleOf))) return alert;
+    // One without a type names zones (lib/zones/pack.ts): it goes as it is.
+    if (!g?.type || !polygonsOf(g).every((rings) => rings.every(scaleOf))) return alert;
     const polygons = polygonsOf(g);
     count(polygons.length * 2 + (g.type === "Polygon" ? 1 : 0));
     for (const rings of polygons) {
