@@ -3,7 +3,9 @@ import type { AlertsResponse } from "../api/types";
 import { newest } from "../warnings-age";
 import { newsFor, remember, type Told } from "../alerting/told";
 
-vi.mock("./hazards", () => ({ loadNws: vi.fn(async () => ({ alerts: [], missing: [] })) }));
+/** What the weather service's map has, and when it got its newest. */
+const map = vi.hoisted(() => ({ alerts: [] as object[], made: 0 }));
+vi.mock("./hazards", () => ({ loadNws: vi.fn(async () => ({ alerts: map.alerts, missing: [] })), wwaSays: () => ({ made: map.made, vtec: new Map() }) }));
 
 const MIN = 60_000;
 let start = 0;
@@ -252,4 +254,14 @@ it("keeps a special marine warning, which the archive calls by another name, and
   expect(got.alerts.map((a) => a.event)).toEqual(["Special Marine Warning", "Special Marine Warning"]);
   // Its wind is in knots, as in the bulletin.
   expect(got.alerts.map((a) => a.hazards.maxWind)).toEqual(["34 knots", "34 knots"]);
+});
+
+it("has no statements about storms below warning strength: a place hears of those from the weather service's map", async () => {
+  service = null;
+  list(2.6, iem(1, -5, 40));
+  await at(2.6);
+  const statement = (id: string, west: number) => ({ id, event: "Special Weather Statement", rank: 20, sent: iso(-5), expires: iso(35), ends: null, geometry: { type: "Polygon", coordinates: [[[west, 34], [west + 2, 34], [west + 2, 36], [west, 36], [west, 34]]] } });
+  Object.assign(map, { alerts: [statement("here", -98), statement("beside", -96.995)], made: start });
+  expect(await at(5, "lat=35&lon=-97")).toMatchObject({ from: "iem", othersUpdated: iso(0), alerts: [{ event: "Tornado Warning" }, { id: "here", geometry: null }] });
+  Object.assign(map, { alerts: [], made: 0 });
 });

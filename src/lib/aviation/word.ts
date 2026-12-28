@@ -9,7 +9,7 @@ import { fitsMix, precipKind } from "../weather/rain-outlook";
 import { isSky, moreCloud, type SkyCode } from "../weather/sky";
 import { convertDistanceKm, type UnitPrefs } from "../weather/units";
 import { describeCode } from "../weather/wmo";
-import { AHEAD_MS, HEARD_KM, isIce, isThunder, isWetThere, reportsNear, type AirportNow, type AirportsNowResponse, type NearestReport } from "./now";
+import { AHEAD_MS, atItsHeight, HEARD_KM, isIce, isThunder, isWetThere, reportsNear, type AirportNow, type AirportsNowResponse, type NearestReport } from "./now";
 import type { WxGroup } from "./weather";
 
 /** So long nothing on the page says "dry" beside a report of rain or snow: until the airport's next hourly one is here (as `OLDEST_AGED_MS` in lib/aviation/now). */
@@ -200,15 +200,15 @@ export function withReported(named: Forecast, f: Forecast, now: number, reported
   const said = f.source === "eccc" ? { ...reported, named: reported.until } : reported;
   // One that isn't named only keeps the page from promising a dry day.
   if (now > said.named) return { ...named, current: { ...named.current, reported: said } };
-  return { ...named, current: { ...named.current, thunder: reported.what === STORM ? undefined : named.current.thunder, code: Math.max(2, named.current.code ?? 2), reported: said }, hourly: { ...named.hourly, code: (code[at] ?? 3) < 3 ? code.map((c, i) => (i === at ? 3 : c)) : code } };
+  return { ...named, current: { ...named.current, thunder: reported.what === STORM ? undefined : named.current.thunder, code: Math.max(2, named.current.code ?? 2), reported: said }, hourly: { ...named.hourly, code: isSky(code[at]) ? code.map((c, i) => (i === at ? 3 : c)) : code } };
 }
 
 /** So near, and for so long, an airport's sky is the place's: further off and later it's another's. */
 const SKY_KM = 10;
 /** The sky the nearest airport reports; null without one. */
-export function skyNear(airports: AirportsNowResponse["airports"] | undefined, place: LatLon, now: number): AirportNow | null {
+export function skyNear(airports: AirportsNowResponse["airports"] | undefined, place: LatLon & { elevM?: number | null }, now: number): AirportNow | null {
   const near = (airports ?? []).filter((a) => a.sky != null && haversineKm(place, a) <= SKY_KM && now - a.at <= OLDEST_MS && a.at - now <= AHEAD_MS);
-  return near.sort((a, b) => haversineKm(place, a) - haversineKm(place, b))[0] ?? null;
+  return atItsHeight(near, place.elevM).sort((a, b) => haversineKm(place, a) - haversineKm(place, b))[0] ?? null;
 }
 /** With that sky in place of the forecast's, for now and the hour the chart calls "Now". Only where nothing falls, here or nearby, and not in place of what a Canadian station says of its own city. */
 export function withSkyNear(f: Forecast, now: number, airport: AirportNow | null): Forecast {

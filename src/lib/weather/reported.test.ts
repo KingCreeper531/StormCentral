@@ -43,6 +43,14 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
       expect([quietHeading(p, say()), hoursHeading(p, quiet), rainHeading(p, quiet)?.title, nextRain(p, quiet)?.line].join(" ")).not.toMatch(/dry|no rain|little chance|sunny|clear/i);
     }
   });
+  it("the hour we're in has a cloud then, however much cloud the forecast had", () => {
+    for (const code of [0, 1, 2, 3, 4]) {
+      const f = dry(-1, { now: code });
+      const cloudy = { ...f, hourly: { ...f.hourly, code: f.hourly.code.map(() => code) } } as Forecast;
+      const at = f.hourly.time.findIndex((t) => t * 1000 > NOW);
+      expect(page(cloudy, [airport("-SN")]).hourly.code[at], `code ${code}`).toBe(3);
+    }
+  });
   it("rain, snow, ice and thunder, also where the sensor can't tell the kind", () => {
     const what = (falls: string, temp = 1) => heading(dry(temp), [airport(falls)])?.split(" at ")[0];
     expect(["-SN", "SN", "+SN", "-RA", "DZ", "FZRA", "-FZDZ", "PL", "TSRA", "VCTS -TSRA", "UP", "-SHSN", "GR"].map((x) => what(x))).toEqual(["Light snow", "Snow", "Heavy snow", "Light rain", "Drizzle", "Freezing rain", "Freezing drizzle", "Ice pellets", "Thunderstorm", "Thunderstorm", "Precipitation", "Light snow", "Hail"]);

@@ -1,8 +1,10 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
+// The page has it by then: loading it here takes real time, and the clock in these tests runs on meanwhile.
+import "@/lib/feeds/browser";
 import { useAppStore } from "@/store/app-store";
-import { askSooner, FIRST_MS, REST_MS, SOON_MS, stormNear } from "./ask-sooner";
+import { askSooner, FIRST_MS, REST_MS, SLOW_REST_MS, SOON_MS, stormNear } from "./ask-sooner";
 import { onNewAlert } from "./new-alerts";
 import { qk, r2 } from "./queries";
 
@@ -56,11 +58,13 @@ afterEach(() => {
 });
 
 describe("the place's warnings are asked for", () => {
-  it("once more, 15 seconds after the first answer, and then no sooner than ever", async () => {
+  it("once more, 15 seconds after the first answer, and then when the page's own next question would have been", async () => {
     own(list());
     stop = askSooner(client);
     await run(10 * 60_000);
-    expect(service.asked).toHaveLength(1);
+    // From then on the page asks by itself again (not in this test).
+    expect(service.asked).toHaveLength(2);
+    expect((service.asked[1]! - START) / 1000).toBe(60);
     expect(gaps()[0]).toBeGreaterThanOrEqual(FIRST_MS / 1000);
     expect(gaps()[0]).toBeLessThanOrEqual((FIRST_MS / 1000) * 1.25);
   });
@@ -87,20 +91,48 @@ describe("the place's warnings are asked for", () => {
     client.setQueryData(["stormEta", r2(HOME.lat), r2(HOME.lon)], { storms: [], updated: "" });
     const n = service.asked.length;
     await run(5 * 60_000);
-    expect(service.asked).toHaveLength(n);
+    expect(service.asked.length).toBeLessThanOrEqual(n + 1);
   });
 
-  it("not for five minutes after the service failed, refused or was slow", async () => {
-    for (const bad of [{ answer: () => Promise.reject(new Error("429")) }, { ms: 5_000 }]) {
-      Object.assign(service, { asked: [], ms: 200, answer: () => list(WATCH), ...bad });
+  it("goes on after an answer from before the page's own list, which takes no warning away", async () => {
+    const at = (sec: number) => new Date(START + sec * 1000).toISOString();
+    const warned = { ...list(alert("Tornado Warning")), listChanged: at(0) };
+    own(warned);
+    service.answer = () => ({ ...list(), listChanged: at(-30) });
+    stop = askSooner(client);
+    await run(30_000);
+    expect(service.asked).toHaveLength(1);
+    expect(client.getQueryData<AlertsResponse>(qk.localAlerts(HOME))!.alerts).toHaveLength(1);
+    await run(60_000);
+    expect(service.asked.length).toBeGreaterThanOrEqual(3);
+    expect(client.getQueryData<AlertsResponse>(qk.localAlerts(HOME))!.alerts).toHaveLength(1);
+  });
+
+  it("not sooner for a while after the service failed, refused or was slow, but each minute all the same", async () => {
+    for (const [bad, ms] of [[{ answer: () => Promise.reject(new Error("429")) }, REST_MS], [{ ms: 5_000 }, SLOW_REST_MS]] as const) {
+      vi.setSystemTime(START);
+      client.clear();
+      Object.assign(service, { asked: [], ms: 200, answer: (): unknown => list(WATCH) }, bad);
       own(list(WATCH));
       stop = askSooner(client);
-      await run(REST_MS);
-      expect(service.asked).toHaveLength(1);
-      // The page's own question goes on, whoever answers it.
-      own(list(WATCH));
-      await run(60_000);
-      expect(service.asked.length).toBeLessThanOrEqual(2);
+      await run(ms);
+      const [, ...rest] = gaps();
+      for (const gap of rest) expect(gap).toBeGreaterThanOrEqual(35);
+      expect(rest.length).toBeLessThanOrEqual(ms / 60_000 + 1);
+      stop();
+    }
+  });
+
+  it("no later than each minute after a slow answer or one from an older copy of the list", async () => {
+    const at = (sec: number) => new Date(START + sec * 1000).toISOString();
+    for (const answer of [{ ms: 5_000 }, { answer: () => ({ ...list(), listChanged: at(-30) }) }]) {
+      vi.setSystemTime(START);
+      client.clear();
+      Object.assign(service, { asked: [], ms: 200, ...answer });
+      own({ ...list(), listChanged: at(0) });
+      stop = askSooner(client);
+      await run(70_000);
+      expect(service.asked.some((t) => t - START >= 55_000 && t - START <= 61_000)).toBe(true);
       stop();
     }
   });

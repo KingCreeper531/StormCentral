@@ -682,7 +682,9 @@ export function readAlerts(features: readonly unknown[], now = trueNow()): { ale
       }
       let a: WeatherAlert;
       // A cancellation carries the warning's event and rank but ends it: never show or notify it as one.
-      return read.properties.messageType === "Cancel" || hasEnded((a = asAlert(read)), now) ? [] : a;
+      if (read.properties.messageType === "Cancel" || hasEnded((a = asAlert(read)), now)) return [];
+      // A watch that became a warning stays in the weather service's list until it would have ended, with a message that says so and has long run out.
+      return /^\/[A-Z]\.(?:CAN|UPG)\./.test(a.vtec ?? "") && isPast(Date.parse(a.expires), now) ? [] : a;
     } catch {
       unread.push(f);
       return [];
@@ -696,58 +698,6 @@ export const normalizeAlerts = (features: readonly unknown[], now?: number): Wea
 export const lacksOutline = (a: Pick<WeatherAlert, "event" | "geometry" | "source">): boolean => !a.geometry && (a.source ?? "nws") === "nws" && a.event.endsWith("Warning") && (POLYGON_EVENTS as readonly string[]).includes(a.event);
 
 export type { RawAlertFeature };
-
-/** How long a failed source's last polygons stay on the map. */
-const KEEP_MS = 15 * 60_000;
-/** One without an end that can be read (it's empty then) stays this long at most, and Germany's. */
-const KEEP_GRAVE_MS = 60 * 60_000;
-/**
- * Whether one from a list this old still stands while its service can't be reached. Longer than the rest: Canada's and
- * Germany's to take cover for, a tornado or the worst color they have. Not the US's: the country's own list says when
- * those are over, and has rules of its own for when it can't be had.
- */
-const staysKept = (a: WeatherAlert, age: number) => {
-  const canada = a.source === "eccc";
-  const grave = (canada || a.source === "dwd") && a.category === "warning" && (a.severity === "Extreme" || a.event === "Tornado Warning");
-  return age < (!grave ? KEEP_MS : canada && (a.ends || a.expires) ? Infinity : KEEP_GRAVE_MS);
-};
-
-/**
- * An answer with a source missing would wipe that source's watches and
- * advisories off the map: keep the ones from the last answer (`before`, loaded
- * at `loadedAt`) that haven't ended, for a while, and those to take cover for longer (`staysKept`): with no word from there,
- * that such a warning is gone is the worse mistake. `kept` says how old they are. When the answer says which
- * US alerts it lacks (`missing`), exactly those are kept, for as long as they're out.
- * When a list of the server's is old itself (`read`), it counts as kept since then.
- */
-export function keepFailedSources(next: HazardsResponse, before: HazardsResponse | undefined, loadedAt: number, now = Date.now()): HazardsResponse {
-  const { read } = next;
-  if (read) next = { ...next, kept: Object.fromEntries(Object.entries(read).map(([source, at]) => [source, ownTime(at)])) };
-  if (!next.failed.length || !before) return next;
-  const on = (a: WeatherAlert) => !hasEnded(a, trueTime(now));
-  const lacking = next.missing && new Set(next.missing);
-  const held = lacking ? before.alerts.filter((a) => on(a) && lacking.delete(a.id)) : [];
-  // It isn't known what's out, and the last answer lacked some shapes itself: what it lacked is still missing.
-  const missing = lacking ? [...lacking] : next.failed.includes("nws") ? before.missing : undefined;
-  const kept: NonNullable<HazardsResponse["kept"]> = { ...next.kept };
-  for (const source of next.failed) {
-    if (source === "nws" && lacking) continue;
-    const at = before.kept?.[source] ?? (before.failed.includes(source) && !(source === "nws" && missing) ? undefined : loadedAt);
-    if (at != null && (now - at < KEEP_MS || before.alerts.some((a) => a.source === source && staysKept(a, now - at) && on(a)))) kept[source] = at;
-  }
-  if (!Object.keys(kept).length && !lacking) return next;
-  const have = new Set(next.alerts.map((a) => a.id));
-  const old = before.alerts.filter((a) => a.source && a.source in kept && !have.has(a.id) && on(a) && staysKept(a, now - kept[a.source]!));
-  return {
-    ...next,
-    alerts: [...next.alerts, ...held, ...old].sort((a, b) => b.rank - a.rank),
-    failed: lacking && !lacking.size ? next.failed.filter((s) => s !== "nws") : next.failed,
-    kept,
-    // What it may have lacked it still lacks.
-    unsure: before.unsure,
-    ...(missing && { missing }),
-  };
-}
 
 export type LoadState = Parameters<typeof alertsUnknown>[0];
 
@@ -813,7 +763,7 @@ const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
 export const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
 
 /** What the NWS answered for a spot, and when. */
-export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial" | "listChanged" | "othersAt"> {
+export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial" | "listChanged" | "othersAt" | "othersUpdated" | "ownAt"> {
   asked: LatLon;
   at: number;
 }
@@ -840,7 +790,8 @@ const othersToldAt = (x: SpotAnswer) => x.othersAt ?? (x.partial ? undefined : x
 /** Whether `n` can say that `a`, told with `x`, is over because it lacks it. */
 const canTell = (a: WeatherAlert, n: SpotAnswer, x: SpotAnswer) => {
   if (inNationalList(a) || (!n.partial && !x.partial)) return knowsMore(n, x);
-  return (othersToldAt(n) ?? -Infinity) > (othersToldAt(x) ?? x.at);
+  // The map that stands in for the weather service's list never says that something is over (`withOthers`): only the last own list does.
+  return ((n.partial && n.othersUpdated ? n.ownAt : othersToldAt(n)) ?? -Infinity) > (othersToldAt(x) ?? x.at);
 };
 /** Whether an alert was sent after this list was made: then the list can't say that it's over. */
 const sentAfter = (a: WeatherAlert, n: SpotAnswer) => Date.parse(a.sent) > Date.parse(n.listChanged ?? "");
@@ -868,8 +819,11 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
     // What the place itself was told stays longer: an update can leave out a spot some way off and still hold the place,
     // and the county line can run between the place and one a step away.
     const wasFor = (a: WeatherAlert, spot: LatLon) => alsoFor(a, x.asked, spot) && (x !== own || (!!a.geometry && sameSpot(spot, place)));
+    // The map doesn't say what an update replaces: its number does.
+    const updatedIn = (a: WeatherAlert, n: SpotAnswer) =>
+      !!(n.othersUpdated || x.othersUpdated) && !inNationalList(a) && alsoFor(a, x.asked, n.asked) && n.alerts.some((b) => !inNationalList(b) && !!eventNumber(a) && eventNumber(a) === eventNumber(b) && sentAt(b) > sentAt(a));
     for (const a of x.alerts) {
-      if (others.some((n) => (knowsMore(n, x) && n.alerts.some((b) => b.references?.includes(a.id))) || (canTell(a, n, x) && !sentAfter(a, n) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
+      if (others.some((n) => updatedIn(a, n) || (knowsMore(n, x) && n.alerts.some((b) => b.references?.includes(a.id))) || (canTell(a, n, x) && !sentAfter(a, n) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
       const isHere = x === own || alsoFor(a, x.asked, place);
       // Longer than that only what the national list can't tell, and only for the place itself.
       if (newest - x.at > OUTDATED_MS && (!isHere || inNationalList(a))) continue;
@@ -886,21 +840,42 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
   };
 }
 
+const sentAt = (a: WeatherAlert) => Date.parse(a.sent) || 0;
+/** An alert may take this long from its sending until the weather service's list has it. */
+const ON_LIST_MS = 5 * 60_000;
+
 /**
  * What a page shows of a `partial` answer: with the watches and county-wide alerts of the place's last own list, until
  * they end or an own list comes. One may have been cancelled since, so the page says when they were last checked
  * (`othersAt`); but nobody loses a hurricane warning because the weather service refused a question.
+ *
+ * Our server may have such alerts from the weather service's map (`othersUpdated`). That can stand still for hours, with
+ * some outlines missing: it adds what was sent since the place's last own list (`ownAt`), or the later message of one
+ * the page knows, and takes nothing away.
  */
-export function withOthers(answer: AlertsResponse, before: { data?: AlertsResponse; dataUpdatedAt: number } | undefined): AlertsResponse {
+export function withOthers(said: AlertsResponse, before: { data?: AlertsResponse; dataUpdatedAt: number } | undefined): AlertsResponse {
+  // (With both it's what the page had already.)
+  const mapAt = said.partial && said.othersUpdated && said.othersAt === undefined ? ownTime(Date.parse(said.othersUpdated)) : undefined;
   const last = before?.data;
-  if (!answer.partial || !last || !before.dataUpdatedAt) return answer;
+  if (!said.partial || !last || !before.dataUpdatedAt) return mapAt === undefined ? said : { ...said, othersAt: mapAt };
   // It said itself that it doesn't warn for this place.
   if (last.covered === false) return last;
+  const known = last.alerts.filter((a) => !inNationalList(a));
   // (A stand-in can have some of them itself, from our map.)
-  const othersAt = last.partial ? (last.othersAt ?? (last.alerts.some((a) => !inNationalList(a)) ? knownAt(before) : undefined)) : knownAt(before);
-  const replaced = new Set(answer.alerts.flatMap((a) => a.references ?? []));
-  const others = last.alerts.filter((a) => !inNationalList(a) && !replaced.has(a.id) && !answer.alerts.some((b) => b.id === a.id));
-  return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), ...(othersAt != null && { othersAt }) };
+  const othersAt = last.partial ? (last.othersAt ?? (known.length ? knownAt(before) : undefined)) : knownAt(before);
+  const [storms, mapped] = mapAt === undefined ? [said.alerts, []] : [said.alerts.filter(inNationalList), said.alerts.filter((a) => !inNationalList(a))];
+  const ownAt = last.partial ? last.ownAt : othersAt;
+  const onMap = new Set(mapped.map((b) => b.id));
+  // By their number, or where one has none, by their kind: unless the map has both.
+  const sameEvent = (a: WeatherAlert, b: WeatherAlert) => (eventNumber(a) && eventNumber(b) ? eventNumber(a) === eventNumber(b) : a.event === b.event && !onMap.has(a.id));
+  const added = mapped.filter((b) => sentAt(b) > (ownAt ?? 0) - ON_LIST_MS && !known.some((a) => a.id === b.id || (sameEvent(a, b) && sentAt(a) >= sentAt(b))));
+  const replaced = new Set(said.alerts.flatMap((a) => a.references ?? []));
+  const others = known.filter((a) => !replaced.has(a.id) && !storms.some((b) => b.id === a.id) && !added.some((b) => sameEvent(a, b)));
+  // As old as the oldest of what the map doesn't have as well.
+  const at = mapAt === undefined || (othersAt !== undefined && (othersAt > mapAt || others.some((a) => !onMap.has(a.id)))) ? othersAt : mapAt;
+  // That some are from a map and not from the place's own list stays known, also after an answer without any (`canTell`).
+  const othersUpdated = said.othersUpdated ?? last.othersUpdated ?? (last.partial && last.othersAt === undefined && othersAt !== undefined ? new Date(othersAt).toISOString() : undefined);
+  return { ...said, alerts: [...storms, ...added, ...others].sort((a, b) => b.rank - a.rank), ...(at != null && { othersAt: at }), othersUpdated, ownAt };
 }
 
 /**

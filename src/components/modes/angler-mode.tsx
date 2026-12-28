@@ -100,7 +100,8 @@ function AnglerMode() {
   // Nor where nobody looks after the water now: no silence there means calm.
   const missing = canadian && !sea.asking && (sea.unknown || !sea.canada);
   const blind = sea.unknown || missing || !!sea.partial;
-  const atSea = useMemo(() => sea.alerts.filter((a) => !opening.alerts.some((b) => b.id === a.id)), [sea.alerts, opening.alerts]);
+  // Nor twice: the water's list is some minutes behind, and may still have what the place's own already has an update of.
+  const atSea = useMemo(() => sea.alerts.filter((a) => !opening.alerts.some((b) => b.id === a.id || (b.event === a.event && b.references?.includes(a.id)))), [sea.alerts, opening.alerts]);
   const until = now + 24 * 3_600_000;
   const on = onWater(opening.alerts, !doubt, now, until);
   const off = onWater(atSea, true, now, until);

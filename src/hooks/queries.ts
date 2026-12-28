@@ -28,7 +28,7 @@ import { askedEarly, LSR_HOURS, peekEarly, placeAlertsPath, pointAlertsUrl, STOR
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
 import { knownAt, newest } from "@/lib/warnings-age";
-import { keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
+import { lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { hearAnswer } from "@/lib/device-clock";
 import { trueNow } from "@/lib/feeds/true-time";
@@ -320,7 +320,14 @@ export const hazardsOf = (source: AlertSource) => ({
     });
     const now = client.getQueryState<HazardsResponse>(queryKey);
     const last = now?.data?.part ? before : now;
-    return keepFailedSources(newestHazards(next, last?.data), last?.data, last?.dataUpdatedAt ?? 0);
+    const answer = newestHazards(next, last?.data);
+    if (!answer.failed.length && !answer.read) return answer;
+    // When that code can't be had, an answer with nothing in it counts as none: the page keeps the list it has.
+    const kept = await import("@/lib/hazards-kept").catch((err: unknown) => {
+      if (last?.data && !answer.alerts.length) throw err;
+      return null;
+    });
+    return kept ? kept.keepFailedSources(answer, last?.data, last?.dataUpdatedAt ?? 0) : answer;
   },
   structuralSharing: sameHazards,
 });

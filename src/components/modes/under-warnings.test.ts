@@ -282,9 +282,33 @@ describe("the sea's warnings", () => {
     const s = sea([]);
     expect(s).toContain("Some warnings for the water may be missing.");
     expect(s).not.toMatch(/\|(Fair|Good|Excellent)\||can't check/);
-    expect(page(DroneModePage, [], 0, {}, [], [])).toContain("Some warnings for the water may be missing.");
+    const uav = page(DroneModePage, [], 0, {}, [], []);
+    expect(uav).toContain("Some warnings for the water may be missing.");
+    expect(uav).not.toMatch(/Good to fly/);
     shown.lang = "es";
     expect(sea([])).toContain("Es posible que falten algunos avisos para el agua.");
+  });
+  it("has no good hour for flying either while that answer is still to come or old, and says why", () => {
+    const good = /Good to fly/;
+    near.sea = true;
+    expect(page(DroneModePage, [], 0, {}, [], [])).toMatch(good);
+    const asking = page(DroneModePage, []);
+    expect(asking).toContain("Checking the water's warnings.");
+    expect(asking).not.toMatch(good);
+    const old = page(DroneModePage, [], 0, {}, [], [], 20);
+    expect(old).toContain("We can't check the warnings for the water right now.");
+    expect(old).not.toMatch(good);
+    // What is known is named all the same: the gale of the last answer, a watch or an advisory of the place's own.
+    expect(page(DroneModePage, [], 0, {}, [], [alert("Gale Warning", -1, 9)], 20)).toMatch(/On the water off \w+, Gale Warning until/);
+    for (const event of ["Tornado Watch", "Wind Advisory"]) expect(page(DroneModePage, [alert(event, -1, 6)])).toContain(`${event} until`);
+  });
+  it("is told once when the place's own list has the update already, and the water's still the gale it replaced", () => {
+    near.sea = true;
+    const old = alert("Gale Warning", -1, 9, { id: "old" });
+    const own = alert("Gale Warning", -1, 12, { id: "new", references: ["old"] });
+    expect(page(AnglerModePage, [own], 0, {}, [], [old]).split("Gale Warning").length - 1).toBe(page(AnglerModePage, [own], 0, {}, [], []).split("Gale Warning").length - 1);
+    // Another office's, or one the update doesn't name, is said.
+    expect(page(AnglerModePage, [alert("Gale Warning", -1, 12, { id: "new" })], 0, {}, [], [old])).toContain("On the water off");
   });
   it("is unknown for a harbor town when the last answer is old, and inland never", () => {
     const inland = sea([], 20);

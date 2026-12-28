@@ -3,6 +3,7 @@
 import type { WidgetSnapshot } from "../alerting/engine";
 import { STORED_KEY, type StoredForecast } from "../stored-forecast";
 import type { WatchConfig } from "../alerting/types";
+import { CLOUDY, MOSTLY_CLOUDY } from "../weather/sky";
 
 /**
  * Android only: hands the alert configuration to the background runner, which
@@ -27,7 +28,14 @@ export async function writeShared(entries: Record<string, string>) {
   for (const [key, value] of Object.entries(entries)) await Preferences.set({ key, value });
 }
 
-export async function syncRunner(config: WatchConfig, widget: WidgetSnapshot | null, forecast: StoredForecast | null = null) {
+/**
+ * The page is newer than many of the apps that show it: theirs up to 0.10 don't know our own code for "Mostly cloudy" and
+ * would say "Mixed conditions". The apps' own code has the word where it reads the amount of cloud itself.
+ */
+export const forEveryApp = <T>(told: T): T => JSON.parse(JSON.stringify(told, (key, value: unknown) => (key === "code" && value === MOSTLY_CLOUDY ? CLOUDY : value))) as T;
+
+export async function syncRunner(config: WatchConfig, itsWidget: WidgetSnapshot | null, itsForecast: StoredForecast | null = null) {
+  const [widget, forecast] = [forEveryApp(itsWidget), forEveryApp(itsForecast)];
   const entries: Record<string, string> = { config: JSON.stringify(config) };
   // First, so a widget redrawn for the new snapshot finds its forecast too.
   if (forecast) entries[STORED_KEY] = JSON.stringify(forecast);
