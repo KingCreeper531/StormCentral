@@ -474,6 +474,26 @@ describe("RadarLayerManager", () => {
     mgr.destroy();
   });
 
+  it("leaves no timer behind when the map has gone before it: that would keep the whole map in memory", () => {
+    vi.useFakeTimers();
+    try {
+      const map = mockMap();
+      const mgr = new RadarLayerManager(map, { schedule: (fn) => fn() });
+      mgr.sync([0, 5, 10, 15].map(frame));
+      mgr.show(3);
+      map.emit("movestart");
+      map.emit("moveend");
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+      map.getLayer = map.getSource = () => {
+        throw new Error("the map has gone");
+      };
+      mgr.destroy(false);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("asks again for what failed as soon as the connection is back, and leaves the rest alone", () => {
     const map = mockMap();
     const mgr = new RadarLayerManager(map, { schedule: (fn) => fn() });
