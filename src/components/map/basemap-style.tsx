@@ -1,6 +1,6 @@
 "use client";
 
-import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
+import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   basemapOps,
@@ -10,10 +10,7 @@ import {
   earlyStreetNames,
   insertionPoints,
   isPlain,
-  MAX_PITCH,
   placeNamesOfOurOwn,
-  skyFor,
-  START_PITCH,
   tilts,
   type MapStyle,
 } from "@/lib/map/style";
@@ -25,6 +22,8 @@ import { mapAlive, SLOTS, useMapContext } from "./map-view";
 
 // Their code comes with their switches, through LayerPart: a file that doesn't come must never take the page with it.
 export const loadTerrain = () => import("./layers/terrain-3d-layer").then((m) => m.Terrain3dLayer);
+/** Tilting and turning: while something is in 3D. */
+export const loadTilt = () => import("./layers/tilt-layer").then((m) => m.TiltLayer);
 const loadBuildings = () => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer);
 
 type LayoutProp = Parameters<MlMap["setLayoutProperty"]>[1];
@@ -183,54 +182,9 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     map.keyboard.disableRotation();
     map.touchZoomRotate.disableRotation();
   }, [map]);
-  // The map tilts and turns (right-drag, two fingers, Shift with the arrow keys) while something stands on it. The page
-  // has the button that lays it flat again (hooks/use-map-tilt).
-  const tilting = allow3d && tilts(style);
-  const begun = useRef<MlMap | null>(null);
-  /** The map that is on its way back to flat. */
-  const flattening = useRef<MlMap | null>(null);
-  useEffect(() => {
-    // A map made while 3D is on already has the tilt it should have, also a flat one (map-view.tsx).
-    const fresh = begun.current !== map;
-    begun.current = map;
-    if (!mapAlive(map) || !tilting) return;
-    const tiltable = map.getMaxPitch() > 0;
-    map.setMaxPitch(MAX_PITCH);
-    map.dragRotate.enable();
-    map.touchPitch.enable();
-    map.keyboard.enableRotation();
-    map.touchZoomRotate.enableRotation();
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // Switched on again before it was flat: up again too.
-    const again = flattening.current === map;
-    flattening.current = null;
-    if ((map.getPitch() < 5 && !(fresh && tiltable)) || again) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
-    return () => {
-      if (!mapAlive(map)) return;
-      map.dragRotate.disable();
-      map.touchPitch.disable();
-      map.keyboard.disableRotation();
-      map.touchZoomRotate.disableRotation();
-      // Back to flat and north up; tilting stays locked once it's there.
-      flattening.current = map;
-      map.easeTo({ pitch: 0, bearing: 0, duration: reduced ? 0 : 600 });
-      const flat = () => {
-        if (flattening.current === map) flattening.current = null;
-        if (!mapAlive(map) || map.dragRotate.isEnabled()) return;
-        // Another move can cut this one short: then the rest at once, as nothing else would turn a flat map back.
-        if (map.getBearing()) map.setBearing(0);
-        map.setMaxPitch(0);
-      };
-      // Without a movement it's there already, and nothing would say so.
-      if (map.isMoving()) map.once("moveend", flat);
-      else flat();
-    };
-  }, [map, tilting]);
-  useEffect(() => {
-    if (mapAlive(map) && tilting) map.setSky(skyFor(dark) as SkySpecification);
-  }, [map, tilting, dark]);
   return (
     <>
+      <LayerPart load={loadTilt} on={allow3d && tilts(style)} props={{ style }} />
       <LayerPart load={loadTerrain} on={terrain} props={{ exaggeration: style.exaggeration, relief, onGround: setGrounded }} />
       <LayerPart load={loadBuildings} on={allow3d && style.buildings3d} props={{ terrain }} />
     </>

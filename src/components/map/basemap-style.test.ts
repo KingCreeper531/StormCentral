@@ -6,7 +6,7 @@ import { DEFAULT_MAP_STYLE, type MapStyle } from "@/lib/map/style";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
 
-// The files of 3D terrain and 3D buildings don't come, as with a weak signal or right after an update.
+// The files of everything in 3D don't come, as with a weak signal or right after an update.
 const files = vi.hoisted(() => ({ come: false, asked: 0, again: [] as (() => void)[] }));
 const file = vi.hoisted(() => (name: string) => () => {
   files.asked++;
@@ -15,6 +15,7 @@ const file = vi.hoisted(() => (name: string) => () => {
 });
 vi.mock("./layers/terrain-3d-layer", file("Terrain3dLayer"));
 vi.mock("./layers/buildings-3d-layer", file("Buildings3dLayer"));
+vi.mock("./layers/tilt-layer", file("TiltLayer"));
 vi.mock("@/lib/until-there", async (real) => ({ ...(await real<object>()), askAgain: (f: () => void) => (files.again.push(f), () => {}) }));
 const map = vi.hoisted(() => {
   const layers = new Set<string>();
@@ -88,7 +89,8 @@ it.each<[string, Partial<MapStyle>]>([
   ["3D buildings", { buildings3d: true }],
 ])("keeps the page and its warning when the file of %s doesn't come, and asks for it again", async (_, style) => {
   await open(style);
-  expect(files.asked).toBe(1);
+  // Its own, and the one that tilts the map.
+  expect(files.asked).toBe(2);
   expect(warning).toBe(true);
   expect(files.again.length).toBeGreaterThan(0);
 });
