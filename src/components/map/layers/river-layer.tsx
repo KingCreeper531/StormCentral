@@ -11,7 +11,7 @@ import { inside, isStub, sameRiver } from "@/lib/river-line";
 import { riverOf } from "@/lib/rivers";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { basemapSource } from "../basemap-places";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
 

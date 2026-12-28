@@ -1,6 +1,7 @@
 "use client";
 
-import { NONE_MS, tellsNone } from "@/lib/none";
+import { NONE_MS } from "@/lib/none";
+import { tellsNone } from "@/lib/none-told";
 import { Flame } from "lucide-react";
 import { useMemo } from "react";
 import { useAlertsHere, useLocalAlerts } from "@/hooks/queries";
@@ -9,7 +10,8 @@ import { useFormat } from "@/hooks/use-format";
 import { useUsListTells } from "@/hooks/use-us-list";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { alertMeaning } from "@/lib/alert-meaning";
-import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
+import { whenText } from "@/lib/alert-when";
+import { begunFirst, whenLine } from "@/lib/alert-when-line";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { inEffect } from "@/lib/alerts";
 import { fireDays, fireSize, FIRE_LEVELS, isRedFlag, smokeOutlook, withFireAlerts } from "@/lib/fire-weather";

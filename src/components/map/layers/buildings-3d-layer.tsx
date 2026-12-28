@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BUILDINGS_3D_ID, buildings3dBefore, buildings3dFilter, buildings3dFrom, buildings3dLayer, buildings3dPaint } from "@/lib/map/buildings-3d";
 import { frameBudget, type FrameLevel } from "@/lib/map/frame-budget";
 import { HOUSES_SOURCE } from "@/lib/own-map/style";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 import { loadOwnMap } from "../own-map-code";
 
 const MAX_ZOOM = 24;

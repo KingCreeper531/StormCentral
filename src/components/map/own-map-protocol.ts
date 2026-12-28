@@ -1,4 +1,4 @@
-import { addProtocol, type Map as MlMap, type StyleSpecification, type VectorTileSource } from "maplibre-gl";
+import type { AddProtocolAction, Map as MlMap, StyleSpecification, VectorTileSource } from "maplibre-gl";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl } from "@/lib/map/style";
 import { HOUSES_SOURCE, MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
@@ -8,7 +8,7 @@ import { useMapStyleStore } from "@/store/map-style-store";
 
 export { ownStyle } from "@/lib/own-map/style";
 
-const SCHEME = "own-map";
+export const SCHEME = "own-map";
 const SHELF = "own-map-v1";
 /** Pieces kept on the device, a few KB each. */
 const SHELF_MAX = 1500;
@@ -120,7 +120,10 @@ export async function ownTile(url: string, signal: AbortSignal): Promise<ArrayBu
   }
 }
 
-/** Our own map's tiles for MapLibre (lib/own-map/tiles). Asks which month is in use right away, while the page still loads the map itself. */
+/** `addProtocol`'s part of it. Who has a map tells MapLibre: this file comes before that library. */
+export const ownProtocol: AddProtocolAction = async ({ url }, abort) => ({ data: await ownTile(url, abort.signal) });
+
+/** Gets our own map's tiles ready (lib/own-map/tiles). Asks which month is in use right away, while the page still loads the map itself. */
 export function startOwnMap() {
   if (tiles) return;
   tiles = new OwnTiles({
@@ -147,7 +150,6 @@ export function startOwnMap() {
     },
   });
   void tiles.month();
-  addProtocol(SCHEME, async ({ url }, abort) => ({ data: await ownTile(url, abort.signal) }));
 }
 
 /** How often houses were given a new address. */

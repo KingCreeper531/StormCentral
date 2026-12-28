@@ -3,7 +3,7 @@
 import type { Map as MlMap, SkySpecification } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { MAX_PITCH, skyFor, stands, START_PITCH, type MapStyle } from "@/lib/map/style";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tiltUp = (map: MlMap) => void map.easeTo({ pitch: START_PITCH, duration: reduced() ? 0 : 900 });

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect } from "react";
 import type { ExportLoopOptions } from "@/lib/radar/export-loop";
-import { mapAlive } from "../map/map-view";
+import { mapAlive } from "../map/map-context";
 import { LoopExport } from "../radar/on-demand";
 import { useAirShared } from "./air-shared";
 import { useStudio } from "./studio";

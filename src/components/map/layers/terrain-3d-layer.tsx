@@ -9,7 +9,7 @@ import { TERRAIN_SOURCE } from "@/lib/map/style";
 import { reliefPaint } from "@/lib/map/relief";
 import { useLoopMaybe } from "../../radar/loop-context";
 import { DEM_SHADE, elevationSource, HILLSHADE } from "../elevation-protocol";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 import { heightGlides, setGroundHeight, setGroundMesh, setGroundQuality } from "./terrain-tuning";
 import { WARNINGS_SRC } from "./warnings-style";
 

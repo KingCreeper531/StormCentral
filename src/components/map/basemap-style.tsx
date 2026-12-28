@@ -19,7 +19,7 @@ import { untilThere } from "@/lib/until-there";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { later } from "../ui/later";
 import { DEM_SHADE, elevationSource, HILLSHADE } from "./elevation-protocol";
-import { mapAlive, SLOTS, useMapContext } from "./map-view";
+import { mapAlive, SLOTS, useMapContext } from "./map-context";
 
 // Their code comes with their switches, and is asked for until it's there.
 export const loadTerrain = untilThere(() => import("./layers/terrain-3d-layer").then((m) => m.Terrain3dLayer));

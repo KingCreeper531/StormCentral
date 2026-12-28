@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useAlertsHere, useForecast } from "@/hooks/queries";
-import { begunFirst, openEnded, startsAt } from "@/lib/alert-when";
+import { openEnded, startsAt } from "@/lib/alert-when";
+import { begunFirst } from "@/lib/alert-when-line";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertCategory, alertMatchesLevel } from "@/lib/alerting/engine";
 import { isExample } from "@/lib/first-visit";

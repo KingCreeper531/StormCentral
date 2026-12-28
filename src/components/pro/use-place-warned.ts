@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import { useCanadaWarnings, useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
 import type { useMapAlerts } from "@/hooks/use-map-alerts";
-import { nearAlerts, neighboursInReach } from "@/lib/abroad";
+import { neighboursInReach } from "@/lib/abroad";
+import { nearAlerts } from "@/lib/near-alerts";
 import { alertsUnknown, inEffect } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useListOld } from "@/hooks/use-list-old";

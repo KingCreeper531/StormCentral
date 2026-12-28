@@ -9,7 +9,7 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import { compassPoint, compassWord } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { sunAllDayText } from "@/lib/weather/daylight";
+import { sunAllDayText } from "@/lib/weather/daylight-panel";
 import { nextSun } from "@/lib/weather/next-sun";
 import { atSide } from "@/lib/weather/say-time";
 import { nextRain, quietHeading, rainAndTonight, rainHeading, thunderIn, tonightLow, type Say } from "@/lib/weather/sentences";

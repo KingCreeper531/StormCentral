@@ -6,7 +6,7 @@ import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { photoPaint, SATELLITE_MAP_ID, SATELLITE_MAP_SOURCE, satelliteMapPlan } from "@/lib/radar/satellite-map";
 import { deviceSavesData, overUS, SHARP_GROUND_ID, sharpGround } from "@/lib/radar/sharp-ground";
 import { useAppStore } from "@/store/app-store";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 
 type PaintProp = Parameters<MlMap["setPaintProperty"]>[1];
 

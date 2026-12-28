@@ -1,6 +1,7 @@
 "use client";
 
-import { NONE_MS, tellsNone } from "@/lib/none";
+import { NONE_MS } from "@/lib/none";
+import { tellsNone } from "@/lib/none-told";
 import { useMemo } from "react";
 import { useOutlook } from "@/hooks/radar-queries";
 import { useFormat } from "@/hooks/use-format";

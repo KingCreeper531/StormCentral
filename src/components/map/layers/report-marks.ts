@@ -4,7 +4,7 @@ import type { LatLon } from "@/lib/geo";
 import { stormArrow, type StormMark } from "@/lib/map-marks";
 import { groupZoom, nextInGroup, TILE_ZOOM } from "@/lib/map-reports";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 import { REPORT_SRC_KIND } from "./report-style";
 import { useLayerClick } from "./use-layer-click";
 import { useMarkColors } from "./use-mark-colors";

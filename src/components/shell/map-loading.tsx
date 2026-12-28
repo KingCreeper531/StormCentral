@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
@@ -8,6 +8,7 @@ import { SLOW_AFTER_MS, SLOW_WORDS, wordsIn, WORDS_AFTER_MS } from "@/lib/loadin
 import { cn } from "@/lib/utils";
 import { CheckLine, OpeningLead } from "../opening";
 import { SHORT_QUERY, useColumnWidth, useLowColumn } from "../radar/column-size";
+import { warningSaid } from "./mode-parts";
 import { PlaceHeader } from "./place-header";
 import { wordsLeft } from "./use-shown-mode";
 
@@ -58,6 +59,13 @@ export function RadarLoading() {
   const width = useColumnWidth();
   const model = useOpening();
   useKeepsFocus();
+  const known = model.opening.kind !== "checking";
+  useEffect(() => {
+    if (!known) return;
+    // Once it's on the screen: putting the page together keeps a phone from drawing for a second.
+    const frame = requestAnimationFrame(() => setTimeout(warningSaid));
+    return () => cancelAnimationFrame(frame);
+  }, [known]);
   if (!desktop || short)
     return (
       <>

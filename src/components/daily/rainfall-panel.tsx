@@ -1,6 +1,7 @@
 "use client";
 
-import { NONE_MS, tellsNone } from "@/lib/none";
+import { NONE_MS } from "@/lib/none";
+import { tellsNone } from "@/lib/none-told";
 import { ChevronDown, CloudRain } from "lucide-react";
 import { useContext, useMemo } from "react";
 import { useAlertsHere } from "@/hooks/queries";
@@ -9,7 +10,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { flowing } from "@/lib/alert-flowing";
 import { withoutCodes } from "@/lib/alert-text";
-import { whenLine } from "@/lib/alert-when";
+import { whenLine } from "@/lib/alert-when-line";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertMeaning } from "@/lib/alert-meaning";

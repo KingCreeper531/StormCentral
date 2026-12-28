@@ -4,7 +4,7 @@ import type { FeatureCollection } from "geojson";
 import type { GeoJSONSource, MapStyleImageMissingEvent } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
 import type { Webcam } from "@/lib/webcams";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { webcamIcon } from "./webcam-icon";

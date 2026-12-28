@@ -11,7 +11,7 @@ import { RadarLayerManager, type BufferStatus, type RadarMap } from "@/lib/radar
 import { circleRing } from "@/lib/draw/shapes";
 import { destination, type LatLon } from "@/lib/geo";
 import type { ProTool } from "@/store/pro-store";
-import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map/map-context";
 import { RELEASE_HIDDEN_MS } from "../map/layers/radar-layer";
 import { useGeoJsonLayers } from "../map/layers/use-geojson-source";
 import { usePro } from "./pro-context";

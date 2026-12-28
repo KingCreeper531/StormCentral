@@ -3,6 +3,7 @@ import type { WeatherAlert } from "../api/types";
 import { HttpError, retryOnce } from "../api/http";
 import type { LatLon } from "../geo";
 import { decodePack, PACK_ID_LENGTH, packsUrl, packUrl, touching, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
+import { afterMap } from "../early";
 import type { HazardsResponse } from "./hazards";
 
 /** The packs of each source that its last list named. Their alerts stay the same objects, so the map sees what's new. */
@@ -104,6 +105,7 @@ export async function hazardsFromPacks(
     return { ...rest, alerts: (await Promise.all(lists)).flat().sort((a, b) => b.rank - a.rank), packed: true };
   };
 
+  await afterMap();
   const near = o.near && viewAt(o.near);
   const first = near && o.part ? packs.filter((p) => touching(p.box, near)) : [];
   if (first.length && first.length < packs.length && packs.some((p) => !before.has(p.id))) o.part!({ ...(await together(first, true)), part: true });

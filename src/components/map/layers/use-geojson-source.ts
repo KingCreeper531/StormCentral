@@ -3,9 +3,10 @@
 import type { AddLayerObject, GeoJSONSource, GeoJSONSourceSpecification, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { Feature, FeatureCollection } from "geojson";
-import { nextStep, type Box } from "@/lib/map/feature-steps";
+import type { Box } from "@/lib/geo-box";
+import { nextStep } from "@/lib/map/feature-steps";
 import { sameFeatures } from "@/lib/map/same-features";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 
 /** Adds one of our own layers. MapLibre would check it against the whole style, written out anew for each: that's for styles from elsewhere. */
 function addLayer(map: MlMap, layer: AddLayerObject, beforeId: string) {

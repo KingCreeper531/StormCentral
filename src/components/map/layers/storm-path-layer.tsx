@@ -14,7 +14,7 @@ import { withArticle } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { basemapPlaces } from "../basemap-places";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { pathCallout } from "./storm-path-callout";
 import { PATH_SRC, pathCalloutId, stormPathLayers, stormPathPaint } from "./storm-path-style";
 import { useGeoJsonLayers } from "./use-geojson-source";

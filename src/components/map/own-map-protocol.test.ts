@@ -20,9 +20,9 @@ beforeEach(async () => {
   vi.useFakeTimers();
   gets = [];
   vi.resetModules();
-  vi.doMock("maplibre-gl", () => ({ addProtocol: (_: string, h: Handler) => (handler = h) }));
   own = await import("./own-map-protocol");
   own.startOwnMap();
+  handler = own.ownProtocol as unknown as Handler;
 });
 afterEach(() => void vi.useRealTimers());
 

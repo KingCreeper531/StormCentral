@@ -1,7 +1,8 @@
 import type { FeatureCollection } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DressedStyle } from "@/lib/map/dress";
+import { FlatCamera } from "@/lib/map/flat-camera";
 import { BUILT_IN_MARKS } from "@/lib/map-mark-colors";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { OpeningPicture } from "./opening-picture";
@@ -136,11 +137,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open(map = fakeMap(), reduced = false) {
+function open(map: ReturnType<typeof fakeMap> | FlatCamera = fakeMap(), reduced = false) {
   const said: string[] = [];
   const waits: boolean[] = [];
   const p = new OpeningPicture(map as unknown as MlMap, { reduced, onScan: () => said.push("scan"), onWait: (w) => waits.push(w), onGone: () => said.push("gone"), onEnd: () => said.push("end") });
-  return { p, map, said, waits };
+  return { p, map: map as ReturnType<typeof fakeMap>, said, waits };
 }
 /** A picture that's all there: land, scan and one warning. */
 async function whole(map = fakeMap(), reduced = false) {
@@ -339,6 +340,19 @@ it("isn't squeezed when the map gets lower on its way to the warning", async () 
   }
 });
 
+it("draws a warning that lies out of view once the map gets there", () => {
+  const { p, map } = open();
+  const far = warning(-97.5, 35.4);
+  Object.assign(far.features[0]!.properties!, { look: "storm", casing: "#fff" });
+  p.setWarnings(far);
+  const lines = () => canvases.warnings!.on.filter((x) => x === "line").length;
+  expect(lines()).toBe(0);
+  Object.assign(map.getCenter(), { lng: -97.4, lat: 35.5 });
+  map.fires("moveend");
+  expect(lines()).toBeGreaterThan(0);
+  p.remove();
+});
+
 it("lets go of what was asked for a view the map has left", async () => {
   const stopped: string[] = [];
   vi.stubGlobal("fetch", (url: string, { signal }: { signal: AbortSignal }) => new Promise(() => signal.addEventListener("abort", () => stopped.push(url))));
@@ -408,4 +422,125 @@ it("keeps the land back for the warnings, which come first, but not for long", a
   await tiles(/./);
   await pass(1300);
   expect(canvases.land!.tiles).toBe(4);
+});
+
+describe("before there's a map", () => {
+  /** An element of the page as large as the map's, and what has been put into it. */
+  const page = () => {
+    const el = { clientWidth: 390, clientHeight: 470, in: [] as unknown[], append: (...c: unknown[]) => el.in.push(...c), querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+    return el;
+  };
+  async function early() {
+    const el = page();
+    const camera = new FlatCamera(el as unknown as HTMLElement, { center: [-84.3, 30.4], zoom: 6, padding: { top: 0, right: 0, bottom: 0, left: 0 } });
+    const o = open(camera);
+    o.p.setStyle(DRESSED);
+    o.p.setWarnings(warning(-84.3, 30.4));
+    o.p.setScan(SCAN, { opacity: 0.85, crisp: false, on: { id: "a", safe: false } });
+    await tiles(/./);
+    return { ...o, el, camera };
+  }
+
+  it("has land, rain and warnings all the same, and hands them to the map as they are", async () => {
+    const { p, el, said } = await early();
+    expect(el.in).toHaveLength(3);
+    expect(["land", "scan", "warnings"].map((k) => canvases[k]!.style.opacity)).toEqual(["1", "0.85", "1"]);
+    const drawn = canvases.land!.tiles;
+    const map = fakeMap();
+    p.takeOver(map as unknown as MlMap);
+    p.setStyle({ ...DRESSED });
+    await settle();
+    // Not asked for again, not drawn again, and where it was.
+    expect([asked.length, canvases.land!.tiles]).toEqual([0, drawn]);
+    const [x, y, scale] = canvases.land!.style.transform?.match(/-?[\d.]+(e-\d+)?/g)?.map(Number) ?? [0, 0, 1];
+    expect(Math.abs(x!) + Math.abs(y!) + Math.abs(scale! - 1)).toBeLessThan(1e-6);
+    // From here on it goes as ever.
+    mapHasIt(map);
+    while (canvases.scan!.style.opacity !== "0") await pass(FRAME, map);
+    expect(said).toContain("gone");
+  });
+
+  it("stays as long as there's no map to take over, however long that takes", async () => {
+    const { said } = await early();
+    await pass(40_000);
+    expect(["land", "scan", "warnings"].map((k) => canvases[k]!.style.opacity)).toEqual(["1", "0.85", "1"]);
+    expect(said).toEqual(["scan"]);
+  });
+
+  it("goes along with a finger, and has the new view's tiles once that lets go", async () => {
+    const { camera } = await early();
+    camera.grab({});
+    camera.drag({ x: 0, y: 0 }, { x: -600, y: 20 }, 0, {});
+    expect(canvases.land!.style.transform).toMatch(/^translate\(-(600|599\.9+\d*)(\.0+\d*)?px,\s?(20|19\.9+\d*)(\.0+\d*)?px\)/);
+    await settle();
+    expect(asked).toEqual([]);
+    camera.letGo({});
+    await settle();
+    expect(asked.length).toBeGreaterThan(0);
+  });
+});
+
+describe("without a map, when rain can't be had", () => {
+  function onCamera() {
+    const el = { clientWidth: 390, clientHeight: 470, append: () => {}, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+    const camera = new FlatCamera(el as unknown as HTMLElement, { center: [-84.3, 30.4], zoom: 6, padding: { top: 0, right: 0, bottom: 0, left: 0 } });
+    const o = open(camera);
+    o.p.setStyle(DRESSED);
+    o.p.setWarnings(warning(-84.3, 30.4));
+    o.p.setScan(SCAN, { opacity: 0.85, crisp: false, on: { id: "a", safe: false } });
+    return o;
+  }
+
+  it("goes on saying that it's missing, asks again, and shows it once it's there", async () => {
+    const { waits, said, p } = onCamera();
+    await tiles(/land/);
+    await tiles(/noaa/, false);
+    await pass(1_500);
+    expect(canvases.scan!.style.opacity).not.toBe("0.85");
+    expect(waits.at(-1)).toBe(true);
+    // The loop is still held: nobody else has the scan.
+    expect(said).not.toContain("gone");
+    await pass(3_000);
+    expect(asked.filter((a) => /noaa/.test(a.url)).length).toBeGreaterThan(0);
+    await tiles(/noaa/, false);
+    // Half as often each time.
+    await pass(5_000);
+    expect(asked.filter((a) => /noaa/.test(a.url))).toEqual([]);
+    await pass(4_000);
+    await tiles(/noaa/);
+    await pass(100);
+    expect(canvases.scan!.style.opacity).toBe("0.85");
+    expect(waits.at(-1)).toBe(false);
+    p.remove();
+  });
+
+  it("says so for a single gap as well, until that is filled", async () => {
+    const { waits, p } = onCamera();
+    await tiles(/land/);
+    const one = asked.find((a) => /noaa/.test(a.url))!;
+    one.come(false);
+    asked = asked.filter((a) => a !== one);
+    await tiles(/noaa/);
+    await pass(1_000);
+    expect(canvases.scan!.style.opacity).toBe("0.85");
+    expect(waits.at(-1)).toBe(true);
+    await pass(4_000);
+    await tiles(/noaa/);
+    await pass(500);
+    expect(waits.at(-1)).toBe(false);
+    p.remove();
+  });
+
+  it("leaves it to the map as soon as there is one", async () => {
+    const { p, said } = onCamera();
+    await tiles(/land/);
+    await tiles(/noaa/, false);
+    p.takeOver(fakeMap() as unknown as MlMap);
+    await tiles(/noaa/, false);
+    expect(said).toContain("gone");
+    const before = asked.length;
+    await pass(40_000);
+    expect(asked.length).toBe(before);
+    p.remove();
+  });
 });
