@@ -25,6 +25,8 @@ the page says from which day on the new one counts, as long as days from before 
   own code (`src/lib/nws-grid.ts`), in the same run. Its chances are for half days; the largest one of the day counts,
   which was right most often of five ways tried on 123 earlier days.
 - **For:** tomorrow and the days up to seven ahead: the high, the low and the chance of rain, rounded as the app shows them.
+- **Ours for days 8 and 9 too,** since the end of December 2026. The answers held them all along, so nothing more is asked for. They are neither counted nor shown: they are there to find out
+  whether a range such as "41°, most likely between 30° and 53°" holds around our own number. The count and its rules stay as they were.
 
 ## What it is compared with
 
