@@ -7,6 +7,8 @@ import { createPortal } from "react-dom";
 import { useMapTilt } from "@/hooks/use-map-tilt";
 import { useT } from "@/lib/i18n/use-t";
 import { BUILDINGS_FROM } from "@/lib/map/buildings-3d";
+import { laidFlat, layFlat } from "@/lib/map/laid-flat";
+import { START_PITCH } from "@/lib/map/style";
 import { afterTap, triedToTilt, type Touches } from "@/lib/map/three-d";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
@@ -96,7 +98,32 @@ export function ThreeD({ map, line, wide, className }: { map: MlMap; /** Where t
     return stop;
   }, [map, off, canSay]);
 
+  // What the person does to the tilt is remembered; what the map does by itself isn't.
+  useEffect(() => {
+    if (off) return layFlat(false);
+    const tilted = (e: { originalEvent?: unknown }) => e.originalEvent && layFlat(map.getPitch() < 1);
+    map.on("pitchend", tilted);
+    return () => void map.off("pitchend", tilted);
+  }, [map, off]);
+  // Far out a map with only buildings lies flat. It tilts by itself when somebody comes close, once it's at rest.
+  const lies = !!tilt?.flat && !style.terrain3d;
+  const far = useRef(!near);
+  useEffect(() => {
+    if (!near) far.current = true;
+    if (!near || !lies || !far.current) return;
+    const up = () => {
+      if (map.isMoving()) return;
+      far.current = false;
+      map.off("moveend", up);
+      if (!laidFlat()) map.easeTo({ pitch: START_PITCH, duration: 700 });
+    };
+    map.on("moveend", up);
+    up();
+    return () => void map.off("moveend", up);
+  }, [map, near, lies]);
+
   const turnOn = () => {
+    layFlat(false);
     // The line goes, and its button with it: the focus stays by the map's buttons.
     if (line?.contains(document.activeElement)) button.current?.focus({ preventScroll: true });
     setAsked(false);
@@ -107,7 +134,10 @@ export function ThreeD({ map, line, wide, className }: { map: MlMap; /** Where t
   };
   const press = () => {
     const next = afterTap({ on: !!tilt, flat: !tilt || tilt.flat, terrain: style.terrain3d, near });
-    if (next === "tilt" || next === "flatten") tilt!.toggle();
+    if (next === "tilt" || next === "flatten") {
+      layFlat(next === "flatten");
+      tilt!.toggle();
+    }
     else if (next === "buildings") turnOn();
     else setAsked(!asked);
   };

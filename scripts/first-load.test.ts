@@ -168,7 +168,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/storms-tab/,
     /radar\/three-d/,
     /lib\/map\/(ground|relief|three-d|frame-budget|buildings-3d)/,
-    /layers\/(terrain|buildings-3d)/,
+    /layers\/(terrain|tilt|buildings-3d)/,
     /signs-(layer|style)/,
     /lib\/pro\/scales/,
     /radar\/tropical-list/,

@@ -17,7 +17,8 @@ import { cellSeverity } from "@/lib/feeds/cell-path";
 import type { Insets } from "@/lib/map-labels";
 import { placeLabel, type StormMark } from "@/lib/map-marks";
 import type { DressedStyle } from "@/lib/map/dress";
-import { tilts } from "@/lib/map/style";
+import { laidFlat } from "@/lib/map/laid-flat";
+import { stands } from "@/lib/map/style";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/kinds";
@@ -201,7 +202,7 @@ interface OpeningProps {
 }
 /** Stands in for a map until that has drawn the same (map/opening-picture); the loop waits for it. */
 function Opening(props: OpeningProps) {
-  const [ended, end] = useState<MlMap | null>(() => (pictured.has(props.map) ? props.map : null));
+  const [ended, end] = useState<MlMap | null>(() => (pictured.has(props.map) || props.map.getPitch() > 0 ? props.map : null));
   return ended !== props.map && <Picture {...props} onEnd={end} />;
 }
 function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps & { onEnd: (map: MlMap) => void }) {
@@ -323,8 +324,9 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
     [reports, posts, cells, arrows],
   );
   // What others are watching changes by itself as little as possible, the archive has its times to wait for, and the
-  // satellite map has no land to draw: they open as they are. A map in 3D is tilted, and the picture is flat.
-  const flat = !useMapStyleStore((s) => tilts(s.style));
+  // satellite map has no land to draw: they open as they are. A map that opens tilted has none either: the picture is flat.
+  const [wasLaid] = useState(laidFlat);
+  const flat = !useMapStyleStore((s) => stands(s.style, zoom ?? openingZoom(d))) || wasLaid;
   const standsIn = flat && !broadcasting && !archived && !radar.satelliteMap;
   const picture = useCallback((map: MlMap, dressed: DressedStyle | null) => <Opening map={map} dressed={dressed} data={d} marks={marks} rotations={rotations} />, [d, marks, rotations]);
   const town = useMemo(() => (broadcasting || !placeLabel(loc.name) ? null : { name: loc.name, lat: loc.lat, lon: loc.lon }), [broadcasting, loc.name, loc.lat, loc.lon]);
