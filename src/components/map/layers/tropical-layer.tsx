@@ -2,7 +2,7 @@
 
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import type { ExpressionSpecification } from "maplibre-gl";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { PlaceZone } from "@/lib/clock";
 import type { TropicalStorm } from "@/lib/feeds/tropical";
 import { useT } from "@/lib/i18n/use-t";
@@ -171,8 +171,11 @@ export function TropicalLayer({ storms, timeZone, now, selectedId, onSelect }: {
           "text-field": ["step", ["zoom"], ["get", "name"], 4, ["case", ["==", ["get", "label"], ""], ["get", "name"], ["concat", ["get", "name"], " ", ["get", "label"]]]],
           "text-font": font,
           "text-size": 12,
-          "text-anchor": "left",
-          "text-offset": [1.1, 0],
+          // On whichever side there's room: at landfall a city's name or a road's sign often has the right one.
+          "text-variable-anchor": ["left", "right", "bottom", "top"],
+          "text-radial-offset": 1.1,
+          "text-justify": "auto",
+          // And where there is none, over them.
           "text-allow-overlap": true,
         },
         paint: { "text-color": textFg, "text-halo-color": halo, "text-halo-width": 1.4, "text-opacity": ["case", DIM, 0.5, 1] },
@@ -180,6 +183,10 @@ export function TropicalLayer({ storms, timeZone, now, selectedId, onSelect }: {
     ],
     SLOTS.tracks,
   );
+  // Its strength on the days ahead gets its room before counties, exits and whatever else gives way.
+  useEffect(() => {
+    if (mapAlive(map) && map.getLayer("trop-labels")) map.moveLayer("trop-labels", SLOTS.words);
+  }, [map]);
 
   // One click can hit several layers (a point inside a cone); select once, the top-most storm.
   const lastEvent = useRef<Event | null>(null);

@@ -7,7 +7,7 @@ import { useAlertText } from "@/hooks/later-queries";
 import { getJson } from "@/lib/api/http";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
-import { type ExitFile, exitFeatures, exitSquares, exitsUrl, type MilesFile, milesUrl, namedStretches, stateOf, stretchIn, warnedStates } from "@/lib/map/road-miles";
+import { type ExitFile, exitFeatures, exitSquares, exitsUrl, litRoads, type MilesFile, milesUrl, namedStretches, stateOf, warnedStates } from "@/lib/map/road-miles";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
@@ -57,9 +57,9 @@ function useStretches(open: WeatherAlert | null): FeatureCollection {
   });
   const area = open?.geometry;
   return useMemo(() => {
-    const lines = area ? named.flatMap((s) => stretchIn(files[s.state] ?? {}, s, area) ?? []) : [];
+    const lines = area ? states.flatMap((state) => litRoads(files[state] ?? {}, named.filter((s) => s.state === state), area)) : [];
     return lines.length ? { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: lines } }] } : NONE;
-  }, [files, named, area]);
+  }, [files, states, named, area]);
 }
 
 /**

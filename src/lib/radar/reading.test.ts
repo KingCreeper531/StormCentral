@@ -344,6 +344,12 @@ describe("readingWords", () => {
     expect(at(null, "snow", { reports: "-SN", silent: { icao: "KDLH", minutes: 34 } }, dry)).toBe("The nearest radar, KDLH, hasn't sent a picture for 34 minutes. Rain near you could be missing here. The airport at Duluth, 12 mi north, reports light snow.");
   });
 
+  it("tells of an airport's thunder, which no picture of rain has", () => {
+    expect(at(null, "rain", { reports: "TS", temp: 28 }, { faint: false })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports a thunderstorm.");
+    expect(at(null, "rain", { reports: "-TSRA", temp: 28 }, { here: 1 })).toBe("Light rain here now. The airport at Duluth, 12 mi north, reports a thunderstorm with light rain.");
+    expect(at(null, "mix", { reports: "TSFZRA" }, { faint: false })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports a thunderstorm with freezing rain.");
+  });
+
   it("doesn't tell of snow where it's warm, nor of plain rain where it freezes", () => {
     // 38 km off, or up a mountain.
     expect(at(5, "rain", { reports: "-SN", temp: 8 })).toBe("Light rain is probably falling here.");

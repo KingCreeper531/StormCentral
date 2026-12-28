@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/lib/i18n/all";
 import { translator } from "../i18n/core";
-import { isFlood } from "../surge/when";
+import { isFlood, wetsRoads } from "../surge/when";
 import { BESIDE, type Crossing, crossingsIn, crossingWords, inFloods, MOST_MARKS, OFTEN, OFTEN_OR_NOT, SOMETIMES, touches } from "./crossings";
 import { CROSSINGS_FILES, CROSSINGS_SIDE } from "./crossings-file";
 
@@ -19,6 +19,7 @@ describe("which are marked", () => {
     expect(inFloods([basse], [{ geometry: null }], VIEW)).toEqual([]);
     expect(inFloods([basse], [box(-98.6, 29.4, -98.4, 29.6)], { ...VIEW, north: 29.2 })).toEqual([]);
     expect(["Flood Warning", "Flash Flood Warning", "Flood Watch", "Flash Flood Watch", "Flood Advisory", "Coastal Flood Warning", "Tornado Warning"].filter((event) => isFlood({ event }))).toHaveLength(4);
+    expect(["Flood Watch", "Coastal Flood Warning", "Coastal Flood Watch", "Coastal Flood Advisory", "Storm Surge Warning"].filter((event) => wetsRoads({ event }))).toEqual(["Flood Watch", "Coastal Flood Warning"]);
   });
   it("not all of very many: the worst, then the nearest to the middle", () => {
     const many = Array.from({ length: 200 }, (_, i) => ({ ...basse, lon: -98.9 + i * 0.004, rate: i % 50 ? SOMETIMES : OFTEN }));

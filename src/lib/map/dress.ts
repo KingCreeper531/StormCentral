@@ -49,7 +49,7 @@ export const SLOTS = {
   warnings: "slot-warnings",
   /** Names that give way to every other word (counties, exits): over the warnings' color, but whatever stands higher gets its room first. */
   quiet: "slot-quiet",
-  /** Our own words on the map, after its towns' names: "Rotating" beside a storm, a spotter's warning. */
+  /** Our own words on the map, after its towns' names: "Rotating" beside a storm, a hurricane's name, a spotter's warning. */
   words: "slot-words",
   tracks: "slot-tracks",
   sites: "slot-sites",

@@ -50,6 +50,29 @@ describe("what the nearest airports report", () => {
     expect(by(airport("KPNE", 10, "", 52), trenton, doylestown, airport("KPHL", 22, "", 15))).toBe("KPNE");
   });
 
+  it("lets one fresh report of thunder speak over an old dry one, also beside a dry airport", () => {
+    // Fort Lauderdale, July 3, 2026, 14:30 UTC: dry at KHWO 37 minutes ago, a thunderstorm at KFXE and KPMP now, Miami dry.
+    const [fxe, pmp, mia] = [airport("KFXE", 13, "TSRA", 4), airport("KPMP", 20, "+TSRA", 7), airport("KMIA", 35, "", 18)];
+    const by = (...airports: AirportNow[]) => near(...airports).nearest?.airport.id;
+    expect(by(airport("KHWO", 11, "", 37), fxe, pmp, mia)).toBe("KFXE");
+    expect(by(airport("KHWO", 11, "", 37), mia, airport("KPMP", 20, "TS", 7))).toBe("KPMP");
+    expect(by(airport("KHWO", 11, "", 37), mia, airport("KPMP", 20, "-TSFZRA", 7))).toBe("KPMP");
+    // Not over a nearer airport's ice, nor from further than it's heard over a nearer one's rain.
+    const old = airport("KHWO", 11, "", 37);
+    expect([by(old, airport("KAAA", 14, "FZRA"), airport("KBBB", 15, "TSRA")), by(old, airport("KAAA", 14, "-RA"), airport("KBBB", 38, "TSRA")), by(old, airport("KAAA", 12, "-RA"), fxe)]).toEqual(["KAAA", "KAAA", "KFXE"]);
+    // Rain and thunder in two words: Biloxi, January 25, 2026.
+    expect(near(airport("KBIX", 5, "TS -RA")).nearest?.falls).toMatchObject({ code: "-RA", intensity: "light", thunder: "here" });
+    // A fresh dry one keeps the word, and thunder only near an airport isn't thunder at it.
+    expect(by(airport("KHWO", 11, "", 27), fxe)).toBe("KHWO");
+    expect(by(airport("KHWO", 11, "", 37), airport("KFXE", 13, "-VCTSRA", 4))).toBe("KHWO");
+  });
+
+  it("tells of freezing rain from whichever airport speaks", () => {
+    const old = [5, 6, 7].map((km) => airport(`KA${km}A`, km, "", 45));
+    const { nearest, ice } = near(...old, airport("KDDD", 20, "FZRA"), airport("KEEE", 25, "-FZRA"));
+    expect([nearest?.airport.id, ice?.airport.id]).toEqual(["KDDD", "KDDD"]);
+  });
+
   it("names the town, not the airport, and no other town", () => {
     expect(["Oklahoma City/Will Rogers Wld, OK, US", "Duluth Intl, MN, US", "St Cloud Rgnl, MN, US", "", null].map(townOf)).toEqual(["Oklahoma City", "Duluth", "St Cloud", null, null]);
     expect(["Orange County, CA, US", "Lake County Muni, IL, US", "Boone Co, KY, US", "Smith Mem, KS, US", "Tinker AFB, OK, US"].map(townOf)).toEqual(["Orange County", "Lake County", "Boone County", null, "Tinker AFB"]);
