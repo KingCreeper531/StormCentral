@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import "@/lib/i18n/all";
 import { translator } from "@/lib/i18n/core";
 import { qk } from "@/hooks/queries";
+import { preloadPart } from "@/hooks/use-part";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -14,7 +15,7 @@ import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { Doubt, UNANSWERED } from "./doubt";
 import { QuietHero, QuietWords, useSay } from "./now";
 import { QuietFacts } from "./quiet-facts";
-import { rainAhead, RainSection } from "./rain-section";
+import { loadChart, rainAhead, RainSection } from "./rain-section";
 import { doubt, wary } from "./stage";
 
 // Drawn as on the server, a page is always in English.
@@ -99,6 +100,7 @@ describe("the next three hours under a warning the forecast missed", () => {
   const page = (m: OpeningModel, mm: number[]) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: doubt(m) }, createElement(RainSection, { f: forecast(mm), now: NOW }))));
   const DRY = /Dry until|Nothing measurable|No precipitation|Over by/;
   const none = Array<number>(12).fill(0);
+  beforeAll(() => preloadPart(loadChart));
 
   it("says nothing of dry weather, and says it again once the warning is over", () => {
     for (const event of ["Flash Flood Warning", "Tornado Warning", "Severe Thunderstorm Warning"]) {

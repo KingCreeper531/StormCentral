@@ -1,16 +1,19 @@
 "use client";
 
+import { usePart } from "@/hooks/use-part";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
+import { rainSlots } from "@/lib/rain-slots";
 import { cn } from "@/lib/utils";
 import { precipKind, rainOutlook, roundMinutes, WET_MM, type PrecipKind, type RainIntensity, type RainOutlook } from "@/lib/weather/rain-outlook";
 import { oneStop } from "@/lib/weather/say-time";
 import { lastHour, rainHeading } from "@/lib/weather/sentences";
-import { RainChart, rainSlots } from "../charts/rain-chart";
 import { SECTION_TITLE } from "../ui/section-title";
 import { useSay } from "./now";
 import { RainTotalLine } from "./outside-when-needed";
+
+export const loadChart = () => import("../charts/rain-chart").then((m) => m.RainChart);
 
 const WHAT: Record<PrecipKind, Record<RainIntensity, string>> = {
   rain: { light: "Light rain", moderate: "Rain", heavy: "Heavy rain" },
@@ -55,14 +58,18 @@ export function RainSection({ f, now, warned, className }: { f: Forecast; now: n
   const t = useT();
   const say = useSay(now);
   const ahead = rainAhead(f, now, say.noDry);
+  const { Part: RainChart } = usePart(loadChart, ahead.known);
   if (!ahead.known) return null;
   const h = rainHeading(f, say);
   const m = f.minutely15!;
+  const aside = oneStop([h?.starts, h?.over].filter(Boolean).join(". ")) || null;
+  const room = ahead.wet ? "mt-3 h-[9.5rem] md:mt-[1.375rem] md:h-[12.125rem]" : "mt-1 h-20";
   return (
     <section aria-label={t("Next 3 hours")} className={cn("flex min-w-0 flex-col", className)}>
       <h2 className={SECTION_TITLE}>{h?.title ?? (say.noDry ? t("Next 3 hours") : sentence(rainOutlook(m.time, m.precip, now), f.current.temp, t))}</h2>
       {ahead.wet && <RainTotalLine f={f} say={say} end={lastHour(f, now)} warned={!!warned || !!say.noDry} className="mt-1" />}
-      <RainChart f={f} now={now} aside={oneStop([h?.starts, h?.over].filter(Boolean).join(". ")) || null} over={h?.over != null} className={ahead.wet ? "mt-3 h-[9.5rem] md:mt-[1.375rem] md:h-[12.125rem]" : "mt-1 h-20"} />
+      {/* When it's over is said at once; the bars come a moment later, into their room. */}
+      {RainChart ? <RainChart f={f} now={now} aside={aside} over={h?.over != null} className={room} /> : <p className={cn("text-[0.8125rem] leading-[1.1875rem] font-semibold", room)}>{aside}</p>}
     </section>
   );
 }
