@@ -84,6 +84,29 @@ describe("quietHeading", () => {
     const early: Hourly = { temp: (h) => (h === 1 ? 25 : fToC(DAY_F[h % 24]!)) };
     expect(q(12, { daily: { ...daily, tMax: [26, 23, 23, 23, 23, 23, 23] }, hourly: early })).toBe("Dry and sunny for the rest of the day. 72° by 3 PM.");
   });
+  it("doesn't take a low or a high that has been for one to come, where the hours begin this morning", () => {
+    // Delhi, NY: the weather service's grid from 7 AM, 31° in the night before it, 33° at 4 PM.
+    const from = (h0: number, temp: (h: number) => number, daily: Daily, now: number, reading: number) => {
+      const f = forecast({ now: MIDNIGHT + now * HOUR, hourly: { temp: (h) => fToC(temp(h)) }, daily, current: { temp: fToC(reading) } });
+      return { ...f, hourly: Object.fromEntries(Object.entries(f.hourly).map(([k, v]) => [k, v.slice(h0)])) as unknown as Forecast["hourly"] };
+    };
+    const day = (v: number) => Array.from({ length: 7 }, () => fToC(v));
+    const falls = (h: number) => (h < 12 ? 38 : h < 16 ? 36 : h === 16 ? 33 : 34);
+    const delhi = from(7, falls, { tMin: day(31), tMax: day(38) }, 12.2, 37);
+    expect(plain(quietHeading(delhi, say(12.2)))).toMatch(/ Down to 33° by 4 PM\.$/);
+    // Tonight's lowest before midnight isn't this morning's either.
+    const evening = from(7, (h) => (h < 18 ? 40 : h === 23 ? 33 : h < 24 ? 36 : 35), { tMin: [31, 35, 35, 35, 35, 35, 35].map(fToC), tMax: day(40) }, 18.2, 36);
+    expect(tonightLow(evening, say(18.2))).toBe("Tonight 33°");
+    // The high was at noon, the grid begins at 2 PM.
+    const late = from(14, (h) => (h === 14 ? 68 : h === 15 ? 71 : 60), { tMax: day(73), tMin: day(50) }, 14.2, 68);
+    expect(plain(quietHeading(late, say(14.2)))).toMatch(/ 71° by 3 PM\.$/);
+    // A warm front's at midnight, far above the afternoon's.
+    const front = from(7, (h) => (h === 15 ? 45 : 38), { tMax: day(60), tMin: day(38) }, 9.2, 38);
+    expect(plain(quietHeading(front, say(9.2)))).toMatch(/ 45° by 3 PM\.$/);
+    // But the afternoon's own high, which its hours are a little short of, is still to come.
+    const usual = from(7, (h) => DAY_F[h % 24]!, { tMax: day(73), tMin: day(48) }, 13, 68);
+    expect(plain(quietHeading(usual, say(13)))).toMatch(/ 73° by 3 PM\.$/);
+  });
   it("speaks for the rest of the day later on, and for the night", () => {
     expect(q(12)).toBe("Dry and sunny for the rest of the day. 72° by 3 PM.");
     expect(q(16)).toBe("Dry and sunny for the rest of the day. Down to 56° by 11 PM.");

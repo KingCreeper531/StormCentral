@@ -56,7 +56,12 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
   const [gone, setGone] = useState(false);
   const [lineRef, measured] = useHeight<HTMLDivElement>();
   const warning = opening.opening.warning;
-  const line = warning && <AlertRow row={lineOf(warning, opening.say)} inline className="min-h-11 shrink-0 md:px-6" />;
+  // Named as its slab is: while it's in sight the page's own bar isn't needed (shell/warning-in-view), and would lie on the map.
+  const line = warning && (
+    <div role="group" aria-label={t("Official warning: {name}", { name: warning.name })} className="shrink-0">
+      <AlertRow row={lineOf(warning, opening.say)} inline className="min-h-11 md:px-6" />
+    </div>
+  );
 
   // Whether the slab is still in view.
   const leads = !!warning;

@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 const useSaid = create<{ said: ReadingSaid | null }>(() => ({ said: null }));
 /** What the picture shows at the place, for words beside it that mustn't contradict it; null without a sentence. */
 export const useWeatherHere = () => useSaid(({ said }) => said?.weather ?? null);
+/** The nearest radar has stopped sending: no picture, and no estimate made of it, can say that it stays dry. */
+export const useRadarSilent = () => useSaid(({ said }) => !!said?.silent);
 export const setReading = (said: ReadingSaid | null) => useSaid.setState({ said });
 
 /** Whether nothing is said of what falls now: under a warning to act on, with a strong storm overhead ("light rain" or "nothing near" beside it would contradict that), with one lost from sight because its radar has gone silent, or with a storm near the example's place, where its time isn't shown. */
