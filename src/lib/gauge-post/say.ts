@@ -1,7 +1,7 @@
 /** The post in plain sentences, from the same numbers as the picture: on the page, and for whoever can't see the map. */
 import type { Translator } from "../i18n/core";
 import { fmtIn } from "../weather/view";
-import { stageAt, type GaugePost, type Level } from "./post";
+import type { GaugePost, Level } from "./post";
 
 export interface How {
   t: Translator;
@@ -56,42 +56,49 @@ export function say(p: GaugePost, h: How): Said {
   const level: string[] = [];
   if (!p.now) level.push(w("No level from this gauge in the last 24 hours."));
   else {
-    level.push(w(p.now.old ? "The last level is old: {level}, measured {ago}." : "Now: {level} on the gauge, measured {ago}.", { level: height(p.now.feet, h), ago: ago(p.now.time, h) }));
-    const minor = p.stages.find((s) => s.level !== "action");
-    const reached = stageAt(p, p.now.feet);
-    if (reached && reached !== "action") level.push(w("That is {stage} on this gauge.", { stage: w(LEVEL_WORDS[reached]) }));
-    else if (minor) level.push(w("That is {gap} below where flooding starts here ({stage}).", { gap: height(minor.feet - p.now.feet, h), stage: height(minor.feet, h) }));
+    const { old } = p.now;
+    level.push(w(old ? "The last level is old: {level}, measured {ago}." : "Now: {level} on the gauge, measured {ago}.", { level: height(p.now.feet, h), ago: ago(p.now.time, h) }));
+    // Only the minor stage says where flooding starts: with none set, it may start below the next.
+    const minor = p.stages.find((s) => s.level === "minor");
+    const reached = p.now.level;
+    if (reached && reached !== "action") level.push(w(old ? "That was {stage} on this gauge." : "That is {stage} on this gauge.", { stage: w(LEVEL_WORDS[reached]) }));
+    else if (minor && !old) {
+      const gap = height(minor.feet - p.now.feet, h);
+      level.push(gap === height(0, h) ? w("That is just below where flooding starts here ({stage}).", { stage: height(minor.feet, h) }) : w("That is {gap} below where flooding starts here ({stage}).", { gap, stage: height(minor.feet, h) }));
+    }
+    if (old) level.push(w("Nobody can say from here where the water is now."));
   }
-  if (!p.stages.length) level.push(w("No flood stages are set for this gauge, so its level doesn't say whether it floods."));
+  if (p.flowStages) level.push(w("The flood stages of this gauge are set by how much water flows, not by its height, so the height alone doesn't say whether it floods."));
+  else if (!p.stages.length) level.push(w("No flood stages are set for this gauge, so its level doesn't say whether it floods."));
 
   if (p.farZero) level.push(w("This gauge counts its feet from a point far below the river, often from sea level. So there is no 3D post for it."));
 
   const forecast = p.crest
-    ? [w("Highest in the forecast: {level}, {time}. Forecast made {made}.", { level: height(p.crest.feet, h), time: when(p.crest.time, p.timeZone, h), made: when(p.crest.made, p.timeZone, h) })]
+    ? [
+        w(p.crest.past ? "Highest in the forecast: {level}. It was forecast for {time}, and the gauge has sent nothing since to say whether it came." : "Highest in the forecast: {level}, {time}.", { level: height(p.crest.feet, h), time: when(p.crest.time, p.timeZone, h) }),
+        p.crest.made ? w("Forecast made {made}.", { made: when(p.crest.made, p.timeZone, h) }) : w("NOAA doesn't say when the forecast was made."),
+      ]
     : [w("No forecast for this gauge."), w("That doesn't mean the river stays calm.")];
   if (p.crest) {
-    const reached = stageAt(p, p.crest.feet);
+    const reached = p.crest.level;
     if (reached) forecast.push(w("That is {stage} on this gauge.", { stage: w(LEVEL_WORDS[reached]) }));
-    if (p.crest.stillRising) forecast.push(w("The river is still rising where the forecast ends. It can go higher."));
+    if (p.crest.stillHigh) forecast.push(w("The river doesn't fall before the forecast ends. It can go higher."));
   }
 
-  const flood = (feet: number | undefined) => {
-    const s = feet === undefined ? null : stageAt(p, feet);
-    return s && s !== "action" ? capital(w(LEVEL_WORDS[s])) : null;
-  };
+  const flood = (level: Level | null | undefined) => (level && level !== "action" ? capital(w(LEVEL_WORDS[level])) : null);
   // Flooding comes first: this line may be all that somebody sees.
-  const nowFlood = flood(p.now?.feet);
-  const nextFlood = flood(p.crest?.feet);
-  const worse = p.now && p.crest && stageAt(p, p.crest.feet) !== stageAt(p, p.now.feet) && p.crest.feet > p.now.feet;
+  const nowFlood = flood(p.now?.level);
+  const nextFlood = flood(p.crest?.level);
+  const worse = p.now && p.crest && p.crest.level !== p.now.level && p.crest.feet > p.now.feet;
+  const ahead = p.crest && nextFlood && (p.crest.past ? w("{stage} was forecast for {time}", { stage: nextFlood, time: when(p.crest.time, p.timeZone, h) }) : w("{stage} in the forecast", { stage: nextFlood }));
+  const aheadFeet = ahead && (p.crest!.past ? ahead : w("{stage} in the forecast: {level} on the gauge", { stage: nextFlood!, level: height(p.crest!.feet, h) }));
   const short = !p.now
-    ? nextFlood
-      ? w("{stage} in the forecast: {level} on the gauge", { stage: nextFlood, level: height(p.crest!.feet, h) })
-      : w("No level on this gauge now")
+    ? [w("No level on this gauge now"), aheadFeet].reverse().filter(Boolean).join(". ")
     : nowFlood
-      ? w(p.now.old ? "{stage}, but the level is old: {level} on the gauge" : "{stage} now: {level} on the gauge", { stage: nowFlood, level: height(p.now.feet, h) }) + (nextFlood && worse ? `. ${w("{stage} in the forecast", { stage: nextFlood })}` : "")
-      : nextFlood
-        ? w("{stage} in the forecast: {level} on the gauge", { stage: nextFlood, level: height(p.crest!.feet, h) })
-        : w("{level} on the gauge, not on the street", { level: height(p.now.feet, h) });
+      ? w(p.now.old ? "{stage}, but the level is old: {level} on the gauge" : "{stage} now: {level} on the gauge", { stage: nowFlood, level: height(p.now.feet, h) }) + (ahead && worse ? `. ${ahead}` : "")
+      : p.now.old
+        ? [aheadFeet, w("Old level: {level} on the gauge, measured {ago}", { level: height(p.now.feet, h), ago: ago(p.now.time, h) })].filter(Boolean).join(". ")
+        : (aheadFeet ?? w("{level} on the gauge, not on the street", { level: height(p.now.feet, h) }));
 
   return {
     short,
@@ -101,7 +108,7 @@ export function say(p: GaugePost, h: How): Said {
     words: p.words && {
       intro: w("The weather service on {level}:", { level: height(p.words.feet, h) }),
       text: p.words.text,
-      why: w(p.words.about === "crest" ? "Its sentence for the highest level it lists up to the forecast's highest." : "Its sentence for the highest level it lists up to the level now."),
+      why: w(p.words.about === "crest" ? "Its sentence for the highest level it lists up to the forecast's highest." : p.now?.old ? "Its sentence for the highest level it lists up to the last level." : "Its sentence for the highest level it lists up to the level now."),
       note: h.t.lang === "en" ? "" : w("In English, as the National Weather Service wrote it."),
     },
     noWords: !p.words && p.wordsFrom !== null ? w("The weather service lists what happens here from {level} on.", { level: height(p.wordsFrom, h) }) : null,

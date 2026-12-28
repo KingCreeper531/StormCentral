@@ -6,8 +6,8 @@ import { useGaugePost } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
-import { stageAt, type GaugePost } from "@/lib/gauge-post/post";
-import { height, LEVEL_WORDS, say, type How } from "@/lib/gauge-post/say";
+import { postAt, type GaugeFacts, type GaugePost } from "@/lib/gauge-post/post";
+import { ago, height, LEVEL_WORDS, say, type How } from "@/lib/gauge-post/say";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { OutsideLink } from "../news/outside-link";
@@ -31,15 +31,20 @@ export function GaugePage() {
   return (
     <>
       <PageHead title={q.data ? `${t("River gauge")}: ${q.data.name}` : t("River gauge")} back={{ href: "/?mode=radar", label: t("Radar") }} />
-      {q.data ? <Gauge post={q.data} /> : q.isError || !query ? <p role="alert" className={TEXT}>{t("This gauge couldn't be loaded.")}</p> : <Skeleton className="h-80 w-full" />}
+      {q.data ? <Gauge facts={q.data} asked={q.dataUpdatedAt} failed={q.isRefetchError} /> : q.isError || !query ? <p role="alert" className={TEXT}>{t("This gauge couldn't be loaded.")}</p> : <Skeleton className="h-80 w-full" />}
     </>
   );
 }
 
-function Gauge({ post: p }: { post: GaugePost }) {
+/** The page asks every ten minutes: an answer older than this means that the newest couldn't be had. */
+const LATE_MS = 25 * 60_000;
+
+function Gauge({ facts, asked, failed }: { facts: GaugeFacts; asked: number; failed: boolean }) {
   const t = useT();
   const unit = useFormat().units.height;
   const now = useNow(60_000);
+  const p = useMemo(() => postAt(facts, now), [facts, now]);
+  const late = failed || now - asked > LATE_MS;
   const how = useMemo<How>(() => ({ t, unit, now }), [t, unit, now]);
   const said = useMemo(() => say(p, how), [p, how]);
   const [on, setOn] = useState(false);
@@ -48,14 +53,15 @@ function Gauge({ post: p }: { post: GaugePost }) {
   const marks = [
     ...p.stages.map((x) => ({ name: t(LEVEL_WORDS[x.level]), feet: x.feet, color: MARK[x.level][0] as string, wide: MARK[x.level][1] as number })),
     ...(p.crest ? [{ name: t("Highest in the forecast"), feet: p.crest.feet, color: "#ffffff", wide: 6.6 }] : []),
-    ...(p.now ? [{ name: t("Now"), feet: p.now.feet, color: "#4ea3ff", wide: 2.1 }] : []),
+    ...(p.now ? [{ name: p.now.old ? t("Last level, {ago}", { ago: ago(p.now.time, how) }) : t("Now"), feet: p.now.feet, color: "#4ea3ff", wide: 2.1 }] : []),
   ].sort((a, b) => b.feet - a.feet);
-  const flooding = p.now && !p.now.old && stageAt(p, p.now.feet);
+  const flooding = p.now && !p.now.old && p.now.level;
   return (
     <div className={cn("grid gap-6", !gone && "lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]")}>
       {!gone && <GaugePicture post={p} how={how} short={said.short} on={on} onTurn={setOn} onHeights={() => setHeights(true)} onGone={() => (setGone(true), setOn(false))} />}
       <div className="min-w-0 space-y-3 break-words">
         {gone && <p className={SMALL}>{t("The 3D picture can't be shown here. Everything it shows is in the text.")}</p>}
+        {late && <p role="status" className={cn(TEXT, "font-semibold")}>{t("The newest numbers couldn't be loaded. These are from {ago}.", { ago: ago(asked, how) })}</p>}
         <p id="gauge-level" className={cn(TEXT, flooding && flooding !== "action" && "font-semibold")}>{said.level.join(" ")}</p>
         <p className={TEXT}>{said.forecast.join(" ")}</p>
         {said.care.map((c) => (
@@ -85,7 +91,7 @@ function Gauge({ post: p }: { post: GaugePost }) {
         )}
         {on && (
           <p className={SMALL}>
-            {t("The striped post stands at the gauge, as high as the marks on it. Each band is one foot. Blue is the level now.")}{" "}
+            {t("The striped post stands at the gauge, as high as the marks on it. Each band is one foot.")} {p.now && (p.now.old ? t("Blue is the last level, not the one now.") : t("Blue is the level now."))}{" "}
             {heights && t("Building heights come from Overture Maps, not from a measurement of ours. A building with no known height is drawn {level} high.", { level: height(GUESSED_FT, how) })}
           </p>
         )}
