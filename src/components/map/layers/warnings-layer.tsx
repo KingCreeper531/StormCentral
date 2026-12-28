@@ -24,9 +24,9 @@ export function WarningsLayer({
 }) {
   const data = useMemo(() => warningFeatures(alerts, elsewhere), [alerts, elsewhere]);
 
-  useGeoJsonLayers(WARNINGS_SRC, data, warningLayers, SLOTS.warnings, BY_ID);
+  const { map, dark } = useMapContext();
+  useGeoJsonLayers(WARNINGS_SRC, data, (font) => warningLayers(font, dark), SLOTS.warnings, BY_ID);
 
-  const { map } = useMapContext();
   useEffect(() => {
     if (!mapAlive(map)) return;
     for (const id of ["warn-selected-edge", "warn-selected"]) if (map.getLayer(id)) map.setFilter(id, ["==", ["get", "id"], selectedId ?? ""]);

@@ -1,3 +1,4 @@
+import { warningFeatures } from "@/components/map/layers/warnings-style";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { plainSpotterAlert } from "@/lib/warngen/on-map";
@@ -59,6 +60,7 @@ it("asks again only while the words are missing though they're needed, or the fi
 it("the plain one has the products' names and colors", () => {
   for (const kind of WARN_KINDS) {
     const { event, color } = plainSpotterAlert({ ...warning, kind });
+    expect(warningFeatures([plainSpotterAlert({ ...warning, kind })]).features[0]!.properties!.label).toBe(`SPOTTER ${{ TOR: "TOR", SVR: "SVR", FFW: "FFW", SQW: "SQW", SPS: "SWA" }[kind]}`);
     expect([event, color]).toEqual([`Spotter ${WARN_PRODUCTS[kind].label}`, WARN_PRODUCTS[kind].color]);
   }
 });

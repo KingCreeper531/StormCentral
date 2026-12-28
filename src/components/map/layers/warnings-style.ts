@@ -19,13 +19,6 @@ type Look = "storm" | "area" | "outline" | "spotter" | "none";
 const lookOf = (a: WeatherAlert, elsewhere?: ReadonlySet<string>): Look =>
   elsewhere?.has(a.event) && (a.source ?? "nws") === "nws" ? "none" : a.source === "spotter" ? "spotter" : a.category === "discussion" || (a.source === "spc" && a.area === false) ? "outline" : a.area ? "area" : "storm";
 const LAYER_ORDER: Record<Look, number> = { area: 0, outline: 0, spotter: 1, storm: 2, none: 2 };
-const SPOTTER_SHORT: Record<string, string> = {
-  "Spotter Tornado Warning": "TOR",
-  "Spotter Severe Thunderstorm Warning": "SVR",
-  "Spotter Flash Flood Warning": "FFW",
-  "Spotter Snow Squall Warning": "SQW",
-  "Spotter Significant Weather Advisory": "SWA",
-};
 
 /** Watches for what kills: as clear from afar as a warning. */
 const LOUD_WATCH = /^(?:Tornado|Severe Thunderstorm|Hurricane|Typhoon|Tropical Storm|Storm Surge|Tsunami) Watch$/;
@@ -59,7 +52,7 @@ export const warningFeatures = (alerts: WeatherAlert[], elsewhere?: ReadonlySet<
         quiet: look === "area" && isQuiet(a) ? 1 : 0,
         emergency: a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS") ? 1 : 0,
         order: LAYER_ORDER[look] * 10_000 + (isTornadoNow(a) ? 1_000 : 0) + a.rank,
-        label: look === "spotter" ? `SPOTTER ${SPOTTER_SHORT[a.event] ?? ""}`.trim() : "",
+        label: look === "spotter" ? `SPOTTER ${a.short ?? ""}`.trim() : "",
       },
     })),
 });
@@ -80,14 +73,16 @@ const width = (extra: number): ExpressionSpecification => [
     return [zoom, ["match", ["get", "look"], "storm", ["case", EMERGENCY, w(3.2, 4.8), w(2, 3.6)], "outline", w(1.8, 2), ["case", QUIET, w(0.7 + (zoom - 4) / 8, 1.2), w(1.1, 1.2)]]];
   }),
 ] as unknown as ExpressionSpecification;
-const EDGE: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 4, ["match", ["get", "look"], "area", ["case", QUIET, 0.5, 0.85], 1], 7.5, ["match", ["get", "look"], "area", 0.85, 1]];
+/** Pale as cream: half as strong, nothing would be left of these on a light map. */
+const PALE = ["#ffe4b5", "#ffdab9", "#ffdead"];
+const edge = (dark: boolean): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 4, ["match", ["get", "look"], "area", ["case", QUIET, dark ? 0.5 : ["match", ["get", "color"], PALE, 0.85, 0.5], 0.85], 1], 7.5, ["match", ["get", "look"], "area", 0.85, 1]];
 
 /** What's more dangerous lies on top, whenever it came. */
 const ORDER: ExpressionSpecification = ["get", "order"];
 const ORDER_LINE = { "line-sort-key": ORDER };
 
-/** Bottom to top. The looks are explained above. */
-export const warningLayers = (font: string[]): LayerSpecification[] => [
+/** Bottom to top. The looks are explained above. `dark`: for a dark map. */
+export const warningLayers = (font: string[], dark = false): LayerSpecification[] => [
   {
     id: "warn-fill",
     type: "fill",
@@ -126,7 +121,7 @@ export const warningLayers = (font: string[]): LayerSpecification[] => [
     source: WARNINGS_SRC,
     filter: ["match", ["get", "look"], ["storm", "area", "outline"], true, false],
     layout: { "line-join": "round", ...ORDER_LINE },
-    paint: { "line-color": ["get", "color"], "line-width": width(0), "line-opacity": EDGE },
+    paint: { "line-color": ["get", "color"], "line-width": width(0), "line-opacity": edge(dark) },
   },
   {
     id: "warn-spotter-casing",
