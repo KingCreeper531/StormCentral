@@ -362,7 +362,7 @@ body {
 
 /* What the page scrolls to (a link to a part of it, the next field with Tab) stops clear of the fixed bars. */
 html {
-  scroll-padding: calc(var(--topbar-h) + var(--red-h, 0px) + 16px) 0 calc(var(--tabbar-h) + 16px);
+  scroll-padding: calc(var(--topbar-h) + var(--red-h, 0px) + var(--over-h, 0px) + 16px) 0 calc(var(--tabbar-h) + 16px);
 }
 
 body {
@@ -1034,6 +1034,16 @@ html[data-opening] [data-place-name="header"]::before {
 @media print {
   [data-makes-room] {
     margin-top: 0;
+  }
+}
+/* The slim bar of a warning whose block is out of sight (shell/warning-in-view) lies over the page; a dialog begins below it. */
+html[data-over] .fixed.inset-0:has(> [aria-modal="true"]),
+html[data-over] dialog[open]:not([data-practice]):not(:has(#real-words)) {
+  top: var(--over-h, 0px);
+}
+@media (max-width: 47.99rem) {
+  html[data-over] .fixed.inset-0 > [aria-modal="true"] {
+    max-height: 100%;
   }
 }
 /* Professional Mode's button isn't in the markup yet: its room is. */

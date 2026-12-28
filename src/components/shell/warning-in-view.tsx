@@ -1,0 +1,220 @@
+"use client";
+
+import { ChevronRight, Siren } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useHeight } from "@/hooks/use-height";
+import type { OpeningModel } from "@/hooks/use-opening";
+import { isOver as hasRun } from "@/lib/alerting/told";
+import type { WeatherAlert } from "@/lib/api/types";
+import { WARNING_LINE } from "@/lib/first-visit";
+import { distanceToGeometryKm } from "@/lib/geo";
+import { useT } from "@/lib/i18n/use-t";
+import { BESIDE_KM } from "@/lib/none-out";
+import { isOver, isTest, placeInSentence, untilText, warningName } from "@/lib/opening";
+import { slabLevel, warningKind, type SlabLevel } from "@/lib/warning-advice";
+import { cn } from "@/lib/utils";
+import { openWarningText, openWhatToDo, useWarningSheet } from "../opening/sheet-store";
+
+/** What the slim bar says of a warning: here and as the red bar of the pages about something else (./red-bar). */
+export interface BarWords {
+  id: string;
+  /** Null: right beside the place, which asks nobody to take cover. */
+  level: SlabLevel | null;
+  title: string;
+  words: string;
+}
+
+export const barSurface = (level: SlabLevel | null) => (level === "red" ? "on-warn" : level ? "on-urgent" : "on-frame border-b border-line");
+
+export function BarButton({ bar, onPress, leads, className }: { bar: BarWords; onPress: () => void; /** Where a press leads, for screen readers. */ leads: string; className?: string }) {
+  return (
+    <button type="button" onClick={onPress} className={cn("flex min-h-11 w-full items-center gap-2 py-1.5 text-left [--focus-offset:-3px]", className)}>
+      <Siren className="size-[1.1875rem] shrink-0 max-[17rem]:hidden" aria-hidden />
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 leading-[1.25]">
+        <span className="text-[length:var(--bar-title,1rem)] font-bold tracking-[-0.01em]">{bar.title}</span>
+        <span className="text-[length:var(--bar-words,0.875rem)] font-medium">{bar.words}</span>
+      </span>
+      <span className="sr-only">. {leads}</span>
+      <ChevronRight className="size-[1.125rem] shrink-0 max-[17rem]:hidden" aria-hidden />
+    </button>
+  );
+}
+
+/** A tornado warning in effect whose edge is right beside the place: the town may well be partly in it. */
+export function tornadoBeside({ around, opening: o, place, say }: Pick<OpeningModel, "around" | "opening" | "place" | "say">): WeatherAlert | null {
+  if (o.example) return null;
+  const left = new Set(around.flatMap((a) => a.references ?? []));
+  return (
+    around.find((a) => {
+      if (!a.geometry || warningKind(a) !== "tornado" || !slabLevel(a) || left.has(a.id) || isOver(a) || hasRun(a, say.now) || isTest(a) || o.alerts.some((x) => x.id === a.id)) return false;
+      const km = distanceToGeometryKm(a.geometry, place);
+      return km != null && km <= BESIDE_KM;
+    }) ?? null
+  );
+}
+
+/** What the bar tells of: the warning that leads, or a tornado's right beside the place. */
+export function barOf(m: OpeningModel): (BarWords & { alert: WeatherAlert; name: string }) | null {
+  const w = m.opening.warning;
+  const { t } = m.say;
+  if (w) return { id: w.alert.id, alert: w.alert, level: w.level, name: w.name, title: w.action, words: [w.name, w.until].filter(Boolean).join(" ") };
+  const near = tornadoBeside(m);
+  if (!near) return null;
+  const name = warningName(near, t);
+  const place = placeInSentence(m.place.name);
+  return { id: near.id, alert: near, level: null, name, title: place ? t("{event} right beside {place}", { event: name, place }) : t("{event} right beside your area", { event: name }), words: untilText(near, m.say) ?? "" };
+}
+
+/** This much of the block has to be in sight for it to count as seen, px. */
+const ENOUGH = 48;
+const DIALOG = "dialog[open],[aria-modal=true]";
+const OWN = "[data-warning-bar]";
+
+/** The dialog in front, or null. */
+const front = () => [...document.querySelectorAll<HTMLElement>(DIALOG)].at(-1) ?? null;
+
+/**
+ * Whether somebody sees the warning's own block now: not scrolled away, and under no sheet or dialog. This bar itself
+ * doesn't count as in its way, and while it's there more of the block has to show (`over`, its height), or it would come
+ * and go forever: a sheet makes way for it, and lets a bit of the block be seen.
+ */
+export function blockSeen(blocks: Iterable<Element>, over = 0): boolean {
+  const enough = ENOUGH + over;
+  const { innerHeight: h, innerWidth: w } = window;
+  for (const block of blocks) {
+    const r = block.getBoundingClientRect();
+    const top = Math.max(0, r.top);
+    const bottom = Math.min(h, r.bottom);
+    if (bottom - top < Math.min(enough, r.height - 12) || !r.width) continue;
+    const x = Math.min(w - 1, Math.max(0, r.left + r.width / 2));
+    let seen = 0;
+    for (let y = top + 4; y < bottom; y += 8) {
+      const at = document.elementsFromPoint(x, y).find((e) => !e.closest(OWN));
+      if (at && block.contains(at)) seen += 8;
+    }
+    if (seen >= Math.min(enough, r.height - 12)) return true;
+  }
+  return false;
+}
+
+/** How often it looks beside scrolling: a sheet, a dialog or another page may have come over the block. */
+const LOOK_MS = 300;
+/** A block that isn't there at all is still on its way, for this long. */
+const COMING_MS = 2_500;
+
+/** Where the bar goes: under the top bar, over a dialog, or nowhere. A native dialog is over everything: there it has to be inside. */
+type Spot = null | "page" | "dialog" | HTMLElement;
+
+/** `names`: of the lines that `blocks` finds only one that names this is the block, and without one there is nothing to be in sight of. */
+function useSpot(blocks: string | null, names: string | null, sheetId: string | undefined, id: string | undefined): Spot {
+  const [spot, setSpot] = useState<Spot>(null);
+  useEffect(() => {
+    if (!blocks) return;
+    let missing = 0;
+    let frame = 0;
+    const look = () => {
+      frame = 0;
+      if (document.visibilityState !== "visible") return;
+      const dialog = front();
+      // The practice gives way to the real warning by itself (RealNotice), and that is the warning, as its own sheet is.
+      if (dialog && (dialog.matches("[data-practice]") || dialog.querySelector("#real-words") || (sheetId === id && dialog.querySelector("#warning-sheet-title")))) return setSpot(null);
+      if (dialog) return setSpot(dialog instanceof HTMLDialogElement ? dialog : "dialog");
+      const found = [...document.querySelectorAll(blocks)].filter((x) => !names || x.textContent!.includes(names));
+      if (!found.length) {
+        if (names) return setSpot(null);
+        missing ||= Date.now();
+        return setSpot(Date.now() - missing > COMING_MS ? "page" : null);
+      }
+      missing = 0;
+      setSpot(blockSeen(found, document.querySelector<HTMLElement>(OWN)?.offsetHeight) ? null : "page");
+    };
+    const soon = () => (frame ||= requestAnimationFrame(look));
+    soon();
+    const timer = setInterval(soon, LOOK_MS);
+    // Capturing: Radar's column and a dialog scroll by themselves.
+    document.addEventListener("scroll", soon, { capture: true, passive: true });
+    window.addEventListener("resize", soon);
+    return () => {
+      clearInterval(timer);
+      cancelAnimationFrame(frame);
+      document.removeEventListener("scroll", soon, { capture: true });
+      window.removeEventListener("resize", soon);
+    };
+  }, [blocks, names, sheetId, id]);
+  return blocks ? spot : null;
+}
+
+/** The tab's title begins with the warning's name while it's on, also after the page has set another one. The practice's own stays: PRACTICE is its first word. */
+function useTitled(name: string | null) {
+  useEffect(() => {
+    if (!name) return;
+    const head = `${name} · `;
+    const put = () => {
+      if (!document.title.startsWith(head) && !document.querySelector("dialog[data-practice]")) document.title = head + document.title;
+    };
+    put();
+    const watch = new MutationObserver(put);
+    watch.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => {
+      watch.disconnect();
+      if (document.title.startsWith(head)) document.title = document.title.slice(head.length);
+    };
+  }, [name]);
+}
+
+/**
+ * A warning to act on never goes out of sight: while its own block is scrolled away, or a sheet or a dialog is over it,
+ * this slim bar says it, fixed at the top. Nobody can close it; it goes when the block is there again or the warning
+ * ends. It lies over the page and moves nothing on it; a dialog, and a phone's sheet at its full height, begin below it
+ * (`--over-h`, globals.css). A press opens what to do, or the text of one that is only beside the place.
+ */
+export function WarningInView({ model }: { model: OpeningModel }) {
+  const t = useT();
+  const bar = barOf(model);
+  const sheet = useWarningSheet((s) => s.view?.alert.id);
+  // Its slab by its label; one beside the place is a line of the page; and the bar of the pages about something else.
+  const label = bar?.level && t("Official warning: {name}", { name: bar.name });
+  const spot = useSpot(bar && (label ? `[data-red-bar], main [aria-label=${JSON.stringify(label)}]` : "[data-red-bar], main [data-warning-line]"), bar && !label ? bar.name : null, sheet, bar?.id);
+  const [box, height] = useHeight<HTMLDivElement>();
+  useTitled(bar?.name ?? null);
+  const shown = !!bar && !!spot;
+  useLayoutEffect(() => {
+    if (!shown || !height) return;
+    const { style, dataset } = document.documentElement;
+    dataset.over = "";
+    style.setProperty("--over-h", `${height}px`);
+    return () => {
+      delete dataset.over;
+      style.removeProperty("--over-h");
+    };
+  }, [shown, height]);
+  const press = useCallback(() => {
+    if (!bar) return;
+    // What is open closes as with the Escape key, so that nothing lies over the steps.
+    const dialog = front();
+    (dialog?.querySelector("input, button") ?? dialog)?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    if (dialog instanceof HTMLDialogElement) dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+    if (bar.level) openWhatToDo(bar.alert);
+    else openWarningText(bar.alert);
+  }, [bar]);
+  if (!shown) return null;
+  const inPage = spot === "page";
+  const el = (
+    <div
+      ref={box}
+      data-warning-bar={bar.id}
+      {...WARNING_LINE}
+      className={cn(
+        barSurface(bar.level),
+        "fixed right-0 transition-opacity duration-150 starting:opacity-0 print:hidden forced-colors:border-b-2 forced-colors:border-[CanvasText]",
+        // Fixed also with very large text, so it has to stay low: its words stop growing.
+        "[--bar-title:min(1rem,24px)] [--bar-words:min(0.875rem,20px)]",
+        inPage ? "top-[var(--topbar-h)] left-[var(--rail-w)] z-[36]" : "top-0 left-0 z-[95] pt-[env(safe-area-inset-top)]",
+      )}
+    >
+      <BarButton bar={bar} onPress={press} leads={bar.level ? t("What to do now") : t("Read the warning")} className="pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,env(safe-area-inset-left))] sm:pl-6" />
+    </div>
+  );
+  return createPortal(el, spot instanceof HTMLElement ? spot : document.body);
+}

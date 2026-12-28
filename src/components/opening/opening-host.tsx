@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
+import { usePart } from "@/hooks/use-part";
+import { useQuiet } from "@/hooks/use-soon";
 import { announceLonger, announceNew, type Said } from "@/lib/opening-tracks";
 import { whenSeen } from "@/lib/when-seen";
 import { useAppStore } from "@/store/app-store";
@@ -78,6 +80,8 @@ export function Announcer({ model: { opening: o, place, say }, redOnly = false, 
   );
 }
 
+const loadInView = () => import("../shell/warning-in-view").then((m) => m.WarningInView);
+
 /** What the opening needs once per window, on every page: the warning sheets, and the voice for screen readers. Lives in the app shell. */
 export function OpeningHost() {
   // The full text leaves out its own arrival time where the page has one from radar: then it needs the page's storm
@@ -85,10 +89,14 @@ export function OpeningHost() {
   const reading = useWarningSheet((s) => s.view?.kind === "read");
   const hidden = useAppStore((s) => s.mode === "daily" && s.dailyLayout.some((x) => x.id === "storms" && x.hidden));
   const model = useOpening({ estimate: reading && !hidden });
+  // Professional has a bar of its own (pro/professional-page), which brings it along.
+  const pro = useAppStore((s) => s.mode === "professional");
+  const { Part: InView } = usePart(loadInView, useQuiet() || model.opening.warning != null);
   return (
     <>
       <Announcer model={model} />
       <WarningSheets model={model} />
+      {InView && !pro && <InView model={model} />}
     </>
   );
 }
