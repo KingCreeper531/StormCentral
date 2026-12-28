@@ -251,6 +251,13 @@ describe("quietHeading", () => {
     const f = { hourly: { code: (h: number) => wet[h] ?? 3, precip: (h: number) => (wet[h] ? 0.5 : 0), precipProb: (h: number) => (wet[h] ? 68 : 3), snowfall: (h: number) => (wet[h] === 71 ? 0.3 : 0), temp: (h: number) => fToC(wet[h] === 71 ? 36 : 40) }, current: { precip: 0.2, code: 61 } };
     expect(q(5.78, f)).toMatch(/^Light rain now, snow from 7 AM\. /);
   });
+  it("one hour of rain and snow at once in a day of rain isn't snow; more of them are said as both", () => {
+    // Mount Pocono, Pennsylvania, December 28, 2026, 5:31 AM: rain all day, "Rain And Snow" from 8 to 9.
+    const day = (mixed: readonly number[]) => ({ hourly: { code: (h: number) => (mixed.includes(h) ? 68 : 61), precip: () => 0.5, precipProb: () => 98, temp: () => 3 } });
+    expect(q(5.5, day([9]))).toBe("Rain now.");
+    expect(q(5.5, day([9, 10]))).toMatch(/^Rain now, rain or snow from 8 AM\.$/);
+    expect(q(5.5, day([9, 14, 15, 16]))).toMatch(/^Rain now, rain or snow from 1 PM\.$/);
+  });
   it("says when it's dry again only once little is left to come", () => {
     // Rain until 11 AM, then small chances that add up until late in the afternoon.
     const f = { hourly: { ...wetHours(9, 11), precipProb: (h: number) => (h >= 9 && h <= 11 ? 90 : h <= 17 ? 12 : 1) } };

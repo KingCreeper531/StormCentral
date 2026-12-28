@@ -97,6 +97,15 @@ describe("the National Weather Service's forecast", () => {
     expect(at("2026-06-11T03:00:00Z")).toBe(0);
     expect(wmoOf([{ coverage: "definite", weather: "snow", intensity: "heavy" }])).toBe(75);
     expect(wmoOf([{ coverage: null, weather: null }])).toBeNull();
+    // Both at once, as the forecasters write it (Mount Pocono, December 28, 2026, 8 AM). Heavy snow and ice keep their names.
+    const both = (rain: string, snow: string) => wmoOf([{ coverage: "definite", weather: rain, intensity: "light" }, { coverage: "definite", weather: "snow", intensity: snow }]);
+    expect([both("rain", "light"), both("rain_showers", "moderate"), both("drizzle", "light")]).toEqual([68, 68, 68]);
+    expect([both("rain", "heavy"), both("rain_showers", "heavy"), both("sleet", "light")]).toEqual([75, 75, 71]);
+    // Ice leads, whatever its number: showers and snow have higher ones.
+    expect([both("freezing_rain", "light"), both("freezing_drizzle", "heavy")]).toEqual([66, 56]);
+    expect(wmoOf([{ coverage: "likely", weather: "freezing_rain", intensity: "light" }, { coverage: "likely", weather: "rain_showers", intensity: "light" }])).toBe(66);
+    expect(wmoOf([{ coverage: "likely", weather: "freezing_rain", intensity: "light" }, { coverage: "likely", weather: "thunderstorms", intensity: null }])).toBe(95);
+    expect(wmoOf([{ coverage: "chance", weather: "rain", intensity: "light" }, { coverage: "likely", weather: "snow", intensity: "light" }])).toBe(71);
   });
 
   it("asks for the place's grid square without trailing zeros, and refuses an empty forecast", async () => {
