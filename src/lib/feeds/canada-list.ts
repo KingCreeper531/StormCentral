@@ -1,3 +1,4 @@
+import type { Early } from "./canada-early";
 import { HttpError } from "../api/http";
 import { fields, outline, text, zoned } from "../alerts";
 import type { PolygonalGeometry } from "../geo";
@@ -41,6 +42,11 @@ export interface EcccFeature {
   id?: string;
   geometry: { type: string; coordinates: unknown } | null;
   properties: EcccProps;
+  /**
+   * What one of Canada's files says of it before the list does (canada-early.ts): "new" here, goes "on" in newer words, is
+   * "worse", or is "over" here, which the list doesn't have yet. It's only for the alert's id on the map (feeds/hazards.ts).
+   */
+  file?: "new" | "on" | "worse" | "over";
 }
 
 export interface CanadaList {
@@ -67,6 +73,10 @@ interface State {
   older?: EcccWords[];
   loading?: Promise<CanadaList>;
   heard?: (list: CanadaList) => void;
+  /** What Canada's files have before its list (canada-early.ts): only on our own server, which is told of them (server/canada-feed.ts). */
+  early?: Early;
+  /** The list with that, one object for as long as nothing changes. */
+  joined?: { from: CanadaList; out: CanadaList; at: number };
 }
 // One for the whole server: each of its addresses has a copy of this file of its own, and each would load the list again
 // and know another one than the map's.
@@ -155,11 +165,33 @@ async function load(): Promise<CanadaList> {
   return list;
 }
 
+const JOINED_MS = 30_000;
+/** With what the files have before it. Whatever goes wrong with those, the list alone is there. */
+function withEarly(list: CanadaList): CanadaList {
+  const s = state();
+  if (!s.early) return list;
+  const at = Date.now();
+  if (s.joined?.from === list && Math.abs(at - s.joined.at) < JOINED_MS) return s.joined.out;
+  try {
+    const out = s.early.join(list, trueNow());
+    s.joined = { from: list, out, at };
+    return out;
+  } catch (err) {
+    console.error("[canada] the list goes on without the files:", err instanceof Error ? err.message : err);
+    delete s.early;
+    return list;
+  }
+}
+
+export const earlyInCanada = (early: Early) => void (state().early = early);
+/** A file has something new: the next answer has it. */
+export const canadaIsNews = () => void delete state().joined;
+
 /** Canada's list, a minute old at most, or a failure: the map has a rule of its own for what stands in then. */
 export function canadaList(): Promise<CanadaList> {
   const s = state();
-  if (s.latest && Math.abs(Date.now() - s.latest.at) < LIST_MS) return Promise.resolve(s.latest.list);
-  return cached("canada-list", LIST_MS, () => (s.loading ??= load().finally(() => delete s.loading)), { staleMs: 0 });
+  if (s.latest && Math.abs(Date.now() - s.latest.at) < LIST_MS) return Promise.resolve(withEarly(s.latest.list));
+  return cached("canada-list", LIST_MS, () => (s.loading ??= load().finally(() => delete s.loading)), { staleMs: 0 }).then(withEarly);
 }
 
 /** How long the last list stands in for the notifications while Canada doesn't answer. It says how old it is (`asOf`). */
@@ -168,12 +200,12 @@ const STAND_IN_MS = 8 * 60_000;
 export const canadaListOrLast = (): Promise<CanadaList> =>
   canadaList().catch((err: unknown) => {
     const { latest } = state();
-    if (typeof window === "undefined" && latest && Date.now() - latest.at < STAND_IN_MS) return latest.list;
+    if (typeof window === "undefined" && latest && Date.now() - latest.at < STAND_IN_MS) return withEarly(latest.list);
     throw err;
   });
 
 /** The words of the last two lists that came, the newest first, whatever their age. */
-export const canadaWordsHeld = (): readonly (readonly EcccWords[])[] => [state().latest?.list.features, state().older].flatMap((l) => (l ? [l] : []));
+export const canadaWordsHeld = (): readonly (readonly EcccWords[])[] => [state().joined?.out.features, state().latest?.list.features, state().older].flatMap((l) => (l ? [l] : []));
 
 /** Whether a region's area holds a place, by Canada's own line (the map's is simplified). */
 export const holds = (f: EcccFeature, contains: (g: PolygonalGeometry | null) => boolean): boolean => contains(f.geometry as PolygonalGeometry | null);

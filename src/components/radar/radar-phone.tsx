@@ -258,25 +258,27 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   }
   // Otherwise one useful line: the selection, else the most serious warning nearby, else what's known about warnings.
   const { notice } = opening.opening;
+  const within = t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName });
+  const toWarnings = () => onOpen("alerts");
   let line: { color?: string; title: string; sub?: string; estimate?: boolean; press: () => void };
-  if (named) line = { ...firstStorm(opening, t), press: () => onOpen("alerts") };
+  if (named) line = { ...firstStorm(opening, t), press: toWarnings };
   else if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: detail.kind === "alert" ? withRiver(nameInFull(detail.alert, t), detail.alert, t) : selectionTitle(detail, t), sub, press: () => onOpen() };
   } else if (top) line = { color: top.alert.color, title: withRiver(nameInFull(top.alert, t), top.alert, t), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (example && !d.archived) line = { title: example, sub: reading ?? undefined, press: () => onOpen() };
-  else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
+  else if (d.archived && national.data && !warningsFailed) line = { title: t("No tornado, severe thunderstorm or flash flood warnings then"), sub: within, press: toWarnings };
   // Nobody we ask warns for this place: then there's no "no warnings" either.
-  else if ((notice?.about === "uncovered" || notice?.about === "partial" || notice?.about === "beside" || (notice?.about === "ended" && opening.opening.kind !== "storm")) && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
-  else if (warningsFailed || notice?.about === "unknown" || notice?.about === "ended") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
-  else if (!national.data || warningsOld || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
-  else if (d.alerts.lacking) line = { title: t("The map may be missing some warnings."), press: () => onOpen("alerts") };
+  else if ((notice?.about === "uncovered" || notice?.about === "partial" || notice?.about === "beside" || (notice?.about === "ended" && opening.opening.kind !== "storm")) && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: toWarnings };
+  else if (warningsFailed || notice?.about === "unknown" || notice?.about === "ended") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: toWarnings };
+  else if (!national.data || warningsOld || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: toWarnings };
+  else if (d.alerts.lacking) line = { title: t("The map may be missing some warnings."), press: toWarnings };
   // Nor from an archive that stands in for the NWS's list.
-  else if (!d.archived && national.data?.from) line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
+  else if (!d.archived && national.data?.from) line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: toWarnings };
   // Beside the storm that leads stands whether a warning is out here: "none nearby" under it would play that down.
-  else if (opening.opening.kind === "storm") line = { title: t("Warnings and radar layers"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
-  else line = { title: d.alerts.allAsked ? t("No storm warnings nearby") : t("No US storm warnings nearby"), sub: reading ?? t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
+  else if (opening.opening.kind === "storm") line = { title: t("Warnings and radar layers"), sub: within, press: () => onOpen() };
+  else line = { title: t(d.alerts.allAsked ? "No tornado or thunderstorm warnings nearby" : "No US tornado or thunderstorm warnings nearby"), sub: reading ?? within, press: () => onOpen() };
   return (
     <>
       <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 pl-4 text-left">

@@ -276,8 +276,8 @@ export const RADAR: Record<string, string> = {
   "Chance within {distance} of a point": "Probabilidad a menos de {distance} de un punto",
 
   // ─── alert-list.tsx, warning-squares.tsx ───────────────────────────────────
-  "No storm warnings within {distance}": "Sin avisos de tormenta a menos de {distance}",
-  "No storm warnings within {distance} of {place}": "Sin avisos de tormenta a menos de {distance} de {place}",
+  "No tornado, severe thunderstorm or flash flood warnings within {distance}": "Sin avisos de tornado, de tormenta eléctrica severa ni de inundaciones repentinas a menos de {distance}",
+  "No tornado, severe thunderstorm or flash flood warnings within {distance} of {place}": "Sin avisos de tornado, de tormenta eléctrica severa ni de inundaciones repentinas a menos de {distance} de {place}",
   "Over {place}": "Sobre {place}",
   "Over your location": "Sobre tu ubicación",
   Ending: "Terminando",
@@ -633,7 +633,6 @@ export const RADAR: Record<string, string> = {
   "Pick another time": "Elegir otro momento",
   "An hour earlier": "Una hora antes",
   "An hour later": "Una hora después",
-  "No warnings in effect then": "No había avisos vigentes en ese momento",
   "Looking back shows the national mosaic. Professional mode has each radar's own scans.":
     "El archivo muestra el mosaico nacional. El modo profesional tiene los barridos de cada radar.",
   "Bridge Creek–Moore tornado (1999)": "Tornado de Bridge Creek–Moore (1999)",
@@ -863,7 +862,7 @@ export const RADAR: Record<string, string> = {
   "Tilt the map": "Inclinar el mapa",
   "Flat again, north up": "Plano otra vez, con el norte arriba",
   Zoom: "Zoom",
-  "No US storm warnings within {distance}": "Sin avisos de tormenta de EE. UU. a menos de {distance}",
+  "No US tornado, severe thunderstorm or flash flood warnings within {distance}": "Sin avisos de EE. UU. de tornado, de tormenta eléctrica severa ni de inundaciones repentinas a menos de {distance}",
   "This couldn't be loaded. Check your connection.": "No se pudo cargar. Revisa tu conexión.",
   "Atlantic waters": "Aguas del Atlántico",
   "Gulf waters": "Aguas del Golfo",
@@ -973,7 +972,7 @@ export const RADAR: Record<string, string> = {
   "Not every river in flood is colored: many have no gauge, or one we can't show, and lakes never are. Go by the warnings.":
     "No todos los ríos inundados tienen color: muchos no tienen medidor, o tienen uno que no podemos mostrar, y los lagos nunca lo tienen. Guíate por los avisos.",
   "Shown within about {distance} of the gauge, which is our guess. Farther off it can be different.":
-    "Se muestra a unos {distance} del medidor como máximo, que es nuestra estimación. Más lejos puede ser distinto.",
+    "Se muestra hasta a {distance} del medidor, más o menos: es nuestra estimación. Más lejos puede ser distinto.",
   "Darker ground: rain of the last 6 hours.": "Suelo más oscuro: lluvia de las últimas 6 horas.",
   "Greener: plants, the last 8 days.": "Más verde: vegetación, los últimos 8 días.",
   "City lights: NASA, 2016. Not live, so they don't show power cuts.": "Luces de las ciudades: NASA, 2016. No son en vivo, así que no muestran apagones.",

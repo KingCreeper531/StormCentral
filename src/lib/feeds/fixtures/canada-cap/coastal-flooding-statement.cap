@@ -1,0 +1,329 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+    <identifier>urn:oid:2.49.0.1.124.1114866559.2026</identifier>
+    <sender>cap-pac@canada.ca</sender>
+    <sent>2026-12-25T15:04:24-00:00</sent>
+    <status>Actual</status>
+    <msgType>Update</msgType>
+    <source>Env. Can. - Can. Met. Ctr. – Montréal</source>
+    <scope>Public</scope>
+    <code>profile:CAP-CP:0.4</code>
+    <code>layer:SOREM:1.0</code>
+    <code>layer:EC-MSC-SMC:1.0</code>
+    <code>layer:EC-MSC-SMC:1.1</code>
+    <code>layer:SOREM:2.0</code>
+    <references>cap-pac@canada.ca,urn:oid:2.49.0.1.124.3950776656.2026,2026-12-24T14:44:51-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.0838493418.2026,2026-12-24T20:11:00-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.0317577182.2026,2026-12-25T01:53:04-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.3263985897.2026,2026-12-25T06:51:58-00:00</references>
+    <info>
+        <language>en-CA</language>
+        <category>Env</category>
+        <category>Met</category>
+        <event>coastal flooding</event>
+        <responseType>Monitor</responseType>
+        <urgency>Future</urgency>
+        <severity>Minor</severity>
+        <certainty>Possible</certainty>
+        <audience>general public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>flood</value>
+        </eventCode>
+        <effective>2026-12-25T15:04:24-00:00</effective>
+        <onset>2026-12-25T18:00:00-00:00</onset>
+        <expires>2026-12-26T02:05:24-00:00</expires>
+        <senderName>Environment Canada</senderName>
+        <headline>coastal flooding statement in effect</headline>
+        <description>
+This statement is in effect for parts of the coast due to the following hazard(s): 
+- Moderate storm surge
+- Very high tides
+- Higher than normal water levels
+
+
+Significant storm surge and wave activity are possible.
+
+Locations: Parts of the coastline in eastern Restigouche county.
+
+Time span: today. Most significant near high tide.
+
+High tide: 2:00 P.M. to 8:00 P.M. today.
+
+Remarks: The potential exists for coastal waters to exceed the highest astronomical tide when storm surge combines with elevated water levels near high tide. Heavy rainfall may slow drainage, allowing elevated water levels to persist in some low-lying areas.
+
+Avoid affected shorelines where hazardous conditions may develop. Allow extra time if travel is necessary and be prepared for changing conditions.
+
+###
+
+Please continue to monitor alerts and forecasts issued by Environment Canada. To report severe weather, send an email to NBstorm@ec.gc.ca or post reports on social media using #NBStorm.
+</description>
+        <instruction/>
+        <web>https://weather.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>statement</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261225145842005/WD_14_74_CWHX/CFS/141133355141830962202612240513_WD_14_74_CWHX/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:26262 M:134705 C:154399</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>coastal flooding statement</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>New Brunswick</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WD_14_74_CWHX</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Event_End_Time</valueName>
+            <value>2026-12-26T00:00:00.000Z</value>
+        </parameter>
+        <area>
+            <areaDesc>Coastline of Campbellton and eastern half of Restigouche County</areaDesc>
+            <polygon>47.9542,-65.8469 47.8827,-66.1163 47.939,-66.3124 47.9331,-66.7566 47.9923,-66.8768 47.9976,-66.8634 47.9994,-66.8393 47.9967,-66.8229 47.9907,-66.7999 47.9913,-66.7843 48.0016,-66.7175 48.0952,-66.4093 48.0463,-66.0392 47.9542,-65.8469</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>010031</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314003</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314004</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314008</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314010</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314011</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314012</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314013</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314014</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314015</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314017</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314025</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314026</value>
+            </geocode>
+        </area>
+    </info>
+    <info>
+        <language>fr-CA</language>
+        <category>Env</category>
+        <category>Met</category>
+        <event>submersion côtière</event>
+        <responseType>Monitor</responseType>
+        <urgency>Future</urgency>
+        <severity>Minor</severity>
+        <certainty>Possible</certainty>
+        <audience>grand public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>flood</value>
+        </eventCode>
+        <effective>2026-12-25T15:04:24-00:00</effective>
+        <onset>2026-12-25T18:00:00-00:00</onset>
+        <expires>2026-12-26T02:05:24-00:00</expires>
+        <senderName>Environnement Canada</senderName>
+        <headline>bulletin de submersion côtière en vigueur</headline>
+        <description>
+Ce bulletin est en vigueur pour certaines parties de la côte en raison des dangers suivants :
+- Onde de tempête modérée
+- Marées très hautes
+- Niveaux d'eau plus élevés que la normale
+
+
+Une importante onde de tempête et de grosses vagues sont possibles.
+
+Régions : certaines parties du littoral dans l'est du comté de Restigouche.
+
+Période : aujourd'hui. Conditions les plus intenses vers la marée haute.
+
+Marée haute : de 1400 h à 20h00 aujourd'hui.
+
+Remarques : les eaux côtières pourraient dépasser la marée astronomique la plus haute sous l'effet conjoint de l'onde de tempête et des niveaux d'eau élevés vers la marée haute. La pluie forte pourrait ralentir l'évacuation de l'eau, de sorte que les niveaux d'eau élevés pourraient persister dans certaines basses terres.
+
+Évitez les littoraux concernés, car les conditions pourraient devenir dangereuses. Veuillez prévoir plus de temps si vous devez vous déplacer et soyez prêts à composer avec des conditions routières changeantes.
+
+###
+
+Veuillez continuer à surveiller les alertes et les prévisions émises par Environnement Canada. Pour signaler du temps violent, envoyez un courriel à meteoNB@ec.gc.ca ou publiez un message sur les réseaux sociaux en utilisant #NBMeteo.
+</description>
+        <instruction/>
+        <web>https://meteo.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>statement</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261225145842005/WD_14_74_CWHX/CFS/141133355141830962202612240513_WD_14_74_CWHX/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:26262 M:134705 C:154399</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>bulletin de submersion côtière</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>Nouveau-Brunswick</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WD_14_74_CWHX</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Event_End_Time</valueName>
+            <value>2026-12-26T00:00:00.000Z</value>
+        </parameter>
+        <area>
+            <areaDesc>littoral de Campbellton et de la moitié est du comté de Restigouche</areaDesc>
+            <polygon>47.9542,-65.8469 47.8827,-66.1163 47.939,-66.3124 47.9331,-66.7566 47.9923,-66.8768 47.9976,-66.8634 47.9994,-66.8393 47.9967,-66.8229 47.9907,-66.7999 47.9913,-66.7843 48.0016,-66.7175 48.0952,-66.4093 48.0463,-66.0392 47.9542,-65.8469</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>010031</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314003</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314004</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314008</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314010</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314011</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314012</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314013</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314014</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314015</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314017</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314025</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1314026</value>
+            </geocode>
+        </area>
+    </info></alert>
