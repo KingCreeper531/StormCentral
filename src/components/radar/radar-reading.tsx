@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { useRadarReading } from "@/hooks/use-radar-reading";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { setOverhead } from "@/hooks/use-overhead";
+import { useT } from "@/lib/i18n/use-t";
 import { trueNow } from "@/lib/feeds/true-time";
+import { useCanDraw } from "@/lib/map/can-draw";
 import { pageStorm } from "@/lib/radar/reading-storm";
 import { Told } from "@/lib/radar/reading-told";
 import { useAppStore } from "@/store/app-store";
@@ -14,8 +16,22 @@ import { setReading } from "./reading-line";
 /** This long after the last reading Daily goes by it: the picture is a few minutes old, and what falls moves on. */
 const HERE_MS = 15 * 60_000;
 const FALLS: ReadonlySet<string> = new Set(["rain", "snow", "mix", "storm"]);
+/** The page and a warning's alarm have the first word. */
+const NO_MAP_MS = 3_000;
 /** Long enough to be read out; then it's gone, so nobody comes across the words a second time. */
 const CLEAR_MS = 15_000;
+
+/** Tells a screen reader once that this device can't draw the map: the words in its place (map-view) are found only by somebody who comes by. */
+function NoMap() {
+  const t = useT();
+  const live = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const say = (text: string) => live.current && (live.current.textContent = text);
+    const timers = [setTimeout(say, NO_MAP_MS, t("This device can't draw the map. Forecasts and warnings still work.")), setTimeout(say, NO_MAP_MS + CLEAR_MS, "")];
+    return () => timers.forEach(clearTimeout);
+  }, [t]);
+  return <div ref={live} role="status" className="sr-only print:hidden" />;
+}
 
 /**
  * Works out what the radar shows around the place, once for the page, and tells a screen reader of it by the rules in
@@ -63,5 +79,11 @@ export function Reading({ archived, warned, model: { opening, tracks, place: at,
       if (el) el.textContent = "";
     };
   }, [place, warned]);
-  return <div ref={live} role="status" className="sr-only print:hidden" />;
+  const canDraw = useCanDraw();
+  return (
+    <>
+      <div ref={live} role="status" className="sr-only print:hidden" />
+      {!canDraw && <NoMap />}
+    </>
+  );
 }

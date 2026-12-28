@@ -8,6 +8,7 @@ import { haversineKm, type BBox } from "@/lib/geo";
 import { PageMode } from "@/hooks/poll-as";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { useCanDraw } from "@/lib/map/can-draw";
 import { GraphicsWatch, type Graphics } from "@/lib/map/graphics";
 import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
@@ -98,25 +99,6 @@ const PROBE_SOON_MS = 5_000;
 const PROBE_FIRST_MS = 30_000;
 const PROBE_MAX_MS = 5 * 60_000;
 const PROBE_TIMEOUT_MS = 60_000;
-
-/**
- * MapLibre needs WebGL 2. Some machines don't have it (blocklisted GPU drivers,
- * VMs, remote desktop sessions) and the map constructor throws there, so probe
- * once and show a notice instead of taking the whole page down.
- */
-let webgl2: boolean | undefined;
-function hasWebGL2() {
-  if (webgl2 === undefined) {
-    try {
-      const gl = document.createElement("canvas").getContext("webgl2");
-      webgl2 = !!gl;
-      gl?.getExtension("WEBGL_lose_context")?.loseContext(); // release the probe's context
-    } catch {
-      webgl2 = false;
-    }
-  }
-  return webgl2;
-}
 const noSubscribe = () => () => {};
 
 interface Props {
@@ -153,7 +135,9 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
   const [satellite, setSatellite] = useState(false);
   const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite }), [loaded, satellite]);
-  const supported = useSyncExternalStore(noSubscribe, hasWebGL2, () => true);
+  const supported = useCanDraw();
+  /** What stands in the map's place is the page's map too, by name and for the keyboard. */
+  const inPlace = interactive && ({ role: "region", "aria-label": t("Map"), tabIndex: -1, "data-no-map": "" } as const);
   // Building a map takes a phone half a second or more: the page around it, with any warning, is seen before, and can be tapped.
   const drawn = useDrawn();
   // Taken away, the map goes at once and a new one takes its place: nobody sees one that came back wrong (lib/map/graphics).
@@ -485,7 +469,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
           <div className="absolute inset-0 grid place-content-center justify-items-center p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px] text-ink-2">
             {graphics === "gone" ? (
               // On a ground of its own: the page's light words can't be read on a light map.
-              <div className="grid max-w-72 justify-items-center gap-3 rounded-[var(--radius-panel)] border border-line-strong bg-surface-2 p-4 text-ink">
+              <div {...inPlace} className="grid max-w-72 justify-items-center gap-3 rounded-[var(--radius-panel)] border border-line-strong bg-surface-2 p-4 text-ink">
                 <p role="status">{t("The map stopped working. Forecasts and warnings still work.")}</p>
                 <button type="button" onClick={() => watch.current?.tryAgain()} className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface-3 px-4 text-sm font-semibold">
                   {t("Try again")}
@@ -498,9 +482,9 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         )}
         {!supported && (
           <div className="absolute inset-0 grid place-items-center p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px]">
-            <p className="max-w-72 rounded-[var(--radius-panel)] border border-line-strong bg-surface-2 p-4 text-ink">
-              {t("The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.")}
-            </p>
+            <div {...inPlace} className="max-w-72 rounded-[var(--radius-panel)] border border-line-strong bg-surface-2 p-4 text-ink">
+              {t("This device can't draw the map. Forecasts and warnings still work.")}
+            </div>
           </div>
         )}
       </div>

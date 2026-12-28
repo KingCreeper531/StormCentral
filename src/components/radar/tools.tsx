@@ -2,9 +2,10 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { CalendarClock, Clapperboard, Minus, Navigation2, PencilLine, Plus, Ruler } from "lucide-react";
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { useMapTilt, type MapTilt } from "@/hooks/use-map-tilt";
 import { useT } from "@/lib/i18n/use-t";
+import { useCanDraw } from "@/lib/map/can-draw";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
@@ -51,24 +52,25 @@ export type RadarTools = ReturnType<typeof useRadarTools>;
 
 /** The four tools, the same in the strip and the menu. `short`: what's written on the button; `label`: what it does. */
 function useToolList(tools: RadarTools, map: MlMap | null) {
+  const none = !useCanDraw();
   return [
     { id: "archive", Icon: CalendarClock, short: "Archive", label: "Radar archive", on: tools.archive, press: () => tools.setArchive(!tools.archive), disabled: false },
-    { id: "measure", Icon: Ruler, short: "Measure", label: "Measure distance and bearing", on: tools.measuring, press: tools.toggleMeasuring, disabled: false },
-    { id: "draw", Icon: PencilLine, short: "Draw", label: "Draw on the map", on: tools.drawing, press: tools.toggleDrawing, disabled: false },
+    { id: "measure", Icon: Ruler, short: "Measure", label: "Measure distance and bearing", on: tools.measuring, press: tools.toggleMeasuring, disabled: none },
+    { id: "draw", Icon: PencilLine, short: "Draw", label: "Draw on the map", on: tools.drawing, press: tools.toggleDrawing, disabled: none },
     { id: "export", Icon: Clapperboard, short: "Export", label: "Export loop", on: undefined, press: () => tools.setExporting(true), disabled: !map },
   ] as const;
 }
 
 /** Zooms like the map's own buttons, and tells the page the person has the map now. */
 function useZoom(map: MlMap | null, onTouch: () => void) {
-  return useCallback(
-    (by: 1 | -1) => (e: React.MouseEvent) => {
+  const disabled = !useCanDraw();
+  return (by: 1 | -1) => ({
+    disabled,
+    onClick: (e: React.MouseEvent) => {
       onTouch();
-      if (by > 0) map?.zoomIn({}, { originalEvent: e.nativeEvent });
-      else map?.zoomOut({}, { originalEvent: e.nativeEvent });
+      map?.[by > 0 ? "zoomIn" : "zoomOut"]({}, { originalEvent: e.nativeEvent });
     },
-    [map, onTouch],
-  );
+  });
 }
 
 const TILT_LABEL = { tilt: "Tilt the map", flat: "Flat again, north up" } as const;
@@ -103,11 +105,11 @@ export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, classNam
   const tilt = useMapTilt(map);
   return (
     <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Map tools")} className={cn("on-frame map-card flex w-[max(74px,min(4.625rem,108px))] flex-col overflow-hidden py-1", className)}>
-      <button type="button" className={STRIP_BUTTON} onClick={zoom(1)}>
+      <button type="button" className={STRIP_BUTTON} {...zoom(1)}>
         <Plus className="size-[min(1.25rem,25px)]" aria-hidden />
         {t("Zoom in")}
       </button>
-      <button type="button" className={STRIP_BUTTON} onClick={zoom(-1)}>
+      <button type="button" className={STRIP_BUTTON} {...zoom(-1)}>
         <Minus className="size-[min(1.25rem,25px)]" aria-hidden />
         {t("Zoom out")}
       </button>
@@ -129,7 +131,7 @@ export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, classNam
 });
 
 /** Buttons in the zoom box: 44 px, a little larger with larger text. */
-export const ZOOM_BUTTON = "grid size-[min(2.75rem,54px)] place-items-center text-ink transition-colors hover:bg-surface-3 [--focus-offset:-3px]";
+export const ZOOM_BUTTON = "grid size-[min(2.75rem,54px)] place-items-center text-ink transition-colors hover:bg-surface-3 disabled:opacity-45 [--focus-offset:-3px]";
 
 /** Phones: the two zoom buttons (and the way back to flat in 3D), after the way out of the warning's view (`before`) while the map shows it. The tools are behind "Tools". */
 export const ZoomPair = memo(function ZoomPair({ map, onTouch, before, hidden = false, className }: { map: MlMap | null; onTouch: () => void; before?: React.ReactNode; /** Two fingers do it: seen only with the keyboard on it, or with large text. */ hidden?: boolean; className?: string }) {
@@ -139,10 +141,10 @@ export const ZoomPair = memo(function ZoomPair({ map, onTouch, before, hidden = 
     <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Zoom")} className={cn("on-frame map-card flex shrink-0 divide-x divide-line overflow-hidden", hidden && "min-[20rem]:not-focus-within:sr-only", className)}>
       {before}
       <TiltButton map={map} />
-      <button type="button" aria-label={t("Zoom in")} onClick={zoom(1)} className={ZOOM_BUTTON}>
+      <button type="button" aria-label={t("Zoom in")} {...zoom(1)} className={ZOOM_BUTTON}>
         <Plus className="size-[21px]" aria-hidden />
       </button>
-      <button type="button" aria-label={t("Zoom out")} onClick={zoom(-1)} className={ZOOM_BUTTON}>
+      <button type="button" aria-label={t("Zoom out")} {...zoom(-1)} className={ZOOM_BUTTON}>
         <Minus className="size-[21px]" aria-hidden />
       </button>
     </div>

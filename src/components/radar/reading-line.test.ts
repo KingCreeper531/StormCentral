@@ -17,6 +17,7 @@ import "./radar-reading";
 import { RadarReading, ReadingLine } from "./reading-line";
 
 const RAIN = "Light rain here now.";
+vi.mock("@/lib/map/can-draw", () => ({ useCanDraw: () => true }));
 vi.mock("@/hooks/use-radar-reading", () => ({ useRadarReading: () => SAID }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ loop: {} }) }));
 const SAID = { text: RAIN, meaning: RAIN, weather: "rain" };
