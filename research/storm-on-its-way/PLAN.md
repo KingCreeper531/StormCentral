@@ -100,3 +100,15 @@ From `learn.txt` (2021 and 2022, 116 days), by the rule above. A storm stays a s
 2026 is opened for these two, once. What is known to be weak already: on the six named days of 2021 and 2022 the notification's limit loses 22 of 100 real ones and the page's 10.
 
 The count of "the same storm twice" sees only the two hours of a block, so it's too low. It's done again on the whole months of the three cities.
+
+# The named winter storm days, written down before the test days are opened (December 28, 20:00 UTC)
+
+The limits stay as they are. On these days the notification's limit lost 32 real ones of 2021 and 2022 (22 of 100). What happens to a person then:
+
+- **The phone stays silent about the storm.** The page still calls most of them storms (its limit loses 10 of 100 there); for the others it says rain or snow is on its way, with the time.
+- **The question is whether an official warning already told them.** For each lost one, on the named days of 2021 and 2022 and of 2026: was a winter storm, ice storm, blizzard or lake effect snow *warning* (not a watch or an advisory) in force at that place at some time between the look and the arrival? From Iowa State's list for that point.
+- **It counts as covered if that's so for at least 80 of 100 of the lost ones**, both halves together, with the number of each half beside it. Such a warning speaks of snow, ice and wind, not of lightning; the result has to say that.
+- **If it's fewer,** the result says so and proposes a rule for such days. That rule isn't used until it's counted on days that nobody has looked at here.
+- Beside it, deciding nothing: the same with any official warning or advisory, and both for the lost ones on all other days.
+
+A place whose list can't be had is left out and counted.
