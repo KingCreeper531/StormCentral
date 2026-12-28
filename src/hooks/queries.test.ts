@@ -161,6 +161,27 @@ describe("a place whose own list couldn't be had", () => {
     expect([shown.alerts.map((a) => a.id), shown.othersAt]).toEqual([["watch"], NOW]);
   });
 
+  it("goes by the weather service's map when our server has them from there, and says from when that is", () => {
+    const iso = (min: number) => new Date(NOW + min * 60_000).toISOString();
+    const wind = alert({ id: "wind", event: "High Wind Warning", geometry: null });
+    const map = (min: number, ...alerts: WeatherAlert[]): AlertsResponse => ({ alerts, updated: "", partial: true, othersUpdated: iso(min) });
+    const ids = (r: AlertsResponse) => [r.alerts.map((a) => a.id).sort(), r.othersAt];
+    // Somebody who just opened the page.
+    let shown = withOthers(map(-10, wind), undefined);
+    expect(ids(shown)).toEqual([["wind"], NOW - 10 * 60_000]);
+    // The map got newer ones: an update has another id, and what isn't there again stays, with the time it was told.
+    shown = withOthers(map(5, { ...wind, id: "wind 2" }), { data: { ...shown, alerts: [wind, WATCH] }, dataUpdatedAt: NOW });
+    expect(ids(shown)).toEqual([["watch", "wind 2"], NOW - 10 * 60_000]);
+    // A page that was open before: its own last list was newer than the map.
+    shown = withOthers(map(-10, wind), { data: { alerts: [wind, WATCH], updated: "" }, dataUpdatedAt: NOW });
+    expect(ids(shown)).toEqual([["watch", "wind"], NOW - 10 * 60_000]);
+    // Of two rivers in flood it has the one: the other isn't over for that, by their numbers.
+    const river = (n: number) => alert({ id: `river ${n}`, event: "Flood Warning", geometry: null, vtec: `/O.CON.KBOX.FL.W.000${n}.000000T0000Z-000000T0000Z/` });
+    expect(ids(withOthers(map(5, { ...river(2), id: "river 2, later" }), { data: { alerts: [river(1), river(2)], updated: "" }, dataUpdatedAt: NOW }))[0]).toEqual(["river 1", "river 2, later"]);
+    // And with nothing left from before it's the map's time.
+    expect(ids(withOthers(map(20, wind), { data: { alerts: [wind], updated: "" }, dataUpdatedAt: NOW }))).toEqual([["wind"], NOW + 20 * 60_000]);
+  });
+
   it("still leads with a hurricane warning told long ago, and says when that was checked, also after a move", () => {
     const hurricane = alert({ id: "hurricane", event: "Hurricane Warning", severity: "Extreme", rank: 88, geometry: null, expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" });
     const minutes = (min: number) => NOW - min * 60_000;
