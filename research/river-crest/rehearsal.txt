@@ -1,18 +1,53 @@
 gauges: {'used': np.int64(632), 'crests without rain': np.int64(58), 'fewer than 6': np.int64(9)} rain unknown throughout: 0
 
-== rehearsal: numbers from 2018 to 2020, judged on 2021: 416 floods at 222 gauges; 415 with 10 mm or more, at 221 gauges, on 56 blocks of days
-1. own number right: 63.1  by days 55.6 to 70.0, by gauges 56.7 to 69.6, without the biggest block (38) 61.8
+== rehearsal: numbers from 2018 to 2020, judged on 2021: 416 floods at 222 gauges (1 under 10 mm, 0 with rain unknown); 415 count, at 221 gauges, on 56 blocks of days
+1. own number right: 63.1  by days 55.5 to 70.0, by gauges 56.2 to 69.9, without the biggest block (38) 61.8
    -> UNDECIDED
-   size's number right: 34.7
-2. own minus size's: 28.4  by days 19.5 to 37.6, by gauges 19.9 to 37.5, without the biggest block (38) 27.6
+   size's number right: 34.7; chance, by the place in the window: 33.9
+2. own minus size's: 28.4  by days 19.2 to 37.3, by gauges 19.3 to 37.6, without the biggest block (38) 27.6
    -> YES
-   picked gauges: 160 of 632 (25%), 111 floods at 61
-3. right at picked gauges: 75.7  by days 64.5 to 85.5, by gauges 65.1 to 85.1, without the biggest block (13) 75.5
+   picked gauges: 160 of 632 (25%), 111 floods (0 under 10 mm, 0 with rain unknown); 111 count, at 61 gauges
+3. right at picked gauges: 75.7  by days 64.6 to 85.8, by gauges 64.8 to 85.3, without the biggest block (13) 75.5
+   number above 3.5 h (86 floods): 70.9  (under 3 of 4)
+   every gauge weighing the same: 71.7  (under 3 of 4)
+   without the gauge with most floods (08158920, 6): 74.3  (under 3 of 4)
+   without the biggest block: 75.5
    -> UNDECIDED
-   own minus size's at picked gauges: 36.9  by days 22.9 to 50.5, by gauges 17.3 to 53.9, without the biggest block (13) 36.7
-every gauge weighing the same: 63.2
-size: up to 50 81 vs 78 (32); 50 to 100 67 vs 33 (60); 100 to 250 56 vs 30 (73); 250 to 500 58 vs 30 (106); 500 to 1,000 62 vs 22 (68); 1,000 to 2,000 68 vs 39 (76)
-region: 01 72 vs 34 (96); 02 54 vs 28 (61); 03 66 vs 38 (73); 04 60 vs 40 (10); 05 50 vs 28 (32); 06 59 vs 27 (22); 07 76 vs 43 (49); 08 69 vs 38 (48); 09 0 vs 0 (2); 11 57 vs 43 (7); 12 17 vs 0 (6); 14 22 vs 56 (9)
-season: Dec-Feb 51 vs 51 (39); Jun-Aug 56 vs 31 (124); Mar-May 66 vs 35 (145); Sep-Nov 72 vs 32 (107)
+   number above 3.5 h: 70.9  by days 57.9 to 82.9, by gauges 58.6 to 81.9, without the biggest block (10) 71.1
+   floods under 10 mm counted as wrong: 75.7
+   own minus size's at picked gauges: 36.9  by days 22.6 to 51.1, by gauges 19.4 to 54.5, without the biggest block (13) 36.7
+   own minus chance at picked gauges: 38.5  by days 29.0 to 47.6, by gauges 29.4 to 46.9, without the biggest block (13) 39.2
+   chance at picked gauges 37.1; with a number up to 3.5 h 43.9, above 35.2
+question 1 with every gauge weighing the same: 63.2
+own / size's / chance (floods)
+size: up to 50 81/78/39 (32); 50 to 100 67/33/40 (60); 100 to 250 56/30/34 (73); 250 to 500 58/30/33 (106); 500 to 1,000 62/22/31 (68); 1,000 to 2,000 68/39/31 (76)
+region: 01 72/34/35 (96); 02 54/28/35 (61); 03 66/38/31 (73); 04 60/40/43 (10); 05 50/28/30 (32); 06 59/27/36 (22); 07 76/43/35 (49); 08 69/38/38 (48); 09 0/0/44 (2); 11 57/43/22 (7); 12 17/0/19 (6); 14 22/56/33 (9)
+season: Dec-Feb 51/51/32 (39); Jun-Aug 56/31/34 (124); Mar-May 66/35/34 (145); Sep-Nov 72/32/35 (107)
 other high waters: own 58.4, size 32.1 (1004)
+to flood stage, all gauges: 413 floods that rose through it, of 415
+   all: middle 6.5 h, lowest tenth 1.5, within 1 h 10%, before the heaviest rain's middle 4% (413)
+   up to 50: middle 1.5 h, lowest tenth -0.4, within 1 h 19%, before the heaviest rain's middle 12% (32)
+   50 to 100: middle 2.0 h, lowest tenth 0.5, within 1 h 18%, before the heaviest rain's middle 3% (60)
+   100 to 250: middle 5.5 h, lowest tenth 1.5, within 1 h 10%, before the heaviest rain's middle 3% (73)
+   250 to 500: middle 6.5 h, lowest tenth 1.5, within 1 h 8%, before the heaviest rain's middle 3% (106)
+   500 to 1,000: middle 9.5 h, lowest tenth 2.5, within 1 h 4%, before the heaviest rain's middle 3% (67)
+   1,000 to 2,000: middle 12.5 h, lowest tenth 4.5, within 1 h 7%, before the heaviest rain's middle 4% (75)
+to flood stage, picked gauges: 111 floods that rose through it, of 111
+   all: middle 5.5 h, lowest tenth 1.5, within 1 h 9%, before the heaviest rain's middle 5% (111)
+   up to 50: middle 1.5 h, lowest tenth 0.5, within 1 h 17%, before the heaviest rain's middle 9% (23)
+   50 to 100: middle 4.0 h, lowest tenth 1.2, within 1 h 11%, before the heaviest rain's middle 0% (18)
+   100 to 250: middle 6.5 h, lowest tenth 2.1, within 1 h 0%, before the heaviest rain's middle 0% (17)
+   250 to 500: middle 9.5 h, lowest tenth 1.9, within 1 h 0%, before the heaviest rain's middle 0% (25)
+   500 to 1,000: middle 6.5 h, lowest tenth -0.1, within 1 h 20%, before the heaviest rain's middle 13% (15)
+   1,000 to 2,000: middle 15.5 h, lowest tenth 3.9, within 1 h 8%, before the heaviest rain's middle 8% (13)
+to flood stage, picked gauges with a number above 3.5 h: 86 floods that rose through it, of 86
+   all: middle 9.0 h, lowest tenth 1.5, within 1 h 8%, before the heaviest rain's middle 6% (86)
+   up to 50: middle 2.0 h, lowest tenth -0.5, within 1 h 25%, before the heaviest rain's middle 25% (8)
+   50 to 100: middle 12.5 h, lowest tenth 1.5, within 1 h 8%, before the heaviest rain's middle 0% (13)
+   100 to 250: middle 8.5 h, lowest tenth 3.3, within 1 h 0%, before the heaviest rain's middle 0% (15)
+   250 to 500: middle 10.5 h, lowest tenth 2.5, within 1 h 0%, before the heaviest rain's middle 0% (22)
+   500 to 1,000: middle 6.5 h, lowest tenth -0.1, within 1 h 20%, before the heaviest rain's middle 13% (15)
+   1,000 to 2,000: middle 15.5 h, lowest tenth 3.9, within 1 h 8%, before the heaviest rain's middle 8% (13)
 fake, numbers dealt out within a size: minus size's -6.1 (-11.1 to -1.0)
+a look back would be allowed in the sizes [] at 0 gauges []
+question 1 with five-day blocks that begin 0 to 4 days later: [(55.5, 70.0), (56.1, 69.4), (55.7, 69.5), (55.0, 70.0), (55.4, 69.8)]

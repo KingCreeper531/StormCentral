@@ -21,17 +21,36 @@ what tells it (every gauge weighs the same, the rule made without the gauge): ri
   all + storm: 41.4 (explains 50% of the spread)
   weights, per usual difference: {'area': 0.32, 'slope': -0.3, 'length': -0.04, 'shape': -0.09, 'built_up': -0.18, 'dams': 0.02, 'rain in 3 hours': -0.07, 'hours of rain': 0.33, 'level before': 0.16}
 
-to flood stage, floods with a rise through it (2215): middle 6.5 h after the heaviest rain; over the bank before the heaviest rain's middle 4%, within 1 h 9%, before the crest by 5.0 h (middle)
-  up to 50: 1.5 h, 0.5 to 6.5 (168)
-  50 to 100: 2.5 h, 0.5 to 16.2 (294)
-  100 to 250: 5.5 h, 1.5 to 18.3 (363)
-  250 to 500: 6.5 h, 1.5 to 23.5 (483)
-  500 to 1,000: 9.5 h, 2.5 to 33.5 (469)
-  1,000 to 2,000: 12.5 h, 2.5 to 35.5 (438)
+chance by the place in the window, high waters: all 32.5; picked gauges 37.9, with a number up to 3.5 h 43.3, above 35.5; by size [40, 39, 31, 33, 28, 30]
+to flood stage, all gauges: 2215 floods that rose through it, of 2232
+   all: middle 6.5 h, lowest tenth 1.5, within 1 h 9%, before the heaviest rain's middle 4% (2215)
+   up to 50: middle 1.5 h, lowest tenth 0.5, within 1 h 14%, before the heaviest rain's middle 4% (168)
+   50 to 100: middle 2.5 h, lowest tenth 0.5, within 1 h 16%, before the heaviest rain's middle 5% (294)
+   100 to 250: middle 5.5 h, lowest tenth 1.5, within 1 h 8%, before the heaviest rain's middle 5% (363)
+   250 to 500: middle 6.5 h, lowest tenth 1.5, within 1 h 8%, before the heaviest rain's middle 5% (483)
+   500 to 1,000: middle 9.5 h, lowest tenth 2.5, within 1 h 5%, before the heaviest rain's middle 4% (469)
+   1,000 to 2,000: middle 12.5 h, lowest tenth 2.5, within 1 h 6%, before the heaviest rain's middle 5% (438)
+to flood stage, picked gauges: 723 floods that rose through it, of 724
+   all: middle 7.5 h, lowest tenth 1.5, within 1 h 7%, before the heaviest rain's middle 3% (723)
+   up to 50: middle 1.5 h, lowest tenth 0.5, within 1 h 13%, before the heaviest rain's middle 3% (102)
+   50 to 100: middle 2.5 h, lowest tenth 0.5, within 1 h 19%, before the heaviest rain's middle 1% (84)
+   100 to 250: middle 7.0 h, lowest tenth 1.5, within 1 h 2%, before the heaviest rain's middle 1% (118)
+   250 to 500: middle 9.5 h, lowest tenth 1.5, within 1 h 5%, before the heaviest rain's middle 3% (164)
+   500 to 1,000: middle 9.5 h, lowest tenth 3.5, within 1 h 2%, before the heaviest rain's middle 2% (127)
+   1,000 to 2,000: middle 15.0 h, lowest tenth 4.2, within 1 h 7%, before the heaviest rain's middle 7% (128)
+to flood stage, picked gauges with a number above 3.5 h: 589 floods that rose through it, of 590
+   all: middle 9.5 h, lowest tenth 1.5, within 1 h 5%, before the heaviest rain's middle 4% (589)
+   up to 50: middle 1.5 h, lowest tenth 0.5, within 1 h 13%, before the heaviest rain's middle 6% (31)
+   50 to 100: middle 3.5 h, lowest tenth 1.1, within 1 h 11%, before the heaviest rain's middle 2% (47)
+   100 to 250: middle 7.5 h, lowest tenth 2.5, within 1 h 1%, before the heaviest rain's middle 1% (107)
+   250 to 500: middle 10.5 h, lowest tenth 2.5, within 1 h 6%, before the heaviest rain's middle 3% (149)
+   500 to 1,000: middle 9.5 h, lowest tenth 3.5, within 1 h 2%, before the heaviest rain's middle 2% (127)
+   1,000 to 2,000: middle 15.0 h, lowest tenth 4.2, within 1 h 7%, before the heaviest rain's middle 7% (128)
 
 dams, the fifth with the most storage: right by the others 60, the rest 63
 from the middle of all the rain: right by the others 62.9
 circle: 7632 with 10 mm of 7817; right by the others 62.7 at 642 gauges; the outline's own number right 66.9; same crest within 1 h of the outline's 97%
+   at the same 58 gauges the number from the right rain is right by the others 55.3
 ten days before: 1831 with 10 mm of 7817; right by the others 32.7 at 58 gauges; the outline's own number right 31.5; same crest within 1 h of the outline's 9%
 
 numbers.csv written: 642

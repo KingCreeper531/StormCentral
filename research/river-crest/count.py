@@ -4,12 +4,13 @@ python3 count.py closed: the three questions, once."""
 import csv, json, os, sys
 import numpy as np
 import pandas as pd
-from crest import right
+from crest import lead, right
 
 RC = os.environ["RC"]
 NAMES = ["up to 50", "50 to 100", "100 to 250", "250 to 500", "500 to 1,000", "1,000 to 2,000"]
 LEVEL = 1 - 0.05 / 3
 Y2021 = 359424
+FAST = 3.5
 assert np.datetime64("1980-01-01T00") + np.timedelta64(Y2021, "h") == np.datetime64("2021-01-01T00")
 
 
@@ -89,53 +90,104 @@ def by_rule(X, y, w, groups, folds=10):
     return out
 
 
-def share(ok, unit, n=2000, seed=11):
-    """Mean of `ok` with its range from drawing whole units again."""
+def drawn(ok, unit, n=20000, seed=11):
+    """Range of the mean of `ok` from drawing whole units again."""
     u, k = np.unique(unit, return_inverse=True)
     s, c = np.bincount(k, ok.astype(float)), np.bincount(k)
-    draws = np.random.default_rng(seed).integers(0, len(u), (n, len(u)))
-    m = s[draws].sum(1) / c[draws].sum(1)
-    return ok.mean(), *np.quantile(m, [(1 - LEVEL) / 2, (1 + LEVEL) / 2])
+    r = np.random.default_rng(seed)
+    m = np.concatenate([s[d].sum(1) / c[d].sum(1) for d in (r.integers(0, len(u), (n // 10, len(u))) for _ in range(10))])
+    return np.quantile(m, [(1 - LEVEL) / 2, (1 + LEVEL) / 2])
 
 
 def both(name, ok, q):
-    """The share with both ranges, the wider one counts; and without the biggest block."""
+    """The share, the lower of the two lower ends (days, gauges), the higher of the two upper ends, and the share without the biggest block."""
     ok = np.asarray(ok, float)
-    a, b = share(ok, q.block.to_numpy()), share(ok, q.gauge.to_numpy())
-    wide = max(a, b, key=lambda r: r[2] - r[1])
+    a, b = drawn(ok, q.block.to_numpy()), drawn(ok, q.gauge.to_numpy())
     big = q.block.value_counts().index[0]
     left = (q.block != big).to_numpy()
-    print(f"{name}: {100*a[0]:.1f}  by days {100*a[1]:.1f} to {100*a[2]:.1f}, by gauges {100*b[1]:.1f} to {100*b[2]:.1f}, without the biggest block ({(~left).sum()}) {100*ok[left].mean():.1f}")
-    return wide
+    without = ok[left].mean() if left.any() else np.nan
+    print(f"{name}: {100*ok.mean():.1f}  by days {100*a[0]:.1f} to {100*a[1]:.1f}, by gauges {100*b[0]:.1f} to {100*b[1]:.1f}, without the biggest block ({(~left).sum()}) {100*without:.1f}")
+    return ok.mean(), min(a[0], b[0]), max(a[1], b[1]), without
+
+
+def chance(f, number):
+    """For each crest the share of places in its own window at which the heaviest three hours would have made `number` right."""
+    out = []
+    for i, b, km2, x in zip(f.crest, f.begin, f.km2, number):
+        a = b - lead(km2) + 1
+        out.append(right(i - (a + np.arange(i - a - 1) + 0.5), x).mean())
+    return np.array(out)
+
+
+def bank(f, title):
+    """Hours from the heaviest rain to flood stage."""
+    t = f[f.to_flood.notna()]
+    print(f"to flood stage, {title}: {len(t)} floods that rose through it, of {len(f)}")
+    for c in [None, *range(6)]:
+        q = t if c is None else t[t["size"] == c]
+        if len(q):
+            print(f"   {'all' if c is None else NAMES[c]}: middle {q.to_flood.median():.1f} h, lowest tenth {q.to_flood.quantile(.1):.1f}, within 1 h {100*(q.to_flood <= 1).mean():.0f}%, before the heaviest rain's middle {100*(q.to_flood <= 0).mean():.0f}% ({len(q)})")
+
+
+def lines(num, halves):
+    """The gauges at which a look back would be allowed (LAST-RULES.md), if question 3 says yes."""
+    f = pd.concat(halves)
+    f = f[f.flood & f.to_flood.notna() & f.gauge.isin(num.index[num.picked & (num.own > FAST)])]
+    closed = halves[-1]
+    closed = closed[closed.flood & closed.to_flood.notna() & closed.gauge.isin(f.gauge)]
+    fine = [c for c in range(6) if (closed["size"] == c).sum() >= 20 and closed.to_flood[closed["size"] == c].quantile(0.1) >= 3]
+    g = f.groupby("gauge").to_flood.agg(["size", "min"])
+    g = g[(g["size"] >= 5) & (g["min"] >= 3)]
+    g = g[num["size"].loc[g.index].isin(fine)]
+    print("a look back would be allowed in the sizes", [NAMES[c] for c in fine], "at", len(g), "gauges", list(g.index))
 
 
 def judge(num, q, title):
     """The three questions on the crests `q` of gauges with a number."""
     q = q[q.gauge.isin(num.index)]
-    bank = q[q.flood]
-    f = bank[bank.lag.notna()]
+    over = q[q.flood]
+    f = over[over.lag.notna()]
     n = num.loc[f.gauge]
     own, size = right(f.lag.to_numpy(), n.own.to_numpy()), right(f.lag.to_numpy(), n.by_size.to_numpy())
-    print(f"\n== {title}: {len(bank)} floods at {bank.gauge.nunique()} gauges; {len(f)} with 10 mm or more, at {f.gauge.nunique()} gauges, on {f.block.nunique()} blocks of days")
+    luck = chance(f, n.own)
+    dry = lambda x: f"{(x.known & x.lag.isna()).sum()} under 10 mm, {(~x.known).sum()} with rain unknown"
+    print(f"\n== {title}: {len(over)} floods at {over.gauge.nunique()} gauges ({dry(over)}); {len(f)} count, at {f.gauge.nunique()} gauges, on {f.block.nunique()} blocks of days")
     a = both("1. own number right", own, f)
     print("   ->", "YES" if a[0] >= 2 / 3 and a[1] >= 0.6 else "NO" if a[2] < 0.5 else "UNDECIDED")
-    print(f"   size's number right: {100*size.mean():.1f}")
+    print(f"   size's number right: {100*size.mean():.1f}; chance, by the place in the window: {100*luck.mean():.1f}")
     b = both("2. own minus size's", own.astype(float) - size, f)
     print("   ->", "YES" if b[0] >= 0.05 and b[1] > 0 else "NO" if b[2] <= 0.05 else "UNDECIDED")
     p = n.picked.to_numpy(bool)
     part = num.picked.mean()
-    print(f"   picked gauges: {num.picked.sum()} of {len(num)} ({100*part:.0f}%), {p.sum()} floods at {f.gauge[p].nunique()}")
+    po = over[num.picked.loc[over.gauge].to_numpy(bool)]
+    print(f"   picked gauges: {num.picked.sum()} of {len(num)} ({100*part:.0f}%), {len(po)} floods ({dry(po)}); {p.sum()} count, at {f.gauge[p].nunique()} gauges")
     if p.sum():
-        c = both("3. right at picked gauges", own[p], f[p])
-        print("   ->", "NO" if c[2] < 0.7 or part < 0.2 else "YES" if c[0] >= 0.75 and c[1] >= 0.7 else "UNDECIDED")
-        both("   own minus size's at picked gauges", own[p].astype(float) - size[p], f[p])
+        ok, g = own[p], f.gauge[p].to_numpy()
+        c = both("3. right at picked gauges", ok, f[p])
+        slow = n.own.to_numpy()[p] > FAST
+        most = pd.Series(g).value_counts().index[0]
+        tests = {f"number above {FAST} h ({slow.sum()} floods)": ok[slow].mean(), "every gauge weighing the same": pd.Series(ok).groupby(g).mean().mean(),
+                 f"without the gauge with most floods ({most}, {(g == most).sum()})": ok[g != most].mean(), "without the biggest block": c[3]}
+        for k, v in tests.items():
+            print(f"   {k}: {100*v:.1f}{'' if v >= 0.75 else '  (under 3 of 4)'}")
+        yes = c[0] >= 0.75 and c[1] >= 0.7
+        print("   ->", "NO" if c[2] < 0.7 or part < 0.2 else "YES" if yes and all(v >= 0.75 for v in tests.values()) else "UNDECIDED")
+        both(f"   number above {FAST} h", ok[slow], f[p][slow])
+        print(f"   floods under 10 mm counted as wrong: {100*ok.sum()/po.known.sum():.1f}")
+        both("   own minus size's at picked gauges", ok.astype(float) - size[p], f[p])
+        both("   own minus chance at picked gauges", ok - luck[p], f[p])
+        print(f"   chance at picked gauges {100*luck[p].mean():.1f}; with a number up to {FAST} h {100*luck[p][~slow].mean():.1f}, above {100*luck[p][slow].mean():.1f}")
     # Shown beside it.
     per = pd.Series(own).groupby(f.gauge.to_numpy()).mean()
-    print(f"every gauge weighing the same: {100*per.mean():.1f}")
+    print(f"question 1 with every gauge weighing the same: {100*per.mean():.1f}")
+    print("own / size's / chance (floods)")
     for t, g in (("size", np.array(NAMES)[f["size"]]), ("region", f.gauge.str[:2].to_numpy()), ("season", season(f.crest))):
-        print(t + ":", "; ".join(f"{k} {100*own[g == k].mean():.0f} vs {100*size[g == k].mean():.0f} ({(g == k).sum()})" for k in dict.fromkeys(sorted(g, key=list(NAMES).index if t == 'size' else str))))
+        print(t + ":", "; ".join(f"{k} {100*own[g == k].mean():.0f}/{100*size[g == k].mean():.0f}/{100*luck[g == k].mean():.0f} ({(g == k).sum()})" for k in dict.fromkeys(sorted(g, key=list(NAMES).index if t == "size" else str))))
     o = q[~q.flood & q.lag.notna()]
     print(f"other high waters: own {100*right(o.lag.to_numpy(), num.own.loc[o.gauge].to_numpy()).mean():.1f}, size {100*right(o.lag.to_numpy(), num.by_size.loc[o.gauge].to_numpy()).mean():.1f} ({len(o)})")
+    bank(f, "all gauges")
+    bank(f[p], "picked gauges")
+    bank(f[p & (n.own.to_numpy() > FAST)], f"picked gauges with a number above {FAST} h")
     # Numbers dealt out within a size.
     r = np.random.default_rng(5)
     got = []
@@ -188,11 +240,14 @@ def shown(d, num):
     # The rule for a river without a record: all of the land, no storm. Each gauge's own guess is made without it.
     p = by_rule(X, y, w, g)
     num["by_land"] = pd.Series(np.exp(p), index=g).groupby(level=0).first()
-    t = d[d.flood & d.to_flood.notna()].copy()
-    print(f"\nto flood stage, floods with a rise through it ({len(t)}): middle {t.to_flood.median():.1f} h after the heaviest rain; over the bank before the heaviest rain's middle {100*(t.to_flood <= 0).mean():.0f}%, within 1 h {100*(t.to_flood <= 1).mean():.0f}%, before the crest by {(t.lag-t.to_flood).median():.1f} h (middle)")
-    for c in range(6):
-        q = t[t["size"] == c]
-        print(f"  {NAMES[c]}: {q.to_flood.median():.1f} h, {q.to_flood.quantile(.1):.1f} to {q.to_flood.quantile(.9):.1f} ({len(q)})")
+    slow = d.gauge.map(num.picked & (num.own > FAST)).to_numpy(bool)
+    pick = d.gauge.map(num.picked).to_numpy(bool)
+    luck = chance(d, num.own.loc[g])
+    print("\nchance by the place in the window, high waters: all", f"{100*luck.mean():.1f}; picked gauges {100*luck[pick].mean():.1f}, with a number up to {FAST} h {100*luck[pick & ~slow].mean():.1f}, above {100*luck[slow].mean():.1f}; by size", [round(100 * luck[(d['size'] == c).to_numpy()].mean()) for c in range(6)])
+    f = d[d.flood]
+    bank(f, "all gauges")
+    bank(f[pick[d.flood.to_numpy()]], "picked gauges")
+    bank(f[slow[d.flood.to_numpy()]], f"picked gauges with a number above {FAST} h")
     many = stor.loc[num.index] > stor.loc[num.index].quantile(0.8)
     print(f"\ndams, the fifth with the most storage: right by the others {100*num.loo[many].mean():.0f}, the rest {100*num.loo[~many].mean():.0f}")
     print("from the middle of all the rain:", f"right by the others {100*np.mean([right(v, without_each(v)).mean() for v in (q.mid.to_numpy() for _, q in d.groupby('gauge'))]):.1f}")
@@ -209,6 +264,9 @@ def compare(all_, ids, num):
             continue
         loo = np.concatenate([right(v, without_each(v)) / len(v) for v in (g.lag.to_numpy() for _, g in q.groupby("gauge")) if len(v) >= 6])
         m = sum(len(g) >= 6 for _, g in q.groupby("gauge"))
+        if k == "ten days before":
+            six = [s for s, g in q.groupby("gauge") if len(g) >= 6]
+            print(f"   at the same {len(six)} gauges the number from the right rain is right by the others {100*num.loo.loc[six].mean():.1f}")
         j = q.set_index(["gauge", "n"]).join(out[["lag"]], rsuffix="_out").dropna(subset=["lag_out"])
         print(f"{k}: {len(q)} with 10 mm of {(keep.kind == k).sum()}; right by the others {100*loo.sum()/m:.1f} at {m} gauges; the outline's own number right {100*right(q.lag.to_numpy(), num.own.loc[q.gauge].to_numpy()).mean():.1f}; same crest within 1 h of the outline's {100*((j.lag-j.lag_out).abs() <= 1).mean():.0f}%")
 
@@ -225,15 +283,18 @@ if __name__ == "__main__":
         both("   minus size's", land.astype(float) - size, f)
         c = all_[(all_.kind == "circle") & all_.lag.notna() & all_.flood & all_.gauge.isin(num.index)]
         print(f"circle in place of the outline: own number right {100*right(c.lag.to_numpy(), num.own.loc[c.gauge].to_numpy()).mean():.1f} ({len(c)})")
-        t = f[f.to_flood.notna()]
-        print(f"to flood stage: middle {t.to_flood.median():.1f} h, before the heaviest rain's middle {100*(t.to_flood <= 0).mean():.0f}%")
+        before = load("open")
+        lines(num, [before[before.kind == "outline"], q])
     else:
         all_ = load("open")
         d = all_[all_.kind == "outline"]
         if what == "rehearse":
             a = d[d.crest < Y2021]
             a = a[a.gauge.isin(used(a)) & a.lag.notna()]
-            judge(build(a), d[d.crest >= Y2021], "rehearsal: numbers from 2018 to 2020, judged on 2021")
+            num, q = build(a), d[d.crest >= Y2021]
+            f, own, _ = judge(num, q, "rehearsal: numbers from 2018 to 2020, judged on 2021")
+            lines(num, [a, q])
+            print("question 1 with five-day blocks that begin 0 to 4 days later:", [tuple((100 * drawn(own.astype(float), (f.crest.to_numpy() - 24 * k) // 120)).round(1).tolist()) for k in range(5)])
         else:
             ids = used(d)
             d = d[d.gauge.isin(ids) & d.lag.notna()]

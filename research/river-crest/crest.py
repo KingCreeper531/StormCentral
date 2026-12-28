@@ -4,8 +4,9 @@ import numpy as np
 HOUR0 = np.datetime64("1980-01-01T00", "h")
 
 
-def crests(level, floor, *, side=72, before=96, after=6, gap=3):
-    """Hours (index) of the crests at or above `floor`, each with the hour its rise begins. `level`: hourly, NaN where missing."""
+def crests(level, floor, *, side=72, before=96, after=6, gap=3, dropped=None):
+    """Hours (index) of the crests at or above `floor`, each with the hour its rise begins. `level`: hourly, NaN where missing.
+    `dropped`: a list that takes (hour, why) of the crests thrown out by a gap or as a slip."""
     n = len(level)
     out = []
     high = np.flatnonzero(level >= floor)
@@ -26,6 +27,8 @@ def crests(level, floor, *, side=72, before=96, after=6, gap=3):
         if miss.any():
             edge = np.flatnonzero(np.diff(np.concatenate([[0], miss.astype(int), [0]])))
             if (edge[1::2] - edge[::2]).max() > gap:
+                if dropped is not None:
+                    dropped.append((int(i), "gap"))
                 continue
         past = level[i - before : i + 1]
         low = np.nanmin(past)
@@ -34,6 +37,8 @@ def crests(level, floor, *, side=72, before=96, after=6, gap=3):
             continue
         side_by = np.nanmax([level[i - 1], level[i + 1]]) if not (np.isnan(level[i - 1]) and np.isnan(level[i + 1])) else np.nan
         if not np.isnan(side_by) and level[i] - side_by > rise / 2:
+            if dropped is not None:
+                dropped.append((int(i), "slip"))
             continue
         begin = i - before + np.flatnonzero(past <= low + 0.2 * rise)[-1]
         out.append((int(i), int(begin)))
