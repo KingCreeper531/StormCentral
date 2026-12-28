@@ -110,7 +110,7 @@ describe("Europe's radar on the server", () => {
     vi.useFakeTimers({ now, toFake: ["Date"] });
     vi.spyOn(console, "error").mockImplementation(() => {});
     [asked, mainDown, gate, stale, endless] = [[], false, null, false, null];
-    vi.stubEnv("OWN_RADAR", "opera,brazil");
+    vi.stubEnv("RADAR_ABROAD", "opera,brazil");
     vi.mocked(loadavg).mockReturnValue([0, 0, 0]);
     forgetOwnRadar();
     mainFirst();
@@ -190,7 +190,7 @@ describe("Europe's radar on the server", () => {
   it("is on unless the server's environment says otherwise: off, a shorter list, and a misspelled name, which is told once", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const on = (value: string | undefined) => {
-      vi.stubEnv("OWN_RADAR", value);
+      vi.stubEnv("RADAR_ABROAD", value);
       return (["opera", "brazil"] as const).filter((src) => isOn(src));
     };
     expect([on(undefined), on("off"), on(""), on("brazil"), on("opera, brazil"), on("off,opera")]).toEqual([["opera", "brazil"], [], [], ["brazil"], ["opera", "brazil"], []]);
@@ -201,11 +201,11 @@ describe("Europe's radar on the server", () => {
   });
 
   it("asks nobody for what is off", async () => {
-    vi.stubEnv("OWN_RADAR", "off");
+    vi.stubEnv("RADAR_ABROAD", "off");
     expect((await tile("20261228T0020")).status).toBe(404);
     expect((await timesRoute(new Request("http://app.test/api/radar/intl?src=opera"))).status).toBe(502);
     expect(asked).toEqual([]);
-    vi.stubEnv("OWN_RADAR", undefined);
+    vi.stubEnv("RADAR_ABROAD", undefined);
     expect((await tile("20261228T0020")).status).toBe(200);
   });
 

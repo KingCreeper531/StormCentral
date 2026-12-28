@@ -30,10 +30,10 @@ export function toBrazil(lat: number, lon: number, out: Float64Array | number[] 
 /**
  * Where the radars stand, and how far they see at that height, in km: the files don't tell "nothing there" from "not
  * looked". Counted as how far out there was ever an echo in 57 scans of six moments, less a few: Cemaden's and Macaé's end at
- * 160 to 170 km, Chapecó's at 200, the air force's (DECEA) at 230 to 250. Their names are on the server
+ * 160 to 170 km (Petrolina's at 130), Chapecó's at 200, the air force's (DECEA) at 230 to 250. Their names are on the server
  * (server/own-radar/brazil.ts): the page needs none.
  */
 // prettier-ignore
 export const BRAZIL_RADARS = [
-  { lat: -9.53, lon: -35.77, km: 160 }, { lat: -9.35, lon: -40.57, km: 160 }, { lat: -12.88, lon: -38.32, km: 160 }, { lat: -15.98, lon: -44.68, km: 160 }, { lat: -31.37, lon: -52.71, km: 240 }, { lat: -15.95, lon: -48.03, km: 240 }, { lat: -28.1, lon: -49.48, km: 240 }, { lat: -22.44, lon: -43.31, km: 240 }, { lat: -23.57, lon: -47.1, km: 240 }, { lat: -22.39, lon: -41.88, km: 160 }, { lat: -27.02, lon: -52.61, km: 190 }, { lat: -19.96, lon: -40.56, km: 160 },
+  { lat: -9.53, lon: -35.77, km: 160 }, { lat: -9.35, lon: -40.57, km: 130 }, { lat: -12.88, lon: -38.32, km: 160 }, { lat: -15.98, lon: -44.68, km: 160 }, { lat: -31.37, lon: -52.71, km: 240 }, { lat: -15.95, lon: -48.03, km: 240 }, { lat: -28.1, lon: -49.48, km: 240 }, { lat: -22.44, lon: -43.31, km: 240 }, { lat: -23.57, lon: -47.1, km: 240 }, { lat: -22.39, lon: -41.88, km: 160 }, { lat: -27.02, lon: -52.61, km: 190 }, { lat: -19.96, lon: -40.56, km: 160 },
 ] as const;

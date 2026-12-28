@@ -32,6 +32,7 @@ function When({ data: d, r, state }: { data: RadarData; r: (typeof INTL_RADARS)[
   const times = list?.data?.times;
   // An empty map mustn't pass for a dry one. (Not spoken on every round of the loop: the place's own sentence says it too.)
   if (state === "failed") return <p className={NOTE}>{t("The radar for {places} couldn't be loaded.", { places: t(r.country) })}</p>;
+  if (list?.isPending) return <p className={NOTE}>{t("Loading radar")}</p>;
   // Without a list the note about what couldn't be loaded says so (map-notes.tsx).
   if (!times?.length) return null;
   const shown = loop.frames[loop.index];
