@@ -33,7 +33,7 @@ import { type PathTown } from "@/lib/storm-path";
 import { thePainter } from "@/lib/zones/painter";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
-import { isFlood, isSurge } from "@/lib/surge/when";
+import { isSurge, readForDams } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
 import { withArticle } from "@/lib/weather/say-time";
@@ -290,7 +290,7 @@ export function AlertDetail({
 
       {own && !over && !replaced && isSurge(a.event) && <LayerPart load={surgeHere} urgent props={{ place: loc, text: `${a.headline ?? ""} ${a.description}`, now, timeZone }} />}
 
-      {!over && !replaced && isFlood(a) && <LayerPart load={damLine} urgent props={{ alert: a }} />}
+      {!over && !replaced && readForDams(a) && <LayerPart load={damLine} urgent props={{ alert: a }} />}
 
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 

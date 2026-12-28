@@ -15,16 +15,16 @@ import { WaterCard } from "./water-card";
 /** Texts asked for at a time, the nearest to the middle first: the map's river flood warnings come without theirs. */
 const AT_ONCE = 8;
 
-/** A dam that a flood warning in view names as in trouble (`floods`: the open flood warnings and watches). No other dam: a mark beside the wrong one sends people the wrong way. */
-export function DamsLayer({ floods }: { floods: readonly WeatherAlert[] }) {
+/** A dam that a flood warning in view, or an order of the local authorities (`alerts`), names as in trouble. No other dam: a mark beside the wrong one sends people the wrong way. */
+export function DamsLayer({ alerts }: { alerts: readonly WeatherAlert[] }) {
   const t = useT();
   const view = useViewFrom(DAMS_ZOOM);
   const here = useMemo(() => {
     if (!view) return [];
     const middle = { lat: (view.south + view.north) / 2, lon: (view.west + view.east) / 2 };
-    const km = new Map(floods.filter((a) => a.event.endsWith("Warning") && touches(a, view)).map((a) => [a, distanceToGeometryKm(a.geometry!, middle)]));
+    const km = new Map(alerts.filter((a) => !a.event.endsWith("Watch") && touches(a, view)).map((a) => [a, distanceToGeometryKm(a.geometry!, middle)]));
     return [...km.keys()].sort((a, b) => km.get(a)! - km.get(b)!);
-  }, [floods, view]);
+  }, [alerts, view]);
   const without = here.filter((a) => a.lean && a.source === "nws");
   const [some, setSome] = useState(AT_ONCE);
   const { texts, waiting } = useQueries({
