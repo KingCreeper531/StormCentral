@@ -98,3 +98,9 @@ export function precipKind(tempC: number | null | undefined): PrecipKind {
   if (tempC == null || !Number.isFinite(tempC)) return "rain";
   return tempC <= 0 ? "snow" : tempC <= 2 ? "mix" : "rain";
 }
+
+/**
+ * Whether what an airport reports can be taken for the place's own where that has 0 to 2 °C, where both fall. Snow up to
+ * 1 °C and rain above it was the place's too 86 times in 100, the others 72 (2,446 places; a report's age made no difference).
+ */
+export const fitsMix = (kind: "snow" | "rain", tempC: number): boolean => (kind === "snow") === tempC <= 1;

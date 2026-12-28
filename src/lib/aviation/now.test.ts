@@ -38,12 +38,16 @@ describe("what the nearest airports report", () => {
     expect(reportsNear([airport("KAAA", 5, "-SN"), peak], { ...place, elevM: 1757 }, now).nearest?.airport.id).toBe("KAAA");
   });
 
-  it("lets a fresher report of rain speak where the nearest was dry over half an hour ago", () => {
+  it("lets fresher reports of rain speak where the nearest was dry over half an hour ago, when there are two and none is dry", () => {
     // Philadelphia, December 28, 2026, 12:46 UTC: dry at KPNE at 11:54, rain from 12:01 on.
-    expect(near(airport("KPNE", 10, "", 52), airport("KTTN", 35, "-RA", 12)).nearest?.airport.id).toBe("KTTN");
-    expect(near(airport("KPNE", 10, "", 25), airport("KTTN", 35, "-RA", 12)).nearest?.airport.id).toBe("KPNE");
-    expect(near(airport("KPNE", 10, "", 52), airport("KTTN", 35, "-RA", 45)).nearest?.airport.id).toBe("KPNE");
-    expect(near(airport("KPNE", 10, "-SN", 52), airport("KTTN", 35, "-RA", 12)).nearest?.airport.id).toBe("KPNE");
+    const [trenton, doylestown] = [airport("KTTN", 35, "-RA", 12), airport("KDYL", 30, "-DZ", 20)];
+    const by = (...airports: AirportNow[]) => near(...airports).nearest?.airport.id;
+    expect(by(airport("KPNE", 10, "", 52), trenton, doylestown)).toBe("KDYL");
+    expect(by(airport("KPNE", 10, "", 25), trenton, doylestown)).toBe("KPNE");
+    expect(by(airport("KPNE", 10, "-SN", 52), trenton, doylestown)).toBe("KPNE");
+    // One alone is wrong more often than right, and so are two beside a dry one: SeaTac, December 10, 2023, drizzle at Tacoma.
+    expect(by(airport("KPNE", 10, "", 52), trenton)).toBe("KPNE");
+    expect(by(airport("KPNE", 10, "", 52), trenton, doylestown, airport("KPHL", 22, "", 15))).toBe("KPNE");
   });
 
   it("names the town, not the airport, and no other town", () => {

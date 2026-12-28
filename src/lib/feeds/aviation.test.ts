@@ -85,6 +85,10 @@ describe("parseAirportsNow", () => {
     expect(falls("BR", "AO2 SNB05E32")).toEqual([""]);
     expect([falls("-SN", "AO1"), falls("", "AO2 PWINO"), falls("-SN", "")]).toEqual([[], [], []]);
   });
+  it("takes no height that stands in feet: the town's own airport would lie on a mountain", () => {
+    const at = (icaoId: string, elev: number) => parseAirportsNow([metar({ icaoId, elev, rawOb: `METAR ${icaoId} 201752Z AUTO 18012KT 2SM -SN OVC011 00/M01 A2998 RMK AO2` })], NOW)[0]?.elevM;
+    expect([at("KBFZ", 1032), at("KGAD", 173)]).toEqual([undefined, 173]);
+  });
   it("leaves out rain and snow from a clear sky or from a station that can't see, which are broken sensors", () => {
     const at = (rawOb: string) => parseAirportsNow([metar({ rawOb })], NOW).map((a) => a.falls);
     // K1JW and K0R0 on December 28, 2026: the same for hours, among dry neighbours.
@@ -92,8 +96,10 @@ describe("parseAirportsNow", () => {
     expect(at("METAR K0R0 281255Z AUTO 00000KT 2SM UP BR CLR M02/M02 A3026 RMK AO2")).toEqual([]);
     expect(at("METAR KOKC 281255Z AUTO 00000KT 10SM CLR M02/M02 A3026 RMK AO2")).toEqual([""]);
     expect(at("METAR KOKC 281255Z AUTO 00000KT M1/4SM +SN VV002 M02/M02 A3026 RMK AO2")).toEqual(["+SN"]);
-    // Freezing rain is told although nobody can say how far one sees.
+    // Freezing rain is always told: although nobody can say how far one sees, and under a "clear" sky (Jackson, Kentucky,
+    // January 25, 2026, in the middle of an ice storm).
     expect(at("METAR KOKC 281255Z AUTO 00000KT FZRA OVC004 M02/M02 A3026 RMK AO2")).toEqual(["FZRA"]);
+    expect(at("METAR KJKL 251043Z AUTO 03006KT 2SM FZRA BR CLR M02/M03 A2996 RMK AO2 P0015 I1009 T10171028")).toEqual(["FZRA"]);
     // An older report doesn't come back in its place.
     const before = metar({ obsTime: s("2026-10-20T16:52:00Z"), rawOb: "METAR KOKC 201652Z 18010KT 2SM -RA OVC011 15/15 A2998 RMK AO2" });
     expect(parseAirportsNow([metar({ rawOb: "METAR KOKC 201752Z AUTO 2SM UP CLR M02/M02 A3026 RMK AO2" }), before], NOW)).toEqual([]);
