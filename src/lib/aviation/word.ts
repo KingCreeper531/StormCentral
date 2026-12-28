@@ -1,6 +1,14 @@
-/** What falls at the airport nearest to a place, as a weather code: a report beats the forecast's word for now. Its code loads only where something falls (hooks/use-now-word). */
+/** What falls at the airport nearest to a place, as a weather code: a report beats the forecast's word for now. Its code loads only where something may fall (hooks/word-near). */
+import type { StationNow } from "../canada-station";
+import { isIce as isIceCode, isSnow, isStorm } from "../day-chance";
 import type { LatLon } from "../geo";
+import type { Translator } from "../i18n/core";
+import { REPORT_MS } from "../weather/now-word";
+import { precipKind } from "../weather/rain-outlook";
+import { convertDistanceKm, type UnitPrefs } from "../weather/units";
+import { describeCode } from "../weather/wmo";
 import { isIce, reportsNear, type AirportsNowResponse, type NearestReport } from "./now";
+import type { WxGroup } from "./weather";
 
 /** Thunder is heard about 10 miles away, and up to there it's time to go inside. */
 const HEARD_KM = 16.1;
@@ -14,6 +22,77 @@ export interface NowWord {
   at: number;
   /** A thunderstorm too far off to be heard here. */
   thunder?: { town: string; km: number; deg: number };
+}
+
+/** What an airport nearby, or a Canadian station, reports while the forecast has nothing falling. */
+export interface Reported {
+  /** "Light snow", to be translated. */
+  what: string;
+  /** When it was reported, epoch ms. */
+  at: number;
+  /** An airport's town; null when it isn't known. */
+  town: string | null;
+  /** The name of a Canadian station that is no airport. */
+  station?: string;
+  km: number;
+  /** All of it as a sentence. It comes with the report, so that nobody loads the words without one. */
+  say: (say: { t: Translator; units: UnitPrefs; now: number }) => string;
+}
+
+/** "Light snow at Harrisburg airport, 6 mi away, 18 min ago." */
+const told = (r: Omit<Reported, "say">): Reported => ({
+  ...r,
+  say({ t, units, now }) {
+    const v = { what: t(r.what), town: r.town ?? "", station: r.station ?? "", distance: `${Math.max(1, Math.round(convertDistanceKm(r.km, units.distance)))}\u00a0${units.distance}`, n: Math.max(1, Math.round((now - r.at) / 60_000)) };
+    if (r.station) return t("{what} at {station}, {distance} away, {n} min ago.", v);
+    return r.town ? t("{what} at {town} airport, {distance} away, {n} min ago.", v) : t("{what} at an airport {distance} away, {n} min ago.", v);
+  },
+});
+
+/** Not snow or ice where it's warm, nor rain where it freezes; thunder anywhere. */
+const fits = (frozen: boolean, temp: number | null) => temp == null || precipKind(temp) !== (frozen ? "rain" : "snow");
+
+/** The same of a Canadian station (lib/canada-station), under the same rules. */
+export function stationNear(s: StationNow | null | undefined, now: number, temp: number | null): Reported | null {
+  if (!s || now - s.at > REPORT_MS) return null;
+  const { what, code, km, at, name } = s;
+  if (!isStorm(code) && what !== "Hail" && !fits(code == null || isSnow(code) || isIceCode(code), temp)) return null;
+  const town = /^(.+?)(?: (?:Int'l|International|Regional|Municipal))? Airport$/.exec(name)?.[1] ?? null;
+  return told({ what, at, km, town, ...(!town && { station: name }) });
+}
+
+/** The nearer of two reports. */
+export const nearer = (a: Reported | null, b: Reported | null): Reported | null => (a && b ? (b.km < a.km ? b : a) : (a ?? b));
+
+/** A Canadian station's word where the forecast has something falling too, as an airport's (`nowWord`). */
+export const stationWord = (s: StationNow | null | undefined): NowWord | null => (s?.code != null && (!isStorm(s.code) || s.km <= HEARD_KM) ? { code: s.code, at: s.at } : null);
+
+/** The code of what falls there, for all but thunder and hail; null for what the codes have no word for. */
+function codeOf(falls: WxGroup): number | null {
+  const kind = falls.phenomena.find((p) => p === "DZ" || p === "RA" || p === "SN" || p === "SG");
+  if (!kind) return null;
+  const step = falls.intensity === "light" ? 0 : falls.intensity === "heavy" ? 2 : 1;
+  const codes = kind === "SG" ? [77, 77, 77] : kind === "SN" ? [71, 73, 75] : isIce(falls) ? (kind === "DZ" ? [56, 56, 57] : [66, 66, 67]) : kind === "DZ" ? [51, 53, 55] : [61, 63, 65];
+  return codes[step]!;
+}
+
+/**
+ * The nearest report of the last 75 minutes, up to 40 km away, of rain, snow, ice or thunder, whatever a nearer airport says: one
+ * with nothing falling proves nothing for the place. Beside a dry forecast something fell at the place in 36 to 57 of 100
+ * such hours, at 5 km as at 40, and in 1 to 3 where the airport was dry too (counted, research/now-word). So the page says
+ * who reports it, not that it falls here, and nothing on it says "dry". Not snow or ice where it's warm (`temp`, °C), nor
+ * rain where it freezes.
+ */
+export function reportedNear(airports: AirportsNowResponse["airports"] | undefined, place: LatLon, now: number, temp: number | null): Reported | null {
+  for (const { airport, km, falls } of reportsNear(airports, place, now).falling) {
+    const has = (p: string) => falls!.phenomena.includes(p);
+    const [thunder, code] = [falls!.descriptor === "TS", codeOf(falls!)];
+    const frozen = isIce(falls) || has("SN") || has("SG") || has("PL");
+    if (!thunder && !has("UP") && !has("GR") && !fits(frozen, temp)) continue;
+    const what = thunder ? describeCode(95).label : has("GR") ? "Hail" : has("PL") ? "Ice pellets" : code != null ? describeCode(code).label : has("UP") ? "Precipitation" : null;
+    if (what) return told({ what, at: airport.at, town: airport.town, km });
+  }
+  return null;
 }
 
 /**
@@ -30,9 +109,6 @@ export function nowWord(airports: AirportsNowResponse["airports"] | undefined, p
   const { town, at } = nearest.airport;
   const hail = falls.phenomena.includes("GR");
   if (falls.descriptor === "TS" || hail) return nearest.km <= HEARD_KM ? { code: hail ? 96 : 95, at } : town ? { code: null, at, thunder: { town, km: nearest.km, deg: nearest.deg } } : null;
-  const kind = falls.phenomena.find((p) => p === "DZ" || p === "RA" || p === "SN" || p === "SG");
-  if (!kind) return null;
-  const step = falls.intensity === "light" ? 0 : falls.intensity === "heavy" ? 2 : 1;
-  const codes = kind === "SG" ? [77, 77, 77] : kind === "SN" ? [71, 73, 75] : isIce(falls) ? (kind === "DZ" ? [56, 56, 57] : [66, 66, 67]) : kind === "DZ" ? [51, 53, 55] : [61, 63, 65];
-  return { code: codes[step]!, at };
+  const code = codeOf(falls);
+  return code == null ? null : { code, at };
 }

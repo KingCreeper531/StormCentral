@@ -489,12 +489,16 @@ function chanceOfAll(f: Forecast, now: number, list: readonly Hour[], chance: nu
 const ROOM = 110;
 
 /** The heading of a day without a warning: "Dry and sunny all day. 72° by 3 PM.", "70% chance of rain from about 4 PM. 72° by 3 PM." */
-export function quietHeading(f: Forecast, say: Say): string | null {
+export function quietHeading(f: Forecast, asked: Say): string | null {
+  /** "Light snow at Harrisburg airport, 6 mi away, 18 min ago.": what an airport or a station nearby has, where nothing falls by the forecast. */
+  const there = f.current.reported?.say(asked);
+  // Whatever it says of the hours to come: not that they're dry.
+  const say = there ? { ...asked, noDry: true } : asked;
   const { t, now } = say;
-  if (hourNow(f, now) < 0) return null;
+  if (hourNow(f, now) < 0) return there ?? null;
   const { night, morning, end } = period(f, now);
   const list = hours(f, now, end);
-  if (!list) return null;
+  if (!list) return there ?? null;
 
   let first: string | null = null;
   /** Ice, thunder or heavy snow to come. */
@@ -530,12 +534,14 @@ export function quietHeading(f: Forecast, say: Say): string | null {
       else first = littleSentence(f, say, night, morning, end, list);
     }
   }
+  // A smaller chance beside a report of now says nothing.
+  if (there) first = first && (dangers.length || wet || firstRain(f, now, list, end) || (chanceFrom(f, now, list) ?? 0) >= LIKELY) ? `${there} ${first}` : there;
   if (first == null) return null;
   // The night's low can come after 6 AM: the same window as `tonightLow`.
   const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
   const said = [oneStop(first), temp].filter(Boolean).join(" ");
   // The first screen of a small phone has room for so much: the danger stays, the temperature goes.
-  return (dangers.length && said.length > ROOM ? oneStop(first) : said) || null;
+  return ((dangers.length || there) && said.length > ROOM ? oneStop(first) : said) || null;
 }
 
 /** Up to when "today" or "tonight" reaches (ms); null for a forecast that doesn't have now. */

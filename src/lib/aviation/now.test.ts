@@ -13,8 +13,8 @@ describe("what the nearest airports report", () => {
     expect(near(airport("KAAA", 30, "-SN"), airport("KBBB", 12)).nearest).toMatchObject({ airport: { id: "KBBB" }, falls: null });
     for (const minutes of [61, -11, -1440]) expect(near(airport("KAAA", 30), airport("KBBB", 12, "-SN", minutes)).nearest?.airport.id).toBe("KAAA");
     expect(near(airport("KBBB", 12, "-SN", -5)).nearest).toMatchObject({ minutes: 0 });
-    expect(near(airport("KAAA", 41, "-FZRA"))).toEqual({ nearest: null, ice: null });
-    expect(reportsNear(undefined, place, now)).toEqual({ nearest: null, ice: null });
+    expect(near(airport("KAAA", 41, "-FZRA"))).toEqual({ nearest: null, ice: null, falling: [] });
+    expect(reportsNear(undefined, place, now)).toEqual({ nearest: null, ice: null, falling: [] });
   });
 
   it("asks the three nearest for freezing rain, and a little longer", () => {
