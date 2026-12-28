@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGaugePost } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
+import { useGaugeIceJam } from "@/hooks/use-gauge-ice-jam";
 import { useNow } from "@/hooks/use-now";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { GUESSED_M } from "@/lib/gauge-post/houses";
@@ -48,6 +49,7 @@ function Gauge({ facts, asked, failed }: { facts: GaugeFacts; asked: number; fai
   const late = failed || now - asked > LATE_MS;
   const how = useMemo<How>(() => ({ t, unit, now }), [t, unit, now]);
   const said = useMemo(() => say(p, how), [p, how]);
+  const jam = useGaugeIceJam(facts, now);
   const [on, setOn] = useState(false);
   const [heights, setHeights] = useState(false);
   const [gone, setGone] = useState(false);
@@ -64,6 +66,7 @@ function Gauge({ facts, asked, failed }: { facts: GaugeFacts; asked: number; fai
         {gone && <p className={SMALL}>{t("The 3D picture can't be shown here. Everything it shows is in the text.")}</p>}
         {late && <p role="status" className={cn(TEXT, "font-semibold")}>{t("The newest numbers couldn't be loaded. These are from {ago}.", { ago: ago(asked, how) })}</p>}
         <p id="gauge-level" className={cn(TEXT, flooding && flooding !== "action" && "font-semibold")}>{said.level.join(" ")}</p>
+        {jam && <p className={cn(TEXT, "font-semibold")}>{t("The warning speaks of an ice jam: the level can change fast.")}</p>}
         <p className={TEXT}>{said.forecast.join(" ")}</p>
         {said.care.map((c) => (
           <p key={c} className={cn(TEXT, "font-semibold")}>{c}</p>

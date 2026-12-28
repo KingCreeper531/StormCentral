@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { damTalk } from "@/lib/water-marks/dams";
+import { speaksOfIceJam } from "@/lib/water-marks/ice-jam";
 import { crossingsShown, onCrossingsShown } from "@/lib/water-marks/shown";
 import { cn } from "@/lib/utils";
 import { GLYPHS } from "@/lib/map-glyphs";
@@ -33,14 +34,19 @@ export function RoadsNote({ variant = "card" }: { variant?: "card" | "line" | "k
   );
 }
 
-/** What a flood warning says of a dam or levee in trouble, in its own words, above its text. */
+/** What a flood warning says of a dam or levee in trouble, in its own words, and that it speaks of an ice jam, above its text. */
 export function DamLine({ alert: a }: { alert: WeatherAlert }) {
   const t = useT();
   const talk = damTalk(`${a.headline ?? ""}\n\n${a.description}`);
-  if (!talk) return null;
+  const line = "mt-2 text-sm leading-[1.375rem] font-medium break-words text-ink";
   return (
-    <p className="mt-2 text-sm leading-[1.375rem] font-medium break-words text-ink">
-      {talk.other ? t("This warning says:") : t("This warning speaks of a dam or levee:")} <q lang="en">{talk.sentence}</q>
-    </p>
+    <>
+      {talk && (
+        <p className={line}>
+          {talk.other ? t("This warning says:") : t("This warning speaks of a dam or levee:")} <q lang="en">{talk.sentence}</q>
+        </p>
+      )}
+      {speaksOfIceJam(a) && <p className={line}>{t("The warning speaks of an ice jam: the level can change fast.")}</p>}
+    </>
   );
 }
