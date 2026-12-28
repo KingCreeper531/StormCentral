@@ -21,6 +21,6 @@ describe("a map that's gone because nobody looks", () => {
   it("has nothing to do with checking for warnings", () => {
     const files = [...brings(path.join(src, "components/alerts/alert-checks.tsx"))].map((f) => path.relative(src, f));
     expect(files.length).toBeGreaterThan(20);
-    expect(files.filter((f) => /map-view|use-map-asleep|worker-rest|nowcast-client/.test(f))).toEqual([]);
+    expect(files.filter((f) => /map-view|use-map-asleep|worker-rest|nowcast-client|nowcast-run/.test(f))).toEqual([]);
   });
 });
