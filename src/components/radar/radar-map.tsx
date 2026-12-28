@@ -20,7 +20,6 @@ import type { FlatCameraState } from "@/lib/map/flat-camera";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/kinds";
-import { type TvsDetection } from "@/lib/tvs-marks";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { calmPosts, calmReports, calmSigns, type CalmMap } from "@/lib/radar/calm";
 import type { StormReport } from "@/lib/feeds/storm-reports";

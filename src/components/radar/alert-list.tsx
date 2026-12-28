@@ -4,7 +4,7 @@ import { CircleAlert } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
 import { alertMeaning } from "@/lib/alert-meaning";
 import { whenLine } from "@/lib/alert-when";
-import type { NearAlert } from "@/lib/abroad";
+import type { NearAlert } from "@/lib/near-alerts";
 import { lacksOutline, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";

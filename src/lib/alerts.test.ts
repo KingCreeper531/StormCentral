@@ -2,7 +2,7 @@ import { replaceEqualDeep } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { alertsUnknown, clockOff, emergencyIn, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, normalizeAlert, sameHazards, withoutCopies } from "./alerts";
 import { hazardsIncomplete } from "./hazards-incomplete";
-import { nearAlerts } from "./abroad";
+import { nearAlerts } from "./near-alerts";
 import emergencies from "./alerting/emergency-checks.json";
 import type { AlertSource, WeatherAlert } from "./api/types";
 import { broadcastWarnings } from "./broadcast/warnings";
