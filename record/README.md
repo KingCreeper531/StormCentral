@@ -17,7 +17,8 @@ the page says from which day on the new one counts, as long as days from before 
 ## What is saved
 
 - **When:** once a day, at about 14:20 UTC (9:20 AM Eastern, 6:20 AM Pacific). A second run at 17:50 UTC only adds
-  what the first one couldn't get. Nothing is saved after 23:00 UTC.
+  what the first one couldn't get. GitHub starts both late or, now and then, not at all, so an outside timer starts the job at
+  3:05 and 4:05 PM Eastern as well (`shorts/cron-job-org.ts`). Nothing is saved after 23:00 UTC. Each day's file says when it was saved.
 - **Ours:** the app's best match, through the app's own code (`src/lib/us-mix.ts`, `src/lib/day-chance.ts`). The job
   asks Open-Meteo only for the figures these need for a high, a low and a chance of rain. `record/ours.test.ts` checks
   that this gives the same result as the app's whole request.

@@ -8,9 +8,14 @@ name: Forecast record
 on:
   schedule:
     # 9:20 AM and 12:50 PM Eastern in winter (an hour later in summer). The second one adds only what the first one missed.
+    # GitHub starts them hours late or not at all: an outside timer starts it at 3:05 and 4:05 PM too (shorts/cron-job-org.ts).
     - cron: "20 14 * * *"
     - cron: "50 17 * * *"
   workflow_dispatch:
+    inputs:
+      scheduled:
+        description: Set by the outside timer; makes no difference here
+        default: "false"
 permissions:
   contents: write
 concurrency:

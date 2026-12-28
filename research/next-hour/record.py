@@ -57,13 +57,15 @@ def rows(data): return [json.loads(l) for f in sorted(glob.glob(f"{data}/hours/*
 
 def keep(pending, data):
     os.makedirs(pending, exist_ok=True)
+    done, began = {r["time"] for r in rows(data)}, time.time()
     try:
         new = json.loads(ask(API)); name = f"{int(new['time'])}.bin"
-        if not os.path.exists(f"{pending}/{name}"):
+        # One of each clock hour, however often this is started: the first.
+        hours = {t // 3600 for t in done} | {int(os.path.basename(f)[:-4]) // 3600000 for f in glob.glob(f"{pending}/*.bin")}
+        if int(new["time"]) // 3600000 not in hours:
             blob = ask(f"{API}/{name}")
             with open(f"{pending}/{name}", "wb") as f: f.write(blob if blob[:2] == b"\x1f\x8b" else gzip.compress(blob, 6))
     except Exception as e: print(f"::warning::No estimate to keep this hour: {e!r}")
-    done, began = {r["time"] for r in rows(data)}, time.time()
     for f in sorted(glob.glob(f"{pending}/*.bin")):
         last = int(os.path.basename(f)[:-4]) // 1000
         # Its file goes only once its line is safe on the branch.
