@@ -3,6 +3,7 @@ import { distanceToGeometryKm, type PolygonalGeometry } from "../geo";
 import { US_STATES } from "../us-states";
 import squares from "./exit-squares.json";
 import states from "./mile-states.json";
+import roadStates from "./road-states.json";
 
 /**
  * The exits of the interstates, and the stretch of one that an open warning names ("Interstate 35 between mile markers
@@ -106,13 +107,17 @@ export function stretchIn(file: MilesFile, { road, from, to }: Stretch, area: Po
 }
 
 const withMiles = new Set<string>(states);
+const runsIn = new Map<string, string>(Object.entries(roadStates));
 /**
- * The state a stretch is in: the one the text names, or the only one the warning is for. With two and none named it
- * could be in either, and one's miles may be unknown to us: nobody guesses, least of all the neighbor's miles. Null
- * also for a state without any known miles.
+ * The state a stretch is in: the one the text names, the only one the warning is for, or the only one of those the road
+ * runs through (Interstate 29 in a warning for Kansas and Missouri). Where it runs through two of them, it could be in
+ * either, and one's miles may be unknown to us: nobody guesses, least of all the neighbor's miles. Null also for a
+ * state without any known miles.
  */
 export function stateOf(s: Stretch, warned: readonly string[]): string | null {
-  const state = s.state ?? (warned.length === 1 ? warned[0]! : null);
+  const through = runsIn.get(s.road)?.split(" ") ?? [];
+  const possible = warned.length > 1 ? warned.filter((w) => through.includes(w)) : warned;
+  const state = s.state ?? (possible.length === 1 ? possible[0]! : null);
   return state && withMiles.has(state) ? state : null;
 }
 

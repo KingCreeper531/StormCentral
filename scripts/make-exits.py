@@ -1,7 +1,8 @@
 """Writes the exits of the interstates and their miles, for Radar's map:
 
   public/names/1/exits/<west>_<south>.json   exit numbers in squares of 5 degrees; src/lib/map/exit-squares.json lists them
-  public/names/1/miles/<state>.json          the interstates' course with the mile at each point, where that is sure; mile-states.json lists the states
+  public/names/1/miles/<state>.json          the interstates' course with the mile at each point, where that is sure; mile-states.json lists the states,
+                                             road-states.json which states each road runs through
 
 pip install numpy scipy pyarrow && python scripts/make-exits.py <work folder>
 
@@ -333,6 +334,11 @@ def main(work):
         write(OUT / f"exits/{name}.json", {"lon": steps(e[0] * 1e4 for e in here), "lat": steps(e[1] * 1e4 for e in here), "exit": [e[2] for e in here]})
     write(HERE.parent / "src/lib/map/exit-squares.json", sorted(squares))
     write(HERE.parent / "src/lib/map/mile-states.json", sorted(roads))
+    # By the road's course, however short, not by known miles: a state whose miles aren't known has to count, or a neighbor's would be taken for them.
+    runs = collections.defaultdict(list)
+    for state, name in sorted(pieces):
+        runs[name].append(state)
+    write(HERE.parent / "src/lib/map/road-states.json", {name: " ".join(runs[name]) for name in sorted(runs)})
     print(f"{len(exits)} exits in {len(squares)} squares; the miles of {known:.0f} of {all_:.0f} miles of road in {len(roads)} states")
 
 
