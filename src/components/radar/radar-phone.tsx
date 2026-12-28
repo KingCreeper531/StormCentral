@@ -101,21 +101,21 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   );
   const showDetail = detail && !tabsInFront;
   const folded = !large && !barCovered && repeatsSlab(d, opening, detail);
+  const layers = (
+    <button
+      type="button"
+      aria-label={t("Radar & layers")}
+      onClick={() => onOpen("radar")}
+      className={cn("flex min-w-[60px] items-center justify-center rounded-[9px] text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3", folded ? "gap-2 px-3" : "min-h-14 flex-col gap-1")}
+    >
+      <Layers className="size-[22px]" aria-hidden />
+      {t("Layers")}
+    </button>
+  );
   const peek = folded ? (
     // Beside the handle, which a press on the rest of the row stands in for.
     <div {...FIXED_WARNING_LINE} onClick={() => onOpen()} style={{ height: FOLDED, marginTop: -handle }} className="flex justify-end pr-2">
-      <button
-        type="button"
-        aria-label={t("Radar & layers")}
-        onClick={(e) => {
-          e.stopPropagation();
-          onOpen("radar");
-        }}
-        className="relative flex min-h-11 items-center gap-2 rounded-[9px] px-3 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface-3"
-      >
-        <Layers className="size-[20px]" aria-hidden />
-        {t("Layers")}
-      </button>
+      {layers}
     </div>
   ) : (
     <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 [--spacing:4px] pr-2">
@@ -123,15 +123,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       {/* Two of them are taller than the words with large text: they stand up beside the handle, which is in the middle. */}
       <div className={cn("flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2", large && barCovered && "-mt-6")}>
         {barCovered && <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />}
-        <button
-          type="button"
-          aria-label={t("Radar & layers")}
-          onClick={() => onOpen("radar")}
-          className="flex min-h-14 min-w-[60px] flex-col items-center justify-center gap-1 rounded-[9px] text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3"
-        >
-          <Layers className="size-[22px]" aria-hidden />
-          {t("Layers")}
-        </button>
+        {layers}
       </div>
     </div>
   );
@@ -147,7 +139,6 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   );
   return (
     <Sheet
-      tone="frame"
       detent={detent}
       onDetentChange={onDetent}
       ariaLabel={t("Warnings and radar layers")}

@@ -138,8 +138,10 @@ export function SevereMode() {
   const tools = useRadarTools();
 
   const large = useMediaQuery(VERY_LARGE);
+  /** By how much a phone's page is taller than its screen with a time bar as high as that. */
+  const tooTall = (bar: number) => (!desktop && sheet && pageH > 0 ? slabH + mapMinPx(large) + bar + sheet.peek - pageH : 0);
   /** Held sideways a phone has the time bar in one row; also one too narrow for the desktop's page, unless what's in effect pushes the bar under the sheet anyway. */
-  const oneRow = desktop ? short : short && !large && !(sheet && pageH > 0 && slabH + mapMinPx(large) + ROW_H + sheet.peek - pageH > MAP_GIVES);
+  const oneRow = short && (desktop || (!large && tooTall(ROW_H) <= MAP_GIVES));
   const barMore = useAppStore((s) => s.radar.barMore);
   const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || oneRow || barMore });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
@@ -180,7 +182,7 @@ export function SevereMode() {
   const hasFloat = floating && !!active;
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
-  const over = !desktop && !!sheet && pageH > 0 ? slabH + mapMinPx(large) + barH + sheet.peek - pageH : 0;
+  const over = tooTall(barH);
   // With very large text the map keeps its third, and the time bar goes under the sheet, which has the play button.
   const gives = large ? 1 : MAP_GIVES;
   const mapGives = over > 1 && over <= gives;
