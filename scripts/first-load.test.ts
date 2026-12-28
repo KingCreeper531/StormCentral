@@ -120,6 +120,10 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   settings: [
     ...NOWHERE_AT_FIRST,
     ...FORECAST,
+    /lib\/(map\/(style|preset)|settings-search|fresh-position)/,
+    /store\/(map-style|broadcast)-store/,
+    /settings\/(general-rest|find-setting)/,
+    /map\/map-style-controls/,
     /hooks\/radar-queries/,
     /lib\/join-hazards/,
     /account-panel/,
