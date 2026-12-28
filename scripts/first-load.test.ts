@@ -67,7 +67,7 @@ const NOWHERE_AT_FIRST = [
   /lib\/chart-ticks/,
   /lib\/climate-normals/,
   /lib\/daily-sections/,
-  /lib\/draw\/simplify/,
+  /lib\/draw\/(features|simplify)/,
   /lib\/feeds\/report-words-more/,
   /lib\/first-visit-room/,
   /lib\/follow-phone/,
