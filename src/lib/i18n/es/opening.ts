@@ -300,7 +300,7 @@ export const OPENING: Record<string, string> = {
     "Revisa si hay órdenes de evacuación de las autoridades locales y evacúa de inmediato si te lo ordenan.",
   "Read the full warning and follow instructions from local officials.": "Lee el aviso completo y sigue las instrucciones de las autoridades locales.",
   "Read the full text and follow instructions from local officials.": "Lee el texto completo y sigue las instrucciones de las autoridades locales.",
-  "Stay informed and be ready to act if a warning is issued.": "Mantente informado y listo para actuar si se emite un aviso.",
+  "Stay informed and be ready to act if a warning is issued.": "Mantente al tanto y prepárate para actuar si se emite un aviso.",
 
   // A tornado warning and a flash flood warning at once.
   "Also in effect: {name}.": "También vigente: {name}.",
@@ -334,7 +334,7 @@ export const OPENING: Record<string, string> = {
   "Snow and wind can take away all sight of the road within moments, and roads can close.": "La nieve y el viento pueden ocultar por completo la carretera en un momento, y puede haber carreteras cerradas.",
   "Roads and walkways can be coated with ice, and branches and power lines can come down under it.": "Las carreteras y las aceras pueden cubrirse de hielo, y su peso puede tirar ramas y cables eléctricos.",
   "Strong wind can bring down trees and power lines. If officials tell you to leave, leave right away.": "El viento fuerte puede derribar árboles y cables eléctricos. Si las autoridades te dicen que evacúes, hazlo de inmediato.",
-  "Bare skin can freeze within minutes. If you have to go out, cover all of it and stay dry.": "La piel descubierta puede congelarse en minutos. Si tienes que salir, cúbrela toda y mantente seco.",
+  "Bare skin can freeze within minutes. If you have to go out, cover all of it and stay dry.": "La piel descubierta puede congelarse en minutos. Si tienes que salir, cúbrela toda y no te mojes.",
   "Stay in the coolest place you can, and drink plenty of water.": "Quédate en el lugar más fresco que puedas y bebe mucha agua.",
   "Put off hard work outside until the air is better. If you have to be out, an N95 mask keeps out smoke; a cloth one doesn't.": "Deja el trabajo pesado al aire libre para cuando mejore el aire. Si tienes que salir, una mascarilla N95 protege del humo; una de tela no.",
   "Wait if you can. If you have to go, take warm clothes, food and water, and tell somebody your way.": "Espera si puedes. Si tienes que salir, lleva ropa abrigada, comida y agua, y dile a alguien por dónde vas.",
@@ -428,7 +428,7 @@ export const OPENING: Record<string, string> = {
     "No regreses hasta que las autoridades digan que es seguro. La primera ola puede no ser la última ni la más grande.",
   "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundaciones repentinas",
   "Some county-wide alerts may be missing": "Pueden faltar algunas alertas para todo el condado",
-  "A weather alert is out that this app can't read": "Hay una alerta meteorológica que esta aplicación no puede leer",
+  "A weather alert is out that this app can't read": "Hay una alerta meteorológica que esta app no puede leer",
   "There may be another alert that we can't show.": "Puede haber otra alerta que no podemos mostrar.",
   "See weather.gov.": "Consulta weather.gov.",
   "Watches may be missing too.": "También pueden faltar vigilancias.",

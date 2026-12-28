@@ -246,7 +246,7 @@ export const ALERTS: Record<string, string> = {
   "It needs a connection, so not flight mode. If the phone has a sleep schedule or other Do Not Disturb rules, let alarms through there too. During a call it may ring only afterwards.":
     "Necesita conexión, así que nada de modo avión. Si el teléfono tiene un horario de sueño u otras reglas de No molestar, deja pasar las alarmas también ahí. Durante una llamada puede que suene solo después.",
   "Samsung phones put apps to sleep that nobody opens for a few days. In the phone's settings, under Battery and Background usage limits, add Storm Central to the apps that never sleep.":
-    "Los teléfonos Samsung suspenden las apps que nadie abre durante unos días. En los ajustes del teléfono, en Batería y Límites de uso en segundo plano, añade Storm Central a las apps que nunca se suspenden.",
+    "Los teléfonos Samsung suspenden las apps que nadie abre durante unos días. En los ajustes del teléfono, en Batería y Límites de uso en segundo plano, agrega Storm Central a las apps que nunca se suspenden.",
   "It rings only for saved places, not for one you just look at, and none is saved.": "Solo suena por los lugares guardados, no por uno que solo miras, y no hay ninguno guardado.",
   "Android puts away apps that nobody opens for a few months. Then nothing is checked and nothing rings. On the app's page, switch off the setting for unused apps.":
     "Android suspende las apps que nadie abre durante unos meses. Entonces no se comprueba nada y nada suena. En la página de la app, desactiva el ajuste para apps sin usar.",

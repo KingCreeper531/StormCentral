@@ -155,7 +155,7 @@ export const DAILY: Record<string, string> = {
   "No data for part of these 3 hours": "Faltan datos de parte de estas 3 horas",
   "No flood stage set": "Sin nivel de inundación definido",
   "No data. Severe storms are possible without this outlook saying so, so keep an eye on the warnings.":
-    "Sin datos. Puede haber tormentas severas aunque esta perspectiva no lo diga; mantente atento a los avisos.",
+    "Sin datos. Puede haber tormentas severas aunque esta perspectiva no lo diga; no dejes de mirar los avisos.",
   "No data: {list}. The index is less sure, so be careful on the water.": "Sin datos: {list}. El índice es menos seguro; ten cuidado en el agua.",
   "Precipitation today": "Precipitación hoy",
   "Precipitation tomorrow": "Precipitación mañana",

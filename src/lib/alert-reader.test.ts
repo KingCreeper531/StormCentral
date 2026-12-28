@@ -165,7 +165,7 @@ describe("one that can't be read", () => {
   it("is said, and nothing beside it says that there are none", () => {
     const o = opening({ unread: 1 });
     expect(o).toMatchObject({ kind: "partial", calm: false, noWarnings: null, notice: { title: "A weather alert is out that this app can't read", detail: "See weather.gov.", link: { label: "See weather.gov.", href: "https://forecast.weather.gov/MapClick.php?lat=35.250&lon=-97.450" } } });
-    expect(opening({ unread: 1 }, "es").notice).toMatchObject({ title: "Hay una alerta meteorológica que esta aplicación no puede leer", detail: "Consulta weather.gov." });
+    expect(opening({ unread: 1 }, "es").notice).toMatchObject({ title: "Hay una alerta meteorológica que esta app no puede leer", detail: "Consulta weather.gov." });
     expect(opening({}).noWarnings).not.toBeNull();
   });
   it("is said beside a warning that leads", () => {

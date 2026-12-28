@@ -27,7 +27,7 @@ describe("what to do, in the reader's own words", () => {
     expect(line("Flash Flood Warning")).toBe("Ve a un terreno más alto ahora.");
     expect(line("Hurricane Warning")).toBe("Evacúa ahora si te lo indican.");
     expect(line("Hurricane Force Wind Warning")).toMatch(/puerto/);
-    expect(line("Tornado Watch")).toBe("Mantente informado y listo para actuar si se emite un aviso.");
+    expect(line("Tornado Watch")).toBe("Mantente al tanto y prepárate para actuar si se emite un aviso.");
     // As the page's own first words for each.
     for (const [e, kind] of [["Tornado Warning", "tornado"], ["Severe Thunderstorm Warning", "thunderstorm"], ["Snow Squall Warning", "squall"], ["Storm Surge Warning", "surge"], ["Evacuation Immediate", "official"], ["Tsunami Warning", "tsunami"], ["Flood Warning", "flood"], ["Special Marine Warning", "marine"]] as const) expect(line(e), e).toBe(`${es(ADVICE[kind].action)}.`);
   });
