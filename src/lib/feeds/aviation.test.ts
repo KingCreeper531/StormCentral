@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../api/http";
 import { MAX_AVIATION_TILES, parseTileBox, snapToTiles, tilesIn } from "../aviation";
 import {
@@ -269,7 +269,12 @@ describe("SIGMETs and AIRMETs", () => {
 });
 
 describe("aviation feeds", () => {
-  afterEach(() => setUpstreamTransport(async () => ({})));
+  // The file with every airport (every-airport.test.ts) can't be had here: the ways without it.
+  beforeEach(() => void vi.stubGlobal("fetch", async () => new Response(null, { status: 403 })));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setUpstreamTransport(async () => ({}));
+  });
 
   it("reject bad parameters before touching the network", async () => {
     await expect(aviationMetarsFeed.load(new URLSearchParams("bbox=-98.5,33,-95,37"))).rejects.toMatchObject({ status: 400 });
@@ -303,26 +308,23 @@ describe("aviation feeds", () => {
     expect(await aviationAirportFeed.load(new URLSearchParams("id=ZZZZ"))).toMatchObject({ metar: null, taf: null });
   });
 
-  it("give out what falls at the nearest airports around a place, from the same tiles", async () => {
+  it("ask for the few airports around a place alone where the file of all can't be had, and share the answer", async () => {
     const asked: string[] = [];
     const at = Math.round(Date.now() / 1000) - 600;
     const snow = (icaoId: string, lat: number, lon: number, name = "Fargo/Hector Intl, ND, US") => metar({ icaoId, lat, lon, name, obsTime: at, rawOb: `METAR ${icaoId} 201752Z 18012KT 2SM -SN OVC011 M03/M05 A2998 RMK AO2` });
     setUpstreamTransport(async (url) => {
       asked.push(url);
-      return url.includes("bbox=40,-100,") ? [snow("KFAR", 46.9, -96.8), snow("KJKJ", 46.84, -96.66), snow("KBIS", 46.77, -100.75)] : [];
+      return [snow("KFAR", 46.9, -96.8), snow("KJKJ", 46.84, -96.66), snow("KBIS", 46.77, -100.75)];
     });
     const first = await aviationNowFeed.load(new URLSearchParams("lat=46.8721&lon=-96.8123"));
     expect(first).toEqual({ airports: [{ id: "KFAR", town: "Fargo", lat: 46.9, lon: -96.8, at: at * 1000, falls: "-SN" }, expect.objectContaining({ id: "KJKJ" })] });
-    expect(asked).toEqual(["https://aviationweather.gov/api/data/metar?format=json&bbox=40,-100,50,-90"]);
-    // Neighbours and the map share it.
+    expect(asked).toEqual(["https://aviationweather.gov/api/data/metar?format=json&bbox=46.36,-97.59,47.44,-96.01"]);
     await aviationNowFeed.load(new URLSearchParams("lat=46.91&lon=-96.79"));
-    await aviationMetarsFeed.load(new URLSearchParams("bbox=-100,40,-90,50"));
     expect(asked).toHaveLength(1);
     await expect(aviationNowFeed.load(new URLSearchParams("lat=x&lon=1"))).rejects.toMatchObject({ status: 400 });
-    // At a tile's edge one that can't be had may have had the nearest airport.
+    // Not to be had is no "nothing falls".
     setUpstreamTransport(async (url) => {
-      if (url.includes("bbox=20,-90,")) throw new HttpError("Upstream 503 for aviationweather.gov", 503, url);
-      return [];
+      throw new HttpError("Upstream 503 for aviationweather.gov", 503, url);
     });
     await expect(aviationNowFeed.load(new URLSearchParams("lat=30&lon=-85"))).rejects.toBeTruthy();
   });
