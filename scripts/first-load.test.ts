@@ -1,8 +1,12 @@
 /**
  * What each page loads before anything else can happen, in KB as it comes over the line (minified and compressed), with
- * a limit. Built here from the source with esbuild, in a few seconds and the same every time; Next cuts the files a
- * little differently, so the page as deployed is some percent larger. Next and React aren't counted: every page has
- * them, about 125 KB.
+ * a limit. Built here from the source with esbuild, in a few seconds and the same every time. Next and React aren't
+ * counted: every page has them, about 125 KB.
+ *
+ * It counts as the build ships it: a page's own code (`start`) packs as one, and beside it come the files it asks for
+ * with its first script (`beside`). What two of those both need and the start doesn't have, the build puts into each of
+ * them, so it counts twice. A late part made of a page's own code can so make the page heavier; put it under `beside`
+ * when the page asks for it at once.
  *
  * Over the limit? The message lists what's largest. What a tap opens belongs behind import() (hooks/use-dialog-part,
  * hooks/use-part), and what only such a later part needs of a shared file in a file of its own: a file goes along
@@ -11,28 +15,28 @@
  */
 import path from "node:path";
 import { brotliCompressSync } from "node:zlib";
-import { build, type Metafile } from "esbuild";
+import { build, type BuildOptions, type Metafile, type Plugin } from "esbuild";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const EVERY_PAGE = ["src/app/providers.tsx"];
 /** The home page asks for the open mode's code, and the warnings feed's, with its first script (shell/mode-parts). */
-const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feeds/browser.ts"];
+const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx"];
+const FEED = "src/lib/feeds/browser.ts";
 const PAGES = {
   // 0.7 KB on every page keep the last warnings of the places somebody opened, for when there's no connection (dead-zone),
   // and ask less while our server is away (lib/until-there). Neither can be loaded when it's needed: then there's no line.
   // 0.1 KB let the live sky's and the bars' files come late without taking the page down (ui/later, lib/until-there).
-  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 77.5 },
-  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 83.2 },
+  news: { start: [...EVERY_PAGE, "src/app/news/page.tsx"], beside: [], limit: 44.3 },
+  settings: { start: [...EVERY_PAGE, "src/app/settings/page.tsx"], beside: [], limit: 48.3 },
   // 2 KB of it say what is overhead, or was when its radar went silent, and whether a storm's minutes hold (lib/opening, lib/only-rain): the first words, so not later.
   // 0.1 KB says the day of a danger past midnight: "heavy snow from 4 AM" was read as over at 6 AM.
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 158.2 },
-  // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
+  daily: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx"], limit: 118.7 },
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   // The 2 KB of Daily's are in it too; the camera layer and the range rings made most of the room for the sums behind them.
   // Whatever a new layer needs, this limit doesn't go up for it: its code comes with its switch, or room is made first. It
   // went up once, by 2.3 KB, for the warnings of a page without a connection and the clock of a place (lib/us-clocks).
-  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 492.3 },
+  radar: { start: HOME, beside: [FEED, "src/components/modes/severe-mode.tsx"], limit: 417.4 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -208,68 +212,76 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   ],
 };
 
-/**
- * Packed, with every file's name counted alike. A name ends in eight random letters, others with every change anywhere,
- * and by chance they packed up to 0.2 KB better or worse: a page went over its limit with not a byte more of its own.
- */
-const NAME = /(?<=-)[A-Z0-9]{8}(?=\.js)/g;
-/** What eight letters out of 32 can't be packed below. */
-const NAME_BYTES = 5;
-function packedSize(contents: Uint8Array): number {
-  const text = Buffer.from(contents).toString("latin1");
-  return brotliCompressSync(Buffer.from(text.replace(NAME, "AAAAAAAA"), "latin1")).length + NAME_BYTES * new Set(text.match(NAME)).size;
+const root = path.resolve(import.meta.dirname, "..");
+const loads = new Map<Page, { kb: number; twice: number; modules: [name: string, kb: number][]; /** Also what comes later. */ ever: string[] }>();
+
+const settings = (files: readonly string[]) =>
+  ({
+    stdin: { contents: files.map((f, i) => `export * as part${i} from "./${f}";`).join("\n"), resolveDir: root, sourcefile: "start.ts" },
+    absWorkingDir: root,
+    alias: { "@": path.join(root, "src") },
+    bundle: true,
+    minify: true,
+    format: "esm",
+    jsx: "automatic",
+    outdir: "out",
+    write: false,
+    metafile: true,
+    logLevel: "silent",
+    external: ["next", "next/*", "react", "react/*", "react-dom", "react-dom/*"],
+    loader: { ".css": "empty", ".wasm": "binary" },
+    define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BUILD_TARGET": '"web"' },
+  }) as const satisfies BuildOptions;
+/** What a page asks for with import() stays out. */
+const notLater: Plugin = {
+  name: "not-later",
+  setup: (b) => b.onResolve({ filter: /.*/ }, (a) => (a.kind === "dynamic-import" ? { path: a.path, external: true } : undefined)),
+};
+
+/** These files and what they import, not what they import(). */
+function reach(inputs: Metafile["inputs"], files: readonly string[]): Set<string> {
+  const all = new Set(files);
+  for (const file of all) for (const i of inputs[file]?.imports ?? []) if (i.kind === "import-statement" && !i.external) all.add(i.path);
+  return all;
 }
 
-const root = path.resolve(import.meta.dirname, "..");
-const loads = new Map<Page, { kb: number; modules: [name: string, kb: number][]; /** Also what comes later. */ ever: string[] }>();
-
-/** The files a page can't start without: its own and what they import, not what they import(). */
-function atStart(outputs: Metafile["outputs"], entry: string) {
-  const files = new Set([entry]);
-  for (const file of files) for (const i of outputs[file]!.imports) if (i.kind === "import-statement" && !i.external) files.add(i.path);
-  return files;
+async function measure(start: readonly string[], beside: readonly string[]) {
+  const { metafile, outputFiles } = await build({ ...settings([...start, ...beside]), plugins: [notLater] });
+  const { contents } = outputFiles.find((f) => f.path.endsWith(".js"))!;
+  const { inputs } = Object.values(metafile.outputs).find((o) => o.entryPoint === "start.ts")!;
+  const packed = brotliCompressSync(contents).length / 1024;
+  const size = (name: string) => ((inputs[name]?.bytesInOutput ?? 0) * packed) / contents.length;
+  const own = reach(metafile.inputs, start);
+  const copies = beside.flatMap((file) => [...reach(metafile.inputs, [file])].filter((name) => !own.has(name)));
+  const twice = copies.reduce((sum, name) => sum + size(name), 0) - [...new Set(copies)].reduce((sum, name) => sum + size(name), 0);
+  const modules = Object.keys(inputs).filter((name) => inputs[name]!.bytesInOutput).map((name): [string, number] => [name, size(name)]);
+  return { kb: packed + twice, twice, modules: modules.sort((a, b) => b[1] - a[1]) };
 }
 
 beforeAll(async () => {
   await Promise.all(
     NAMES.map(async (page) => {
-      const result = await build({
-        stdin: { contents: PAGES[page].files.map((f, i) => `export * as part${i} from "./${f}";`).join("\n"), resolveDir: root, sourcefile: "start.ts" },
-        absWorkingDir: root,
-        alias: { "@": path.join(root, "src") },
-        bundle: true,
-        splitting: true,
-        minify: true,
-        format: "esm",
-        jsx: "automatic",
-        outdir: "out",
-        write: false,
-        metafile: true,
-        logLevel: "silent",
-        external: ["next", "next/*", "react", "react/*", "react-dom", "react-dom/*"],
-        loader: { ".css": "empty", ".wasm": "binary" },
-        define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BUILD_TARGET": '"web"' },
-      });
-      const { outputs } = result.metafile;
-      const entry = Object.keys(outputs).find((o) => outputs[o]!.entryPoint === "start.ts")!;
-      const modules = new Map<string, number>();
-      let bytes = 0;
-      for (const file of atStart(outputs, entry)) {
-        const { contents } = result.outputFiles.find((f) => f.path === path.join(root, file))!;
-        const packed = packedSize(contents);
-        bytes += packed;
-        for (const [name, { bytesInOutput }] of Object.entries(outputs[file]!.inputs)) if (bytesInOutput) modules.set(name, (modules.get(name) ?? 0) + (bytesInOutput * packed) / contents.length / 1024);
-      }
-      loads.set(page, { kb: bytes / 1024, modules: [...modules].sort((a, b) => b[1] - a[1]), ever: Object.keys(result.metafile.inputs) });
+      const { start, beside } = PAGES[page];
+      const [now, all] = await Promise.all([measure(start, beside), build({ ...settings([...start, ...beside]), splitting: true })]);
+      loads.set(page, { ...now, ever: Object.keys(all.metafile.inputs) });
     }),
   );
 }, 60_000);
 
 describe("a page's first load", () => {
   it.each(NAMES)("%s stays under its limit", (page) => {
-    const { kb, modules } = loads.get(page)!;
+    const { kb, twice, modules } = loads.get(page)!;
     const largest = modules.slice(0, 15).map(([name, size]) => `${size.toFixed(1)} KB  ${name}`);
-    expect(kb, `${page} starts with ${kb.toFixed(1)} KB of our code and libraries. Largest:\n${largest.join("\n")}\n`).toBeLessThan(PAGES[page].limit);
+    expect(kb, `${page} starts with ${kb.toFixed(1)} KB of our code and libraries, ${twice.toFixed(1)} of it twice. Largest:\n${largest.join("\n")}\n`).toBeLessThan(PAGES[page].limit);
+  });
+
+  it("counts what two files beside each other both need as often as the build ships it", async () => {
+    const { start, beside } = PAGES.daily;
+    const loader = "src/lib/forecast-load.ts";
+    const [as, apart] = await Promise.all([measure(start, beside), measure(start, [...beside, loader])]);
+    // Daily has it in its own code. Asked for beside that, it would come a second time with all it needs.
+    expect(as.modules.map(([name]) => name)).toContain(loader);
+    expect(apart.kb - as.kb).toBeGreaterThan(4);
   });
 
   it.each(NAMES)("%s starts without what only a tap or a setting needs", (page) => {
