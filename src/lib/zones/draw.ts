@@ -6,7 +6,7 @@
  */
 import type { Feature, MultiLineString, Position } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
-import { HAZARD_COLORS } from "../alerts";
+import { officialOrder } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { distanceToEdgeKm, geometryContains, type PolygonalGeometry } from "../geo";
 import { byDanger } from "../warning-advice";
@@ -52,9 +52,13 @@ const ringsOf = (g: PolygonalGeometry | null): Position[][] => (!g ? [] : g.type
 const polygonsOf = (g: PolygonalGeometry | null): Position[][][] => (!g ? [] : g.type === "Polygon" ? [g.coordinates as Position[][]] : (g.coordinates as Position[][][]));
 const pieceKey = (p: Position[][]) => p.map((r) => r.join(" ")).join("|");
 
-/** The weather service's own order, for two of one rank: a storm warning comes before a gale warning. */
-const PRIORITY = new Map(Object.keys(HAZARD_COLORS).map((event, i) => [event, i]));
-const before = (a: WeatherAlert) => PRIORITY.get(a.event) ?? PRIORITY.size;
+const places = new Map<string, number>();
+/** Its event's place in the official order, looked up once. */
+function placeOf({ event }: WeatherAlert): number {
+  let n = places.get(event);
+  if (n === undefined) places.set(event, (n = officialOrder(event)));
+  return n;
+}
 
 /**
  * The outer edge of all of an alert's zones together: a border between two of them isn't its edge. Files for close up
@@ -87,7 +91,7 @@ function edges(of: readonly (readonly [zone: number, s: Shapes])[]): Position[][
  * (`held`), its borders (`edge`) and its wash (`wash`).
  */
 const paint: Painter["paint"] = (all, plain) => {
-  const alerts = all.flatMap((x) => (x.look === "area" ? [x.a] : [])).sort((a, b) => byDanger(a, b) || before(a) - before(b));
+  const alerts = all.flatMap((x) => (x.look === "area" ? [x.a] : [])).sort((a, b) => byDanger(a, b) || placeOf(a) - placeOf(b));
   const taken = new Set<number | string>();
   const still = new Set<string>();
   const out = alerts.map((a) => {
@@ -113,7 +117,7 @@ const paint: Painter["paint"] = (all, plain) => {
     const key = `${of.map(([zone, s]) => `${zone}/${nameOf(s)}`).join()}:${[...cells].map(([s, c]) => `${nameOf(s)}/${c.join()}`).join(";")}:${pieces.length}`;
     const last = made.get(a.id);
     const base = plain(a, "area");
-    const properties = { ...base.properties!, order: Number(base.properties!.order) - before(a) / 1_000 };
+    const properties = { ...base.properties!, order: Number(base.properties!.order) - placeOf(a) / 1_000 };
     if (last?.key === key) return last.features.map((f, i): Feature => ({ ...f, properties: { ...properties, ...LOOKS[i], id: `${KINDS[i]}${a.id}` } })).filter(hasShape);
 
     const held = of.length ? together([...of.map(([zone, s]) => outline(s, zone)), rest]) : a.geometry;
