@@ -334,9 +334,25 @@ final class StoredForecast {
         for (Hour h : left) {
             if (h.code < 0) return own;
             if (isIce(h.code)) ice = Math.max(ice, h.code);
-            else code = Math.max(code, h.code);
+            else code = cloudier(code, h.code);
         }
+        // A dry day has the word of its average cloud (daySky in lib/day-chance.ts), not that of its grayest hour.
+        if (ice < 0 && own >= 0 && own <= MOSTLY_CLOUDY && code <= MOSTLY_CLOUDY) return own;
         return code >= 0 ? code : ice;
+    }
+
+    /** Our code for "Mostly cloudy", between 2 and 3 (lib/weather/sky.ts). */
+    static final int MOSTLY_CLOUDY = 4;
+
+    /** The code of a sky with so much cloud, in percent; the source's own for anything that isn't a sky, or without an amount (withSky in lib/weather/sky.ts). */
+    static int sky(int code, double cloud) {
+        if (code < 0 || code > MOSTLY_CLOUDY || Double.isNaN(cloud)) return code;
+        return cloud <= 12.5 ? 0 : cloud <= 37.5 ? 1 : cloud <= 62.5 ? 2 : cloud <= 87.5 ? MOSTLY_CLOUDY : 3;
+    }
+
+    /** The higher code, but an overcast sky before a mostly cloudy one. */
+    private static int cloudier(int a, int b) {
+        return a == 3 && b == MOSTLY_CLOUDY || a == MOSTLY_CLOUDY && b == 3 ? 3 : Math.max(a, b);
     }
 
     /** The day's code, what falls and what comes after what, from its hours (dayCourse in lib/day-course.ts). After the high is known. */

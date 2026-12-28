@@ -321,11 +321,11 @@ final class WeatherWidgetData {
             throws IOException, JSONException {
         String url = String.format(Locale.US,
                 "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
-                        + "&current=temperature_2m,weather_code,is_day&timezone=auto",
+                        + "&current=temperature_2m,weather_code,cloud_cover,is_day&timezone=auto",
                 lat, lon)
                 + (nowOnly ? "" : String.format(Locale.US,
-                        "&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,snowfall"
-                                + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+                        "&hourly=temperature_2m,weather_code,cloud_cover,precipitation_probability,precipitation,snowfall"
+                                + "&daily=weather_code,cloud_cover_mean,temperature_2m_max,temperature_2m_min"
                                 + "&forecast_days=%d&forecast_hours=%d",
                         STORED_DAYS, STORED_HOURS))
                 + (model == null ? "" : "&models=" + model);
@@ -455,6 +455,7 @@ final class WeatherWidgetData {
         if (t.equals("CLEAR")) return 0;
         if (t.equals("MOSTLY_CLEAR")) return 1;
         if (t.equals("PARTLY_CLOUDY")) return 2;
+        if (t.equals("MOSTLY_CLOUDY")) return StoredForecast.MOSTLY_CLOUDY;
         return 3;
     }
 
@@ -476,7 +477,7 @@ final class WeatherWidgetData {
         if (Double.isNaN(tempC) || Double.isInfinite(tempC)) {
             throw new JSONException("temperature_2m is not a number");
         }
-        int code = current.isNull("weather_code") ? -1 : current.optInt("weather_code", -1);
+        int code = StoredForecast.sky(current.isNull("weather_code") ? -1 : current.optInt("weather_code", -1), current.optDouble("cloud_cover", Double.NaN));
 
         // With timezone=auto, times are the place's local wall time without an
         // offset; utc_offset_seconds turns them back into an instant.
@@ -514,6 +515,7 @@ final class WeatherWidgetData {
             int code = at(daily, "weather_code", i) >= 0 ? (int) at(daily, "weather_code", i) : -1;
             // Today's from its hours, which are here from now on. The other days' hours aren't.
             if (i == 0 && code >= 0) code = codeToday(body, date.substring(0, 10), code);
+            code = StoredForecast.sky(code, at(daily, "cloud_cover_mean", i));
             if (code >= 0) day.put("code", code);
             double hi = at(daily, "temperature_2m_max", i);
             double lo = at(daily, "temperature_2m_min", i);
@@ -552,9 +554,9 @@ final class WeatherWidgetData {
             hour.put("time", formatIso(local - offset));
             hour.put("tempC", round1(temp));
             // An hour's code is for what falls up to its time: the hour that begins here has the next one (lib/weather/hour-row.ts).
-            double code = at(hourly, "weather_code", i + 1);
-            if (Double.isNaN(code)) code = at(hourly, "weather_code", i);
-            if (!Double.isNaN(code)) hour.put("code", (int) code);
+            int k = Double.isNaN(at(hourly, "weather_code", i + 1)) ? i : i + 1;
+            double code = at(hourly, "weather_code", k);
+            if (!Double.isNaN(code)) hour.put("code", StoredForecast.sky((int) code, at(hourly, "cloud_cover", k)));
             out.put(hour);
         }
         return out;
@@ -590,6 +592,8 @@ final class WeatherWidgetData {
                 return "\u26C5";
             case 3:
                 return "\u2601\uFE0F";
+            case StoredForecast.MOSTLY_CLOUDY:
+                return "\uD83C\uDF25\uFE0F";
             case 36:
                 return "\uD83C\uDF2C\uFE0F";
             case 45:
@@ -642,6 +646,9 @@ final class WeatherWidgetData {
                 break;
             case 3:
                 res = R.string.widget_cond_overcast;
+                break;
+            case StoredForecast.MOSTLY_CLOUDY:
+                res = R.string.widget_cond_mostly_cloudy;
                 break;
             case 36:
                 res = R.string.widget_cond_drifting_snow;

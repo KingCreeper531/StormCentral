@@ -4,6 +4,7 @@
  * from snow, for the others say nothing about it.
  */
 import { bearingDeg, haversineKm, type LatLon } from "../geo";
+import type { SkyCode } from "../weather/sky";
 import { parseWeather, type WxGroup } from "./weather";
 
 export interface AirportNow extends LatLon {
@@ -16,6 +17,10 @@ export interface AirportNow extends LatLon {
   at: number;
   /** What falls, as reported: "-SN", "FZRA", and "TS" where it only thunders; empty when nothing does. */
   falls: string;
+  /** Its sky as a code (lib/weather/sky), missing when the report says nothing sure about it. */
+  sky?: SkyCode;
+  /** A machine alone reports, which sees no cloud over 12,000 feet: there may be more. */
+  skyLeast?: true;
   /** Its height, in metres, when that's known. */
   elevM?: number;
 }
@@ -52,6 +57,16 @@ const FALLING = /^(DZ|RA|SN|SG|IC|PL|GR|GS|UP)$/;
 export function fallingIn(token: string): WxGroup | null {
   const w = parseWeather(token);
   return w && w.intensity !== "vicinity" && w.descriptor !== "DR" && w.descriptor !== "BL" && (w.phenomena.some((p) => FALLING.test(p)) || isThunder(w)) ? w : null;
+}
+
+const COVERS: readonly (readonly [string, SkyCode])[] = [["OVC", 3], ["BKN", 4], ["SCT", 2], ["FEW", 1]];
+/** The sky of a report (without its remarks) by its most clouded layer: FEW to 2 eighths, SCT to 4, BKN to 7, OVC all of it. */
+export function skyIn(body: string): Pick<AirportNow, "sky" | "skyLeast"> {
+  if (/\sVV\d/.test(body)) return {};
+  const most = COVERS.find(([layer]) => new RegExp(`\\s${layer}\\d{3}`).test(body));
+  // "CLR" is a machine's word: nothing under 12,000 feet. "SKC" is a person's.
+  if (!most) return /\sSKC\b/.test(body) ? { sky: 0 } : {};
+  return { sky: most[1], ...(/\sAUTO\s/.test(body) && most[1] !== 3 && { skyLeast: true }) };
 }
 
 /** "Oklahoma City/Will Rogers Wld, OK, US" → "Oklahoma City", "Duluth Intl, MN, US" → "Duluth". "Orange County" stays: Orange is another place. */

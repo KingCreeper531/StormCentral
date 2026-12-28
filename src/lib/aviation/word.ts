@@ -1,14 +1,15 @@
 /** What falls at the airport nearest to a place, as a weather code: a report beats the forecast's word for now. Its code loads only where something may fall (hooks/word-near). */
 import type { StationNow } from "../canada-station";
 import { isIce as isIceCode, isSnow, isStorm } from "../day-chance";
-import type { LatLon } from "../geo";
+import { haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
 import type { Forecast } from "../api/forecast-shape";
 import { fallsNow, withNowWord } from "../weather/now-word";
 import { fitsMix, precipKind } from "../weather/rain-outlook";
+import { isSky, moreCloud, type SkyCode } from "../weather/sky";
 import { convertDistanceKm, type UnitPrefs } from "../weather/units";
 import { describeCode } from "../weather/wmo";
-import { HEARD_KM, isIce, isThunder, isWetThere, reportsNear, type AirportsNowResponse, type NearestReport } from "./now";
+import { AHEAD_MS, HEARD_KM, isIce, isThunder, isWetThere, reportsNear, type AirportNow, type AirportsNowResponse, type NearestReport } from "./now";
 import type { WxGroup } from "./weather";
 
 /** So long nothing on the page says "dry" beside a report of rain or snow: until the airport's next hourly one is here (as `OLDEST_AGED_MS` in lib/aviation/now). */
@@ -200,6 +201,22 @@ export function withReported(named: Forecast, f: Forecast, now: number, reported
   // One that isn't named only keeps the page from promising a dry day.
   if (now > said.named) return { ...named, current: { ...named.current, reported: said } };
   return { ...named, current: { ...named.current, thunder: reported.what === STORM ? undefined : named.current.thunder, code: Math.max(2, named.current.code ?? 2), reported: said }, hourly: { ...named.hourly, code: (code[at] ?? 3) < 3 ? code.map((c, i) => (i === at ? 3 : c)) : code } };
+}
+
+/** So near, and for so long, an airport's sky is the place's: further off and later it's another's. */
+const SKY_KM = 10;
+/** The sky the nearest airport reports; null without one. */
+export function skyNear(airports: AirportsNowResponse["airports"] | undefined, place: LatLon, now: number): AirportNow | null {
+  const near = (airports ?? []).filter((a) => a.sky != null && haversineKm(place, a) <= SKY_KM && now - a.at <= OLDEST_MS && a.at - now <= AHEAD_MS);
+  return near.sort((a, b) => haversineKm(place, a) - haversineKm(place, b))[0] ?? null;
+}
+/** With that sky in place of the forecast's, for now and the hour the chart calls "Now". Only where nothing falls, here or nearby, and not in place of what a Canadian station says of its own city. */
+export function withSkyNear(f: Forecast, now: number, airport: AirportNow | null): Forecast {
+  const { code, reported } = f.current;
+  if (airport?.sky == null || now - airport.at > OLDEST_MS || !isSky(code) || reported || f.source === "eccc") return f;
+  const seen = (was: SkyCode) => (airport.skyLeast ? moreCloud([was, airport.sky!])! : airport.sky!);
+  const at = f.hourly.time.findIndex((t) => t * 1000 > now);
+  return { ...f, current: { ...f.current, code: seen(code) }, hourly: { ...f.hourly, code: f.hourly.code.map((c, i) => (i === at && isSky(c) ? seen(c) : c)) } };
 }
 
 /** Everything heavy, and the word without "heavy". */

@@ -288,4 +288,18 @@ public class StoredForecastTest {
         assertEquals(-1, t.rainHour);
         assertEquals(89, t.pop);
     }
+
+    @Test
+    public void aSkyHasTheWordOfItsAmountOfCloudAsOnThePage() {
+        int[] eighths = {0, 0, 1, 1, 2, 2, 4, 4, 3};
+        for (int i = 0; i < eighths.length; i++) assertEquals(i + " eighths", eighths[i], StoredForecast.sky(2, i * 12.5));
+        assertEquals("rain keeps its name", 61, StoredForecast.sky(61, 70));
+        assertEquals("fog too", 45, StoredForecast.sky(45, 0));
+        assertEquals("without an amount", 2, StoredForecast.sky(2, Double.NaN));
+        assertEquals("without a code", -1, StoredForecast.sky(-1, 70));
+        List<StoredForecast.Hour> dry = new ArrayList<>();
+        for (int code : new int[] {3, 4, 1}) dry.add(new StoredForecast.Hour(dry.size() * 3_600_000L, code, 0, 0, 0));
+        assertEquals("a dry day keeps its own word", 1, StoredForecast.dayCode(1, dry));
+        assertEquals("rain that is over: overcast before mostly cloudy", 3, StoredForecast.dayCode(61, dry));
+    }
 }

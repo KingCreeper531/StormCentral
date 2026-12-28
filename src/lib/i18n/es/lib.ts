@@ -71,6 +71,7 @@ export const LIB: Record<string, string> = {
   Clear: "Despejado",
   "Mostly clear": "Mayormente despejado",
   "Partly cloudy": "Parcialmente nublado",
+  "Mostly cloudy": "Mayormente nublado",
   Overcast: "Nublado",
   Fog: "Niebla",
   "Freezing fog": "Niebla helada",
