@@ -65,7 +65,9 @@ export function parseCanadaWater(raw: { features?: unknown[]; numberMatched?: nu
 }
 
 /** They ask not to be sent "no-cache", which a request that isn't to be stored says by itself. */
-const ask = (url: string) => upstreamJson<{ features?: unknown[]; numberMatched?: number }>(url, { timeoutMs: 10_000, headers: typeof window === "undefined" ? { "Cache-Control": "max-age=60" } : {} });
+const once = (url: string, timeoutMs: number) => upstreamJson<{ features?: unknown[]; numberMatched?: number }>(url, { timeoutMs, headers: typeof window === "undefined" ? { "Cache-Control": "max-age=60" } : {} });
+/** It answers within three seconds, and now and then not at all: then a second time. */
+const ask = (url: string) => once(url, 5_000).catch(() => once(url, 10_000));
 
 export function canadaWater({ lat, lon }: LatLon, km: number): Promise<CanadaWater> {
   if (typeof window === "undefined")

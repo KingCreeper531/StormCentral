@@ -189,7 +189,7 @@ export function useWaterAlerts(now: number): { alerts: readonly WeatherAlert[]; 
     queryKey: ["waterAlerts", loc.lat.toFixed(3), loc.lon.toFixed(3)] as const,
     queryFn: ({ signal }) => getJson<WaterAlertsResponse>(waterAlertsUrl(loc), { signal, timeoutMs: 25_000 }),
     enabled: enabled && near,
-    refetchInterval: ({ state }) => refetchInterval && (state.error || state.data?.partial ? 30_000 : refetchInterval),
+    refetchInterval: ({ state }) => refetchInterval && (state.error || state.data?.partial ? 30_000 : state.data?.canada === false ? 2 * 60_000 : refetchInterval),
     staleTime: 2 * 60_000,
   });
   const failed = failureCount > 0 || fetchStatus === "paused";

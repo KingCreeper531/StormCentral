@@ -86,6 +86,14 @@ describe("the answer for a place by such water", () => {
     upstream.answer = () => all(area("a", "St. Lawrence", box(-75.8, 44.7, -75.52, 44.8), [["St. Lawrence", [["Gale warning", "IN EFFECT"]]]]));
     expect((await ask({ lat: 44.62, lon: -75.4 })).alerts).toEqual([]);
   });
+  it("asks a second time when the first goes unanswered", async () => {
+    let asked = 0;
+    upstream.answer = () => {
+      if (!asked++) throw new Error("timeout");
+      return all(ONTARIO);
+    };
+    expect([(await ask()).canada, asked]).toEqual([true, 2]);
+  });
   it("doesn't ask Canada where its waters aren't near", async () => {
     upstream.answer = () => { throw new Error("asked"); };
     expect(await ask({ lat: 41.68, lon: -69.96 })).toEqual({ alerts: [], farther: [] });
