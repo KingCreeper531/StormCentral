@@ -28,6 +28,7 @@ import { calmSigns } from "@/lib/radar/calm";
 import { SignsInKey } from "../map/layers/signs";
 import { PlaceCreditsButton } from "./place-credits";
 import { useLoop } from "./loop-context";
+import { ColorHint } from "./on-demand";
 import { ownMapCaption } from "./own-map";
 import { OwnMapNote } from "./own-map-parts";
 import { HC_CLASSES, sentenceCase } from "./radar-legend";
@@ -217,9 +218,9 @@ export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarDat
   );
 }
 
-export function KeyButton({ open, onClick, className, children, label }: { open: boolean; onClick: () => void; className?: string; children: React.ReactNode; label?: string }) {
+export function KeyButton({ open, onClick, className, children }: { open: boolean; onClick: () => void; className?: string; children: React.ReactNode }) {
   return (
-    <button type="button" data-key-button aria-expanded={open} aria-label={label} onClick={onClick} className={className}>
+    <button type="button" data-key-button aria-expanded={open} onClick={onClick} className={className}>
       {children}
     </button>
   );
@@ -293,6 +294,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
               </div>
             </>
           )}
+          {phone && <ColorHint data={data} inKey />}
           <p className="mt-2 text-ink">{caption}</p>
           <p className="mt-0.5 tabular">
             {data.archived || age == null || loop.foreign ? from : age < 1 ? t("{source}, updated now", { source: from }) : t("{source}, updated {n} min ago", { source: from, n: age })}
