@@ -1,10 +1,9 @@
 """The network: a small U-Net that gives each cell a chance of rain (20 dBZ) and of a storm (35 dBZ). python net.py DATA OUT STEPS"""
-import glob, pickle, re, sys, time
+import glob, json, os, pickle, re, sys, time
 import jax, jax.numpy as jnp, numpy as np, optax
 import fetch
 
 W = (24, 32, 48, 64)
-SITES = np.load("sites.npy") if glob.glob("sites.npy") else None
 
 def near(sites, km):
     """Cells within km of a radar."""
@@ -62,21 +61,25 @@ run = jax.jit(net)
 
 def main(data, out, steps):
     seen = near(np.load(f"{data}/sites.npy"), 230); files = sorted(glob.glob(f"{data}/train/*.npz")); rng = np.random.default_rng(1)
-    X, Y, M = [], [], []; t0 = time.time()
-    for f in files:
-        z = np.load(f); t = fetch.D.datetime.strptime(re.search(r"(\d{12})\.npz", f)[1], "%Y%m%d%H%M"); r = z["radar"]
-        x = inputs(z, t).astype(np.float16); m = seen & (r < 255)
-        # Tiles of 128: every one with a storm, and one in six of the others, counted six times.
-        for i in range(0, 384, 64):
-            for j in range(0, 848, 64):
-                a = np.s_[i:i + 128, j:j + 128]; mm = m[a]
-                if mm.mean() < 0.3: continue
-                storm = ((r[a] >= 35) & mm).sum() >= 8
-                if not storm and rng.random() > 1 / 6: continue
-                X.append(x[a].copy()); Y.append(r[a]); M.append(mm.astype(np.float16) * (1 if storm else 3))
-    Y, M = np.stack(Y), np.stack(M); big = np.empty((len(X), *X[0].shape), np.float16)
-    for i in range(len(X)): big[i] = X[i]; X[i] = None
-    X = big; print(len(files), "moments", X.shape, f"{X.nbytes / 1e9:.1f} GB", f"{time.time() - t0:.0f}s", flush=True)
+    t0 = time.time()
+    # On disk, not in memory: all tiles together are larger than that.
+    if not os.path.exists(f"{data}/tiles.json"):
+        n = 0
+        with open(f"{data}/x.bin", "wb") as X, open(f"{data}/y.bin", "wb") as Y, open(f"{data}/m.bin", "wb") as M:
+            for f in files:
+                z = np.load(f); t = fetch.D.datetime.strptime(re.search(r"(\d{12})\.npz", f)[1], "%Y%m%d%H%M"); r = z["radar"]
+                x = inputs(z, t).astype(np.float16); m = seen & (r < 255)
+                # Tiles of 128: every one with a storm, and one in six of the others, which weigh three times as much.
+                for i in range(0, 384, 64):
+                    for j in range(0, 848, 64):
+                        a = np.s_[i:i + 128, j:j + 128]; mm = m[a]
+                        if mm.mean() < 0.3: continue
+                        storm = ((r[a] >= 35) & mm).sum() >= 8
+                        if not storm and rng.random() > 1 / 6: continue
+                        X.write(x[a].tobytes()); Y.write(r[a].tobytes()); M.write((mm * (1 if storm else 3)).astype(np.uint8).tobytes()); n += 1
+        json.dump(n, open(f"{data}/tiles.json", "w"))
+    n = json.load(open(f"{data}/tiles.json")); T = lambda name, kind, *more: np.memmap(f"{data}/{name}.bin", kind, "r", shape=(n, 128, 128, *more))
+    X, Y, M = T("x", np.float16, 12), T("y", np.uint8), T("m", np.uint8); print(len(files), "moments", n, "tiles", f"{X.nbytes / 1e9:.1f} GB", f"{time.time() - t0:.0f}s", flush=True)
     p = init(jax.random.PRNGKey(0)); B = 16
     est = steps; opt = optax.adamw(optax.warmup_cosine_decay_schedule(1e-4, 2e-3, 200, max(est, 400), 2e-5), weight_decay=1e-4); st = opt.init(p)
     @jax.jit

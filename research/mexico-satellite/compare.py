@@ -24,6 +24,8 @@ def one(t):
     if not os.path.exists(p): return None
     z = np.load(p); r = z["radar"]; k13 = np.where(z["sat"][4] == 0, 300, z["sat"][4] / 1.5 + 170); often = score.often(z["flash"]); light = z["flash"] > 0
     f = f"{DATA}/rate-{SET}/{t:%Y%m%d%H%M}.npz"; rate = np.load(f)["rate"] if os.path.exists(f) else None
+    # Every method on the same moments: NOAA's rain rate is missing on a few days.
+    if rate is None: return None
     q = net.chance(P, net.inputs(z, t)) if P else None; air = list(A.moment(t)); out = collections.defaultdict(lambda: np.zeros(4))
     for kind, cuts, dbz in (("storm", STORM, 35), ("rain", RAIN, 20)):
         n = kind == "storm"
