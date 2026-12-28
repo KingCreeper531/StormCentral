@@ -26,6 +26,26 @@ describe("what the nearest airports report", () => {
     expect(near(airport("KAAA", 5, "-FZRA", 76)).ice).toBeNull();
   });
 
+  it("doesn't let a mountain top speak for the valley, nor the valley for the mountain", () => {
+    // Glenwood Springs, March 6, 2025: heavy snow on Sunlight Peak, light rain down at Rifle.
+    const [peak, rifle] = [{ ...airport("K5SM", 14, "+SN"), elevM: 3229 }, { ...airport("KRIL", 35, "-RA"), elevM: 1676 }];
+    const at = (elevM?: number) => reportsNear([peak, rifle], { ...place, elevM }, now).nearest?.airport.id;
+    expect([at(1757), at(3100), at(2500)]).toEqual(["KRIL", "K5SM", undefined]);
+    // Where the forecast doesn't know the place's height (0 with some sources), the lowest airport's stands for it.
+    expect([at(), at(0)]).toEqual(["KRIL", "KRIL"]);
+    // Freezing rain as well, and airports without a height count as before.
+    expect(reportsNear([{ ...peak, falls: "-FZRA" }, rifle], { ...place, elevM: 1757 }, now).ice).toBeNull();
+    expect(reportsNear([airport("KAAA", 5, "-SN"), peak], { ...place, elevM: 1757 }, now).nearest?.airport.id).toBe("KAAA");
+  });
+
+  it("lets a fresher report of rain speak where the nearest was dry over half an hour ago", () => {
+    // Philadelphia, December 28, 2026, 12:46 UTC: dry at KPNE at 11:54, rain from 12:01 on.
+    expect(near(airport("KPNE", 10, "", 52), airport("KTTN", 35, "-RA", 12)).nearest?.airport.id).toBe("KTTN");
+    expect(near(airport("KPNE", 10, "", 25), airport("KTTN", 35, "-RA", 12)).nearest?.airport.id).toBe("KPNE");
+    expect(near(airport("KPNE", 10, "", 52), airport("KTTN", 35, "-RA", 45)).nearest?.airport.id).toBe("KPNE");
+    expect(near(airport("KPNE", 10, "-SN", 52), airport("KTTN", 35, "-RA", 12)).nearest?.airport.id).toBe("KPNE");
+  });
+
   it("names the town, not the airport, and no other town", () => {
     expect(["Oklahoma City/Will Rogers Wld, OK, US", "Duluth Intl, MN, US", "St Cloud Rgnl, MN, US", "", null].map(townOf)).toEqual(["Oklahoma City", "Duluth", "St Cloud", null, null]);
     expect(["Orange County, CA, US", "Lake County Muni, IL, US", "Boone Co, KY, US", "Smith Mem, KS, US", "Tinker AFB, OK, US"].map(townOf)).toEqual(["Orange County", "Lake County", "Boone County", null, "Tinker AFB"]);

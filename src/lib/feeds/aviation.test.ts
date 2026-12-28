@@ -85,11 +85,27 @@ describe("parseAirportsNow", () => {
     expect(falls("BR", "AO2 SNB05E32")).toEqual([""]);
     expect([falls("-SN", "AO1"), falls("", "AO2 PWINO"), falls("-SN", "")]).toEqual([[], [], []]);
   });
+  it("leaves out rain and snow from a clear sky or from a station that can't see, which are broken sensors", () => {
+    const at = (rawOb: string) => parseAirportsNow([metar({ rawOb })], NOW).map((a) => a.falls);
+    // K1JW and K0R0 on December 28, 2026: the same for hours, among dry neighbours.
+    expect(at("METAR K1JW 281255Z AUTO 29008KT M -PL CLR M05/M10 A3021 RMK AO2 SLP253 P0000 T10501104 RVRNO $")).toEqual([]);
+    expect(at("METAR K0R0 281255Z AUTO 00000KT 2SM UP BR CLR M02/M02 A3026 RMK AO2")).toEqual([]);
+    expect(at("METAR KOKC 281255Z AUTO 00000KT 10SM CLR M02/M02 A3026 RMK AO2")).toEqual([""]);
+    expect(at("METAR KOKC 281255Z AUTO 00000KT M1/4SM +SN VV002 M02/M02 A3026 RMK AO2")).toEqual(["+SN"]);
+    // Freezing rain is told although nobody can say how far one sees.
+    expect(at("METAR KOKC 281255Z AUTO 00000KT FZRA OVC004 M02/M02 A3026 RMK AO2")).toEqual(["FZRA"]);
+    // An older report doesn't come back in its place.
+    const before = metar({ obsTime: s("2026-10-20T16:52:00Z"), rawOb: "METAR KOKC 201652Z 18010KT 2SM -RA OVC011 15/15 A2998 RMK AO2" });
+    expect(parseAirportsNow([metar({ rawOb: "METAR KOKC 201752Z AUTO 2SM UP CLR M02/M02 A3026 RMK AO2" }), before], NOW)).toEqual([]);
+  });
+  it("has the height, and no town for a missile site called Mike", () => {
+    expect(parseAirportsNow([metar({ icaoId: "K1MM", name: "Mike, MT, US", elev: "1100.4" })], NOW)).toMatchObject([{ id: "K1MM", town: null, elevM: 1100 }]);
+  });
   it("keeps each airport's newest report", () => {
     const older = metar({ obsTime: s("2026-10-20T16:52:00Z"), rawOb: "METAR KOKC 201652Z 18010KT 2SM -RA OVC011 15/15 A2998 RMK AO2" });
     // From a day ahead: a clock that's wrong, not the newest.
     const ahead = metar({ obsTime: s("2026-10-21T17:52:00Z"), rawOb: "METAR KOKC 211752Z 18010KT 2SM -FZRA OVC011 M01/M01 A2998 RMK AO2" });
-    for (const rows of [[older, metar(), ahead], [ahead, metar(), older]]) expect(parseAirportsNow(rows, NOW)).toEqual([{ id: "KOKC", town: "Oklahoma City", lat: 35.389, lon: -97.601, at: NOW - 18 * 60_000, falls: "" }]);
+    for (const rows of [[older, metar(), ahead], [ahead, metar(), older]]) expect(parseAirportsNow(rows, NOW)).toEqual([{ id: "KOKC", town: "Oklahoma City", lat: 35.389, lon: -97.601, at: NOW - 18 * 60_000, falls: "", elevM: 397 }]);
   });
 });
 
@@ -317,7 +333,7 @@ describe("aviation feeds", () => {
       return [snow("KFAR", 46.9, -96.8), snow("KJKJ", 46.84, -96.66), snow("KBIS", 46.77, -100.75)];
     });
     const first = await aviationNowFeed.load(new URLSearchParams("lat=46.8721&lon=-96.8123"));
-    expect(first).toEqual({ airports: [{ id: "KFAR", town: "Fargo", lat: 46.9, lon: -96.8, at: at * 1000, falls: "-SN" }, expect.objectContaining({ id: "KJKJ" })] });
+    expect(first).toEqual({ airports: [{ id: "KFAR", town: "Fargo", lat: 46.9, lon: -96.8, at: at * 1000, falls: "-SN", elevM: 397 }, expect.objectContaining({ id: "KJKJ" })] });
     expect(asked).toEqual(["https://aviationweather.gov/api/data/metar?format=json&bbox=46.36,-97.59,47.44,-96.01"]);
     await aviationNowFeed.load(new URLSearchParams("lat=46.91&lon=-96.79"));
     expect(asked).toHaveLength(1);
