@@ -11,6 +11,7 @@ import { dayCourse } from "../day-course";
 import { compassWord } from "../geo";
 import type { Translator } from "../i18n/core";
 import { convertBack, dayLimit, IN, rough, under } from "./amounts";
+import { DAY_RANGE_SHOWN, dayRange } from "./day-range";
 import { dayFalls, dayWords, kindAt, maybeWet, type Falls } from "./day-rain";
 import { fallsIn, skyName } from "./hour-row";
 import { forceWords, harms } from "./rain-total";
@@ -178,7 +179,13 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
     if (f.mixed && !warm) lines.push(limitLine(under(dayLimit(mm, ahead), units.precip), (ahead === 0 && fallsNow(f, now)) || (pop ?? 0) >= SURE, false, say));
     else if (!f.mixed && amount) lines.push(t("The forecast has about {amount} in all.", { amount }));
   }
-  if (finite(d.tMax[i]) && finite(d.tMin[i])) lines.push(t("High {hi}, low {lo}.", { hi: fmt.temp(d.tMax[i]), lo: fmt.temp(d.tMin[i]) }));
+  if (finite(d.tMax[i]) && finite(d.tMin[i])) {
+    const [hi, lo] = [fmt.temp(d.tMax[i]), fmt.temp(d.tMin[i])];
+    const range = DAY_RANGE_SHOWN ? dayRange(f, i, now) : null;
+    const ends = ([from, to]: readonly [number, number]) => ({ from: fmt.temp(from), to: fmt.temp(to) });
+    if (range) lines.push(t("High {hi}, most likely between {from} and {to}.", { hi, ...ends(range.high) }), t("Low {lo}, most likely between {from} and {to}.", { lo, ...ends(range.low) }));
+    else lines.push(t("High {hi}, low {lo}.", { hi, lo }));
+  }
   const wind = finite(d.windMax[i]) ? fmt.wind(d.windMax[i]) : null;
   const gust = finite(d.gustMax[i]) ? fmt.wind(d.gustMax[i]) : null;
   if (wind) lines.push(t(gust ? "Wind up to {speed}, gusts to {gust}." : "Wind up to {speed}.", { speed: wind, gust: gust ?? "" }));

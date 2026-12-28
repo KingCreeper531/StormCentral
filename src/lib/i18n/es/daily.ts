@@ -52,6 +52,8 @@ export const DAILY: Record<string, string> = {
   "Wind {speed} from the {dir}.": "Viento de {speed} desde {dir}.",
   "Wind {speed}, gusts to {gust}.": "Viento de {speed}, ráfagas de hasta {gust}.",
   "Wind {speed}.": "Viento de {speed}.",
+  "High {hi}, most likely between {from} and {to}.": "Máxima de {hi}, lo más probable es que quede entre {from} y {to}.",
+  "Low {lo}, most likely between {from} and {to}.": "Mínima de {lo}, lo más probable es que quede entre {from} y {to}.",
   "Wind up to {speed}, gusts to {gust}.": "Viento de hasta {speed}, ráfagas de hasta {gust}.",
   "Wind up to {speed}.": "Viento de hasta {speed}.",
 
