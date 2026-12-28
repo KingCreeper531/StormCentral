@@ -68,3 +68,8 @@ Rain has to reach the same 60 and 40 by itself. If only storms do, only storms a
 An airport is one point, and its report covers the minutes around it. Some report only by day, or leave thunder out. A storm between airports is seen by nobody. Radar near the border is nearer to Mexico's weather than Kansas is, but it isn't the highlands or the tropics.
 
 ## Changes
+
+**2026-12-28, before the network was trained and before any test day was opened:**
+- *False at airports*: "moments without two reports in that hour don't count" is gone. Mexico's airports report once an hour, so it left 1,140 of 27,557 moments on the choosing days. Now one report within 10 minutes of the picture is enough, and any other within half an hour is read too. That is the stricter way for us: a shower between two reports counts as false.
+- *Choosing days* get 12 more moments a day at 45 minutes past, like the test: at the full hour few airports have just reported (2,051 reports against 27,557). The ones at the full hour are used against radar, those at 45 at the airports.
+- Counted on the choosing days' reports, the test will have about 200 with thunder or heavy rain, nearly all from May to October. November to April will be "too few to say".
