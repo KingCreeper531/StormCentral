@@ -461,7 +461,15 @@ it("names the frame in view when nothing but errors came for it, and which one t
   expect(loop.lost).toMatchObject({ forecast: true, time: loop.drawn.frames[forecast]!.time });
   await act(async () => loop.setIndex(2));
   expect(loop.lost).toBe(loop.drawn.frames[2]);
-  // Tried again, and it's here.
+  // Tried again: nothing of it has come yet, and the map is as empty as before.
+  await status((f) => f !== loop.drawn.frames[2]);
+  expect(loop.lost).toBe(loop.drawn.frames[2]);
+  await act(async () => loop.setIndex(3));
+  expect(loop.lost).toBeUndefined();
+  await act(async () => loop.setIndex(2));
+  await bad([2]);
+  expect(loop.lost).toBe(loop.drawn.frames[2]);
+  // And now it's here.
   await bad([]);
   expect(loop.lost).toBeUndefined();
 });

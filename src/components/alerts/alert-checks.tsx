@@ -42,8 +42,8 @@ import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type AppLocation } from "@/store/app-store";
 
 const WARNING_EVERY_MS = 2 * 60_000;
-/** In the desktop apps, where a minimized window's page rests: its own question every minute, which told of a new warning at once, rests with it. For a minute an answer is kept (lib/feeds/alerts), so a little more. */
-const WARNING_EVERY_DESKTOP_MS = 61_000;
+/** In the desktop apps, where a minimized window's page rests: its own question every minute, which told of a new warning at once, rests with it. An answer is kept for a minute from when it came (lib/feeds/alerts), and it can take a few seconds to come: a round sooner than that would get the old one again. */
+const WARNING_EVERY_DESKTOP_MS = 65_000;
 const RULES_EVERY_MS = 30 * 60_000;
 /** Lightning, nearby reports and the briefing (each fetches only when it has something to do). */
 const EXTRAS_EVERY_MS = 5 * 60_000;
