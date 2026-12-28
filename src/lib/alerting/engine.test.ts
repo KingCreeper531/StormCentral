@@ -803,6 +803,28 @@ describe("checkRules", () => {
       expect(await sent(tornado({ geometry: box(-97.435), onset: iso(-3), ends: iso(-2), expires: iso(-2) }))).toBe(1);
       expect(await sent(alert("f", "Flood Warning", { geometry: box(-97.435), onset: iso(-90), ends: iso(200), expires: iso(20) }))).toBe(1);
     });
+    it("doesn't call out to fish under what is out for the water beside a harbor town, which its own list lacks", async () => {
+      const at = { onset: iso(-1), ends: iso(14), expires: iso(14) };
+      const sent = async (sea: () => Promise<WeatherAlert[]>, [metric, op, value]: readonly [string, string, number] = rules[1], own: WeatherAlert[] = []) => {
+        const { io } = fakeIO({});
+        let asked = 0;
+        Object.assign(io, { fetchForecast: async () => calm, fetchAlerts: async () => own, fetchAtSea: () => (asked++, sea()) });
+        const c = { ...cfg(), places: [place], drone: { altitudeM: 100, profileId: "" }, rules: [{ id: "r", placeId: "home", metric, op, value, hours: 12, enabled: true }] } as unknown as WatchConfig;
+        const first = (await checkRules(c, io)).sent.length;
+        await checkRules(c, io);
+        return [first, asked];
+      };
+      // Inland there's nothing: told, and not asked again that day.
+      expect(await sent(async () => [])).toEqual([1, 1]);
+      for (const event of ["Small Craft Advisory", "Gale Warning", "Gale Watch"]) expect(await sent(async () => [alert("s", event, at)]), event).toEqual([0, 2]);
+      // Nobody can say: the next check asks again.
+      expect(await sent(async () => Promise.reject(new Error("503")))).toEqual([0, 2]);
+      // It speaks of the first good hour after it.
+      expect((await sent(async () => [alert("s", "Small Craft Advisory", { ...at, ends: iso(3), expires: iso(3) })]))[0]).toBe(1);
+      // Flying isn't about the water, and what its own list rules out needs no asking.
+      expect(await sent(async () => [alert("s", "Gale Warning", at)], rules[2])).toEqual([1, 0]);
+      expect(await sent(async () => [], rules[1], [alert("w", "High Wind Warning", at)])).toEqual([0, 0]);
+    });
     it("leaves out the hours with thunder in the forecast", async () => {
       const { io } = fakeIO({});
       const stormy = { ...calm, hourly: { ...calm.hourly, code: time.map((_, i) => (i < 6 ? 95 : 0)) } };

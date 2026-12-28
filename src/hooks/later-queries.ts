@@ -171,13 +171,14 @@ export const waterTempsQuery = (loc: LatLon) => ({
   queryFn: ({ signal }: { signal: AbortSignal }) => getJson<WaterTempsResponse>(`/api/water-temps?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 25_000 }),
 });
 
+export const waterAlertsUrl = ({ lat, lon }: LatLon) => `/api/water-alerts?lat=${r2(lat)}&lon=${r2(lon)}`;
 /** What is out for the sea or the Great Lake beside a place on land, whose own list never has it (feeds/water-alerts). None while nobody can say. */
 export function useWaterAlerts(): readonly WeatherAlert[] {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("rivers");
   const { data } = useQuery({
     queryKey: ["waterAlerts", r2(loc.lat), r2(loc.lon)] as const,
-    queryFn: ({ signal }) => getJson<WaterAlertsResponse>(`/api/water-alerts?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 25_000 }),
+    queryFn: ({ signal }) => getJson<WaterAlertsResponse>(waterAlertsUrl(loc), { signal, timeoutMs: 25_000 }),
     enabled,
     refetchInterval: refetchInterval && 5 * 60_000,
     staleTime: 2 * 60_000,

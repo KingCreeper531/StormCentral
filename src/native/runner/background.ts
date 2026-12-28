@@ -119,6 +119,14 @@ const io: EngineIO = {
       return list;
     }
   },
+  fetchAtSea: async (lat, lon) => {
+    const server = readConfig()?.server?.replace(/\/+$/, "");
+    // The bundled app has none of its own to ask: then only the page, which asks the weather service's map, knows of it.
+    if (!server || /^https?:\/\/localhost\b/.test(server)) return [];
+    const { alerts } = (await getJson(`${server}/api/water-alerts?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`)) as AlertsResponse;
+    if (!Array.isArray(alerts)) throw new Error("no list of alerts at sea");
+    return alerts;
+  },
   fetchForecast: (lat, lon) => fetchChosen(lat, lon),
   fetchAir: async (lat, lon) => parseAirQuality(await getJson(airQualityUrl(lat, lon))),
   kvGet,

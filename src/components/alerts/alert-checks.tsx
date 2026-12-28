@@ -4,11 +4,12 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
-import { waterTempsQuery } from "@/hooks/later-queries";
+import { waterAlertsUrl, waterTempsQuery } from "@/hooks/later-queries";
 import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/measured-from";
 import { knownAt, newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
+import type { WaterAlertsResponse } from "@/lib/feeds/water-alerts";
 import { fetchAirQuality, type Forecast } from "@/lib/api/open-meteo";
 import { fetchNowcast } from "@/lib/api/open-meteo-more";
 import type { AlertsResponse } from "@/lib/api/types";
@@ -167,6 +168,7 @@ export const pageIO: EngineIO = {
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
   fetchAlerts: async (lat, lon) => (await askWarned(lat, lon)).alerts,
   fetchWarned: askWarned,
+  fetchAtSea: async (lat, lon) => (await getJson<WaterAlertsResponse>(waterAlertsUrl({ lat, lon }), { timeoutMs: 25_000 })).alerts,
   // As the page loads it, so a briefing says the same high as the page.
   fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),

@@ -45,6 +45,8 @@ export interface EngineIO {
   fetchAlerts(lat: number, lon: number): Promise<WeatherAlert[]>;
   /** The same, by whoever warns there (Canada's list too), and whether some may be missing in it. An error with 400: nobody does. */
   fetchWarned?(lat: number, lon: number): Promise<WarnedList>;
+  /** What is out for the sea or the Great Lake beside a place on land (feeds/water-alerts); an error when nobody can say. Left out where there's no server to ask. */
+  fetchAtSea?(lat: number, lon: number): Promise<readonly WeatherAlert[]>;
   /** The country's warnings, where they're here anyway: one right beside a place counts against a good hour there. Not in Android's check while the app is closed. */
   country?(): readonly WeatherAlert[];
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
@@ -395,14 +397,22 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         const list = lists.get(place.id);
         // Not known: the next check asks again.
         if (!list) continue;
-        // Nobody is called out while one to act on is on, not even for tonight: it's told once that's over, if it's still so.
         const water = rule.metric === "bite";
-        if (warnedBetween(list, now, now + 1, now, water)?.level === "stop") continue;
         const thunder = (at: number) => isStorm(f.hourly.code[fallsIn(f, f.hourly.time.indexOf(at / 1000))]);
         // Nor into one with an advisory about being out there: the page says it beside the hour, a notification has no room for it.
         const about: Care[] = water ? ["water", "watch"] : ["wind", "fog"];
-        const clear = (from: number, to: number) => !warnedBetween(list, from, to, now, water) && !about.some((x) => advisedBetween(list, x, from, to, now));
-        hit = firstHit(series.filter((p) => !thunder(p.t) && clear(Math.max(p.t, now), p.t + 3_600_000)), rule.op, rule.value);
+        /** The first good hour under these. Nobody is called out while one to act on is on, not even for tonight: it's told once that's over, if it's still so. */
+        const good = (all: readonly WeatherAlert[]) => {
+          if (warnedBetween(all, now, now + 1, now, water)?.level === "stop") return null;
+          const clear = (from: number, to: number) => !warnedBetween(all, from, to, now, water) && !about.some((x) => advisedBetween(all, x, from, to, now));
+          return firstHit(series.filter((p) => !thunder(p.t) && clear(Math.max(p.t, now), p.t + 3_600_000)), rule.op, rule.value);
+        };
+        hit = good(list);
+        // What is out for the sea beside a harbor town isn't in its own list. Asked only when it's about to be told; without an answer the next check asks again.
+        if (hit && water && io.fetchAtSea && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds)) {
+          const sea = await io.fetchAtSea(place.lat, place.lon).catch(() => null);
+          hit = sea && good([...list, ...sea]);
+        }
         if (!hit) continue;
       }
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
