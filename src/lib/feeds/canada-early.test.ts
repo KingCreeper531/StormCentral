@@ -206,6 +206,29 @@ describe("a file before the list", () => {
     it("one that the list has as over and Canada issued anew is there again", () => {
       expect(joined(inList({ status_en: "ended" }))).toEqual([expect.objectContaining({ properties: expect.objectContaining({ status_en: "continued" }) })]);
     });
+    it("one that the list had goes when two whole lists lack it, though the file about its end got lost", () => {
+      const has = inList({ risk_colour_en: "yellow" });
+      const lacks = (minute: number, partial = false): CanadaList => ({ ...list(), asOf: new Date(then + minute * MIN).toISOString(), partial });
+      const count = (l: CanadaList, minute: number) => early.join(l, then + minute * MIN).features.length;
+      expect(joined(has)).toHaveLength(1);
+      // The same list asked twice is one list, and one that may lack some isn't counted.
+      expect([count(lacks(1), 1), count(lacks(1), 1), count(lacks(2, true), 2)]).toEqual([1, 1, 1]);
+      // Back in between: from the start again. A restart doesn't forget that the list had it.
+      expect([count(has, 3), count(lacks(4), 4)]).toEqual([1, 1]);
+      const next = earlyOnes(regionOf);
+      next.restore(JSON.parse(JSON.stringify(early.kept())), then + 4 * MIN);
+      expect([5, 6].map((m) => next.join(lacks(m), then + m * MIN).features.length)).toEqual([1, 0]);
+      expect([count(lacks(5), 5), count(lacks(6), 6)]).toEqual([0, 0]);
+      expect(early.kept().held).toEqual([]);
+    });
+    it("but one it never had, or had as over, waits its two hours", () => {
+      const lacks = (minute: number): CanadaList => ({ ...list(), asOf: new Date(then + minute * MIN).toISOString() });
+      for (const from of [list(), inList({ status_en: "ended" })]) {
+        early = earlyOnes(regionOf);
+        expect(joined(from)).toHaveLength(1);
+        expect([1, 2, 60, 118, 120].map((m) => early.join(lacks(m), then + m * MIN).features.length)).toEqual([1, 1, 1, 1, 0]);
+      }
+    });
     it("a file that comes late, after the list or a newer file, changes nothing", () => {
       const from = inList({ published: "2026-12-25T14:55:00.000Z", risk_colour_en: "yellow" });
       expect(joined(from)).toEqual(from.features);
