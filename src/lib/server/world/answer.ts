@@ -81,14 +81,22 @@ function holding(source: WorldSource, p: LatLon, now: number): WorldPlaceNow["wa
  * of them: however many ask at once, a US warning waits for one place at the most (./wait.test.ts).
  */
 let line: Promise<unknown> = Promise.resolve();
+let took = 0;
+const rest = () => (took >= 1 ? new Promise((r) => setTimeout(r, Math.min(took, 50))) : undefined);
 function inTurn<T>(work: () => T, asker?: AbortSignal): Promise<T> {
   const mine = line.then(async () => {
     // Whoever has gone since is not worked for: the line would only get longer.
     asker?.throwIfAborted();
     await new Promise((r) => setImmediate(r));
-    return work();
+    const began = performance.now();
+    try {
+      return work();
+    } finally {
+      took = performance.now() - began;
+    }
   });
-  line = mine.catch(() => {});
+  // And after each as long a rest as it took: an answer of the US's that needs many steps would else wait for a place at every one.
+  line = mine.then(rest, rest);
   return mine;
 }
 

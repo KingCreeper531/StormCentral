@@ -7,7 +7,7 @@ import type { WorldWarning } from "@/lib/world/types";
 
 export const WORLD_SRC = "world-warnings";
 /** Under every warning of the US's and Canada's, whichever came first: their colors and outlines stay as they are where one reaches over a border. */
-export const WORLD_SLOT = SLOTS.tropical;
+export const WORLD_SLOT = SLOTS.abroad;
 /** For a warning whose issuer gives no level: a gray that is nobody's level. */
 export const NO_LEVEL = "#5b6b75";
 /** The same on a dark map, where that one would be lost. */

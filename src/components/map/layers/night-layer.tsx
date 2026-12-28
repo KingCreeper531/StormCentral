@@ -81,11 +81,25 @@ function Ground({ alerts, opacity, broken }: { alerts: RadarData["alerts"]["map"
     const look = () => {
       if (map.getZoom() >= LAND_FADE[1]) return;
       const b = map.getBounds();
-      night.setWarned(anyNear(areas, { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }));
+      // Other countries' come by a layer of their own (world-warnings-layer): what's drawn of it counts.
+      const abroad = () => !!map.getLayer("world-fill") && map.queryRenderedFeatures({ layers: ["world-fill"] }).length > 0;
+      night.setWarned(anyNear(areas, { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() }) || abroad());
+    };
+    // They come later than the night, and are drawn a moment after they came.
+    let timer: ReturnType<typeof setTimeout>;
+    const came = (e: MapSourceDataEvent) => {
+      if (e.sourceId !== "world-warnings" || !e.isSourceLoaded) return;
+      clearTimeout(timer);
+      timer = setTimeout(look, SETTLED_MS);
     };
     look();
     map.on("moveend", look);
-    return () => void map.off("moveend", look);
+    map.on("sourcedata", came);
+    return () => {
+      clearTimeout(timer);
+      map.off("moveend", look);
+      map.off("sourcedata", came);
+    };
   }, [map, night, areas]);
   const source = baseLayers.find((l) => l["source-layer"] === "places")?.source;
   useEffect(() => {

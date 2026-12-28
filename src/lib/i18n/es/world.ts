@@ -65,7 +65,6 @@ export const WORLD: Record<string, string> = {
   "Official warnings here": "Avisos oficiales aquí",
   "Official warnings nearby": "Avisos oficiales cerca",
   "No weather warning from {issuer} here right now": "Ahora no hay aquí ningún aviso meteorológico de {issuer}",
-  "Not checked here: the same office's warnings of volcanoes, earthquakes, floods and avalanches.": "Aquí no se comprueban los avisos de volcanes, terremotos, inundaciones y avalanchas de la misma oficina.",
   "Their places: {places}.": "Sus lugares: {places}.",
   "Part of what's nearby is in a country whose warnings we don't have.": "Parte de los alrededores está en un país cuyos avisos no tenemos.",
   "These warnings can be some minutes late. In danger, follow the local authorities.": "Estos avisos pueden llegar con unos minutos de retraso. En peligro, haz lo que digan las autoridades locales.",
