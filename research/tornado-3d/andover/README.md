@@ -6,7 +6,8 @@ it is), `turn_andover.py` (the video), `rad.py` (the radar check, needs arm-pyar
 
 **Data.** The City Hall camera's film on
 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Andover_Tornado,_April_29,_2022,_City_Hall_East_Camera.webm)
-(City of Andover; marked public domain there because no person held the camera; the city hasn't been asked). The
+(City of Andover, whose [own copy](https://www.youtube.com/watch?v=hBB_yOXU4QA) the Commons page names as its source). The city said on
+December 28, 2026 that this video may be shared with credit to the City of Andover. It didn't answer for the City Hall West Camera, so that one isn't used. The
 [survey](https://www.weather.gov/ict/event_20220430) of the National Weather Service: 12.9 miles, up to 440 yards of damage. Aerial pictures from USGS The
 National Map. Radar KICT.
 
@@ -41,6 +42,8 @@ from the Damage Assessment Toolkit, read into `track.npy`. The film fits the off
   shows the rotation moving along the track at 15 to 17 m/s. At real speed the directions miss by up to 7 degrees and
   the camera would have to be aimed 7 degrees wrong. That's strong but indirect: nothing in the film proves its speed.
   If it did run at real speed, distances and sizes would be about half.
+- The city said that, to its knowledge, nothing was sped up. That speaks against the radar comparison, and neither is proof, so no size is
+  given to the public.
 - Airport reports of cloud heights that evening fit either case.
 - All ranges take the steady speed for granted. The tornado wobbled, most of all in the last 45 s.
 - There's no second view to check the shape against. The other Andover films on Commons

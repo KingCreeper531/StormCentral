@@ -3,7 +3,7 @@
 Research only; nothing here is part of the app. One photo gives the outline from **one** side. The far side, the depth and
 the sky behind the tornado can't be seen in it: here they are guesses, and every picture and film made with this says so.
 
-Three photos so far, all public domain. Neither is kept here, nor are the films and pages.
+Three photos, all public domain, and one moment of a video. None is kept here, nor are the films and pages.
 
 - **Dimmitt, Texas, June 2, 1995** (`dimmitt.json`): NOAA/NSSL, Harald Richter, the lowest of three in
   [this file](https://commons.wikimedia.org/wiki/File:Dimmit_Sequence.jpg). Wide, dark, lit from behind.
@@ -11,6 +11,8 @@ Three photos so far, all public domain. Neither is kept here, nor are the films 
   [this page](https://www.spc.noaa.gov/faq/tornado/torscans.htm). A thin, bent, white rope, lit from the front.
 - **Lakeview, Texas, April 19, 1977** (`lakeview.json`): photo courtesy of NSSL, from the same page. Thin, strongly bent, dark in
   front of a bright strip of sky. Only the part around the tornado, enlarged.
+- **Andover, Kansas, April 29, 2022** (`andover.json`): City Hall's camera, 180 s into [its video](https://www.youtube.com/watch?v=hBB_yOXU4QA). The City
+  of Andover said on December 28, 2026 that it may be shared with credit to the city. Narrow, pale, with a cone of dust.
 
 ## The next photo, step by step
 
@@ -49,6 +51,10 @@ piece of sky. `yaw` is then the angle from the tornado to the middle of the pict
 **The sky from elsewhere** (`far_level`, `far_dark`, `far_patch`, `far_clouds`, may be left out): black patches in the photo are dust and low
 cloud near the tornado. From the photo's side they stay; from elsewhere they're filled in from the clean sky round them, and a
 wide layer of cloud of our own covers the rest.
+
+**Dust that widens upward** (see `andover.json`): `sheath` can hold it instead of `dust_m`, which only gets thinner with height. `funnel_from`: the
+height in metres where the funnel ends and only dust goes on; `dust_light`: how light the dust is (red, green, blue). `source` and `only` change the
+label's words when it wasn't a photo.
 
 Settings for other shapes (see `el-reno.json`): `grid` (above 1 for a taller tornado), `sheath_thick` and `dust_thick`
 (0 = none), `things` (how many boards in the air), `cloud_white` (how bright the funnel is, set by comparing with the
@@ -102,6 +108,12 @@ cloud above it, seen from the other sides, is made up, and so is the ground (the
 No size is known: the cloud base was simply taken as about 440 m high. The outline and the sky on that side come from the photo. Whether the
 tornado leaned toward the camera or away from it can't be seen, so ours leans only sideways. The storm cloud is ours from 5° on, so the
 picture changes suddenly there. The funnel's lowest piece, invisible in the photo, is drawn as a very thin line.
+
+## And for Andover
+
+The camera's direction and lens are from [andover](../andover/README.md). The size isn't known: the city believes the video wasn't sped up, the radar
+speaks for twice the real speed, and all metres hang on that; ours lies in between. The outline, the dust and the sky on that side come from the
+video. The ground is farmland about 12 miles east of the town; the town, the trees and the stadium are left out. The storm cloud is ours from 5° on.
 
 ## Two photos of the same real tornado
 
