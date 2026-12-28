@@ -279,7 +279,7 @@ export function layerGroup(layer: BaseLayer): LayerGroup | null {
   const sl = layer["source-layer"] ?? "";
   if (layer.type === "background") return "land";
   if (layer.type === "symbol") {
-    if (sl === "place" || sl === "places" || layer.id === "place_city_far") return "placeLabels";
+    if (sl === "place" || sl === "places" || layer.id === "place_city_far" || layer.id === "place_island") return "placeLabels";
     if (sl === "transportation_name" || sl === "roads") return "roadLabels";
     if (sl === "water_name" || sl === "waterway" || sl === "water") return "waterLabels";
     if (["poi", "pois", "aerodrome_label", "housenumber", "buildings", "mountain_peak"].includes(sl)) return "poiLabels";

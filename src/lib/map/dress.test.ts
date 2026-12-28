@@ -87,8 +87,8 @@ describe("dressStyle", () => {
     const order = dressStyle(own, { style: DEFAULT_MAP_STYLE, dark: true }).style.layers.map((l) => l.id);
     const at = (id: string) => order.indexOf(id);
     expect(at("place_state")).toBeGreaterThan(at(SLOTS.radar));
-    for (const slot of [SLOTS.signs, SLOTS.tropical, SLOTS.warnings]) expect(at("place_state"), slot).toBeLessThan(at(slot));
-    for (const l of own.layers) if (l.type === "symbol" && l.id !== "place_state") expect(at(l.id), l.id).toBeGreaterThan(at(SLOTS.warnings));
+    for (const name of ["place_state", "place_island"]) for (const slot of [SLOTS.signs, SLOTS.tropical, SLOTS.warnings]) expect(at(name), slot).toBeLessThan(at(slot));
+    for (const l of own.layers) if (l.type === "symbol" && !["place_state", "place_island"].includes(l.id)) expect(at(l.id), l.id).toBeGreaterThan(at(SLOTS.warnings));
     expect(new Set(order).size).toBe(order.length);
   });
 
