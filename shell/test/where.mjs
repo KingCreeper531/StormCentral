@@ -17,10 +17,10 @@ const all = { computer: `HKLM\\${KEY}`, person: `HKCU\\${KEY}`, desktopApps: `HK
 /** @type {[string, Record<string, string>][]} */
 const states = [
   ["as this Windows comes", {}],
-  ["all on", { computer: "Allow", person: "Allow", desktopApps: "Allow" }],
   ["off for desktop apps", { computer: "Allow", person: "Allow", desktopApps: "Deny" }],
   ["off for this person", { computer: "Allow", person: "Deny", desktopApps: "Allow" }],
   ["off for the computer", { computer: "Deny", person: "Allow", desktopApps: "Allow" }],
+  ["all on", { computer: "Allow", person: "Allow", desktopApps: "Allow" }],
 ];
 async function ask() {
   const from = existsSync(log) ? readFileSync(log, "utf8").length : 0;
@@ -35,11 +35,18 @@ async function ask() {
     const js = `navigator.permissions.query({ name: "geolocation" }).then((before) => { const at = Date.now(), was = before.state; return new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => ok("a place, within " + Math.round(p.coords.accuracy) + " m"), (e) => ok("code " + e.code + " " + JSON.stringify(e.message)), { timeout: 15000 })).then((a) => a + " after " + (Date.now() - at) + " ms; the page's permission was " + was + ", now " + before.state); })`;
     ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: js, awaitPromise: true, returnByValue: true } }));
   });
+  // As a person asks: the button, and what stands there afterwards.
+  const seen = await new Promise((ok) => {
+    ws.onmessage = (e) => { const m = JSON.parse(String(e.data)); if (m.id === 2) ok(m.result?.result?.value ?? JSON.stringify(m)); };
+    setTimeout(() => ok("no answer"), 40_000);
+    const js = `(async () => { const box = () => document.querySelector("section[aria-labelledby]:has([role=status])"); for (let i = 0; i < 40 && !box(); i++) await new Promise((r) => setTimeout(r, 500)); const press = [...(box()?.querySelectorAll("button") ?? [])].find((b) => /Use my location/.test(b.textContent)); if (!press) return "the question isn't there"; press.click(); let said = ""; for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 500)); if (!box()) return "the question went away, the place is " + JSON.parse(localStorage.getItem("stormcentral:v1")).state.location.source; said = box().querySelector("[role=status]").textContent; if (said && !/Finding/.test(said)) break; } return JSON.stringify(said) + ", buttons: " + [...box().querySelectorAll("button")].map((b) => b.textContent.trim()).filter(Boolean).slice(0, 3).join(" / ") + (document.querySelector("[role=dialog]") ? ", the search is open" : ""); })()`;
+    ws.send(JSON.stringify({ id: 2, method: "Runtime.evaluate", params: { expression: js, awaitPromise: true, returnByValue: true } }));
+  });
   spawnSync("taskkill", ["/F", "/T", "/PID", String(child.pid)], { stdio: "ignore" });
   spawnSync("taskkill", ["/F", "/T", "/IM", "StormCentral.exe"], { stdio: "ignore" });
   await wait(2500);
   const said = existsSync(log) ? readFileSync(log, "utf8").slice(from).split("\n").filter((l) => /permission/.test(l)).map((l) => l.slice(25)) : [];
-  return `${answer}${said.length ? ` [the shell: ${said.join("; ")}]` : ""}`;
+  return `${answer}${/isn't there/.test(seen) ? "" : ` | pressed: ${seen}`}${said.length ? ` [the shell: ${said.join("; ")}]` : ""}`;
 }
 console.log(ps());
 function ps() { return `${name}: location service ${/STATE\s+:\s+\d+\s+(\w+)/.exec(spawnSync("sc", ["query", "lfsvc"], { encoding: "utf8" }).stdout ?? "")?.[1] ?? "?"}`; }
