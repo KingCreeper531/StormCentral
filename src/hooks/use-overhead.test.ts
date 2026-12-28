@@ -9,6 +9,8 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import { lookAtClock } from "@/lib/device-clock";
 import { setClock, setSurelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
+import { pageStorm } from "@/lib/radar/reading-storm";
+import "@/lib/i18n/all";
 import { useAppStore } from "@/store/app-store";
 import { qk } from "./queries";
 import { PageMode } from "./poll-as";
@@ -497,6 +499,15 @@ it("says when a storm was due here, until it's dry again, and not of one that tu
   expect(await look(20)).toBe(16);
   setOverhead(HERE, 0);
   expect(await look(20)).toBe(0);
+  // What was only rain or snow was no storm that was due.
+  vi.setSystemTime(NOW + 20 * MIN);
+  lookAtStorms(HERE, [{ at: NOW + 21 * MIN, from: "arriving", storm: { echo: true } }], NOW + 20 * MIN, NOW + 20 * MIN);
+  expect(await look(22)).toBe(0);
+  // Unless the same one was a storm by a later look.
+  lookAtStorms(HERE, [{ at: NOW + 21 * MIN, from: "arriving", storm: {} }], NOW + 20 * MIN, NOW + 20 * MIN);
+  expect(await look(23)).toBe(21);
+  vi.setSystemTime(NOW + 23 * MIN);
+  setOverhead(HERE, 0);
   // Gone from a fresh list long before its time: it turned away.
   list(21, 60);
   list(30);
@@ -626,8 +637,45 @@ it("an ordinary storm keeps its time while the country's warnings aren't here, u
   expect(await title({})).toMatch(/^Strong storm about \d/);
   expect(await title({ onlyRain: true })).toBe("Storm with rain near you within the hour");
   expect(await title({}, [])).toBe("Storm with rain near you within the hour");
+  // No storm at all, by our server: rain or snow. Not where an airport nearby reports thunder.
+  const echo = { onlyRain: true, quiet: true, echo: true };
+  expect(await title(echo)).toBe("Rain or snow near you within the hour");
+  expect(m.tracks.map((l) => [l.title, l.tag, l.plain.head])).toEqual([["Rain or snow", "Rain or snow", "Rain or snow"]]);
+  expect(await title({ ...echo, arrivesAt: NOW + 10 * MIN })).toMatch(/^Rain or snow near you about \d/);
+  client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { thunder: { town: "Altoona", km: 12, deg: 90 } } });
+  expect(await title(echo)).toBe("Storm with rain near you within the hour");
+  // Nor where the forecast has a thunderstorm in the hour it comes, or the one after.
+  const hours = (at: number) => ({ current: { code: 61 }, hourly: { time: [0, 1, 2, 3, 4, 5].map((h) => (NOW + h * 60 * MIN) / 1000), code: [61, 61, 61, 61, 61, 61].map((c, i) => (i === at ? 95 : c)) } });
+  for (const [at, says] of [[1, /^Storm/], [2, /^Storm/], [5, /^Rain or snow/]] as const) {
+    client.setQueryData(qk.forecast(useAppStore.getState().location), hours(at));
+    expect(await title(echo), String(at)).toMatch(says);
+  }
+  client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { code: 71 } });
+  // Behind it a storm comes: that one leads, and what is only rain or snow stands in the list.
+  const both = async (o: object) => {
+    const key = ["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100];
+    client.setQueryData(key, { storms: [{ ...storm, ...echo, arrivesAt: NOW + 8 * MIN }, { ...storm, id: "TLX-C", stormId: "C", arrivesAt: NOW + 14 * MIN, ...o }], passing: [], turning: [], updated: new Date(NOW).toISOString() });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    // What is read out is about the same storm.
+    expect(pageStorm(m)!.title).toBe(m.opening.storm!.title);
+    expect(pageStorm({ ...m, opening: { ...m.opening, storm: null } })!.title).toBe(m.opening.storm!.title);
+    return [m.opening.storm!.title, ...m.tracks.map((l) => l.title)];
+  };
+  expect(await both({ level: 2, maxHailIn: 1.5, maxDbz: 64 })).toEqual([expect.stringMatching(/^Rain and hail about \d/), "Rain or snow", "Heaviest rain and hail"]);
+  expect((await both({ onlyRain: true }))[0]).toMatch(/^Storm with rain near you about \d/);
+  // Nor before a rotating one that only goes by.
+  const by = { ...storm, id: "TLX-P", stormId: "P", level: 3, meso: 8, passesInMin: 20, passesAt: NOW + 20 * MIN, closestKm: 13, sideDeg: 180 };
+  for (const [first, says] of [[echo, /^Rotating storm passes/], [{ onlyRain: true }, /^Storm with rain/]] as const) {
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [{ ...storm, ...first }], passing: [by], turning: [], updated: new Date(NOW).toISOString() });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    expect(m.opening.storm!.title).toMatch(says);
+  }
+  await act(async () => useAppStore.setState({ language: "es" }));
+  expect((await both({ level: 2, maxHailIn: 1.5, maxDbz: 64 }))[0]).toMatch(/^Lluvia y granizo/);
+  expect((await both({ echo: true, onlyRain: true }))[0]).toMatch(/^Lluvia o nieve cerca de ti/);
+  await act(async () => useAppStore.setState({ language: "en" }));
   // The page's own warnings know better than an answer from before.
-  expect(await title({ onlyRain: true }, [warning])).toMatch(/^Strong storm about \d/);
+  expect(await title(echo, [warning])).toMatch(/^Strong storm about \d/);
   await act(async () => root.unmount());
   client.clear();
 });
