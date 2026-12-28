@@ -4,9 +4,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { barePage } from "@/hooks/test-page";
 import { FlatCamera } from "@/lib/map/flat-camera";
 import { DEFAULT_MAP_STYLE, START_PITCH } from "@/lib/map/style";
+import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { MapView } from "../map/map-view";
-import { useStandsIn } from "./map-basics";
+import { mapBeforePage, useStandsIn } from "./map-basics";
 import type { RadarData } from "./use-radar-data";
 
 const asked = vi.hoisted(() => [] as { pitch?: number; zoom?: number }[]);
@@ -24,6 +25,8 @@ vi.mock("maplibre-gl", async (real) => ({
 vi.mock("../map/basemap-style", () => ({ BasemapStyle: () => null, loadTerrain: () => {}, loadTilt: () => {} }));
 vi.mock("@/hooks/use-resolved-theme", () => ({ useResolvedTheme: () => "dark" }));
 vi.mock("@/lib/own-map/switch", async (real) => ({ ...(await real<object>()), ownMapOn: () => false }));
+const code = vi.hoisted(() => ({ asked: 0, late: false }));
+vi.mock("./radar-map-code", () => ({ radarMap: () => (code.asked++, code.late ? new Promise(() => {}) : Promise.resolve(() => null)) }));
 vi.mock("@/hooks/use-drawn", () => ({ useDrawn: () => true }));
 afterEach(() => void vi.unstubAllGlobals());
 
@@ -64,4 +67,27 @@ it("has a flat picture before every map that opens flat, and before no other", a
 it("opens flat where the picture stood, also if somebody zoomed that in to where buildings stand", async () => {
   const at = { center: [-97.5, 35.4] as [number, number], zoom: 14, padding: { top: 0, right: 0, bottom: 0, left: 0 } };
   expect(await opens({ terrain3d: false, buildings3d: true }, 6, () => at)).toEqual({ picture: true, pitch: 0 });
+});
+
+it("starts the map's code before the page where no picture shows a warning first, and only there", async () => {
+  const satelliteMap = (on: boolean) => useAppStore.setState((s) => ({ radar: { ...s.radar, satelliteMap: on } }));
+  const asks = async (look: object) => {
+    useMapStyleStore.setState({ style: { ...DEFAULT_MAP_STYLE, ...look } });
+    code.asked = 0;
+    await mapBeforePage();
+    return code.asked;
+  };
+  expect(await asks({})).toBe(0);
+  expect(await asks({ buildings3d: true })).toBe(0);
+  expect(await asks({ terrain3d: true })).toBe(1);
+  satelliteMap(true);
+  expect(await asks({})).toBe(1);
+  // Its file may be a while: the page doesn't wait for that.
+  vi.useFakeTimers();
+  code.late = true;
+  const page = asks({});
+  await vi.advanceTimersByTimeAsync(900);
+  expect(await page).toBe(1);
+  vi.useRealTimers();
+  satelliteMap(false);
 });

@@ -2,14 +2,17 @@
 
 import { useMemo } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { preloadPart } from "@/hooks/use-part";
 import type { DressedStyle, NamedPlace } from "@/lib/map/dress";
 import { stands } from "@/lib/map/style";
 import { placeLabel, type StormMark } from "@/lib/map-marks";
 import { calmRotations, type CalmMap } from "@/lib/radar/calm";
 import { FAMILIES } from "@/lib/radar/products";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
+import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import type { Map as MlMap } from "maplibre-gl";
+import { radarMap } from "./radar-map-code";
 import type { RadarData } from "./use-radar-data";
 
 // What the radar's map and the picture before it (./stand-in) both have to say the same way.
@@ -51,6 +54,17 @@ export function useStandsIn(d: RadarData, zoom = openingZoom(d), broadcasting = 
   const { archived, radar } = d;
   const flat = !useMapStyleStore((s) => stands(s.style, zoom));
   return flat && !broadcasting && !archived && !radar.satelliteMap;
+}
+
+/** The page waits this long at most for the map's code when no picture will stand in. */
+const MAP_WITH_PAGE_MS = 900;
+/**
+ * Before the page is put together: without a picture the map is what shows a warning's outline, so its code starts first
+ * and both are drawn in one go. One after the other, the outline came half a second later on a slow phone.
+ */
+export async function mapBeforePage(): Promise<void> {
+  if (!stands(useMapStyleStore.getState().style, 0) && !useAppStore.getState().radar.satelliteMap) return;
+  await Promise.race([preloadPart(radarMap), new Promise((ok) => setTimeout(ok, MAP_WITH_PAGE_MS))]);
 }
 
 /** The place whose name the marker carries. */

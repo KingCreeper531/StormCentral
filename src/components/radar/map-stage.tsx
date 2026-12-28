@@ -7,6 +7,7 @@ import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useStreetKinds } from "@/hooks/use-street-kinds";
 import { dressStyle, type DressedStyle } from "@/lib/map/dress";
 import { FlatCamera, type Spot } from "@/lib/map/flat-camera";
+import { mapFirst } from "@/lib/early";
 import { loadStyle } from "@/lib/map/load-style";
 import type { NowcastMap } from "@/hooks/use-nowcast";
 import type { FramedMap } from "@/lib/map-framer";
@@ -69,6 +70,13 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
     const id = setTimeout(() => setNext(true), PICTURE_FIRST_MS);
     return () => clearTimeout(id);
   }, []);
+  // Without a picture the map is what shows a warning first: all the country's others would hold a slow phone up before it.
+  const mapThere = useRef(() => {});
+  useLayoutEffect(() => {
+    if (first) return;
+    mapFirst(new Promise<void>((ok) => (mapThere.current = ok)));
+    return () => mapThere.current();
+  }, [first]);
   const zoom = openingZoom(data);
   const begin = useRef({ center: [loc.lon, loc.lat] as [number, number], zoom, padding, onMap });
   useLayoutEffect(() => {
@@ -107,7 +115,10 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
   const onMade = useCallback((m: MadeMap | null) => (m ? setMade(m) : setOver(true)), []);
   // Also for a map that's tried again after the first couldn't start: it opens where the picture stood.
   const before = useMemo(() => camera && { state: camera.state, onMade: over ? undefined : onMade }, [over, camera, onMade]);
-  const end = useCallback(() => setOver(true), []);
+  const end = useCallback(() => {
+    mapThere.current();
+    setOver(true);
+  }, []);
   const mapMade = useCallback((map: MlMap) => onMap(map, !!before?.onMade), [onMap, before]);
   const marks = marksOf(data, opening);
   const arrows = useMemo(() => arrowsOf(marks), [marks]);
@@ -128,6 +139,7 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
   const [there, setThere] = useState(!first);
   const ready = useCallback(
     (map: MlMap) => {
+      mapThere.current();
       onReady(map);
       setThere(true);
     },
@@ -140,6 +152,7 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
       {next && (
         <LayerPart
           load={radarMap}
+          urgent
           props={{ ...props, onReady: ready, onMap: mapMade, before, onNoMap: end }}
           says={{ loading: t("Loading map"), failed: t(over ? "This couldn't be loaded. Check your connection." : "The map couldn't be loaded, this is only a picture of it. Check your connection."), card: "label pointer-events-none absolute top-[calc(var(--map-tools-top,12px)_+_2.25rem)] left-[var(--map-tools-left,10px)] z-[33] max-w-72 rounded-md bg-surface-2 px-2.5 py-1.5" }}
         />

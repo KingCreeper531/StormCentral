@@ -99,6 +99,8 @@ function movedView(map: MlMap, place: { lat: number; lon: number }, zoom: number
 
 const loadMove = () => import("../map/move-buttons").then((m) => m.MoveButtons);
 
+export { mapBeforePage } from "../radar/map-basics";
+
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
 const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[open]");
 
