@@ -4,7 +4,7 @@
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { getJson } from "@/lib/api/http";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
-import type { AlertsResponse, OutlookKind, OutlookResponse, ProductsResponse, ScansResponse } from "@/lib/api/types";
+import type { AlertsResponse, ProductsResponse, ScansResponse } from "@/lib/api/types";
 import type { FeedResponse, PostDto } from "@/lib/community";
 import type { TropicalResponse } from "@/lib/feeds/tropical";
 import { type BBox } from "@/lib/geo";
@@ -101,18 +101,6 @@ export function useRadarProducts(site: string | null) {
     enabled: !!site,
     staleTime: 10 * 60_000,
     retry: 1,
-  });
-}
-
-export function useOutlook(enabled: boolean, kind: OutlookKind = "categorical", day: 1 | 2 | 3 = 1) {
-  const { enabled: polling, refetchInterval } = usePoll("outlook");
-  return useQuery({
-    queryKey: qk.outlook(day, kind),
-    queryFn: ({ signal }) => getJson<OutlookResponse>(`/api/outlook?day=${day}&kind=${kind}`, { signal }),
-    enabled: enabled && polling,
-    refetchInterval,
-    staleTime: 10 * 60_000,
-    placeholderData: keepPreviousData,
   });
 }
 
