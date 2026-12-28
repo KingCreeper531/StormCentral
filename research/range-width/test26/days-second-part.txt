@@ -1,0 +1,4 @@
+faults over 60 degrees left out: 0
+cases 119767 places 104
+hi day 9 what came moved by -1, 0, 1 day: [4.9, 4.91, 5.18] WRONG: stop
+lo day 8 what came moved by -1, 0, 1 day: [3.93, 3.94, 4.37] WRONG: stop
