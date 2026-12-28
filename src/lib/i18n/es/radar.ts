@@ -878,6 +878,8 @@ export const RADAR: Record<string, string> = {
   "Lake Superior": "Lago Superior",
   "St. Lawrence River": "Río San Lorenzo",
   "{what} here now.": "{what} aquí ahora.",
+  "{what} here now, a pause soon (our estimate).": "{what} aquí ahora, pronto una pausa (estimación nuestra).",
+  "{what} here now, a pause in about {n} minutes (our estimate).": "{what} aquí ahora, una pausa en unos {n} minutos (estimación nuestra).",
   "{what} here now, about to end (our estimate).": "{what} aquí ahora, a punto de terminar (estimación nuestra).",
   "{what} here now, ending in about {n} minutes (our estimate).": "{what} aquí ahora, termina en unos {n} minutos (estimación nuestra).",
   "{what} {distance} {side}, moving toward you.": "{what} a {distance} {side}, viene hacia ti.",
