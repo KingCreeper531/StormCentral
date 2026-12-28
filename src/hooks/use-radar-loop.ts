@@ -326,6 +326,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const newestOnly = saves && !asked;
   const [ready, setReady] = useState<boolean[]>([]);
   const [failed, setFailed] = useState<boolean[]>([]);
+  /** The id of the frame nothing but errors came for. */
+  const [lostId, setLostId] = useState<string | null>(null);
   /** The id of the frame somebody has stepped to. */
   const [goingTo, setGoingTo] = useState<string | null>(null);
   const waits = useRef(new Set<string>());
@@ -499,6 +501,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const shade = look === "color" && last!.oldLook(oldAt!, now) !== "color" ? "gray" : look;
 
   const aim = going < 0 ? drawn.index : going;
+  // A new try takes "failed" back before anything has come, and the map is still empty: it's lost until a picture of it is in.
+  const aimed = shown[aim];
+  const lost = aimed && !ready[aim] && (failed[aim] || aimed.id === lostId) ? aimed : undefined;
+  if ((lost?.id ?? null) !== lostId) setLostId(lost?.id ?? null);
 
   return {
     frames: shown,
@@ -522,7 +528,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     playing: playing && !unavailable,
     newestOnly,
     going: named ? going : -1,
-    lost: failed[aim] ? shown[aim] : undefined,
+    lost,
     onWait,
     ready: named ? ready : NOT_READY,
     buffered: named ? ready.filter(Boolean).length : 0,

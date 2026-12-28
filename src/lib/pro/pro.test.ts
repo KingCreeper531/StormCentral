@@ -92,13 +92,19 @@ describe("products", () => {
   it("pairs one satellite image with each 10-minute slot of the loop", () => {
     const base = Date.UTC(2026, 9, 19, 18, 0);
     const loop = [0, 4, 8, 12, 16, 20].map((m) => base + m * 60_000);
-    const frames = satelliteFrames("sat-ir", "east", loop, 10, base);
+    const have = Array.from({ length: 30 }, (_, i) => base - 3 * 3_600_000 + i * 600_000);
+    const frames = satelliteFrames("sat-ir", "east", loop, 10, base, have);
     expect(frames.length).toBe(3);
     expect(frames.every((f) => f.tileUrl.includes("GOES-East_ABI_Band13_Clean_Infrared"))).toBe(true);
     // Each frame is stamped with the loop time it stands in for, so frameAt pairs it correctly.
     expect(frameAt(frames.map((f) => f.time), loop[5]!)).toBe(2);
     // RGB composites only exist for GOES-East.
-    expect(satelliteFrames("sat-airmass", "west", loop, 10, base)[0]!.tileUrl).toContain("GOES-East_ABI_Air_Mass");
+    expect(satelliteFrames("sat-airmass", "west", loop, 10, base, have)[0]!.tileUrl).toContain("GOES-East_ABI_Air_Mass");
+    // One NASA doesn't have isn't asked for: it would send an empty picture. The last before it stands in, with its own time.
+    const holed = satelliteFrames("sat-ir", "east", [loop[5]!], 10, base, have.filter((h) => h < base - 600_000));
+    expect(holed.map((f) => f.tileUrl.slice(-20))).toEqual(["2026-10-19T17:40:00Z"]);
+    expect(satelliteFrames("sat-ir", "east", loop, 10, base, [])).toEqual([]);
+    expect(satelliteFrames("sat-ir", "east", [], 3, base, have)).toHaveLength(3);
   });
 });
 

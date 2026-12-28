@@ -48,7 +48,7 @@ export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly =
     });
     mgr.current = m;
     return () => {
-      if (mapAlive(map)) m.destroy();
+      m.destroy(mapAlive(map));
       mgr.current = null;
       shown.current = null;
       done.current = new Set();

@@ -323,10 +323,18 @@ export class RadarLayerManager {
     for (const f of this.frames) this.safePaint(LAYER_PREFIX + f.id, "raster-resampling", crisp ? "nearest" : "linear");
   }
 
-  /** Remove every radar layer/source and detach listeners. */
-  destroy() {
+  /**
+   * Remove every radar layer/source and detach listeners. `mapAlive`: false when the map has gone already and took them
+   * along. It has to be called then too: the timers would go on for good, and keep the whole map in memory.
+   */
+  destroy(mapAlive = true) {
     if (this.destroyed) return;
+    this.destroyed = true;
+    if (this.resumeTimer) clearTimeout(this.resumeTimer);
+    if (this.slowTimer) clearTimeout(this.slowTimer);
+    if (this.leaving) clearTimeout(this.leaving.timer);
     drawnBy.get(this.map)?.delete(this);
+    if (!mapAlive) return;
     this.dropLeaving();
     for (const f of this.frames) this.removeFrame(f.id);
     if (this.sweeps && this.map.getLayer(this.sweeps.id)) this.map.removeLayer(this.sweeps.id);
@@ -339,9 +347,6 @@ export class RadarLayerManager {
     this.map.off("movestart", this.onMoveStart);
     this.map.off("moveend", this.onMoveEnd);
     this.map.off("render", this.onRender);
-    if (this.resumeTimer) clearTimeout(this.resumeTimer);
-    if (this.slowTimer) clearTimeout(this.slowTimer);
-    this.destroyed = true;
   }
 
   private addFrame(f: RadarFrame) {
