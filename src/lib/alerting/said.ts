@@ -46,24 +46,6 @@ export function surgeIn(a: Pick<WeatherAlert, "event" | "headline" | "descriptio
 }
 export const surgeSays = (s: { low?: string }) => (s.low ? "Water {low} to {high} feet above ground possible near the coast." : "Water up to {high} feet above ground possible near the coast.");
 
-/** What a hurricane's bulletin tells people to do, by its own sentences, the first that is in it: to leave counts for as long as it's said at all. */
-const TELLS = [
-  /\b(?:leave|evacuate)(?: immediately)? if (?:an )?evacuation orders? (?:are|is|have been|has been) (?:given|issued)/i,
-  /(?:^|[.,;:*-] ?)it(?:'s| is)(?: now)? too late to (?:leave|evacuate)/i,
-  /\bmove to (?:an )?upper floors?\b/i,
-  /\bdo not venture outside|\bremain sheltered|\bevacuations should be complete|\bnow is the time to shelter from [^.]*wind/i,
-];
-
-/** Which of `TELLS` a hurricane's or a storm surge's bulletin has, from 1; 0 for none, and for any other alert. A push message has only this number ("q"). */
-export const tellsIn = (a: Pick<WeatherAlert, "event" | "description">): number =>
-  /^(?:Storm Surge|Hurricane|Typhoon) Warning$/.test(a.event) ? TELLS.findIndex((re) => re.test(oneLine(a.description))) + 1 : 0;
-
-/** By that number, a sentence it is read from again. */
-export const TOLD_TO = ["", "Leave if evacuation orders are given.", "It is too late to leave.", "Move to upper floors.", "Remain sheltered."];
-
-/** By that number, what a notification says. Where the bulletin says neither, or its text isn't here, neither do we. */
-export const DO_SO = ["Do what officials tell you.", "Leave now if you are told to.", "Shelter now: it's too late to leave.", "Stay inside, away from windows. If water comes in, go to a higher floor.", "Shelter inside, away from windows and water."] as const;
-
 /** The bulletin's own line of what's coming; "" when it has none. One for several products has a sentence for each: "For the Coastal Flood Warning, ...". */
 export function whatIn(description: string, event: string): string {
   const text = oneLine(description);

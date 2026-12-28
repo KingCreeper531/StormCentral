@@ -19,7 +19,7 @@ export const OWN_ADVICE: readonly [RegExp, ...string[]][] = [
   [/(snow squall|dust storm) warning/i, "Stay off the roads now"],
   [/tsunami warning/i, "Get away from the shore now"],
   [/tsunami advisory/i, "Stay out of the water and away from beaches and waterways."],
-  [/(storm surge|hurricane|typhoon) warning/i, "Leave now if you are told to"],
+  [/(storm surge|hurricane|typhoon) warning/i, "Do what officials tell you"],
   [/evacuation|shelter in place|civil|nuclear|radiological|hazardous materials|law enforcement|^fire warning/i, "Follow local officials now"],
   [/small craft|gale|^storm w|hurricane force|hazardous seas|freezing spray|brisk wind|lake wind/i, "Stay in harbor, or head for one, and wear a life jacket."],
   [/ watch$/i, "Stay informed and be ready to act if a warning is issued."],
@@ -41,7 +41,7 @@ export const OWN_ADVICE: readonly [RegExp, ...string[]][] = [
   [/avalanche/i, "Stay off steep snow slopes, and off the ground below them."],
 ];
 
-type Of = Pick<WeatherAlert, "event" | "tags" | "source" | "severity" | "category">;
+type Of = Pick<WeatherAlert, "event" | "tags" | "source" | "severity" | "category"> & Partial<Pick<WeatherAlert, "description" | "sent">>;
 
 /** "Refúgiate ahora."; "" in English, for other countries' alerts, and where nothing here fits. */
 export function ownLine(a: Of, t: Translator): string {
