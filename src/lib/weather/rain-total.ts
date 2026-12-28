@@ -74,7 +74,9 @@ export function rainTotal(f: Forecast, say: Say, end: number | null, { flood, wa
   // Also after a dry hour or two: whoever reads "mostly light" leaves the car where it is.
   const pours = precip.slice(next, next + AFTER).some((x, i) => (x ?? 0) >= MAY_BE_HEAVY || harms(f, next + i));
   const careful = wary || missed || flood != null;
-  const harm = list.some((i) => harms(f, i));
+  // Also what falls now by a report nearby, which the forecast's hours don't have.
+  const { falls, code } = f.current;
+  const harm = list.some((i) => harms(f, i)) || (!!falls && code != null && (isStorm(code) || isIce(code)));
   const warmest = Math.max(...list.map((i) => temp[i] ?? 99));
   const most = Math.max(...hours.map((h) => h.rate));
   const force = forceWords(most >= HEAVY || !hours.some((h) => h.heavy) ? most : MAY_BE_HEAVY, careful || harm || pours, warmest);

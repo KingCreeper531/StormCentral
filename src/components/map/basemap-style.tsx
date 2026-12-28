@@ -18,6 +18,7 @@ import { COUNTY_OVER_ZOOM } from "@/lib/map/street-lines";
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { untilThere } from "@/lib/until-there";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { GrayRadar } from "../radar/gray-radar";
 import { later } from "../ui/later";
 import { DEM_SHADE, elevationSource, HILLSHADE } from "./elevation-protocol";
 import { mapAlive, SLOTS, useMapContext } from "./map-context";
@@ -111,8 +112,9 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   const shade = style.hillshade;
   const terrain = allow3d && style.terrain3d;
   const own = groundOf({ satellite, land: style.land, dark });
-  // In 3D the ground of a dark map has colors of its own, unless the person picked one.
-  const relief = terrain && own === "dark" && !style.land;
+  // In 3D the ground of a dark map has colors of its own, unless the person picked one; none beside old radar in gray, as theirs are grays.
+  const [grayRadar, setGrayRadar] = useState(false);
+  const relief = terrain && own === "dark" && !style.land && !grayRadar;
   const ground = relief ? "relief" : own;
   // The layer stays while only its strength or colours change.
   // On a map that opens in 3D it waits for the ground: without that, its tiles would come as fine out to the horizon.
@@ -189,6 +191,7 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   return (
     <>
       {allow3d && tilts(style) && <TiltLayer style={style} />}
+      {terrain && <GrayRadar tell={setGrayRadar} />}
       {terrain && <Terrain3dLayer exaggeration={style.exaggeration} relief={relief} onGround={setGrounded} />}
       {allow3d && style.buildings3d && <Buildings3dLayer terrain={terrain} />}
     </>

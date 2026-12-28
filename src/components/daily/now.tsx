@@ -55,6 +55,9 @@ export function SavedNote({ f, now, className }: Props) {
   );
 }
 
+/** The word for now where nothing beside it says that an airport nearby has nothing of it: then it's the forecast's, above all under a warning. */
+const wordAlone = ({ code, reported }: Forecast["current"]) => describeCode(reported?.instead ?? code).label;
+
 const B = ({ children }: { children: React.ReactNode }) => <b className="font-semibold text-ink tabular">{children}</b>;
 
 /** Now, beside the hours under a storm map: the temperature, what it's like, and the figures of the day. */
@@ -74,7 +77,7 @@ export function NowBlock({ f, now, className }: Props) {
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <p className="display-num -ml-[0.3125rem] text-[5rem] leading-[4.125rem] font-semibold tracking-[-0.055em] whitespace-nowrap text-ink tabular">{fmt.temp(c.temp)}</p>
         <div className="min-w-0 pb-px">
-          <p className="text-lg leading-[1.4375rem] font-[650] tracking-[-0.01em] text-ink">{t(describeCode(c.code).label)}</p>
+          <p className="text-lg leading-[1.4375rem] font-[650] tracking-[-0.01em] text-ink">{t(wordAlone(c))}</p>
           {c.feelsLike != null && <p className="leading-5">{rich(t("Feels like {temp}"), { temp: <B>{fmt.temp(c.feelsLike)}</B> })}</p>}
         </div>
       </div>
@@ -104,7 +107,7 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
   const say = useSay(now);
   const c = f.current;
   const d = todayIndex(f, now);
-  const sky = t(describeCode(c.code).label);
+  const sky = t(wordAlone(c));
   const feels = c.feelsLike == null ? null : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) });
   const low = fmt.temp(f.daily.tMin[d]);
   const line = rainAndTonight(f, say) ?? tonightLow(f, say);

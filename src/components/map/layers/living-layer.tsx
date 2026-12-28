@@ -24,6 +24,7 @@ import { weatherOf, weatherPicture } from "@/lib/living/weather";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { NOT_THERE, useLivingStore } from "@/store/living-store";
 import { basemapSource } from "../basemap-places";
+import { GrayRadar } from "../../radar/gray-radar";
 import type { RadarData } from "../../radar/use-radar-data";
 import { PanelBoundary } from "../../ui/panel-boundary";
 import { mapAlive, SLOTS, useMapContext } from "../map-context";
@@ -84,7 +85,7 @@ interface Props {
   cells: readonly StormCell[];
   /** Radar pictures are on the map. */
   radar: boolean;
-  /** They show something whose neutral color is a gray (velocity and the like): snow, city lights and hills in the light would pass for it. */
+  /** They show something whose neutral color is a gray (velocity and the like), or old rain in gray: snow, city lights and hills in the light would pass for it. */
   grays: boolean;
   /** Something see-through lies over the whole map (a model's field, waves, the snow map): the ground under it is plain. */
   field: boolean;
@@ -95,11 +96,13 @@ export function LivingLayer({ d }: { d: RadarData }) {
   const { satellite } = useMapContext();
   // Every tracked storm, whatever signs are on.
   const { cells } = useLiveCells(true);
+  const [grayRadar, setGrayRadar] = useState(false);
   // Under a radar picture of another day today's ground would be wrong.
   if (satellite || d.archived) return null;
   return (
     <PanelBoundary name="living-layer">
-      <Living alerts={d.alerts.map} drawn={d.alerts.drawn} cells={cells} radar={radar} grays={d.product.family !== "reflectivity"} field={d.layers.modelField !== "off" || d.layers.showWaves || d.radar.snow !== "off"} timeZone={d.timeZone} />
+      <GrayRadar tell={setGrayRadar} />
+      <Living alerts={d.alerts.map} drawn={d.alerts.drawn} cells={cells} radar={radar} grays={grayRadar || d.product.family !== "reflectivity"} field={d.layers.modelField !== "off" || d.layers.showWaves || d.radar.snow !== "off"} timeZone={d.timeZone} />
     </PanelBoundary>
   );
 }

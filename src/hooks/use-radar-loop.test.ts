@@ -404,3 +404,11 @@ it("leaves a weak line to the scan on screen: our estimate's pictures come after
   await status(() => false);
   expect(world.later).toBe(true);
 });
+
+it("waits for no picture on a weak line where none can come: without a map the words are all there is", async () => {
+  world.draws = false;
+  world.weak = true;
+  await reload();
+  await pass(5_000);
+  expect(loop.busy).toBe(false);
+});

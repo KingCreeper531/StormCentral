@@ -48,14 +48,14 @@ it("isn't told by another zone's clock in the first seconds, and doesn't wait lo
 it("doesn't say what falls now from a picture that's six minutes old once there's no connection for a newer one", async () => {
   const now = Date.parse("2026-12-25T14:00:00Z");
   read = { here: { kind: "rain", dbz: 35 }, coming: null, nearest: null, over: null, strongIn: null, heavierIn: null };
-  const said = async (min: number, offline: boolean) => {
+  const said = async (min: number, offline: boolean, unavailable: RadarLoop["unavailable"] = null) => {
     vi.useFakeTimers({ now });
     const root = createRoot(barePage());
     vi.stubGlobal("fetch", () => new Promise(() => {}));
     useAppStore.setState({ location: { ...DEFAULT_LOCATION, source: "search" }, hydrated: true });
     const client = new QueryClient();
     const frames = [15 + min, min].map((ago) => ({ id: `scan-${ago}`, time: now - ago * 60_000, tileUrl: "https://noaa.test/{bbox-epsg-3857}", maxzoom: 7 }));
-    const loop = { source: "noaa", area: "conus", frames, liveCount: 2, ready: [true, true], unavailable: null, offline } as unknown as RadarLoop;
+    const loop = { source: "noaa", area: "conus", frames, liveCount: 2, ready: [true, true], unavailable, offline } as unknown as RadarLoop;
     let words: ReadingSaid | null = null;
     const Page = () => ((words = useRadarReading(loop, false)), null);
     await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(Page))));
@@ -66,4 +66,6 @@ it("doesn't say what falls now from a picture that's six minutes old once there'
     return (words as ReadingSaid | null)?.meaning;
   };
   expect([await said(5, true), await said(8, true), await said(8, false), await said(21, false)].map((m) => m === "old")).toEqual([false, true, false, true]);
+  // Without a map the loop has no pictures to call the last ones there were.
+  expect([await said(5, false, "offline"), await said(8, false, "offline")].map((m) => m === "old")).toEqual([false, true]);
 });

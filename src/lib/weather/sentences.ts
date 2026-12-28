@@ -704,8 +704,8 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const force = intensityOf(q[peak]!.mm);
   const own = first != null && !turns && !heavy(q[peak]!.mm) && (force === "light" || !/^Light|drizzle/i.test(describeCode(word).label));
   const what = t(own ? describeCode(word!).label : FORCE[falls][force]);
-  // Its beginning is in doubt, not how hard it comes.
-  if (a > 0 && !ice && falls !== "freezing" && mayFallNow(f)) return { title: what, starts: null, over: null, overSentence: null };
+  // Its beginning is in doubt, not how hard it comes; or, where an airport nearby has nothing of it, whether it falls at all.
+  if (!ice && falls !== "freezing" && (a > 0 ? mayFallNow(f) : f.current.reported?.instead)) return { title: what, starts: null, over: null, overSentence: null };
   const time = (ms: number) => atHour(tz, ms, t);
   // A pause of a quarter or two isn't an end either. The heavy part's end is its own.
   const toEnd = b === q.length - 1 || (!isHeavy && goesOn(f, to));
