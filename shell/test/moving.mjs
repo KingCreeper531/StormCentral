@@ -61,5 +61,5 @@ a = await start({ program, data: dir, env: { STORM_ASK: "no" }, args: ["--hidden
 check(await until(async () => /TELL (Please choose your place again|Vuelve a elegir tu lugar)/.test(a.said()), (t) => t, 60), "it says that the place has to be chosen again", a.said().slice(-500));
 check((await a.windows()).main?.visible, "on a window that's there to be seen");
 await a.quit();
-rmSync(path.dirname(dir), { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+a.forget();
 process.exit(failures() ? 1 : 0);

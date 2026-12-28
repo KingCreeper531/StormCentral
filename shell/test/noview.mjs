@@ -5,7 +5,7 @@
  *   node shell/test/noview.mjs <old installer.exe> <new installer.exe>
  */
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { check, failures, until, wait } from "./lib.mjs";
 
@@ -31,13 +31,14 @@ if (has()) {
   process.exit(0);
 }
 
-const hosts = "C:\\Windows\\System32\\drivers\\etc\\hosts", before = readFileSync(hosts, "utf8");
-appendFileSync(hosts, "\r\n0.0.0.0 go.microsoft.com\r\n");
-spawnSync("ipconfig", ["/flushdns"]);
+// This one program gets no network.
+const rule = "name=storm-noview";
+spawnSync("netsh", ["advfirewall", "set", "allprofiles", "state", "on"]);
+spawnSync("netsh", ["advfirewall", "firewall", "add", "rule", rule, "dir=out", "action=block", `program=${next}`]);
 let r = spawnSync(next, ["--updated", "/S"], { stdio: "ignore" });
 check(r.status === 2 && isElectron() && existsSync(exe), "without WebView2 and without a way to get it the Electron app stays", [r.status, log().split("\n").slice(-4)]);
-writeFileSync(hosts, before);
-spawnSync("ipconfig", ["/flushdns"]);
+spawnSync("netsh", ["advfirewall", "firewall", "delete", "rule", rule]);
+spawnSync("taskkill", ["/F", "/T", "/IM", "StormCentral.exe"]);
 
 const t = Date.now();
 r = spawnSync(next, ["--updated", "/S"], { stdio: "ignore" });

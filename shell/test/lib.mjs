@@ -108,7 +108,8 @@ export async function start({ program, site: at, data, args = [], env = {} }) {
       if (ended === null) child.kill("SIGKILL");
       return ended;
     },
-    forget: () => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }),
+    /** The web view's helpers can hold a file a little longer than the app. */
+    forget: () => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch { /* it's a temporary folder */ } },
     /** @param {string} name @param {string} text */
     put: (name, text) => writeFileSync(path.join(dir, name), text),
   };

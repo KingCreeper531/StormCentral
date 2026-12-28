@@ -6,7 +6,7 @@
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { check, failures, until, wait } from "./lib.mjs";
@@ -106,9 +106,9 @@ async function take() {
   p?.close();
 }
 
-// The browser writes its storage down a few seconds later; ending the app before would lose the place in any app.
-await wait(8000);
-p.close();
+// Its browser writes its storage down late: ended the hard way (speed) it would lose the place by itself.
+void p.send("Browser.close");
+await until(async () => Number(running()), (n) => n === 0, 20);
 console.log(`## Electron: ${await speed(9333, "--remote-debugging-port=9333")}`);
 p = await page(9333);
 if (!p) process.exit(1);
@@ -121,8 +121,8 @@ ps("$w = New-Object -ComObject WScript.Shell; if ($w.AppActivate('Storm Central'
 await wait(6000);
 check(isElectron() && existsSync(exe), "the old app is where it was");
 check(Number(running()) > 0, "and runs again");
-spawnSync("taskkill", ["/F", "/IM", "StormCentral.exe"]);
 spawnSync("taskkill", ["/F", "/IM", path.basename(broken)]);
+spawnSync("taskkill", ["/F", "/IM", "StormCentral.exe"]);
 await wait(2000);
 
 console.log("\nThe real one");
@@ -197,6 +197,21 @@ check(existsSync(path.join(roaming, "settings.json")), "settings stay for the ne
 
 console.log("\nOn a PC that never had it");
 check(spawnSync(newer, ["/S"], { stdio: "ignore" }).status === 0 && existsSync(exe) && links.every(existsSync), "it's installed, with shortcuts");
+
+console.log("\nSomebody runs the new installer while the Electron app is in the tray");
+spawnSync(exe, ["--uninstall", "/S"], { stdio: "ignore" });
+await until(async () => existsSync(dir), (is) => !is, 30);
+for (const d of [roaming, path.join(local, "StormCentral")]) rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+check(spawnSync(old, ["/S"], { stdio: "ignore" }).status === 0 && isElectron(), "the Electron app is there again");
+start("--hidden", "--remote-debugging-port=9333");
+p = await page(9333);
+await wait(20_000);
+await p?.say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.location = ${JSON.stringify(place)}; s.state.placeAsked = true; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); localStorage.setItem("stormcentral:note", "just now"); })()`);
+p?.close();
+check(spawnSync(next, ["/S", "--force-run"], { stdio: "ignore" }).status === 0 && !isElectron(), "it goes in", log().split("\n").slice(-5));
+p = await page(9444);
+check((await p?.say(`localStorage.getItem("stormcentral:note")`)) === "just now", "even what was changed a moment before comes along");
+p?.close();
 server.close();
 console.log(failures() ? `\n${failures()} failed` : "\nAll of it works.");
 process.exit(failures() ? 1 : 0);

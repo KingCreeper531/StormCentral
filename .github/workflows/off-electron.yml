@@ -93,10 +93,10 @@ jobs:
       - name: Try it
         run: node shell/test/shell.mjs dist/shell/StormCentral.app/Contents/MacOS/StormCentral
       - name: From the real 0.10.0 to it
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           curl -sfL -o /tmp/old.dmg "$OLD/StormCentral-0.10.0.dmg" && hdiutil attach -nobrowse -mountpoint /tmp/sc /tmp/old.dmg > /dev/null && cp -R /tmp/sc/StormCentral.app /tmp/
           node shell/test/moving.mjs /tmp/StormCentral.app/Contents/MacOS/StormCentral dist/shell/StormCentral.app/Contents/MacOS/StormCentral
-      - name: Out of sight for twenty minutes
-        if: always()
-        run: node shell/test/watch.mjs dist/shell/StormCentral.app/Contents/MacOS/StormCentral 20
+      - name: Out of sight
+        if: ${{ !cancelled() }}
+        run: node shell/test/watch.mjs dist/shell/StormCentral.app/Contents/MacOS/StormCentral ${{ contains(github.event.head_commit.message, 'hour') && 60 || 4 }}

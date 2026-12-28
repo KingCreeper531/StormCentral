@@ -100,6 +100,29 @@ fn running(dir: &Path) -> Vec<Handle> {
     all
 }
 
+/// Asks the Electron app to quit as Windows does at sign-out: closing its window would only put it in the tray. It writes its
+/// browser's storage down when it quits, and that can be a minute behind (Chromium saves its writes up): ended the hard way,
+/// a place somebody has just chosen wouldn't come along.
+fn ask_to_quit(dir: &Path) {
+    use windows::{Win32::{Foundation::{HWND, LPARAM, WPARAM}, System::Threading::GetProcessId, UI::WindowsAndMessaging::{EnumWindows, GetWindowThreadProcessId, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_CLOSE, WM_QUERYENDSESSION}}, core::BOOL};
+    unsafe extern "system" fn each(w: HWND, all: LPARAM) -> BOOL {
+        unsafe { (*(all.0 as *mut Vec<HWND>)).push(w) };
+        true.into()
+    }
+    let processes = running(dir);
+    let ids: Vec<u32> = processes.iter().map(|p| unsafe { GetProcessId(p.0) }).collect();
+    let mut windows: Vec<HWND> = vec![];
+    unsafe {
+        let _ = EnumWindows(Some(each), LPARAM(&mut windows as *mut _ as isize));
+        windows.retain(|w| { let mut id = 0; GetWindowThreadProcessId(*w, Some(&mut id)); ids.contains(&id) });
+        for what in [WM_QUERYENDSESSION, WM_CLOSE] {
+            for w in &windows {
+                SendMessageTimeoutW(*w, what, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 3000, None);
+            }
+        }
+    }
+}
+
 /// Waits for the app to end; one that doesn't in time is ended.
 fn stop(dir: &Path, patience: Duration) {
     let end = Instant::now() + patience;
@@ -198,7 +221,15 @@ pub fn install(program: &[u8], version: &str, log: &Log) -> Result<(), Trouble> 
     if !old && f.dir.join(PROGRAM).exists() && !running(&f.dir).is_empty() {
         let _ = Command::new(f.dir.join(PROGRAM)).arg("--quit").status();
     }
-    stop(&f.dir, Duration::from_secs(if old { 8 } else { 15 }));
+    if old {
+        // Its updater has it quitting already.
+        let end = Instant::now() + Duration::from_secs(4);
+        while Instant::now() < end && !running(&f.dir).is_empty() {
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        ask_to_quit(&f.dir);
+    }
+    stop(&f.dir, Duration::from_secs(15));
     if let Ok(k) = CURRENT_USER.create(RUN_ONCE) {
         let _ = k.set_string("StormCentral", format!("cmd.exe {}", mend_line(&f)));
     }
