@@ -7,6 +7,7 @@ import { inEffect, type Out } from "../../world/in-effect";
 import type { WorldSource } from "../../world/sources";
 import type { CountryRead } from "../../world/types";
 import { kids, readXml, textOf, unescape, type Node } from "../../world/xml";
+import { gatherJapan, newJapan, type JapanMemory } from "./japan";
 import { unzip } from "./zip";
 
 export interface Got {
@@ -21,6 +22,8 @@ export interface Memory {
   tries: Map<string, { n: number; at: number }>;
   /** and of a list: what it said, and when it was changed. */
   lists: Map<string, { body: Buffer; tag: string | null }>;
+  /** Japan's alone. */
+  japan?: JapanMemory;
 }
 export const newMemory = (): Memory => ({ files: new Map(), tries: new Map(), lists: new Map() });
 
@@ -69,6 +72,7 @@ const text = (b: Buffer) => new TextDecoder("utf-8").decode(b);
 
 /** Throws when the source's list can't be had whole: what was known before then stays, with its age. */
 export async function gather(source: WorldSource, memory: Memory, now: number, how: Ask = ask): Promise<Got> {
+  if (source.feed.kind === "jma") return gatherJapan(source, source.feed, (memory.japan ??= newJapan()), now, how);
   const get = async (url: string, most: number): Promise<Buffer> => {
     const before = memory.lists.get(url);
     const got = await how(url, most, before?.tag ?? null);

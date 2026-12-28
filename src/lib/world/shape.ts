@@ -4,8 +4,8 @@
  */
 import type { PolygonalGeometry } from "../geo";
 
-type Point = [lon: number, lat: number];
-type Ring = Point[];
+export type Point = [lon: number, lat: number];
+export type Ring = Point[];
 /** [west, south, east, north] */
 export type Bounds = readonly [number, number, number, number];
 
@@ -122,22 +122,28 @@ export function shapeOf(polygons: readonly string[], circles: readonly string[],
     const ring = ringOf(t);
     return ring ? [ring] : [];
   });
-  const shapes = outer.flatMap((ring) => {
-    const out = rounded(simpler(ring, TOLERANCE));
+  const drawn = shapeFrom(outer, inner);
+  return { ...drawn, bad: bad + drawn.bad };
+}
+
+/** The same from rings, closed ones. `bad`: too small to be drawn. */
+export function shapeFrom(outer: readonly Ring[], inner: readonly Ring[], tolerance = TOLERANCE): { geometry: PolygonalGeometry | null; exact: Exact; bad: number } {
+  const shapes = outer.map((ring) => {
+    const out = rounded(simpler(ring, tolerance));
     // One that is lost at this size is there all the same for whoever is in it.
-    return [{ ring, rings: out ? [out] : [], holes: [] as Ring[] }];
+    return { ring, rings: out ? [out] : [], holes: [] as Ring[] };
   });
   for (const hole of inner) {
     // Of the smallest that holds it: an island in a hole is another polygon. One that belongs to none is left out: too large is the better mistake.
     const of = shapes.filter(({ ring }) => inside(hole[0]!, ring)).sort((a, b) => areaOf(a.ring) - areaOf(b.ring))[0];
     if (!of) continue;
     of.holes.push(hole);
-    const out = rounded(simpler(hole, TOLERANCE));
+    const out = rounded(simpler(hole, tolerance));
     if (out && of.rings.length) of.rings.push(out);
   }
   const exact: Exact = shapes.map((x) => [x.ring, ...x.holes].map((r) => Float32Array.from(r.flat())));
   const drawn = shapes.filter((x) => x.rings.length);
-  bad += shapes.length - drawn.length;
+  const bad = shapes.length - drawn.length;
   return { geometry: !drawn.length ? null : drawn.length === 1 ? { type: "Polygon", coordinates: drawn[0]!.rings } : { type: "MultiPolygon", coordinates: drawn.map((x) => x.rings) }, exact, bad };
 }
 

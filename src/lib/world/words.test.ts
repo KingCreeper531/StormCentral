@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n/core";
 import type { WorldWarning } from "./types";
-import { asksOf, DANGER_WARNING, leadsWith, levelOf, tellsText, titleOf, whenOf } from "./words";
+import { asksOf, DANGER_WARNING, leadsWith, levelOf, shortTells, tellsText, titleOf, whenOf } from "./words";
 
 const [en, es] = [translator("en"), translator("es")];
 const NOW = Date.parse("2026-12-28T20:00:00Z");
@@ -33,5 +33,12 @@ describe("words for other countries' warnings", () => {
     expect(say({ is: "quiet", asOf: NOW, newestAt: null })).toContain("doesn't mean there are no warnings");
     expect(say({ is: "old", asOf: NOW - 3_600_000 })).toContain("There may be newer ones");
     expect(say({ is: "silent" })).toBe("We can't get the warnings of X right now.");
+  });
+  it("the map's key names a list that is old, missing or not whole, and is quiet about the others", () => {
+    const say = (tells: Parameters<typeof shortTells>[0]["tells"], t = en) => shortTells({ tells }, NOW, t);
+    expect(say({ is: "old", asOf: NOW - 3 * 3_600_000 })).toBe("list from 3 hr ago");
+    expect(say({ is: "silent" }, es)).toBe("sin lista por ahora");
+    expect(say({ is: "partial", asOf: NOW, unread: true, undrawn: true })).toBe("some couldn't be read");
+    expect(say({ is: "whole", asOf: NOW })).toBeNull();
   });
 });

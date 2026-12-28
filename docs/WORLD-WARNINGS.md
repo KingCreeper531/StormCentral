@@ -1,6 +1,6 @@
 # Official warnings of every country
 
-Shown: Germany, Norway, Finland, Iceland, Algeria, Botswana, Mexico, Costa Rica, Ecuador, Chile and New Zealand. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Uruguay, Jamaica, Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini and Cameroon. Every source that was looked at, with its terms: `research/world-warnings/SOURCES.md`.
+Shown: Germany, Norway, Finland, Iceland, Algeria, Botswana, Mexico, Costa Rica, Ecuador, Chile, New Zealand and Japan. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Uruguay, Jamaica, Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini and Cameroon. Every source that was looked at, with its terms: `research/world-warnings/SOURCES.md`.
 
 ## Apart from the US and Canada
 
@@ -15,6 +15,17 @@ Germany was on the map before this, by a rank next to the NWS's (`parseDwd` in `
 3. **Read in a process of its own** (`server/world/helper.ts`) with a limit on memory, less claim to the processor than the app, and an end when it takes too long. (Node's limit on a thread's memory didn't hold when it was tried.) Whatever a file does there, the app and the US and Canadian warnings go on. The CAP reader looks for the tags it knows, as Canada's does, and never expands an entity from a file, so an XML bomb is only text. A file with a DOCTYPE is refused.
 4. **Kept or left out:** only status Actual, scope Public. Cancel and Update take away what their references name, also when that comes later; what has expired goes, by the corrected time (`true-time.ts`). One without an end stays only while the issuer's list names it; where that list also keeps what's over, for 48 hours. An end before the beginning is said to be unclear, never corrected. A message marked as a test that withdraws a real one leaves that one standing, with "It may have been withdrawn". AllClear isn't a warning.
 5. **Areas:** see below. Thinned once for the map, and sent in packs that never change (`hazard-packs.ts`).
+
+## Japan
+
+Not CAP but its own XML (`lib/world/jma.ts`, `server/world/japan.ts`). Its lists name files, and each file is how things stand for one danger at one of 58 offices, town by town: the newest one of each counts, and what it doesn't name is over. The kinds are VPWW55 to 61, new since May 2026; the older VPWW53 and 54 don't know the fourth level (危険警報) and end around 2028.
+
+- At the start, and after more than some ten hours without a look, the list of the last week is read (3.8 MB, only looked through for addresses), and some 200 files. After that the short list every three minutes, and what's new in it. A warning whose last file is older than a week would be missed right after a start: on Dec 28, 2026 there was none.
+- A file that can't be had or read leaves what was known, and the country counts as "partial" until it's there. A drill (訓練) or a test (試験) is passed over. One taken back (取消) leaves the last with "It may have been withdrawn" until the next file. No real one of these three was seen yet: their tests are real files with that one word changed.
+- Names in English and Spanish are the agency's own, from its dictionary, and so are the towns' in English. Its sentence is there in Japanese only. No times of an end: it gives none.
+- Shapes: the agency's outlines of the towns, thinned to 150 m, and those of one warning put together without the borders between them (`scripts/japan-areas.mjs`, `server/world/japan-areas.ts`). When it splits a town, the script has to run again; until then that part is told as one we can't draw.
+- Colors as on its own page for other languages. Its danger warnings and emergency warnings lead a place's page.
+- Not here: warnings of rivers (指定河川洪水予報), tsunamis and volcanoes, which are other files.
 
 ## Two kinds of area
 
@@ -46,7 +57,7 @@ The danger, the level, how sure, how soon and what to do come from codes, in our
 
 ## Levels
 
-Each country's own color and word. Only where its entry has a rule (`leadsFrom`: Germany's red and violet) does a warning stand first on a place's page, in the issuer's words. New Zealand's keep their own headline as the title (`ownTitle`), for it sends watches too. Within a country its own order sorts; between countries at a border, the time does. No danger from abroad leads a page as "take cover now" by our own judgment.
+Each country's own color and word. Only where its entry has a rule (`leadsFrom`: Germany's red and violet, Japan's danger and emergency warnings) does a warning stand first on a place's page, in the issuer's words. New Zealand's and Japan's keep their own names as titles (`ownTitle`), for they send watches and advisories too. Within a country its own order sorts; between countries at a border, the time does. No danger from abroad leads a page as "take cover now" by our own judgment.
 
 ## Notifications
 
@@ -67,6 +78,8 @@ None. The settings say so for each saved place abroad. A country gets them after
 **Ecuador, Costa Rica and Botswana, Dec 28, 2026, 20:56 UTC**, with the WMO's Severe Weather Information Centre, not with the services' own pages: 7 of 7, 1 of 1 and 2 of 2, with the same ends. Areas and levels weren't compared (they send no level). The 12 others had none out in either, which proves nothing yet: they stay hidden until one has.
 
 **Mexico, Chile, Algeria, New Zealand, Iceland and Finland, Dec 28, 2026, 21:05 to 21:10 UTC**, with the same: Mexico 1 of 1, Chile 8 of 8, Algeria 23 of 23, New Zealand 1 of 1, Iceland 1 of 1, Finland 4 of 4, by id. Mexico's second one, with an end in August that is a mistake, and two of Finland's six for the sea aren't in the WMO's list; they are in the service's own.
+
+**Japan, Dec 28, 2026, 22:01 UTC**, not with the agency's page (www.jma.go.jp wasn't reachable), but with its other, older bulletins (VPWW54), which it still sends beside the new ones and which we don't use: 1,026 of 1,026 pairs of town and advisory, and no other. And by place: of the 1,805 towns' middles, each asked for all 11 kinds, 1,026 lay in our shapes and 18,829 outside, all as those bulletins say. Everything out that evening was an advisory. The higher levels were only read from files of the days before (heavy snow, snowstorm, high waves, and a storm surge at Nemuro through levels 2, 3, 4 and its end); none of the fifth.
 
 After a change to `src/lib/world` or `gather.ts` the reader has to be built anew: `node scripts/build-world-worker.mjs` (`npm ci` does it, `next build` doesn't).
 

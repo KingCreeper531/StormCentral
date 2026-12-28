@@ -21,8 +21,8 @@ export interface WorldSource {
   /** Credit line, as its terms want it, and the license. */
   credit: string;
   license: { name: string; url: string | null };
-  /** One file with all that is in effect, or a list of files, each loaded once. */
-  feed: { kind: "zip"; url: string } | { kind: "list"; urls: readonly string[] };
+  /** One file with all that is in effect, or a list of files, each loaded once; or Japan's own kind (server/world/japan.ts): its lists of the last hours and the last week, and where its files are. */
+  feed: { kind: "zip"; url: string } | { kind: "list"; urls: readonly string[] } | { kind: "jma"; url: string; week: string; files: string };
   /** "in-effect": the list has only what holds now, so what isn't in it any more is over. "sent": it has what was sent lately, over or not. */
   lists: "in-effect" | "sent";
   /** How often it's asked, and from when on what we have counts as old. */
@@ -203,6 +203,22 @@ export const SOURCES: readonly WorldSource[] = [
   list("NZ", "https://alerts.metservice.com/cap/atom", "Pacific/Auckland", "MetService", "https://www.metservice.com/warnings/home", [165, -48.5, 180, -33], "2026-12-28", { level: colorWord, ownTitle: true, leavesOut: "Warnings for the sea aren't in its list. We don't have them." }),
   list("FI", "https://alerts.fmi.fi/cap/feed/rss_en-GB.rss", "Europe/Helsinki", "Finnish Meteorological Institute", "https://en.ilmatieteenlaitos.fi/warnings", [16, 57.5, 33, 71], "2026-12-28", { countries: ["FI", "AX"], lists: "in-effect", quietDays: null, level: colorWord }),
   list("IS", "https://api.vedur.is/cap/v1/capbroker/active/feed/met", "Atlantic/Reykjavik", "Icelandic Meteorological Office", "https://en.vedur.is/alerts", [-40, 58, 0, 71], "2026-12-28", { level: colorWord, clearsFalsely: true }),
+  {
+    ...list("JP", "", "Asia/Tokyo", "Japan Meteorological Agency", "https://www.jma.go.jp/bosai/warning/", [122, 20, 154, 46], "2026-12-28"),
+    // Outlines thinned and put together by us, which its terms want said.
+    credit: "Japan Meteorological Agency (outlines edited)",
+    license: { name: "PDL 1.0", url: "https://www.digital.go.jp/resources/open_data/public_data_license_v1.0" },
+    feed: { kind: "jma", url: "https://www.data.jma.go.jp/developer/xml/feed/extra.xml", week: "https://www.data.jma.go.jp/developer/xml/feed/extra_l.xml", files: "https://www.data.jma.go.jp/developer/xml/data/" },
+    lists: "in-effect",
+    everyMs: 3 * MIN,
+    // Some office writes every few minutes, day and night.
+    quietDays: 1,
+    level: () => null,
+    ownTitle: true,
+    // 危険警報, "everyone out of dangerous places", and 特別警報, once in decades.
+    leadsFrom: 3,
+    leavesOut: "Warnings of rivers, tsunamis and volcanoes are in other lists. We don't have them.",
+  },
   meteoalarm("AD", "andorra", "Europe/Andorra", "Servei Meteorològic Nacional d'Andorra", "https://www.meteo.ad/alertes", [1, 42, 2.2, 43]),
   meteoalarm("AT", "austria", "Europe/Vienna", "GeoSphere Austria", "https://www.geosphere.at/", [9, 46, 17.6, 49.5]),
   meteoalarm("BE", "belgium", "Europe/Brussels", "Institut Royal Météorologique / Koninklijk Meteorologisch Instituut", "https://www.meteo.be/", [1.5, 49, 7, 52.5]),

@@ -112,3 +112,20 @@ export function tellsText({ tells, issuer }: Pick<WorldSourceNow, "tells" | "iss
       return t("Warnings of {issuer}, by its list from {ago}.", { issuer, ago: agoInText(tells.asOf, now, t) });
   }
 }
+
+/** The same in a few words, to go after the country's name in the map's key: only what an empty map would keep to itself. */
+export function shortTells({ tells }: Pick<WorldSourceNow, "tells">, now: number, t: Translator): string | null {
+  switch (tells.is) {
+    case "without":
+    case "silent":
+      return t("no list right now");
+    case "old":
+      return t("list from {ago}", { ago: agoInText(tells.asOf, now, t) });
+    case "quiet":
+      return t("nothing new for a long time");
+    case "partial":
+      return tells.unread ? t("some couldn't be read") : t("some can't be placed on the map");
+    case "whole":
+      return null;
+  }
+}
