@@ -7,7 +7,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
 import { useT } from "@/lib/i18n/use-t";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
-import { calledOut, townTime } from "@/lib/path-words";
+import { calledOut, townTime } from "@/lib/path-towns";
 import { samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
 import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
 import { withArticle } from "@/lib/weather/say-time";

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SyncedSettings } from "./settings";
 import { disableSync, enableSync } from "./client";
-import { syncOnFor, useSyncStatus } from "./on";
+import { syncOnFor } from "./on";
+import { useSyncStatus } from "./status";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -72,7 +73,7 @@ describe("two devices of one account", () => {
     hold();
     vi.resetModules();
     const sync = await import("./client");
-    const { useSyncStatus: status } = await import("./on");
+    const { useSyncStatus: status } = await import("./status");
     const { useAlertsStore: alerts } = await import("@/store/alerts-store");
     const { useAppStore: app } = await import("@/store/app-store");
     await Promise.all([alerts.persist.rehydrate(), app.persist.rehydrate()]);

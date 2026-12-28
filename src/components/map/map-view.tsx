@@ -21,11 +21,22 @@ import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
-import { PluginLayers } from "./layers/plugin-layers";
+import type { AddonsParts } from "@/store/addons-store";
+import { ADDONS } from "@/store/late";
+import { useFrom, useLate } from "@/store/late-store";
+import { usePart } from "@/hooks/use-part";
 import { dropStill, endStill, layStill, stillOf } from "./map-still";
 import { loadOwnMap } from "./own-map-code";
 
 export { SLOTS };
+
+const loadPluginLayers = () => import("./layers/plugin-layers").then((m) => m.PluginLayers);
+/** The layers of the plugins somebody has. Their code comes with the first plugin. */
+function Plugins() {
+  const some = useFrom(useLate<AddonsParts>(ADDONS)?.store, (s) => s.plugins.length > 0, false);
+  const { Part } = usePart(loadPluginLayers, some);
+  return Part ? <Part /> : null;
+}
 
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
 const BASEMAP_KEY = process.env.NEXT_PUBLIC_CARTO_KEY;
@@ -494,7 +505,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       {early && opening?.(early.map, early.dressed)}
       {ctx.map && <BasemapStyle allow3d={allow3d && interactive} restyle={restyle} />}
       {ctx.map && children}
-      {ctx.map && interactive && <PluginLayers />}
+      {ctx.map && interactive && <Plugins />}
     </Ctx.Provider>
   );
 }
