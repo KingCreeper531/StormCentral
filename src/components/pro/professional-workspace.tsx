@@ -569,7 +569,7 @@ export function ProfessionalWorkspace({
     if (activeAlert)
       // Storm-based NWS warnings carry IBW tags; everything else (watches, advisories, discussions, other countries) gets the plain text.
       return !activeAlert.area && !activeAlert.lean && (activeAlert.source ?? "nws") === "nws" ? (
-        <IbwInspector alert={activeAlert} onClose={() => setSelectedAlert(null)} />
+        <IbwInspector alert={activeAlert} at={now} timeZone={timeZone} onClose={() => setSelectedAlert(null)} />
       ) : (
         <AlertDetail alert={activeAlert} own={placeWarned.isOwn(activeAlert.id)} now={now} timeZone={timeZone} onClose={() => setSelectedAlert(null)} className="p-3" />
       );
