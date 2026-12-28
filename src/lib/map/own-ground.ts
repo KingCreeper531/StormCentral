@@ -51,7 +51,7 @@ export function groundFile(z: number, x: number, y: number): string {
 
 /** So long without an answer, and the free source is asked instead. */
 export const TOO_LONG_MS = 2500;
-/** So many failures in a row, and ours isn't asked any more until the page is opened again. */
+/** So many failures one after another, and ours isn't asked any more until the page is opened again. */
 const FAILURES = 3;
 const LISTS = 40;
 
@@ -65,6 +65,7 @@ export class OwnGround {
   private note: Promise<GroundNote | null> | null = null;
   private readonly files = new Map<string, Promise<File>>();
   private failures = 0;
+  private failedAt = -Infinity;
 
   constructor(
     private readonly setup: {
@@ -72,6 +73,7 @@ export class OwnGround {
       fetch: (url: string, init?: RequestInit) => Promise<Response>;
       unzip: (data: Uint8Array) => Promise<Uint8Array>;
       wait?: (ms: number) => Promise<void>;
+      now?: () => number;
     },
   ) {}
 
@@ -86,13 +88,22 @@ export class OwnGround {
       return got;
     } catch (err) {
       if (signal.aborted) throw err;
-      this.failures++;
+      // A map asks for a dozen at once: a busy moment that holds them all up is one failure, not a dozen.
+      const now = (this.setup.now ?? Date.now)();
+      if (now - this.failedAt >= TOO_LONG_MS) {
+        this.failures++;
+        this.failedAt = now;
+      }
       return null;
     }
   }
 
   private async look(z: number, x: number, y: number, signal: AbortSignal): Promise<Uint8Array | "flat" | null> {
-    const note = await (this.note ??= this.ask());
+    this.note ??= this.ask().catch((err) => {
+      this.note = null; // Asked again with the next tile.
+      throw err;
+    });
+    const note = await this.note;
     if (!note) {
       this.failures = FAILURES;
       return null;

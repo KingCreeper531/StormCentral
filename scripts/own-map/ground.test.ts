@@ -41,10 +41,12 @@ function setup() {
 }
 const reader = (files: Map<string, Uint8Array>) => {
   const asked: string[] = [];
+  let clock = 0;
   const own = new OwnGround({
     base: "https://own.example",
     unzip: async (b) => new Uint8Array(gunzipSync(b)),
     wait: () => new Promise(() => {}),
+    now: () => (clock += 3000),
     fetch: async (url, init) => {
       asked.push(url.replace("https://own.example/", ""));
       const f = files.get(url.replace("https://own.example/", ""));
@@ -116,5 +118,14 @@ describe("our own ground in the app", () => {
     const broken = reader(files);
     for (let i = 0; i < 5; i++) expect(await broken.get(12, 952 + (i % 4), 1604)).toBeNull();
     expect(broken.asked.filter((u) => u.endsWith("238-401.bin"))).toHaveLength(3);
+  });
+  it("counts a busy moment that holds up many tiles as one failure", async () => {
+    let now = 0;
+    let asked = 0;
+    const own = new OwnGround({ base: "", unzip: async (b) => b, wait: async () => {}, now: () => now, fetch: () => (asked++, new Promise(() => {})) });
+    const dozen = () => Promise.all(Array.from({ length: 12 }, (_, i) => own.tile(12, 850 + i, 1550, new AbortController().signal)));
+    for (let burst = 0; burst < 3; burst++, now += 3000) expect(await dozen()).toEqual(Array(12).fill(null));
+    expect(asked).toBe(1);
+    expect((own as unknown as { failures: number }).failures).toBe(3);
   });
 });
