@@ -108,6 +108,9 @@ describe("a river gauge as a post", () => {
     expect(s.forecast.join(" ")).toMatch(/24\.0\u00a0ft\. It was forecast for .* nothing since .* major flooding/);
     // Also an hour and a half after a level that still counts as new.
     expect(gaugePost(g, flow([[-1.5, 15]], [[-1, 24], [6, 16]]), NOW)!.crest).toMatchObject({ feet: 24, past: true }); // prettier-ignore
+    // For the hour it measured, the gauge has answered.
+    const same = say(gaugePost(g, flow([[-0.5, 16.2]], [[-0.5, 17.3], [5.5, 14]]), NOW)!, how()); // prettier-ignore
+    expect([same.short, ...same.forecast].join(" ")).not.toMatch(/was forecast|17\.3/);
     // A gauge that speaks knows better.
     expect(gaugePost(g, flow([[0, 15]], [[-1, 24], [6, 16]]), NOW)!.crest?.feet).toBe(16); // prettier-ignore
   });

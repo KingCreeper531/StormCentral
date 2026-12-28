@@ -11,13 +11,13 @@ describe("links", () => {
       .filter((f) => f.endsWith(".tsx") && f !== path.join("components", "ui", "link.tsx"))
       // Professional Mode's panels are only open while somebody uses them.
       .filter((f) => !f.startsWith(path.join("components", "pro")))
-      // Our own link would cost Daily's first load 14 bytes it doesn't have where a warning's card is shared with it (the
-      // gauge's post): there Next's is fine as long as each says that nothing is fetched ahead.
-      .filter((f) => {
-        const text = readFileSync(path.join(SRC, f), "utf8");
-        return text.includes('from "next/link"') && text.split("<Link ").length !== text.split("<Link prefetch={false} ").length;
-      });
-    expect(own).toEqual([]);
+      .filter((f) => readFileSync(path.join(SRC, f), "utf8").includes('from "next/link"'));
+    // A warning's card: our own link there would cost Daily's first load 14 bytes it doesn't have. Next's own, and nothing fetched ahead.
+    const card = path.join("components", "radar", "alert-detail.tsx");
+    expect(own).toEqual([card]);
+    const links = readFileSync(path.join(SRC, card), "utf8").split(/<Link\b/).slice(1);
+    expect(links.length).toBeGreaterThan(0);
+    for (const l of links) expect(l).toMatch(/^\s+prefetch=\{false\}\s/);
   });
 
   it("get only the main screens ready ahead, and any page once someone reaches for it", () => {

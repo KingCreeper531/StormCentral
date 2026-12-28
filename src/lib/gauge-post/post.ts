@@ -35,7 +35,7 @@ export interface GaugePost extends Omit<GaugeFacts, "last" | "forecast" | "calle
   /** The last measured height on the gauge, in feet. Null: none from the last day. */
   now: (Point & { old: boolean; level: Level | null }) | null;
   /**
-   * The highest point in the official forecast from the last measurement on: one that has just passed may have come
+   * The highest point in the official forecast after the last measurement: one that has just passed may have come
    * without anybody knowing yet (`past`). `made`: null when NOAA doesn't say.
    */
   crest: (Point & { made: number | null; past: boolean; stillHigh: boolean; level: Level | null }) | null;
@@ -142,11 +142,11 @@ export function postAt({ last, forecast, called, said, ...g }: GaugeFacts, today
   const theirs = called.now && last && Math.abs(called.now.time - last.time) <= (g.stages.length ? HOUR / 4 : 2 * HOUR) ? called.now.level : null;
   const now = last && today - last.time <= GONE ? { ...last, old, level: worse(stageAt(g, last.feet), theirs) } : null;
 
-  // From the last measurement on, however new: what was forecast for the time since may have come.
-  const from = last ? Math.min(last.time, today) : -Infinity;
+  // What was forecast for the time since the last measurement may have come, however new that is. For its own hour the gauge has answered.
+  const since = last?.time ?? -Infinity;
   const all = forecast?.points ?? [];
   // One that ended more than a day ago is no forecast, whatever the gauge does.
-  const ahead = (all.at(-1)?.time ?? -Infinity) < (old ? today - GONE : today) ? [] : all.filter((p) => p.time >= from);
+  const ahead = (all.at(-1)?.time ?? -Infinity) < (old ? today - GONE : today) ? [] : all.filter((p) => p.time > since);
   const top = ahead.reduce<Point | null>((a, p) => (!a || p.feet > a.feet ? p : a), null);
   const crest = top && {
     ...top,
