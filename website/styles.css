@@ -2676,7 +2676,8 @@ section[tabindex="-1"]:focus-visible {
   margin-top: 32px;
   color: var(--ink);
 }
-.one-text a {
+.one-text a,
+.one-pair a {
   color: var(--accent);
   text-underline-offset: 3px;
 }

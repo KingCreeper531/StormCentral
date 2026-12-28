@@ -21,8 +21,9 @@ for (const box of document.querySelectorAll(".turn")) {
     const away = Math.min(degrees, 360 - degrees);
     // Where the photo's sky fits only the photo's own side, one step beside it already has a sky we made.
     const ours = box.dataset.sky === "ours";
-    const near = ours ? "Close to the side in the photo, but the sky and the cloud are a guess" : "Close to the side in the photo";
-    const words = away === 0 ? "The side in the photo" : away <= 15 ? near : "A guess: the photo doesn't show this side";
+    const source = box.dataset.from ?? "photo";
+    const near = ours ? `Close to the side in the ${source}, but the sky and the cloud are a guess` : `Close to the side in the ${source}`;
+    const words = away === 0 ? `The side in the ${source}` : away <= 15 ? near : `A guess: the ${source} doesn't show this side`;
     side.classList.toggle("seen", away === 0 || (away <= 15 && !ours));
     if (side.textContent !== words) side.textContent = words;
     slide.setAttribute("aria-valuetext", `${degrees} degrees. ${words}`);
