@@ -5,6 +5,7 @@ import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
 import { atStorm, warnedAt } from "@/lib/storm-course";
+import { isFlooding } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
 import { cellOnlyRain } from "@/lib/storms-near";
 import { whereToLook } from "@/lib/where-to-look";
@@ -48,7 +49,7 @@ export function SelectionBody({
       return (
         <>
           {!d.archived && <LoopStands />}
-          <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={reports.reports.length || d.none.lsr ? reports : undefined} own={d.alerts.ranked.some((r) => r.inside && r.alert.id === a.alert.id)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />
+          <AlertDetail alert={a.alert} {...common} flooding={isFlooding(d.alerts.ranked.filter((r) => r.inside).map((r) => r.alert))} timeZone={d.warningZone} reports={reports.reports.length || d.none.lsr ? reports : undefined} own={d.alerts.ranked.some((r) => r.inside && r.alert.id === a.alert.id)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />
         </>
       );
     }

@@ -272,6 +272,12 @@ export const OPENING: Record<string, string> = {
   "Be ready to act": "Prepárate para actuar",
   "Read the full text": "Lee el texto completo",
 
+  // ─── own-advice.ts, with those above and below ─────────────────────────────
+  "Stay in harbor, or head for one, and wear a life jacket.": "Quédate en el puerto o ve a uno, y ponte el chaleco salvavidas.",
+  "Stay out of the water, or swim only where there's a lifeguard.": "No entres al agua, o nada solo donde haya salvavidas.",
+  "Don't light any fire outside: it could spread fast.": "No enciendas fuego al aire libre: podría extenderse rápido.",
+  "Stay off steep snow slopes, and off the ground below them.": "No pases por laderas nevadas empinadas ni por debajo de ellas.",
+
   // ─── warning-advice.ts: short instructions ─────────────────────────────────
   "Go to a basement or an inside room on the lowest floor of a sturdy building. Stay away from windows.":
     "Ve a un sótano o a un cuarto interior en el piso más bajo de un edificio sólido. Aléjate de las ventanas.",

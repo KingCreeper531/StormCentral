@@ -9,6 +9,7 @@ import { withoutCodes } from "@/lib/alert-text";
 import { whatOf } from "@/lib/alert-what";
 import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
+import { ownWords } from "@/lib/own-advice";
 import { inEnglish } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
 import { getJson } from "@/lib/api/http";
@@ -165,6 +166,7 @@ export function AlertDetail({
   onClose,
   hideTitle = false,
   whole = false,
+  flooding = false,
   className,
   timeZone,
   reports,
@@ -184,6 +186,8 @@ export function AlertDetail({
   onClose?: () => void;
   hideTitle?: boolean;
   whole?: boolean;
+  /** Water that rises fast is among the place's warnings (lib/warning-advice `isFlooding`). */
+  flooding?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -219,6 +223,8 @@ export function AlertDetail({
   const rivers = useRivers([a]);
   const event = withRiver(alertName(t.lang, a), a, t);
   const flood = floodMeaning(a, now, t);
+  // Its own text is English: what to do stands above it in ours.
+  const ours = over || replaced ? "" : ownWords(a, flooding, t);
   // What is happening stands right under the times, in the agency's words, unless the river's own line says it.
   const happening = useMemo(() => whatOf(text, a.event, a.source, a.tags), [text, a.event, a.source, a.tags]);
   const what = !flood && !over && !replaced ? happening : null;
@@ -274,6 +280,13 @@ export function AlertDetail({
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
       {flood && !over && !replaced && <p className="mt-2 text-sm leading-[1.375rem] font-medium text-ink">{flood}</p>}
+
+      {ours && (
+        <div className="mt-2">
+          <p className="text-sm leading-[1.375rem] font-medium text-ink">{ours}</p>
+          <p className="mt-0.5 text-xs text-ink-2">{t("This is general safety advice, not part of the warning.")}</p>
+        </div>
+      )}
 
       {what && (
         <div className="mt-2">
