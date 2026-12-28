@@ -52,6 +52,8 @@ function HeaderTransport({ timeZone, brief = false }: { timeZone?: PlaceZone; br
 const LARGE_TEXT = "(max-width: 13.5rem), (max-height: 13.5rem)";
 /** The sheet's one line at rest: a row to press (min-h-14). */
 const PEEK_LINE = 56;
+/** The sheet at rest, handle and all, when its line would only repeat the slab over the map. */
+const FOLDED = 44;
 /** What the sheet takes at rest until it has measured itself. It must be right at the usual text size, or the sheet and the time bar above it jump. */
 export const sheetAtRest = (coarse: boolean) => PEEK_LINE + HANDLE + (coarse ? TOUCH_HANDLE_EXTRA : 0);
 
@@ -98,7 +100,24 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     [peekRef],
   );
   const showDetail = detail && !tabsInFront;
-  const peek = (
+  const folded = !large && !barCovered && repeatsSlab(d, opening, detail);
+  const peek = folded ? (
+    // Beside the handle, which a press on the rest of the row stands in for.
+    <div {...FIXED_WARNING_LINE} onClick={() => onOpen()} style={{ height: FOLDED, marginTop: -handle }} className="flex justify-end pr-2">
+      <button
+        type="button"
+        aria-label={t("Radar & layers")}
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpen("radar");
+        }}
+        className="relative flex min-h-11 items-center gap-2 rounded-[9px] px-3 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface-3"
+      >
+        <Layers className="size-[20px]" aria-hidden />
+        {t("Layers")}
+      </button>
+    </div>
+  ) : (
     <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 [--spacing:4px] pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
       {/* Two of them are taller than the words with large text: they stand up beside the handle, which is in the middle. */}
@@ -132,7 +151,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       detent={detent}
       onDetentChange={onDetent}
       ariaLabel={t("Warnings and radar layers")}
-      peekHeight={(peekH || PEEK_LINE) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
+      peekHeight={(folded ? FOLDED : (peekH || PEEK_LINE) + handle) - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
       header={detent === "peek" ? peek : open}
       onLayout={onLayout}
       // At rest the time bar ends close above: its slider keeps its whole height, and the word "Now" can be pressed.
@@ -157,6 +176,12 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     </Sheet>
   );
 }
+
+/** The one line at rest would say what the slab over the map says, warning and count: then the map has the room. Not with the play button in it, nor with large text, whose slab says less. */
+const repeatsSlab = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) => {
+  const lead = opening.opening.warning?.alert.id;
+  return !!lead && !detail && !d.archived && !stormsLead(d, opening, detail) && d.alerts.ranked[0]?.alert.id === lead;
+};
 
 /** The sheet at rest gives the storms' times. Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that. */
 const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) =>
