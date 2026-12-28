@@ -13,7 +13,7 @@
  */
 import type { Theme } from "../theme";
 import type { Need } from "../needs";
-import { SATELLITE_MAP_LABELS, satelliteMapPlan } from "../radar/satellite-map";
+import { PHOTO_ENDS, PHOTO_GROUND, SATELLITE_MAP_LABELS, satelliteMapPlan } from "../radar/satellite-map";
 
 export type BasemapId = "auto" | "dark" | "light" | "streets";
 export const BASEMAPS: readonly BasemapId[] = ["auto", "dark", "light", "streets"];
@@ -397,6 +397,8 @@ const OVER_PHOTOS = [12, 13.5] as const;
 /** How much of a road still shows over the pictures close in; a color somebody picked has to be told apart. */
 const SEE_THROUGH = { roadsMajor: 0.3, roadsMinor: 0.18 } as const;
 const PICKED = 1.7;
+/** Once the pictures give way, a road shows so many times as much. */
+const PAST_PHOTOS = 2.2;
 
 const isZoom = (x: unknown) => Array.isArray(x) && x[0] === "zoom";
 
@@ -437,7 +439,8 @@ function roadOverPhotos(layer: BaseLayer, group: "roadsMajor" | "roadsMinor", co
   const see = SEE_THROUGH[group] * (picked ? PICKED : 1);
   const own = layer.paint?.["line-opacity"];
   const fillFrom = roleOf(layer.id) === "fill" ? Infinity : (byId.get(fillIdOf(layer.id))?.minzoom ?? 0);
-  const stops: [number, number][] = fillFrom === Infinity ? [[to, see]] : fillFrom <= to ? [[to, 0]] : [[to, see], [fillFrom - 0.01, see], [fillFrom, 0]];
+  const past: [number, number][] = [[PHOTO_ENDS[0], see], [PHOTO_ENDS[1], Math.min(1, Math.round(see * PAST_PHOTOS * 100) / 100)]];
+  const stops: [number, number][] = fillFrom === Infinity ? [[to, see], ...past] : fillFrom <= to ? [[to, 0]] : [[to, see], [fillFrom - 0.01, see], [fillFrom, 0]];
   return {
     "line-color": thenCloseIn(color, "#000000", [[to, picked ?? "#ffffff"]]) ?? color,
     "line-opacity": thenCloseIn(own, 1, stops) ?? thenCloseIn(1, 1, stops),
@@ -468,6 +471,8 @@ export interface OpsContext {
   dark: boolean;
   /** The satellite map is under everything: area fills hidden, labels white with a dark halo. */
   satellite: boolean;
+  /** The county lines are drawn over the radar (./street-lines): then not here too. */
+  countiesOver?: boolean;
 }
 
 const LINE_DEFAULT_WIDTH = 1;
@@ -516,10 +521,10 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
     const layout: Record<string, unknown> = {};
     const paint: Record<string, unknown> = {};
     const original = (layer.layout?.visibility as string | undefined) ?? "visible";
-    layout.visibility = original === "none" || satHidden || !shown(group, s) ? "none" : "visible";
+    layout.visibility = original === "none" || satHidden || !shown(group, s) || (group === "counties" && ctx.countiesOver) ? "none" : "visible";
 
     const p = layer.paint ?? {};
-    if (group === "land") paint["background-color"] = s.land ?? (ctx.dark ? DARK_LAND : p["background-color"]);
+    if (group === "land") paint["background-color"] = ctx.satellite ? PHOTO_GROUND : s.land ?? (ctx.dark ? DARK_LAND : p["background-color"]);
     if (group === "water") paint["fill-color"] = s.water ?? (ctx.dark ? DARK_WATER : p["fill-color"]);
     if (group === "waterways" && s.water) paint["line-color"] = s.water;
     else if (group === "waterways") paint["line-color"] = p["line-color"];
@@ -543,6 +548,8 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
     if (layer.type === "symbol") {
       layout["text-size"] = scaleSize(layer.layout?.["text-size"], s.labelSize, TEXT_DEFAULT_SIZE);
       for (const [prop, value] of Object.entries(SATELLITE_MAP_LABELS)) paint[prop] = ctx.satellite ? value : p[prop];
+      // The names of water and places close in: over a photo as over the rain.
+      if (ctx.satellite && (group === "waterLabels" || group === "poiLabels")) Object.assign(paint, NAME_ON_LINE.photo);
       if (group === "roadLabels" && s.streetLines) Object.assign(paint, NAME_ON_LINE[ctx.satellite ? "photo" : ctx.dark ? "dark" : "light"]);
     }
     const filter = group === "states" ? statesWhenZoomedOut(layer.filter) : layer.filter;
@@ -559,7 +566,7 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
 export function placeNamesOfOurOwn(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsContext, font: string[]): { before: string | undefined; layers: Record<string, unknown>[] } | null {
   const pois = layers.filter((l) => l["source-layer"] === "pois" && l.source);
   if (!s.poiLabels || !pois.length || pois.some((l) => filterValues(l.filter, "kind").includes("aerodrome"))) return null;
-  const label = (id: string, kind: string, minzoom: number, extra: unknown[]) => ({
+  const label = (id: string, kind: string, minzoom: number, extra: unknown[], smaller = 0) => ({
     id,
     type: "symbol",
     source: pois[0]!.source,
@@ -569,17 +576,18 @@ export function placeNamesOfOurOwn(layers: readonly BaseLayer[], s: MapStyle, ct
     layout: {
       "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
       "text-font": font,
-      "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10.5 * s.labelSize, 14, 12.5 * s.labelSize],
+      "text-size": ["interpolate", ["linear"], ["zoom"], 10, (10.5 - smaller) * s.labelSize, 14, (12.5 - smaller) * s.labelSize],
       "text-max-width": 8,
       "text-padding": 6,
     },
-    paint: ctx.satellite ? { ...SATELLITE_MAP_LABELS } : { "text-color": ctx.dark ? "#a3adbd" : "#566072", "text-halo-color": ctx.dark ? "#0b0e14" : "#ffffff", "text-halo-width": 1.2 },
+    paint: { ...NAME_ON_LINE[ctx.satellite ? "photo" : ctx.dark ? "dark" : "light"] },
   });
   return {
     before: layers.find((l) => l.type === "symbol")?.id,
     layers: [
       label("own-airports", "aerodrome", 10, [["any", ["has", "iata"], [">=", ["zoom"], 12]]]),
-      label("own-peaks", "peak", 11, []),
+      // A rock in Central Park is one too: smaller than any district.
+      label("own-peaks", "peak", 11, [], 1.5),
     ],
   };
 }
