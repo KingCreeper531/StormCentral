@@ -19,9 +19,10 @@ live, frozen, day, *h = sys.argv[1:]
 lo, hi = (float(x) for x in h) if h else (0, 24)
 with open(os.path.join(HERE, "../tornado-together/version-2/levels.json")) as f:
     LEVELS = json.load(f)
+# Sorted as judge.table sorts, because judge.marks answers with row numbers of that order.
 b = dt.datetime.fromisoformat(day + "T12:00+00:00").timestamp()
 a, f = pd.read_parquet(live), pd.read_csv(frozen, dtype={"day": str, "id": str})
-a, f = (q[(q.day == day) & (q.t >= b + lo * 3600) & (q.t < b + hi * 3600)].sort_values("t", kind="stable").reset_index(drop=True) for q in (a, f))
+a, f = (q[(q.day == day) & (q.t >= b + lo * 3600) & (q.t < b + hi * 3600)].sort_values(["t", "score", "id"], ascending=[True, False, True], kind="stable").reset_index(drop=True) for q in (a, f))
 
 
 def pairs(x, y, km=0.3, seconds=1.5):

@@ -5,7 +5,7 @@ Path 2 as it would run by itself: every four minutes one step of NOAA's grids, a
 
 Its own process, because path 2 and path 1 were frozen with different versions of files that have the same names. All sums are made by the
 frozen files in ../tornado-together/version-2/path-2; here is only what is known when.
-- A step's six grids are waited for until each has the file expected for its time, at most WAIT_S after the step. Then the older ones have to do.
+- A step's six grids are waited for until each has the file expected for its time, at most WAIT_S after the step, or until a newer grid of its kind is there (then the expected one was left out). Then the older ones have to do.
 - The day's places so far are linked anew each time by places.py, and only the newest step's rows go on to the weather model's air and the models.
 - Nothing is on a disk but in /dev/shm, and of a day only what the next step needs.
 """
@@ -26,7 +26,7 @@ V2 = os.path.join(HERE, "..", "tornado-together", "version-2")
 CODE = os.path.join(V2, "path-2", "tornado-early")
 sys.path.insert(0, CODE)
 TRIM = ctypes.CDLL("libc.so.6").malloc_trim
-WAIT_S = 300  # the six grids come at most 2 minutes after their time
+WAIT_S = 360  # the grids come within 2 minutes; on 2023-03-31 they took a slower way for hours: 312 to 324 s
 
 
 def score_py():
@@ -109,8 +109,11 @@ class Early:
         for f in self.F.FIELDS:
             have = [x for x in self.store.files[f] if x[1] <= now and self.t - 200 < x[0] <= self.t + 59]
             out[f] = max(have) if have else None
-            whole &= bool(have) and out[f][0] > self.t - 61
             up = max(up, out[f][1] if have else 0)
+            if not have or out[f][0] <= self.t - 61:
+                newer = [x[1] for x in self.store.files[f] if x[1] <= now and x[0] > self.t + 59]
+                whole &= bool(newer)
+                up = max(up, min(newer, default=0))
         if whole:
             return out, up
         return (out, self.t + WAIT_S) if now >= self.t + WAIT_S else None
@@ -121,7 +124,7 @@ class Early:
         while self.t < self.b + 86400:
             ups = []
             for f in self.F.FIELDS:
-                x = [x[1] for x in self.store.files[f] if self.t - 61 < x[0] <= self.t + 59]
+                x = [x[1] for x in self.store.files[f] if x[0] > self.t - 61]  # the expected one or a newer one
                 ups.append(min(x) if x else self.t + WAIT_S)
             out.append(min(max(ups), self.t + WAIT_S))
             self.t += self.F.STEP
