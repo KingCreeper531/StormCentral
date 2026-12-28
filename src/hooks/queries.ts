@@ -72,8 +72,8 @@ export const qk = {
   floodGauges: (p: LatLon, radiusKm: number) => ["floodGauges", r1(p.lat), r1(p.lon), radiusKm] as const,
   forecasterNotes: (p: LatLon) => ["forecasterNotes", r2(p.lat), r2(p.lon)] as const,
   forecastRecord: (p: LatLon) => ["forecast-record", r1(p.lat), r1(p.lon)] as const,
-  climate: (p: LatLon) => ["climate", Math.round(p.lat * 4) / 4, Math.round(p.lon * 4) / 4] as const,
-  wildfires: (p: LatLon) => ["wildfires", Math.round(p.lat * 4) / 4, Math.round(p.lon * 4) / 4] as const,
+  climate: (p: LatLon) => ["climate", q4(p.lat), q4(p.lon)] as const,
+  wildfires: (p: LatLon) => ["wildfires", q4(p.lat), q4(p.lon)] as const,
   session: ["session"] as const,
   spotterWarnings: ["spotterWarnings"] as const,
   chasers: ["chasers"] as const,
@@ -98,7 +98,7 @@ export function usePoll(feed: Feed) {
   const mode = useContext(PollAs) ?? open;
   const hydrated = useAppStore((s) => s.hydrated);
   const interval = pollFor(feed, mode);
-  return { enabled: hydrated && interval !== false, refetchInterval: interval === false ? undefined : interval };
+  return { enabled: hydrated && interval !== false, refetchInterval: interval || undefined };
 }
 
 export function useForecast() {
@@ -132,7 +132,7 @@ export function useAirQuality(force = false) {
     queryFn: ({ signal }) => fetchAirQuality(loc.lat, loc.lon, signal),
     enabled: hydrated && (enabled || force),
     // As the forecast: after a failed load, again every minute.
-    refetchInterval: (q) => (q.state.status === "error" ? 60_000 : (refetchInterval ?? false)),
+    refetchInterval: (q) => (q.state.status === "error" ? 60_000 : refetchInterval),
     staleTime: 15 * 60_000,
     placeholderData: keepSameArea(loc),
   });
@@ -256,23 +256,45 @@ export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | u
   return lastKnown(last ? [...answers, last] : answers, loc, own?.data && { ...own.data, asked: loc, at: knownAt(own) });
 }
 
+/** The weather service has this long to answer for the place itself; most of the time it does. */
+const EARLY_MS = 400;
+/**
+ * Our server's own copy of the country's storm-based warnings, which it always has ready, while the weather service is
+ * slow to answer for the place. It can only say that there's a warning: that this list has none for the place says
+ * nothing (an old one, or one of the archive's, isn't used at all), and once the place's own answer is here, that alone
+ * counts. The country's list above comes from the weather service too, and is slow in the same moments.
+ */
+export const useEarlyWarnings = (loc: LatLon, enabled: boolean) =>
+  useQuery({
+    // Another key once it isn't needed: that forgets the answer, and breaks off a question still waiting its turn.
+    queryKey: ["early", enabled && loc.lat, loc.lon],
+    queryFn: async ({ signal }) => {
+      await new Promise((r) => setTimeout(r, EARLY_MS));
+      const list: AlertsResponse = await (await fetch("/api/alerts?scope=national", { signal })).json();
+      return !list.old && !list.from && list.alerts;
+    },
+    enabled: enabled && !IS_STATIC_BUNDLE,
+  }).data;
+
 /** An answer for the whole country, as the newest that is known of it. */
 export const takeNational = (client: QueryClient) => (answer: AlertsResponse) => {
   hearAnswer(answer);
   return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
 };
 
+const nationalQuery = (client: QueryClient) => ({
+  queryKey: qk.nationalAlerts,
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const take = takeNational(client);
+    return take(await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000, helpings: { part: (late: AlertsResponse) => void client.setQueryData(qk.nationalAlerts, take(late)) } }));
+  },
+});
+
 export function useNationalAlerts(force = false) {
   const hydrated = useAppStore((s) => s.hydrated);
   const { enabled, refetchInterval } = usePoll("nationalAlerts");
-  const client = useQueryClient();
   return useQuery({
-    queryKey: qk.nationalAlerts,
-    queryFn: async ({ signal }) => {
-      const take = takeNational(client);
-      const part = (late: AlertsResponse) => void client.setQueryData(qk.nationalAlerts, take(late));
-      return take(await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000, helpings: { part } }));
-    },
+    ...nationalQuery(useQueryClient()),
     enabled: hydrated && (enabled || force),
     refetchInterval: refetchInterval ?? (force ? 60_000 : undefined),
     staleTime: 40_000,
@@ -400,8 +422,7 @@ export function useSession() {
 export function prefetchMode(qc: QueryClient, mode: ModeId, loc: LatLon) {
   const opts = { staleTime: 60_000 };
   if (mode === "air") void qc.prefetchQuery({ queryKey: qk.air(loc), queryFn: ({ signal }) => fetchAirQuality(loc.lat, loc.lon, signal), ...opts });
-  if (mode === "severe" || mode === "professional")
-    void qc.prefetchQuery({ queryKey: qk.nationalAlerts, queryFn: ({ signal }) => getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 }), ...opts });
+  if (mode === "severe" || mode === "professional") void qc.prefetchQuery({ ...nationalQuery(qc), ...opts });
   if (mode === "drone") {
     void qc.prefetchQuery({ queryKey: qk.kp, queryFn: ({ signal }) => getJson<SpaceWeatherResponse>("/api/space-weather", { signal }), ...opts });
     void qc.prefetchQuery({ queryKey: qk.gnss(loc), queryFn: ({ signal }) => getJson<GnssResponse>(`/api/gnss?lat=${q4(loc.lat)}&lon=${q4(loc.lon)}`, { signal }), ...opts });

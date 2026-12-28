@@ -69,12 +69,10 @@ export type PolygonalGeometry =
   | { type: "Polygon"; coordinates: number[][][] }
   | { type: "MultiPolygon"; coordinates: number[][][][] };
 
-export function geometryContains(geometry: PolygonalGeometry | null | undefined, p: LatLon): boolean {
-  if (!geometry) return false;
-  if (geometry.type === "Polygon") return pointInPolygon(p.lon, p.lat, geometry.coordinates);
-  if (geometry.type === "MultiPolygon") return geometry.coordinates.some((poly) => pointInPolygon(p.lon, p.lat, poly));
-  return false;
-}
+/** (None for any other shape a feed may send.) */
+const polygonsOf = (g: PolygonalGeometry | null | undefined) => (g?.type === "Polygon" ? [g.coordinates] : g?.type === "MultiPolygon" ? g.coordinates : []);
+
+export const geometryContains = (geometry: PolygonalGeometry | null | undefined, p: LatLon): boolean => polygonsOf(geometry).some((poly) => pointInPolygon(p.lon, p.lat, poly));
 
 /** The longitude nearest `ref` (within 180°) that means the same place, so nothing jumps at the date line. */
 const nearLon = (lon: number, ref: number) => lon - 360 * Math.round((lon - ref) / 360);
@@ -105,9 +103,8 @@ export function distanceToGeometryKm(geometry: PolygonalGeometry, p: LatLon): nu
 
 /** The same, also from inside. */
 export function distanceToEdgeKm(geometry: PolygonalGeometry, p: LatLon): number {
-  const polys = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
   let best = Number.POSITIVE_INFINITY;
-  for (const poly of polys)
+  for (const poly of polygonsOf(geometry))
     for (const ring of poly as [number, number][][])
       ring.forEach(([lon, lat], i) => {
         const next = ring[i + 1] ?? ring[0]!;

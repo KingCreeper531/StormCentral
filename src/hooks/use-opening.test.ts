@@ -169,3 +169,40 @@ it("says under a storm warning that it can be here any minute, before the radar'
   expect(soon("Tornado Warning", 25)).toBe("It can be here any minute.");
   expect(soon("Tornado Warning", 0.2)).toBeNull();
 });
+
+describe("our server's copy of the country's warnings, before the weather service has answered for the place", () => {
+  const HOME = { ...DEFAULT_LOCATION, lat: 35.22, lon: -97.44 };
+  const box = (east: number) => ({ type: "Polygon" as const, coordinates: [[[east - 1, 34.7], [east, 34.7], [east, 35.7], [east - 1, 35.7], [east - 1, 34.7]]] });
+  const says = (early: WeatherAlert[] | null, own?: WeatherAlert[]) => {
+    useAppStore.getInitialState().location = HOME;
+    useAppStore.getInitialState().hydrated = true;
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const client = new QueryClient();
+    client.setQueryData(["early", HOME.lat, HOME.lon], early);
+    if (own) client.setQueryData(qk.localAlerts(HOME), { alerts: own, updated: new Date(NOW).toISOString() });
+    let got = "";
+    const Page = () => {
+      const { opening } = useOpening();
+      got = `${opening.warning?.name ?? "none"}, ${opening.noWarnings ? "says none" : "doesn't say none"}`;
+      return null;
+    };
+    renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+    return got;
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+    useAppStore.getInitialState().hydrated = false;
+    useAppStore.getInitialState().location = DEFAULT_LOCATION;
+  });
+  it("show one that holds the place, its line included", () => {
+    expect(says([warning({ geometry: box(-97) })])).toBe("Tornado Warning, doesn't say none");
+    expect(says([warning({ geometry: box(-97.44) })])).toBe("Tornado Warning, doesn't say none");
+  });
+  it("never say that there's none", () => {
+    for (const early of [null, [], [warning({ geometry: box(-98) })]]) expect(says(early)).toBe("none, doesn't say none");
+  });
+  it("count for nothing once the place's own list is here, whatever that says", () => {
+    expect(says([warning({ geometry: box(-97) })], [])).toBe("none, says none");
+    expect(says([warning({ geometry: box(-97) })], [warning({ id: "own", event: "Flash Flood Warning" })])).toMatch(/^Flash Flood Warning/);
+  });
+});
