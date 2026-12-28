@@ -5,6 +5,8 @@ import { mapAlive, useMapContext } from "../map-view";
 /** The small marks of what water can do here: white on a blue tile, unlike any warning's color and any storm's sign. */
 const DRAWING = {
   crossing: GLYPHS.flood,
+  // The wall, and the water behind it.
+  dam: ["M15 3h3.5L22 21h-7z", "M1.5 8c1.5 0 1.5 1.5 3 1.5S6.5 8 8 8s1.5 1.5 3 1.5", "M1.5 16c1.5 0 1.5 1.5 3 1.5S6.5 16 8 16s1.5 1.5 3 1.5"],
 } as const;
 export type WaterSign = keyof typeof DRAWING;
 const RATIO = 2;

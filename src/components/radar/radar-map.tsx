@@ -127,6 +127,7 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
 const autoOutlook = () => import("../map/layers/auto-outlook-layer").then((m) => m.AutoOutlookLayer);
 const satelliteLayer = () => import("../map/layers/satellite-layer").then((m) => m.SatelliteLayer);
 const crossings = () => import("../map/layers/crossings-layer").then((m) => m.CrossingsLayer);
+const dams = () => import("../map/layers/dams-layer").then((m) => m.DamsLayer);
 const surgeLayer = () => import("../map/layers/surge-layer").then((m) => m.SurgeLayer);
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
 
@@ -346,6 +347,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {/* Neither is for a small video, where their words would be missing. */}
       <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />
       <LayerPart load={crossings} on={floods.length > 0} props={{ floods }} />
+      <LayerPart load={dams} on={floods.length > 0} props={{ floods }} />
       {!broadcasting && layers.showFlood && (
         <OnceThere load={floodKey}>
           <FloodLayer />

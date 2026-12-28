@@ -1,8 +1,8 @@
 import type { WeatherAlert } from "../api/types";
-import { getJson } from "../api/http";
 import { type BBox, geometryContains } from "../geo";
 import type { Translator } from "../i18n/core";
 import { CROSSINGS_FILE } from "./crossings-file";
+import { listOnce } from "./list";
 
 /** A road that goes under water in floods, by the bridge inspectors' rating (scripts/make-crossings.py). */
 export interface Crossing {
@@ -16,20 +16,10 @@ export interface Crossing {
 
 export const CROSSINGS_ZOOM = 11;
 
-let list: Promise<Crossing[]> | null = null;
-/** The whole country's list, 50 KB on the line, once. After a failure it's asked for anew. */
-export function loadCrossings(): Promise<Crossing[]> {
-  // A file of the app itself: the Android app has it too, so not through the in-process /api.
-  list ??= getJson<[number, number, string, string, 0 | 1][]>(CROSSINGS_FILE)
-    .then((rows) => rows.map(([lon, lat, road, creek, often]) => ({ lon, lat, road, creek, often: !!often })))
-    .catch((err: unknown) => {
-      list = null;
-      throw err;
-    });
-  return list;
-}
+/** The whole country's list, 50 KB on the line. */
+export const loadCrossings = listOnce<[number, number, string, string, 0 | 1], Crossing>(CROSSINGS_FILE, ([lon, lat, road, creek, often]) => ({ lon, lat, road, creek, often: !!often }));
 
-const inBox = (c: { lon: number; lat: number }, b: BBox) => c.lon >= b.west && c.lon <= b.east && c.lat >= b.south && c.lat <= b.north;
+export const inBox = (c: { lon: number; lat: number }, b: BBox) => c.lon >= b.west && c.lon <= b.east && c.lat >= b.south && c.lat <= b.north;
 
 /** Those in view that lie in an open flood warning or watch. */
 export const inFloods = (all: readonly Crossing[], floods: readonly Pick<WeatherAlert, "geometry">[], view: BBox) => all.filter((c) => inBox(c, view) && floods.some((a) => geometryContains(a.geometry, c)));
