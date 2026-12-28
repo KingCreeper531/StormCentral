@@ -101,7 +101,8 @@ if (target === "desktop") {
   for (const junk of ["data", ".env", ".env.local", ".env.production", ".env.production.local"]) rmSync(path.join(out, junk), { recursive: true, force: true });
   // An app that opens the hosted site searches places there: 16 MB less to install. Its own server, should it ever run, asks
   // the services the search falls back to (lib/api/open-meteo).
-  if (process.env.STORMCENTRAL_URL) rmSync(path.join(out, "src", "lib", "place-search", "data"), { recursive: true, force: true });
+  // The shapes of the weather service's zones come from there as well.
+  if (process.env.STORMCENTRAL_URL) for (const there of ["src/lib/place-search/data", "src/lib/zones/data", "public/zones"]) rmSync(path.join(out, there), { recursive: true, force: true });
   if (!existsSync(path.join(out, "server.js"))) throw new Error("standalone build is missing server.js");
   console.log(`✓ desktop server staged in ${path.relative(root, out)}/`);
 } else {
@@ -123,6 +124,9 @@ if (target === "desktop") {
         .replace(/(<meta name="sc-backup" content=")[^"]*/, `$1${backup === "none" ? "" : attr(backup)}`),
     );
   }
+  // Shapes of zones go with our server's packs (lib/zones/draw): an app that opens the site gets them there, and one that
+  // loads the hazard map itself draws it as the weather service cuts it.
+  rmSync(path.join(root, "out", "zones"), { recursive: true, force: true });
   await fetchGlyphSdk();
   npx(["cap", "sync", "android"]);
   console.log("✓ static bundle synced to android/ (build it with: cd android && ./gradlew assembleRelease)");

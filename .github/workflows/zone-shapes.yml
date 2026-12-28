@@ -1,0 +1,75 @@
+# The shapes of the weather service's zones (scripts/zones/build.py, ARCHITECTURE.md "Zone shapes"): looks every day
+# whether the service's own map is made of other files than ours, a few times a year it is. Then the shapes are made anew
+# from those, checked, and wait on a branch of their own, zone-shapes-<date>, in a pull request. Until that's merged the
+# server draws the zones that changed as the service cuts them, so no alert waits for this.
+name: Zone shapes
+on:
+  schedule:
+    - cron: "23 10 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: zone-shapes
+  cancel-in-progress: false
+jobs:
+  shapes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: Look for other files
+        id: look
+        run: |
+          # 3 means there are; anything else but 0 is the service not answering, which the next day makes good.
+          code=0; python3 scripts/zones/build.py --check || code=$?
+          # Made already, and waiting to be merged?
+          if [ "$code" = 3 ]; then
+            for branch in $(git ls-remote --heads origin 'zone-shapes-*' | sed 's|.*refs/heads/||'); do
+              git fetch -q --depth=1 origin "$branch"
+              git show FETCH_HEAD:src/lib/zones/data/sources.json > src/lib/zones/data/sources.json || continue
+              if python3 scripts/zones/build.py --check; then code=0; echo "They wait on $branch." >> "$GITHUB_STEP_SUMMARY"; break; fi
+            done
+            git checkout -q -- src/lib/zones/data/sources.json
+          fi
+          case "$code" in
+            0) echo "other=false" >> "$GITHUB_OUTPUT" ;;
+            3) echo "other=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::warning::The weather service didn't say what its map is made of."; echo "other=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - uses: actions/setup-node@v5
+        if: steps.look.outputs.other == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Make the shapes
+        if: steps.look.outputs.other == 'true'
+        run: |
+          set -o pipefail
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet numpy==2.5.3 shapely==2.2.0 pyshp==3.2.0
+          "$RUNNER_TEMP/python/bin/python" scripts/zones/build.py | tee "$RUNNER_TEMP/build.txt"
+      - name: Check them
+        if: steps.look.outputs.other == 'true'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx vitest run src/lib/zones src/lib/server/zone-shapes.test.ts src/lib/server/hazard-packs
+      - name: Put them on a branch, with a pull request
+        if: steps.look.outputs.other == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          files="$(node -p 'Object.values(JSON.parse(fs.readFileSync("src/lib/zones/data/sources.json", "utf8"))).join(", ")')"
+          branch="zone-shapes-$(date -u +%Y-%m-%d)"
+          git add -A src/lib/zones/data public/zones
+          git commit -q -m "Zone shapes, from $files"
+          git push -f origin "HEAD:refs/heads/$branch"
+          text="$(printf 'The weather service changed its zones. Their shapes, made anew from %s.\n\n%s\n\nThe tests of the shapes passed. Until this is merged, zones that changed are drawn as the service cuts them.' "$files" "$(grep 'zones are new' "$RUNNER_TEMP/build.txt" | sed 's/^ *[0-9]* s //')")"
+          # Without leave to open one (a setting of the repository) the branch is enough: the run stays green and says so.
+          gh pr create --base main --head "$branch" --title "Zone shapes, from $files" --body "$text" || echo "::warning::Couldn't open a pull request: the new shapes are on the branch $branch."
+          printf '%s\n\nBranch: %s\n' "$text" "$branch" >> "$GITHUB_STEP_SUMMARY"
