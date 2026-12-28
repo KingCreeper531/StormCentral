@@ -148,8 +148,8 @@ const surgeLayer = () => import("./few-parts").then((m) => m.SurgeLayer);
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
 /** What else an open warning names. */
 const namesLayer = () => import("../map/layers/warned-names-layer").then((m) => m.WarnedNamesLayer);
-const countyNames = () => import("../map/layers/county-names-layer").then((m) => m.CountyNamesLayer);
-const exits = () => import("../map/layers/exits-layer").then((m) => m.ExitsLayer);
+const countyNames = () => import("./around-warning").then((m) => m.CountyNamesLayer);
+const exits = () => import("./around-warning").then((m) => m.ExitsLayer);
 
 /** None of the living map's code or pictures comes to who has it off. */
 const livingLayer = () => import("../map/layers/living-layer").then((m) => m.LivingLayer);

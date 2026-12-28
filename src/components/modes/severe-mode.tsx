@@ -430,6 +430,18 @@ export function SevereMode() {
               measuring={tools.measuring}
               onStopMeasuring={() => tools.setMeasuring(false)}
             />
+            {/* First, so that its code is asked for before the rarer tools'. */}
+            <Key
+              open={tools.key}
+              data={data}
+              map={map}
+              phone={small}
+              calm={!!calm && !wanted}
+              onClose={closeKey}
+              extra={small && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><SurgeMapKey data={data} variant="key" /><RoadsNote data={data} variant="key" /><FloodZonesKey data={data} variant="key" /></div>}
+              className={cn("absolute z-40", !small ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
+              style={!small ? { top: legendH + 24 } : undefined}
+            />
             <Drawing open={tools.drawing} onClose={tools.toggleDrawing} map={map} wide={small} />
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
@@ -504,17 +516,6 @@ export function SevereMode() {
               onEvent={actions.showEvent}
               onClose={() => tools.setArchive(false)}
               className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", !small ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
-            />
-            <Key
-              open={tools.key}
-              data={data}
-              map={map}
-              phone={small}
-              calm={!!calm && !wanted}
-              onClose={closeKey}
-              extra={small && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><SurgeMapKey data={data} variant="key" /><RoadsNote data={data} variant="key" /><FloodZonesKey data={data} variant="key" /></div>}
-              className={cn("absolute z-40", !small ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
-              style={!small ? { top: legendH + 24 } : undefined}
             />
 
             {/* Details, where the map has room for them beside the storm. */}

@@ -17,7 +17,7 @@ const WIND = alert("wind", "High Wind Warning");
 const FLOOD = alert("flood", "Coastal Flood Warning");
 const SURF = alert("surf", "High Surf Advisory");
 const FAR = alert("far", "Winter Storm Warning");
-const tap = (ids: string[], alerts = [FAR, SURF, FLOOD, WIND]) => ({ ids, alerts, open: () => {} });
+const tap = (ids: string[], alerts = [FAR, SURF, FLOOD, WIND]) => ({ ids, at: { lat: 40, lng: -70 }, was: [FAR, SURF, FLOOD, WIND], alerts, open: () => {} });
 const others = (...of: Parameters<typeof othersHere>) => othersHere(...of).map((a) => a.id);
 
 afterEach(() => {
@@ -46,11 +46,29 @@ it("leaves out what is over or was cancelled since, and follows an update", () =
   expect(others(tap(["wind", "flood"], [WIND, newer]), FLOOD, NOW)).toEqual(["wind"]);
 });
 
+it("follows a zone alert sent anew, which has another id and doesn't name the one before", () => {
+  const anew = alert("flood-2", "Coastal Flood Warning", { sent: "2026-12-28T16:30:00Z" });
+  const elsewhere = alert("flood-3", "Coastal Flood Warning", { area: undefined, geometry: { type: "Polygon", coordinates: [[[-60, 39], [-59, 39], [-59, 41], [-60, 39]]] } });
+  expect(others(tap(["wind", "flood"], [WIND, elsewhere, anew]), WIND, NOW)).toEqual(["flood-2"]);
+  // Not another office's, and not one that was there all along.
+  expect(others(tap(["wind", "flood"], [WIND, alert("flood-2", "Coastal Flood Warning", { sender: "NWS Boston" })]), WIND, NOW)).toEqual([]);
+  // The opened one's own successor isn't another warning, whichever of the two is open.
+  const wind2 = alert("wind-2", "High Wind Warning");
+  expect(others(tap(["wind", "flood"], [wind2, FLOOD]), WIND, NOW)).toEqual(["flood"]);
+  expect(others(tap(["wind", "flood"], [wind2, FLOOD]), wind2, NOW)).toEqual(["flood"]);
+});
+
+it("names no storm's warning that only lies beside the spot", () => {
+  const box = (w: number) => ({ area: undefined, geometry: { type: "Polygon" as const, coordinates: [[[w, 39], [w + 1, 39], [w + 1, 41], [w, 41], [w, 39]]] } });
+  const [here, beside] = [alert("a", "Tornado Warning", box(-70.5)), alert("b", "Severe Thunderstorm Warning", box(-69.9))];
+  expect(others(tap(["a", "b", "wind"], [here, beside, WIND]), here, NOW)).toEqual(["wind"]);
+});
+
 it("is a list of buttons with the name and the time, in Spanish too", () => {
   const html = () => renderToStaticMarkup(createElement(AlsoHere, { alert: WIND, now: NOW, timeZone: "America/New_York" }));
   expect(html()).toBe("");
   setTapped(tap(["wind", "flood"]));
-  expect(html()).toMatch(/Also here.*<button type="button".*Coastal Flood Warning.*Until 7:00/);
+  expect(html()).toMatch(/Also where you tapped.*<button type="button".*Coastal Flood Warning.*Until 7:00/);
   page.lang = "es";
-  expect(html()).toMatch(/También aquí.*Aviso/);
+  expect(html()).toMatch(/También donde tocaste.*Aviso/);
 });

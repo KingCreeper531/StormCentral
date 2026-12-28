@@ -1,0 +1,87 @@
+// One photo, turned into 3D: pictures from all the way round, shown one at a time under a finger, the mouse or the slider.
+// They are one file (how many, how long each one is, then the pictures), loaded only when somebody asks for them.
+const box = document.getElementById("turn");
+if (box) {
+  const [canvas, first, button] = ["canvas", "img", "button"].map((x) => box.querySelector(x));
+  const side = document.querySelector(".turn-side");
+  const slide = document.querySelector(".turn-slide");
+  const help = document.querySelector(".turn-help");
+  const how = help.textContent;
+  const label = button.innerHTML;
+  help.textContent = "";
+  button.hidden = false;
+  let pictures = [];
+  let now = 0;
+
+  const show = (to) => {
+    const n = pictures.length;
+    now = ((Math.round(to) % n) + n) % n;
+    canvas.getContext("2d").drawImage(pictures[now], 0, 0, canvas.width, canvas.height);
+    slide.value = now;
+    const degrees = Math.round((now * 360) / n);
+    const away = Math.min(degrees, 360 - degrees);
+    const words = away === 0 ? "The side in the photo" : away <= 15 ? "Close to the side in the photo" : "A guess: the photo doesn't show this side";
+    side.classList.toggle("seen", away <= 15);
+    if (side.textContent !== words) side.textContent = words;
+    slide.setAttribute("aria-valuetext", `${degrees} degrees. ${words}`);
+  };
+
+  const load = async () => {
+    const answer = await fetch(box.dataset.pictures);
+    if (!answer.ok || !answer.body) throw new Error(`pictures: ${answer.status}`);
+    const all = Number(answer.headers.get("content-length"));
+    const parts = [];
+    let got = 0;
+    const reader = answer.body.getReader();
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      parts.push(part.value);
+      got += part.value.length;
+      if (all) button.textContent = `Loading ${Math.min(99, Math.floor((got / all) * 100))}%`;
+    }
+    const data = await new Blob(parts).arrayBuffer();
+    const head = new DataView(data);
+    let at = 4 + 4 * head.getUint32(0, true);
+    return Promise.all(
+      Array.from({ length: head.getUint32(0, true) }, async (_, i) => {
+        const size = head.getUint32(4 + 4 * i, true);
+        const picture = new Image();
+        picture.src = URL.createObjectURL(new Blob([data.slice(at, (at += size))], { type: "image/webp" }));
+        await picture.decode();
+        return picture;
+      }),
+    );
+  };
+
+  button.addEventListener("click", async () => {
+    if (button.getAttribute("aria-disabled")) return;
+    button.setAttribute("aria-disabled", "true");
+    button.textContent = "Loading";
+    help.textContent = "";
+    try {
+      pictures = await load();
+    } catch {
+      button.removeAttribute("aria-disabled");
+      button.innerHTML = label;
+      help.textContent = "The pictures didn't load. Please try again.";
+      return;
+    }
+    slide.max = pictures.length - 1;
+    show(0);
+    const focused = document.activeElement === button;
+    first.hidden = button.hidden = true;
+    canvas.hidden = side.hidden = slide.hidden = false;
+    box.classList.add("on");
+    help.textContent = how;
+    if (focused) slide.focus({ preventScroll: true });
+  });
+
+  let from = null;
+  box.addEventListener("pointerdown", (e) => {
+    if (!pictures.length || e.button) return;
+    from = { x: e.clientX, now };
+    box.setPointerCapture(e.pointerId);
+  });
+  box.addEventListener("pointermove", (e) => from && show(from.now - ((e.clientX - from.x) / box.clientWidth) * pictures.length * 0.6));
+  for (const end of ["pointerup", "pointercancel"]) box.addEventListener(end, () => (from = null));
+  slide.addEventListener("input", () => show(Number(slide.value)));
+}

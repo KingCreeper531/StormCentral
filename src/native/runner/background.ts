@@ -31,6 +31,7 @@ import { fetchGoogleForecast } from "../../lib/google-weather";
 import { setClock } from "../../lib/feeds/true-time";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
 import { ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "../../lib/own-forecast";
+import { seaNear } from "../../lib/sea-near";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
 import { mixUs, runTooOld } from "../../lib/us-mix";
 import { haveOutline, in48 } from "../../lib/us-outline";
@@ -83,10 +84,19 @@ let off = 0;
 const answers = new Map<string, Promise<WarnedList>>();
 function askNws(lat: number, lon: number): Promise<WarnedList> {
   const key = `${lat},${lon}`;
-  const answer = answers.get(key) ?? loadNws(lat, lon);
+  const answer = answers.get(key) ?? loadNws(lat, lon).catch((err) => askOurs(lat, lon, err));
   answers.set(key, answer);
   answer.catch((err) => /^Error: HTTP 400 /.test(String(err)) || answers.delete(key));
   return answer;
+}
+
+/** The weather service doesn't answer: our server may still know of some warnings, and says itself whether that's all (AlertsWorker.askOurs). If not, it's as it was. */
+async function askOurs(lat: number, lon: number, err: unknown): Promise<WarnedList> {
+  const server = readConfig()?.server?.replace(/\/+$/, "");
+  if (/^Error: HTTP 400 /.test(String(err)) || !server || /^https?:\/\/localhost\b/.test(server)) throw err;
+  const list = (await getJson(`${server}/api/alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`).catch(() => null)) as AlertsResponse | null;
+  if (!Array.isArray(list?.alerts) || list.covered === false) throw err;
+  return list;
 }
 
 /** The weather service's list for a place. */
@@ -128,6 +138,7 @@ const io: EngineIO = {
     if (!Array.isArray(sea?.alerts)) throw new Error("no list of alerts at sea");
     return sea;
   },
+  nearSea: seaNear,
   fetchForecast: (lat, lon) => fetchChosen(lat, lon),
   fetchAir: async (lat, lon) => parseAirQuality(await getJson(airQualityUrl(lat, lon))),
   kvGet,

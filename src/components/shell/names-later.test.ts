@@ -4,7 +4,7 @@ import { DEFAULT_LOCATION, useAppStore, type AppLocation } from "@/store/app-sto
 import { nameLater } from "./names-later";
 
 const naming = vi.hoisted(() => ({ answer: (() => Promise.resolve("")) as () => Promise<string>, asked: [] as number[][] }));
-vi.mock("@/lib/api/open-meteo", () => ({
+vi.mock("@/lib/api/place-names", () => ({
   reverseGeocode: (lat: number, lon: number) => {
     naming.asked.push([lat, lon]);
     return naming.answer();

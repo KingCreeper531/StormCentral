@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect } from "react";
 import { useHeight } from "@/hooks/use-height";
 import { useLasting } from "@/hooks/use-lasting";
+import { useWarned } from "@/hooks/use-warned";
 import { useOpening } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
 import { WARNING_LINE } from "@/lib/first-visit";
@@ -44,6 +45,7 @@ export function RedBar({ told = false }: { told?: boolean }) {
   const t = useT();
   const { select } = useModeNav();
   const model = useOpening({ estimate: false });
+  useWarned(told ? null : model);
   const [box, height] = useHeight<HTMLDivElement>();
   const near = barOf(model);
   // The page's top names another place: then the bar says whose warning it is.

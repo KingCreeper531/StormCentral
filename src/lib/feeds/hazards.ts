@@ -197,7 +197,7 @@ const wwaAlert = ({ id, event, sent, effective, onset, expires, ends, sender, ur
   alert({ source: "nws", id, event, sent, effective, ...ahead(onset ?? null, sent), expires, ends, sender, lean: true, url, geometry, ...(atSea && { atSea }) });
 
 /** "BOX" of "KBOX". */
-const officeOf = ({ wfo }: WwaProps) => (wfo ?? "").replace(/^[KP](?=[A-Z]{3}$)/, "");
+const officeOf = ({ wfo }: WwaProps) => (wfo ?? "").trim().replace(/^[KP](?=[A-Z]{3}$)/, "");
 const isAtSea = ({ phenom }: WwaProps) => (/^M[FS]$/.test(phenom ?? "") ? { atSea: true as const } : {});
 
 /** When it's over, by the map service's list: a warning until further notice has only the time its message runs out there. */
@@ -223,7 +223,7 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), toler
         // Without an end it's taken to go on.
         expires: iso(p.expiration) ?? iso(p.ends) ?? "",
         ends: NEVER_ENDS.test(p.prod_type!) ? null : iso(p.ends),
-        sender: p.wfo ? `NWS ${officeOf(p)}` : "National Weather Service",
+        sender: officeOf(p) ? `NWS ${officeOf(p)}` : "National Weather Service",
         url: p.url ?? null,
         geometry,
         ...isAtSea(p),

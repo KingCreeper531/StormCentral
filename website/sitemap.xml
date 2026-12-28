@@ -12,4 +12,8 @@
     <loc>https://www.stormcentralwx.com/discoveries</loc>
     <changefreq>weekly</changefreq>
   </url>
+  <url>
+    <loc>https://www.stormcentralwx.com/one-photo</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>

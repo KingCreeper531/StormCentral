@@ -43,6 +43,9 @@ function Plugins() {
   return Part ? <Part /> : null;
 }
 
+/** 3D buildings are on. */
+const housesOn = () => useMapStyleStore.getState().style.buildings3d;
+
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
 const BASEMAP_KEY = process.env.NEXT_PUBLIC_CARTO_KEY;
 
@@ -330,7 +333,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       const ctl = (probe = new AbortController());
       const tooLong = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
       const there = ownLang
-        ? await loadOwnMap().then((m) => (m.startOwnMap(), m.ownMapThere(ctl.signal)), () => false)
+        ? await loadOwnMap().then((m) => (m.startOwnMap(housesOn), m.ownMapThere(ctl.signal)), () => false)
         : await loadStyle(styleUrl, ctl.signal).then(
             () => true,
             () => false,
@@ -374,7 +377,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     const ownLook = async (lang: NonNullable<typeof ownLang>) => {
       const m = await loadOwnMap();
       if (!styled) {
-        m.startOwnMap();
+        m.startOwnMap(housesOn);
         // Another map has found out already: this one isn't begun with it only to be thrown away.
         if (m.ownMapGone()) throw new Error("none of its tiles come");
         unwatch = m.watchOwnMap(map, () => {

@@ -154,6 +154,8 @@ function backTo(map: MlMap, before: NonNullable<ReturnType<typeof useStorm3d.get
 /** About how far a name of so many letters reaches from its middle, in pixels: what it hides under may be a little more. */
 const reach = (name: string) => ({ wide: 6 + name.length * 3.6, tall: 11 });
 const NAMES_MS = 1_500;
+/** Pixels around a town's name that no other may reach into. */
+const NAME_ROOM = 7;
 /** At rest a name that the storm would cut through is gone as a whole. `gone`: which ones were before. Gives back which are now. */
 function hideNames(map: MlMap, layers: readonly string[], storm: Storm3dLayer, gone: string): string {
   const hides = storm.hides();
@@ -414,6 +416,9 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     const over = () => warningsOver(map);
     const signs = map.getLayersOrder().filter((id, i, all) => i > all.indexOf(SLOTS.warnings) && map.getLayer(id)?.type === "symbol");
     const names = signs.filter((id) => basemap.has(id));
+    // Far off in a view this low MapLibre keeps too little room around names that can stand on any side of their dot: two ran into each other.
+    const roomier = names.filter((id) => map.getLayoutProperty(id, "text-variable-anchor")).map((id) => [id, map.getLayoutProperty(id, "text-padding") as number | undefined] as const);
+    for (const [id] of roomier) map.setLayoutProperty(id, "text-padding", NAME_ROOM);
     let gone = "[]";
     let looked = 0;
     // Not on "idle": a map with something moving on it is hardly ever that.
@@ -446,6 +451,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       map.off("render", look);
       if (mapAlive(map)) {
         withoutWarningsOver(map);
+        for (const [id, was] of roomier) if (map.getLayer(id)) map.setLayoutProperty(id, "text-padding", was);
         for (const id of names) for (const what of ["text-opacity", "icon-opacity"] as const) if (gone !== "[]" && map.getLayer(id)) map.setPaintProperty(id, what, undefined);
       }
       for (const id of [ON_GROUND, UNDER_NAMES, LAYER]) if (mapAlive(map) && map.getLayer(id)) map.removeLayer(id);

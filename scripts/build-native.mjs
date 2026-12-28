@@ -11,6 +11,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { buildRunner } from "./build-runner.mjs";
 
 const target = process.argv[2];
 if (target !== "desktop" && target !== "android") {
@@ -114,12 +115,7 @@ if (target === "desktop") {
 } else {
   // The living map's pictures come from the website (lib/living/now).
   rmSync(path.join(root, "out", "living"), { recursive: true, force: true });
-  // Where our own forecast is (lib/own-forecast): the runner has no process.env, so the build puts it in.
-  // Without an address it stays off there: "the app's own server" means nothing to it.
-  const OWN_FORECAST = ["NEXT_PUBLIC_OWN_FORECAST", "NEXT_PUBLIC_OWN_FORECAST_FOR"].map((k) => `--define:process.env.${k}=${JSON.stringify((process.env.NEXT_PUBLIC_OWN_FORECAST && process.env[k]) || "")}`);
-  // The background runner (alert checks and the widget while the app is closed) is a separate,
-  // self-contained script; Capacitor copies it from out/ into the APK's assets.
-  npx(["esbuild", "src/native/runner/background.ts", "--bundle", "--format=iife", "--target=es2019", "--platform=neutral", "--main-fields=module,main", ...OWN_FORECAST, "--minify", "--outfile=out/runners/background.js"]);
+  buildRunner(path.join(root, "out", "runners", "background.js"));
   // The offline page (Capacitor's server.errorPath when a hosted app doesn't load) retries the build's addresses.
   if (process.env.STORMCENTRAL_URL) {
     const file = path.join(root, "out", "offline.html");

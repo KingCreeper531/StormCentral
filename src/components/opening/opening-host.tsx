@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
 import { useQuiet } from "@/hooks/use-soon";
+import { useWarned } from "@/hooks/use-warned";
 import { announceNew, type Said } from "@/lib/opening-tracks";
 import { whenSeen } from "@/lib/when-seen";
 import { useAppStore } from "@/store/app-store";
@@ -96,6 +97,7 @@ export function OpeningHost() {
   const model = useOpening({ estimate: reading && !hidden });
   // Professional has a bar of its own (pro/professional-page), which brings it along.
   const pro = useAppStore((s) => s.mode === "professional");
+  useWarned(model);
   const { Part: InView } = usePart(loadInView, useQuiet() || model.opening.warning != null);
   return (
     <>

@@ -107,13 +107,30 @@ describe("the warnings on the map", () => {
         for (const event of ["Severe Thunderstorm Warning", "Flash Flood Warning", "Tornado Warning", "Winter Storm Warning"]) expect(drawn(props(event, { area: false }), 9).map((l) => l.id).join(), event).not.toMatch(/order/);
       });
 
-      it("lies over every other line and under a tornado warning's, also far out", () => {
-        const ids = warningLayers([]).map((l) => l.id);
-        const at = (id: string) => ids.indexOf(id);
-        for (const far of ["", "-far"]) {
-          expect(at(`warn-order-casing${far}`)).toBeGreaterThan(at("warn-line"));
-          expect(at(`warn-tornado-casing${far}`)).toBeGreaterThan(at("warn-order"));
-        }
+      it("never hides a storm's warning with the same edge, nor is hidden by one", () => {
+        /** The color on top at some px from an edge that all of these share. */
+        const top = (all: Partial<WeatherAlert>[], zoom: number, off: number) => {
+          const { features } = warningFeatures(all.map((a) => alert(a.event!, { color: HAZARD_COLORS[a.event!]!, ...a })));
+          let color: unknown;
+          for (const l of warningLayers([]))
+            for (const { properties: p } of features) {
+              const [at, paint] = [{ zoom, props: p!, type: "Polygon" as const }, l.paint as Record<string, unknown>];
+              if (l.type !== "line" || zoom < (l.minzoom ?? 0) || zoom >= (l.maxzoom ?? 25) || !evaluate(l.filter, at)) continue;
+              if ((evaluate(paint["line-width"], at) as number) / 2 > off) color = evaluate(paint["line-color"], at);
+            }
+          return color;
+        };
+        const order = { event: "Evacuation Immediate", area: true };
+        for (const zoom of [5, 7, 8, 9, 14])
+          for (const storm of [{ event: "Flash Flood Warning" }, { event: "Flash Flood Warning", tags: ["FLASH FLOOD EMERGENCY"] }, { event: "Severe Thunderstorm Warning" }, tornado, pds]) {
+            const seen = Array.from({ length: 40 }, (_, i) => top([order, storm], zoom, i / 4));
+            const px = (color: string) => seen.filter((c) => c === color).length / 4;
+            // On each side of the edge.
+            expect(px(HAZARD_COLORS[storm.event]!), `${storm.event}, zoom ${zoom}`).toBeGreaterThanOrEqual(0.9);
+            expect(px(HAZARD_COLORS[order.event]!), `the order beside ${storm.event}, zoom ${zoom}`).toBeGreaterThanOrEqual(1);
+          }
+        // An area's edge gives way to it.
+        expect(top([order, { event: "Winter Storm Warning", area: true }], 9, 0)).toBe(props("Evacuation Immediate").line);
       });
 
       it("has a line that can be seen on a light map and in its edging, and the weather service's own color around it", () => {

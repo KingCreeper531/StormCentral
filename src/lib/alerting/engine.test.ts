@@ -13,6 +13,7 @@ import type { AppNotification, WatchConfig } from "./types";
 import stories from "./warning-checks.json";
 import { translator } from "../i18n/core";
 import { warningName } from "../opening";
+import { seaNear } from "../sea-near";
 
 // A phone on the place's own time, as most are.
 vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
@@ -810,10 +811,10 @@ describe("checkRules", () => {
     });
     it("doesn't call out to fish under what is out for the water beside a harbor town, which its own list lacks", async () => {
       const at = { onset: iso(-1), ends: iso(14), expires: iso(14) };
-      const sent = async (sea: () => Promise<WeatherAlert[]>, [metric, op, value]: readonly [string, string, number] = rules[1], own: WeatherAlert[] = [], where = { ...place, name: "Monterey, CA", lat: 36.6, lon: -121.894 }, canada?: boolean | null, timezone = calm.timezone, partial?: true) => {
+      const sent = async (sea: () => Promise<WeatherAlert[]>, [metric, op, value]: readonly [string, string, number] = rules[1], own: WeatherAlert[] = [], where = { ...place, name: "Monterey, CA", lat: 36.6, lon: -121.894 }, canada?: boolean | null, timezone = calm.timezone, partial?: true, near: EngineIO["nearSea"] = seaNear) => {
         const { io } = fakeIO({});
         let asked = 0;
-        Object.assign(io, { fetchForecast: async () => ({ ...calm, timezone }), fetchAlerts: async () => own, fetchAtSea: async () => (asked++, { alerts: await sea(), canada, partial }) });
+        Object.assign(io, { fetchForecast: async () => ({ ...calm, timezone }), fetchAlerts: async () => own, fetchAtSea: async () => (asked++, { alerts: await sea(), canada, partial }), nearSea: near });
         const c = { ...cfg(), places: [where], drone: { altitudeM: 100, profileId: "" }, rules: [{ id: "r", placeId: "home", metric, op, value, hours: 12, enabled: true }] } as unknown as WatchConfig;
         const first = (await checkRules(c, io)).sent.length;
         await checkRules(c, io);
@@ -822,6 +823,10 @@ describe("checkRules", () => {
       // Nothing out: told, and not asked again that day. Inland nobody is asked, nor waited for.
       expect(await sent(async () => Promise.reject(new Error("503")), rules[1], [], place)).toEqual([1, 0]);
       expect(await sent(async () => [])).toEqual([1, 1]);
+      // The map of the coasts didn't load: asked, wherever the place is, and nothing told that nobody could rule out.
+      const lost = async () => Promise.reject(new Error("no file"));
+      expect(await sent(async () => [alert("s", "Gale Warning", at)], rules[1], [], undefined, undefined, undefined, undefined, lost)).toEqual([0, 2]);
+      expect(await sent(async () => [], rules[1], [], place, undefined, undefined, undefined, lost)).toEqual([1, 1]);
       for (const event of ["Small Craft Advisory", "Gale Warning", "Gale Watch"]) expect(await sent(async () => [alert("s", event, at)]), event).toEqual([0, 2]);
       // Nobody can say: the next check asks again.
       expect(await sent(async () => Promise.reject(new Error("503")))).toEqual([0, 2]);

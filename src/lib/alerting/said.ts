@@ -38,7 +38,7 @@ const WHAT = [/\* WHAT\.{3} ?(.*?)(?= \* |$)/, /HAZARD\.{3} ?(.*?)(?= (?:SOURCE|
 const WIND = /Peak Wind Forecast: (\d+)-(\d+ mph.*?)(?= - | \* |$)/;
 
 /** How high the sea comes, in feet above the ground: in the bulletin, or as `whatIn` has said it (a push message carries only that). */
-const SURGE = /Peak Storm Surge Inundation: The potential for (?:(\d+)-|up to )(\d+) feet above ground|^Water (?:(\d+) to|up to) (\d+) feet above ground/;
+const SURGE = /Peak Storm Surge Inundation: The potential for (?:(\d+)(?:-| to )|up to )(\d+) feet above ground|^Water (?:(\d+) to|up to) (\d+) feet above ground/;
 export function surgeIn(a: Pick<WeatherAlert, "event" | "headline" | "description">): { low?: string; high: string } | null {
   if (a.event !== "Storm Surge Warning") return null;
   const m = SURGE.exec(oneLine(a.description)) ?? SURGE.exec(oneLine(a.headline ?? ""));
