@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "../api/types";
-import { broadcastWarnings, placeAlerts, withOwnList } from "./warnings";
+import { baseRank } from "../alerts";
+import { placeAlerts } from "./place-alerts";
+import { broadcastWarnings, withOwnList } from "./warnings";
 
 const NOW = Date.parse("2026-10-20T22:00:00Z");
 const alert = (p: Partial<WeatherAlert>): WeatherAlert => ({ id: "x", event: "Tornado Warning", tags: [], rank: 1, expires: "2026-10-20T22:45:00Z", ends: null, ...p }) as WeatherAlert;
@@ -49,6 +51,11 @@ describe("what else is out for the place", () => {
   it("includes orders, whatever they are called, before anything else", () => {
     expect(out("Evacuation Immediate").other).toBe("Evacuation Immediate");
     expect(out("Tornado Watch", "Civil Emergency Message").other).toBe("Civil Emergency Message");
+    // That 911 can't be called is told too, by its own name: before an advisory, after a warning.
+    expect(out("911 Telephone Outage")).toEqual({ other: "911 Telephone Outage", none: false });
+    const one = (event: string) => alert({ id: event, event, rank: baseRank(event) });
+    expect(placeAlerts([one("Wind Advisory"), one("911 Telephone Outage")], NOW).other).toBe("911 Telephone Outage");
+    expect(placeAlerts([one("911 Telephone Outage"), one("Winter Storm Warning")], NOW).other).toBe("Winter Storm Warning");
   });
   it("is nothing only when nothing but statements is left out", () => {
     expect(out()).toEqual({ other: null, none: true });

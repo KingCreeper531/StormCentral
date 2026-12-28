@@ -3,7 +3,8 @@
  * only while nobody has touched the map. After that the map is the person's: a warning's updates, new storm data and
  * a changed layout move nothing. When the warning is over, a map still on its view goes back to the wide one. components/map/layers/use-warning-frame ties it to React.
  */
-import { haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
+import { geometryContains, haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
+import { clampPadding } from "./map/padding";
 import { isSameWarning, warningFrame, type MapFrame } from "./map-framing";
 import type { Insets } from "./map-labels";
 import type { StormMark } from "./map-marks";
@@ -67,6 +68,8 @@ export class WarningFramer {
   private framedAt = -Infinity;
   private framedMarks = 0;
   private attachedAt = -Infinity;
+  /** The warning's view has no room between what lies over the map: the place alone is in the middle, as a page opens then. */
+  private tight = false;
   /** Where our own glide is going, until it gets there. */
   private going: Camera | null = null;
 
@@ -147,10 +150,11 @@ export class WarningFramer {
 
   /** Back to the warning's view. */
   readonly showWarning = () => {
-    const frame = this.frame();
-    if (!frame) return;
+    const to = this.target();
+    if (!to) return;
     this.handsOn = true;
-    this.go(this.camera(frame));
+    // (Its padding is less than what lies over the map: whoever asks for that sends it here again and again.)
+    if (!this.tight || !this.isAt(to)) this.go(to);
     this.setView("warning");
   };
 
@@ -176,6 +180,7 @@ export class WarningFramer {
     this.remember(alert);
     this.framedAt = this.o.clock();
     this.framedMarks = input.marks.length;
+    this.tight = false;
     if (this.framedAt - this.attachedAt <= OPENING_MS) this.jump(this.camera(frame));
     else this.go(this.camera(frame));
     this.setView("warning");
@@ -184,18 +189,34 @@ export class WarningFramer {
   /** While the page is still settling: the same view, fitted to the layout and the storms as they are by now. */
   private refine() {
     const { map, input } = this;
-    if (!map || !input || this.handsOn || this.view !== "warning") return;
+    if (!map || !input || this.view !== "warning") return;
     const age = this.o.clock() - this.framedAt;
     const storms = this.framedMarks === 0 && input.marks.length > 0 && age < MARKS_MS;
-    if (age > SETTLE_MS && !storms) return;
-    const frame = this.frame();
-    if (!frame) return;
+    // With hardly any map left the place stays in the middle of it, whatever grows or shrinks around it.
+    if (!this.tight && (this.handsOn || (age > SETTLE_MS && !storms))) return;
+    const to = this.target();
+    if (!to) return;
     this.framedMarks = input.marks.length;
-    const to = this.camera(frame);
     if (this.isAt(to)) return;
     // A glide on its way there turns to where it should end now.
     if (age <= SETTLE_MS && !this.going) this.jump(to);
     else this.go(to);
+  }
+
+  /** Where the warning's view is by now. With no room for it, the place in the middle of what's free: left where it was, it would lie under the warning. */
+  private target(): Camera | null {
+    const { map, input } = this;
+    const frame = this.frame();
+    if (frame) {
+      this.tight = false;
+      return this.camera(frame);
+    }
+    const area = input?.alert?.geometry;
+    if (!map || !input || !area || this.view !== "warning" || !geometryContains(area, input.place)) return null;
+    const { clientWidth: width, clientHeight: height } = map.getContainer();
+    if (!width || !height) return null;
+    this.tight = true;
+    return { ...this.wide(input), padding: clampPadding(this.padding(), width, height) };
   }
 
   private frame(): MapFrame | null {
@@ -254,6 +275,7 @@ export class WarningFramer {
   private readonly onResize = () => this.apply();
 
   private setView(v: FramedView) {
+    if (v !== "warning") this.tight = false;
     if (v === this.view) return;
     this.view = v;
     this.onView(v);

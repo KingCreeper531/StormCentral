@@ -17,6 +17,7 @@ describe("the way to Spanish on a page in English", () => {
   });
   it("stands on every place that shows a warning whole", () => {
     expect(readFileSync("src/components/opening/warning-sheets.tsx", "utf8")).toContain("{InSpanish && <InSpanish />}");
+    expect(readFileSync("src/components/pro/ibw-inspector.tsx", "utf8")).toContain("<InSpanish");
     // Radar's and the professional workspace's.
     expect(readFileSync("src/components/radar/alert-detail.tsx", "utf8")).toContain("{!whole && <InSpanish");
   });

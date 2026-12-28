@@ -11,6 +11,7 @@ const files = [
   ...readdirSync(path.join(src, "components/settings")).filter((f) => f.endsWith(".tsx") && f !== "settings-search.tsx").map((f) => `components/settings/${f}`),
   "components/alerts/alerts-settings.tsx",
   "components/map/map-style-controls.tsx",
+  "components/map/living-now.tsx",
 ];
 const code = files.map((f) => readFileSync(path.join(src, f), "utf8")).join("\n");
 

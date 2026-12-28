@@ -2,6 +2,7 @@
  * What stands in for a place's own list of alerts when the weather service refuses the question (`placeList`, which
  * feeds/alerts.ts asks). Only our server needs it, so it isn't in the code every page starts with.
  */
+import { crowded } from "#turns";
 import { knownAbroad } from "../abroad-words";
 import { inNationalList, readable, readAlerts, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
@@ -11,7 +12,7 @@ import { distanceToEdgeKm, geometryContains, type LatLon, type PolygonalGeometry
 import { fresh, HEADERS, listNow, national, NWS, ownList, STALE, withAge } from "./alerts";
 import { cached } from "./cache";
 import { trueNow } from "./true-time";
-import { crowded, featuresOf, upstreamJson } from "./upstream";
+import { featuresOf, upstreamJson } from "./upstream";
 
 /** Everything that is out: the list, and which alerts without an outline name a zone ("https://api.weather.gov/zones/county/WVC039"). */
 interface Everything {

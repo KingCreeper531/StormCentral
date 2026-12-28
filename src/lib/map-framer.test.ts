@@ -82,6 +82,53 @@ describe("WarningFramer", () => {
     expect(map.calls).toEqual(["ease"]);
   });
 
+  describe("on a phone held sideways, where the warning itself leaves hardly any map", () => {
+    const SIDEWAYS = { clientWidth: 740, clientHeight: 224 };
+    /** Where the place is on the map, px from its top (its middle, when the camera is on the place). */
+    const middle = (map: ReturnType<typeof fakeMap>) => (map.pad!.top! + map.size.clientHeight - map.pad!.bottom!) / 2;
+    it("puts the place in the middle of what's free once the slab is measured", () => {
+      const { map, update, views } = setup({ input: { padding: { top: 8, bottom: 8 } } });
+      map.size = SIDEWAYS;
+      update();
+      map.arrive();
+      expect(map.at).not.toMatchObject(NORMAN);
+      update({ padding: { top: 176, bottom: 8 } });
+      expect(map.at).toMatchObject({ ...NORMAN, zoom: 6 });
+      expect(middle(map)).toBeGreaterThan(176);
+      expect(views).toEqual(["warning"]);
+    });
+    it("after a turn too, once, and back upright it's on the warning again", () => {
+      const { map, framer, update, wait } = setup({ input: { padding: { top: 120, bottom: 8 } } });
+      map.size = { clientWidth: 360, clientHeight: 520 };
+      update();
+      map.arrive();
+      const upright = { ...map.at };
+      wait(60_000);
+      map.size = SIDEWAYS;
+      update({ padding: { top: 176, bottom: 8 } });
+      framer.showWarning(); // use-radar-camera
+      map.arrive();
+      expect(map.at).toMatchObject({ ...NORMAN, zoom: 6 });
+      const moves = map.calls.length;
+      framer.showWarning();
+      update({ now: 60_000 });
+      expect(map.calls).toHaveLength(moves);
+      map.size = { clientWidth: 360, clientHeight: 520 };
+      update({ padding: { top: 120, bottom: 8 } });
+      map.arrive();
+      expect(map.at).toEqual(upright);
+    });
+    it("leaves a map alone that the person has moved", () => {
+      const { map, update } = setup();
+      update();
+      map.arrive();
+      map.fire("mousedown");
+      map.size = SIDEWAYS;
+      update({ padding: { top: 176, bottom: 8 } });
+      expect(map.calls).toEqual(["ease"]);
+    });
+  });
+
   it("frames a new warning, and one for another place", () => {
     const { map, update, wait } = setup();
     update();

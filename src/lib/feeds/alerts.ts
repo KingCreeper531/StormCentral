@@ -1,3 +1,4 @@
+import { crowded } from "#turns";
 import { NWS, pointAlertsUrl } from "../early";
 import { clockOff, lacksOutline, normalizeAlert, POLYGON_EVENTS, readable, readAlerts, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
@@ -8,7 +9,7 @@ import { cached } from "./cache";
 import type { IemSbwFeature } from "./iem-warnings";
 import { hearList } from "../device-clock";
 import type { Feed } from "./types";
-import { badParams, crowded, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
+import { badParams, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
 import { trueNow } from "./true-time";
 import { noteQuestionRefused } from "./weather-service";
 import { OLD_MS } from "../warnings-age";
