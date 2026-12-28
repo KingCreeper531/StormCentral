@@ -11,7 +11,7 @@
  * failing source drops out without taking the rest with it. The NWS shapes are
  * kept and only new ones loaded (see held-shapes.ts).
  */
-import { canadaAdvice, canadaRank, canadaSeverity } from "../canada-advice";
+import { canadaAdvice, canadaRank, canadaSeverity, canadaTells } from "../canada-advice";
 import { canadaVersion, type CanadaFrench } from "../canada-details";
 import { shortHash } from "../short-hash";
 import { isPast, trueNow } from "./true-time";
@@ -524,6 +524,7 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
     const event = titleCase(p.alert_name_en!.trim());
     const severity = canadaSeverity(p.risk_colour_en);
     const advice = canadaAdvice(event, p.alert_type, severity);
+    const own = canadaTells(event, ecccText(p));
     const category: AlertCategory = (["warning", "watch", "advisory"] as const).find((c) => c === p.alert_type) ?? "statement";
     return [
       alert({
@@ -538,7 +539,7 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
         description: ecccText(p),
         severity,
         rank: canadaRank(event, p.alert_type, severity, baseRank(event)),
-        ...(advice && { advice }),
+        ...(advice && { advice: { ...advice, ...(own && { own }) } }),
         color: ECCC_RISK[severity] || hazardColor(event) || CATEGORY_COLORS[category],
         category,
         url: "https://weather.gc.ca/warnings/index_e.html",
