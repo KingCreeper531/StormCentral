@@ -15,6 +15,8 @@ export const stepOf = (unit: string) => (unit === "ft" ? 10_000 * FT : 3_000);
 export const scaleTop = (topM: number, step: number) => Math.ceil(Math.max(topM, CRUISE_M + 500) / step) * step;
 /** It stands beside the storm, so many meters from its edge. */
 export const BESIDE_M = 2_500;
+/** So much room its words take on its left. */
+const WORDS_PX = 66;
 
 const PLANE = "M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z";
 
@@ -34,13 +36,14 @@ export function Heights({ map, layer, topM, reachM, dark }: { map: MlMap; layer:
     if (!el) return;
     const draw = () => {
       const b = (map.getBearing() * Math.PI) / 180;
-      const d = reachM + BESIDE_M;
-      const [east, south] = [-d * Math.cos(b), -d * Math.sin(b)];
-      const at = (up: number) => layer.spot(east, south, up);
-      const [foot, head] = [at(0), at(top)];
       const { clientWidth: w, clientHeight: h } = map.getContainer();
+      // Nearer to the storm's middle where its words would lie past the edge: a phone's map is narrow.
+      let d = reachM + BESIDE_M;
+      const at = (up: number) => layer.spot(-d * Math.cos(b), -d * Math.sin(b), up);
+      while (d > reachM * 0.4 && (at(0)?.x ?? 0) < WORDS_PX) d *= 0.95;
+      const [foot, head] = [at(0), at(top)];
       // From right above it's a point, and far off to the side nobody could read it.
-      const on = !!foot && !!head && foot.y - head.y > 60 && foot.x > 30 && foot.x < w + 40 && foot.y > 0 && head.y < h;
+      const on = !!foot && !!head && foot.y - head.y > 60 && foot.x > WORDS_PX - 20 && foot.x < w + 40 && foot.y > 0 && head.y < h;
       el.style.display = on ? "" : "none";
       if (!on) return;
       const post = el.querySelector("line")!;

@@ -16,7 +16,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence } from "@/lib/opening";
 import { skyFor } from "@/lib/map/sky";
 import { standBack, type Spot } from "@/lib/map/stand-back";
-import { lightOver } from "@/lib/map/sun";
+import { mapSun } from "@/lib/map/sun";
 import { MAX_PITCH, TERRAIN_SOURCE } from "@/lib/map/style";
 import { stormScanOffThread } from "@/lib/pro/isosurface-client";
 import { finishedInPieces, volumeName, type Level2Volume } from "@/lib/pro/nexrad/aws";
@@ -155,7 +155,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       await afterWarnings(client);
       const { sweeps } = await decodeVolume(file!.files, "REF", undefined, toward(radarSite(cell.icao), cell));
       const scale = safe ? { ...DECODED_SCALES.ref, stops: [...legendOf("reflectivity", "safe")] } : DECODED_SCALES.ref;
-      return stormScanOffThread({ key: `${name}|REF`, sweeps }, { focus: cell, radiusKm: RADIUS_KM, threshold: LEAST_DBZ, scale, across: touch() ? ACROSS.phone : ACROSS.computer, light: lightOver(cell, file!.time) });
+      return stormScanOffThread({ key: `${name}|REF`, sweeps }, { focus: cell, radiusKm: RADIUS_KM, threshold: LEAST_DBZ, scale, across: touch() ? ACROSS.phone : ACROSS.computer, light: mapSun(new Date(file!.time), cell.lat, cell.lon).toward });
     },
     enabled: !!file,
     staleTime: Infinity,
