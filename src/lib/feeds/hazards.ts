@@ -288,7 +288,10 @@ export function noteZones(alerts: readonly WeatherAlert[], rows: readonly GeoFea
   }
   for (const a of alerts) {
     const { zones, rest } = of.get(a.id) ?? {};
-    if (zones?.size) setParts(a, { build: finder.build, zones: [...zones].sort((x, y) => x - y), rest: rest!.length ? (parseWwa({ features: rest!.map((f) => ({ ...f, geometry: withoutSpecks(f.geometry!) })) })[0]?.geometry ?? null) : null });
+    if (!zones?.size) continue;
+    // As it was drawn, whatever the time is by now: one that ends in this very moment is still in the list. No shape of what's left: then all of it stays as it is.
+    const left = rest!.length ? parseWwa({ features: rest!.map((f) => ({ ...f, geometry: withoutSpecks(f.geometry!) })) }, 0)[0]?.geometry : null;
+    if (left !== undefined) setParts(a, { build: finder.build, zones: [...zones].sort((x, y) => x - y), rest: left });
   }
 }
 

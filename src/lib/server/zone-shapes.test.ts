@@ -109,6 +109,7 @@ describe("the shapes", () => {
 });
 
 describe("an alert of the hazard map", () => {
+  // Long over by the clock of whoever runs this: it doesn't count here.
   const NOW = Date.UTC(2026, 11, 28, 12);
   const props = (id: string, event: string) => ({ cap_id: id, prod_type: event, wfo: "KOKX", issuance: new Date(NOW).toISOString(), onset: null, expiration: new Date(NOW + 3_600_000).toISOString(), ends: null, url: null });
 
