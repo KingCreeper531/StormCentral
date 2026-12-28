@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { loadavg } from "node:os";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as tileRoute } from "@/app/api/radar/own/[src]/[time]/[z]/[x]/[y]/route";
 import { GET as timesRoute } from "@/app/api/radar/intl/route";
@@ -13,6 +14,8 @@ import { decodePng } from "../png";
 import { EUROPE, readCirrus, timesIn } from "./europe";
 import { pictureOf, tileOf } from "./picture";
 import { canHave, forgetOwnRadar, ownPicture, ownTimes } from "./service";
+
+vi.mock("node:os", async (real) => ({ ...(await real<typeof import("node:os")>()), loadavg: vi.fn(() => [0, 0, 0]) }));
 
 /** Made up: one block of the 30, over France, in the shape of OPERA's files. Nobody looks in its west; there's a storm over Paris, and what has to go. */
 const file = new Uint8Array(readFileSync(path.join(import.meta.dirname, "../__fixtures__/europe-made-up.h5")));
@@ -102,6 +105,7 @@ describe("Europe's radar on the server", () => {
     vi.useFakeTimers({ now, toFake: ["Date"] });
     vi.spyOn(console, "error").mockImplementation(() => {});
     [asked, mainDown, gate] = [[], false, null];
+    vi.mocked(loadavg).mockReturnValue([0, 0, 0]);
     forgetOwnRadar();
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       asked.push(url);
@@ -119,6 +123,16 @@ describe("Europe's radar on the server", () => {
     vi.unstubAllEnvs();
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  // First, while no picture before it is being rested from.
+  it("makes no picture while the server has other things to do", async () => {
+    vi.mocked(loadavg).mockReturnValue([99, 99, 99]);
+    vi.useFakeTimers({ now });
+    const got = ownPicture("opera", Date.UTC(2026, 11, 28, 0, 20)).catch((err: Error) => err.message);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(await got).toContain("busy");
+    expect(asked).toEqual([]);
   });
 
   it("lists every other picture and the newest, across midnight", async () => {
@@ -156,6 +170,17 @@ describe("Europe's radar on the server", () => {
     const n = asked.length;
     expect((await tile("20261228T0000")).status).toBe(503);
     expect(asked).toHaveLength(n);
+  });
+
+  it("can be turned off without a new version, all of it or a country", async () => {
+    vi.stubEnv("OWN_RADAR_OFF", "brazil, opera");
+    expect((await tile("20261228T0020")).status).toBe(404);
+    expect((await timesRoute(new Request("http://app.test/api/radar/intl?src=opera"))).status).toBe(502);
+    vi.stubEnv("OWN_RADAR_OFF", "all");
+    expect((await tile("20261228T0020")).status).toBe(404);
+    expect(asked).toEqual([]);
+    vi.stubEnv("OWN_RADAR_OFF", "brazil");
+    expect((await tile("20261228T0020")).status).toBe(200);
   });
 
   it("isn't on the backup copy, where every tile would fetch a whole picture", async () => {

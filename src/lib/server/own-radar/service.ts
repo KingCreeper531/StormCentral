@@ -1,4 +1,5 @@
 import "server-only";
+import { cpus, loadavg } from "node:os";
 import { HttpError } from "@/lib/api/http";
 import { trueNow } from "@/lib/feeds/true-time";
 import { UNSEEN } from "@/lib/radar/own/levels";
@@ -41,6 +42,19 @@ const TILE_WAIT_MS = 25_000;
 /** Working on a picture takes some 100 MB for a second. With less than this left on the machine (a build of the app is running) it's put off. */
 const ROOM_LEFT = 400 << 20;
 
+/**
+ * The warnings, the next-hour map and a build of the app go first: with the processors busier than this (the load of the
+ * last minute, for each of them) a picture is put off, and tried again this much later, as long as somebody waits.
+ */
+const BUSY = 0.8;
+const PUT_OFF_MS = 2_000;
+const PUT_OFF_TIMES = 10;
+/** Where a picture takes this much of a processor, a new one is made every ten minutes instead of five. */
+const SLOW_CPU_MS = 2_000;
+
+/** `OWN_RADAR_OFF=all`, or some of OWN_SOURCES with commas between: a way to turn it off without a new version. */
+const isOff = (src: OwnSourceId) => (process.env.OWN_RADAR_OFF ?? "").split(",").some((x) => x.trim() === "all" || x.trim() === src);
+
 interface Entry {
   src: OwnSourceId;
   time: number;
@@ -65,6 +79,8 @@ interface State {
   failed: Map<string, number>;
   wanted: Map<string, Wanted>;
   making: boolean;
+  /** How much of a processor the last pictures took, ms. The least counts: the rest was others' work. */
+  cpu: number[];
   /** The room pictures are worked on in, used again for the next one. Given back once nobody looks. */
   room: Uint8Array<ArrayBuffer> | null;
   /** Tiles are drawn one after the other. */
@@ -72,7 +88,7 @@ interface State {
 }
 /** One per process: Next.js has this module more than once. */
 const g = globalThis as typeof globalThis & { __stormcentralOwnRadar?: State };
-const s: State = (g.__stormcentralOwnRadar ??= { watched: {}, pictures: new Map(), failed: new Map(), wanted: new Map(), making: false, room: null, line: Promise.resolve() });
+const s: State = (g.__stormcentralOwnRadar ??= { watched: {}, pictures: new Map(), failed: new Map(), wanted: new Map(), making: false, cpu: [], room: null, line: Promise.resolve() });
 
 const fail = (what: string) => new Error(`Own radar: ${what}`);
 const keyOf = (src: OwnSourceId, time: number) => `${src} ${time}`;
@@ -101,7 +117,7 @@ function looked(src: OwnSourceId): Watched {
 /** When there are pictures of, oldest first: those of a loop's steps, and the newest. The newest is made ready meanwhile. Throws when nobody can say. */
 export async function ownTimes(src: OwnSourceId, minutes: number): Promise<number[]> {
   // The backup copy (failover.sh) has no memory from one question to the next: each tile would make the whole picture.
-  if (process.env.VERCEL) throw fail("not on this server");
+  if (!isOn(src)) throw fail("not on this server");
   const source = SOURCES[src];
   const w = looked(src);
   const stands = source.listMs ?? LIST_MS;
@@ -125,7 +141,8 @@ export async function ownTimes(src: OwnSourceId, minutes: number): Promise<numbe
       .finally(() => (w.asking = null));
     await w.asking;
   }
-  const { times } = w.list;
+  const slow = s.cpu.length >= 3 && Math.min(...s.cpu) > SLOW_CPU_MS;
+  const times = slow ? w.list.times.filter((t) => t % source.loopMs === 0) : w.list.times;
   const newest = times.at(-1);
   if (newest === undefined) throw fail("no pictures");
   void ownPicture(src, newest).catch(() => {});
@@ -158,6 +175,11 @@ async function make() {
     const { width, height, read } = SOURCES[one.src];
     let took = 0;
     try {
+      for (let i = 0; loadavg()[0]! > BUSY * cpus().length; i++) {
+        if (i === PUT_OFF_TIMES) throw fail("the server is busy");
+        await new Promise((r) => setTimeout(r, PUT_OFF_MS));
+      }
+      const before = process.cpuUsage();
       if (process.availableMemory() < ROOM_LEFT) throw fail("the server is short of memory");
       const size = width * height;
       if (!s.room || s.room.length < size) s.room = new Uint8Array(size);
@@ -166,6 +188,8 @@ async function make() {
       const from = performance.now();
       const picture = await pictureOf(SOURCES[one.src], px, radars);
       took = performance.now() - from;
+      const used = process.cpuUsage(before);
+      s.cpu = [...s.cpu.slice(-4), (used.user + used.system) / 1000];
       const entry = s.pictures.get(key);
       if (entry) entry.size = picture.size;
       s.failed.delete(key);
@@ -196,6 +220,9 @@ function letGo() {
   }
 }
 
+/** Whether this server makes pictures of a country at all. */
+export const isOn = (src: OwnSourceId) => !process.env.VERCEL && !isOff(src);
+
 /** Whether there can be a picture of this time at all: nobody makes this server look for others. */
 export const canHave = (time: number, now = trueNow()) => time % STEP_MS === 0 && time <= now && time >= now - BACK_MS - 60 * 60_000;
 
@@ -215,7 +242,7 @@ export function ownRadarHealth() {
   const all = OWN_SOURCES.flatMap((src) => {
     const w = s.watched[src];
     const newest = w?.list.times.at(-1);
-    return w ? [[src, { newest: newest ? new Date(newest).toISOString() : null, pictures: [...s.pictures.values()].filter((e) => e.src === src).length }] as const] : [];
+    return w ? [[src, { newest: newest ? new Date(newest).toISOString() : null, pictures: [...s.pictures.values()].filter((e) => e.src === src).length, cpuMs: s.cpu.length ? Math.round(Math.min(...s.cpu)) : null }] as const] : [];
   });
   return all.length ? Object.fromEntries(all) : undefined;
 }
@@ -227,4 +254,5 @@ export function forgetOwnRadar() {
   s.pictures.clear();
   s.failed.clear();
   s.wanted.clear();
+  s.cpu = [];
 }
