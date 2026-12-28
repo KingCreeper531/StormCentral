@@ -148,8 +148,6 @@ const surgeLayer = () => import("./few-parts").then((m) => m.SurgeLayer);
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
 /** What else an open warning names. */
 const namesLayer = () => import("../map/layers/warned-names-layer").then((m) => m.WarnedNamesLayer);
-const countyNames = () => import("./around-warning").then((m) => m.CountyNamesLayer);
-const exits = () => import("./around-warning").then((m) => m.ExitsLayer);
 
 /** None of the living map's code or pictures comes to who has it off. */
 const livingLayer = () => import("../map/layers/living-layer").then((m) => m.LivingLayer);
@@ -158,6 +156,7 @@ const buoys = () => import("../map/layers/buoys-layer").then((m) => m.BuoysLayer
 const chasers = () => import("../map/layers/chasers-layer").then((m) => m.ChasersLayer);
 const rangeRings = () => import("../map/layers/range-rings-layer").then((m) => m.RangeRingsLayer);
 const pastPaths = () => import("../map/layers/past-paths-layer").then((m) => m.PastPathsLayer);
+const quietLayers = () => import("../map/layers/quiet-layers").then((m) => m.QuietLayers);
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
 /** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
@@ -450,8 +449,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />
       {opening && marks.length > 0 && <MarksNow marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}
       {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
-      <LayerPart load={countyNames} on={!broadcasting} props={{ alert: open ?? null }} />
-      <LayerPart load={exits} on={!broadcasting} props={{ alert: open ?? null }} />
+      <LayerPart load={quietLayers} on={!broadcasting} props={{ alert: open ?? null, d }} />
       {/* After the marker, which sets the map's own names anew when the place changes. */}
       {!broadcasting && open && <NamesNow alert={open} place={loc} paths={!calm && radar.showWarnings && radar.showTracks && !(marks.length > 0 && opening?.lead?.id === open.id)} />}
       {drawings && <OwnDrawing />}
