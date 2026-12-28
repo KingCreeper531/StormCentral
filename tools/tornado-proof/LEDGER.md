@@ -4,6 +4,7 @@ Kept by the keeper of the proof blocks. Newest first.
 
 | When (UTC) | Who | What | Days | Outcome |
 |---|---|---|---|---|
+| 2026-12-28 09:10 | keeper, asked for by the parent session | Which days are left for judging? The table is below ("Days that no idea has been judged on") | Only lists of days and the number of tornadoes on days before October 14, 2020; nothing sealed, nothing of the 307 | None since October 14, 2020 but the sealed ones. Before that 2,843 days from 2013 on, only for ideas that need neither MRMS nor ProbSevere |
 | 2026-12-25 14:52 | question-days-ahead, ranges by region (rule 38b3ff5dd, stopped b5b25d332), not about storms | The second small test stopped halfway: the run it read ends on May 5, 2026, when NOAA brought in version 5.0 of its Blend | January to the middle of May 2026 seen, highs and lows only; the rest unseen | The keeper's decision: the unseen part is judged by itself, from May 6 on with the run of 00 UTC, by a rule written before the download. The seen part decides nothing |
 | 2026-12-25 14:26 | question-days-ahead, ranges by region (rule and widths b4ba47c01), not about storms | The second small test, rule read before 2026 is loaded | Widths from 2021 to 2025; January to November 2026 not loaded yet, highs and lows only | Programs right (regions and widths checked with other code). It may load 2026 once it has shown on the five open years that a good range can pass the test |
 | 2026-12-25 13:42 | tornado-ahead, try 10 of 10 (rule 163927e7 with the fifth condition 194436a79, networks b26560830, result 28dddc78d), counted again by the keeper with other code | Does a small network that learned from tornado warnings know more than the join about which place gets a tornado? | Learned on 663 older days. Gate: the 232 used days without the 48 storms, 293 tornadoes | **Not passed, closed:** 50.4 of 100 pairs [99% 45.7 to 56.6], the line 47.5. Five of seven conditions missed. My count: the same numbers. It does guess *warnings* (75 of 100 pairs, a control 62), on the gate's days too, but that says nothing more about tornadoes. So it isn't asked as a third voice. Beside it the older network A stood at 55.6 [50.0 to 61.7]; it was closed after its own count and stays closed, as taking it up now would be a choice made after looking |
@@ -96,8 +97,26 @@ Written 2026-12-25 09:53 UTC, before any block is open. **Read the number and th
 
 **The keeper's feeling, not a count: about four in five.** The lead over ProbTor isn't the weak point (it holds in 98 of 100 even on the calm days); "25 of 100 right" and "20 of 100 found" are.
 
-## Open days that nobody has used
-As of 2026-12-25 07:52 UTC. Since 2023 there are 560 open days besides the compare days. 232 are used up by both paths and the join. 21 of the reserve were read early by path 2. The other **307 are kept for the one count of a version 2** (`VERSION-2.md`); path 2 hasn't scored them yet. Version 1 has been counted on all 560, and the contest with TORP uses 420 of them; neither chooses anything for a later version. **After version 2's count none is left.** A version 3 can be tested on a block of its own, or on **the days from December 24, 2026 on** (RULES.md, "the unseen block"): they are closed to everybody who builds, their data stay in the public archives, and from late May 2027 there are 150 of them. That needs no live run. What a live run adds stands in `LIVE.md`.
+## Days that no idea has been judged on
+Counted 2026-12-28 09:10 UTC, as it will be **after version 2's one count on its 307 days.** Days from 12 to 12 UTC. Tornadoes only as a number, from the Storm Prediction Center's record (48 states).
+
+| Days | Left | Tornadoes | EF2 and stronger | What can be read for them | What can't be judged there |
+|---|---|---|---|---|---|
+| **2023 to 2025,** open | **0** of 743 | – | – | everything | anything new |
+| **Oct 14, 2020 to 2022** | **0** of 809 | – | – | everything | 737 were learned from and judged in folds, 72 are compare days |
+| **2013 to Oct 13, 2020** | **2,843** | 9,145 | 898 | raw radar, with dual polarization at nearly all radars from the middle of 2013; storm lists, rotation and TVS (NOAA's yearly files); hourly model (HRRR) from the middle of 2014 | whatever needs MRMS or ProbSevere: NOAA's public archive of both begins on October 14, 2020. So **neither path runs there as it is** |
+| 2008 to 2012 | 1,827 | 6,812 | 905 | raw radar without dual polarization until 2011 to 2013, the same lists | the TorNet network and everything with ZDR or correlation as well |
+| **Sealed** | blocks 2 and 3, if version 1 takes block 1; only block 3 if version 2 gets block 2 | not told | not told | everything | nothing is said here about their days |
+| **From Dec 24, 2026 on** | grows by one a day, 150 by late May 2027 | | | everything | closed to everybody who builds |
+
+By year (days, tornadoes, EF2 and stronger): 2013: 365, 915, 110. 2014: 365, 928, 98. 2015: 365, 1,181, 85. 2016: 366, 975, 105. 2017: 365, 1,441, 146. 2018: 365, 1,138, 92. 2019: 365, 1,531, 152. 2020 to October 13: 287, 1,036, 110. (2008 to 2012: 1,702, 1,160, 1,309, 1,695 and 946 tornadoes.)
+
+**When a version can be judged fairly on 2013 to 2020:**
+- **It lives from raw radar and lists alone,** its opponent too. The question is then "does the idea help", not "is version 3 good enough".
+- **Without the TorNet network,** or only on that network's own test days. It learned from 2013 to 2022, except when the day of the year leaves 17, 18 or 19 divided by 20. A day of ours reaches into the next date, so both have to be test days: **280 days with 966 tornadoes, 104 of EF2 and stronger.**
+- **Without the forest of the TORP rebuild** before 2019: it learned from 2011 to 2016 and was tested on 2017 and 2018. The other way round these years are untouched by our ideas; only their tornadoes, warnings and lists were counted for the question about nights.
+- The lists of NOAA's yearly files have the scan's time, not the upload's. A delay has to be assumed, the same for both sides.
+- Whether ProbSevere or MRMS files from before October 14, 2020 exist elsewhere isn't known. Iowa State's archive of them (mtarchive.geol.iastate.edu) is refused from here.
 
 ## Closed days of the builders
 120 free days (`closed-days.txt` on tornado-early and tornado-ai-2, the same list). None is a compare day. tornado-early has read none of them. tornado-ai-2 had learned from the 65 before 2023, so only the **55 of 2023 to 2025** count as an exam. **Used on 2026-12-25 by version 1** (`exam/`).
