@@ -48,12 +48,9 @@ function useViewportLayout() {
   const [layout, setLayout] = useState(measureLayout);
   useEffect(() => {
     const on = () => setLayout(measureLayout());
+    // (Also when the phone is turned.)
     window.addEventListener("resize", on);
-    window.addEventListener("orientationchange", on);
-    return () => {
-      window.removeEventListener("resize", on);
-      window.removeEventListener("orientationchange", on);
-    };
+    return () => window.removeEventListener("resize", on);
   }, []);
   return layout;
 }

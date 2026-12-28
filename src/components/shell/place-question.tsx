@@ -1,8 +1,10 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { LocateFixed, MapPin, Search, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { TYPE_ON_LINUX, useGeolocate } from "@/hooks/use-geolocate";
+import { knownAlerts } from "@/hooks/queries";
 import { useQuestionRoom } from "@/hooks/use-question-room";
 import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
@@ -36,6 +38,7 @@ export function PlaceQuestion() {
   const setLocation = useAppStore((s) => s.setLocation);
   const setPaletteOpen = useAppStore((s) => s.setPaletteOpen);
   const { locate, state, error, denied } = useGeolocate({ quick: true });
+  const client = useQueryClient();
   const locating = state === "locating";
   // Computers often can't tell where they are, and the desktop app has no website's icon to allow it at: typing leads there, and once it failed.
   const typing = !!error || !!desktopBridge();
@@ -56,8 +59,11 @@ export function PlaceQuestion() {
   const bar = room?.as === "bar";
   // Whoever said no types the town: that search opens by itself, or it was four taps to the weather.
   useEffect(() => {
-    if (denied) setPaletteOpen("denied");
-  }, [denied, setPaletteOpen]);
+    if (!denied) return;
+    // Not over a warning that stands on the page.
+    const { here } = knownAlerts(client, useAppStore.getState().location);
+    if (!here.some((a) => a.event.endsWith(" Warning"))) setPaletteOpen("denied");
+  }, [denied, client, setPaletteOpen]);
   useLayoutEffect(() => () => void setTimeout(toPlace, FOCUS_MS), []);
 
   const here = (

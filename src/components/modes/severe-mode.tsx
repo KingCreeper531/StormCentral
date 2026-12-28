@@ -78,8 +78,6 @@ const mapMin = (large: boolean) => (large ? "34vh" : "min(200px, 32vh)");
 const mapMinPx = (large: boolean) => (large ? window.innerHeight * 0.34 : Math.min(200, window.innerHeight * 0.32));
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
 const MAP_GIVES = 64;
-/** The time bar in one row. */
-const ROW_H = 61;
 
 /** What the page wants back when it loads itself again (lib/keep-view). */
 interface RadarView {
@@ -140,10 +138,8 @@ export function SevereMode() {
   const tools = useRadarTools();
 
   const large = useMediaQuery(VERY_LARGE);
-  /** By how much a phone's page is taller than its screen with a time bar as high as that. */
-  const tooTall = (bar: number) => (!desktop && sheet && pageH > 0 ? slabH + mapMinPx(large) + bar + sheet.peek - pageH : 0);
-  /** Held sideways a phone has the time bar in one row; also one too narrow for the desktop's page, unless what's in effect pushes the bar under the sheet anyway. */
-  const oneRow = short && (desktop || (!large && tooTall(ROW_H) <= MAP_GIVES));
+  /** Held sideways a phone has the time bar in one row; also one too narrow for the desktop's page, unless something is in effect there: its slab and that bar would leave the map too low for the place. */
+  const oneRow = short && (desktop || (!large && !slabH));
   const barMore = useAppStore((s) => s.radar.barMore);
   const data = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || oneRow || barMore });
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
@@ -184,21 +180,24 @@ export function SevereMode() {
   const hasFloat = floating && !!active;
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
-  const over = tooTall(barH);
+  const over = !desktop && !!sheet && pageH > 0 ? slabH + mapMinPx(large) + barH + sheet.peek - pageH : 0;
   // With very large text the map keeps its third, and the time bar goes under the sheet, which has the play button.
   const gives = large ? 1 : MAP_GIVES;
   const mapGives = over > 1 && over <= gives;
   const barCovered = over > gives;
   const padding = useMemo<Padding>(() => {
     // On the low map of very large text the place would lie under "Show all".
-    if (!desktop) return { top: 8 + slabH + (large && toggleAll ? 56 : 0), left: 8, right: 8, bottom: 8 + sheetOver };
+    // Where all of it is taller than the screen, the sheet at rest lies over the map's foot too. With hardly any map left in
+    // sight that doesn't count: the page scrolls, and the place mustn't lie under the slab then.
+    const under = over - barH;
+    if (!desktop) return { top: 8 + slabH + (large && toggleAll ? 56 : 0), left: 8, right: 8, bottom: 8 + Math.max(sheetOver, under < mapMinPx(large) - 28 ? under : 0) };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
     if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
     // Beside the column on a tall, narrow window the storm goes above the tools: beside them it would be half as large.
     // (With enlarged text the cards leave too little height for that.)
     if (tall && !hidden && strip.height && legendH + strip.height < 560) return { top: legendH + 28, left: 16, right: 16, bottom: strip.height + 28 };
     return { top: legendH ? legendH + 28 : 16, left: 16, right: (strip.width || 74) + 28 + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
-  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH, large, toggleAll]);
+  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH, large, toggleAll, over, barH]);
 
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const storms = mapped && !opening.lead && opening.marks.length > 0;

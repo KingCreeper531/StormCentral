@@ -172,6 +172,7 @@ export const RADAR: Record<string, string> = {
   "Satellite and snow": "Satélite y nieve",
   "Warnings and storms": "Avisos y tormentas",
   "More on the map": "Más en el mapa",
+  "1 on": "1 activa",
   "{n} on": "{n} activas",
   "Projected storm tracks": "Trayectorias proyectadas de tormentas",
   "Lightning (last 15 min)": "Rayos (últimos 15 min)",

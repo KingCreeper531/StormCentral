@@ -18,6 +18,7 @@ import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields/scales";
 import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
+import { useGisStore } from "@/store/gis-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import Link from "../ui/link";
 import { Toggle } from "../ui/toggle";
@@ -56,7 +57,7 @@ function Field({ label, htmlFor, aside, children }: { label: string; htmlFor?: s
 const opened = new Set<string>();
 
 /** One subject of the list. `fold`: only its name until it's pressed, and how much in it is on (`on`): what's hidden mustn't surprise on the map. `plain`: its name where it stands open. */
-export function Group({ title, plain = title, fold = false, on = 0, children }: { title: string; plain?: string; fold?: boolean; on?: number; children: React.ReactNode }) {
+export function Group({ title, plain = title, fold = false, on = 0, is, children }: { title: string; plain?: string; fold?: boolean; on?: number; /** What is chosen in it, where that isn't a number of things. */ is?: string | false; children: React.ReactNode }) {
   const t = useT();
   const id = useId();
   const [open, setOpen] = useState(() => opened.has(title));
@@ -77,7 +78,7 @@ export function Group({ title, plain = title, fold = false, on = 0, children }: 
       <h3>
         <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle} className="flex min-h-12 w-full items-center gap-3 text-left text-sm font-semibold text-ink [--focus-offset:-3px]">
           <span className="min-w-0 flex-1 break-words">{title}</span>
-          {on > 0 && <span className="shrink-0 text-[0.8125rem] font-normal text-ink-2 tabular">{t("{n} on", { n: on })}</span>}
+          {(is || on > 0) && <span className="shrink-0 text-[0.8125rem] font-normal text-ink-2 tabular">{is || t.plural(on, "1 on", "{n} on")}</span>}
           <ChevronDown className={cn("size-5 shrink-0 text-ink-2", open && "rotate-180")} aria-hidden />
         </button>
       </h3>
@@ -135,6 +136,7 @@ export function RadarControls({
   const signedOut = useSession().data === null;
   // Under a switch that's on but has nothing to show for a past moment. It counts again back at live.
   const past = archived && t("Not in the archive.");
+  const ownLayers = useGisStore((s) => s.layers.filter((l) => l.enabled).length);
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const quiet = onAir && t("Not in the picture on air: too small for a video.");
   const { lat, lon } = location;
@@ -388,7 +390,7 @@ export function RadarControls({
           {safeColors}
         </section>
       )}
-      <Group fold={!!first} title={t("Radar source")} plain={t("Radar")}>
+      <Group fold={!!first} title={t("Radar source")} plain={t("Radar")} is={isSite && (site?.icao ?? t("Single site"))}>
         <Field label={t("Source")}>
           <Segmented
             ariaLabel={t("Radar source")}
@@ -481,7 +483,7 @@ export function RadarControls({
         <Group title={t("Display")}>{loop}{future}{sky}</Group>
       )}
 
-      <Group fold={!!first} title={t("Your layers")}>
+      <Group fold={!!first} title={t("Your layers")} on={ownLayers}>
         <GisManager />
       </Group>
 
@@ -490,7 +492,7 @@ export function RadarControls({
           <Group fold title={t("Warnings and storms")} on={count(settings.showWarnings, COMMUNITY_ENABLED && settings.showSpotterWarnings, settings.showTvs, settings.showCells, settings.showTropical, settings.showOutlook, settings.showAutoOutlook)}>
             <div className={ROWS}>{storms}</div>
           </Group>
-          <Group fold title={t("More on the map")} on={count(COMMUNITY_ENABLED && settings.showReports, COMMUNITY_ENABLED && settings.showChasers, settings.showCams, settings.showBuoys, settings.showWaves, settings.showAviation, settings.showFlood, settings.showSites, settings.showRings)}>
+          <Group fold title={t("More on the map")} on={count(settings.placeSigns.length > 0, COMMUNITY_ENABLED && settings.showReports, COMMUNITY_ENABLED && settings.showChasers, settings.showCams, settings.showBuoys, settings.showWaves, settings.showAviation, settings.showFlood, settings.showSites, settings.showRings)}>
             <div className={ROWS}>{more}</div>
           </Group>
         </>

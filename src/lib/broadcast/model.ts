@@ -110,7 +110,7 @@ export const airTime = (at: number, zone: string | undefined, t: Translator) => 
 /** "May 17, 2019". */
 export const airDate = (at: number, zone: string | undefined, t: Translator) => format(zone, { month: "long", day: "numeric", year: "numeric" }, t.locale).format(at);
 const dayKey = (at: number, zone: string | undefined) => format(zone, { year: "numeric", month: "numeric", day: "numeric" }, "en-US").format(at);
-const weekday = (at: number, zone: string | undefined, t: Translator) => format(zone, { weekday: "short" }, t.locale).format(at);
+const weekday = (at: number, zone: string | undefined, t: Translator) => format(zone, { weekday: "short" }, t.locale).format(at).replace(/^mar$/, "martes"); // "hasta el mar" is as far as the sea
 
 /** `year`: for an old storm, whose date says which year it was. */
 export function airClock(now: number, zone: string | undefined, t: Translator, year = false) {
