@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { reverseGeocode } from "@/lib/api/open-meteo";
+import { reverseGeocode } from "@/lib/api/place-names";
 import { NAMELESS } from "@/lib/place-name";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";

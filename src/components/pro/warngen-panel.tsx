@@ -7,7 +7,7 @@ import { qk, useSession } from "@/hooks/queries";
 import { useSpotterWarnings } from "@/hooks/radar-queries";
 import { NONE_MS, tellsNone } from "@/lib/none";
 import { useNow } from "@/hooks/use-now";
-import { reverseGeocode } from "@/lib/api/open-meteo";
+import { reverseGeocode } from "@/lib/api/place-names";
 import { compassPoint, pointInRing, type LatLon } from "@/lib/geo";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";

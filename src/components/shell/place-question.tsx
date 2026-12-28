@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { TYPE_ON_LINUX, useGeolocate } from "@/hooks/use-geolocate";
 import { knownAlerts } from "@/hooks/queries";
 import { useQuestionRoom } from "@/hooks/use-question-room";
-import { ours } from "@/lib/api/open-meteo";
+import { ours } from "@/lib/api/place-names";
 import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
