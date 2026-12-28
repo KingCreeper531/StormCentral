@@ -342,7 +342,9 @@ check "The clock is on UTC" test "$(date +%Z)" = UTC
 check "The clock is kept right" keeps_time
 check "There is swap" grep -q '^/' <(swapon --show --noheadings)
 check "Our own forecast runs" work_answers 8090 stormcentral-forecast-loader
-check "The weather along a drive runs" work_answers 8091 stormcentral-drive
+if [ -s "$FC/roads.bin" ]; then check "The weather along a drive runs" work_answers 8091 stormcentral-drive; else
+  echo "  --   The weather along a drive waits for its roads, which aren't published yet. It looks for them once a day"
+fi
 check "They follow new versions by themselves" systemctl is-active stormcentral-worker-update.timer
 [ -z "$APP_CODE" ] || check "The app's server may use its line, and only that" line_is_right
 check "The user for the work can't log in" test "$(getent passwd "$SVC_USER" | cut -d: -f7)" = /usr/sbin/nologin

@@ -48,7 +48,7 @@ forecast_install() {
 Environment=FORECAST_HOST=127.0.0.1 FORECAST_PORT=8090
 Nice=5
 CPUWeight=50
-MemoryMax=$([ -n "${APP_ENV:-}" ] && echo 350M || echo 700M)
+MemoryMax=$([ -n "${APP_ENV:-}" ] && echo 350M || echo 450M)
 OOMScoreAdjust=500
 EOF
   if [ -z "${APP_ENV:-}" ]; then
@@ -59,7 +59,7 @@ Nice=10
 CPUWeight=30
 CPUQuota=250%
 IOWeight=20
-MemoryMax=1200M
+MemoryMax=900M
 OOMScoreAdjust=800
 OOMPolicy=continue
 EOF
@@ -112,7 +112,7 @@ Environment=DRIVE_HOST=127.0.0.1 DRIVE_PORT=8091 DRIVE_ROADS=$FC/roads.bin
 ExecCondition=/usr/bin/test -s $FC/roads.bin
 Nice=5
 CPUWeight=50
-MemoryMax=$([ -n "${APP_ENV:-}" ] && echo 400M || echo 700M)
+MemoryMax=$([ -n "${APP_ENV:-}" ] && echo 400M || echo 450M)
 # Before the forecast, after a build of the app.
 OOMScoreAdjust=650
 EOF
