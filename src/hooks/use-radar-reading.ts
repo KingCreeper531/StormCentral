@@ -29,6 +29,8 @@ import type { RadarLoop } from "./use-radar-loop";
 const source = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSize: f.tileSize ?? 256, minzoom: f.minzoom ?? 0, maxzoom: f.maxzoom });
 /** So long the sentence waits for the place's time zone. */
 const ZONE_MS = 4_000;
+/** With no connection for a newer one, "rain here now" stands no longer than a picture is old on an ordinary day. */
+const OFFLINE_OLD_MIN = 6;
 /** The pictures it's read from reach back this far. */
 const BACK_MIN = 40;
 
@@ -67,7 +69,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
       alive = false;
     };
   }, [on, shared]);
-  const { frames, liveCount } = loop;
+  const { frames, liveCount, offline } = loop;
   const pair = useMemo(() => {
     if (!on) return null;
     const live = shared ? frames.slice(0, liveCount) : usable && layer && listed ? noaaFrames(layer, listed, 10, BACK_MIN * 60_000) : [];
@@ -131,7 +133,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     if (!last) return broken ? without(t("The radar picture couldn't be loaded."), "failed") : down && iceAlone(around) ? full(iceAlone(around)!) : null;
     if (!last.reading) return without(t("The radar picture couldn't be loaded."), "failed");
     const ageMin = Math.max(0, (now - last.time) / 60_000);
-    if (ageMin > OLD_MIN) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
+    if (ageMin > (offline ? OFFLINE_OLD_MIN : OLD_MIN)) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
     return full(readingWords(last.reading, { ...around, ageMin, silent, far, rainAlert, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
-  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, t]);
+  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, offline, t]);
 }
