@@ -10,7 +10,7 @@ it("has the worker keep the files that finish after it was told of the others: t
   vi.useFakeTimers();
   const kept: string[] = [];
   const at = (file: string) => `https://app.example.com/_next/static/chunks/${file}`;
-  let comes = (_: object[]) => {};
+  let comes: (entries: object[]) => void = () => {};
   vi.stubGlobal("location", { origin: "https://app.example.com" });
   vi.stubGlobal("navigator", { serviceWorker: { ready: Promise.resolve({ active: { postMessage: (m: { keep: string[] }) => kept.push(...m.keep) } }) } });
   vi.stubGlobal("performance", { getEntriesByType: () => [{ name: at("app.js") }] });

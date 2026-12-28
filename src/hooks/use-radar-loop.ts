@@ -222,9 +222,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   useEffect(() => {
     if (!last && wantsLast) void lastLoop().then(setLast, () => {});
   }, [last, wantsLast, online]);
-  const loopId = noaaLayer?.layer ?? `${iemSite}-${iemProduct}`;
-  const kept = useMemo(() => (onLast && !listed && !scans.data ? last?.keptLoop(loopId) : undefined), [last, onLast, listed, scans.data, loopId]);
-  const noaaList = listed ?? (noaaLayer ? kept?.times : undefined);
+  const noaaId = noaaLayer?.layer;
+  const iemId = `${iemSite}-${iemProduct}`;
+  const kept = useMemo(() => (onLast && !listed && !scans.data ? last?.keptLoop([noaaId, iemId]) : undefined), [last, onLast, listed, scans.data, noaaId, iemId]);
+  const noaaList = listed ?? (kept?.layer === noaaId ? kept?.times : undefined);
   // Only the scans there were: an estimate or a model run counted from an old scan would be no forecast any more.
   const scansOnly = !!kept;
   // The last scans stay until another source has some.
@@ -336,13 +337,12 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     setPlace(at);
   }
   const { frames, index } = at;
-  // What's in, for the next time there's no connection. IEM's stand-in for NOAA isn't: the next opening asks for NOAA's.
-  const own = noaaLayer ? !useIem : useIem && !usingFallback;
+  // What's in, for the next time there's no connection. (IEM's rolling pictures have no times of their own.)
   useEffect(() => {
-    if (archived || onLast || !own || !last) return;
+    if (archived || onLast || usingFallback || !last) return;
     const times = frames.filter((f, i) => !f.forecast && ready[i]).map((f) => new Date(f.time).toISOString());
-    if (times.length) last.keepLoop({ layer: loopId, times, ...(noaaLayer ? { small: comesSmall(loopId) } : { product: iemShown }) });
-  }, [last, archived, onLast, own, frames, ready, loopId, noaaLayer, iemShown]);
+    if (times.length) last.keepLoop({ times, ...(useIem ? { layer: iemId, product: iemShown } : { layer: noaaId!, small: comesSmall(noaaId!) }) });
+  }, [last, archived, onLast, usingFallback, frames, ready, useIem, iemId, noaaId, iemShown]);
   const { beside, missing } = useBeside(areas.others, frames, minutes, isMosaic && !archived && !!noaaOk);
   const liveCount = useMemo(() => keysOf(frames).live, [frames]);
   const placeRef = useRef(at);
@@ -485,13 +485,14 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const offline = gone && shown.length > 0;
   // One whose pictures never came isn't the last there is.
   const oldAt = frames.findLast((f, i) => !f.forecast && ready[i])?.time ?? lastScan;
+  const shade = look === "color" && last!.oldLook(oldAt!, now) !== "color" ? "gray" : look;
 
   return {
     frames: shown,
     index: named ? drawn.index : 0,
     drawn,
     offline,
-    old: look && last && oldAt ? { at: oldAt, look, words: (now, t) => last.oldWords(look === "gone" ? lastScan! : oldAt, now, gone, t) } : null,
+    old: shade && last && oldAt ? { at: oldAt, look: shade, words: (now, t) => last.oldWords(oldAt, now, gone, t) } : null,
     busy: weak && bare,
     unavailable,
     area: isMosaic ? areas.area : null,

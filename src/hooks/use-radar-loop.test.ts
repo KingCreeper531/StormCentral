@@ -43,7 +43,11 @@ function Loop({ saves = false, playsTo = null }: { saves?: boolean; playsTo?: Pl
   useEffect(() => on(l));
   return null;
 }
-const draw = () => act(async () => root.render(createElement(Loop)));
+const draw = async () => {
+  await act(async () => root.render(createElement(Loop)));
+  // The code for a loop without a connection comes in a file of its own.
+  await act(async () => void (await vi.dynamicImportSettled()));
+};
 const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 /** The frame on screen, and which of them have their pictures. */
 const at = () => loop.drawn.frames[loop.drawn.index]!;
@@ -325,6 +329,15 @@ it.each([["knows it", true], ["says that it has a connection", false]])("is ther
   cut(says, 121, "never");
   await reload();
   expect(loop).toMatchObject({ frames: [], unavailable: "offline" });
+});
+
+it("brings back a long loop too, which is IEM's", async () => {
+  localStorage.setItem("stormcentral:last-loop", JSON.stringify([{ layer: "USCOMP-N0Q", product: "N0Q", times: [30, 15, 5].map((m) => new Date(NOW - m * MIN).toISOString()) }]));
+  cut(false, 3, "never");
+  await reload();
+  await status(() => true);
+  expect(loop).toMatchObject({ offline: true, source: "iem", old: { at: NOW - 5 * MIN, look: "color" } });
+  expect(loop.drawn.frames.map((f) => /ridge::USCOMP-N0Q-\d{12}/.test(f.tileUrl))).toEqual([true, true, true]);
 });
 
 it("tells the age of the newest scan that's there, not of one whose pictures never came", async () => {

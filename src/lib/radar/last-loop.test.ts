@@ -8,14 +8,18 @@ const NOW = Date.parse("2026-12-24T02:00:00Z");
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
 const US = "conus_bref_qcd";
 const keep = (layer: string, ...min: number[]) => keepLoop({ layer, times: min.map(ago) }, NOW);
-const kept = (layer = US, now = NOW) => keptLoop(layer, now)?.times;
+const kept = (layer = US, now = NOW) => keptLoop([layer], now)?.times;
 beforeEach(() => store.clear());
 
 describe("the last loop", () => {
-  it("is there for the national radar and for the last single one, and no third", () => {
+  it("is there for the last three, and of the national radar's two the newer one", () => {
     keep(US, 10, 4);
     keep("klwx_sr_bref", 3);
     expect([kept(), kept("klwx_sr_bref"), kept("alaska_bref_qcd")]).toEqual([[ago(10), ago(4)], [ago(3)], undefined]);
+    keep("USCOMP-N0Q", 60, 5);
+    expect(keptLoop([US, "USCOMP-N0Q"], NOW)!.layer).toBe(US);
+    keep("USCOMP-N0Q", 1);
+    expect(keptLoop([undefined, US, "USCOMP-N0Q"], NOW)!.times).toEqual([ago(60), ago(5), ago(1)]);
     keep("ktlx_sr_bref", 2);
     expect([kept(), kept("klwx_sr_bref"), kept("ktlx_sr_bref")]).toEqual([undefined, [ago(3)], [ago(2)]]);
   });
@@ -28,9 +32,9 @@ describe("the last loop", () => {
 
   it("knows how its pictures were asked for, and starts anew when that changes", () => {
     keepLoop({ layer: US, times: [ago(10)], small: true }, NOW);
-    expect(keptLoop(US, NOW)).toEqual({ layer: US, times: [ago(10)], small: true });
+    expect(keptLoop([US], NOW)).toEqual({ layer: US, times: [ago(10)], small: true });
     keepLoop({ layer: US, times: [ago(4)], small: false }, NOW);
-    expect(keptLoop(US, NOW)).toEqual({ layer: US, times: [ago(4)], small: false });
+    expect(keptLoop([US], NOW)).toEqual({ layer: US, times: [ago(4)], small: false });
   });
 
   it("goes after two hours, and stays small", () => {

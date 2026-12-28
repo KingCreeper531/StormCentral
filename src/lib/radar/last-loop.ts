@@ -19,8 +19,8 @@ import { OLD_MIN } from "./nowcast-view";
 
 const KEY = "stormcentral:last-loop";
 export const KEPT_MS = 2 * 3_600_000;
-/** Daily's or the national radar's, and the one of the single radar that was looked at. */
-const LOOPS = 2;
+/** Daily's or the national radar's, the one of the single radar that was looked at, and a long one, which is IEM's. */
+const LOOPS = 3;
 
 export interface KeptLoop {
   layer: string;
@@ -59,8 +59,11 @@ export function keepLoop({ times, ...loop }: KeptLoop, now = Date.now()) {
   }
 }
 
-/** The loop kept for this layer; undefined when there's none, or it's too old to be shown. */
-export const keptLoop = (layer: string, now = Date.now()): KeptLoop | undefined => read(now).find((l) => l.layer === layer);
+/** The loop kept for these layers, the one with the newer scan; undefined when there's none, or it's too old to be shown. */
+export const keptLoop = (layers: readonly (string | undefined)[], now = Date.now()): KeptLoop | undefined =>
+  read(now)
+    .filter((l) => layers.includes(l.layer))
+    .sort((a, b) => (b.times.at(-1)! > a.times.at(-1)! ? 1 : -1))[0];
 
 /** Whether IEM's pictures can be had, asked with one tiny picture of the whole world. */
 export const iemThere = (): Promise<boolean> =>
