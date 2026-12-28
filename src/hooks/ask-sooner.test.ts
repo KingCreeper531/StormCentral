@@ -152,11 +152,37 @@ describe("the place's warnings are asked for", () => {
       expect(await quickAgain(3 * 60_000)).toBeLessThanOrEqual(4);
     });
 
-    it("at once when the device says that it's back", async () => {
+    it("as soon as the device says that it's back, but not sooner than 20 seconds after the last, however often it says so", async () => {
       service.answer = () => list(WATCH);
       page.on.online!();
-      await run(1_000);
+      await run(20_000);
       expect(service.asked).toHaveLength(2);
+      expect(gaps()[1]).toBeLessThanOrEqual(21);
+      service.answer = failed;
+      for (let i = 0; i < 150; i++) {
+        page.on.online!();
+        await run(2_000);
+      }
+      // The page's own, once a minute, may come in between.
+      expect(service.asked.length).toBeLessThanOrEqual(2 + 300 / 20 + 2);
+    });
+
+    it("five minutes after the first that got no answer, not after the second", async () => {
+      // Our server answers for the page's own.
+      vi.stubGlobal("fetch", async () => Response.json(list(WATCH)));
+      const first = service.asked[0]!;
+      await run(75_000);
+      service.answer = () => list(WATCH);
+      await run(first + REST_MS + 60_000 - Date.now());
+      // From then on more than the page's own, one a minute.
+      expect(service.asked.filter((at) => at > first + 2 * 60_000 && at < first + REST_MS - 1_000).length).toBeLessThanOrEqual(4);
+      expect(service.asked.filter((at) => at >= first + REST_MS - 1_000).length).toBeGreaterThanOrEqual(2);
+    });
+
+    it("not because the country's question failed: our server may still answer for the place", async () => {
+      await client.fetchQuery({ queryKey: qk.nationalAlerts, queryFn: () => Promise.reject(new TypeError("Failed to fetch")), retry: false }).catch(() => {});
+      await run(30_000);
+      expect(service.asked).toHaveLength(1);
     });
 
     it("as soon as the page has its warnings again, where not even our server was reached", async () => {

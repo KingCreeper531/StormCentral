@@ -33,7 +33,7 @@ export const SLOW_MS = 3_000;
 /** After it refused or failed nothing is asked for sooner for so long; after a slow answer, which may be the line's doing, for less. */
 export const REST_MS = 5 * 60_000;
 export const SLOW_REST_MS = 2 * 60_000;
-/** After no answer at all, which may be a road without a signal; for as long as after a refusal when the next one gets none either. */
+/** After no answer at all, which may be a road without a signal; when the next one gets none either, for as long as after a refusal, from the first on. */
 const UNHEARD_REST_MS = 60_000;
 /** The page's own rhythm (modes/registry: localAlerts). */
 const MINUTE_MS = 60_000;
@@ -58,6 +58,10 @@ export function askSooner(client: QueryClient): () => void {
   let rest = 0;
   /** How many in a row got no answer at all, when that's why it rests. */
   let unheard = 0;
+  /** When the first of them failed. */
+  let firstUnheard = 0;
+  /** When a quicker one was sent last. */
+  let sent = -Infinity;
   let asking = false;
   /** When the page's own question was answered last. */
   let minute = 0;
@@ -70,9 +74,13 @@ export function askSooner(client: QueryClient): () => void {
     const { location, hydrated } = useAppStore.getState();
     return hydrated && !isExample(location) ? location : null;
   };
-  /** It was the line, not the service: that needs no rest. */
+  /**
+   * It was the line, not the service: that needs no rest. Still not sooner than the next would be: a page can't read a
+   * refusal at the service's outer edge either, and a device may say every other second that it's back.
+   */
   const lineWas = () => {
-    if (unheard) rest = unheard = 0;
+    if (unheard) rest = Math.min(rest, sent + SOON_MS);
+    unheard = 0;
   };
   const inSight = () => document.visibilityState === "visible" && navigator.onLine;
 
@@ -112,6 +120,7 @@ export function askSooner(client: QueryClient): () => void {
     else second.add(spot(loc));
     asking = true;
     const began = performance.now();
+    if (!usual) sent = began;
     const put = putLocal(client, loc);
     try {
       if (usual) {
@@ -132,7 +141,9 @@ export function askSooner(client: QueryClient): () => void {
         if (!heard) lineWas();
       } else if (navigator.onLine) {
         unheard = heard ? 0 : unheard + 1;
-        rest = performance.now() + (unheard === 1 ? UNHEARD_REST_MS : REST_MS);
+        const failed = performance.now();
+        if (unheard === 1) firstUnheard = failed;
+        rest = unheard === 1 ? failed + UNHEARD_REST_MS : (unheard === 2 ? firstUnheard : failed) + REST_MS;
       }
     }
     asking = false;
@@ -153,7 +164,7 @@ export function askSooner(client: QueryClient): () => void {
       if (e.action.manual) owed ??= minute + MINUTE_MS > Date.now() ? minute + MINUTE_MS : null;
       else [minute, owed] = [Date.now(), null];
     }
-    if (name === "alerts" && e.action.type === "error" && !(e.action.error instanceof HttpError)) lineWas();
+    if (name === "alerts" && scope === "local" && e.action.type === "error" && !(e.action.error instanceof HttpError)) lineWas();
     if (name === "stormEta" || (name === "alerts" && scope === "local")) plan();
   });
   const place = useAppStore.subscribe((s, was) => {
