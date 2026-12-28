@@ -24,9 +24,9 @@ const loadCalm = () => import("./calm-voice").then((m) => m.CalmVoice);
  * warnings can't be checked is said once too, more quietly, and so is that one
  * lasts longer or is over (./calm-voice).
  */
-export function Announcer({ model, redOnly = false, unchecked = !redOnly, age = null }: { model: OpeningModel; /** For a page that shows nothing but red warnings: it says nothing of the others. */ redOnly?: boolean; /** Whether it says that warnings can't be checked. */ unchecked?: boolean; /** How old they are, where the page itself doesn't say that aloud. */ age?: string | null }) {
+export function Announcer({ model, unchecked = true, age = null }: { model: OpeningModel; /** Whether it says that warnings can't be checked. */ unchecked?: boolean; /** How old they are, where the page itself doesn't say that aloud. */ age?: string | null }) {
   const { opening: o, place, say } = model;
-  const quiet = !!o.example || (redOnly && o.warning?.level !== "red");
+  const quiet = !!o.example;
   const alarm = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLDivElement>(null);
   const { Part: Calm } = usePart(loadCalm, useQuiet());
@@ -71,7 +71,7 @@ export function Announcer({ model, redOnly = false, unchecked = !redOnly, age = 
   }, [leads]);
 
   // Also when only some of them could be loaded: what's missing can't be heard from a list without it.
-  const unknown = !unchecked ? "" : o.kind === "unknown" ? o.notice!.title : !redOnly && o.notice?.about === "partial" ? `${o.notice.title}. ${o.notice.detail}` : (age ?? "");
+  const unknown = !unchecked ? "" : o.kind === "unknown" ? o.notice!.title : o.notice?.about === "partial" ? `${o.notice.title}. ${o.notice.detail}` : (age ?? "");
   useEffect(() => {
     if (status.current) status.current.textContent = unknown;
   }, [unknown]);
@@ -80,10 +80,12 @@ export function Announcer({ model, redOnly = false, unchecked = !redOnly, age = 
     <>
       <div ref={alarm} role="alert" className="sr-only print:hidden" />
       <div ref={status} role="status" className="sr-only print:hidden" />
-      {Calm && <Calm model={model} said={said} redOnly={redOnly} />}
+      {Calm && <Calm model={model} said={said} />}
     </>
   );
 }
+
+const loadInView = () => import("../shell/warning-in-view").then((m) => m.WarningInView);
 
 /** What the opening needs once per window, on every page: the warning sheets, and the voice for screen readers. Lives in the app shell. */
 export function OpeningHost() {
@@ -92,10 +94,14 @@ export function OpeningHost() {
   const reading = useWarningSheet((s) => s.view?.kind === "read");
   const hidden = useAppStore((s) => s.mode === "daily" && s.dailyLayout.some((x) => x.id === "storms" && x.hidden));
   const model = useOpening({ estimate: reading && !hidden });
+  // Professional has a bar of its own (pro/professional-page), which brings it along.
+  const pro = useAppStore((s) => s.mode === "professional");
+  const { Part: InView } = usePart(loadInView, useQuiet() || model.opening.warning != null);
   return (
     <>
       <Announcer model={model} />
       <WarningSheets model={model} />
+      {InView && !pro && <InView model={model} />}
     </>
   );
 }

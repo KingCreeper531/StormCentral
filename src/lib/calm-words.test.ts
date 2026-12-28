@@ -23,9 +23,9 @@ beforeEach(() => {
   said = { ends: {}, levels: {} };
 });
 /** What is told at a minute, of a list of the weather service made in that minute, or of `lists`. */
-const tell = (alerts: WeatherAlert[], min: number, { lists = { nws: { at: ms(min), whole: true } }, lang = "en", ...more }: { lists?: Lists; lang?: "en" | "es"; red?: boolean; beside?: string } = {}) => announceOver(alerts, lists, held, said, PLACE, say(min, lang), more);
+const tell = (alerts: WeatherAlert[], min: number, { lists = { nws: { at: ms(min), whole: true } }, lang = "en", beside }: { lists?: Lists; lang?: "en" | "es"; beside?: string } = {}) => announceOver(alerts, lists, held, said, PLACE, say(min, lang), beside);
 /** With the alarm before it, as on the page. */
-const both = (alerts: WeatherAlert[], min: number, more = {}) => [announceNew(alerts, said, PLACE, say(min)), tell(alerts, min, more)];
+const both = (alerts: WeatherAlert[], min: number) => [announceNew(alerts, said, PLACE, say(min)), tell(alerts, min)];
 
 describe("that a warning is over", () => {
   it("is said once", () => {
@@ -96,28 +96,21 @@ describe("a warning of another country's service", () => {
 
 describe("a warning that is lowered but still on", () => {
   const storm = (threat: string) => alert("Severe Thunderstorm Warning", { tags: [threat] });
-  const red = { red: true };
 
-  it("isn't over on a page that shows only red ones", () => {
-    expect(both([storm("DESTRUCTIVE")], 0, red)[0]).toContain("Severe Thunderstorm Warning");
-    expect(both([storm("CONSIDERABLE")], 1, red)[1]).toBeNull();
-    expect(both([storm("DESTRUCTIVE")], 2, red)[1]).toBeNull();
-    expect(both([], 3, red)[1]).toBe("No longer in effect for Norman: Severe Thunderstorm Warning.");
+  it("isn't over", () => {
+    expect(both([storm("DESTRUCTIVE")], 0)[0]).toContain("Severe Thunderstorm Warning");
+    expect(both([storm("CONSIDERABLE")], 1)[1]).toBeNull();
+    expect(both([storm("DESTRUCTIVE")], 2)[1]).toBeNull();
+    expect(both([], 3)[1]).toBe("No longer in effect for Norman: Severe Thunderstorm Warning.");
   });
 
-  it("isn't told of at all there when it was never red", () => {
-    both([flood], 0, red);
-    expect(both([], 1, red)[1]).toBeNull();
+  it("names the plain one when an emergency goes back to it, and says the emergency again when it comes back", () => {
+    const emergency = alert("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] });
+    expect(both([emergency], 0)[0]).toContain("Flash Flood Emergency");
+    expect(both([flood], 1)[1]).toBe("No longer in effect for Norman: Flash Flood Emergency. Still in effect: Flash Flood Warning.");
+    expect(both([flood], 2)[1]).toBeNull();
+    expect(both([emergency], 3)[0]).toContain("Flash Flood Emergency");
   });
-
-  for (const page of [red, {}])
-    it(`names the plain one when an emergency goes back to it${"red" in page ? ", on a page of red ones too" : ""}, and says the emergency again when it comes back`, () => {
-      const emergency = alert("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] });
-      expect(both([emergency], 0, page)[0]).toContain("Flash Flood Emergency");
-      expect(both([flood], 1, page)[1]).toBe("No longer in effect for Norman: Flash Flood Emergency. Still in effect: Flash Flood Warning.");
-      expect(both([flood], 2, page)[1]).toBeNull();
-      expect(both([emergency], 3, page)[0]).toContain("Flash Flood Emergency");
-    });
 });
 
 it("says a warning anew that comes back after its end was told", () => {

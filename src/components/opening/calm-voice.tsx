@@ -39,7 +39,7 @@ function useLists(): Lists {
  * Tells a screen reader, without the alarm, that a warning lasts longer and that it's over: the slab only changes or
  * goes. Loads after the page: neither happens in its first seconds, and the warning itself never waits for it.
  */
-export function CalmVoice({ model: { opening: o, place, say }, said, redOnly }: { model: OpeningModel; said: Said; /** For a page that shows nothing but red warnings. */ redOnly: boolean }) {
+export function CalmVoice({ model: { opening: o, place, say }, said }: { model: OpeningModel; said: Said; }) {
   const region = useRef<HTMLDivElement>(null);
   const held = useRef<Held>(new Map());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -55,17 +55,17 @@ export function CalmVoice({ model: { opening: o, place, say }, said, redOnly }: 
   );
   const lists = useLists();
   const beside = o.notice?.about === "beside" ? o.notice.title : null;
-  const quiet = !!o.example || (redOnly && o.warning?.level !== "red");
+  const quiet = !!o.example;
   useEffect(
     () =>
       whenSeen(() => {
-        const text = [quiet ? null : announceLonger(o.alerts, said, place, say), o.example ? null : announceOver(o.alerts, lists, held.current, said, place, say, { red: redOnly, beside })].filter(Boolean).join(" ");
+        const text = [!quiet && announceLonger(o.alerts, said, place, say), !quiet && announceOver(o.alerts, lists, held.current, said, place, say, beside)].filter(Boolean).join(" ");
         if (!text || !region.current) return;
         region.current.textContent = text;
         clearTimeout(timer.current);
         timer.current = setTimeout(() => region.current && (region.current.textContent = ""), CLEAR_MS);
       }, AFTER_MS),
-    [o.alerts, o.example, lists, beside, quiet, place, say, said, redOnly],
+    [o.alerts, lists, beside, quiet, place, say, said],
   );
   return <div ref={region} role="status" className="sr-only print:hidden" />;
 }

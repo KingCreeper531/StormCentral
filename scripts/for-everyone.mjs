@@ -182,6 +182,16 @@ async function warningAndRain(browser, warned) {
   if (warned) check("with what to do", /Tornado Warning until .*Take cover now\. Wichita is inside the warning area\./.test(said[0]?.[1] ?? ""), said);
 
   // Will it rain today?
+  if (warned) {
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const bar = page.locator("[data-warning-bar]").getByRole("button", { name: /^Take cover now Tornado Warning until / });
+    await comes("scrolled away, the warning stays in sight", bar);
+    await press(bar);
+    check("and leads to the steps", await until(async () => /^dialog: /.test(await focus())), await focus());
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => scrollTo(0, 0));
+    check("back at its block the bar goes", await until(async () => !(await page.locator("[data-warning-bar]").count())));
+  } else check("no bar on an ordinary day", !(await page.locator("[data-warning-bar]").count()));
   await comes("the hours are a list", page.getByRole("list", { name: "Hourly forecast" }));
   const hours = page.getByRole("list", { name: "Hourly forecast" }).getByRole("button");
   check("each hour says its weather", /Rain/i.test((await until(async () => (await hours.count()) > 12)) ? await page.getByRole("list", { name: "Hourly forecast" }).ariaSnapshot() : ""));
@@ -280,6 +290,8 @@ async function comesAndGoes(browser) {
   const inDialog = () => page.evaluate(() => /Tornado Warning/.test(document.querySelector("[aria-modal=true] [role=alert]")?.textContent ?? ""));
   await wait(120, inDialog);
   check("the alarm is in the dialog, which hides the rest of the page", await inDialog());
+  check("and it's seen over the dialog", await until(() => page.evaluate(() => { const e = document.querySelector("[data-warning-bar]"); const r = e?.getBoundingClientRect(); return !!r && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })));
+  check("the tab's title begins with it", (await page.title()).startsWith("Tornado Warning"), await page.title());
   await page.keyboard.press("Escape");
   await wait(120);
   const alarms = (await told()).filter(([how]) => how === "alarm");
@@ -289,6 +301,7 @@ async function comesAndGoes(browser) {
   await wait(150, over);
   check("its end is told", await over(), (await told()).slice(-3));
   await wait(60);
+  check("and the title is the page's own again", (await page.title()).startsWith("Storm Central"), await page.title());
   check("and only once", (await told()).filter(([, text]) => /No longer in effect/.test(text)).length === 1);
   await p.close();
 }

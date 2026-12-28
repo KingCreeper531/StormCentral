@@ -60,10 +60,8 @@ export type Held = Map<string, Kept>;
  * By kind, not by message: while a second tornado warning holds, nothing here may sound as if the danger were gone. What
  * else to act on goes on is said with it, and `beside`, the line of one right beside the place. An emergency that is a
  * plain warning now is told as that. What was told as over or lowered is news again when it comes back (`said`).
- *
- * `red`: on a page that shows nothing but red ones only these are remembered; whether they're over is asked of all.
  */
-export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held: Held, said: Said, place: Place, say: Speaking, { red = false, beside = null }: { red?: boolean; beside?: string | null } = {}): string | null {
+export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held: Held, said: Said, place: Place, say: Speaking, beside: string | null = null): string | null {
   const { t } = say;
   const now = new Map<string, WeatherAlert[]>();
   for (const a of inEffect([...alerts], say.now)) if (slabLevel(a)) now.set(a.event, [...(now.get(a.event) ?? []), a]);
@@ -91,7 +89,6 @@ export function announceOver(alerts: readonly WeatherAlert[], lists: Lists, held
     }
   }
   for (const [kind, on] of now) {
-    if (red && !held.has(kind) && !on.some((a) => slabLevel(a) === "red")) continue;
     const a = worst(on);
     held.set(kind, {
       name: warningName(a, t),
