@@ -40,6 +40,8 @@ stopped() {
 }
 trap stopped EXIT
 
+# (A server can speak German: the answers read below have to be the ones they're compared with.)
+unset LANGUAGE
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a LC_ALL=C.UTF-8
 SSHD=$(command -v sshd || echo /usr/sbin/sshd)
 
@@ -94,7 +96,7 @@ again apt-get update -q || warn "Not every source of packages could be read. Goi
 again apt-get install -y -q --fix-broken || true
 again apt-get upgrade -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold ||
   warn "Not everything could be brought up to date. The security updates below go on trying."
-again apt-get install -y -q ca-certificates curl git jq ufw openssh-server unattended-upgrades fail2ban python3-systemd
+again apt-get install -y -q ca-certificates curl git gnupg jq tzdata ufw openssh-server unattended-upgrades fail2ban python3-systemd
 
 # ── Logging in ──────────────────────────────────────────────────────────────
 if [ -n "$NEW_KEY" ]; then
@@ -160,6 +162,9 @@ systemctl enable --now apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 |
 # ── Clock, memory, user ─────────────────────────────────────────────────────
 say "Clock on UTC"
 timedatectl set-timezone UTC 2>/dev/null || { ln -sfn /usr/share/zoneinfo/Etc/UTC /etc/localtime; echo Etc/UTC >/etc/timezone; }
+# A small image may have nothing that keeps the clock right, and an estimate is only as new as the clock says.
+keeps_time() { local u; for u in systemd-timesyncd chrony ntpsec; do if systemctl is-enabled "$u" >/dev/null 2>&1; then return 0; fi; done; return 1; }
+keeps_time || again apt-get install -y -q systemd-timesyncd || true
 timedatectl set-ntp true 2>/dev/null || true
 
 if [ -z "$(swapon --show --noheadings)" ]; then
@@ -205,11 +210,12 @@ check "SSH takes logins" "$SSHD" -t
 check "Guessing passwords is slowed down" guard_is_up
 check "Security updates come by themselves" updates_are_on
 check "The clock is on UTC" test "$(date +%Z)" = UTC
+check "The clock is kept right" keeps_time
 check "There is swap" grep -q '^/' <(swapon --show --noheadings)
 check "The user for the work can't log in" test "$(getent passwd "$SVC_USER" | cut -d: -f7)" = /usr/sbin/nologin
 echo "  This server: $(nproc) processor cores, $(awk '/^MemTotal/ { printf "%.1f", $2 / 1048576 }' /proc/meminfo) GB of memory, $(df --output=avail -BG / | tail -n 1 | tr -dc 0-9) GB of disk free"
 if [ -e /run/reboot-required ]; then
-  echo "  Ubuntu wants a restart to finish its updates. The server does that by itself at 09:30 UTC, or now with: sudo reboot"
+  echo "  Ubuntu wants a restart to finish its updates. The server does that by itself at 09:30 UTC, or now with: reboot"
 fi
 
 if [ "${#PROBLEMS[@]}" -gt 0 ]; then

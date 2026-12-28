@@ -22,13 +22,15 @@ jobs:
       PASSWORD: just-for-this-test
     steps:
       - uses: actions/checkout@v5
-      - name: A bare server, logged in to as root with a password
+      - name: A bare server that speaks German, without curl, logged in to as root with a password
         run: |
           sudo apt-get install -y -q sshpass > /dev/null
           mkdir box
           cat > box/Dockerfile <<EOF
           FROM ubuntu:24.04
-          RUN apt-get update -q && apt-get install -y -q systemd systemd-sysv dbus openssh-server iproute2 netcat-openbsd curl > /dev/null
+          RUN apt-get update -q && apt-get install -y -q systemd systemd-sysv dbus openssh-server iproute2 netcat-openbsd locales language-pack-de tzdata > /dev/null
+          RUN locale-gen de_DE.UTF-8 && update-locale LANG=de_DE.UTF-8 LANGUAGE=de:en && ln -sfn /usr/share/zoneinfo/Europe/Berlin /etc/localtime && echo Europe/Berlin > /etc/timezone
+          ENV LANG=de_DE.UTF-8 LANGUAGE=de:en
           RUN echo "root:$PASSWORD" | chpasswd && printf 'PermitRootLogin yes\nPasswordAuthentication yes\n' > /etc/ssh/sshd_config.d/50-hoster.conf
           CMD ["/sbin/init"]
           EOF
@@ -43,6 +45,19 @@ jobs:
           exec sshpass -p "$1" ssh "${opts[@]}" -o PubkeyAuthentication=no -o NumberOfPasswordPrompts=1 "root@$ip" id -un
           EOF
           test "$(bash login.sh "$PASSWORD")" = root
+      - name: The command as it's pasted, on a server where nothing ran yet
+        env:
+          COMMAND: apt-get update; apt-get install -y curl ca-certificates; curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/vps/worker.sh | bash
+        run: |
+          docker run -d --name first --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock box
+          sleep 5
+          if docker exec first bash -c 'command -v curl || command -v ufw'; then exit 1; fi
+          docker exec first bash -c "$COMMAND" | tee first.txt
+          grep -q "==> Done" first.txt
+          if grep -q "  NO   \|!!" first.txt; then exit 1; fi
+          docker exec first date | tee date.txt
+          grep -q UTC date.txt
+          docker rm -f first > /dev/null
       - name: The first run is broken off while packages are being installed
         run: |
           docker exec -d box bash -c 'setsid bash /worker.sh > /tmp/broken.txt 2>&1'
@@ -80,11 +95,13 @@ jobs:
           docker exec box cat /root/.ssh/authorized_keys | diff - key.pub
           test "$(bash login.sh - key)" = root
           test "$(bash login.sh "$PASSWORD")" = root
-      - name: A third one changes nothing
+      - name: A third one, by the command as it's pasted, changes nothing
+        env:
+          COMMAND: apt-get update; apt-get install -y curl ca-certificates; curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/vps/worker.sh | bash
         run: |
           state() { docker exec box bash -c 'cat /root/.ssh/authorized_keys /etc/fail2ban/jail.d/zz-stormcentral.local /etc/apt/apt.conf.d/90stormcentral /etc/fstab /etc/passwd; ufw status verbose; dpkg -l | md5sum; swapon --show --noheadings | cut -d" " -f1'; }
           state > before.txt
-          docker exec box bash /worker.sh | tee third.txt
+          docker exec box bash -c "$COMMAND" | tee third.txt
           grep -q "==> Done" third.txt
           state | diff before.txt -
       - name: From outside, only SSH answers, also after a restart
