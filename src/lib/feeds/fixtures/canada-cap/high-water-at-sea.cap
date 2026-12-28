@@ -1,0 +1,467 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+    <identifier>urn:oid:2.49.0.1.124.3036076895.2026</identifier>
+    <sender>cap-pac@canada.ca</sender>
+    <sent>2026-12-25T15:02:06-00:00</sent>
+    <status>Actual</status>
+    <msgType>Update</msgType>
+    <source>Env. Can. - Can. Met. Ctr. – Montréal</source>
+    <scope>Public</scope>
+    <code>profile:CAP-CP:0.4</code>
+    <code>layer:SOREM:1.0</code>
+    <code>layer:EC-MSC-SMC:1.0</code>
+    <code>layer:EC-MSC-SMC:1.1</code>
+    <code>layer:SOREM:2.0</code>
+    <references>cap-pac@canada.ca,urn:oid:2.49.0.1.124.2757472895.2026,2026-12-24T07:39:44-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.2264210549.2026,2026-12-24T14:35:23-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.1062117537.2026,2026-12-24T20:20:48-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.3986525085.2026,2026-12-25T01:28:48-00:00 cap-pac@canada.ca,urn:oid:2.49.0.1.124.3306964578.2026,2026-12-25T06:43:08-00:00</references>
+    <info>
+        <language>en-CA</language>
+        <category>Met</category>
+        <event>high water level</event>
+        <responseType>Monitor</responseType>
+        <urgency>Future</urgency>
+        <severity>Moderate</severity>
+        <certainty>Likely</certainty>
+        <audience>general public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>highWater</value>
+        </eventCode>
+        <effective>2026-12-25T15:02:06-00:00</effective>
+        <onset>2026-12-25T14:55:00-00:00</onset>
+        <expires>2026-12-25T22:13:06-00:00</expires>
+        <senderName>Environment Canada</senderName>
+        <headline>high water level warning in effect</headline>
+        <description>
+This warning is in effect for parts of the coast due to the following hazard(s): 
+- High storm surge
+- Very large waves
+- Very high tides
+- Higher than normal water levels
+
+Locations: South-facing shorelines of southwestern Nova Scotia, and Grand Manan.
+
+Time span: this morning until this evening. Most significant near high tide.
+
+Maximum Water Levels: exceeding high astronomical tide, with water inundating vulnerable sections of coastline.
+
+Maximum wave heights: 5 to 8 metres, breaking upon approach to shore.
+
+High tide: 10:00 A.M. to 3:00 P.M. today.
+
+###
+
+Please continue to monitor alerts and forecasts issued by Environment Canada. For more information monitor Canadian Coast Guard radio stations.
+</description>
+        <instruction/>
+        <web>https://weather.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>warning</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261225145836830/WH_13_73_CWHX/CFW/71343721773662060202612240513_WH_13_73_CWHX/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:26262 M:134701 C:154395</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>high water level warning</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>Maritime Waters</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WH_13_73_CWHX</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Event_End_Time</valueName>
+            <value>2026-12-25T20:10:00.000Z</value>
+        </parameter>
+        <area>
+            <areaDesc>Grand Manan</areaDesc>
+            <polygon>45.2117,-65.9991 44.5556,-65.9988 44.6054,-65.761 44.2715,-66.071 43.9999,-66.1546 43.9998,-67.4992 44.7511,-66.8931 44.8035,-66.9161 44.9065,-66.9808 45.0745,-67.0945 45.2036,-66.8765 45.1909,-66.4858 45.3402,-65.9987 45.2117,-65.9991</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>003220</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1203001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1203004</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1301006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1301016</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302004</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302008</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302011</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302012</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302016</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302021</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302024</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302026</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302052</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Lurcher - eastern half</areaDesc>
+            <polygon>44.0023,-66.6926 43.9999,-66.1546 43.9997,-66.0798 43.8352,-66.0722 43.8935,-65.9914 43.7835,-65.7687 43.5436,-65.7051 43.5847,-65.5812 43.5376,-65.5014 43.4949,-65.4987 43.4927,-65.4991 42.9998,-65.4991 43.0088,-66.6236 44.0023,-66.6926</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>003231</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1201001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1201004</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1202001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1202004</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Southwestern Shore - eastern half</areaDesc>
+            <polygon>44.7916,-63.8382 44.5719,-63.8497 44.5083,-63.6164 44.5049,-63.541 44.5086,-63.5219 44.5507,-63.4841 43.9999,-62.9985 43.5656,-64.1186 44.0398,-64.6254 44.054,-64.6409 44.086,-64.6669 44.1776,-64.653 44.219,-64.5133 44.3551,-64.4091 44.5566,-64.4091 44.7916,-63.8382</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>003261</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1206001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1206006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1206009</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Southwestern Shore - western half</areaDesc>
+            <polygon>42.9998,-65.4991 43.4927,-65.4991 43.4949,-65.4987 43.5376,-65.5014 43.6194,-65.5019 43.8306,-65.3681 43.8306,-65.1384 44.086,-64.6669 44.054,-64.6409 44.0398,-64.6254 43.5656,-64.1186 43.5589,-64.1353 42.9998,-65.4991</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>003262</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1201001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1201006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1201009</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1204010</value>
+            </geocode>
+        </area>
+    </info>
+    <info>
+        <language>fr-CA</language>
+        <category>Met</category>
+        <event>niveau élevé des eaux</event>
+        <responseType>Monitor</responseType>
+        <urgency>Future</urgency>
+        <severity>Moderate</severity>
+        <certainty>Likely</certainty>
+        <audience>grand public</audience>
+        <eventCode>
+            <valueName>profile:CAP-CP:Event:0.4</valueName>
+            <value>highWater</value>
+        </eventCode>
+        <effective>2026-12-25T15:02:06-00:00</effective>
+        <onset>2026-12-25T14:55:00-00:00</onset>
+        <expires>2026-12-25T22:13:06-00:00</expires>
+        <senderName>Environnement Canada</senderName>
+        <headline>avertissement de niveau élevé des eaux en vigueur</headline>
+        <description>
+Cet avertissement est en vigueur pour certaines parties de la côte en raison des dangers suivants :
+- Onde de tempête elevée
+- Vagues très grandes
+- Marées très hautes
+- Niveaux d'eau plus élevés que la normale
+
+Régions : les côtes du sud-ouest de la Nouvelle-Écosse qui font face au sud ainsi que Grand Manan.
+
+Période : de ce matin jusqu'à ce soir. Conditions les plus intenses vers la marée haute.
+
+Niveaux d'eau maximums : supérieurs à la marée haute astronomique; l'eau envahira les parties vulnérables de la côte.
+
+Hauteur maximale des vagues : de 5 à 8 mètres, déferlant à l'approche du littoral.
+
+Marée haute : de 10h00 à 15h00 aujourd'hui.
+
+###
+
+Veuillez continuer à surveiller les alertes et les prévisions émises par Environnement Canada. Pour plus d’information, écoutez la station radio de la Garde côtière canadienne.
+</description>
+        <instruction/>
+        <web>https://meteo.gc.ca/</web>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Type</valueName>
+            <value>warning</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Broadcast_Intrusive</valueName>
+            <value>no</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:1.0:Broadcast_Immediately</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Parent_URI</valueName>
+            <value>msc/alert/environment/hazard/alert-3.0-ascii/consolidated-xml-2.0/20261225145836830/WH_13_73_CWHX/CFW/71343721773662060202612240513_WH_13_73_CWHX/actual/en_proper_complete_c-fr_proper_complete_c/NinJo</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:CAP_count</valueName>
+            <value>A:26262 M:134701 C:154395</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Name</valueName>
+            <value>avertissement de niveau élevé des eaux</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.0:Alert_Coverage</valueName>
+            <value>eaux des Maritimes</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Designation_Code</valueName>
+            <value>WH_13_73_CWHX</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:SOREM:2.0:WirelessImmediate</valueName>
+            <value>No</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Alert_Location_Status</valueName>
+            <value>active</value>
+        </parameter>
+        <parameter>
+            <valueName>layer:EC-MSC-SMC:1.1:Event_End_Time</valueName>
+            <value>2026-12-25T20:10:00.000Z</value>
+        </parameter>
+        <area>
+            <areaDesc>Grand Manan</areaDesc>
+            <polygon>45.2117,-65.9991 44.5556,-65.9988 44.6054,-65.761 44.2715,-66.071 43.9999,-66.1546 43.9998,-67.4992 44.7511,-66.8931 44.8035,-66.9161 44.9065,-66.9808 45.0745,-67.0945 45.2036,-66.8765 45.1909,-66.4858 45.3402,-65.9987 45.2117,-65.9991</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>003220</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1203001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1203004</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1301006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1301016</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302004</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302008</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302011</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302012</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302016</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302021</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302024</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302026</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1302052</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>Lurcher - moitié est</areaDesc>
+            <polygon>44.0023,-66.6926 43.9999,-66.1546 43.9997,-66.0798 43.8352,-66.0722 43.8935,-65.9914 43.7835,-65.7687 43.5436,-65.7051 43.5847,-65.5812 43.5376,-65.5014 43.4949,-65.4987 43.4927,-65.4991 42.9998,-65.4991 43.0088,-66.6236 44.0023,-66.6926</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>003231</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1201001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1201004</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1202001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1202004</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>littoral sud-ouest - moitié est</areaDesc>
+            <polygon>44.7916,-63.8382 44.5719,-63.8497 44.5083,-63.6164 44.5049,-63.541 44.5086,-63.5219 44.5507,-63.4841 43.9999,-62.9985 43.5656,-64.1186 44.0398,-64.6254 44.054,-64.6409 44.086,-64.6669 44.1776,-64.653 44.219,-64.5133 44.3551,-64.4091 44.5566,-64.4091 44.7916,-63.8382</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>003261</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1206001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1206006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1206009</value>
+            </geocode>
+        </area>
+        <area>
+            <areaDesc>littoral sud-ouest - moitié ouest</areaDesc>
+            <polygon>42.9998,-65.4991 43.4927,-65.4991 43.4949,-65.4987 43.5376,-65.5014 43.6194,-65.5019 43.8306,-65.3681 43.8306,-65.1384 44.086,-64.6669 44.054,-64.6409 44.0398,-64.6254 43.5656,-64.1186 43.5589,-64.1353 42.9998,-65.4991</polygon>
+            <geocode>
+                <valueName>layer:EC-MSC-SMC:1.0:CLC</valueName>
+                <value>003262</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1201001</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1201006</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1201009</value>
+            </geocode>
+            <geocode>
+                <valueName>profile:CAP-CP:Location:0.3</valueName>
+                <value>1204010</value>
+            </geocode>
+        </area>
+    </info></alert>
