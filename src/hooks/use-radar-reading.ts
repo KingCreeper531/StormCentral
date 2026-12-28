@@ -151,7 +151,8 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     if (!last) return broken ? without(t("The radar picture couldn't be loaded."), "failed") : down && iceAlone(around) ? full(iceAlone(around)!) : null;
     if (!last.reading) return without(t("The radar picture couldn't be loaded."), "failed");
     const ageMin = Math.max(0, (now - last.time) / 60_000);
-    if (ageMin > (offline ? OFFLINE_OLD_MIN : OLD_MIN)) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
+    // Without a map the loop has no pictures to call old: it only says that there's no connection.
+    if (ageMin > (offline || loop.unavailable === "offline" ? OFFLINE_OLD_MIN : OLD_MIN)) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
     return full(readingWords(last.reading, { ...around, ageMin, silent, far, rainAlert, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
-  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, offline, t, there]);
+  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, offline, loop.unavailable, t, there]);
 }

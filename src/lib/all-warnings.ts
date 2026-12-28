@@ -131,12 +131,13 @@ export function inGroups(warnings: readonly WeatherAlert[]): WarningGroup[] {
 const isUrgent = (a: WeatherAlert) => a.event === "Tsunami Warning" || a.event === "Evacuation Immediate" || slabLevel(a) === "red";
 
 const outlines = new WeakMap<PolygonalGeometry, string>();
-/** Two alerts for the same areas get the same words, in whatever order those come: how many corners each has, and their sums. */
+/** Two alerts for the same areas get the same words, in whatever order those come and whichever corner each begins at (the last point is the first again): how many corners each has, and their sums. */
 function outlineOf(g: PolygonalGeometry): string {
   let words = outlines.get(g);
   if (words == null) {
     words = (g.type === "Polygon" ? [g.coordinates] : g.coordinates)
-      .map(([ring = []]) => `${ring.length} ${ring.reduce((sum, p) => sum + p[0]!, 0).toFixed(1)} ${ring.reduce((sum, p) => sum + p[1]!, 0).toFixed(1)}`)
+      .map(([ring = []]) => ring.slice(1))
+      .map((ring) => `${ring.length} ${ring.reduce((sum, p) => sum + p[0]!, 0).toFixed(1)} ${ring.reduce((sum, p) => sum + p[1]!, 0).toFixed(1)}`)
       .sort()
       .join();
     outlines.set(g, words);

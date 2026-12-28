@@ -11,12 +11,13 @@
  * that isn't there leaves its part out. On 3D terrain the same is drawn into each tile of the ground.
  */
 import type { CustomLayerInterface, CustomRenderMethodInput, CustomTerrainRenderInput, Map as MlMap } from "maplibre-gl";
+import { LIVING_LAND } from "../map/relief";
 import { BOTTOM, COLUMNS, LEFT, PAD, PIECE, RIGHT, ROWS, TOP } from "./area";
 import { compiled, free, FULL, sized, type Copy, type Program } from "./gl";
 import type { Look } from "./looks";
 import { DARK, DUSK, sunOverhead } from "./sun";
 
-export const LAND_LAYER = "living-land";
+export const LAND_LAYER = LIVING_LAND;
 export const LIGHT_LAYER = "living-light";
 
 /** The pictures. */
