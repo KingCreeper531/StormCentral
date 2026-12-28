@@ -76,3 +76,15 @@ A value that isn't known keeps the word. A place keeps the sentence if any of it
 ## What follows
 
 At the least, the word "storm" and the sentence about thunder only where the count supports them. Else what the radar shows, in plain words. Nothing may read as an all-clear.
+
+# After 2021 and 2022, before the test days are opened (December 28, 16:25 UTC)
+
+`choose.txt` has the whole count. By the rule above the choice is **"top 15 or freezing level 8, or lightning before"**: a storm stays a storm if its top is at least 15 thousand feet, or the freezing level at least 8 thousand feet above the ground, or a flash was seen within 10 miles in the 15 minutes before. No limit by the radar's values alone was allowed: each loses at least 4.6 of 100, and 33 of 100 in the cold. 2026 is opened for this one limit.
+
+**A weakness of the plan, seen now:** this limit asks the same satellites that then judge it. A flash that they miss is missing on both sides, so "lost 0.0 of 100" is too good. The airports are the only judge of their own, and the plan had not said how they judge a limit with a freezing level and lightning in it. Now it does:
+
+- Every moment at an airport with thunder reported below 50 °F, at which the app says "over you", is judged by the whole limit. For those moments the freezing level (HRRR) and the satellites' flashes are fetched as for the others.
+- What is lost of these (at most 10 of 100) stands beside the satellites' number, and decides too. Where it isn't fulfilled, the limit doesn't hold, whatever the satellites say.
+- The same for the tornadoes of November to March.
+- How many false ones are taken away is judged by the satellites alone: for that every hour of every day would have to be fetched.
+- One moment of 2022 is left out, since the satellites' archive lacks that hour.

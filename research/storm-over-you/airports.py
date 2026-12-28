@@ -1,7 +1,9 @@
 """The second judge: thunder in airports' reports when the app says a storm is over the airport; and the cold season's tornadoes.
 python airports.py <folder> choose|test "<limit>" [tornadoes]"""
 import gzip
+import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
 
 import numpy as np
@@ -35,7 +37,7 @@ def now(q, scans, t):
 
 
 def reports(day):
-    a = pd.concat([pd.read_csv(gzip.open(f"{R.F}/asos/{day}-{k}.csv.gz"), low_memory=False) for k in range(3)])
+    a = pd.concat([pd.read_csv(gzip.open(f"{R.F}/asos/{day}-{k}.csv.gz"), low_memory=False) for k in range(6)])
     a["valid"] = pd.to_datetime(a.valid)
     a = a[a.lat.between(24.5, 49.5) & a.lon.between(-125, -66.5)].sort_values("valid")
     a["ts"] = a.wxcodes.fillna("").str.contains("TS")
@@ -77,6 +79,36 @@ def tornado_day(a):
     return pd.concat(o)
 
 
+def surroundings(x, need):
+    """Freezing level and lightning before for the rows that need them: fetched for their times, at most 4 files at once."""
+    import get
+    ts = sorted(set(x.t[need]))
+    os.makedirs(f"{R.F}/glm", exist_ok=True)
+    m = [dict(t=pd.Timestamp(t).strftime("%Y-%m-%dT%H:%M")) for t in ts]
+    hours = {pd.Timestamp(q["t"]).round("h"): q for q in m}
+    bad = []
+
+    def go(a):
+        try:
+            a[0](R.F, a[1])
+        except Exception as e:
+            bad.append((a[1]["t"], repr(e)[:80]))
+    with ThreadPoolExecutor(4) as p:
+        list(p.map(go, [(get.hrrr, q) for q in hours.values()] + [(get.flashes, q) for q in m]))
+    print("fetched for", len(m), "times; failed", bad)
+    fail = {b[0] for b in bad}
+    zero, before = np.full(len(x), np.nan), np.zeros(len(x), bool)
+    for t in ts:
+        t = pd.Timestamp(t)
+        i = np.flatnonzero(need & (x.t == t).to_numpy())
+        if t.strftime("%Y-%m-%dT%H:%M") in fail:
+            continue
+        la, lo = x.lat.to_numpy(float)[i], x.lon.to_numpy(float)[i]
+        zero[i] = R.ground(t, la, lo)[1]
+        before[i] = R.lightning(t, la, lo, np.full(len(i), 15.0))[1]
+    return x.assign(zero=zero, before=before)
+
+
 if __name__ == "__main__":
     R.F, half, limit = sys.argv[1:4]
     M = pd.read_json(f"{R.F}/moments.json", convert_dates=False)
@@ -89,8 +121,10 @@ if __name__ == "__main__":
         x["zero"] = x["temp"] = np.nan
         x["before"] = False
         some = x[x.dbz.notna() | x.top.notna()].copy()
-        some["keeps"] = np.asarray(LIMITS[limit](some), bool)
         some["always"] = never_touched(some)
+        low = ~(some.always | (some.top >= 15)).groupby(some.tornado).transform("any").to_numpy()
+        some = surroundings(some.assign(lat=some.tlat, lon=some.tlon).reset_index(drop=True), low)
+        some["keeps"] = np.asarray(LIMITS[limit](some), bool)
         g = some.groupby("tornado").agg(keeps=("keeps", "any"), always=("always", "any"), top=("top", "max"), dbz=("dbz", "max"), ef=("ef", "first"), t=("t", "first"), warned=("warned", "any"))
         print(f"{len(T)} tornadoes of November to March, 2021 and 2022, on {T.t.dt.date.nunique()} days; with a storm of the list within 10 miles at their start: {len(g)}")
         print(f"  word kept by the limit alone: {g.keeps.sum()}; or by rotation, hail or a warning: {(g.keeps | g.always).sum()}; lost: {(~(g.keeps | g.always)).sum()}")
@@ -102,10 +136,14 @@ if __name__ == "__main__":
     with Pool(4) as p:
         x = pd.concat(p.map(airport_day, days), ignore_index=True)
     w = J.warnings(R.F, (2021, 2022) if half == "choose" else (2026,))
-    x["warned"], x["before"], x["zero"] = J.warned(w, x.t, x.lat, x.lon), False, np.nan
-    x["always"], x["keeps"] = never_touched(x), np.asarray(LIMITS[limit](x), bool)
+    x["warned"] = J.warned(w, x.t, x.lat, x.lon)
+    x["always"] = never_touched(x)
+    cold = (x.lit & (x.temp < 50)).to_numpy()
+    x = surroundings(x, cold & ~x.always.to_numpy())
+    x["keeps"] = np.asarray(LIMITS[limit](x), bool)
     x["ok"] = x.keeps | x.always
-    d = x.groupby(["day", "t", "station"]).agg(lit=("lit", "any"), temp=("temp", "first"), top=("top", "max"), dbz=("dbz", "max"), poh=("poh", "max"), vil=("vil", "max"), age=("age", "min"), ok=("ok", "any"), always=("always", "any"), warned=("warned", "any")).reset_index()
+    x["ok2"] = np.asarray(LIMITS[limit.replace(", or lightning before", "")](x), bool) | x.always
+    d = x.groupby(["day", "t", "station"]).agg(lit=("lit", "any"), temp=("temp", "first"), top=("top", "max"), dbz=("dbz", "max"), poh=("poh", "max"), vil=("vil", "max"), age=("age", "min"), ok=("ok", "any"), ok2=("ok2", "any"), zero=("zero", "first"), before=("before", "first"), always=("always", "any"), warned=("warned", "any")).reset_index()
     d["word"] = np.where(d.age <= 10, "surely", "maybe")
     d.to_pickle(f"{R.F}/airports-{half}.pkl")
     for n, k in (("", ~d.day.isin(named)), ("NAMED DAYS, ", d.day.isin(named))):
@@ -113,8 +151,9 @@ if __name__ == "__main__":
         D = J.Days(e.day)
         J.groups(e, D, f"{n}AIRPORTS, thunder reported")
         lit, cold = e.lit.to_numpy(), (e.temp < 50).to_numpy()
-        for a, m in (("lost", lit), ("lost below 50 F", lit & cold), ("lost below 40 F", lit & (e.temp < 40).to_numpy()), ("taken away below 50 F", ~lit & cold), ("taken away, all", ~lit)):
+        for a, m in (("lost below 50 F", lit & cold), ("lost below 40 F", lit & (e.temp < 40).to_numpy())):
             print(f"  LIMIT {limit}, {a}:", J.say(D.share(~e.ok, m)))
+            print(f"     without the lightning part:", J.say(D.share(~e.ok2, m)))
         m = lit & cold & ~e.ok.to_numpy()
         if m.any():
-            print(e[m].sort_values("temp")[["t", "station", "temp", "top", "dbz", "poh", "vil"]].head(40).to_string())
+            print(e[m].sort_values("temp")[["t", "station", "temp", "top", "dbz", "poh", "vil", "zero", "before"]].head(60).to_string())

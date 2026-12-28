@@ -75,11 +75,11 @@ def iem(F, tornado_days):
         a, b = pd.Timestamp(d) - pd.Timedelta(hours=1), pd.Timestamp(d) + pd.Timedelta(days=1)
         one(f"{F}/attr/{d}.csv.gz", f"{IEM}/cgi-bin/request/gis/nexrad_storm_attrs.py?fmt=csv&sts={a:%Y-%m-%dT%H:%M}Z&ets={b:%Y-%m-%dT%H:%M}Z")
     print("storms done", flush=True)
-    # all states at once is too much for one request
+    # at most 10 networks in one request
     for d in sorted(day, key=lambda d: (d >= "2026", d)):
         a, b = pd.Timestamp(d) - pd.Timedelta(minutes=30), pd.Timestamp(d) + pd.Timedelta(minutes=1470)
-        for k in range(3):
-            net = "&".join(f"network={s}_ASOS" for s in st[k * 16:k * 16 + 16])
+        for k in range(6):
+            net = "&".join(f"network={s}_ASOS" for s in st[k * 8:k * 8 + 8])
             one(f"{F}/asos/{d}-{k}.csv.gz", f"{IEM}/cgi-bin/request/asos.py?{net}&data=tmpf&data=wxcodes&sts={a:%Y-%m-%dT%H:%M}Z&ets={b:%Y-%m-%dT%H:%M}Z&tz=Etc/UTC&format=onlycomma&latlon=yes&missing=empty&trace=empty&report_type=3&report_type=4")
     os.makedirs(f"{F}/warn", exist_ok=True)
     for y in (2021, 2022, 2026):
