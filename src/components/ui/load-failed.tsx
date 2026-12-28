@@ -3,7 +3,7 @@
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useOnline } from "@/hooks/use-online";
-import { OTHER_MS } from "@/lib/forecast-load";
+import { OTHER_MS } from "@/lib/forecast-code";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";

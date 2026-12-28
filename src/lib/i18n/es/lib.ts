@@ -280,6 +280,8 @@ export const LIB: Record<string, string> = {
   // ─── forecast-load.ts and google-weather.ts (forecast notices) ─────────────
   "{source} has no forecast for this location, so this is Open-Meteo's best match.":
     "{source} no tiene pronóstico para este lugar, así que se muestra la mejor opción de Open-Meteo.",
+  "Couldn't load the forecast source you chose right now, so this is Open-Meteo's best match.":
+    "No se pudo cargar la fuente de pronóstico que elegiste, así que se muestra la mejor opción de Open-Meteo.",
   "Couldn't load {source} right now, so this is Open-Meteo's best match.":
     "No se pudo cargar {source} en este momento, así que se muestra la mejor opción de Open-Meteo.",
   "Open-Meteo isn't answering right now, so this is Environment Canada's forecast for {city}.": "Open-Meteo no responde en este momento, así que se muestra el pronóstico de Environment Canada para {city}.",

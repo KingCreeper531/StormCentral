@@ -22,7 +22,7 @@ import { LiveHere } from "../shell/live-here";
 import { NeedsPlacePart } from "../shell/needs-place-part";
 import { useExampleTitle } from "../shell/place-header";
 import { Doubt } from "./doubt";
-import { ForecastSource } from "./forecast-source";
+import { ForecastSource } from "./source-part";
 import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
 import { OutsideLine, RiskLine } from "./outside-when-needed";

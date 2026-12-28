@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { destination, type LatLon } from "@/lib/geo";
 import { DEFAULT_LOCATION, useAppStore, type AppLocation } from "@/store/app-store";
 import { qk } from "./queries";
@@ -8,6 +8,8 @@ import { useGeolocate } from "./use-geolocate";
 
 vi.mock("@/lib/api/open-meteo", async (real) => ({ ...(await real<typeof import("@/lib/api/open-meteo")>()), reverseGeocode: () => named }));
 
+/** What names it comes with the tap: here it has come. */
+beforeAll(async () => void (await import("@/lib/api/open-meteo")));
 let named: Promise<string> = Promise.resolve("Norman, OK");
 
 const HERE: AppLocation = { lat: 35.22171, lon: -97.44512, name: "My location", source: "gps" };
@@ -31,6 +33,7 @@ async function tap(before: AppLocation, fix: LatLon): Promise<AppLocation> {
   };
   renderToString(createElement(Button));
   expect(await locate!()).toBe(true);
+  await vi.dynamicImportSettled();
   await new Promise((r) => setTimeout(r));
   return useAppStore.getState().location;
 }

@@ -23,7 +23,7 @@ import { slabLevel, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { usePageMode } from "./poll-as";
-import { useCanadaWarnings, useEarlyWarnings, useForecast, useHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
+import { useCanadaWarnings, useEarlyWarnings, useForecast, useForeignHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useListOld } from "./use-list-old";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
@@ -182,7 +182,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const early = useEarlyWarnings(loc, !example);
   const lookingBack = useAppStore((s) => s.archiveAt != null);
   // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
-  const hazards = useHazards(false);
+  const hazards = useForeignHazards();
 
   const place = useMemo<Place>(() => ({ name: loc.name, lat: loc.lat, lon: loc.lon }), [loc.name, loc.lat, loc.lon]);
   // In Canada its weather service's list answers, on every page. Elsewhere it's only what Radar's map has of it.
