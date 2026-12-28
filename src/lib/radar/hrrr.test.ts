@@ -97,5 +97,8 @@ describe("the run that's there", () => {
     expect(times(wanted - 4 * H)).toEqual(times());
     const last = hrrrFrames(NOW, NOW, 6, wanted - 4 * H).at(-1)!;
     expect(last.tileUrl).toContain("REFD-F0720-202605201500/");
+    // The bar says from when it is, only then.
+    expect(last.run).toBe(wanted - 4 * H);
+    expect(hrrrFrames(NOW, NOW, 6).some((f) => "run" in f)).toBe(false);
   });
 });

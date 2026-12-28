@@ -70,7 +70,7 @@ export function hrrrFrames(after: number, now: number, hours: number, init = hrr
   for (let t = Math.ceil((Math.max(after, now) + 1) / step) * step; t <= end; t += step) {
     const minutes = Math.round((t - init) / 60_000);
     if (minutes < 0 || minutes % STEP_MIN) continue;
-    frames.push({ id: `hrrr-${compactUtc(new Date(init))}-${minutes}`, time: t, tileUrl: hrrrTileUrl(init, minutes), maxzoom: 8, forecast: true, fixedFrom: init + COMPLETE_MS });
+    frames.push({ id: `hrrr-${compactUtc(new Date(init))}-${minutes}`, time: t, tileUrl: hrrrTileUrl(init, minutes), maxzoom: 8, forecast: true, fixedFrom: init + COMPLETE_MS, ...(init < hrrrInit(now) && { run: init }) });
   }
   return frames;
 }

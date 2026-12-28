@@ -118,7 +118,7 @@ function frameNote(loop: RadarLoop, now: number, own: OwnMap, t: Translator, arc
   if (!f) return "";
   if (archived) return fmtIn(zone, { month: "short", day: "numeric", year: "numeric" }, t.locale).format(f.time);
   if (f.nowcast) return t("our estimate");
-  if (f.forecast) return t("forecast, HRRR");
+  if (f.forecast) return t(f.run ? "forecast, HRRR from {time}" : "forecast, HRRR", { time: roundTime(f.run!, zone, t) });
   return ageOnScreen(f, now, own, t);
 }
 
