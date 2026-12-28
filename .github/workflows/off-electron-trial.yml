@@ -16,11 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, windows-2022, macos-15, macos-15-intel, ubuntu-24.04]
+        os: [macos-15]
         what: [new, old, hidden]
-        exclude:
-          - { os: windows-2022, what: hidden }
-          - { os: macos-15-intel, what: hidden }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults: { run: { shell: bash, working-directory: shell/trial } }
@@ -59,26 +56,3 @@ jobs:
           esac
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- bash -c "openbox & node try.mjs old $app --electron"; else node try.mjs old "$app" --electron; fi
 
-  sizes:
-    name: Sizes, ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest, ubuntu-24.04]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    defaults: { run: { shell: bash, working-directory: shell/trial } }
-    steps:
-      - uses: actions/checkout@v5
-      - name: Tauri
-        run: |
-          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -qq; sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev > /dev/null; fi
-          cd tauri && cargo build --release && ls -la target/release | grep tauri-trial
-      - name: Swift
-        if: runner.os == 'macOS'
-        run: swiftc -O swift/main.swift -o /tmp/swift-trial && strip /tmp/swift-trial && ls -la /tmp/swift-trial
-      - name: What Linux could take instead
-        if: runner.os == 'Linux'
-        run: |
-          curl -sf https://cef-builds.spotifycdn.com/index.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s).linux64.versions.find(v=>v.channel==="stable");console.log("CEF",v.cef_version,v.files.filter(f=>f.type==="minimal").map(f=>f.name+" "+Math.round(f.size/1048576)+" MB").join())})'
-          for v in 22.04 24.04 26.04; do docker run --rm ubuntu:$v bash -c 'apt-get update -qq > /dev/null 2>&1; . /etc/os-release; echo "$PRETTY_NAME"; for p in libwebkit2gtk-4.1-0 libqt6webenginecore6; do apt-cache show $p | grep -E "^(Package|Version|Size|Installed-Size|Filename)" | head -5; done'; done

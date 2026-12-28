@@ -55,7 +55,8 @@
     if (step === "hidden") { hidden(); return; }
     await wait(25000);
     const map = document.querySelector("canvas.maplibregl-canvas");
-    say("radar", { map: !!map, playing: !!document.querySelector('[aria-label="Pause radar loop"]'), frames: await frames(10000) });
+    const reg = await Promise.race([navigator.serviceWorker?.getRegistration() ?? null, wait(3000)]).catch((e) => String(e));
+    say("radar", { worker: reg?.active?.state ?? String(reg), kept: await caches.keys().then((k) => k.length, String), map: !!map, playing: !!document.querySelector('[aria-label="Pause radar loop"]'), frames: await frames(10000) });
     const box = map?.getBoundingClientRect();
     if (box) {
       const at = (type, x, y, buttons) => (type === "mousedown" ? map : window).dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0, buttons }));
