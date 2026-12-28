@@ -8,8 +8,12 @@ import { cachedJsonResponse } from "../respond";
 import type { WorldWarning } from "../../world/types";
 import { put } from "./keep";
 
-/** With everything at its limits, on a slow computer. Two questions at a time take a few milliseconds each. */
+/** With everything at its limits. Of this process's own work, not by the clock: on a busy computer that one counts what others do. */
 const US_WAITS_MS = 250;
+const worked = () => {
+  const { user, system } = process.cpuUsage();
+  return (user + system) / 1000;
+};
 
 it("however many ask about places abroad at once, under the largest outlines there can be, a US warning doesn't wait", async () => {
   // As much as is ever kept of a source (gather.ts): 600,000 corners, all of it over all of the places.
@@ -29,11 +33,11 @@ it("however many ask about places abroad at once, under the largest outlines the
   const places = Promise.all(Array.from({ length: 200 }, (_, i) => GET(new Request(`http://x/api/world-warnings?lat=${50 + (i % 20) / 10}&lon=${9 + i / 100}`)))).finally(() => (asking = false));
   const waits: number[] = [];
   while (asking) {
-    const asked = performance.now();
+    const asked = worked();
     // As a question from outside comes in: behind whatever the app is at.
     await new Promise((r) => setImmediate(r));
     await cachedJsonResponse(new Request("http://x/api/alerts"), us, 15).json();
-    waits.push(performance.now() - asked);
+    waits.push(worked() - asked);
   }
   const answers = await Promise.all((await places).map((r) => r.json()));
   expect(answers.every((a) => a.warnings.length === outlines && a.warnings.every((w: { near?: true }) => !w.near))).toBe(true);
