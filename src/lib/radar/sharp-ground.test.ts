@@ -5,11 +5,11 @@ const around = (lat: number, lon: number, d = 0.03) => ({ west: lon - d, south: 
 
 describe("sharpGround", () => {
   it("asks the USGS for tile zooms 14 to 16 only, from map zoom 12.5", () => {
-    const { from, source, opacity } = sharpGround(false);
+    const { from, source, comes } = sharpGround(false);
     expect(from).toBe(12.5);
     expect(source).toMatchObject({ type: "raster", tileSize: 256, minzoom: 14, maxzoom: 16 });
     expect(source.tiles).toEqual(["https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}"]);
-    expect(opacity.slice(3)).toEqual([12.5, 0, 13.1, 1]);
+    expect(comes).toEqual([12.5, 0, 13.1, 1]);
   });
 
   it("starts where tile zoom 14 is due, also with the bigger tiles of someone who saves data", () => {

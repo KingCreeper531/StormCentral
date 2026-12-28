@@ -2,7 +2,8 @@ import type { StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { dressStyle, SLOTS, townFilters } from "./dress";
-import { streetKinds, streetLines } from "./street-lines";
+import { ownStyle } from "../own-map/style";
+import { streetKinds, streetLines, type StreetKind } from "./street-lines";
 import { basemapOps, DARK_LAND, DEFAULT_MAP_STYLE, earlyStreetNames, plainStyle, type BaseLayer } from "./style";
 
 /** The kinds of layers CARTO's style has, in its order. */
@@ -66,12 +67,12 @@ describe("dressStyle", () => {
   it("has the streets' lines over the radar and the main streets' early names from the start, as the map's parts would add them", () => {
     const main = { id: "roads_labels_major", type: "symbol", source: "protomaps", "source-layer": "roads", minzoom: 14, filter: ["in", ["get", "kind_detail"], ["literal", ["primary", "secondary"]]], layout: { "text-field": ["get", "name"] } };
     const raw = { ...RAW, layers: [...RAW.layers.slice(0, 3), { id: "roads_major", type: "line", source: "protomaps", "source-layer": "roads" }, main, ...RAW.layers.slice(3)] } as unknown as StyleSpecification;
-    const kinds = streetKinds({ on: true, onAir: false, satellite: false, saveData: false });
+    const kinds = streetKinds({ on: true, onAir: false, saveData: false });
     const { style, baseLayers } = dressStyle(raw, { style: DEFAULT_MAP_STYLE, dark: true, streets: kinds });
     const order = style.layers.map((l) => l.id);
     const at = (id: string) => order.indexOf(id);
-    const lines = streetLines(baseLayers, kinds, false);
-    expect(lines).toHaveLength(11);
+    const lines = streetLines(baseLayers, kinds, "dark");
+    expect(lines).toHaveLength(13);
     expect(order.slice(at(SLOTS.radar) + 1, at(SLOTS.streets))).toEqual(lines.map((l) => l.id));
     expect(at(SLOTS.streets)).toBeLessThan(at(SLOTS.warnings));
     const names = earlyStreetNames(baseLayers, DEFAULT_MAP_STYLE, { dark: true, satellite: false }).layers;
@@ -79,6 +80,30 @@ describe("dressStyle", () => {
     for (const n of names) expect(style.layers[at(n.id as string)]).toEqual(n);
     expect(validateStyleMin(style as never)).toEqual([]);
     expect(dressStyle(raw, { style: DEFAULT_MAP_STYLE, dark: true }).style.layers.some((l) => l.id.startsWith("street-"))).toBe(false);
+  });
+
+  it("puts the names of the states over the radar and under the warnings, and every other name over both", () => {
+    const own = ownStyle({ look: "dark", lang: "en", origin: "https://x.example" });
+    const order = dressStyle(own, { style: DEFAULT_MAP_STYLE, dark: true }).style.layers.map((l) => l.id);
+    const at = (id: string) => order.indexOf(id);
+    expect(at("place_state")).toBeGreaterThan(at(SLOTS.radar));
+    expect(at("place_state")).toBeLessThan(at(SLOTS.warnings));
+    for (const l of own.layers) if (l.type === "symbol" && l.id !== "place_state") expect(at(l.id), l.id).toBeGreaterThan(at(SLOTS.warnings));
+    expect(new Set(order).size).toBe(order.length);
+  });
+
+  it("has county lines once: over the radar where the streets' lines are on, in the look somebody chose, else the basemap's", () => {
+    const own = ownStyle({ look: "dark", lang: "en", origin: "https://x.example" });
+    const counties = { show: "near", color: "#ff0000", width: 2 } as const;
+    const find = (streets: StreetKind[]) => {
+      const { layers } = dressStyle(own, { style: { ...DEFAULT_MAP_STYLE, counties }, dark: true, streets }).style;
+      return ["boundary_county", "street-county-line"].map((id) => layers.find((l) => l.id === id) as BaseLayer | undefined);
+    };
+    const [under, over] = find(["county", "highway"]);
+    expect(under!.layout!.visibility).toBe("none");
+    expect(over!.paint).toMatchObject({ "line-color": "#ff0000", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.2, 12, 1.6] });
+    const [kept, none] = find([]);
+    expect([kept!.layout!.visibility, none]).toEqual(["visible", undefined]);
   });
 
   it("keeps the basemap's own layers as they came, and works without any", () => {
