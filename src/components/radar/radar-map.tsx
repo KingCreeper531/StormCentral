@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { qk } from "@/hooks/queries";
@@ -27,6 +26,7 @@ import { FAMILIES } from "@/lib/radar/products";
 import { calmPosts, calmReports, calmRotations, calmSigns, type CalmMap } from "@/lib/radar/calm";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { satelliteTimes } from "@/lib/radar/satellite";
+import { untilThere } from "@/lib/until-there";
 import type { RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
@@ -39,6 +39,7 @@ import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
 import { LayerPart, OnceThere } from "../map/layers/layer-part";
+import { later } from "../ui/later";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
@@ -69,7 +70,7 @@ import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
-import { isFlood, surgeShown } from "@/lib/surge/when";
+import { isFlood, surgeShown, wetsRoads } from "@/lib/surge/when";
 import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import type { RadarData } from "./use-radar-data";
 
@@ -256,7 +257,7 @@ function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps &
   );
 }
 
-const AirMarks = dynamic(() => import("../broadcast/air-marks").then((m) => m.AirMarks), { ssr: false });
+const AirMarks = later(untilThere(() => import("../broadcast/air-marks").then((m) => m.AirMarks), true));
 /** What the on-air marks draw themselves. */
 const ON_AIR: ReadonlySet<string> = new Set(BROADCAST_EVENTS);
 
@@ -302,7 +303,8 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   const surge = archived ? "off" : surgeShown(layers.surge, d.alerts.all);
-  const floods = useMemo(() => (broadcasting || archived ? [] : d.alerts.all.filter(isFlood)), [broadcasting, archived, d.alerts.all]);
+  const wet = useMemo(() => (broadcasting || archived ? [] : d.alerts.all.filter(wetsRoads)), [broadcasting, archived, d.alerts.all]);
+  const floods = useMemo(() => wet.filter(isFlood), [wet]);
   const open = d.alerts.all.find((a) => a.id === picked("alert"));
   const flood = open?.event === "Flood Warning" ? open : null;
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
@@ -357,7 +359,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
       <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />
-      <LayerPart load={crossings} on={floods.length > 0} props={{ floods }} />
+      <LayerPart load={crossings} on={wet.length > 0} props={{ wet }} />
       <LayerPart load={dams} on={floods.length > 0} props={{ floods }} />
       {!broadcasting && layers.showFlood && (
         <OnceThere load={floodKey}>

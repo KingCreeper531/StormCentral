@@ -64,6 +64,38 @@ it("sets the place before it has a name, and the name follows only while it's st
   expect(useAppStore.getState().location).toBe(picked);
 });
 
+it("gives the name also to the same place in a new object, as a sync leaves it", async () => {
+  let say: (name: string) => void = () => {};
+  named = new Promise((r) => (say = r));
+  await tap(DEFAULT_LOCATION, destination(HERE, 70, 0.3));
+  useAppStore.setState((s) => ({ location: { ...s.location } }));
+  say("Moore, OK");
+  await new Promise((r) => setTimeout(r));
+  expect(useAppStore.getState().location.name).toBe("Moore, OK");
+});
+
+it("moves on a second tap although the first one's name comes in between", async () => {
+  const far = destination(HERE, 90, 5);
+  let fix: () => void = () => {};
+  vi.stubGlobal("navigator", {
+    geolocation: {
+      watchPosition: (ok: PositionCallback) => {
+        fix = () => ok({ coords: { latitude: far.lat, longitude: far.lon, accuracy: 20 }, timestamp: Date.now() } as GeolocationPosition);
+        return 1;
+      },
+      clearWatch: () => {},
+    },
+  });
+  useAppStore.setState({ location: HERE });
+  let locate: ReturnType<typeof useGeolocate>["locate"] | undefined;
+  renderToString(createElement(() => ((locate = useGeolocate().locate), null)));
+  const moved = locate!();
+  useAppStore.setState({ location: { ...HERE, name: "Norman, OK" } });
+  fix();
+  expect(await moved).toBe(true);
+  expect(useAppStore.getState().location).toMatchObject(far);
+});
+
 it("has no name where nobody knows one", async () => {
   named = Promise.reject(new Error("no answer"));
   expect((await tap(DEFAULT_LOCATION, destination(HERE, 70, 0.3))).name).toBe("My location");

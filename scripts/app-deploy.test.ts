@@ -70,6 +70,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       ["SVC_USER=stormcentral", `SVC_USER=${userInfo().username}`],
       ["ENV_FILE=/etc/stormcentral/app.env", `ENV_FILE=${dir}/app.env`],
       ["/run/stormcentral-app-deploy.lock", `${dir}/lock`],
+      ["timeout -k 5 60 systemctl", "timeout -k 5 1 systemctl"],
     ] as const) {
       expect(script).toContain(from);
       script = script.replace(from, to);
@@ -79,10 +80,10 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       // As the real one, it stays while what it started runs.
       runuser: 'if [ -e /proc/self/fd/9 ]; then echo "$*" >>"$APP/../got-lock"; fi; shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; AS_USER=1 "$@"',
       npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran; if [ -f ${dir}/switch-off ]; then rm -f ${dir}/next-hour-installed; fi`,
-      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; if [ -f off-while-packed ]; then touch "$APP/../map-off"; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
+      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; if [ -f off-while-packed ]; then touch "$APP/../map-off"; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; echo build >> "$APP/../order"; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map, and the chance for the next hour, are there when a test says so.
       systemctl:
-        'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) case "${!#}" in *next-hour*) [ -f "$APP/../next-hour-installed" ] ;; *) [ -f "$APP/../map-installed" ] && ! { [ "$1" = is-enabled ] && [ -f "$APP/../map-off" ]; } ;; esac; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
+        'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) case "${!#}" in *next-hour*) [ -f "$APP/../next-hour-installed" ] ;; *) [ -f "$APP/../map-installed" ] && ! { [ "$1" = is-enabled ] && [ -f "$APP/../map-off" ]; } ;; esac; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} $([ "$2" = --no-block ] && echo goes on || echo runs)" >> "$APP/../paused"; case "${!#}" in *next-hour.service) echo run >> "$APP/../order"; if [ -f "$APP/../run-fails" ]; then exit 1; fi; if [ "$2" != --no-block ] && [ -f "$APP/../run-hangs" ]; then exec /bin/sleep 30; fi ;; esac; exit ;; esac; echo restart >> "$APP/../order"; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -380,6 +381,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
   });
 
   it("installs the chance for the next hour once for each content of it, and keeps the one that runs when that fails", () => {
+    const AROUND = "stormcentral-next-hour.service runs\nstormcentral-next-hour.timer stops\nstormcentral-next-hour.timer goes on\nstormcentral-next-hour.service goes on\n";
     const folder = path.join(app, "next-hour");
     const current = () => readFileSync(path.join(folder, "current/country.py"), "utf8");
     const from = path.join(repo, "research/next-hour");
@@ -406,10 +408,26 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     // The same content: nothing is installed again, and its timer pauses for the build.
     rmSync(path.join(dir, "pip"));
     rmSync(path.join(dir, "paused"), { force: true });
+    rmSync(path.join(dir, "order"), { force: true });
     commit("something else");
     expect(deploy().status).toBe(0);
     expect(readFileSync(path.join(dir, "pip"), "utf8")).not.toContain("install");
-    expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe("stormcentral-next-hour.timer stops\nstormcentral-next-hour.timer goes on\n");
+    expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe(AROUND);
+    // Built and restarted before the run after it.
+    expect(readFileSync(path.join(dir, "order"), "utf8")).toBe("run\nbuild\nrestart\nrun\n");
+
+    // A run that hangs, one that fails, and a build that fails: the update goes its way, and the runs go on.
+    for (const [trouble, extra, status] of [["run-hangs", undefined, 0], ["run-fails", undefined, 0], ["run-fails", "broken", 1]] as const) {
+      writeFileSync(path.join(dir, trouble), "");
+      rmSync(path.join(dir, "paused"));
+      const next = commit(`${trouble} ${extra ?? ""}`, extra);
+      const began = Date.now();
+      expect(deploy().status, trouble).toBe(status);
+      expect(Date.now() - began, trouble).toBeLessThan(25_000);
+      expect(running() === next, trouble).toBe(status === 0);
+      expect(readFileSync(path.join(dir, "paused"), "utf8"), trouble).toBe(AROUND);
+      rmSync(path.join(dir, trouble));
+    }
 
     writeFileSync(path.join(dir, "no-pip"), "");
     version("two");
@@ -453,7 +471,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     writeFileSync(path.join(dir, "switch-off"), "");
     commit("built meanwhile");
     expect(deploy().status).toBe(0);
-    expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe("stormcentral-next-hour.timer stops\n");
+    expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe("stormcentral-next-hour.service runs\nstormcentral-next-hour.timer stops\n");
     rmSync(path.join(dir, "switch-off"));
     // Several runs of the script, each with programs of its own: half a minute on a busy machine.
   }, 90_000);

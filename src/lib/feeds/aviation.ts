@@ -100,9 +100,23 @@ export function parseMetarRows(raw: unknown, nowMs = trueNow()): AirportRow[] {
 const SENSOR = /\bAO2\b/;
 const NO_SENSOR = /\bPWINO\b/;
 
+/**
+ * Rain or snow out of a clear sky, or from a station that can't measure how far one sees, is a broken sensor about half
+ * the time, and one said "light ice pellets" all night. Such a report isn't "nothing falls" either, so the next airport
+ * speaks: that one was right 84 times in 100, against 66 (293 places). Never so with freezing rain: 8 of 10 such reports
+ * under a "clear" sky were real, four of them at Jackson, Kentucky, in the ice storm of January 25, 2026.
+ */
+const CLEAR = /\s(?:CLR|SKC)\b/;
+const SEES = /\dSM\b/;
+const isDoubtful = (body: string, falls: string) => falls !== "" && !falls.includes("FZ") && (CLEAR.test(body) || !SEES.test(body));
+/** Airports whose height stands in feet in both files (December 28, 2026): Albertville, Alabama would lie at 1,032 m. No height counts as the place's own. */
+const IN_FEET = new Set("KBFZ K8D4 KI93 KN66 K98D K4V9 KK61 K9K7 KO61 KXNI KN24 KC24 KU96 KN40 KEOD K0B1 KEOP K8A1 KS31 K15J K16J".split(" "));
+/** The Air Force's missile sites in Montana, North Dakota and Wyoming are called Alpha, Juliet or Mike: no town anybody knows. */
+const MISSILE_SITE = /^K1[A-Z][MNW]$/;
+
 /** The newest report of each airport whose sensor tells rain from snow, with what falls there. */
 export function parseAirportsNow(raw: unknown, nowMs = trueNow()): AirportNow[] {
-  const newest = new Map<string, AirportNow>();
+  const newest = new Map<string, AirportNow & { doubtful: boolean }>();
   for (const m of list(raw)) {
     const id = typeof m.icaoId === "string" ? m.icaoId.trim().toUpperCase() : "";
     const [lat, lon, at] = [num(m.lat), num(m.lon), apiTime(m.obsTime) ?? apiTime(m.reportTime)];
@@ -110,19 +124,31 @@ export function parseAirportsNow(raw: unknown, nowMs = trueNow()): AirportNow[] 
     if (at > nowMs + AHEAD_MS) continue;
     if (!SENSOR.test(m.rawOb) || NO_SENSOR.test(m.rawOb) || (newest.get(id)?.at ?? -Infinity) >= at) continue;
     // Behind "RMK" the same letters mean other things ("SNB05": when it began).
-    const falls = m.rawOb.split(/\sRMK\b/)[0]!.split(/\s+/).filter((token) => token !== id && fallingIn(token)).join(" ");
-    newest.set(id, { id, town: townOf(m.name), lat: round3(lat), lon: round3(lon), at, falls });
+    const body = m.rawOb.split(/\sRMK\b/)[0]!;
+    const falls = body.split(/\s+/).filter((token) => token !== id && fallingIn(token)).join(" ");
+    const elevM = IN_FEET.has(id) ? null : num(m.elev);
+    newest.set(id, { id, town: MISSILE_SITE.test(id) ? null : townOf(m.name), lat: round3(lat), lon: round3(lon), at, falls, ...(elevM != null && { elevM: Math.round(elevM) }), doubtful: isDoubtful(body, falls) });
   }
-  return [...newest.values()];
+  return [...newest.values()].flatMap(({ doubtful, ...a }) => (doubtful ? [] : [a]));
 }
 
-/** One tile's airports as the Data API picks them. */
+/** Our server asks the API for all its visitors, so it holds itself back (./every-airport); a phone asks for its own. */
+const onServer = async () => (typeof window === "undefined" ? await import("./every-airport") : null);
+
+/** One tile's airports as the Data API picks them: for the map, and what falls there. */
 const tile = (lat: number, lon: number) =>
-  // The Data API's bbox is lat0,lon0,lat1,lon1.
-  cached(`aviation:metars:${lat},${lon}`, 5 * MIN, async () => parseMetarRows(await awcJson(`metar?format=json&bbox=${lat},${lon},${lat + AVIATION_TILE_DEG},${lon + AVIATION_TILE_DEG}`)));
+  cached(`aviation:metars:${lat},${lon}`, 5 * MIN, async () => {
+    // The Data API's bbox is lat0,lon0,lat1,lon1.
+    const ask = async () => {
+      const raw = await awcJson(`metar?format=json&bbox=${lat},${lon},${lat + AVIATION_TILE_DEG},${lon + AVIATION_TILE_DEG}`);
+      return { rows: parseMetarRows(raw), now: parseAirportsNow(raw) };
+    };
+    const server = await onServer();
+    return server ? server.askForTile(`${lat},${lon}`, ask) : ask();
+  });
 
 /** Every airport, on our own server; null in an app without one, and while the file can't be had. */
-const everyone = async () => (typeof window === "undefined" ? (await import("./every-airport")).everyAirport({ now: parseAirportsNow, rows: parseMetarRows }).catch(() => null) : null);
+const everyone = async () => (await onServer())?.everyAirport({ now: parseAirportsNow, rows: parseMetarRows }).catch(() => null) ?? null;
 
 /** A view of so many tiles or fewer shows every airport: from about zoom 6 on. */
 const ALL_WITHIN = 4;
@@ -139,17 +165,17 @@ export const aviationMetarsFeed: Feed<AviationMetarsResponse> = {
     const all = tiles.length <= ALL_WITHIN ? await everyone() : null;
     if (all) return { airports: all.rows().filter(([, lat, lon]) => lon >= box[0] && lat >= box[1] && lon <= box[2] && lat <= box[3]), updated: new Date(trueNow()).toISOString() };
     const results = await Promise.allSettled(tiles.map(([lat, lon]) => tile(lat, lon)));
-    const ok = results.filter((r): r is PromiseFulfilledResult<AirportRow[]> => r.status === "fulfilled");
+    const ok = results.filter((r) => r.status === "fulfilled");
     if (!ok.length) throw (results[0] as PromiseRejectedResult).reason;
     // An airport on a tile edge comes back from both tiles.
     const airports = new Map<string, AirportRow>();
-    for (const r of ok) for (const row of r.value) airports.set(row[0], row);
+    for (const r of ok) for (const row of r.value.rows) airports.set(row[0], row);
     return { airports: [...airports.values()], updated: new Date(trueNow()).toISOString() };
   },
 };
 
-/** So many airports are given out: the nearest may have an old report. */
-const NOW_MOST = 6;
+/** So many airports are given out: the nearest may have an old report, or stand on a mountain. */
+const NOW_MOST = 8;
 /** What falls at the airports around a place, for Radar's sentence. `lat` and `lon` in tenths of a degree, so that neighbours share the answer. */
 export const aviationNowFeed: Feed<AirportsNowResponse> = {
   path: "/api/aviation/now",
@@ -161,7 +187,14 @@ export const aviationNowFeed: Feed<AirportsNowResponse> = {
     const [dLat, dLon] = [NOW_KM / 111, NOW_KM / (111 * Math.max(0.2, Math.cos((p.lat * Math.PI) / 180)))];
     const box = [p.lat - dLat, p.lon - dLon, p.lat + dLat, p.lon + dLon] as const;
     // Without the file, these few alone: so small a box the API gives whole.
-    const airports = (await everyone())?.now ?? (await cached(`aviation:now:${p.lat},${p.lon}`, 5 * MIN, async () => parseAirportsNow(await awcJson(`metar?format=json&bbox=${box.map((v) => v.toFixed(2)).join(",")}`))));
+    const few = async () => parseAirportsNow(await awcJson(`metar?format=json&bbox=${box.map((v) => v.toFixed(2)).join(",")}`));
+    const corner = (v: number) => Math.floor(v / AVIATION_TILE_DEG) * AVIATION_TILE_DEG;
+    const alone = async () => {
+      const server = await onServer();
+      // Our server asks for so many places a minute. The others get those the API picks for the map: fewer, but better than none.
+      return server ? server.askForPlace(`${p.lat},${p.lon}`, few).catch(async () => (await tile(corner(p.lat), corner(p.lon))).now) : few();
+    };
+    const airports = (await everyone())?.now ?? (await cached(`aviation:now:${p.lat},${p.lon}`, 5 * MIN, alone));
     return {
       airports: airports
         .filter((a) => Math.abs(a.lat - p.lat) <= dLat)
