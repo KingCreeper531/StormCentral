@@ -1,7 +1,6 @@
 "use client";
 
 import { Radio } from "lucide-react";
-import { useState } from "react";
 import { canadaColor } from "@/lib/canada";
 import { openEnded, startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { lacksOutline, tagLabel } from "@/lib/alerts";
@@ -37,9 +36,6 @@ function timeLeft(a: WeatherAlert, now: number, t: Translator, timeZone: PlaceZo
   return h >= 24 ? t("{n} d left", { n: Math.round(h / 24) }) : t("{h} h {m} min left", { h, m: min % 60 });
 }
 
-/** Longer than any tap takes. */
-const HOLD_MS = 2000;
-
 /**
  * Every warning as a square tile: hazard colour, event, area and time left,
  * plus what NWS storm reports (spotters, chasers, emergency managers) say
@@ -47,7 +43,7 @@ const HOLD_MS = 2000;
  * text there are fewer tiles in a row, and a tile grows taller than square.
  */
 export function WarningSquares({
-  items: all,
+  items,
   reportsFor,
   selectedId,
   onSelect,
@@ -66,20 +62,11 @@ export function WarningSquares({
   const fmt = useFormat();
   const t = useT();
   const near = useAppStore((s) => s.location);
-  // What is under a finger doesn't change: the squares stay as they are from the press until its click has come.
-  const [held, hold] = useState<WeatherAlert[] | null>(null);
-  const items = held ?? all;
-  const press = () => {
-    const now = [...items];
-    hold(now);
-    // Unless another press holds them by then.
-    setTimeout(() => hold((held) => (held === now ? null : held)), HOLD_MS);
-  };
   if (!items.length) return <EmptyState title={emptyTitle} />;
   return (
     // As many columns as the panel's own width and the text size allow: two at least, unless the text is so large that
     // "Tornado Warning" wouldn't fit in half the panel.
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,6.375rem),1fr))] gap-2 p-3" aria-label={t("Warnings")} onPointerDown={press}>
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,6.375rem),1fr))] gap-2 p-3" aria-label={t("Warnings")}>
       {items.map((a) => {
         const r = reportsFor(a);
         const event = alertName(t.lang, a);

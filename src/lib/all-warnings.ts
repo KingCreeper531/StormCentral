@@ -92,9 +92,9 @@ export const startLater = ({ warnings }: WarningGroup, now: number) => warnings.
 export const inOrange = ({ warnings }: WarningGroup) => warnings.filter((a) => canadaColor(a) === "Orange").length;
 
 const LEVELS = { red: 2, orange: 1, none: 0 } as const;
-const COLD = /^(?:Extreme Cold|Wind Chill) Warning$/;
-/** Kinds that count as much as another: an order comes right after a storm surge, and cold beside heat. */
-const likeRank = (a: WeatherAlert) => (isOrder(a) ? baseRank("Storm Surge Warning") - 1 : COLD.test(a.event) ? baseRank("Extreme Heat Warning") : 0);
+const LIKE: Record<string, string> = { "Extreme Cold Warning": "Extreme Heat Warning", "Wind Chill Warning": "Extreme Heat Warning", "Tropical Storm Warning": "High Wind Warning" };
+/** Kinds that count as much as another: an order comes right after a storm surge, cold beside heat, and a tropical storm beside other high wind. */
+const likeRank = (a: WeatherAlert) => (isOrder(a) ? baseRank("Storm Surge Warning") - 1 : LIKE[a.event] ? baseRank(LIKE[a.event]!) : 0);
 const dangers = new WeakMap<WeatherAlert, number>();
 /**
  * First what to act on right away, then the kind's rank. The kind's own and not the alert's, as the map's alerts come
@@ -106,11 +106,12 @@ function dangerOf(a: WeatherAlert): number {
   return danger;
 }
 const worseFirst = (x: WeatherAlert, y: WeatherAlert) => dangerOf(y) - dangerOf(x);
-/** Kinds that weigh the same, in the weather service's own order. One that isn't here comes after these. */
+/** Kinds that weigh the same, in the weather service's own order, but for an earthquake: it leaves no time, so it comes before what lasts for hours. One that isn't here comes after these. */
 const ORDER = [
   "Shelter In Place Warning", "Civil Danger Warning", "Nuclear Power Plant Warning", "Radiological Hazard Warning", "Hazardous Materials Warning", "Fire Warning", "Civil Emergency Message", "Law Enforcement Warning", "Local Area Emergency", "911 Telephone Outage",
   "Extreme Heat Warning", "Excessive Heat Warning", "Extreme Cold Warning", "Wind Chill Warning",
-  "Tropical Storm Warning", "Lake Effect Snow Warning", "Avalanche Warning", "Earthquake Warning", "Volcano Warning", "Ashfall Warning", "Blowing Dust Warning", "Coastal Flood Warning", "Lakeshore Flood Warning", "High Surf Warning", "Freeze Warning", "Hard Freeze Warning",
+  "High Wind Warning", "Tropical Storm Warning",
+  "Earthquake Warning", "Lake Effect Snow Warning", "Avalanche Warning", "Volcano Warning", "Ashfall Warning", "Blowing Dust Warning", "Coastal Flood Warning", "Lakeshore Flood Warning", "High Surf Warning", "Freeze Warning", "Hard Freeze Warning",
   "Hurricane Force Wind Warning", "Heavy Freezing Spray Warning", "Storm Warning", "Gale Warning", "Hazardous Seas Warning",
 ];
 const orderOf = ({ event }: WarningGroup) => (ORDER.indexOf(event) + 1 || Infinity);
@@ -146,23 +147,30 @@ function outlineOf(g: PolygonalGeometry): string {
 /** What was sent ahead of time says when it begins. The others hold since they were sent. */
 const beginsAt = (a: WeatherAlert) => Date.parse(a.onset ?? a.sent);
 
-/** One row for warnings whose times touch: the newest message, from when the first of them begins to when the last one ends. */
+/** How grave a message says that it is, by its own tags. */
+const gravity = ({ tags }: WeatherAlert) => (tags.some((tag) => tag.endsWith("EMERGENCY")) ? 3 : tags.includes("PDS") || tags.includes("DESTRUCTIVE") ? 2 : tags.includes("CONSIDERABLE") ? 1 : 0);
+
+/** One row for warnings whose times touch: the gravest message, or else the newest, from when the first of them begins to when the last one ends. */
 function asOne(run: readonly WeatherAlert[]): WeatherAlert {
   if (run.length < 2) return run[0]!;
   const [first] = run;
-  const newest = run.reduce((a, b) => (Date.parse(b.sent) > Date.parse(a.sent) ? b : a));
+  const kept = run.reduce((a, b) => ((gravity(b) - gravity(a) || Date.parse(b.sent) - Date.parse(a.sent)) > 0 ? b : a));
   const { ends, expires } = run.reduce((a, b) => (endsAt(b) > endsAt(a) ? b : a));
-  return { ...newest, onset: first!.onset, ends, expires };
+  return { ...kept, onset: first!.onset, ends, expires };
 }
+
+/** On land two of a kind for one county can be two things: two orders to leave, two rivers. And so can what calls for haste at sea. */
+const canFold = (a: WeatherAlert) => atSea(a) && !!a.geometry && !isOrder(a) && !slabLevel(a);
 
 /**
  * Some offices, Alaska's most of all, leave a message standing when they send the next one for the same waters: five gale
- * warnings for one bay. The same kind for the same areas, at times that touch, is one here. Never for the storms' squares.
+ * warnings for one bay. There the same kind for the same areas, at times that touch, is one here. Every other alert stays
+ * by itself.
  */
 export function folded(alerts: readonly WeatherAlert[]): WeatherAlert[] {
   const same = new Map<string, WeatherAlert[]>();
   for (const a of alerts) {
-    const key = isUs(a) && a.geometry ? `${a.event} ${outlineOf(a.geometry)}` : a.id;
+    const key = canFold(a) ? `${a.event} ${outlineOf(a.geometry!)}` : a.id;
     const those = same.get(key);
     if (those) those.push(a);
     else same.set(key, [a]);

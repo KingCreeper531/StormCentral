@@ -65,6 +65,11 @@ describe("the warnings by their kind", () => {
     expect(order.slice(0, 3).sort()).toEqual(["Extreme Cold Warning", "Extreme Heat Warning", "Wind Chill Warning"]);
   });
 
+  it("an earthquake comes before snow that lasts for hours, and a tropical storm before fire weather", () => {
+    const order = inGroups(["Avalanche Warning", "Lake Effect Snow Warning", "Red Flag Warning", "Earthquake Warning", "Tropical Storm Warning", "High Wind Warning", "Flood Warning"].map((event) => alert(event))).map((g) => g.event);
+    expect(order).toEqual(["Flood Warning", "High Wind Warning", "Tropical Storm Warning", "Red Flag Warning", "Earthquake Warning", "Lake Effect Snow Warning", "Avalanche Warning"]);
+  });
+
   it("Canada's orange one leads its kind, and is told", () => {
     const snow = (id: string, severity: string) => canadian("Snowfall Warning", id, { severity, advice: canadaAdvice("Snowfall Warning", "warning", severity), rank: canadaRank("Snowfall Warning", "warning", severity, 32) } as Partial<WeatherAlert>);
     const [yellow, orange] = [snow("eccc-ON-1", "Moderate"), snow("eccc-ON-2", "Severe")];
@@ -102,8 +107,28 @@ describe("messages for the same waters", () => {
     expect(folded([gale(-20, null, 18, { geometry: null }), gale(-2, 6, 18, { geometry: null })])).toHaveLength(2);
   });
   it("are known by their areas in any order", () => {
-    const [ab, ba] = [alert("Flood Warning", ["NY", "MD"]), alert("Flood Warning", ["MD", "NY"], { sent: "2026-12-28T08:00:00Z" })];
+    const [ab, ba] = [alert("Gale Warning", ["off", "MD"]), alert("Gale Warning", ["MD", "off"], { sent: "2026-12-28T08:00:00Z" })];
     expect(folded([ab, ba]).map((a) => a.id)).toEqual([ba.id]);
+  });
+  it("are the gravest one where its tags say so, not the newest", () => {
+    const [grave, newest] = [gale(-20, 6, 24, { tags: ["CONSIDERABLE"] }), gale(-2, 6, 30)];
+    for (const both of [[grave, newest], [newest, grave]]) expect(folded(both)).toMatchObject([{ id: grave.id, tags: ["CONSIDERABLE"], ends: at(30) }]);
+    const worse = gale(-30, 6, 24, { tags: ["PDS"] });
+    expect(folded([grave, worse, newest]).map((a) => a.id)).toEqual([worse.id]);
+  });
+  it("never two for one county on land, nor what calls for haste: each is there, and counts", () => {
+    for (const event of ["Evacuation Immediate", "Civil Emergency Message", "Local Area Emergency", "911 Telephone Outage", "Tsunami Warning", "Flood Warning", "Winter Storm Warning"]) {
+      const two = [alert(event), alert(event, ["VA"], { sent: "2026-12-28T08:00:00Z" })];
+      expect(folded(two), event).toEqual(two);
+      const all = everything(lists({ listed: two }), NOW);
+      expect([...all.squares, ...all.groups.flatMap((g) => g.warnings)].map((a) => a.id).sort(), event).toEqual(two.map((a) => a.id).sort());
+      expect(all.count, event).toBe(2);
+    }
+    // (A storm at sea is in the storms' list as well, which says when it's over.)
+    expect(folded([alert("Special Marine Warning"), alert("Special Marine Warning")])).toHaveLength(2);
+    // Two messages about two dams above one county: the newer one isn't the whole story.
+    const [dam, rain] = [alert("Flood Warning", ["VA"], { tags: ["PDS"] }), alert("Flood Warning", ["VA"], { sent: "2026-12-28T08:00:00Z" })];
+    expect(everything(lists({ listed: [rain, dam] }), NOW)).toMatchObject({ squares: [dam], others: 1, count: 2 });
   });
   it("one alone, and the storms' squares, stay as they are", () => {
     const one = gale(-2, 6, 18);

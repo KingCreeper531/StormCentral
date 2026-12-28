@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useQuiet } from "@/hooks/use-soon";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -22,11 +22,25 @@ import { WarningSquares } from "./warning-squares";
  */
 export const allWarningsCode = { queryKey: ["code", "all-warnings"], queryFn: () => import("./all-warnings"), networkMode: "always" as const, retry: true, staleTime: Infinity, gcTime: Infinity };
 
+/** Longer than any tap takes. */
+const HOLD_MS = 2000;
+
 /** The warnings near the place, or every one in the country, as squares or as a list. */
-export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFocus }: { data: RadarData; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
+export const WarningsTab = memo(function WarningsTab({ data, selectedId, onFocus }: { data: RadarData; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
   const t = useT();
   const fmt = useFormat();
-  const { radar, setRadar, now, warningZone, archived } = d;
+  // What is under a finger doesn't change: squares and rows stay as they are from the press until its click has come.
+  const [held, hold] = useState<{ d: RadarData } | null>(null);
+  const { d } = held ?? { d: data };
+  const press = () => {
+    const now = { d };
+    hold(now);
+    // Unless another press holds them by then.
+    setTimeout(() => hold((held) => (held === now ? null : held)), HOLD_MS);
+  };
+  // The two switches answer at once.
+  const { radar, setRadar } = data;
+  const { now, warningZone, archived } = d;
   const { national, holding, noOutline, lacking, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial, error, ranked, reportsFor, allAsked, canada, listed } = d.alerts;
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
@@ -115,14 +129,16 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
           {noneInAll}
         </p>
       )}
-      <div className="md:px-2">
+      <div className="md:px-2" onPointerDown={press}>
         {!squares
           ? !pending && <AlertList items={ranked} selectedId={selectedId} onSelect={onFocus} now={now} timeZone={warningZone} emptyTitle={words} />
           : (whole ? items.length > 0 : !pending) && <WarningSquares items={items} reportsFor={reportsFor} selectedId={selectedId} onSelect={onFocus} now={now} timeZone={warningZone} emptyTitle={words} />}
       </div>
       {whole &&
         (code && every ? (
-          <code.AllWarnings data={d} all={every} selectedId={selectedId} onFocus={onFocus} />
+          <div onPointerDown={press}>
+            <code.AllWarnings data={d} all={every} selectedId={selectedId} onFocus={onFocus} />
+          </div>
         ) : (
           <p role="status" className="label px-4 py-3 md:px-6">
             {noCode ? t("The other kinds of warnings couldn't be loaded. Trying again automatically.") : t("Loading the other kinds of warnings")}
