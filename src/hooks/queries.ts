@@ -26,7 +26,7 @@ import { cleanLocation, DEFAULT_LOCATION, MAX_GAUGE_RADIUS_KM, useAppStore } fro
 import { pollFor, type Feed, type ModeId } from "@/modes/registry";
 import { askedEarly, LSR_HOURS, peekEarly, placeAlertsPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath, whenRestAsked } from "@/lib/early";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
-import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
+import { keepWarnings, keptKey, readKeptWarnings } from "@/lib/kept-warnings";
 import { knownAt, newest } from "@/lib/warnings-age";
 import { lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -175,18 +175,18 @@ export const keepLocal = (client: QueryClient, loc: LatLon) => (data: AlertsResp
   return data;
 };
 
-/** Puts an answer there that isn't the page's own question's. Of a place left meanwhile, it isn't noted over one of the place that's open now. */
+/** Puts an answer there that isn't the page's own question's. Of a place left meanwhile, it isn't noted once the open one's is. */
 export const putLocal = (client: QueryClient, loc: LatLon) => (data: AlertsResponse) => {
   client.setQueryData(qk.localAlerts(loc), data);
-  const [own, open] = [loc, useAppStore.getState().location].map((p) => client.getQueryData(qk.localAlerts(p)));
-  if (!open || open === own) keepLocal(client, loc)(data);
+  const open = `${qk.localAlerts(useAppStore.getState().location)}`;
+  if (`${qk.localAlerts(loc)}` === open || keptKey !== open) keepLocal(client, loc)(data);
 };
 
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
   queryFn: async ({ signal }: { signal: AbortSignal }) => keepLocal(client, loc)(await askLocalAlerts(client, loc, { signal, late: putLocal(client, loc) })),
   // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
-  staleTime: ({ state }: { state: { data?: AlertsResponse; dataUpdatedAt: number } }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
+  staleTime: () => (`${qk.localAlerts(lastAnswers.get(client)?.asked ?? loc)}` !== `${qk.localAlerts(loc)}` ? 0 : 60_000),
 });
 
 export const STORM_WARNINGS = POLYGON_EVENTS.filter((event) => event.endsWith("Warning"));
