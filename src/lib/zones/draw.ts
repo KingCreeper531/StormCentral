@@ -1,7 +1,7 @@
 /**
  * How alerts for whole zones are drawn: each border once, and one light wash where several alerts lie over each other,
  * the most serious one's. Zones are made of cells (lib/zones/format.ts), so that's a matter of which alert gets which
- * cell, and nothing has to be cut out of anything. From about zoom 7 on the zones in view get their finer shapes, a file
+ * cell, and nothing has to be cut out of anything. From zoom 7.5 on the zones in view get their finer shapes, a file
  * for each region; until one is here, and where it can't be had, the country's shapes stay.
  */
 import type { Feature, MultiLineString, Position } from "geojson";
@@ -13,7 +13,7 @@ import { packZonesOf, partsOf, together } from "./parts";
 import { painted, type Painter } from "./painter";
 
 /** From here on (MapLibre's zoom) the country's shapes, right to some 600 m, would show their corners. */
-const CLOSE_ZOOM = 6.8;
+const CLOSE_ZOOM = 7.5;
 /** Files kept: a view needs one to five, and somebody who travels over the map comes back. */
 const KEEP = 40;
 
@@ -114,7 +114,7 @@ async function get(file: string): Promise<void> {
   let got = asked.get(file);
   if (!got) {
     got = (async () => {
-      const res = await fetch(`/zones/${file}.bin`, { signal: AbortSignal.timeout(30_000), priority: "low" });
+      const res = await fetch(file, { signal: AbortSignal.timeout(30_000), priority: "low" });
       if (!res.ok) throw new Error(String(res.status));
       files.set(file, readShapes(reader(new Uint8Array(await res.arrayBuffer()))));
       for (const old of [...files.keys()].slice(0, Math.max(0, files.size - KEEP))) files.delete(old);

@@ -11,10 +11,10 @@ everywhere. A zone is a list of cells. The cells are simplified together, so nei
 at two levels: for the country, and close up. Where two files draw one border a few steps apart, the sliver between goes
 to a neighbor.
 
-Writes src/lib/zones/data/zones.gz (for the server) and public/zones/*.bin (close up, by region). Needs numpy,
+Writes src/lib/zones/data/zones.gz (for the server) and public/zones/<build>/*.bin (close up, by region). Needs numpy,
 shapely 2.1 or later and pyshp.
 """
-import collections, gzip, hashlib, io, json, pathlib, struct, subprocess, sys, time, zipfile
+import collections, gzip, hashlib, io, json, pathlib, shutil, struct, subprocess, sys, time, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA, CLOSE = ROOT / "src/lib/zones/data", ROOT / "public/zones"
@@ -24,10 +24,11 @@ FILES = "https://www.weather.gov/source/gis/Shapefiles"
 LAYERS = {8: ("Z", "WSOM", "STATE_ZONE"), 2: ("C", "County", "FIPS"), 9: ("F", "WSOM", "STATE_ZONE"), 5: ("M", "WSOM", "ID"), 6: ("M", "WSOM", "ID")}
 # As the hazard map's shapes are asked for (feeds/hazards.ts): what comes back is known by its corners.
 CUT = "returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=2&outSR=4326&f=geojson"
-FAR = dict(tolerance=0.022, scale=250, islands=0.5)
+FAR = dict(tolerance=0.03, scale=250, islands=0.5)
 NEAR = dict(tolerance=0.0007, scale=10000, islands=0.02)
 KM2 = 111.2**2
-CHUNK = 60_000  # bytes, before they're compressed
+LATELY = 60  # as in lib/zones/format.ts
+CHUNK = 28_000  # bytes, before they're compressed
 STEP = 1e-6
 started = time.time()
 
@@ -169,29 +170,30 @@ def main():
     say(len(keys), "of them drawn by the service")
 
     # ---- Write
-    CLOSE.mkdir(parents=True, exist_ok=True)
     DATA.mkdir(parents=True, exist_ok=True)
     n, o, arcs, rings = levels[1]
-    chunks, chunk_of = [], {}
+    files, chunk_of = [], {}
     for group in regions(names, office, whole, n, o, arcs, rings):
         data = shapes(names, group, n, o, arcs, rings, NEAR["scale"])
-        file = f"{hashlib.sha1(data).hexdigest()[:12]}.bin"
-        (CLOSE / file).write_bytes(data)
         for i in group:
-            chunk_of[i] = len(chunks)
-        chunks.append(file[:-4])
-    for old in CLOSE.glob("*.bin"):
-        if old.stem not in chunks:
-            old.unlink()
+            chunk_of[i] = len(files)
+        files.append(data)
     n, o, arcs, rings = levels[0]
     far = shapes(names, range(len(names)), n, o, arcs, rings, FAR["scale"])
     boxes = [[round(float(v), 4) for v in b] for b in shapely.bounds(whole)]
-    head = json.dumps({"sources": now, "names": names, "keys": [sorted(keys.get(x, ())) for x in names], "boxes": boxes, "chunks": chunks, "chunkOf": [chunk_of[i] for i in range(len(names))]}, separators=(",", ":")).encode()
+    head = json.dumps({"sources": now, "names": names, "keys": [sorted(keys.get(x, ())) for x in names], "boxes": boxes, "chunkOf": [chunk_of[i] for i in range(len(names))]}, separators=(",", ":")).encode()
+    # The files' folder is named after everything there is, so what's under an address never changes.
+    build = hashlib.sha1(b"".join([head, far, *files])).hexdigest()[:10]
+    head = json.dumps({"build": build, **json.loads(head)}, separators=(",", ":")).encode()
+    shutil.rmtree(CLOSE, ignore_errors=True)
+    (CLOSE / build).mkdir(parents=True)
+    for k, data in enumerate(files):
+        (CLOSE / build / f"{k}.bin").write_bytes(data)
     packed = gzip.compress(struct.pack(">I", len(head)) + head + far, 9, mtime=0)
     (DATA / "zones.gz").write_bytes(packed)
     (DATA / "sources.json").write_text(json.dumps(now, indent=2) + "\n")
-    sizes = [len(gzip.compress((CLOSE / f"{x}.bin").read_bytes())) for x in chunks]
-    say(f"server's file {len(packed) // 1000} KB; close up {len(chunks)} files, {sum(sizes) // 1000} KB compressed, the largest {max(sizes) // 1000} KB")
+    sizes = [len(gzip.compress(x)) for x in files]
+    say(f"server's file {len(packed) // 1000} KB; close up {len(files)} files, {sum(sizes) // 1000} KB compressed, the largest {max(sizes) // 1000} KB")
 
 
 def shorter(steps, most=10_000):
@@ -447,14 +449,30 @@ def shapes(names, wanted, number, of, arcs, rings, scale):
         step(number[i] - last)
         count(1)
         last = number[i]
-        count(len(rings[i]))
-        for r in rings[i]:
-            count(len(r))
-            for a in r:
-                k, back = place[a >> 1]
-                k = k * 2 + ((a & 1) ^ back)
-                step(k - at)
-                at = k
+    # Which cell goes along each line forward, and which backward (0: none), by how lately each was named.
+    sides, more = [[0, 0] for _ in walk], []
+    for c, i in enumerate(cells):
+        for a in (a for r in rings[i] for a in r):
+            k, back = place[a >> 1]
+            side = (a & 1) ^ back
+            if sides[k][side]:
+                more.append((k * 2 + side, c + 1))
+            else:
+                sides[k][side] = c + 1
+    lately = []
+    for c in (c for pair in sides for c in pair):
+        if c in lately[:LATELY]:
+            count(lately.index(c) + 1)
+            lately.remove(c)
+        else:
+            count(0)
+            step(c - (lately[0] if lately else 0))
+        lately.insert(0, c)
+        del lately[LATELY:]
+    count(len(more))
+    for a, c in more:
+        count(a)
+        count(c)
     cells_of = collections.defaultdict(list)
     for k, i in enumerate(cells):
         for z in of[i]:

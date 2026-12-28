@@ -23,10 +23,10 @@ const CLOSE = path.join(process.cwd(), "public/zones");
 interface Head {
   /** The files of the weather service it was made from, by layer of its map. */
   sources: Record<string, string>;
+  build: string;
   names: string[];
   keys: string[][];
   boxes: [number, number, number, number][];
-  chunks: string[];
   chunkOf: number[];
 }
 export interface Zones extends ZoneBook {
@@ -104,7 +104,8 @@ const areaOf = (rings: readonly Ring[]) =>
     return all + Math.abs(sum / 2);
   }, 0);
 
-export function zonesFrom(bytes: Uint8Array, close: (file: string) => Uint8Array): Zones {
+/** `close`: reads a file for close up. */
+export function zonesFrom(bytes: Uint8Array, close: (build: string, file: number) => Uint8Array): Zones {
   const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0);
   const head = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + length))) as Head;
   const shapes = readShapes(reader(bytes, 4 + length));
@@ -127,7 +128,7 @@ export function zonesFrom(bytes: Uint8Array, close: (file: string) => Uint8Array
     const [dy, dx] = [OFF_KM / 111.2 + ISLET, OFF_KM / 111.2 / squeeze + ISLET];
     head.boxes.forEach((b, zone) => {
       if (Math.abs(b[0] - box[0]) > dx || Math.abs(b[2] - box[2]) > dx || Math.abs(b[1] - box[1]) > dy || Math.abs(b[3] - box[3]) > dy || changed.includes(head.names[zone]![0]!)) return;
-      const near = readShapes(reader(close(head.chunks[head.chunkOf[zone]!]!)));
+      const near = readShapes(reader(close(head.build, head.chunkOf[zone]!)));
       const theirs = ringsOf(outlineOf(near, near.zones.get(zone)!) ?? { type: "", coordinates: [] });
       const off = Math.abs(areaOf(theirs) - mine);
       if ((!best || off < best.off) && off < mine * 0.35 && lies(rings, theirs, squeeze) && lies(large(theirs), all, squeeze)) best = { zone, off };
@@ -136,10 +137,10 @@ export function zonesFrom(bytes: Uint8Array, close: (file: string) => Uint8Array
   }
 
   return {
-    build: createHash("sha1").update(bytes).digest("hex").slice(0, 10),
+    build: head.build,
     names: head.names,
     shapes,
-    fileOf: (z) => head.chunks[head.chunkOf[z]!]!,
+    fileOf: (z) => head.chunkOf[z]!,
     find(g) {
       const key = outlineKey(g);
       let zone = byKey.get(key) ?? found.get(key);
@@ -187,7 +188,7 @@ async function madeOf(layer: string): Promise<string> {
 export function keepZones(): void {
   if (kept.__stormcentralZoneBook !== undefined) return;
   try {
-    kept.__stormcentralZoneBook = zonesFrom(gunzipSync(readFileSync(DATA)), (file) => readFileSync(path.join(CLOSE, `${file}.bin`)));
+    kept.__stormcentralZoneBook = zonesFrom(gunzipSync(readFileSync(DATA)), (build, file) => readFileSync(path.join(CLOSE, build, `${file}.bin`)));
   } catch (err) {
     kept.__stormcentralZoneBook = null;
     console.error("[zones] no shapes of zones, so alerts are drawn as the weather service cuts them:", err instanceof Error ? err.message : err);

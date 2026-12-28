@@ -11,8 +11,8 @@ export type Line = readonly (readonly [x: number, y: number])[];
 export interface Cell {
   /** The numbers of the build's cells it is made of, going up. One close up; for the country, those that no alert tells apart are one. */
   ids: readonly number[];
-  /** Its rings, as numbers of lines: 2n is line n as it is, 2n + 1 from its end to its start. */
-  rings: readonly (readonly number[])[];
+  /** The lines around it and its holes, in no order: 2n is line n as it is, 2n + 1 from its end to its start. */
+  edge: readonly number[];
 }
 export interface Shapes {
   scale: number;
@@ -48,6 +48,9 @@ export function writer() {
   return { bytes, count, step: (n: number) => count(n < 0 ? -2 * n - 1 : 2 * n) };
 }
 
+/** So many of the cells named last are known by their place among them. */
+const LATELY = 60;
+
 const many = <T>(n: number, make: () => T): T[] => Array.from({ length: n }, make);
 
 export function readShapes({ count, step }: Pick<ReturnType<typeof reader>, "count" | "step">): Shapes {
@@ -66,7 +69,7 @@ export function readShapes({ count, step }: Pick<ReturnType<typeof reader>, "cou
     }
     return line;
   });
-  let [id, line, cell, zone] = [0, 0, 0, 0];
+  let [id, cell, zone] = [0, 0, 0];
   const cells = many(count(), () => {
     const ids: number[] = [];
     for (let runs = count(); runs > 0; runs--) {
@@ -74,8 +77,21 @@ export function readShapes({ count, step }: Pick<ReturnType<typeof reader>, "cou
       for (let n = count(); n > 0; n--) ids.push(id++);
       id--;
     }
-    return { ids, rings: many(count(), () => many(count(), () => (line += step()))) };
+    return { ids, edge: [] as number[] };
   });
+  // Which cell goes along each line forward, and which backward (0: none), by how lately each was named.
+  const lately: number[] = [];
+  for (let side = 0; side < lines.length * 2; side++) {
+    const n = count();
+    const c = n ? lately.splice(n - 1, 1)[0]! : (lately[0] ?? 0) + step();
+    lately.unshift(c);
+    lately.length = Math.min(lately.length, LATELY);
+    if (c) cells[c - 1]!.edge.push(side);
+  }
+  for (let more = count(); more > 0; more--) {
+    const side = count();
+    cells[count() - 1]!.edge.push(side);
+  }
   const zones = new Map(many(count(), () => [(zone += count()), many(count(), () => (cell += step()))] as const));
   return { scale, lines, cells, zones };
 }
@@ -96,7 +112,7 @@ export function writeShapes({ count, step }: Pick<ReturnType<typeof writer>, "co
   }
   across.forEach(step);
   up.forEach(step);
-  let [id, line, cell, zone] = [0, 0, 0, 0];
+  let [id, cell, zone] = [0, 0, 0];
   count(s.cells.length);
   for (const c of s.cells) {
     const runs: [number, number][] = [];
@@ -111,15 +127,26 @@ export function writeShapes({ count, step }: Pick<ReturnType<typeof writer>, "co
       count(n);
       id = from + n - 1;
     }
-    count(c.rings.length);
-    for (const ring of c.rings) {
-      count(ring.length);
-      for (const l of ring) {
-        step(l - line);
-        line = l;
-      }
-    }
   }
+  const sides = new Array<number>(s.lines.length * 2).fill(0);
+  // Rounded, a very thin cell can lie the wrong way around: then two go along a line in one direction.
+  const more: number[] = [];
+  s.cells.forEach((c, i) => c.edge.forEach((l) => (sides[l] ? more.push(l, i + 1) : (sides[l] = i + 1))));
+  const lately: number[] = [];
+  for (const c of sides) {
+    const at = lately.indexOf(c);
+    if (at >= 0) {
+      count(at + 1);
+      lately.splice(at, 1);
+    } else {
+      count(0);
+      step(c - (lately[0] ?? 0));
+    }
+    lately.unshift(c);
+    lately.length = Math.min(lately.length, LATELY);
+  }
+  count(more.length / 2);
+  more.forEach(count);
   count(s.zones.size);
   for (const [z, cells] of s.zones) {
     count(z - zone);
@@ -195,7 +222,7 @@ export function shapesOf(s: Shapes, zones: readonly number[], apart: ReadonlySet
   return {
     scale: s.scale,
     lines: order.map((l) => (l & 1 ? lines[l >> 1]!.toReversed() : lines[l >> 1]!)),
-    cells: cells.map(({ ids, rings }) => ({ ids, rings: rings.map((r) => r.map((l) => place.get(l >> 1)! ^ (l & 1))) })),
+    cells: cells.map(({ ids, rings }) => ({ ids, edge: rings.flat().map((l) => place.get(l >> 1)! ^ (l & 1)) })),
     zones: found,
   };
 }
@@ -229,7 +256,7 @@ type Ring = Position[];
 export function around(s: Shapes, cells: Iterable<number>): number[] {
   // Counted, not only noted: rounded, a very thin cell can lie the wrong way around, and its line is there twice.
   const net = new Map<number, number>();
-  for (const c of cells) for (const ring of s.cells[c]!.rings) for (const l of ring) net.set(l >> 1, (net.get(l >> 1) ?? 0) + (l & 1 ? -1 : 1));
+  for (const c of cells) for (const l of s.cells[c]!.edge) net.set(l >> 1, (net.get(l >> 1) ?? 0) + (l & 1 ? -1 : 1));
   return [...net].flatMap(([l, n]) => Array.from({ length: Math.abs(n) }, () => l * 2 + (n < 0 ? 1 : 0)));
 }
 

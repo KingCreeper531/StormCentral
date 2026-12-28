@@ -17,7 +17,7 @@ export interface Parts {
 /** Where a browser finds the zones of a pack: their shapes for the country, and the files with those for close up. */
 export interface PackZones {
   shapes: Shapes;
-  /** By zone. */
+  /** By zone: the file's address. */
   files: ReadonlyMap<number, string>;
 }
 
