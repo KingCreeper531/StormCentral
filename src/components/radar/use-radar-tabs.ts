@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
 import { IS_STATIC_BUNDLE } from "@/lib/platform";
-import { PATH_EVENTS } from "@/lib/storm-path";
+import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import type { RadarData } from "./use-radar-data";
 
 export type PanelTab = "reports" | "alerts" | "storms" | "radar" | "chasers";

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseModelGrid, WindSampler, type GridPlan } from "./grid";
+import { parseModelGrid, type GridPlan } from "./grid";
+import { WindSampler } from "./sample";
 import { particleBudget, Particles, TRAIL, type ParticleView } from "./particles";
 
 const PLAN: GridPlan = { bbox: { west: -10, east: 10, south: -10, north: 10 }, cols: 2, rows: 2, step: 10 };

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { isDeveloper, isModerator, isTrustedSpotter } from "../auth/session";
-import { badgeFor, rankOf } from "../community";
+import { badgeFor, rankOf } from "../spotter-rank";
 
 const saved = { DEVELOPERS: process.env.DEVELOPERS, MODERATORS: process.env.MODERATORS, TRUSTED_SPOTTERS: process.env.TRUSTED_SPOTTERS };
 afterEach(() => {

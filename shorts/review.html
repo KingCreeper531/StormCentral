@@ -168,9 +168,11 @@ for (const d of D.days) {
       }
 }
 window.READY = Promise.all([...tileImg.values()].map((im) => im.decode().catch(() => {}))).then(() => {
-  // For the log (render.ts passes on "SC:" lines): a blank radar shows up here.
+  // For the log (render.ts passes on "SC:" lines).
   const ok = [...tileImg.values()].filter((im) => im.naturalWidth).length;
   if (tileImg.size) console.log(`SC: radar tiles loaded: ${ok} of ${tileImg.size}`);
+  // A radar with holes would say that it was dry there: rather no video.
+  if (ok < tileImg.size * 0.98) throw new Error(`only ${ok} of ${tileImg.size} radar tiles came`);
 });
 
 function drawRadar(d, f, proj, alpha = 0.9) {

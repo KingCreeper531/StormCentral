@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fromMap, piecesFor, sheetOf } from "./from-map";
-import { latToY, lonToX, mapTileZoom, tilesFor, viewGrid, wmsTileUrl, wmsUrl } from "./nowcast-view";
+import { latToY, lonToX, mapTileZoom, viewGrid } from "./nowcast-view";
+import { tilesFor, wmsTileUrl, wmsUrl } from "./nowcast-tiles";
 import { readingGrid } from "./reading";
 import { wideGrid } from "./sight";
 

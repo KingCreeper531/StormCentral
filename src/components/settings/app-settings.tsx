@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LocateFixed, Monitor, Moon, Radio, Sun, UserRound } from "lucide-react";
+import { ChevronDown, LocateFixed, Monitor, Moon, Radio, Search, Sun, UserRound } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { hostSnapshot, type Host } from "./host";
@@ -16,13 +16,14 @@ import { convertDistanceKm, presetOf, type DistanceUnit, type HeightUnit, type P
 import { MAX_GAUGE_RADIUS_KM, RADIUS_KM, RADIUS_MI, useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useForecast, useSession } from "@/hooks/queries";
-import { useGeolocate } from "@/hooks/use-geolocate";
+import { TYPE_ON_LINUX, useGeolocate } from "@/hooks/use-geolocate";
 import { preloadPart, usePart } from "@/hooks/use-part";
 import { useSyncOn } from "@/hooks/use-settings-sync";
 import { useSoon } from "@/hooks/use-soon";
 import { MIN_MOVE_KM } from "@/lib/device-position";
 import { Button, buttonClass, TEXT_LINK } from "../ui/button";
-import { Skeleton, Toggle } from "../ui/misc";
+import { Skeleton } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { PartFailed } from "../ui/part-failed";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
@@ -266,6 +267,7 @@ function LocationPanel() {
   const place = useAppStore((s) => s.location.name);
   const unit = useAppStore((s) => s.units.distance);
   const { locate, state, error } = useGeolocate();
+  const setPaletteOpen = useAppStore((s) => s.setPaletteOpen);
   const t = useT();
   const locating = state === "locating";
   return (
@@ -291,6 +293,12 @@ function LocationPanel() {
         <p role="alert" className="mt-2 text-[0.84375rem] text-nogo">
           {t(error)}
         </p>
+      )}
+      {error === TYPE_ON_LINUX && (
+        <Button size="sm" className="mt-2" onClick={() => setPaletteOpen(true)}>
+          <Search className="size-4" aria-hidden />
+          {t("Type your town")}
+        </Button>
       )}
     </Section>
   );
@@ -350,11 +358,11 @@ function RadiusPanel() {
   const miles = useAppStore((s) => s.units.distance === "mi");
   const t = useT();
   const options = miles
-    ? RADIUS_MI.map((mi) => ({ value: Math.round(mi * 1.609344), label: `${mi} mi` }))
-    : RADIUS_KM.map((km) => ({ value: km, label: `${km} km` }));
+    ? RADIUS_MI.map((mi) => ({ value: Math.round(mi * 1.609344), label: `${mi}\u00a0mi` }))
+    : RADIUS_KM.map((km) => ({ value: km, label: `${km}\u00a0km` }));
   // The stored value may come from the other unit system: highlight the nearest choice.
   const current = options.reduce((best, o) => (Math.abs(o.value - radiusKm) < Math.abs(best.value - radiusKm) ? o : best)).value;
-  const gaugeCap = miles ? `${Math.round(MAX_GAUGE_RADIUS_KM / 1.609344)} mi` : `${MAX_GAUGE_RADIUS_KM} km`;
+  const gaugeCap = miles ? `${Math.round(MAX_GAUGE_RADIUS_KM / 1.609344)}\u00a0mi` : `${MAX_GAUGE_RADIUS_KM}\u00a0km`;
   return (
     <Section title={t("Search radius")} subtitle={t("How far to look for warnings, spotter reports and river gauges")}>
       <Segmented<number> ariaLabel={t("Search radius")} stretch size="sm" value={current} onChange={setRadiusKm} options={options} />

@@ -30,7 +30,7 @@ npm run dev                  # http://localhost:3000
 
 Without a database setting, accounts and spotter reports use a local SQLite file in `data/`. A host without a writable disk needs `DATABASE_URL` to point at a libSQL (Turso) database.
 
-- Run it on your own server: [vps/setup.sh](vps/setup.sh) sets it up on Ubuntu (what it does is at the top of the script). Optional extra for Pro mode: the [Pro data server](pro-server/README.md).
+- Run it on your own server: [vps/setup.sh](vps/setup.sh) sets it up on Ubuntu (what it does is at the top of the script).
 - How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). Design system: [docs/DESIGN.md](docs/DESIGN.md). The language for radar math: [docs/STORMY.md](docs/STORMY.md).
 - Want to help? [CONTRIBUTING.md](CONTRIBUTING.md). Found a security problem? [SECURITY.md](SECURITY.md).
 
@@ -43,7 +43,6 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 | `desktop/` | The Windows, Mac and Linux app (Electron) |
 | `android/` | The Android app (Capacitor), including its widgets and Glyph support |
 | `outlook/` | The hourly automatic storm outlook ([README](outlook/README.md)) |
-| `pro-server/` | The optional Pro data server (GOES and MRMS grids) |
 | `vps/` | One-command setup for a self-hosted server |
 | `scripts/` | Build, vendoring and maintenance scripts |
 | `examples/addons/` | Example themes and plugins (see Themes and plugins below) |
@@ -116,7 +115,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | HRRR forecast reflectivity (future radar) | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/GIS/model.phtml) |
 | NEXRAD Level II and III files (Pro mode, and its archive back to 1995) | [NOAA Open Data on AWS](https://registry.opendata.aws/noaa-nexrad/) |
 | Radar archive: national mosaic, warnings and storm reports at a past time | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
-| GOES ABI channels and MRMS grids (Pro data server) | [NOAA Open Data on AWS](https://registry.opendata.aws/noaa-goes/) |
+| Professional mode: GOES channels, hail size, rotation tracks and VIL | [NOAA Open Data on AWS](https://registry.opendata.aws/noaa-goes/) |
 | GOES water vapor (Pro mode) | [NOAA nowCOAST](https://nowcoast.noaa.gov) |
 | Model soundings and cross-sections (Pro mode) | [Open-Meteo](https://open-meteo.com) pressure-level forecasts |
 | Multi-model meteograms and ensemble plumes (Pro mode), incl. ECMWF AIFS and NOAA's AI GFS | [Open-Meteo](https://open-meteo.com) forecast and ensemble APIs (CC BY 4.0) |
@@ -144,7 +143,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Storm Central's own weather stories | Written by Claude Haiku from SPC, WPC, NWS, NHC, NIFC and IEM data ([stories/](stories/README.md)); maps from SPC, NHC, NWS and the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu), state outlines from the U.S. Census Bureau |
 | Live cameras | [Caltrans](https://cwwp2.dot.ca.gov/documentation/cctv/cctv.htm) and [Iowa DOT](https://data.iowadot.gov/) traffic, [ALERTCalifornia](https://cameras.alertcalifornia.org) (UC San Diego) wildfire, [USGS](https://api.waterdata.usgs.gov/docs/nims/) river and [USGS AshCam](https://volcview.wr.usgs.gov) volcano cameras; images load from each owner, credited on the card |
 | GNSS orbital elements | [CelesTrak](https://celestrak.org) |
-| Place search and the names of positions (our own lists, `src/lib/place-search`) | [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); selected, shortened and put together with the others), [US Census Bureau](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) gazetteer, population estimates, cartographic boundaries and TIGER/Line water, [USGS GNIS](https://www.usgs.gov/tools/geographic-names-information-system-gnis), [NWS forecast zones](https://www.weather.gov/gis/PublicZones). When our server doesn't answer: [Open-Meteo](https://open-meteo.com) and BigDataCloud |
+| Place search and the names of positions (our own lists, `src/lib/place-search`) | [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); selected, shortened and put together with the others), [US Census Bureau](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) gazetteer, population estimates, cartographic boundaries and TIGER/Line water, [USGS GNIS](https://www.usgs.gov/tools/geographic-names-information-system-gnis), [NWS forecast zones](https://www.weather.gov/gis/PublicZones), and for rivers the gauges of NOAA's [National Water Prediction Service](https://water.noaa.gov). When our server doesn't answer: [Open-Meteo](https://open-meteo.com) and BigDataCloud |
 | Forecast models you can pick (ECMWF, ECMWF AI, GFS, NBM, ICON, GEM, UK Met Office, Météo-France, JMA) | [Open-Meteo](https://open-meteo.com) |
 | Google forecast (each person's own key) | [Google Maps Platform Weather API](https://developers.google.com/maps/documentation/weather) |
 

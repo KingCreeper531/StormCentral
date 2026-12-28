@@ -1,5 +1,6 @@
 "use client";
 
+import { alertName } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import type { WeatherAlert } from "@/lib/api/types";
 import { tagLabel } from "@/lib/alerts";
@@ -24,7 +25,7 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
       <div className="flex items-start gap-2">
         <span className="mt-1 size-3 shrink-0 rounded-sm" style={{ background: alert.color }} aria-hidden />
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-ink">{t(alert.event)}</h3>
+          <h3 className="font-semibold text-ink">{alertName(t.lang, alert)}</h3>
           <p className="truncate text-ink-2" title={alert.areaDesc}>
             {alert.areaDesc}
           </p>
@@ -53,7 +54,7 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
       <dl className="grid grid-cols-3 gap-1.5">
         <div className="rounded-[4px] bg-surface-2 px-2 py-1">
           <dt className="text-[10px] text-ink-2">{t("Max hail")}</dt>
-          <dd className="font-mono">{d.maxHail ? `${d.maxHail} in` : "—"}</dd>
+          <dd className="font-mono">{d.maxHail ? `${d.maxHail}\u00a0in` : "—"}</dd>
         </div>
         <div className="rounded-[4px] bg-surface-2 px-2 py-1">
           <dt className="text-[10px] text-ink-2">{t("Max wind")}</dt>
@@ -66,7 +67,7 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
       </dl>
       {alert.motion && (
         <p className="font-mono text-ink-2">
-          {t("Motion")}: {String(Math.round((alert.motion.headingDeg + 180) % 360)).padStart(3, "0")}° / {Math.round(alert.motion.speedKt)} kt
+          {t("Motion")}: {String(Math.round((alert.motion.headingDeg + 180) % 360)).padStart(3, "0")}° / {Math.round(alert.motion.speedKt)}&nbsp;kt
         </p>
       )}
       {[

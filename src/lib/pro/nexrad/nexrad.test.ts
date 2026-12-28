@@ -8,7 +8,8 @@ import { bunzip2 } from "./bzip2";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2, parseLevel2Volume } from "./level2";
 import { float16, parseLevel3 } from "./level3";
-import { azimuthIndex, levelAt, maxRangeKm, polarOf, slantRange } from "./sweep";
+import { azimuthIndex, maxRangeKm, slantRange } from "./sweep";
+import { levelAt, polarOf } from "./sweep-read";
 import { sweepBox } from "./sweep-layer";
 
 /**

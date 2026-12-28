@@ -7,7 +7,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { LONGEST, PER_DEGREE, SOUTH, WEST } from "../src/lib/us-outline";
-import { ALSO, BORDERS, COAST_KM, insideOutline, unpack } from "../src/lib/us-outline-exact";
+import { ALSO, BORDERS, NOT, COAST_KM, insideOutline, unpack } from "../src/lib/us-outline-exact";
 import { US_OUTLINE } from "../src/lib/us-outline-data";
 
 const [ROWS, COLS] = [26 * PER_DEGREE, 60 * PER_DEGREE];
@@ -51,7 +51,7 @@ function sure(west: number, south: number): 0 | 1 | 2 {
   // What's within reach of the cell: from its middle, its half diagonal and the coast's four kilometres.
   const half = (SIZE / 2) * KM * Math.SQRT2;
   const near = segments.filter((s) => distanceKm(s, lon, lat) <= half + COAST_KM + 1);
-  if (ALSO.some(([y, x, km]) => Math.hypot((x - lon) * KM * Math.cos((lat * Math.PI) / 180), (y - lat) * KM) <= half + km + 1)) return 2;
+  if ([...ALSO, ...NOT].some(([y, x, km]) => Math.hypot((x - lon) * KM * Math.cos((lat * Math.PI) / 180), (y - lat) * KM) <= half + km + 1)) return 2;
   if (!near.length) return insideOutline(lat, lon) ? 1 : 0;
   const cut = near.some((s) => touches(s, west, south));
   const land = onLand(lon, lat);

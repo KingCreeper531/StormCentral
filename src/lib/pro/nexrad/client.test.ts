@@ -4,7 +4,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { decodedFrame, decodedValueAt, holdDecodes, jobKey, peekDecoded, requestDecode, subscribeDecoded, type DecodeJob } from "./client";
 import { parseLevel3 } from "./level3";
 import type { DecodeRequest } from "./protocol";
-import { azimuthIndex, levelAt, type Sweep } from "./sweep";
+import { azimuthIndex, type Sweep } from "./sweep";
+import { levelAt } from "./sweep-read";
 
 const sweep = parseLevel3(new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "TLX_N0C_2026_10_19_15_52_10"))));
 

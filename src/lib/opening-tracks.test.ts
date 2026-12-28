@@ -173,6 +173,27 @@ describe("announceNew", () => {
     expect(announceNew([alert("3", "Tornado Warning", { references: ["1", "2"] })], said, NORMAN, say)).toBeNull();
   });
 
+  it("says no time of the device's before the place's zone is known, and the end once it is", () => {
+    const said: Said = { ends: {}, levels: {} };
+    const a = alert("1", "Tornado Warning", { source: "eccc" });
+    const unknown = { ...say, timeZone: null };
+    expect(announceNew([a], said, NORMAN, unknown)).toMatch(/^Tornado Warning\. Take cover now\. Norman is inside/);
+    expect(announceLonger([a], said, NORMAN, unknown)).toBeNull();
+    expect(announceNew([a], said, NORMAN, say)).toBeNull();
+    expect(plain(announceLonger([a], said, NORMAN, say)!)).toBe("Tornado Warning red, until 8:00 PM.");
+    expect(announceLonger([a], said, NORMAN, say)).toBeNull();
+    // Somebody who chose the device's zone hears it at once.
+    setTimePrefs({ clock: "auto", zone: "device" });
+    expect(plain(announceNew([alert("2", "Tornado Warning")], { ends: {}, levels: {} }, NORMAN, unknown)!)).toMatch(/^Tornado Warning until 8:00 PM\./);
+  });
+
+  it("says once, and never again each minute, one whose end can't be read", () => {
+    const said: Said = { ends: {}, levels: {} };
+    const a = alert("1", "Tornado Warning", { source: "eccc", ends: null, expires: "" });
+    expect(announceNew([a], said, NORMAN, say)).toMatch(/^Tornado Warning red\. Take cover now/);
+    for (const min of [1, 2, 10, 60]) for (const say2 of [announceNew, announceLonger]) expect(say2([a], said, NORMAN, { ...say, now: NOW + min * MIN })).toBeNull();
+  });
+
   it("speaks up again when it became worse, or for another warning", () => {
     const said: Said = { ends: {}, levels: {} };
     announceNew([alert("1", "Tornado Warning")], said, NORMAN, say);

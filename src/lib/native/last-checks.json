@@ -10,12 +10,12 @@
     "check": { "watched": 3, "known": 1, "warnings": 2, "sent": 2, "problems": [{ "what": "notCovered", "place": "London, England" }, { "what": "warnings", "place": "Norman, OK" }, { "what": "lightning" }, { "what": "rain" }] },
     "was": "2 active warnings for 1 place, 2 notifications sent. the NWS doesn't cover London, England; warnings for Norman, OK failed; lightning check failed; rain check failed;",
     "en": "2 active warnings for 1 place; 2 notifications sent; the National Weather Service doesn't cover London, England; warnings for Norman, OK failed; the lightning check failed; the rain check failed",
-    "es": "2 avisos activos para 1 lugar; 2 notificaciones enviadas; el Servicio Meteorológico Nacional no cubre London, England; fallaron los avisos para Norman, OK; falló la comprobación de rayos; falló la comprobación de lluvia"
+    "es": "2 avisos activos para 1 lugar; 2 notificaciones enviadas; el Servicio Nacional de Meteorología no cubre London, England; no se pudieron comprobar los avisos para Norman, OK; falló la comprobación de rayos; falló la comprobación de lluvia"
   },
   {
     "check": { "watched": 1, "known": 0, "warnings": 0, "sent": 0, "problems": [{ "what": "warnings", "place": "Tulsa" }, { "what": "spotter" }, { "what": "briefing" }, { "what": "storms" }, { "what": "activity" }] },
     "was": "no warnings could be checked. warnings for Tulsa failed; spotter reports failed; morning briefing failed; storm check failed; report activity failed;",
     "en": "no warnings could be checked; warnings for Tulsa failed; spotter reports failed; the morning briefing failed; the storm check failed; news about your reports failed",
-    "es": "no se pudo comprobar ningún aviso; fallaron los avisos para Tulsa; fallaron los reportes de observadores; falló el resumen matutino; falló la comprobación de tormentas; fallaron las novedades sobre tus reportes"
+    "es": "no se pudo comprobar ningún aviso; no se pudieron comprobar los avisos para Tulsa; fallaron los reportes de observadores; falló el resumen matutino; falló la comprobación de tormentas; fallaron las novedades sobre tus reportes"
   }
 ]

@@ -38,7 +38,7 @@ describe("the words under our maps", () => {
   it("fill in the day and the risk", () => {
     const vars = { date: "2026-12-23", risk: "Slight (2 of 5)" };
     expect(pictureText(PICTURE_WORDS.severe.caption, vars)).toBe("Where severe storms were forecast for Wednesday, December 23. The darker and redder the area, the higher the risk.");
-    expect(pictureText(PICTURE_WORDS.severe.alt, vars, es)).toMatch(/miércoles, 23 de diciembre.*Ligero \(2 de 5\)/);
+    expect(pictureText(PICTURE_WORDS.severe.alt, vars, es)).toMatch(/miércoles, 23 de diciembre.*Bajo \(2 de 5\)/);
     expect(pictureText("A holiday card.", undefined, es)).toBe("A holiday card.");
   });
 

@@ -1,24 +1,36 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { firstWords, withoutCodes } from "@/lib/alert-text";
+import { flowing } from "@/lib/alert-flowing";
+import { firstWords } from "@/lib/alert-first-words";
+import { withoutCodes } from "@/lib/alert-text";
+import { whatOf } from "@/lib/alert-what";
+import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
 import { inEnglish } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
+import { getJson } from "@/lib/api/http";
 import type { WeatherAlert } from "@/lib/api/types";
-import { canadaLangOf, canadaPage } from "@/lib/canada-details";
+import { canadaLangOf, canadaPage, canadaVersion, type CanadaFrench } from "@/lib/canada-details";
 import type { PlaceZone } from "@/lib/clock";
+import { floodMeaning, useRivers, withRiver } from "@/lib/flood-part";
 import { deviceLangs } from "@/lib/i18n/lang";
-import { eventName } from "@/lib/i18n/nws-events";
+import { alertName, tagsBeside } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
 import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/lib/geo";
 import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
 import { EDGE_KM } from "@/lib/storm-course";
-import { PATH_EVENTS, PATH_MINUTES, type PathTown } from "@/lib/storm-path";
+import { everywhere, townsIntro } from "@/lib/path-list-words";
+import { anyMinute, isSoon, nearestFirst, townTime } from "@/lib/path-words";
+import { type PathTown } from "@/lib/storm-path";
+import { WARNING_LINE } from "@/lib/first-visit";
+import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
+import { withArticle } from "@/lib/weather/say-time";
 import { clockIn, issuedIn } from "@/lib/weather/view";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
@@ -28,7 +40,8 @@ import { AlertTag, HazardSwatch } from "./alert-list";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
-import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/report-words";
+import { placeName, reportMagnitude, reportTitle } from "@/lib/feeds/report-words";
+import { sourceLabel } from "@/lib/feeds/report-words-more";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { usePart } from "@/hooks/use-part";
@@ -59,8 +72,14 @@ function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Pl
   );
 }
 
+/** As many towns as fit without a long scroll: the nearest, then the biggest. */
+const MAX_TOWNS = 8;
+
 /** The selected place among the towns in the path: by its name, or right beside it. */
 const isPlace = (town: PathTown, place: Place) => town.name === place.name.split(",")[0]!.trim() || haversineKm(town, place) < 3;
+
+/** A headline that says nothing but the name and "until further notice", as the sheet's first lines do. */
+const ONLY_UNTIL = /^\W*flood warning (?:(?:remains|is|now) )*in effect until further notice\W*$/i;
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -73,15 +92,33 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-/** Environment Canada's text is in English on every page: said to whoever reads the app, or its warnings, in another language. */
-function CanadasLanguage({ at }: { at: LatLon }) {
+/** An alert of Canada's in French, for whoever reads its warnings in French. `english`: why there's a word about the language beside the English text, which stays until the French one is here. */
+function useCanadasFrench(a: WeatherAlert): { french: CanadaFrench | null; english: "only" | "late" | null } {
   const t = useT();
-  const french = canadaLangOf(useAlertsStore((s) => s.settings.canadaLang), deviceLangs()) === "fr";
-  if (!french && t.lang === "en") return null;
+  const wanted = canadaLangOf(useAlertsStore((s) => s.settings.canadaLang), deviceLangs()) === "fr" && a.source === "eccc";
+  const version = wanted ? canadaVersion(a) : "";
+  const q = useQuery({
+    queryKey: ["canada-french", a.id, version] as const,
+    queryFn: ({ signal }) => getJson<CanadaFrench>(`/api/canada-french?id=${encodeURIComponent(a.id)}&version=${version}`, { signal }),
+    enabled: wanted,
+    // A version's words don't change.
+    staleTime: Infinity,
+    retry: 1,
+    retryDelay: 3000,
+    // Our server may have it a minute later.
+    refetchInterval: ({ state }) => state.status === "error" && 60_000,
+  });
+  if (!wanted) return { french: null, english: a.source === "eccc" && t.lang !== "en" ? "only" : null };
+  return { french: q.data ?? null, english: q.isError ? "late" : null };
+}
+
+/** Said to whoever reads the app, or Canada's warnings, in another language than the text that's shown. */
+function CanadasLanguage({ why, at }: { why: "only" | "late"; at: LatLon }) {
+  const t = useT();
   return (
     <p className="mt-2 mb-1 text-xs text-ink-2">
-      {t("Environment Canada's text is in English here.")}{" "}
-      {french && (
+      {why === "only" ? t("Environment Canada's text is in English here.") : t("The French text of this version can't be had right now. This is the English one.")}{" "}
+      {why === "late" && (
         <a href={canadaPage("fr", at)} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">
           {t("In French on {site}", { site: "meteo.gc.ca" })}
         </a>
@@ -112,7 +149,7 @@ export function AlertDetail({
   own,
 }: {
   alert: WeatherAlert;
-  /** The page's storm tracking has a time for this storm (lib/opening-tracks `hasTrackedTime`): no second one here. */
+  /** The page's storm tracking has a time for this storm (lib/opening-tracks `hasTrackedTime`): no second one here, only that it can be any minute. */
   tracked?: boolean;
   /** One of the place's own alerts, whatever its drawn outline says. */
   own: boolean;
@@ -135,34 +172,63 @@ export function AlertDetail({
   const [open, setExpanded] = useState(false);
   const expanded = whole || open;
   // The archive's bulletins come with their lines for machines; the link under the text leads to the original.
-  const words = useMemo(() => (a.source === "spotter" ? a.description : (expanded ? withoutCodes : firstWords)(a.description)), [a.source, a.description, expanded]);
+  const { french, english } = useCanadasFrench(a);
+  const text = french?.text ?? a.description;
+  /** So that a screen reader says it as French. */
+  const lang = french ? "fr" : undefined;
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
   const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
   const eta = reach != null && reach <= PATH_MINUTES ? reach : null;
+  // The page's tracking has the time, but that alone would let somebody in the warned area wait for it.
+  const soon = tracked && own && !replaced && PATH_EVENTS.has(a.event);
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
+  const lit = useStormPathStore((s) => s.river === a.id);
   const towns = useStormPathStore((s) => s.towns[a.id]);
-  const path = tracked ? towns?.filter((town) => !isPlace(town, loc)) : towns;
+  // The place itself has its time above, or in the page's storm tracking.
+  const path = nearestFirst((tracked || eta != null ? towns?.filter((town) => !isPlace(town, loc)) : towns) ?? []);
+  const timed = a.motion != null && pathTimed(a.motion, now);
+  const clock = (at: number) => (timed ? withArticle(clockIn(timeZone, at, t.locale), t) : null);
   // A replay's warning is over by now, whatever its own moment says.
   const today = useNow();
-  const over = Date.parse(a.ends ?? a.expires) < today;
+  const over = endsAt(a) < today;
   const past = over ? keyOfAlert(a) : null;
-  const event = eventName(t.lang, a.event);
+  const rivers = useRivers([a]);
+  const event = withRiver(alertName(t.lang, a), a, t);
+  const flood = floodMeaning(a, now, t);
+  // What is happening stands right under the times, in the agency's words, unless the river's own line says it.
+  const happening = useMemo(() => whatOf(text, a.event, a.source, a.tags), [text, a.event, a.source, a.tags]);
+  const what = !flood && !over && !replaced ? happening : null;
+  const words = useMemo(() => {
+    if (a.source === "spotter") return text;
+    // The few lines shown at first go on where that ends.
+    const some = expanded ? withoutCodes(text) : what?.rest ? withoutCodes(what.rest) : firstWords(text);
+    // Canada breaks no line in the middle of a sentence: each of its lines is meant.
+    return a.source === "eccc" ? some : flowing(some);
+  }, [a.source, text, expanded, what]);
+  // Its text begins with every gauge of the river: one's own comes first here.
+  const gauge = a.description && !over && !replaced ? rivers?.gaugeOf(a, now, t) : null;
+  const feet = (n: string) => `${n}\u00a0ft`;
+  // The sheet that shows it whole has said until when.
+  const until = whole ? "" : (whenText(a, timeZone, now, t) ?? "");
   const gust = windMs(a.hazards.maxWind);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
-  const tags = a.hazards.tornado ? a.tags.filter((tag) => tag !== "OBSERVED") : a.tags;
+  const tags = tagsBeside(a).filter((tag) => !a.hazards.tornado || tag !== "OBSERVED");
+  const between = tags.length > 0 || hasFacts || !!reports;
+  const language = english ? <CanadasLanguage why={english} at={loc} /> : !french && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>;
   const issued = (
     <>
-      <p className="text-xs text-ink-3">{a.sender}</p>
+      {!whole && <p className="text-xs text-ink-3">{a.sender}</p>}
       <p className="text-xs text-ink-3 tabular">
-        {a.sent ? t("Issued {issued}, {when}", { issued: issuedIn(timeZone, a.sent, now, t), when: whenText(a, timeZone, now, t) ?? "" }).replace(/, $/, "") : whenLine(a, timeZone, now, t)}
+        {a.sent ? t("Issued {issued}, {when}", { issued: issuedIn(timeZone, a.sent, now, t), when: until }).replace(/, $/, "") : !whole && whenLine(a, timeZone, now, t)}
       </p>
     </>
   );
 
   return (
-    <div className={cn("min-w-0", className)} {...(!whole && { role: "dialog", "aria-label": event })}>
+    // A warning line: the question where somebody lives waits while one is open where it would stand.
+    <div {...WARNING_LINE} className={cn("min-w-0", className)} {...(!whole && { role: "dialog", "aria-label": event })}>
       {hideTitle ? (
         <div>{issued}</div>
       ) : (
@@ -184,6 +250,27 @@ export function AlertDetail({
 
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
+      {flood && !over && !replaced && <p className="mt-2 text-sm leading-[1.375rem] font-medium text-ink">{flood}</p>}
+
+      {what && (
+        <div className="mt-2">
+          {language}
+          <p lang={lang} className="text-sm leading-[1.375rem] font-medium break-words whitespace-pre-line text-ink">
+            {what.what}
+          </p>
+        </div>
+      )}
+
+      {gauge && (
+        <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">
+          {gauge.stage && <Fact label={t("Water level, {when}", { when: issuedIn(timeZone, gauge.stage.at, now, t) })}>{feet(gauge.stage.feet)}</Fact>}
+          {gauge.crest && <Fact label={gauge.crest.when ? t("Highest, {when}", { when: gauge.crest.when }) : t("Highest, by the forecast")}>{feet(gauge.crest.feet)}</Fact>}
+          {gauge.floods && <Fact label={t("Flooding begins at")}>{feet(gauge.floods)}</Fact>}
+        </dl>
+      )}
+
+      {lit && <p className="mt-2.5 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t("Blue on the map: the river it names. The water can go far beyond the line.")}</p>}
+
       {tags.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">
           {tags.map((tag) => (
@@ -192,34 +279,8 @@ export function AlertDetail({
         </div>
       )}
 
-      {eta != null && (
-        <div className="mt-3 border-t border-line pt-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="label min-w-0">{t("Projected arrival at {place}", { place: loc.name })}</span>
-            <span className="shrink-0 text-lg leading-6 font-semibold text-ink tabular">~{Math.round(eta)} min</span>
-          </div>
-          <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>
-        </div>
-      )}
-
-      {path && path.length > 0 && (
-        <div className="mt-3 border-t border-line pt-3">
-          <p className="label">{t("In the path")}</p>
-          <ul className="mt-1.5 space-y-1">
-            {path.slice(0, 8).map((town) => (
-              <li key={`${town.name}|${town.lat}|${town.lon}`} className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
-                <span className="min-w-0 truncate font-medium text-ink">{town.name}</span>
-                <span className="shrink-0 text-ink-2 tabular">
-                  {clockIn(timeZone, town.at, t.locale)} · {t("in {min} min", { min: Math.max(1, Math.round(town.minutes)) })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       {hasFacts && (
-        <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-line pt-3">
+        <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">
           {a.hazards.maxHail && <Fact label={t("Max hail")}>{fmt.precip(Number(a.hazards.maxHail) * 25.4)}</Fact>}
           {a.hazards.maxWind && <Fact label={t("Max wind")}>{gust ? fmt.wind(gust) : a.hazards.maxWind}</Fact>}
           {a.hazards.tornado && (
@@ -240,19 +301,30 @@ export function AlertDetail({
             {t("Unofficial spotter-network warning. Not from the National Weather Service: always follow official warnings.")}
           </p>
         )}
-        {inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
-        {a.headline && a.source !== "spotter" && <p className="text-sm font-medium text-ink">{a.headline}</p>}
-        {a.areaDesc && (whole || (a.source && a.source !== "nws")) && <p className="mt-1 text-xs text-ink-3">{a.areaDesc}</p>}
+        {/* Once, before the first words that are; again where some of ours stand between. */}
+        {!french && !(what && !between) && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
+        {a.headline && a.source !== "spotter" && !(whole && ONLY_UNTIL.test(a.headline)) && <p className="text-sm font-medium text-ink">{a.headline}</p>}
+        {french && (
+          <p lang="fr" className="text-sm font-medium text-ink">
+            {french.name}
+          </p>
+        )}
+        {a.areaDesc && (whole || (a.source && a.source !== "nws")) && (
+          <p lang={lang} className="mt-1 text-xs text-ink-3">
+            {french?.areaDesc ?? a.areaDesc}
+          </p>
+        )}
         {loading && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("Loading the full text…")}</p>}
         {failed && <p className="mt-2 text-[0.8125rem] text-caution">{t("Couldn't load the full text right now.")}</p>}
         {a.noText === "gone" && <p className="mt-2 text-[0.8125rem] text-caution">{t("There's a new version of Storm Central. Reload the page to go on.")}</p>}
-        {a.source === "eccc" && <CanadasLanguage at={loc} />}
+        {english && !what && <CanadasLanguage why={english} at={loc} />}
         <div id={textId}>
           <p
+            lang={lang}
             className={cn(
               "break-words whitespace-pre-line text-ink-2",
               a.source === "spotter" ? "font-mono text-[0.75rem] leading-snug" : "text-[0.8125rem] leading-relaxed",
-              a.headline && a.source !== "spotter" && "mt-2",
+              ((a.headline && a.source !== "spotter") || (a.source === "eccc" && !english)) && "mt-2",
               !expanded && "line-clamp-6",
             )}
           >
@@ -262,7 +334,7 @@ export function AlertDetail({
             <div className="mt-3">
               <p className="label">{t("Safety instructions")}</p>
               {inEnglish(a, t) && <p className="mt-1 text-xs text-ink-2">{t("In English:")}</p>}
-              <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{a.instruction}</p>
+              <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{flowing(a.instruction)}</p>
             </div>
           )}
         </div>
@@ -282,7 +354,35 @@ export function AlertDetail({
             {t("Open the product on {site}", { site: new URL(link).hostname.replace(/^www\./, "") })} ↗
           </a>
         )}
+        {/* The sheet's own lines name the agency; which of its offices it was matters least. */}
+        {whole && <p className="mt-3 text-xs text-ink-3">{a.sender}</p>}
       </div>
+
+      {/* After what the warning says and what to do: an estimate never pushes that down. */}
+      {(eta != null || soon) && (
+        <div className="mt-3 border-t border-line pt-3">
+          <h4 className="label">{loc.name}</h4>
+          <p className="mt-0.5 text-sm font-medium text-ink">{anyMinute(eta != null ? clock(now + eta * 60_000) : null, t, eta == null || isSoon(coverageOf(a, loc, own) !== "outside", eta))}</p>
+          {eta != null && <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>}
+        </div>
+      )}
+
+      {path.length > 0 && (
+        <div className="mt-3 border-t border-line pt-3">
+          <h4 className="label">{t("In the path")}</h4>
+          <p className="mt-0.5 text-[0.8125rem] text-ink">{townsIntro(timed, t)}</p>
+          <ul className="mt-1.5 space-y-1">
+            {path.slice(0, MAX_TOWNS).map((town) => (
+              <li key={`${town.name}|${town.lat}|${town.lon}`} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[0.8125rem]">
+                <span className="min-w-0 font-medium break-words text-ink">{town.name}</span>
+                <span className={cn("tabular", town.here ? "font-semibold text-ink" : "text-ink-2")}>{townTime(town, clock(town.at), t)}</span>
+              </li>
+            ))}
+          </ul>
+          {path.length > MAX_TOWNS && <p className="mt-1 text-[0.8125rem] text-ink-2">{t("and {n} more", { n: path.length - MAX_TOWNS })}</p>}
+          <p className="mt-1.5 text-[0.8125rem] font-medium text-ink">{everywhere(t)}</p>
+        </div>
+      )}
 
       <InThisWarning alert={a} />
     </div>

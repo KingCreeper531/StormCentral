@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -110,6 +110,12 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(told(12, { notes: ["disk"] })).toEqual([]);
   }, 60_000);
 
+  it.each([["empty", ""], ["full of something else", "x y\n"]])("is told also when the watcher's own files are %s", (_, left) => {
+    mkdirSync(path.join(dir, "state"));
+    for (const f of ["disk.seen", "disk.gone", "disk.last", "weather-silent.last", "day"]) writeFileSync(path.join(dir, "state", f), left);
+    expect(told(6, { weather: "silent", notes: ["disk"] })).toEqual([expect.stringContaining("hasn't answered"), expect.stringContaining("over 90 %")]);
+  });
+
   it("tells of our own forecast only where it's installed, and gives it time to try again", () => {
     const there = (what: string, minutes: number) => writeFileSync(path.join(dir, "state", `${what}.seen`), String(minutes));
     expect(told(1, { notes: ["forecast", "forecast-old"] })).toEqual([]);
@@ -140,7 +146,13 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(note(2_000_000, 90)).toEqual([]);
     writeFileSync(path.join(app, "failed"), "abc");
     expect(note(300_000, 91)).toEqual(["memory", "disk", "build"]);
+    // With not a byte left on the disk it's told as well: written over the old words, which leaves none of them.
+    symlinkSync("/dev/full", path.join(out, "new"));
+    expect(note(2_000_000, 100)).toEqual(["disk", "build"]);
+    symlinkSync("/dev/full", path.join(out, "new"));
     rmSync(path.join(app, "failed"));
+    expect(note(2_000_000, 100)).toEqual(["disk"]);
+    expect(note(2_000_000, 90)).toEqual([]);
     // An update that never got as far as to note that. `is`: how systemd says the service is.
     // (With a real systemd, and an update that hangs: .github/workflows/server-test.yml.)
     const update = (is: string) => {

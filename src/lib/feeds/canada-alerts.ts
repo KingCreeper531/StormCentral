@@ -2,14 +2,15 @@ import { baseRank } from "../alerts";
 import { HttpError } from "../api/http";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { warnedByCanada } from "../canada";
+import { canadaAdvice, canadaRank, canadaSeverity } from "../canada-advice";
 import { canadaZone, type CanadaLang } from "../canada-details";
 import { geometryContains, type LatLon } from "../geo";
+import { knownIn48 } from "../us-outline";
 import { canadaListOrLast, holds, type CanadaList, type EcccFeature } from "./canada-list";
 import { isPast, trueNow } from "./true-time";
 import type { Feed } from "./types";
 import { badParams, parseLatLon } from "./upstream";
 
-const SEVERITY: Record<string, string> = { red: "Extreme", orange: "Severe", yellow: "Moderate" };
 const capital = (s: string) => s.replace(/^\p{L}/u, (c) => c.toUpperCase());
 /** "Snow Squall Warning": English, for the rules that go by a kind's name. What people read is `said`. */
 const kindOf = (name: string) => name.trim().replace(/(^|\s)(\p{L})/gu, (_, space: string, c: string) => space + c.toUpperCase());
@@ -30,6 +31,8 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
   const time = (t: number) => inZone(new Date(t).toISOString(), zone);
   const event = kindOf(p.alert_name_en);
   const begins = Date.parse(p.validity_datetime ?? "");
+  const severity = canadaSeverity(p.risk_colour_en);
+  const advice = canadaAdvice(event, p.alert_type, severity);
   const fr = lang === "fr";
   const pick = (en: string | null | undefined, french: string | null | undefined) => ((fr && french) || en || "").trim();
   return {
@@ -37,7 +40,8 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
     id: `eccc:${id}`,
     event,
     headline: null,
-    severity: SEVERITY[p.risk_colour_en?.toLowerCase() ?? ""] ?? "Minor",
+    severity,
+    ...(advice && { advice }),
     urgency: "Unknown",
     certainty: "Unknown",
     sent: time(sent),
@@ -53,7 +57,7 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
     hazards: {},
     tags: [],
     color: "",
-    rank: baseRank(event),
+    rank: canadaRank(event, p.alert_type, severity, baseRank(event)),
     motion: null,
     geometry: null,
     said: {
@@ -73,9 +77,16 @@ export function alertsAt(list: CanadaList, at: LatLon, lang: CanadaLang, now: nu
     .sort((a, b) => b.rank - a.rank);
 }
 
+/** In the 48 states and a kilometre from any border: nearer, the outline may be wrong about a Canadian's home, which would never get an answer here. */
+async function wellIn48({ lat, lon }: LatLon): Promise<boolean> {
+  const [y, x] = [1 / 111.2, 1 / (111.2 * Math.cos((lat * Math.PI) / 180))];
+  const around = [[0, 0], [y, 0], [-y, 0], [0, x], [0, -x], [0.7 * y, 0.7 * x], [0.7 * y, -0.7 * x], [-0.7 * y, 0.7 * x], [-0.7 * y, -0.7 * x]] as const;
+  return (await Promise.all(around.map(([dy, dx]) => knownIn48(lat + dy, lon + dx)))).every(Boolean);
+}
+
 /**
  * `lat`, `lon`, `lang=en|fr`: what Environment Canada has out at a place, in its own words, for notifications. 400 where
- * it doesn't warn. `listChanged`: when Canada put the list together. `partial`: it may lack some.
+ * it doesn't warn, 409 well inside the 48 states, where the NWS does. `listChanged`: when Canada put the list together. `partial`: it may lack some.
  */
 export const canadaAlertsFeed: Feed<AlertsResponse> = {
   path: "/api/canada-alerts",
@@ -86,6 +97,8 @@ export const canadaAlertsFeed: Feed<AlertsResponse> = {
     const lang = sp.get("lang") ?? "en";
     if (lang !== "en" && lang !== "fr") throw badParams("lang must be en or fr");
     if (!warnedByCanada(p, null)) throw new HttpError("Environment Canada doesn't warn there", 400);
+    // The phone's check asks here once the NWS has said that it doesn't warn. In the 48 states that was a mistake, and Canada's silence no "no warnings".
+    if (await wellIn48(p)) throw new HttpError("The National Weather Service warns there, not Canada", 409);
     const list = await canadaListOrLast();
     return { alerts: alertsAt(list, p, lang, trueNow()), updated: list.asOf, listChanged: list.asOf, ...((list.partial || list.unread > 0) && { partial: true }) };
   },

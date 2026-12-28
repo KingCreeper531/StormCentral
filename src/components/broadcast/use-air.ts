@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAlertText } from "@/hooks/queries";
+import { useAlertText } from "@/hooks/later-queries";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useTimePrefs } from "@/hooks/use-time-prefs";
@@ -10,7 +10,7 @@ import { useTopInset } from "@/hooks/use-top-inset";
 import type { WeatherAlert } from "@/lib/api/types";
 import { airFormat, layoutAir, type AirFormat, type AirLayout, type Measure } from "@/lib/broadcast/layout";
 import { keepPicture, readyToKeep } from "@/lib/broadcast/held";
-import { nearWarnings, pickLead } from "@/lib/broadcast/lead";
+import { acrossBorder, nearWarnings, pickLead } from "@/lib/broadcast/lead";
 import type { BoxAt } from "@/lib/broadcast/map-layout";
 import { airModel, MAX_TICKS, TICK_SECONDS, type AirFrame, type AirInput, type Nearby, type WarningsState } from "@/lib/broadcast/model";
 import type { BroadcastLook } from "@/lib/broadcast/look";
@@ -156,6 +156,8 @@ export interface AirOptions {
   below?: number;
   /** False: the next picture, while viewers still see the one that's held. */
   holds?: boolean;
+  /** A clip is being made of it. */
+  clip?: boolean;
 }
 
 export interface Air {
@@ -163,6 +165,8 @@ export interface Air {
   warnings: WeatherAlert[];
   state: WarningsState;
   nearby: Nearby;
+  /** The place's, as far as it is known. */
+  timeZone?: string;
   /** The leading warning's motion line and the towns its text names. */
   motion: WeatherAlert["motion"];
   named: string[];
@@ -185,20 +189,21 @@ export interface Air {
  * picture says (lib/broadcast/model.ts) and where that stands (layout.ts),
  * for the window's size. Also brings the map to the warning that leads.
  */
-export function useAir({ map, loop, panels, family, place, all, openingZoom, scene, timeZone, dark, size, below = 0, holds = true }: AirOptions): Air {
+export function useAir({ map, loop, panels, family, place, all, openingZoom, scene, timeZone: known, dark, size, below = 0, holds = true, clip = false }: AirOptions): Air {
   const t = useT();
   const times = useTimePrefs();
   const { name, tagline, accent, logo, live, look: chosen } = useBroadcastStore();
   const parts = useAirParts();
-  // A ticker that runs would stand still on its first warnings for someone who asked for less motion: they take turns instead.
+  // A ticker that runs would stand still on its first warnings in a clip, made picture by picture, and for someone who asked for less motion: they take turns instead.
   const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const look = useMemo<BroadcastLook>(() => (calm && chosen.tickerMode === "scroll" ? { ...chosen, tickerMode: "one" } : chosen), [chosen, calm]);
+  const look = useMemo<BroadcastLook>(() => ((calm || clip) && chosen.tickerMode === "scroll" ? { ...chosen, tickerMode: "one" } : chosen), [chosen, calm, clip]);
   const { pick, held: holding, follow } = useAirStore();
   // The Pro view's panels go on by themselves, so there's no picture to hold.
   const held = holding && holds && !!loop;
   const [kept, setKept] = useState<AirInput | null>(null);
   const still = held && !!kept;
-  const { now, clock, archived, warnings, state, standsIn, old, local } = useAirWarnings();
+  const { now, clock, archived, warnings, state, standsIn, old, local, canada, zone, across } = useAirWarnings(scene);
+  const timeZone = known ?? zone;
   const { measure, family: letters } = useAirMeasure();
   const credits = useCredits(map);
   const view = useBounds(map, !!scene);
@@ -230,8 +235,10 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const sign = airSign({ replay: archived, playing: (loop ?? panels)?.playing ?? true, loading: !!loop && (loop.isLoading || !frames.length), newest: loop ? newest : (panels?.newest ?? null), now: clock, live });
   const near = useMemo(() => (lead ? 0 : nearWarnings({ warnings, place, own: local.bare, view: scene ? view : null }).length), [lead, warnings, place, local.bare, scene, view]);
   const covered = useMemo(() => (scene ? nearestSites(scene, 1)[0]!.distanceKm <= ABROAD_KM : local.covered), [scene, local.covered]);
-  const nearby = useMemo<Nearby>(() => ({ standsIn, old: old || (!scene && local.unread), warnings: near, other: scene ? null : local.other, all: !scene && local.all, covered }), [standsIn, old, near, scene, local.unread, local.other, local.all, covered]);
+  const beyond = useMemo(() => (across ? acrossBorder(across, { place, view: scene ? view : null }) : null), [across, place, scene, view]);
+  const nearby = useMemo<Nearby>(() => ({ standsIn, old: old || (!scene && local.unread), warnings: near, other: scene ? null : local.other, color: local.color, all: !scene && local.all, covered, across: beyond, ...(canada && { canada }) }), [standsIn, old, near, scene, local.unread, local.other, local.color, local.all, covered, beyond, canada]);
   const radarFailed = !!loop?.unavailable;
+  const noRadar = loop?.unavailable === "nowhere";
   const tileUrl = loop?.frames[loop.index]?.tileUrl ?? null;
   const hasRadar = !!loop;
   const said = useMemo<AirInput>(
@@ -245,7 +252,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       station: { name, tagline, accent, logo },
       parts,
       look,
-      radar: hasRadar ? { family, tileUrl, frame, frames, failed: radarFailed, canada: loop?.canada } : null,
+      radar: hasRadar ? { family, tileUrl, frame, frames, failed: radarFailed, none: noRadar, canada: loop?.canada } : null,
       warnings: told,
       state,
       lead,
@@ -257,7 +264,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       turnText,
       credits,
     }),
-    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, loop?.canada, told, state, lead, leadText, scene, place.name, nearby, turn, turnText, credits],
+    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, noRadar, loop?.canada, told, state, lead, leadText, scene, place.name, nearby, turn, turnText, credits],
   );
   const whole = useWhole(map, state !== "loading" && (radarFailed || !!loop?.ready[loop.index]));
   const [ran, setRan] = useState(false);
@@ -307,5 +314,5 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   );
 
   const moved = still && frame?.time !== kept.radar?.frame?.time;
-  return { lead, warnings, state, nearby, motion, named, now, archived, still, moved, format, layout, measure, overlay };
+  return { lead, warnings, state, nearby, timeZone, motion, named, now, archived, still, moved, format, layout, measure, overlay };
 }

@@ -20,33 +20,14 @@ export const PUBLIC_APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://app.s
 /** `owner/name` of the GitHub repository that publishes releases (set per fork by CI). */
 export const GITHUB_REPO = process.env.NEXT_PUBLIC_GITHUB_REPO || "KingCreeper531/StormCentral";
 
-/** Added to the Android app's user agent (capacitor.config.ts appendUserAgent). */
-export const APP_USER_AGENT = "StormCentralApp";
-
 /** The ⌘ key, not Ctrl, is the one for shortcuts. */
 export const appleKeyboard = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
-
-/**
- * True inside the Android app's web view even where Capacitor's bridge isn't
- * (the backup server it falls back to), so the app's native features aren't
- * there; isNativeApp() says whether they are.
- */
-export function inAppWebView(): boolean {
-  return typeof navigator !== "undefined" && navigator.userAgent.includes(APP_USER_AGENT);
-}
 
 /** True inside the Android app, in both the bundled and the hosted configuration. */
 export function isNativeApp(): boolean {
   if (typeof window === "undefined") return false;
   const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
   return cap?.isNativePlatform?.() === true;
-}
-
-/** Whether this build of the Android app carries one of its own plugins, by the list Android puts on the page (what Capacitor's isPluginAvailable reads, without its library). */
-export function hasNativePlugin(name: string): boolean {
-  if (!isNativeApp()) return false;
-  const headers = (window as { Capacitor?: { PluginHeaders?: { name: string }[] } }).Capacitor?.PluginHeaders;
-  return !!headers?.some((h) => h.name === name);
 }
 
 /** The website offers warnings while it's closed (next.config.ts). The server may have stopped since: its key says so. */

@@ -6,7 +6,8 @@ import { HttpError } from "@/lib/api/http";
 import { useT } from "@/lib/i18n/use-t";
 import { emptyOf, scoreOf, sureOf, type ScoreFile, type ScoreRow, type Tally } from "@/lib/radar/own-map-scores";
 import { useNow } from "@/hooks/use-now";
-import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { ErrorNote, Skeleton } from "../ui/misc";
+import { EmptyState } from "../ui/empty-state";
 import { Figure, Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 
@@ -135,7 +136,7 @@ function Report({ rows }: { rows: ScoreRow[] }) {
           <ul className="mt-2 space-y-1 text-sm text-ink-2 tabular">
             {worst.map(({ time, w: [lat, lon, dbz] }) => (
               <li key={time}>
-                {Math.round(dbz)} dBZ, {lat.toFixed(2)}, {lon.toFixed(2)}, {new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                {Math.round(dbz)}&nbsp;dBZ, {lat.toFixed(2)}, {lon.toFixed(2)}, {new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
               </li>
             ))}
           </ul>

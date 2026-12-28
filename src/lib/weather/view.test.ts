@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
 import { translator } from "../i18n/core";
-import { clockIn, dailyTempRange, dayFmtIn, issuedIn, middayOf, todayIndex, untilIn, withReading } from "./view";
+import { clockIn, dayFmtIn, issuedIn, untilIn } from "./view";
+import { dailyTempRange, middayOf, todayIndex, withReading } from "./day-view";
 
 afterEach(() => setTimePrefs({ zone: "auto" }));
 

@@ -49,7 +49,7 @@ export function SoundingPanel({ point, motion }: { point: LatLon; motion: Motion
   const rm = a.storm?.rm;
   const rmW = rm ? windFrom(rm.u, rm.v) : null;
   const obs = motion ? { u: ((motion.speedKt / MS_TO_KT) * Math.sin((motion.headingDeg * Math.PI) / 180)), v: (motion.speedKt / MS_TO_KT) * Math.cos((motion.headingDeg * Math.PI) / 180) } : null;
-  const kt = (ms: number | null) => (ms == null ? "—" : `${Math.round(ms * MS_TO_KT)} kt`);
+  const kt = (ms: number | null) => (ms == null ? "—" : `${Math.round(ms * MS_TO_KT)}\u00a0kt`);
   const valid = new Date(m.valid);
 
   return (
@@ -92,7 +92,7 @@ export function SoundingPanel({ point, motion }: { point: LatLon; motion: Motion
         <Cell label={t("Shear 0–6 km")} value={kt(a.shear06)} />
         <Cell label="SRH 0–1 km" value={`${n0(a.srh01)} m²/s²`} />
         <Cell label="SRH 0–3 km" value={`${n0(a.srh03)} m²/s²`} />
-        <Cell label={t("Bunkers RM")} value={rmW ? `${String(Math.round(rmW.dir)).padStart(3, "0")}° / ${Math.round(rmW.spd * MS_TO_KT)} kt` : "—"} />
+        <Cell label={t("Bunkers RM")} value={rmW ? `${String(Math.round(rmW.dir)).padStart(3, "0")}° / ${Math.round(rmW.spd * MS_TO_KT)}\u00a0kt` : "—"} />
         <Cell label={t("Critical angle")} value={a.criticalAngle == null ? "—" : `${a.criticalAngle}°`} />
       </div>
       <div className="mx-auto max-w-[280px]">

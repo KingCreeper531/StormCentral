@@ -56,8 +56,11 @@ describe("what a watch, a warning and an advisory mean", () => {
   it("stands under the name and the time, where no warning leads", () => {
     expect(rows({ warning: null })).toMatch(/Flood Watch<.*until 9:33.*Flooding is possible.*Flood Warning<.*Flooding now or soon/);
   });
-  it("takes no line from a warning that leads, nor in the low bar", () => {
-    expect(rows({ warning: {}, alerts: [alert("Tornado Warning"), alert("Flood Watch")] })).not.toContain("Flooding");
+  it("stands under a flash flood warning too", () => {
+    expect(rows({ warning: { level: "orange" }, alerts: [alert("Flash Flood Warning"), alert("Flood Watch")] })).toMatch(/Flood Watch<.*Flooding is possible/);
+  });
+  it("takes no line from a red warning that leads, nor in the low bar", () => {
+    expect(rows({ warning: { level: "red" }, alerts: [alert("Tornado Warning"), alert("Flood Watch")] })).not.toContain("Flooding");
     expect(rows({ warning: null }, true)).not.toContain("Flooding");
   });
   it("lets the button go under the name with very large text", () => {

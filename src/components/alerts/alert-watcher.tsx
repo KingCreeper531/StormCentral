@@ -8,7 +8,7 @@ import { isNativeApp } from "@/lib/platform";
 import { untilThere } from "@/lib/until-there";
 import { ALERTS_STORE_KEY, useAlertsStore } from "@/store/alerts-store";
 
-const loadChecks = untilThere(() => import("./alert-checks").then((m) => m.AlertChecks));
+const loadChecks = untilThere(() => import("./alert-checks").then((m) => m.AlertChecks), true);
 
 /** Notifications are on, going by the saved settings as they lie in storage. */
 function savedOn(): boolean {

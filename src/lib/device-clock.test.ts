@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasEnded } from "./alerts";
 import { parseWatchOutlines } from "./feeds/hazards";
-import { newsFor, sinceTold } from "./alerting/told";
+import { newsFor } from "./alerting/told";
+import { sinceTold } from "./alerting/told-more";
 import type { WeatherAlert } from "./api/types";
 import { cached } from "./feeds/cache";
 import { clockOffset, setClock, setListClock, setSurelyPast, trueNow, trueTime } from "./feeds/true-time";

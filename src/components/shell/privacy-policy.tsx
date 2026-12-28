@@ -2,7 +2,8 @@
 
 import { useT } from "@/lib/i18n/use-t";
 import { GITHUB_REPO, PUSH_OFFERED } from "@/lib/platform";
-import { PAGE_TITLE, SECTION_TITLE } from "../ui/section";
+import { PAGE_TITLE } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 
 const EFFECTIVE = Date.UTC(2026, 11, 24);
 /** Where privacy questions and requests go (GitHub issues are public, so not for personal requests). */

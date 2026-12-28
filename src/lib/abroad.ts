@@ -7,7 +7,7 @@ import { withoutCopies } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { warnedByCanada } from "./canada";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "./geo";
-import { in48, knownIn48 } from "./us-outline";
+import { in48 } from "./us-outline";
 import { byDanger } from "./warning-advice";
 
 /** Not known to be in the US: also while only the outline can tell and it isn't here yet. A neighbour is asked too then, and no list is called empty too soon. */
@@ -20,31 +20,22 @@ const ISLANDS = [
   [20.8, -79.5, 27.3, -72.6],
   [19.7, -85, 23.3, -74],
   [17.5, -72, 20, -68.3],
-  [18.3, -64.68, 18.8, -62.9],
+  [18.36, -64.68, 18.8, -62.9], // Tortola, across from the eastern end of Saint John
+  [18.3, -64.64, 18.36, -62.9],
   [10, -64.3, 18.3, -59],
 ] as const;
-const inIslands = ({ lat, lon }: LatLon) => ISLANDS.some(([s, w, n, e]) => lat > s && lat < n && lon > w && lon < e);
+export const inIslands = ({ lat, lon }: LatLon) => ISLANDS.some(([s, w, n, e]) => lat > s && lat < n && lon > w && lon < e);
 /** Neighbours whose warnings nobody reads here. */
-const silent = (p: LatLon) => inMexico(p) || inIslands(p);
+export const silent = (p: LatLon) => inMexico(p) || inIslands(p);
 /** Alaska's panhandle with its water, roughly along the border: Juneau, Sitka and Ketchikan are in, Whitehorse, Atlin and Prince Rupert aren't. */
 const PANHANDLE = {
   type: "Polygon" as const,
   coordinates: [[[-141.1, 60.3], [-139.1, 60.3], [-137.5, 59], [-136.5, 59.5], [-135.5, 59.8], [-135, 59.7], [-134.95, 59.3], [-133.8, 58.8], [-133.4, 58.4], [-132, 57], [-131.8, 56.6], [-130.1, 56.1], [-130.01, 55.93], [-130, 55.3], [-130.6, 54.7], [-134, 54.6], [-139, 58], [-141.1, 59.4], [-141.1, 60.3]]],
 };
-const inCanada = (p: LatLon) => warnedByCanada(p, null) && !geometryContains(PANHANDLE, p) && maybeAbroad(p);
-
-/**
- * Whether a place is where a neighbour warns, not the NWS. One at a border whose outline doesn't come isn't: a tornado
- * warning we have for it must get there, on the storm day when the file won't load too.
- */
-export async function knownAbroad(p: LatLon): Promise<boolean> {
-  if (in48(p.lat, p.lon) === null && (await knownIn48(p.lat, p.lon))) return inIslands(p);
-  // (Only our server asks, so the lakes aren't in what a page loads.)
-  return (inCanada(p) || silent(p)) && !(await import("./us-lakes").then((m) => m.inUsWater(p), () => true));
-}
+export const inCanada = (p: LatLon) => warnedByCanada(p, null) && !geometryContains(PANHANDLE, p) && maybeAbroad(p);
 
 /** A place and points around it up to `radiusKm` away, some 40 km apart at 100 miles. */
-function* pointsAround(at: LatLon, radiusKm: number): Generator<LatLon> {
+export function* pointsAround(at: LatLon, radiusKm: number): Generator<LatLon> {
   yield at;
   const k = Math.cos((at.lat * Math.PI) / 180);
   for (let ring = 1; ring <= 4; ring++)
@@ -64,34 +55,8 @@ export function neighboursInReach(at: LatLon, radiusKm: number): { canada: boole
   return out;
 }
 
-/**
- * What an empty list that only has the US (its wildfires, its weather service's reports) says about the `radiusKm` around
- * a place: "all" that there is nothing; "us" that there's nothing in the US part; null nothing at all, for the US is out
- * of reach. `covered`: whether the NWS warns for the place, undefined while it hasn't said.
- */
-export function usListTells(at: LatLon, radiusKm: number, covered: boolean | undefined): "all" | "us" | null {
-  const reach = neighboursInReach(at, radiusKm);
-  // In the 48 states the NWS warns: no need to wait for it to answer.
-  if (covered ?? in48(at.lat, at.lon)) return reach.canada || reach.others ? "us" : "all";
-  for (const p of pointsAround(at, radiusKm)) if (in48(p.lat, p.lon)) return "us";
-  return null;
-}
-
-/** [south, west, north, east] of the US outside the 48 states: Alaska, Hawaii, Puerto Rico with the Virgin Islands, Guam with the Marianas, and Samoa. Roughly, for this one question. */
-const ELSEWHERE_US = [
-  [51, -180, 72, -129.9],
-  [51, 172, 54, 180],
-  [18, -179, 29, -154],
-  [17.6, -68, 18.6, -64.5],
-  [13, 144, 21, 147],
-  [-15, -172, -10.8, -168],
-] as const;
-
-/** Whether nobody whose warnings we have warns for a place, neither the NWS nor Canada. False while that isn't sure, as at a coast. */
-export function nobodyWarns(p: LatLon): boolean {
-  if (in48(p.lat, p.lon) !== false || inCanada(p) || ELSEWHERE_US.some(([s, w, n, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e)) return false;
-  return silent(p) || usListTells(p, 400, false) === null;
-}
+/** This near to Canada (10 km) its warnings count too, which a storm's card and list don't ask for. */
+export const nearCanada = (at: LatLon): boolean => neighboursInReach(at, 10).canada;
 
 export interface NearAlert {
   alert: WeatherAlert;

@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { AlertRule, AlertSettings, SavedPlace } from "@/lib/alerting/types";
 import { changeWithNeeds, type Need } from "@/lib/needs";
+import { isSameSpot } from "@/lib/same-spot";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 /**
@@ -31,8 +32,6 @@ export const MAX_RULES = 20;
 export const DEFAULT_ALERT_SETTINGS: AlertSettings = { enabled: false, level: "warnings", watchCurrent: true };
 
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
-
-const samePlace = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
 
 /** The notifications that need a place to look at. */
 const FOR_A_PLACE = ["rain", "storms", "briefing", "lightning", "spotter"] as const;
@@ -72,10 +71,10 @@ export const useAlertsStore = create<AlertsState>()(
       rules: [],
       addPlace: (p) => {
         const { places } = get();
-        const existing = places.find((q) => samePlace(q, p));
+        const existing = places.find((q) => isSameSpot(q, p));
         if (existing) return existing;
         if (places.length >= MAX_PLACES) return null;
-        const place: SavedPlace = { id: newId(), name: p.name.slice(0, 80), lat: Math.round(p.lat * 1e4) / 1e4, lon: Math.round(p.lon * 1e4) / 1e4 };
+        const place: SavedPlace = { id: newId(), name: p.name.slice(0, 80), lat: Math.round(p.lat * 1e4) / 1e4, lon: Math.round(p.lon * 1e4) / 1e4, country: p.country };
         set({ places: [...places, place] });
         return place;
       },

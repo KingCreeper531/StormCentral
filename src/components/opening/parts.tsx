@@ -5,6 +5,7 @@ import { withoutCodes } from "@/lib/alert-text";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SlabLevel } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
+import { EstimateArrowIcon } from "../map/layers/mark-icons";
 
 /** The side padding everything in the opening shares, so its text lines up with the place's name above it. */
 export const PAD = "px-4 md:px-6";
@@ -14,6 +15,19 @@ export const COVER =
   "before:absolute before:inset-0 before:content-[''] focus-visible:outline-none! focus-visible:before:outline-2 focus-visible:before:-outline-offset-4 focus-visible:before:outline-(--color-accent) focus-visible:before:outline-solid";
 
 /** The pictures' button: 44 px, solid (the one thing to press) or outlined. */
+/** A line about the arrows on the map, with their sign. Radar puts them away over an hour that's still to come (`data-later`): then `without` stands there, in the same room, so nothing moves while the loop plays. */
+export function ArrowWords({ children, without }: { children: string; without?: string }) {
+  return (
+    <span className="grid *:[grid-area:1/1]">
+      <span className="flex items-center gap-[9px] group-data-later/radar:invisible">
+        <EstimateArrowIcon className="shrink-0 text-ink" />
+        <span>{children}</span>
+      </span>
+      {without && <span className="invisible self-center group-data-later/radar:visible">{without}</span>}
+    </span>
+  );
+}
+
 export function slabButton(kind: "solid" | "line", level?: SlabLevel | null, className?: string) {
   return cn(
     "inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-3 py-1.5 text-center text-[0.9375rem] leading-5 font-[650] transition-colors print:hidden",
@@ -44,10 +58,10 @@ export function PlainHeading({ level = 2, ...props }: { level?: 1 | 2 | 3 } & Re
 /** How wide a letter of the headline is on average, as a part of its size. */
 const LETTER = 0.53;
 /** The size at which the longest word fills the line; wide letters (and the dot themes' ones) included. */
-const wordFits = (text: string) => `calc(100cqi / ${(Math.max(...text.split(/\s+/).map((w) => w.length)) * 0.62).toFixed(2)})`;
+export const wordFits = (text: string) => `calc(100cqi / ${(Math.max(...text.split(/\s+/).map((w) => w.length)) * 0.62).toFixed(2)})`;
 
-/** A title that only gets smaller when a word wouldn't fit on a line otherwise: large text on a small phone. In an `@container`. */
-export const fitWords = (text: string, max: number) => `min(${max}rem, ${wordFits(text)})`;
+/** A title that only gets smaller when a word wouldn't fit on a line otherwise: large text on a small phone. In an `@container`. `whole`: a part that never breaks, like a time with its zone, so it counts as one word. */
+export const fitWords = (text: string, max: number, whole = "") => `min(${max}rem, ${wordFits(text.replace(whole, whole.replace(/\s/g, "_")))})`;
 
 /**
  * A headline as large as its box allows: on one line for "Take cover now",

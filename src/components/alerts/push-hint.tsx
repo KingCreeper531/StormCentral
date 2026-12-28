@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { Button, IconButton } from "../ui/button";
-import { HowToAllow, usePushOffer, useWarnMe } from "./closed-warnings";
+import { HowToAllow, usePushOffer, NotFor, useWarnMe } from "./closed-warnings";
 import { IphoneSteps } from "./iphone-steps";
 
 /**
@@ -39,11 +39,12 @@ export default function PushHint() {
     return () => cancelAnimationFrame(id);
   }, [ready, kind]);
   const key = usePushOffer(ready && due);
-  const { warnMe, busy, places } = useWarnMe(key);
+  const { warnMe, busy, places, left } = useWarnMe(key);
   const [pressed, setPressed] = useState(false);
   // Only once it's known that this was never switched on: the storage takes a moment.
   const warned = !!useLocalAlerts().data?.alerts.some((a) => alertMatchesLevel(a, "warnings"));
-  const open = ready && due && !!key && !closed && (!warned || pressed) && (kind === "steps" || pressed || state === null);
+  // Nothing to offer to somebody whose places are all abroad.
+  const open = ready && due && (places.length > 0 || !left.length) && !!key && !closed && (!warned || pressed) && (kind === "steps" || pressed || state === null);
   useEffect(() => {
     if (open && kind) noteHint(kind);
   }, [open, kind]);
@@ -71,6 +72,7 @@ export default function PushHint() {
       ) : (
         <>
           <p>{t("New warnings from the National Weather Service for {places}. They can be late or never arrive, so keep Wireless Emergency Alerts on.", { places: places.map((p) => p.name).join("; ") })}</p>
+          <NotFor places={left} className="mt-2" />
           <Button
             variant="primary"
             className="mt-3"

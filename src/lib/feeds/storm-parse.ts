@@ -12,7 +12,9 @@
  * failing the whole feed.
  */
 import type { LatLon } from "../geo";
-import { cellSeverity, MESO_RANK } from "./cell-track";
+import { MESO_RANK } from "./cell-track";
+import { cellSeverity } from "./cell-path";
+import { HAIL_RANGE_KM } from "./hail-unseen";
 import type { StormCell } from "./storm-cells";
 import type { StormReport, StormReportKind } from "./storm-reports";
 
@@ -414,6 +416,8 @@ export function parseNexradAttr(raw: unknown, { now, maxAgeMin = 45 }: NexradAtt
       azimuthDeg: attr(pick(p, "azimuth", "az")),
       rangeKm: attr(pick(p, "range", "rng")),
     };
+    // Not looked for isn't none.
+    if ((cell.rangeKm ?? 0) > HAIL_RANGE_KM && !cell.hailProb && !cell.severeHailProb && !cell.maxHailIn) cell.hailProb = cell.severeHailProb = cell.maxHailIn = null;
     const meaningful =
       cell.tvs ||
       cell.meso != null ||

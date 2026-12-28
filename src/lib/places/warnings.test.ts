@@ -10,7 +10,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { geometryContains, haversineKm, type PolygonalGeometry } from "../geo";
 import warnings from "./__fixtures__/warnings.json";
 import { decodeSquare, KINDS } from "./format";
-import { type Gap, insideArea, type PlaceKind, SHOWN_KINDS, type StormPlace } from "./places";
+import { type Gap, insideArea, type PlaceKind, type StormPlace } from "./places";
+import { SHOWN_KINDS } from "./kinds";
 
 const PUBLIC = path.join(process.cwd(), "public");
 const everything: StormPlace[] = [];

@@ -19,7 +19,8 @@ import type { VolumeFiles } from "../nexrad/aws";
 import { checkOf, decodeParts } from "../nexrad/client";
 import type { CutPart, CutParts, PartsResponse } from "../nexrad/protocol";
 import type { SrvMotion } from "../nexrad/srv";
-import { azimuthIndex, levelAt } from "../nexrad/sweep";
+import { azimuthIndex } from "../nexrad/sweep";
+import { levelAt } from "../nexrad/sweep-read";
 import { pictureLevel, type LayerInfo, type LayerPicture, type Mistake } from "./model";
 import type { LayerRequest, LayerResponse, NoPicture } from "./protocol";
 

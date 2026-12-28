@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useIntlTimes } from "@/hooks/queries";
+import { useIntlTimes } from "@/hooks/radar-queries";
 import { usePageHidden } from "@/hooks/use-page-hidden";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useCanRecolor } from "@/hooks/use-safe-colors";

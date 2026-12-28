@@ -26,7 +26,7 @@ export interface AdviceStep {
   /** English text, also the translation key. */
   title: string;
   text: string;
-  /** Instead of `text` while a flash flood warning covers the place too: nobody is sent to a basement then. */
+  /** Instead of `text` while a flash flood or storm surge warning covers the place too: nobody is sent to a basement then, nor to the lowest level where the sea comes in. In Hurricane Ian it was 12 to 18 feet, and the weather service said to go up. */
   flooding?: string;
 }
 
@@ -64,7 +64,7 @@ export const ADVICE: Readonly<Record<WarningKind, Advice>> = {
     action: "Take cover now",
     short: "Take shelter right away in the inside part of a well-built building. Stay away from windows.",
     steps: [
-      { id: "building", title: "In a building", text: "Take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside." },
+      { id: "building", title: "In a building", text: "Take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.", flooding: "Take shelter in a small inside room, closet or hallway on the lowest floor that stays dry. If water comes in, go up to a higher floor, but not into a closed attic: rising water can trap you there." },
       { id: "windows", title: "Stay away from windows", text: "Keep away from skylights and glass doors too." },
     ],
   },
@@ -132,7 +132,7 @@ export const ADVICE: Readonly<Record<WarningKind, Advice>> = {
     short: "Follow instructions from local officials, and leave right away if you are ordered to.",
     steps: [
       { id: "leave", title: "If officials tell you to leave", text: "Leave right away." },
-      { id: "building", title: "If you stay", text: "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside." },
+      { id: "building", title: "If you stay", text: "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.", flooding: "During the storm, take shelter in a small inside room, closet or hallway on the lowest floor that stays dry. If water comes in, go up to a higher floor, but not into a closed attic: rising water can trap you there." },
       { id: "windows", title: "Stay away from windows", text: "Keep away from skylights and glass doors too." },
     ],
   },
@@ -197,7 +197,7 @@ const OUTSIDE_FLOOD = "In a mobile home or outdoors: go to the closest sturdy bu
 
 const categoryOf = (a: Pick<WeatherAlert, "event" | "category">) => a.category ?? alertCategory(a.event);
 
-type Named = Pick<WeatherAlert, "event" | "category" | "tags">;
+type Named = Pick<WeatherAlert, "event" | "category" | "tags" | "advice">;
 const isEmergency = (a: Pick<WeatherAlert, "tags">) => a.tags.some((tag) => / EMERGENCY$/.test(tag));
 
 /**
@@ -206,6 +206,7 @@ const isEmergency = (a: Pick<WeatherAlert, "tags">) => a.tags.some((tag) => / EM
  * A tornado watch is a watch: nobody has to take cover for one.
  */
 export function warningKind(a: Named): WarningKind {
+  if (a.advice?.kind) return a.advice.kind;
   const category = categoryOf(a);
   // An emergency can also be sent as a statement updating the warning.
   if (a.tags.includes("TORNADO EMERGENCY")) return "tornado";
@@ -242,6 +243,7 @@ export const toCover = (a: Parameters<typeof warningKind>[0]): boolean => ["torn
  * long flood warnings among them).
  */
 export function slabLevel(a: Named & Pick<WeatherAlert, "source" | "severity">): SlabLevel | null {
+  if (a.advice) return a.advice.level;
   if (NOT_A_WARNING_OFFICE.has(a.source)) return null;
   const category = categoryOf(a);
   // A tornado watch can be a "particularly dangerous situation" too, and is still a watch.
@@ -261,11 +263,13 @@ export function slabLevel(a: Named & Pick<WeatherAlert, "source" | "severity">):
 /** Storms are likely in the hours to come, whatever a forecast has for the place. In Android: `WarningRules.watches`. */
 export const isStormWatch = (a: Pick<WeatherAlert, "event">) => /^(tornado|severe thunderstorm) watch$/i.test(a.event);
 
+/** Canada's come with their own, by its colors. */
+const adviceOf = (a: Named): Advice => a.advice ?? ADVICE[warningKind(a)];
+
 /** What to do, in a few words: "Take cover now", "Move indoors now". Red warnings about wind, hail or tornadoes all say to take cover. */
 export function actionFor(a: Named & Pick<WeatherAlert, "source" | "severity">, t: Translator): string {
-  const kind = warningKind(a);
-  if (kind === "thunderstorm" && slabLevel(a) === "red") return t(ADVICE.tornado.action);
-  return t(ADVICE[kind].action);
+  if (warningKind(a) === "thunderstorm" && slabLevel(a) === "red") return t(ADVICE.tornado.action);
+  return t(adviceOf(a).action);
 }
 
 /** A tornado seen, a "particularly dangerous situation" or a tornado emergency: minutes count, more than for any flood. */
@@ -276,13 +280,13 @@ export const byDanger = (a: Named & { rank: number }, b: Named & { rank: number 
 /** The same as a number. (No rank comes near a thousand.) */
 export const dangerRank = (a: Named & { rank: number }) => (isTornadoNow(a) ? 1_000 : 0) + a.rank;
 
-/** A flash flood warning or emergency is among these alerts. */
-export const isFlashFlooding = (alerts: readonly WeatherAlert[]) => alerts.some((a) => slabLevel(a) && warningKind(a) === "flashFlood");
+/** Water that rises fast is among these alerts: a flash flood warning or emergency, or a storm surge warning. */
+export const isFlooding = (alerts: readonly WeatherAlert[]) => alerts.some((a) => slabLevel(a) && ["flashFlood", "surge"].includes(warningKind(a)));
 
-/** The tornado warning and the flash flood warning among a place's alerts (most urgent first), when it has both. */
+/** The tornado warning and the flash flood warning, or else the storm surge warning, among a place's alerts (most urgent first), when it has both. */
 export function bothDangers(alerts: readonly WeatherAlert[]): { tornado: WeatherAlert; flood: WeatherAlert } | null {
   const first = (kind: WarningKind) => alerts.find((a) => slabLevel(a) && warningKind(a) === kind);
-  const [tornado, flood] = [first("tornado"), first("flashFlood")];
+  const [tornado, flood] = [first("tornado"), first("flashFlood") ?? first("surge")];
   return tornado && flood ? { tornado, flood } : null;
 }
 
@@ -311,7 +315,7 @@ export const wordsOf = (agency: string, t: Translator, name?: string) =>
 /** Ends a sentence: not the dot in "1.75 in", nor the one in "St. Louis" or "Hwy. 9". */
 const ABBREVIATION = /(^|[\s(])(?:[A-Z]|St|Mt|Ft|Hwy|Rd|Dr|No|Co|U\.S|a\.m|p\.m|approx|vs)\.$/i;
 
-function sentencesOf(paragraph: string): string[] {
+export function sentencesOf(paragraph: string): string[] {
   const out: string[] = [];
   let start = 0;
   for (let i = 0; i < paragraph.length; i++) {
@@ -411,7 +415,7 @@ export interface Instruction {
  */
 export function shortInstruction(a: WeatherAlert, t: Translator): Instruction {
   const kind = warningKind(a);
-  const ours: Instruction = { text: t(ADVICE[kind].short), credit: null };
+  const ours: Instruction = { text: t(adviceOf(a).short), credit: null };
   if (!readable(a, t)) return ours;
   const action = bare(actionFor(a, t));
   const all = officialText(a.instruction)
@@ -459,7 +463,7 @@ export interface WhatToDoStep extends Instruction {
  * sentence appears once, in the most particular step it fits.
  */
 export function stepsFor(a: WeatherAlert, t: Translator, flooding = false): WhatToDoStep[] {
-  const { steps } = ADVICE[warningKind(a)];
+  const { steps } = adviceOf(a);
   const said = readable(a, t)
     ? officialText(a.instruction)
         .flat()
@@ -482,4 +486,12 @@ export function stepsFor(a: WeatherAlert, t: Translator, flooding = false): What
     const enough = own.some((s) => !isBrief(s));
     return enough ? { title: t(step.title), text: own.join(" "), credit: agencyOf(a, t) } : { title: t(step.title), text: t((flooding && step.flooding) || step.text), credit: null };
   });
+}
+
+const OVER = /\b(cancell?ed|has ended|have ended|has expired|have expired|ended|no longer in effect)\b/i;
+
+/** Its own headline says it's over ("The Tornado Warning has been cancelled."), and not only for part of the area. */
+export function isOver(a: Pick<WeatherAlert, "event" | "headline">): boolean {
+  const h = a.headline ?? "";
+  return OVER.test(h) && h.toLowerCase().includes(a.event.toLowerCase()) && !/\bin effect\b/i.test(h.replace(/no longer in effect/gi, ""));
 }

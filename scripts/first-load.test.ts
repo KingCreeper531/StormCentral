@@ -5,7 +5,8 @@
  * them, about 125 KB.
  *
  * Over the limit? The message lists what's largest. What a tap opens belongs behind import() (hooks/use-dialog-part,
- * hooks/use-part). When the page really needs it, raise the limit in the same commit and say why. Well under it?
+ * hooks/use-part), and what only such a later part needs of a shared file in a file of its own: a file goes along
+ * whole. When the page really needs it, raise the limit in the same commit and say why. Well under it?
  * Lower it, so the gain stays.
  */
 import path from "node:path";
@@ -17,50 +18,104 @@ const EVERY_PAGE = ["src/app/providers.tsx"];
 /** The home page asks for the open mode's code, and the warnings feed's, with its first script (shell/mode-parts). */
 const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feeds/browser.ts"];
 const PAGES = {
-  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 107 },
-  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 127.5 },
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 180.5 },
+  // 0.7 KB on every page keep the last warnings of the places somebody opened, for when there's no connection (dead-zone),
+  // and ask less while our server is away (lib/until-there). Neither can be loaded when it's needed: then there's no line.
+  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 93.4 },
+  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 115.6 },
+  // 2 KB of it say what is overhead, or was when its radar went silent, and whether a storm's minutes hold (lib/opening, lib/only-rain): the first words, so not later.
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 167.3 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
-  // This limit doesn't go up any more, whatever a new layer needs: its code comes with its switch, or room is made first.
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 575.4 },
+  // The 2 KB of Daily's are in it too; the camera layer and the range rings made most of the room for the sums behind them.
+  // Whatever a new layer needs, this limit doesn't go up for it: its code comes with its switch, or room is made first. It
+  // went up once, by 2.3 KB, for the warnings of a page without a connection and the clock of a place (lib/us-clocks).
+  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 520.6 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
 
 /** Left out of every page's first load on purpose; with what they would bring along. One to a line, so that two updates don't clash here. */
 const NOWHERE_AT_FIRST = [
+  /lib\/snow-warning/,
+  /daily\/quiet-facts/,
+  /weather\/facts/,
+  /shell\/(user-menu-panel|units-toggle)/,
+  /weather\/dot-icons/,
+  /addons\/featured/,
   /(components|lib)\/practice\//,
   /community\/chaser-beacon\.tsx/,
+  /hooks\/later-queries/,
+  /hooks\/new-alerts/,
+  /lib\/abroad-words/,
+  /lib\/alert-first-words/,
   /lib\/alerting\/(engine|extras)/,
+  /lib\/alerting\/told-more/,
+  /lib\/api\/open-meteo-more/,
+  /lib\/astro\/(moon-coords|sun-day)/,
+  /lib\/auto-outlook\/compare/,
+  /lib\/chart-ticks/,
+  /lib\/climate-normals/,
+  /lib\/daily-sections/,
+  /lib\/draw\/simplify/,
+  /lib\/feeds\/report-words-more/,
+  /lib\/first-visit-room/,
+  /lib\/flood-zones\/mask-pack/,
   /lib\/i18n\/es\//,
+  /lib\/model-fields\/sample/,
+  /lib\/nearby-reports-list/,
+  /lib\/pro\/nexrad\/sweep-read/,
+  /lib\/radar\/archive-clock/,
+  /lib\/radar\/snow-legend/,
+  /lib\/river-words/,
+  /lib\/science\/pollen/,
+  /lib\/spotter-rank/,
   /lib\/sync\/client/,
+  /lib\/tvs-words/,
+  /lib\/webcam-images/,
+  /store\/take-settings/,
+  /ui\/figures/,
   /us-outline-(data|exact)/,
+  /lib\/theme-boot/,
+  /lib\/us-states-in-text/,
+  /lib\/community-more/,
+  /lib\/webcam-sources/,
+  /lib\/radar\/(intl|noaa)-times/,
+  /record\/record-(line|text)/,
 ];
 /** And out of these pages'. */
 const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   news: [
     ...NOWHERE_AT_FIRST,
-    /lib\/map\/(style|presets)/,
+    /hooks\/radar-queries/,
+    /lib\/map\/(style|preset)/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map\/switch/,
     /place-results/,
     /report-form/,
     /store\/(map-style|broadcast)-store/,
+    /lib\/(chasers|radar\/products)\.ts/,
   ],
   settings: [
     ...NOWHERE_AT_FIRST,
+    /hooks\/radar-queries/,
     /account-panel/,
     /addons-panel/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map\/switch/,
+    /lib\/radar\/products\.ts/,
   ],
   daily: [
     ...NOWHERE_AT_FIRST,
+    /lib\/feeds\/cell-path/,
+    /lib\/rotation-told/,
+    /lib\/take-view/,
+    /hooks\/radar-queries/,
+    /lib\/fresh-position/,
+    /ui\/toggle/,
     /layers\/sign-key/,
     /lib\/map-labels/,
-    /lib\/map\/(style|presets)/,
+    /lib\/map\/(style|preset)/,
     /lib\/report-changes/,
     /lib\/warngen\/on-map/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
@@ -70,10 +125,18 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/alert-detail/,
     /signs-(layer|style)/,
     /store\/(map-style|broadcast)-store/,
+    /daily\/(google-key-form|sun-moon-panel)/,
+    /lib\/(nws-grid|us-mix)/,
+    /lib\/radar\/(products|playback|snow)/,
+    /store\/chaser-store/,
+      /lib\/chasers\.ts/,
   ],
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
     ...NOWHERE_AT_FIRST,
+    /lib\/(daily-page|weather\/day-view)/,
+    /lib\/fresh-position/,
+    /ui\/toggle/,
     /auto-outlook\/(check|balloons|words)/,
     /draw\/draw-tools/,
     /layers\/gis-layers/,
@@ -85,14 +148,20 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /map\/measure-tool/,
     /model-field-(bar|layer)/,
     /lib\/warngen\/on-map/,
-    /node_modules\/@capacitor\//,
+    /node_modules\/(motion|motion-dom|framer-motion|@capacitor)\//,
     /own-map-protocol/,
     /place-credits-dialog/,
     /places\/(credits|answer|squares|load|format|gaps)/,
     /radar\/(archive-|chaser-streams|flood-key)/,
     /radar\/alert-detail/,
+    /layers\/storm-path-layer/,
     /radar\/storms-tab/,
     /signs-(layer|style)/,
+    /lib\/pro\/scales/,
+    /radar\/tropical-list/,
+    /layers\/tropical-layer/,
+    /layers\/(buoys|chasers)-layer/,
+    /radar\/(outlook|snow)-legend/,
   ],
 };
 

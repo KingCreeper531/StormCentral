@@ -7,7 +7,10 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
 import { useT } from "@/lib/i18n/use-t";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
-import { PATH_EVENTS, samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
+import { nearestFirst, townTime } from "@/lib/path-words";
+import { samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
+import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
+import { withArticle } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { basemapPlaces } from "../basemap-places";
@@ -15,16 +18,18 @@ import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { pathCallout } from "./storm-path-callout";
 import { PATH_SRC, pathCalloutId, stormPathLayers, stormPathPaint } from "./storm-path-style";
 import { useGeoJsonLayers } from "./use-geojson-source";
+import { useLayersShown } from "./use-layers-shown";
 import { useMarkColors } from "./use-mark-colors";
 
-/** Callouts per path: the soonest towns, so the map stays readable. */
+const PATH_LAYERS = stormPathLayers([]).map((l) => l.id);
+/** Callouts per path: the nearest and the biggest towns, so the map stays readable. */
 const MAX_CALLOUTS = 8;
 
 /**
  * Storm tracking for every warned storm that's moving: its path an hour ahead
  * in the warning's colour, a cone for the uncertainty, its position now, the
- * clock time every 15 minutes, and a callout on each town in the path with the
- * time the storm gets there. The selected warning and tornadoes stand out; the
+ * clock time of its middle every 15 minutes, and a callout on each town in the
+ * path (words: lib/path-words). No clock times from an old motion line. The selected warning and tornadoes stand out; the
  * towns also go to the warning's details (store/storm-path-store).
  */
 export function StormPathLayer({
@@ -33,6 +38,7 @@ export function StormPathLayer({
   now,
   timeZone,
   except = null,
+  shown = true,
 }: {
   alerts: WeatherAlert[];
   selectedId: string | null;
@@ -40,6 +46,8 @@ export function StormPathLayer({
   timeZone: PlaceZone;
   /** A warning whose storm is already on the map as an arrow (StormMarksLayer): no second path for it. Its towns still go to the details. */
   except?: string | null;
+  /** Off: put away for a moment. The details keep their towns. */
+  shown?: boolean;
 }) {
   const { map, dark, satellite } = useMapContext();
   const markColors = useMarkColors();
@@ -86,6 +94,7 @@ export function StormPathLayer({
       if (a.id === except) continue;
       const focus = a.id === selectedId || a.event === "Tornado Warning";
       const props = { color: a.color, focus };
+      const timed = pathTimed(a.motion!, now);
       for (const path of stormPaths(a.motion!, now, Date.parse(a.ends ?? a.expires))) {
         features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [path.cone] }, properties: { ...props, kind: "cone" } });
         features.push({ type: "Feature", geometry: { type: "LineString", coordinates: path.line }, properties: { ...props, kind: "line" } });
@@ -93,15 +102,15 @@ export function StormPathLayer({
           features.push({
             type: "Feature",
             geometry: { type: "Point", coordinates: [m.lon, m.lat] },
-            properties: { ...props, kind: m.minutes === 0 ? "now" : "mark", label: clockIn(timeZone, m.at, t.locale) },
+            properties: { ...props, kind: m.minutes === 0 ? "now" : "mark", label: timed ? clockIn(timeZone, m.at, t.locale) : "" },
           });
       }
       if (!focus) continue;
-      for (const town of (towns[a.id] ?? []).slice(0, MAX_CALLOUTS))
+      for (const [rank, town] of nearestFirst(towns[a.id] ?? []).slice(0, MAX_CALLOUTS).entries())
         features.push({
           type: "Feature",
           geometry: { type: "Point", coordinates: [town.lon, town.lat] },
-          properties: { ...props, kind: "town", name: town.name, time: clockIn(timeZone, town.at, t.locale), icon: pathCalloutId(a.color), rank: town.size * 1000 + town.minutes },
+          properties: { ...props, kind: "town", name: town.name, time: townTime(town, timed ? withArticle(clockIn(timeZone, town.at, t.locale), t) : null, t), icon: pathCalloutId(a.color), rank },
         });
     }
     return { type: "FeatureCollection", features };
@@ -138,6 +147,7 @@ export function StormPathLayer({
   }, [map, colors, frame]);
 
   useGeoJsonLayers(PATH_SRC, data, stormPathLayers, SLOTS.tracks);
+  useLayersShown(PATH_LAYERS, shown);
   useEffect(() => {
     if (!mapAlive(map)) return;
     for (const [layer, property, value] of stormPathPaint(wordColors(mapLook({ dark, satellite }), markColors), markColors.ink))

@@ -1,5 +1,6 @@
 "use client";
 
+import { desktopBridge } from "../native/desktop";
 import { wasSwitchedOn } from "../push/store";
 import { showNote } from "../push/show";
 import { sayTold } from "../warning-told";
@@ -51,7 +52,7 @@ export function subscribePermission(cb: () => void) {
 
 const tagOf = (id: number) => `stormcentral-${id}`;
 
-/** Those this page has showing, by id. Ones from before it was loaded can't be reached, unless the service worker showed them. */
+/** Those this page has showing itself, by id: in the desktop apps, or while there's no service worker. After the page is loaded again they can't be reached. */
 const showing = new Map<number, { note: Notification; since: number }>();
 
 /** Shows a notification; clicking it brings the app (or the hidden desktop window) forward. False when it isn't allowed or nothing can show it. */
@@ -70,10 +71,15 @@ export async function showWebNotification(n: AppNotification, silent = false): P
   const show = async () => {
     const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
     const note = { title: n.title, body: n.body, silent, stay: n.kind === "warning", data: { tag: tagOf(n.id), at: Date.now() } };
-    return !!reg && showNote(reg, note).then(() => true, () => false);
+    if (!reg) return false;
+    // One this page showed itself, before the worker was there: it isn't in the worker's list, and would stay beside the new one.
+    showing.get(n.id)?.note.close();
+    return showNote(reg, note).then(() => true, () => false);
   };
-  // While our server may wake this browser, all go through the service worker: it can only replace what it has shown.
-  if (wasSwitchedOn() && (await show())) return true;
+  // Through the service worker where there is one: it can only take down and replace what it has shown itself, and after the
+  // page is loaded again nobody else knows of one from before. Not in the desktop apps: there a click has to bring back the
+  // hidden window. (With our server waking this browser, always.)
+  if ((wasSwitchedOn() || !desktopBridge()) && (await show())) return true;
   try {
     const note = new Notification(n.title, options);
     showing.set(n.id, { note, since: Date.now() });
@@ -93,10 +99,12 @@ export async function showWebNotification(n: AppNotification, silent = false): P
 }
 
 /**
- * A notification that's still showing says this from now on, without a sound, or goes away if it was there before
- * `listAt`, the time of the list it's no longer in. Nothing happens to one that was closed.
+ * A notification that's still showing says this from now on, without a sound, or goes away, if it was there before
+ * `listAt`, the time of the list that says so: an older one still has an emergency as the warning it was. Without a time
+ * it's only changed. Nothing happens to one that was closed. False: one was left up, since it's newer than that list.
  */
-export async function replaceWebNotification(id: number, n: AppNotification | null, listAt: number): Promise<void> {
+export async function replaceWebNotification(id: number, n: AppNotification | null, listAt: number): Promise<boolean> {
+  let done = true;
   const mine = showing.get(id);
   const reg = mine ? undefined : await navigator.serviceWorker?.getRegistration().catch(() => undefined);
   // Safari has neither tags nor times: ours are in the notification's data.
@@ -107,8 +115,10 @@ export async function replaceWebNotification(id: number, n: AppNotification | nu
   for (const { note, since } of mine ? [mine] : theirs) {
     if (!n) {
       if (since < listAt) note.close();
+      else done = false;
     }
     // The same tag: it takes the place of the one before.
-    else if (note.title !== n.title || note.body !== n.body) await showWebNotification({ ...n, id }, true);
+    else if (!(since >= listAt) && (note.title !== n.title || note.body !== n.body)) await showWebNotification({ ...n, id }, true);
   }
+  return done;
 }

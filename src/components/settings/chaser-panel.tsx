@@ -9,7 +9,7 @@ import { clockIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { useChaserStore } from "@/store/chaser-store";
 import { TEXT_LINK } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Section } from "../ui/section";
 import { trueTime } from "@/lib/feeds/true-time";
 import { Segmented } from "../ui/segmented";

@@ -6,7 +6,7 @@ import { destination } from "@/lib/geo";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
 import { atStorm } from "@/lib/storm-course";
-import { TVS_MEANING } from "@/lib/tvs-marks";
+import { TVS_MEANING } from "@/lib/tvs-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { StormCellDetail, StormCellList, StormReportsList } from "./storm-detail";
 
@@ -19,7 +19,7 @@ const plain = (html: string) => html.replace(/<!-- -->/g, "").replace(/[\u202f\u
 const words = (html: string) => plain(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const common = { now: NOW, timeZone: "America/Chicago", location: CULBERTSON };
 const detail = (cell: StormCell, more: Partial<Parameters<typeof StormCellDetail>[0]> = {}) => words(renderToString(createElement(StormCellDetail, { cell, warned: null, at: "calm", ...common, ...more })));
-const list = (location: typeof CULBERTSON) => plain(renderToString(createElement(StormCellList, { cells: [near, far], now: NOW, location, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" })));
+const list = (location: typeof CULBERTSON) => plain(renderToString(createElement(StormCellList, { warned: null, cells: [near, far], now: NOW, location, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" })));
 
 describe("the list of storms", () => {
   // With the time of the scan: storm tracking says where our estimate has the same storm now, which is another distance.
@@ -33,7 +33,7 @@ describe("the list of storms", () => {
   it("says where one far away is from the radar's town, with the state", () => {
     const kohala = { lat: 20.1253, lon: -155.7778 };
     const hawaii = { ...far, id: "HKM-P2", radar: "HKM", stormId: "P2", ...destination(kohala, 159, 64) } as StormCell;
-    const html = renderToString(createElement(StormCellList, { cells: [hawaii], now: NOW, location: CULBERTSON, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" }));
+    const html = renderToString(createElement(StormCellList, { warned: null, cells: [hawaii], now: NOW, location: CULBERTSON, selectedId: hawaii.id, onSelect: () => {}, timeZone: "America/Chicago" }));
     expect(words(html)).toContain("40 mi south of Kohala, HI at 5:32 PM");
     expect(words(html)).not.toContain("Culbertson");
     // A radar we don't know: the distance is all there is.
@@ -41,22 +41,69 @@ describe("the list of storms", () => {
   });
   it("says abroad that none is near, with the list behind a button", () => {
     const bermuda = { name: "Bermuda", lat: 32.3, lon: -64.78 };
-    const say = (cells: StormCell[], abroad: boolean, location = bermuda) => words(renderToString(createElement(StormCellList, { cells, abroad, now: NOW, location, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" })));
+    const say = (cells: StormCell[], abroad: boolean, location = bermuda) => words(renderToString(createElement(StormCellList, { warned: null, cells, abroad, now: NOW, location, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" })));
     expect(say([near, far], true)).toBe("No storm cells near Bermuda. The list covers US radars. Show the list (2)");
     expect(say([], true)).toBe("No storm cells near Bermuda. The list covers US radars.");
     // One in reach, or a place in the US: the list itself.
-    expect(say([near, { ...far, ...destination(bermuda, 270, 300) } as StormCell], true)).toContain("Radar");
+    expect(say([near, { ...far, ...destination(bermuda, 270, 300) } as StormCell], true)).toContain("None of the storms on the list is coming toward you.");
     expect(say([near, { ...far, ...destination(bermuda, 270, 300) } as StormCell], true)).not.toContain("Show the list");
     expect(say([near, far], false)).not.toContain("Show the list");
     // Guam: a weak storm nearby isn't in the list, which began with one over Hawaii.
-    const weak = { ...far, ...destination(bermuda, 270, 60), id: "GUA-A1", tvs: null, meso: null, severeHailProb: 0, maxHailIn: null } as StormCell;
+    const weak = { ...far, ...destination(bermuda, 270, 60), id: "GUA-A1", tvs: null, meso: null, severeHailProb: 0, maxHailIn: null, maxDbz: 45 } as StormCell;
     expect(say([near, weak], true)).toBe("Only weak storms near Bermuda; they are on the map. The list covers US radars. Show the list (1)");
+    // A strong one that has no row: not "only weak", and not "none".
+    expect(say([near, { ...weak, maxDbz: 57, motion: null }], true)).toBe("Of one storm near enough to reach you it isn't known where it goes. The storms are on the map. The list covers US radars. Show the list (1)");
+  });
+  it("says that a storm is over the place, or on its way, also with no row in the list", () => {
+    const say = (o: Partial<StormCell>, more: object = {}) => words(renderToString(createElement(StormCellList, { warned: null, cells: [{ ...near, tvs: null, meso: null, severeHailProb: 0, maxHailIn: null, hailProb: 0, maxDbz: 57, ...o }], now: NOW, location: CULBERTSON, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago", ...more })));
+    const over = { ...destination(CULBERTSON, 0, 2), motion: null };
+    expect(say(over)).toBe("A storm is over you or right beside you now.");
+    expect(say(over, { waits: "Loading" })).toBe("A storm is over you or right beside you now. Loading");
+    // Under a warning nothing calms, and nothing says none.
+    expect(say(over, { warned: "here" })).toBe("The storms are on the map.");
+    expect(say({ ...destination(CULBERTSON, 45, 400) })).toBe("No radar cells with rotation or severe hail right now.");
+    // An ordinary storm with a row and an arrival.
+    expect(say({ maxDbz: 47 })).toMatch(/^A storm is coming toward you, in about \d+ min\./);
+  });
+  it("answers first whether one comes, says in each row where it goes, and folds away what's far off", () => {
+    const say = (cells: StormCell[], more: object = {}) => words(renderToString(createElement(StormCellList, { warned: null, cells, now: NOW, location: CULBERTSON, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago", ...more })));
+    const at = (id: string, side: number, mi: number, o: Partial<StormCell> = {}) => ({ ...near, id: `${id}-S6`, radar: id, stormId: "S6", tvs: null, ...destination(CULBERTSON, side, mi * 1.609), motion: { fromDeg: side + 180, speedKt: 30 }, ...o }) as StormCell;
+    const away = [at("BOS", 45, 108), at("OKX", 90, 150), at("GYX", 20, 193)];
+    const none = say([...away, at("DDC", 45, 40)]);
+    expect(none).toMatch(/^None of the storms on the list is coming toward you\. By their motion now\. Storms turn, and new ones form\./);
+    expect(none).toContain("Rotating storm Moving away from you 40 mi northeast of Culbertson at 5:32 PM");
+    expect(none).toContain("Farther than 60 mi (3)");
+    expect(none).not.toMatch(/Mesocyclone|S6|108 mi/);
+    // One far off that is picked on the map is shown, and by strength all are.
+    expect(say(away, { selectedId: "OKX-S6" })).toContain("150 mi east");
+    expect(say([...away, near])).toMatch(/^A storm is coming toward you, in about \d+ min\./);
+    // Without its motion nobody knows, and under a warning or with an old list nobody calms.
+    expect(say([at("DDC", 45, 40, { motion: null })])).toMatch(/^Of one storm near enough to reach you it isn't known where it goes\./);
+    for (const warned of ["storm", "unknown", "tornado", "here"]) expect(say([at("DDC", 45, 40)], { warned })).not.toMatch(/None|away from you/);
+    expect(say([at("DDC", 45, 40)], { waits: "Loading" })).toMatch(/^This list isn't up to date\./);
+    expect(say([at("DDC", 45, 40)], { rotationsOnly: true })).not.toContain("None of");
   });
   it("reads the minutes as when the storm gets there", () => {
     const html = list(CULBERTSON);
     const [, shown] = /<span aria-hidden="true">(\d+) min<\/span>/.exec(html)!;
     expect(html).toContain(`<span class="sr-only">arrives in about ${shown} min</span>`);
     expect(html.match(/ min</g)).toHaveLength(2);
+  });
+});
+
+describe("a storm too far from its radar to tell", () => {
+  it("isn't said to have no rotation; one that was found is told", () => {
+    const at = (rangeKm: number, more: Partial<StormCell> = {}) => detail({ ...near, tvs: null, meso: null, rangeKm, ...more });
+    expect(at(260)).toContain("Rotation Not known Too far from the radar to tell.");
+    expect(at(230)).toContain("Rotation None");
+    expect(at(260, { meso: 7 })).toContain("Rotation Yes Meso, rank 7");
+  });
+});
+
+describe("where to look", () => {
+  it("stands on the card only when there is something to say", () => {
+    expect(detail(far, { look: "From a window in Culbertson, look east." })).toContain("From a window in Culbertson, look east.");
+    expect(detail(far)).not.toContain("window");
   });
 });
 
@@ -69,6 +116,8 @@ describe("the list of storm reports", () => {
     expect(text.indexOf("Nearest,")).toBeLessThan(text.indexOf("Newest,"));
     expect(text.indexOf("Newest,")).toBeLessThan(text.indexOf("Farthest,"));
     expect(text).toContain("10 mi away · 1 N Nearest");
+    // The counts above the list are of all of them, near and far.
+    expect(text).toContain("In the whole US: Hail 3");
     expect(text).not.toMatch(/away · 1 N Farthest/);
   });
   it("with none within 300 miles says so, with the list behind a button", () => {
@@ -186,11 +235,102 @@ describe("whether a storm comes to the place", () => {
   });
 });
 
+describe("another storm behind one that goes away", () => {
+  const LINE = "Another storm can follow within the next two hours.";
+  // 12 miles past the place on the way it goes: over it some 20 minutes before.
+  const gone = { ...near, id: "GLD-G1", tvs: null, ...destination(CULBERTSON, 45, 20) } as StormCell;
+  it("is told when it passed near with large hail", () => {
+    expect(detail(gone)).toMatch(/[Mm]oving away .*new ones form\. Another storm can follow within the next two hours\./);
+  });
+  it("isn't for one that never came near, passed long ago, or has small hail", () => {
+    expect(detail({ ...gone, ...destination(CULBERTSON, 80, 40) })).not.toContain(LINE);
+    expect(detail({ ...gone, ...destination(CULBERTSON, 45, 90) })).not.toContain(LINE);
+    for (const maxHailIn of [0.75, 0, null]) expect(detail({ ...gone, maxHailIn })).not.toContain(LINE);
+    expect(detail(near)).not.toContain(LINE);
+  });
+  it("leaves it to a storm that is on its way, to a warning, and to a new list", () => {
+    expect(detail(gone, { cells: [gone, near] })).not.toContain(LINE);
+    expect(detail(gone, { cells: [gone, { ...gone, id: "GLD-X", ...destination(CULBERTSON, 45, 60) } as StormCell] })).toContain(LINE);
+    for (const warned of ["here", "tornado", "storm", "unknown"] as const) expect(detail(gone, { warned })).not.toContain(LINE);
+    expect(detail(gone, { now: Date.parse(near.time) + 60 * 60_000 })).not.toContain(LINE);
+  });
+});
+
 describe("where a tornado would be, seen from the triangle", () => {
   it("isn't at it, and to the right", () => {
     expect(detail(near)).toMatch(/If there is a tornado, it usually isn't at this mark but about 5 mi from it, most often to the right of the way the storm moves\. In a warning, the whole warned area counts\./);
     // Not counted for the other kind, and nothing of it without a triangle.
     expect(detail({ ...near, tvs: "ETVS" })).not.toContain("If there is a tornado");
     expect(detail({ ...near, tvs: null })).not.toContain("If there is a tornado");
+  });
+});
+
+describe("the hail people reported under storms like this", () => {
+  const LINE = /Where hail was reported/;
+  it("stands under the radar's own size, which stays as it is", () => {
+    const say = (maxHailIn: number) => detail({ ...near, maxHailIn });
+    expect(say(1.75)).toMatch(/Hail About 1\.75 in 100% chance of hail in this storm, 80% of large hail Where hail was reported under storms like this, the largest was usually about 1 in\. More than one storm in ten had 1\.75 in or larger\. Larger hail often goes unreported\./);
+    expect(say(1.25)).toContain("usually about 1 in. More than one storm in ten had 1.50 in or larger.");
+    expect(say(2.75)).toContain("usually about 1.25 in. More than one storm in ten had 2 in or larger.");
+    expect(say(4)).toContain("usually about 1.75 in. More than one storm in ten had 2.75 in or larger.");
+  });
+  it("isn't there for a small size, or none", () => {
+    for (const maxHailIn of [1, 0.5, 0.01, 0, null]) expect(detail({ ...near, maxHailIn })).not.toMatch(LINE);
+  });
+  it("never makes the hail sound smaller under a warning, or where one may hold", () => {
+    for (const at of ["warned", null] as const) expect(detail(near, { at })).not.toMatch(LINE);
+    for (const warned of ["here", "tornado", "storm", "unknown"] as const) expect(detail(near, { warned })).not.toMatch(LINE);
+    expect(detail(near, { at: "warned" })).toContain("Hail About 2.25 in");
+  });
+});
+
+describe("small hail that can grow", () => {
+  const LINE = /Hail can grow fast/;
+  const small = { ...near, maxHailIn: 1 };
+  it("is told under the size", () => {
+    expect(detail(small)).toMatch(/Hail About 1(\.00)? in 100% chance of hail in this storm, 80% of large hail Hail can grow fast: about one storm in seven/);
+    expect(detail({ ...near, maxHailIn: 0.75 })).toContain("about one storm in sixteen");
+    for (const maxHailIn of [0.5, 0.01, 0, null, 1.25]) expect(detail({ ...near, maxHailIn })).not.toMatch(LINE);
+  });
+  it("isn't under a warning, where one may hold, or with an old scan", () => {
+    for (const at of ["warned", null] as const) expect(detail(small, { at })).not.toMatch(LINE);
+    for (const warned of ["here", "tornado", "storm", "unknown"] as const) expect(detail(small, { warned })).not.toMatch(LINE);
+    expect(detail(small, { now: Date.parse(near.time) + 60 * 60_000 })).not.toMatch(LINE);
+  });
+});
+
+describe("what the radar found, in plain words", () => {
+  it("says it first, with the radar's own word after it", () => {
+    const text = detail({ ...near, tvs: null, meso: 8, maxDbz: 61, topKft: 41, vil: 45 });
+    expect(text).toContain("Rain Heavy 61 dBZ at its strongest");
+    expect(text).toContain("Rotation Yes Meso, rank 8");
+    expect(text).toContain("Height of the storm 41,000 ft Echo top");
+    expect(text).toMatch(/Rain and ice inside the storm A huge amount VIL 45 kg\/m²/);
+    expect(text).toContain("Hail About 2.25 in 100% chance of hail in this storm, 80% of large hail");
+    expect(text).toContain("Automated, unverified signals.");
+  });
+  it("never says none of what the radar was too far away to look for", () => {
+    const text = detail({ ...near, tvs: null, meso: null, maxHailIn: null, hailProb: null, severeHailProb: null, maxDbz: 66, vil: 79, rangeKm: 280 });
+    expect(text).toContain("Hail Not known Too far from the radar to tell hail.");
+    expect(text).toContain("Rotation Not known Too far from the radar to tell.");
+    expect(text).toContain("Rain Heavy 66 dBZ");
+    expect(text).toContain("Rain and ice inside the storm Not known Too far from the radar to tell.");
+    expect(text).not.toMatch(/None|hail likely|0%/);
+    // Close to the radar its highest beam goes through the storm, not over it.
+    expect(detail({ ...near, topKft: 16, rangeKm: 18 })).toContain("Height of the storm At least 16,000 ft");
+    expect(detail({ ...near, topKft: 41, rangeKm: 31 })).toContain("Height of the storm 41,000 ft");
+  });
+  it("tells small hail without the list's stand-in for it, and no chance that's missing", () => {
+    expect(detail({ ...near, maxHailIn: 0.01, hailProb: 60, severeHailProb: null })).toContain("Hail Small, under 0.50 in 60% chance of hail in this storm Rotation");
+    // The scale's word for its strongest colors, but not over "Hail: None".
+    expect(detail({ ...near, maxDbz: 66, maxHailIn: 0, hailProb: 0, severeHailProb: 0 })).toContain("Rain Heavy 66 dBZ");
+  });
+  it("says that there's no hail, and nothing where the radar doesn't tell", () => {
+    expect(detail({ ...near, maxHailIn: 0, hailProb: 0, severeHailProb: 0 })).toContain("Hail None 0% chance of hail");
+    expect(detail({ ...near, maxHailIn: null, hailProb: null, severeHailProb: null })).toMatch(/Hail — (?!\d)/);
+  });
+  it("calls a weak rotation weak, and none none", () => {
+    expect(detail({ ...near, tvs: null, meso: 3 })).toContain("Rotation Weak Meso, rank 3");
+    expect(detail({ ...near, tvs: null, meso: null })).toMatch(/Rotation None (?!Meso)/);
   });
 });

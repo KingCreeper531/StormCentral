@@ -1,10 +1,10 @@
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { readCurrent, tilePath, type Cell } from "../../src/lib/own-map/cells";
+import { cellPath, readCurrent, tilePath, type Cell } from "../../src/lib/own-map/cells";
 import { readTile, writeTile, type Kind, type Props } from "../../src/lib/own-map/mvt";
 import { idsUnder, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
-import { build, clean, goBack, KEEP_OLD_MS, readJson, steps, storedTile, type Known, type Order, type Progress, type Tools } from "./build";
-import { isTimeToTell, isWaiting, monthFor, monthOfRun } from "./main";
+import { build, check, clean, goBack, KEEP_OLD_MS, readJson, steps, storedTile, type Known, type Order, type Progress, type Tools } from "./build";
+import { isTimeToTell, isWaiting, KNOWN, monthAhead, monthFor, monthOfRun, notAMonth } from "./main";
 import { pack } from "./pack";
 import { squaresOf, usSquares } from "./squares";
 import { inFolder, r2Store, signed, type Store } from "./store";
@@ -136,7 +136,8 @@ describe("building a month", () => {
     expect(current.month).toBe("2026-12");
     expect(readTile((await storedTile(store, "2026-12", "map", 9, 116, 201))!)[0]!.features[0]!.props.name).toBe("Town 9");
     expect(readTile((await storedTile(store, "2026-12", "map", ...first(15)))!).map((l) => l.name)).toEqual(["places"]);
-    expect(readTile((await storedTile(store, "2026-12", "houses", ...first(14)))!).map((l) => l.name)).toEqual(["buildings", "housenumber"]);
+    expect(readTile((await storedTile(store, "2026-12", "houses", ...first(14)))!).map((l) => l.name)).toEqual(["buildings"]);
+    expect(readTile((await storedTile(store, "2026-12", "numbers", ...first(14)))!).map((l) => l.name)).toEqual(["housenumber"]);
     // Only the squares with streets have tiles of zoom 10.
     expect(store.files.has(tilePath("2026-12", 10, 235, 403))).toBe(false);
     const total = Object.values((await progress(store))!.done).reduce((n, c) => n + c.files, 0);
@@ -193,6 +194,27 @@ describe("what isn't put in use", () => {
     const gone: Known = { ...order.known[0]!, name: "Atlantis", has: (p) => p.name === "Atlantis" };
     expect(await build({ ...order, known: [gone] }, tools)).toBe("not good");
     expect((await progress(store))!.trouble).toContain("Atlantis isn't on it");
+  });
+
+  it("a map without the houses' heights, or without the rivers' names from zoom 9", async () => {
+    const [river, house] = ["the Mississippi's name at zoom 9", "a house in Moore with its height"].map((n) => KNOWN.find((k) => k.name === n)!) as [Known, Known];
+    expect([river.z, house.z]).toEqual([9, 14]);
+    // Cut as the build cuts them, so a rule of trim.ts that drops one of the two is found here too.
+    const wrong = async (water: Props, building: Props) => {
+      const store = memory();
+      const tile = (k: Known, l: ReturnType<typeof layer>) => ({ id: tileId(k.z, k.x, k.y), data: new Uint8Array(gzipSync(writeTile([l]))) });
+      const cell: Cell = [house.x >> 4, house.y >> 4];
+      const put = async (path: string, data: Uint8Array) => store.put({ path, type: "tile", data });
+      await put(tilePath("2027-02", river.z, river.x, river.y), pack({ kind: "tiles", tiles: [tile(river, layer("water", 2, water))] }).files[0]!.data);
+      await put(cellPath("2027-02", "h", cell), pack({ kind: "houses", cell, tiles: [tile(house, layer("building", 3, building))], addresses: [] }).files[0]!.data);
+      const bytes = [...store.files.values()].reduce((n, f) => n + f.length, 0);
+      const done = { all: { files: 2, bytes, tiles: 2, houses: 1, numbers: 0, left: 0 } };
+      return check({ month: "2027-02", sources: { map: "", buildings: "", addresses: "" }, started: START, done, houses: [], troubles: 0 }, [], [river, house], null, store);
+    };
+    const mississippi = { kind: "river", name: "Mississippi River" };
+    expect(await wrong(mississippi, { height: 5 })).toEqual([]);
+    expect(await wrong({ kind: "river" }, { height: 5 })).toEqual([`${river.name} isn't on it`]);
+    expect(await wrong(mississippi, {})).toEqual([`${house.name} isn't on it`]);
   });
 
   it("a month much smaller than the last, until somebody has looked: the old one stays", async () => {
@@ -369,5 +391,24 @@ describe("Cloudflare's storage", () => {
     const store = r2Store("acc", "maps", keys, `http://127.0.0.1:${(server.address() as { port: number }).port}`);
     expect(readTile((await storedTile(store, "2026-12", "map", 5, 7, 12))!)[0]!.features[0]!.props.name).toBe("Moore");
     server.close();
+  });
+});
+
+describe("the month a run is told to build", () => {
+  const dec25 = Date.UTC(2026, 11, 25);
+  it("may be this one or the next", () => {
+    for (const m of ["2026-11", "2026-12", "2027-01"]) expect(notAMonth(m, dec25)).toBeNull();
+    // On the 31st, too: February has no 31st.
+    expect(notAMonth("2027-02", Date.UTC(2027, 0, 31))).toBeNull();
+  });
+  it("is refused when it's further ahead or none at all: once in use, every run until then would do nothing", () => {
+    for (const m of ["2027-02", "2072-01", "2027-13", "2027-00", "2027-1", "world-2027-01"]) expect(notAMonth(m, dec25), m).not.toBeNull();
+  });
+  it("is gone on with by the daily runs when it was begun ahead and isn't finished, also after the 1st", async () => {
+    const files: Record<string, unknown> = { "current.json": { version: 1, month: "2026-12", cover: {}, houses: {} }, "2027-01/build.json": { done: {} } };
+    const store = { get: async (p: string) => (files[p] ? new TextEncoder().encode(JSON.stringify(files[p])) : null) };
+    expect([await monthAhead(dec25, store), await monthAhead(Date.UTC(2027, 0, 5), store)]).toEqual(["2027-01", "2027-01"]);
+    files["current.json"] = { version: 1, month: "2027-01", cover: {}, houses: {} };
+    expect([await monthAhead(dec25, store), await monthAhead(Date.UTC(2027, 0, 20), store)]).toEqual([null, null]);
   });
 });

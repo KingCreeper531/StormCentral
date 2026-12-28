@@ -30,7 +30,9 @@ describe("website file versions", () => {
     expect(html.match(/<(?:link rel="(?:stylesheet|preconnect|preload|dns-prefetch)"|script|img|iframe|source|video)[^>]*(?:href|src|srcset|poster)="https?:[^"]*"/g)).toBeNull();
     // The preloaded font is the very address the styles ask for, or it would be loaded twice.
     const font = html.match(/rel="preload" href="([^"]+)" as="font"/)?.[1];
-    expect(readFileSync(path.join(path.dirname(page), "styles.css"), "utf8")).toContain(`url("${font}")`);
+    // (The page for when our server is down is one file, without the site's styles or font.)
+    if (path.basename(page) === "lifeboat.html") expect(font).toBeUndefined();
+    else expect(readFileSync(path.join(path.dirname(page), "styles.css"), "utf8")).toContain(`url("${font}")`);
   });
 
   it("answers an unknown address with a 404, so that no file name ever gets the home page", () => {

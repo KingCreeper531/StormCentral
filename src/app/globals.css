@@ -185,14 +185,14 @@
   --safe-l: env(safe-area-inset-left, 0px);
 }
 
-@media (max-width: 767px) {
+@media (width < 48rem) {
   :root {
     --topbar-h: calc(52px + env(safe-area-inset-top, 0px));
     --tabbar-h: calc(60px + max(4px, env(safe-area-inset-bottom, 0px)));
   }
 }
 /* A phone on its side that is still under 768 px wide. */
-@media (max-width: 767px) and (max-height: 420px) {
+@media (width < 48rem) and (max-height: 420px) {
   :root {
     --topbar-h: calc(48px + env(safe-area-inset-top, 0px));
     --tabbar-h: calc(48px + max(4px, env(safe-area-inset-bottom, 0px)));
@@ -203,7 +203,7 @@
     --place-h: 48px;
   }
 }
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   :root:has([data-rail]) {
     --rail-w: calc(84px + env(safe-area-inset-left, 0px));
     --safe-l: 0px;
@@ -213,12 +213,12 @@
   }
 }
 /* The rail without its labels: the same heights as the `rail-short` variant. */
-@media (min-width: 768px) and (max-height: 551px), (min-width: 768px) and (pointer: coarse) and (max-height: 617px) {
+@media (min-width: 48rem) and (max-height: 551px), (min-width: 48rem) and (pointer: coarse) and (max-height: 617px) {
   :root:has([data-rail]) {
     --rail-w: calc(60px + env(safe-area-inset-left, 0px));
   }
 }
-@media (min-width: 768px) and (max-height: 605px), (min-width: 768px) and (pointer: coarse) and (max-height: 671px) {
+@media (min-width: 48rem) and (max-height: 605px), (min-width: 48rem) and (pointer: coarse) and (max-height: 671px) {
   :root:has([data-rail="6"]) {
     --rail-w: calc(60px + env(safe-area-inset-left, 0px));
   }
@@ -503,11 +503,30 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   :is(header, nav)[data-chrome] svg {
     color: inherit !important;
   }
+  /* The browser puts a ground behind words. A large number's is taller than its row, and lay over the line under it. */
+  .display-num {
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
   /* The map keeps its colours, so its words and signs do too, and so do the colour keys and swatches that explain it. */
   .maplibregl-marker,
   [aria-hidden][style*="background"],
-  [aria-hidden] > [style*="background"] {
+  [aria-hidden] > [style*="background"],
+  [aria-pressed][style*="background"] {
     forced-color-adjust: none;
+  }
+  /* A second warning's row, or major flooding's: its orange or red is gone, so its frame is thicker than its neighbours'. */
+  [data-warning-line]:is(.bg-warn-2, .bg-urgent-2) {
+    border: 3px solid CanvasText;
+  }
+  /* A pressed button or the picked row of a list is told by its ground and its border's colour, and both are gone. The focus ring wins over this. */
+  :where([aria-pressed="true"], [aria-current="true"]) {
+    outline: 2px solid CanvasText;
+    outline-offset: -4px;
+  }
+  /* A colour to draw with: around it, not on it. */
+  :where([aria-pressed="true"][style*="background"]) {
+    outline-offset: 0;
   }
 }
 
@@ -597,10 +616,26 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   border-radius: var(--radius-panel);
 }
 
+/* Clear of a phone's camera, held sideways. */
+@utility safe-x {
+  padding-right: env(safe-area-inset-right);
+  padding-left: var(--safe-l);
+}
+
+/* The same for a page that runs to both edges: the strips beside it are the frame's, as those of the bars are. */
+@utility safe-sides {
+  border: 0 solid var(--color-frame);
+  border-right-width: env(safe-area-inset-right);
+  border-left-width: var(--safe-l);
+  @media (forced-colors: active) {
+    border-color: Canvas;
+  }
+}
+
 /* Small caption label (sentence case — no letter-spaced uppercase). */
 @utility label {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--color-ink-3);
 }
 
@@ -980,7 +1015,7 @@ html[data-opening] [data-place-name="header"]::before {
   right: max(1rem, env(safe-area-inset-right));
   left: max(1rem, var(--safe-l));
 }
-@media (min-width: 640px) {
+@media (min-width: 40rem) {
   .still-boxes {
     top: calc(var(--topbar-h) + 24px);
     right: max(1.5rem, env(safe-area-inset-right));
@@ -1054,4 +1089,13 @@ html:is([data-opening="severe"], [data-opening="professional"]) main::after {
   background: var(--color-surface-2);
   white-space: nowrap;
   animation: air-in 0.3s var(--opening-words-in, 1.5s) both;
+}
+/* Once it takes long, what that may mean (MapLoading has it in the same place). */
+html:is([data-opening="severe"], [data-opening="professional"]) main::before {
+  @apply label;
+  content: var(--opening-slow);
+  position: absolute;
+  inset: calc(50% + 1.5rem) 1rem auto;
+  text-align: center;
+  animation: air-in 0.3s var(--opening-slow-in, 8s) both;
 }

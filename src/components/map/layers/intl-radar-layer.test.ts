@@ -30,7 +30,7 @@ vi.mock("../map-view", () => ({ mapAlive: () => true, SLOTS: { heat: "heat" }, u
 vi.mock("@/hooks/use-safe-colors", () => ({ useCanRecolor: () => true }));
 vi.mock("@/lib/radar/recolor-client", () => ({ paintedFrames: (f: object[]) => f }));
 const listed = vi.hoisted(() => ({ times: [] as string[] }));
-vi.mock("@/hooks/queries", () => ({ useIntlTimes: (ids: string[]) => ids.map(() => ({ data: listed.times.length ? { times: listed.times } : undefined })) }));
+vi.mock("@/hooks/radar-queries", () => ({ useIntlTimes: (ids: string[]) => ids.map(() => ({ data: listed.times.length ? { times: listed.times } : undefined })) }));
 const MAP = vi.hoisted(() => ({ map: {} }));
 
 const frame = (min: number): RadarFrame => ({ id: `f${min}`, time: min * 60_000, tileUrl: "", maxzoom: 9 });

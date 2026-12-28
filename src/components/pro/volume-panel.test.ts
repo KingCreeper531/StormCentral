@@ -103,8 +103,8 @@ describe("the 3D view's panel", () => {
     const query = ask("vol3d-surfaces");
     await vi.waitFor(() => expect(query.state.status).toBe("success"));
     const html = page({ view: "surfaces" });
-    expect(html).toMatch(/aria-label="3D radar reflectivity surfaces from KGLD[^"]*Highest echo shown: [\d,.]+ (ft|kft|km)[^"]*Top of the 50 dBZ core: /);
-    expect(html).toContain('aria-valuetext="30 dBZ"');
+    expect(html).toMatch(/aria-label="3D radar reflectivity surfaces from KGLD[^"]*Highest echo shown: [\d,.]+\s(ft|kft|km)[^"]*Top of the 50 dBZ core: /);
+    expect(html).toContain('aria-valuetext="30\u00a0dBZ"');
   });
 
   it("says it's loading until the points are there", async () => {

@@ -2,12 +2,15 @@
 
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { knownAlerts, onNewAlert, qk, riversQuery, useSession, waterTempsQuery } from "@/hooks/queries";
+import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
+import { onNewAlert } from "@/hooks/new-alerts";
+import { waterTempsQuery } from "@/hooks/later-queries";
 import { isExample } from "@/lib/first-visit";
-import { measuredFrom } from "@/lib/geo";
+import { measuredFrom } from "@/lib/measured-from";
 import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
-import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
+import { fetchAirQuality, type Forecast } from "@/lib/api/open-meteo";
+import { fetchNowcast } from "@/lib/api/open-meteo-more";
 import type { AlertsResponse } from "@/lib/api/types";
 import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
 import { waterHere } from "@/lib/water-here";
@@ -21,12 +24,13 @@ import { translator, type Lang } from "@/lib/i18n/core";
 import { useLang } from "@/lib/i18n/use-t";
 import type { StormEtaResponse } from "@/lib/storm-eta";
 import { nativeAlerts, nativeAlertsAvailable } from "@/lib/native/storm-alerts";
-import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
-import { PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
+import { askIfNeverAsked, nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
+import { announcePermission, PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
 import { toldHere } from "@/lib/push/told-here";
 import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
+import { withDayChances } from "@/lib/day-chance";
 import { storedForecast } from "@/lib/stored-forecast";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
@@ -48,7 +52,7 @@ const KV_PREFIX = "stormcentral:alerts:kv:";
 /** Engine state shared with the Android background runner, so a warning isn't announced twice. */
 const SHARED_KV_KEYS = [...TOLD_KEYS, ALARM_KEY, "fired-rules", "lightning-at", "seen-reports", "briefing-day", "rain-notified", "rain-checked", "storms-seen", "activity-since"];
 /** Checks the Android app may run natively (StormAlerts status().features); the page runs any it lacks while open. */
-type NativeFeature = "warnings" | "lightning" | "spotter" | "briefing" | "rain" | "storms" | "activity";
+type NativeFeature = "canada" | "warnings" | "lightning" | "spotter" | "briefing" | "rain" | "storms" | "activity";
 const LEGACY_NATIVE: NativeFeature[] = ["warnings", "lightning", "spotter", "briefing"];
 
 /** The engine's view of the stores: saved places plus (optionally) the selected location. */
@@ -80,7 +84,7 @@ export function useWatchConfig(): WatchConfig | null {
     // Of the example's place (lib/first-visit) only those are told who were before: by the page, the phone and our server, which all go by this.
     const example = isExample(location);
     const usesCurrent = (!example || exampleWatched) && (settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID));
-    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon, ...(example && { example }) }, ...places] : places;
+    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon, ...(location.country && { country: location.country }), ...(example && { example }) }, ...places] : places;
     return {
       settings,
       // The selected location is watched only when asked (lib/alerting/watch); custom alerts may still use it.
@@ -100,10 +104,14 @@ export function useWatchConfig(): WatchConfig | null {
   }, [hydrated, places, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
 }
 
+/** The forecast with its days as Daily has them now, also when it came without the code that works them out (lib/api/open-meteo). */
+const withDaysNow = <F extends Forecast>(f: F): F => withDayChances(f, null, trueNow());
+
 /** The widget snapshot for the selected location from whatever the app has loaded, with today's highlight. */
 export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", lang: Lang = "en") {
   const now = trueNow();
-  const f = qc.getQueryData<Forecast>(qk.forecast(loc)) ?? null;
+  const loaded = qc.getQueryData<Forecast>(qk.forecast(loc));
+  const f = loaded ? withDaysNow(loaded) : null;
   const local = knownAlerts(qc, loc).here;
   const climate = qc.getQueryData<ClimateResponse>(qk.climate(loc)) ?? null;
   const notes = qc.getQueryData<ForecasterNotesResponse>(qk.forecasterNotes(loc)) ?? null;
@@ -115,33 +123,40 @@ export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", 
 /** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */
 function loadedForecast(qc: QueryClient, loc: AppLocation) {
   const f = qc.getQueryData<Forecast>(qk.forecast(loc));
-  return f ? storedForecast(loc, f, trueNow()) : null;
+  return f ? storedForecast(loc, withDaysNow(f), trueNow()) : null;
 }
 
 /** Each place's list of warnings, and when it got here. */
 const lists = new Map<string, { data: AlertsResponse; dataUpdatedAt: number }>();
 const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
-/** By the time of whoever warns there. The national list standing in lacks what has no outline, Canada's can be cut short, and a message that can't be read may be the one looked for: by those, no notification is taken down. */
+/** When a place's list last changed, by the time of whoever warns there: words from before a notification don't take its place. */
+const changedAt = ({ lat, lon }: { lat: number; lon: number }) => Date.parse(lists.get(pointOf(lat, lon))?.data.listChanged ?? "");
+
+/** The same to take one down by. The national list standing in lacks what has no outline, Canada's can be cut short, and a message that can't be read may be the one looked for: by those, no notification is taken down. */
 function listAt({ lat, lon }: { lat: number; lon: number }): number {
   const list = lists.get(pointOf(lat, lon))?.data;
-  return list && !list.partial && !list.unread ? Date.parse(list.listChanged ?? "") : NaN;
+  return list && !list.partial && !list.unread ? changedAt({ lat, lon }) : NaN;
+}
+
+/** A place's list, from whoever warns there. */
+async function askWarned(lat: number, lon: number): Promise<AlertsResponse> {
+  const point = pointOf(lat, lon);
+  const answer = await placeAlerts(point, { lat, lon }, canadaLangOf(useAlertsStore.getState().settings.canadaLang, deviceLangs()), trueNow);
+  // As on the page, never an older list than the one before: it would turn an emergency back into a warning.
+  const now = Date.now();
+  const data = newest(answer, lists.get(point), now);
+  lists.set(point, { data, dataUpdatedAt: now });
+  return data;
 }
 
 export const pageIO: EngineIO = {
   now: trueNow,
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
-  fetchAlerts: async (lat, lon) => {
-    const point = pointOf(lat, lon);
-    const answer = await placeAlerts(point, { lat, lon }, canadaLangOf(useAlertsStore.getState().settings.canadaLang, deviceLangs()), trueNow);
-    // As on the page, never an older list than the one before: it would turn an emergency back into a warning.
-    const now = Date.now();
-    const data = newest(answer, lists.get(point), now);
-    lists.set(point, { data, dataUpdatedAt: now });
-    return data.alerts;
-  },
+  fetchAlerts: async (lat, lon) => (await askWarned(lat, lon)).alerts,
+  fetchWarned: askWarned,
   // As the page loads it, so a briefing says the same high as the page.
-  fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", ""),
+  fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
   kvGet: (key) => {
     try {
@@ -157,9 +172,9 @@ export const pageIO: EngineIO = {
       /* storage full or blocked: worst case a notification repeats */
     }
   },
-  notify: (n) => showWebNotification(n),
+  notify: (n) => showWebNotification(n, n.silent),
   turn: (tell) => toldHere(pageIO, tell),
-  replace: (id, n, place) => replaceWebNotification(id, n, ownTime(listAt(place))),
+  replace: (id, n, place) => replaceWebNotification(id, n, place ? ownTime((n ? changedAt : listAt)(place)) : Infinity),
   listAt,
 };
 
@@ -279,7 +294,9 @@ export function AlertChecks() {
   useEffect(() => {
     if (!isNativeApp() || !cfg) return;
     const t = setTimeout(() => {
-      void syncRunner(cfg, buildWidget(qc, location, unit, cfg.lang ?? "en"), loadedForecast(qc, location))
+      // Android's own checks can't tell which languages the page goes by.
+      const settings = { ...cfg.settings, canadaLang: canadaLangOf(cfg.settings.canadaLang, deviceLangs()) };
+      void syncRunner({ ...cfg, settings }, buildWidget(qc, location, unit, cfg.lang ?? "en"), loadedForecast(qc, location))
         .catch(() => {})
         // Native notifications (0.4.3+): reschedule and check with the new settings.
         .then(() => (nativeAlertsAvailable() ? nativeAlerts.sync() : undefined))
@@ -332,6 +349,13 @@ export function AlertChecks() {
     () => false,
   );
   const allowed = useNotificationsAllowed(native);
+  // Only by how the switch stood when the app opened: whoever turns it on now is asked by the settings.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!cfg || opened.current) return;
+    opened.current = true;
+    if (native && enabled) void askIfNeverAsked().then((asked) => asked && announcePermission(), () => {});
+  }, [cfg, native, enabled]);
   // Android with native notifications: Android checks everything but custom alerts, open or closed.
   const nativeChecks = useSyncExternalStore(
     () => () => {},
@@ -339,19 +363,20 @@ export function AlertChecks() {
     () => false,
   );
   // Which checks this Android build does natively (older builds: the original four).
-  const [nativeFeatures, setNativeFeatures] = useState<NativeFeature[]>(LEGACY_NATIVE);
+  const [nativeFeatures, setNativeFeatures] = useState<NativeFeature[] | null>(null);
   useEffect(() => {
     if (!nativeChecks) return;
     let live = true;
     void nativeAlerts
       .status()
-      .then((s) => live && Array.isArray(s.features) && setNativeFeatures(s.features as NativeFeature[]))
-      .catch(() => {});
+      .then((s) => live && setNativeFeatures(Array.isArray(s.features) ? (s.features as NativeFeature[]) : LEGACY_NATIVE))
+      .catch(() => live && setNativeFeatures(LEGACY_NATIVE));
     return () => {
       live = false;
     };
   }, [nativeChecks]);
-  const nativeKey = nativeChecks ? nativeFeatures.join(",") : "";
+  // Null until it has said so: the page mustn't tell what Android tells too.
+  const nativeKey = nativeChecks ? (nativeFeatures?.join(",") ?? null) : "";
 
   // A round whose settings changed runs right away: an extra switched on is told within seconds, not on its next turn.
   const rounds = useRef<{ run: Record<Round, () => void>; by: Record<Round, string> | null } | null>(null);
@@ -373,7 +398,7 @@ export function AlertChecks() {
   // Starts as soon as both the setting and the permission are on (the
   // permission prompt usually answers after the switch is flipped).
   useEffect(() => {
-    if (!enabled || !allowed) return;
+    if (!enabled || !allowed || nativeKey == null) return;
     let stopped = false;
     let release: (() => void) | null = null;
     const timers: ReturnType<typeof setInterval>[] = [];

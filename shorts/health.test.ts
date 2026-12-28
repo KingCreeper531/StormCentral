@@ -154,6 +154,21 @@ describe("health check", () => {
     }
   });
 
+  it("tells of a database that isn't backed up, and fails once backups that were set up stop coming", async () => {
+    const at = async (env: Record<string, string>, artifacts: unknown, status = 200) => {
+      const f = async (url: string | URL | Request) => (String(url).includes("/artifacts?") ? Response.json(artifacts, { status }) : Response.json({ ok: true }));
+      return (await runChecks({ GITHUB_TOKEN: "t", GITHUB_REPOSITORY: "o/r", ...env }, f as typeof fetch, NOW)).find((c) => c.name === "Database backup")!;
+    };
+    const days = (n: number, expired = false) => ({ created_at: new Date(NOW - n * 86_400_000).toISOString(), expired });
+    const set = { BACKUP_SET: "true" };
+    expect(await at({ BACKUP_SET: "false" }, {})).toMatchObject({ level: "warn", detail: expect.stringMatching(/^NOT BACKED UP/) });
+    expect(await at(set, { artifacts: [days(4), days(0.25)] })).toEqual({ name: "Database backup", level: "ok", detail: "The newest is 6 hours old." });
+    expect(await at(set, { artifacts: [days(2.9)] })).toMatchObject({ level: "ok" });
+    expect(await at(set, { artifacts: [days(4.5), days(1, true)] })).toMatchObject({ level: "problem", detail: expect.stringContaining("No backup for 4 days") });
+    expect(await at(set, { artifacts: [] })).toMatchObject({ level: "problem", detail: expect.stringContaining("There is no backup") });
+    expect(await at(set, {}, 502)).toMatchObject({ level: "warn" });
+  });
+
   it("fails when the warnings for closed phones are late, refused or missed", async () => {
     const push = { state: "on", age: 3, missed: 0, delay: { count: 120, half: 12, most: 41 } } as const;
     expect(pushCheck(push)).toMatchObject({ level: "ok", detail: expect.stringMatching(/120 new warnings.*within 12 seconds, 9 of 10 within 41/) });

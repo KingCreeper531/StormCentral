@@ -107,15 +107,18 @@ const SAME_KM = 15;
 
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
+/** Whether a town on the map is the place on air. */
+export const samePlace = (p: LatLon & { name: string }, place: (LatLon & { name: string }) | null): boolean => !!place && plain(p.name) === plain(place.name) && haversineKm(p, place) < SAME_KM;
+
 /** The towns to name, the place on air among them, and which are the leading warning's own. */
 export function townsToName({ place, towns, named, area, small }: Pick<MarksInput, "place" | "towns" | "named" | "area" | "small">): (PathPlace & { main: boolean })[] {
   const said = new Set(named.map(plain));
-  const isPlace = (p: PathPlace) => !!place && plain(p.name) === plain(place.name) && haversineKm(p, place) < SAME_KM;
+  const isPlace = (p: PathPlace) => samePlace(p, place);
   const own = (p: PathPlace) => !!area && said.has(plain(p.name)) && (geometryContains(area, p) || distanceToGeometryKm(area, p) < SAME_KM);
   const here = towns.find(isPlace);
   const main = towns.filter((p) => p !== here && own(p)).sort((a, b) => a.size - b.size).slice(0, place ? MAX_MAIN - 1 : MAX_MAIN);
   const large = new Set([...(here ? [here] : []), ...main]);
-  const rest = small ? towns.filter((p) => !large.has(p) && !(place && plain(p.name) === plain(place.name) && haversineKm(p, place) < SAME_KM)) : [];
+  const rest = small ? towns.filter((p) => !large.has(p) && !isPlace(p)) : [];
   // The place comes first of all, also where the map has no town of that name.
   return [...(place ? [{ ...(here ?? place), size: -1, main: true }] : []), ...main.map((p) => ({ ...p, main: true })), ...rest.map((p) => ({ ...p, main: false }))];
 }

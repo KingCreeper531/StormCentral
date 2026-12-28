@@ -2,7 +2,7 @@
 
 import { LocateFixed, MapPin, Search, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
-import { useGeolocate } from "@/hooks/use-geolocate";
+import { TYPE_ON_LINUX, useGeolocate } from "@/hooks/use-geolocate";
 import { useQuestionRoom } from "@/hooks/use-question-room";
 import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
@@ -47,9 +47,11 @@ export function PlaceQuestion() {
     ? t("Finding your location…")
     : denied
       ? t("Location is off for Storm Central. Type your town instead, or allow it in your settings.")
-      : error
-        ? t("Your location couldn't be found. Type your town instead.")
-        : "";
+      : error === TYPE_ON_LINUX
+        ? t(error)
+        : error
+          ? t("Your location couldn't be found. Type your town instead.")
+          : "";
   const room = useQuestionRoom(box, foot, `${t.lang} ${place} ${said} ${saved.length}`);
   const bar = room?.as === "bar";
   useLayoutEffect(() => () => void setTimeout(toPlace, FOCUS_MS), []);
@@ -122,7 +124,7 @@ export function PlaceQuestion() {
             <ul className="mt-1.5 flex flex-wrap gap-2">
               {saved.slice(0, SAVED).map((p) => (
                 <li key={p.id}>
-                  <Button size="sm" className="h-auto min-h-8 whitespace-normal" onClick={() => setLocation({ lat: p.lat, lon: p.lon, name: p.name, source: "search" })}>
+                  <Button size="sm" className="h-auto min-h-8 whitespace-normal" onClick={() => setLocation({ lat: p.lat, lon: p.lon, name: p.name, country: p.country, source: "search" })}>
                     <MapPin className="size-4 shrink-0" aria-hidden />
                     {p.name}
                   </Button>

@@ -264,7 +264,7 @@ export const SETTINGS: Record<string, string> = {
 
   // sync-panel.tsx, lib/sync/client.ts
   "Sync settings": "Sincronizar ajustes",
-  "Between your computer, phone and the web, through your account": "Entre tu ordenador, tu teléfono y la web, a través de tu cuenta",
+  "Between your computer, phone and the web, through your account": "Entre tu computadora, tu teléfono y la web, a través de tu cuenta",
   "Sync settings on this device": "Sincronizar los ajustes en este dispositivo",
   "Your account already has settings from another device. Which should this device use?": "Tu cuenta ya tiene ajustes de otro dispositivo. ¿Cuáles debe usar este?",
   "The account's settings": "Los de la cuenta",

@@ -271,7 +271,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
           const words = `${when}${why ? ":" : ","} ${what}`;
           return (
             <span key={p.kind} className="absolute truncate text-ink-2" style={{ left: pc(p.x0), width: pc(room), top: u(g.name) }}>
-              <span className="font-semibold text-ink" style={small(when, 1.07)}>{size === "row" && !fits(words) ? (why ? what : t(SLIM[p.kind][0]!)) : when}</span>
+              <span className="font-semibold text-ink" style={small(when, 1.07)}>{size === "row" && !fits(words) ? (why ? what : (SLIM[p.kind].map((n) => t(n)).find(fits) ?? t(SLIM[p.kind].at(-1)!))) : when}</span>
               {size === "phone" ? <span className="block truncate" style={small(what)}>{what}</span> : fits(words) && words.slice(when.length)}
               {size === "wide" && p.kind === "scans" && loading && fits(`${words}   ${loading}`) && <span className="ml-3 tabular">{loading}</span>}
             </span>
@@ -471,7 +471,7 @@ export function PhoneTimeBar({
   more,
   onMore,
   row = false,
-}: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; more: boolean; onMore: (open: boolean) => void; row?: boolean }) {
+}: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; more: boolean; /** With the button that was pressed, which stays the last thing in the bar. */ onMore: (open: boolean, button: HTMLElement) => void; row?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
   // With no frame there's nothing it could be the source of. While our own map is up, the line on the map says whose it is.
@@ -504,7 +504,7 @@ export function PhoneTimeBar({
     );
   }
   const toggle = (
-    <button type="button" aria-expanded={more} onClick={() => onMore(!more)} className={cn(GHOST, "px-[calc(9*var(--u))]")}>
+    <button type="button" aria-expanded={more} onClick={(e) => onMore(!more, e.currentTarget)} className={cn(GHOST, "px-[calc(9*var(--u))]")}>
       {more ? t("Less") : t("More")}
     </button>
   );

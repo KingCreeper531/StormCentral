@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { ErrorNote } from "./misc";
+import { neverLoaded } from "./never-loaded";
 
 /** What these need of a query. */
 export interface FailedQuery {
@@ -19,12 +20,6 @@ export interface FailedQuery {
   fetchStatus: "fetching" | "paused" | "idle";
   refetch: () => unknown;
 }
-
-/**
- * Nothing to show, and it isn't the first try any more (or there's no connection to try with). A new try clears the
- * error while it runs; going back to an empty page meanwhile would take the button away from under a finger.
- */
-export const neverLoaded = (q: Pick<FailedQuery, "data" | "errorUpdateCount" | "fetchStatus">) => q.data == null && (q.errorUpdateCount > 0 || q.fetchStatus === "paused");
 
 /** The first load gets this long before the page says something. */
 const PATIENCE_MS = 4_000;

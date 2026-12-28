@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { qk } from "@/hooks/queries";
+import { HttpError } from "@/lib/api/http-error";
 import type { WeatherAlert } from "@/lib/api/types";
 import { DEFAULT_LOCATION } from "@/store/app-store";
 import { preloadPart } from "@/hooks/use-part";
@@ -106,7 +107,7 @@ describe("the red warning's bar", () => {
       const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(screen)));
       return /Warnings as of [^,]+, the weather service isn(?:'|&#x27;)t answering|We can(?:'|&#x27;)t check warnings right now/.exec(html)?.[0].replace("&#x27;", "'") ?? null;
     };
-    const refused = new Error("403");
+    const refused = new HttpError("403", 403);
     for (const screen of [RedBar, Daily, AlertBanner]) {
       expect(shows(1, refused, screen)).toBeNull();
       expect(shows(3, null, screen)).toBeNull();

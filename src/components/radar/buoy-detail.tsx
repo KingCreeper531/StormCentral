@@ -7,7 +7,8 @@ import { ndbcStationUrl } from "@/lib/feeds/buoys-parse";
 import type { Buoy } from "@/lib/feeds/buoys";
 import { bearingDeg, compassPoint, haversineKm, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { formatWaveHeight, waveRgb } from "@/lib/marine";
+import { waveRgb } from "@/lib/marine";
+import { formatWaveHeight } from "@/lib/marine-legend";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
@@ -70,7 +71,7 @@ export function BuoyDetail({
       )}
       {hideTitle && <p className="text-xs text-ink-3 tabular">{sub}</p>}
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+      <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         {b.waveHeight != null && <Fact label={t("Wave height")}>{formatWaveHeight(b.waveHeight, fmt.units.height)}</Fact>}
         {b.dominantPeriod != null && <Fact label={t("Dominant period")}>{t("{n} s", { n: b.dominantPeriod })}</Fact>}
         {b.waveDir != null && (
@@ -83,7 +84,7 @@ export function BuoyDetail({
         {b.waterTemp != null && <Fact label={t("Water temperature")}>{fmt.temp(b.waterTemp, true)}</Fact>}
         {b.airTemp != null && <Fact label={t("Air temperature")}>{fmt.temp(b.airTemp, true)}</Fact>}
         {b.pressure != null && <Fact label={t("Pressure")}>{fmt.pressure(b.pressure)}</Fact>}
-        <div className="col-span-2">
+        <div className="col-span-full">
           <Fact label={t("Observed")}>
             {clockIn(timeZone, b.time, t.locale)} <span className="text-sm text-ink-3">{timeAgo(Date.parse(b.time), now, t)}</span>
           </Fact>

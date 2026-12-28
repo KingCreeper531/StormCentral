@@ -4,7 +4,8 @@ import "../i18n/all";
 import { PLACE_CREDITS } from "./credits";
 import { KINDS } from "./format";
 import { MISSING } from "./gaps";
-import { type Gap, type PlaceKind, PLACES_CREDIT, SHOWN_KINDS } from "./places";
+import { type Gap, type PlaceKind, PLACES_CREDIT } from "./places";
+import { SHOWN_KINDS } from "./kinds";
 
 describe("PLACE_CREDITS", () => {
   it("names a source for the people and for every kind of place, with the page its words are from", () => {

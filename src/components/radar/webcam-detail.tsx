@@ -6,7 +6,9 @@ import { useFormat } from "@/hooks/use-format";
 import { bearingDeg, compassPoint, haversineKm, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { WEBCAM_SOURCES, webcamImage, webcamImageAt, type Webcam } from "@/lib/webcams";
+import { type Webcam } from "@/lib/webcams";
+import { WEBCAM_SOURCES } from "@/lib/webcam-sources";
+import { webcamImage, webcamImageAt } from "@/lib/webcam-images";
 import { buttonClass, IconButton } from "../ui/button";
 import { HazardSwatch } from "./alert-list";
 

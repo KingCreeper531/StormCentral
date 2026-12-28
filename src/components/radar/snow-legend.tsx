@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useFormat } from "@/hooks/use-format";
 import { getJson } from "@/lib/api/http";
 import { useT } from "@/lib/i18n/use-t";
-import { parseSnowLegend, snowLegendUrl, snowSource, snowThresholdLabel, type SnowMap, type SnowThreshold } from "@/lib/radar/snow";
+import { snowSource, type SnowMap, type SnowThreshold } from "@/lib/radar/snow";
+import { parseSnowLegend, snowLegendUrl, snowThresholdLabel } from "@/lib/radar/snow-legend";
 import { cn } from "@/lib/utils";
 
 const DAY: Record<Exclude<SnowMap, "off" | "depth">, number> = { day1: 1, day2: 2, day3: 3 };

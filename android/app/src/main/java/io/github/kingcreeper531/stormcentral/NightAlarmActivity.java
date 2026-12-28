@@ -92,7 +92,7 @@ public final class NightAlarmActivity extends Activity {
         } else {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         }
-        es = Lang.spanish(this);
+        es = Lang.spanish(AlertsWorker.readConfig(this));
         build();
         take(getIntent());
     }

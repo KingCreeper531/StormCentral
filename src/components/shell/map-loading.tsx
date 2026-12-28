@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from "react";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
-import { wordsIn, WORDS_AFTER_MS } from "@/lib/loading-words";
+import { SLOW_AFTER_MS, SLOW_WORDS, wordsIn, WORDS_AFTER_MS } from "@/lib/loading-words";
 import { cn } from "@/lib/utils";
 import { CheckLine, OpeningLead } from "../opening";
 import { SHORT_QUERY, useColumnWidth, useLowColumn } from "../radar/column-size";
@@ -15,15 +15,17 @@ import { wordsLeft } from "./use-shown-mode";
 export function MapLoading() {
   const t = useT();
   // On opening, the words the head's script has written already, in its language: ours come seconds later on a slow line, and it would say it in English in between.
-  const [said] = useState(() => {
-    const words = typeof document !== "undefined" && document.documentElement.dataset.opening && document.documentElement.style.getPropertyValue("--opening-words");
-    return words ? words.trim().replace(/^"|"$/g, "") : null;
+  const [{ said, slow, wait }] = useState(() => {
+    if (typeof document === "undefined") return { wait: WORDS_AFTER_MS };
+    const { dataset, style } = document.documentElement;
+    const words = (name: string) => dataset.opening && style.getPropertyValue(name).trim().slice(1, -1);
+    return { said: words("--opening-words"), slow: words("--opening-slow"), wait: wordsLeft(performance.now()) ?? wordsIn(!!dataset.opening, performance.now()) };
   });
-  const [wait] = useState(() => (typeof document === "undefined" ? WORDS_AFTER_MS : wordsLeft(performance.now()) ?? wordsIn(!!document.documentElement.dataset.opening, performance.now())));
   return (
     <div className="absolute inset-0 grid place-items-center bg-[var(--map-ground,var(--color-canvas))]">
       {/* The head's script has said so already: these take their place. */}
-      <p className={cn("label rounded-md bg-surface-2 px-2.5 py-1.5", wait > 0 && "animate-[air-in_0.3s_both]")} style={{ animationDelay: `${wait}ms` }}>{said ?? t("Loading map")}</p>
+      <p className={cn("label rounded-md bg-surface-2 px-2.5 py-1.5", wait > 0 && "animate-[air-in_0.3s_both]")} style={{ animationDelay: `${wait}ms` }}>{said || t("Loading map")}</p>
+      <p className="label absolute inset-x-4 top-[calc(50%+1.5rem)] animate-[air-in_0.3s_both] text-center text-pretty" style={{ animationDelay: `${wait + SLOW_AFTER_MS}ms` }}>{slow || t(SLOW_WORDS)}</p>
     </div>
   );
 }

@@ -70,3 +70,30 @@ describe("a tile that the map and the picture before it both want", () => {
     expect((await b).byteLength).toBe(2);
   });
 });
+
+describe("whether there's a map to be had at all", () => {
+  const four = async (end: "come" | "fail") => {
+    const all = [0, 1, 2, 3].map((x) => own.ownTile(`own-map://map/6/${x}/25`, new AbortController().signal).catch(() => {}));
+    gets.forEach((g) => g[end]());
+    await Promise.all(all);
+  };
+
+  it("is no for the next map too once four tiles have failed and none came, until one does", async () => {
+    expect(own.ownMapGone()).toBe(false);
+    await four("fail");
+    expect(own.ownMapGone()).toBe(true);
+    const there = own.ownMapThere(new AbortController().signal);
+    gets.at(-1)!.come();
+    expect(await there).toBe(true);
+    expect(own.ownMapGone()).toBe(false);
+  });
+
+  it("stays yes when one has come and others fail", async () => {
+    const first = byPicture();
+    gets[0]!.come();
+    await first;
+    gets = [];
+    await four("fail");
+    expect(own.ownMapGone()).toBe(false);
+  });
+});

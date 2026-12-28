@@ -28,7 +28,7 @@ export function RedWarning() {
   }, [qc]);
   useEffect(() => {
     if (!failed) return;
-    return askAgain(retry, 5000);
+    return askAgain(retry, true);
   }, [failed, retry]);
   return Part && open ? <Part /> : null;
 }

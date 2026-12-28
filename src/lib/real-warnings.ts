@@ -13,6 +13,7 @@ import { slabLevel } from "./warning-advice";
 
 export interface CheckedPlace extends LatLon {
   name: string;
+  country?: string;
   /** The place on the screen; the others are saved ones that are watched. */
   selected: boolean;
 }

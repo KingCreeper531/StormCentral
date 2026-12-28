@@ -11,7 +11,7 @@ import Link from "../ui/link";
 import { fitLabel } from "./fit";
 import { ModeSwitcher } from "./mode-switcher";
 import { RailLabel, railItem } from "./rail-item";
-import { RailUnits } from "./units-toggle";
+import { RailUnits } from "./rail-units";
 import { UserMenu } from "./user-menu";
 
 /**

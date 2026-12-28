@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { haversineKm } from "../geo";
-import { circleRing, cleanShapes, screenBearing, shapesToGeoJSON, simplify, type Shape } from "./shapes";
+import { circleRing, cleanShapes, screenBearing, shapesToGeoJSON, type Shape } from "./shapes";
+import { simplify } from "./simplify";
 
 describe("drawings", () => {
   it("draws circles through their edge point", () => {

@@ -195,7 +195,7 @@ describe("our own place search", () => {
   it("answers the first search for an airport like every later one", async () => {
     const { places } = await placeData();
     for (const q of ["Burlington airport VT", "Columbus airport GA", "Springfield airport", "Denver airport"]) {
-      const search = placeSearch(places);
+      const { search } = placeSearch(places);
       expect(search(q, null), q).toEqual(search(q, null));
     }
   });

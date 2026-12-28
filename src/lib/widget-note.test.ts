@@ -3,7 +3,7 @@ import "./i18n/all";
 import type { Forecast } from "./api/open-meteo";
 import { carryNote, type WidgetSnapshot } from "./alerting/engine";
 import type { ClimateTable } from "./climate";
-import { slotOf } from "./climate";
+import { slotOf } from "./climate-normals";
 import type { ForecasterNotesResponse } from "./feeds/forecaster-notes";
 import { translator } from "./i18n/core";
 import { widgetNote } from "./widget-note";

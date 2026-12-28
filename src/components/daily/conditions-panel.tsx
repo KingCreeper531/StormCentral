@@ -3,6 +3,8 @@
 import { useContext } from "react";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
+import { isCanadianZone, isMexicanZone } from "@/lib/canada";
+import { NO_CHANCE } from "@/lib/day-chance";
 import { compassPoint } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
@@ -11,11 +13,12 @@ import { tendencyAt } from "@/lib/science/pressure";
 import { snowIn } from "@/lib/snow";
 import { cn } from "@/lib/utils";
 import { isLittle, rainToCome } from "@/lib/weather/rain-to-come";
-import { currentHourIndex, dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
+import { currentHourIndex, dayFmtIn } from "@/lib/weather/view";
+import { middayOf, todayIndex } from "@/lib/weather/day-view";
 import { WindCompass } from "../ui/dials";
 import { Fact, FACTS, Unit } from "./chapter";
 import { Doubt } from "./doubt";
-import { SECTION_TITLE } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 
 /** WHO / EPA UV index categories with their standard colours (data colouring). */
 const UV_SCALE: { max: number; label: string; color: string }[] = [
@@ -68,6 +71,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const ai = air ? air.hourly.time.findIndex((s) => s * 1000 > now - 3_600_000) : -1;
   const aqi = ai >= 0 ? air!.hourly.usAqi[ai] : null;
   const cat = usAqiCategory(aqi);
+  const scale = t(isCanadianZone(f.timezone) || isMexicanZone(f.timezone) ? "US scale, 0 to 500" : "US AQI");
   const longCat = !!cat && cat.label.length > 10;
   const from = c.windDir != null ? t(compassPoint(c.windDir)) : null;
   const peak = peakGust(f, now);
@@ -143,7 +147,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
               cat ? (
                 <>
                   <Swatch color={cat.color} />
-                  {longCat ? `${t(cat.label)}, ${t("US AQI")}` : t("US AQI")}
+                  {longCat ? `${t(cat.label)}, ${scale}` : scale}
                 </>
               ) : (
                 t("No data")
@@ -155,7 +159,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
             label={onlyNext ? t("Precipitation tomorrow") : onlyChance ? t("Chance of precipitation today") : toCome == null ? t("Precipitation today") : frozen ? t("Rain or snow still to come") : t("Rain still to come")}
             value={onlyNext ? `${fmt.precip(later)}${nextSnows ? ` ${t("as water")}` : ""}` : onlyChance ? fmt.percent(chance) : unsaid ? t("{pct} chance", { pct: fmt.percent(chance) }) : snowy ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
             sub={[
-              chance != null && !unsaid && !onlyChance ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
+              chance != null && chance >= NO_CHANCE && !unsaid && !onlyChance ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
               toCome != null && !unsaid && fmt.precip(toCome) !== fmt.precip(total) ? t("{amount} all day", { amount: fmt.precip(total) }) : null,
               onlyNext ? null : tomorrow,
             ]

@@ -1,5 +1,6 @@
 import type { WarningKey } from "../what-came-key";
 import { cached } from "./cache";
+import { withEmergencies } from "./emergencies";
 import { withRealEnds } from "./real-ends";
 import { parsePointWarnings } from "./storm-history-parse";
 import { trueNow } from "./true-time";
@@ -30,7 +31,7 @@ export async function recentWarnings(raw: unknown, now: number): Promise<RecentW
   if (!Array.isArray((raw as { sbws?: unknown } | null)?.sbws)) throw new HttpError("The warnings archive sent something else", 502);
   const listed = parsePointWarnings(raw, now - RECENT_DAYS * DAY, now);
   // One whose real end can't be had fails the list: it may still be in effect. Nobody extends one for days.
-  const warnings = await withRealEnds(listed, (w) => Date.parse(w.expires) < now && now - Date.parse(w.expires) < 2 * DAY);
+  const warnings = await withEmergencies(await withRealEnds(listed, (w) => Date.parse(w.expires) < now && now - Date.parse(w.expires) < 2 * DAY));
   return warnings
     .flatMap((w) => (w.key && Date.parse(w.expires) < now ? [{ name: w.name, issued: w.issued, ended: w.expires, key: w.key }] : []))
     .reverse();

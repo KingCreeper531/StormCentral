@@ -3,8 +3,8 @@
  * (PDS / emergency / observed / destructive) and a severity rank used for
  * sorting and z-ordering polygons.
  */
-import { isPast, trueNow, trueTime } from "./feeds/true-time";
-import { eventLine } from "./alerting/told";
+import { isPast, ownTime, trueNow, trueTime } from "./feeds/true-time";
+import { endsAt, eventLine, NEVER_ENDS, NO_END, floodLevel } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 import { geometryContains, haversineKm, outlinesTouch, type LatLon, type PolygonalGeometry } from "./geo";
@@ -184,7 +184,7 @@ const knownNames = () => (names ??= new Map([...Object.keys(HAZARD_COLORS), "Adm
 
 /**
  * A warning or an emergency by a name nobody here knows ("Dam Break Emergency"): shown as one to act on (`slabLevel` in
- * warning-advice.ts), never as a quiet row. Too red is the better mistake.
+ * warning-advice.ts), never as a quiet row. Too red is the better mistake. On Android `AlertReader.unknownDanger`.
  */
 export const isUnknownDanger = (event: string): boolean => /warning|emergency/i.test(event) && !PRACTICE.test(event) && !knownNames().has(squashed(event));
 
@@ -274,6 +274,7 @@ const BASE_RANK: Record<string, number> = {
   "Flash Flood Warning": 70,
   "Severe Thunderstorm Warning": 65,
   "Hurricane Warning": 80,
+  "Typhoon Warning": 80, // the same storm at Guam, Saipan and west of 180°
   "Storm Surge Warning": 78,
   "Snow Squall Warning": 60,
   "Blizzard Warning": 58,
@@ -297,10 +298,10 @@ const BASE_RANK: Record<string, number> = {
 /** Rank for events without their own: warnings over watches over advisories. */
 const CATEGORY_RANK: Record<AlertCategory, number> = { warning: 32, watch: 24, advisory: 14, statement: 8, marine: 6, discussion: 28 };
 
-export const baseRank = (event: string) => BASE_RANK[event] ?? CATEGORY_RANK[alertCategory(event)];
+/** A river's flood, by floodLevel: the worst first, and a major one before every watch. */
+const FLOOD_RANK = [0, 2, 28] as const;
 
-/** What the weather service gives storm-based warnings as severity, for lists that come without. */
-export const usualSeverity = (event: string): "Extreme" | "Severe" => (event === "Tornado Warning" || event === "Extreme Wind Warning" ? "Extreme" : "Severe");
+export const baseRank = (event: string) => BASE_RANK[event] ?? CATEGORY_RANK[alertCategory(event)];
 
 export const SEVERITY_RANK: Record<string, number> = { Extreme: 30, Severe: 20, Moderate: 10, Minor: 5 };
 
@@ -343,7 +344,7 @@ interface RawAlertFeature {
  * that of the event line too ("TO.W"), and by the older one of weather radios.
  */
 const CODES: Record<string, string> = Object.fromEntries(
-  "TOW,TOR:Tornado Warning;TOA:Tornado Watch;SVW,SVR:Severe Thunderstorm Warning;SVA:Severe Thunderstorm Watch;FFW:Flash Flood Warning;FAW,FLW:Flood Warning;EWW:Extreme Wind Warning;SQW:Snow Squall Warning;MAW,SMW:Special Marine Warning;DSW:Dust Storm Warning;HUW:Hurricane Warning;SSW:Storm Surge Warning;TSW:Tsunami Warning;SPS:Special Weather Statement"
+  "TOW,TOR:Tornado Warning;TOA:Tornado Watch;SVW,SVR:Severe Thunderstorm Warning;SVA:Severe Thunderstorm Watch;FFW:Flash Flood Warning;FAW,FLW:Flood Warning;EWW:Extreme Wind Warning;SQW:Snow Squall Warning;MAW,SMW:Special Marine Warning;DSW:Dust Storm Warning;HUW:Hurricane Warning;TYW:Typhoon Warning;SSW:Storm Surge Warning;TSW:Tsunami Warning;SPS:Special Weather Statement"
     .split(";")
     .flatMap((x) => x.split(":")[0]!.split(",").map((code) => [code, x.split(":")[1]!])),
 );
@@ -403,8 +404,8 @@ const zonesOf = (codes: readonly string[], event: string) =>
 /**
  * A message of the weather service with every field as the rest of the app expects it. What is missing, empty or of
  * another kind comes from whatever else in the message says the same: a warning is shown with what's left. Null only when
- * nothing says what it is. The page, the push and the hazard map all read through this. What it has to answer is in
- * alerting/reader-checks.json.
+ * nothing says what it is. The page, the push and the hazard map all read through this. On Android `AlertReader`; both
+ * are held to the same answers by alerting/reader-checks.json: change them together.
  */
 export function readable(f: unknown): RawAlertFeature | null {
   const raw = fields(f);
@@ -417,9 +418,12 @@ export function readable(f: unknown): RawAlertFeature | null {
   const references = (Array.isArray(p.references) ? p.references : []).map((r) => ({ identifier: text(fields(r).identifier), sent: zoned(fields(r).sent) }));
   // Without either of its own: when it was made, or what it updates.
   const sent = zoned(p.sent) ?? zoned(p.effective) ?? at.begins ?? references.flatMap((r) => r.sent ?? []).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? "";
-  const ends = zoned(p.ends) ?? zoned(params.eventEndingTime?.[0]) ?? at.ends ?? null;
+  const said = zoned(p.ends) ?? zoned(params.eventEndingTime?.[0]) ?? null;
+  // The event line of a hurricane warning says that it has no end. Should an end be sent all the same, it's the message's.
+  const never = NEVER_ENDS.test(event) && NO_END.test(line ?? "");
+  const ends = never ? null : (said ?? at.ends ?? null);
   // An end that is there and can't be read: the time the message runs out isn't it, and nothing says that it's over.
-  const endless = !ends && !!p.ends;
+  const endless = !ends && !never && !!p.ends;
   const codes = texts(fields(p.geocode).UGC);
   const zones = texts(p.affectedZones).filter((z) => /\/zones\/\w+\/\w+$/.test(z));
   const headline = text(p.headline) ?? null;
@@ -437,7 +441,7 @@ export function readable(f: unknown): RawAlertFeature | null {
       sent,
       effective: zoned(p.effective) ?? sent,
       onset: zoned(p.onset) ?? null,
-      expires: endless ? "" : (zoned(p.expires) ?? ends ?? ""),
+      expires: endless ? "" : (zoned(p.expires) ?? said ?? ends ?? ""),
       ends,
       areaDesc: text(p.areaDesc),
       geocode: { UGC: codes.length ? codes : zones.map((z) => z.split("/").pop()!) },
@@ -463,6 +467,56 @@ function hailTag(v: string | undefined): string | undefined {
 }
 /** The wind tag as sent ("60 MPH", "34 knots"), unless it's zero. */
 const windTag = (v: string | undefined) => (v && /[1-9]/.test(v) ? v : undefined);
+
+/**
+ * What can be one: the 1,182 from 1999 to December 2026 in Iowa State University's list were all tornado or flash flood
+ * warnings. Any other alert that has the words speaks of another's ("hit in the tornado emergency yesterday").
+ */
+const CAN_BE = { tornado: /^(?:Tornado (?:Warning|Emergency)|Severe Weather Statement)$/, flood: /^Flash Flood (?:Warning|Statement|Emergency)$/ };
+/** Looked for first, in the text as sent: most have none of it, and the whole country's list is long. */
+const WORDS = /(?:torna[dg]o|flood|an|public)\s+(?:warning\s+)?emergenc|emergency\s+flooding/i;
+const EMERGENCY = /\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\b/g;
+/** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency", "this is no longer a". */
+const NOT_BEFORE = /\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER (?:IN |UNDER )?(?:AN?|THE)|(?:IS|WAS) NOT (?:YET )?(?:AN?|THE)) (?:FLASH )?$/;
+/** And after it: "may be issued". */
+const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW)\b/;
+/** That it's over, said of the emergency itself: right after it, or after its own place, "for Kerr County has expired". Farther on that's said of a watch, of the rain or of another place, and in doubt it stands. */
+const ENDED = /^(?: CANCELL?ED\b|(?: SITUATION)?(?: FOR (?:THE )?(?:(?! THE | - |\b(?:TORNADO|STORM|WARNING|WATCH|ADVISORY|STATEMENT|EMERG|CONTINUE|REMAIN|UNTIL|WHE|RAIN|FLOOD|WATER|(?:BUT|IS|WAS|HAS|WILL)\b))[^\d.:;]){1,120})?,? (?:HAS|WAS|IS)(?: NOW| ALSO| BEEN)* (?:ENDED|EXPIRED|CANCELL?ED|DOWNGRADED|ALLOWED TO EXPIRE|NO LONGER IN EFFECT|OVER(?=$|\.(?!\.)|,| BUT | FOR ))\b)(?!(?:(?!WARNING|WATCH|ADVISORY|STATEMENT).){0,200}\b(?:ONLY|EXCEPT|(?:BUT|AND|IT|EMERGENCY) (?:IT )?(?:STILL )?(?:CONTINUES|REMAINS|(?:IS|HAS BEEN) (?:STILL|EXTENDED|EXPANDED))))/;
+/** "For a flood emergency call 911." But "This is a FLASH FLOOD EMERGENCY, call 911" is one. */
+const ANY = /(?:^|\. )(?:FOR|IN) AN? (?:FLASH )?$/;
+const CALL = /^,? (?:PLEASE )?(?:CALL|DIAL)\b/;
+/** Whether a mention with this before and after it says that there is one. */
+const isOn = (before: string, after: string) => !NOT_BEFORE.test(before) && !NOT_AFTER.test(after) && !ENDED.test(after) && !(ANY.test(before) && CALL.test(after));
+/** A flash flood warning's own words for it, mostly where a dam fails. */
+const PLAIN_EMERGENCY = /\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\b/;
+/** How an office declares one, mostly with the tag. */
+const announced = (kind: string) => new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`);
+const ANNOUNCED = { tornado: announced("TORNADO"), flood: announced("FLASH FLOOD") };
+
+/**
+ * Whether a warning is an emergency. "declared": the NWS's tag says so, or its text or headline announces it, "...FLASH
+ * FLOOD EMERGENCY FOR ROSWELL...", "This is a FLASH FLOOD EMERGENCY for". "named": by its words all the same, for all of
+ * its area or a part, "remains in effect for areas along the Guadalupe River". Both are one, with the sound and the
+ * alarm at night. Only, a declared one is news again after one that was named (NAMED_ONLY in alerting/told.ts).
+ *
+ * In what can be one, any mention counts but those that say it's over or not there yet: one too many is better than one too few. What it has
+ * to answer is in alerting/emergency-checks.json. WarningRules.java has the same for Android.
+ */
+export type Emergency = "declared" | "named" | null;
+export function emergencyIn(event: string, threat: { tornado?: string; flood?: string }, ...says: readonly (string | undefined)[]): { tornado: Emergency; flood: Emergency } {
+  const found: { tornado: Emergency; flood: Emergency } = { tornado: null, flood: null };
+  // The text is sent in lines of 69 letters: any of these can be split over two.
+  const texts = says.flatMap((words) => (words && WORDS.test(words) ? words.toUpperCase().replace(/\s+/g, " ") : []));
+  for (const s of texts) {
+    for (const m of s.matchAll(EMERGENCY)) {
+      const kind = m[1] === "FLOOD" ? "flood" : "tornado";
+      if (CAN_BE[kind].test(event) && isOn(s.slice(0, m.index), s.slice(m.index + m[0].length))) found[kind] = "named";
+    }
+    if (CAN_BE.flood.test(event) && PLAIN_EMERGENCY.test(s)) found.flood = "named";
+  }
+  for (const kind of ["tornado", "flood"] as const) if (threat[kind] === "CATASTROPHIC" || (found[kind] && texts.some((s) => ANNOUNCED[kind].test(s)))) found[kind] = "declared";
+  return found;
+}
 
 /** A warning's impact-based tags (damage threat, tornado detection), however they were sent. */
 export interface ImpactTags {
@@ -501,12 +555,6 @@ function zoneStates(areaDesc: string | undefined, codes: readonly string[] | und
   return [...new Set(codes.map((c) => c.slice(0, 2)))].filter((s) => s in US_STATES);
 }
 
-/** Where an alert is, for a small card: its first county or forecast zone, with the state, which zones come without. */
-export function firstPlace(a: Pick<WeatherAlert, "areaDesc" | "states">): string {
-  const area = a.areaDesc.split(";")[0]!.trim();
-  return a.states?.length ? [area, a.states.join("/")].filter(Boolean).join(", ") : area;
-}
-
 /** One message, read with care; throws when nothing says what it is. */
 export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   const read = readable(f);
@@ -523,18 +571,23 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
   const tstmThreat = first(params, "thunderstormDamageThreat");
   const ffThreat = first(params, "flashFloodDamageThreat");
   const description = p.description ?? "";
-  // The text is sent in lines of 69 letters: any of these can be split over two.
+  const nwsHeadline = first(params, "NWSheadline");
+  const { tornado, flood } = emergencyIn(p.event, { tornado: tornadoThreat, flood: ffThreat }, description, nwsHeadline);
+  const onlyNamed = [...(tornado === "named" ? ["TORNADO EMERGENCY"] : []), ...(flood === "named" ? ["FLASH FLOOD EMERGENCY"] : [])];
   const { tags, bonus } = impactTags({
     event: p.event,
     tornadoThreat,
     tstmThreat,
     ffThreat,
     tornadoDetection,
-    tornadoEmergency: /TORNADO\s+EMERGENCY/i.test(description),
-    ffEmergency: /FLASH\s+FLOOD\s+EMERGENCY/i.test(description),
+    tornadoEmergency: !!tornado,
+    ffEmergency: !!flood,
+    // Can be split over two lines.
     pds: /PARTICULARLY\s+DANGEROUS\s+SITUATION/i.test(description),
   });
-  const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus;
+  // With an outline it's about a storm. For whole counties, "patchy black ice", the weather service puts it below its advisories.
+  const base = p.event === "Special Weather Statement" && !f.geometry ? CATEGORY_RANK.statement : baseRank(p.event);
+  const rank = base + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus + FLOOD_RANK[floodLevel({ event: p.event, description })];
   const vtec = eventLine(params?.VTEC);
   const refs = (p.references ?? []).map((r) => r?.identifier).filter((id): id is string => typeof id === "string" && !!id);
   const firstSent = (p.references ?? [])
@@ -546,7 +599,7 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
   return {
     id: p.id,
     event: p.event,
-    headline: first(params, "NWSheadline") || p.headline || null,
+    headline: nwsHeadline || p.headline || null,
     severity: p.severity ?? "Unknown",
     urgency: p.urgency ?? "Unknown",
     certainty: p.certainty ?? "Unknown",
@@ -567,6 +620,7 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
       damageThreat: tornadoThreat ?? tstmThreat ?? ffThreat,
     },
     tags,
+    ...(onlyNamed.length ? { onlyNamed } : {}),
     color: hazardColor(p.event),
     rank,
     motion: parseEventMotion(first(params, "eventMotionDescription")),
@@ -609,8 +663,9 @@ export function readAlerts(features: readonly unknown[], now = trueNow()): { ale
         if (!/^cancel/i.test(text(p.messageType) ?? "") && !(end && isPast(Date.parse(end), now))) unread.push(f);
         return [];
       }
+      let a: WeatherAlert;
       // A cancellation carries the warning's event and rank but ends it: never show or notify it as one.
-      return read.properties.messageType === "Cancel" || hasEnded(read.properties, now) ? [] : asAlert(read);
+      return read.properties.messageType === "Cancel" || hasEnded((a = asAlert(read)), now) ? [] : a;
     } catch {
       unread.push(f);
       return [];
@@ -625,36 +680,32 @@ export const lacksOutline = (a: Pick<WeatherAlert, "event" | "geometry" | "sourc
 
 export type { RawAlertFeature };
 
-/**
- * Hazard-map polygons to draw next to the storm-based warnings: the kinds the
- * user picked, other countries' only when wanted (all of theirs when no kind is
- * picked beside them), and nothing the warnings feed already has (it carries
- * the full text).
- */
-export function visibleHazards(hazards: readonly WeatherAlert[], warnings: readonly WeatherAlert[], kinds: readonly AlertCategory[], intl: boolean): WeatherAlert[] {
-  const have = new Set(warnings.map((a) => a.id));
-  const want = new Set(kinds);
-  return hazards.filter(
-    (a) => {
-      const foreign = a.source === "eccc" || a.source === "dwd";
-      if (!a.geometry || have.has(a.id) || (foreign && !intl)) return false;
-      return want.has(a.category ?? alertCategory(a.event)) || (foreign && !want.size);
-    },
-  );
-}
-
 /** How long a failed source's last polygons stay on the map. */
 const KEEP_MS = 15 * 60_000;
+/** One without an end that can be read (it's empty then) stays this long at most, and Germany's. */
+const KEEP_GRAVE_MS = 60 * 60_000;
+/**
+ * Whether one from a list this old still stands while its service can't be reached. Longer than the rest: Canada's and
+ * Germany's to take cover for, a tornado or the worst color they have. Not the US's: the country's own list says when
+ * those are over, and has rules of its own for when it can't be had.
+ */
+const staysKept = (a: WeatherAlert, age: number) => {
+  const canada = a.source === "eccc";
+  const grave = (canada || a.source === "dwd") && a.category === "warning" && (a.severity === "Extreme" || a.event === "Tornado Warning");
+  return age < (!grave ? KEEP_MS : canada && (a.ends || a.expires) ? Infinity : KEEP_GRAVE_MS);
+};
 
 /**
  * An answer with a source missing would wipe that source's watches and
  * advisories off the map: keep the ones from the last answer (`before`, loaded
- * at `loadedAt`) that haven't ended, for a while. When the answer says which
+ * at `loadedAt`) that haven't ended, for a while, and those to take cover for longer (`staysKept`): with no word from there,
+ * that such a warning is gone is the worse mistake. `kept` says how old they are. When the answer says which
  * US alerts it lacks (`missing`), exactly those are kept, for as long as they're out.
- * When the server's US list is old itself (`asOf`), it counts as kept since then.
+ * When a list of the server's is old itself (`read`), it counts as kept since then.
  */
 export function keepFailedSources(next: HazardsResponse, before: HazardsResponse | undefined, loadedAt: number, now = Date.now()): HazardsResponse {
-  if (next.asOf) next = { ...next, kept: { nws: next.asOf } };
+  const { read } = next;
+  if (read) next = { ...next, kept: Object.fromEntries(Object.entries(read).map(([source, at]) => [source, ownTime(at)])) };
   if (!next.failed.length || !before) return next;
   const on = (a: WeatherAlert) => !hasEnded(a, trueTime(now));
   const lacking = next.missing && new Set(next.missing);
@@ -665,16 +716,18 @@ export function keepFailedSources(next: HazardsResponse, before: HazardsResponse
   for (const source of next.failed) {
     if (source === "nws" && lacking) continue;
     const at = before.kept?.[source] ?? (before.failed.includes(source) && !(source === "nws" && missing) ? undefined : loadedAt);
-    if (at != null && now - at < KEEP_MS) kept[source] = at;
+    if (at != null && (now - at < KEEP_MS || before.alerts.some((a) => a.source === source && staysKept(a, now - at) && on(a)))) kept[source] = at;
   }
   if (!Object.keys(kept).length && !lacking) return next;
   const have = new Set(next.alerts.map((a) => a.id));
-  const old = before.alerts.filter((a) => a.source && a.source in kept && !have.has(a.id) && on(a));
+  const old = before.alerts.filter((a) => a.source && a.source in kept && !have.has(a.id) && on(a) && staysKept(a, now - kept[a.source]!));
   return {
     ...next,
     alerts: [...next.alerts, ...held, ...old].sort((a, b) => b.rank - a.rank),
     failed: lacking && !lacking.size ? next.failed.filter((s) => s !== "nws") : next.failed,
     kept,
+    // What it may have lacked it still lacks.
+    unsure: before.unsure,
     ...(missing && { missing }),
   };
 }
@@ -684,7 +737,7 @@ type LoadState = Parameters<typeof alertsUnknown>[0];
 /**
  * For React Query, in place of going over 100,000 corners at each answer: an alert that is still out stays the same
  * object, so the map sees what's new, and with nothing new the answer stays the one before. Packs bring them that way;
- * from anywhere else they're new objects each time, told apart by id (a new outline comes with a new one) and end.
+ * from anywhere else they're new objects each time, told apart by id and all they say.
  */
 export function sameHazards(before: unknown, next: unknown): HazardsResponse {
   const [old, now] = [before as HazardsResponse | undefined, next as HazardsResponse];
@@ -697,7 +750,7 @@ export function sameHazards(before: unknown, next: unknown): HazardsResponse {
       return b && (a === b || JSON.stringify(a) === JSON.stringify(b)) ? b : a;
     });
   }
-  const said = ({ failed, missing, asOf, kept, part, unsure }: HazardsResponse) => JSON.stringify([failed, missing, asOf, kept, part, unsure]);
+  const said = ({ failed, missing, kept, part, unsure }: HazardsResponse) => JSON.stringify([failed, missing, kept, part, unsure]);
   if (alerts.length !== old.alerts.length || !alerts.every((a, i) => a === old.alerts[i])) return { ...now, alerts };
   // The same alerts in a later answer: which one it was counts for telling an older one (newestHazards).
   return said(old) === said(now) && old.made?.run === now.made?.run && old.made?.n === now.made?.n ? old : { ...now, alerts: old.alerts };
@@ -765,28 +818,14 @@ export function joinHazards(sources: readonly (LoadState & { data?: HazardsRespo
   };
 }
 
-/** Whether the hazard map may be missing something: a source that can't be loaded, or shapes that aren't here yet. */
-export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazards>, now: number): boolean {
-  const kept = data?.kept ?? {};
-  // A source that failed but still shows its last polygons (`kept`) isn't missing anything yet, while those aren't old.
-  return sources.some((q) => alertsUnknown(q, now)) || !!data?.missing?.length || (data?.failed ?? []).some((s) => !kept[s]) || Object.values(kept).some((at) => now - trueTime(at) > STALE_MS);
-}
-
 /** Whether an alert has ended, by every clock there is (`isPast`). */
-export const hasEnded = (a: { ends?: string | null; expires: string }, now: number): boolean => isPast(Date.parse(a.ends ?? a.expires), now);
+export const hasEnded = (a: Ending, now: number): boolean => isPast(endsAt(a), now);
+export type Ending = Parameters<typeof endsAt>[0];
 
 /** The alerts that haven't ended yet; the same list when none has (a failing feed keeps its last answer, ended warnings and all). */
-export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], now: number): T[] {
+export function inEffect<T extends Ending>(alerts: T[], now: number): T[] {
   const over = (a: T) => hasEnded(a, now);
   return alerts.some(over) ? alerts.filter((a) => !over(a)) : alerts;
-}
-
-/**
- * The alerts in effect at a moment in the archive (`at`), or now (null). For a moment long ago no clock has a say
- * (`isPast`): by any of them every one of its warnings has ended.
- */
-export function inEffectAt<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], at: number | null, now: number): T[] {
-  return at == null ? inEffect(alerts, now) : alerts.filter((a) => Date.parse(a.ends ?? a.expires) > at);
 }
 
 /** Two fixes of one spot, each good to about 100 m, are hardly farther apart. */
@@ -797,7 +836,7 @@ const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
  * Whether an alert given for `asked` is one for `place` as well. A drawn area holds it or doesn't. One for a whole
  * county or zone comes without, and the county line may run between the two: only on the same spot.
  */
-const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
+export const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
 
 /** What the NWS answered for a spot, and when. */
 export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial" | "listChanged" | "othersAt"> {
@@ -891,7 +930,7 @@ export function withOthers(answer: AlertsResponse, before: { data?: AlertsRespon
 }
 
 /** How long the alerts can go without a successful refresh before the page says so. */
-const STALE_MS = 10 * 60_000;
+export const STALE_MS = 10 * 60_000;
 
 /**
  * Whether the alerts for the selected place can't be relied on: none could be

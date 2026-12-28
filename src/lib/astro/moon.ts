@@ -1,4 +1,5 @@
-import { RAD, altitude, azimuth, moonCoords, siderealTime, sunCoords, toDays } from "./core";
+import { RAD, altitude, azimuth, siderealTime, sunCoords, toDays } from "./core";
+import { moonCoords } from "./moon-coords";
 
 export const SYNODIC_MONTH = 29.530588853;
 

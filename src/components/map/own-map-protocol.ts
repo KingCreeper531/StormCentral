@@ -1,14 +1,14 @@
-import { addProtocol, type Map as MlMap, type StyleSpecification } from "maplibre-gl";
+import { addProtocol, type Map as MlMap, type StyleSpecification, type VectorTileSource } from "maplibre-gl";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl } from "@/lib/map/style";
-import { MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
-import { OWN_MAP_URL } from "@/lib/own-map/switch";
+import { HOUSES_SOURCE, MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
+import { MONTH_KEY, OWN_MAP_URL, ownMapAsked } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
+import { useMapStyleStore } from "@/store/map-style-store";
 
 export { ownStyle } from "@/lib/own-map/style";
 
 const SCHEME = "own-map";
-const NOTE = "stormcentral:own-map-month";
 const SHELF = "own-map-v1";
 /** Pieces kept on the device, a few KB each. */
 const SHELF_MAX = 1500;
@@ -71,7 +71,7 @@ function ask(own: OwnTiles, url: string): Asked {
   const [what, z, x, y] = url.slice(`${SCHEME}://`.length).split("/");
   const stop = new AbortController();
   const drop = () => asked.get(url) === tile && asked.delete(url);
-  const answer = own.get(what as What, Number(z), Number(x), Number(y), stop.signal).then(
+  const answer = own.get(what!.split("-")[0] as What, Number(z), Number(x), Number(y), stop.signal).then(
     ({ data, from }) => {
       someCame = true;
       if (from === "carto" && !cartoUsed) {
@@ -127,12 +127,19 @@ export function startOwnMap() {
     base: OWN_MAP_URL,
     carto: cartoTiles,
     fetch: (url, init) => fetch(url, init),
+    early: (path) => {
+      const kept = window.__land?.[path];
+      delete window.__land?.[path];
+      return kept;
+    },
     shelf: shelf(),
+    // Its houses have heights where CARTO's mostly don't. Without them CARTO's comes quicker abroad.
+    abroad: () => useMapStyleStore.getState().style.buildings3d || ownMapAsked(),
     note: {
-      read: () => localStorage.getItem(NOTE),
+      read: () => localStorage.getItem(MONTH_KEY),
       write: (text) => {
         try {
-          localStorage.setItem(NOTE, text);
+          localStorage.setItem(MONTH_KEY, text);
         } catch {
           // Full or blocked: it's asked for again next time.
         }
@@ -143,6 +150,16 @@ export function startOwnMap() {
   addProtocol(SCHEME, async ({ url }, abort) => ({ data: await ownTile(url, abort.signal) }));
 }
 
+/** How often houses were given a new address. */
+let addresses = 0;
+/**
+ * 3D buildings were switched on: where the houses on the map were left to CARTO, ours take their place. Under an address
+ * they never had, because MapLibre keeps what it cut out of a tile by its address and would show CARTO's again.
+ */
+export function ownHousesAbroad(map: MlMap) {
+  if (tiles?.leftToCarto) map.getSource<VectorTileSource>(HOUSES_SOURCE)?.setTiles([`${SCHEME}://houses-${++addresses}/{z}/{x}/{y}`]);
+}
+
 /** One tile of the whole world: true when there's a map to be had again. */
 export async function ownMapThere(signal: AbortSignal): Promise<boolean> {
   return !!tiles && tiles.get("map", 0, 0, 0, signal).then(
@@ -151,10 +168,13 @@ export async function ownMapThere(signal: AbortSignal): Promise<boolean> {
   );
 }
 
+/** Neither its tiles nor ours have come so far, on any of the page's maps. */
+export const ownMapGone = () => !someCame && failures >= 4;
+
 /** Names CARTO on this map once one of its tiles is on a map. `none` runs when neither its tiles nor ours come. */
 export function watchOwnMap(map: MlMap, none: () => void): () => void {
   const look = () => {
-    if (!someCame && failures >= 4) return none();
+    if (ownMapGone()) return none();
     const source = map.getSource(MAP_SOURCE);
     if (!cartoUsed || !source) return;
     source.attribution = `${OSM_CREDIT} ${CARTO_CREDIT}`;

@@ -22,7 +22,7 @@ interface Clock {
 // \s also matches the narrow no-break space newer engines put before "PM".
 const CLOCK = /^(\d{1,2}):(\d{2})(\s?(?:AM|PM|[ap]\.\s?m\.))?(\s.+)?$/;
 
-function parts(zone: PlaceZone, at: number, t: Lang): Clock | null {
+export function parts(zone: PlaceZone, at: number, t: Lang): Clock | null {
   const m = CLOCK.exec(clockIn(zone, at, t.locale));
   if (!m) return null;
   const half = (m[3] ?? "").replace(/\s/g, "\u00a0");
@@ -31,7 +31,7 @@ function parts(zone: PlaceZone, at: number, t: Lang): Clock | null {
 }
 
 /** "noon" and "midnight", in English on a 12-hour clock ("12 PM" is easy to misread). */
-function word(c: Clock, t: Lang): string | null {
+export function word(c: Clock, t: Lang): string | null {
   if (t.lang !== "en" || c.time !== "12" || !c.half) return null;
   return /p/i.test(c.half) ? "noon" : "midnight";
 }
@@ -55,19 +55,3 @@ export const atSide = (word: string, t: Lang) => (t.lang === "es" ? word.replace
 
 /** A sentence that ends in a Spanish time has one dot, not two ("Emitido a las 7:21 p.m."). */
 export const oneStop = (sentence: string) => sentence.replace(/(\b[ap]\.\s?m\.)\./g, "$1");
-
-/**
- * "7:45 to 8:15 PM", "11 AM to 2 PM", "noon to 3 PM", "19:45 to 20:15"; with
- * `from`, "from 1 to 6 PM". Spanish reads "de 7:45 a 8:15 p. m." either way.
- */
-export function hourSpan(zone: PlaceZone, start: number, end: number, t: Translator, { from = false } = {}): string {
-  const a = parts(zone, start, t);
-  const b = parts(zone, end, t);
-  let first = hourIn(zone, start, t);
-  if (a && b) {
-    const sameHalf = a.half === b.half && !word(a, t) && !word(b, t);
-    first = (sameHalf ? a.time : (word(a, t) ?? a.time + a.half)) + (a.zone === b.zone ? "" : a.zone);
-  }
-  const vars = { start: first, end: hourIn(zone, end, t) };
-  return from ? t("from {start} to {end}", vars) : t("{start} to {end}", vars);
-}

@@ -165,6 +165,11 @@ export function placeSearch(list: PlaceList) {
   head.regions.forEach((r, i) => {
     for (const w of r.words) regionWords.set(w, [...(regionWords.get(w) ?? []), i]);
   });
+  // Two letters that are Canada's too: "Tijuana BC".
+  for (const [short, name] of [["bc", "Baja California"], ["bcs", "Baja California Sur"]] as const) {
+    const i = head.regions.findIndex((r) => r.cc === "MX" && r.name === name);
+    if (i > 0) regionWords.set(short, [...(regionWords.get(short) ?? []), i]);
+  }
   const countryWords = new Map<string, string[]>();
   for (const [cc, c] of Object.entries(head.countries)) for (const w of c.words) countryWords.set(w, [...(countryWords.get(w) ?? []), cc]);
   /** The states whose names people begin to type behind a town's. */
@@ -292,8 +297,17 @@ export function placeSearch(list: PlaceList) {
   /** Kept from search to search, as making one each time costs more memory than the list. */
   const atMost = new Float32Array(CELLS);
 
-  return function search(query: string, near?: LatLon | null, limit = 8): FoundPlace[] {
-    const zip = /(?:^|\s)(\d{5})(?:-?\d{4})?$/.exec(query.trim());
+  return { search, townWeight };
+
+  /** How much the biggest town of exactly this name weighs, 0 without one. */
+  function townWeight(query: string): number {
+    const key = utf8.encode(nameKey(query));
+    const to = bound(key, true);
+    return Math.max(0, ...townsCalled(key, bound(key, false), to).map((p) => weight[p]!));
+  }
+
+  function search(query: string, near?: LatLon | null, limit = 8): FoundPlace[] {
+    const zip = /(?:^|\s)(\d{5})(?:[- ]?\d{4})?$/.exec(query.trim());
     if (zip) return zips(Number(zip[1]), 1);
     if (/^\d{3,4}$/.test(query.trim())) return begunZips(query.trim(), limit, near);
     const folded = fold(query.slice(0, 80));
@@ -427,7 +441,7 @@ export function placeSearch(list: PlaceList) {
     const found = shown([[airport, 0]], 1)[0]!;
     const others = shown([...before, ...rest], limit - 1);
     return [...others.slice(0, before.length), found, ...others.slice(before.length)];
-  };
+  }
 
   /** The towns of exactly this name, among the words from `start` to `to`. */
   function townsCalled(key: Uint8Array, start: number, to: number): number[] {

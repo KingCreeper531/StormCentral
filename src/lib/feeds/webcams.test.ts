@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { toWebcam, webcamImage, webcamImageAt, WEBCAM_SOURCES } from "../webcams";
+import { toWebcam } from "../webcams";
+import { WEBCAM_SOURCES } from "../webcam-sources";
+import { webcamImage, webcamImageAt } from "../webcam-images";
 import { setUpstreamTransport } from "./upstream";
 import { alertCaName, parseAlertCa, parseCaltrans, parseIowa, parseUsgsRiver, parseUsgsVolcano, parseWsdot, webcamsFeed } from "./webcams";
 

@@ -49,3 +49,14 @@ describe("what notifications need", () => {
     expect(store.getState().settings.enabled).toBe(true);
   });
 });
+
+it("saves both of two towns of a name across a border, and one town only once", async () => {
+  const store = await load();
+  const { addPlace } = store.getState();
+  const ny = addPlace({ name: "Niagara Falls, New York", lat: 43.0945, lon: -79.0567, country: "US" });
+  const ontario = addPlace({ name: "Niagara Falls, Canada", lat: 43.1001, lon: -79.0657, country: "CA" });
+  expect(ontario!.id).not.toBe(ny!.id);
+  expect(addPlace({ name: "Niagara Falls", lat: 43.0946, lon: -79.0566 })).toBe(ny);
+  expect(store.getState().places).toEqual([ny, ontario]);
+  expect(ontario!.country).toBe("CA");
+});

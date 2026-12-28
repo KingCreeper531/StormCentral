@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { useIntlTimes, useNoaaTimes, useRadarProducts } from "@/hooks/queries";
+import { useIntlTimes, useNoaaTimes, useRadarProducts } from "@/hooks/radar-queries";
 import { useRadarLayer, type LayerLoop } from "@/hooks/use-radar-layer";
 import { useRadarLoop } from "@/hooks/use-radar-loop";
 import { useVolumeList } from "@/hooks/use-volume-list";
@@ -402,10 +402,10 @@ function ServerSource({ product, frameCount, onFeed }: SourceProps) {
     family: null,
     tilts: noTilts,
     tilt: null,
-    source: base ? `Pro data server` : "",
+    source: base ? (id.startsWith("goes") ? "NOAA GOES" : "NOAA MRMS") : "",
     loading: !!base && index.isLoading,
     empty: !base || index.isError || (index.isSuccess && !frames.length),
-    note: index.isError ? "Pro data server unreachable" : undefined,
+    note: index.isError ? "These pictures can't be loaded right now" : undefined,
     scale,
   });
   return null;

@@ -1,4 +1,5 @@
 import { eventNumber } from "./alerts";
+import { HttpError } from "./api/http-error";
 import type { WeatherAlert } from "./api/types";
 import { trueTime } from "./feeds/true-time";
 
@@ -29,11 +30,12 @@ const LEFT_MS = 12 * 60_000;
 export const oldSince = ({ data, dataUpdatedAt }: Asked): number | null => (data?.old && dataUpdatedAt ? dataUpdatedAt - data.old * 1000 : null);
 
 /**
- * The same for a list this page has kept because the weather service and our server both refuse: nobody says how old it is, so the page does.
- * Only once they've refused when it was that old already: after a shorter silence the next answer is on its way.
+ * The same for a list this page has kept because the weather service and our server both refuse, or because there's no
+ * connection to ask over: nobody says how old it is, so the page does. Refused only counts once it was that old already:
+ * after a shorter silence the next answer is on its way.
  */
-const keptSince = ({ dataUpdatedAt, error, errorUpdatedAt = Infinity, fetchStatus }: Asked, now: number): number | null =>
-  error != null && fetchStatus !== "paused" && dataUpdatedAt > 0 && errorUpdatedAt - dataUpdatedAt > OLD_MS && now - trueTime(dataUpdatedAt) > OLD_MS ? dataUpdatedAt : null;
+const keptSince = ({ dataUpdatedAt, error, errorUpdatedAt = Infinity, fetchStatus }: Asked): number | null =>
+  fetchStatus === "paused" || (error != null && errorUpdatedAt - dataUpdatedAt > OLD_MS) ? dataUpdatedAt : null;
 
 /** Until when the list is known to be right: when it got here, or for an old one, when it was made. */
 export const knownAt = (asked: Asked): number => oldSince(asked) ?? asked.dataUpdatedAt;
@@ -80,6 +82,13 @@ export const fromArchive = (lists: readonly (Asked & { data?: { from?: string } 
  * the radar isn't on it.
  */
 export function oldestSince(lists: readonly Asked[], now: number): number | null {
-  const since = lists.filter((l) => now - trueTime(l.dataUpdatedAt) < LEFT_MS).map((l) => oldSince(l) ?? keptSince(l, now)).filter((at) => at !== null).map(trueTime).filter((at) => now - at >= OLD_MS);
+  const since = lists.filter((l) => now - trueTime(l.dataUpdatedAt) < LEFT_MS).map((l) => oldSince(l) ?? keptSince(l)).filter((at) => at !== null).map(trueTime).filter((at) => now - at >= OLD_MS);
   return since.length ? Math.min(...since) : null;
 }
+
+/**
+ * Whether somebody has said that the weather service doesn't answer: our server with an old list, or a server with an
+ * error. With no word from anyone it may as well be this phone's own line, and nobody is blamed for it. (A list kept on
+ * the device since the last visit is `old: 1`, lib/kept-warnings.)
+ */
+export const serviceSilent = (lists: readonly Asked[]): boolean => lists.some(({ error, data }) => (error ? error instanceof HttpError : (data?.old ?? 0) > 1));

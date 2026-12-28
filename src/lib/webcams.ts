@@ -36,20 +36,6 @@ export interface WebcamSourceInfo {
   approved: boolean;
 }
 
-export const WEBCAM_SOURCES: Record<WebcamSource, WebcamSourceInfo> = {
-  caltrans: { label: "Traffic camera", credit: "Caltrans", site: "https://quickmap.dot.ca.gov/", color: "#f5b942", refreshMin: 2, approved: true },
-  alertca: { label: "Wildfire camera", credit: "ALERTCalifornia | UC San Diego", site: "https://cameras.alertcalifornia.org/", color: "#f97362", refreshMin: 2, approved: true },
-  "usgs-river": { label: "River camera", credit: "USGS", site: "https://apps.usgs.gov/hivis/", color: "#4fb3ff", refreshMin: 15, approved: true },
-  "usgs-volcano": { label: "Volcano camera", credit: "USGS Volcano Hazards Program", site: "https://volcanoes.usgs.gov/", color: "#c084fc", refreshMin: 10, approved: true },
-  // Allowed 2026-10-27 by Iowa DOT's Traffic Operations & Safety Bureau: the images are CC0, credit welcome
-  // ("Source: Iowa DOT"). We keep to what we asked: at most one picture per 5 minutes while a camera is open.
-  iowa: { label: "Traffic camera", credit: "Iowa DOT", site: "https://511ia.org/", color: "#f5b942", refreshMin: 5, approved: true },
-  // Asked 2026-10-21 (the camera layer's data contact): WSDOT's own cameras only, images refresh about every 5 minutes.
-  wsdot: { label: "Traffic camera", credit: "WSDOT", site: "https://wsdot.com/travel/real-time/map/", color: "#f5b942", refreshMin: 5, approved: false },
-};
-
-export const WEBCAM_SOURCE_IDS = Object.keys(WEBCAM_SOURCES) as WebcamSource[];
-
 /**
  * One camera on the wire: [source, key, lat, lon, name]. The key is enough to
  * build the image address (see webcamImage), which keeps the nationwide list
@@ -78,34 +64,4 @@ export const webcamId = (source: WebcamSource, key: string) => `${source}:${key}
 
 export function toWebcam([source, key, lat, lon, name]: WebcamRow): Webcam {
   return { id: webcamId(source, key), source, key, lat, lon, name };
-}
-
-/** The camera's latest picture. */
-export function webcamImage(cam: Pick<Webcam, "source" | "key">): string {
-  const k = cam.key;
-  switch (cam.source) {
-    case "caltrans": {
-      // "7/i110196avenue26offramp": district and the camera's file name.
-      const [district, slug] = k.split("/");
-      return `https://cwwp2.dot.ca.gov/data/d${district}/cctv/image/${slug}/${slug}.jpg`;
-    }
-    case "alertca":
-      return `https://cameras.alertcalifornia.org/public-camera-data/${encodeURIComponent(k)}/latest-frame.jpg`;
-    case "usgs-river":
-      return `https://usgs-nims-images.s3.amazonaws.com/720/${encodeURIComponent(k)}/${encodeURIComponent(k)}_newest.jpg`;
-    case "usgs-volcano":
-      return `https://volcview.wr.usgs.gov/ashcam-api/images/webcams/${encodeURIComponent(k)}/current-medium.jpg`;
-    case "iowa":
-      // "Metro/ictv29hd.jpeg": the snapshot folder and file.
-      return `https://atmsqf.iowadot.gov/SNAPSHOTS/PUBLIC/${k}`;
-    case "wsdot":
-      // "sw/005vc00320.jpg": the region folder and file.
-      return `https://images.wsdot.wa.gov/${k}`;
-  }
-}
-
-/** The picture, with a parameter that changes every `refreshMin` so browsers fetch the new one instead of a cached copy. */
-export function webcamImageAt(cam: Pick<Webcam, "source" | "key">, now: number): string {
-  const step = WEBCAM_SOURCES[cam.source].refreshMin * 60_000;
-  return `${webcamImage(cam)}?t=${Math.floor(now / step)}`;
 }

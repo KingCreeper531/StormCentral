@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useForecast } from "@/hooks/queries";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/lib/i18n/use-t";
 import { keyFor, tooWideForStorms } from "@/lib/next-hour/edges";
 import { HOUR_MS, toldAt, type NextHourKind } from "@/lib/next-hour/next-hour";
@@ -10,6 +11,7 @@ import { untilIn } from "@/lib/weather/view";
 import { oneStop } from "@/lib/weather/say-time";
 import { cn } from "@/lib/utils";
 import { Segmented } from "../ui/segmented";
+import { SHORT_QUERY } from "./column-size";
 import type { RadarData } from "./use-radar-data";
 
 const INSTEAD = { loading: "Loading", missing: "It isn't running on this server yet.", old: "The chance for the next hour is out of date. Waiting for a new one.", failed: "The chance for the next hour can't be loaded.", warned: "Not shown while a warning is in effect for this place. Follow the warning." } as const;
@@ -17,8 +19,8 @@ const INSTEAD = { loading: "Loading", missing: "It isn't running on this server 
 /** `all`: it's likely nearly everywhere, and the map marks where it's less likely. `far`: too much on the map for storms' lines. `none`: no estimate anywhere on it. */
 type LineState = "all" | "some" | "far" | "none";
 
-/** What it says about the place, or why it says nothing. `scan` and `until`: the times it's about. `lines`: what the map's lines go around. `blind`: a part of the map has no estimate. `past`: they don't show now. */
-function useSaid({ nextHour, radar, bbox, loc, placeName, now, timeZone }: RadarData): { text: string; scan: string | null; until: string | null; cold: boolean; lines: LineState; blind: boolean; past: boolean } | null {
+/** What it says about the place, or why it says nothing. `scan` and `until`: the times it's about. `lines`: what the map's lines go around. `blind`: a part of the map has no estimate. `past`: they don't show now. `brief`: the place's sentence alone. */
+function useSaid({ nextHour, radar, bbox, loc, placeName, now, timeZone }: RadarData, brief = false): { text: string; scan: string | null; until: string | null; cold: boolean; lines: LineState; blind: boolean; past: boolean } | null {
   const t = useT();
   // As "Radar in words" does it: the picture itself doesn't tell rain from snow.
   const cold = maySnow(useForecast().data?.current.temp, now);
@@ -30,10 +32,10 @@ function useSaid({ nextHour, radar, bbox, loc, placeName, now, timeZone }: Radar
   const { cells, time } = nextHour.map;
   const [scan, until] = [time, time + HOUR_MS].map((at) => untilIn(timeZone, at, now, t)) as [string, string];
   const here = toldAt(cells, radar.nextHourKind, loc.lat, loc.lon);
-  const told = toldWords(here, { kind: radar.nextHourKind, cold, place: placeName, until, scan, t });
+  const told = toldWords(here, { kind: radar.nextHourKind, cold, place: brief ? placeName.split(",")[0]! : placeName, until, scan, t });
   const lines = kind === "storms" && bbox && tooWideForStorms(bbox) ? "far" : key.all ? "none" : key.less ? "all" : "some";
   const everywhere = here.state === "there" || (here.state === "chance" && here.tenths >= 5) ? t("Likely on most of this map.") : t("Likely on most of the rest of this map.");
-  return { text: lines === "all" ? `${told} ${everywhere}` : told, scan, until, cold, lines, blind: key.blind, past: !!nextHour.past };
+  return { text: lines === "all" && !brief ? `${told} ${everywhere}` : told, scan, until, cold, lines, blind: key.blind, past: !!nextHour.past };
 }
 
 /** A line as on the map, on the panel's own ground. */
@@ -126,6 +128,7 @@ function NextHourPart({ data: d }: { data: RadarData }) {
       />
       {said && <p className="text-sm leading-6 text-ink">{said.text}</p>}
       {said?.until && <Lines state={said.lines} blind={said.blind} past={said.past} storms={kind === "storms"} className="text-[0.6875rem] text-ink-2" />}
+      {said?.scan && <p className="text-[0.6875rem] text-ink-2">{oneStop(t("Radar from {time}.", { time: said.scan }))}</p>}
       <details className="text-[0.8125rem] leading-5 text-ink-2">
         <summary className="cursor-pointer text-accent pointer-coarse:py-2.5">{t("How often is it right?")}</summary>
         <ul className="mt-1.5 list-disc space-y-1 pl-4">
@@ -157,10 +160,23 @@ function NextHourLegend({ data: d }: { data: RadarData }) {
   );
 }
 
+/** A phone held sideways, or large text: the map has little room, and what the lines mean is in the Layers panel. */
+const LITTLE_ROOM = `${SHORT_QUERY}, (max-height: 32rem), (max-width: 18rem)`;
+
 /** The same in a phone's one box. */
 function NextHourLine({ data: d }: { data: RadarData }) {
   const t = useT();
-  const said = useSaid(d);
+  const brief = useMediaQuery(LITTLE_ROOM);
+  const said = useSaid(d, brief);
+  if (brief)
+    return (
+      said && d.nextHour.status !== "warned" && (
+        // On a low map it stays left of the place, which lies in the middle.
+        <span className="block text-[min(0.6875rem,16px)] [@media(max-height:520px)]:max-w-[calc(50vw-1rem-26px)] [@media(max-height:520px)]:text-[min(0.6875rem,14px)] [@media(max-height:520px)]:leading-[1.3]">
+          <b className="font-semibold text-ink">{said.text}</b> {t("Experiment, not a warning.")}
+        </span>
+      )
+    );
   return (
     said && d.nextHour.status !== "warned" && (
       <span className="block">

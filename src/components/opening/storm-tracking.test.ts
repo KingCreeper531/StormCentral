@@ -21,11 +21,11 @@ const NOW = Date.parse("2019-05-17T22:40:00Z");
 const KEY = "Triangle: rotation the radar detected (TVS). Not a warning.";
 const OPEN = "Open triangle: the rotation is higher up in the storm (ETVS).";
 
-function page(tvs: StormCell["tvs"], props: Partial<Parameters<typeof StormTracking>[0]> = {}, lang: "en" | "es" = "en"): string {
+function page(tvs: StormCell["tvs"], props: Partial<Parameters<typeof StormTracking>[0]> = {}, lang: "en" | "es" = "en", soon: string | null = null): string {
   const say: Speaking = { t: translator(lang), units: { ...UNIT_PRESETS.imperial }, now: NOW, timeZone: "America/Chicago" };
-  const cell = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: "2019-05-17T22:32:00Z", tvs, meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 225, speedKt: 30 }, ...destination(PLACE, 225, 12) } as unknown as StormCell;
+  const cell = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: "2019-05-17T22:32:00Z", tvs, meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 225, speedKt: 30 }, ...destination(PLACE, 225, 20) } as unknown as StormCell;
   const tracks = trackLines(trackingRows(incomingStorms([cell], PLACE, NOW, NONE), undefined, PLACE, say), PLACE, say);
-  const model = { opening: { kind: "warning" }, tracks, marks: stormMarks(tracks, PLACE, NOW), trackNote: null, trackStatus: "ready" } as unknown as Parameters<typeof StormTracking>[0]["model"];
+  const model = { opening: { kind: "warning" }, tracks, marks: stormMarks(tracks, PLACE, NOW), trackNote: null, soon, trackStatus: "ready" } as unknown as Parameters<typeof StormTracking>[0]["model"];
   return renderToString(createElement(StormTracking, { model, ...props })).replace(/<!-- -->/g, "");
 }
 
@@ -44,6 +44,23 @@ describe("storm tracking next to a map", () => {
     for (const mapped of [false, "keyed"] as const) expect(page("TVS", { mapped })).not.toContain("riangle");
     useAppStore.getInitialState().radar = { ...DEFAULT_RADAR, showTvs: false };
     expect(page("TVS")).not.toContain("riangle");
+  });
+  it("doesn't say that the storm is dashed on the map while Radar has put its arrow away, and follows official warnings all the same", () => {
+    const html = page("TVS");
+    const spans = [...html.matchAll(/<span class="([^"]*group-data-later\/radar[^"]*)">(.*?)<\/span>/g)].map((m) => [m[1], m[2]!.replace(/<[^>]+>/g, "")]);
+    expect(spans).toEqual([
+      [expect.stringContaining("group-data-later/radar:invisible"), "Dashed on the map. Follow official warnings."],
+      [expect.stringMatching(/^invisible .*group-data-later\/radar:visible$/), "Follow official warnings."],
+    ]);
+  });
+  it("never lets the radar's time stand alone under a warning: first of all, it can be any minute", () => {
+    const soon = "It can be here any minute.";
+    for (const props of [{ size: "column" }, { size: "compact" }, { size: "minutes" }, { size: "minutes", glance: true }] as const) {
+      const html = page("TVS", props, "en", soon);
+      expect(html.indexOf(soon), JSON.stringify(props)).toBeGreaterThan(-1);
+      expect(html.indexOf(soon), JSON.stringify(props)).toBeLessThan(html.search(/in \d+ min|<time/));
+      expect(page("TVS", props)).not.toContain(soon);
+    }
   });
   it("says what rotation means and what to do, never that there is a tornado, and points to the official warnings", () => {
     for (const tvs of ["TVS", "ETVS"] as const) {
@@ -83,7 +100,8 @@ describe("a storm that turns but leads the page only for its rain or hail", () =
     const { lead, list } = draw([cell("N1", 30, {}), cell("N2", 45, { meso: null, maxDbz: 60 })]);
     expect(lead("bar")).toContain(TURNS);
     expect(list).not.toContain(TURNS);
-    expect(list).toContain(ACT);
+    expect([lead("full"), lead("bar")].every((x) => x.includes(ACT))).toBe(true);
+    expect(list).not.toContain(ACT);
     expect(list).not.toContain("Rotating storm");
   });
   it("is spoken of without the calm half where nobody knows of the warnings", () => {
@@ -93,4 +111,21 @@ describe("a storm that turns but leads the page only for its rain or hail", () =
       expect(lead(size)).not.toContain(CALM);
     }
   });
+  it("says what to do under one that leads as rotating too, once, and nothing of it under a plain one", () => {
+    const strong = cell("N3", 30, { tvs: "TVS", maxDbz: 60 });
+    for (const cells of [[strong], [strong, cell("N4", 45, { tvs: "TVS", maxDbz: 60 })]]) {
+      const { opening, lead, list } = draw(cells);
+      expect(opening.storm!.title).toContain("Rotating storm about");
+      for (const size of ["full", "bar"] as const) expect(lead(size).split(ACT)).toHaveLength(2);
+      expect(list).not.toContain(ACT);
+    }
+    expect(draw([cell("N5", 30, { meso: null, maxDbz: 60 })]).lead("full")).not.toContain(ACT);
+  });
+});
+
+it("in Radar's sheet puts what a storm without minutes brings under its time, not once under it and once beside it", () => {
+  const line = (time: string) => ({ id: time, from: "arriving", at: NOW, minutes: 24, vague: true, time, detail: "", storm: { id: time }, plain: { head: "Storm with rain near you", rest: "" } });
+  const model = { opening: { kind: "quiet" }, tracks: [line("Within the hour, maybe soon"), line("Within the hour")], marks: [], trackNote: null, soon: null, trackStatus: "ready" } as unknown as Parameters<typeof StormTracking>[0]["model"];
+  const html = renderToString(createElement(StormTracking, { model, size: "minutes" }));
+  expect(html.match(/<span class="[^"]*\bbasis-full\b[^"]*">Within the hour/g)).toHaveLength(2);
 });

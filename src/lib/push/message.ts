@@ -60,12 +60,17 @@ function alertOf(o: Packed): WeatherAlert {
     // Its number is one of the year it began in, which only an earlier message would show.
     if (Number(year) < new Date(sent * 1000).getUTCFullYear()) refs.push({ identifier: event, sent: `${year}-12-31T23:59:59Z` });
   }
+  // Declared, unless our server says that it's one by its words only.
+  const own = f & 3 & ~Number(o.m ?? 0);
+  if (own & 1) parameters.tornadoDamageThreat = ["CATASTROPHIC"];
+  if (own & 2) parameters.flashFloodDamageThreat = ["CATASTROPHIC"];
   const says = [
     f & 1 && "TORNADO EMERGENCY.",
     f & 2 && "FLASH FLOOD EMERGENCY.",
     f & 4 && "PARTICULARLY DANGEROUS SITUATION.",
     f & 8 && "UNTIL FURTHER NOTICE.",
-    f & 768 && `* WHAT...${f & 512 ? "MAJOR" : "MODERATE"} FLOODING.`,
+    // A flood's own lines, from which its river and its crest are read. They say how bad it is, too.
+    typeof o.b === "string" ? o.b : f & 768 && `* WHAT...${f & 512 ? "MAJOR" : "MODERATE"} FLOODING.`,
   ];
   if (f & 48) parameters.tornadoDetection = [f & 16 ? "OBSERVED" : "POSSIBLE"];
   if (f & 64) parameters[/thunderstorm/i.test(name) ? "thunderstormDamageThreat" : "flashFloodDamageThreat"] = ["CONSIDERABLE"];
@@ -77,11 +82,13 @@ function alertOf(o: Packed): WeatherAlert {
       id,
       event: name,
       headline: typeof o.h === "string" ? o.h : null,
-      sent: iso(sent),
+      // In the place's own time: "tomorrow" in the text goes by it.
+      sent: iso(sent, o.b ? o.u : undefined),
       effective: iso(sent),
       ...(typeof o.o === "number" && { onset: iso(o.o, o.w ?? o.u) }),
       expires: ends ?? iso(sent),
-      ends,
+      // It goes on until further notice, and this is only when the message runs out.
+      ends: f & 8 ? null : ends,
       description: says.filter(Boolean).join(" "),
       references: refs,
       parameters,

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { dice } from "@/lib/stormy/kernels/volume.fixture";
-import { bilinear, planGrid } from "./grid";
+import { planGrid } from "./grid";
+import { bilinear } from "./sample";
 import { paintField } from "./paint";
 import { FIELDS, MODEL_FIELDS, writeColor, type ColorStop } from "./scales";
 

@@ -5,7 +5,7 @@
  */
 import type { Forecast } from "./api/open-meteo";
 import type { WeatherAlert } from "./api/types";
-import type { SnowRange } from "./snow";
+import { WINTER, type SnowRange } from "./snow";
 
 /** Inches, over all the areas it names. `to` is endless for "6 inches or more". */
 export interface NamedSnow {
@@ -81,7 +81,6 @@ export function namedSnow(description: string): NamedSnow | null {
   return { from: lows.length ? Math.min(...lows, ...least) : upTo ? 0 : Math.min(...least), to: Math.max(...highs) };
 }
 
-const WINTER = /snow|winter|blizzard|ice storm/i;
 const CM = 2.54;
 
 /** Our days without those an alert covers and says otherwise about: together they have to be within what it names. Those that are say so (`named`). */

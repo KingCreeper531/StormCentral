@@ -57,6 +57,7 @@ public abstract class StyledWidgetProvider extends AppWidgetProvider {
 
     private static void render(Context context, AppWidgetManager manager, int[] ids, Style style, JSONObject snapshot) {
         if (ids == null) return;
+        context = WeatherWidgetData.speaking(context);
         long nowMs = System.currentTimeMillis();
         for (int id : ids) {
             try {
@@ -236,7 +237,7 @@ public abstract class StyledWidgetProvider extends AppWidgetProvider {
             JSONObject d = days.optJSONObject(i);
             String date = WeatherWidgetData.string(d, "date");
             if (date == null || date.compareTo(today) < 0) continue; // past days
-            String label = date.equals(today) ? context.getString(R.string.widget_today) : WeatherWidgetData.weekday(date);
+            String label = date.equals(today) ? context.getString(R.string.widget_today) : WeatherWidgetData.weekday(context, date);
             if (label == null) continue;
             int code = d.isNull("code") ? -1 : d.optInt("code", -1);
             double hi = WeatherWidgetData.number(d, "hiC");

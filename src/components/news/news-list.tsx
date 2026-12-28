@@ -9,7 +9,8 @@ import type { NewsItem, NewsTopic } from "@/lib/feeds/news";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { EmptyState, ErrorNote, Skeleton } from "@/components/ui/misc";
+import { ErrorNote, Skeleton } from "@/components/ui/misc";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Sections } from "../ui/section";
 import { NewsThumb } from "./news-picture";
 
@@ -111,8 +112,8 @@ function NewsCard({ item, now }: { item: NewsItem; now: number }) {
       <Link href={newsHref(item)} className="group flex items-start gap-4 max-[17rem]:flex-wrap rounded-[var(--radius-control)] py-4">
         {/* With very large text the picture goes under the words. */}
         <div className="min-w-0 flex-1 wrap-break-word max-[17rem]:basis-full">
-          <p className="note flex items-center gap-x-2.5 max-[17rem]:flex-wrap">
-            <span className="truncate font-semibold">{item.publisher}</span>
+          <p className="note flex flex-wrap items-center gap-x-2.5">
+            <span className="min-w-0 font-semibold">{item.publisher}</span>
             <time dateTime={item.published} className="shrink-0 tabular">
               {timeAgo(when, now, t)}
             </time>

@@ -8,6 +8,7 @@ import { seesLightning } from "@/lib/radar/beyond";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
+import { noRadarSees } from "@/lib/radar/unseen";
 import { nearestSites, type RadarSite } from "@/lib/radar/site-utils";
 import { useFormat } from "@/hooks/use-format";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import Link from "../ui/link";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
 import { Segmented } from "../ui/segmented";
@@ -147,6 +148,7 @@ export function RadarControls({
               )}
             </select>
             <p id="radar-site-hint" className="label mt-1.5">
+              {!site && !archived && `${noRadarSees(location, settings.intlRadar) ? t("No radar reaches here.") : `${t("No U.S. radar here")}.`} `}
               {t("You can also select a site on the map.")}
             </p>
           </Field>

@@ -35,6 +35,7 @@ export const SHELL: Record<string, string> = {
   "{app} adds warning notifications and a tray icon.": "{app} agrega notificaciones de avisos y un ícono en la bandeja del sistema.",
   "Get it": "Obtenerla",
   "{event} until {time}": "{event} hasta {time}",
+  "{event} until further notice": "{event} hasta nuevo aviso",
   "{event} from {start}": "{event} desde {start}",
   "Remove {place} from saved places": "Quitar {place} de lugares guardados",
   "Save {place}": "Guardar {place}",
@@ -48,6 +49,7 @@ export const SHELL: Record<string, string> = {
   "Couldn't sign out. Check your connection and try again.":
     "No se pudo cerrar sesión. Revisa tu conexión e inténtalo de nuevo.",
   "No places match “{q}”.": "Ningún lugar coincide con “{q}”.",
+  "A road runs through many places. Type a town on it.": "Una carretera pasa por muchos lugares. Escribe un pueblo que esté en ella.",
   "I live in {place}": "Vivo en {place}",
   "Example: {place}": "Ejemplo: {place}",
   "Search places": "Buscar lugares",
@@ -68,6 +70,7 @@ export const SHELL: Record<string, string> = {
   "Your location couldn't be found. Type your town instead.": "No se pudo encontrar tu ubicación. Escribe tu ciudad.",
   "Use my current location": "Usar mi ubicación actual",
   "Loading map": "Cargando mapa",
+  "This is taking long. The connection may be weak.": "Está tardando mucho. Puede que la conexión sea débil.",
   "Temperature units": "Unidades de temperatura",
   "It took too long to answer. Try again in a moment.": "Tardó demasiado en responder. Inténtalo de nuevo en un momento.",
   "Check your connection and try again.": "Revisa tu conexión e inténtalo de nuevo.",

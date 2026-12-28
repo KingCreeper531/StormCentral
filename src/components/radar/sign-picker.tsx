@@ -3,8 +3,9 @@
 import { useId } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { PLACE_KINDS, signOf } from "@/lib/place-words";
-import { SHOWN_KINDS, type PlaceKind } from "@/lib/places/places";
-import { Toggle } from "../ui/misc";
+import type { PlaceKind } from "@/lib/places/places";
+import { SHOWN_KINDS } from "@/lib/places/kinds";
+import { Toggle } from "../ui/toggle";
 
 /** Which kinds of places get a sign on the map. */
 export function SignPicker({ value, blocked, onChange }: { value: readonly PlaceKind[]; blocked?: React.ReactNode; onChange: (kinds: PlaceKind[]) => void }) {

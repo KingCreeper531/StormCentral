@@ -8,6 +8,7 @@ import type { BoxPlace } from "@/lib/broadcast/look";
 import { boxSide, leadView, type BoxAt, type Rect } from "@/lib/broadcast/map-layout";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { useAirStore } from "@/store/air-store";
+import { fly, flyNearer, isFlying } from "./air-flight";
 import { outlineOn } from "./outline-on";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43,6 +44,32 @@ export function useBoxSide({ map, area, format, boxAt, held, arrange }: { map: M
     };
   }, [map, area, auto, format, held]);
   return boxAt === "auto" ? (auto && area ? side : "bottom") : boxAt;
+}
+
+/**
+ * Keeps a map that's smaller than what viewers see showing as much, when either changes its size (`out`: how much further
+ * out it is). The view of a warning (`leads`) is worked out from the map's own size and stays as it is. A
+ * flight that's under way ends that much nearer or further; one that isn't ours gets to its end first.
+ */
+export function useFurtherOut({ map, out, leads }: { map: MlMap | null; out: number; leads: boolean }) {
+  const was = useRef(out);
+  const step = useEffectEvent((by: number) => {
+    if (map && !leads && !flyNearer(map, by)) map.jumpTo({ zoom: map.getZoom() + by });
+  });
+  useEffect(() => {
+    if (!map) {
+      was.current = out;
+      return;
+    }
+    const go = () => {
+      const by = out - was.current;
+      was.current = out;
+      if (Math.abs(by) > 0.002) step(by);
+    };
+    if (!map.isMoving() || isFlying(map)) return go();
+    map.once("moveend", go);
+    return () => void map.off("moveend", go);
+  }, [map, out]);
 }
 
 /** An update of the same warning moves the map only when it no longer fits, or fits much larger. */
@@ -91,7 +118,7 @@ export function useAirCamera({
     if (!map) return;
     const last = shown.current;
     const window = `${size.width}x${size.height} ${place.lat},${place.lon}`;
-    const go = (center: LatLon, zoom: number) => map.easeTo({ center: [center.lon, center.lat], zoom, duration: reducedMotion() ? 0 : 1400, essential: true });
+    const go = (center: LatLon, zoom: number) => fly(map, "easeTo", { center: [center.lon, center.lat], zoom, duration: reducedMotion() ? 0 : 1400, essential: true });
     if (!lead?.geometry) {
       // The place's own view, but only back from a warning: otherwise the map is there already.
       if (last?.id) go(place, openingZoom);

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { neverLoaded, type FailedQuery } from "../ui/load-failed";
+import type { FailedQuery } from "../ui/load-failed";
+import { neverLoaded } from "../ui/never-loaded";
 import { ErrorNote } from "../ui/misc";
 
 type Asked = Pick<FailedQuery, "data" | "error" | "errorUpdateCount" | "fetchStatus"> & { /** Another view's answer stands in: none to this question. */ isPlaceholderData?: boolean };

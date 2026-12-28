@@ -3,24 +3,27 @@
 import { BadgeCheck, Binoculars, EyeOff } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useState } from "react";
-import { useFeed } from "@/hooks/queries";
+import { useFeed } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useUsListTells } from "@/hooks/use-us-list";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { OFFICIAL_HOURS, useOfficialNear } from "@/hooks/use-official-near";
-import { badgeFor, CATEGORIES, isGenericPlace, SEVERITY_LABELS, type PostDto } from "@/lib/community";
-import { placeName, reportRegion, sourceLabel } from "@/lib/feeds/report-words";
+import { CATEGORIES, type PostDto } from "@/lib/community";
+import { badgeFor, isGenericPlace, SEVERITY_LABELS } from "@/lib/spotter-rank";
+import { placeName } from "@/lib/feeds/report-words";
+import { reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { nearbyReports, officialTitle, remarkText, withoutConfirmed, worthShowing, type NearbyReport } from "@/lib/nearby-reports";
+import { nearbyReports, officialTitle, type NearbyReport } from "@/lib/nearby-reports";
+import { remarkText, withoutConfirmed, worthShowing } from "@/lib/nearby-reports-list";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { agoInText } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { describeCode } from "@/lib/weather/wmo";
 import { useAppStore } from "@/store/app-store";
 import { Chapter, HEAD_LINK } from "../daily/chapter";
-import { ReportMarkIcon } from "../map/layers/mark-icons";
+import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { TEXT_LINK } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { heldText } from "./automod-notes";
@@ -111,12 +114,13 @@ function Official({ report: r, km, now }: { report: StormReport; km: number; now
         </span>
       </header>
       {remark && <p className="mt-[0.4375rem] line-clamp-3 text-[0.9375rem] leading-[1.3125rem] break-words text-ink">{remark}</p>}
-      <p className="note mt-1">
+      <p className="note mt-1 break-words">
         <span className="mr-1.5 font-semibold text-ink">
           <BadgeCheck className="mr-1 inline size-4 align-[-0.2em] text-go" aria-hidden />
           {t("Official NWS report")}
         </span>
-        {by}
+        {/* "Bomberos/rescate" is wider than a small phone with large text: it may break after the slash. */}
+        {by.replaceAll("/", "/\u200b")}
       </p>
     </article>
   );

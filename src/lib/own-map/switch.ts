@@ -1,6 +1,6 @@
-import { OWN_MAP_URL } from "./address";
+import { MONTH_KEY, OWN_MAP_URL } from "./address";
 
-export { OWN_MAP_URL };
+export { MONTH_KEY, OWN_MAP_URL };
 
 /**
  * Whether the map in this app is our own: for everybody, unless NEXT_PUBLIC_OWN_MAP is "off" at build time. ?ownmap=off in
@@ -24,6 +24,9 @@ function savedChoice(): string | null {
     return null; // Storage is blocked.
   }
 }
+
+/** Whether somebody asked for it in the address, now or earlier: then also where it isn't the usual one. */
+export const ownMapAsked = () => ownMapOn() && savedChoice() === "on";
 
 let on: boolean | undefined;
 /** The same answer for as long as the page is open. */

@@ -39,10 +39,12 @@ export interface Kept {
   heard: Heard;
   /** The counties and zones of each place, by where it is (`zoneKey`). */
   zones: Record<string, string[]>;
+  /** Where the National Weather Service said it has none: the first time without another answer since, and the last. */
+  noZones: Record<string, { first: number; last: number }>;
   /** When they were asked for: they're redrawn now and then. */
   zonesAt: number;
   /** The place of a warning that was tapped, for the page to open with. */
-  open: { name: string; lat: number; lon: number; example?: true; at: number };
+  open: { name: string; lat: number; lon: number; country?: string; example?: true; at: number };
 }
 
 export interface Store {

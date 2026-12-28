@@ -4,7 +4,8 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useListOld } from "@/hooks/use-list-old";
 import { NONE_MS, tellsNone } from "@/lib/none";
 import { useCallback, useMemo, useState } from "react";
-import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/queries";
+import { useCanadaWarnings, useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
+import { useChasers, useChaserStreams, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/radar-queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
 import type { NextHourState } from "@/hooks/use-next-hour";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
@@ -23,6 +24,7 @@ import { warnedByCanada } from "@/lib/canada";
 import { inEffect } from "@/lib/alerts";
 import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
+import { canadaWarnings } from "@/lib/broadcast/warnings";
 import { liveFor, liveIndex, type LiveChaserStream } from "@/lib/chaser-streams";
 import { MAX_VIEW_POSTS } from "@/lib/community";
 import { dataSaver } from "@/lib/connection";
@@ -33,6 +35,7 @@ import { boxAround, holdsBox, LSR_HOURS, nearbyReports } from "@/lib/nearby-repo
 import { FRESH_MS } from "@/lib/opening";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
+import { noRadarSees } from "@/lib/radar/unseen";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
 import { tvsCells } from "@/lib/tvs-marks";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
@@ -120,13 +123,18 @@ function usePosts(bbox: BBox | null, loc: LatLon, radiusKm: number, on: boolean,
   return { inView, near };
 }
 
+/** As far as a radar sees at all. */
+const REACH_KM = 460;
+
 /** Which radar and product the loop shows, from the settings and what the radars actually have. */
 function useProduct(archived: boolean) {
   const loc = useAppStore((s) => s.location);
   const radar = useAppStore((s) => s.radar);
   // The archive has no single-site tiles (Professional mode has the radars' own volumes).
-  const isSite = radar.source === "site" && !archived;
   const nearest = useMemo(() => nearestSites(loc, 1)[0]!, [loc]);
+  // At Pago Pago the nearest is Hawaii's: its picture alone would be an empty map. One the person picked is theirs to see.
+  const farOff = !getSite(radar.site) && nearest.distanceKm > REACH_KM;
+  const isSite = radar.source === "site" && !archived && !farOff;
   // What the site (or, on the mosaic, the one a product button switches to: the person's own choice, else the nearest) actually has.
   const productSite = useMemo(() => getSite(radar.site) ?? nearest, [radar.site, nearest]);
   const site = isSite ? productSite : null;
@@ -141,6 +149,10 @@ function useProduct(archived: boolean) {
     site,
     /** The radar the other products switch to from the national mosaic. */
     productSite,
+    /** None of the U.S. radars reaches the place, and none was picked. */
+    farOff,
+    /** Nor does any other country's on the map. */
+    unseen: farOff && noRadarSees(loc, radar.intlRadar),
     available,
     family: isSite ? radarFamily : ("reflectivity" as const),
     productCode: isSite ? (tilt?.code ?? `N0${FAMILIES[radarFamily].letters[0]}`) : "N0Q",
@@ -196,7 +208,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
 
   // ── Warnings ──────────────────────────────────────────────────────────────
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
-  const { national, warnings, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
+  const { national, warnings, drawn: holding, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
   const { here, answered } = useKnownAlerts(local);
   // An empty list then means "unknown", not "none".
@@ -219,7 +231,10 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   // Where neither the NWS nor Canada warns (Bermuda, Berlin) no list says anything of the place.
   const abroad = !archived && local.data?.covered === false;
   const nobody = abroad && !warnedByCanada(loc, warningZone);
-  const asked = archived || (!nobody && allAsked(reach, canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS));
+  const canadaKnown = canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - trueTime(canadaList.data.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
+  const asked = archived || (!nobody && allAsked(reach, canadaKnown));
+  // For "all": Canada's storms (and what it warns of in red) with the US's, where Canada is in reach.
+  const canada = useMemo(() => (reach.canada && !archived ? { storms: canadaWarnings(canadian, liveNow), known: canadaKnown } : null), [reach.canada, archived, canadian, liveNow, canadaKnown]);
   const ranked = useMemo<RankedAlert[]>(() => nearAlerts([...warnings, ...canadian], localAlerts, loc, radiusKm), [warnings, canadian, localAlerts, loc, radiusKm]);
   const allAlerts = useMemo(() => {
     const drawn = [...warnings, ...localAlerts, ...noOutline.filter((a) => !localAlerts.some((b) => b.id === a.id)), ...hazards, ...spotter];
@@ -242,9 +257,9 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     () => nearbyReports(layers.showStormReports ? lsrList : [], layers.showReports ? (nearPosts.data ?? []) : [], loc, { radiusKm, now, hours: LSR_HOURS }),
     [layers.showStormReports, layers.showReports, lsrList, nearPosts.data, loc, radiusKm, now],
   );
-  const { query: cells, cells: allCells } = useLiveCells(layers.showCells || layers.showTvs);
+  const { query: cells, cells: drawnCells, known: allCells, old: cellsOld } = useLiveCells(layers.showCells || layers.showTvs);
   // What the map shows of them: every cell, or only the detected rotations.
-  const cellList = useMemo(() => (layers.showCells ? allCells : tvsCells(allCells)), [layers.showCells, allCells]);
+  const cellList = useMemo(() => (layers.showCells ? drawnCells : tvsCells(drawnCells)), [layers.showCells, drawnCells]);
   const tropical = useTropical(layers.showTropical);
   // Past 180° the storms are the National Weather Service's in Guam.
   const west = inTyphoonWaters(loc) || (!!bbox && inTyphoonWaters({ lat: (bbox.south + bbox.north) / 2, lon: (bbox.west + bbox.east) / 2 }));
@@ -305,6 +320,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     archived,
     /** Outside the area the National Weather Service covers. */
     abroad,
+    /** Another country is within the radius: a list that only has the US lacks its part. */
+    overBorder: abroad || reach.canada || reach.others,
     now,
     timeZone,
     warningZone,
@@ -312,7 +329,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, noOutline, lacking: lacking || (!archived && !!local.data?.unread), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, holding, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     autoOutlook,
     nextHour,
@@ -323,6 +340,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     nearPosts,
     nearby,
     cells,
+    /** When the list of storm cells was made that is too old to draw (hooks/use-live-cells). */
+    cellsOld,
     cellList,
     /** Every cell that's loaded, for one that was picked before the map stopped showing it. */
     allCells,

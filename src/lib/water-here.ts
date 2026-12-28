@@ -5,7 +5,8 @@
  */
 import type { RiverSite } from "./api/types";
 import { haversineKm, type LatLon } from "./geo";
-import { pickedGauge, waterTempGauge, type GaugePick } from "./river-gauges";
+import type { GaugePick } from "./river-gauges";
+import { pickedGauge, waterTempGauge } from "./river-words";
 import { OLDEST_MS, waterGauge, type WaterKind, type WaterTempsResponse } from "./science/water-gauges";
 
 export interface WaterHere {

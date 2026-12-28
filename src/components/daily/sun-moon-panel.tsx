@@ -3,18 +3,13 @@
 import { Sunrise, Sunset } from "lucide-react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { moonIllumination } from "@/lib/astro/moon";
-import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { oneStop } from "@/lib/weather/say-time";
-import { fmtIn, todayIndex } from "@/lib/weather/view";
+import { fmtIn } from "@/lib/weather/view";
+import { todayIndex } from "@/lib/weather/day-view";
+import { daylight, sunAllDayText } from "@/lib/weather/daylight";
 import { MoonDisc } from "../ui/dials";
 import { Chapter, Fact, type PanelProps } from "./chapter";
-
-export function daylight(sunrise: number | null | undefined, sunset: number | null | undefined, t: Translator) {
-  if (!sunrise || !sunset || sunset <= sunrise) return undefined;
-  const mins = Math.round((sunset - sunrise) / 60);
-  return t("{h} h {m} min of daylight", { h: Math.floor(mins / 60), m: mins % 60 });
-}
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
@@ -63,8 +58,9 @@ export function SunMoonPanel({ f, now, className, fold }: PanelProps & { f: Fore
   const min = next ? Math.max(1, Math.round((next - s) / 60)) : null;
   const soon = min != null && min < 100;
   const other = up ? t("sunset {time}", { time: at(sunset) }) : t("sunrise {time}", { time: at(sunrise) });
+  const allDay = sunAllDayText(f.daily.daylight?.[d], t);
   const title =
-    next == null ? t("Sun and moon") : soon ? t(up ? "Sunrise in {n} min" : "Sunset in {n} min", { n: min! }) : t(up ? "Sunrise {time}" : "Sunset {time}", { time: at(next) });
+    allDay ?? (next == null ? t("Sun and moon") : soon ? t(up ? "Sunrise in {n} min" : "Sunset in {n} min", { n: min! }) : t(up ? "Sunrise {time}" : "Sunset {time}", { time: at(next) }));
 
   return (
     <Chapter

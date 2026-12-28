@@ -2,6 +2,7 @@ package io.github.kingcreeper531.stormcentral;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -14,8 +15,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -33,8 +36,8 @@ import java.util.TimeZone;
  *   "unit": "F",
  *   "now": { "tempC": 24.5, "code": 95, "text": "Thunderstorm", "hiC": 31.0, "loC": 17.2,
  *            "isDay": true, "time": "2026-10-07T19:00:00Z" },
- *   "alert": { "event": "Tornado Warning", "until": "2026-10-07T20:12:00Z" },   (and "from" while it's still ahead,
- *            "fast" with how many ms the phone's clock was ahead)
+ *   "alert": { "event": "Tornado Warning", "zone": "America/Chicago", "until": "2026-10-07T20:12:00Z" },   (no "zone" where only the phone's clock is known; and "from" while it's still ahead,
+ *            "fast" with how many ms the phone's clock was ahead, "open" in place of "until" for one until further notice, with the time it may stand there)
  *   "days": [ { "date": "2026-10-07", "code": 95, "hiC": 31.0, "loC": 17.2 }, ... ],
  *   "hours": [ { "time": "2026-10-07T19:00:00Z", "code": 95, "tempC": 24.5 }, ... ],
  *   "updated": "2026-10-07T19:05:00Z" }
@@ -320,7 +323,7 @@ final class WeatherWidgetData {
                         + "&current=temperature_2m,weather_code,is_day&timezone=auto",
                 lat, lon)
                 + (nowOnly ? "" : String.format(Locale.US,
-                        "&hourly=temperature_2m,weather_code"
+                        "&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,snowfall"
                                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
                                 + "&forecast_days=%d&forecast_hours=%d",
                         STORED_DAYS, STORED_HOURS))
@@ -386,7 +389,7 @@ final class WeatherWidgetData {
         int code = googleCode(cond == null ? null : cond.optString("type", null));
         now.put("code", code);
         String text = cond == null || cond.optJSONObject("description") == null ? null : cond.getJSONObject("description").optString("text", null);
-        if (text == null || text.isEmpty()) text = conditionText(context, code);
+        if (text == null || text.isEmpty()) text = conditionText(speaking(context), code);
         if (text != null) now.put("text", text);
         now.put("isDay", current.optBoolean("isDaytime", true));
         long t = parseIso(string(current, "currentTime"));
@@ -442,7 +445,7 @@ final class WeatherWidgetData {
         if (t.isEmpty()) return 3;
         if (t.contains("THUNDER")) return 95;
         if (t.contains("HAIL")) return 96;
-        if (t.equals("RAIN_AND_SNOW")) return 67;
+        if (t.equals("RAIN_AND_SNOW")) return 68;
         if (t.contains("SNOW")) return t.contains("HEAVY") || t.contains("STORM") ? 75 : t.contains("LIGHT") ? 71 : t.contains("SHOWER") ? 85 : 73;
         if (t.contains("SHOWER")) return t.contains("HEAVY") ? 82 : t.contains("LIGHT") || t.contains("CHANCE") ? 80 : 81;
         if (t.contains("RAIN")) return t.contains("HEAVY") ? 65 : t.contains("LIGHT") ? 61 : 63;
@@ -484,7 +487,7 @@ final class WeatherWidgetData {
         JSONObject now = new JSONObject();
         now.put("tempC", round1(tempC));
         if (code >= 0) now.put("code", code);
-        String text = conditionText(context, code);
+        String text = conditionText(speaking(context), code);
         if (text != null) now.put("text", text);
         JSONObject daily = body.optJSONObject("daily");
         double hi = first(daily, "temperature_2m_max");
@@ -508,6 +511,8 @@ final class WeatherWidgetData {
             JSONObject day = new JSONObject();
             day.put("date", date.substring(0, 10));
             int code = at(daily, "weather_code", i) >= 0 ? (int) at(daily, "weather_code", i) : -1;
+            // Today's from its hours, which are here from now on. The other days' hours aren't.
+            if (i == 0 && code >= 0) code = codeToday(body, date.substring(0, 10), code);
             if (code >= 0) day.put("code", code);
             double hi = at(daily, "temperature_2m_max", i);
             double lo = at(daily, "temperature_2m_min", i);
@@ -516,6 +521,19 @@ final class WeatherWidgetData {
             out.put(day);
         }
         return out;
+    }
+
+    private static int codeToday(JSONObject body, String date, int own) {
+        JSONObject hourly = body.optJSONObject("hourly");
+        JSONArray times = hourly == null ? null : hourly.optJSONArray("time");
+        if (times == null) return own;
+        List<StoredForecast.Hour> left = new ArrayList<>();
+        // The first hour's code is for what fell up to now.
+        for (int i = 1; i < times.length() && times.optString(i, "").startsWith(date); i++) {
+            double code = at(hourly, "weather_code", i);
+            left.add(new StoredForecast.Hour(i * 3_600_000L, Double.isNaN(code) ? -1 : (int) code, at(hourly, "precipitation_probability", i), at(hourly, "precipitation", i), at(hourly, "snowfall", i)));
+        }
+        return StoredForecast.dayCode(own, left);
     }
 
     /** Hourly forecast as snapshot "hours": instants, code and temperature. */
@@ -560,76 +578,6 @@ final class WeatherWidgetData {
         return Math.round(value * 10.0) / 10.0;
     }
 
-    /** Words for a WMO weather code (matches lib/weather/wmo.ts). */
-    /** Spanish for {@link #describe(int)} (notification text; widgets use the values-es resources). */
-    static String describeEs(int code) {
-        switch (code) {
-            case 0: return "Despejado";
-            case 1: return "Mayormente despejado";
-            case 2: return "Parcialmente nublado";
-            case 3: return "Nublado";
-            case 45: return "Niebla";
-            case 48: return "Niebla helada";
-            case 51: return "Llovizna ligera";
-            case 53: return "Llovizna";
-            case 55: return "Llovizna intensa";
-            case 56: return "Llovizna helada";
-            case 57: return "Llovizna helada intensa";
-            case 61: return "Lluvia ligera";
-            case 63: return "Lluvia";
-            case 65: return "Lluvia fuerte";
-            case 66: return "Lluvia helada";
-            case 67: return "Lluvia helada fuerte";
-            case 71: return "Nieve ligera";
-            case 73: return "Nieve";
-            case 75: return "Nieve fuerte";
-            case 77: return "Granos de nieve";
-            case 80: return "Chubascos ligeros";
-            case 81: return "Chubascos";
-            case 82: return "Chubascos violentos";
-            case 85: return "Chubascos de nieve";
-            case 86: return "Chubascos de nieve fuertes";
-            case 95: return "Tormentas eléctricas";
-            case 96: return "Tormentas eléctricas con granizo";
-            case 99: return "Tormentas eléctricas severas con granizo";
-            default: return "Condiciones variables";
-        }
-    }
-
-    static String describe(int code) {
-        switch (code) {
-            case 0: return "Clear";
-            case 1: return "Mostly clear";
-            case 2: return "Partly cloudy";
-            case 3: return "Overcast";
-            case 45: return "Fog";
-            case 48: return "Freezing fog";
-            case 51: return "Light drizzle";
-            case 53: return "Drizzle";
-            case 55: return "Heavy drizzle";
-            case 56: return "Freezing drizzle";
-            case 57: return "Heavy freezing drizzle";
-            case 61: return "Light rain";
-            case 63: return "Rain";
-            case 65: return "Heavy rain";
-            case 66: return "Freezing rain";
-            case 67: return "Heavy freezing rain";
-            case 71: return "Light snow";
-            case 73: return "Snow";
-            case 75: return "Heavy snow";
-            case 77: return "Snow grains";
-            case 80: return "Light showers";
-            case 81: return "Showers";
-            case 82: return "Violent showers";
-            case 85: return "Snow showers";
-            case 86: return "Heavy snow showers";
-            case 95: return "Thunderstorms";
-            case 96: return "Thunderstorms with hail";
-            case 99: return "Severe thunderstorms with hail";
-            default: return "Mixed conditions";
-        }
-    }
-
     /** An emoji for a WMO weather code (the moon for clear nights). */
     static String icon(int code, boolean isDay) {
         switch (code) {
@@ -641,6 +589,8 @@ final class WeatherWidgetData {
                 return "\u26C5";
             case 3:
                 return "\u2601\uFE0F";
+            case 36:
+                return "\uD83C\uDF2C\uFE0F";
             case 45:
             case 48:
                 return "\uD83C\uDF2B\uFE0F";
@@ -659,6 +609,7 @@ final class WeatherWidgetData {
             case 66:
             case 67:
                 return "\uD83C\uDF27\uFE0F";
+            case 68:
             case 71:
             case 73:
             case 75:
@@ -691,6 +642,9 @@ final class WeatherWidgetData {
             case 3:
                 res = R.string.widget_cond_overcast;
                 break;
+            case 36:
+                res = R.string.widget_cond_drifting_snow;
+                break;
             case 45:
             case 48:
                 res = R.string.widget_cond_fog;
@@ -710,6 +664,9 @@ final class WeatherWidgetData {
             case 63:
             case 65:
                 res = R.string.widget_cond_rain;
+                break;
+            case 68:
+                res = R.string.widget_cond_rain_and_snow;
                 break;
             case 71:
             case 73:
@@ -742,10 +699,34 @@ final class WeatherWidgetData {
         return IsoTime.parse(s);
     }
 
+    /**
+     * The context the widgets are drawn with: in the app's language, which needn't be the phone's. Else the warning's name
+     * would be Spanish and the "until 8:15 PM" after it English. The phone's region stays, and its dark mode.
+     */
+    static Context speaking(Context context) {
+        try {
+            Configuration phone = context.getResources().getConfiguration();
+            String app = Lang.spanish(AlertsWorker.readConfig(context)) ? "es" : "en";
+            Locale now = phone.getLocales().get(0);
+            if (app.equals(now.getLanguage())) return context;
+            Configuration own = new Configuration(phone);
+            own.setLocale(new Locale(app, now.getCountry()));
+            return context.createConfigurationContext(own);
+        } catch (RuntimeException e) {
+            // Two languages in one line are better than no widget.
+            return context;
+        }
+    }
+
+    /** The language {@code context} speaks ({@link #speaking}). */
+    private static Locale locale(Context context) {
+        return context.getResources().getConfiguration().getLocales().get(0);
+    }
+
     /** "3 PM" or "15:00" in the device's zone, following the app's clock setting. */
     static String formatHour(Context context, long millis) {
         String pattern = use24Hour(context) ? "HH:mm" : "h a";
-        return new SimpleDateFormat(pattern, Locale.getDefault()).format(new Date(millis));
+        return new SimpleDateFormat(pattern, locale(context)).format(new Date(millis));
     }
 
     /** Today's date on the device ("2026-10-07"), to compare with "days" dates. */
@@ -754,12 +735,12 @@ final class WeatherWidgetData {
     }
 
     /** Short weekday ("Thu") for a "yyyy-MM-dd" date, or null when unreadable. */
-    static String weekday(String date) {
+    static String weekday(Context context, String date) {
         try {
             SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
             in.setLenient(false);
             Date d = in.parse(date);
-            return d == null ? null : new SimpleDateFormat("EEE", Locale.getDefault()).format(d);
+            return d == null ? null : new SimpleDateFormat("EEE", locale(context)).format(d);
         } catch (java.text.ParseException e) {
             return null;
         }
@@ -777,37 +758,45 @@ final class WeatherWidgetData {
      * weekday in front when it is not today ("Thu 3:12 PM").
      */
     static String formatTime(Context context, long millis, long nowMs) {
-        String day = dayUnlessToday(millis, nowMs);
+        String day = dayUnlessToday(context, millis, nowMs, TimeZone.getDefault());
         return day == null ? clock(context, millis) : context.getString(R.string.widget_day_time, day, clock(context, millis));
     }
 
     /**
      * The same to go after "until" or "from". Spanish needs its articles there: "las 6:00 p. m.",
-     * "la 1:00 p. m.", "el mié a las 6:00 a. m.".
+     * "la 1:00 p. m.", "el mié a las 6:00 a. m.". By {@code clock}, as the notification says it.
      */
-    static String formatWhen(Context context, long millis, long nowMs) {
-        String time = clock(context, millis);
+    static String formatWhen(Context context, long millis, long nowMs, PlaceClock clock) {
+        String time = clock(context, millis, clock.zone) + clock.after(millis, "es".equals(locale(context).getLanguage()));
         boolean one = time.matches("0?1\\D.*");
         String at = context.getString(one ? R.string.widget_at_one : R.string.widget_at, time);
-        String day = dayUnlessToday(millis, nowMs);
+        String day = dayUnlessToday(context, millis, nowMs, clock.zone);
         return day == null ? at : context.getString(R.string.widget_day_at, day, at);
     }
 
     /** "3:12 PM" in the device's zone and the app's 12/24-hour setting. */
     private static String clock(Context context, long millis) {
-        return new SimpleDateFormat(use24Hour(context) ? "HH:mm" : "h:mm a", Locale.getDefault()).format(new Date(millis));
+        return clock(context, millis, TimeZone.getDefault());
     }
 
-    /** The weekday in the device's zone ("Thu"), or null when it's today. */
-    private static String dayUnlessToday(long millis, long nowMs) {
-        Calendar then = Calendar.getInstance();
+    private static String clock(Context context, long millis, TimeZone zone) {
+        SimpleDateFormat format = new SimpleDateFormat(use24Hour(context) ? "HH:mm" : "h:mm a", locale(context));
+        format.setTimeZone(zone);
+        return format.format(new Date(millis));
+    }
+
+    /** The weekday in {@code zone} ("Thu"), or null when it's today. */
+    private static String dayUnlessToday(Context context, long millis, long nowMs, TimeZone zone) {
+        Calendar then = Calendar.getInstance(zone);
         then.setTimeInMillis(millis);
-        Calendar today = Calendar.getInstance();
+        Calendar today = Calendar.getInstance(zone);
         today.setTimeInMillis(nowMs);
         if (then.get(Calendar.YEAR) == today.get(Calendar.YEAR)
                 && then.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) {
             return null;
         }
-        return android.text.format.DateFormat.format("EEE", new Date(millis)).toString();
+        SimpleDateFormat format = new SimpleDateFormat("EEE", locale(context));
+        format.setTimeZone(zone);
+        return format.format(new Date(millis));
     }
 }

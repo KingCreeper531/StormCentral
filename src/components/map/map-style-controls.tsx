@@ -12,7 +12,7 @@ import { useMapStyleStore } from "@/store/map-style-store";
 import { Button } from "../ui/button";
 import { MapPresets } from "./map-presets";
 import { PhotoChoice } from "./photo-choice";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Segmented } from "../ui/segmented";
 
 const RANGE = "block h-9 w-full accent-[var(--color-accent)] pointer-coarse:h-11";
@@ -172,6 +172,11 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
             />
           </div>
         )}
+      </div>
+
+      <div className="-mt-2">
+        <Toggle label={t("3D buildings")} checked={style.buildings3d} onChange={(buildings3d) => set({ buildings3d })} />
+        <p className="label">{t("On the radar map when you zoom in to the streets, with or without 3D terrain. Heights are partly estimated.")}</p>
       </div>
 
       <Heading>{t("Borders")}</Heading>

@@ -27,6 +27,8 @@ import { followOtherTabs, sharedSettings } from "./shared-storage";
 export interface AppLocation extends LatLon {
   name: string;
   source: "default" | "search" | "gps" | "url";
+  /** Two letters, where the search said it (lib/same-spot). */
+  country?: string;
 }
 
 export interface RadarSettings {
@@ -227,7 +229,7 @@ export const MAX_RADIUS_KM = 500;
 /** River gauge searches stop here (USGS limits the area of one request). */
 export const MAX_GAUGE_RADIUS_KM = 150;
 
-export const DEFAULT_LOCATION: AppLocation = { lat: 35.2226, lon: -97.4395, name: "Norman, OK", source: "default" };
+export const DEFAULT_LOCATION: AppLocation = { lat: 35.2226, lon: -97.4395, name: "Norman, OK", source: "default", country: "US" };
 
 export const DEFAULT_RADAR: RadarSettings = {
   source: "mosaic",
@@ -508,4 +510,4 @@ useAppStore.subscribe((s, prev) => {
 });
 // Units, times and language read alike in every tab, and one tab writes the notifications for all. The place, the mode
 // and what a map shows stay each tab's own.
-followOtherTabs(useAppStore, ["units", "clock", "timeZoneMode", "language"]);
+followOtherTabs(useAppStore, ["units", "clock", "timeZoneMode", "language", "exampleWatched"]);

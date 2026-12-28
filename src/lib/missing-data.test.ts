@@ -131,7 +131,7 @@ it("fishing: names what is missing instead of taking it for calm and clear", () 
 describe("own alerts", () => {
   const run = async (metric: "flyability" | "bite", op: "above" | "below", value: number, values: Values) => {
     const sent: string[] = [];
-    const io = { now: () => NOW, kvGet: () => null, kvSet: () => {}, fetchForecast: async () => forecast(values), notify: async (n: { body: string }) => void sent.push(n.body) } as unknown as EngineIO;
+    const io = { now: () => NOW, kvGet: () => null, kvSet: () => {}, fetchAlerts: async () => [], fetchForecast: async () => forecast(values), notify: async (n: { body: string }) => void sent.push(n.body) } as unknown as EngineIO;
     const cfg = {
       settings: { enabled: true }, places: [{ id: "p", name: "Norman, OK", ...PLACE }], units: { temp: "F", wind: "mph" }, drone: { altitudeM: 120, profileId: DRONE_PROFILES[0]!.id },
       rules: [{ id: "r", placeId: "p", metric, op, value, hours: 6, enabled: true }],
@@ -154,7 +154,7 @@ it("briefing: an unknown chance of rain isn't a little one", () => {
   const cfg = { units: { temp: "F", wind: "mph" } } as unknown as WatchConfig;
   expect(briefingText(f, cfg, NOW)).toContain("No data on the chance of rain.");
   expect(briefingText(f, { ...cfg, lang: "es" }, NOW)).toContain("Sin datos sobre la probabilidad de lluvia.");
-  expect(briefingText(forecast(), cfg, NOW)).toContain("Little chance of rain.");
+  expect(briefingText(forecast(), cfg, NOW)).toContain("No rain expected.");
 });
 
 it("widget: unknown weather isn't clear", () => {

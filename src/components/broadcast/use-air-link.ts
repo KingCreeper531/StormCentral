@@ -4,7 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { MapTilt } from "@/hooks/use-map-tilt";
 import { type AirTilt, type AirView, type PictureNews } from "@/lib/broadcast/link";
-import { START_PITCH } from "@/lib/map/style";
+import { START_PITCH, tilts } from "@/lib/map/style";
 import { useAddonsStore } from "@/store/addons-store";
 import { useAirStore } from "@/store/air-store";
 import { useAppStore } from "@/store/app-store";
@@ -16,6 +16,7 @@ import { usePaletteStore } from "@/store/palette-store";
 import { useProStore } from "@/store/pro-store";
 import { groundOnAir, useSickNow } from "@/store/sick-radar-store";
 import { useLoop } from "../radar/loop-context";
+import { fly } from "./air-flight";
 import { useAirShared } from "./air-shared";
 import { airLink, holdLink, NO_PICTURE, usePicture } from "./picture-window";
 import { connectSettings, savedStores } from "./saved-stores";
@@ -109,8 +110,8 @@ const SEND_MS = 80;
 const TILT_MS = 700;
 
 /** A flat map can't be turned: only in 3D is there a tilt to say. */
-const tiltOf = (map: MlMap): AirTilt | null => (useMapStyleStore.getState().style.terrain3d ? { pitch: map.getPitch(), bearing: map.getBearing() } : null);
-const tilted = ({ pitch, bearing }: Partial<AirTilt>) => (useMapStyleStore.getState().style.terrain3d && Number.isFinite(pitch) && Number.isFinite(bearing) ? { pitch, bearing } : {});
+const tiltOf = (map: MlMap): AirTilt | null => (tilts(useMapStyleStore.getState().style) ? { pitch: map.getPitch(), bearing: map.getBearing() } : null);
+const tilted = ({ pitch, bearing }: Partial<AirTilt>) => (tilts(useMapStyleStore.getState().style) && Number.isFinite(pitch) && Number.isFinite(bearing) ? { pitch, bearing } : {});
 
 /** The map's end of either link: a map moved by hand moves the one in the other window. */
 export function LinkedMap() {
@@ -140,7 +141,7 @@ export function LinkedMap() {
       if (!lean || map.isMoving()) return;
       const { tilt, ms = 0 } = lean;
       lean = null;
-      if (useMapStyleStore.getState().style.terrain3d) map.easeTo({ ...tilted(tilt), duration: Math.min(ms, 2000), essential: true });
+      if (tilts(useMapStyleStore.getState().style)) map.easeTo({ ...tilted(tilt), duration: Math.min(ms, 2000), essential: true });
     };
     const move = (m: Moved, duration = SEND_MS * 1.5) => {
       if ("tilt" in m) {
@@ -150,7 +151,7 @@ export function LinkedMap() {
       lean = null;
       const { view: v } = m;
       if (![v?.lat, v?.lon, v?.zoom].every(Number.isFinite)) return;
-      map.easeTo({ center: [v.lon, v.lat], zoom: v.zoom + latest.current.out.current, ...tilted(v), duration, easing: (x) => x, essential: true });
+      fly(map, "easeTo", { center: [v.lon, v.lat], zoom: v.zoom + latest.current.out.current, ...tilted(v), duration, easing: (x) => x, essential: true });
     };
     handView = () => {
       const v = useAirStore.getState().follow || useAirStore.getState().scene ? null : viewOf(latest.current);
@@ -194,6 +195,6 @@ export function tiltMap(tilt: MapTilt) {
 export function moveMap(studio: Parameters<typeof viewOf>[0], v: AirView) {
   if (!studio.map) return;
   useAirStore.setState({ follow: false, scene: null, tour: false });
-  studio.map.flyTo({ center: [v.lon, v.lat], zoom: v.zoom + studio.out.current, duration: 1400, essential: true });
+  fly(studio.map, "flyTo", { center: [v.lon, v.lat], zoom: v.zoom + studio.out.current, duration: 1400, essential: true });
   airLink()?.sendView(v);
 }

@@ -16,6 +16,8 @@
  */
 import "../../lib/i18n/all";
 import { clockOff, normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
+import type { AlertsResponse } from "../../lib/api/types";
+import { warnedByCanada } from "../../lib/canada";
 import { airQualityUrl, blendUrl, forecastUrl, parseAirQuality, parseBlend, parseForecast } from "../../lib/api/open-meteo";
 import { checkRules, checkWarnings, forPhoneClock, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
@@ -88,6 +90,19 @@ const io: EngineIO = {
     // Forecasts are read by the right time too: what is now, and which day is today.
     setClock(off, true);
     return normalizeAlerts(raw.features, io.now());
+  },
+  fetchWarned: async (lat, lon) => {
+    try {
+      return { alerts: await io.fetchAlerts(lat, lon) };
+    } catch (err) {
+      // Not its area: where Canada warns, our server has its list (as AlertsWorker.askCanada). Without that nobody can say.
+      if (!/^Error: HTTP 400 /.test(String(err)) || !warnedByCanada({ lat, lon }, null)) throw err;
+      const server = readConfig()?.server?.replace(/\/+$/, "");
+      if (!server) throw new Error("no server to ask for Canada's warnings");
+      const list = (await getJson(`${server}/api/canada-alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`)) as AlertsResponse;
+      if (!Array.isArray(list?.alerts)) throw new Error("no list of alerts");
+      return list;
+    }
   },
   fetchForecast: (lat, lon) => fetchChosen(lat, lon),
   fetchAir: async (lat, lon) => parseAirQuality(await getJson(airQualityUrl(lat, lon))),

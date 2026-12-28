@@ -5,9 +5,9 @@
  * storm's motion, for one) needs the bulletin as it was sent.
  */
 
-const HEADER = /^[A-Z]{4}\d{2} [A-Z]{4} \d{6}(?: [A-Z]{3})?$/;
+export const HEADER = /^[A-Z]{4}\d{2} [A-Z]{4} \d{6}(?: [A-Z]{3})?$/;
 /** A live text that begins with the product's name, on a line of its own. */
-const NAME = /^[A-Z]{3}[A-Z0-9]{3}\s*\n\s*\n/;
+export const NAME = /^[A-Z]{3}[A-Z0-9]{3}\s*\n\s*\n/;
 const VTEC = /^\/(?:[OTEX]\.[A-Z]{3}\.|[A-Z0-9]{5}\.[0-9UN]\.)[^\s/]+\/$/;
 /** "KYC083-110415-", "ARC045-051-053-": counties or zones, then until when. */
 const COUNTIES = /^[A-Z]{2}[CZ](?:\d{3}|ALL)[->]/;
@@ -53,18 +53,4 @@ export function withoutCodes(text: string): string {
     .join("\n")
     .replace(/\n(?:[^\S\n]*\n){2,}/g, "\n\n")
     .trim();
-}
-
-/**
- * Where only the first lines show: a bulletin from its headline on ("...TORNADO EMERGENCY FOR Mayfield...") or from
- * what was seen, past the office and the time, which stand above it. A part that ends the warning somewhere
- * ("…IS CANCELLED FOR…") doesn't come first while another part says where it goes on.
- */
-export function firstWords(text: string): string {
-  const lines = text.split("\n");
-  if (!NAME.test(text.replace(/\r/g, "")) && !lines.slice(0, 6).some((l) => HEADER.test(l.trim()))) return withoutCodes(text);
-  const parts = text.split(/^\$\$[^\S\n]*$/m).filter((p) => /^\/[OTEX]\.[A-Z]{3}\./m.test(p));
-  const part = withoutCodes(parts.find((p) => !/^\/[OTEX]\.(?:CAN|EXP)\./m.test(p)) ?? parts[0] ?? text);
-  const at = [/^\.\.\.\s*\S/m, /^(?:\* )?At \d{3,4} [AP]M/im].map((re) => part.search(re)).find((i) => i >= 0);
-  return at ? part.slice(at) : part;
 }

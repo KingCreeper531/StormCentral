@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import Link from "../ui/link";
-import { useForecastRecord } from "@/hooks/queries";
+import { useForecastRecord } from "@/hooks/use-forecast-record";
 import { useFormat } from "@/hooks/use-format";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";

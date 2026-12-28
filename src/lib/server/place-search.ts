@@ -1,10 +1,11 @@
 import "server-only";
-import { open } from "node:fs/promises";
+import { open, readFile } from "node:fs/promises";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { promisify } from "node:util";
 import { brotliDecompress, createBrotliDecompress } from "node:zlib";
 import type { LatLon } from "../geo";
+import { type AlsoFile, alsoSearch, joined } from "../place-search/also";
 import { cellOf, KIND, type PlaceList, readList } from "../place-search/format";
 import { nameOf } from "../place-search/naming";
 import { type FoundPlace, placeSearch } from "../place-search/search";
@@ -72,10 +73,21 @@ async function unpackedList(): Promise<Uint8Array> {
   }
 }
 
+/** Rivers and sights, some 2 MB. Without them the towns are still found. */
+async function alsoList(places: PlaceList) {
+  try {
+    const file = JSON.parse((await unpackFile(await readFile(path.join(DATA, "also.br")))).toString("utf8")) as AlsoFile;
+    return alsoSearch(file, places.head.regions);
+  } catch (err) {
+    console.error("[places] rivers and sights", err);
+    return () => [];
+  }
+}
+
 /** Once read, it stays: the first search after each quiet spell would have to wait for it again. */
 const list = once("places", async () => {
   const places = await readList(await unpackedList());
-  return { places, search: placeSearch(places) };
+  return { places, ...placeSearch(places), also: await alsoList(places) };
 });
 
 const FIRST_MS = 60_000;
@@ -114,7 +126,8 @@ export function readInQuiet(read: () => Promise<unknown> = list, busy = workload
 export const placeData = () => list();
 
 export async function findPlaces(query: string, near: LatLon | null): Promise<FoundPlace[]> {
-  return (await list()).search(query, near);
+  const { search, townWeight, also } = await list();
+  return joined(search(query, near), also(query, near), query, townWeight, near);
 }
 
 /** Where each square's outlines lie in names.bin, which stays on the disk. */

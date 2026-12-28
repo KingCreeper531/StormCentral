@@ -1,4 +1,5 @@
-import { MASK_SIZE, MASK_ZOOM, ZONE, zonesIn, type Look, type Zone } from "./mask";
+import { MASK_SIZE, MASK_ZOOM, zonesIn } from "./mask";
+import { type Look, type Zone, ZONE } from "./shown";
 
 /**
  * The flood zones as patterns without a fill, so the radar's colors stay as they are underneath. Each kind differs in

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useAlertText } from "@/hooks/queries";
+import { useAlertText } from "@/hooks/later-queries";
 import type { WeatherAlert } from "@/lib/api/types";
 
 /**

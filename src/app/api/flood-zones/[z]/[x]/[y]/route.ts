@@ -1,4 +1,5 @@
-import { femaMaps, MASK_ZOOM } from "@/lib/flood-zones/mask";
+import { MASK_ZOOM } from "@/lib/flood-zones/mask";
+import { femaMaps } from "@/lib/flood-zones/mask-pack";
 import { askingForFloodZones, floodZones, savedFloodZones } from "@/lib/server/flood-zones";
 import { tooMany } from "@/lib/server/guard";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";

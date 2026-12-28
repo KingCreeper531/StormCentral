@@ -6,7 +6,7 @@ type Ring = Float64Array;
 const PER_DEGREE = 4;
 const squareOf = (lat: number, lon: number) => Math.floor((lat + 90) * PER_DEGREE) * 360 * PER_DEGREE + Math.floor((lon + 180) * PER_DEGREE);
 
-class Areas {
+export class Areas {
   private squares = new Map<number, { rings: Ring[]; is: string }[]>();
   /** `is`: what the area is, for `at`. */
   add(rings: Ring[], is = "") {

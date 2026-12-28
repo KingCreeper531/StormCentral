@@ -2,10 +2,12 @@
 
 import { useCallback, useState } from "react";
 import { reverseGeocode } from "@/lib/api/open-meteo";
-import { getFreshPosition, PositionError } from "@/lib/device-position";
+import { getFreshPosition, NO_FIX_ON_LINUX, PositionError } from "@/lib/fresh-position";
 import { haversineKm } from "@/lib/geo";
 import { useAppStore } from "@/store/app-store";
 
+/** Trying again wouldn't help: what does is typing the town. */
+export const TYPE_ON_LINUX = "The Linux app can't find out where you are. Type your town instead.";
 /** Two fixes of a phone that lies still are up to this far apart. */
 const JITTER_KM = 0.1;
 /** The place is shown without its town's name after this long; `quick`: the weather waits for it. */
@@ -51,7 +53,7 @@ export function useGeolocate({ quick = false }: { quick?: boolean } = {}) {
     } catch (err) {
       setState("error");
       setDenied(err instanceof PositionError && err.denied);
-      setError(err instanceof PositionError ? err.message : "Couldn't get your location");
+      setError(err instanceof PositionError ? (err.message === NO_FIX_ON_LINUX ? TYPE_ON_LINUX : err.message) : "Couldn't get your location");
       return false;
     }
   }, [setLocation, quick]);

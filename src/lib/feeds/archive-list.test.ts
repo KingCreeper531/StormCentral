@@ -234,3 +234,22 @@ it("keeps last year's warning and this year's of the same number apart", async (
   list(8, theNew);
   expect(ids(await at(8)).filter((id) => !id.includes("9"))).toEqual(["iem-OUN.TO.W.1.2"]);
 });
+
+it("keeps a special marine warning, which the archive calls by another name, and takes a new one from it", async () => {
+  const sea = (n: number) => ({ event: "Special Marine Warning", parameters: { VTEC: [`/O.NEW.KTAE.MA.W.${String(n).padStart(4, "0")}.261224T0000Z-261224T0100Z/`], maxWindGust: ["34 knots"] } });
+  const marine = (n: number, sent: number, ends: number) => iem(n, sent, ends, { ps: "Marine Warning", wfo: "TAE", phenomena: "MA", product_id: "202612240000-KTAE-WHUS52-SMWTAE", windtag: 34 });
+  service = [nws(326, -5, 40, sea(326))];
+  await at(0);
+  service = null;
+  list(2.6, marine(326, -5, 40), marine(327, 2, 50));
+  // One that none of its lists has is over after two of them: these are in all.
+  for (const min of [2.6, 4, 6, 8]) {
+    list(min, marine(326, -5, 40), marine(327, 2, 50));
+    await at(min);
+  }
+  const got = await at(8.1);
+  expect(ids(got)).toEqual(["iem-OUN.TO.W.327.2", "nws-326--5"]);
+  expect(got.alerts.map((a) => a.event)).toEqual(["Special Marine Warning", "Special Marine Warning"]);
+  // Its wind is in knots, as in the bulletin.
+  expect(got.alerts.map((a) => a.hazards.maxWind)).toEqual(["34 knots", "34 knots"]);
+});

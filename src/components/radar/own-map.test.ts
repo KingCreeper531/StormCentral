@@ -45,13 +45,13 @@ describe("whose map it says it is", () => {
   });
   it("calls echo that was moved an estimate, and says from when and how far", () => {
     const say = (dbz: number | null, moved: number, min: number) => Object.values(ownMapReading({ dbz, moved, radar: "KJKL", time: NOW - min * MIN }, NOW, (km) => `${km} km`, t)).join(". ");
-    expect(say(42.4, 5, 3)).toBe("42 dBZ, estimate. KJKL scanned 3 min ago, moved 5 km since then.");
-    expect(say(42.4, 5, 8)).toBe("42 dBZ, estimate. KJKL scanned 8 min ago, moved 5 km since then. Storms may have changed.");
+    expect(say(42.4, 5, 3)).toBe("42\u00a0dBZ, estimate. KJKL scanned 3 min ago, moved 5 km since then.");
+    expect(say(42.4, 5, 8)).toBe("42\u00a0dBZ, estimate. KJKL scanned 8 min ago, moved 5 km since then. Storms may have changed.");
     // As good as where the radar saw it.
-    expect(say(42.4, 0.5, 1)).toBe("42 dBZ. KJKL scanned 1 min ago.");
+    expect(say(42.4, 0.5, 1)).toBe("42\u00a0dBZ. KJKL scanned 1 min ago.");
     expect(say(null, 5, 3)).toBe("Nothing here. KJKL scanned 3 min ago.");
     // Nobody knows the time.
-    expect(say(42.4, 5, -4)).toBe("42 dBZ, estimate. KJKL.");
+    expect(say(42.4, 5, -4)).toBe("42\u00a0dBZ, estimate. KJKL.");
   });
   it("gives the right ages on a device whose clock is wrong, and none when it can't know", () => {
     for (const clock of [12, 5, -7, -60]) expect(says("shown", [9, 11], clock * MIN)).toBe("Our map (Experiment), 9 to 11 min old");

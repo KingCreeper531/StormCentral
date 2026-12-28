@@ -7,7 +7,7 @@ import { MODE_CODE } from "./mode-parts";
 /** Since when the page in front has been waiting to give way to a map (performance.now()). */
 let since: number | null = null;
 /** How long the map that takes a page's place still has until it should say that it's loading; null when none did. */
-export const wordsLeft = (now: number) => (since == null ? null : Math.max(0, since + WORDS_AFTER_MS - now));
+export const wordsLeft = (now: number) => (since == null ? null : since + WORDS_AFTER_MS - now);
 
 /** Whether the page in front stays while the next one's code comes in: a map without its code is an empty dark area. */
 export const staysFor = (next: ModeId) => MODES[next].immersiveMap && !isLoaded(MODE_CODE[next]);

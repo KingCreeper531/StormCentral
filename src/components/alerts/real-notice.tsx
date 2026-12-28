@@ -19,7 +19,7 @@ function useShowReal(onShown: () => void) {
   const setMode = useAppStore((s) => s.setMode);
   const setLocation = useAppStore((s) => s.setLocation);
   return ({ alert, place }: RealWarning) => {
-    if (!place.selected) setLocation({ name: place.name, lat: place.lat, lon: place.lon, source: "search" });
+    if (!place.selected) setLocation({ name: place.name, lat: place.lat, lon: place.lon, country: place.country, source: "search" });
     setMode("daily");
     openWarningText(alert);
     router.push("/");
@@ -45,7 +45,7 @@ function useWords({ alert, place, others = [] }: RealWarning) {
   const until = untilText(alert, { t, now, timeZone: zoneOfAlerts([alert], place) ?? (place.selected ? here : null) });
   const warning = [warningName(alert, t), until].filter(Boolean).join(" ");
   const kind = warningKind(alert);
-  if (kind === "other") return { lead: warning, where: null, about: name ? t("In effect for {place}", { place: name }) : t("In effect where you are") };
+  if (kind === "other" && !slabLevel(alert)) return { lead: warning, where: null, about: name ? t("In effect for {place}", { place: name }) : t("In effect where you are") };
   return {
     lead: actionFor(alert, t),
     where: bothAdvice(alert, others, t)?.text ?? creditLine(shortInstruction(alert, t), t),

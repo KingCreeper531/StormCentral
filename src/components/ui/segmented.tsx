@@ -51,10 +51,10 @@ export function Segmented<T extends string | number>({
             onClick={() => onChange(o.value)}
             className={cn(
               // With very large text a long label wraps, or it would make the page wider than a phone.
-              "max-w-full rounded-[4px] font-medium whitespace-nowrap max-[17rem]:h-auto max-[17rem]:py-1 max-[17rem]:whitespace-normal transition-colors disabled:opacity-35 pointer-coarse:min-h-11",
+              "max-w-full rounded-[4px] font-medium whitespace-nowrap max-[17rem]:h-auto max-[17rem]:py-1 max-[17rem]:whitespace-normal transition-colors disabled:opacity-35 pointer-coarse:min-h-11 forced-colors:border-2",
               size === "sm" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-[0.8125rem]",
               stretch ? "min-w-min flex-1" : "shrink-0",
-              active ? "bg-surface-3 text-ink forced-colors:underline shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-ink-2 hover:text-ink",
+              active ? "bg-surface-3 text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] forced-colors:border-[CanvasText]" : "text-ink-2 hover:text-ink forced-colors:border-[Canvas]",
             )}
           >
             {/* 44 px wide with the padding, without letting a long label be squeezed: it goes on a second row instead. */}

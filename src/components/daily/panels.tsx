@@ -3,15 +3,16 @@
 import { LayoutGrid } from "lucide-react";
 import { useOpening } from "@/hooks/use-opening";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
-import { dailySections, panelInfo, type DailyItem, type DailyPanelId } from "@/lib/daily-layout";
+import { panelInfo, type DailyItem, type DailyPanelId } from "@/lib/daily-layout";
+import { dailySections } from "@/lib/daily-sections";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { todayIndex } from "@/lib/weather/view";
+import { todayIndex } from "@/lib/weather/day-view";
 import { NearbyReports } from "../community/nearby-reports";
 import { StormLead, StormTracking } from "../opening";
 import { Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
-import { SECTION_TITLE } from "../ui/section";
+import { SECTION_TITLE } from "../ui/section-title";
 import { ClimatePanel } from "./climate-panel";
 import { ConditionsPanel } from "./conditions-panel";
 import { FireSmokePanel } from "./fire-smoke-panel";
@@ -112,7 +113,7 @@ const OWN: ReadonlySet<DailyPanelId> = new Set(["storms", "radar", "severe", "no
 const RENDER: Record<DailyPanelId, (c: PanelContext & { f: Forecast }) => React.ReactNode> = {
   storms: () => <StormsPanel />,
   hero: ({ f, now }) => <NowBlock f={f} now={now} className="page-section" />,
-  nowcast: ({ f, now }) => <RainSection f={f} now={now} className="page-section" />,
+  nowcast: ({ f, now, warned }) => <RainSection f={f} now={now} warned={warned} className="page-section" />,
   hourly: ({ f, now, stern, warned }) => <HoursSection f={f} now={now} stern={stern} warned={warned} look="band" className="page-section" />,
   radar: (c) => <RadarPanel {...c} />,
   severe: () => <SevereRiskPanel />,

@@ -137,6 +137,17 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
       expect(run()).toMatchObject({ status: 0, stdout: "[]\n" });
     });
 
+    it("has the limits it has when the timer starts it, where systemd can give it some", () => {
+      update("echo through");
+      const said = path.join(dir, "limits");
+      const { stdout } = bash(`systemd-run() { echo "$*" >>${said}; while [ "$1" != choom ] && [ "$1" != true ]; do shift; done; "$@"; }\n${part}\necho "[$UPDATED]"`, { DIR: dir });
+      expect(stdout).toBe("through\n[yes]\n");
+      const unit = between("  cat >/etc/systemd/system/stormcentral-app-deploy.service", "\nEOF");
+      const given = [...readFileSync(said, "utf8").trim().split("\n").at(-1)!.matchAll(/-p (\S+)/g)].map((m) => m[1]!);
+      expect(given).toHaveLength(4);
+      for (const limit of given) expect(unit).toContain(`\n${limit}\n`);
+    });
+
     it("is ended with all it started when it takes too long, and the next one can come", () => {
       update(HANGS);
       const { status, stdout } = bash(`${part}\necho "[$UPDATED]"`, { DIR: dir, UPDATE_LIMIT: "1" });

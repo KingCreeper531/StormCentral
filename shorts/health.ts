@@ -7,6 +7,7 @@
  *   - the Anthropic API key the Shorts' narration uses
  *   - the website and the app answering, the app's database, and its warnings for closed phones
  *   - whether breaking news can load and read the warnings (its own runs, every 10 minutes, never fail for that)
+ *   - a backup of the database from the last three days (.github/workflows/backup.yml)
  *   - failed runs of the posting workflows in the last day (one that has worked again for hours is only told)
  *
  * Problems fail the run; warnings only show in the run's summary. Every check
@@ -187,6 +188,27 @@ async function push(f: Fetch): Promise<Check> {
   return pushCheck(((await res.json()) as Health).push);
 }
 
+/** Nightly, so by then three have failed or didn't run. */
+export const BACKUP_DAYS = 3;
+/** `BACKUP_SET`: whether the backup's secrets are there. While they aren't it's told every day, but isn't a failed run a day. */
+async function backups(env: Record<string, string | undefined>, f: Fetch, now: number): Promise<Check> {
+  const name = "Database backup";
+  if (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY) return { name, level: "skip", detail: "Not running in GitHub Actions." };
+  if (env.BACKUP_SET !== "true") return { name, level: "warn", detail: "NOT BACKED UP: the secrets DATABASE_URL and BACKUP_PASSPHRASE aren't both set, so no backup is made." };
+  const res = await f(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/actions/artifacts?name=database-backup&per_page=10`, {
+    headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) return { name, level: "warn", detail: `GitHub didn't say which backups there are (${res.status}).` };
+  const { artifacts = [] } = (await res.json()) as { artifacts?: { created_at: string; expired: boolean }[] };
+  const newest = Math.max(...artifacts.filter((a) => !a.expired).map((a) => Date.parse(a.created_at)));
+  if (!Number.isFinite(newest)) return { name, level: "problem", detail: "There is no backup of the database. Why: the runs of the Database backup workflow." };
+  const age = now - newest;
+  return age > BACKUP_DAYS * DAY
+    ? { name, level: "problem", detail: `No backup for ${Math.floor(age / DAY)} days. Why: the runs of the Database backup workflow.` }
+    : { name, level: "ok", detail: `The newest is ${Math.round(age / 3_600_000)} hours old.` };
+}
+
 async function workflows(env: Record<string, string | undefined>, f: Fetch, now: number): Promise<Check> {
   if (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY) return { name: "Posting workflows (last 24 h)", level: "skip", detail: "Not running in GitHub Actions." };
   const since = new Date(now - DAY).toISOString();
@@ -251,6 +273,7 @@ export async function runChecks(env: Record<string, string | undefined> = proces
       safe("Sites", sites(f)),
       safe("Database", database(f)),
       safe("Warnings for closed phones", push(f)),
+      safe("Database backup", backups(env, f, now)),
       safe("Posting workflows", workflows(env, f, now)),
     ])
   ).flat();

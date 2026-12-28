@@ -1,0 +1,194 @@
+"use client";
+
+/** What only Radar asks for, and Pro and Broadcast mode with it. Daily and the other pages start without it. */
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { getJson } from "@/lib/api/http";
+import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
+import type { AlertsResponse, OutlookKind, OutlookResponse, ProductsResponse, ScansResponse } from "@/lib/api/types";
+import type { FeedResponse, PostDto } from "@/lib/community";
+import type { TropicalResponse } from "@/lib/feeds/tropical";
+import { type BBox } from "@/lib/geo";
+import { useAppStore } from "@/store/app-store";
+import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
+import type { IntlRadarId } from "@/lib/radar/intl";
+import { noaaTimesPath } from "@/lib/early";
+import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
+import type { ChasersResponse } from "@/lib/chasers";
+import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
+import { qk, usePoll, stormReportsQuery, useSession } from "./queries";
+
+/** The storm-based warnings in effect at a past time (the archive). */
+export function useArchivedAlerts(at: number | null) {
+  return useQuery({
+    queryKey: ["alerts", "at", at] as const,
+    queryFn: ({ signal }) => getJson<AlertsResponse>(`/api/alerts?at=${new Date(at!).toISOString()}`, { signal, timeoutMs: 25_000 }),
+    enabled: at != null,
+    staleTime: Infinity,
+    retry: 1,
+  });
+}
+
+/** MRMS / super-res NEXRAD times from NOAA (lib/radar/noaa), when that source is in use. */
+export function useNoaaTimes(layer: { workspace: string; layer: string } | null, minutes: number, enabled: boolean) {
+  const { refetchInterval } = usePoll("radar");
+  const hydrated = useAppStore((s) => s.hydrated);
+  return useQuery({
+    queryKey: ["noaa-times", layer?.workspace ?? "-", layer?.layer ?? "-", minutes] as const,
+    queryFn: ({ signal }) => getJson<NoaaTimesResponse>(noaaTimesPath(layer!, minutes), { signal }),
+    enabled: hydrated && enabled && !!layer,
+    // MRMS updates every 2 minutes.
+    refetchInterval: refetchInterval ?? 60_000,
+    staleTime: 30_000,
+    // A longer or shorter loop of the same radar keeps its frames up meanwhile; another radar's times aren't this one's.
+    placeholderData: (last, q) => (q?.queryKey[1] === layer?.workspace && q?.queryKey[2] === layer?.layer ? last : undefined),
+    retry: 1,
+  });
+}
+
+/** `end`: the window ends at this past time (the archive) instead of now. */
+export function useRadarScans(site: string | null, product: string, minutes: number, end: number | null = null) {
+  // Only mounted by radar views, so availability is gated by the component tree;
+  // the mode only decides how hard to poll.
+  const { refetchInterval } = usePoll("radar");
+  const hydrated = useAppStore((s) => s.hydrated);
+  return useQuery({
+    queryKey: qk.scans(site ?? "-", product, minutes, end),
+    queryFn: ({ signal }) =>
+      getJson<ScansResponse>(`/api/radar/scans?site=${site}&product=${product}&minutes=${minutes}${end != null ? `&end=${new Date(end).toISOString()}` : ""}`, { signal }),
+    enabled: hydrated && !!site,
+    // The past doesn't change.
+    refetchInterval: end != null ? false : (refetchInterval ?? 2 * 60_000),
+    staleTime: end != null ? Infinity : 30_000,
+    // As above: only for the same site and product, and live or past alike.
+    placeholderData: (last, q) => (q?.queryKey[1] === site && q?.queryKey[2] === product && (q?.queryKey[4] == null) === (end == null) ? last : undefined),
+    retry: 1,
+  });
+}
+
+export function useRadarProducts(site: string | null) {
+  return useQuery({
+    queryKey: qk.products(site ?? "-"),
+    queryFn: ({ signal }) => getJson<ProductsResponse>(`/api/radar/products?site=${site}`, { signal }),
+    enabled: !!site,
+    staleTime: 10 * 60_000,
+    retry: 1,
+  });
+}
+
+export function useOutlook(enabled: boolean, kind: OutlookKind = "categorical", day: 1 | 2 | 3 = 1) {
+  const { enabled: polling, refetchInterval } = usePoll("outlook");
+  return useQuery({
+    queryKey: qk.outlook(day, kind),
+    queryFn: ({ signal }) => getJson<OutlookResponse>(`/api/outlook?day=${day}&kind=${kind}`, { signal }),
+    enabled: enabled && polling,
+    refetchInterval,
+    staleTime: 10 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Official NWS local storm reports over the last `hours`. `end`: those of the hours before this past time (the archive) instead of now. */
+export function useStormReports(enabled: boolean, hours = 6, end: number | null = null) {
+  const { enabled: polling, refetchInterval } = usePoll("stormReports");
+  return useQuery({
+    ...stormReportsQuery(hours, end),
+    enabled: enabled && (polling || end != null),
+    refetchInterval: end != null ? false : refetchInterval,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The storms the National Weather Service in Guam is writing about, for places and maps in the western Pacific. */
+export function useTyphoons(enabled: boolean) {
+  const { enabled: polling, refetchInterval } = usePoll("tropical");
+  return useQuery({
+    queryKey: qk.typhoons,
+    queryFn: ({ signal }) => getJson<TropicalResponse>("/api/typhoons", { signal, timeoutMs: 30_000 }),
+    enabled: enabled && polling,
+    refetchInterval,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Active tropical cyclones (NHC). */
+export function useTropical(enabled: boolean) {
+  const { enabled: polling, refetchInterval } = usePoll("tropical");
+  return useQuery({
+    queryKey: qk.tropical,
+    queryFn: ({ signal }) => getJson<TropicalResponse>("/api/tropical", { signal, timeoutMs: 30_000 }),
+    enabled: enabled && polling,
+    refetchInterval,
+    staleTime: 10 * 60_000,
+  });
+}
+
+export function useReportsInView(bbox: BBox | null, enabled: boolean) {
+  return useQuery<PostDto[]>({
+    queryKey: ["posts", "bbox", bbox && [bbox.west, bbox.south, bbox.east, bbox.north].map((v) => v.toFixed(1)).join(",")],
+    queryFn: ({ signal }) =>
+      getJson<FeedResponse>(
+        `/api/posts?sort=bbox&hours=6&bbox=${[bbox!.west, bbox!.south, bbox!.east, bbox!.north].map((v) => v.toFixed(3)).join(",")}`,
+        { signal },
+      ).then((r) => r.posts),
+    enabled: COMMUNITY_ENABLED && enabled && !!bbox,
+    refetchInterval: 2 * 60_000,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Times of other countries' radar composites (lib/radar/intl), one query per source. */
+export function useIntlTimes(sources: readonly IntlRadarId[], minutes: number) {
+  const hydrated = useAppStore((s) => s.hydrated);
+  return useQueries({
+    queries: sources.map((src) => ({
+      queryKey: ["intl-times", src, minutes] as const,
+      queryFn: ({ signal }: { signal: AbortSignal }) => getJson<IntlTimesResponse>(`/api/radar/intl?src=${src}&minutes=${minutes}`, { signal }),
+      enabled: hydrated,
+      refetchInterval: 2 * 60_000,
+      staleTime: 60_000,
+    })),
+  });
+}
+
+/**
+ * Spotter-network warnings (Professional mode's WarnGen): members only, so
+ * nothing is fetched until someone is signed in.
+ */
+export function useSpotterWarnings(enabled = true) {
+  const session = useSession();
+  return useQuery({
+    queryKey: qk.spotterWarnings,
+    queryFn: ({ signal }) => getJson<SpotterWarningsResponse>("/api/spotter-warnings", { signal }),
+    enabled: COMMUNITY_ENABLED && enabled && !!session.data,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+}
+
+/**
+ * Storm chasers sharing their live position (members only, like spotter
+ * warnings). Polled each minute while the map layer is on; TanStack pauses
+ * the poll while the tab is hidden.
+ */
+/** Storm chasers live on YouTube (the radar's Chasers panel, and LIVE on the chasers layer). Needs the server. */
+export function useChaserStreams(enabled: boolean) {
+  return useQuery({
+    queryKey: ["chaserStreams"],
+    queryFn: ({ signal }) => getJson<ChaserStreamsResponse>("/api/chaser-streams", { signal }),
+    enabled: !IS_STATIC_BUNDLE && enabled,
+    refetchInterval: 2 * 60_000,
+    staleTime: 60_000,
+  });
+}
+
+export function useChasers(enabled: boolean) {
+  const session = useSession();
+  return useQuery({
+    queryKey: qk.chasers,
+    queryFn: ({ signal }) => getJson<ChasersResponse>("/api/chasers", { signal }),
+    enabled: COMMUNITY_ENABLED && enabled && !!session.data,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+}

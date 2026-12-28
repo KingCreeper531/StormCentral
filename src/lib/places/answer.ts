@@ -4,7 +4,8 @@ import { pointInPolygon } from "../geo";
 import { LINES, type Square, squareName } from "./format";
 import { BOXES, MISSING } from "./gaps";
 import { isListed, loadSquare } from "./load";
-import { type AreaAnswer, type Gap, SHOWN_KINDS, type StormPlace } from "./places";
+import type { AreaAnswer, Gap, StormPlace } from "./places";
+import { SHOWN_KINDS } from "./kinds";
 import { cellsInside, partsOf, squaresUnder, type Touched, wrapped } from "./shape";
 import { COUNTED } from "./squares";
 

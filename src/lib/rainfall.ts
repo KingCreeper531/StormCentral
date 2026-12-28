@@ -3,7 +3,7 @@ import { dateFormat } from "./intl";
 import type { Translator } from "./i18n/core";
 import { rainToCome } from "./weather/rain-to-come";
 import { convertPrecip, type PrecipUnit } from "./weather/units";
-import { todayIndex } from "./weather/view";
+import { todayIndex } from "./weather/day-view";
 
 /** The least rain (mm) that makes a day a wet one. */
 const WET_DAY_MM = 1;

@@ -13,7 +13,10 @@ const TORNADO = {
 } as WeatherAlert;
 
 beforeEach(() => void vi.useFakeTimers());
-afterEach(() => void vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("the notification checks' code", () => {
   it("tells a new tornado warning also when its file failed to load at first", async () => {
@@ -21,7 +24,8 @@ describe("the notification checks' code", () => {
     const load = untilThere(async () => {
       if (++tries <= 6) throw new Error("ChunkLoadError");
       return import("@/lib/alerting/engine");
-    });
+    }, true);
+    vi.stubGlobal("fetch", async () => new Response(null)); // our server is back
     const sent: AppNotification[] = [];
     const io: EngineIO = {
       now: () => NOW,
@@ -38,23 +42,9 @@ describe("the notification checks' code", () => {
         io,
       ),
     );
-    await vi.advanceTimersByTimeAsync(16_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     await told;
     expect(tries).toBe(7);
     expect(sent.map((n) => n.title)).toEqual([expect.stringContaining("Tornado Warning")]);
-  });
-
-  it("asks again within a second, and never waits longer than four", async () => {
-    const waits: number[] = [];
-    let tries = 0;
-    await untilThere(
-      async () => {
-        if (++tries <= 30) throw new Error("offline");
-      },
-      async (ms) => void waits.push(ms),
-    )();
-    expect(waits[0]).toBeLessThanOrEqual(1000);
-    expect(waits).toHaveLength(30);
-    expect(Math.max(...waits)).toBe(4000);
   });
 });

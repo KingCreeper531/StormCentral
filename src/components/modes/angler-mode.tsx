@@ -1,13 +1,16 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Minus, Sunrise, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Minus, Sunrise, TriangleAlert, Zap } from "lucide-react";
 import { useMemo } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
-import type { RiverSite } from "@/lib/api/types";
+import type { RiverSite, WeatherAlert } from "@/lib/api/types";
 import { moonIllumination } from "@/lib/astro/moon";
 import type { SolunarForecast, SolunarPeriod } from "@/lib/astro/solunar";
 import type { WaterKind } from "@/lib/science/water-gauges";
 import { agoInText } from "@/lib/time";
+import { whenText } from "@/lib/alert-when";
+import { dangerAt } from "@/lib/danger-here";
+import { warningName } from "@/lib/opening";
 import { tendencyAt } from "@/lib/science/pressure";
 import type { BiteIndex } from "@/lib/science/scores";
 import { convertPressure } from "@/lib/weather/units";
@@ -15,7 +18,8 @@ import { anglerModel } from "@/lib/weather/hourly-scores";
 import { currentHourIndex, fmtIn } from "@/lib/weather/view";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { useForecast, useRivers } from "@/hooks/queries";
+import { useAlertsHere, useForecast } from "@/hooks/queries";
+import { useRivers } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
@@ -27,7 +31,8 @@ import { ForecastNotice } from "../daily/forecast-notice";
 import { MoonDisc } from "../ui/dials";
 import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
-import { Row, Skeleton } from "../ui/misc";
+import { Skeleton } from "../ui/misc";
+import { Row } from "../ui/figures";
 import { Figure, FIGURE_2, Section, Sections } from "../ui/section";
 import { UnderWarnings } from "../shell/under-warnings";
 
@@ -66,10 +71,11 @@ function AnglerMode() {
   const forecast = useForecast();
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const rivers = useRivers();
+  const alerts = useAlertsHere();
   const now = useNow(60_000);
   const fmt = useFormat();
   // lg: the chart shares a row with the bite panel, so it can be taller.
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 64rem)");
   const loc = useAppStore((s) => s.location);
   const setRiverGauge = useAppStore((s) => s.setRiverGauge);
   const f = forecast.data;
@@ -109,7 +115,7 @@ function AnglerMode() {
       <h1 className="sr-only">{t("Angler")}</h1>
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <BiteNow bite={cur.bite} />
+        <BiteNow bite={cur.bite} danger={dangerAt(alerts, now, now)} timeZone={tz} now={now} />
 
         <Section title={t("Bite index by hour")} subtitle={t("Next 24 hours")}>
           <TimeSeriesChart
@@ -170,8 +176,21 @@ function AnglerMode() {
   );
 }
 
-function BiteNow({ bite }: { bite: BiteIndex }) {
+function BiteNow({ bite, danger, timeZone, now }: { bite: BiteIndex; danger: WeatherAlert | undefined; timeZone: string; now: number }) {
   const t = useT();
+  // How well they bite is nothing to say to somebody who should be indoors, least of all "before the storm".
+  if (danger)
+    return (
+      <Section title={t("Bite index")} subtitle={t("Current hour")}>
+        <p className="flex items-start gap-2 border-l-[3px] border-nogo py-1 pl-3 text-ink">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0 text-nogo" aria-hidden />
+          <span>
+            <span className="block font-semibold">{[warningName(danger, t), whenText(danger, timeZone, now, t)].filter(Boolean).join(" ")}</span>
+            {t("Stay off the water and away from the shore until it's over.")}
+          </span>
+        </p>
+      </Section>
+    );
   return (
     <Section title={t("Bite index")} subtitle={t("Current hour")}>
       <div className="@container">

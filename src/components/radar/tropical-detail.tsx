@@ -79,13 +79,13 @@ export function TropicalDetail({
         )}
       </div>
 
-      <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-line pt-3">
+      <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">
         {s.category != null ? (
           <Fact label={t("Category")}>{s.category}</Fact>
         ) : (
           <Fact label={t("Classification")}>{status ?? (s.classification || "—")}</Fact>
         )}
-        <Fact label={t("Max wind")} sub={!s.guam && s.windKt != null && fmt.units.wind !== "kn" ? `${Math.round(s.windKt)} kt` : undefined}>
+        <Fact label={t("Max wind")} sub={!s.guam && s.windKt != null && fmt.units.wind !== "kn" ? `${Math.round(s.windKt)}\u00a0kt` : undefined}>
           {fmt.wind(ktToMs(s.windKt))}
         </Fact>
         {!s.guam && <Fact label={t("Pressure")}>{fmt.pressure(s.pressureMb)}</Fact>}

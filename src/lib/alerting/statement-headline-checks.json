@@ -1,0 +1,71 @@
+{
+  "about": "What a Special Weather Statement's notification says it is about: the National Weather Service's own headline in normal letters, on the page and our server (statement-headline.test.ts) and on Android (StatementHeadlineTest.java). Real ones, except the last.",
+  "checks": [
+    {
+      "nws": "PATCHY BLACK ICE THIS MORNING",
+      "text": "Roads remain wet in many locations across the western Carolinas\nand northeast Georgia, following steady light precipitation which\nfell on Christmas Eve. While winds developing this morning may\npromote drying in spots, as temperatures fall below freezing it\nis possible for wet road surfaces to freeze over and produce black\nice, particularly bridges and overpasses, and roads that are not\nheavily traveled. Any ice could cause slippery road conditions\nthat would last until sunshine warms the roads this morning.\nDrivers are urged to drive carefully and be prepared to encounter\nicy roads.",
+      "areas": "Rabun; Habersham; Stephens; Franklin; Hart; Elbert; Avery; Alexander; Iredell; Davie; Madison; Yancey; Mitchell; Swain; Haywood; Buncombe; Catawba; Rowan; Graham; Northern Jackson; Macon; Southern Jackson; Transylvania; Henderson; Cleveland; Lincoln; Gaston; Mecklenburg; Cabarrus; Union; Caldwell Mountains; Greater Caldwell; Burke Mountains; Greater Burke; McDowell Mountains; Eastern McDowell; Rutherford Mountains; Greater Rutherford; Polk Mountains; Eastern Polk; Cherokee; York; Anderson; Abbeville; Laurens; Union; Chester; Greenwood; Oconee Mountains; Pickens Mountains; Greenville Mountains; Greater Oconee; Greater Pickens; Central Greenville; Southern Greenville; Northern Spartanburg; Southern Spartanburg",
+      "says": "Patchy black ice this morning"
+    },
+    {
+      "nws": "GUSTY WINDS TO DIMINISH TONIGHT",
+      "text": "As Hurricane Ian, which is currently east of the area, continues \nto move north across the western Atlantic Tonight, the winds \ninland over NE FL and SE GA will continue to decrease. Wind gusts \nto 40 mph or so will continue to be possible through around \nmidnight.",
+      "areas": "Inland Nassau; Eastern Marion; Western Clay; Western Putnam; Central Marion; Western Duval; Wayne; Brantley; Northeastern Charlton",
+      "says": "Gusty winds to diminish tonight"
+    },
+    {
+      "nws": "SNOW SHOWERS PRODUCING REDUCED VISIBILITIES AND ICY ROADS IN SOUTHWEST NORTH DAKOTA",
+      "text": "Scattered to numerous moderate to heavy snow showers will produce\nvisibilities down to a half mile at times late this morning along\nInterstate 94 from Beach to Dickinson south to Amidon and New\nEngland. In addition, snow is turning to ice on area roads, \nadding to the difficult travel. The snow showers and icy \nconditions will spread into far southwest North Dakota by early \nafternoon, including places like Bowman and Hettinger.",
+      "areas": "Golden Valley; Billings; Stark; Slope; Hettinger; Bowman; Adams",
+      "says": "Snow showers producing reduced visibilities and icy roads in southwest North Dakota"
+    },
+    {
+      "nws": "POTENTIAL HEAVY RAIN AND STRONG WINDS FOR SE ALASKA FOR THE END OF THE WEEK",
+      "text": "The Alaska Panhandle will be impacted by two separate systems this \nweek. The first front on Thursday will bring heaviest rain fall to \nthe NE Gulf Coast before advancing to the south and east through the \nnight. Rainfall amounts of around 1 to 1.5 inches are expected from \nthis system. After a short lull on Friday the second stronger low \nmoves up from the North Pacific by Friday evening crossing over the \nregion into early Saturday. This system will likely bring more heavy \nrain and stronger winds to some communities. Additional rainfall \namounts of 1 to 3 inches are possible. Wind gusts of 40 to 50 mph \nare likely with higher gusts also possible. Exact timing and track \nof this low are still uncertain. Residents should stay tuned to \nforecast updates and be prepared.",
+      "areas": "City and Borough of Yakutat; Municipality of Skagway; HainesBorough and Klukwan; Glacier Bay; Eastern Chichagof Island; CapeFairweather to Lisianski Strait; City and Borough of Sitka; Admiralty Island; City and Borough of Juneau; Petersburg Borough; Western Kupreanof Island and Kuiu Island; Prince of Wales Island; City and Borough of Wrangell; Ketchikan Gateway Borough; City ofHyder; Annette Island",
+      "says": "Potential heavy rain and strong winds for SE Alaska for the end of the week"
+    },
+    {
+      "nws": "COLD WIND CHILLS AND PATCHY BLACK ICE POSSIBLE ACROSS INTERIOR SOUTHEAST GEORGIA AND THE SC LOWCOUNTRY TONIGHT INTO CHRISTMAS MORNING",
+      "text": "Temperatures falling into the upper 20s tonight combined with breezy\nnorthwesterly winds up to 25 mph will result in wind chills values\nnear 20 degrees across our interior counties. Patchy black ice will\nalso be possible across these areas given the recent rainfall and\nrunoff in place. Locations that will be most susceptible include\nbridges, shaded secondary roads, decks, porches, and sidewalks. Any\nblack ice should melt near/after 10 AM as temperatures warm above\nfreezing.",
+      "areas": "Jenkins; Screven; Candler; Bulloch; Effingham; Inland Chatham; Allendale; Hampton; Inland Colleton; Dorchester; Inland Jasper; Coastal Jasper",
+      "says": "Cold wind chills and patchy black ice possible across interior southeast Georgia and the SC lowcountry tonight into Christmas morning"
+    },
+    {
+      "nws": "A Cold Christmas Eve Night to a Colder Christmas Day Morning",
+      "text": "A cold Christmas Eve night is ongoing with temperatures in the mid\n30s over many locations as of 930 PM. Temperatures will continue\nto drop overnight into Christmas Day morning with lows in the low\nto mid 20s range across the Hill Country, southern Edwards\nPlateau, and Rio Grande Plains. A few spots could briefly get to\nthe upper teens. For the I-35 corridor and Coastal Plains areas,\nlows are likely to drop to the mid and upper 20s range. With that\nsaid, here are some cold weather safety tips for you and your\nhome: layer your clothing, wear a hat and gloves, and protect\npets, plants and check on people. For your home: protect pipes and\nuse space heaters safely.",
+      "areas": "Llano; Burnet; Williamson; Val Verde; Edwards; Real; Kerr; Bandera; Gillespie; Kendall; Blanco; Hays; Travis; Bastrop; Lee; Kinney; Uvalde; Medina; Bexar; Comal; Guadalupe; Caldwell; Fayette; Maverick; Zavala; Frio; Atascosa; Wilson; Karnes; Gonzales; De Witt; Lavaca; Dimmit",
+      "says": "A Cold Christmas Eve Night to a Colder Christmas Day Morning"
+    },
+    {
+      "nws": "PATCHY BLACK ICE AND SUB-ZERO WIND CHILLS THIS EVENING INTO SATURDAY AM",
+      "text": "Air temperatures are quickly dropping into the teens and 20s, \nwhich may result in patchy black ice on elevated roadways, \noverpasses and bridges for the evening commute.\n\nBlack ice is nearly impossible to see and roadways may appear only\nwet. Please use extreme caution, especially on bridges, \noverpasses and around curves through the evening commute. Allow \nplenty of stopping distance and avoid braking suddenly.\n\nIn addition, gusty west winds will produce wind chill values \nbetween 0 and 10 below zero this evening through Saturday \nmorning, with air temperatures in the single digits and teens.\n\nFrostbite can occur in a short amount of time, dress in layers \nand make sure all exposed skin is protected.",
+      "areas": "New York (Manhattan); Bronx; Richmond (Staten Island); Kings (Brooklyn); Northern Queens; Southern Queens",
+      "says": "Patchy black ice and sub-zero wind chills this evening into Saturday AM"
+    },
+    {
+      "nws": "A STRONG THUNDERSTORM WILL IMPACT PORTIONS OF NORTHERN BILLINGS AND SOUTH CENTRAL MCKENZIE COUNTIES THROUGH 445 PM MDT",
+      "text": "At 411 PM MDT, a strong thunderstorm was located 13 miles west of\nSouth Fairfield, or 31 miles northeast of Beach, moving northeast at\n50 mph.\n\nHAZARD...Wind gusts to 50 mph and nickel size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Gusty winds could knock down tree limbs and blow around \n         unsecured objects. Minor damage to outdoor objects is \n         possible.\n\nLocations impacted include...\n  Grassy Butte.\n\nPRECAUTIONARY/PREPAREDNESS ACTIONS...\n\nIf outdoors, consider seeking shelter inside a building. \n\nFrequent cloud to ground lightning is occurring with this storm.\nLightning can strike 10 miles away from a thunderstorm. Seek a safe\nshelter inside a building or vehicle.",
+      "areas": "McKenzie ND; Billings ND",
+      "says": "A strong thunderstorm will impact portions of northern Billings and south central McKenzie counties through 445 PM MDT"
+    },
+    {
+      "nws": "A LAKE EFFECT SNOW BAND WILL AFFECT PARTS OF ORLEANS...GENESEE",
+      "text": "MONROE...NIAGARA...AND NORTHERN ERIE COUNTIES...\n\nHAZARDS...A lake effect snow band accompanied by winds of up to 70 \nMPH which can rapidly reduce visibility to near zero. \n\nLOCATION AND MOVEMENT...At 115 PM EST, a lake effect snow band was \nacross much of Northern Erie County, and extending north into at \nleast the southern to central portions of Niagara County.  The band \ncontinues into far northwest portions of Genesee and Monroe \ncounties, as well as much of Orleans County. This band should remain \nstationary or move a few miles north through 330 PM. \n\nLOCATIONS IMPACTED INCLUDE...\nBuffalo, Cheektowaga, Niagara Falls, West Seneca, North Tonawanda,\nClarence, Lockport, Lackawanna, Kenmore, Depew, Amherst, Tonawanda,\nLancaster, Brockport, Medina, Albion, Hilton, Williamsville, Hamlin\nBeach State Park and Grand Island.\n\nThis includes Interstate 90 between exits 48A and 54.",
+      "areas": "Orleans NY; Genesee NY; Monroe NY; Niagara NY; Northern Erie NY",
+      "says": "A lake effect snow band will affect parts of Orleans...Genesee"
+    },
+    {
+      "nws": "BLIZZARD CONDITIONS WILL MAKE TRAVEL IMPOSSIBLE FOR PORTIONS OF THE NIAGARA FRONTIER",
+      "text": "HAZARDS...The combination of a band of heavy snow and winds gusting \nto 65 mph is producing BLIZZARD conditions. In this band visibility \nis ZERO, and there are numerous vehicles stranded on the roadways. \nDo not attempt to travel in this band.\n\nLOCATION AND MOVEMENT...At 526 PM EST, a band of heavy snow was \nacross the city of Buffalo, extending northeast across Cheektowaga, \nWilliamsville, Clarence Center, and Akron. The band is expected to \nremain nearly stationary through 7 pm.\n\nLOCATIONS IMPACTED INCLUDE...\nBuffalo, Cheektowaga, West Seneca, Clarence, Lackawanna, Kenmore,\nDepew, Amherst, Tonawanda, Lancaster, Williamsville, Pembroke, Akron,\nErie Basin Marina, Small Boat Harbor, Blasdell, Oakfield, Woodlawn\nBeach State Park, Alabama and Corfu.\n\nThis includes Interstate 90 between exits 48A and 55.\n \nSAFETY INFO...\nTravel is impossible in this area, with blizzard conditions.",
+      "areas": "Orleans NY; Genesee NY; Niagara NY; Northern Erie NY",
+      "says": "Blizzard conditions will make travel impossible for portions of the Niagara frontier"
+    },
+    {
+      "nws": "...SNOW ON I-95 AND US-1 NORTH OF NEW YORK UNTIL 5 PM EST...",
+      "text": "",
+      "areas": "",
+      "says": "Snow on I-95 and US-1 north of New York until 5 PM EST"
+    }
+  ]
+}

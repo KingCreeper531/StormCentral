@@ -40,11 +40,19 @@ const input = (p: Partial<AirInput> = {}): AirInput => ({
   ...p,
 });
 const FOUR_KINDS = [...warnings, ...Array.from({ length: 12 }, (_, i) => alert({ id: `e${i}`, event: "Extreme Wind Warning" }))];
+const HOURS = [{ time: Date.parse("2019-05-17T22:35:00Z"), kind: "radar" }, { time: Date.parse("2019-05-18T03:00:00Z"), kind: "forecast" }] as const;
+const LATER = { family: "reflectivity", tileUrl: null, frame: HOURS[1], frames: [...HOURS] } satisfies AirInput["radar"];
+const ALL = { bug: true, clock: true, counts: true, lower: true, ticker: true };
 const NONE = { bug: false, clock: false, counts: false, lower: false, ticker: false };
 const LONG_STATION = { name: "Southwest Nebraska Storm Watch Network 1", tagline: "Weather for the whole valley, day and night", accent: "#e5162b" };
 const quiet: Partial<AirInput> = { warnings: [], lead: null, sign: "live", nearby: { warnings: 0, other: null, all: true, covered: true } };
 
+const windsor = alert({ id: "eccc-ON-w", source: "eccc", event: "Tornado Warning", severity: "Extreme", color: "#dc2626", areaDesc: "Windsor - Essex - Chatham-Kent", geometry: null, description: "" });
+const border: Partial<AirInput> = { ...quiet, place: "Detroit, MI", nearby: { ...quiet.nearby!, across: windsor } };
+
 const CASES: Record<string, Partial<AirInput>> = {
+  "a red warning across the border": border,
+  "the same in Spanish, beside a long name and an own box": { ...border, t: es, place: "Rancho Santa Margarita y Las Flores, CA", look: cleanLook({ lowerSize: "l" }) },
   "a tornado warning": {},
   "a severe storm with 13 towns and a long station name": { lead: severe, station: LONG_STATION },
   "the same in Spanish": { t: es, lead: severe, station: LONG_STATION },
@@ -54,6 +62,8 @@ const CASES: Record<string, Partial<AirInput>> = {
   "a warning until midnight tonight": { lead: { ...severe, ends: "2019-05-18T05:00:00Z", expires: "2019-05-18T05:00:00Z" } },
   "a warning until midnight on another day, in Spanish": { t: es, lead: alert({ event: "Excessive Heat Warning", ends: "2019-05-23T05:00:00Z", color: "#c71585" }) },
   "paused, large ticker": { sign: "paused", look: cleanLook({ tickerLarge: true, tickerLabel: "WEATHER ALERTS NOW", tickerCodes: true }) },
+  "a forecast somebody picked": { sign: "paused", radar: LATER },
+  "a forecast that's held, in Spanish, with the clock off": { t: es, sign: "held", radar: LATER, parts: { ...ALL, clock: false } },
   "a ticker that runs": { look: cleanLook({ tickerMode: "scroll", tickerMessage: "drycreek.example | Stay safe" }) },
   "no warning picked": { lead: null },
   "no warning picked, long names, Spanish": { t: es, lead: null, station: LONG_STATION, place: "Rancho Santa Margarita y Las Flores, CA" },
@@ -121,6 +131,33 @@ describe("on a phone, whose clock lies over the picture", () => {
 
   it("stays as it was where no clock is", () => {
     for (const p of Object.values(CASES)) expect(layoutAir(airModel(input(p)), { ...airFormat(1080, 1920), clear: 0 }, measure)).toEqual(draw(p, [1080, 1920]));
+  });
+});
+
+describe("a warning across the border", () => {
+  const rows = (p: Partial<AirInput>, wh: readonly [number, number]) => {
+    const by = new Map<number, string[]>();
+    const all = words(draw(p, wh));
+    const from = all.findIndex((w) => /No warnings for/.test(w.text));
+    for (const w of all.slice(from)) by.set(w.y, [...(by.get(w.y) ?? []), w.text]);
+    return [...by.values()].map((r) => r.join(" "));
+  };
+  it("comes after the place's own words, on the same line where there's room", () => {
+    expect(rows(border, [1920, 1080])[0]).toBe("No warnings for Detroit. Across the border: red, Tornado Warning, Windsor, Ontario");
+  });
+  it("breaks before the radar's card", () => {
+    for (const wh of [[1920, 1080], [1366, 768], [1000, 900]] as const) {
+      const tick = { ...border, warnings };
+      const l = draw(tick, wh);
+      const at = (part: string) => l.parts.find((p) => p.part === part)!.box;
+      expect(at("place").x + at("place").w).toBeLessThanOrEqual(at("radar").x);
+      expect(rows(tick, wh).slice(0, 2)).toEqual(["No warnings for Detroit", "Across the border: red, Tornado Warning, Windsor, Ontario"]);
+    }
+  });
+  it("has lines of its own on an upright picture", () => {
+    const l = rows(border, [390, 844]);
+    expect(l[0]).toBe("No warnings for Detroit");
+    expect(l.slice(1, 3).join(" ")).toContain("Across the border: red, Tornado Warning, Windsor, Ontario");
   });
 });
 
@@ -207,6 +244,18 @@ describe("what fits where", () => {
       const sign = held.parts.find((p) => p.part === "sign")!.box;
       expect(live.taken.some((r) => r.x <= sign.x && r.x + r.w >= sign.x + sign.w && r.y <= sign.y && r.y + r.h >= sign.y + sign.h)).toBe(true);
     }
+  });
+
+  it("says FORECAST so large that it's read on a phone, wherever the picture is watched, and leaves the map where it is", () => {
+    for (const t of [en, es])
+      for (const side of ["bottom", "top"] as const)
+        for (const wh of [[1920, 1080], [1080, 1920]] as const) {
+          const l = draw({ t, sign: "paused", radar: LATER }, wh, side);
+          const s = words(l).find((x) => x.text === t("FORECAST"))!;
+          // A phone held upright is 360 pixels wide, and shows the whole picture's width.
+          expect((s.size * 360) / wh[0], `${wh} ${side}`).toBeGreaterThanOrEqual(14);
+          expect(l.free).toEqual(draw({ t, sign: "live", radar: { ...LATER, frame: HOURS[0] } }, wh, side).free);
+        }
   });
 
   it("moves the box to the top and frees the map under it", () => {

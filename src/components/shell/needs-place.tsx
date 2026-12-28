@@ -1,7 +1,8 @@
 "use client";
 
 import { useLayoutEffect } from "react";
-import { isExample, watchesNowhere } from "@/lib/first-visit";
+import { isExample } from "@/lib/first-visit";
+import { watchesNowhere } from "@/lib/first-visit-room";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";

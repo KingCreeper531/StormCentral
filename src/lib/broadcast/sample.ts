@@ -14,7 +14,7 @@ import { COVERED_BELOW } from "./layout";
 import type { BroadcastLook } from "./look";
 import type { Point } from "./map-layout";
 import { airMarks, UPRIGHT, type EstimateMark, type Marks, type RotationMark } from "./marks";
-import { airTime, timeWords, type AirInput } from "./model";
+import { airTime, type AirInput } from "./model";
 import { motionIn, warnedPlaces } from "./places";
 
 export type SampleKind = "storm" | "quiet";
@@ -180,7 +180,7 @@ export function sampleMarks(kind: SampleKind, { t, layout, tall, lead, path, rot
   const motion = motionIn(SAMPLE_LEAD.description, SAMPLE_LEAD.sent);
   const town = STORM_TOWNS[0]!;
   const clock = (utc: string) => airTime(Date.parse(at(utc)), STORM_ZONE, t);
-  const texts = [t("Storm near {place}", { place: town.name }), t("about {time}, our estimate", { time: timeWords(clock("22:48"), t) })] as const;
+  const texts = [t("Storm near {place}", { place: town.name }), t("any minute, our estimate")] as const;
   const { names, estimate, rotations } = airMarks({
     W,
     H,

@@ -3,7 +3,7 @@
  * the hour would be missing from the estimate without a word. So the worker marks those pixels before it moves them.
  */
 import { haversineKm, type LatLon } from "../geo";
-import { MOSAIC_AREAS, SEES_KM, SITES, type MosaicAreaId } from "./areas";
+import { type MosaicAreaId, NOAA_LEADS, SEES_KM, SITES } from "./areas";
 import { INTL_RADARS } from "./intl";
 import { UNKNOWN } from "./nowcast";
 import { latToY, lonToX, MAX_LAT, WORLD_M, xToLon, yToLat, type Eye, type Grid } from "./nowcast-view";
@@ -43,7 +43,6 @@ function kmInSight(p: LatLon, areas: ReadonlySet<MosaicAreaId>): number {
   return best;
 }
 
-const NOAA_BOXES = [MOSAIC_AREAS.conus.bounds, MOSAIC_AREAS.alaska.bounds];
 /** How far inside a box a place is, about, km; below 0 it's outside. */
 const within = ({ lat, lon }: LatLon, [w, s, e, n]: readonly [number, number, number, number]) => Math.min(lat - s, n - lat, lon - w, e - lon) * KM_PER_DEG;
 
@@ -55,7 +54,7 @@ export function sightOf(eyes: readonly Eye[]): (p: LatLon) => number {
     if (!("abroad" in e)) return [];
     const { bounds, beyondNoaa } = INTL_RADARS[e.abroad];
     // Its picture is only used past NOAA's (keepBeyondNoaa): what's within that has been taken out, and isn't seen by it.
-    if (beyondNoaa) return [(p) => Math.min(...NOAA_BOXES.map((box) => -within(p, box)), Math.max(...beyondNoaa.radars.map((r) => beyondNoaa.reachKm - haversineKm(p, r))))];
+    if (beyondNoaa) return [(p) => Math.min(...NOAA_LEADS.map((box) => -within(p, box)), Math.max(...beyondNoaa.radars.map((r) => beyondNoaa.reachKm - haversineKm(p, r))))];
     return [(p) => within(p, bounds)];
   });
   return (p) => Math.max(areas.size ? kmInSight(p, areas) : -Infinity, ...others.map((f) => f(p)));

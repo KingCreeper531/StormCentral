@@ -218,24 +218,30 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
             if (e.key !== "Tab" && !e.ctrlKey && !e.metaKey) e.stopPropagation();
           }}
         >
+          {/* Beside the title, and still there when all of the sheet scrolls. */}
+          <div className="sticky top-0 z-10 flex h-0 shrink-0 items-start justify-end pr-3 [--spacing:min(0.25rem,6px)]">
+            <IconButton label={t("Close")} onClick={closeWarningSheet} className="mt-3.5 border-line bg-surface-1 max-[17rem]:border">
+              <X className="size-5" aria-hidden />
+            </IconButton>
+          </div>
           <div className="flex shrink-0 items-start gap-2 px-5 pt-[18px] pb-3.5">
             {view.from === "do" && (
               <IconButton label={t("Back to what to do")} onClick={() => openWhatToDo(a)} className="-mt-1 -ml-2">
                 <ArrowLeft className="size-5" aria-hidden />
               </IconButton>
             )}
-            <div className="@container min-w-0 flex-1">
-              <h2 id="warning-sheet-title" style={{ fontSize: fitWords(title ?? "", 1.625) }} className="leading-[1.19] font-bold tracking-[-0.025em] text-balance break-words">
-                {title}
-              </h2>
+            {/* The X has its place at the right. With very large text only the title is shorter for it: the lines under it lie below the X. */}
+            <div className="min-w-0 flex-1 min-[17rem]:pr-9 pointer-coarse:min-[17rem]:pr-11">
+              <div className="@container max-[17rem]:pr-6">
+                <h2 id="warning-sheet-title" style={{ fontSize: fitWords(title ?? "", 1.625) }} className="leading-[1.19] font-bold tracking-[-0.025em] text-balance break-words">
+                  {title}
+                </h2>
+              </div>
               <p id="warning-sheet-sub" className="mt-1 text-[0.84375rem] leading-[1.1875rem] text-ink-2">
                 {sub}
               </p>
               {(over || gone) && <p className="mt-1 text-[0.84375rem] leading-[1.1875rem] font-semibold">{over ? t("This one has ended.") : t("This one is no longer listed for this place.")}</p>}
             </div>
-            <IconButton label={t("Close")} onClick={closeWarningSheet} className="-mt-1 -mr-2">
-              <X className="size-5" aria-hidden />
-            </IconButton>
           </div>
           <div
             ref={body}

@@ -14,7 +14,7 @@ import { COARSE_KM, FULL_KM, type NoWind } from "@/lib/pro/wind/radars";
 import type { Strongest } from "@/lib/pro/wind/storm-wind";
 import { ARROW_DARK, ARROW_KM, ARROW_LIGHT, ARROW_MS, arrowHeight, arrowMesh, RISING, roughly, SINKING, STORM_KM, TURNING, WEAKEST_AIR } from "@/lib/pro/wind/wind-look";
 import type { Volume3dSettings } from "@/store/pro-store";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Segmented } from "../ui/segmented";
 import type { SceneSurface } from "./volume-canvas";
 
@@ -82,7 +82,7 @@ export function VolumeWind({ wind, settings, ground, at, onChange }: { wind: Sto
   const fmt = useFormat();
   const now = useNow();
   const imperial = fmt.units.height === "ft";
-  const speed = (ms: number) => t("{ms} m/s ({kt} kt)", { ms, kt: inKnots(ms) });
+  const speed = (ms: number) => t("{ms}\u00a0m/s ({kt}\u00a0kt)", { ms, kt: inKnots(ms) });
   const button = "text-[12px] text-accent hover:underline";
   const line = "text-[12px] text-ink-2";
 
@@ -92,7 +92,7 @@ export function VolumeWind({ wind, settings, ground, at, onChange }: { wind: Sto
   };
   const strong = (s: Strongest | null) => {
     const range = s && roughly(s.ms);
-    return range ? t("roughly {from} to {to} m/s ({kt} to {kt2} kt) at {h}", { from: range[0], to: range[1], kt: inKnots(range[0]), kt2: inKnots(range[1]), h: formatHeight(s.km, imperial) }) : t("under 5 m/s");
+    return range ? t("roughly {from} to {to}\u00a0m/s ({kt} to {kt2}\u00a0kt) at {h}", { from: range[0], to: range[1], kt: inKnots(range[0]), kt2: inKnots(range[1]), h: formatHeight(s.km, imperial) }) : t("under 5 m/s");
   };
 
   const moving = (m: StormMotion) => t("Moving {dir} at about {speed}.", { dir: t(compassPoint((Math.atan2(m.east, m.north) * 180) / Math.PI)), speed: fmt.wind(Math.hypot(m.east, m.north)) });

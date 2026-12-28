@@ -42,6 +42,20 @@ function world(how: { own?: (url: string) => Promise<Response> | undefined; cart
 const street = [15, 233 * 32, 403 * 32] as const;
 
 describe("tiles of our own map", () => {
+  it("takes a file that came before it was asked for, once, and asks for one that didn't", async () => {
+    const { asked, setup } = world();
+    const early = new Map<string, Promise<ArrayBuffer | null>>([[tilePath("2026-12", 5, 7, 12), Promise.resolve(Uint8Array.from(gzipSync(words("zoomed out"))).buffer)]]);
+    const own = new OwnTiles({ ...setup, early: (path) => (early.has(path) ? [early.get(path)!, early.delete(path)][0] as Promise<ArrayBuffer> : undefined) });
+    const get = async () => new TextDecoder().decode((await own.get("map", 5, 7, 12)).data);
+    expect(await get()).toBe(new TextDecoder().decode(words("zoomed out")));
+    expect(asked).toEqual(["/current.json"]);
+    await get();
+    expect(asked).toEqual(["/current.json", "/2026-12/t/5/7/12.bin"]);
+    const failed = world();
+    await new OwnTiles({ ...failed.setup, early: async () => null }).get("map", 5, 7, 12);
+    expect(failed.asked).toEqual(["/current.json", "/2026-12/t/5/7/12.bin"]);
+  });
+
   it("takes CARTO's for a web page in a tile's place, and doesn't keep it", async () => {
     let page = true;
     const { setup } = world({ own: (u) => (page && !u.endsWith("current.json") ? Promise.resolve(new Response("<!DOCTYPE html>".repeat(2000))) : undefined) });
@@ -134,10 +148,49 @@ describe("tiles of our own map", () => {
     expect(asked.some((u) => u.includes("carto"))).toBe(false);
   });
 
-  it("uses CARTO's outside the US, and nothing of ours is asked for", async () => {
+  it("finds house numbers in a tile of their own, and before 2027-02 in the houses' one", async () => {
+    const at = [14, 233 * 16, 403 * 16] as const;
+    const old = world();
+    expect(read((await new OwnTiles(old.setup).get("numbers", ...at)).data)).toBe("a house");
+    const path = cellPath("2026-12", "h", CELL);
+    const apart = file([[14, at[1], at[2], words("a house")], [15, at[1] * 2, at[2] * 2, words("its number")]]);
+    const { setup } = world({ own: (url) => (url.endsWith(path) ? Promise.resolve(new Response(apart as BodyInit)) : undefined) });
+    const tiles = new OwnTiles(setup);
+    expect([read((await tiles.get("houses", ...at)).data), read((await tiles.get("numbers", ...at)).data)]).toEqual(["a house", "its number"]);
+  });
+  it("shows no house numbers where there are none or they don't come, and asks CARTO for none", async () => {
+    const abroad = world();
+    expect((await new OwnTiles(abroad.setup).get("numbers", 14, 8800, 5600)).from).toBe("none");
+    const down = world({ own: (url) => (url.includes("/h/") ? Promise.resolve(new Response(null, { status: 500 })) : undefined) });
+    expect((await new OwnTiles(down.setup).get("numbers", 14, 233 * 16, 403 * 16)).from).toBe("none");
+    expect([...abroad.asked, ...down.asked].filter((u) => u.includes("carto"))).toEqual([]);
+  });
+  it("asks for the world's note again a minute after it didn't come, not with every tile and not hours later", async () => {
+    let t = 1_000_000;
+    const { asked, setup } = world();
+    const tiles = new OwnTiles({ ...setup, now: () => t });
+    const notes = () => asked.filter((u) => u.endsWith("world.json")).length;
+    for (const x of [2200, 2201, 2202]) await tiles.get("map", 12, x, 1400);
+    expect(notes()).toBe(1);
+    t += 61_000;
+    await tiles.get("map", 12, 2203, 1400);
+    expect(notes()).toBe(2);
+  });
+  it("leaves the world abroad to CARTO without asking for anything of ours, until ours is wanted there", async () => {
+    let wanted = false;
+    const { asked, setup } = world();
+    const tiles = new OwnTiles({ ...setup, abroad: () => wanted });
+    expect((await tiles.get("map", 12, 2200, 1400)).from).toBe("carto");
+    expect(asked).toEqual(["/current.json", "https://carto.example/12/2200/1400"]);
+    expect(tiles.leftToCarto).toBe(true);
+    wanted = true;
+    await tiles.get("map", 12, 2201, 1400);
+    expect(asked).toContain("/world.json");
+  });
+  it("uses CARTO's outside the US while we have no world of our own", async () => {
     const { asked, setup } = world();
     expect((await new OwnTiles(setup).get("map", 12, 2200, 1400)).from).toBe("carto");
-    expect(asked).toEqual(["/current.json", "https://carto.example/12/2200/1400"]);
+    expect(asked).toEqual(["/current.json", "/world.json", "https://carto.example/12/2200/1400"]);
   });
 
   it("keeps pieces on the device", async () => {

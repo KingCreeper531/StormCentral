@@ -3,14 +3,19 @@
 import { ArrowUp, ChevronDown } from "lucide-react";
 import { Fragment, useId, useMemo } from "react";
 import { densityAltitudeM } from "@/lib/science/atmosphere";
-import { DRONE_PROFILES } from "@/lib/science/scores";
+import { DRONE_PROFILES, underWarning } from "@/lib/science/scores";
 import { bulkShear } from "@/lib/science/wind";
 import { convertWind } from "@/lib/weather/units";
+import { whenText } from "@/lib/alert-when";
+import { dangerAt } from "@/lib/danger-here";
+import { warningName } from "@/lib/opening";
 import { flyabilityAt, WIND_LEVELS } from "@/lib/weather/hourly-scores";
-import { fmtIn, hourRange } from "@/lib/weather/view";
+import { fmtIn } from "@/lib/weather/view";
+import { hourRange } from "@/lib/weather/day-view";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { useForecast, useGnss, useSpaceWeather } from "@/hooks/queries";
+import { useAlertsHere, useForecast } from "@/hooks/queries";
+import { useGnss, useSpaceWeather } from "@/hooks/later-queries";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -56,10 +61,11 @@ function DroneMode() {
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const kp = useSpaceWeather();
   const gnss = useGnss();
+  const alerts = useAlertsHere();
   const now = useNow(60_000);
   const fmt = useFormat();
   // lg: panels share rows and stretch to their tallest neighbour.
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 64rem)");
   const airframeHintId = useId();
   const loc = useAppStore((s) => s.location);
   const drone = useAppStore((s) => s.drone);
@@ -84,7 +90,8 @@ function DroneMode() {
       const kpRaw = k === 0 ? kpCurrent : kpAt(kpSeries, time);
       const kpHour = kpRaw != null ? roundKp(kpRaw) : null;
       const tl = skyTimeline?.find((s) => Math.abs(s.time - time) < 1_800_000);
-      const { prof, atAlt, gustAtAlt, ceiling, result: scored } = flyabilityAt(f, i, {
+      const danger = dangerAt(alerts, time, now);
+      const { prof, atAlt, gustAtAlt, ceiling, result } = flyabilityAt(f, i, {
         altitudeM,
         profile,
         lat: loc.lat,
@@ -93,11 +100,12 @@ function DroneMode() {
         satellitesVisible: tl?.count ?? null,
         t,
       });
+      const scored = danger ? underWarning(result, t("Warning"), [warningName(danger, t), whenText(danger, f.timezone, now, t)].filter(Boolean).join(" ")) : result;
       // Describe Kp with the same words as the Kp panel (the status already agrees:
       // both use the 5 / 7 thresholds on the rounded value).
       // Cloud clearance in the user's height unit (the scorer works in metres).
       const clearance = ceiling?.baseM != null ? ceiling.baseM - altitudeM : null;
-      const result = {
+      const shown = {
         ...scored,
         factors: scored.factors.map((fa) =>
           fa.unknown && ((fa.key === "kp" && kpLoading) || (fa.key === "gnss" && skyLoading))
@@ -109,9 +117,9 @@ function DroneMode() {
               : fa,
         ),
       };
-      return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result };
+      return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result: shown };
     });
-  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t]);
+  }, [f, now, alerts, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t]);
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;
   if (!f || !hours.length)
@@ -277,9 +285,9 @@ function DroneMode() {
         <Section title={t("Vertical profile")} subtitle={t("Low-level wind and shear, now")}>
           <ul aria-label={t("Wind by height")} className="divide-y divide-line">
             {cur.prof.map((p, k) => (
-              <li key={p.heightM} className="grid grid-cols-[minmax(min(3.5rem,16vw),max-content)_minmax(0,1fr)_minmax(min(4.5rem,20vw),max-content)_minmax(min(3.5rem,16vw),max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0 max-[12rem]:grid-cols-[minmax(max-content,1fr)_max-content_max-content] max-[12rem]:gap-x-[10px] max-[12rem]:text-[min(0.875rem,6.25vw)] max-[12rem]:leading-tight">
+              <li key={p.heightM} className="grid grid-cols-[minmax(min(3.5rem,16vw),max-content)_minmax(0,1fr)_minmax(min(4.5rem,20vw),max-content)_minmax(min(3.5rem,16vw),max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0 max-[14rem]:grid-cols-[minmax(max-content,1fr)_max-content_max-content] max-[14rem]:gap-x-[10px] max-[14rem]:text-[min(0.875rem,6.25vw)] max-[14rem]:leading-tight">
                 <span className="text-ink-2 tabular">{fmt.height(p.heightM)}</span>
-                <span className="relative h-2 rounded-[2px] bg-surface-3 max-[12rem]:order-last max-[12rem]:col-span-3">
+                <span className="relative h-2 rounded-[2px] bg-surface-3 max-[14rem]:order-last max-[14rem]:col-span-3">
                   <span
                     className="block h-full rounded-[2px]"
                     style={{ width: `${(p.speedMs / profileMax) * 100}%`, background: LEVEL_COLORS[LEVELS.indexOf(p.heightM as (typeof LEVELS)[number])] ?? LEVEL_COLORS[k] }}

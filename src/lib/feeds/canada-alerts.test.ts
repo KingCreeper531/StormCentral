@@ -2,8 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { alertCategory, alertMatchesLevel } from "../alerting/engine";
+import { dangerLevel } from "../alerting/told";
 import { HttpError } from "../api/http-error";
+import type { WeatherAlert } from "../api/types";
 import { canadaNotification, frenchTime } from "../alerting/canada-words";
+import { canadaAdvice } from "../canada-advice";
 import { canadaLangOf, canadaZone } from "../canada-details";
 import "../i18n/all";
 import { alertsAt, canadaAlertsFeed, inZone } from "./canada-alerts";
@@ -12,6 +15,9 @@ import { parseEccc } from "./hazards";
 import { slabLevel } from "../warning-advice";
 
 // Entries of December 24, 2026 as Canada sent them, at 04:52 and at 07:27 UTC.
+// A phone in most of Ontario and Quebec.
+vi.hoisted(() => void (process.env.TZ = "America/Toronto"));
+
 const F = JSON.parse(readFileSync(join(__dirname, "__fixtures__/canada-alerts.json"), "utf8")) as { times: [string, string]; alerts: Record<string, { at: [number, number]; before: EcccFeature | null; after: EcccFeature }> };
 const list = (when: 0 | 1): CanadaList => ({ features: Object.values(F.alerts).flatMap((x) => (when ? x.after : x.before) ?? []), asOf: F.times[when], partial: false, unread: 0 });
 const at = (key: string, when: 0 | 1 = 1, lang: "en" | "fr" = "en") => {
@@ -56,6 +62,8 @@ describe("Canada's warnings at a place", () => {
   });
   it("aren't asked for where Canada doesn't warn", async () => {
     for (const q of ["lat=32.52&lon=-117.03", "lat=35.22&lon=-97.44", "lat=43.65", "lat=43.65&lon=-79.38&lang=de"]) await expect(canadaAlertsFeed.load(new URLSearchParams(q)), q).rejects.toMatchObject({ status: 400 });
+    // The NWS has these, whatever it said a moment ago.
+    for (const q of ["lat=42.36&lon=-71.06", "lat=47.61&lon=-122.33", "lat=42.36&lon=-83.07"]) await expect(canadaAlertsFeed.load(new URLSearchParams(q)), q).rejects.toMatchObject({ status: 409 });
   });
 });
 
@@ -118,6 +126,10 @@ describe("an entry of Canada's with a field missing, empty or of another kind", 
     const level = (alert_type: string | undefined) => slabLevel(parseEccc({ features: read({ ...after, properties: { ...after.properties, alert_name_en: "tornado warning", risk_colour_en: "red", alert_type } }).features.slice(0, 1) }, now)[0]!);
     expect([level("warning"), level(undefined)]).toEqual(["red", "red"]);
   });
+  it("goes on when its end is there and can't be read, whenever the entry runs out", () => {
+    const [a] = said(read({ ...after, properties: { ...after.properties, event_end_datetime: "soon" } }));
+    expect([a!.ends, a!.expires]).toEqual([null, ""]);
+  });
   it("never gets an American name, though it's a kind nobody knows", () => {
     const f = { ...after, properties: { ...after.properties, alert_name_en: "tornado warning (test region)" } };
     expect(said(read(f))[0]!.event).toBe("Tornado Warning (test Region)");
@@ -163,7 +175,7 @@ describe("the notification", () => {
     const en = canadaNotification(a, "White River", now, "en", false);
     expect(en.title).toBe("Snow squall warning: White River");
     expect(a.said!.text.split(/\n\s*\n/).length).toBeGreaterThan(2);
-    expect(en.body).toBe(`Orange. From 11 AM until Fri 11 PM. White River - Dubreuilville. ${a.said!.text} (Environment Canada)`);
+    expect(en.body).toBe(`Orange. From 11 AM until Fri 11 PM. White River - Dubreuilville. Environment Canada: ${a.said!.text}`);
   });
   it("says midnight as the US warnings do", () => {
     const a = { ...at("replaces")[0]!, onset: undefined, ends: "2026-12-26T00:00:00-05:00" };
@@ -173,12 +185,37 @@ describe("the notification", () => {
     const a = { ...at("replaces", 1, "fr")[0]!, onset: "2026-12-26T00:00:00-05:00", ends: "2026-12-26T13:00:00-05:00" };
     expect(canadaNotification(a, "White River", now, "en", false).body.replaceAll("\u00a0", " ")).toMatch(/^Orange\. Début : samedi à 0 h\. Fin : samedi à 13 h\. /);
   });
+  it("says what Android's says (CanadaTextTest.java)", () => {
+    const { cases } = JSON.parse(readFileSync(join(__dirname, "../alerting/canada-checks.json"), "utf8")) as { cases: { at: string; place: string; alert: WeatherAlert; title: string; en: string; es: string; level: number; category: string }[] };
+    expect(cases.length).toBeGreaterThan(10);
+    for (const c of cases) {
+      // On a phone there: Etc/GMT+5 is what others call UTC−5.
+      vi.stubEnv("TZ", c.alert.sent.endsWith("-03:30") ? "America/St_Johns" : `Etc/GMT+${Number(/-(\d\d):00$/.exec(c.alert.sent)![1])}`);
+      for (const lang of ["en", "es"] as const) expect(canadaNotification(c.alert, c.place, Date.parse(c.at), lang, true)).toEqual({ title: c.title, body: c[lang] });
+      expect(dangerLevel(c.alert)).toBe(c.level);
+      expect(alertCategory(c.alert.event, "eccc")).toBe(c.category);
+    }
+    // On one from elsewhere it says whose time it is.
+    vi.stubEnv("TZ", "America/Vancouver");
+    const a = cases[0]!;
+    expect(canadaNotification(a.alert, a.place, Date.parse(a.at), "en", true).body).toMatch(/^Orange\. Until Sat 01:00 local time\. /);
+    expect(canadaNotification(a.alert, a.place, Date.parse(a.at), "es", true).body).toMatch(/^Orange\. Hasta el sáb a la 01:00 hora local\. /);
+    expect(frenchTime(a.alert.ends!, Date.parse(a.at))).toBe("samedi à 1\u00a0h (heure locale)");
+    vi.unstubAllEnvs();
+  });
+  it("leads on Android where it leads on the page, by its color", () => {
+    const { leads } = JSON.parse(readFileSync(join(__dirname, "../alerting/canada-checks.json"), "utf8")) as { leads: { alert: WeatherAlert; leads: boolean }[] };
+    for (const { alert: a, leads: yes } of leads) {
+      const advice = canadaAdvice(a.event, /\w+$/.exec(a.event)![0].toLowerCase(), a.severity);
+      expect([advice?.level, slabLevel({ ...a, tags: [], advice }) != null], a.event).toEqual([a.advice?.level, yes]);
+    }
+  });
   it("in French has no English in it, whatever the app's language", () => {
     for (const lang of ["en", "es"] as const) {
       const fr = canadaNotification(at("replaces", 1, "fr")[0]!, "White River", now, lang, false);
       expect(fr.title).toBe("Avertissement de bourrasques de neige\u00a0: White River");
       expect(fr.body).toMatch(/^Orange\. Début\u00a0: 11\u00a0h\. Fin\u00a0: vendredi à 23\u00a0h\. /);
-      expect(fr.body).toMatch(/ \(Environnement Canada\)$/);
+      expect(fr.body).toContain(". Environnement Canada\u00a0: ");
       expect(fr.body).not.toMatch(/until|hasta|From|Desde/i);
     }
   });

@@ -15,7 +15,7 @@ import { change, closeDraft, saveDraft, unsaved, useLayerSeen } from "@/store/la
 import { useLayerStore } from "@/store/layer-store";
 import type { LayerDraft } from "@/store/pro-store";
 import { Button, IconButton } from "../../ui/button";
-import { Toggle } from "../../ui/misc";
+import { Toggle } from "../../ui/toggle";
 import { Tabs } from "../../ui/tabs";
 import { usePro } from "../pro-context";
 import { CodeEditor, type CodeEditorHandle } from "./code-editor";

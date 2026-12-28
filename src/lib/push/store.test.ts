@@ -21,6 +21,7 @@ beforeEach(() => {
     constructor(title: string) {
       shown.push(title);
     }
+    close() {}
   }
   vi.stubGlobal("window", { Notification });
   vi.stubGlobal("Notification", Notification);

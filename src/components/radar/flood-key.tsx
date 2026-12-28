@@ -4,8 +4,8 @@ import { CircleAlert, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
-import { ZONE, type Look } from "@/lib/flood-zones/mask";
-import { getFloodView, hasZone, noHighRisk, onFloodView, type FloodView } from "@/lib/flood-zones/view";
+import { type FloodView, getFloodView, hasZone, type Look, onFloodView, ZONE } from "@/lib/flood-zones/shown";
+import { noHighRisk } from "@/lib/flood-zones/view";
 import { cn } from "@/lib/utils";
 import type { RadarData } from "./use-radar-data";
 

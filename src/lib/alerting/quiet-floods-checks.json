@@ -1,0 +1,602 @@
+{
+  "about": "Which flood warnings make a sound at a place, look by look (quiet-floods.test.ts; Android: FloodsTest.java). Each look: the minutes since the start, how bad each flood that is listed gets (\"\": it's one without a gauge, which never says it; \"?\": a gauge's that doesn't say it), \"-\": it has no WHAT line; anything longer: its WHAT line as it stands; and which are told then, with a sound or without. A flood without an outline is for the whole county.",
+  "stories": [
+    {
+      "name": "two creeks for the whole county, then one that is worse",
+      "floods": {
+        "horsepen": {
+          "number": "FL.W.0113",
+          "where": "Horsepen Creek at Trailside",
+          "outline": false
+        },
+        "cypress": {
+          "number": "FL.W.0117",
+          "where": "Cypress Creek at Kohrville",
+          "outline": false
+        },
+        "clear": {
+          "number": "FL.W.0120",
+          "where": "Clear Creek at Friendswood",
+          "outline": false
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "horsepen": "Minor"
+          },
+          "rings": [
+            "horsepen"
+          ],
+          "silent": []
+        },
+        {
+          "at": 20,
+          "listed": {
+            "horsepen": "Minor",
+            "cypress": "Minor"
+          },
+          "rings": [],
+          "silent": [
+            "cypress"
+          ]
+        },
+        {
+          "at": 40,
+          "listed": {
+            "horsepen": "Minor",
+            "cypress": "Minor",
+            "clear": "Moderate"
+          },
+          "rings": [
+            "clear"
+          ],
+          "silent": []
+        }
+      ]
+    },
+    {
+      "name": "major flooding rings for every river, and not for a second gauge of it within the hour",
+      "floods": {
+        "brook": {
+          "number": "FL.W.0012",
+          "where": "Passaic River at Pine Brook",
+          "outline": true
+        },
+        "falls": {
+          "number": "FL.W.0018",
+          "where": "Passaic River at Little Falls",
+          "outline": true
+        },
+        "ramapo": {
+          "number": "FL.W.0015",
+          "where": "Ramapo River near Mahwah",
+          "outline": true
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "brook": "Major"
+          },
+          "rings": [
+            "brook"
+          ],
+          "silent": []
+        },
+        {
+          "at": 10,
+          "listed": {
+            "brook": "Major",
+            "falls": "Major"
+          },
+          "rings": [],
+          "silent": [
+            "falls"
+          ]
+        },
+        {
+          "at": 20,
+          "listed": {
+            "brook": "Major",
+            "falls": "Major",
+            "ramapo": "Major"
+          },
+          "rings": [
+            "ramapo"
+          ],
+          "silent": []
+        }
+      ]
+    },
+    {
+      "name": "two gauges of one river three hours apart, 6:30 and 9:41 PM: major flooding is heard both times",
+      "floods": {
+        "falls": {
+          "number": "FL.W.0018",
+          "where": "Passaic River at Little Falls",
+          "outline": true
+        },
+        "brook": {
+          "number": "FL.W.0012",
+          "where": "Passaic River at Pine Brook",
+          "outline": true
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "falls": "Major",
+            "brook": "Moderate"
+          },
+          "rings": [
+            "falls"
+          ],
+          "silent": [
+            "brook"
+          ]
+        },
+        {
+          "at": 191,
+          "listed": {
+            "falls": "Major",
+            "brook": "Major"
+          },
+          "rings": [
+            "brook"
+          ],
+          "silent": []
+        }
+      ]
+    },
+    {
+      "name": "a flood moves down a river: the gauge that rang as major is minor by now",
+      "floods": {
+        "falls": {
+          "number": "FL.W.0018",
+          "where": "Passaic River at Little Falls",
+          "outline": true
+        },
+        "brook": {
+          "number": "FL.W.0012",
+          "where": "Passaic River at Pine Brook",
+          "outline": true
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "falls": "Major",
+            "brook": "Moderate"
+          },
+          "rings": [
+            "falls"
+          ],
+          "silent": [
+            "brook"
+          ]
+        },
+        {
+          "at": 60,
+          "listed": {
+            "falls": "Minor",
+            "brook": "Moderate"
+          },
+          "rings": [],
+          "silent": []
+        },
+        {
+          "at": 120,
+          "listed": {
+            "falls": "Minor",
+            "brook": "Major"
+          },
+          "rings": [
+            "brook"
+          ],
+          "silent": []
+        }
+      ]
+    },
+    {
+      "name": "the same with moderate flooding on another river",
+      "floods": {
+        "falls": {
+          "number": "FL.W.0018",
+          "where": "Passaic River at Little Falls",
+          "outline": true
+        },
+        "ramapo": {
+          "number": "FL.W.0015",
+          "where": "Ramapo River near Mahwah",
+          "outline": true
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "falls": "Moderate"
+          },
+          "rings": [
+            "falls"
+          ],
+          "silent": []
+        },
+        {
+          "at": 60,
+          "listed": {
+            "falls": "Minor"
+          },
+          "rings": [],
+          "silent": []
+        },
+        {
+          "at": 120,
+          "listed": {
+            "falls": "Minor",
+            "ramapo": "Moderate"
+          },
+          "rings": [
+            "ramapo"
+          ],
+          "silent": []
+        }
+      ]
+    },
+    {
+      "name": "the first with an outline around the place, after one for the county",
+      "floods": {
+        "county": {
+          "number": "FL.W.0113",
+          "where": "Horsepen Creek at Trailside",
+          "outline": false
+        },
+        "area": {
+          "number": "FA.W.0007",
+          "where": "",
+          "outline": true
+        },
+        "second": {
+          "number": "FA.W.0008",
+          "where": "",
+          "outline": true
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "county": "Minor"
+          },
+          "rings": [
+            "county"
+          ],
+          "silent": []
+        },
+        {
+          "at": 20,
+          "listed": {
+            "county": "Minor",
+            "area": ""
+          },
+          "rings": [
+            "area"
+          ],
+          "silent": []
+        },
+        {
+          "at": 40,
+          "listed": {
+            "county": "Minor",
+            "area": "",
+            "second": ""
+          },
+          "rings": [],
+          "silent": [
+            "second"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "one that only came silently is on, but none that rang",
+      "floods": {
+        "a": {
+          "number": "FL.W.0001",
+          "where": "Clear Creek at Friendswood",
+          "outline": true
+        },
+        "b": {
+          "number": "FL.W.0002",
+          "where": "Cypress Creek at Kohrville",
+          "outline": true
+        },
+        "c": {
+          "number": "FL.W.0003",
+          "where": "Horsepen Creek at Trailside",
+          "outline": true
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "a": "Minor"
+          },
+          "rings": [
+            "a"
+          ],
+          "silent": []
+        },
+        {
+          "at": 20,
+          "listed": {
+            "a": "Minor",
+            "b": "Minor"
+          },
+          "rings": [],
+          "silent": [
+            "b"
+          ]
+        },
+        {
+          "at": 40,
+          "listed": {
+            "b": "Minor",
+            "c": "Minor"
+          },
+          "rings": [
+            "c"
+          ],
+          "silent": []
+        }
+      ]
+    },
+    {
+      "name": "a gauge that doesn't say how bad it gets rings, but not for a river that rang",
+      "floods": {
+        "a": {
+          "number": "FL.W.0001",
+          "where": "Raritan River at Manville",
+          "outline": true
+        },
+        "b": {
+          "number": "FL.W.0002",
+          "where": "Raritan River at Bound Brook",
+          "outline": true
+        },
+        "c": {
+          "number": "FL.W.0003",
+          "where": "Millstone River at Griggstown",
+          "outline": true
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "a": "Minor"
+          },
+          "rings": [
+            "a"
+          ],
+          "silent": []
+        },
+        {
+          "at": 20,
+          "listed": {
+            "a": "Minor",
+            "b": "?"
+          },
+          "rings": [],
+          "silent": [
+            "b"
+          ]
+        },
+        {
+          "at": 40,
+          "listed": {
+            "a": "Minor",
+            "b": "?",
+            "c": "?"
+          },
+          "rings": [
+            "c"
+          ],
+          "silent": []
+        }
+      ]
+    },
+    {
+      "name": "one shown silently gets worse than all that rang",
+      "floods": {
+        "a": {
+          "number": "FL.W.0001",
+          "where": "Clear Creek at Friendswood",
+          "outline": true
+        },
+        "b": {
+          "number": "FL.W.0002",
+          "where": "Cypress Creek at Kohrville",
+          "outline": true
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "a": "Minor",
+            "b": "Minor"
+          },
+          "rings": [
+            "a"
+          ],
+          "silent": [
+            "b"
+          ]
+        },
+        {
+          "at": 60,
+          "listed": {
+            "a": "Minor",
+            "b": "Moderate"
+          },
+          "rings": [
+            "b"
+          ],
+          "silent": []
+        },
+        {
+          "at": 120,
+          "listed": {
+            "a": "Moderate",
+            "b": "Moderate"
+          },
+          "rings": [],
+          "silent": [
+            "a"
+          ]
+        },
+        {
+          "at": 180,
+          "listed": {
+            "a": "Major",
+            "b": "Moderate"
+          },
+          "rings": [
+            "a"
+          ],
+          "silent": []
+        }
+      ]
+    },
+    {
+      "name": "a levee, a dam and a deadly flood always ring",
+      "floods": {
+        "river": {
+          "number": "FL.W.0001",
+          "where": "Clear Creek at Friendswood",
+          "outline": true
+        },
+        "rain": {
+          "number": "FA.W.0002",
+          "where": "",
+          "outline": true
+        },
+        "levee": {
+          "number": "FA.W.0003",
+          "where": "",
+          "outline": true
+        },
+        "hesco": {
+          "number": "FA.W.0004",
+          "where": "",
+          "outline": true
+        },
+        "dam": {
+          "number": "FA.W.0005",
+          "where": "",
+          "outline": true
+        },
+        "deadly": {
+          "number": "FA.W.0006",
+          "where": "",
+          "outline": true
+        },
+        "nothing": {
+          "number": "FA.W.0007",
+          "where": "",
+          "outline": true
+        }
+      },
+      "looks": [
+        {
+          "at": 0,
+          "listed": {
+            "river": "Major"
+          },
+          "rings": [
+            "river"
+          ],
+          "silent": []
+        },
+        {
+          "at": 10,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected"
+          },
+          "rings": [],
+          "silent": [
+            "rain"
+          ]
+        },
+        {
+          "at": 20,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected",
+            "levee": "Flooding caused by a levee failure is occurring"
+          },
+          "rings": [
+            "levee"
+          ],
+          "silent": []
+        },
+        {
+          "at": 30,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected",
+            "hesco": "Flooding caused by a HESCO levee failure is expected"
+          },
+          "rings": [
+            "hesco"
+          ],
+          "silent": []
+        },
+        {
+          "at": 40,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected",
+            "dam": "Flooding caused by a partial breach of the Hilliards Pond dam is possible"
+          },
+          "rings": [
+            "dam"
+          ],
+          "silent": []
+        },
+        {
+          "at": 50,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected",
+            "deadly": "Catastrophic flooding is occurring"
+          },
+          "rings": [
+            "deadly"
+          ],
+          "silent": []
+        },
+        {
+          "at": 60,
+          "listed": {
+            "river": "Major",
+            "rain": "Flooding caused by excessive rainfall is expected",
+            "nothing": "-"
+          },
+          "rings": [
+            "nothing"
+          ],
+          "silent": []
+        }
+      ]
+    }
+  ]
+}

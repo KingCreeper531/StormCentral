@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_PRESETS, cleanName, cleanPresets, decodeStyle, encodeStyle, LIMITS, matchingPreset } from "./presets";
+import { BUILTIN_PRESETS, encodeStyle, matchingPreset } from "./preset-list";
+import { cleanName, cleanPresets, decodeStyle, LIMITS } from "./presets";
 import { DEFAULT_MAP_STYLE, normalizeMapStyle, type MapStyle } from "./style";
 
 const style = (patch: Partial<MapStyle>) => normalizeMapStyle({ ...DEFAULT_MAP_STYLE, ...patch });

@@ -235,7 +235,7 @@ describe("weatherText", () => {
     const es = translator("es");
     expect(weatherText(wx("-RA"), es)).toBe("Lluvia débil");
     expect(weatherText(wx("+TSRA"), es)).toBe("Tormenta eléctrica con lluvia fuerte");
-    expect(weatherText(wx("FZFG"), es)).toBe("Niebla engelante");
+    expect(weatherText(wx("FZFG"), es)).toBe("Niebla helada");
   });
 
   it("only reads weather groups", () => {

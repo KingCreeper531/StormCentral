@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { monotonePath, niceTicks, roundedBar, segments } from "./charts";
+import { monotonePath, segments } from "./charts";
+import { niceTicks, roundedBar } from "./chart-ticks";
 
 describe("charts", () => {
   it("builds monotone paths that pass through every point", () => {

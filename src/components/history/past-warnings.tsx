@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
-import { usePastWarnings } from "@/hooks/queries";
+import { usePastWarnings } from "@/hooks/later-queries";
 import { useFocusAfter } from "@/hooks/use-focus-after";
 import { KINDS, PAST_KINDS, daysByYear, totalOf, type PastDay, type PastKind } from "@/lib/feeds/past-warnings-parse";
 import { FIRST_DATE } from "@/lib/feeds/storm-history-parse";

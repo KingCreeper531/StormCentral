@@ -14,14 +14,16 @@
  * It never says that a warning is over: what says so can be about another part of it. Each notification names its end.
  */
 import { alertCategory, idOf, isWanted, warningNotification } from "../alerting/engine";
-import { clockFromIso, hashId } from "../alerting/format";
-import { eventOf, forget, isAnothers, isOver, LEVELS, newsFor, remember, spotTold, type Spots, type Told } from "../alerting/told";
+import { clockBy, clockOf, hashId } from "../alerting/format";
+import { endOf, eventOf, isOver, LEVELS, newsFor, remember, type Spots, type Told } from "../alerting/told";
+import { forget } from "../alerting/told-more";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
-import { spotOf, watchedPlaces } from "../alerting/watch";
-import { calledEvent, readAlerts, type RawAlertFeature } from "../alerts";
+import { spotFor, takeOverTold, watchedPlaces } from "../alerting/watch";
+import { readAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
-import { eventName } from "../i18n/nws-events";
+import { alertName } from "../i18n/alert-name";
+import { floodRang, isQuietFlood, noteRang } from "../alerting/quiet-floods";
 import { covers, kmToEdge, LATE_MS, readPush, type PushMessage } from "./message";
 import type { Heard, PushConfig, Store } from "./store";
 import { zoneKey, zonesFor } from "./zones";
@@ -33,7 +35,7 @@ export interface NoteData {
   at: number;
   /** When what it says is out of date (ms). */
   ends?: number;
-  place?: Pick<SavedPlace, "name" | "lat" | "lon" | "example">;
+  place?: Pick<SavedPlace, "name" | "lat" | "lon" | "country" | "example">;
 }
 export interface Note {
   title: string;
@@ -82,7 +84,7 @@ function onlyExample(cfg?: PushConfig): string | null {
 
 /** For when nothing more can be said. With a sound: it may be for a place here. */
 const unknown = (t: Translator, now: number, a?: WeatherAlert, cfg?: PushConfig): Note => ({
-  title: onlyExample(cfg) ? (a ? t("{event} near {place}", { event: eventName(t.lang, calledEvent(a)), place: onlyExample(cfg)! }) : t("New weather alert near {place}", { place: onlyExample(cfg)! })) : a ? t("{event} near one of your places", { event: eventName(t.lang, calledEvent(a)) }) : t("New weather alert near one of your places"),
+  title: onlyExample(cfg) ? (a ? t("{event} near {place}", { event: alertName(t.lang, a), place: onlyExample(cfg)! }) : t("New weather alert near {place}", { place: onlyExample(cfg)! })) : a ? t("{event} near one of your places", { event: alertName(t.lang, a) }) : t("New weather alert near one of your places"),
   body: t("Open Storm Central to see whether it's for you."),
   silent: false,
   data: { tag: a ? nearTag(a.id) : tagOf(hashId("unknown")), at: now },
@@ -101,7 +103,7 @@ const TORNADO_KM = 4;
 /** It touches the map square of a place, and the place isn't in it. True, and mostly nothing to be afraid of. */
 function closeBy(m: Warn, places: SavedPlace[], cfg: PushConfig, t: Translator, first: boolean): Note {
   const far = places.map((place) => ({ place, km: m.rings ? kmToEdge(m.rings, place) : 0 })).sort((a, b) => a.km - b.km)[0]!;
-  const vars = { place: far.place.name, event: eventName(t.lang, calledEvent(m.alert)) };
+  const vars = { place: far.place.name, event: alertName(t.lang, m.alert) };
   const tornado = !!m.rings && far.km <= TORNADO_KM && alertCategory(m.alert.event) === "tornado" && isWanted(m.alert, cfg.settings);
   return {
     title: t("{event} near {place}", vars),
@@ -110,7 +112,7 @@ function closeBy(m: Warn, places: SavedPlace[], cfg: PushConfig, t: Translator, 
       tornado ? t("Storms can change course: keep an eye on it, and be ready to take shelter.") : t("Storms can change course, so keep an eye on the radar."),
     ].join(" "),
     silent: !(tornado && first),
-    data: { tag: nearTag(m.event), at: m.at, ends: Date.parse(m.alert.ends ?? m.alert.expires), place: far.place },
+    data: { tag: nearTag(m.event), at: m.at, ends: endOf(m.alert, m.at), place: far.place },
   };
 }
 
@@ -120,6 +122,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const places = watchedPlaces(cfg);
   if (!places.length) return [unknown(t, now, m.alert)];
   const config = engineConfig(cfg);
+  takeOverTold(cfg, told, spots, now);
   const levelAt = (event: string, p: SavedPlace) => told.levels[`${event}@${p.id}`] ?? 0;
   const key = (p: SavedPlace) => `${m.event}@${p.id}`;
 
@@ -128,12 +131,11 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
     // All that is known to be on there, for the advice when it's two dangers at once.
     const listed = Object.entries(heard).filter(([k, h]) => k.endsWith(`@${place.id}`) && !isOver(h.alert, now)).map(([, h]) => h.alert);
     // By where the place was when it was told: "My location" moves on. Not when that is another place's by now.
-    const here = spotOf(place);
-    const spot = isAnothers(spots, event, place.id, here) ? here : spotTold(spots, event, place.id, here);
+    const spot = spotFor(spots, event, place, places);
     const { title, body } = warningNotification({ a, event, level }, listed.includes(a) ? listed : [...listed, a], place, spot, now, config);
     const names = [...new Set([event, a.id, ...(a.references ?? [])])];
     const before = names.flatMap((name) => LEVELS.filter((l) => l <= level).map((l) => tagFor(name, l, spot)));
-    return { title, body, silent, stay: true, data: { tag: tagFor(event, level, spot), at: m.at, ends: Date.parse(a.ends ?? a.expires), place }, instead: [...before, nearTag(event)] };
+    return { title, body, silent, stay: true, data: { tag: tagFor(event, level, spot), at: m.at, ends: endOf(a, now), place }, instead: [...before, nearTag(event)] };
   };
 
   const zones = m.rings ? {} : await zonesFor(places, io.store, now).catch((): Record<string, string[]> => ({}));
@@ -154,12 +156,12 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
     const on = before.filter((x) => !isOver(x.a, now));
     if (on.length) return on.map((x) => note(m.event, x.a, x.place, levelAt(m.event, x.place), true));
     const first = !heard[nearKey(m.event)];
-    heard[nearKey(m.event)] = { alert: m.alert, ends: Date.parse(m.alert.ends ?? m.alert.expires) };
+    heard[nearKey(m.event)] = { alert: m.alert, ends: endOf(m.alert, now) };
     return [closeBy(m, places, cfg, t, first)];
   }
 
   const names = here.map((x) => x.place.name).join("; ");
-  const event = eventName(t.lang, calledEvent(m.alert));
+  const event = alertName(t.lang, m.alert);
   const past = (body: string): Note[] => [{ title: t("Came late: {event} for {places}", { event, places: names }), body, silent: true, data: { tag: nearTag(m.event), at: m.at, ends: now + 12 * 3_600_000, place: here[0]!.place } }];
   // It waited for a device that was off, and may have been cancelled or extended since. The list knows.
   if (late) {
@@ -171,7 +173,7 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const on = here.filter((x) => !isOver(x.a, now));
   if (!on.length) {
     const ended = here[0]!.a.ends ?? here[0]!.a.expires;
-    const time = /T00:00/.test(ended) ? midnightWords(null, t.lang) : clockFromIso(ended, t.lang, cfg.clock === "24");
+    const time = clockBy(clockOf(here[0]!.place), Date.parse(ended), t.lang, cfg.clock === "24").replace(/^(12 AM|12 a\. m\.|00:00)/, midnightWords(null, t.lang));
     // "4:45 p. m.." in Spanish.
     return past(t("It was in effect until {time}. Open Storm Central to see what is on now.", { time }).replace("..", "."));
   }
@@ -179,14 +181,20 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   const showing = await io.showing().catch(() => []);
   const loud: Note[] = [];
   const quiet: Note[] = [];
+  /** Once the list didn't come it isn't asked for again: a warning can't wait. */
+  let asks = true;
   for (const { place, a } of on) {
-    heard[key(place)] = { alert: a, ends: Date.parse(a.ends ?? a.expires) };
+    heard[key(place)] = { alert: a, ends: endOf(a, now) };
     const news = isWanted(a, cfg.settings) ? newsFor(told, [a], place.id, now)[0] : undefined;
     if (news) {
       // By our server's name for it: a warning without a number goes on under the id of its first message.
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
-      loud.push(note(m.event, a, place, news.level, false));
-      spots[key(place)] ??= spotOf(place);
+      // Without a sound only by the list: a browser isn't told of every end, and another flood warning may be over by now.
+      const listed = asks && a.event === "Flood Warning" && floodRang(told, place.id, now) ? ((await io.alertsAt(place, now).catch(() => null)) ?? (asks = false, null)) : null;
+      const quietly = isQuietFlood({ ...news, event: m.event }, !!m.rings, listed, told, now);
+      if (!quietly) for (const name of [m.event, news.event]) noteRang(told, { ...news, event: name }, now);
+      (quietly ? quiet : loud).push(note(m.event, a, place, news.level, quietly));
+      spots[key(place)] = spotFor(spots, m.event, place, places);
     } else quiet.push(note(m.event, a, place, levelAt(m.event, place), true));
     // The other one of a tornado and a flash flood warning says so too, if it's still there.
     for (const [k, h] of Object.entries(heard)) {
@@ -240,7 +248,9 @@ export async function notesFor(json: string | undefined, io: TellIO): Promise<{ 
     if (m.kind === "check") {
       const state = await io.store.get("state").catch(() => undefined);
       const last = Math.max(state?.registeredAt ?? 0, state?.heardAt ?? 0);
-      const names = cfg ? watchedPlaces(cfg).map((p) => p.name).join("; ") : "";
+      // Not those the NWS doesn't warn for: our server watches nobody else.
+      const zones = await io.store.get("zones").catch(() => undefined);
+      const names = cfg ? watchedPlaces(cfg).filter((p) => zones?.[zoneKey(p)]?.length !== 0).map((p) => p.name).join("; ") : "";
       return {
         notes: [{ title: t("Warnings are still on"), body: [t("Nothing is happening. This is only a check that this device can be reached."), last ? t("Before this, the last contact was on {day}.", { day: day(last, t) }) : "", names && t("Warnings come for {places}. Is that still right? Open Alerts in the settings to change it.", { places: names })].filter(Boolean).join(" "), silent: true, data: { tag: tagOf(hashId("push-check")), at: now, ends: now + 86_400_000 } }],
         later: nothing,
@@ -256,7 +266,7 @@ export async function notesFor(json: string | undefined, io: TellIO): Promise<{ 
       sure: right - m.at > LATE_MS ? right : m.at,
       notes: notes.length ? notes : [unknown(t, now, m.alert, cfg)],
       later: async () => {
-        forget(told, right, spots);
+        forget(told, right, spots, told.rang ?? {});
         for (const [event, h] of Object.entries(heard)) if (h.ends < right) delete heard[event];
         await io.store.set("told", told);
         await io.store.set("spots", spots);

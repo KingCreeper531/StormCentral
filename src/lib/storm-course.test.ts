@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
-import { cellEta } from "./feeds/cell-track";
+import { cellEta } from "./feeds/cell-path";
 import { destination, haversineKm } from "./geo";
 import { translator } from "./i18n/core";
 import "./i18n/all";
@@ -44,6 +44,21 @@ describe("whether a storm comes to the place", () => {
   it("is about the storm where it is now, not where the radar saw it", () => {
     // Seen 5 miles short of the place 20 minutes ago, it has gone over it since.
     expect(say(storm(225, 5, 225, 45, 20))).toBe("Near you now, moving away");
+  });
+  it("gives one answer for one scan of a storm that never comes near, however the clock goes on", () => {
+    // 121 miles to the southeast at its nearest, which it is two minutes after the scan.
+    const c = { ...storm(0, 0, 225, 40, 0), ...destination(destination(NORMAN, 135, 121 * MI), 225, 2.5) };
+    const at = (min: number) => courseWords(stormCourse(c, NORMAN, NOW + min * 60_000)!, translator("en"), miles, "").line;
+    for (const min of [0, 1, 2, 3, 10, 19]) expect(at(min)).toBe("Passes about 121 mi southeast of you");
+    for (let side = 0; side < 360; side += 20)
+      for (const far of [15, 25, 60, 120])
+        for (let from = 0; from < 360; from += 20)
+          for (const kt of [4, 20, 55]) {
+            const x = storm(side, far, from, kt, 0);
+            const first = stormCourse(x, NORMAN, NOW)!;
+            if (!("missKm" in first) || first.missKm <= 16.5) continue;
+            for (const min of [1, 5, 19]) expect(stormCourse(x, NORMAN, NOW + min * 60_000)!.kind).toBe(first.kind);
+          }
   });
   it("says nothing about one far away", () => {
     expect(say(storm(45, 170, 225, 47))).toBeNull();

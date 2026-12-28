@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+// Radar has the sums for its own storm cells from there.
+import "@/hooks/use-live-cells";
 import { PageMode } from "@/hooks/poll-as";
 import { qk } from "@/hooks/queries";
 import { barePage } from "@/hooks/test-page";
@@ -67,4 +69,15 @@ it("says what the picture shows, but not beside a warning to act on: at the exam
 it("nor with a storm on its way: at the example's place, where its time isn't shown, a screen reader isn't told either", async () => {
   expect(await says("search", { cells: [storm] })).toEqual([`p: ${RAIN}`, `div: ${RAIN}`]);
   expect(await says("default", { cells: [storm] })).toEqual([]);
+});
+
+it("nor with a strong storm overhead, whatever the picture has there", async () => {
+  expect(await says("search", { cells: [{ ...storm, ...DEFAULT_LOCATION, motion: null } as StormCell] })).toEqual([]);
+});
+
+it("nor with one that was on its way when its radar went silent", async () => {
+  const stopped = { ...storm, time: new Date(NOW - 22 * 60_000).toISOString() } as StormCell;
+  expect(await says("search", { cells: [stopped] })).toEqual([]);
+  // Gone by, as far as another radar near the place can see.
+  expect(await says("search", { cells: [stopped, { ...storm, id: "b", radar: "INX", ...destination(DEFAULT_LOCATION, 45, 150), motion: { fromDeg: 225, speedKt: 40 } } as StormCell] })).toEqual([`p: ${RAIN}`, `div: ${RAIN}`]);
 });

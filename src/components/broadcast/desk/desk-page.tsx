@@ -106,7 +106,7 @@ function Desk({ covered, shown, onShow }: { covered: boolean; shown: Shown; onSh
   const satellite = useAppStore((s) => s.radar.satelliteMap);
   const dark = useDarkMap(satellite);
   const [exporting, setExporting] = useState(false);
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 64rem)");
   const setup = tab === "setup" || !canOpenPicture();
   const leave = () => (since == null ? router.push("/?mode=severe") : ask("leave"));
   // Back and closing this tab leave a picture on air without its controls. Where both share one window, that one asks (broadcast-page.tsx).

@@ -159,7 +159,7 @@ describe.each([["Tornado Warning", "TO"], ["Severe Thunderstorm Warning", "SV"],
     const [inside, left, close] = [await browser("inside", [{ id: "i", name: "Inside", lat: 34.02, lon: -83.72 }]), await browser("left", [{ id: "l", name: "Left", lat: 34.02, lon: -84.27 }]), await browser("close", [{ id: "c", name: "Close", lat: 34.02, lon: -84.415 }])];
     issue(event, MINUTE, [-84.4, -83.6], `NEW.${V}`);
     await until(START + 3 * MINUTE);
-    expect((await inside.hears())[0]).toMatch(new RegExp(`^!${event}: Inside \\| Until 7 PM UTC\\.`));
+    expect((await inside.hears())[0]).toMatch(new RegExp(`^!${event}: Inside \\| Until 2 PM EST\\.`));
     await Promise.all([left.hears(), close.hears()]);
     issue(event, LATER, [-84.4, -84.01], `CAN.${V}`, { out: LATER + cancel * SECOND });
     issue(event, LATER, [-84.01, -83.6], `CON.${V}`, { out: LATER + goesOn * SECOND });
@@ -168,7 +168,7 @@ describe.each([["Tornado Warning", "TO"], ["Severe Thunderstorm Warning", "SV"],
     // It goes on for longer: said in the note that is there, without a sound.
     issue(event, LATER + 6 * MINUTE, [-84.01, -83.6], `EXT.${V}`, { lasts: 100 * MINUTE });
     await until(START + LATER + 8 * MINUTE);
-    expect(await inside.hears()).toEqual([expect.stringMatching(new RegExp(`^${event}: Inside \\| Until 7:40 PM UTC\\.`))]);
+    expect(await inside.hears()).toEqual([expect.stringMatching(new RegExp(`^${event}: Inside \\| Until 2:40 PM EST\\.`))]);
     for (const line of [...(await left.hears()), ...(await close.hears())]) expect(line).not.toMatch(ALL_CLEAR);
     // And with a sound when it gets worse.
     issue(event, LATER + 10 * MINUTE, [-84.01, -83.6], `CON.${V}`, { lasts: 100 * MINUTE, description: "THIS IS A PARTICULARLY DANGEROUS SITUATION." });
@@ -269,7 +269,7 @@ describe("a warning for counties and zones, in parts", () => {
     await until(START + T + 5 * MINUTE);
     winter(T + 6 * MINUTE, "EXT", ["GAZ001"], { lasts: 26 * 60 * MINUTE });
     await until(START + T + 8 * MINUTE);
-    for (const b of [home, far]) expect(await b.hears()).toEqual([expect.stringMatching(/^Winter Storm Warning: (Home|Far) \| Until Thu 8 PM UTC/)]);
+    for (const b of [home, far]) expect(await b.hears()).toEqual([expect.stringMatching(/^Winter Storm Warning: (Home|Far) \| Until Thu (3 PM EST|8 PM)\./)]);
     for (const line of await next.hears()) expect(line).not.toMatch(ALL_CLEAR);
     expect(home.screen()).toHaveLength(1);
   });

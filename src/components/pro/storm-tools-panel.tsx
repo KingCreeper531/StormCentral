@@ -50,7 +50,7 @@ export function StormToolsPanel({
           </div>
           <div className="rounded-[4px] bg-surface-2 px-2 py-1">
             <div className="text-[10px] text-ink-2">{t("Speed")}</div>
-            <div className="font-mono">{Math.round(motion.speedKt)} kt</div>
+            <div className="font-mono">{Math.round(motion.speedKt)}&nbsp;kt</div>
           </div>
           <div className="rounded-[4px] bg-surface-2 px-2 py-1">
             <div className="text-[10px] text-ink-2">{t("As of")}</div>

@@ -32,7 +32,7 @@ export function ownMapReading(reading: JoinedReading, now: number, distance: (km
   // Not known on a device whose clock is wrong.
   const n = ageOf(reading.time, now);
   const moved = reading.dbz !== null && reading.moved >= MOVED_KM;
-  const value = reading.dbz === null ? t("Nothing here") : moved ? t("{n} dBZ, estimate", { n: Math.round(reading.dbz) }) : `${Math.round(reading.dbz)} dBZ`;
+  const value = reading.dbz === null ? t("Nothing here") : moved ? t("{n}\u00a0dBZ, estimate", { n: Math.round(reading.dbz) }) : `${Math.round(reading.dbz)}\u00a0dBZ`;
   if (n === null) return { value, from: `${reading.radar}.` };
   const from = moved ? t("{radar} scanned {n} min ago, moved {distance} since then.", { radar: reading.radar, n, distance: distance(reading.moved) }) : `${t("{radar} scanned {n} min ago", { radar: reading.radar, n })}.`;
   return { value, from: moved && now - reading.time >= OLDER_MS ? `${from} ${t("Storms may have changed.")}` : from };

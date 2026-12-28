@@ -65,6 +65,9 @@ done
 noted() { dd if="$1" iflag=nofollow,nonblock bs=100 count=1 status=none 2>/dev/null | head -n 1 | tr -cd 'a-z0-9 ' || true; }
 # write FILE "Its one line": put in its place whole, also over one that isn't the user's.
 write() { runuser -u "$SVC_USER" -- sh -c 'printf "%s\n" "$2" >"$1.new" && mv -Tf "$1.new" "$1"' sh "$1" "$2"; }
+# room MB: whether that much of the disk is free. built: the versions that finished building, the newest first.
+room() { [ "$(df --output=avail -BM "$APP" | tail -n 1 | tr -dc 0-9)" -ge "$1" ]; }
+built() { find "$APP/releases" -mindepth 2 -maxdepth 2 -name .built -printf '%T@ %h\n' | sort -rn | cut -d' ' -f2-; }
 if [ ! -d "$APP/releases" ] || [ ! -d "$KEPT" ] || [ ! -d "$PLACES" ]; then mkdir -p "$APP/releases" "$KEPT" "$PLACES"; fi
 
 sha=$(git ls-remote "$REPO" "refs/heads/$BRANCH" | cut -f1) || sha=""
@@ -86,6 +89,18 @@ fi
 
 rel=$APP/releases/$sha
 if [ ! -f "$rel/.built" ]; then
+  # A version takes 1.3 GB, and what is built must not fill the disk under everything else here. Asked before anything
+  # pauses for it: with a full disk, our own radar map would be stopped every five minutes for nothing. When room is short,
+  # the oldest of the three versions goes first; the running one and one to go back to stay.
+  if ! room 2000; then
+    built | tail -n +3 | while read -r old; do
+      if [ "$old" != "$(readlink -f "$APP/current")" ]; then rm -rf "$old"; fi
+    done
+    if ! room 2000; then
+      echo "Less than 2 GB of disk is free, too little to build $sha; trying again next time."
+      exit 1
+    fi
+  fi
   echo "Building $sha"
   # Building takes about 2.2 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
   # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
@@ -261,7 +276,7 @@ for old in "$APP"/releases/*/; do
   old=${old%/}
   if [ ! -f "$old/.built" ] && [ "$old" != "$cur" ]; then rm -rf "$old"; fi
 done
-find "$APP/releases" -mindepth 2 -maxdepth 2 -name .built -printf '%T@ %h\n' | sort -rn | tail -n +4 | cut -d' ' -f2- | while read -r old; do
+built | tail -n +4 | while read -r old; do
   if [ "$old" != "$cur" ]; then rm -rf "$old"; fi
 done
 # The others get the new version's files too, for going back to one of them by hand.
@@ -279,7 +294,6 @@ if systemctl is-enabled -q stormcentral-next-hour.timer 2>/dev/null; then
   parts=(country.py mrms.py chosen.json within.json requirements.txt weights/net_a.onnx)
   works() { runuser -u "$SVC_USER" -- "$1/venv/bin/python" -c 'import cv2, numpy, onnxruntime, scipy.spatial' 2>/dev/null; }
   stays() { if [ -f "$own/current/country.py" ]; then echo "the one that was there stays."; else echo "it isn't installed."; fi; }
-  room() { [ "$(df --output=avail -BM "$APP" | tail -n 1 | tr -dc 0-9)" -ge 1000 ]; }
   copy() {
     local f
     mkdir -p "$1/weights" || return
@@ -290,7 +304,7 @@ if systemctl is-enabled -q stormcentral-next-hour.timer 2>/dev/null; then
   elif [ "$(readlink "$own/current" 2>/dev/null)" != "$id" ] || ! works "$own/current"; then
     to=$own/$id
     rm -rf "$to"
-    if ! room; then
+    if ! room 1000; then
       echo "Less than 1 GB of disk is free, too little for the chance of rain in the next hour; $(stays)"
     elif copy "$to" \
       && nice -n 10 runuser -u "$SVC_USER" -- python3 -m venv "$to/venv" \

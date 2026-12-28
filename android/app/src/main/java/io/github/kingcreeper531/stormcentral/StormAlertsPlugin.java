@@ -39,7 +39,7 @@ public class StormAlertsPlugin extends Plugin {
 
     @PluginMethod
     public void test(PluginCall call) {
-        boolean es = Lang.spanish(getContext());
+        boolean es = Lang.spanish(AlertsWorker.readConfig(getContext()));
         boolean shown = Notifier.show(getContext(), 1, Notifier.WARNINGS,
                 Lang.pick(es, "Storm Central notifications are working", "Las notificaciones de Storm Central funcionan"),
                 Lang.pick(es, "Warnings, lightning and nearby reports for your places will look like this, even when the app is closed.",

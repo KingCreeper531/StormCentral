@@ -4,13 +4,14 @@
  * same words and times. And what a screen reader is told when a warning is
  * new. Pure, like lib/opening.
  */
+import { deviceByName } from "./clock";
 import type { WeatherAlert } from "./api/types";
-import { dangerLevel, endOf, isOver, namesOf, newsFor, remember, type Told } from "./alerting/told";
+import { dangerLevel, endOf, isOver, namesOf, newsFor, openEnded, remember, type Told } from "./alerting/told";
 import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
 import { bothAdvice, describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
-import { stormPosition } from "./storm-eta";
+import { stormPosition } from "./storm-position";
 import { slabLevel } from "./warning-advice";
 import { atSide, oneStop, withArticle } from "./weather/say-time";
 import { formatters } from "./weather/units";
@@ -28,6 +29,8 @@ export interface TrackLine extends TrackingRow {
   label: readonly string[];
 }
 
+const TORNADO_ACT = "If a tornado warning covers you, take cover at once.";
+
 /**
  * How far a storm may be off its track, for every minute until then. The radar network's own tracking is off by
  * about 5 km after 15 minutes and 10 km after 30 on average (J. T. Johnson and others, Weather and Forecasting 13,
@@ -43,17 +46,17 @@ export const surelyMisses = (closestKm: number, minutes: number) => closestKm > 
  * where the radar shows rotation, and no tornado is there for that; and a storm only "passes by" when its track can be trusted to miss.
  */
 function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: string; side: string } | null, t: Translator, calm: boolean, covered: boolean): TrackLine["plain"] {
-  const about = t("About {time}.", { time: withArticle(row.time, t) });
+  const about = row.vague ? `${row.time}.` : t("About {time}.", { time: withArticle(row.time, t) });
   // A tornado came at 1 of 200 of them (lib/rotation-rule). Said only where it's known that no warning holds at the storm or for the place.
   const turns = row.storm.level >= 3;
   const risk = !turns ? null : calm ? t("The radar sees it spinning. Most storms like it don't make a tornado.") : t("The radar sees it spinning.");
-  const act = turns && !covered ? t("If a tornado warning covers you, take cover at once.") : null;
+  const act = turns && !covered ? t(TORNADO_ACT) : null;
   const say = (head: string, ...rest: (string | null)[]) => ({ head, rest: oneStop(rest.filter(Boolean).join(" ")), risk, act });
   if (vars && "closestKm" in row.storm) {
     const sure = surelyMisses(row.storm.closestKm, row.minutes);
     return say(sure ? t("Rotating storm passes by") : t("Rotating storm may pass close by"), sure ? t("{distance} {side}.", vars) : t("About {distance} {side}.", vars), risk);
   }
-  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here") : t("Heavy rain here"), about, row.asRain ? null : risk);
+  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here")   : "onlyRain" in row.storm && row.storm.onlyRain ? t("Storm with rain near you") : t("Heavy rain here"), about, row.asRain ? null : risk);
 }
 
 /** Lists and maps show this many storms before "2 more". */
@@ -108,6 +111,12 @@ export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): Track
     .slice(0, max)
     .sort((a, b) => a.at - b.at);
 }
+
+/** What to do about a storm that spins and leads the page: its heading says it, for all of them. */
+export const actOfLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[], t: Translator): string | null =>
+  // One that is overhead has no line.
+  (o.kind === "storm" && o.storm?.here && o.storm.storm && (o.storm.storm.level >= 3 || "turns" in o.storm.storm) ? t(TORNADO_ACT) : null) ||
+  (o.kind === "storm" && lines.find((l) => l.storm.id === o.storm?.storm?.id)?.plain.act) || null;
 
 /** The only storm on its way leads the page, which said all of it already: the list has nothing to add. */
 export const saidByLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]) => o.kind === "storm" && lines.length === 1 && lines[0]!.storm.id === o.storm?.storm?.id;
@@ -182,26 +191,33 @@ const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dang
  * most urgent first, or null. By the rules of the notifications
  * (alerting/told.ts), wherever the place is: an update is only said again
  * when it became something worse (a tornado emergency, a tornado seen).
- * Notes them in `said`.
+ * Notes them in `said`. While the place's zone isn't known it leaves the end out: in the device's it would be another
+ * hour than the page's a moment later. `announceLonger` says it once the zone is here.
  */
 export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
   const news = newsFor(said, alerts.filter(slabLevel), "", say.now, seriousness);
   if (!news.length) return null;
+  const timeless = deviceByName(say.timeZone);
   // A tornado and a flash flood at once: "take cover" and "higher ground" in one breath would contradict each other.
   // The one that leads says its action, and what to do about both comes last.
   const lead = alerts.find((a) => bothAdvice(a, alerts, say.t));
   let both = false;
   const out = news.map((n) => {
     remember(said, n);
-    noteUntil(said, [n.event, n.a.id], endOf(n.a, say.now));
+    noteUntil(said, [n.event, n.a.id], timeless ? UNSAID : untilOf(n.a, say.now));
     const w = describeWarning(n.a, place, say, { applies: true });
     const joint = !!bothAdvice(n.a, alerts, say.t);
     both ||= joint;
-    return [`${[w.name, w.until].filter(Boolean).join(" ")}.`, (!joint || n.a.id === lead?.id) && `${w.action}.`, w.inside].filter(Boolean).join(" ");
+    return [`${[w.name, !timeless && w.until].filter(Boolean).join(" ")}.`, (!joint || n.a.id === lead?.id) && `${w.action}.`, w.inside].filter(Boolean).join(" ");
   });
   if (both && lead) out.push(bothAdvice(lead, alerts, say.t)!.text);
   return oneStop(out.join(" "));
 }
+
+/** Its end hasn't been said. */
+const UNSAID = 0;
+/** Until further notice is the latest there is: the next message about it says nothing new. */
+const untilOf = (a: WeatherAlert, now: number) => (openEnded(a) ? Infinity : endOf(a, now));
 
 const noteUntil = (said: Said, names: readonly string[], until: number) => {
   said.until ??= {};
@@ -209,22 +225,25 @@ const noteUntil = (said: Said, names: readonly string[], until: number) => {
 };
 
 /**
- * That a warning which was said already lasts longer now: once for each later end, or null. It's no new warning and
- * nothing worse, so it's for the quiet voice. Call it after `announceNew`, which says the end itself.
+ * That a warning which was said already lasts longer now: once for each later end, or null; and the end `announceNew`
+ * left out. It's no new warning and nothing worse, so it's for the quiet voice. Call it after `announceNew`, which says the end itself.
  */
 export function announceLonger(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
   const out: string[] = [];
+  if (deviceByName(say.timeZone)) return null;
   for (const a of alerts) {
-    if (!slabLevel(a) || isOver(a, say.now)) continue;
+    // One without an end that can be read (`readable` leaves it empty) has nothing to be later than.
+    if (!slabLevel(a) || isOver(a, say.now) || !(a.ends || a.expires)) continue;
     const names = namesOf(a, said, "");
     const told = names.map((name) => said.until?.[name]).filter((at) => at != null);
     if (!told.length) continue;
-    const [was, until] = [Math.max(...told), endOf(a, say.now)];
+    const [was, until] = [Math.max(...told), untilOf(a, say.now)];
     // Its next update may name only this message.
     noteUntil(said, names, Math.max(was, until));
-    if (until - was < 60_000) continue;
+    // (Until further notice, and still: no number.)
+    if (!(until - was >= 60_000)) continue;
     const w = describeWarning(a, place, say, { applies: true });
-    if (w.until) out.push(say.t("{warning} now {until}.", { warning: w.name, until: w.until }));
+    if (w.until) out.push(was === UNSAID ? `${w.name} ${w.until}.` : say.t("{warning} now {until}.", { warning: w.name, until: w.until }));
   }
   return out.length ? oneStop(out.join(" ")) : null;
 }

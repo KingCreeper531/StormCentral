@@ -55,9 +55,21 @@ describe("Canada's radar beside NOAA's", () => {
   });
 
   it("keeps Newfoundland, east of them, and drops a picture that's all NOAA's", () => {
-    const px = new Uint8ClampedArray(40 * 4).fill(255);
-    keepBeyondNoaa(px, 40, [lonToX(-62), latToY(47), lonToX(-58), latToY(49)]);
-    expect(Array.from({ length: 40 }, (_, x) => px[x * 4 + 3]! > 0).indexOf(true)).toBe(20);
+    // From 62° to 58° west, 40 columns; from 46° to 52° north, 60 rows.
+    const px = new Uint8ClampedArray(40 * 60 * 4).fill(255);
+    keepBeyondNoaa(px, 40, [lonToX(-62), latToY(46), lonToX(-58), latToY(52)]);
+    const from = (lat: number) => {
+      const y = Math.floor(((latToY(52) - latToY(lat)) / (latToY(52) - latToY(46))) * 60);
+      return Array.from({ length: 40 }, (_, x) => px[(y * 40 + x) * 4 + 3]! > 0).indexOf(true);
+    };
+    expect([from(46.5), from(51.5)]).toEqual([20, 20]);
+    // West of Newfoundland NOAA's picture is empty before its box ends: Marble Mountain's radar is only in Canada's.
+    expect([from(48), from(49), from(50)]).toEqual([8, 8, 8]);
+    // Around Grande Prairie it looks far above the snow: Spirit River's radar isn't in it either.
+    const alberta = new Uint8ClampedArray(40 * 20 * 4).fill(255);
+    keepBeyondNoaa(alberta, 40, [lonToX(-121), latToY(54), lonToX(-116), latToY(55)]);
+    const row = (y: number) => Array.from({ length: 40 }, (_, x) => alberta[(y * 40 + x) * 4 + 3]! > 0);
+    expect([row(3).indexOf(true), row(3).lastIndexOf(true), row(18).includes(true)]).toEqual([10, 31, false]);
     const all = new Uint8ClampedArray(4 * 4 * 4).fill(255);
     keepBeyondNoaa(all, 4, [lonToX(-80), latToY(43), lonToX(-78), latToY(45)]);
     expect(all.every((v) => v === 0)).toBe(true);

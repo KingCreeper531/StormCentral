@@ -3,9 +3,7 @@
 import { useEffect } from "react";
 import { useSession } from "@/hooks/queries";
 import { syncOnFor, useSyncStatus } from "@/lib/sync/on";
-
-/** With no connection the sync's code is asked for again after this. */
-const AGAIN_MS = 10_000;
+import { askAgain } from "@/lib/until-there";
 
 /** Whether this device's settings go to the account of whoever is signed in. */
 export function useSyncOn(): boolean {
@@ -21,7 +19,7 @@ export function useSettingsSync(on = true) {
   useEffect(() => {
     if (!on || !syncOnFor(userId)) return;
     let stop: (() => void) | null = () => {};
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let calledOff = () => {};
     const start = () =>
       void import("@/lib/sync/client").then(
         ({ startSync, stopSync }) => {
@@ -30,12 +28,12 @@ export function useSettingsSync(on = true) {
           startSync();
         },
         () => {
-          if (stop) timer = setTimeout(start, AGAIN_MS);
+          if (stop) calledOff = askAgain(start);
         },
       );
     start();
     return () => {
-      clearTimeout(timer);
+      calledOff();
       stop?.();
       stop = null;
     };

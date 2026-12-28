@@ -1,8 +1,12 @@
 # Nightly backup of the database (scripts/backup-db.ts): the schema and every
 # row as SQL, gzipped and encrypted with BACKUP_PASSPHRASE, kept as this run's
-# artifact for 30 days. Runs only with the secrets DATABASE_URL (with
-# DATABASE_AUTH_TOKEN for a remote database) and BACKUP_PASSPHRASE; without the
-# passphrase a backup can't be opened. The script's header says how to restore.
+# artifact for 30 days. The run is only a success once that file was restored
+# into an empty database and had the same in it. Runs only with the secrets
+# DATABASE_URL (with DATABASE_AUTH_TOKEN for a remote database) and
+# BACKUP_PASSPHRASE; without them the run says that nothing was backed up, and
+# the daily health check does too (shorts/health.ts, which also fails when a
+# backup is missing for three days). Without the passphrase a backup can't be
+# opened. The script's header says how to restore.
 name: Database backup
 
 on:
@@ -15,38 +19,56 @@ permissions:
   contents: read
 
 jobs:
+  secrets:
+    name: Look for the secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      there: ${{ steps.look.outputs.there }}
+    steps:
+      - id: look
+        env:
+          THERE: ${{ secrets.DATABASE_URL != '' && secrets.BACKUP_PASSPHRASE != '' }}
+        run: echo "there=$THERE" >> "$GITHUB_OUTPUT"
+  # Not a failure: that would be a mail every night until they're set. But nobody is to take it for a backup.
+  nothing:
+    name: "NOT BACKED UP: secrets missing"
+    needs: secrets
+    if: needs.secrets.outputs.there != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: "NOT BACKED UP: secrets missing"
+        run: |
+          said="There is no backup of the database. The secrets DATABASE_URL, DATABASE_AUTH_TOKEN and BACKUP_PASSPHRASE (20 characters at least) have to be set first (Settings, Secrets and variables, Actions)."
+          printf '## NOT BACKED UP\n\n%s\n' "$said" >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning title=NOT BACKED UP::$said"
   backup:
+    name: Back up and restore as a test
+    needs: secrets
+    if: needs.secrets.outputs.there == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      HAS_DB: ${{ secrets.DATABASE_URL != '' && secrets.BACKUP_PASSPHRASE != '' }}
     steps:
-      - name: Without the database secrets there's nothing to do
-        if: env.HAS_DB != 'true'
-        run: echo "::notice::No backup was made, because the DATABASE_URL and BACKUP_PASSPHRASE secrets aren't both set."
       - uses: actions/checkout@v5
-        if: env.HAS_DB == 'true'
       - uses: actions/setup-node@v5
-        if: env.HAS_DB == 'true'
         with:
           node-version: 22
       - name: Build
-        if: env.HAS_DB == 'true'
         run: |
           npm install --prefix "$RUNNER_TEMP/backup" --no-audit --no-fund --silent @libsql/client@0.18.0
           npx --yes esbuild@0.28.2 scripts/backup-db.ts --bundle --platform=node --format=esm --target=node22 --external:@libsql/client --outfile="$RUNNER_TEMP/backup/backup-db.mjs" --log-level=warning
-      - name: Back up
-        if: env.HAS_DB == 'true'
+      - name: Back up, and restore it into an empty database
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
           BACKUP_OUT: backup.sql.gz.enc
         run: node "$RUNNER_TEMP/backup/backup-db.mjs"
+      # The same name every night: the health check looks for the newest.
       - uses: actions/upload-artifact@v6
-        if: env.HAS_DB == 'true'
         with:
-          name: database-backup-${{ github.run_id }}
+          name: database-backup
           path: backup.sql.gz.enc
           retention-days: 30
           if-no-files-found: error

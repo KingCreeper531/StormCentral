@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { neverLoaded } from "./load-failed";
+import { neverLoaded } from "./never-loaded";
 
 describe("neverLoaded", () => {
   it("stays true while a new try runs, so its button stays", () => {

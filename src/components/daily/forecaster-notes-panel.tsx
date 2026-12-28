@@ -1,7 +1,7 @@
 "use client";
 
 import { Newspaper } from "lucide-react";
-import { useForecasterNotes } from "@/hooks/queries";
+import { useForecasterNotes } from "@/hooks/later-queries";
 import type { AfdSection } from "@/lib/afd";
 import { useT } from "@/lib/i18n/use-t";
 import { agoInText } from "@/lib/time";

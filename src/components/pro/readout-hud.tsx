@@ -119,7 +119,7 @@ export function ReadoutHud({ site }: { site: RadarSite | null }) {
               </span>
               <span>CAPE {model.cape == null ? "—" : Math.round(model.cape)}</span>
               <span>CIN {model.cin == null ? "—" : Math.round(model.cin)}</span>
-              <span title={t("0–3 km bulk shear")}>SHR03 {model.shear03 == null ? "—" : `${Math.round(model.shear03)} kt`}</span>
+              <span title={t("0–3 km bulk shear")}>SHR03 {model.shear03 == null ? "—" : `${Math.round(model.shear03)}\u00a0kt`}</span>
               <span title={t("Precipitable water")}>PWAT {f.precip(model.pwat)}</span>
             </>
           )}

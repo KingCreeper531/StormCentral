@@ -168,7 +168,7 @@ describe("height scale", () => {
   });
 
   it("formats heights", () => {
-    expect(formatHeight(10, true)).toBe("32.8 kft");
-    expect(formatHeight(10, false)).toBe("10.0 km");
+    expect(formatHeight(10, true)).toBe("32.8\u00a0kft");
+    expect(formatHeight(10, false)).toBe("10.0\u00a0km");
   });
 });

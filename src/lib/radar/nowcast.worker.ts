@@ -6,25 +6,8 @@
  * 10 … 60 minutes ahead as PNGs (lib/radar/nowcast.ts has the method).
  */
 import { advectFrames, echoCover, echoIntensity, hatch, layOver, leadFade, motionAround, motionField, motionOn, UNKNOWN, type Around, type Motion } from "./nowcast";
-import {
-  kmPerPixel,
-  motionFactor,
-  NOWCAST_STEP_MIN,
-  tileUrl,
-  tileZoom,
-  tilesFor,
-  wmsTileUrl,
-  wmsUrl,
-  VIEW_MARGIN,
-  type Grid,
-  type NowcastJob,
-  type NowcastLayer,
-  type NowcastRequest,
-  type NowcastResponse,
-  type NowcastSource,
-  type ReadingJob,
-  type ReadingResponse,
-} from "./nowcast-view";
+import { NOWCAST_STEP_MIN, VIEW_MARGIN, type Grid, type NowcastJob, type NowcastLayer, type NowcastRequest, type NowcastResponse, type NowcastSource, type ReadingJob, type ReadingResponse } from "./nowcast-view";
+import { kmPerPixel, motionFactor, tileUrl, tileZoom, tilesFor, wmsTileUrl, wmsUrl } from "./nowcast-tiles";
 import { fromMap, piecesFor, sheetOf, type Piece, type Worth } from "./from-map";
 import { readingGrid, readPicture } from "./reading";
 import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";

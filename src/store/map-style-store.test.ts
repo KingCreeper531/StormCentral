@@ -8,7 +8,7 @@ vi.stubGlobal("localStorage", {
   removeItem: (k: string) => void saved.delete(k),
 });
 const { useMapStyleStore } = await import("./map-style-store");
-const { BUILTIN_PRESETS, encodeStyle, matchingPreset } = await import("@/lib/map/presets");
+const { BUILTIN_PRESETS, encodeStyle, matchingPreset } = await import("@/lib/map/preset-list");
 const { DEFAULT_MAP_STYLE } = await import("@/lib/map/style");
 const { applySettings, collect } = await import("@/lib/sync/settings");
 

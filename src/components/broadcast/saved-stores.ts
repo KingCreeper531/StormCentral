@@ -1,6 +1,7 @@
 import { connectAirLink, type AirLink, type AirLinkOptions, type SavedState } from "@/lib/broadcast/link";
 import { mergeChanges, sameJson } from "@/lib/merge";
-import { takeSettings, type TakingStore } from "@/store/shared-storage";
+import type { TakingStore } from "@/store/shared-storage";
+import { takeSettings } from "@/store/take-settings";
 
 /** `persist` is missing where nothing can be saved. */
 export interface SavedStore extends TakingStore {

@@ -23,6 +23,15 @@ describe("whenText", () => {
     expect(plain(whenText(redFlag, ZONE, NOW, es))).toMatch(/^desde el mié\.? a las 6:00 a\. ?m\. hasta las 6:00 p\. ?m\.$/);
     expect(plain(whenLine(redFlag, ZONE, NOW, en))).toBe("From Wed 6:00 AM until 6:00 PM");
   });
+  it("says the color of one of Canada's in words first, since its color alone can't", () => {
+    const squall = { ...redFlag, onset: undefined, source: "eccc" as const, severity: "Severe" };
+    expect(plain(whenText(squall, ZONE, NOW, en))).toBe("orange, until Wed 6:00 PM");
+    expect(plain(whenLine({ ...squall, severity: "Extreme" }, ZONE, NOW, en))).toBe("Red, until Wed 6:00 PM");
+    expect(plain(whenLine({ ...squall, severity: "Moderate" }, ZONE, NOW, es))).toMatch(/^Nivel amarillo, hasta /);
+    expect(plain(whenLine({ ...squall, severity: "Minor" }, ZONE, NOW, en))).toBe("Until Wed 6:00 PM");
+    expect(plain(whenLine({ ...squall, source: "nws" }, ZONE, NOW, en))).toBe("Until Wed 6:00 PM");
+    expect(whenText({ ...squall, ends: null, expires: "" }, ZONE, NOW, en)).toBe("orange");
+  });
   it("names both days when it ends on another", () => {
     const storm = { ...redFlag, onset: "2026-12-23T00:00:00-06:00", ends: "2026-12-24T12:00:00-06:00" };
     expect(plain(whenText(storm, ZONE, NOW, en))).toBe("from Wed 12:00 AM until Thu 12:00 PM");

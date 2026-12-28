@@ -5,6 +5,9 @@ import { LayerPart, OnceThere } from "./layer-part";
 
 const file = vi.hoisted(() => ({ Part: undefined as (() => string) | undefined, failed: false, gone: false, retry: () => {}, late: false }));
 vi.mock("@/hooks/use-part", () => ({ usePart: () => file }));
+const waits = vi.hoisted(() => [] as boolean[]);
+vi.mock("@/lib/until-there", () => ({ askAgain: (_: () => void, urgent?: boolean) => (waits.push(!!urgent), () => {}) }));
+vi.mock("react", async (real) => ({ ...(await real<typeof import("react")>()), useEffect: (run: () => void) => void run() })); // drawn without a browser
 vi.mock("@/hooks/use-lasting", () => ({ useLasting: (on: boolean) => on && file.late }));
 
 const load = async () => () => null;
@@ -31,4 +34,14 @@ it("shows both once it's there, and nothing of a layer that's off", () => {
   expect([key(), map()]).toEqual(["what the patterns mean", "patterns"]);
   Object.assign(file, { Part: undefined, failed: true });
   expect(key(false)).toBe("");
+});
+
+it("asks for one that tells of a warning on its own, not with the others", () => {
+  waits.length = 0;
+  file.failed = true;
+  const draw = (urgent?: boolean) => renderToStaticMarkup(createElement(LayerPart, { load, urgent, props: {} }));
+  draw(true);
+  const first = waits.splice(0);
+  draw();
+  expect([first.length > 0 && first.every(Boolean), waits.length > 0 && !waits.some(Boolean)]).toEqual([true, true]);
 });

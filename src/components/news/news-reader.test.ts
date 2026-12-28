@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { qk, storyOnPage } from "@/hooks/queries";
+import { qk } from "@/hooks/queries";
+import { storyOnPage } from "@/hooks/later-queries";
 import type { NewsItem } from "@/lib/feeds/news";
 import { NewsReader } from "./news-reader";
 

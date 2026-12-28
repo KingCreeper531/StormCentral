@@ -5,6 +5,7 @@
 import { getJson, HttpError } from "./api/http";
 import type { Forecast } from "./api/forecast-shape";
 import { CANADA_CITIES } from "./canada-cities-data";
+import { withDayChances } from "./day-chance";
 import { parseCity, type CityPage } from "./canada-city";
 import { warnedByCanada } from "./canada";
 import { trueNow } from "./feeds/true-time";
@@ -38,5 +39,5 @@ export async function fetchCanadaForecast(lat: number, lon: number, signal?: Abo
   const page = await getJson<CityPage>(`https://api.weather.gc.ca/collections/citypageweather-realtime/items/${city.id}?f=json`, { signal, timeoutMs: 15_000 });
   const f = parseCity(page, { lat, lon, timezone: city.timezone, km: city.km }, trueNow());
   if (!f) throw new HttpError("The Canadian forecast is out of date", 502);
-  return f;
+  return withDayChances(f);
 }

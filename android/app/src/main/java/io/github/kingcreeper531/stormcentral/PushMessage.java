@@ -143,24 +143,31 @@ final class PushMessage {
         if ((flags & 48) != 0) parameters.put("tornadoDetection", new JSONArray().put((flags & 16) != 0 ? "OBSERVED" : "POSSIBLE"));
         if ((flags & 64) != 0) parameters.put(name.contains("Thunderstorm") ? "thunderstormDamageThreat" : "flashFloodDamageThreat", new JSONArray().put("CONSIDERABLE"));
         if ((flags & 128) != 0) parameters.put("thunderstormDamageThreat", new JSONArray().put("DESTRUCTIVE"));
-        // Its own, unless our server says that the text only names it ("remains in effect for" another county).
-        int own = flags & 3 & ~(o.has("n") ? (int) whole(o, "n", 0, 3) : 0);
+        // Declared, unless our server says that it's one by its words only.
+        int own = flags & 3 & ~(o.has("m") ? (int) whole(o, "m", 0, 3) : 0);
         if ((own & 1) != 0) parameters.put("tornadoDamageThreat", new JSONArray().put("CATASTROPHIC"));
         if ((own & 2) != 0) parameters.put("flashFloodDamageThreat", new JSONArray().put("CATASTROPHIC"));
-        if ((flags & 768) != 0) says.append("* WHAT...").append((flags & 512) != 0 ? "MAJOR" : "MODERATE").append(" FLOODING.");
+        // A flood's own lines, from which its river and its crest are read. They say how bad it is, too.
+        String flood = o.has("b") ? string(o, "b", 1000) : "";
+        if (!flood.isEmpty()) says.append(flood);
+        else if ((flags & 768) != 0) says.append("* WHAT...").append((flags & 512) != 0 ? "MAJOR" : "MODERATE").append(" FLOODING.");
 
         JSONObject props = new JSONObject()
                 .put("id", id)
                 .put("event", name)
                 .put("messageType", "Alert")
-                .put("sent", iso(sent))
-                .put("ends", iso(whole(o, "x", EARLIEST, LATEST), zone))
+                // In the place's own time: "tomorrow" in the text goes by it.
+                .put("sent", flood.isEmpty() ? iso(sent) : iso(sent, zone))
+                // One that goes on until further notice has no end, only a time its message runs out.
+                .put((flags & 8) != 0 ? "expires" : "ends", iso(whole(o, "x", EARLIEST, LATEST), zone))
                 .put("headline", o.has("h") && "".equals(o.get("h")) ? "" : string(o, "h", 200))
                 .put("description", says.toString())
                 .put("references", references)
                 .put("parameters", parameters);
         if (o.has("o")) props.put("onset", iso(whole(o, "o", EARLIEST, LATEST), zone(o, "w", zone)));
-        if (WarningRules.dangerLevel(props) != danger) throw new JSONException("not as dangerous as it says");
+        // Our server says 3 of an emergency that is only named, too: older versions of this know no other.
+        double level = WarningRules.dangerLevel(props);
+        if ((level == WarningRules.NAMED_ONLY ? 3 : level) != danger) throw new JSONException("not as dangerous as it says");
         return props;
     }
 

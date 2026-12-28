@@ -1,7 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { roomForQuestion, type WarningLine } from "@/lib/first-visit";
+import type { WarningLine } from "@/lib/first-visit";
+import { roomForQuestion } from "@/lib/first-visit-room";
 
 type Room = ReturnType<typeof roomForQuestion>;
 
