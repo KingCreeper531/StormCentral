@@ -57,6 +57,8 @@ export interface WeatherAlert {
   lean?: boolean;
   /** A spotter's warning whose text can't be put together (lib/warngen/on-map): the code for it didn't load, or this version's is gone. */
   noText?: "failed" | "gone";
+  /** A spotter's warning in three letters, for its label on the map. */
+  short?: string;
   /** The full product on the issuer's site. */
   url?: string | null;
   /** Earlier messages this one updates (NWS gives each update of a warning a new id). */
