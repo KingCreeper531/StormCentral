@@ -123,6 +123,15 @@ fn ask_to_quit(dir: &Path) {
     }
 }
 
+/// Before an app is started again: until every process of the one before has ended, or a browser that begins finds its storage
+/// still held by the other. Nobody is ended for it.
+pub fn wait_until_ended(patience: Duration) {
+    let (dir, end) = (place(), Instant::now() + patience);
+    while Instant::now() < end && !running(&dir).is_empty() {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
 /// Waits for the app to end; one that doesn't in time is ended.
 fn stop(dir: &Path, patience: Duration) {
     let end = Instant::now() + patience;
@@ -195,6 +204,11 @@ pub fn install(program: &[u8], version: &str, log: &Log) -> Result<(), Trouble> 
     let old = is_electron(&f.dir);
     log.say(&format!("setup: {version} into {} ({})", f.dir.display(), if old { "over the Electron app" } else if f.dir.join(PROGRAM).exists() { "over an older version" } else { "new here" }));
     let wrong = |e: std::io::Error| Trouble::Folder(e.to_string());
+    // First of all, whatever comes: the places and settings of the app that's there.
+    if old {
+        let kept = std::env::var_os("APPDATA").is_some_and(|d| storm_core::moving::OldApp { dir: PathBuf::from(d).join("StormCentral") }.keep_copy());
+        log.say(if kept { "setup: a copy of the places and settings is kept" } else { "setup: no copy of the places and settings: there are none, or they can't be read" });
+    }
     if !has_web_view() {
         log.say("setup: WebView2 is missing, getting it from Microsoft");
         get_web_view().map_err(Trouble::NoWebView)?;

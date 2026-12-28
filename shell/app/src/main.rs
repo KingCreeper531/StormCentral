@@ -260,8 +260,8 @@ impl App {
         let old = OldApp { dir: self.data.clone() };
         if said["done"] == true {
             self.moving.done = true;
-            // Nobody goes back after two weeks.
-            if old.is_there() && said["at"].as_u64().is_some_and(|t| t + 14 * 86_400 < now()) {
+            // Nobody goes back after a month.
+            if old.is_there() && said["at"].as_u64().is_some_and(|t| t + 30 * 86_400 < now()) {
                 old.forget(true);
                 self.log.say("moving: the old app's browser data is gone");
             }

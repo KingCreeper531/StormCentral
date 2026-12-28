@@ -72,9 +72,51 @@ fn text(bytes: &[u8]) -> Option<String> {
     }
 }
 
+/// Everything that browser has kept, of one address or (none given) of all.
+fn entries(dir: &Path, temp: &Path, origin: Option<&str>) -> Result<Vec<(String, String)>, String> {
+    let copied = copy(dir, temp, |_| true).map_err(|e| format!("copy: {e}"))?;
+    let options = Options { create_if_missing: false, ..Default::default() };
+    let mut db = DB::open(&copied.0, options).map_err(|e| format!("open: {e}"))?;
+    let ours = match origin { Some(o) => [b"_", o.as_bytes(), b"\0"].concat(), None => b"_".to_vec() };
+    let mut all = vec![];
+    let mut it = db.new_iter().map_err(|e| format!("read: {e}"))?;
+    it.seek(&ours);
+    while let Some((k, v)) = it.current() {
+        let Some(mut key) = k.strip_prefix(ours.as_slice()) else { break };
+        if origin.is_none() { key = key.iter().position(|b| *b == 0).map_or(key, |at| &key[at + 1..]); }
+        if let (Some(k), Some(v)) = (text(key), text(&v)) {
+            all.push((k, v));
+        }
+        if !it.advance() {
+            break;
+        }
+    }
+    drop(it);
+    let _ = db.close();
+    Ok(all)
+}
+
+/// Somebody has said where they are (src/lib/first-visit.ts), or saved places.
+fn has_place(all: &[(String, String)]) -> bool {
+    all.iter().any(|(k, v)| {
+        let state = || serde_json::from_str::<serde_json::Value>(v).map(|v| v["state"].clone()).unwrap_or_default();
+        match k.as_str() {
+            "stormcentral:v1" => { let s = state(); s["placeAsked"] == true || matches!(s["location"]["source"].as_str(), Some("search" | "gps")) }
+            "stormcentral:alerts:v1" => state()["places"].as_array().is_some_and(|p| !p.is_empty()),
+            _ => false,
+        }
+    })
+}
+
+/// What the app would fetch again goes last: should there not be room for all of it, that's what stays behind.
+fn in_order(mut all: Vec<(String, String)>) -> Vec<(String, String)> {
+    all.sort_by_key(|(k, v)| (k.starts_with("stormcentral:feed:") || k == "stormcentral:queries", v.len()));
+    all
+}
+
 impl OldApp {
     pub fn is_there(&self) -> bool {
-        self.storage_dir().is_dir() || self.cookies_file().is_some()
+        self.storage_dir().is_dir() || !self.copies().is_empty() || self.cookies_file().is_some()
     }
     fn storage_dir(&self) -> PathBuf {
         self.dir.join("Local Storage").join("leveldb")
@@ -87,8 +129,8 @@ impl OldApp {
     /// By name: the folder has the app's own files too (settings, places of windows, a local database, logs).
     pub fn forget(&self, all: bool) {
         const COPIES: [&str; 12] = ["Cache", "Code Cache", "GPUCache", "GPUPersistentCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "Service Worker", "Shared Dictionary", "blob_storage", "Crashpad", "component_crx_cache"];
-        const REST: [&str; 22] = [
-            "Local Storage", "Session Storage", "IndexedDB", "WebStorage", "Network", "Cookies", "Cookies-journal", "Trust Tokens", "Trust Tokens-journal", "DIPS", "DIPS-wal", "DIPS-shm", "SharedStorage", "Preferences", "Local State", "Network Persistent State",
+        const REST: [&str; 23] = [
+            "Storage copies", "Local Storage", "Session Storage", "IndexedDB", "WebStorage", "Network", "Cookies", "Cookies-journal", "Trust Tokens", "Trust Tokens-journal", "DIPS", "DIPS-wal", "DIPS-shm", "SharedStorage", "Preferences", "Local State", "Network Persistent State",
             "TransportSecurity", "Dictionaries", "declarative_performance_observer.db", "declarative_performance_observer.db-journal", "lockfile", "DevToolsActivePort",
         ];
         for name in COPIES.iter().chain(if all { REST.iter() } else { [].iter() }) {
@@ -100,40 +142,51 @@ impl OldApp {
     /// Everything one address has kept, and nothing of any other. `origin` as in "https://app.stormcentralwx.com"; `temp` is a
     /// folder of the app's own for the copy.
     pub fn storage(&self, origin: &str, temp: &Path) -> Kept<Vec<(String, String)>> {
-        let from = self.storage_dir();
-        if !from.is_dir() {
-            return Kept::Nothing;
+        let now = self.storage_dir();
+        let found = if now.is_dir() { entries(&now, &temp.join("old-storage"), Some(origin)) } else { Ok(vec![]) };
+        // An older copy of it, where the place is missing now: that's what people can't do without.
+        if !found.as_ref().is_ok_and(|all| has_place(all)) {
+            for copy in self.copies() {
+                match entries(&copy.join("leveldb"), &temp.join("old-storage"), Some(origin)) {
+                    Ok(all) if has_place(&all) => return Kept::Read(in_order(all)),
+                    _ => {}
+                }
+            }
         }
-        let read = || -> Result<Vec<(String, String)>, String> {
-            let copied = copy(&from, &temp.join("old-storage"), |_| true).map_err(|e| format!("copy: {e}"))?;
-            let options = Options { create_if_missing: false, ..Default::default() };
-            let mut db = DB::open(&copied.0, options).map_err(|e| format!("open: {e}"))?;
-            let ours = [b"_", origin.as_bytes(), b"\0"].concat();
-            let mut all = vec![];
-            let mut it = db.new_iter().map_err(|e| format!("read: {e}"))?;
-            it.seek(&ours);
-            while let Some((k, v)) = it.current() {
-                let Some(key) = k.strip_prefix(ours.as_slice()) else { break };
-                if let (Some(k), Some(v)) = (text(key), text(&v)) {
-                    all.push((k, v));
-                }
-                if !it.advance() {
-                    break;
-                }
-            }
-            drop(it);
-            let _ = db.close();
-            Ok(all)
-        };
-        match read() {
-            Ok(mut all) if !all.is_empty() => {
-                // What the app would fetch again goes last: should there not be room for all of it, that's what stays behind.
-                all.sort_by_key(|(k, v)| (k.starts_with("stormcentral:feed:") || k == "stormcentral:queries", v.len()));
-                Kept::Read(all)
-            }
+        match found {
+            Ok(all) if !all.is_empty() => Kept::Read(in_order(all)),
             Ok(_) => Kept::Nothing,
             Err(e) => Kept::Lost(e),
         }
+    }
+
+    fn copies_dir(&self) -> PathBuf {
+        self.dir.join("Storage copies")
+    }
+    /// The newest first.
+    fn copies(&self) -> Vec<PathBuf> {
+        let mut all: Vec<(u64, PathBuf)> = fs::read_dir(self.copies_dir()).into_iter().flatten().flatten().filter_map(|e| Some((e.file_name().to_str()?.parse().ok()?, e.path()))).collect();
+        all.sort_by(|a, b| b.cmp(a));
+        all.into_iter().map(|(_, p)| p).collect()
+    }
+    /// Before an installer changes anything: the storage as it is, if there's a place in it. The sign-in isn't copied. True when
+    /// there's a new copy.
+    pub fn keep_copy(&self) -> bool {
+        let to = self.copies_dir().join(crate::files::now().to_string());
+        let Ok(copied) = copy(&self.storage_dir(), &to.join("leveldb"), |_| true) else {
+            let _ = fs::remove_dir(&to);
+            return false;
+        };
+        // From under a running app it can be half of something: only one that can be read is worth keeping.
+        let good = entries(&copied.0, &to.join("look"), None).is_ok_and(|all| has_place(&all));
+        if good {
+            std::mem::forget(copied);
+            for old in self.copies().into_iter().skip(3) { let _ = fs::remove_dir_all(old); }
+        } else {
+            drop(copied);
+            let _ = fs::remove_dir_all(&to);
+        }
+        good
     }
 
     /// The cookies of exactly this site that haven't run out.
@@ -257,6 +310,31 @@ mod tests {
         let before = state(&dir);
         app.storage(SITE, &d.0);
         assert!(before == state(&dir));
+    }
+
+    #[test]
+    fn an_older_copy_stands_in_for_a_place_that_is_gone() {
+        let d = Dir::new();
+        let app = old(&d);
+        assert!(!app.keep_copy(), "nobody had chosen a place yet");
+        assert!(app.copies().is_empty());
+        let set = |state: &str| {
+            let mut db = DB::open(app.storage_dir(), Options::default()).unwrap();
+            db.put(&key(SITE, narrow("stormcentral:v1")), &narrow(state)).unwrap();
+            db.flush().unwrap();
+            db.close().unwrap();
+        };
+        set(r#"{"state":{"location":{"name":"Tulsa","source":"search"}}}"#);
+        assert!(app.keep_copy());
+        let name = |k: Kept<Vec<(String, String)>>| { let Kept::Read(all) = k else { panic!("{k:?}") }; all.into_iter().find(|(k, _)| k == "stormcentral:v1").unwrap().1 };
+        // The app begins anew, as somebody who never chose; then its storage is gone altogether.
+        set(r#"{"state":{"location":{"name":"Norman","source":"default"}}}"#);
+        assert!(name(app.storage(SITE, &d.0)).contains("Tulsa"));
+        fs::remove_dir_all(app.storage_dir()).unwrap();
+        assert!(app.is_there() && name(app.storage(SITE, &d.0)).contains("Tulsa"));
+        assert_eq!(app.storage("https://other.example", &d.0), Kept::Nothing);
+        // One that has a place now is right, whatever the copy says.
+        fs::remove_dir_all(app.copies_dir()).unwrap();
     }
 
     #[test]

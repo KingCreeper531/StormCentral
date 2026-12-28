@@ -15,7 +15,7 @@ fn main() {
 mod this {
     use std::{process::Command, sync::{atomic::{AtomicBool, Ordering}, mpsc::channel}, time::Duration};
     use storm_core::{files::Log, pages::is_spanish};
-    use storm_install::{PROGRAM, Trouble, install, language, place};
+    use storm_install::{PROGRAM, Trouble, install, language, place, wait_until_ended};
     use windows::{
         Win32::{
             Foundation::{ERROR_ALREADY_EXISTS, GetLastError, HWND, LPARAM, S_OK, WPARAM},
@@ -122,6 +122,9 @@ mod this {
         }
         // Whoever was asked to restart gets an app back, the old one if need be.
         if open && exe.exists() && (r.is_ok() || has("--updated")) {
+            if r.is_err() {
+                wait_until_ended(Duration::from_secs(15));
+            }
             let _ = Command::new(exe).args(if has("--updated") { &["--updated"][..] } else { &[] }).spawn();
         }
         if r.is_ok() { 0 } else { 2 }
