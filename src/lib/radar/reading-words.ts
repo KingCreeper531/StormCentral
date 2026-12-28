@@ -1,5 +1,6 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
-import { AGED_MIN, isIce, isThunder, isWetThere, type NearestReport, type ReportsNear } from "../aviation/now";
+import { AGED_MIN, isIce, isThunder, isWetThere, snowHere, type NearestReport, type ReportsNear } from "../aviation/now";
+import { isStorm } from "../day-chance";
 import { weatherText, WX_NAMES, type WxGroup } from "../aviation/weather";
 import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
@@ -153,6 +154,8 @@ const MORE: Record<PrecipKind, readonly [string, string, string, string]> = {
 interface Around {
   /** At the place, °C: the picture itself doesn't tell rain from snow. */
   temp: number | null | undefined;
+  /** The place's height, in metres. */
+  elevM?: number | null;
   /** That was measured over an hour ago: it still tells rain from snow, but not how hot it is. */
   tempOld?: boolean;
   /** Daily's weather code. */
@@ -213,13 +216,17 @@ export function withIce(said: ReadingSaid, around: Around): ReadingSaid {
 }
 
 /** What falls at the place by what's known besides the picture. */
-function kindAt({ temp, code, airports }: Around): PrecipKind {
+function kindAt({ temp, elevM, code, airports }: Around, storm: boolean): PrecipKind {
+  const nearest = airports?.nearest;
+  const reported = nearest?.falls;
+  const theirs = reported && kindOf(reported);
+  // As on Daily: a near airport's own air can tell that its snow is the place's. Never in place of a strong storm.
+  const cold = !storm && theirs && reported!.phenomena.some((p) => p === "SN" || p === "SG") && temp != null && !(temp <= 2 && fitsMix("snow", temp)) ? snowHere(nearest!, elevM, temp) : null;
+  if (cold) return cold === "snow" ? theirs! : "mix";
   const here = precipKind(temp);
-  const reported = airports?.nearest?.falls;
   const daily = fallsNow(code);
   // Where it's warmer than 2 °C an airport's snow, 40 km off or up a mountain, isn't the place's: counted, 22 times in 236.
   // And between 0 and 2 °C snow or rain that doesn't fit the place's own heat leaves both open.
-  const theirs = reported && kindOf(reported);
   const said = here === "mix" && (theirs === "snow" || theirs === "rain") && !fitsMix(theirs, temp!) ? "mix" : theirs;
   const kind = (reported && (temp != null && here === "rain" ? "rain" : said)) ?? (daily === "ice" ? "mix" : daily) ?? here;
   // And below freezing nobody is told of plain rain: where the nearest airport had some, it was snow 66 times, rain 29, freezing rain 4.
@@ -235,7 +242,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   const { airports, silent, far, track, t } = how;
   const nearest = airports?.nearest ?? null;
   const reported = nearest?.falls ?? null;
-  const kind = kindAt(how);
+  const kind = kindAt(how, r.strongIn !== null || r.strongMay || !!track || isStorm(how.code) || r.here === 4 || r.coming?.strength === 4 || [r.nearest, r.beside].some((e) => e?.going === "here" && e.strength === 4));
   const parts: Part[] = [];
   const sureHere = how.rainAlert ? "here" : reaches(r, heat, how, kind);
   /** The edge of a storm is never told without the storm. */

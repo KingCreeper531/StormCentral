@@ -25,6 +25,8 @@ export interface AirportNow extends LatLon {
   goesOn?: true;
   /** Its height, in metres, when that's known. */
   elevM?: number;
+  /** Its air, °C, when its report has it. */
+  tempC?: number;
 }
 
 export interface AirportsNowResponse {
@@ -54,6 +56,33 @@ export function atItsHeight(near: readonly AirportNow[], elevM: number | null | 
   const ground = elevM || Math.min(...near.map((a) => a.elevM ?? Infinity));
   return near.filter((a) => a.elevM == null || Math.abs(a.elevM - ground) <= OTHER_HEIGHT_M);
 }
+/** The air gets so much colder with each metre up. */
+const COLDER_C = 0.0065;
+/** An airport's own air at the height of a place (`elevM`), °C; null when it isn't known. */
+export function airAt({ tempC, elevM }: Pick<AirportNow, "tempC" | "elevM">, placeM: number | null | undefined): number | null {
+  if (tempC == null) return null;
+  return elevM == null || !placeM ? tempC : tempC + (elevM - placeM) * COLDER_C;
+}
+/** So near an airport's snow is believed however warm the forecast, up to a degree warmer than further off; from there on it's "either" at most where the forecast has more than 3 °C, and nothing above 4; and only so new a report makes it "snow". */
+const [SURE_KM, FAR_C, FAR_MOST_C, SURE_MIN] = [20, 3, 4, 20];
+/**
+ * What an airport's snow, also mixed with rain, comes to at a place where the forecast is too warm for it (`temp`, °C):
+ * "snow", "either" where that word isn't sure enough, null where it says nothing. By the airport's own air at the place's
+ * height. Counted with rain in a forecast above 1 °C where something fell at the place (winters 2023/24 and 2024/25, 53
+ * places): it was snow in 94 and 82 of 100 up to 1 °C there and within 20 km, in 82 and 73 from 1 to 2 °C, in 46 and 42 from
+ * 2 to 3 °C. Further off, up to 1 °C there, it was 62 and 42 where the forecast had 3 to 4 °C, and 13 and 42 above. Older reports were right nearly as
+ * often, but on December 28, 2026 three of them, 40 minutes old, stood against rain.
+ */
+export function snowHere({ airport, km, minutes }: Pick<NearestReport, "airport" | "km" | "minutes">, elevM: number | null | undefined, temp: number): "snow" | "either" | null {
+  const air = airAt(airport, elevM);
+  const near = km < SURE_KM;
+  if (air == null || (!near && temp > FAR_MOST_C) || air > (near ? 3 : 2)) return null;
+  return minutes <= SURE_MIN && air <= 1 && (near || temp <= FAR_C) ? "snow" : "either";
+}
+/** 33 °F: from here down rain can freeze where it lands. */
+export const FREEZES_C = 0.56;
+/** Freezing rain within earshot of the place, whose own air at the place's height lets it freeze: it counts however warm the forecast. Where that had above 2 °C and something fell, it was ice in 19 of 29 looks. */
+export const iceHere = ({ airport, km, falls }: Pick<NearestReport, "airport" | "km" | "falls">, elevM: number | null | undefined): boolean => isIce(falls) && km <= HEARD_KM && (airAt(airport, elevM) ?? Infinity) <= FREEZES_C;
 /** From so many minutes on a report is an old one: a dry one can give way to fresher ones (reportsNear), and its age is told. */
 export const AGED_MIN = 30;
 /** So many airports are asked for freezing rain: the nearest alone told of it at 59 of 185 places that had some, three at 78. */

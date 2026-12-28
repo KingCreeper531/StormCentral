@@ -119,7 +119,9 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const there = station?.(now, temp ?? null)?.say({ t, units, now });
   const elevM = forecast.data?.elevation;
   const more = !!forecast.data && moreLater(forecast.data, now);
-  const reports = useMemo(() => reportsNear(airports.data?.airports, { lat, lon, elevM }, now), [airports.data, lat, lon, elevM, now]);
+  // In Canada an airport across the border doesn't say by its own air that its snow is this place's (as in word-near).
+  const abroad = !!zone && warnedByCanada({ lat, lon }, zone);
+  const reports = useMemo(() => reportsNear(abroad ? airports.data?.airports.map((a) => ({ ...a, tempC: undefined })) : airports.data?.airports, { lat, lon, elevM }, now), [airports.data, abroad, lat, lon, elevM, now]);
   // Nor is it told aloud by a clock that changes a moment later: until the forecast has named the place's. But a storm doesn't wait long for that.
   const unnamed = timeZone === null && forecast.isLoading;
   const late = useLasting(unnamed, ZONE_MS);
@@ -143,7 +145,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     // To five minutes: it's an estimate, and shouldn't change with every scan.
     const clock = (minutes: number) => atHour(timeZone, Math.round((now + minutes * 60_000) / 300_000) * 300_000, t);
     const track = arrives && { title: arrives.from === "warning" ? null : arrives.title, turns: arrives.turns, minutes: Math.max(0, (arrives.at - now) / 60_000), hail: (arrives.storm?.maxHailIn ?? 0) >= 0.5 };
-    const around = { temp, tempOld, code, airports: reports, km, t };
+    const around = { temp, elevM, tempOld, code, airports: reports, km, t };
     const full = (said: ReadingSaid): ReadingSaid => (waiting ? { ...said, waiting } : said);
     const without = (text: string, meaning: string) => full(withIce({ text, meaning, weather: "unknown" }, around));
     if (!near && there) return full({ text: there, meaning: "station", weather: "unknown" });
@@ -156,5 +158,5 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     // Without a map the loop has no pictures to call old: it only says that there's no connection.
     if (ageMin > (offline || loop.unavailable === "offline" ? OFFLINE_OLD_MIN : OLD_MIN)) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
     return full(readingWords(last.reading, { ...around, ageMin, silent, far, rainAlert, more, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
-  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, more, code, reports, waiting, silent, arrives, offline, loop.unavailable, t, there]);
+  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, elevM, tempOld, rainAlert, more, code, reports, waiting, silent, arrives, offline, loop.unavailable, t, there]);
 }
