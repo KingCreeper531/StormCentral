@@ -67,15 +67,17 @@ export const buildings3dLight = (look: Omit<Buildings3dLook, "level">, sun: Pick
 const LAID_DOWN = new Set(["fill", "line", "raster", "hillshade", "color-relief", "heatmap"]);
 
 /**
- * The layer they go under, of all the map has, from the ground up. On flat ground they are the
- * last of the basemap, under everything that is laid over it. Thin ones on terrain go right over the last area or line, be it a warning, a storm's path or a line
- * somebody measures, so that none is ever hidden; the signs over that stay as bright as they are.
+ * The layer they go under, of all the map has, from the ground up. On flat ground they are the last of the basemap, under
+ * everything that is laid over it. On terrain solid ones go under the names; what lies flat stays together there, as the
+ * ground is painted anew for each break in it. Thin ones go right over the last area or line, be it a warning, a storm's
+ * path or a line somebody measures, so that none is ever hidden; the signs over that stay as bright as they are.
  */
-export function buildings3dBefore(layers: readonly { id: string; type: string }[], thin: boolean): string | undefined {
+export function buildings3dBefore(layers: readonly { id: string; type: string }[], terrain: boolean, thin: boolean): string | undefined {
   const others = layers.filter((l) => !l.id.startsWith(BUILDINGS_3D_ID));
-  if (!thin) return others.find((l) => l.id === SLOTS.base)?.id;
-  const last = Math.max(others.findLastIndex((l) => LAID_DOWN.has(l.type)), others.findIndex((l) => l.id === SLOTS.warnings));
-  return others[last + 1]?.id;
+  if (!terrain) return others.find((l) => l.id === SLOTS.base)?.id;
+  const warnings = others.findIndex((l) => l.id === SLOTS.warnings);
+  if (!thin) return others.slice(warnings + 1).find((l) => l.type === "symbol")?.id;
+  return others[Math.max(others.findLastIndex((l) => LAID_DOWN.has(l.type)), warnings) + 1]?.id;
 }
 
 /** The name of a big street: it stays over the buildings, and over the rain. */

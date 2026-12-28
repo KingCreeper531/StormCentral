@@ -29,13 +29,14 @@ const layersOf = (map: MlMap) =>
  * Puts the buildings where they belong now, and right under them what lies on the streets. Does nothing when all is
  * there. `was`: the layer each came before, to go back to, from the ground up.
  */
-function place(map: MlMap, thin: boolean, weather: boolean, was: Map<string, string | undefined>) {
+function place(map: MlMap, terrain: boolean, weather: boolean, was: Map<string, string | undefined>) {
   const layers = layersOf(map);
   const buildings = layers.findIndex((l) => l.id === BUILDINGS_3D_ID);
   if (buildings < 0) return;
-  const before = buildings3dBefore(layers, thin);
+  const before = buildings3dBefore(layers, terrain, weather);
   if (layers[buildings + 1]?.id !== before) map.moveLayer(BUILDINGS_3D_ID, before);
-  const under = thin ? [] : layers.filter((l) => liesOnStreet(l, weather)).map((l) => l.id);
+  // On terrain no name is moved: its ground has an order of its own.
+  const under = terrain ? [] : layers.filter((l) => liesOnStreet(l, weather)).map((l) => l.id);
   for (const id of [...was.keys()]) if (!under.includes(id)) putBack(map, id, was);
   let order = map.getLayersOrder();
   // The walls and roofs of the lit ones stay right under the rest.
@@ -83,7 +84,7 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
     const layer = buildings3dLayer(baseLayers, look.current);
     if (!layer || map.getLayer(BUILDINGS_3D_ID) || !map.getSource(layer.source as string)) return;
     const was = (moved.current = new Map());
-    map.addLayer(layer as unknown as AddLayerObject, buildings3dBefore(layersOf(map), look.current.terrain && look.current.weather));
+    map.addLayer(layer as unknown as AddLayerObject, buildings3dBefore(layersOf(map), look.current.terrain, look.current.weather));
     // Abroad the houses on the map were CARTO's until now. A source that was just drawn from waits for the next picture:
     // what is asked of it before that is lost.
     if (layer.source === HOUSES_SOURCE)
@@ -105,7 +106,7 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
   // Layers that come later (a storm's path one taps, a measured way, streets switched on) have to find their place too.
   useEffect(() => {
     if (!mapAlive(map)) return;
-    const look = () => mapAlive(map) && place(map, terrain && weather, weather, moved.current);
+    const look = () => mapAlive(map) && place(map, terrain, weather, moved.current);
     look();
     map.on("styledata", look);
     return () => void map.off("styledata", look);
