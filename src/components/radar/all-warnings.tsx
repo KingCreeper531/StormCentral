@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState, useSyncExternalStore } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { whenLine } from "@/lib/alert-when";
 import * as lib from "@/lib/all-warnings";
@@ -9,7 +9,7 @@ import { codesOf, howDrawn, inOrange, placesOf, startLater, type Places, type Wa
 import type { WeatherAlert } from "@/lib/api/types";
 import { canadaColor } from "@/lib/canada";
 import { listOf, placeOf } from "@/lib/auto-outlook/words";
-import { distanceToGeometryKm } from "@/lib/geo";
+import { distanceToGeometryKm, type LatLon } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
@@ -18,6 +18,7 @@ import { US_STATES } from "@/lib/us-states";
 import { PROVINCES } from "@/lib/us-states-in-text";
 import { partsOf } from "@/lib/us-state-at";
 import { cn } from "@/lib/utils";
+import { onPaint, thePainter } from "@/lib/zones/painter";
 import { HazardSwatch } from "./alert-list";
 import type { RadarData } from "./use-radar-data";
 
@@ -98,14 +99,29 @@ function GroupLine({ group, now }: { group: WarningGroup; now: number }) {
 /** As many are drawn at first: more are a tap away. */
 const AT_FIRST = 40;
 
+/**
+ * How far an area is from the place (km), 0 where the place is in it, as its opened card says: by the place's own list, then
+ * by the exact shapes. By its outline alone, which is a mile off in places, somebody in the area could read "0.6 mi away".
+ * Null where nobody can tell, right beside a border.
+ */
+function kmTo(a: WeatherAlert, near: LatLon, ranked: RadarData["alerts"]["ranked"], painter: ReturnType<typeof thePainter>): number | null {
+  if (ranked.some((r) => r.inside && r.alert.id === a.id)) return 0;
+  const holds = painter?.holds(a, near);
+  if (holds === true) return 0;
+  const km = a.geometry ? distanceToGeometryKm(a.geometry, near) : null;
+  return holds === null || (holds === false && km === 0) ? null : km;
+}
+
 /** The areas of an open group: those in orange, then the nearest. */
-function Areas({ group, data: { loc: near, now, warningZone }, selectedId, onFocus }: { group: WarningGroup; data: RadarData; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
+function Areas({ group, data: { loc: near, now, warningZone, alerts: { ranked } }, selectedId, onFocus }: { group: WarningGroup; data: RadarData; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
   const t = useT();
   const fmt = useFormat();
   const [whole, setWhole] = useState(false);
+  // Finer shapes can come later.
+  const painter = useSyncExternalStore(onPaint, thePainter, () => undefined);
   const rows = useMemo(
-    () => group.warnings.map((a) => ({ a, km: a.geometry ? distanceToGeometryKm(a.geometry, near) : null })).sort((x, y) => Number(canadaColor(y.a) === "Orange") - Number(canadaColor(x.a) === "Orange") || (x.km ?? Infinity) - (y.km ?? Infinity)),
-    [group, near],
+    () => group.warnings.map((a) => ({ a, km: kmTo(a, near, ranked, painter) })).sort((x, y) => Number(canadaColor(y.a) === "Orange") - Number(canadaColor(x.a) === "Orange") || (x.km ?? Infinity) - (y.km ?? Infinity)),
+    [group, near, ranked, painter],
   );
   return (
     <ul className="border-t border-line bg-surface-2/40">

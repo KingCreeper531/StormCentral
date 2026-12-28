@@ -46,6 +46,13 @@ describe("messages from our server", () => {
     for (const text of [undefined, "", "{}", "null", "[]", '{"v":2,"t":"warn"}', '{"v":1,"t":"warn"}', '{"v":1,"t":"news","at":1}', '{"v":1,"t":"warn","p":1,"at":1}']) expect(readPush(text)).toEqual({ kind: "look" });
   });
 
+  it("counts a place right on the outline in, as the page does", () => {
+    const rings = [[[-97.5, 35.3], [-97.3, 35.3], [-97.3, 35.5], [-97.5, 35.5], [-97.5, 35.3]]];
+    const at = (lat: number, lon: number) => covers({ rings, zones: [] }, { lat, lon }, undefined);
+    expect([at(35.3, -97.4), at(35.4, -97.5), at(35.5, -97.4), at(35.4, -97.3)]).toEqual([true, true, true, true]);
+    expect([at(35.2999, -97.4), at(35.4, -97.2999)]).toEqual([false, false]);
+  });
+
   it("knows how far the edge is", () => {
     const rings = [[[-97.5, 35.3], [-97.3, 35.3], [-97.3, 35.5], [-97.5, 35.5], [-97.5, 35.3]]];
     expect(kmToEdge(rings, { lat: 35.2, lon: -97.4 })).toBeCloseTo(11.1, 1);

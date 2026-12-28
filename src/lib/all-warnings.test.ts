@@ -110,6 +110,16 @@ describe("messages for the same waters", () => {
     const [ab, ba] = [alert("Gale Warning", ["off", "MD"]), alert("Gale Warning", ["MD", "off"], { sent: "2026-12-28T08:00:00Z" })];
     expect(folded([ab, ba]).map((a) => a.id)).toEqual([ba.id]);
   });
+  it("are known by them wherever each outline begins: another file has it from another corner on", () => {
+    const [one, two] = [gale(-20, null, 24), gale(-2, 6, 24)];
+    const from = (g: WeatherAlert["geometry"], n: number) => {
+      const ring = (r: number[][]) => [...r.slice(n), ...r.slice(1, n + 1)];
+      return (g!.type === "Polygon" ? { ...g, coordinates: (g!.coordinates as number[][][]).map(ring) } : { ...g, coordinates: (g!.coordinates as number[][][][]).map((p) => p.map(ring)) }) as WeatherAlert["geometry"];
+    };
+    const turned = { ...two, geometry: from(two.geometry, 2) };
+    expect(turned.geometry).not.toEqual(two.geometry);
+    expect(folded([one, turned])).toHaveLength(1);
+  });
   it("are the gravest one where its tags say so, not the newest", () => {
     const [grave, newest] = [gale(-20, 6, 24, { tags: ["CONSIDERABLE"] }), gale(-2, 6, 30)];
     for (const both of [[grave, newest], [newest, grave]]) expect(folded(both)).toMatchObject([{ id: grave.id, tags: ["CONSIDERABLE"], ends: at(30) }]);
