@@ -2,11 +2,11 @@
 
 *Mark: Measured once. December 2026.*
 
-## Ten minutes in, 1 in 4 longer-lasting tornadoes had given the place where they were less than 5 minutes of warning or none
+## Ten minutes in, 1 in 4 longer-lasting tornadoes were at a place with less than 5 minutes of warning, or none
 
-A tornado that stays on the ground gives people farther along more time to be warned. How many still got hardly any? We looked at where each longer-lasting tornado was after ten minutes, and at when a tornado warning had reached that place.
+A tornado that stays on the ground gives people farther along more time to be warned. How often was there still hardly any? We looked at where each longer-lasting tornado was after ten minutes, and at when a tornado warning had reached that place.
 
-**Of 100 tornadoes that lasted at least ten minutes and had moved on by at least 2 km (1.2 miles), 25 had given less than 5 minutes of warning or none to the place where they were at the tenth minute.** That's 1 in 4 (95% range 23 to 27). 18 of the 25 had given none at all.
+**Of 100 tornadoes that lasted at least ten minutes and had moved on by at least 2 km (1.2 miles), 25 had given less than 5 minutes of warning or none to the place where they were at the tenth minute.** That's 1 in 4 (95% range 23 to 27). For 18 of the 25 no warning was on there when the tornado came.
 
 The times in the official record aren't exact. If all of them were 5 minutes too early, it would be 20 of 100. If all were 5 minutes too late, 38.
 
@@ -21,12 +21,12 @@ The times in the official record aren't exact. If all of them were 5 minutes too
 
 ### How we tested it
 
-3,361 tornadoes on 1,033 days, lower 48 states, 2008 to 2022, by the official record. For each we took one place, the one it had reached ten minutes after it began, and checked whether a tornado warning of the National Weather Service covered that place and for how long. Where the record names no place for the tenth minute, we worked it out from the start and end. The rules were written down and read by others first, and it was counted once.
+3,361 tornadoes on 1,033 days, lower 48 states, 2008 to 2022, by the official record (34 with an impossible speed were left out). For each we took one place, the one it had reached ten minutes after it began, and checked whether a tornado warning of the National Weather Service covered that place and for how long. Where the record names no place for the tenth minute, we worked it out from the recorded places before and after it. The rules were written down and checked before counting, and it was counted once.
 
 ### More numbers
 
 - Over all places from the tenth minute to the end, each tornado counted once: 23 of 100 (21 to 24).
-- Where the tornadoes began it was 44 of 100. So it fell by 19 (17 to 21). That it falls was to be expected, and about 10 of the 19 come from ten more minutes passing: the starting place itself, looked at ten minutes later, shows that much. We can't say what the rest comes from, partly because warnings are cut back behind a storm.
+- Where the tornadoes began it was 44 of 100. So it fell by 19 (17 to 21). That it falls was to be expected: the starting place itself, looked at ten minutes later, already shows about 10 of the 19. We can't say what the rest comes from, partly because warnings are cut back behind a storm.
 - Six checks gave 23 to 29 of 100, among them only places named in the record (29), only tornadoes of 12 minutes and more (23), and errors of an hour or two in the record taken off (24). If each tornado's time is off by up to 5 minutes on its own, it's 27.
 
 ### What was known
