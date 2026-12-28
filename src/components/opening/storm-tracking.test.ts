@@ -10,8 +10,10 @@ import { saidByLead, stormMarks, trackLines } from "@/lib/opening-tracks";
 import { incomingStorms, turningStorms } from "@/lib/storm-eta";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import { DEFAULT_RADAR, useAppStore } from "@/store/app-store";
+import { preloadPart } from "@/hooks/use-part";
 import { StormLead } from "./notes";
 import { StormTracking } from "./storm-tracking";
+import { loadTracking, StormTracking as TrackingPart } from "./tracking-part";
 
 /** No official warning at any storm. */
 const NONE = { inside: () => false, clear: () => true };
@@ -28,6 +30,26 @@ function page(tvs: StormCell["tvs"], props: Partial<Parameters<typeof StormTrack
   const model = { opening: { kind: "warning" }, tracks, marks: stormMarks(tracks, PLACE, NOW), trackNote: null, soon, trackStatus: "ready" } as unknown as Parameters<typeof StormTracking>[0]["model"];
   return renderToString(createElement(StormTracking, { model, ...props })).replace(/<!-- -->/g, "");
 }
+
+describe("the storm list while its own code isn't here", () => {
+  const cell = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: "2019-05-17T22:32:00Z", tvs: "TVS", meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 225, speedKt: 30 }, ...destination(PLACE, 225, 20) } as unknown as StormCell;
+  const say: Speaking = { t: translator("en"), units: { ...UNIT_PRESETS.imperial }, now: NOW, timeZone: "America/Chicago" };
+  const tracks = trackLines(trackingRows(incomingStorms([cell], PLACE, NOW, NONE), undefined, PLACE, say), PLACE, say);
+  const draw = (more: object = {}) => {
+    const model = { opening: { kind: "warning" }, tracks, marks: [], trackNote: null, soon: "It can be here any minute.", trackStatus: "ready", ...more } as unknown as Parameters<typeof TrackingPart>[0]["model"];
+    return renderToString(createElement(TrackingPart, { model })).replace(/<!-- -->/g, "").replaceAll("&#x27;", "'");
+  };
+  it("says in plain words that one can be here any minute, when it comes, what it is and what to do, and whose estimate that is", async () => {
+    const words = ["It can be here any minute.", tracks[0]!.time, tracks[0]!.plain.head, "If a tornado warning covers you, take cover at once", "Our estimate. Follow official warnings."];
+    const plain = draw();
+    expect(plain).not.toContain("<ul");
+    expect(words.map((w) => plain.indexOf(w)).every((at, i, all) => at > (all[i - 1] ?? -1)), plain).toBe(true);
+    expect(draw({ tracks: [], trackNote: "A storm is over you now." })).toMatch(/A storm is over you now\..*Follow official warnings\./);
+    expect(draw({ tracks: [], opening: { kind: "quiet" } })).toBe("");
+    await preloadPart(loadTracking);
+    expect(draw()).toContain("<ul");
+  });
+});
 
 describe("storm tracking next to a map", () => {
   afterEach(() => void Object.assign(useAppStore.getInitialState(), { radar: DEFAULT_RADAR }));

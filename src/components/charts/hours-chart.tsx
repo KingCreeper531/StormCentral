@@ -1,15 +1,15 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
+import { usePart } from "@/hooks/use-part";
 import { monotonePath, segments } from "@/lib/charts";
 import { chanceIn, someChance } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { hourMarks } from "@/lib/weather/hour-marks";
 import { fallsIn, skyName } from "@/lib/weather/hour-row";
 import { maySnow } from "@/lib/weather/sentences";
 import { fmtIn, pick } from "@/lib/weather/view";
@@ -25,6 +25,8 @@ const HOUR_EM = 3.0375;
 const LONG_HOUR_EM = 3.375;
 /** Where small chances add up to a real one and no hour has more, they get a figure from here on. */
 const SMALL_CHANCE = 10;
+
+const loadMarks = () => import("./hour-marks").then((m) => m.HourMarks);
 
 /** Tracks whether a horizontal scroller is at either end (for the paging buttons), and hands it `--fit`: the width at which only whole hours are seen. */
 function useScrollEdges<T extends HTMLElement>(hourEm: number) {
@@ -53,24 +55,6 @@ function useScrollEdges<T extends HTMLElement>(hourEm: number) {
     };
   }, [hourEm]);
   return [ref, edges] as const;
-}
-
-/** Words under one of the hours. They show only while the strip shows all of them: never half a sentence at its edge. */
-function Mark({ text, left }: { text: string; left: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => (el.style.opacity = e!.intersectionRatio > 0.97 ? "" : "0"), { root: el.closest("[role=group]"), threshold: [0, 0.5, 0.97, 1] });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <p ref={ref} aria-hidden className="pointer-events-none absolute bottom-0 flex h-(--words) -translate-x-1/2 flex-col items-center whitespace-nowrap text-ink-2 transition-opacity" style={{ left }}>
-      <span className="mb-1 h-1.5 w-px bg-line-strong" />
-      <span className="text-[0.84375rem] leading-[1.125rem]">{text}</span>
-    </p>
-  );
 }
 
 const ARROW =
@@ -131,7 +115,8 @@ export function HoursChart({ f, now, look = "band", stern, warned, under, classN
     const higher = (n: number) => Math.max(0, ((temps[n] ?? -Infinity) - temps[k]!) / span);
     return look === "stage" ? Math.max(-1, Math.min(1, (higher(k - 1) - higher(k + 1)) * 6)) * 0.75 : 0;
   };
-  const marks = look === "stage" ? hourMarks(f, now, idx, { t, units: fmt.units }) : [];
+  // Only the big chart has them, and no phone.
+  const { Part: Marks } = usePart(loadMarks, look === "stage");
 
   const [open, setOpen] = useState<Tapped | null>(null);
   const [live, setLive] = useState<HTMLElement | null>(null);
@@ -223,9 +208,7 @@ export function HoursChart({ f, now, look = "band", stern, warned, under, classN
               ))}
             </svg>
           )}
-          {marks.map((m) => (
-            <Mark key={m.id} text={m.text} left={`${((m.at + 0.5) / idx.length) * 100}%`} />
-          ))}
+          {look === "stage" && Marks && <Marks f={f} now={now} idx={idx} />}
           <ol className="flex h-full w-full" aria-label={t("Hourly forecast")} onKeyDown={onKeyDown} {...warm} onBlur={() => (held.current = false)}>
             {idx.map((i, k) => {
               const pop = f.hourly.precipProb[fallsIn(f, i)] ?? 0;

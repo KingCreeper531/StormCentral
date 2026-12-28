@@ -23,6 +23,7 @@ export const CANADA_EVENTS: Record<string, string> = {
   "of: High Water Level": "nivel alto del agua",
   "of: Hurricane": "huracán",
   "of: Hurricane Force Wind": "vientos con fuerza de huracán",
+  "of: Ice": "hielo",
   "of: Les Suêtes Wind": "viento Les Suêtes",
   "of: Rainfall": "lluvia intensa",
   "of: Severe Thunderstorm": "tormenta eléctrica severa",

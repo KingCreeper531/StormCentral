@@ -28,12 +28,11 @@ import type { StormReport } from "@/lib/feeds/storm-reports";
 import { satelliteTimes } from "@/lib/radar/satellite";
 import { untilThere } from "@/lib/until-there";
 import type { RadarSettings } from "@/store/app-store";
-import { useBroadcastStore } from "@/store/broadcast-store";
+import { useStormPathStore } from "@/store/storm-path-store";
 import { useDrawStore } from "@/store/draw-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
 import { inVisit, useVisit3d } from "@/store/visit-3d-store";
-import { DrawingLayer } from "../draw/drawing-layer";
 import { FloodLayer } from "../map/layers/flood-layer";
 import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
@@ -41,13 +40,11 @@ import { LightningLayer } from "../map/layers/lightning-layer";
 import { LayerPart, OnceThere } from "../map/layers/layer-part";
 import { later } from "../ui/later";
 import { PanelBoundary } from "../ui/panel-boundary";
-import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
 import { Signs } from "../map/layers/signs";
 import { SitesLayer } from "../map/layers/sites-layer";
-import { SnowLayer } from "../map/layers/snow-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { StormMarksLayer } from "../map/layers/storm-marks-layer";
 import { StormReportsLayer } from "../map/layers/storm-reports-layer";
@@ -57,7 +54,6 @@ import { useMarkColors } from "../map/layers/use-mark-colors";
 import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { warningFeatures } from "../map/layers/warnings-style";
-import { WavesLayer } from "../map/layers/waves-layer";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { MapView } from "../map/map-view";
 import { OpeningPicture } from "../map/opening-picture";
@@ -132,8 +128,13 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
 
 const autoOutlook = () => import("./few-parts").then((m) => m.AutoOutlookLayer);
 const satelliteLayer = () => import("./few-parts").then((m) => m.SatelliteLayer);
+const outlookLayer = () => import("./few-parts").then((m) => m.OutlookLayer);
+const snowLayer = () => import("./few-parts").then((m) => m.SnowLayer);
+const wavesLayer = () => import("./few-parts").then((m) => m.WavesLayer);
+const drawingLayer = () => import("./few-parts").then((m) => m.DrawingLayer);
 const crossings = () => import("./few-parts").then((m) => m.CrossingsLayer);
 const dams = () => import("./few-parts").then((m) => m.DamsLayer);
+const floodTicks = () => import("./few-parts").then((m) => m.FloodTicks);
 const aviation = () => import("./few-parts").then((m) => m.AviationLayer);
 const surgeLayer = () => import("./few-parts").then((m) => m.SurgeLayer);
 /** The river an open flood warning names. */
@@ -149,6 +150,7 @@ const webcams = () => import("../map/layers/webcams-layer").then((m) => m.Webcam
 const buoys = () => import("../map/layers/buoys-layer").then((m) => m.BuoysLayer);
 const chasers = () => import("../map/layers/chasers-layer").then((m) => m.ChasersLayer);
 const rangeRings = () => import("../map/layers/range-rings-layer").then((m) => m.RangeRingsLayer);
+const pastPaths = () => import("../map/layers/past-paths-layer").then((m) => m.PastPathsLayer);
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
 
 /** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
@@ -269,7 +271,8 @@ const ON_AIR: ReadonlySet<string> = new Set(BROADCAST_EVENTS);
 /** Your own drawing, which changes with every stroke. */
 function OwnDrawing() {
   const shapes = useDrawStore((s) => s.shapes);
-  return <DrawingLayer shapes={shapes} />;
+  const open = useDrawStore((s) => s.open);
+  return <LayerPart load={drawingLayer} on={open || shapes.length > 0} props={{ shapes }} />;
 }
 
 const NO_MARKS: readonly StormMark[] = [];
@@ -292,6 +295,8 @@ export interface RadarMapProps {
   onStopMeasuring: () => void;
   /** On air: broadcast mode's marks in place of the map's own warnings, tracks, names and buttons. */
   broadcasting?: boolean;
+  /** Your own drawings are shown. */
+  drawings?: boolean;
   /** Under a red warning: only the place, the warnings, the radar, the storms heading here and what nobody may miss (lib/radar/calm). */
   calm?: CalmMap | null;
   /** The zoom the place is shown at; left out, the radar page's own. */
@@ -302,7 +307,7 @@ export interface RadarMapProps {
 export const openingZoom = (d: RadarData) => (d.product.isSite ? 7.5 : 6);
 
 /** The radar's map with every layer, bottom to top. */
-export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, onMap, padding, measuring, onStopMeasuring, broadcasting = false, calm = null, zoom }: RadarMapProps) {
+export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, onMap, padding, measuring, onStopMeasuring, broadcasting = false, drawings = true, calm = null, zoom }: RadarMapProps) {
   const fmt = useFormat();
   const { loc, layers: chosen, radar, now, archived, product, warningZone, model } = d;
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
@@ -313,7 +318,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const open = d.alerts.all.find((a) => a.id === picked("alert"));
   const flood = open?.event === "Flood Warning" ? open : null;
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
-  const drawings = useBroadcastStore((s) => !broadcasting || s.parts.drawing);
+  const past = useStormPathStore((s) => s.past);
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS);
   const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
   // The storms' words keep off the reports' signs, the spotters' as well as the official ones, and the other storms' dots.
@@ -379,9 +384,9 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {!broadcasting && SHOWN_KINDS.length > 0 && layers.placeSigns.length > 0 && <Signs kinds={layers.placeSigns} selectedId={picked("place")} onSelect={(id) => onSelect("place", id)} />}
       {!calm && <LoopSatellite data={d} />}
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
-      {!archived && !calm && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}
+      <LayerPart load={snowLayer} on={!archived && !calm && radar.snow !== "off"} props={{ map: radar.snow as Exclude<typeof radar.snow, "off">, threshold: radar.snowThreshold }} />
       {layers.modelField !== "off" && model.grid && <LayerPart load={modelField} props={{ field: layers.modelField, grid: model.grid, hour: model.index, particles: radar.modelParticles }} />}
-      {layers.showOutlook && <OutlookLayer features={d.outlook.data?.features ?? []} kind={d.outlook.data?.kind ?? radar.outlookKind} />}
+      <LayerPart load={outlookLayer} on={layers.showOutlook} props={{ features: d.outlook.data?.features ?? [], kind: d.outlook.data?.kind ?? radar.outlookKind }} />
       {!calm && d.autoOutlook.areas.length > 0 && (
         // An experiment never takes the map or a warning with it.
         <PanelBoundary name="auto-outlook-layer" resetKey={d.autoOutlook.outlook?.run}>
@@ -394,7 +399,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         </PanelBoundary>
       )}
       {layers.showTropical && <LayerPart load={tropicalLayer} on={d.storms.length > 0} props={{ storms: d.storms, timeZone: d.timeZone, now: d.now, selectedId: picked("storm"), onSelect: (id: string) => onSelect("storm", id) }} />}
-      {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
+      <LayerPart load={wavesLayer} on={layers.showWaves} props={{ grid: d.waves.data ?? null, hour: d.waveHour }} />
       {layers.showLightning && <LightningLayer />}
       {!calm && <AddedLayers />}
       <LoopRadar data={d} broadcasting={broadcasting} />
@@ -408,6 +413,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           }}
         />
       )}
+      <LayerPart load={floodTicks} on={d.alerts.drawn && !broadcasting && radar.safeColors} props={{ alerts: d.alerts.map }} />
       {broadcasting && <AirMarks others={radar.showWarnings} rotations={layers.showTvs} />}
       {!broadcasting && !calm && radar.showWarnings && radar.showTracks && (
         <PathsNow on={hasPath(d.alerts.national.data?.alerts ?? [])} alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening?.lead?.id : undefined} />
@@ -427,6 +433,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         props={{ airports: d.airportList, advisories: d.advisoryList, selectedAirport: picked("airport"), selectedAdvisory: picked("advisory"), onSelectAirport: (id: string) => onSelect("airport", id), onSelectAdvisory: (id: string) => onSelect("advisory", id) }}
       />
       <LayerPart load={chasers} on={COMMUNITY_ENABLED && layers.showChasers} props={{ chasers: d.chaserList, isLive: (c: (typeof d.chaserList)[number]) => !!d.liveOf(c), fetchedAt: trueTime(d.chasers.dataUpdatedAt), now, onSelect: (u: string) => onSelect("chaser", u) }} />
+      <LayerPart load={pastPaths} on={!calm && !broadcasting && past} props={{ known: d.alerts }} />
       <LayerPart load={rangeRings} on={!calm && radar.showRings} props={{ center: product.site ?? loc, step: radar.ringStep, unit: fmt.units.distance, spokes: radar.ringSpokes }} />
       {layers.showTvs && !broadcasting && <RotationsNow detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       <Measuring open={measuring} cells={d.cellList} onClose={onStopMeasuring} />

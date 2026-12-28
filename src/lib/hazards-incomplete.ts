@@ -1,5 +1,6 @@
 import { trueTime } from "./feeds/true-time";
-import { joinHazards, alertsUnknown, STALE_MS } from "./alerts";
+import { alertsUnknown, STALE_MS } from "./alerts";
+import { joinHazards } from "./join-hazards";
 
 /** Whether the hazard map may be missing something: a source that can't be loaded, or shapes that aren't here yet. */
 export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazards>, now: number): boolean {

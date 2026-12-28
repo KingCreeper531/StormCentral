@@ -116,18 +116,23 @@ const BESIDE_KM = 1;
 const BESIDE_DEG = 0.02;
 /** A message that takes an alert back runs out after some fifteen minutes and still says when the alert would have ended; one that goes on is good for hours. */
 const TAKEN_BACK_MS = 30 * 60_000;
-/** Whether an alert is over that the map may still have: it has ended, the message had run out when it got its newest one, takes the alert back, or is the last heard of one without an end, six hours after it ran out. */
-function passed(a: WeatherAlert, at: number): boolean {
+/**
+ * Whether an alert is over that the map may still have: it has ended, its message takes it back, or is the last heard of
+ * one without an end, six hours after it ran out. That a message has run out says nothing by itself: Alaska's for the
+ * water do hours before the gale they warn of ends, and the weather service still lists them.
+ */
+function passed(a: WeatherAlert): boolean {
   const [until, endless] = [Date.parse(a.expires), openEnded(a)];
-  return isOver(a, trueNow()) || until <= at || ((endless || Date.parse(a.ends ?? "") > until) && until - Date.parse(a.sent) < TAKEN_BACK_MS) || (endless && until + HOLD_MS < trueNow());
+  return isOver(a, trueNow()) || ((endless || Date.parse(a.ends ?? "") > until) && until - Date.parse(a.sent) < TAKEN_BACK_MS) || (endless && until + HOLD_MS < trueNow());
 }
 /**
  * The alerts for whole counties and zones by the weather service's map, a service of its own, while its lists can't be
  * had: on December 28, 2026, in a storm over New England, those answered only with errors, and the map still had every
  * warning (its newest was from the minute the others went quiet, and stayed that). `at`: when the map got its newest
- * one, and what isn't here wasn't out then; left out while some of the outlines are still to come. Null without its list.
+ * one. That one isn't here says nothing: some outlines can still be missing. `archive`: the storm-based warnings are from
+ * the archive, which has no statements about storms below warning strength. Null without the map's list.
  */
-async function byTheMap(p: LatLon): Promise<{ alerts: WeatherAlert[]; at?: number } | null> {
+async function byTheMap(p: LatLon, archive: boolean): Promise<{ alerts: WeatherAlert[]; at: number } | null> {
   const { alerts, missing, says: { made: at, vtec }, shapes } = await drawn();
   if (!at || !missing) return null;
   const [inside, beside] = [new Set<string>(), new Set<string>()];
@@ -136,10 +141,11 @@ async function byTheMap(p: LatLon): Promise<{ alerts: WeatherAlert[]; at?: numbe
     if (geometryContains(s.geometry, p)) inside.add(s.id);
     else if (distanceToEdgeKm(s.geometry, p) <= BESIDE_KM) beside.add(s.id);
   }
-  const here = (a: WeatherAlert) => inside.has(a.id) || (beside.has(a.id) && alertCategory(a.event) !== "marine");
-  const out = alerts.filter((a) => here(a) && !inNationalList(a) && !passed(a, at));
+  const here = (a: WeatherAlert) => inside.has(a.id) || (beside.has(a.id) && !a.atSea && alertCategory(a.event) !== "marine");
+  const lacks = (a: WeatherAlert) => !inNationalList(a) || (archive && a.event === "Special Weather Statement" && inside.has(a.id));
+  const out = alerts.filter((a) => here(a) && lacks(a) && !passed(a));
   // Without its outline, as the weather service gives them: a rough one mustn't tell a place at the line that it's outside.
-  return { alerts: out.map((a) => ({ ...a, geometry: null, ...(vtec.has(a.id) && { vtec: vtec.get(a.id) }) })), ...(!missing.length && { at }) };
+  return { alerts: out.map((a) => ({ ...a, geometry: null, ...(vtec.has(a.id) && { vtec: vtec.get(a.id) }) })), at };
 }
 
 /** One that failed isn't asked again for the same place for a minute. When each was asked last. */
@@ -231,8 +237,8 @@ export async function placeList(p: LatLon): Promise<AlertsResponse> {
   if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;
   const { alerts, updated, listChanged, old, from } = all;
   const storm: AlertsResponse = { alerts: alerts.filter((a) => outlineHolds(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), ...(from && { from }), partial: true };
-  const map = mine || (whole && !whole.old) ? null : await within(restMs, byTheMap(p));
+  const map = mine || (whole && !whole.old) ? null : await within(restMs, byTheMap(p, !!from));
   const more = mine ? mine.alerts.filter((a) => !inNationalList(a)) : map ? map.alerts : ((whole && !whole.old && (await within(restMs, surelyHere(whole.alerts, p)))) || []);
-  const said = map?.at ? { ...storm, othersUpdated: new Date(map.at).toISOString() } : storm;
+  const said = map ? { ...storm, othersUpdated: new Date(map.at).toISOString() } : storm;
   return more.length ? { ...said, alerts: [...said.alerts, ...more].sort((a, b) => b.rank - a.rank) } : said;
 }

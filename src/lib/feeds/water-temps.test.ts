@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WATER_KM, waterGauge, waterOf, type WaterGauge } from "../science/water-gauges";
+import { haversineKm } from "../geo";
 import { WATER_GAUGES } from "./water-gauges-data";
 import { gaugesNear, leftOut, parseWaterTemps } from "./water-temps";
 
@@ -16,6 +17,15 @@ describe("the list of gauges that work", () => {
     expect(all.length).toBeGreaterThan(1500);
     expect(new Set(all.map((x) => x.split(" ")[0])).size).toBe(all.length);
     expect(all.filter((x) => !/^[A-Z0-9]{3,8} \S/.test(x) || /\bwell\b|&amp;/i.test(x))).toEqual([]);
+  });
+  it("none lies more than 10 km from where the river service has it: another region's water would be given", () => {
+    // By number: where its values come with, and the river service's place (research/water-gauges/names.mjs). It doesn't have all.
+    const places = JSON.parse(readFileSync(join(__dirname, "__fixtures__/water-gauge-places.json"), "utf8")) as Record<string, [number, number, number, number]>;
+    const compared = [...known.keys()].filter((id) => places[id]);
+    expect(compared.length).toBeGreaterThan(1200);
+    expect(compared.filter((id) => haversineKm({ lat: places[id]![0], lon: places[id]![1] }, { lat: places[id]![2], lon: places[id]![3] }) > 10)).toEqual([]);
+    // "Pole Bridge Creek", 334 km apart, and "Troy", 170.
+    for (const id of ["PBCG1", "TRXP1"]) expect(known.has(id)).toBe(false);
   });
 });
 

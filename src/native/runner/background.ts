@@ -18,14 +18,15 @@ import "../../lib/i18n/all";
 import { clockOff, readAlerts, type RawAlertFeature } from "../../lib/alerts";
 import type { AlertsResponse } from "../../lib/api/types";
 import { warnedByCanada } from "../../lib/canada";
+import type { WaterAlertsResponse } from "../../lib/feeds/water-alerts";
 import { airQualityUrl, blendUrl, forecastUrl, parseAirQuality, parseBlend, parseForecast } from "../../lib/api/open-meteo";
 import { checkRules, checkWarnings, forPhoneClock, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
-import type { WarnedList } from "../../lib/alerting/known-list";
+import { askList, type WarnedList } from "../../lib/alerting/known-list";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
 import { homePlace } from "../../lib/alerting/watch";
 import { BLEND_RUN_URL, parseBlendRun, unlikePlace, type Forecast } from "../../lib/api/forecast-shape";
 import { withDayChances } from "../../lib/day-chance";
-import { hasForecastData } from "../../lib/forecast-sources";
+import { hasForecastData } from "../../lib/forecast-source-ids";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { setClock } from "../../lib/feeds/true-time";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
@@ -78,8 +79,18 @@ function notify(n: AppNotification) {
 /** How far the phone's clock was off by the last list of warnings. */
 let off = 0;
 
+/** What the weather service answered in this check: the warnings, the rules and the widget all ask for the same place. Only one that didn't answer is asked again. */
+const answers = new Map<string, Promise<WarnedList>>();
+function askNws(lat: number, lon: number): Promise<WarnedList> {
+  const key = `${lat},${lon}`;
+  const answer = answers.get(key) ?? loadNws(lat, lon);
+  answers.set(key, answer);
+  answer.catch((err) => /^Error: HTTP 400 /.test(String(err)) || answers.delete(key));
+  return answer;
+}
+
 /** The weather service's list for a place. */
-async function askNws(lat: number, lon: number): Promise<WarnedList> {
+async function loadNws(lat: number, lon: number): Promise<WarnedList> {
   const point = `point=${lat.toFixed(3)},${lon.toFixed(3)}`;
   const ask = (words: string) => getJson(`https://api.weather.gov/alerts/active?${words}${point}`, { Accept: "application/geo+json" });
   // Refused as it's asked: once more with the point alone, as on the page (lib/feeds/alerts.ts).
@@ -108,6 +119,14 @@ const io: EngineIO = {
       if (!Array.isArray(list?.alerts)) throw new Error("no list of alerts");
       return list;
     }
+  },
+  fetchAtSea: async (lat, lon) => {
+    const server = readConfig()?.server?.replace(/\/+$/, "");
+    // The bundled app has none of its own to ask: then only the page, which asks the weather service's map, knows of it.
+    if (!server || /^https?:\/\/localhost\b/.test(server)) return { alerts: [] };
+    const sea = (await getJson(`${server}/api/water-alerts?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`)) as WaterAlertsResponse;
+    if (!Array.isArray(sea?.alerts)) throw new Error("no list of alerts at sea");
+    return sea;
   },
   fetchForecast: (lat, lon) => fetchChosen(lat, lon),
   fetchAir: async (lat, lon) => parseAirQuality(await getJson(airQualityUrl(lat, lon))),
@@ -220,6 +239,14 @@ async function storeHome(cfg: WatchConfig, shown: { lat: number; lon: number }, 
   if (f) store(STORED_HOME_KEY, home, f);
 }
 
+function storedWidget(): WidgetSnapshot | null {
+  try {
+    return JSON.parse(kvGet("widget") ?? "null") as WidgetSnapshot | null;
+  } catch {
+    return null;
+  }
+}
+
 function readStored(key: string): StoredForecast | null {
   try {
     return JSON.parse(kvGet(key) ?? "null") as StoredForecast | null;
@@ -234,35 +261,33 @@ const samePlace = (a: { lat: number; lon: number }, b: { lat: number; lon: numbe
 async function check() {
   const cfg = readConfig();
   if (!cfg) return;
+  answers.clear();
   // App 0.4.3+ notifies about warnings natively (AlertsWorker.java); then this only gathers them for the widget.
   const native = kvGet("native-last-run") != null || kvGet("nativeAlerts") === "1";
   const { alerts } = await checkWarnings(native ? { ...cfg, settings: { ...cfg.settings, enabled: false } } : cfg, io);
   const { cache } = await checkRules(cfg, io);
 
   // The widget follows the app's selected location.
-  const prev = (() => {
-    try {
-      return JSON.parse(kvGet("widget") ?? "null") as WidgetSnapshot | null;
-    } catch {
-      return null;
-    }
-  })();
+  const prev = storedWidget();
   const place = cfg.places.find((p) => p.id === CURRENT_PLACE_ID) ?? (prev ? { id: CURRENT_PLACE_ID, ...prev.place } : null);
   if (!place) return;
   let f = cache.forecasts.get(place.id) ?? (await io.fetchForecast(place.lat, place.lon).catch(() => null));
-  const placeAlerts = alerts.get(place.id) ?? (await io.fetchAlerts(place.lat, place.lon).catch(() => null));
+  const { list, says } = await askList(place, io);
+  const placeAlerts = list?.alerts ?? alerts.get(place.id) ?? null;
   // The phone's own clock, and the right time as far as the list of warnings told it.
   const own = Date.now();
   const now = io.now();
   const note = carryNote(prev, place, now);
+  const warnings = says === "nobody" ? null : says === "all" ? { at: new Date(own - (list!.old ?? 0) * 1000).toISOString() } : { at: null, unsure: true as const };
+  const got = { alerts: says !== "some" };
 
   // Google chosen: its forecast over the model one, hourly at most; in between, keep the last forecast and refresh only the warning.
   const key = kvGet("forecastSource") === "google" ? kvGet("googleKey") : null;
   if (key) {
     const last = Number(kvGet("widgetGoogleAt") ?? 0);
     if (prev?.now && samePlace(prev.place, place) && own - last < GOOGLE_EVERY_MS) {
-      const fresh = widgetSnapshot(place, prev.unit, null, placeAlerts, now, note, cfg.lang ?? "en");
-      CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(fresh, now, own), prev, { forecast: false, alerts: placeAlerts != null }, own)));
+      const fresh = { ...widgetSnapshot(place, prev.unit, null, placeAlerts, now, note, cfg.lang ?? "en"), warnings };
+      CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(fresh, now, own), prev, { forecast: false, ...got }, own)));
       await storeHome(cfg, place, cache.forecasts);
       return;
     }
@@ -277,9 +302,9 @@ async function check() {
   }
 
   if (f) store(STORED_KEY, place, f);
-  const snapshot = widgetSnapshot(place, prev?.unit ?? cfg.units.temp, f, placeAlerts, now, note, cfg.lang ?? "en");
+  const snapshot = { ...widgetSnapshot(place, prev?.unit ?? cfg.units.temp, f, placeAlerts, now, note, cfg.lang ?? "en"), warnings };
   // A failed download (no network while the phone dozes) keeps the last forecast and warning rather than blanking the widget.
-  CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(snapshot, now, own), prev, { forecast: f != null, alerts: placeAlerts != null }, own)));
+  CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(snapshot, now, own), prev, { forecast: f != null, ...got }, own)));
   await storeHome(cfg, place, cache.forecasts);
 }
 
@@ -287,7 +312,12 @@ addEventListener("sync", (resolve, reject, args) => {
   try {
     if (args?.config) CapacitorKV.set("config", JSON.stringify(args.config));
     if (args?.forecast) CapacitorKV.set(STORED_KEY, JSON.stringify(args.forecast));
-    if (args?.widget) CapacitorKV.set("widget", JSON.stringify(args.widget));
+    const widget = args?.widget as WidgetSnapshot | undefined;
+    if (widget) {
+      // The page may have no answer about the warnings yet, or none at all: then the last one stands, with its age.
+      const known = !!widget.warnings?.at || widget.warnings === null;
+      CapacitorKV.set("widget", JSON.stringify(keepLastGood(widget, storedWidget(), { forecast: true, alerts: known }, Date.now())));
+    }
     resolve();
   } catch (err) {
     reject(String(err));

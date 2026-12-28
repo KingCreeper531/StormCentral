@@ -102,6 +102,12 @@ describe("quietHeading", () => {
   it("describes the sky only when it holds", () => {
     const sky = (code: Hourly["code"]) => q(9, { hourly: { code } });
     expect(sky(() => 3)).toMatch(/^Dry and cloudy all day\./);
+    expect(sky(() => 4)).toMatch(/^Dry and mostly cloudy all day\./);
+    expect(sky((h) => (h % 4 ? 4 : 3))).toMatch(/^Dry and mostly cloudy all day\./);
+    expect(sky((h) => (h % 4 ? 3 : 4))).toMatch(/^Dry and cloudy all day\./);
+    expect(sky((h) => (h % 4 ? 4 : 1))).toMatch(/^Dry and mostly cloudy all day\./);
+    expect(sky((h) => (h % 2 ? 4 : 1))).toMatch(/^Dry and partly sunny all day\./);
+    expect(sky((h) => (h < 14 ? 1 : 3))).toMatch(/^Dry all day\./);
     expect(sky((h) => (h % 4 ? 1 : 2))).toMatch(/^Dry and mostly sunny all day\./);
     expect(sky(() => 2)).toMatch(/^Dry and partly sunny all day\./);
     expect(sky((h) => (h < 14 ? 0 : 3))).toMatch(/^Dry all day\./);
@@ -541,6 +547,8 @@ describe("nextRain", () => {
   });
   it("says none only for days it knows", () => {
     expect(n(9)!.title).toBe("No rain in the next 4 days");
+    // Not while a warning of rain or snow is listed, for whenever.
+    expect(nextRain(forecast({ now: MIDNIGHT + 9 * HOUR }), { ...say(9), noAhead: true })).toBeNull();
     // Small chances add up: only as far as all days together stay under 5%, and under 20%.
     const chances = (...p: number[]) => n(9, days({ precipProbMax: [0, ...p] }))?.title;
     expect(chances(1, 1, 2, 2, 0, 0)).toBe("No rain in the next 3 days");

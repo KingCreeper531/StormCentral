@@ -10,11 +10,13 @@ import { flyabilityAt, WIND_LEVELS } from "@/lib/weather/hourly-scores";
 import { fmtIn } from "@/lib/weather/view";
 import { hourRange } from "@/lib/weather/day-view";
 import { compassPoint } from "@/lib/geo";
+import { warnedByCanada } from "@/lib/canada";
+import { seaNear } from "@/lib/sea-near";
 import { useT } from "@/lib/i18n/use-t";
 import { useForecast } from "@/hooks/queries";
-import { useGnss, useSpaceWeather } from "@/hooks/later-queries";
-import { alertRow } from "@/lib/opening";
-import { standsAgainst } from "@/lib/warned-hours";
+import { useGnss, useSpaceWeather, useWaterAlerts } from "@/hooks/later-queries";
+import { lastChecked } from "@/lib/opening";
+import { advisedBetween, doubtWords, isGaleAtSea, standsAgainst, warnedBetween } from "@/lib/warned-hours";
 import { useOpening } from "@/hooks/use-opening";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
@@ -23,6 +25,10 @@ import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { ForecastNotice } from "../daily/forecast-notice";
+import { NobodyWarns } from "./nobody-warns";
+import { NoSeaWarnings } from "./no-sea-warnings";
+import { WaterCredit } from "./water-credit";
+import { lasting, ofWater } from "./water-words";
 import { FlightWindows, VERDICT } from "../drone/flight-windows";
 import { kpAt, kpLevel, roundKp } from "../drone/kp";
 import { CONSTELLATION_STYLE, CONSTELLATIONS, Marker, SkyPlot } from "../drone/sky-plot";
@@ -74,9 +80,15 @@ function DroneMode() {
   const altitudeM = snap(altOptions, drone.altitudeM);
   const f = forecast.data;
   // The warnings that stand above this page.
-  const { opening, asking, unanswered, doubt, checked, say } = useOpening({ estimate: false });
+  const warned = useOpening({ estimate: false });
+  const { opening, asking, unanswered, say } = warned;
+  const doubt = doubtWords(warned, now, t);
+  const checked = lastChecked(warned.checkedAt, say);
   const { alerts } = opening;
   const known = !asking && !unanswered;
+  // A gale off the beach is the wind a drone meets there, and the town's own list never has it.
+  const sea = useWaterAlerts(now);
+  const gales = useMemo(() => sea.alerts.filter((a) => isGaleAtSea(a) && !alerts.some((b) => b.id === a.id)), [sea.alerts, alerts]);
 
   const sky = gnss.data ?? null;
   const skyTimeline = gnss.data?.timeline;
@@ -109,13 +121,21 @@ function DroneMode() {
       // No green hour under a warning, nor while nobody can say whether one is on.
       // One right beside the place counts for now.
       const against = standsAgainst(alerts, known && !(doubt && time <= now), time, time + 3_600_000, now);
-      const row = against?.alert && alertRow(against.alert, say);
-      const judged = against
+      // An advisory only where the forecast's own figures don't say it already, or it has none.
+      const fine = (...keys: string[]) => scored.factors.every((x) => !keys.includes(x.key) || x.status === "go" || x.unknown);
+      const from = Math.max(time, now);
+      const atSea = against ? undefined : warnedBetween(gales, from, time + 3_600_000, now)?.alert;
+      const advisory = against ? undefined : (advisedBetween(alerts, "air", from, time + 3_600_000, now) ?? atSea) || ((fine("wind", "gust") && advisedBetween(alerts, "wind", time, time + 3_600_000, now)) || (fine("visibility") && advisedBetween(alerts, "fog", time, time + 3_600_000, now)) || undefined);
+      const told = against?.alert ?? advisory;
+      const words = told && (told === atSea ? ofWater(lasting(told, gales, say), loc.name, sea.farther.includes(told.id), t) : lasting(told, alerts, say));
+      // What is known is told; with nothing, that nobody can say yet what is out on the water.
+      const unseen = !against && !advisory && (sea.asking || sea.unknown);
+      const judged = against || advisory || unseen
         ? withFactor(scored, {
             key: "warnings",
             label: t("Official warnings"),
-            status: against.level === "stop" ? "no-go" : "caution",
-            detail: row ? [row.name, row.until].filter(Boolean).join(" ") : [doubt, checked].filter(Boolean).join(". "),
+            status: against?.level === "stop" ? "no-go" : "caution",
+            detail: words ? words : unseen ? t(sea.asking ? "Checking the water's warnings." : "We can't check the warnings for the water right now.") : [doubt, checked].filter(Boolean).join(". "),
           })
         : scored;
       const result = {
@@ -132,7 +152,7 @@ function DroneMode() {
       };
       return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result };
     });
-  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t, alerts, known, doubt, checked, say]);
+  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t, alerts, known, doubt, checked, say, gales, sea.farther, sea.asking, sea.unknown, loc.name]);
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;
   if (!f || !hours.length)
@@ -183,6 +203,10 @@ function DroneMode() {
     <>
       <h1 className="sr-only">{t("UAV pilot")}</h1>
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
+      {/* A good hour here knows of no warnings: nobody's are in our lists. In Canada its own list is asked. */}
+      {!warnedByCanada(loc, f.timezone) && <NobodyWarns opening={opening} />}
+      {/* A gale off the beach would count here: silence isn't none. */}
+      {warnedByCanada(loc, f.timezone) && seaNear(loc) && !sea.asking && (sea.unknown || !sea.canada) ? <NoSeaWarnings /> : sea.unknown && <p className="mb-5 border-l-[3px] border-caution py-1 pl-3 text-sm text-ink">{t("We can't check the warnings for the water right now.")}</p>}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Section title={t("Flight conditions")} subtitle={t("{profile} at {height} AGL", { profile: profileName, height: fmt.height(altitudeM) })} className="flex flex-col">
           <div className="@container flex flex-1 flex-col">
@@ -271,6 +295,7 @@ function DroneMode() {
                 </li>
               ))}
             </ul>
+            <WaterCredit alerts={gales} className="mt-3" />
           </div>
         </Section>
       </Sections>

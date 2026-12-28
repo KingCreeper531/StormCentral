@@ -25,9 +25,8 @@ vi.mock("./queries", () => ({
   useKnownAlerts: () => ({ here, latest: asked == null ? undefined : { at: NOW + asked * 60_000 } }),
   useLocalAlerts: () => nothing,
   useEarlyWarnings: () => early,
-  useHazards: () => ({ ...nothing, sources: [], data: map }),
 }));
-vi.mock("./radar-queries", () => ({ useArchivedAlerts: () => nothing, useSpotterWarnings: () => nothing }));
+vi.mock("./radar-queries", () => ({ useArchivedAlerts: () => nothing, useSpotterWarnings: () => nothing, useHazards: () => ({ ...nothing, sources: [], data: map }) }));
 vi.mock("./use-now", () => ({ useNow: () => NOW }));
 
 function drawn(): string[] {

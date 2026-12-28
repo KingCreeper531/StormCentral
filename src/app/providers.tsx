@@ -12,8 +12,8 @@ import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeaconWhenSharing } from "@/components/community/chaser-beacon-when-sharing";
 import { readWarningsFirst, showKeptWarnings } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
-import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
+import { forecastCode } from "@/lib/forecast-code";
 import { isTheirsAfterAll, wasWatched } from "@/lib/first-visit";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE, isNativeApp } from "@/lib/platform";
 import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme } from "@/lib/theme";
@@ -29,6 +29,9 @@ import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
 
 /** Only small, location-scoped feeds are persisted for instant cold starts. */
 const PERSISTED = new Set(["forecast", "air", "kp", "climate"]);
+
+/** It comes with the code that gets the forecast (lib/forecast-code), which can't be there sooner. */
+const borderCode = untilThere(forecastCode);
 
 /** The browser's local storage; undefined on the server and when site data is blocked (reading it throws then). */
 export function browserStorage(): Storage | undefined {
@@ -87,7 +90,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useLayoutEffect(restoreBootTheme, []);
   useLayoutEffect(() => window.__started?.(), []); // lib/not-started
 
-  useEffect(() => putRightAtTheBorder(queryClient), [queryClient]);
+  useEffect(() => {
+    let [on, stop] = [true, () => {}];
+    void borderCode().then((m) => on && (stop = m.putRightAtTheBorder(queryClient)));
+    return () => {
+      on = false;
+      stop();
+    };
+  }, [queryClient]);
 
   useEffect(() => {
     if (IS_STATIC_BUNDLE) return;
@@ -95,6 +105,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
     // Early on, while its file is certainly there: a page that's open for days may be from a version whose files are gone.
     let stop = () => {};
     const start = setTimeout(() => void import("@/lib/open-page").then((m) => (stop = m.watchOpenPage(queryClient)), () => {}), 10_000);
+    return () => {
+      clearTimeout(start);
+      stop();
+    };
+  }, [queryClient]);
+
+  // The place's warnings again soon where a storm may be near. In time for the first one, 15 seconds after the page's own.
+  useEffect(() => {
+    let stop = () => {};
+    const start = setTimeout(() => void import("@/hooks/ask-sooner").then((m) => (stop = m.askSooner(queryClient)), () => {}), 8000);
     return () => {
       clearTimeout(start);
       stop();
