@@ -106,6 +106,8 @@ describe("a river gauge as a post", () => {
     const s = say(gaugePost(g, flow([[-5, 15]], [[-1, 24], [6, 16]]), NOW)!, how()); // prettier-ignore
     expect(s.short).toMatch(/^Major flooding was forecast for/);
     expect(s.forecast.join(" ")).toMatch(/24\.0\u00a0ft\. It was forecast for .* nothing since .* major flooding/);
+    // Also an hour and a half after a level that still counts as new.
+    expect(gaugePost(g, flow([[-1.5, 15]], [[-1, 24], [6, 16]]), NOW)!.crest).toMatchObject({ feet: 24, past: true }); // prettier-ignore
     // A gauge that speaks knows better.
     expect(gaugePost(g, flow([[0, 15]], [[-1, 24], [6, 16]]), NOW)!.crest?.feet).toBe(16); // prettier-ignore
   });
@@ -127,7 +129,7 @@ describe("a river gauge as a post", () => {
     expect(gaugePost(called(0), flow([[0, 21]]), NOW)!.now!.level).toBe("moderate");
   });
   it("has a clock for every zone, and says just below where the gap rounds to nothing", () => {
-    for (const [zone, says] of [["HST10", "HST"], ["AKST9AKDT", "AKST"], ["AST4", "AST"], ["AST4ADT", "AST"], ["CST6", "CST"], ["XYZ99", "UTC"], ["", "UTC"]] as const) expect(all(flow([[0, 8]], [[6, 21]]), {}, { ...g, timeZone: zone }), zone).toContain(says);
+    for (const [zone, says] of [["HST10", "HST"], ["AST9ADT", "AKST"], ["MST7MST", "MST"], ["SST11", "GMT-11"], ["AKST9AKDT", "AKST"], ["AST4", "AST"], ["AST4ADT", "AST"], ["CST6", "CST"], ["XYZ99", "UTC"], ["", "UTC"]] as const) expect(all(flow([[0, 8]], [[6, 21]]), {}, { ...g, timeZone: zone }), zone).toContain(says);
     expect(all(flow([[0, 16.96]]))).toContain("just below where flooding starts here (17.0\u00a0ft)");
   });
   it("labels the next flood stage above the water, never one that's reached", () => {
