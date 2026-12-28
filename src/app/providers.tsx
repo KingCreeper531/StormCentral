@@ -9,6 +9,7 @@ import { pushConcerns, PushKeeper } from "@/components/alerts/push-keeper";
 import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
+import { NamesWhenMissing } from "@/components/shell/names-when-missing";
 import { ChaserBeaconWhenSharing } from "@/components/community/chaser-beacon-when-sharing";
 import { readWarningsFirst, showKeptWarnings } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
@@ -200,6 +201,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ClockWatcher />
       <DesktopTraySync />
       <LocationFollower />
+      <NamesWhenMissing />
       {COMMUNITY_ENABLED && <ChaserBeaconWhenSharing />}
     </PersistQueryClientProvider>
   );

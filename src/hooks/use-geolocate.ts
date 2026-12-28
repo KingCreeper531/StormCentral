@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { reverseGeocode } from "@/lib/api/open-meteo";
 import { getFreshPosition, NO_FIX_ON_LINUX, PositionError } from "@/lib/fresh-position";
 import { haversineKm } from "@/lib/geo";
+import { isSameFix, NAMELESS } from "@/lib/place-name";
 import { useAppStore } from "@/store/app-store";
 
 /** Trying again wouldn't help: what does is typing the town. */
@@ -34,18 +35,21 @@ export function useGeolocate({ quick = false }: { quick?: boolean } = {}) {
     setDenied(false);
     // A fix can take 20 seconds: a place picked in the meantime stands.
     const before = useAppStore.getState().location;
-    const dropped = () => useAppStore.getState().location !== before || !wanted();
+    const dropped = () => !isSameFix(useAppStore.getState().location, before) || !wanted();
     try {
       const { latitude: lat, longitude: lon } = (await getFreshPosition(navigator.geolocation, { quick })).coords;
       setState("idle");
       if (dropped()) return false;
       // On the same spot it stays the same place, so its warnings aren't asked for anew.
       const at = before.source === "gps" && haversineKm(before, { lat, lon }) < JITTER_KM ? before : { lat, lon };
-      const here = { lat: at.lat, lon: at.lon, name: at === before ? before.name : "My location", source: "gps" as const };
+      const here = { lat: at.lat, lon: at.lon, name: at === before ? before.name : NAMELESS, source: "gps" as const };
       setLocation(here);
       void reverseGeocode(lat, lon, undefined, true).then(
-        (name) => name !== here.name && useAppStore.getState().location === here && setLocation({ ...here, name }),
-        () => {}, // it stays "My location"
+        (name) => {
+          const now = useAppStore.getState().location;
+          if (name !== here.name && now.name === here.name && isSameFix(now, here)) setLocation({ ...now, name });
+        },
+        () => {}, // components/shell/names-later asks again
       );
       return true;
     } catch (err) {

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { isModeId, MODES_WITH_ARCHIVE, type ModeId } from "@/modes/registry";
 import { archiveTime, isoMinute } from "@/lib/radar/archive";
 import { isExample } from "@/lib/first-visit";
+import { NAMELESS } from "@/lib/place-name";
 import { useAppStore, type AppLocation } from "@/store/app-store";
 
 /** Rounded as the query string holds it (-0 and 0 alike). */
@@ -13,7 +14,8 @@ const at4 = (v: number) => Number(v.toFixed(4));
  * The place in the query string, or null when there is none or it's the
  * persisted place: reloading the page keeps that one and its source, so My
  * location stays My location and keeps following you. A link to anywhere
- * else opens there.
+ * else opens there. "My location" in a link was the sender's: whoever opens it is told the coordinates, not that a
+ * warning there is at their place.
  */
 export function urlLocation(sp: URLSearchParams, current: AppLocation): AppLocation | null {
   // An empty value would read as 0 (the Gulf of Guinea).
@@ -21,7 +23,8 @@ export function urlLocation(sp: URLSearchParams, current: AppLocation): AppLocat
   const lon = sp.get("lon") ? Number(sp.get("lon")) : NaN;
   if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
   if (at4(lat) === at4(current.lat) && at4(lon) === at4(current.lon)) return null;
-  return { lat, lon, name: sp.get("name")?.slice(0, 80) || `${lat.toFixed(2)}, ${lon.toFixed(2)}`, source: "url" };
+  const name = sp.get("name")?.slice(0, 80);
+  return { lat, lon, name: name && name !== NAMELESS ? name : `${lat.toFixed(2)}, ${lon.toFixed(2)}`, source: "url" };
 }
 
 /** The query string for what's on screen, on top of what the address already holds. */
@@ -30,7 +33,8 @@ export function viewQuery(s: { mode: ModeId; location: AppLocation; archiveAt: n
   sp.set("mode", s.mode);
   sp.set("lat", s.location.lat.toFixed(4));
   sp.set("lon", s.location.lon.toFixed(4));
-  sp.set("name", s.location.name);
+  if (s.location.name === NAMELESS) sp.delete("name");
+  else sp.set("name", s.location.name);
   if (s.archiveAt != null) sp.set("at", isoMinute(s.archiveAt));
   else sp.delete("at");
   return sp.toString();

@@ -1,5 +1,5 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
-import { isIce, type NearestReport, type ReportsNear } from "../aviation/now";
+import { AGED_MIN, isIce, type NearestReport, type ReportsNear } from "../aviation/now";
 import { weatherText, WX_NAMES, type WxGroup } from "../aviation/weather";
 import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
@@ -216,7 +216,9 @@ function kindAt({ temp, code, airports }: Around): PrecipKind {
   const reported = airports?.nearest?.falls;
   const daily = fallsNow(code);
   // Where it's warmer than 2 °C an airport's snow, 40 km off or up a mountain, isn't the place's: counted, 22 times in 236.
-  const kind = (reported && (temp != null && here === "rain" ? "rain" : kindOf(reported))) ?? (daily === "ice" ? "mix" : daily) ?? here;
+  // And between 0 and 2 °C snow turns to rain within the hour without a word from the airport: an older report leaves both open.
+  const said = reported && here === "mix" && airports!.nearest!.minutes > AGED_MIN ? "mix" : reported && kindOf(reported);
+  const kind = (reported && (temp != null && here === "rain" ? "rain" : said)) ?? (daily === "ice" ? "mix" : daily) ?? here;
   // And below freezing nobody is told of plain rain: where the nearest airport had some, it was snow 66 times, rain 29, freezing rain 4.
   return kind === "rain" && (here === "snow" || (here === "mix" && (airports?.ice || daily === "ice"))) ? "mix" : kind;
 }
@@ -325,8 +327,7 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** The sensor couldn't tell the kind: that's for the airport's card, here it's precipitation. */
 const NAMES = { ...WX_NAMES, UP: "Precipitation" };
-/** From so many minutes on a report's age is told. */
-const AGED_MIN = 30;
+/** From AGED_MIN on a report's age is told. */
 /** "The airport at Duluth, 12 mi north, reports light snow." */
 function airportWords({ airport, km, deg, minutes, falls }: NearestReport, unseen: boolean, how: Around): string {
   const { t } = how;

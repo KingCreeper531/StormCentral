@@ -115,7 +115,7 @@ if(M.indexOf(m)<0)m=M.indexOf(s.mode)<0?"daily":s.mode;
 if(m==="professional"&&s.professional!==true)m="severe";
 d.dataset.opening=m;
 var w=s.location||{lat:35.2226,lon:-97.4395,name:"Norman, OK"},x=q.get("lat")?+q.get("lat"):NaN,y=q.get("lon")?+q.get("lon"):NaN;
-if(Math.abs(x)<=90&&Math.abs(y)<=180&&(x.toFixed(4)!==w.lat.toFixed(4)||y.toFixed(4)!==w.lon.toFixed(4)))w={lat:x,lon:y,name:(q.get("name")||"").slice(0,80)||x.toFixed(2)+", "+y.toFixed(2)};
+if(Math.abs(x)<=90&&Math.abs(y)<=180&&(x.toFixed(4)!==w.lat.toFixed(4)||y.toFixed(4)!==w.lon.toFixed(4)))w={lat:x,lon:y,name:(q.get("name")||"").replace(/^My location$/,"").slice(0,80)||x.toFixed(2)+", "+y.toFixed(2)};
 if(w.name==="My location")w.name=" "; // its words come with the language
 d.style.setProperty("--opening-place",JSON.stringify(w.name||" "));d.style.setProperty("--opening-letters",(Math.max(1,(w.name||"").length)*.56).toFixed(2));
 ${askOwnMap || ""}

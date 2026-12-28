@@ -17,6 +17,10 @@ describe("urlLocation", () => {
     expect(urlLocation(url("lat=35.2227&lon=-97.4395"), here)).toEqual({ lat: 35.2227, lon: -97.4395, name: "35.22, -97.44", source: "url" });
   });
 
+  it("doesn't take the sender's \"My location\" for the reader's: a warning there isn't at their place", () => {
+    expect(urlLocation(url("lat=35.3400&lon=-97.4900&name=My+location"), here)).toEqual({ lat: 35.34, lon: -97.49, name: "35.34, -97.49", source: "url" });
+  });
+
   it("ignores missing or out-of-range coordinates", () => {
     expect(urlLocation(url("mode=daily"), here)).toBeNull();
     expect(urlLocation(url("lat=&lon="), here)).toBeNull();
@@ -32,6 +36,13 @@ describe("viewQuery", () => {
 
   it("keeps what else is in the address", () => {
     expect(viewQuery({ mode: "daily", location: here, archiveAt: null }, "?style=abc&mode=severe&at=2013-05-20T20:00Z")).toBe("style=abc&mode=daily&lat=35.2226&lon=-97.4395&name=Norman");
+  });
+
+  it("puts no \"My location\" into the address, nor leaves the name of the place before", () => {
+    const nameless = { ...here, name: "My location" };
+    expect(viewQuery({ mode: "daily", location: nameless, archiveAt: null }, "?mode=daily&name=Tulsa")).toBe("mode=daily&lat=35.2226&lon=-97.4395");
+    // Reloading keeps it as it was.
+    expect(urlLocation(url(viewQuery({ mode: "daily", location: nameless, archiveAt: null })), nameless)).toBeNull();
   });
 
   it("opens the same place again without changing where it came from", () => {
