@@ -100,7 +100,10 @@ for (let year = BEFORE; year <= LAST; year++) {
       a: [o.start.lat, o.start.lon, o.end.lat, o.end.lon].map((v) => Math.round(v * 1e5)) as Packed["a"],
       k: [],
     };
-    if (o.killed || o.hurt) x.h = o.killed! > 1 ? 3 : o.killed ? 2 : 1;
+    if (o.killed || o.hurt) {
+      x.h = o.killed! > 1 ? 3 : o.killed ? 2 : 1;
+      x.c = [o.killed ?? 0, o.hurt ?? 0];
+    }
     let where: ((t: number) => LatLon) | null = null;
     let touched: LatLon[] = [o.start, o.end];
     if (s) {

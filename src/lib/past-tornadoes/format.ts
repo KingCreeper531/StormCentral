@@ -1,6 +1,6 @@
 /**
  * Past tornadoes, as they lie in public/tornadoes: one file for each two degrees, made ahead by scripts/past-tornadoes.
- * Nothing here has a photo, a name, an address, a survey comment or a number of dead, and no single rating of a home:
+ * Nothing here has a photo, a name, an address or a survey comment, and no single rating of a home:
  * ratings are counted by block, and only where there are at least three.
  */
 import type { LatLon } from "../geo";
@@ -30,8 +30,10 @@ export interface Packed {
   w: number;
   /** Official start and end, hundred-thousandths of a degree: lat, lon, lat, lon. */
   a: [number, number, number, number];
-  /** What the record says of people: 3 several were killed, 2 one was, 1 some were hurt. Never how many. Left out: nobody it knows of. */
+  /** What the record says of people: 3 several were killed, 2 one was, 1 some were hurt. Left out: nobody it knows of. */
   h?: 1 | 2 | 3;
+  /** How many died and were hurt, as the official entries count them, over all its counties. Left out where they weren't read. */
+  c?: [number, number];
   /** The survey's path, where one agrees with the official entry (packLine). */
   p?: string;
   /** Known moments on it: metres from the start, minutes since 1970. */
