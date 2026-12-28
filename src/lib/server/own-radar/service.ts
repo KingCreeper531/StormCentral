@@ -3,7 +3,7 @@ import { cpus, loadavg } from "node:os";
 import { HttpError } from "@/lib/api/http";
 import { trueNow } from "@/lib/feeds/true-time";
 import { UNSEEN } from "@/lib/radar/own/levels";
-import { BACK_MS, OWN_SOURCES, STEP_MS, type OwnSourceId } from "@/lib/radar/own/tiles";
+import { BACK_MS, isOwnSource, OWN_SOURCES, STEP_MS, type OwnSourceId } from "@/lib/radar/own/tiles";
 import { BRAZIL } from "./brazil";
 import { EUROPE } from "./europe";
 import { pictureOf, tileOf, type Picture } from "./picture";
@@ -54,8 +54,24 @@ const PUT_OFF_TIMES = 10;
 /** Where a picture takes this much of a processor, a new one is made every ten minutes instead of five. */
 const SLOW_CPU_MS = 2_000;
 
-/** Off unless the server's environment names it, so that it's turned on and off without a new version: `OWN_RADAR=opera,brazil`. */
-const isNamed = (src: OwnSourceId) => (process.env.OWN_RADAR ?? "").split(",").some((x) => x.trim() === src);
+/**
+ * Which of OWN_SOURCES this server makes pictures of, unless its environment says otherwise. Whoever empties this takes the
+ * sentences about Europe and Brazil off the website's front page in the same commit (website/index.html, "beyond the US" and
+ * "Radar from Canada"): without it Germany, Finland and the Netherlands have no radar on the map.
+ */
+const ON_BY_DEFAULT = "opera,brazil";
+let told = "";
+/** `OWN_RADAR=off`, or a shorter list, overrules it at once, without a new version. A name nobody knows counts for nothing, and is told once. */
+function isNamed(src: OwnSourceId): boolean {
+  const asked = process.env.OWN_RADAR ?? ON_BY_DEFAULT;
+  const names = asked.split(",").map((x) => x.trim()).filter(Boolean);
+  const unknown = names.filter((x) => x !== "off" && !isOwnSource(x));
+  if (unknown.length && told !== asked) {
+    told = asked;
+    console.warn(`[own radar] OWN_RADAR names what isn't there: ${unknown.join(", ")}. There are: ${OWN_SOURCES.join(", ")}, off.`);
+  }
+  return !names.includes("off") && names.includes(src);
+}
 
 interface Entry {
   src: OwnSourceId;

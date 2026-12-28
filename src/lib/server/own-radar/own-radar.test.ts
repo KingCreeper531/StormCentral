@@ -13,7 +13,7 @@ import { dbzOf } from "@/lib/radar/recolor";
 import { decodePng } from "../png";
 import { EUROPE, mainFirst, readCirrus, timesIn } from "./europe";
 import { pictureOf, tileOf } from "./picture";
-import { canHave, forgetOwnRadar, ownPicture, ownTimes } from "./service";
+import { canHave, forgetOwnRadar, isOn, ownPicture, ownTimes } from "./service";
 
 vi.mock("node:os", async (real) => ({ ...(await real<typeof import("node:os")>()), loadavg: vi.fn(() => [0, 0, 0]) }));
 
@@ -187,14 +187,25 @@ describe("Europe's radar on the server", () => {
     expect(asked).toHaveLength(n);
   });
 
-  it("is only on where the server's environment names it", async () => {
-    for (const none of ["", "brazil"]) {
-      vi.stubEnv("OWN_RADAR", none);
-      expect((await tile("20261228T0020")).status).toBe(404);
-      expect((await timesRoute(new Request("http://app.test/api/radar/intl?src=opera"))).status).toBe(502);
-    }
+  it("is on unless the server's environment says otherwise: off, a shorter list, and a misspelled name, which is told once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const on = (value: string | undefined) => {
+      vi.stubEnv("OWN_RADAR", value);
+      return (["opera", "brazil"] as const).filter((src) => isOn(src));
+    };
+    expect([on(undefined), on("off"), on(""), on("brazil"), on("opera, brazil"), on("off,opera")]).toEqual([["opera", "brazil"], [], [], ["brazil"], ["opera", "brazil"], []]);
+    expect(warn).not.toHaveBeenCalled();
+    expect([on("oprea,brazil"), on("oprea,brazil")]).toEqual([["brazil"], ["brazil"]]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toContain("oprea");
+  });
+
+  it("asks nobody for what is off", async () => {
+    vi.stubEnv("OWN_RADAR", "off");
+    expect((await tile("20261228T0020")).status).toBe(404);
+    expect((await timesRoute(new Request("http://app.test/api/radar/intl?src=opera"))).status).toBe(502);
     expect(asked).toEqual([]);
-    vi.stubEnv("OWN_RADAR", "brazil, opera");
+    vi.stubEnv("OWN_RADAR", undefined);
     expect((await tile("20261228T0020")).status).toBe(200);
   });
 
