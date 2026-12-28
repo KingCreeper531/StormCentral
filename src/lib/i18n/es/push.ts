@@ -43,7 +43,7 @@ export const PUSH: Readonly<Record<string, string>> = {
   "Our server watches the National Weather Service and sends new warnings to this device, usually a minute or two after they're issued. They can be late or never arrive, and none come while our server is down.":
     "Nuestro servidor vigila el Servicio Nacional de Meteorología y envía los avisos nuevos a este dispositivo, normalmente uno o dos minutos después de emitirse. Pueden llegar tarde o no llegar, y mientras nuestro servidor no funcione no llega ninguno.",
   "New warnings from the National Weather Service for {places}. They can be late or never arrive, so keep Wireless Emergency Alerts on.":
-    "Avisos nuevos del Servicio Nacional de Meteorología para {places}. Pueden llegar tarde o no llegar: deja activadas las Alertas Inalámbricas de Emergencia.",
+    "Avisos nuevos del Servicio Nacional de Meteorología para {places}. Pueden llegar tarde o no llegar nunca: deja activadas las Alertas Inalámbricas de Emergencia.",
   "Lock your phone now: a test comes in a few seconds. Alerts in the settings shows whether it works.":
     "Bloquea el teléfono ahora: en unos segundos llega una prueba. En la configuración, Alertas muestra si funciona.",
   "This couldn't be set up yet. Alerts in the settings says why.": "Todavía no se pudo activar. En la configuración, Alertas dice por qué.",

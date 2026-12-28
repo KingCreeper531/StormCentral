@@ -1,10 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { later } from "@/components/ui/later";
 import { useVividSky } from "@/hooks/use-vivid-sky";
+import { untilThere } from "@/lib/until-there";
 import type { LiveSkyProps } from "./live-sky";
 
-const LiveSky = dynamic(() => import("./live-sky").then((m) => m.LiveSky), { ssr: false });
+const LiveSky = later(untilThere(() => import("./live-sky").then((m) => m.LiveSky)));
 
 /**
  * The live sky behind the page, for themes that ask for it ("sky": "vivid").

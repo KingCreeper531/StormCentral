@@ -25,7 +25,7 @@ import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, layerGroup, namesAbove
  *   warnings, then names                                         SLOTS.warnings
  *   what falls in front of it all (rain, snow)                   SLOTS.tracks: over the names, under every sign one can tap
  * Each is a component of its own (components/map/layers) that is only mounted while its setting is on and takes its
- * layers and sources with it when it goes. Its code comes through next/dynamic, so that who has it off loads nothing:
+ * layers and sources with it when it goes. Its code comes through later() (ui/later), so that who has it off loads nothing:
  * components/map/layers/buildings-3d-layer.tsx, mounted by basemap-style.tsx, is the example.
  * On 3D terrain, fills and lines are laid onto the ground, and whatever stands there and was drawn before them hides them.
  * What stands up has to go over the last of them there, whatever slot that is in, and be thin enough to show it (buildings3dBefore).
@@ -47,6 +47,10 @@ export const SLOTS = {
   signs: "slot-signs",
   tropical: "slot-tropical",
   warnings: "slot-warnings",
+  /** Names that give way to every other word (counties, exits): over the warnings' color, but whatever stands higher gets its room first. */
+  quiet: "slot-quiet",
+  /** Our own words on the map, after its towns' names: "Rotating" beside a storm, a hurricane's name, a spotter's warning. */
+  words: "slot-words",
   tracks: "slot-tracks",
   sites: "slot-sites",
   cells: "slot-cells",
@@ -59,7 +63,7 @@ export const SLOTS = {
   /** Tornado debris (Pro): the more serious sign, over the detected rotation it comes with. */
   debris: "slot-debris",
 } as const;
-const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.buildings, SLOTS.storm, SLOTS.signs, SLOTS.tropical, SLOTS.warnings];
+const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.buildings, SLOTS.storm, SLOTS.signs, SLOTS.tropical, SLOTS.warnings, SLOTS.quiet, SLOTS.words];
 const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris];
 const marker = (id: string): BaseLayer => ({ id, type: "background", layout: { visibility: "none" }, paint: { "background-opacity": 0 } });
 

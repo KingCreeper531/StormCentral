@@ -134,6 +134,7 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
   const onPanel = useProSatellite();
   const covered = onRadar || onPanel;
   const setRadar = useAppStore((s) => s.setRadar);
+  const moveButtons = useAppStore((s) => s.radar.moveButtons);
   // Beside a map, the way to the terrain's server is opened when its switches come in sight: the first tile needn't wait for that.
   const beside = !!zoom;
   useEffect(() => {
@@ -188,6 +189,13 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
         <Toggle label={t("3D buildings")} checked={style.buildings3d} onChange={(buildings3d) => set({ buildings3d })} />
         <p className="label">{t("On the radar map when you zoom in to the streets, with or without 3D terrain. Heights are partly estimated.")}</p>
       </div>
+
+      {!onAir && (
+        <div className="-mt-2">
+          <Toggle label={t("Buttons to move the map")} checked={moveButtons} onChange={(on) => setRadar({ moveButtons: on })} />
+          <p className="label">{t("Four arrows on the radar map, so nobody has to drag it. With a keyboard: Tab to the map, then the arrow keys, + and −.")}</p>
+        </div>
+      )}
 
       <Heading>{t("Borders")}</Heading>
       <div className="-mt-2">

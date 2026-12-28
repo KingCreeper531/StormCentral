@@ -3,7 +3,8 @@ import type { FeatureCollection } from "geojson";
 import type { StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
 import type { Buoy } from "@/lib/feeds/buoys";
-import { BUOY_SELECTED_SRC, BUOYS_SRC, WAVE_ARROWS_SRC, waveArrowFeature, waveArrowLayers } from "./marine-style";
+import { BUOY_SELECTED_SRC, BUOYS_SRC } from "./marine-style";
+import { WAVE_ARROWS_SRC, waveArrowFeature, waveArrowLayers } from "./wave-arrows-style";
 import { buoyFeature, buoyLayers, buoySelectedLayers } from "./buoys-style";
 
 const empty: FeatureCollection = { type: "FeatureCollection", features: [] };

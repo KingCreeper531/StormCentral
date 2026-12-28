@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCalmMap } from "@/hooks/use-calm-map";
 import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
-import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
+import { STILL, useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
+import { usePart } from "@/hooks/use-part";
 import { useOpening } from "@/hooks/use-opening";
 import { useStormsSeen } from "@/hooks/use-overhead";
 import { useT } from "@/lib/i18n/use-t";
@@ -22,7 +23,7 @@ import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-car
 import { namesRiver } from "@/lib/flood-part";
 import { LoopProvider, useLater, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
-import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
+import { FloodZonesKey, LayerLegends, MapNotes, RoadsNote, SurgeMapKey } from "../radar/map-notes";
 import { Archive, ColorHint, Drawing, FloatingDetail, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
@@ -93,6 +94,8 @@ function movedView(map: MlMap, place: { lat: number; lon: number }, zoom: number
   if (Math.abs(c.lat - place.lat) < 0.01 && Math.abs(c.lng - place.lon) < 0.01 && Math.abs(map.getZoom() - zoom) < 0.05) return null;
   return { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
 }
+
+const loadMove = () => import("../map/move-buttons").then((m) => m.MoveButtons);
 
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
 const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[open]");
@@ -334,9 +337,11 @@ export function SevereMode() {
   const scale = <ScaleWords family={product.family} className="[--scale-h:8px]" />;
 
   // Under a warning to act on, the loop stays with this storm: the model's hours only come when somebody picks one.
+  const still = useMediaQuery(STILL);
+  const { Part: Move } = usePart(loadMove, data.radar.moveButtons);
   const playsTo = !archived && opening.opening.warning ? "hour" : null;
   return (
-    <LoopProvider options={{ ...data.loopOptions, playsTo }}>
+    <LoopProvider options={{ ...data.loopOptions, playsTo, autoplay: !still }}>
       <LoopKeys />
       <RadarReading archived={archived} model={opening} />
       <Page
@@ -412,6 +417,7 @@ export function SevereMode() {
                 </div>
                 {!short && (
                   <div ref={stripRef} className="absolute right-[16px] bottom-[16px] z-[35]">
+                    {Move && <Move map={map} onTouch={touched} className="absolute right-full bottom-0 mr-2" />}
                     <ToolStrip map={map} tools={tools} onTouch={touched} />
                   </div>
                 )}
@@ -442,7 +448,10 @@ export function SevereMode() {
                 <MapNotes data={data} legends={!small} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {small && (
-                <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
+                <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
+                  {Move && <Move map={map} onTouch={touched} className="pointer-events-auto" />}
+                  <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto" />
+                </div>
               )}
             </div>
 
@@ -460,7 +469,7 @@ export function SevereMode() {
                 phone={small}
                 calm={!!calm && !wanted}
                 onClose={closeKey}
-                extra={small && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodZonesKey data={data} variant="key" /></div>}
+                extra={small && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><SurgeMapKey data={data} variant="key" /><RoadsNote data={data} variant="key" /><FloodZonesKey data={data} variant="key" /></div>}
                 className={cn("absolute z-40", !small ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
                 style={!small ? { top: legendH + 24 } : undefined}
               />

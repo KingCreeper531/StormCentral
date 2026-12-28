@@ -7,6 +7,7 @@ import { preconnect } from "react-dom";
 import type { Place } from "@/lib/api/open-meteo";
 import { PLACE_HOSTS, searchPlaces } from "@/lib/api/open-meteo-more";
 import { useGeolocate } from "@/hooks/use-geolocate";
+import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { isSameSpot } from "@/lib/same-spot";
 import { cn } from "@/lib/utils";
@@ -142,6 +143,9 @@ export interface PlaceResultsProps {
   onActive: (id: string | undefined) => void;
   onClose: () => void;
 }
+
+/** What tells two places of one name apart. */
+const details = (p: Place, t: Translator) => [p.beside && t("near {place}", { place: p.beside }), p.region, p.country].filter(Boolean);
 
 /** What the place search lists: your location and saved places, or what was found; the bookmark on a result saves it (saved places also get warning alerts). */
 export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, onClose: close }: PlaceResultsProps) {
@@ -290,6 +294,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
       {/* Always mounted so screen readers announce changes. With something typed its line is kept free, so that it moves no row away from the finger. */}
       <p role="status" aria-live="polite" className={cn("shrink-0 px-4 text-xs text-ink-2", (status || term.trim()) && "min-h-[1.875rem] pt-2.5 pb-1")}>
         {status}
+        {!status && answered && term.trim() && places.data?.length ? <span className="sr-only">{t(places.data.length === 1 ? "{n} place found" : "{n} places found", { n: places.data.length })}</span> : null}
       </p>
 
       <ul
@@ -329,6 +334,8 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
                 id={`pal-${keyOf(item)}`}
                 role="option"
                 aria-selected={selected}
+                // Without it the name of a row takes in its bookmark: "Moore Oklahoma Save Moore".
+                aria-label={item.kind === "gps" ? undefined : item.kind === "saved" ? `${item.place.name}, ${t("Saved")}` : [item.place.name, ...details(item.place, t)].join(", ")}
                 // Only when it's the mouse that moves, not the rows under it.
                 onMouseMove={(e) => (e.movementX || e.movementY) && mark(item)}
                 // The focus stays in the search box, where Esc and the arrow keys are handled.
@@ -364,7 +371,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
                     {/* Wraps: with large text on a small phone the state would be cut off, and it is what tells two Springfields apart. */}
                     <span className="min-w-0 flex-1 py-1.5 break-words">
                       <span className="mr-1 font-medium text-ink">{item.place.name}</span>{" "}
-                      <span className="text-ink-2">{[item.place.beside && t("near {place}", { place: item.place.beside }), item.place.region, item.place.country].filter(Boolean).join(", ")}</span>
+                      <span className="text-ink-2">{details(item.place, t).join(", ")}</span>
                     </span>
                     <BookmarkButton saved={!!isSaved(item.place)} label={placeName(item.place)} onToggle={() => toggleSave(item.place)} />
                   </>

@@ -18,6 +18,7 @@ export const MAP: Record<string, string> = {
 
   // map-style-controls.tsx (and its panels in Settings and the radar sheet)
   "Map style": "Estilo del mapa",
+  "Exit": "Salida",
   "Basemap, terrain, borders, roads and labels on every map": "Mapa base, relieve, fronteras, carreteras y etiquetas en todos los mapas",
   Basemap: "Mapa base",
   Auto: "Automático",
@@ -27,6 +28,14 @@ export const MAP: Record<string, string> = {
   "Terrain shading": "Sombreado del relieve",
   "3D terrain": "Relieve en 3D",
   "3D buildings": "Edificios en 3D",
+  "Buttons to move the map": "Botones para mover el mapa",
+  "Four arrows on the radar map, so nobody has to drag it. With a keyboard: Tab to the map, then the arrow keys, + and −.":
+    "Cuatro flechas en el mapa del radar, para no tener que arrastrarlo. Con un teclado: ve al mapa con Tab y usa las flechas, + y −.",
+  "Move the map": "Mover el mapa",
+  "Move the map left": "Mover el mapa a la izquierda",
+  "Move the map right": "Mover el mapa a la derecha",
+  "Move the map up": "Mover el mapa hacia arriba",
+  "Move the map down": "Mover el mapa hacia abajo",
   "On the radar map when you zoom in to the streets, with or without 3D terrain. Heights are partly estimated.":
     "En el mapa del radar, al acercarte a las calles, con o sin relieve en 3D. Las alturas son en parte estimadas.",
   "3D terrain needs some shading to be seen.": "El relieve en 3D necesita algo de sombreado para verse.",

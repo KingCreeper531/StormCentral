@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Reading } from "@/components/radar/radar-reading";
 import { useDoubt, wary } from "@/components/daily/stage";
+import type { Forecast } from "@/lib/api/open-meteo";
 import { lookAtClock } from "@/lib/device-clock";
 import { setClock, setSurelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
@@ -63,6 +64,18 @@ it("a storm that has arrived counts for an hour after it left the tracking", asy
   expect(await at(83, [])).toBe(84);
   expect(await at(85, [])).toBeNull();
   await close();
+});
+
+it("promises nothing dry while an airport nearby reports thunder, whatever the forecast has", async () => {
+  const m = { place: HERE, trackStatus: "ready", tracksAsOf: NOW, say: { now: NOW }, tracks: [], unshown: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
+  const root = createRoot(barePage());
+  let said: number | null = null;
+  const Page = ({ thunder }: { thunder?: object }) => ((said = useDoubt(m, { current: { thunder } } as unknown as Forecast)), null);
+  await act(async () => root.render(createElement(Page, { thunder: { town: "Key West", km: 8, deg: 90 } })));
+  expect(said).toBe(0);
+  await act(async () => root.render(createElement(Page, {})));
+  expect(said).toBeNull();
+  await act(async () => root.unmount());
 });
 
 it("one that arrived while the phone was asleep counts too, but not for another place", async () => {
