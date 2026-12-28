@@ -1,6 +1,5 @@
 import type { Feature } from "geojson";
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
-import type { Buoy } from "@/lib/feeds/buoys";
 import { WAVE_STOPS } from "@/lib/marine";
 
 /** Map sources: every buoy, the open one on its own, and the wave forecast's direction arrows. */
@@ -33,14 +32,7 @@ const RADIUS: ExpressionSpecification = [
   ["case", ["==", ["typeof", ["get", "wave"]], "number"], 9, 6],
 ];
 
-export const buoyFeature = (b: Buoy): Feature => ({
-  type: "Feature",
-  geometry: { type: "Point", coordinates: [b.lon, b.lat] },
-  // Missing heights stay out of the properties, so `typeof` tells them apart.
-  properties: { id: b.id, ...(b.waveHeight != null && { wave: b.waveHeight }) },
-});
-
-const dot = (id: string, source: string): LayerSpecification => ({
+export const dot = (id: string, source: string): LayerSpecification => ({
   id,
   type: "circle",
   source,
@@ -51,25 +43,6 @@ const dot = (id: string, source: string): LayerSpecification => ({
     "circle-stroke-width": 1.25,
   },
 });
-
-/** One dot per station, biggest waves on top. */
-export const buoyLayers = (): LayerSpecification[] => [{ ...dot("buoy-dot", BUOYS_SRC), layout: { "circle-sort-key": ["coalesce", ["get", "wave"], -1] } } as LayerSpecification];
-
-/** The open station: its dot with a white ring just outside it. */
-export const buoySelectedLayers = (): LayerSpecification[] => [
-  {
-    id: "buoy-selected-ring",
-    type: "circle",
-    source: BUOY_SELECTED_SRC,
-    paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 8, 8, 11, 12, 13],
-      "circle-color": "rgba(0,0,0,0)",
-      "circle-stroke-color": "#ffffff",
-      "circle-stroke-width": 2.5,
-    },
-  },
-  dot("buoy-selected-dot", BUOY_SELECTED_SRC),
-];
 
 /** A grid cell's arrow, pointing where its waves are heading (the forecast gives where they come from). */
 export const waveArrowFeature = (lon: number, lat: number, fromDeg: number): Feature => ({

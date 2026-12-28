@@ -29,7 +29,8 @@ import type { RecentWarnings } from "@/lib/feeds/recent-warnings";
 import type { WhatCame } from "@/lib/what-came";
 import type { WarningKey } from "@/lib/what-came-key";
 import type { WeatherAlert } from "@/lib/api/types";
-import { r2, r1, q4, qk, keepSameArea, usePoll, useNews, riversQuery } from "./queries";
+import { r2, r1, q4, qk, keepSameArea, usePoll, riversQuery } from "./queries";
+import { useNews } from "./use-news";
 
 /**
  * Open-Meteo counts every grid point as one API call (free limit about 600 a
