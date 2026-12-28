@@ -30,6 +30,7 @@ import { everywhere, townsIntro } from "@/lib/path-list-words";
 import { anyMinute, isSoon } from "@/lib/path-words";
 import { nearestFirst, townTime } from "@/lib/path-towns";
 import { type PathTown } from "@/lib/storm-path";
+import { thePainter } from "@/lib/zones/painter";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
 import { isFlood, isSurge } from "@/lib/surge/when";
@@ -63,12 +64,13 @@ const surgeHere = () => import("./few-parts").then((m) => m.SurgeHere);
 function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Place; own: boolean; past: boolean }) {
   const t = useT();
   const fmt = useFormat();
-  const covers = coverageOf(a, place, own);
+  const holds = thePainter()?.holds(a, place);
+  const covers = coverageOf(a, place, own, holds);
   const drawn = !!a.geometry && !a.area && (a.category ?? alertCategory(a.event)) === "warning";
   const km = covers === "outside" && a.geometry ? distanceToGeometryKm(a.geometry, place) : 0;
   const line =
     !drawn || past || covers === "area"
-      ? insideLine(a, place, t, own)
+      ? insideLine(a, place, t, own, holds)
       : covers === "inside"
         ? t("Your place is inside this warning")
         : km < EDGE_KM

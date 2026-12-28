@@ -2,6 +2,9 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { WeatherAlert } from "../api/types";
 import type { HazardsResponse } from "../feeds/hazards";
+import { partsOf, sameParts } from "../zones/parts";
+import { decodeZonePack, encodeZonePack } from "../zones/pack";
+import { zoneBook } from "./zone-shapes";
 import { decodePack, encodePack, measure, PACK_ID_LENGTH, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
 
 /**
@@ -37,13 +40,31 @@ const KEEP_MS = 10 * 60_000;
 const bodies = new Map<string, { bytes: Uint8Array<ArrayBuffer>; until: number }>();
 export const packBody = (id: string) => bodies.get(id)?.bytes;
 
+/**
+ * How a source's packs are written: outlines in full, or by zone where the shapes of the zones are known (lib/zones/pack.ts).
+ * Pages opened before there were zones go on asking for the first until they're loaded anew.
+ */
+interface Kind {
+  /** `out`: all alerts there are. */
+  encode(alerts: WeatherAlert[], out: readonly WeatherAlert[]): Uint8Array<ArrayBuffer>;
+  decode(bytes: Uint8Array): WeatherAlert[];
+}
+const FULLY: Kind = { encode: encodePack, decode: decodePack };
+export const BY_ZONE: Kind = { encode: (alerts, out) => encodeZonePack(alerts, partsOf, zoneBook()!, new Set(out.flatMap((a) => partsOf(a)?.zones ?? []))), decode: decodeZonePack };
+/** What a source's packs by zone go by in the file and here. */
+const zoned = (source: string) => `${source}+zones`;
+const kindOf = (name: string) => (name.endsWith("+zones") ? BY_ZONE : FULLY);
+
 const known = new WeakMap<WeatherAlert, Alert>();
 /** An alert by what it says and where: the same one read anew is the same one (other countries' lists are new objects each time). */
 function read(alert: WeatherAlert): Alert {
   const before = known.get(alert);
   if (before) return before;
   const { box, points } = measure(alert.geometry);
-  const got = { key: createHash("sha1").update(JSON.stringify(alert)).digest("base64url"), alert, box, weight: points + WORDS };
+  const parts = partsOf(alert);
+  // By its zones where it has some: read back from the file, their outlines are a little other ones than the service cuts.
+  const said = parts ? { ...alert, geometry: parts } : alert;
+  const got = { key: createHash("sha1").update(JSON.stringify(said)).digest("base64url"), alert, box, weight: points + WORDS };
   known.set(alert, got);
   return got;
 }
@@ -65,7 +86,6 @@ function cut(alerts: Alert[]): Alert[][] {
   return [...cut(sorted.slice(0, at)), ...cut(sorted.slice(at))];
 }
 
-const lay = (alerts: Alert[]): Pack => packOf(encodePack(alerts.map((a) => a.alert)), alerts);
 
 function packOf(bytes: Uint8Array<ArrayBuffer>, alerts: Alert[]): Pack {
   const id = createHash("sha1").update(bytes).digest("base64url").slice(0, PACK_ID_LENGTH);
@@ -74,7 +94,8 @@ function packOf(bytes: Uint8Array<ArrayBuffer>, alerts: Alert[]): Pack {
 }
 
 /** Keeps the packs of one list of sources. `from`: packs it had before the server was started anew. */
-export function hazardPacker(from: readonly SavedPack[] = []) {
+export function hazardPacker(from: readonly SavedPack[] = [], kind: Kind = FULLY) {
+  const lay = (alerts: Alert[], out: readonly WeatherAlert[]): Pack => packOf(kind.encode(alerts.map((a) => a.alert), out), alerts);
   let packs: Pack[] = from.map(({ bytes, alerts }) => packOf(bytes, alerts.map(read)));
   /** The first whole list is cut anew: before it, the alerts came in helpings, the most dangerous first. */
   let whole = packs.length > 0;
@@ -109,7 +130,7 @@ export function hazardPacker(from: readonly SavedPack[] = []) {
         for (const a of l.left) open.set(a.key, a);
       }
     }
-    for (const group of cut([...open.values()])) listed.push({ pack: lay(group), left: group, gone: [] });
+    for (const group of cut([...open.values()])) listed.push({ pack: lay(group, alerts), left: group, gone: [] });
 
     const now = Date.now();
     const still = new Set([...waiting, ...listed.map((l) => l.pack)].map((p) => p.id));
@@ -118,10 +139,10 @@ export function hazardPacker(from: readonly SavedPack[] = []) {
     for (const [id, b] of bodies) if (b.until < now) bodies.delete(id);
     packs = [...waiting, ...listed.map((l) => l.pack)];
     const refs = listed.map(({ pack: { id, box }, gone }): PackRef => ({ id, box: box.map((v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : 0)) as unknown as Box, ...(gone.length && { gone }) }));
-    last = { from: data, answer: { ...rest, packs: refs, count: listed.reduce((n, l) => n + l.left.length, 0) } };
+    last = { from: data, answer: { ...rest, ...(kind === BY_ZONE && { byZone: true as const }), packs: refs, count: listed.reduce((n, l) => n + l.left.length, 0) } };
     return last.answer;
   }
-  return Object.assign(pack, { packs: () => packs.map((p) => p.id) });
+  return Object.assign(pack, { packs: () => packs.map((p) => p.id), alerts: () => packs.flatMap((p) => p.alerts.map((a) => a.alert)) });
 }
 
 /** A pack as it's kept: its bytes, and what's in it. */
@@ -134,9 +155,10 @@ const packers = new Map<string, ReturnType<typeof hazardPacker>>();
 let changed: (() => void) | undefined;
 
 /** A source's list in packs. */
-export function inPacks(source: string, data: HazardsResponse): HazardPacks {
-  let packer = packers.get(source);
-  if (!packer) packers.set(source, (packer = hazardPacker()));
+export function inPacks(source: string, data: HazardsResponse, byZone = false): HazardPacks {
+  const name = byZone && zoneBook() ? zoned(source) : source;
+  let packer = packers.get(name);
+  if (!packer) packers.set(name, (packer = hazardPacker([], kindOf(name))));
   const before = packer.packs().join();
   const answer = packer(data);
   if (packer.packs().join() !== before) changed?.();
@@ -144,11 +166,29 @@ export function inPacks(source: string, data: HazardsResponse): HazardPacks {
 }
 
 /** For the file that outlives a restart (hazard-packs-file.ts): all packs there are, each source's in order, and who hears of new ones. */
-export const allPacks = (): Record<string, Uint8Array[]> => Object.fromEntries([...packers].map(([source, p]) => [source, p.packs().map((id) => bodies.get(id)!.bytes)]));
+export const allPacks = (): Record<string, Uint8Array[]> => ({
+  ...Object.fromEntries([...packers].map(([name, p]) => [name, p.packs().map((id) => bodies.get(id)!.bytes)])),
+  // As the service cut them, for whoever asks for the whole map: the packs by zone only have the zones' own outlines.
+  ...Object.fromEntries([...packers].filter(([name]) => kindOf(name) === BY_ZONE).map(([name, p]) => [name.replace("+zones", "+cut"), [encodePack(p.alerts().filter(partsOf).map(({ id, geometry }) => ({ id, geometry }) as WeatherAlert))]])),
+});
 export const onNewPacks = (tell: () => void) => void (changed = tell);
 export function restorePacks(sources: Record<string, Uint8Array<ArrayBuffer>[]>): Record<string, WeatherAlert[]> {
   // All are read before any counts: a broken one means that none is used.
-  const saved = Object.entries(sources).map(([source, packs]) => [source, packs.map((bytes): SavedPack => ({ bytes, alerts: decodePack(bytes) }))] as const);
-  for (const [source, packs] of saved) if (packs.length) packers.set(source, hazardPacker(packs));
-  return Object.fromEntries(saved.map(([source, packs]) => [source, packs.flatMap((p) => p.alerts)]));
+  const cuts = new Map((sources["nws+cut"] ?? []).flatMap((bytes) => decodePack(bytes).map((a) => [a.id, a.geometry] as const)));
+  const saved = Object.entries(sources).flatMap(([name, packs]) => {
+    if (name.endsWith("+cut")) return [];
+    const kind = kindOf(name);
+    const read = packs.map((bytes): SavedPack => ({ bytes, alerts: kind.decode(bytes).map((a) => (partsOf(a) && cuts.has(a.id) ? sameParts(a, { ...a, geometry: cuts.get(a.id)! }) : a)) }));
+    // Made with other shapes than ours now: their numbers mean other zones.
+    const ours = kind === FULLY || (zoneBook() && read.every((p) => p.alerts.every((a) => (partsOf(a)?.build ?? zoneBook()!.build) === zoneBook()!.build)));
+    // The US map in full says nothing of zones: taken from there, its alerts would never be drawn by them.
+    if (name === "nws" && zoneBook()) return [];
+    return ours ? [[name, packs.length ? read : [], kind] as const] : [];
+  });
+  // An alert that is there both ways is the one that knows its zones.
+  saved.sort((a, b) => Number(b[2] === BY_ZONE) - Number(a[2] === BY_ZONE));
+  for (const [name, packs, kind] of saved) if (packs.length) packers.set(name, hazardPacker(packs, kind));
+  const out: Record<string, WeatherAlert[]> = {};
+  for (const [name, packs] of saved) (out[name.replace("+zones", "")] ??= []).push(...packs.flatMap((p) => p.alerts));
+  return out;
 }
