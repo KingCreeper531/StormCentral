@@ -8,7 +8,7 @@ import type { Feature, MultiLineString, Position } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
 import { HAZARD_COLORS } from "../alerts";
 import type { WeatherAlert } from "../api/types";
-import type { PolygonalGeometry } from "../geo";
+import { distanceToEdgeKm, geometryContains, type PolygonalGeometry } from "../geo";
 import { byDanger } from "../warning-advice";
 import { around, degreesOf, outlineOf, reader, readShapes, type Shapes } from "./format";
 import { packZonesOf, partsOf, together } from "./parts";
@@ -178,5 +178,24 @@ function watch(map: MlMap, alerts: readonly WeatherAlert[]): () => void {
   };
 }
 
-const painter: Painter = { paint, watch };
+/** How far the country's shapes may be off (`off` in build.py). */
+const OFF_KM = 1.5;
+
+const holds: Painter["holds"] = (alert, place) => {
+  const a = alert as WeatherAlert;
+  const [parts, pack] = [partsOf(a), packZonesOf(a)];
+  if (!parts || !pack) return undefined;
+  if (geometryContains(parts.rest, place)) return true;
+  let near = false;
+  for (const zone of parts.zones) {
+    const s = shapesFor(a, zone)!;
+    const g = outline(s, zone);
+    if (!g) continue;
+    if (s === pack.shapes && distanceToEdgeKm(g, place) < OFF_KM) near = true;
+    else if (geometryContains(g, place)) return true;
+  }
+  return near ? null : false;
+};
+
+const painter: Painter = { paint, watch, holds };
 painted(painter);

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { warningFeatures } from "@/components/map/layers/warnings-style";
 import type { WeatherAlert } from "../api/types";
 import { geometryContains, type PolygonalGeometry } from "../geo";
+import { coverageOf } from "../opening";
 import type { Shapes } from "./format";
 import { thePainter } from "./painter";
 import { setParts, together } from "./parts";
@@ -33,6 +34,13 @@ describe("area alerts on the map", () => {
   it("wash each place once, in the most serious one's color, and leave none unwashed", () => {
     const { features } = warningFeatures([alert("Wind Advisory", [1, 2, 3], 14), alert("Winter Storm Warning", [2], 50), alert("Flood Watch", [9], 24)]);
     expect([0.5, 1.5, 2.5].map((x) => washedBy(features, x))).toEqual([["Flood Watch"], ["Winter Storm Warning"], ["Wind Advisory"]]);
+  });
+
+  it("say whether a place is in them, and nothing right at a border that's only rough", () => {
+    const a = alert("Wind Advisory", [1], 14, square(5));
+    const at = (lon: number, lat = 0.5, applies = false) => coverageOf(a, { lat, lon }, applies);
+    expect([at(0.5), at(1.5), at(5.8, 5.2), at(1.005), at(0.995), at(1.02), at(0.98)]).toEqual(["area", "outside", "area", "unknown", "unknown", "outside", "area"]);
+    expect(at(1.005, 0.5, true)).toBe("area"); // one of the place's own is never doubted
   });
 
   it("go by the weather service's order where two have the same rank", () => {

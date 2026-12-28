@@ -24,6 +24,7 @@ import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
 import { anyMinute, isSoon } from "./path-words";
 import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES, pathTimed } from "./storm-path-rules";
+import { thePainter } from "./zones/painter";
 import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep, isOver } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
@@ -111,12 +112,15 @@ export type Coverage = "inside" | "outside" | "area" | "unknown";
 /**
  * `applies`: it's one of the place's own alerts (the NWS lists it for this
  * point), so being just off the drawn edge isn't "outside" (positions are
- * rounded), and having no drawn area isn't "unknown".
+ * rounded), and having no drawn area isn't "unknown". Right at the border of a zone
+ * the map has only a rough shape of (lib/zones), there's no telling.
  */
 export function coverageOf(a: Pick<WeatherAlert, "geometry" | "area">, place: LatLon, applies = false): Coverage {
-  const holds = geometryContains(a.geometry, place);
+  const byZone = thePainter()?.holds(a, place);
+  const holds = byZone === undefined ? geometryContains(a.geometry, place) : byZone;
   if (holds) return a.area ? "area" : "inside";
   if (applies) return "area";
+  if (holds === null) return "unknown";
   return a.geometry ? "outside" : "unknown";
 }
 
