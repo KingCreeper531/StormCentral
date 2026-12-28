@@ -102,7 +102,7 @@ describe("parseAirportsNow", () => {
     const past: Past = new Map();
     const step = (at: number, weather: string) => parseAirportsNow([metar({ obsTime: (NOW + at * 60_000) / 1000, rawOb: one(0, weather).rawOb })], NOW + at * 60_000 + 60_000, past)[0]!.goesOn ?? false;
     expect([step(0, snow), step(0, snow), step(60, snow), step(60, snow), step(120, dry), step(180, snow)]).toEqual([false, false, true, true, false, false]);
-    expect(past.get("KOKC")!.length).toBeLessThanOrEqual(3);
+    expect(past.get("KOKC")!.length).toBeLessThanOrEqual(8);
   });
   it("takes no height that stands in feet: the town's own airport would lie on a mountain", () => {
     const at = (icaoId: string, elev: number) => parseAirportsNow([metar({ icaoId, elev, rawOb: `METAR ${icaoId} 201752Z AUTO 18012KT 2SM -SN OVC011 00/M01 A2998 RMK AO2` })], NOW)[0]?.elevM;
@@ -139,6 +139,14 @@ describe("parseAirportsNow", () => {
     expect(at("METAR KOKC 201752Z 18012KT 1/4SM FG VV002 16/16 A2998 RMK AO2")).toEqual([undefined, undefined]);
     expect(at("METAR KOKC 201752Z 18012KT 10SM SKC 28/16 A2998 RMK AO2")).toEqual([0, undefined]);
   });
+  it("knows when something last fell where nothing does now, for six hours", () => {
+    const one = (minutes: number, weather: string) => metar({ obsTime: NOW / 1000 - minutes * 60, rawOb: `METAR KOKC 201752Z 18012KT ${weather} 00/M01 A2998 RMK AO2` });
+    const past: Past = new Map();
+    const at = (minutes: number, weather: string) => parseAirportsNow([one(minutes, weather)], NOW - minutes * 60_000 + 60_000, past)[0]?.wetAt;
+    const [snow, dry] = ["2SM -SN OVC011", "10SM OVC011"];
+    expect([at(500, snow), at(440, dry), at(80, dry)]).toEqual([undefined, NOW - 500 * 60_000, undefined]);
+    expect([at(65, snow), at(5, dry)]).toEqual([undefined, NOW - 65 * 60_000]);
+  });
   it("reads its air to a tenth where the remarks have it", () => {
     // Burlington, December 28, 2026.
     expect(heatIn("METAR KBTV 281954Z 36012KT 2 1/2SM -SN BR FEW007 BKN041 OVC055 01/M01 A3011 RMK AO2 SLP200 P0002 T00061006")).toBe(0.6);
@@ -154,7 +162,7 @@ describe("parseAirportsNow", () => {
     const older = metar({ obsTime: s("2026-10-20T16:52:00Z"), rawOb: "METAR KOKC 201652Z 18010KT 2SM -RA OVC011 15/15 A2998 RMK AO2" });
     // From a day ahead: a clock that's wrong, not the newest.
     const ahead = metar({ obsTime: s("2026-10-21T17:52:00Z"), rawOb: "METAR KOKC 211752Z 18010KT 2SM -FZRA OVC011 M01/M01 A2998 RMK AO2" });
-    for (const rows of [[older, metar(), ahead], [ahead, metar(), older]]) expect(parseAirportsNow(rows, NOW)).toEqual([{ id: "KOKC", town: "Oklahoma City", lat: 35.389, lon: -97.601, at: NOW - 18 * 60_000, falls: "", sky: 1, elevM: 397, tempC: 22.8 }]);
+    for (const rows of [[older, metar(), ahead], [ahead, metar(), older]]) expect(parseAirportsNow(rows, NOW)).toEqual([{ id: "KOKC", town: "Oklahoma City", lat: 35.389, lon: -97.601, at: NOW - 18 * 60_000, falls: "", sky: 1, elevM: 397, tempC: 22.8, wetAt: NOW - 78 * 60_000 }]);
   });
 });
 

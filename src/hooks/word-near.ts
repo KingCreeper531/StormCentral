@@ -1,5 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Forecast } from "@/lib/api/forecast-shape";
+import { heatNear, withHeat } from "@/lib/aviation/heat";
 import { DRY_KM, dryNear, goodFor, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, stationIce, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
 import { warnedByCanada } from "@/lib/canada";
 import { danger } from "@/lib/day-chance";
@@ -37,5 +38,7 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   const grave = heard && theirKm < Infinity && danger(theirs?.code ?? null);
   const word = !ours || (theirs && !danger(ours.code) && (grave || (ours.km ?? 0) > theirKm)) ? theirs : ours;
   const sky = skyNear(airports, here, now);
-  return { onto: (f: Forecast, at: number) => withIceThere(withSkyNear(withReported(withAirport(f, at, word), f, at, reported, dry), at, sky)) };
+  const heat = heatNear(all, here, now);
+  // The words go by the forecast's own heat, as they were counted: the airport's comes last.
+  return { onto: (f: Forecast, at: number) => withHeat(withIceThere(withSkyNear(withReported(withAirport(f, at, word), f, at, reported, dry), at, sky)), at, heat) };
 }
