@@ -49,6 +49,15 @@ describe("GET /api/health", () => {
     expect((await ask()).database).toBe("up");
   });
 
+  it("says how busy our own server is, and nothing of it on Vercel", async () => {
+    vi.stubEnv("VERCEL", "");
+    const load = (JSON.parse((await ask()).text) as { load?: number[] }).load;
+    expect(load).toHaveLength(3);
+    expect(load!.every((n) => n >= 0)).toBe(true);
+    vi.stubEnv("VERCEL", "1");
+    expect(JSON.parse((await ask()).text)).not.toHaveProperty("load");
+  });
+
   it("tells a dead database apart, and still says the server is up", async () => {
     query.mockRejectedValue(new Error(`SERVER_ERROR: Server returned HTTP status 401 from ${HOST} for Bearer ${TOKEN}`));
     await ask();
