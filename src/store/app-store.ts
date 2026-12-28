@@ -211,6 +211,8 @@ export interface AppState {
   setRiverGauge: (id: string) => void;
   /** The Pro workspace was asked for (a link) while Professional mode is off, so the radar opened. Not saved. */
   proAsked: boolean;
+  /** A newcomer hasn't seen the question where they live yet: the example's map waits for it. */
+  asksFirst: boolean;
   /** A radar-detected rotation tapped on another page's map (a storm cell's id), until Radar has opened its details. Not saved. */
   cellAsked: string | null;
   /** It was asked for as a detected rotation (TVS), so its details stay open when the next scan shows none. */
@@ -399,6 +401,7 @@ export const useAppStore = create<AppState>()(
       composerOpen: false,
       paletteOpen: false,
       proAsked: false,
+      asksFirst: false,
       cellAsked: null,
       cellTvs: true,
       showRotation: (cellAsked, cellTvs = true) => {
