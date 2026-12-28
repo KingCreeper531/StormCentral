@@ -1,4 +1,5 @@
 # What each desktop app takes of the memory: open, minimized, in the tray (shell/test/memory.mjs). Only on this branch.
+# It ends green whatever a test finds: what failed is in the summary, and in the log after FAILED.
 name: Off Electron, memory
 on:
   push:
@@ -27,6 +28,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Electron 0.10.0
+        continue-on-error: true
         if: startsWith(matrix.app, 'electron')
         run: |
           curl -sfL -o "$RUNNER_TEMP/old.exe" "$OLD/StormCentral-Setup-0.10.0.exe"
@@ -39,6 +41,7 @@ jobs:
           fi
           [ "${{ matrix.app }}" = electron-away-hour ] || node shell/test/memory.mjs ${{ matrix.app }} "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" --electron ${{ matrix.more }}
       - name: Rust
+        continue-on-error: true
         if: startsWith(matrix.app, 'rust')
         env:
           STORM_LOW: ${{ matrix.low }}

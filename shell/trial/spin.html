@@ -1,2 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>WebGL</title><style>body{margin:0;background:#fff;font:20px sans-serif}canvas{display:block;width:600px;height:400px}</style><canvas width="600" height="400"></canvas><p>below the canvas</p>
-<script>const g=document.querySelector("canvas").getContext("webgl2",{antialias:false});let n=0;const f=()=>{n++;g.enable(g.SCISSOR_TEST);for(let i=0;i<6;i++){g.scissor(i*100,0,100,400);g.clearColor(i&1,i>>1&1,i>>2&1,1);g.clear(g.COLOR_BUFFER_BIT)}requestAnimationFrame(f)};f()</script>
