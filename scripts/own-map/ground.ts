@@ -22,6 +22,8 @@ const SIZE = 256;
 const step = (z: number) => (z <= 10 ? 1 : z <= 12 ? 0.5 : 0.25);
 /** A tile of the closest zoom is left out when the one before is this close (m) for all but one dot in a hundred. */
 const FLAT_M = 1;
+/** Alaska goes to zoom 12, like the free tiles, and is drawn larger from there: its zoom 13 alone would weigh a quarter of everything. Rows of zoom 10 above this one (50.7 degrees north) are Alaska. */
+const ALASKA_ROWS = 344;
 
 /** RGBA in, WebP out, and a picture's bytes in, RGBA out: sharp, handed in so that tests need none. */
 export interface Pictures {
@@ -141,6 +143,7 @@ async function doStep(step_: { id: string; cells: Cell[] }, cover: ReturnType<ty
       const parent = await one(12, x, y);
       if (!parent) return;
       await add(12, x, y, parent);
+      if (cy < ALASKA_ROWS) return;
       await each([0, 1, 2, 3], 4, async (k) => {
         const [ox, oy] = [k & 1, k >> 1];
         const px = await one(13, x * 2 + ox, y * 2 + oy);
@@ -148,7 +151,7 @@ async function doStep(step_: { id: string; cells: Cell[] }, cover: ReturnType<ty
         else await add(13, x * 2 + ox, y * 2 + oy, px);
       });
     });
-    await pack(groundFile(11, cx * 2, cy * 2), tiles, 11, 13);
+    await pack(groundFile(11, cx * 2, cy * 2), tiles, 11, cy < ALASKA_ROWS ? 12 : 13);
     done = plus(done, { ...NONE, flat });
   });
   return done;
