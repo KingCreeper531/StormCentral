@@ -58,6 +58,17 @@ it("follows a zone alert sent anew, which has another id and doesn't name the on
   expect(others(tap(["wind", "flood"], [wind2, FLOOD]), wind2, NOW)).toEqual(["flood"]);
 });
 
+it("keeps two of one kind from one office apart when both are sent anew", () => {
+  const river = alert("flood-b", "Coastal Flood Warning");
+  const [one, two] = ["new-a", "new-b"].map((id) => alert(id, "Coastal Flood Warning"));
+  expect(others({ ...tap(["wind", "flood", "flood", "flood-b"], [WIND, one!, two!]), was: [WIND, FLOOD, river] }, WIND, NOW)).toEqual(["new-a", "new-b"]);
+});
+
+it("knows the spot past the date line, where the map counts on", () => {
+  const aleutians = alert("a", "Tornado Warning", { area: undefined, geometry: { type: "Polygon", coordinates: [[[178, 51], [179.9, 51], [179.9, 53], [178, 53], [178, 51]]] } });
+  expect(others({ ...tap(["wind", "a"], [WIND, aleutians]), at: { lat: 52, lng: -181 } }, WIND, NOW)).toEqual(["a"]);
+});
+
 it("names no storm's warning that only lies beside the spot", () => {
   const box = (w: number) => ({ area: undefined, geometry: { type: "Polygon" as const, coordinates: [[[w, 39], [w + 1, 39], [w + 1, 41], [w, 41], [w, 39]]] } });
   const [here, beside] = [alert("a", "Tornado Warning", box(-70.5)), alert("b", "Severe Thunderstorm Warning", box(-69.9))];
