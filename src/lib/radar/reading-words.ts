@@ -1,5 +1,5 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
-import { AGED_MIN, isIce, type NearestReport, type ReportsNear } from "../aviation/now";
+import { AGED_MIN, isIce, isThunder, type NearestReport, type ReportsNear } from "../aviation/now";
 import { weatherText, WX_NAMES, type WxGroup } from "../aviation/weather";
 import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
@@ -294,7 +294,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     if (silent) own();
   } else {
     if (r.here || silent) own();
-    if (r.over) light = falling(r.over, kind, !nearest ? "unknown" : reported ? "wet" : "dry", { ...how, temp: heat });
+    if (r.over) light = falling(r.over, kind, !nearest ? "unknown" : reported?.phenomena.length ? "wet" : "dry", { ...how, temp: heat });
     if (light) parts.push({ text: t(LIGHT[kind][light]), meaning: `light-${light}` });
     // The nearest airport's word where the radar sees nothing, or where it reports more than the radar shows (whose weakest snow is "Snow").
     const shown = r.here && sureHere === "maybe" ? 0 : r.here ? Math.max(r.here, kind === "rain" ? 1 : 2) : light ? 1 : 0;
@@ -322,8 +322,8 @@ function kindOf({ phenomena, descriptor }: WxGroup): PrecipKind | null {
   const [snow, rain] = [phenomena.some((p) => /SN|SG|IC/.test(p) || (p === "GS" && descriptor !== "TS")), phenomena.some((p) => /RA|DZ/.test(p))];
   return phenomena.includes("PL") || (snow && rain) ? "mix" : snow ? "snow" : rain ? "rain" : null;
 }
-/** On the radar's scale: 1 light, 2, 3 heavy. */
-const strength = (w: WxGroup) => (w.intensity === "heavy" ? 3 : w.intensity !== "light" && w.phenomena.some((p) => /SN|RA|PL|GR/.test(p)) ? 2 : 1);
+/** On the radar's scale: 1 light, 2, 3 heavy, or with thunder, which no picture of rain tells of. */
+const strength = (w: WxGroup) => (w.intensity === "heavy" || isThunder(w) ? 3 : w.intensity !== "light" && w.phenomena.some((p) => /SN|RA|PL|GR/.test(p)) ? 2 : 1);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** The sensor couldn't tell the kind: that's for the airport's card, here it's precipitation. */

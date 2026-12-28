@@ -101,14 +101,15 @@ const SENSOR = /\bAO2\b/;
 const NO_SENSOR = /\bPWINO\b/;
 
 /**
- * Rain or snow out of a clear sky, or from a station that can't measure how far one sees, is a broken sensor about half
- * the time, and one said "light ice pellets" all night. Such a report isn't "nothing falls" either, so the next airport
- * speaks: that one was right 84 times in 100, against 66 (293 places). Never so with freezing rain: 8 of 10 such reports
- * under a "clear" sky were real, four of them at Jackson, Kentucky, in the ice storm of January 25, 2026.
+ * Rain or snow out of a clear sky, or from a station that can't measure how far one sees, was wrong 34 times in 100, and
+ * one said "light ice pellets" all night. Such a report isn't "nothing falls" either, so the next airport speaks: that
+ * one was wrong 16 times (293 places). Never so with freezing rain: 8 of 10 such reports under a "clear" sky were real,
+ * four of them at Jackson, Kentucky, in the ice storm of January 25, 2026. Nor with thunder, which stations get from the
+ * lightning network.
  */
 const CLEAR = /\s(?:CLR|SKC)\b/;
 const SEES = /\dSM\b/;
-const isDoubtful = (body: string, falls: string) => falls !== "" && !falls.includes("FZ") && (CLEAR.test(body) || !SEES.test(body));
+const isDoubtful = (body: string, falls: string) => falls !== "" && !/FZ|TS/.test(falls) && (CLEAR.test(body) || !SEES.test(body));
 /** Airports whose height stands in feet in both files (December 28, 2026): Albertville, Alabama would lie at 1,032 m. No height counts as the place's own. */
 const IN_FEET = new Set("KBFZ K8D4 KI93 KN66 K98D K4V9 KK61 K9K7 KO61 KXNI KN24 KC24 KU96 KN40 KEOD K0B1 KEOP K8A1 KS31 K15J K16J".split(" "));
 /** The Air Force's missile sites in Montana, North Dakota and Wyoming are called Alpha, Juliet or Mike: no town anybody knows. */
