@@ -14,6 +14,7 @@ import {
   parseAirSigmets,
   parseGairmets,
   parseMetarRows,
+  type Past,
 } from "./aviation";
 import { setUpstreamTransport } from "./upstream";
 
@@ -88,6 +89,19 @@ describe("parseAirportsNow", () => {
     expect([falls("-SN", "AO1"), falls("", "AO2 PWINO"), falls("-SN", "")]).toEqual([[], [], []]);
     // Air bases write AO2A where somebody looks after the sensor.
     expect(falls("-SN", "AO2A SLP807")).toEqual(["-SN"]);
+  });
+  it("knows whether it goes on, by the report before that is 20 to 75 minutes older", () => {
+    const one = (minutes: number, weather: string) => metar({ obsTime: NOW / 1000 - minutes * 60, rawOb: `METAR KOKC 201752Z 18012KT ${weather} 00/M01 A2998 RMK AO2` });
+    const [snow, dry, broken] = ["2SM -SN OVC011", "10SM OVC011", "10SM -SN CLR"];
+    const goesOn = (...rows: [number, string][]) => parseAirportsNow(rows.map(([m, w]) => one(m, w)), NOW).map((a) => a.goesOn ?? false);
+    expect([goesOn([5, snow]), goesOn([5, snow], [65, snow]), goesOn([65, snow], [5, snow]), goesOn([5, snow], [65, dry]), goesOn([5, dry], [65, snow])]).toEqual([[false], [true], [true], [false], [false]]);
+    // One a few minutes older says nothing, the one before it does; and none from longer ago or from a broken sensor.
+    expect([goesOn([5, snow], [24, snow]), goesOn([5, snow], [10, dry], [65, snow]), goesOn([5, snow], [30, dry], [65, snow]), goesOn([5, snow], [81, snow]), goesOn([5, snow], [65, broken])]).toEqual([[false], [true], [false], [false], [false]]);
+    // Our server gets only the newest of each, one after the other, and the same one again and again.
+    const past: Past = new Map();
+    const step = (at: number, weather: string) => parseAirportsNow([metar({ obsTime: (NOW + at * 60_000) / 1000, rawOb: one(0, weather).rawOb })], NOW + at * 60_000 + 60_000, past)[0]!.goesOn ?? false;
+    expect([step(0, snow), step(0, snow), step(60, snow), step(60, snow), step(120, dry), step(180, snow)]).toEqual([false, false, true, true, false, false]);
+    expect(past.get("KOKC")!.length).toBeLessThanOrEqual(3);
   });
   it("takes no height that stands in feet: the town's own airport would lie on a mountain", () => {
     const at = (icaoId: string, elev: number) => parseAirportsNow([metar({ icaoId, elev, rawOb: `METAR ${icaoId} 201752Z AUTO 18012KT 2SM -SN OVC011 00/M01 A2998 RMK AO2` })], NOW)[0]?.elevM;
@@ -346,7 +360,7 @@ describe("aviation feeds", () => {
     });
     const first = await aviationNowFeed.load(new URLSearchParams("lat=46.8721&lon=-96.8123"));
     expect(first).toEqual({ airports: [{ id: "KFAR", town: "Fargo", lat: 46.9, lon: -96.8, at: at * 1000, falls: "-SN", elevM: 397 }, expect.objectContaining({ id: "KJKJ" })] });
-    expect(asked).toEqual(["https://aviationweather.gov/api/data/metar?format=json&bbox=46.36,-97.59,47.44,-96.01"]);
+    expect(asked).toEqual(["https://aviationweather.gov/api/data/metar?format=json&hours=2&bbox=46.36,-97.59,47.44,-96.01"]);
     await aviationNowFeed.load(new URLSearchParams("lat=46.91&lon=-96.79"));
     expect(asked).toHaveLength(1);
     await expect(aviationNowFeed.load(new URLSearchParams("lat=x&lon=1"))).rejects.toMatchObject({ status: 400 });

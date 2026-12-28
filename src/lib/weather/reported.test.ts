@@ -68,6 +68,13 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     const until = (minutes: number) => page(dry(), [airport("-SN", { minutes })]).current.reported?.until;
     expect([until(18), until(60), until(76)]).toEqual([NOW + 57 * 60_000, NOW + 15 * 60_000, undefined]);
   });
+  it("names it for half an hour where the report before had some too", () => {
+    const at = (minutes: number, over: Partial<AirportNow> = { goesOn: true }) => heading(dry(), [{ ...airport("-SN", { minutes }), ...over }]);
+    expect([at(16), at(30)].map((x) => x?.split(" at ")[0])).toEqual(["Light snow", "Light snow"]);
+    for (const x of [at(31), at(16, {})]) expect(x).not.toMatch(/^Light snow/);
+    // Not from further off.
+    expect(heading(dry(), [{ ...airport("-SN", { miles: 7, minutes: 5 }), goesOn: true }])).not.toMatch(/^Light snow/);
+  });
   it("names rain and snow from under 10 km, thunder from 10 miles, ice from as far as Radar, and says dry beside none", () => {
     const quiet = (temp: number, ...airports: AirportNow[]) => quietHeading(page(dry(temp), airports), { ...say(), noDry: true })?.replace(/\s/g, " ") ?? "";
     expect(quiet(-1, airport("-SN", { miles: 6.1 }))).toMatch(/^Light snow at/);

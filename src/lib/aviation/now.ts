@@ -16,6 +16,8 @@ export interface AirportNow extends LatLon {
   at: number;
   /** What falls, as reported: "-SN", "FZRA", and "TS" where it only thunders; empty when nothing does. */
   falls: string;
+  /** Something falls there, and did by its report before too, 20 to 75 minutes older: it goes on. Not known right after our server has started. */
+  goesOn?: true;
   /** Its height, in metres, when that's known. */
   elevM?: number;
 }
