@@ -965,7 +965,7 @@ export const RADAR: Record<string, string> = {
   "Not every river in flood is colored: many have no gauge, or one we can't show, and lakes never are. Go by the warnings.":
     "No todos los ríos inundados tienen color: muchos no tienen medidor, o tienen uno que no podemos mostrar, y los lagos nunca lo tienen. Guíate por los avisos.",
   "Shown within about {distance} of the gauge, which is our guess. Farther off it can be different.":
-    "Se muestra a unos {distance} del medidor como máximo, que es nuestra estimación. Más lejos puede ser distinto.",
+    "Se muestra hasta a {distance} del medidor, más o menos: es nuestra estimación. Más lejos puede ser distinto.",
   "Darker ground: rain of the last 6 hours.": "Suelo más oscuro: lluvia de las últimas 6 horas.",
   "Greener: plants, the last 8 days.": "Más verde: vegetación, los últimos 8 días.",
   "City lights: NASA, 2016. Not live, so they don't show power cuts.": "Luces de las ciudades: NASA, 2016. No son en vivo, así que no muestran apagones.",
