@@ -65,6 +65,22 @@ offered = broken;
 
 process.env.STORM_BROWSER_ARGS = "--remote-debugging-port=9444";
 const start = (/** @type {string[]} */ ...args) => spawn(exe, args, { detached: true, stdio: "ignore" }).unref();
+/** Milliseconds from the start until a window is on the screen, and until the app's page has drawn something: three starts, the middle one. @param {number} port @param {string[]} args */
+async function speed(port, ...args) {
+  /** @type {[number, number][]} */
+  const all = [];
+  for (let i = 0; i < 3; i++) {
+    spawnSync("taskkill", ["/F", "/T", "/IM", "StormCentral.exe"]);
+    await wait(3000);
+    const r = ps(`$t=[Diagnostics.Stopwatch]::StartNew(); $at=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); Start-Process '${exe}' ${args.length ? `-ArgumentList '${args.join(" ")}'` : ""}; while (-not (Get-Process StormCentral -EA 0 | ? { $_.MainWindowHandle -ne 0 })) { Start-Sleep -Milliseconds 15 }; "$at $($t.ElapsedMilliseconds)"`).split(" ").map(Number);
+    const q = await page(port);
+    const drawn = await until(() => q?.say("(() => { const p = performance.getEntriesByName('first-contentful-paint')[0]; return p ? performance.timeOrigin + p.startTime : 0 })()") ?? Promise.resolve(0), (t) => t, 20);
+    q?.close();
+    all.push([r[1] ?? 0, Math.round(drawn - (r[0] ?? 0))]);
+  }
+  const middle = (/** @type {0 | 1} */ n) => all.map((a) => a[n]).sort((a, b) => a - b)[1];
+  return `window after ${middle(0)} ms, page after ${middle(1)} ms (${JSON.stringify(all)})`;
+}
 const place = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" };
 start("--remote-debugging-port=9333");
 let p = await page(9333);
@@ -88,6 +104,11 @@ async function take() {
   check((await /** @type {any} */ (p).say("stormcentralDesktop.installUpdate()")) === true, "and starts it");
   p?.close();
 }
+
+p.close();
+console.log(`## Electron: ${await speed(9333, "--remote-debugging-port=9333")}`);
+p = await page(9333);
+if (!p) process.exit(1);
 
 console.log("\nAn update that doesn't start on this PC");
 await take();
@@ -157,6 +178,8 @@ await wait(12_000);
 check(createHash("sha256").update(readFileSync(exe)).digest("hex") === before, "after three such starts the one before is back");
 check(Number(running()) > 0, "and runs");
 
+spawnSync(newer, ["--updated", "/S"], { stdio: "ignore" });
+console.log(`## WebView2: ${await speed(9444)}`);
 console.log("\nTaking it off");
 spawnSync(exe, ["--uninstall", "/S"], { stdio: "ignore" });
 await until(async () => existsSync(dir), (is) => !is, 30);
