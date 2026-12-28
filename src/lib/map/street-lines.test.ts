@@ -4,7 +4,7 @@ import { FAMILIES } from "../radar/products";
 import { HAZARD_COLORS } from "../alerts";
 import { warningLayers } from "@/components/map/layers/warnings-style";
 import { casingFor } from "../map-mark-colors";
-import { apart, rgb as bytes, type Rgb } from "./__fixtures__/apart";
+import { apart, rgb as bytes, type Rgb } from "../radar/eyes.fixture";
 import type { BaseLayer } from "./style";
 import { streetKinds, streetLines, type StreetKind } from "./street-lines";
 

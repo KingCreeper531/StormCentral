@@ -8,7 +8,6 @@ import measured from "../pro/noaa-colors.json";
 import { scaleOf } from "./picture-colors";
 import { recolor } from "./recolor";
 import { legendOf, safeColor } from "./safe-colors";
-import { apart, lab, rgb, type Eyes, type Rgb } from "../map/__fixtures__/apart";
 
 const BLIND = ["protan", "deutan"] as const;
 const RAIN = Array.from({ length: 12 }, (_, i) => 15 + i * 5);
