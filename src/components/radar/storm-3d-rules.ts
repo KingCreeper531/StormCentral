@@ -7,7 +7,8 @@ export interface Around {
   place: LatLon;
   /** The red warning that leads the page (its id). */
   red: string | null;
-  archived: boolean;
+  /** The archive's moment, null for now. */
+  archiveAt: number | null;
 }
 
 /** A place further than this from the one before is another one, and no better fix of the same. */
@@ -15,11 +16,12 @@ const MOVED_KM = 10;
 
 /**
  * What ends it. A red warning that comes: a scan some minutes old is no picture to take cover by, and the flat radar has
- * the newest. Whoever opens the storm after that wants it. Another place: the map goes there. The archive: it has none.
+ * the newest. Whoever opens the storm after that wants it. Another place: the map goes there. Another
+ * moment, into the archive, within it or out of it: a storm is of one time. (The red warning is always one of now: it ends a replay too.)
  */
 export function endsBy(opened: Around, now: Around): "warning" | "place" | "archive" | null {
   if (now.red && now.red !== opened.red) return "warning";
-  if (now.archived) return "archive";
+  if (now.archiveAt !== opened.archiveAt) return "archive";
   return haversineKm(opened.place, now.place) > MOVED_KM ? "place" : null;
 }
 
@@ -70,3 +72,7 @@ export function tooNear(o: { /** From its middle along the ground. */ eyeM: numb
   if (o.eyeM < o.reachM * (1 + slack)) return "under";
   return o.seen < NEAR.seen + slack ? "close" : null;
 }
+
+/** The scan nearest a moment: a volume takes some five minutes, and is of its middle. */
+const HALF_MS = 2.5 * 60_000;
+export const nearestScan = <V extends { time: number }>(scans: readonly V[], at: number): V | null => scans.reduce<V | null>((best, v) => (!best || Math.abs(v.time + HALF_MS - at) < Math.abs(best.time + HALF_MS - at) ? v : best), null);

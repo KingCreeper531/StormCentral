@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { closeStorm3d, showStorm3d, standsAlone, useStorm3d } from "@/store/storm-3d-store";
+import { closeStorm3d, sameTime, showStorm3d, standsAlone, useStorm3d } from "@/store/storm-3d-store";
 import { WARNINGS_SRC } from "../map/layers/warnings-style";
-import { endsBy, inPicture, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
+import { endsBy, inPicture, nearestScan, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
 
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
 const TULSA = { lat: 36.154, lon: -95.9928 };
 const STORM = { lat: 35.335, lon: -97.52 };
-const calm: Around = { place: NORMAN, red: null, archived: false };
+const calm: Around = { place: NORMAN, red: null, archiveAt: null };
 
 describe("what ends a storm in 3D", () => {
   it("is a red warning that comes, not the one it was opened under", () => {
@@ -21,7 +21,7 @@ describe("what ends a storm in 3D", () => {
     expect(endsBy(calm, { ...calm, place: { lat: 35.23, lon: -97.45 } })).toBeNull();
     expect(endsBy(calm, { ...calm, place: TULSA })).toBe("place");
   });
-  it("is the archive", () => expect(endsBy(calm, { ...calm, archived: true })).toBe("archive"));
+  it("is the archive", () => expect(endsBy(calm, { ...calm, archiveAt: 1_000 })).toBe("archive"));
 });
 
 describe("the flat radar", () => {
@@ -91,5 +91,26 @@ describe("somebody who comes too near", () => {
     const shown = { state: { is: "shown" } as never, inView: true };
     expect(standsAlone({ ...shown, near: null })).toBe(true);
     expect(standsAlone({ ...shown, near: "close" })).toBe(false);
+  });
+});
+
+describe("an old storm", () => {
+  const then: Around = { ...calm, archiveAt: Date.parse("2013-05-31T23:20Z") };
+  it("stays in its moment, and ends with another one or with now", () => {
+    expect(endsBy(then, then)).toBeNull();
+    expect(endsBy(then, { ...then, archiveAt: then.archiveAt! + 3_600_000 })).toBe("archive");
+    expect(endsBy(then, { ...then, archiveAt: null })).toBe("archive");
+  });
+  it("gives way to a red warning of now", () => expect(endsBy(then, { ...then, red: "tornado-1" })).toBe("warning"));
+  it("is the scan whose middle is nearest to the time bar", () => {
+    const at = (t: string) => ({ time: Date.parse(`2013-05-31T23:${t}Z`) });
+    const scans = [at("10:12"), at("14:46"), at("19:11"), at("23:40")];
+    expect(nearestScan(scans, at("20:00").time)).toBe(scans[2]);
+    expect(nearestScan(scans, at("15:30").time)).toBe(scans[1]);
+    expect(nearestScan([], 0)).toBeNull();
+  });
+  it("has no flat picture of another time under it", () => {
+    expect(sameTime(0, 6 * 60_000)).toBe(true);
+    expect(sameTime(0, 15 * 60_000)).toBe(false);
   });
 });

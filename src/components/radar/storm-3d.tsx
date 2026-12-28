@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import { useFormat } from "@/hooks/use-format";
 import { useCanRecolor, useSafeColors } from "@/hooks/use-safe-colors";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "@/lib/geo";
+import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence } from "@/lib/opening";
 import { skyFor } from "@/lib/map/sky";
@@ -19,7 +20,7 @@ import { standBack, type Spot } from "@/lib/map/stand-back";
 import { mapSun } from "@/lib/map/sun";
 import { MAX_PITCH, TERRAIN_SOURCE } from "@/lib/map/style";
 import { stormScanOffThread } from "@/lib/pro/isosurface-client";
-import { finishedInPieces, volumeName, type Level2Volume } from "@/lib/pro/nexrad/aws";
+import { finishedInPieces, finishedVolumes, volumeName, type Level2Volume } from "@/lib/pro/nexrad/aws";
 import { decodeVolume } from "@/lib/pro/nexrad/client";
 import type { Toward } from "@/lib/pro/nexrad/sector";
 import { DECODED_SCALES } from "@/lib/pro/scales";
@@ -32,10 +33,12 @@ import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
-import { closeStorm3d, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
+import { useAppStore } from "@/store/app-store";
+import { archiveLabel } from "./archive-strip";
+import { closeStorm3d, sameTime, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
 import { ON_GROUND, Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
 import { BESIDE_M, Heights, scaleTop, stepOf } from "./storm-3d-heights";
-import { endsBy, inPicture, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
+import { endsBy, inPicture, nearestScan, shareSeen, tooNear, viewBack, WARNINGS, type Around } from "./storm-3d-rules";
 import { useLoop } from "./loop-context";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { RadarData } from "./use-radar-data";
@@ -61,6 +64,8 @@ const BLIND_KM = 0.6;
 /** Someone this near looks at it from where they are. */
 const FROM_HERE_KM = 90;
 const LAYER = "storm-3d";
+/** An old storm's scan is looked for this many minutes either side of the time bar's. */
+const REPLAY_MIN = 20;
 
 /** Of a live scan only the pieces looking this way are loaded (lib/pro/nexrad/sector.ts); in 72 tries on six radars that saved 46 to 71%, 60% in the mean, and the storm was the same. */
 const LIVE_SHARE = 0.5;
@@ -142,11 +147,16 @@ function closeByBack() {
   });
 }
 
-const toNewest = (loop: RadarLoop) => loop.setIndex(Math.max(0, loop.liveCount - 1));
+/** The flat picture that belongs to the storm: the newest scan, or for an old storm the one nearest to its own. */
+const toItsOwn = (loop: RadarLoop, at: number | null) => {
+  const own = at == null ? null : nearestScan(loop.frames.map((f, i) => ({ i, time: f.forecast ? Infinity : f.time - 150_000 })), at);
+  loop.setIndex(own ? own.i : Math.max(0, loop.liveCount - 1));
+};
 
 export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data: RadarData; opening: OpeningModel | null }) {
   const lead = opening?.opening.warning;
-  const now: Around = { place: data.loc, red: lead?.level === "red" ? lead.alert.id : null, archived: data.archived };
+  const now: Around = { place: data.loc, red: lead?.level === "red" ? lead.alert.id : null, archiveAt: data.archiveAt };
+  const { replay } = cell;
   const { timeZone } = data;
   const t = useT();
   const { place } = now;
@@ -155,8 +165,14 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   const safe = useSafeColors();
   const wanted = useStorm3d((s) => s.wanted);
   const broken = useStorm3d((s) => s.broken);
-  const list = useQuery({ queryKey: ["storm-3d-list", cell.icao], queryFn: ({ signal }) => finishedInPieces(cell.icao, 30, signal), refetchInterval: 120_000, staleTime: 60_000, retry: 1 });
-  const newest = list.data?.at(-1) ?? null;
+  const list = useQuery({
+    queryKey: ["storm-3d-list", cell.icao, replay?.at ?? null],
+    queryFn: ({ signal }) => (replay ? finishedVolumes(cell.icao, 2 * REPLAY_MIN, replay.at + REPLAY_MIN * 60_000, signal) : finishedInPieces(cell.icao, 30, signal)),
+    ...(replay ? { staleTime: Infinity } : { refetchInterval: 120_000, staleTime: 60_000 }),
+    retry: 1,
+  });
+  // Of an old storm the one the time bar stood at.
+  const newest = (list.data && (replay ? nearestScan(list.data, replay.at) : list.data.at(-1))) ?? null;
   // The first one there is stays until a newer one is asked for: each is many megabytes. A phone, and a connection that costs, ask before the first too.
   useEffect(() => {
     if (newest && wanted == null && !touch() && !slowConnection()) useStorm3d.setState({ wanted: newest.time });
@@ -182,9 +198,11 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   const [opened] = useState(now);
   const leaves = useRef(false);
   const atOnce = useRef(false);
+  const replaying = useRef(!!replay);
   const end = endsBy(opened, now);
   useEffect(() => {
-    leaves.current = end === "place";
+    // To another storm of the archive the map is on its way already.
+    leaves.current = end === "place" || (end === "archive" && replaying.current && useAppStore.getState().archiveAt != null);
     atOnce.current = end === "warning";
     if (end) closeStorm3d();
   }, [end]);
@@ -194,17 +212,20 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   const bar = useRef(loop);
   useEffect(() => void (bar.current = loop));
   const played = useRef(false);
+  const itsTime = replay ? (file?.time ?? null) : null;
+  const own = useRef(itsTime);
+  useEffect(() => void (own.current = itsTime));
   useEffect(() => {
     if (!alone) return;
     played.current = bar.current.playing;
     return () => {
-      toNewest(bar.current);
+      toItsOwn(bar.current, own.current);
       if (played.current) bar.current.play();
     };
   }, [alone]);
   useEffect(() => {
-    if (alone) toNewest(bar.current);
-  }, [alone, loop.liveCount]);
+    if (alone) toItsOwn(bar.current, itsTime);
+  }, [alone, loop.liveCount, itsTime]);
   // The ground under the storm; the radar's own until that's known, and where it can't be.
   const canRead = useCanRecolor();
   const groundKm = useQuery({ queryKey: ["storm-3d-ground", cell.lat, cell.lon], queryFn: () => groundUnder(cell), enabled: canRead, staleTime: Infinity, retry: 1 }).data ?? null;
@@ -382,15 +403,15 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     if (broken) return { is: "failed" };
     if (scan.data && file) {
       const ground = groundKm ?? scan.data.groundKm;
-      return { is: "shown", time: file.time, heightKm: scan.data.top.km - ground, heavyKm: scan.data.heavyKm == null ? null : scan.data.heavyKm - ground, more: scan.data.top.more, awayKm: scan.data.awayKm, blindKm: scan.data.lowestKm + scan.data.groundKm - ground, newer: newest && newest.time > file.time ? newest.time : null };
+      return { is: "shown", time: file.time, heightKm: scan.data.top.km - ground, heavyKm: scan.data.heavyKm == null ? null : scan.data.heavyKm - ground, more: scan.data.top.more, awayKm: scan.data.awayKm, blindKm: scan.data.lowestKm + scan.data.groundKm - ground, newer: !replay && newest && newest.time > file.time ? newest.time : null };
     }
     if (list.isError || scan.isError) return { is: "failed" };
     if (list.isLoading) return { is: "looking" };
     if (!newest) return { is: "none" };
     const about = { mb: cost(file ?? newest), time: (file ?? newest).time };
     return { is: scan.data === null ? "empty" : file ? "loading" : "asking", ...about };
-  }, [broken, groundKm, scan.data, scan.isError, list.isError, list.isLoading, file, newest]);
-  const says = state.is === "shown" ? t("{source}. Scan from {time}", { source: t("{site} radar alone", { site: cell.icao }), time: clockIn(timeZone, state.time, t.locale) }) : "";
+  }, [broken, groundKm, scan.data, scan.isError, list.isError, list.isLoading, file, newest, replay]);
+  const says = state.is === "shown" ? (replay ? `${t("Replay")}: ` : "") + t("{source}. Scan from {time}", { source: t("{site} radar alone", { site: cell.icao }), time: timeOf(state.time, replay, timeZone, t) }) : "";
   useEffect(() => useStorm3d.setState({ state, says }), [state, says]);
   // Put away (a red warning leads, the archive is open), it no longer stands in for the flat radar.
   useEffect(() => () => useStorm3d.setState({ state: { is: "looking" } }), []);
@@ -435,11 +456,11 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
   const load = (time: number) => useStorm3d.setState({ wanted: time });
   if (!cell) return null;
   const shown = s.is === "shown";
-  const time = "time" in s ? clockIn(timeZone, s.time, t.locale) : "";
+  const time = "time" in s ? timeOf(s.time, cell.replay, timeZone, t) : "";
   const line = s.is === "looking"
       ? t("Looking for the radar's newest full scan")
       : s.is === "none"
-        ? t("{radar} has no full scan from the last half hour.", { radar: radarTown(cell.icao) })
+        ? t(cell.replay ? "{radar} has no full scan from around that time." : "{radar} has no full scan from the last half hour.", { radar: radarTown(cell.icao) })
         : s.is === "failed"
           ? t("The 3D storm couldn't be loaded.")
           : s.is === "asking"
@@ -450,13 +471,19 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
                 ? t("The scan from {time} has no storm here anymore.", { time })
                 : near && inView
                   ? t(near === "under" ? "You're under it: move back to see the whole storm." : "Too near to see it: move back to see the whole storm.")
-                  : t(!inView ? "The 3D storm is out of the picture. Its scan is from {time}, {n} min ago" : "3D, {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
+                  : cell.replay
+                    ? t(inView ? "Replay: {time}" : "The 3D storm is out of the picture. Replay: {time}", { time })
+                    : t(!inView ? "The 3D storm is out of the picture. Its scan is from {time}, {n} min ago" : "3D, {time}, {n} min ago", { time, n: Math.max(0, Math.round((now - s.time) / 60_000)) });
   return (
     <section ref={box} aria-label={t("Storm in 3D")} className="overlay flex max-h-[min(20rem,45svh)] flex-col px-[min(0.75rem,12px)] py-[min(0.5rem,8px)] text-[min(0.8125rem,18px)] leading-[1.35] text-ink-2 tabular" style={{ maxWidth: "min(28rem, 100%)" }}>
       <div className={cn("flex items-center justify-between gap-x-3 gap-y-1.5", !shown && "flex-wrap")}>
         {shown ? (
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-7 min-w-0 flex-[1_1_9em] items-center gap-1.5 text-left font-semibold text-ink pointer-coarse:min-h-[44px]">
-            <span role="status">{line}</span>
+            <span role="status">
+              {/* Whatever else the line says: it isn't now. */}
+              {cell.replay && near && inView && `${t("Replay: {time}", { time })}. `}
+              {line}
+            </span>
             <Info className="size-[min(1rem,20px)] shrink-0" aria-hidden />
           </button>
         ) : (
@@ -490,7 +517,7 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
       {shown && (
         // For those who don't see the picture the words are there also while they're folded away.
         <div className={cn(open ? "mt-1.5 min-h-0 space-y-2 overflow-y-auto overscroll-contain text-[min(0.75rem,17px)]" : "sr-only")}>
-          <InWords s={s} cell={cell} place={place} filled={filled} />
+          <InWords s={s} cell={cell} place={place} filled={filled} timeZone={timeZone} />
           {open && (
             <Segmented
               size="sm"
@@ -514,14 +541,20 @@ function Storm3dCard({ now, timeZone, brief, place }: { now: number; timeZone: P
   );
 }
 
+/** A scan's time: of an old storm with its date, always. */
+const timeOf = (time: number, replay: Storm3dCell["replay"], timeZone: PlaceZone, t: Translator) => (replay ? archiveLabel(time, timeZone, t.locale) : clockIn(timeZone, time, t.locale));
+
 const FT = 304.8;
 /** Thousands of feet, down: "at least" has to hold. */
 const down = (km: number) => Math.floor((km * 1000) / FT) * FT;
 
 /** The picture in words, from the numbers it's drawn from. */
-function InWords({ s, cell, place, filled }: { s: Extract<Storm3dState, { is: "shown" }>; cell: Storm3dCell; place: LatLon & { name: string }; filled: boolean }) {
+function InWords({ s, cell, place, filled, timeZone }: { s: Extract<Storm3dState, { is: "shown" }>; cell: Storm3dCell; place: LatLon & { name: string }; filled: boolean; timeZone: PlaceZone }) {
   const t = useT();
   const fmt = useFormat();
+  const { loop } = useLoop();
+  const frame = loop.frames[loop.index];
+  const pale = frame && sameTime(frame.time, s.time) ? frame : null;
   const height = fmt.height(down(s.heightKm));
   const where = { distance: fmt.distanceKm(haversineKm(place, cell)), side: atSide(t(compassWord(bearingDeg(place, cell))), t), place: placeInSentence(place.name) ?? t("your place") };
   return (
@@ -532,7 +565,8 @@ function InWords({ s, cell, place, filled }: { s: Extract<Storm3dState, { is: "s
       </p>
       <p>
         {t("Real height, not stretched. Only this storm is shown, {distance} around its middle.", { distance: fmt.distanceKm(RADIUS_KM) })}{" "}
-        {t("Pale on the ground around it is the flat radar's newest picture. The line shows where its stronger rain comes down.")}{" "}
+        {pale && `${t("Pale on the ground around it is the flat radar, from {time}.", { time: timeOf(pale.time, cell.replay, timeZone, t) })} `}
+        {t("The line on the ground shows where its stronger rain comes down.")}{" "}
         {t(filled ? "The radar looks in bands. Between them it's worked out, and drawn softer. Wide gaps stay open: they aren't clear air." : "The radar looks in bands. Between them it didn't look: gaps aren't clear air.")}
         {s.blindKm > BLIND_KM && ` ${t("The radar is {distance} away and its lowest beam passes about {height} over the ground there.", { distance: fmt.distanceKm(s.awayKm), height: fmt.height(Math.round((s.blindKm * 1000) / 152.4) * 152.4) })}`}
       </p>
@@ -544,6 +578,7 @@ function InWords({ s, cell, place, filled }: { s: Extract<Storm3dState, { is: "s
 function StormTime({ timeZone }: { timeZone: PlaceZone }) {
   const t = useT();
   const time = useStorm3d((s) => (s.state.is === "shown" ? s.state.time : null));
+  const replay = useStorm3d((s) => s.cell?.replay);
   // On a phone the colour scale is the bar's first row: that stays in sight.
   const [place] = useState(() => {
     const at = document.querySelector<HTMLElement>("[data-time-bar]");
@@ -559,7 +594,8 @@ function StormTime({ timeZone }: { timeZone: PlaceZone }) {
   return createPortal(
     <div data-chrome className={cn("on-frame absolute inset-x-0 bottom-0 z-20 flex flex-col justify-center overflow-y-auto bg-frame px-3 text-[min(0.875rem,16px)] leading-[1.35] text-ink-2 tabular", !place.from && "border-t border-line")} style={{ top: place.from }}>
       <p className={cn("flex-none", !place.from && "px-2")}>
-        <span className="font-semibold text-ink">{t("3D scan from {time}, only this storm.", { time: clockIn(timeZone, time, t.locale) })}</span> {t("The loop waits while 3D is open.")}
+        <span className="font-semibold text-ink">{replay && `${t("Replay")}. `}
+          {t("3D scan from {time}, only this storm.", { time: timeOf(time, replay, timeZone, t) })}</span> {t("The loop waits while 3D is open.")}
       </p>
     </div>,
     place.at,

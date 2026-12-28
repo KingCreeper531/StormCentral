@@ -7,6 +7,8 @@ export interface Storm3dCell {
   lon: number;
   /** The radar that found it: "KTLX". */
   icao: string;
+  /** A storm of the archive: its name, in the page's language, and the moment the time bar stood at. It never passes for now: whatever shows it says "Replay" and the date. */
+  replay?: { name: string; at: number };
 }
 
 /** `mb`: the size of the scan's file. `time`: when the scan began, epoch ms. */
@@ -47,3 +49,7 @@ export const standsAlone = (s: { state: Storm3dState; inView: boolean; near: unk
 
 export const showStorm3d = (cell: Storm3dCell) => useStorm3d.setState({ cell, state: { is: "looking" }, wanted: null, broken: false, inView: false, near: null });
 export const closeStorm3d = () => useStorm3d.setState({ cell: null, state: { is: "looking" }, wanted: null, inView: false, near: null });
+
+/** A flat picture further than this from the storm's scan isn't laid under it, however pale: rain moves on. */
+const SAME_MS = 10 * 60_000;
+export const sameTime = (a: number, b: number) => Math.abs(a - b) <= SAME_MS;
