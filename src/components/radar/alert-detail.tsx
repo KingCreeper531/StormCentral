@@ -25,7 +25,8 @@ import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/
 import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
 import { EDGE_KM } from "@/lib/storm-course";
 import { everywhere, townsIntro } from "@/lib/path-list-words";
-import { anyMinute, isSoon, nearestFirst, townTime } from "@/lib/path-words";
+import { anyMinute, isSoon } from "@/lib/path-words";
+import { nearestFirst, townTime } from "@/lib/path-towns";
 import { type PathTown } from "@/lib/storm-path";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";

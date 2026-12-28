@@ -17,11 +17,11 @@ import { trueNow } from "@/lib/feeds/true-time";
 import { isTheirsAfterAll, wasWatched } from "@/lib/first-visit";
 import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
-import { themeVars } from "@/lib/addons/manifest";
 import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme } from "@/lib/theme";
-import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
+import type { AddonsParts } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
-import { restore } from "@/store/late-store";
+import { ADDONS } from "@/store/late";
+import { isComing, restore, useFrom, useLate } from "@/store/late-store";
 import { savedLang } from "@/lib/i18n/lang";
 import { useLang } from "@/lib/i18n/use-t";
 import { loadWords } from "@/lib/i18n/words";
@@ -44,15 +44,17 @@ const savedSettings = () => browserStorage()?.getItem(APP_STORE_KEY) ?? null;
 
 // A page in another language than English needs its words: they come in while React goes over the server's markup.
 if (typeof window !== "undefined") void loadWords(savedLang(savedSettings()));
+// Whoever goes by the phone's position has its warnings follow at once: that code comes along with the page's own.
+if (typeof window !== "undefined" && savedSettings()?.includes('"source":"gps"')) void import("@/lib/follow-phone").catch(() => {});
 
 /**
- * Restores the saved settings, alerts and add-ons; other stores do that as they arrive (store/late-store). The first
+ * Restores the saved settings and alerts; other stores do that as they arrive (store/late-store). The first
  * time that these settings are read by a version that knows of it, it's written down whether the example's place has its
  * warnings sent: ones switched on later don't pass for that.
  */
 export function restoreAll() {
   const saved = savedSettings();
-  for (const store of [useAppStore, useAlertsStore, useAddonsStore]) restore(store);
+  for (const store of [useAppStore, useAlertsStore]) restore(store);
   if (saved && !saved.includes('"exampleWatched"')) useAppStore.setState((s) => ({ exampleWatched: wasWatched(s.location, useAlertsStore.getState()) }));
 }
 
@@ -128,11 +130,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     const { location, setLocation } = useAppStore.getState();
     if (hydrated && theirs) setLocation({ ...location, source: "search" });
   }, [hydrated, theirs]);
-  const custom = useAddonsStore(selectActiveTheme);
-  const addonsHydrated = useAddonsStore((s) => s.hydrated);
+  const addons = useLate<AddonsParts>(ADDONS);
+  const custom = useFrom(addons?.store, (s) => addons!.selectActiveTheme(s), null);
   useEffect(() => {
-    if (!hydrated || !addonsHydrated) return;
-    applyCustomVars(custom ? themeVars(custom) : null);
+    // Until the code for a theme of theirs is here, the colors stay that the page began with (lib/theme-boot).
+    if (!hydrated || isComing(ADDONS)) return;
+    applyCustomVars(addons && custom ? addons.themeVars(custom) : null);
     // Vivid-sky themes switch on the bright animated sky (weather-background, globals.css), and there are built-in looks a
     // theme can ask for (globals.css, WeatherIcon): the dot font, dot-grid icons, pill corners.
     const root = document.documentElement;
@@ -168,7 +171,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     const onChange = () => applyTheme(resolveTheme("system"));
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [themePref, hydrated, custom, addonsHydrated]);
+  }, [themePref, hydrated, custom, addons]);
 
   // <html lang> follows the app language (screen readers and hyphenation use it).
   const lang = useLang();

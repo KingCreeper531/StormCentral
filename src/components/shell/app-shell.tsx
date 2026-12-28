@@ -7,7 +7,7 @@ import { useNow } from "@/hooks/use-now";
 import { PageMode } from "@/hooks/poll-as";
 import { useLayerLink, useSharedLayer } from "@/hooks/use-layer-link";
 import { useMapStyleLink } from "@/hooks/use-map-style-link";
-import { usePart } from "@/hooks/use-part";
+import { preloadPart, usePart } from "@/hooks/use-part";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import { askForPlace, linkedPlace } from "@/lib/first-visit";
@@ -26,11 +26,11 @@ import { PartFailed } from "../ui/part-failed";
 import { SwapFade } from "../ui/swap-fade";
 import { AlertBanner } from "./alert-banner";
 import { AppUpdateNotice } from "./app-update-notice";
-import { ProOffNotice } from "./pro-off-notice";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
 import { MapLoading, RadarLoading } from "./map-loading";
 import { loadOpeningCode, MODE_CODE, useEarlyStorms, useModesAhead } from "./mode-parts";
+import { NamesWhenMissing } from "./names-when-missing";
 import { ModeLoading, PageLoading } from "./page-loading";
 import { PlaceHeader } from "./place-header";
 import { Rail } from "./rail";
@@ -120,10 +120,19 @@ function LayerLink() {
   return wanted && Part ? <Part /> : null;
 }
 
+const loadProOff = () => import("./pro-off-notice").then((m) => m.ProOffNotice);
+/** Its code comes with a link that asked for Professional mode while it's off. */
+function ProOff() {
+  const { Part } = usePart(loadProOff, useAppStore((s) => s.proAsked));
+  return Part ? <Part /> : null;
+}
+
 const loadPushHint = () => import("../alerts/push-hint").then((m) => m.default);
 const loadOpenInApp = () => import("./open-in-app").then((m) => m.OpenInApp);
 const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
 
+/** The example's map waits this long at most for the question. */
+const ASKS_FIRST_MS = 5_000;
 /** Whether this visit began at a link to a place. Read before the app writes into the address and the storage itself. */
 const LINKED = (() => {
   if (typeof window === "undefined") return false;
@@ -133,10 +142,17 @@ const LINKED = (() => {
   } catch {
     /* site data is blocked: every visit is the first */
   }
-  return linkedPlace(window.location.search, DEFAULT_LOCATION, beenHere);
+  const linked = linkedPlace(window.location.search, DEFAULT_LOCATION, beenHere);
+  if (!beenHere && !linked) {
+    // A newcomer is asked before the example's map is drawn (daily/stage): on a phone that took the seconds the question waited.
+    useAppStore.setState({ asksFirst: true });
+    setTimeout(() => useAppStore.setState({ asksFirst: false }), ASKS_FIRST_MS);
+    void preloadPart(loadPlaceQuestion);
+  }
+  return linked;
 })();
 
-/** Someone who hasn't said where they live is asked once. Its code comes after the weather's, and only for them. */
+/** Someone who hasn't said where they live is asked once. Its code is only for them. */
 function useAsksPlace(): boolean {
   // Links to a layer or the Pro workspace have something of their own to say, in the same corner.
   const busy = useSharedLayer((s) => !!s.layer);
@@ -176,8 +192,7 @@ export function AppShell() {
   const full = !immersive && !!def.fullWidth;
 
   const f = forecast.data;
-  // The weather comes first: the question's code would be in its way. Not when there's none to wait for.
-  const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks && (!!f || forecast.failureCount > 0 || forecast.fetchStatus === "paused"));
+  const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks);
   // Only an iPhone has something to be told there, and only once its page is there.
   const quiet = useQuiet();
   const { Part: PushHint } = usePart(loadPushHint, PUSH_OFFERED && quiet && !!f && !asks && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
@@ -204,7 +219,8 @@ export function AppShell() {
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
       <LayerLink />
-      <ProOffNotice />
+      <ProOff />
+      <NamesWhenMissing />
       {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
       <OpeningHost />
 

@@ -30,6 +30,9 @@ function squareAt(id: number): Promise<NameSquare> {
   return asked;
 }
 
+/** Gets the code that names a position: before one is asked for, so the name comes right after it. */
+export const readyToName = () => void Promise.all([import("./naming"), import("./words")]).catch(() => {});
+
 /** What people there call this position. Worked out here: the server is only asked for the half degree around it. */
 export async function ownName(p: LatLon, forReader = false): Promise<string | null> {
   const [square, { nameOf }, words] = await Promise.all([squareAt(squareOf(p.lat, p.lon)), import("./naming"), forReader ? import("./words") : null]);

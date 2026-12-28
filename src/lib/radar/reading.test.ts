@@ -293,7 +293,11 @@ describe("readingWords", () => {
     expect([row("snow", { code: 71 }), row("rain", { code: 61 })]).toEqual([[0, 0, 0], [1, 1, 1]]);
     expect(at(5, "mix", { code: 71 })).toBe("Light snow here now.");
     expect(at(15, "mix", { code: 61 })).toBe("Light rain is probably falling here.");
-    expect(at(15, "mix", { code: 71, reports: "-RA" })).toBe("Light rain is probably falling here.");
+    // Just above freezing a report says which of the two where it fits the place's own heat.
+    expect(at(15, "mix", { code: 71, reports: "-RA", temp: 1.5 })).toBe("Light rain is probably falling here.");
+    expect([at(15, "mix", { reports: "-SN", temp: 1.5 }), at(15, "mix", { reports: "-RA", temp: 0.5 })]).toEqual([expect.stringMatching(/^Light rain or snow /), expect.stringMatching(/^Light rain or snow /)]);
+    expect(at(15, "mix", { reports: "-SN", minutes: 53, temp: 0.5 })).toMatch(/^Light snow /);
+    expect(at(15, "snow", { reports: "-SN", minutes: 53 })).toMatch(/^Light snow /);
     // What's near comes after that, and is more.
     expect(at(10, "snow", {}, { nearest })).toBe("Light snow is probably falling here. Heavier snow 40 mi northeast, hardly moving.");
     expect(at(10, "snow", { lang: "es" }, { nearest })).toBe("Probablemente cae nieve ligera aquí. Nieve más fuerte a 40 mi al noreste, casi no se mueve.");
@@ -338,6 +342,12 @@ describe("readingWords", () => {
     expect(at(5, "mix", { reports: "-FZDZ", lang: "es" })).toBe("El aeropuerto de Duluth, a 12 mi al norte, reporta llovizna helada débil. Puede que también caiga aquí.");
     // The nearest radar sends nothing: that first, then the airport.
     expect(at(null, "snow", { reports: "-SN", silent: { icao: "KDLH", minutes: 34 } }, dry)).toBe("The nearest radar, KDLH, hasn't sent a picture for 34 minutes. Rain near you could be missing here. The airport at Duluth, 12 mi north, reports light snow.");
+  });
+
+  it("tells of an airport's thunder, which no picture of rain has", () => {
+    expect(at(null, "rain", { reports: "TS", temp: 28 }, { faint: false })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports a thunderstorm.");
+    expect(at(null, "rain", { reports: "-TSRA", temp: 28 }, { here: 1 })).toBe("Light rain here now. The airport at Duluth, 12 mi north, reports a thunderstorm with light rain.");
+    expect(at(null, "mix", { reports: "TSFZRA" }, { faint: false })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports a thunderstorm with freezing rain.");
   });
 
   it("doesn't tell of snow where it's warm, nor of plain rain where it freezes", () => {

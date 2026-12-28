@@ -52,7 +52,7 @@ function readQuery(sp: URLSearchParams): Query | null {
     lat,
     lon,
     date,
-    name: sp.get("name")?.slice(0, 120) || `${lat.toFixed(3)}, ${lon.toFixed(3)}`,
+    name: sp.get("name")?.replace(/^My location$/, "").slice(0, 120) || `${lat.toFixed(3)}, ${lon.toFixed(3)}`,
   };
 }
 

@@ -10,7 +10,7 @@ import { haversineKm, type LatLon } from "@/lib/geo";
 import { withoutTown } from "@/lib/map-place-label";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { layerGroup } from "@/lib/map/style";
-import { calledOut as townsCalledOut } from "@/lib/path-words";
+import { calledOut as townsCalledOut } from "@/lib/path-towns";
 import { nameKey } from "@/lib/place-search/text";
 import { boxAround, type Candidate, type NamedAnswer, namedTowns, townsOnMap, WIDEST } from "@/lib/warned-towns";
 import { useMapStyleStore } from "@/store/map-style-store";
