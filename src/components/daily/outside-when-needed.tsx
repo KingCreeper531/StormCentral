@@ -38,10 +38,10 @@ export function RainTotalLine(props: RainTotalProps) {
   return Part ? <Part {...props} /> : null;
 }
 
-/** Danger from cold, heat or wind in the hours to come, and from ice that fell. Its code loads only for a place that has some. */
+/** Danger from cold, heat or wind in the hours to come, and from ice that fell, and before it what a Canadian station reports. Its code loads only for a place that has some. */
 export function OutsideLine(props: OutsideProps) {
   const { f, now } = props;
-  const wanted = f.hourly.temp.some((c, i) => (isIce(f.hourly.code?.[i] ?? 0) || (c != null && (c < COLD_C || c > WARM_C)) || (f.mixed && (f.hourly.gust10?.[i] ?? 0) > GUST_MS)) && Math.abs(f.hourly.time[i]! - now / 1000) < SOON_S);
+  const wanted = !!f.current.station || f.hourly.temp.some((c, i) => (isIce(f.hourly.code?.[i] ?? 0) || (c != null && (c < COLD_C || c > WARM_C)) || (f.mixed && (f.hourly.gust10?.[i] ?? 0) > GUST_MS)) && Math.abs(f.hourly.time[i]! - now / 1000) < SOON_S);
   const { Part } = usePart(load, wanted);
   return wanted && Part ? <Part {...props} /> : null;
 }

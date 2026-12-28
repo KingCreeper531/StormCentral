@@ -147,7 +147,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const calm = judged > 0 && tellsNone(gauges, now, NONE_MS.gauges);
   const flooding = g && g.flooding > 0 ? t.plural(judged, "{flooding} of {n} gauge flooding", "{flooding} of {n} gauges flooding", { flooding: g.flooding }) : null;
   const name = t("Rainfall and flooding");
-  const title = floodAlerts.length || fell == null ? name : none ? t("No rain so far today") : t("{amount} of rain so far today", { amount: fmt.precip(fell) });
+  const title = floodAlerts.length || fell == null ? name : none ? (noDry ? name : t("No rain so far today")) : t("{amount} of rain so far today", { amount: fmt.precip(fell) });
   const dry = totals?.dryDays !== undefined && lastRain(totals.dryDays, fmt.units.precip, t);
   const shown = !(noDry && isLittle(days));
   /** Its unit stands under the last figure; without that one each has its own. */

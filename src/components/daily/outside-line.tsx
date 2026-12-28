@@ -9,6 +9,7 @@ import { COLD_ALERT, frostbiteSpell, officially } from "@/lib/cold";
 import { HEAT_ALERT, heatSpell } from "@/lib/heat";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
+import { stationText } from "@/lib/canada-station";
 import { cn } from "@/lib/utils";
 import { icyUntil } from "@/lib/weather/icy-roads";
 import { atHour, oneStop } from "@/lib/weather/say-time";
@@ -115,8 +116,22 @@ function weatherTexts(f: Forecast, now: number, alerts: readonly WeatherAlert[],
   return wind.stronger && !fast ? [blows, first] : [first, blows];
 }
 
+/** What falls at the nearest Canadian station (lib/canada-station), and the line below it. */
+export function OutsideLine(props: OutsideProps) {
+  const { f, now } = props;
+  const { station } = f.current;
+  const t = useT();
+  const { units } = useFormat();
+  return (
+    <>
+      {station && <p className={cn("text-base leading-[1.3125rem] text-ink", props.className)}>{stationText(station, { t, units, zone: f.timezone, now })}</p>}
+      <DangerLine {...props} />
+    </>
+  );
+}
+
 /** One line where Daily talks about today, only when it matters. None without an answer about the place's warnings, as with the snow. */
-export function OutsideLine({ f, now, className }: OutsideProps) {
+function DangerLine({ f, now, className }: OutsideProps) {
   const t = useT();
   const { units } = useFormat();
   const local = useLocalAlerts();

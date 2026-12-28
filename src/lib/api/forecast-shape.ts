@@ -93,6 +93,16 @@ type HourlyKey = (typeof HOURLY_VARS)[keyof typeof HOURLY_VARS];
 type DailyKey = (typeof DAILY_VARS)[keyof typeof DAILY_VARS];
 type CurrentKey = (typeof CURRENT_VARS)[keyof typeof CURRENT_VARS];
 
+/** What falls at the nearest Canadian station (lib/canada-station). */
+export interface StationNow {
+  /** WMO code. */
+  code: number;
+  name: string;
+  km: number;
+  /** When it was reported, epoch ms. */
+  at: number;
+}
+
 export interface Forecast {
   lat: number;
   lon: number;
@@ -102,7 +112,8 @@ export interface Forecast {
   fetchedAt: number;
   /** Epoch seconds of the observation-time model snapshot. */
   /** `falls`: something falls now, whatever the 15 minutes have (lib/weather/now-word); `thunder`: at an airport too far off to be heard. */
-  current: Record<CurrentKey, number | null> & { time: number; falls?: boolean; thunder?: NowWord["thunder"] };
+  /** `station`: what falls at the nearest Canadian station (lib/canada-station). */
+  current: Record<CurrentKey, number | null> & { time: number; falls?: boolean; thunder?: NowWord["thunder"]; station?: StationNow };
   hourly: Record<HourlyKey, Series> & { time: number[] };
   /** `precipProbMax`: the chance that it rains at some time of the day (lib/day-chance); outside the US the largest hourly one. */
   daily: Record<DailyKey, Series> & { time: number[] };

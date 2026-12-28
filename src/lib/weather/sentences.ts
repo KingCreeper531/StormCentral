@@ -205,6 +205,7 @@ function wordNow(f: Forecast, now: number, here: readonly Hour[]): number | null
 
 /** Whether something falls now; null when the figures don't settle it. */
 function wetNow(f: Forecast, now: number, list: readonly Hour[]): boolean | null {
+  if (f.current.station && f.current.falls) return true;
   const q = quarters(f, now)[0];
   if (q) return q.mm >= WET_MM;
   const h = list.find((x) => x.from <= now && now < x.to);

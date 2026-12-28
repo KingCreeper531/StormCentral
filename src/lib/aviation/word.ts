@@ -2,6 +2,8 @@
 import type { LatLon } from "../geo";
 import { isIce, reportsNear, type AirportsNowResponse, type NearestReport } from "./now";
 
+export * from "../canada-station";
+
 /** Thunder is heard about 10 miles away, and up to there it's time to go inside. */
 const HEARD_KM = 16.1;
 /** 33 °F: from here down rain can freeze where it lands. */

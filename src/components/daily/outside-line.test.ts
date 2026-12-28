@@ -1,3 +1,4 @@
+import type { StationNow } from "@/lib/api/forecast-shape";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -182,12 +183,15 @@ describe("wind", () => {
 });
 
 it("stands on the page once the place's warnings are known, not before", () => {
-  const show = (alerts: unknown[] | null) => {
+  const show = (alerts: unknown[] | null, station?: StationNow) => {
     const client = new QueryClient();
     if (alerts) client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: "" });
-    return renderToString(createElement(QueryClientProvider, { client }, createElement(OutsideLine, { f: forecast(NOW, MORNING, 15), now: NOW })));
+    return renderToString(createElement(QueryClientProvider, { client }, createElement(OutsideLine, { f: { ...forecast(NOW, MORNING, 15), current: { station } } as unknown as Forecast, now: NOW })));
   };
   expect(show([])).toContain("Bare skin can freeze");
   expect(show(null)).toBe("");
   expect(show([alert("Extreme Cold Warning", NOW)])).toBe("");
+  // What a Canadian station reports stands there without them, for two hours.
+  expect(show(null, { code: 71, name: "Deer Lake Airport", km: 4, at: NOW })).toContain("Light snow at Deer Lake Airport");
+  expect(show(null, { code: 71, name: "Deer Lake Airport", km: 4, at: NOW - 3 * 3_600_000 })).not.toContain("Deer Lake");
 });

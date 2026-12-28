@@ -319,6 +319,7 @@ export const DAILY: Record<string, string> = {
   "{openMeteo}, {licence}": "{openMeteo}, {licence}",
   "Snow amounts are hard to forecast: most of the time it ends up in this range.":
     "La cantidad de nieve es difícil de pronosticar: la mayoría de las veces queda dentro de este rango.",
+  "{what} at {station}, {distance} away, {time}.": "{what} en {station}, a {distance}, {time}.",
   "Thunder at {town}, {distance} {side}.": "Truenos en {town}, {distance} {side}.",
   "The forecast has about {amount}.": "El pronóstico da unos {amount}.",
   "Heavy at times.": "Fuerte por momentos.",

@@ -20,6 +20,7 @@ import { convertDistanceKm } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
 import { useAlertsHere, useForecast } from "./queries";
 import { useNoaaTimes, useRadarScans } from "./radar-queries";
+import { useCanadaStation } from "./use-canada-station";
 import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
 import { usePlaceZone } from "./use-place-zone";
@@ -47,6 +48,9 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const tempOld = !measuredNow(tempAt, now);
   const alerts = useAlertsHere();
   const rainAlert = useMemo(() => inEffect(alerts, now).some((a) => tellsOfRain(a.event)), [alerts, now]);
+  const zone = forecast.data?.timezone;
+  const canada = useCanadaStation(zone);
+  const station = canada.code && canada.station && zone ? canada.code.stationText(canada.station, { t, units, zone, now }) : null;
   const area = useMemo(() => areaAt({ lat, lon }), [lat, lon]);
   // Further away there's no sentence about the picture; from 200 km on it says what can be missing (`far`).
   const near = useMemo(() => areaAt({ lat, lon }, SEES_WELL_KM) !== null, [lat, lon]);
@@ -125,6 +129,8 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     const around = { temp, tempOld, code, airports: reports, km, t };
     const full = (said: ReadingSaid): ReadingSaid => (waiting ? { ...said, waiting } : said);
     const without = (text: string, meaning: string) => full(withIce({ text, meaning, weather: "unknown" }, around));
+    // What falls at a station tells more than that no radar does.
+    if (!near && station) return full({ text: station, meaning: "station", weather: "unknown" });
     if (!near) return area ? without(t("No radar is near enough to tell what falls here."), "far") : { text: intlRadarsInView([lon, lat, lon, lat]).length ? t("The radar here can't be told in words.") : t("No radar reaches here."), meaning: "blind", weather: "unknown", spoken: true };
     // The last scan's words stay until the next one is read, but never another place's.
     const last = read?.place === place ? read : null;
@@ -133,5 +139,5 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     const ageMin = Math.max(0, (now - last.time) / 60_000);
     if (ageMin > OLD_MIN) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
     return full(readingWords(last.reading, { ...around, ageMin, silent, far, rainAlert, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
-  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, t]);
+  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, t, station]);
 }

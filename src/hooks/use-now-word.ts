@@ -3,8 +3,9 @@ import { useMemo } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { fallsNow, withNowWord } from "@/lib/weather/now-word";
 import { airportsNow } from "./use-airports-now";
+import { useCanadaStation } from "./use-canada-station";
 
-/** The forecast with one word for what falls now (lib/weather/now-word): the nearest airport's, which is asked only while something falls. */
+/** The forecast with one word for what falls now (lib/weather/now-word): the nearest airport's, which is asked only while something falls. In Canada the nearest station's, which is always asked. */
 export function useNowWord(f: Forecast | undefined, now: number): Forecast | undefined {
   const qc = useQueryClient();
   const { lat = 0, lon = 0 } = f ?? {};
@@ -19,5 +20,9 @@ export function useNowWord(f: Forecast | undefined, now: number): Forecast | und
     staleTime: 4 * 60_000,
     refetchInterval: 5 * 60_000,
   });
-  return useMemo(() => f && withNowWord(f, now, data), [f, now, data]);
+  const { code, station } = useCanadaStation(f?.timezone);
+  return useMemo(() => {
+    const said = f && withNowWord(f, now, data);
+    return said && station && code ? code.withStation(said, station, now) : said;
+  }, [f, now, data, code, station]);
 }
