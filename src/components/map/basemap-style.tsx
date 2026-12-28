@@ -193,7 +193,7 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   }, [map]);
   return (
     <>
-      {allow3d && (tilts(style) || storm) && <TiltLayer style={style} />}
+      {allow3d && (tilts(style) || storm) && <TiltLayer style={style} horizon={!restyle && !storm} />}
       {terrain && <GrayRadar tell={setGrayRadar} />}
       {terrain && <Terrain3dLayer exaggeration={style.exaggeration} relief={relief} onGround={setGrounded} />}
       {allow3d && style.buildings3d && <Buildings3dLayer terrain={terrain} />}
