@@ -236,6 +236,7 @@ describe("weatherText", () => {
     expect(weatherText(wx("TSFZRA"))).toBe("Thunderstorm with freezing rain");
     expect(weatherText(wx("-VCTSRA"))).toBe("Light rain and thunderstorm nearby");
     expect(wx("-TSFZRA")).toMatchObject({ code: "-TSFZRA", intensity: "light", descriptor: "FZ", phenomena: ["RA"], thunder: "here" });
+    expect(weatherText(wx("-VCTSFZRA"))).toBe("Light freezing rain and thunderstorm nearby");
     expect(weatherText(wx("VCTS"))).toBe("Thunderstorm nearby");
   });
 
