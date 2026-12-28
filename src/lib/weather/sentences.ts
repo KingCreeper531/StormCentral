@@ -301,11 +301,11 @@ type Sky = "sunny" | "mostly" | "partly" | "gray" | "cloudy" | null;
 function skyOf(f: Forecast, list: readonly number[]): Sky {
   const codes = list.map((i) => f.hourly.code[i]);
   if (codes.length < 3 || !codes.every(finite)) return null;
-  if (codes.every((c) => c === CLOUDY)) return "cloudy";
   const share = (is: (c: number) => boolean) => codes.filter(is).length / codes.length;
-  const gray = share((c) => c === MOSTLY_CLOUDY || c === CLOUDY);
-  if (gray === 1) return "gray";
-  if (!codes.every((c) => c <= MOSTLY_CLOUDY && c !== CLOUDY)) return null;
+  const over = share((c) => c === CLOUDY);
+  const gray = share((c) => c === MOSTLY_CLOUDY) + over;
+  if (gray === 1) return over >= 0.6 ? "cloudy" : "gray";
+  if (over || !codes.every((c) => c <= MOSTLY_CLOUDY)) return null;
   const clear = share((c) => c <= 1);
   return clear === 1 ? "sunny" : clear >= 0.6 ? "mostly" : gray >= 0.6 ? "gray" : "partly";
 }
