@@ -189,14 +189,14 @@ export function gridTimes(r: Pick<IntlRadar, "stepMin" | "latencyMin">, now: num
 const OVERDUE_MS = 4 * 60_000;
 /**
  * How long until a source's next frame can be listed, and how often to ask from then on: every half minute while it's
- * due, once a minute when it's late. Null for a source whose delay nobody has measured.
+ * due, every two minutes when it's late. Null for a source whose delay nobody has measured.
  */
 export function nextFrameIn(src: IntlRadarId, newest: string | undefined, now: number): { due: number; every: number } | null {
   const { stepMin, soonestMin } = INTL_RADARS[src];
   const at = Date.parse(newest ?? "");
   if (soonestMin == null || !Number.isFinite(at)) return null;
   const due = at + (stepMin + soonestMin) * 60_000 - now;
-  return { due: Math.max(0, due), every: due < -OVERDUE_MS ? 60_000 : 30_000 };
+  return { due: Math.max(0, due), every: due < -OVERDUE_MS ? 120_000 : 30_000 };
 }
 
 /** Observed frames from JMA's time list (base time = valid time), oldest first. */

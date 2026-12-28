@@ -107,7 +107,8 @@ export const intlTimesFeed: Feed<IntlTimesResponse> = {
   maxAge: (_, data) => {
     const { src, times } = data as IntlTimesResponse;
     const next = nextFrameIn(src, times.at(-1), trueNow());
-    return next ? Math.min(60, Math.max(10, Math.ceil(next.due / 1000))) : 60;
+    // One that is late is asked for by fewer and fewer: nobody needs a new copy every few seconds.
+    return next && next.every < 60_000 ? Math.min(60, Math.max(10, Math.ceil(next.due / 1000))) : 60;
   },
   async load(sp) {
     const src = sp.get("src");

@@ -38,11 +38,28 @@ it("Canada's list isn't asked for before its next picture can be there, and then
   expect(upstream.asked).toBe(3);
 });
 
-it("a source that stops is asked once a minute, and one whose delay nobody has measured as before", () => {
+it("a source that stops is asked every two minutes, and one whose delay nobody has measured as before", () => {
   const newest = "2026-12-28T09:06:00Z";
   const at = (min: number) => nextFrameIn("eccc", newest, Date.parse(newest) + min * MIN);
   expect(at(stepMin + soonestMin! + 1)).toEqual({ due: 0, every: 30_000 });
-  expect(at(60)).toEqual({ due: 0, every: 60_000 });
+  expect(at(60)).toEqual({ due: 0, every: 120_000 });
   expect(nextFrameIn("knmi", newest, Date.now())).toBeNull();
   expect(nextFrameIn("eccc", undefined, Date.now())).toBeNull();
+});
+
+it("when Canada has nothing new for an hour, a thousand open pages are one question every two minutes", async () => {
+  const start = Date.parse("2026-12-28T14:10:00Z");
+  vi.setSystemTime(start);
+  upstream.newest = "2026-12-28T14:06:00Z";
+  const params = () => new URLSearchParams("src=eccc&minutes=60");
+  await intlTimesFeed.load(params());
+  vi.setSystemTime(start + 20 * MIN);
+  upstream.asked = 0;
+  for (let s = 0; s < 3600; s += 5) {
+    vi.setSystemTime(start + 20 * MIN + s * 1000);
+    await Promise.all(Array.from({ length: 20 }, () => intlTimesFeed.load(params())));
+  }
+  expect(upstream.asked).toBeLessThanOrEqual(31);
+  const keep = (intlTimesFeed.maxAge as (p: URLSearchParams, d: unknown) => number)(params(), { src: "eccc", times: [upstream.newest] });
+  expect(keep).toBe(60);
 });
