@@ -9,6 +9,9 @@ export const surgeChoice = (saved: unknown): SurgeMap => (/^([1-5]|off)$/.test(S
 
 export const isSurge = (event: string) => event.startsWith("Storm Surge W");
 
+/** Coastal flooding without a surge warning, mostly from winter storms: the Hurricane Center draws no map of it. */
+export const isCoastalFlood = (event: string) => event.startsWith("Coastal Flood ");
+
 /** While a storm surge watch or warning is open the forecast is shown and no risk map: one chosen last summer would be taken for it. */
 export const surgeShown = (saved: unknown, alerts: readonly { event: string }[]): SurgeMap => {
   const chosen = surgeChoice(saved);

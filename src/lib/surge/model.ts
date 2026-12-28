@@ -84,6 +84,7 @@ export function parseOutline(raw: unknown, { bin, picture: layer }: { bin: strin
   if (!Array.isArray(features)) throw new Error("NOAA's surge map gave no list");
   let at = 0;
   let coarsest = Infinity;
+  let unsaid = false;
   const b = { west: 180, south: 90, east: -180, north: -90 };
   const areas: SurgeStorm["areas"] = [];
   for (const f of features) {
@@ -95,6 +96,7 @@ export function parseOutline(raw: unknown, { bin, picture: layer }: { bin: strin
     const most = f.attributes?.maxps;
     // In degrees where the map is kept in degrees.
     if (typeof most === "number" && most > 0) coarsest = Math.min(coarsest, most < 1 ? most * DEGREE_M : most);
+    else unsaid = true;
     // Pictures of two times in one: the older one's counts, for its age.
     at = at ? Math.min(at, time) : time;
     areas.push(rings);
@@ -109,7 +111,7 @@ export function parseOutline(raw: unknown, { bin, picture: layer }: { bin: strin
   const ocean = storms?.filter((s) => s.bin?.slice(0, 2) === bin.slice(0, 2));
   // One without a place could be anywhere.
   const only = ocean?.length === 1 && ocean[0]!.bin === bin && storms!.every((s) => s.bin);
-  return { layer, at: new Date(at).toISOString(), bounds: b, coarsest: coarsest === Infinity ? null : coarsest, areas, bin, name: storms?.find((s) => s.bin === bin)?.name ?? null, only };
+  return { layer, at: new Date(at).toISOString(), bounds: b, coarsest: unsaid ? null : coarsest, areas, bin, name: storms?.find((s) => s.bin === bin)?.name ?? null, only };
 }
 
 /** Those that are recent enough to say something about now. A page without a connection keeps its last list. */
@@ -197,6 +199,10 @@ export const picturesFor = (source: SurgeSource, tile: Tile): SurgePicture[] => 
 };
 /** Whether a map in view is only drawn closer in than `zoom`: until then its coast is empty, which mustn't pass for "no water". */
 export const tooFar = (source: SurgeSource, view: BBox, zoom: number) => source.pictures.some((p) => Math.floor(zoom) < drawnFrom(p) && touch(p.bounds, view));
+/** The first zoom at which the server draws even the smallest of the risk maps we know. */
+const SURE_ZOOM = 10;
+/** Whether a map in view may be empty at `zoom` because of that, and NOAA doesn't say from where on it draws it. */
+export const maybeTooFar = (source: SurgeSource, view: BBox, zoom: number) => Math.floor(zoom) < SURE_ZOOM && source.pictures.some((p) => !p.coarsest && touch(p.bounds, view));
 /** Whether any of a map is in view. */
 export const inView = (source: SurgeSource, view: BBox) => source.pictures.some((p) => touch(p.bounds, view));
 

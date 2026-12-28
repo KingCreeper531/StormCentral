@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import "@/lib/i18n/all";
 import { translator } from "../i18n/core";
-import { askSurge, boundsOf, drawnFrom, FORECAST_ID, forecastSource, goodTile, higher, outlineUrl, parseOutline, picturesFor, pictureUrl, type Pixels, reachOf, readSurge, riskSource, SLOTS, SQUARE, stillGood, SURGE, SURGE_MAX_ZOOM, surgeAsker, tooFar, type SurgeStorm, type Tile, TOO_OLD_MS } from "./model";
+import { askSurge, boundsOf, drawnFrom, FORECAST_ID, forecastSource, goodTile, higher, maybeTooFar, outlineUrl, parseOutline, picturesFor, pictureUrl, type Pixels, reachOf, readSurge, riskSource, SLOTS, SQUARE, stillGood, SURGE, SURGE_MAX_ZOOM, surgeAsker, tooFar, type SurgeStorm, type Tile, TOO_OLD_MS } from "./model";
 import { NEAR_M, surgeNear } from "./near";
 import { surgeWords } from "./words";
 import { surgeShown } from "./when";
@@ -158,6 +158,15 @@ it("from where NOAA draws a map: farther out it's empty, and that is said", () =
   // The live maps are kept in degrees.
   expect(live(0.0036)).toBeCloseTo(400.7, 0);
   expect(live(360)).toBe(360);
+  // Where NOAA doesn't say it, nobody can tell whether it's empty for that: the squares are asked for, and it is said.
+  expect(live(0)).toBeNull();
+  const unsaid = forecastSource({ storms: [storm({ bounds: { west: -84, south: 24, east: -79, north: 31 } })] })!;
+  const tampa = { west: -83, south: 27, east: -82, north: 28 };
+  expect(tooFar(unsaid, tampa, 6)).toBe(false);
+  expect(maybeTooFar(unsaid, tampa, 9.9)).toBe(true);
+  expect(maybeTooFar(unsaid, tampa, 10)).toBe(false);
+  expect(maybeTooFar(unsaid, sanJuan, 6)).toBe(false);
+  expect(maybeTooFar(riskSource("3")!, sanJuan, 6)).toBe(false);
 });
 
 describe("the proof that there is anything in a map", () => {

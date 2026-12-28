@@ -14,7 +14,7 @@ export function SurgeField({ value, blocked, className, onChange }: { value: Sur
       <select id="surge-map" value={value} onChange={(e) => onChange(e.target.value as SurgeMap)} className={className}>
         {SURGE_MAPS.map((m) => (
           <option key={m} value={m}>
-            {m === "auto" ? t("Forecast, while a warning is open") : m === "off" ? t("Off") : t("If a category {n} hits", { n: m })}
+            {m === "auto" ? t("Forecast, while a surge warning is open") : m === "off" ? t("Off") : t("If a category {n} hits", { n: m })}
           </option>
         ))}
       </select>
@@ -22,7 +22,7 @@ export function SurgeField({ value, blocked, className, onChange }: { value: Sur
         {blocked && value !== "off"
           ? blocked
           : value === "auto"
-            ? t("How high the sea may stand above the ground, from the National Hurricane Center, while a storm surge watch or warning is open.")
+            ? t("How high the sea may stand above the ground, from the National Hurricane Center, while a storm surge watch or warning is open. There is no such map for a coastal flood warning.")
             : value === "off"
               ? t("The words in a storm surge warning stay.")
               : t("Not a forecast and not now: the highest the sea can get at each place in any hurricane of that strength. While a storm surge watch or warning is open, the map shows the forecast instead.")}

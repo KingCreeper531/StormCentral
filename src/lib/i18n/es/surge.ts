@@ -45,12 +45,14 @@ export const SURGE: Record<string, string> = {
   "No color doesn't mean dry": "Sin color no quiere decir seco",
   "Behind a levee: height not worked out": "Detrás de un dique: altura no calculada",
   "Zoom in to see it.": "Acércate para verlo.",
+  "Zoom in: from far out, parts of this map may be missing.": "Acércate: desde lejos pueden faltar partes de este mapa.",
+  "This map isn't about the coastal flooding you are warned of now. Your alert says what is expected.": "Este mapa no trata de la inundación costera de la que se te avisa ahora. Tu alerta dice lo que se espera.",
 
   // surge-field.tsx
   "Storm surge": "Marejada ciclónica",
-  "Forecast, while a warning is open": "Pronóstico, mientras haya un aviso",
-  "How high the sea may stand above the ground, from the National Hurricane Center, while a storm surge watch or warning is open.":
-    "Cuánto puede subir el mar sobre el suelo, del Centro Nacional de Huracanes, mientras haya un aviso o una vigilancia de marejada ciclónica.",
+  "Forecast, while a surge warning is open": "Pronóstico, mientras haya un aviso de marejada",
+  "How high the sea may stand above the ground, from the National Hurricane Center, while a storm surge watch or warning is open. There is no such map for a coastal flood warning.":
+    "Cuánto puede subir el mar sobre el suelo, del Centro Nacional de Huracanes, mientras haya un aviso o una vigilancia de marejada ciclónica. Para un aviso de inundación costera no hay un mapa así.",
   "The words in a storm surge warning stay.": "Lo que dice un aviso de marejada ciclónica se sigue viendo.",
   "Not a forecast and not now: the highest the sea can get at each place in any hurricane of that strength. While a storm surge watch or warning is open, the map shows the forecast instead.":
     "No es un pronóstico ni es ahora: lo más que puede subir el mar en cada lugar con cualquier huracán de esa fuerza. Mientras haya un aviso o una vigilancia de marejada ciclónica, el mapa muestra el pronóstico.",
