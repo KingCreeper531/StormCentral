@@ -1,6 +1,7 @@
 #include "win.h"
 #include <bcrypt.h>
 #include <format>
+#include <vector>
 #include <objbase.h>
 #include <shellapi.h>
 

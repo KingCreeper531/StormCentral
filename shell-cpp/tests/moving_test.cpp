@@ -2,6 +2,7 @@
 #include "test.h"
 #include <algorithm>
 #include <cstdlib>
+#include <memory>
 #include <leveldb/db.h>
 #ifdef _WIN32
 #include <winsqlite/winsqlite3.h>

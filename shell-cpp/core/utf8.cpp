@@ -89,7 +89,7 @@ std::string_view trim(std::string_view s) {
 std::string lower(std::string_view s) {
     std::string out(s);
     for (char& c : out)
-        if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 'a' - 'A');
     return out;
 }
 }

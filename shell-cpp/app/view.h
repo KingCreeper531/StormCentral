@@ -7,6 +7,7 @@
 #include "pages.h"
 #include <WebView2.h>
 #include <functional>
+#include <memory>
 #include <wrl/client.h>
 
 namespace storm {

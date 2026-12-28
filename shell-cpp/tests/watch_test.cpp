@@ -1,6 +1,7 @@
 // The built script in this engine, with answers of its own. What it says and when is tested in src/native/desktop/watch.test.ts.
 #include "test.h"
 #include "watcher.h"
+#include <algorithm>
 #include <cstdlib>
 #include <mutex>
 

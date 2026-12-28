@@ -1,5 +1,6 @@
 #include "http.h"
 #include "win.h"
+#include <algorithm>
 #include <format>
 #include <winhttp.h>
 

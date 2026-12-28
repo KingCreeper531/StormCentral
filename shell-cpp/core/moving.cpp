@@ -7,6 +7,7 @@
 #include <expected>
 #include <format>
 #include <functional>
+#include <memory>
 #include <helpers/memenv/memenv.h>
 #include <leveldb/db.h>
 #include <leveldb/env.h>

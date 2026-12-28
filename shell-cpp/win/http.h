@@ -2,10 +2,10 @@
 #pragma once
 #include <chrono>
 #include <expected>
-#include <initializer_list>
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace storm::http {
 struct Request {
@@ -16,7 +16,7 @@ struct Request {
     size_t most = 0;
     std::chrono::seconds patience{30};
     /// Which of the answer's headers to bring along.
-    std::initializer_list<const char*> bring;
+    std::vector<const char*> bring;
 };
 struct Response {
     int status = 0;

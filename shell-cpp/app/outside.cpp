@@ -2,6 +2,7 @@
 #include "app.h"
 #include "dialog.h"
 #include "win.h"
+#include <algorithm>
 #include <format>
 
 namespace storm {

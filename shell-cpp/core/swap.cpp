@@ -1,4 +1,5 @@
 #include "swap.h"
+#include <algorithm>
 #include <chrono>
 #include <thread>
 

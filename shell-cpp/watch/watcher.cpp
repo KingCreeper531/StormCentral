@@ -3,10 +3,14 @@
 #include "engine.h"
 #include "files.h"
 #include "utf8.h"
+#include <algorithm>
+#include <cmath>
 #include <condition_variable>
 #include <deque>
+#include <limits>
 #include <mutex>
 #include <set>
+#include <variant>
 #ifdef _WIN32
 #include <windows.h>
 #endif
