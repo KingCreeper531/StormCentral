@@ -929,21 +929,28 @@ export function withOthers(answer: AlertsResponse, before: { data?: AlertsRespon
   return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), ...(othersAt != null && { othersAt }) };
 }
 
-/** How long the alerts can go without a successful refresh before the page says so. */
+/**
+ * How long the alerts can go without a successful refresh before the page says that it can't check. They're asked for
+ * every minute, so by then asking has failed: a warning may have come since, and "No warnings" no longer stands.
+ */
+const UNCHECKED_MS = 2 * 60_000;
+/** The hazard map's sources change more slowly, and are asked for less often. */
 export const STALE_MS = 10 * 60_000;
 
 /**
  * Whether the alerts for the selected place can't be relied on: none could be
- * loaded, or the last ones are old and refreshing them fails.
+ * loaded, or the last ones are older than `atMost` and refreshing them fails.
  */
 export function alertsUnknown(
   q: { data?: unknown; error: unknown; errorUpdateCount: number; failureCount?: number; fetchStatus: string; dataUpdatedAt: number },
   now: number,
+  atMost = UNCHECKED_MS,
 ): boolean {
-  const loadedAt = trueTime(q.dataUpdatedAt);
-  if (q.fetchStatus === "paused") return !q.data || now - loadedAt > STALE_MS; // no connection
+  const old = now - trueTime(q.dataUpdatedAt) > atMost;
+  // The second failed try tells enough: there's no telling how long the rest take.
+  const failing = q.error != null || (q.failureCount ?? 0) > 1;
+  if (q.fetchStatus === "paused") return !q.data || old; // no connection
   // With nothing loaded yet, a new try clears `error` while it runs: it still has only failed so far.
-  // And after the second failed try there's no telling how long the rest take.
-  if (!q.data) return q.error != null || q.errorUpdateCount > 0 || (q.failureCount ?? 0) > 1;
-  return q.error != null && now - loadedAt > STALE_MS;
+  if (!q.data) return failing || q.errorUpdateCount > 0;
+  return failing && old;
 }

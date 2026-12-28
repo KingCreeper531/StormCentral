@@ -23,11 +23,15 @@ export interface KeptWarnings {
 
 /** Keeps the place's list, in place of the last one: a warning that was cancelled goes with it. `old`: once it's shown the page tells its age (lib/warnings-age), before anybody has failed to answer. */
 export function keepWarnings(key: readonly unknown[], at: number, data: AlertsResponse): void {
-  try {
-    window.localStorage[KEY] = JSON.stringify({ key: `${key}`, at, clock: clockOffset(), data: { ...data, old: 1 } } satisfies KeptWarnings);
-  } catch {
-    /* Site data is blocked, or there's no room: then a page opened without a signal knows of none. */
-  }
+  // On a full device the saved forecast makes room (app/providers): it comes again by itself, and no warning may be lost for it.
+  for (const room of ["", "stormcentral:queries"])
+    try {
+      delete window.localStorage[room];
+      window.localStorage[KEY] = JSON.stringify({ key: `${key}`, at, clock: clockOffset(), data: { ...data, old: 1 } } satisfies KeptWarnings);
+      return;
+    } catch {
+      /* Site data is blocked, or there's still no room: then a page opened without a signal knows of none. */
+    }
 }
 
 /**

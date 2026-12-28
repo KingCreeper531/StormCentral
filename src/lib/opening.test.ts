@@ -683,7 +683,8 @@ describe("openingState", () => {
           for (const age of [0, 5, 9, 11, 45, 6000]) {
             const q = { data, error, errorUpdateCount: error ? 1 : 0, fetchStatus, dataUpdatedAt: data ? NOW - age * MIN : 0 };
             const o = open({ unknown: alertsUnknown(q, NOW), checkedAt: q.dataUpdatedAt });
-            const reliable = !!data && age <= 10;
+            const failing = !!error || fetchStatus === "paused";
+            const reliable = !!data && age <= (failing ? 2 : 10);
             expect([q, o.calm, !!o.noWarnings]).toEqual([q, reliable, reliable]);
           }
   });
