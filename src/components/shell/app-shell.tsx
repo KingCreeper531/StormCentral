@@ -209,6 +209,8 @@ export function AppShell() {
       <OpeningHost />
 
       <main
+        id="main"
+        tabIndex={-1}
         className={
           immersive
             ? // The map fills exactly the space the rail, the top bar and the phone tab bar leave.
