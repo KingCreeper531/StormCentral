@@ -1,6 +1,8 @@
 3361 tornadoes on 1033 days; left out {'short': 14700, 'odd': 34, 'stayed': 255}
-by strength {0: 665, 1: 1426, 2: 862, 3: 408} by year {2008: 318, 2009: 171, 2010: 244, 2011: 355, 2012: 157, 2013: 153, 2014: 179, 2015: 225, 2016: 174, 2017: 266, 2018: 165, 2019: 281, 2020: 207, 2021: 222, 2022: 244} 
-with a recorded place within 2 minutes of the tenth 1461 ; km from the start at the tenth minute, middle 9.4
+by strength {0: 665, 1: 1426, 2: 862, 3: 408} by year {2008: 318, 2009: 171, 2010: 244, 2011: 355, 2012: 157, 2013: 153, 2014: 179, 2015: 225, 2016: 174, 2017: 266, 2018: 165, 2019: 281, 2020: 207, 2021: 222, 2022: 244}
+minutes on the ground: exactly 10: 553 ; 12 and more: 2504 ; 15 and more: 1810
+place at the tenth minute: the end, within 2 minutes: 1135 ; recorded in between: 326 ; worked out: 1900 ; km from the start, middle 9.4
+places from the tenth minute to the end: 37130
 
 straight line and even speed, all: 1554 places in between
   km off, 50, 75, 90, 95 of 100 within [1.4, 2.6, 4.2, 5.9] ; beside the line [0.6, 2.4] ; minutes along it [0.8, 1.8, 3.1, 4.3] ; on average 0.3

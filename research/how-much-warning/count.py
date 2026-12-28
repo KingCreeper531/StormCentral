@@ -1,8 +1,9 @@
 """
 How much warning before a tornado (RULES.md).
   python count.py <folder> overlay   lays the warnings over the points (only after the "go"): cover.pkl
-  python count.py <folder> old       the test against the count of December 25
-  python count.py <folder>           all numbers
+  python count.py <folder> december  the test against the count of December 25, needed before along.py counts
+  python count.py <folder>           all numbers of NOT-COUNTED.md
+overlay and the plain call ask for a file go-abc: these questions were given up on purpose
 """
 import io
 import os
@@ -66,8 +67,8 @@ def cover(p, w, wide=0.0, hours=5):
     t, a, b, e = p.t.to_numpy()[i], w.a.to_numpy()[j], w.b.to_numpy()[j], w.event.to_numpy()[j]
     near = (a <= t + hours * 60) & (b >= t - hours * 60)
     d = pd.DataFrame(dict(point=p.index.to_numpy()[i], event=e, a=a, b=b))[near]
-    single = [(k[0], *s) for k, x in d.groupby(["point", "event"], sort=False) for s in runs(x.a.to_numpy(), x.b.to_numpy(), 0)]
-    single = pd.DataFrame(single, columns=["point", "a", "b"])
+    single = [(k[0], *s, k[1]) for k, x in d.groupby(["point", "event"], sort=False) for s in runs(x.a.to_numpy(), x.b.to_numpy(), 0)]
+    single = pd.DataFrame(single, columns=["point", "a", "b", "event"])
     chain = [(k, *s) for k, x in single.groupby("point", sort=False) for s in runs(x.a.to_numpy(), x.b.to_numpy(), CHAIN)]
     return dict(single=single, chain=pd.DataFrame(chain, columns=["point", "a", "b"]))
 
@@ -218,7 +219,7 @@ def hours(t, p, c):
     no, yes = base == 0, base >= 0.5
     f = {s: on(s) >= 0.5 for s in range(-180, 181, 10)}
     blur = {s: f[s][yes].mean() for s in (-30, 30)}
-    return dict(curve={s: round(100 * f[s][no].mean(), 1) for s in f}, unwarned=no, fits=f, blur=(blur[-30] + blur[30]) / 2)
+    return dict(curve={s: round(float(100 * f[s][no].mean()), 1) for s in f}, unwarned=no, fits=f, blur=(blur[-30] + blur[30]) / 2)
 
 
 def surplus(h, s, m=None):
@@ -240,17 +241,37 @@ def verdict(x, lo, hi, checks, years=None, worth=5.0):
 
 # ---------- the count of December 25, repeated ----------
 
-def old(t, p, c, folder, say=print):
-    """Same days up to 2022, start point only, one warning's own minutes, night from 2 hours after sunset to sunrise."""
+DECEMBER = {("2008 to 2011", "first", "day"): 52.0, ("2008 to 2011", "second", "day"): 53.2, ("2008 to 2011", "first", "night"): 53.9, ("2008 to 2011", "second", "night"): 54.0,
+            ("2012 to 2018", "first", "day"): 35.3, ("2012 to 2018", "second", "day"): 38.9, ("2012 to 2018", "first", "night"): 35.9, ("2012 to 2018", "second", "night"): 40.6}
+TOGETHER = {"2008 to 2011": 53.0, "2012 to 2018": 37.9}
+
+
+def old(t, l, days, say=print):
+    """December's groups again: 5 minutes or more at the start point, one warning's own minutes, night from 2 hours after sunset to sunrise.
+    l: minutes at each tornado's start. days: {half: list of days}. True if each group is within 2 points and each period within 1."""
     from tornadoes import sun
     up = lambda s: sun(t.lat, t.lon, t.b + s) > -0.833
     part = np.select([up(0) & up(120), up(0) | up(-120)], ["day", "evening"], "night")
-    l = lead(c["single"], p.t.to_numpy())[t.start.to_numpy()]
     name = (EPOCH + pd.to_timedelta(t.day, unit="D")).dt.strftime("%Y-%m-%d")
-    for half in ("first", "second"):
-        keep = name.isin(open(f"{folder}/ref/days-{half}.txt").read().split())
-        for years, m in (("2008 to 2011", keep & (t.year < 2012)), ("2012 to 2018", keep & t.year.between(2012, 2018)), ("all to 2022", keep)):
-            say(half, years, {q: (int((m & (part == q)).sum()), round(100 * (l[m & (part == q)] >= 1).mean(), 1), round(100 * (l[m & (part == q)] >= 5).mean(), 1)) for q in ("day", "evening", "night")}, "(number, warned, 5 minutes or more)")
+    fine, both = True, {k: [] for k in TOGETHER}
+    for (years, half, q), x in DECEMBER.items():
+        m = (name.isin(days[half]) & t.year.between(int(years[:4]), int(years[-4:])) & (part == q)).to_numpy()
+        v = 100 * (l[m] >= 5).mean() if m.any() else np.nan
+        both[years].append(l[m] >= 5)
+        ok = abs(v - x) <= 2
+        fine &= bool(ok)
+        say(f"{years}, {half} half, {q}: {m.sum()} tornadoes, {v:.1f}, December {x}{'' if ok else '  <- TOO FAR'}")
+    for years, x in TOGETHER.items():
+        v = 100 * np.concatenate(both[years]).mean()
+        fine &= bool(abs(v - x) <= 1)
+        say(f"{years} together: {v:.1f}, December {x}{'' if abs(v - x) <= 1 else '  <- TOO FAR'}")
+    say("PASSED" if fine else "NOT PASSED")
+    return fine
+
+
+def files(folder, y):
+    """The warnings that can matter in year y: its own file and its neighbors', never after 2022."""
+    return pd.concat([warnings(f"{folder}/iem/TO_{m}.zip") for m in range(max(2008, y - 1), min(2022, y + 1) + 1)], ignore_index=True)
 
 
 # ---------- everything ----------
@@ -367,7 +388,7 @@ if __name__ == "__main__":
     F = sys.argv[1]
     t, p = pd.read_pickle(f"{F}/tornadoes.pkl"), pd.read_pickle(f"{F}/points.pkl")
     if sys.argv[2:] == ["overlay"]:
-        assert os.path.exists(f"{F}/go"), "not before the reader's go"
+        assert os.path.exists(f"{F}/go-abc"), "night, distance and years were given up (NOT-COUNTED.md)"
         y = (EPOCH + pd.to_timedelta(p.t, unit="min")).dt.year
         out = {"single": [], "chain": [], "wide": []}
         for n in range(2008, 2023):
@@ -376,9 +397,18 @@ if __name__ == "__main__":
             c = cover(p[y == n], w)
             out["single"].append(c["single"]), out["chain"].append(c["chain"]), out["wide"].append(cover(p[y == n], w, 1.609)["chain"])
         pd.to_pickle({k: pd.concat(v, ignore_index=True) for k, v in out.items()}, f"{F}/cover.pkl")
-    elif sys.argv[2:] == ["old"]:
-        old(t, p, pd.read_pickle(f"{F}/cover.pkl"), F)
+    elif sys.argv[2:] == ["december"]:
+        assert os.path.exists(f"{F}/go"), "not before the reader's go"
+        q = p.loc[t.start].reset_index(drop=True)
+        l = np.full(len(q), -1)
+        for y in range(2008, 2019):
+            m = (t.year == y).to_numpy()
+            z = q[m].reset_index(drop=True)
+            l[m] = lead(cover(z, files(F, y))["single"], z.t.to_numpy())
+        if old(t, l, {h: open(f"{F}/ref/days-{h}.txt").read().split() for h in ("first", "second")}):
+            open(f"{F}/december-passed", "w").write("yes")
     else:
+        assert os.path.exists(f"{F}/go-abc"), "night, distance and years were given up (NOT-COUNTED.md)"
         c = pd.read_pickle(f"{F}/cover.pkl")
         pd.to_pickle(main(t, p, c), f"{F}/result.pkl")
         tables(t, p, c, area=areas(F))
