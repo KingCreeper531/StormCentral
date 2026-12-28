@@ -21,12 +21,14 @@ export interface KeptWarnings {
   data: AlertsResponse;
 }
 
-/** The place whose list this page has kept last. */
+/** The place whose list this page has kept last, and which warnings were in it. */
 export let keptKey = "";
+export let keptAlerts: readonly WeatherAlert[] = [];
 
 /** Keeps the place's list, in place of the last one: a warning that was cancelled goes with it. `old`: once it's shown the page tells its age (lib/warnings-age), before anybody has failed to answer. */
 export function keepWarnings(key: readonly unknown[], at: number, data: AlertsResponse): void {
   keptKey = `${key}`;
+  keptAlerts = data.alerts;
   // On a full device the saved forecast makes room (app/providers): it comes again by itself, and no warning may be lost for it.
   for (const room of ["", "stormcentral:queries"])
     try {

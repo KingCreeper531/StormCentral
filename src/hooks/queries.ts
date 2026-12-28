@@ -260,7 +260,8 @@ export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | u
   const cached = client.getQueryCache().findAll({ queryKey: ["alerts", "local"], predicate: (q) => q.state.data != null });
   const answers = cached.map(({ queryKey, state }): SpotAnswer => {
     const [, , lat, lon] = queryKey as ReturnType<typeof qk.localAlerts>;
-    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: knownAt(state as OwnAnswer) };
+    // None is from after now: a clock that was fast is put right, and the next answers would count as older than it.
+    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: Math.min(knownAt(state as OwnAnswer), Date.now()) };
   });
   const last = lastAnswers.get(client);
   return lastKnown(last ? [...answers, last] : answers, loc, own?.data && { ...own.data, asked: loc, at: knownAt(own) });

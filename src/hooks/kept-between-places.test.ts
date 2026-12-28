@@ -5,9 +5,10 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "@/lib/feeds/browser";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
-import { readKeptWarnings } from "@/lib/kept-warnings";
+import { watchClock } from "@/lib/device-clock";
+import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
 import { useAppStore } from "@/store/app-store";
-import { knownAlerts, qk, useLocalAlerts } from "./queries";
+import { askLocalAlerts, knownAlerts, qk, showKeptWarnings, useLocalAlerts } from "./queries";
 import { askSooner } from "./ask-sooner";
 
 // Some modules look once, as they load, whether they're in a browser.
@@ -182,11 +183,12 @@ it("keeps what the place just left knew of this one: its newer warning holds bot
 });
 
 /** B was open ten minutes ago and its new question hangs; home's own answer comes late, and its warning's outline holds B too. */
-async function hangs(ours: string[], late: () => unknown) {
+async function hangs(quick: boolean, ours: string[], late: () => unknown) {
   nws = () => ({ ms: 200, body: NONE });
   server = oursWith();
   open(NEAR);
   await run(5);
+  if (quick) stopSoon = askSooner(client);
   unsub();
   await run(600);
   nws = (pt) => (pt.startsWith("35.220") ? { ms: 9_000, body: late } : { ms: 60_000, fail: true });
@@ -196,18 +198,122 @@ async function hangs(ours: string[], late: () => unknown) {
   open(NEAR);
   await run(6);
 }
-it("takes a late answer where the open place has only an old one: with a new warning, and one that's over by it", async () => {
-  await hangs([], () => raw(Date.now(), feature("tor", "Tornado Warning", Date.now() - 500)));
+it.each([true, false])("takes a late answer where the open place has only an old one: with a new warning, and one that's over by it (the quicker questions running: %s)", async (quick) => {
+  await hangs(quick, [], () => raw(Date.now(), feature("tor", "Tornado Warning", Date.now() - 500)));
   expect(reopened(NEAR)).toBe("Tornado Warning");
+  stopSoon();
   client.clear();
   await run(180);
   NOW += 86_400_000;
   vi.setSystemTime(NOW);
-  await hangs(["Tornado Warning"], () => raw(Date.now()));
+  await hangs(quick, ["Tornado Warning"], () => raw(Date.now()));
   expect(reopened(NEAR)).toBe("-");
 });
 
 it("takes one for the same place written with other digits", async () => {
   await lookAway({ ...A, lat: 35.2203 });
   expect(kept()).toBe("35.22: Tornado Warning");
+});
+
+it("takes one on the road, where our server's older list for the new spot came first", async () => {
+  nws = (pt) => (pt.startsWith("35.220") ? { ms: 9_000, body: TOR } : { ms: 60_000, fail: true });
+  server = oursWith();
+  open(A);
+  await run(5);
+  stopSoon = askSooner(client);
+  open(NEAR);
+  await run(6);
+  expect(reopened(NEAR)).toBe("Tornado Warning");
+});
+
+it("has a warning within a second, and loses one that's over, however the page got to know", async () => {
+  nws = () => ({ ms: 200, body: NONE });
+  server = oursWith();
+  open(A);
+  await run(5);
+  stopSoon = askSooner(client);
+  await run(1);
+  for (const [body, there] of [[TOR, "Tornado Warning"], [() => raw(NOW + 5_000), "-"]] as const) {
+    nws = () => ({ ms: 200, body });
+    // As the early warnings' and the notifications' own questions do.
+    const put = (data: AlertsResponse) => void client.setQueryData(qk.localAlerts(A), data);
+    void askLocalAlerts(client, A, { anew: true, late: put }).then(put);
+    await run(1);
+    expect([shown(A), reopened(A)]).toEqual([there, there]);
+    await run(1); // the feed gives the same answer for a second
+  }
+});
+
+/** The app is closed, and opened again at `p` without a signal, or as `nws` and `server` say by then. */
+async function reopen(p: P, seconds: number) {
+  unsub();
+  stopSoon();
+  client.clear();
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 30 * 60_000 } } });
+  // A new page has kept nothing yet.
+  const was = storage["stormcentral:warnings"]!;
+  keepWarnings([], 0, { alerts: [], updated: "" });
+  storage["stormcentral:warnings"] = was;
+  open(p);
+  showKeptWarnings(client);
+  await run(seconds);
+  stopSoon = askSooner(client);
+}
+
+it.each([false, true])("keeps home's county-wide warnings when the app was opened without a signal somewhere else (which had an answer in between: %s)", async (answered) => {
+  nws = () => ({ ms: 200, body: () => raw(NOW + 1000, feature("tor", "Tornado Warning", NOW + 500), feature("hur", "Hurricane Warning", NOW + 400, {}, null)) });
+  server = oursWith();
+  open(A);
+  await run(5);
+  nws = server = failing;
+  await reopen(NEAR, 8);
+  if (answered) nws = (pt) => (pt.startsWith("41") ? { ms: 200, body: NONE } : failing());
+  open(FAR);
+  await run(1);
+  open(NEAR);
+  await run(1);
+  expect(shown(NEAR)).toBe("Tornado Warning");
+  // Once another place has one, home's list is gone anyway: then at least what the page shows.
+  expect([reopened(NEAR), reopened(A)]).toEqual(["Tornado Warning", answered ? "Tornado Warning" : "Hurricane Warning+Tornado Warning"]);
+});
+
+it("keeps a warning from a nearby place's newer list when our server's list after that is from before it", async () => {
+  nws = (pt) => ({ ms: 200, body: pt.startsWith("35.220") ? NONE : () => raw(NOW + 100_000, feature("tor", "Tornado Warning", NOW + 99_000)) });
+  server = oursWith();
+  open(A);
+  await run(5);
+  stopSoon = askSooner(client);
+  await run(60);
+  open(NEAR);
+  await run(60);
+  nws = server = failing;
+  open(A);
+  await run(1);
+  expect(reopened(A)).toBe("Tornado Warning");
+  await reopen(A, 5);
+  server = () => ({ ms: 100, body: () => parsed(NOW + 40_000) });
+  open(A);
+  await run(40);
+  expect([shown(A), reopened(A)]).toEqual(["Tornado Warning", "Tornado Warning"]);
+});
+
+it.each([1, 5, -5])("has the warning in every minute after a clock %d hours fast is put right", async (hours) => {
+  vi.setSystemTime(NOW + hours * 3_600_000);
+  nws = (pt) => ({ ms: 200, body: pt.startsWith("35") ? TOR : NONE });
+  server = oursWith();
+  const clock = watchClock(() => void client.invalidateQueries());
+  const looks = setInterval(clock.look, 2000);
+  open(FAR);
+  await run(8);
+  open(A);
+  await run(8);
+  stopSoon = askSooner(client);
+  await run(30);
+  vi.setSystemTime(Date.now() - hours * 3_600_000);
+  for (let min = 1; min <= 32; min++) {
+    await run(60);
+    expect([min, shown(A), reopened(A)]).toEqual([min, "Tornado Warning", "Tornado Warning"]);
+  }
+  clearInterval(looks);
+  clock.stop();
 });

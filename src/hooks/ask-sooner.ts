@@ -8,7 +8,7 @@ import { trueNow } from "@/lib/feeds/true-time";
 import { isExample } from "@/lib/first-visit";
 import type { LatLon } from "@/lib/geo";
 import type { StormEtaResponse } from "@/lib/storm-eta";
-import { keepWarnings, keptKey } from "@/lib/kept-warnings";
+import { keepWarnings, keptAlerts, keptKey } from "@/lib/kept-warnings";
 import { knownAt, OLD_MS } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { askLocalAlerts, knownAlerts, putLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
@@ -53,18 +53,24 @@ export function stormNear(own: AlertsResponse, storms: { data?: Pick<StormEtaRes
   return !!data && Date.now() - dataUpdatedAt < STORMS_MS && (data.storms.length > 0 || !!data.over);
 }
 
+const idsOf = (alerts: readonly WeatherAlert[]) => `${alerts.map((a) => a.id).sort()}`;
+
 /**
- * The device keeps what the page shows of the open place. Back at one that has an answer, it does so at once, with the age
- * of that answer: without a signal no other comes. And where another place's newer list has a warning that holds this
- * one too, the place's own mustn't take it away.
+ * The device keeps what the page knows of the open place. Back at one that has an answer, it does so at once, with the age
+ * of that answer: without a signal no other comes. And another place's newer list may have a warning that holds this one
+ * too, or say that one is over.
  */
 function keepShown(client: QueryClient, loc: LatLon) {
   const key = qk.localAlerts(loc);
   const own = client.getQueryState<AlertsResponse>(key);
-  if (!own?.data) return;
-  const { alerts } = own.data;
+  // Opened without a signal, the page has only the part of another place's list that holds here: the whole one stays, until an answer takes its place.
+  if (!own?.data || (own.data.elsewhere && !keptKey)) return;
   const { here } = knownAlerts(client, loc);
-  if (keptKey !== `${key}` || here.length !== alerts.length || here.some((a) => !alerts.includes(a))) keepWarnings(key, knownAt(own), { ...own.data, alerts: here });
+  if (keptKey === `${key}` && idsOf(keptAlerts) === idsOf(here)) return;
+  // As new as the newest of them: a list from before that one mustn't take it away.
+  const { listChanged } = own.data;
+  const changed = listChanged && here.reduce((last, { sent }) => (Date.parse(sent) > Date.parse(last) ? sent : last), listChanged);
+  keepWarnings(key, knownAt(own), { ...own.data, alerts: here, ...(changed && { listChanged: changed }) });
 }
 
 export function askSooner(client: QueryClient): () => void {
@@ -178,9 +184,9 @@ export function askSooner(client: QueryClient): () => void {
       // Put there, it starts the page's minute anew just the same: nobody is to wait longer for that.
       if (e.action.manual) owed ??= minute + MINUTE_MS > Date.now() ? minute + MINUTE_MS : null;
       else [minute, owed] = [Date.now(), null];
-      // Once the answer itself is noted.
-      queueMicrotask(() => here() === loc && keepShown(client, loc));
     }
+    // Once the answer itself is noted; also another place's.
+    if (loc && e.action.type === "success" && name === "alerts" && scope === "local") queueMicrotask(() => here() === loc && keepShown(client, loc));
     if (name === "alerts" && scope === "local" && e.action.type === "error" && !(e.action.error instanceof HttpError)) lineWas();
     if (name === "stormEta" || (name === "alerts" && scope === "local")) plan();
   });
