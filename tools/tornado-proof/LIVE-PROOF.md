@@ -19,7 +19,15 @@ No third one joins. Both are reported, whatever comes out, each always together 
 
 ## 2. When it begins and ends
 - **First day: February 1, 2027** (12 UTC) for both. **Last day: June 30, 2027** (it ends on July 1, 12 UTC). That is 150 days.
-- **To begin, a version needs:** its replays of three open days on that server, one of them very stormy, with at least 99 of 100 chances equal to the frozen program's; seven days of trial on real weather in which only times, sizes and errors are kept, no storm, chance or mark; and its registration in public (`live/registration.json`: the checksums of the model and of the running program, first day, last day) at least 24 hours before its first day.
+- **To begin, a version needs:** its replays of three open days on that server, one of them very stormy, which pass as written below; seven days of trial on real weather in which only times, sizes and errors are kept, no storm, chance or mark; and its registration in public (`live/registration.json`: the checksums of the model and of the running program, first day, last day) at least 24 hours before its first day.
+- **When a replay passes** (fixed before the replays of the finished program were seen by the keeper):
+  - *Which days:* 2023-03-31, 2024-05-26 and 2025-04-17, the three the joining session works with; they aren't exchanged.
+  - *Which rows:* all rows inside the day's 24 hours whose chance is 0.02 or more on at least one side; below that nothing comes near a mark. A row belongs to the one with the same path, the same scan or step, and a place within 1 km. A row that only one side has is unequal.
+  - *Equal:* the chances differ by at most 0.001 (for version 2 the joined chance).
+  - *Clean hours, version 2:* NOAA's grids sometimes come late or never. The frozen program works from the archive and knows afterwards which ones still come; a live one can't. So the rows at steps with such a grid, and in the 44 minutes after it, stand apart. `late_grids.py` finds them from names and upload times alone. The live program waits at most 6 minutes for a grid, or until the next one of its kind is there.
+  - **At least 99 of 100 equal,** the clean rows of the three days together. For version 1 all rows are clean, also where a radar falls silent.
+  - **At least 95 of 100 strong marks,** over the whole of the three days, late hours included and both ways: each mark has one on the other side within 10 km that begins at most 5 minutes apart.
+  - The late rows are told beside it, with their share and the largest difference. If a replay fails, the reason is looked for and the program repaired; these numbers aren't changed.
 - **If a version isn't ready by then,** its first day is the first 12 UTC at least 24 hours after its registration, at the latest March 1, and its last day is its 150th. Not ready by March 1: it isn't in this proof, and that is said.
 - **Nobody moves the last day,** whatever the weather or the marks do. The program goes on recording until the count. Later days are used only if NOAA's final record has fewer than 300 tornadoes in the 150 days: then days are added in order until there are 300.
 - If NOAA replaces a source on the way, `UNSEEN.md`, "If NOAA changes its files on the way", holds here too.
@@ -49,7 +57,7 @@ One file for each calculation and version, also when there is no storm and when 
 ## 6. What makes a version pass
 All of this, for each version by itself, strong level:
 1. **The four limits of `RULES.md`, with the live marks:** at least 25 of 100 right with the low end at 18 or more; at least 20 of 100 tornadoes and 40 of 100 of EF2 and stronger found; more right marks than ProbTor (both ways) and TVS at the same number of marks, whole range above zero; at least a tenth of its right marks before a warning or without one.
-2. **At least 90 of 100 as many right marks as the frozen program has on the same days from the archives,** outages included. This is the point the live run is for.
+2. **At least 90 of 100 as many right marks as the frozen program has on the same days from the archives,** outages and late grids included, although the archive knows a little more than anybody could live. This is the point the live run is for.
 3. **The book is whole:** no break in the chain, the public checksums fit, and at least 95 of 100 calculations are covered by a stamp within 15 minutes.
 
 **The first point is expected to be met, and proves little by itself:** February to June has many tornadoes, and in stormy times version 1 meets the four limits in about 99 of 100 made-up blocks (`LEDGER.md`). A miss there would be a surprise and is told as one.
@@ -76,4 +84,5 @@ All of this, for each version by itself, strong level:
 Every file, stamp, mark and tornado is published with the result, right or wrong, so that anybody can count again.
 
 ---
-*Changes:* none yet.
+*Changes:*
+- 2026-12-28 23:51 UTC: part 2 says when a replay passes, and part 6 that late grids are no excuse. Asked for by the joining session, before the keeper had seen a replay of the finished program. Known by then: with an unfinished one 97 (path 1's rows) and 89 of 100 (path 2's) were equal on 2023-03-31, a day with many late grids, and 96 to 100 on two others.

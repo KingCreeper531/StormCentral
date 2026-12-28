@@ -19,8 +19,9 @@ Written 2026-12-28 09:22 UTC. Every day from December 24, 2026 on is closed to a
 ## How the marks are collected
 1. **The frozen program runs on the archives, as in the exam.** A file counts only from the time it was uploaded, and that time stands in the archives. So a run on the next day or months later gives the same marks. Checked before: the same 11,912 rows on another machine.
 2. **The keeper runs it now and then** for the days that are complete, two days after their end at the earliest, and pushes one line for each day to `unseen/version-1.csv`: day, SHA-256 of that day's rows, when it was made, and what the archives lacked. **Nothing else is told:** no number of marks, no place, nothing about the weather. The rows stay with the keeper, unread (`unseen.py`). *Allowed by the parent session on December 28, 2026. A weekly timer was meant, but setting one was refused in the keeper's environment (2026-12-28 09:34 UTC). So there is none: the keeper runs it when at work anyway, and a late run gives the same rows. The line says when each was made.* Tried on three open days: 11,924 rows, all the same as the builder's.
-3. **At the end the whole time is run once more** from the archives. Days whose checksum differs are named, and the first run counts. If the keeper's machine is lost, the second run stands in, and the checksums show whether it is the same.
-4. A source that is missing in the archive is missing for the version. Such days are named, none is left out for it.
+3. **Version 2 without hindsight** (written 2026-12-28 23:51 UTC): where a radar grid never came, its rows count from when that could be known live (`late_grids.py`: the next grid of the kind, or 6 minutes). It can only make version 2 later. On block 1 it changed no mark. Both counts are told, and if they differ in a verdict, this one holds.
+4. **At the end the whole time is run once more** from the archives. Days whose checksum differs are named, and the first run counts. If the keeper's machine is lost, the second run stands in, and the checksums show whether it is the same.
+5. A source that is missing in the archive is missing for the version. Such days are named, none is left out for it.
 
 ## If NOAA changes its files on the way
 Written 2026-12-28 10:28 UTC, before the first run on any of these days. Path 2 has built a watch for it (`guard.py` on tornado-early).

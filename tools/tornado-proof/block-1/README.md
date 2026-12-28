@@ -54,6 +54,7 @@ Right means: a tornado within 10 km of the moving mark, from 5 minutes before to
 - **Marks first, tornadoes after:** the SHA-256 of all marks (`marks.json`) was pushed at 20:13 UTC (d4aef42d), and only then was the first tornado read.
 - **Counted twice:** a second script that shares no code with the judge gives the same marks and the same right ones at all four levels. With every tornado moved by one hour, at most 4 marks stay right.
 - **Gaps:** on one day one of version 2's 381 radar grids is missing in the archive, on another NOAA's weather model came up to 6.8 hours late. ProbSevere is there on 168 of the 170 days.
+- **A little hindsight, found afterwards and without effect:** if one of NOAA's grids never came, version 2 knows it from the archive at once; live it would wait up to 6 minutes. That is so in 22 of its 64,940 steps. Counted without it (2026-12-28) not one of its 399 and 562 marks changes.
 - **Who ran it:** a separate part of the same project, not an outside body.
 
 **The list of days, every mark and every tornado are still to be published,** by January 31, 2027 at the latest. Until then the days stay secret, so that a comparison with NOAA's TORP on the same days stays possible if its authors have its output ([`../TORP.md`](../TORP.md)). The checksums above show afterwards that nothing was changed.
