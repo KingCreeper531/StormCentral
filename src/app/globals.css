@@ -185,14 +185,14 @@
   --safe-l: env(safe-area-inset-left, 0px);
 }
 
-@media (width < 48rem) {
+@media (width < 48rem) and (min-height: 26.26rem), (width < 40rem) {
   :root {
     --topbar-h: calc(52px + env(safe-area-inset-top, 0px));
     --tabbar-h: calc(60px + max(4px, env(safe-area-inset-bottom, 0px)));
   }
 }
-/* A phone on its side that is still under 768 px wide. */
-@media (width < 48rem) and (max-height: 420px) {
+/* A narrow phone on its side: from 40rem on it has the wide page. */
+@media (width < 40rem) and (max-height: 420px) {
   :root {
     --topbar-h: calc(48px + env(safe-area-inset-top, 0px));
     --tabbar-h: calc(48px + max(4px, env(safe-area-inset-bottom, 0px)));
@@ -203,7 +203,7 @@
     --place-h: 48px;
   }
 }
-@media (min-width: 48rem) {
+@media (min-width: 48rem), (min-width: 40rem) and (max-height: 26.25rem) {
   :root:has([data-rail]) {
     --rail-w: calc(84px + env(safe-area-inset-left, 0px));
     --safe-l: 0px;
@@ -213,14 +213,26 @@
   }
 }
 /* The rail without its labels: the same heights as the `rail-short` variant. */
-@media (min-width: 48rem) and (max-height: 551px), (min-width: 48rem) and (pointer: coarse) and (max-height: 617px) {
+@media (min-width: 40rem) and (max-height: 26.25rem), (min-width: 48rem) and (max-height: 551px), (min-width: 48rem) and (pointer: coarse) and (max-height: 617px) {
   :root:has([data-rail]) {
     --rail-w: calc(60px + env(safe-area-inset-left, 0px));
   }
 }
-@media (min-width: 48rem) and (max-height: 605px), (min-width: 48rem) and (pointer: coarse) and (max-height: 671px) {
+@media (min-width: 40rem) and (max-height: 26.25rem), (min-width: 48rem) and (max-height: 605px), (min-width: 48rem) and (pointer: coarse) and (max-height: 671px) {
   :root:has([data-rail="6"]) {
     --rail-w: calc(60px + env(safe-area-inset-left, 0px));
+  }
+}
+
+/* The wide page: from 768 px on, and on a phone held sideways from 640 px (hooks/use-media-query: WIDE_PAGE). */
+@custom-variant md {
+  @media (min-width: 48rem), (min-width: 40rem) and (max-height: 26.25rem) {
+    @slot;
+  }
+}
+@custom-variant max-md {
+  @media (width < 48rem) and (min-height: 26.26rem), (width < 40rem) {
+    @slot;
   }
 }
 
@@ -1084,7 +1096,7 @@ html[data-over] .fixed.inset-0:has(> [aria-modal="true"]),
 html[data-over] dialog[open]:not([data-practice], [data-real-warning]) {
   top: var(--over-h, 0px);
 }
-@media (max-width: 47.99rem) {
+@media (width < 48rem) and (min-height: 26.26rem), (width < 40rem) {
   html[data-over] .fixed.inset-0 > [aria-modal="true"] {
     max-height: 100%;
   }

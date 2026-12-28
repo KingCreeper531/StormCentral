@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useState } from "react";
 import { useDrawn } from "@/hooks/use-drawn";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useMediaQuery, WIDE_PAGE } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useOverhead, useStormsSeen } from "@/hooks/use-overhead";
 import { usePart } from "@/hooks/use-part";
@@ -59,7 +59,7 @@ export type StageWidth = StageParts["width"];
 /** From 768 px the opening is a column with something beside it; from 1280 px the whole band under it fits in a row. */
 export function useStageWidth(): StageWidth {
   const wide = useMediaQuery("(min-width: 80rem)");
-  const medium = useMediaQuery("(min-width: 48rem)");
+  const medium = useMediaQuery(WIDE_PAGE);
   return wide ? "wide" : medium ? "medium" : "phone";
 }
 
