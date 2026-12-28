@@ -1,0 +1,36 @@
+
+November 2025: 30 days, 64 places
+  two 0-15 min: 64 (57-70) | wet looks 3769 on 30 days, of all 79
+  two 15-30 min: 56 (50-63) | wet looks 2431 on 29 days, of all 74
+  two 30-45 min: 49 (41-56) | wet looks 791 on 29 days, of all 67
+  two 45-60 min: 43 (36-51) | wet looks 773 on 29 days, of all 62
+  one 0-15 min: 56 (49-62) | wet looks 4935 on 30 days, of all 73
+  one 15-30 min: 50 (44-57) | wet looks 3263 on 30 days, of all 69
+  one 30-45 min: 43 (37-50) | wet looks 1117 on 29 days, of all 62
+  one 45-60 min: 38 (32-46) | wet looks 1134 on 30 days, of all 58
+  two rain 0-15 min: 65 (58-71) | wet looks 3265 on 30 days, of all 80
+  two rain 15-30 min: 56 (49-63) | wet looks 2093 on 29 days, of all 74
+  two rain 30-45 min: 50 (43-58) | wet looks 759 on 29 days, of all 68
+  two rain 45-60 min: 44 (36-52) | wet looks 755 on 27 days, of all 63
+  two snow 0-15 min: 58 (40-71) | wet looks 504 on 10 days, of all 75
+  two snow 15-30 min: 56 (39-67) | wet looks 338 on 9 days, of all 74
+  two snow 30-45 min: 28 (15-46) | wet looks 32 on 7 days, of all 46
+  two snow 45-60 min: 25 (14-47) | wet looks 18 on 8 days, of all 42
+
+February and March 2026: 59 days, 72 places
+  two 0-15 min: 61 (55-67) | wet looks 7197 on 58 days, of all 76
+  two 15-30 min: 56 (49-62) | wet looks 4994 on 58 days, of all 72
+  two 30-45 min: 51 (44-58) | wet looks 1390 on 55 days, of all 67
+  two 45-60 min: 49 (41-57) | wet looks 1361 on 54 days, of all 67
+  one 0-15 min: 54 (48-61) | wet looks 9251 on 59 days, of all 70
+  one 15-30 min: 50 (44-57) | wet looks 6376 on 59 days, of all 68
+  one 30-45 min: 44 (38-51) | wet looks 1824 on 57 days, of all 61
+  one 45-60 min: 42 (35-49) | wet looks 1785 on 56 days, of all 60
+  two rain 0-15 min: 63 (56-69) | wet looks 5130 on 56 days, of all 77
+  two rain 15-30 min: 55 (48-62) | wet looks 3523 on 56 days, of all 72
+  two rain 30-45 min: 52 (44-59) | wet looks 1135 on 50 days, of all 68
+  two rain 45-60 min: 50 (42-58) | wet looks 1171 on 49 days, of all 67
+  two snow 0-15 min: 58 (48-65) | wet looks 2067 on 41 days, of all 73
+  two snow 15-30 min: 59 (49-67) | wet looks 1471 on 40 days, of all 75
+  two snow 30-45 min: 48 (36-59) | wet looks 255 on 30 days, of all 65
+  two snow 45-60 min: 46 (31-59) | wet looks 190 on 25 days, of all 64
