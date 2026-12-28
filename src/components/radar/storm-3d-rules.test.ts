@@ -3,6 +3,7 @@ import { closeStorm3d, showStorm3d, standsAlone, useStorm3d } from "@/store/stor
 import { ARCHIVE_EVENTS } from "@/lib/radar/archive-events";
 import { WARNINGS_SRC } from "../map/layers/warnings-style";
 import { destination, haversineKm } from "@/lib/geo";
+import { MAX_PITCH } from "@/lib/map/style";
 import { AGE_MS, antennaOf, endsBy, inPicture, lineTimes, lowGround, movedSince, nearestScan, newestOf, paleBeside, sameTime, placeAt, shareSeen, tooNear, viewBack, WARNINGS, wider, type Around } from "./storm-3d-rules";
 
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
@@ -60,7 +61,7 @@ it("closing gives the view from before, flat where the map is flat again", () =>
   const before = { center: [-97.72, 35.34], zoom: 7.93, pitch: 40, bearing: 20, padding: { top: 0 } };
   expect(viewBack(before, true)).toEqual(before);
   expect(viewBack({ ...before, pitch: 0, bearing: 0 }, false)).toEqual({ ...before, pitch: 0, bearing: 0 });
-  expect(viewBack({ ...before, pitch: 79 }, true).pitch).toBe(60);
+  expect(viewBack({ ...before, pitch: 79 }, true).pitch).toBe(MAX_PITCH);
 });
 
 it("knows the warnings' source by its name", () => expect(WARNINGS).toBe(WARNINGS_SRC));
