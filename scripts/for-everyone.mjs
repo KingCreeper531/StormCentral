@@ -248,6 +248,10 @@ async function notifications(browser, warned) {
   const notify = page.getByRole("switch", { name: "Notify me" });
   await comes("the switch says what it does", notify);
   await screen("Alerts");
+  // Past the menu without leaving this part of the settings.
+  const address = page.url();
+  await press(page.locator(".skip-link"));
+  check("the way past the menu keeps the open tab", (await page.evaluate(() => document.activeElement?.id)) === "main" && page.url() === address && (await notify.count()) === 1, page.url());
   await press(notify, "Space");
   check("a refusal is told", await until(async () => (await told()).some(([, text]) => /^Notifications are blocked/.test(text))), await told());
   check("and the switch is off again: nobody counts on warnings that never come", (await notify.getAttribute("aria-checked")) === "false");
