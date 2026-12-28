@@ -13,7 +13,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { isAnswered, untilText, warningName, whatToDo } from "@/lib/opening";
 import { hasTrackedTime } from "@/lib/opening-tracks";
-import { agencyOf, creditLine, inEnglish, isFlooding, langOf, wordsOf } from "@/lib/warning-advice";
+import { agencyOf, creditLine, inEnglish, langOf, wordsOf } from "@/lib/warning-advice";
 import { oneStop } from "@/lib/weather/say-time";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -241,6 +241,12 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
               <p id="warning-sheet-sub" className="mt-1 text-[0.84375rem] leading-[1.1875rem] text-ink-2">
                 {sub}
               </p>
+              {/* For whoever reads Spanish on a phone set to English (daily/in-spanish at the end of Daily). */}
+              {t.lang === "en" && (
+                <button type="button" lang="es" onClick={() => useAppStore.setState({ language: "es" })} className="min-h-11 underline">
+                  Ver en español
+                </button>
+              )}
               {(over || gone) && <p className="mt-1 text-[0.84375rem] leading-[1.1875rem] font-semibold">{over ? t("This one has ended.") : t("This one is no longer listed for this place.")}</p>}
             </div>
           </div>
@@ -252,7 +258,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
             aria-labelledby="warning-sheet-title"
             className={cn(BODY_ROOMY, "shrink-0 overscroll-contain px-5")}
           >
-            {view.kind === "do" ? <WhatToDoBody alert={a} model={m} /> : !AlertDetail ? <PlainText alert={a} /> : <AlertDetail key={a.id} alert={a} own flooding={isFlooding(m.opening.alerts)} now={now} tracked={hasTrackedTime(a, m.tracks, m.lead, m.place, now)} timeZone={m.say.timeZone} hideTitle whole className="border-t border-line pt-3 pb-4" />}
+            {view.kind === "do" ? <WhatToDoBody alert={a} model={m} /> : !AlertDetail ? <PlainText alert={a} /> : <AlertDetail key={a.id} alert={a} own now={now} tracked={hasTrackedTime(a, m.tracks, m.lead, m.place, now)} timeZone={m.say.timeZone} hideTitle whole className="border-t border-line pt-3 pb-4" />}
           </div>
           <div className="grid shrink-0 gap-2.5 border-t border-line px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)_+_16px)] md:pb-5">
             {view.kind === "do" ? (

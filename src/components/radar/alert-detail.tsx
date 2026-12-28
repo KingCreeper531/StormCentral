@@ -10,7 +10,7 @@ import { whatOf } from "@/lib/alert-what";
 import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
 import { ownWords } from "@/lib/own-advice";
-import { inEnglish, langOf } from "@/lib/warning-advice";
+import { inEnglish, isFlooding, langOf } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
 import { getJson } from "@/lib/api/http";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -48,6 +48,7 @@ import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
 import { placeName, reportMagnitude, reportTitle } from "@/lib/feeds/report-words";
 import { sourceLabel } from "@/lib/feeds/report-words-more";
+import { useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { usePart } from "@/hooks/use-part";
@@ -171,7 +172,6 @@ export function AlertDetail({
   onClose,
   hideTitle = false,
   whole = false,
-  flooding = false,
   className,
   timeZone,
   reports,
@@ -191,8 +191,6 @@ export function AlertDetail({
   onClose?: () => void;
   hideTitle?: boolean;
   whole?: boolean;
-  /** Water that rises fast is among the place's warnings (lib/warning-advice `isFlooding`). */
-  flooding?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -229,7 +227,9 @@ export function AlertDetail({
   const event = withRiver(alertName(t.lang, a), a, t);
   const flood = floodMeaning(a, now, t);
   // Its own text is English: what to do stands above it in ours.
-  const ours = over || replaced ? "" : ownWords(a, flooding, t);
+  // With a flash flood or a storm surge on for the place too, nobody is sent to a basement.
+  const { here } = useKnownAlerts(useLocalAlerts());
+  const ours = over || replaced ? "" : ownWords(a, isFlooding(here), t);
   // What is happening stands right under the times, in the agency's words, unless the river's own line says it.
   const happening = useMemo(() => whatOf(text, a.event, a.source, a.tags), [text, a.event, a.source, a.tags]);
   const what = !flood && !over && !replaced ? happening : null;
@@ -331,7 +331,7 @@ export function AlertDetail({
 
       {hasFacts && (
         <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">
-          {a.hazards.maxHail && <Fact label={t("Max hail")}>{fmt.precip(Number(a.hazards.maxHail) * 25.4)}</Fact>}
+          {a.hazards.maxHail && <Fact label={t("Max hail")}>{t("{size}", { size: fmt.precip(Number(a.hazards.maxHail) * 25.4) })}</Fact>}
           {a.hazards.maxWind && <Fact label={t("Max wind")}>{gust ? fmt.wind(gust) : a.hazards.maxWind}</Fact>}
           {a.hazards.tornado && (
             <Fact label={t("Tornado")}>{sentence(t(a.hazards.tornado.toLowerCase()))}</Fact>
