@@ -7,7 +7,7 @@ import { DAMS_FILE } from "./dams-file";
 
 const said = (text: string) => damTalk(`Flash Flood Warning\n\n${text}\n\nTurn around, don't drown when encountering flooded roads.`)?.sentence ?? null;
 
-describe("whether a warning speaks of a dam or levee in trouble (the weather service's own texts, 2015 to 2026)", () => {
+describe("whether a warning speaks of a dam or levee in trouble (most of these are the weather service's own texts, 2015 to 2026)", () => {
   it.each([
     "* At 1032 PM EDT, failure of Edenville dam is ongoing with\nuncontrolled flow.",
     "* At 419 PM PST, Dam operators reported A hazardous situation is\ndeveloping with the Oroville Dam auxiliary spillway.",
@@ -27,6 +27,24 @@ describe("whether a warning speaks of a dam or levee in trouble (the weather ser
     "The dam could give way at any time.",
     "The gates of the dam were opened.",
     "La represa de Guajataca esta fallando.",
+    "La represa falló.",
+    "La represa ha fallado.",
+    "El dique se rompió.",
+    "El dique se ha roto.",
+    "Spotters reported back levee over-topping on the eastbank of Plaquemines Parish.",
+    "Levees could breech.",
+    "Edenville Dam is no longer holding.",
+    "The failure is no longer a threat only to Edenville Dam; Sanford Dam is failing too.",
+    "Edenville Dam failed, and there is no indication that Sanford Dam can hold.",
+    "The dam is leaking.",
+    "A sinkhole opened at the dam.",
+    "The dam is cracking and unstable.",
+    "The levee has been undermined.",
+    "The dam has a hole in it.",
+    "The dam is in imminent danger.",
+    "The dam cannot hold.",
+    "The levee will not hold much longer.",
+    "Water is topping the dam.",
   ])("yes: %s", (text) => expect(said(text)).not.toBeNull());
   it.each([
     "For the Connecticut River...including Montague, Northampton, Holyoke Dam, Holyoke, Springfield, Thompsonville, Hartford...",
@@ -42,10 +60,23 @@ describe("whether a warning speaks of a dam or levee in trouble (the weather ser
     "A beaver dam broke along the creek.",
     "An ice dam gave way on the river.",
     "Flash flooding is ongoing. Be aware of road failures.",
+    "The dam is no longer in danger of failing.",
+    "The dam is not in imminent danger.",
+    "Water releases from Edenville Dam have stopped.",
+    "The threat of dam failure has ended.",
+    "The dam failure warning has been cancelled.",
+    "Normal releases from the dam continue.",
+    "A power failure was reported near Edenville Dam.",
+    "Hoover Dam Road is flooded and has washed out.",
+    "La represa no está fallando.",
+    "This is not related to the possible overtopping of the Hesperia Dam.",
+    "This is a drill. Edenville Dam has failed.",
   ])("no: %s", (text) => expect(said(text)).toBeNull());
   it("quotes the sentence that says it, without the weather service's headings", () => {
     expect(said("* Flash Flood Warning for...\nA Dam Break on the Pigeon River below Walters Dam in...\nWestern Cocke County in east Tennessee...")).toBe("A Dam Break on the Pigeon River below Walters Dam.");
     expect(said("...FLOOD WARNING FOR THE FAILURE OF HILLIARDS POND DAM...\n\n* WHAT...Flooding caused by a dam or levee failure is occurring.")).toBe("Flooding caused by a dam or levee failure is occurring.");
+    // Its heading speaks of the dam, and only places follow.
+    expect(said("FLOODING BELOW A FAILING DAM IN...EAST CENTRAL NICHOLAS COUNTY IN SOUTHEASTERN WEST VIRGINIA.")).toMatch(/FAILING DAM/);
     expect(said(`The dam is failing ${"and more ".repeat(60)}`)!.length).toBeLessThan(270);
   });
 });

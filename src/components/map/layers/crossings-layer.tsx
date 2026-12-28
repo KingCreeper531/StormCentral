@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { BESIDE, CROSSINGS_ZOOM, crossingsIn, crossingWords, inFloods, OFTEN, OFTEN_OR_NOT, touches } from "@/lib/water-marks/crossings";
-import { setCrossingsShown } from "@/lib/water-marks/shown";
+import { crossingsState, setCrossingsShown } from "@/lib/water-marks/shown";
 import { useViewFrom, useWaterList, useWaterMarks } from "./use-water-marks";
 import { WaterCard } from "./water-card";
 
@@ -20,7 +20,7 @@ export function CrossingsLayer({ floods }: { floods: readonly WeatherAlert[] }) 
   const load = useMemo(() => (view && wanted ? () => crossingsIn(view) : null), [view, wanted]);
   const { list, failed } = useWaterList(load);
   const shown = useMemo(() => (list && view ? inFloods(list, here, view, view.pixel * MARK_PX) : []), [list, view, here]);
-  const state = shown.length ? "some" : failed ? "failed" : "none";
+  const state = crossingsState(wanted, failed);
   useEffect(() => {
     setCrossingsShown(state);
     return () => setCrossingsShown("none");

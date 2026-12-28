@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { GLYPHS } from "@/lib/map-glyphs";
 import { SIGN_BLUE } from "../map/layers/water-sign";
 
-/** Said without a tap as soon as one road is marked: the ones without a mark would look safe. `variant` as in map-notes. */
+/** Said without a tap wherever roads would be marked, also when none is: the ones without a mark would look safe. `variant` as in map-notes. */
 export function RoadsNote({ variant = "card" }: { variant?: "card" | "line" | "key" }) {
   const t = useT();
   const shown = useSyncExternalStore(onCrossingsShown, crossingsShown, () => "none");

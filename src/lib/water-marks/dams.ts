@@ -3,6 +3,7 @@ import { type BBox, distanceToGeometryKm, haversineKm } from "../geo";
 import type { Translator } from "../i18n/core";
 import { inBox } from "./crossings";
 import { DAMS_FILE } from "./dams-file";
+import { isTest } from "../opening";
 import { listOnce } from "./list";
 
 /** A dam whose failure would likely cost lives (scripts/make-dams.py). That says nothing about how the dam is. */
@@ -24,15 +25,23 @@ type Row = [lon: number, lat: number, name: string, river: string, also?: string
 export const loadDams = listOnce<Row, Dam>(DAMS_FILE, ([lon, lat, name, river, also]) => ({ lon, lat, name, also: also?.split("; ") ?? [], river: river.replace("~", ""), near: river.startsWith("~") }));
 
 const DAM = /\b(dams?|levees?|represas?|presas?|diques?)\b/i;
-/** Dams nobody built. */
-const NOT_BUILT = /\b(beaver|debris|ice|log|logs)([ -]jam)?[ -]dams?\b/gi;
+/** Dams nobody built, roads named after one, and failures of something else. */
+const NOT_THESE = /\b(beaver|debris|ice|log|logs)([ -]jam)?[ -]dams?\b|\bdams? (road|rd|street|avenue|ave|lane|drive)\b|\b(power|road) failures?\b|\bnormal releases?\b/gi;
+/** Spanish without its accents (`bare`). */
 const TROUBLE =
-  /\b(fail(s|ed|ure|ures|ing)?|breach(e[sd]|ing)?|releas(e[sd]?|ing)|overtop(s|ped|ping)?|spillways?|collaps(e[sd]?|ing)|compromised|seepage|erod(e[sd]?|ing)|burst|break(s|ing)?|broken?|weaken(s|ed|ing)?|discharg(e[sd]?|ing)|in danger|high flows?|coming out of|emergency for .{0,80}(below|downstream of)|(flow(s|ed|ing)?|pour(s|ed|ing)?|spill(s|ed|ing)?|going|water) over|g(i|a)v(e|es|en|ing) way|wash(ed|ing)? out|gates? (at|of|on) .{0,40}(open(ed|ing)?|release)|gates? (is|are|was|were|have|has)( been| being)? open(ed)?|fall(a|ar|ando|ó|o)|romp(e|er|iendo|ió)|colaps(a|ar|ando|ó|o)|desbord(a|ar|ando|ó|e)|descargas?|compuertas? .{0,40}abiert(a|o)s?|abiert(a|o)s? .{0,20}compuertas?)\b/i;
+  /\b(fail(s|ed|ure|ures|ing)?|(breach|breech)(e[sd]|ing)?|releas(e[sd]?|ing)|over[- ]?top(s|ped|ping)?|topp(ed|ing)|spillways?|collaps(e[sd]?|ing)|compromised|seepage|leak(s|ed|ing|age)?|sink ?holes?|crack(s|ed|ing)?|unstable|undermin(e[sd]?|ing)|hole in|(can|could|will|may|might)( ?not|n't) hold|no longer (holding|intact|stable|safe)|erod(e[sd]?|ing)|burst|break(s|ing)?|broken?|weaken(s|ed|ing)?|discharg(e[sd]?|ing)|in (imminent |immediate |serious |grave )?danger|high flows?|coming out of|emergency for .{0,80}(below|downstream of)|(flow(s|ed|ing)?|pour(s|ed|ing)?|spill(s|ed|ing)?|going|water) over|g(i|a)v(e|es|en|ing) way|wash(ed|ing)? out|gates? (at|of|on) .{0,40}(open(ed|ing)?|release)|gates? (is|are|was|were|have|has)( been| being)? open(ed)?|fall(a|ar|ado|ando|o)|romp(e|er|iendo|io)|roto|rota|colaps(a|ar|ado|ando|o)|desbord(a|ar|ado|ando|o|e)|descargas?|compuertas? .{0,40}abiert(a|o)s?|abiert(a|o)s? .{0,20}compuertas?)\b/i;
 /** A sentence after one with a dam in it, about the same: "Emergency declared at Lake Wilson Dam. Failure is imminent." */
 const GOES_ON = /^(a |the |this |its? )?(potential |possible |imminent )?(failure|breach|collapse|structure|embankment|gates|(is|has|could|may|will|was) )/i;
-/** All-clears, and what is only supposed. */
+/** All-clears, and what is only supposed. "No longer" alone isn't one: "is no longer holding". */
 const ALL_CLEAR =
-  /\bno longer\b|\bnot? (an? )?(immediate |imminent |current |known )*(threat|danger|risk|concern|sign|indication|report)|\b(is|are|was|were|has|have|will|does|did)(n't| not)( been| be)?( currently)? (in danger|expected|fail|failed|failing|breach|breached|threatened|a threat)|\b(remains?|reported as|is|are) (intact|stable|safe)\b|\b(false|unfounded)\b|\bhappened to be\b|\bif (the|this) .{0,40}\b(were|was) to\b/i;
+  /\bno longer (expected|likely|anticipated|imminent|threatened|(a|an|in|at)( \w+)? (threat|danger|risk|concern)|in danger|at risk|failing|releasing|leaking|flowing|spilling|over-?topping)\b|\bnot? (an? )?(immediate |imminent |current |known )*(threat|danger|risk|concern|sign|indication|report)|\b(is|are|was|were|has|have|will|does|did)(n't| not)( been| be)?( currently)? (in (imminent |immediate )?danger|expected|related|fail|failed|failing|breach|breached|threatened|a threat)|\b(remains?|reported as|is|are) (intact|stable|safe)\b|\bhappened to be\b|\bif (the|this) .{0,40}\b(were|was) to\b|\b(releases?|threat|risk|danger|warning)( \w+){0,6} (has|have) (now )?(stopped|ended|ceased|passed|been (cancell?ed|lifted))\b|\bno (esta|estan|ha|han)( \w+)? (fall|romp|roto|colaps|desbord)|\bno hay (peligro|riesgo|amenaza|indicios)\b/i;
+/** Said to be happening, whatever else the same words deny: "is failing, and is no longer a threat to... only". */
+const CERTAIN = /\b((has|have) failed|(is|are) failing|(failure|breach|collapse) is imminent)\b/i;
+/** Not trouble at all, however it goes on. */
+const UNTRUE = /\b(false|unfounded)\b/i;
+/** What is said of one dam doesn't clear the other: "...only to Edenville Dam; Sanford Dam is failing too." */
+const troubled = (words: string) => !UNTRUE.test(words) && words.split(/;|, and /).some((part) => TROUBLE.test(part) && (CERTAIN.test(part) || !ALL_CLEAR.test(part)));
+const bare = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'");
 /** Lines that stand under every warning of an office. */
 const STANDING = /for more information|people are encouraged to|encouraged to visit|https?:|www\./i;
 /** What a gauge's text says of a level of water, whatever is happening now. */
@@ -53,15 +62,16 @@ const HEADING = /^\W*(flash )?flood warning for\.\.\.\s*/i;
  * its alerts come without that tag, so it's read from the words. One line too many costs less than one too few.
  */
 export function damTalk(text: string): DamTalk | null {
+  if (isTest({ event: "", headline: "", description: text })) return null;
   const found: string[] = [];
   for (const paragraph of text.split(/\n\s*\n|\n(?=\s*[*-] )|\n(?=[A-Z ]{4,30}\.\.\.)/)) {
     const line = paragraph.replace(/\s+/g, " ").trim();
     if (AT_A_LEVEL.test(line)) continue;
     let dam = false;
     for (const s of line.split(/(?<=[^.][.!?])\s+(?=[A-Z*¡"])/)) {
-      const words = s.replace(NOT_BUILT, " ");
+      const words = bare(s).replace(NOT_THESE, " ");
       const here = DAM.test(words);
-      if ((here || (dam && GOES_ON.test(words))) && TROUBLE.test(words) && !ALL_CLEAR.test(words) && !STANDING.test(words)) found.push(s);
+      if ((here || (dam && GOES_ON.test(words))) && troubled(words) && !STANDING.test(words)) found.push(s);
       dam = here;
     }
   }
@@ -69,12 +79,14 @@ export function damTalk(text: string): DamTalk | null {
   // The headline runs in capitals; a sentence of the text says the same and more.
   const full = found.filter((s) => /[a-z]{3}/.test(s) && s.split(" ").length > 5);
   const best = full.find((s) => /^\W*At \d/.test(s)) ?? full.find((s) => !HEADING.test(s)) ?? full[0] ?? found[0]!;
-  const sentence = best
+  const plainly = best
     .replace(/^[*\-\s.]+/, "")
     .replace(HEADING, "")
     .replace(/ in\.\.\. .*$/, "")
-    .replace(/^[A-Z][A-Z /]+\.\.\.\s*/, "")
     .replace(/^[\s.]+|[\s.]+$/g, "");
+  // "HAZARD...", but not where the heading is what speaks of the dam and only places follow.
+  const short = plainly.replace(/^[A-Z][A-Z /]+\.{3,}\s*/, "");
+  const sentence = TROUBLE.test(bare(short)) ? short : plainly;
   return { sentence: sentence.length > LONGEST ? `${sentence.slice(0, LONGEST).replace(/\s+\S*$/, "")}…` : `${sentence}.`, about: found.join("\n") };
 }
 
