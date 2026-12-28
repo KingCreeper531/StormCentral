@@ -5,12 +5,8 @@
  * IEM reports as available rather than by a hard-coded list.
  */
 
+import { CLASSIC_REFLECTIVITY, type LegendStop } from "./reflectivity";
 import { FAMILY_ORDER, TILTS, type ProductFamily, type TiltPrefix } from "../setting-values";
-
-export interface LegendStop {
-  value: number;
-  color: string;
-}
 
 export interface FamilyDef {
   id: ProductFamily;
@@ -24,6 +20,7 @@ export interface FamilyDef {
   crisp: boolean;
 }
 
+export type { LegendStop };
 export { FAMILY_ORDER, TILTS, type ProductFamily, type TiltPrefix };
 
 export const FAMILIES: Record<ProductFamily, FamilyDef> = {
@@ -34,23 +31,7 @@ export const FAMILIES: Record<ProductFamily, FamilyDef> = {
     unit: "dBZ",
     letters: ["B", "Q", "R"],
     crisp: false,
-    legend: [
-      { value: 5, color: "#04e9e7" },
-      { value: 10, color: "#019ff4" },
-      { value: 15, color: "#0300f4" },
-      { value: 20, color: "#02fd02" },
-      { value: 25, color: "#01c501" },
-      { value: 30, color: "#008e00" },
-      { value: 35, color: "#fdf802" },
-      { value: 40, color: "#e5bc00" },
-      { value: 45, color: "#fd9500" },
-      { value: 50, color: "#fd0000" },
-      { value: 55, color: "#d40000" },
-      { value: 60, color: "#bc0000" },
-      { value: 65, color: "#f800fd" },
-      { value: 70, color: "#9854c6" },
-      { value: 75, color: "#fdfdfd" },
-    ],
+    legend: CLASSIC_REFLECTIVITY,
   },
   velocity: {
     id: "velocity",

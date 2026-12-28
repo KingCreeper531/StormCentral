@@ -9,7 +9,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { alertCategory, isOrder, isUnknownDanger, officialOrder } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { distanceToEdgeKm, geometryContains, type PolygonalGeometry } from "../geo";
-import { dangerRank, isStormWatch } from "../warning-advice";
+import { dangerRank, isStormWatch } from "../warning-kind";
 import { around, degreesOf, outlineOf, reader, readShapes, type Shapes } from "./format";
 import { packZonesOf, partsOf, together } from "./parts";
 import { painted, type Painter } from "./painter";
@@ -67,7 +67,8 @@ function placeOf({ event }: WeatherAlert): number {
  * thunderstorms, which stands above most warnings in every list.
  */
 function seriousness(a: WeatherAlert): number {
-  const order = isOrder(a.event) || isUnknownDanger(a.event) || a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS");
+  // No order, but nobody can call for help: known under any weather, without an order's bold line.
+  const order = isOrder(a.event) || a.event === "911 Telephone Outage" || isUnknownDanger(a.event) || a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS");
   const warning = (a.category ?? alertCategory(a.event)) === "warning" || a.event.endsWith("Warning") || isStormWatch(a);
   return (order ? 4_000 : warning ? 2_000 : 0) + dangerRank(a) - placeOf(a) / 1_000;
 }

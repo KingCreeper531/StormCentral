@@ -1,14 +1,7 @@
 import type { Feature } from "geojson";
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
-import {
-  CATEGORY_COLORS,
-  HAZARD_COLORS,
-  UNKNOWN_CATEGORY_COLOR,
-  type AdvisoryHazard,
-  type AirportRow,
-  type AviationAdvisory,
-  type FlightCategory,
-} from "@/lib/aviation";
+import type { AdvisoryHazard, AirportRow, AviationAdvisory, FlightCategory } from "@/lib/aviation";
+import { CATEGORY_COLORS, HAZARD_COLORS, UNKNOWN_CATEGORY_COLOR } from "@/lib/aviation/colors";
 
 /** Map sources: the airports, the open one on its own, the advisories and the open one's outline. */
 export const AIRPORTS_SRC = "aviation-airports";

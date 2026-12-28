@@ -15,7 +15,7 @@
  */
 import { alertCategory, idOf, isWanted, warningNotification } from "../alerting/engine";
 import { clockBy, clockOf, hashId } from "../alerting/format";
-import { endOf, eventOf, isOver, LEVELS, newsFor, remember, type Spots, type Told } from "../alerting/told";
+import { dangerLevel, endOf, eventOf, isOver, LEVELS, newsFor, remember, type Spots, type Told } from "../alerting/told";
 import { forget } from "../alerting/told-more";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
 import { spotFor, takeOverTold, watchedPlaces } from "../alerting/watch";
@@ -23,6 +23,8 @@ import { readAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
 import { alertName } from "../i18n/alert-name";
+import { isMilder } from "../alerting/said";
+import { hasRisen, noteSurge } from "../alerting/surge-again";
 import { floodRang, isQuietFlood, noteRang } from "../alerting/quiet-floods";
 import { covers, kmToEdge, LATE_MS, readPush, type PushMessage } from "./message";
 import type { Heard, PushConfig, Store } from "./store";
@@ -138,6 +140,24 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
     return { title, body, silent, stay: true, data: { tag: tagFor(event, level, spot), at: m.at, ends: endOf(a, now), place }, instead: [...before, nearTag(event)] };
   };
 
+  const showing = await io.showing().catch(() => []);
+  /**
+   * The others that are still there, where they'd say something else by now: of a tornado and a flash flood warning each
+   * names the other, and says what goes for both only while both are on. No message comes when one of them runs out.
+   */
+  const also = t("{event} also in effect.", { event: "\0" }).split("\0").find((s) => s.length > 1)!;
+  const others = (told: readonly Note[]): Note[] =>
+    places.flatMap((place) =>
+      Object.entries(heard).flatMap(([k, h]) => {
+        const event = k.slice(0, -place.id.length - 1);
+        if (!k.endsWith(`@${place.id}`) || isOver(h.alert, now)) return [];
+        const again = note(event, h.alert, place, levelAt(event, place), true);
+        const shown = !told.some((n) => n.data.tag === again.data.tag) && showing.find((x) => x.tag === again.data.tag);
+        // Only for that: what the page has said since may be newer than what was sent here.
+        return shown && (shown.body.includes(also) || again.body.includes(also)) && shown.body !== again.body ? [again] : [];
+      }),
+    );
+
   const zones = m.rings ? {} : await zonesFor(places, io.store, now).catch((): Record<string, string[]> => ({}));
   /** Where it is for a place here, and as the newest message about that has it: this one may have been overtaken on its way. */
   const here: { place: SavedPlace; a: WeatherAlert }[] = [];
@@ -154,10 +174,13 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   if (!here.length) {
     // Nothing new for them. It isn't said that it's over there, or has left: that would take more than this to be sure.
     const on = before.filter((x) => !isOver(x.a, now));
-    if (on.length) return on.map((x) => note(m.event, x.a, x.place, levelAt(m.event, x.place), true));
+    if (on.length) {
+      const kept = on.map((x) => note(m.event, x.a, x.place, levelAt(m.event, x.place), true));
+      return [...others(kept), ...kept];
+    }
     const first = !heard[nearKey(m.event)];
     heard[nearKey(m.event)] = { alert: m.alert, ends: endOf(m.alert, now) };
-    return [closeBy(m, places, cfg, t, first)];
+    return [...others([]), closeBy(m, places, cfg, t, first)];
   }
 
   const names = here.map((x) => x.place.name).join("; ");
@@ -178,36 +201,27 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
     return past(t("It was in effect until {time}. Open Storm Central to see what is on now.", { time }).replace("..", "."));
   }
 
-  const showing = await io.showing().catch(() => []);
   const loud: Note[] = [];
   const quiet: Note[] = [];
   /** Once the list didn't come it isn't asked for again: a warning can't wait. */
   let asks = true;
   for (const { place, a } of on) {
     heard[key(place)] = { alert: a, ends: endOf(a, now) };
-    const news = isWanted(a, cfg.settings) ? newsFor(told, [a], place.id, now)[0] : undefined;
+    const news = isWanted(a, cfg.settings) ? newsFor(told, [a], place.id, now, dangerLevel, hasRisen)[0] : undefined;
     if (news) {
       // By our server's name for it: a warning without a number goes on under the id of its first message.
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
       // Without a sound only by the list: a browser isn't told of every end, and another flood warning may be over by now.
       const listed = asks && a.event === "Flood Warning" && floodRang(told, place.id, now) ? ((await io.alertsAt(place, now).catch(() => null)) ?? (asks = false, null)) : null;
-      const quietly = isQuietFlood({ ...news, event: m.event }, !!m.rings, listed, told, now);
-      if (!quietly) for (const name of [m.event, news.event]) noteRang(told, { ...news, event: name }, now);
+      const quietly = isQuietFlood({ ...news, event: m.event }, !!m.rings, listed, told, now) || isMilder(a, told.ends, place.id);
+      if (!quietly) for (const name of [m.event, news.event]) for (const rings of [noteRang, noteSurge]) rings(told, { ...news, event: name }, now);
       (quietly ? quiet : loud).push(note(m.event, a, place, news.level, quietly));
       spots[key(place)] = spotFor(spots, m.event, place, places);
     } else quiet.push(note(m.event, a, place, levelAt(m.event, place), true));
-    // The other one of a tornado and a flash flood warning says so too, if it's still there.
-    for (const [k, h] of Object.entries(heard)) {
-      const other = k.slice(0, -place.id.length - 1);
-      if (other === m.event || !k.endsWith(`@${place.id}`) || isOver(h.alert, now)) continue;
-      const again = note(other, h.alert, place, levelAt(other, place), true);
-      const shown = showing.find((x) => x.tag === again.data.tag);
-      if (shown && (shown.title !== again.title || shown.body !== again.body)) quiet.push(again);
-    }
   }
   // One sound for one warning, however many places it's for. The last one shown is on top.
   loud.slice(1).forEach((n) => (n.silent = true));
-  return [...quiet, ...loud.reverse()];
+  return [...others([...quiet, ...loud]), ...quiet, ...loud.reverse()];
 }
 
 /**

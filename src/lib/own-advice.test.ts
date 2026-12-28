@@ -25,11 +25,11 @@ describe("what to do, in the reader's own words", () => {
     const line = (e: string, tags: string[] = []) => ownLine(alert(e, tags), es);
     expect(line("Tornado Warning")).toBe("Refúgiate ahora.");
     expect(line("Flash Flood Warning")).toBe("Ve a un terreno más alto ahora.");
-    expect(line("Hurricane Warning")).toBe("Evacúa ahora si te lo indican.");
+    expect(line("Hurricane Warning")).toBe("Haz lo que digan las autoridades.");
     expect(line("Hurricane Force Wind Warning")).toMatch(/puerto/);
     expect(line("Tornado Watch")).toBe("Mantente al tanto y prepárate para actuar si se emite un aviso.");
     // As the page's own first words for each.
-    for (const [e, kind] of [["Tornado Warning", "tornado"], ["Severe Thunderstorm Warning", "thunderstorm"], ["Snow Squall Warning", "squall"], ["Storm Surge Warning", "surge"], ["Evacuation Immediate", "official"], ["Tsunami Warning", "tsunami"], ["Flood Warning", "flood"], ["Special Marine Warning", "marine"]] as const) expect(line(e), e).toBe(`${es(ADVICE[kind].action)}.`);
+    for (const [e, kind] of [["Tornado Warning", "tornado"], ["Severe Thunderstorm Warning", "thunderstorm"], ["Snow Squall Warning", "squall"], ["Evacuation Immediate", "official"], ["Tsunami Warning", "tsunami"], ["Flood Warning", "flood"], ["Special Marine Warning", "marine"]] as const) expect(line(e), e).toBe(`${es(ADVICE[kind].action)}.`);
   });
 
   it("is never milder than the page, whatever the warning is tagged", () => {

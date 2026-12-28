@@ -4,13 +4,13 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
-import { waterAlertsUrl, waterTempsQuery } from "@/hooks/later-queries";
+import { waterAlertsUrl, waterTempsQuery } from "@/hooks/water-queries";
 import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/measured-from";
 import { knownAt, newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
 import type { WaterAlertsResponse } from "@/lib/feeds/water-alerts";
-import { fetchAirQuality, type Forecast } from "@/lib/api/open-meteo";
+import type { Forecast } from "@/lib/api/open-meteo";
 import { fetchNowcast } from "@/lib/api/open-meteo-more";
 import type { AlertsResponse } from "@/lib/api/types";
 import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO, type WidgetSnapshot } from "@/lib/alerting/engine";
@@ -18,6 +18,7 @@ import { waterHere } from "@/lib/water-here";
 import { placeAlerts } from "@/lib/alerting/canada-check";
 import { saysAll } from "@/lib/alerting/known-list";
 import { warnedByCanada } from "@/lib/canada";
+import { held } from "@/lib/until-there";
 import { canadaLangOf } from "@/lib/canada-details";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
@@ -39,11 +40,14 @@ import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import { widgetNote } from "@/lib/widget-note";
-import { loadForecast } from "@/lib/forecast-load";
+import { forecastCode } from "@/lib/forecast-code";
 import { forecastSource } from "@/lib/forecast-sources";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type AppLocation } from "@/store/app-store";
+
+/** Where the coasts are: 8 KB that only a good hour for fishing or flying asks for. */
+const seaGrid = held(() => import("@/lib/sea-near"));
 
 const WARNING_EVERY_MS = 2 * 60_000;
 const RULES_EVERY_MS = 30 * 60_000;
@@ -169,9 +173,11 @@ export const pageIO: EngineIO = {
   fetchAlerts: async (lat, lon) => (await askWarned(lat, lon)).alerts,
   fetchWarned: askWarned,
   fetchAtSea: (lat, lon) => getJson<WaterAlertsResponse>(waterAlertsUrl({ lat, lon }), { timeoutMs: 25_000 }),
+  nearSea: async (p) => (await seaGrid()).seaNear(p),
   // As the page loads it, so a briefing says the same high as the page.
-  fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
-  fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
+  // With the page's own code for it: in this file it came over the line a second time.
+  fetchForecast: async (lat, lon) => withDaysNow(await (await forecastCode()).loadForecast(lat, lon, "auto", "")),
+  fetchAir: async (lat, lon) => (await forecastCode()).fetchAirQuality(lat, lon),
   kvGet: (key) => {
     try {
       return localStorage.getItem(KV_PREFIX + key);

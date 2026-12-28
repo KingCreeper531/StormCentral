@@ -70,8 +70,8 @@ describe("with a flash flood warning or emergency on, no advice of ours sends an
       // Alone it's the weather service's advice as it is.
       expect(steps([])).not.toMatch(/stays dry|siga seco/);
     }
-    // Its own advice stays: to leave.
-    expect(whatToDo(surge, [alert("Tornado Warning", [], 120)], say).title).toBe(say.t("Leave now if you are told to"));
+    // Its own advice stays, by its bulletin: here without its text.
+    expect(whatToDo(surge, [alert("Tornado Warning", [], 120)], say).title).toBe(say.t("Do what officials tell you"));
   });
 
   it("still says basement when there's no flood", () => {

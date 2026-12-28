@@ -49,8 +49,8 @@ import { AlsoHere } from "./also-here";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
-import { placeName, reportMagnitude, reportTitle } from "@/lib/feeds/report-words";
-import { sourceLabel } from "@/lib/feeds/report-words-more";
+import { reportMagnitude, reportTitle } from "@/lib/feeds/report-words";
+import { placeName, sourceLabel } from "@/lib/feeds/report-words-more";
 import { useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
@@ -304,9 +304,6 @@ export function AlertDetail({
         </div>
       )}
 
-      {/* Under what to do, which nothing pushes down. */}
-      {!whole && <AlsoHere alert={a} now={now} timeZone={timeZone} />}
-
       {what && (
         <div className="mt-2">
           {language}
@@ -315,6 +312,9 @@ export function AlertDetail({
           </p>
         </div>
       )}
+
+      {/* Under what to do and what's coming, which nothing pushes down. */}
+      {!whole && <AlsoHere alert={a} now={now} timeZone={timeZone} />}
 
       {gauge && (
         <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">

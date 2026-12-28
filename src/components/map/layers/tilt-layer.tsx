@@ -11,6 +11,7 @@ import { untilThere } from "@/lib/until-there";
 import { useStorm3d } from "@/store/storm-3d-store";
 import { later } from "../../ui/later";
 import { mapAlive, useMapContext } from "../map-view";
+import { tapsInLowView } from "./low-view";
 
 const HorizonLayer = later(untilThere(() => import("./horizon-layer").then((m) => m.HorizonLayer)));
 
@@ -73,6 +74,7 @@ export function TiltLayer({ style, horizon }: { style: MapStyle; horizon: boolea
     if (!far) return void (!useStorm3d.getState().cell && map.getMaxPitch() === HORIZON_PITCH && map.setMaxPitch(MAX_PITCH));
     map.setMaxPitch(HORIZON_PITCH);
     map.setTransformCameraUpdate(({ zoom, pitch }) => (pitch > maxPitchAt(zoom) ? { pitch: maxPitchAt(zoom) } : {}));
+    tapsInLowView(map);
     const allTiles = fewerFarTiles(map);
     return () => {
       if (!mapAlive(map)) return;

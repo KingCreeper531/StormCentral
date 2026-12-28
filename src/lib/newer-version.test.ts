@@ -286,6 +286,45 @@ describe("a page that was left open", () => {
       expect(loads).toHaveLength(1);
     });
 
+    it("stays under what only the page's own bar knows of, and while that can't be sure", async () => {
+      status = 404;
+      await (await opened())(missing);
+      const { page: known } = await import("./old-page");
+      warnings = [];
+      for (const warned of [true, "unsure"] as const) {
+        known.warned = warned;
+        await wait(600);
+        expect(loads, String(warned)).toEqual([]);
+      }
+      known.warned = false;
+      await wait(420);
+      expect(loads).toHaveLength(1);
+    });
+
+    it("stays while the weather service's own list is down: what the page knows from before would be gone", async () => {
+      status = 404;
+      await (await opened())(missing);
+      const partly = async (s: number) => {
+        for (let i = 0; i < s; i += 30) {
+          client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [{ id: "b", event: "Blizzard Warning", tags: [], ends: new Date(Date.now() + 600 * MIN).toISOString() } as unknown as WeatherAlert], updated: "", partial: true });
+          await vi.advanceTimersByTimeAsync(30_000);
+        }
+      };
+      await partly(900);
+      expect(loads).toEqual([]);
+      warnings = [];
+      await wait(420);
+      expect(loads).toHaveLength(1);
+    });
+
+    it("stays under an order to leave or to stay inside", async () => {
+      status = 404;
+      await (await opened())(missing);
+      warnings = [{ id: "o", event: "Civil Emergency Message", tags: [], ends: new Date(Date.now() + 600 * MIN).toISOString() }];
+      await wait(600);
+      expect(loads).toEqual([]);
+    });
+
     it("asks our server less and less often while it can't", async () => {
       status = 404;
       await (await opened())(missing);

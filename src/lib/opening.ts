@@ -267,7 +267,7 @@ export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { 
   const { t } = say;
   const name = warningName(a, t);
   const until = untilText(a, say);
-  const instruction = shortInstruction(a, t);
+  const instruction = shortInstruction(a, t, alerts);
   const both = bothAdvice(a, alerts, t);
   return {
     alert: a,
@@ -275,7 +275,7 @@ export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { 
     name,
     until,
     untilBelow: name.length + 1 + (until?.length ?? 0) > ONE_LINE,
-    action: actionFor(a, t),
+    action: actionFor(a, t, alerts),
     coverage: coverageOf(a, place, applies),
     inside: insideLine(a, place, t, applies),
     both: both && { text: both.text, short: both.short },
@@ -315,11 +315,11 @@ export function whatToDo(a: WeatherAlert, others: readonly WeatherAlert[], say: 
   const { t } = say;
   const alerts = [a, ...others.filter((o) => o.id !== a.id)].sort(byUrgency);
   const both = bothAdvice(a, alerts, t);
-  const steps = both ? BOTH_ADVICE.steps.map((s) => ({ title: t(s.title), text: t(s.text), credit: null })) : stepsFor(a, t, isFlooding(alerts));
+  const steps = both ? BOTH_ADVICE.steps.map((s) => ({ title: t(s.title), text: t(s.text), credit: null })) : stepsFor(a, t, isFlooding(alerts), alerts);
   const words = (x: WeatherAlert) => officialText(x.instruction).map((p) => p.join(" "));
   return {
     alert: a,
-    title: actionFor(a, t),
+    title: actionFor(a, t, alerts),
     both: both && {
       line: oneStop(t("Also in effect: {name}.", { name: [warningName(both.other, t), untilText(both.other, say)].filter(Boolean).join(" ") })),
       texts: [a, both.other].map((x) => ({ name: warningName(x, t), agency: agencyOf(x, t), official: words(x) })).filter((x) => x.official.length > 0),
@@ -333,7 +333,7 @@ export function whatToDo(a: WeatherAlert, others: readonly WeatherAlert[], say: 
     also: others
       .filter((o) => o.id !== a.id && o.id !== both?.other.id && slabLevel(o))
       .sort(byUrgency)
-      .map((o) => ({ alert: o, name: warningName(o, t), action: actionFor(o, t), instructionLine: bothAdvice(o, alerts, t)?.text ?? creditLine(shortInstruction(o, t), t) })),
+      .map((o) => ({ alert: o, name: warningName(o, t), action: actionFor(o, t, alerts), instructionLine: bothAdvice(o, alerts, t)?.text ?? creditLine(shortInstruction(o, t, alerts), t) })),
     official: words(a),
     agency: agencyOf(a, t),
   };
@@ -520,7 +520,9 @@ export const isRecent = ({ tracksAt, failing }: Pick<Overhead, "tracksAt" | "fai
 export const overheadNow = (o: Overhead, now: number): "surely" | "maybe" | null => (!o.over || !isRecent(o, now) ? null : now - o.over <= SEEN_MS ? "surely" : "maybe");
 
 /** That in words. `another`: the page speaks of a different one beside it, by a warning or in the list below. */
-export function overheadLine(here: "surely" | "maybe", another: boolean, { t }: Speaking): string {
+export function overheadLine(here: "surely" | "maybe", another: boolean, { t }: Speaking, rain = false): string {
+  // Airports under such an echo report light rain or snow most often, heavy at 11 of 100, nothing at 20: so "may", and not "heavy" (lib/storm-word).
+  if (rain) return t("Rain or snow may be over you now, by the radar.");
   if (another) return here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now.");
   return here === "surely" ? t("A storm is over you or right beside you now.") : t("A storm may be over you now.");
 }

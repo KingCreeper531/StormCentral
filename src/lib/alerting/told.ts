@@ -27,7 +27,7 @@ export type Rang = [level: number, at: number];
 export interface Told {
   ends: Record<string, number>;
   levels: Record<string, number>;
-  /** Flood warnings that were shown with a sound (quiet-floods.ts): how bad it was then, 0 to 2, and when that was. */
+  /** Flood and storm surge warnings that were shown with a sound: how bad it was then, 0 to 2 (quiet-floods.ts), or how many feet at most (surge-again.ts), and when that was. */
   rang?: Record<string, Rang>;
 }
 
@@ -134,9 +134,10 @@ export const above = (a: WeatherAlert, b: WeatherAlert, levelOf: (a: WeatherAler
 
 /**
  * The alerts at a place that are news. For one told about before, its end and danger are brought up to date in `told`
- * whatever comes of it. The news itself is noted with `remember`, once it has been shown.
+ * whatever comes of it. The news itself is noted with `remember`, once it has been shown. `again`: whether one that is no
+ * more dangerous is news all the same (surge-again.ts), by the names it was told under.
  */
-export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: string, now: number, levelOf = dangerLevel): News[] {
+export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: string, now: number, levelOf = dangerLevel, again?: (told: Told, a: WeatherAlert, known: readonly string[], now: number) => boolean): News[] {
   const news = new Map<string, News>();
   for (const a of alerts) {
     if (isOver(a, now)) continue;
@@ -146,7 +147,10 @@ export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: stri
     const was = Math.max(-1, ...known.map((k) => told.levels[k] ?? 0));
     const item = { a, event, place, ends: Math.max(endOf(a, now), ...known.map((k) => told.ends[k]!)), level: levelOf(a) };
     if (known.length) remember(told, { ...item, level: was });
-    if (item.level <= was) continue;
+    if (item.level <= was) {
+      if (!known.length || !again?.(told, a, known, now)) continue;
+      item.level = was;
+    }
     const other = news.get(event);
     if (!other || above(a, other.a, levelOf) > 0) news.set(event, item);
   }

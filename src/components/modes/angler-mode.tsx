@@ -20,7 +20,8 @@ import { advisedBetween, doubtWords, onWater, standsAgainst, warnedBetween } fro
 import { seaNear } from "@/lib/sea-near";
 import { cn } from "@/lib/utils";
 import { useForecast } from "@/hooks/queries";
-import { useRivers, useWaterAlerts } from "@/hooks/later-queries";
+import { useRivers } from "@/hooks/later-queries";
+import { useWaterAlerts } from "@/hooks/use-water-alerts";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
@@ -100,7 +101,7 @@ function AnglerMode() {
   const canadian = !!f && warnedByCanada(loc, f.timezone) && seaNear(loc);
   // Nor where nobody looks after the water now: no silence there means calm.
   const missing = canadian && !sea.asking && (sea.unknown || !sea.canada);
-  const blind = sea.unknown || missing;
+  const blind = sea.unknown || missing || !!sea.partial;
   // Nor twice: the water's list is some minutes behind, and may still have what the place's own already has an update of.
   const atSea = useMemo(() => sea.alerts.filter((a) => !opening.alerts.some((b) => b.id === a.id || (b.event === a.event && b.references?.includes(a.id)))), [sea.alerts, opening.alerts]);
   const until = now + 24 * 3_600_000;
@@ -128,6 +129,7 @@ function AnglerMode() {
     // An order to stay off the water before a word of care, whosever it is.
     ...(off.main?.level === "stop" && on.main?.level !== "stop" ? [off, on] : [on, off]).flatMap(words),
     sea.asking && t("Checking the water's warnings."),
+    !sea.unknown && sea.partial && `${t("Some warnings for the water may be missing")}.`,
     (sea.unknown || (missing && sea.canada === false)) && t("We can't check the warnings for the water right now."),
   ].filter((x): x is string => !!x);
 
@@ -167,7 +169,7 @@ function AnglerMode() {
     const found = standsAgainst(all, !blind && !sea.asking && (!doubt || (!asking && !unanswered && at > now)), from, to, now, true);
     const advisory = advisedBetween(all, "water", from, to, now);
     const alert = found && (found.level !== "care" || !advisory) ? found.alert : (advisory ?? advisedBetween(all, "watch", from, to, now));
-    return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown" || !!advisory, name: alert ? alertRow(alert, say).name : (doubt ?? t(sea.asking ? "Checking warnings" : "We can't check warnings right now")) } : null;
+    return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown" || !!advisory, name: alert ? alertRow(alert, say).name : (doubt ?? t(sea.asking ? "Checking warnings" : sea.partial && !sea.unknown ? "Some warnings for the water may be missing" : "We can't check warnings right now")) } : null;
   });
   const keys = [...new Map(marks.flatMap((m) => (m ? [[`${m.gray} ${m.name}`, m] as const] : []))).values()];
   const bands = [

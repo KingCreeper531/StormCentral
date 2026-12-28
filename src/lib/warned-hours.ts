@@ -79,11 +79,20 @@ export function standsAgainst(alerts: readonly WeatherAlert[], known: boolean, f
 }
 
 const SOON_AFTER_MS = 3_600_000;
-/** The warning that takes over when this one ends, or soon after, or is on already and goes on, and lasts longest: a gale's end is no end when a storm's begins there. */
+/** Without an end that can be read it goes on. */
+export const goesOnUntil = (a: WeatherAlert) => endsAt(a) || Infinity;
+/**
+ * The warning that takes over when this one ends: of those that are on by then, or soon after, the one that lasts longest,
+ * else the next to begin within a day from now. A gale's end is no end when a storm's begins there.
+ */
 export function followedBy(alerts: readonly WeatherAlert[], first: WeatherAlert, now: number): WeatherAlert | undefined {
-  const next = alerts.filter((a) => a !== first && against(a, true) === "stop" && !isOver(a, now) && !(begins(a) > endsAt(first) + SOON_AFTER_MS) && endsAt(a) > endsAt(first));
-  return next.sort((a, b) => endsAt(b) - endsAt(a))[0];
+  const end = goesOnUntil(first);
+  const next = alerts.filter((a) => a !== first && against(a, true) === "stop" && !isOver(a, now) && goesOnUntil(a) > end && !(begins(a) >= now + 24 * SOON_AFTER_MS));
+  const soon = next.filter((a) => takesOver(first, a));
+  return soon.length ? soon.sort((a, b) => (goesOnUntil(b) > goesOnUntil(a) ? 1 : -1))[0] : next.sort((a, b) => begins(a) - begins(b))[0];
 }
+/** Whether the next is on when the first ends, or soon after. */
+export const takesOver = (first: WeatherAlert, next: WeatherAlert) => !(begins(next) > goesOnUntil(first) + SOON_AFTER_MS);
 
 /** What is to be said of the next hours at the water, the gravest first; `gray`: too grave to call an hour there good beside it. */
 export interface OnWater {

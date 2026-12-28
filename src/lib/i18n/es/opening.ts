@@ -112,6 +112,7 @@ export const OPENING: Record<string, string> = {
   "{distance} {side} now, {closest} {closestSide} at its closest.": "Ahora a {distance} {side}, a {closest} {closestSide} en su punto más cercano.",
   "No time can be told: storm tracking couldn't be updated.": "No hay hora estimada: no se pudo actualizar el seguimiento de tormentas.",
   "A storm is over you or right beside you now.": "Hay una tormenta sobre ti o justo a tu lado ahora.",
+  "Rain or snow may be over you now, by the radar.": "Puede que ahora haya lluvia o nieve sobre ti, según el radar.",
   "A storm may be over you now.": "Puede que ahora haya una tormenta sobre ti.",
   "A storm was over you at {time}. We can't see where it is now.": "Había una tormenta sobre ti {time}. No podemos ver dónde está ahora.",
   "A storm was due here about {time}. Its radar has gone silent, so we can't see it now.": "Una tormenta debía llegar a eso de {time}. Su radar ha dejado de enviar datos y ahora no podemos verla.",
@@ -206,6 +207,7 @@ export const OPENING: Record<string, string> = {
 
   // ─── opening.ts: no warning, or no answer ──────────────────────────────────
   "{n} more": "{n} más",
+  "{place} and {n} more": "{place} y {n} más",
   "{n} more warning here: {names}": "{n} aviso más aquí: {names}",
   "{n} more warnings here: {names}": "{n} avisos más aquí: {names}",
   "{n} more alert here: {names}": "{n} alerta más aquí: {names}",
@@ -327,7 +329,7 @@ export const OPENING: Record<string, string> = {
   "Change out of wet clothes right away, and bring pets inside.": "Quítate de inmediato la ropa mojada y mete a las mascotas en la casa.",
   "Do hard work at the coolest time of the day, and drink before you are thirsty.": "Haz el trabajo pesado a la hora más fresca del día y bebe antes de tener sed.",
   "Look in on people who are old, sick or frail. Without air conditioning, a library or a mall is cooler.": "Pregunta cómo están las personas mayores, enfermas o frágiles. Si no tienes aire acondicionado, ve a una biblioteca o a un centro comercial: allí está más fresco.",
-  "Strong wind and high water are possible. Be ready to leave if you are told to.": "Puede haber viento fuerte y subir mucho el agua. Prepárate para evacuar si te lo indican.",
+  "Strong wind and high water are possible. Do what officials tell you.": "Puede haber viento fuerte y subir mucho el agua. Haz lo que digan las autoridades.",
   "Roads and walkways can become icy. Put off travel if you can.": "Las carreteras y las aceras pueden congelarse. Aplaza los viajes si puedes.",
   "You may suddenly see nothing of the road. Put off travel if you can.": "De repente puede no verse nada de la carretera. Aplaza los viajes si puedes.",
   "This heat can harm you. Drink water and rest in the shade.": "Este calor puede hacerte daño. Bebe agua y descansa a la sombra.",

@@ -11,12 +11,12 @@
  * failing source drops out without taking the rest with it. The NWS shapes are
  * kept and only new ones loaded (see held-shapes.ts).
  */
-import { canadaAdvice, canadaRank, canadaSeverity } from "../canada-advice";
+import { canadaAdvice, canadaRank, canadaSeverity, canadaTells } from "../canada-advice";
 import { canadaVersion, type CanadaFrench } from "../canada-details";
 import { shortHash } from "../short-hash";
 import { isPast, trueNow } from "./true-time";
 import { endsAt, NEVER_ENDS } from "../alerting/told";
-import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, hasEnded } from "../alerts";
+import { alertCategory, baseRank, CATEGORY_COLORS, hazardColor, POLYGON_EVENTS, type AlertCategory, type RawAlertFeature, readable, readAlerts, hasEnded } from "../alerts";
 import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { LatLon, PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
@@ -196,6 +196,10 @@ type WwaFacts = Pick<WeatherAlert, "id" | "event" | "sent" | "effective" | "expi
 const wwaAlert = ({ id, event, sent, effective, onset, expires, ends, sender, url, geometry, atSea }: WwaFacts): WeatherAlert =>
   alert({ source: "nws", id, event, sent, effective, ...ahead(onset ?? null, sent), expires, ends, sender, lean: true, url, geometry, ...(atSea && { atSea }) });
 
+/** "BOX" of "KBOX". */
+const officeOf = ({ wfo }: WwaProps) => (wfo ?? "").trim().replace(/^[KP](?=[A-Z]{3}$)/, "");
+const isAtSea = ({ phenom }: WwaProps) => (/^M[FS]$/.test(phenom ?? "") ? { atSea: true as const } : {});
+
 /** When it's over, by the map service's list: a warning until further notice has only the time its message runs out there. */
 const endOf = (p: WwaProps) => endsAt({ lean: true, event: p.prod_type ?? "", description: "", headline: null, ends: NEVER_ENDS.test(p.prod_type ?? "") ? null : p.ends?.trim() || null, expires: p.expiration ?? "" });
 
@@ -219,10 +223,10 @@ export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), toler
         // Without an end it's taken to go on.
         expires: iso(p.expiration) ?? iso(p.ends) ?? "",
         ends: NEVER_ENDS.test(p.prod_type!) ? null : iso(p.ends),
-        sender: p.wfo ? `NWS ${p.wfo.replace(/^[KP](?=[A-Z]{3}$)/, "")}` : "National Weather Service",
+        sender: officeOf(p) ? `NWS ${officeOf(p)}` : "National Weather Service",
         url: p.url ?? null,
         geometry,
-        ...(/^M[FS]$/.test(p.phenom ?? "") && { atSea: true as const }),
+        ...isAtSea(p),
       }),
     ];
   });
@@ -236,9 +240,21 @@ const STORM_EVENTS = [...POLYGON_EVENTS, "Flood Warning", "Flood Advisory"];
  * (feeds/everything.ts): when the map service got its newest row, and each alert's number as its text has it, by which
  * it's known as the same whoever tells of it.
  */
-let says: { made: number; vtec: Map<string, string> } = { made: 0, vtec: new Map() };
-export const wwaSays = () => says;
-const MORE_FIELDS = typeof window === "undefined" ? ",phenom,wfo,event,sig,idp_ingestdate" : "";
+interface Says {
+  made: number;
+  vtec: Map<string, string>;
+}
+interface UsMap {
+  says: Says;
+  load?: ReturnType<typeof makeNws>;
+}
+// One for the whole server: each of its addresses has a copy of this file of its own, and each would load the country's
+// map again. Not in tests or while developing, where this file is loaded anew to begin with nothing.
+const g = globalThis as typeof globalThis & { __stormcentralUsMap?: UsMap };
+const fresh = (): UsMap => ({ says: { made: 0, vtec: new Map() } });
+const usMap = typeof window === "undefined" && process.env.NODE_ENV === "production" ? (g.__stormcentralUsMap ??= fresh()) : fresh();
+export const wwaSays = () => usMap.says;
+const MORE_FIELDS = typeof window === "undefined" ? ",event,sig,idp_ingestdate" : "";
 
 /** Every alert on the NWS map, without its shape (one row per zone). */
 async function listWwa(): Promise<ListedAlert[]> {
@@ -247,7 +263,7 @@ async function listWwa(): Promise<ListedAlert[]> {
   let made = 0;
   for (let offset = 0, more = true; more; offset += WWA_PAGE) {
     const page = await upstreamJson<{ features?: { attributes: WwaProps }[]; exceededTransferLimit?: boolean }>(
-      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,issuance,expiration,ends${MORE_FIELDS}&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
+      `${WWA}?where=1%3D1&outFields=cap_id,prod_type,phenom,wfo,issuance,expiration,ends${MORE_FIELDS}&orderByFields=objectid&resultOffset=${offset}&returnGeometry=false&f=json`,
       { timeoutMs: 20_000 },
     );
     const rows = featuresOf(page);
@@ -264,13 +280,14 @@ async function listWwa(): Promise<ListedAlert[]> {
           id: p.cap_id,
           zones: 1,
           rank: baseRank(p.prod_type),
+          what: { event: p.prod_type, office: officeOf(p), ...isAtSea(p) },
           end: endOf(p) || Infinity,
           ...(STORM_EVENTS.includes(p.prod_type) && { issued: Date.parse(p.issuance ?? "") || Infinity }),
         });
     }
     more = !!page.exceededTransferLimit;
   }
-  says = { made, vtec };
+  usMap.says = { made, vtec };
   return [...out.values()].filter((a) => !isPast(a.end, trueNow()));
 }
 
@@ -507,6 +524,7 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
     const event = titleCase(p.alert_name_en!.trim());
     const severity = canadaSeverity(p.risk_colour_en);
     const advice = canadaAdvice(event, p.alert_type, severity);
+    const own = canadaTells(event, ecccText(p));
     const category: AlertCategory = (["warning", "watch", "advisory"] as const).find((c) => c === p.alert_type) ?? "statement";
     return [
       alert({
@@ -521,7 +539,7 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
         description: ecccText(p),
         severity,
         rank: canadaRank(event, p.alert_type, severity, baseRank(event)),
-        ...(advice && { advice }),
+        ...(advice && { advice: { ...advice, ...(own && { own }) } }),
         color: ECCC_RISK[severity] || hazardColor(event) || CATEGORY_COLORS[category],
         category,
         url: "https://weather.gc.ca/warnings/index_e.html",
@@ -660,15 +678,27 @@ async function storms() {
   return { alerts: parseStormPolygons(features), out: new Set(answer.pagination?.next || !features.every((f) => readable(f)) ? [] : out.filter((id) => id !== undefined)) };
 }
 
+/** What was cancelled or replaced: the weather service marks its messages as past. Some 25 KB, where the whole list has 4 MB. */
+async function gone(): Promise<ReadonlySet<string>> {
+  const answer = await upstreamJson<{ features?: RawAlertFeature[]; pagination?: { next?: string } }>("https://api.weather.gov/alerts/active?status=actual&urgency=Past", { headers: { Accept: "application/geo+json" }, timeoutMs: 8_000 });
+  const read = readAlerts(featuresOf(answer));
+  if (answer.pagination?.next || read.unread.length) throw new Error("not the whole list of what is past");
+  return new Set(read.gone);
+}
+
+const makeNws = () =>
+  heldShapes(
+    {
+      list: listWwa,
+      shapes: wwaShapes,
+      storms,
+      // A phone without our server spares itself the question.
+      ...(typeof window === "undefined" && { gone }),
+    },
+    { ahead: typeof window === "undefined" },
+  );
 /** The US map alone: what is out, as drawn. */
-export const loadNws = heldShapes(
-  {
-    list: listWwa,
-    shapes: wwaShapes,
-    storms,
-  },
-  { ahead: typeof window === "undefined" },
-);
+export const loadNws = (usMap.load ??= makeNws());
 
 /**
  * The US map's shapes from before our server was started anew (server/hazard-packs-file.ts). What's ours about an alert

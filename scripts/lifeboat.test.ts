@@ -39,7 +39,8 @@ describe("the lifeboat page", () => {
   });
 
   it("is one small file that needs nobody but the weather service", () => {
-    expect(gzipSync(made.html).length).toBeLessThan(37_000);
+    // (Half a KB of it reads a hurricane's bulletin: whether it still says to leave.)
+    expect(gzipSync(made.html).length).toBeLessThan(38_000);
     expect(made.html).not.toMatch(/<script[^>]+src=|<link[^>]+stylesheet|@import/);
     const hosts = new Set([...made.html.matchAll(/https:\/\/([\w.-]+)/g)].map((m) => m[1]));
     expect([...hosts].sort()).toEqual(["api.weather.gov", "app.stormcentralwx.com", "forecast.weather.gov", "opengeo.ncep.noaa.gov", "radar.weather.gov", "www.weather.gov"]);

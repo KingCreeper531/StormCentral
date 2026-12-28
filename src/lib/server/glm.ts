@@ -4,6 +4,7 @@ import { HttpError } from "../api/http";
 import { parseKeys } from "../pro/nexrad/aws";
 import type { Bbox, LightningFile } from "../radar/lightning";
 import { trueNow } from "../feeds/true-time";
+import { haversineKm, type LatLon } from "../geo";
 
 /**
  * Lightning for the map's bolts: GOES Geostationary Lightning Mapper (GLM)
@@ -30,6 +31,9 @@ const REFRESH_MS = 20_000;
 const WAIT_MS = 8_000;
 const TIMEOUT_MS = 20_000;
 const PARALLEL = 6;
+/** Of the 45 files of 15 minutes: the newest are out a minute or so later, and one can be broken. */
+const ENOUGH = 38;
+const LATE_MS = 3 * 60_000;
 /** Newest flashes per answer: a busy evening can put tens of thousands in view. */
 export const MAX_FLASHES = 6_000;
 
@@ -89,6 +93,7 @@ interface Chunk {
   time: number;
   lon: Float32Array;
   lat: Float32Array;
+  west: boolean;
 }
 
 /** The rolling window of flashes from both satellites. One per server process (`glmFlashes`); tests make their own. */
@@ -142,7 +147,7 @@ export class GlmWindow {
             // This satellite's side of the split only.
             const keep: number[] = [];
             for (let i = 0; i < lon.length; i++) if (f.west ? lon[i]! < SPLIT_LON : lon[i]! >= SPLIT_LON) keep.push(i);
-            this.chunks.set(f.key, { time: f.time + FILE_MS / 2, lon: Float32Array.from(keep, (i) => lon[i]!), lat: Float32Array.from(keep, (i) => lat[i]!) });
+            this.chunks.set(f.key, { time: f.time + FILE_MS / 2, lon: Float32Array.from(keep, (i) => lon[i]!), lat: Float32Array.from(keep, (i) => lat[i]!), west: f.west });
           } catch (err) {
             console.warn(`[glm] skipping ${f.key}: ${err instanceof Error ? err.message : err}`);
           }
@@ -184,9 +189,28 @@ export class GlmWindow {
     }
     return this.query(bbox, now);
   }
+
+  /**
+   * Whether a flash was seen within `km` of a place in the last 15 minutes. Null when nobody can say that there was
+   * none: its satellite's files aren't all here, as right after a start, or the newest is late.
+   */
+  async near(at: LatLon, km: number, now = trueNow()): Promise<boolean | null> {
+    const [dy, dx] = [km / 111, km / (111 * Math.cos((at.lat * Math.PI) / 180))];
+    const { flashes } = await this.flashes([at.lon - dx, at.lat - dy, at.lon + dx, at.lat + dy], now);
+    if (flashes.some(([lon, lat]) => haversineKm({ lat, lon }, at) <= km)) return true;
+    // Beside the line between the two satellites it takes both.
+    const sides = [false, true].filter((west) => (west ? at.lon - dx < SPLIT_LON : at.lon + dx >= SPLIT_LON));
+    const whole = sides.every((west) => {
+      const times = [...this.chunks.values()].filter((c) => c.west === west && c.time >= now - GLM_MINUTES * 60_000).map((c) => c.time);
+      return times.length >= ENOUGH && now - Math.max(...times) <= LATE_MS;
+    });
+    return whole ? false : null;
+  }
 }
 
 const shared = new GlmWindow();
 
 /** GOES GLM flashes of the last 15 minutes in `bbox`, for GET /api/lightning/flashes. */
 export const glmFlashes = (bbox: Bbox) => shared.flashes(bbox);
+/** Whether there was lightning near a place, for GET /api/storm-eta (lib/storm-word). */
+export const glmNear = (at: LatLon, km: number) => shared.near(at, km);

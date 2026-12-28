@@ -39,9 +39,11 @@ import { useAppStore } from "@/store/app-store";
 import { archiveLabel } from "./archive-strip";
 import { useVisit3d } from "@/store/visit-3d-store";
 import { closeStorm3d, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
+import { tapsInLowView } from "../map/layers/low-view";
+import { warningsOver, withoutWarningsOver } from "../map/layers/warnings-over-storm";
 import { ON_GROUND, Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
 import { BESIDE_M, Heights, scaleTop, stepOf } from "./storm-3d-heights";
-import { AGE_MS, antennaOf, endsBy, inPicture, lineTimes, lowGround, movedSince, nearestScan, newestOf, paleBeside, placeAt, sameTime, shareSeen, tooNear, viewBack, WARNINGS, wider, type Around } from "./storm-3d-rules";
+import { AGE_MS, antennaOf, endsBy, inPicture, lowGround, movedSince, nearestScan, newestOf, paleBeside, placeAt, sameTime, shareSeen, tooNear, viewBack, type Around } from "./storm-3d-rules";
 import { SHORT_QUERY } from "./column-size";
 import { useLoop } from "./loop-context";
 import type { OpeningModel } from "@/hooks/use-opening";
@@ -121,22 +123,6 @@ async function groundUnder(at: LatLon): Promise<number> {
 }
 const GROUND = { zoom: 9, km: 12, across: 48, waitMs: 5_000 };
 
-/** The warnings' outlines once more, over the storm: it never covers an official warning. As wide as they'd be seen from above, or in this low view their far edges would be thin dashes. */
-const OVER = "-over-storm";
-function warningsOver(map: MlMap) {
-  const times = lineTimes(map.getPitch());
-  for (const l of map.getStyle().layers) {
-    if (l.type !== "line" || l.source !== WARNINGS || l.id.endsWith(OVER) || !map.getLayer(LAYER)) continue;
-    // All of a line grows alike, so that a double one stays two.
-    const wide = Object.fromEntries((["line-width", "line-gap-width", "line-offset"] as const).flatMap((k) => (k === "line-width" || l.paint?.[k] != null ? [[k, wider(l.paint?.[k], times)]] : []))) as Partial<Record<"line-width" | "line-gap-width" | "line-offset", number>>;
-    if (!map.getLayer(l.id + OVER)) map.addLayer({ ...l, id: l.id + OVER, paint: { ...l.paint, ...wide } }, SLOTS.tracks);
-    else for (const [k, v] of Object.entries(wide)) if (JSON.stringify(map.getPaintProperty(l.id + OVER, k as "line-width")) !== JSON.stringify(v)) map.setPaintProperty(l.id + OVER, k as "line-width", v);
-  }
-}
-function withoutWarningsOver(map: MlMap) {
-  for (const l of map.getStyle().layers) if (l.id.endsWith(OVER)) map.removeLayer(l.id);
-}
-
 /** The way back to the view from before. What comes back with the flat map (its ground, its room beside the cards) can cut a movement short, and nobody could turn the map back then: so it's looked at once more at the end, unless somebody moves it or a storm is open again. */
 function backTo(map: MlMap, before: NonNullable<ReturnType<typeof useStorm3d.getState>["before"]>, ms: number, again = 2) {
   const to = viewBack(before, map.dragRotate.isEnabled() ? map.getMaxPitch() : 0);
@@ -154,6 +140,8 @@ function backTo(map: MlMap, before: NonNullable<ReturnType<typeof useStorm3d.get
 /** About how far a name of so many letters reaches from its middle, in pixels: what it hides under may be a little more. */
 const reach = (name: string) => ({ wide: 6 + name.length * 3.6, tall: 11 });
 const NAMES_MS = 1_500;
+/** Pixels around a town's name that no other may reach into. */
+const NAME_ROOM = 7;
 /** At rest a name that the storm would cut through is gone as a whole. `gone`: which ones were before. Gives back which are now. */
 function hideNames(map: MlMap, layers: readonly string[], storm: Storm3dLayer, gone: string): string {
   const hides = storm.hides();
@@ -411,9 +399,12 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
 
   useEffect(() => {
     if (!map || !storm || !mapAlive(map)) return;
-    const over = () => warningsOver(map);
+    const over = () => warningsOver(map, LAYER);
     const signs = map.getLayersOrder().filter((id, i, all) => i > all.indexOf(SLOTS.warnings) && map.getLayer(id)?.type === "symbol");
     const names = signs.filter((id) => basemap.has(id));
+    // Far off in a view this low MapLibre keeps too little room around names that can stand on any side of their dot: two ran into each other.
+    const roomier = names.filter((id) => map.getLayoutProperty(id, "text-variable-anchor")).map((id) => [id, map.getLayoutProperty(id, "text-padding") as number | undefined] as const);
+    for (const [id] of roomier) map.setLayoutProperty(id, "text-padding", NAME_ROOM);
     let gone = "[]";
     let looked = 0;
     // Not on "idle": a map with something moving on it is hardly ever that.
@@ -430,8 +421,10 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       map.addLayer(made.onGround, map.getLayer(SLOTS.streets) ? SLOTS.streets : LAYER);
       layer.current = made;
       map.once("render", () => layer.current === made && setStands(made));
-      warningsOver(map);
-      map.on("idle", over);
+      over();
+      tapsInLowView(map);
+      // Another warning is open, or warnings were switched off or on.
+      map.on("styledata", over);
       map.on("moveend", over);
       map.on("render", look);
     } catch {
@@ -441,11 +434,12 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     return () => {
       layer.current = null;
       setStands(null);
-      map.off("idle", over);
+      map.off("styledata", over);
       map.off("moveend", over);
       map.off("render", look);
       if (mapAlive(map)) {
         withoutWarningsOver(map);
+        for (const [id, was] of roomier) if (map.getLayer(id)) map.setLayoutProperty(id, "text-padding", was);
         for (const id of names) for (const what of ["text-opacity", "icon-opacity"] as const) if (gone !== "[]" && map.getLayer(id)) map.setPaintProperty(id, what, undefined);
       }
       for (const id of [ON_GROUND, UNDER_NAMES, LAYER]) if (mapAlive(map) && map.getLayer(id)) map.removeLayer(id);

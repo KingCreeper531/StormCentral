@@ -43,9 +43,14 @@ jobs:
       - uses: actions/cache@v5
         with:
           path: ~/.cache/storm-central-android-test
-          key: android-test-${{ hashFiles('scripts/test-android-java.sh') }}
+          key: android-test-${{ hashFiles('scripts/test-android-java.sh', 'scripts/runner-engine/check.sh') }}
       - run: bash scripts/test-android-java.sh
-      - run: for f in vps/*.sh scripts/*.sh; do bash -n "$f"; done
+      # The background runner in the engine the app has it in, without and with our own forecast.
+      - run: |
+          node scripts/build-runner.mjs "$RUNNER_TEMP/runner.js"
+          NEXT_PUBLIC_OWN_FORECAST=https://example.com NEXT_PUBLIC_OWN_FORECAST_FOR=all node scripts/build-runner.mjs "$RUNNER_TEMP/runner-own.js"
+          bash scripts/runner-engine/check.sh "$RUNNER_TEMP/runner.js" "$RUNNER_TEMP/runner-own.js"
+      - run: for f in vps/*.sh scripts/*.sh scripts/*/*.sh; do bash -n "$f"; done
   # The five most important ways through the built app, by keyboard and by what a screen reader gets. Nothing is asked of
   # the internet, so it's the same every time.
   everyone:

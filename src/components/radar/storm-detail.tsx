@@ -14,8 +14,8 @@ import type { StormCell } from "@/lib/feeds/storm-cells";
 import { cellEta, cellHeading, cellSeverity } from "@/lib/feeds/cell-path";
 import { CELL_OLD_MS, MESO_RANK } from "@/lib/feeds/cell-track";
 import { HAIL_RANGE_KM, hailUnseen } from "@/lib/feeds/hail-unseen";
-import { placeName, reportTitle, type ReportGroup } from "@/lib/feeds/report-words";
-import { reportCounty, REPORT_GROUPS, reportGroup, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
+import { reportTitle, type ReportGroup } from "@/lib/feeds/report-words";
+import { placeName, REPORT_GROUPS, reportCounty, reportGroup, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -466,6 +466,7 @@ export function StormCellList({
   timeZone,
   location,
   rotationsOnly = false,
+  rain = false,
   abroad = false,
   selectedId,
   waits,
@@ -489,6 +490,8 @@ export function StormCellList({
   location: LatLon & { name: string };
   /** The storm cells are switched off, and only the radar-detected rotations are on the map. */
   rotationsOnly?: boolean;
+  /** What is over the place is no storm (lib/storm-word). */
+  rain?: boolean;
   /** The place is outside the lower 48 states, or the National Weather Service doesn't cover it: storms a continent away wait behind a button. */
   abroad?: boolean;
   selectedId: string | null;
@@ -511,7 +514,7 @@ export function StormCellList({
   const none = coming.is === "none";
   const weather = useWeatherHere();
   const here = useMemo(() => fallsHere(known ?? cells, location, now, weather), [known, cells, location, now, weather]);
-  const said = stormsNearWords(coming, t, warned, !waits && !rotationsOnly, here);
+  const said = stormsNearWords(coming, t, warned, !waits && !rotationsOnly, here, rain);
   const answer = said && (
     <div className="px-4 pt-0.5 pb-2.5">
       <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{said.line}</p>

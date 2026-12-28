@@ -21,6 +21,12 @@ it("says that the page has to be loaded again once it couldn't do so itself, nev
   const alert = (event: string) => ({ id: event, event, tags: [], source: "nws", severity: "Severe" }) as unknown as WeatherAlert;
   expect(said({ alerts: [alert("Flood Advisory"), alert("Flood Warning"), alert("Winter Storm Warning"), alert("Extreme Heat Warning"), alert("Tornado Watch")] })).toContain("Reload");
   for (const quiet of [{ late: false }, { path: "/broadcast" }, { path: "/pro-window" }, { alerts: [alert("Tornado Warning")] }]) expect(said(quiet), JSON.stringify(quiet)).toBe("");
+  // Canada's list and a tornado's warning right beside the place aren't in this one's: the page's bar has them.
+  page.warned = true;
+  expect(said()).toBe("");
+  page.warned = "unsure";
+  expect(said()).toContain("a new version");
+  page.warned = false;
   // The red bar's own code is gone: nothing else on the page says a word then.
   page.cannotWarn = true;
   expect(said({ alerts: [alert("Tornado Warning")] })).toContain("A warning is in effect here, and this page can&#x27;t show it.");

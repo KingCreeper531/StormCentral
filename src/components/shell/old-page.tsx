@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAlertsHere } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { whenStillOld } from "@/lib/newer-version";
@@ -27,9 +27,18 @@ export function OldPage() {
   return late ? <Notice onClose={off} /> : null;
 }
 
+const hasBar = () => page.warned === true;
+const eachSecond = (look: () => void) => {
+  const timer = setInterval(look, 1_000);
+  return () => clearInterval(timer);
+};
+
 function Notice({ onClose }: { onClose: () => void }) {
   const t = useT();
-  const warned = useAlertsHere().some((a) => slabLevel(a));
+  // The page's own bar knows of more than this place's list: Canada's, and a tornado's right beside the place.
+  const barred = useSyncExternalStore(eachSecond, hasBar, hasBar);
+  const here = useAlertsHere().some((a) => slabLevel(a));
+  const warned = here || barred;
   if ((warned && !page.cannotWarn) || /^\/(broadcast|pro-window)/.test(location.pathname)) return null;
   return (
     <div role="status" className="surface fixed [body:has([data-says-old])_&]:hidden right-4 bottom-[calc(var(--tabbar-h)_+_12px)] left-[calc(var(--rail-w)_+_16px)] z-50 flex items-center gap-3 py-2 pr-2 pl-3 md:right-6 md:bottom-6 md:left-auto md:w-[380px]">

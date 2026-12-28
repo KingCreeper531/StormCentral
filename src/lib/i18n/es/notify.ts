@@ -1,5 +1,14 @@
 /** Notification text (lib/alerting/extras.ts and the Android worker). */
 export const NOTIFY: Record<string, string> = {
+  "Stay inside. Don't drive.": "Quédate adentro. No conduzcas.",
+  "Water {low} to {high} feet above ground possible near the coast.": "Posible agua de {low} a {high} pies sobre el suelo cerca de la costa.",
+  "Water up to {high} feet above ground possible near the coast.": "Posible agua de hasta {high} pies sobre el suelo cerca de la costa.",
+  "Do what officials tell you": "Haz lo que digan las autoridades",
+  "Shelter now: it's too late to leave": "Refúgiate ahora: ya es tarde para evacuar",
+  "Shelter inside, away from windows and water": "Refúgiate adentro, lejos de ventanas y del agua",
+  "Considerable flash flooding": "Inundaciones repentinas considerables",
+  "Tornado around {time} near {place}.": "Tornado hacia {time} cerca de {place}.",
+  "Storm around {time} near {place}.": "Tormenta hacia {time} cerca de {place}.",
   "{event} also in effect.": "También vigente: {event}.",
   "within a mile": "a menos de una milla",
   "within a kilometre": "a menos de un kilómetro",
@@ -122,6 +131,7 @@ export const NOTIFY: Record<string, string> = {
   "Move to safe harbor now": "Ve a un puerto seguro ahora",
   "Get away from the shore now": "Aléjate de la costa ahora",
   "Leave now if you are told to": "Evacúa ahora si te lo indican",
+  "Stay inside, away from windows. If water comes in, go to a higher floor": "Quédate adentro, lejos de ventanas. Si entra agua, sube a otro piso",
   "Follow local officials now": "Haz ya lo que digan las autoridades",
   "Be ready to act": "Prepárate para actuar",
   "Read the full text": "Lee el texto completo",

@@ -5,7 +5,7 @@ import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { CATEGORIES } from "@/lib/community";
-import { placeName as stormPlace } from "@/lib/feeds/report-words";
+import { placeName as stormPlace } from "@/lib/feeds/report-words-more";
 import { useT } from "@/lib/i18n/use-t";
 import { LSR_HOURS, officialTitle, postTitle, type NearbyReport } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";

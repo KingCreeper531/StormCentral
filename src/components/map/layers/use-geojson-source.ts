@@ -71,16 +71,17 @@ export function useGeoJsonLayers(
       opened = setTimeout(open, OPENING_MS);
       map.on("movestart", open);
     }
-    map.addSource(sourceId, { ...source, type: "geojson", data: first });
-    const specs = layers(font);
-    for (const l of specs) addLayer(map, l, beforeId);
+    // Still there from before: used again, as a second one of its name would throw.
+    if (!map.getSource<GeoJSONSource>(sourceId)?.setData(first)) map.addSource(sourceId, { ...source, type: "geojson", data: first });
+    for (const l of layers(font)) addLayer(map, l, beforeId);
     return () => {
       sent.current = null;
       clearTimeout(later.current);
       clearTimeout(opened);
       if (!mapAlive(map)) return;
       map.off("movestart", open);
-      for (const l of specs) if (map.getLayer(l.id)) map.removeLayer(l.id);
+      // Ours, and what others draw from it (the outlines over a storm in 3D): with one of them left the source would stay.
+      for (const id of map.getLayersOrder()) if (map.getLayer(id)?.source === sourceId) map.removeLayer(id);
       if (map.getSource(sourceId)) map.removeSource(sourceId);
     };
     // Layer specs are static per mount by design.
