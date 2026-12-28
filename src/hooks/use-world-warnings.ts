@@ -12,11 +12,11 @@ export const TOO_OLD_MS = 15 * 60_000;
 /** The app that runs without our server has none of these. */
 const HERE = !IS_STATIC_BUNDLE;
 
-export function useWorldPlace({ lat, lon }: LatLon) {
+export function useWorldPlace({ lat, lon }: LatLon, enabled = true) {
   return useQuery({
     queryKey: ["world", "place", lat.toFixed(3), lon.toFixed(3)],
     queryFn: ({ signal }) => getJson<WorldPlaceNow>(`/api/world-warnings?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`, { signal }),
-    enabled: HERE,
+    enabled: HERE && enabled,
     refetchInterval: EVERY_MS,
     staleTime: 60_000,
   });

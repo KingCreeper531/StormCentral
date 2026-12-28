@@ -4,6 +4,7 @@ import { Globe, TriangleAlert } from "lucide-react";
 import { useNow } from "@/hooks/use-now";
 import { TOO_OLD_MS, useWorldPlace } from "@/hooks/use-world-warnings";
 
+import { nobodyWarns } from "@/lib/abroad-words";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
@@ -15,11 +16,11 @@ import { SourceCredit, WorldWarningItem } from "./warning-item";
  * At a place abroad: that country's own warnings, or what can be said without any. `otherwise`: the line that stands there
  * for every country whose warnings we don't have, and while nothing is known.
  */
-export function WorldPlace({ className, otherwise }: { className?: string; otherwise: React.ReactNode }) {
+export function WorldPlace({ className, unanswered = false, otherwise }: { className?: string; /** The NWS hasn't said whether it warns here: then only where it surely doesn't. */ unanswered?: boolean; otherwise: React.ReactNode }) {
   const t = useT();
   const now = useNow(60_000);
   const loc = useAppStore((s) => s.location);
-  const { data, dataUpdatedAt } = useWorldPlace(loc);
+  const { data, dataUpdatedAt } = useWorldPlace(loc, !unanswered || nobodyWarns(loc));
   // Our server no longer answers: what was out then isn't told as if it were now.
   if (!data?.sources.length || now - trueTime(dataUpdatedAt) > TOO_OLD_MS) return otherwise;
   const out = data.warnings.filter((w) => !w.ends || !isPast(Date.parse(w.ends), now));

@@ -36,8 +36,19 @@ function CheckedDetail({ detail }: { detail: string }) {
   );
 }
 
+const worldPlace = () => import("../world/world-place").then((m) => m.WorldPlace);
+function WorldPlace(props: { className?: string; unanswered?: boolean; otherwise: React.ReactNode }) {
+  const { Part } = useKeptPart(worldPlace, true, true);
+  return Part ? <Part {...props} /> : props.otherwise;
+}
+
+/** Abroad that country's own warnings don't depend on whether the NWS answers: they stand in the place of its note. */
+export function UnknownNote(props: Parameters<typeof NwsNote>[0]) {
+  return <WorldPlace unanswered className={cn(PAD, props.className)} otherwise={<NwsNote {...props} />} />;
+}
+
 /** Warnings couldn't be loaded: never looks calm, says how old the last answer is, and where else to look. */
-export function UnknownNote({ model: m, size = "full", className }: { model: Model; size?: "full" | "bar"; className?: string }) {
+function NwsNote({ model: m, size = "full", className }: { model: Model; size?: "full" | "bar"; className?: string }) {
   const t = useT();
   const n = m.opening.notice;
   if (!n) return null;
@@ -209,12 +220,6 @@ export function StormLead({
       {read}
     </section>
   );
-}
-
-const worldPlace = () => import("../world/world-place").then((m) => m.WorldPlace);
-function WorldPlace(props: { className?: string; otherwise: React.ReactNode }) {
-  const { Part } = useKeptPart(worldPlace, true, true);
-  return Part ? <Part {...props} /> : props.otherwise;
 }
 
 /**

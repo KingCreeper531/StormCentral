@@ -1,6 +1,6 @@
 # Official warnings of every country
 
-Shown: Germany and Norway. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Paraguay, Ecuador, Guyana, Costa Rica, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Botswana, Madagascar, Mauritius, Egypt, Libya, Eswatini and Cameroon. Every source that was looked at, with its terms: `research/world-warnings/SOURCES.md`.
+Shown: Germany, Norway, Ecuador, Costa Rica and Botswana. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini and Cameroon. Every source that was looked at, with its terms: `research/world-warnings/SOURCES.md`.
 
 ## Apart from the US and Canada
 
@@ -61,5 +61,7 @@ None. The settings say so for each saved place abroad. A country gets them after
 **Germany, Dec 28, 2026, 20:32 UTC**, with the file behind the DWD's own warning page and with its map service (`Warnungen_Gemeinden_vereinigt`). The page's 19 groups of event, level, beginning and end were all here, and no other. Of 1,882 points on a grid of 0.05 degrees that lie in a warning by either, 9 lay in only one of the two. Missing here: the shapes of the eight warnings for the coast, which come by a number only; they're listed by name.
 
 **Norway, the same evening**, with MET Norway's own JSON list, not with its page (this wasn't reachable): 39 of 39 by id, level, beginning and end, the 40th was cancelled. On a grid over the whole area 1,490 points in both, 2 only there.
+
+**Ecuador, Costa Rica and Botswana, Dec 28, 2026, 20:56 UTC**, with the WMO's Severe Weather Information Centre, not with the services' own pages: 7 of 7, 1 of 1 and 2 of 2, with the same ends. Areas and levels weren't compared (they send no level). The 12 others had none out in either, which proves nothing yet: they stay hidden until one has.
 
 `research/world-warnings/look.ts` prints what the app would show of a country, for the next comparison.
