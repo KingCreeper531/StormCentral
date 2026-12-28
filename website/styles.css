@@ -2555,3 +2555,126 @@ section[tabindex="-1"]:focus-visible {
     opacity: 1;
   }
 }
+
+/* One photo, turned into 3D: our picture and the photo beside each other, on narrow screens below each other. */
+.one-pair {
+  display: grid;
+  gap: 40px 24px;
+  margin-top: 44px;
+}
+.one-pair figure {
+  min-width: 0;
+  margin: 0;
+}
+@media (min-width: 900px) {
+  .one-pair {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+.one-pair figcaption {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.one-pair :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-panel);
+}
+.one-pair [hidden] {
+  display: none;
+}
+.turn {
+  position: relative;
+}
+.turn.on {
+  cursor: grab;
+  /* A finger that moves up or down still scrolls the page. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.turn.on:active {
+  cursor: grabbing;
+}
+.turn button {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
+  left: 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+}
+.turn button span {
+  font-weight: 400;
+}
+.turn-side {
+  margin-top: 12px;
+  font-weight: 600;
+}
+.turn-side::before {
+  content: "";
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.5em;
+  border: 2px solid var(--orange);
+  border-radius: 50%;
+}
+.turn-side.seen::before {
+  border-color: var(--go);
+  background: var(--go);
+}
+.turn-slide {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.turn-help {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.one-text {
+  max-width: 42em;
+  margin: 64px auto 0;
+}
+.one-text h2 {
+  margin-top: 44px;
+  font-size: clamp(1.5rem, 1.2vw + 1.15rem, 2rem);
+  line-height: 1.18;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.one-text :is(p, dd) {
+  color: var(--ink-2);
+}
+.one-text p {
+  margin-top: 16px;
+}
+.one-text dt {
+  margin-top: 16px;
+  font-weight: 600;
+}
+.one-text dd {
+  margin: 2px 0 0;
+}
+.one-text .one-safe {
+  margin-top: 32px;
+  color: var(--ink);
+}
+.one-text a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+.one-tease img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 14px;
+  border-radius: var(--radius-control);
+}
