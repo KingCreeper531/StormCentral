@@ -103,3 +103,16 @@ export function markColors(read: { frame?: string; ink?: string; accent?: string
  * light, dark and satellite maps.
  */
 export const casingFor = (color: string): string => (contrast(color, "#ffffff") >= MARK_CONTRAST ? "#ffffff" : "#000000");
+
+/** The light map's land, or a little darker. */
+const LIGHT_LAND = "#f5f5f2";
+/**
+ * An order's line (to leave, to stay inside) and its edging. The hazard's color, darker where it's too pale for a light
+ * map; and a dark edging, which a line that's as good as black (the purple of a nuclear plant) has in white.
+ */
+export function orderLine(color: string): { line: string; casing: string } {
+  const c = parseColor(color);
+  let line = color;
+  for (let k = 0.05; c && contrast(line, LIGHT_LAND) < MARK_CONTRAST && k < 1; k += 0.05) line = toHex(mix(c, [0, 0, 0], k));
+  return { line, casing: contrast(line, "#000000") < MARK_CONTRAST ? "#ffffff" : "#000000" };
+}

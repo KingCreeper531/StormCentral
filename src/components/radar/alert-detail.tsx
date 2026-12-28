@@ -270,7 +270,7 @@ export function AlertDetail({
         <div>{issued}</div>
       ) : (
         <div className="flex items-start gap-3">
-          <HazardSwatch color={a.color} className="mt-2" />
+          <HazardSwatch color={a.color} event={a.event} className="mt-2" />
           <div className="min-w-0 flex-1">
             <h3 className="text-base leading-6 font-semibold text-ink">{event}</h3>
             <div className="mt-0.5">{issued}</div>
