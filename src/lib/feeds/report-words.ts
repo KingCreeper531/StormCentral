@@ -47,32 +47,3 @@ export function reportTitle(typeText: string): string {
   for (const [re, word] of ABBREVIATIONS) s = s.replace(re, word);
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
-
-const COMPASS_POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-const KEEP_UPPER = new Set([...COMPASS_POINTS, "US", "SR", "CR", "FM", "AFB", "NAS", "II", "III", "IV"]);
-const SMALL_WORDS = new Set(["of", "and", "the", "at", "on"]);
-
-/**
- * NWS place names arrive in capitals ("3 NW AMES"). Title-case them, keeping
- * compass points and route prefixes upper case: "3 NW Ames", "US-30".
- * Text that already has lower case is left alone.
- */
-export function placeName(s: string | null | undefined): string {
-  const t = (s ?? "").trim().replace(/\s+/g, " ");
-  if (!t || /[a-z]/.test(t)) return t;
-  return t
-    .split(" ")
-    .map((word, i) =>
-      word
-        .split(/([-/])/)
-        .map((seg) => {
-          const up = seg.toUpperCase();
-          if (KEEP_UPPER.has(up)) return up;
-          const low = seg.toLowerCase();
-          if (i > 0 && SMALL_WORDS.has(low)) return low;
-          return low.replace(/(^|[.'(])([a-z])/g, (_, pre: string, c: string) => pre + c.toUpperCase()).replace(/^Mc([a-z])/, (_, c: string) => `Mc${c.toUpperCase()}`);
-        })
-        .join(""),
-    )
-    .join(" ");
-}

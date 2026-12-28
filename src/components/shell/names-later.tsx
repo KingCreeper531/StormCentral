@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { reverseGeocode } from "@/lib/api/open-meteo";
-import { NAMELESS } from "@/lib/place-name";
+import { NAMELESS } from "@/lib/nameless";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 

@@ -12,7 +12,7 @@ import type { BBox } from "../geo";
 import { BLEND_RUN_URL, blendUrl, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
 import { getJson, HttpError, isTimeout, qs } from "./http";
 import { in48, knownIn48 } from "../us-outline";
-import { type BdcPlace, placeLabel } from "../place-name";
+import type { BdcPlace } from "../place-name";
 
 export { blendUrl, forecastUrl, parseBlend, parseForecast, type Forecast } from "./forecast-shape";
 
@@ -151,5 +151,5 @@ export async function reverseGeocode(lat: number, lon: number, signal?: AbortSig
     signal,
     timeoutMs: 8000,
   });
-  return placeLabel(r);
+  return (await import("../place-name")).placeLabel(r);
 }
