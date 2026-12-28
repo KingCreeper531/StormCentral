@@ -191,6 +191,9 @@ export const isUnknownDanger = (event: string): boolean => /warning|emergency/i.
 /** An event's place in the weather service's own order, for two of one rank: a storm warning comes before a gale warning. An unknown name's is last. */
 export const officialOrder = (event: string): number => [...Object.keys(HAZARD_COLORS), event].indexOf(event);
 
+/** Somebody has to leave, or stay inside, now, or do what the authorities say: whatever the weather is there. */
+export const isOrder = (event: string): boolean => /^(?:Evacuation Immediate|Civil (?:Emergency Message|Danger Warning)|Local Area Emergency|(?:Shelter In Place|Nuclear Power Plant|Radiological Hazard|Hazardous Materials|Law Enforcement|Fire) Warning)$/.test(event);
+
 /** Fallback colour by category for events missing from HAZARD_COLORS (and other countries' products). */
 export const CATEGORY_COLORS: Record<AlertCategory, string> = {
   warning: "#e5484d",

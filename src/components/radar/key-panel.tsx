@@ -111,6 +111,8 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
         </div>
         <ul className="space-y-2 border-t border-line pt-3">
           <Sign mark={<span className="h-3 w-6 rounded-[2px] border-2 border-ink" />}>{t("Solid outline: an official warning")}</Sign>
+          <Sign mark={<span className="h-3 w-6 rounded-[2px] border-4 border-double border-ink" />}>{t("Double outline: a tornado warning")}</Sign>
+          <Sign mark={<span className="h-3 w-6 rounded-[2px] border-2 border-ink ring-3 ring-ink/35" />}>{t("Outline in a broad band: an order from the authorities, such as to leave or to stay inside")}</Sign>
           <Sign mark={<EstimateArrowIcon size={26} />}>{t("Dashed: our estimate. Follow official warnings")}</Sign>
           {data.layers.showTvs && (
             <>
