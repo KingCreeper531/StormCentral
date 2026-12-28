@@ -49,6 +49,7 @@ async function one_() {
     const worker = `navigator.serviceWorker.getRegistration().then(async (r) => { if (!r) return "no worker"; try { await r.showNotification("Try", { tag: "w" }); } catch (e) { return "refused: " + e; } await new Promise((k) => setTimeout(k, 4000)); return "taken; in its list: " + (await r.getNotifications()).length; })`;
     console.log(`## ${name} | ${state} | worker: ${await send(t.webSocketDebuggerUrl, "Runtime.evaluate", { expression: worker, awaitPromise: true, returnByValue: true })}`);
   }
+  if (!edge) console.log(`## ${name} | ${state} | the app says of it: ${await send(t.webSocketDebuggerUrl, "Runtime.evaluate", { expression: "window.stormcentralDesktop.getSettings().then((s) => String(s.notificationsBlocked))", awaitPromise: true, returnByValue: true })}`);
   if (away) {
     await send(t.webSocketDebuggerUrl, "Runtime.evaluate", { expression: `localStorage.removeItem("stormcentral:alerts:kv:fired-rules"), localStorage.setItem("stormcentral:alerts:watching", ${JSON.stringify(JSON.stringify(note({ sure: true })))})` });
     spawnSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${child.pid}).CloseMainWindow()`], { stdio: "ignore" });

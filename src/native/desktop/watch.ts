@@ -52,6 +52,22 @@ function ours<E>(err: E): E {
   return err;
 }
 
+/** Windows takes a notification and says a moment later that it isn't shown. So long nothing is noted as told. */
+const REFUSED_WITHIN_MS = 500;
+const unsure = new Map<string, (shown: boolean) => void>();
+function tell(note: HostNote): boolean | Promise<boolean> {
+  if (!host.notify(JSON.stringify(note))) return false;
+  return new Promise((resolve) => {
+    const done = (shown: boolean) => {
+      clearTimeout(timer);
+      unsure.delete(note.tag);
+      resolve(shown);
+    };
+    const timer = setTimeout(() => done(true), REFUSED_WITHIN_MS);
+    unsure.set(note.tag, done);
+  });
+}
+
 function watch(note: WatchNote) {
   const cfg = note.watch;
   const { tray } = note;
@@ -74,7 +90,7 @@ function watch(note: WatchNote) {
     },
     kvGet: (key) => localStorage.getItem(KV_PREFIX + key),
     kvSet: (key, value) => localStorage.setItem(KV_PREFIX + key, value),
-    notify: (n) => host.notify(JSON.stringify({ title: n.title, body: n.body, tag: tagOf(n.id), silent: !!n.silent, stays: n.kind === "warning" } satisfies HostNote)),
+    notify: (n) => tell({ title: n.title, body: n.body, tag: tagOf(n.id), silent: !!n.silent, stays: n.kind === "warning" }),
     // As alerting/notify-web: replaceWebNotification.
     replace: (id, n, place) => {
       const listAt = place ? ownTime((n ? asks.changedAt : asks.listAt)(place)) : Infinity;
@@ -208,6 +224,9 @@ function watch(note: WatchNote) {
 
 /** False: this isn't something to watch by, and the app keeps its page. */
 Object.assign(globalThis, {
+  refused: (tag: string) => unsure.get(tag)?.(false),
+  /** The watcher is about to end: what was shown counts as shown. */
+  settle: () => [...unsure.values()].forEach((done) => done(true)),
   start(site: string, saved: string): boolean {
     begin(site, JSON.parse(saved) as Record<string, string>);
     const note = JSON.parse(localStorage.getItem(WATCH_NOTE_KEY) ?? "null") as WatchNote | null;

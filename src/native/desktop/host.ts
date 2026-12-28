@@ -11,7 +11,7 @@ export interface Host {
   drop(id: number): void;
   /** Kept for the page when it's back, and for the watcher should the app end here. */
   keep(key: string, value: string | null): void;
-  /** JSON of a {@link HostNote}. False when the system won't show it. */
+  /** JSON of a {@link HostNote}. False when the system won't show it; where it says so only later, the app calls `refused` with the tag. */
   notify(note: string): boolean;
   close(tag: string): void;
   /** JSON of those still showing: tag, title, body and when they were shown. */

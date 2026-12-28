@@ -19,6 +19,7 @@ const CHANNEL = {
   installUpdate: "stormcentral:install-update",
   openOutsidePage: "stormcentral:open-outside-page",
   kept: "stormcentral:kept",
+  notificationSetting: "stormcentral:notification-setting",
 };
 
 // What the app told of while the page was put away (rest.mjs), before the page looks what it has told. Not in frames or on
@@ -76,6 +77,11 @@ contextBridge.exposeInMainWorld("stormcentralDesktop", {
     if (typeof url !== "string") return Promise.reject(new TypeError("openOutsidePage expects an address"));
     const { bar, lang } = isObject(look) ? look : {};
     return ipcRenderer.invoke(CHANNEL.openOutsidePage, { url, bar: typeof bar === "string" ? bar : undefined, lang: typeof lang === "string" ? lang : undefined });
+  },
+
+  /** Opens Windows' own setting for the app's notifications. */
+  openNotificationSetting() {
+    ipcRenderer.send(CHANNEL.notificationSetting);
   },
 
   /** @returns {Promise<{ closeToTray: boolean, launchAtLogin: boolean }>} */
