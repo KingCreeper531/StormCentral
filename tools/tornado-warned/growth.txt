@@ -1,0 +1,26 @@
+
+THE NUMBER, line from 0.25: 293 tornadoes on 64 days, 3810 no rows
+  growth    51.6  90% [50.0 to 53.2]  99% [49.0 to 54.5]
+  line      47.4  90% [44.8 to 50.2]  99% [43.3 to 51.8]
+  growth minus line   4.2  90% [1.2 to 7.2]  99% [-0.7 to 9.1]
+
+without 2023-03-31, 2025-04-02, 2024-04-27: 210 tornadoes on 61 days, 3084 no rows
+  growth    51.4  90% [49.3 to 53.6]  99% [48.1 to 55.3]
+  line      46.1  90% [43.3 to 49.4]  99% [41.8 to 51.3]
+  growth minus line   5.3  90% [1.7 to 8.7]  99% [-0.7 to 11.0]
+
+warned places alone: 229 tornadoes on 58 days, 2293 no rows
+  growth    52.8  90% [50.8 to 54.9]  99% [49.7 to 56.3]
+  line      49.2  90% [46.0 to 52.2]  99% [43.8 to 53.8]
+  growth minus line   3.7  90% [0.3 to 7.4]  99% [-1.4 to 9.9]
+
+unwarned places alone: 99 tornadoes on 46 days, 1517 no rows
+  growth    50.2  90% [45.7 to 55.0]  99% [43.3 to 58.5]
+  line      44.8  90% [40.9 to 48.5]  99% [38.1 to 50.5]
+  growth minus line   5.4  90% [-0.2 to 11.7]  99% [-3.1 to 16.2]
+
+MISSED above the line, 99% range
+met    above the line without the three biggest days
+met    warned places: above 50 and above the line
+met    unwarned places: above 50 and above the line
+GATE growth NOT PASSED

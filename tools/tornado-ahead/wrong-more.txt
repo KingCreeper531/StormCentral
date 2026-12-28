@@ -1,0 +1,14 @@
+                          size  sum
+warn_at                            
+in force at the mark       287  184
+came within 30 min after    21   14
+none                        70    1
+nothing near, warned 56 ; biggest days {'2023-03-31': 10, '2024-05-08': 8, '2025-04-04': 5, '2023-01-24': 4} ; right marks those days [49, 13, 8, 5]
+nothing near, not warned 59 ; biggest days {'2023-01-24': 14, '2023-01-25': 8, '2024-05-25': 7, '2023-03-24': 4} ; right marks those days [5, 0, 26, 9]
+tornado before 33 ; biggest days {'2023-03-31': 5, '2024-05-06': 4, '2024-04-27': 3, '2024-05-01': 3} ; right marks those days [49, 9, 21, 3]
+wrong neighbour 19 ; biggest days {'2024-05-06': 5, '2023-03-31': 3, '2024-04-27': 3, '2023-03-24': 2} ; right marks those days [9, 49, 21, 9]
+strong rotation, by distance: {'size': {Interval(0, 50, closed='right'): 32, Interval(50, 100, closed='right'): 113, Interval(100, 150, closed='right'): 55}, 'sum': {Interval(0, 50, closed='right'): 22, Interval(50, 100, closed='right'): 62, Interval(100, 150, closed='right'): 36}}
+vrot change over 12 min -99 to -3 m/s: right 17, tornado before 7, other wrong 15
+vrot change over 12 min -3 to 3 m/s: right 48, tornado before 16, other wrong 42
+vrot change over 12 min 3 to 99 m/s: right 98, tornado before 7, other wrong 66
+months of unwarned nothing near {'2023-01': 22, '2024-05': 12, '2023-03': 7, '2024-12': 4, '2025-04': 4, '2024-11': 3, '2023-06': 2, '2025-06': 2, '2024-01': 1, '2024-04': 1, '2025-08': 1}

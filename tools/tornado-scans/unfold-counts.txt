@@ -1,0 +1,53 @@
+G
+400 scans; compared gates with echo 36896838 ; not comparable, of 100 with echo: 0.8
+old: 26 ms in the middle, 52 at the 95% mark
+  gates a fold off: 0.11 of 100; scans with more than 1 of 100 off: 1 of 100
+  rotations 15 to 25 m/s: 1059; spoiled 4.1 of 100 (too weak 20, too strong 23); gates off within 5 km 0.8 of 100; at the spoiled ones the guide fits better 29, this way 10, even 4
+  rotations 25 to 35 m/s: 238; spoiled 26.9 of 100 (too weak 47, too strong 17); gates off within 5 km 5.0 of 100; at the spoiled ones the guide fits better 41, this way 21, even 2
+  rotations 35 to 999 m/s: 31; spoiled 61.3 of 100 (too weak 19, too strong 0); gates off within 5 km 16.3 of 100; at the spoiled ones the guide fits better 9, this way 10, even 0
+  false rotations 15 to 25 m/s: 1.5 on 100 scans; guide fits better 4, this way 2, even 0
+  false rotations 25 to 35 m/s: 6.0 on 100 scans; guide fits better 20, this way 1, even 3
+  false rotations 35 to 999 m/s: 1.8 on 100 scans; guide fits better 7, this way 0, even 0
+one tilt: 48 ms in the middle, 98 at the 95% mark
+  gates a fold off: 0.01 of 100; scans with more than 1 of 100 off: 0 of 100
+  rotations 15 to 25 m/s: 1059; spoiled 2.3 of 100 (too weak 16, too strong 8); gates off within 5 km 0.2 of 100; at the spoiled ones the guide fits better 0, this way 21, even 3
+  rotations 25 to 35 m/s: 238; spoiled 23.1 of 100 (too weak 44, too strong 11); gates off within 5 km 2.9 of 100; at the spoiled ones the guide fits better 2, this way 49, even 4
+  rotations 35 to 999 m/s: 31; spoiled 45.2 of 100 (too weak 14, too strong 0); gates off within 5 km 5.6 of 100; at the spoiled ones the guide fits better 1, this way 12, even 1
+  false rotations 15 to 25 m/s: 0.2 on 100 scans; guide fits better 0, this way 1, even 0
+  false rotations 25 to 35 m/s: 0.8 on 100 scans; guide fits better 0, this way 3, even 0
+  false rotations 35 to 999 m/s: 0.0 on 100 scans; guide fits better 0, this way 0, even 0
+volume: 354 ms in the middle, 517 at the 95% mark
+  gates a fold off: 0.01 of 100; scans with more than 1 of 100 off: 0 of 100
+  rotations 15 to 25 m/s: 1059; spoiled 2.1 of 100 (too weak 17, too strong 5); gates off within 5 km 0.2 of 100; at the spoiled ones the guide fits better 2, this way 16, even 4
+  rotations 25 to 35 m/s: 238; spoiled 21.8 of 100 (too weak 42, too strong 10); gates off within 5 km 2.6 of 100; at the spoiled ones the guide fits better 7, this way 40, even 5
+  rotations 35 to 999 m/s: 31; spoiled 51.6 of 100 (too weak 16, too strong 0); gates off within 5 km 5.0 of 100; at the spoiled ones the guide fits better 2, this way 14, even 0
+  false rotations 15 to 25 m/s: 0.5 on 100 scans; guide fits better 0, this way 2, even 0
+  false rotations 25 to 35 m/s: 1.5 on 100 scans; guide fits better 5, this way 1, even 0
+  false rotations 35 to 999 m/s: 0.0 on 100 scans; guide fits better 0, this way 0, even 0
+
+U
+250 scans; compared gates with echo 19815708 ; not comparable, of 100 with echo: 0.6
+old: 30 ms in the middle, 55 at the 95% mark
+  gates a fold off: 0.31 of 100; scans with more than 1 of 100 off: 8 of 100
+  rotations 15 to 25 m/s: 1000; spoiled 10.0 of 100 (too weak 48, too strong 52); gates off within 5 km 4.5 of 100; at the spoiled ones the guide fits better 82, this way 15, even 3
+  rotations 25 to 35 m/s: 268; spoiled 28.0 of 100 (too weak 53, too strong 22); gates off within 5 km 7.8 of 100; at the spoiled ones the guide fits better 57, this way 15, even 3
+  rotations 35 to 999 m/s: 36; spoiled 41.7 of 100 (too weak 12, too strong 3); gates off within 5 km 7.6 of 100; at the spoiled ones the guide fits better 10, this way 5, even 0
+  false rotations 15 to 25 m/s: 0.8 on 100 scans; guide fits better 2, this way 0, even 0
+  false rotations 25 to 35 m/s: 45.2 on 100 scans; guide fits better 106, this way 5, even 2
+  false rotations 35 to 999 m/s: 2.4 on 100 scans; guide fits better 6, this way 0, even 0
+one tilt: 56 ms in the middle, 104 at the 95% mark
+  gates a fold off: 0.07 of 100; scans with more than 1 of 100 off: 2 of 100
+  rotations 15 to 25 m/s: 1000; spoiled 4.5 of 100 (too weak 15, too strong 30); gates off within 5 km 1.8 of 100; at the spoiled ones the guide fits better 17, this way 26, even 2
+  rotations 25 to 35 m/s: 268; spoiled 23.1 of 100 (too weak 48, too strong 14); gates off within 5 km 6.1 of 100; at the spoiled ones the guide fits better 19, this way 38, even 5
+  rotations 35 to 999 m/s: 36; spoiled 41.7 of 100 (too weak 12, too strong 3); gates off within 5 km 7.6 of 100; at the spoiled ones the guide fits better 3, this way 9, even 3
+  false rotations 15 to 25 m/s: 0.4 on 100 scans; guide fits better 0, this way 0, even 1
+  false rotations 25 to 35 m/s: 3.2 on 100 scans; guide fits better 4, this way 2, even 2
+  false rotations 35 to 999 m/s: 2.4 on 100 scans; guide fits better 3, this way 2, even 1
+volume: 377 ms in the middle, 551 at the 95% mark
+  gates a fold off: 0.04 of 100; scans with more than 1 of 100 off: 2 of 100
+  rotations 15 to 25 m/s: 1000; spoiled 4.4 of 100 (too weak 20, too strong 24); gates off within 5 km 1.6 of 100; at the spoiled ones the guide fits better 16, this way 25, even 3
+  rotations 25 to 35 m/s: 268; spoiled 25.0 of 100 (too weak 47, too strong 20); gates off within 5 km 4.9 of 100; at the spoiled ones the guide fits better 28, this way 35, even 4
+  rotations 35 to 999 m/s: 36; spoiled 38.9 of 100 (too weak 11, too strong 3); gates off within 5 km 7.7 of 100; at the spoiled ones the guide fits better 6, this way 5, even 3
+  false rotations 15 to 25 m/s: 0.4 on 100 scans; guide fits better 0, this way 0, even 1
+  false rotations 25 to 35 m/s: 6.0 on 100 scans; guide fits better 11, this way 3, even 1
+  false rotations 35 to 999 m/s: 0.0 on 100 scans; guide fits better 0, this way 0, even 0

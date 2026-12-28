@@ -1,0 +1,10 @@
+found again: largest difference in first chance 0.00005, in place 0.00000 degrees; scored but just under the cut now: 18
+truth here and in path 1's table: the same for 174155 of 174159 rows
+140 days, 178101 rows, 25679 should have a score, 446 of them have none
+fold 0: 19820 rows, weights [0.91 0.56], constant 0.43
+fold 1: 16713 rows, weights [0.89 0.83], constant 0.62
+fold 2: 14522 rows, weights [0.81 0.65], constant 0.36
+fold 3: 14661 rows, weights [0.86 0.53], constant 0.38
+fold 4: 21022 rows, weights [0.88 0.63], constant 0.46
+old: chosen days, said 4469 right rows, happened 4537; 7 said 7 came; 17 said 17 came; 38 said 38 came; 71 said 75 came
+new: chosen days, said 4446 right rows, happened 4537; 6 said 7 came; 17 said 17 came; 39 said 38 came; 73 said 78 came

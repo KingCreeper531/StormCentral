@@ -1,0 +1,9 @@
+1790 marks, 1701 with a fitted rotation in time; without A's score 6
+right 389 of 1701, kinds {'wrong': 1312, 'to come': 227, 'on ground': 131, 'over': 31}; three biggest ['2021-12-15', '2022-03-30', '2022-04-05']
+the stand-in wins 72.6 of 100 of all pairs, the first chance alone 58.1
+  tighter by 0 standard deviations: difference -1.0 (90 of 100 between -3.2 and 1.7), range reaches 3.8 below, passes points 1 and 4 in 0 of 100
+  tighter by 0.1 standard deviations: difference -0.2 (90 of 100 between -4.7 and 3.3), range reaches 4.3 below, passes points 1 and 4 in 1 of 100
+  tighter by 0.2 standard deviations: difference +3.2 (90 of 100 between -0.0 and 6.8), range reaches 5.1 below, passes points 1 and 4 in 18 of 100
+  tighter by 0.3 standard deviations: difference +6.0 (90 of 100 between 2.6 and 9.0), range reaches 5.6 below, passes points 1 and 4 in 59 of 100
+  tighter by 0.4 standard deviations: difference +8.9 (90 of 100 between 5.8 and 11.8), range reaches 5.5 below, passes points 1 and 4 in 94 of 100
+  tighter by 0.5 standard deviations: difference +11.1 (90 of 100 between 8.0 and 14.5), range reaches 5.5 below, passes points 1 and 4 in 99 of 100
