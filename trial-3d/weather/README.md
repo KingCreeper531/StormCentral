@@ -9,6 +9,17 @@ A page of its own, nothing in the app changes. It stands on the trial of the 3D 
 - `allowed.ts`: who gets how much: less motion, data saver, low battery, small or slow devices; it listens for changes
 - `cut-radar.ts`, `check-kind.ts`, `contrast.ts`, `frames.js`, `shot.js`, `build.sh`: data, checks, measurements, pictures
 
+## What became of it (28 December 2026)
+
+- **Shadows** are in the app (`src/lib/map/city-shadows.ts`), on the light map.
+- **The sun's side** and **lit windows** were there already, as parts of the 3D buildings.
+- **The tint of sky and ground** stays out: in twilight it makes a red warning line weaker (2.0 : 1 on the light map, without it 2.8).
+- **Falling rain and snow stay out. Please don't start them a third time**, for two reasons, tried in the app itself with the snow over Buffalo of November 18, 2022:
+  1. Close in, the radar's colors lie over the whole city wherever something falls. Under them a flake can't be seen (they cover 85 %), but for the gaps where the radar shows nothing, and there it would be false. Over them it lies on the radar's colors and on the names, and nothing may.
+  2. To lie under the colors the map itself has to draw them, and then it's drawn all the time: 69 pictures in 6 seconds at rest instead of none (phone size, processor slowed 4x, no graphics chip). A canvas of its own over the map costs little (1.5 ms a picture, see below), but lies over everything.
+
+  Rain or snow wasn't the hurdle: NOAA's file of it (`PrecipFlag`, 165 to 225 KB) can be read in the browser.
+
 ## Where things sit
 
 In the page: the ground, shadows and tint, the buildings, the windows, the names. Agreed for the app: the ground, shadows and tint (under `slot-base`), radar, the buildings (layer `buildings-3d`, source `houses`, source layer `buildings`), the windows, a storm, warnings, drops, names. Its tiles have `h` and `m` in meters, and `p` = 1 for a building that is drawn by its parts. The guess where no height is known will come from one shared place.
