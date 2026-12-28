@@ -1,7 +1,7 @@
 import { createExpression, featureFilter, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 import { ownStyle } from "../own-map/style";
-import { buildingFoot, buildings3dBefore, buildings3dFilter, buildings3dLayer, buildings3dPaint, buildingTop, GUESSED_HEIGHT } from "./buildings-3d";
+import { buildingFoot, buildings3dBefore, buildings3dFilter, buildings3dLayer, buildings3dPaint, buildingTop, GUESSED_HEIGHT, liesOnStreet } from "./buildings-3d";
 import { dressStyle, SLOTS } from "./dress";
 import { DEFAULT_MAP_STYLE, type BaseLayer } from "./style";
 
@@ -36,14 +36,19 @@ describe("buildings in 3D", () => {
     expect(drawn("less", { h: 10 })).toBe(true);
     expect(drawn("less", {}, 16)).toBe(true);
     expect(drawn("least", {}, 16)).toBe(false);
+    expect(drawn("least", { h: 10 }, 14)).toBe(true);
+  });
+  it("leave the small roofs of a photo to be seen", () => {
+    const { filter } = featureFilter(buildings3dFilter("full", true) as never, "layers[0].filter");
+    expect([4, 10].map((h) => filter({ zoom: 17 } as never, { type: 3, properties: { h } } as never))).toEqual([false, true]);
   });
   it("make a valid layer on the source our own basemap has its houses in", () => {
     const style = ownStyle({ look: "dark", lang: "en", origin: "https://example.com" });
     const base = style.layers as unknown as BaseLayer[];
-    const layer = buildings3dLayer(base, { dark: true, satellite: false, terrain: false, level: "full" })!;
+    const layer = buildings3dLayer(base, { dark: true, satellite: false, terrain: false, weather: false, level: "full" })!;
     expect(layer.source).toBe("houses");
     expect(validateStyleMin({ ...style, layers: [layer] } as never).map((e) => e.message)).toEqual([]);
-    expect(buildings3dLayer(base.filter((l) => l["source-layer"] !== "buildings"), { dark: true, satellite: false, terrain: false, level: "full" })).toBeNull();
+    expect(buildings3dLayer(base.filter((l) => l["source-layer"] !== "buildings"), { dark: true, satellite: false, terrain: false, weather: false, level: "full" })).toBeNull();
   });
   const layersWith = (...more: { id: string; type: string; before: string }[]) => {
     const look = { ...DEFAULT_MAP_STYLE, buildings3d: true, terrain3d: true };
@@ -51,9 +56,21 @@ describe("buildings in 3D", () => {
     for (const { before, ...l } of more) layers.splice(layers.findIndex((x) => x.id === before), 0, l);
     return layers;
   };
-  it("lie under signs and warnings on flat ground", () => {
-    const layers = layersWith();
-    expect(buildings3dBefore(layers, false)).toBe(SLOTS.buildings);
+  it("lie on flat ground under everything that is weather, and over all of the basemap", () => {
+    const layers = layersWith({ id: "imagery", type: "raster", before: SLOTS.base }, { id: "clouds", type: "raster", before: SLOTS.satellite }, { id: "radar", type: "raster", before: SLOTS.radar }, { id: "warning", type: "line", before: SLOTS.warnings });
+    const at = layers.findIndex((l) => l.id === buildings3dBefore(layers, false));
+    expect(layers[at]!.id).toBe(SLOTS.base);
+    expect(layers[at - 1]!.id).toBe("imagery");
+  });
+  it("hide the lines and small names on the streets behind them, but no big street's name, and no line in rain", () => {
+    const line = { id: "street-small-line", type: "line" };
+    expect(liesOnStreet(line, false)).toBe(true);
+    expect(liesOnStreet(line, true)).toBe(false);
+    for (const weather of [true, false]) {
+      expect(liesOnStreet({ id: "roadname_minor", type: "symbol", sourceLayer: "roads" }, weather)).toBe(true);
+      for (const id of ["roadname_mot", "roadname_pri", "early-roadname_pri", "road_number"]) expect(liesOnStreet({ id, type: "symbol", sourceLayer: "roads" }, weather), id).toBe(false);
+      for (const id of ["warn-line", "place_suburb", "path"]) expect(liesOnStreet({ id, type: id === "place_suburb" ? "symbol" : "line" }, weather), id).toBe(false);
+    }
   });
   it("hide no area and no line on 3D terrain, whatever slot it is in: they come right over the last one, and are thinner", () => {
     const slots = Object.values(SLOTS);
@@ -62,9 +79,9 @@ describe("buildings in 3D", () => {
       const at = layers.findIndex((l) => l.id === buildings3dBefore(layers, true));
       expect(at === -1 ? layers.length : at, `${type} in ${slot}`).toBeGreaterThan(layers.findIndex((l) => l.id === "it"));
     }
-    const opacity = (terrain: boolean) => buildings3dPaint({ dark: true, satellite: false, terrain })["fill-extrusion-opacity"] as number;
-    expect(opacity(true)).toBeLessThanOrEqual(0.25);
-    expect(opacity(false)).toBeGreaterThan(opacity(true));
+    const opacity = (terrain: boolean, weather: boolean) => buildings3dPaint({ dark: true, satellite: false, terrain, weather })["fill-extrusion-opacity"] as number;
+    expect(opacity(true, true)).toBeLessThanOrEqual(0.25);
+    expect([opacity(true, false), opacity(false, true), opacity(false, false)]).toEqual([1, 1, 1]);
   });
   it("leave signs alone that no area or line lies over", () => {
     const layers = layersWith({ id: "warning", type: "fill", before: SLOTS.warnings }, { id: "path", type: "line", before: SLOTS.tracks }, { id: "tornado", type: "symbol", before: SLOTS.debris });

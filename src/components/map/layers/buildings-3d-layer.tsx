@@ -2,29 +2,65 @@
 
 import type { AddLayerObject, FilterSpecification, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import { BUILDINGS_3D_ID, buildings3dBefore, buildings3dFilter, buildings3dFrom, buildings3dLayer, buildings3dPaint } from "@/lib/map/buildings-3d";
+import { BUILDINGS_3D_ID, buildings3dBefore, buildings3dFilter, buildings3dLayer, buildings3dLight, buildings3dPaint, liesOnStreet } from "@/lib/map/buildings-3d";
+import { SLOTS } from "@/lib/map/dress";
 import { frameBudget, type FrameLevel } from "@/lib/map/frame-budget";
+import { mapSun } from "@/lib/map/sun";
+import { drawnInView, rainInView, weatherLayers } from "@/lib/map/weather-in-view";
 import { HOUSES_SOURCE } from "@/lib/own-map/style";
+import { useAppStore } from "@/store/app-store";
 import { mapAlive, useMapContext } from "../map-view";
 import { loadOwnMap } from "../own-map-code";
 
-const MAX_ZOOM = 24;
+/** How often weather in the picture is looked for. */
+const MOVING_MS = 250;
+const RESTING_MS = 1000;
+/** The sun goes on: a degree in four minutes. */
+const SUN_MS = 5 * 60_000;
 
-const layersOf = (map: MlMap) => map.getLayersOrder().map((id) => ({ id, type: map.getLayer(id)?.type ?? "" }));
-/** Puts them where they belong now. Does nothing when they are there. */
-function place(map: MlMap, terrain: boolean) {
+const layersOf = (map: MlMap) =>
+  map.getLayersOrder().map((id) => {
+    const l = map.getLayer(id);
+    return { id, type: (l?.type ?? "") as string, source: l?.source, sourceLayer: l?.sourceLayer };
+  });
+
+/**
+ * Puts the buildings where they belong now, and right under them what lies on the streets. Does nothing when all is
+ * there. `was`: the layer each came before, to go back to.
+ */
+function place(map: MlMap, thin: boolean, weather: boolean, was: Map<string, string | undefined>) {
   const layers = layersOf(map);
-  const before = buildings3dBefore(layers, terrain);
-  if (layers[layers.findIndex((l) => l.id === BUILDINGS_3D_ID) + 1]?.id !== before) map.moveLayer(BUILDINGS_3D_ID, before);
+  const buildings = layers.findIndex((l) => l.id === BUILDINGS_3D_ID);
+  if (buildings < 0) return;
+  const before = buildings3dBefore(layers, thin);
+  if (layers[buildings + 1]?.id !== before) map.moveLayer(BUILDINGS_3D_ID, before);
+  const under = thin ? [] : layers.filter((l) => liesOnStreet(l, weather)).map((l) => l.id);
+  for (const id of [...was.keys()].reverse()) if (!under.includes(id)) putBack(map, id, was);
+  const order = map.getLayersOrder();
+  const top = order.indexOf(BUILDINGS_3D_ID);
+  for (const id of under) {
+    const at = order.indexOf(id);
+    if (at < top) continue;
+    if (!was.has(id)) was.set(id, order.slice(at + 1).find((x) => !under.includes(x)));
+    map.moveLayer(id, BUILDINGS_3D_ID);
+  }
+}
+function putBack(map: MlMap, id: string, was: Map<string, string | undefined>) {
+  const before = was.get(id);
+  was.delete(id);
+  if (map.getLayer(id)) map.moveLayer(id, before && map.getLayer(before) ? before : id.startsWith("street-") ? SLOTS.streets : undefined);
 }
 
 /** The buildings standing up (lib/map/buildings-3d). Mounted while they're on; they need no tiles the flat ones haven't loaded. */
 export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
-  const { map, baseLayers, dark, satellite } = useMapContext();
+  const { map, baseLayers, basemap, dark, satellite } = useMapContext();
   const [level, setLevel] = useState<FrameLevel>("full");
-  const look = useRef({ dark, satellite, terrain, level });
+  /** On terrain there is, as long as nobody has looked: solid buildings would hide it. */
+  const [weather, setWeather] = useState(terrain);
+  const look = useRef({ dark, satellite, terrain, weather, level });
+  const moved = useRef(new Map<string, string | undefined>());
   useEffect(() => {
-    look.current = { dark, satellite, terrain, level };
+    look.current = { dark, satellite, terrain, weather, level };
   });
   useEffect(() => (map ? frameBudget(map).join(BUILDINGS_3D_ID, setLevel) : undefined), [map]);
 
@@ -32,7 +68,8 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
     if (!mapAlive(map)) return;
     const layer = buildings3dLayer(baseLayers, look.current);
     if (!layer || map.getLayer(BUILDINGS_3D_ID) || !map.getSource(layer.source as string)) return;
-    map.addLayer(layer as unknown as AddLayerObject, buildings3dBefore(layersOf(map), look.current.terrain));
+    const was = (moved.current = new Map());
+    map.addLayer(layer as unknown as AddLayerObject, buildings3dBefore(layersOf(map), look.current.terrain && look.current.weather));
     // Abroad the houses on the map were CARTO's until now. A source that was just drawn from waits for the next picture:
     // what is asked of it before that is lost.
     if (layer.source === HOUSES_SOURCE)
@@ -45,25 +82,76 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
         () => {},
       );
     return () => {
-      if (mapAlive(map) && map.getLayer(BUILDINGS_3D_ID)) map.removeLayer(BUILDINGS_3D_ID);
+      if (!mapAlive(map)) return;
+      for (const id of [...was.keys()].reverse()) putBack(map, id, was);
+      if (map.getLayer(BUILDINGS_3D_ID)) map.removeLayer(BUILDINGS_3D_ID);
     };
   }, [map, baseLayers]);
+
+  // Layers that come later (a storm's path one taps, a measured way, streets switched on) have to find their place too.
   useEffect(() => {
-    if (!mapAlive(map) || !map.getLayer(BUILDINGS_3D_ID)) return;
-    place(map, terrain);
-    for (const [prop, value] of Object.entries(buildings3dPaint({ dark, satellite, terrain }))) map.setPaintProperty(BUILDINGS_3D_ID, prop as "fill-extrusion-color", value as never);
-  }, [map, baseLayers, dark, satellite, terrain]);
-  // On terrain a line that comes later (a storm's path one taps, a measured way) has to be under them too.
-  useEffect(() => {
-    if (!map || !terrain) return;
-    const look = () => mapAlive(map) && map.getLayer(BUILDINGS_3D_ID) && place(map, true);
+    if (!mapAlive(map)) return;
+    const look = () => mapAlive(map) && place(map, terrain && weather, weather, moved.current);
+    look();
     map.on("styledata", look);
     return () => void map.off("styledata", look);
-  }, [map, terrain]);
+  }, [map, baseLayers, terrain, weather]);
+
+  // On terrain a warning has to show through at once, so it's looked for while the map moves too; rain when it rests, also
+  // while the loop plays.
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    let last = 0;
+    const layers = () => weatherLayers(layersOf(map), basemap);
+    const look = () => {
+      last = performance.now();
+      const all = layers();
+      if (map.isMoving()) {
+        if (drawnInView(map, all)) setWeather(true);
+      } else {
+        const rain = rainInView(map, all);
+        setWeather(terrain ? rain !== "none" || drawnInView(map, all) : rain === "over");
+      }
+    };
+    const drawn = () => {
+      const moves = map.isMoving();
+      if (performance.now() - last >= (moves ? MOVING_MS : RESTING_MS) && (!moves || terrain)) look();
+    };
+    map.on("render", drawn);
+    map.on("idle", look);
+    if (map.loaded()) look();
+    return () => {
+      map.off("render", drawn);
+      map.off("idle", look);
+    };
+  }, [map, basemap, terrain]);
+
   useEffect(() => {
     if (!mapAlive(map) || !map.getLayer(BUILDINGS_3D_ID)) return;
-    map.setFilter(BUILDINGS_3D_ID, buildings3dFilter(level) as FilterSpecification);
-    map.setLayerZoomRange(BUILDINGS_3D_ID, buildings3dFrom(level), MAX_ZOOM);
-  }, [map, baseLayers, level]);
+    for (const [prop, value] of Object.entries(buildings3dPaint({ dark, satellite, terrain, weather }, level))) map.setPaintProperty(BUILDINGS_3D_ID, prop as "fill-extrusion-color", value as never);
+    map.setFilter(BUILDINGS_3D_ID, buildings3dFilter(level, satellite) as FilterSpecification);
+  }, [map, baseLayers, dark, satellite, terrain, weather, level]);
+
+  // The sun of the time on the map: that of a storm in the archive stood where it stood then.
+  const archived = useAppStore((s) => s.archiveAt);
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    let shown = "";
+    const shine = () => {
+      const { lat, lng } = map.getCenter();
+      const light = buildings3dLight({ dark, satellite, terrain, weather }, mapSun(new Date(archived ?? Date.now()), lat, lng));
+      const now = JSON.stringify({ ...light, position: light.position.map((v) => Math.round(v * 10)) });
+      if (now === shown) return;
+      shown = now;
+      map.setLight(light);
+    };
+    shine();
+    map.on("moveend", shine);
+    const timer = setInterval(shine, SUN_MS);
+    return () => {
+      map.off("moveend", shine);
+      clearInterval(timer);
+    };
+  }, [map, dark, satellite, terrain, weather, archived]);
   return null;
 }

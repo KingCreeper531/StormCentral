@@ -7,6 +7,7 @@
 import { SLOTS } from "./dress";
 import type { FrameLevel } from "./frame-budget";
 import type { BaseLayer } from "./style";
+import { lightPosition, type MapSun } from "./sun";
 
 export const BUILDINGS_3D_ID = "buildings-3d";
 /** They grow out of the ground from here on, and stand at full height a little closer in. */
@@ -18,14 +19,13 @@ export const GUESSED_HEIGHT = 5;
 const TALL = 10;
 /** And all of them again where only a few streets fit on the screen: most places have no tall ones. */
 const ALL_FROM = 16;
-/** The radar under them has to be seen: they're a view of a place, never what hides a storm. */
-const OPACITY = 0.6;
 /**
- * On 3D terrain MapLibre lays warnings onto the ground, and a building drawn before them hides them: more than half of a
- * warning's color was gone. There the buildings come after everything of that kind and are thinner, so that color
- * and border show through every one of them.
+ * On 3D terrain MapLibre lays warnings and rain onto the ground, and a building drawn before them hides them: more than
+ * half of a warning's color was gone. There the buildings come after everything of that kind, and while any of it is in
+ * the picture they are so thin that color and border show through every one of them. On flat ground they are always
+ * solid: warnings and rain are drawn over them, in the key's own colors.
  */
-const OPACITY_ON_TERRAIN = 0.25;
+const THIN = 0.25;
 
 type Json = unknown;
 const num = (...names: string[]): Json[] => names.map((n) => ["get", n]);
@@ -34,8 +34,18 @@ export const buildingTop: Json = ["to-number", ["coalesce", ...num("h", "height"
 /** Where it begins: a tower on a base, a bridge between two houses. */
 export const buildingFoot: Json = ["min", ["to-number", ["coalesce", ...num("m", "min_height", "render_min_height"), 0], 0], buildingTop];
 
-/** From the ground to the roofs of towers. Grays, because every color on the map means weather. */
-const COLORS = { dark: ["#2a313d", "#4a5466"], light: ["#d3d7dd", "#a9b0bc"], photo: ["#c9ccd1", "#eceef1"] } as const;
+/**
+ * Walls and roofs from the ground to the roofs of towers. Grays, because every color on the map means weather. Under rain
+ * a sixth of them shows: there they differ more, or nobody would see a city under a storm.
+ */
+const COLORS = {
+  dark: { wall: ["#262d39", "#343d4d", "#4a566b"], roof: ["#333c4b", "#4a566c", "#7383a0"] },
+  light: { wall: ["#d3d3d4", "#c9cbd0", "#bcc1ca"], roof: ["#f4f2ef", "#eeedec", "#e6e7ea"] },
+  photo: { wall: ["#a3a19c", "#aeaca7", "#b8b6b1"], roof: ["#c6c4be", "#d0cec9", "#dad8d3"] },
+  rain: { wall: ["#39404c", "#39404c", "#39404c"], roof: ["#aab4c4", "#b8c1cf", "#c6cedb"] },
+} as const;
+/** How much of the light has a side it comes from. */
+const LIGHT = { dark: 0.45, light: 0.4, photo: 0.45, rain: 0.8 } as const;
 
 export interface Buildings3dLook {
   dark: boolean;
@@ -43,45 +53,64 @@ export interface Buildings3dLook {
   satellite: boolean;
   /** The ground is in 3D too. */
   terrain: boolean;
+  /** On terrain: rain, a warning or a report is in the picture, or nobody knows yet. On flat ground: rain lies over the place. */
+  weather: boolean;
   level: FrameLevel;
 }
+const colorsOf = ({ dark, satellite, terrain, weather }: Omit<Buildings3dLook, "level">) => (weather && !terrain ? "rain" : satellite ? "photo" : dark ? "dark" : "light");
+
+/** One light for all that stands on the map, from the sun's side (./sun). */
+export const buildings3dLight = (look: Omit<Buildings3dLook, "level">, sun: Pick<MapSun, "azimuth" | "altitude">) => ({ anchor: "map" as const, position: lightPosition(sun), intensity: LIGHT[colorsOf(look)], color: "#ffffff" });
 
 /** What MapLibre lays onto 3D terrain: whatever stands there and was drawn before hides it. Points and words it doesn't. */
 const LAID_DOWN = new Set(["fill", "line", "raster", "hillshade", "color-relief", "heatmap"]);
 
 /**
- * The layer they go under, of all the map has, from the ground up. On terrain it's right over the last area or line,
- * be it a warning, a storm's path or a line somebody measures, so that none is ever hidden; the signs over that stay as
- * bright as they are.
+ * The layer they go under, of all the map has, from the ground up. On flat ground they are the
+ * last of the basemap, under everything that is laid over it. Thin ones on terrain go right over the last area or line, be it a warning, a storm's path or a line
+ * somebody measures, so that none is ever hidden; the signs over that stay as bright as they are.
  */
-export function buildings3dBefore(layers: readonly { id: string; type: string }[], terrain: boolean): string | undefined {
+export function buildings3dBefore(layers: readonly { id: string; type: string }[], thin: boolean): string | undefined {
   const others = layers.filter((l) => l.id !== BUILDINGS_3D_ID);
-  if (!terrain) return others.find((l) => l.id === SLOTS.buildings)?.id;
+  if (!thin) return others.find((l) => l.id === SLOTS.base)?.id;
   const last = Math.max(others.findLastIndex((l) => LAID_DOWN.has(l.type)), others.findIndex((l) => l.id === SLOTS.warnings));
   return others[last + 1]?.id;
 }
 
-export function buildings3dPaint({ dark, satellite, terrain }: Omit<Buildings3dLook, "level">): Record<string, Json> {
-  const [low, high] = COLORS[satellite ? "photo" : dark ? "dark" : "light"];
+/** The name of a big street: it stays over the buildings, and over the rain. */
+const BIG_STREET = /mot|trunk|pri|number|shield|highway|major/i;
+/**
+ * What lies on the street and would run across walls and roofs: thin lines and the names of smaller streets. Drawn before
+ * the buildings, they are hidden where one stands in front. In rain the lines stay over it, as without buildings: there
+ * they are what one finds the way by, and hardly anything of a wall is left for them to cross.
+ */
+export const liesOnStreet = (l: { id: string; type: string; sourceLayer?: string }, weather: boolean): boolean =>
+  l.type === "symbol" ? (l.sourceLayer === "roads" || l.sourceLayer === "transportation_name") && !BIG_STREET.test(l.id) : !weather && l.type === "line" && l.id.startsWith("street-");
+
+export function buildings3dPaint(look: Omit<Buildings3dLook, "level">, level: FrameLevel = "full"): Record<string, Json> {
+  const { wall, roof } = COLORS[colorsOf(look)];
   const grow = (height: Json): Json => ["interpolate", ["linear"], ["zoom"], BUILDINGS_FROM, 0, GROWN, height];
+  const byHeight = ([low, middle, high]: readonly [string, string, string]): Json => ["interpolate", ["linear"], buildingTop, GUESSED_HEIGHT, low, 60, middle, 250, high];
   return {
-    "fill-extrusion-color": ["interpolate", ["linear"], buildingTop, GUESSED_HEIGHT, low, 120, high],
+    "fill-extrusion-color": byHeight(wall),
+    "fill-extrusion-roof-color": byHeight(roof),
     "fill-extrusion-height": grow(buildingTop),
     "fill-extrusion-base": grow(buildingFoot),
-    "fill-extrusion-opacity": terrain ? OPACITY_ON_TERRAIN : OPACITY,
+    "fill-extrusion-opacity": look.terrain && look.weather ? THIN : 1,
     "fill-extrusion-vertical-gradient": true,
+    // Darker at the foot: the first thing to go where drawing takes long.
+    "fill-extrusion-ambient-occlusion-wall-intensity": level === "full" ? 0.45 : 0,
+    "fill-extrusion-ambient-occlusion-wall-radius": 7,
   };
 }
 
-/** Which ones: not the outline of a building whose parts are drawn, and on a slow phone fewer. */
-export function buildings3dFilter(level: FrameLevel): Json {
+/** Which ones: not the outline of a building whose parts are drawn, on photos only what is higher than its picture shows, and on a slow phone fewer. */
+export function buildings3dFilter(level: FrameLevel, satellite = false): Json {
   const whole: Json = ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "p"], 1], ["!=", ["get", "hide_3d"], true]];
-  if (level === "full") return whole;
   const tall: Json = [">=", buildingTop, TALL];
-  return ["all", whole, level === "less" ? ["any", [">=", ["zoom"], ALL_FROM], tall] : tall];
+  if (satellite || level === "least") return ["all", whole, tall];
+  return level === "full" ? whole : ["all", whole, ["any", [">=", ["zoom"], ALL_FROM], tall]];
 }
-/** On the slowest they wait for the closer look, where few fit on the screen. */
-export const buildings3dFrom = (level: FrameLevel) => (level === "least" ? 15.5 : BUILDINGS_FROM);
 
 /** The layer, on whichever source the basemap draws its own flat buildings from. Null: it has none. */
 export function buildings3dLayer(base: readonly BaseLayer[], look: Buildings3dLook): Record<string, Json> | null {
@@ -92,8 +121,8 @@ export function buildings3dLayer(base: readonly BaseLayer[], look: Buildings3dLo
     type: "fill-extrusion",
     source: flat.source,
     "source-layer": flat["source-layer"],
-    minzoom: buildings3dFrom(look.level),
-    filter: buildings3dFilter(look.level),
-    paint: buildings3dPaint(look),
+    minzoom: BUILDINGS_FROM,
+    filter: buildings3dFilter(look.level, look.satellite),
+    paint: buildings3dPaint(look, look.level),
   };
 }
