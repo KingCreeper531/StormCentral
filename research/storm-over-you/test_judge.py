@@ -65,3 +65,20 @@ def test_share_weights_months():
     # one day in a month with one drawn day counts as much as two days in a month with two
     D = J.Days(["2021-01-01", "2021-03-01", "2021-03-02"])
     assert np.isclose(D.share([1, 0, 0])[0], 50)
+
+
+def test_the_whole_printing(monkeypatch, capsys):
+    r, c, s = np.random.default_rng(0), [], []
+    for i in range(300):
+        day = f"2021-{1 + i % 12:02d}-{1 + i // 12 % 20:02d}"
+        c.append(storm(t=f"{day}T10:{i // 240:02d}", top=r.uniform(5, 40), day=day, lit=False, temp=40.0, zero=3.0, named=False, before=False))
+        s.append(said([0], t=c[-1]["t"], day=day, lit=c[-1]["top"] > 25, temp=r.uniform(20, 80), named=i % 10 == 0, what="over" if i % 3 else "comes"))
+    c, s = pd.DataFrame(c), pd.DataFrame(s)
+    s["cells"] = [[k] for k in c.groupby("t").cumcount()]
+    w = pd.DataFrame(dict(a=[pd.Timestamp("2000-01-01")], b=[pd.Timestamp("2000-01-02")], shape=[shapely.box(0, 0, 1, 1)]))
+    monkeypatch.setattr(J, "load", lambda F, h: (s, c, w))
+    J.main("x", "choose")
+    out = capsys.readouterr().out
+    assert "chosen top 25 |" in out and "WINTER with lightning, December to February" in out and "NAMED DAYS" in out and "EACH STORM ONCE" in out
+    J.main("x", "test", "top 25")
+    assert "LIMIT top 25: lost   0.0" in capsys.readouterr().out

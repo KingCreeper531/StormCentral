@@ -134,6 +134,8 @@ def main(F, half, chosen=None):
             i = s.index[(s.named == named) & (s.what == what)]
             d, y = s.loc[i].reset_index(drop=True), x[x.s.isin(i)].copy()
             y["s"] = y.s.map(pd.Series(range(len(i)), index=i))
+            if not len(d):
+                continue
             D = Days(d.day)
             groups(d, D, ("NAMED DAYS, " if named else "") + title)
             if half == "choose" and not named and what == "over":
