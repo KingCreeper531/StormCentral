@@ -1,6 +1,6 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { claimClicks, useLayerClick as layerClick } from "./use-layer-click";
+import { boxAround, claimClicks, skyline, useLayerClick as layerClick } from "./use-layer-click";
 
 const page = vi.hoisted(() => ({ map: null as unknown }));
 vi.mock("../map-context", () => ({ mapAlive: (m: unknown) => !!m, useMapContext: () => ({ map: page.map }) }));
@@ -52,6 +52,20 @@ describe("a click on marks that lie on top of each other", () => {
     expect(opened).toEqual(["tvs-mark"]);
   });
 
+  it("opens nothing on the sky of a map tilted down to the horizon, and right under that looks at no box that reaches into it", () => {
+    answer("warn-fill");
+    // MapLibre finds a warning in a box around y = 5 that crosses the horizon, though it lies elsewhere.
+    skyline.set(map as unknown as MlMap, () => 58);
+    map.click();
+    expect(opened).toEqual([]);
+    expect(boxAround(map as unknown as MlMap, { x: 100, y: 62 }, 14)).toEqual([[86, 58], [114, 76]]);
+    expect(boxAround(map as unknown as MlMap, { x: 100, y: 57 }, 14)).toBeNull();
+    // Without a horizon it's all of the box.
+    skyline.set(map as unknown as MlMap, () => 0);
+    expect(boxAround(map as unknown as MlMap, { x: 100, y: 5 }, 14)).toEqual([[86, -9], [114, 19]]);
+    map.click();
+    expect(opened).toEqual(["warn-fill"]);
+  });
   it("opens what is there when there's no mark on top", () => {
     answer("tvs-mark");
     answer("warn-fill");

@@ -12,6 +12,14 @@ export function claimClicks(map: MlMap, on: boolean) {
   else claimed.delete(map);
 }
 
+/** Where the ground begins on a map tilted down to the horizon, pixels from its top (./tilt-layer says so). */
+export const skyline = new WeakMap<MlMap, () => number>();
+/** A box around a press for what lies beside it. Null for one on the sky; and it never reaches into that: MapLibre turns such a box inside out, and finds what lies elsewhere. */
+export function boxAround(map: MlMap, { x, y }: { x: number; y: number }, reach: number): [[number, number], [number, number]] | null {
+  const top = skyline.get(map)?.() || -Infinity;
+  return y < top ? null : [[x - reach, Math.max(y - reach, top)], [x + reach, y + reach]];
+}
+
 /** What a click on some of a map's layers does. False: it has nothing to say about this mark, so what's under it gets the click. */
 export type LayerClick = (e: MapLayerMouseEvent) => boolean | void;
 
@@ -33,7 +41,7 @@ function beside(map: MlMap, { x, y }: MapMouseEvent["point"], hit: MapGeoJSONFea
   const meant = layers.filter((id) => id === "warn-fill" || id === "cell-dot");
   for (const r of meant[0] ? (hit ? [6, 14, 22] : [6, 14]) : []) {
     // Not the wash of a watch or an advisory, which can cover a state.
-    const near = map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: meant }).filter((f) => f.layer.id !== "warn-fill" || f.properties.look === "storm");
+    const near = map.queryRenderedFeatures(boxAround(map, { x, y }, r)!, { layers: meant }).filter((f) => f.layer.id !== "warn-fill" || f.properties.look === "storm");
     if (near[0]) return near;
   }
   return [];
@@ -43,7 +51,7 @@ function beside(map: MlMap, { x, y }: MapMouseEvent["point"], hit: MapGeoJSONFea
 function onMapClick(e: MapMouseEvent) {
   const map = e.target;
   const all = [...(targets.get(map) ?? [])];
-  if (claimed.has(map) || !all.length) return;
+  if (claimed.has(map) || !all.length || !boxAround(map, e.point, 0)) return;
   const layers = all.flatMap((x) => x.ids).filter((id) => map.getLayer(id));
   if (!layers.length) return;
   // MapLibre lists the topmost first.
