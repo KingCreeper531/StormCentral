@@ -195,6 +195,12 @@ export class OpeningPicture {
     const next = source && from?.tiles?.[0] ? { layers, source, url: from.tiles[0], maxzoom: from.maxzoom ?? 15, ground: typeof ground === "string" ? ground : "transparent" } : null;
     // The same as before the map: what's drawn stays as it is.
     if (next && JSON.stringify(next) !== JSON.stringify(this.style)) this.style = next;
+    // None of our land is on this map, so nothing waits for it: until it had, the map would stay without a ground.
+    else if (!next && !early && this.style) {
+      this.dropOthers(this.tiles.land, new Set());
+      this.style = null;
+      this.begin("land", this.view());
+    }
     // Only its address, or no land at all (the plain map): the map draws that by itself in no time.
     if (!early) this.so.styled = performance.now();
     this.load();

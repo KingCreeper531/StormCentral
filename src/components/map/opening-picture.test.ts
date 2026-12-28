@@ -575,4 +575,20 @@ describe("without a map, when rain can't be had", () => {
     expect(asked.length).toBe(before);
     p.remove();
   });
+
+  it("lets a plain map have its ground at once: none of our own land can be had, and it has none of it either", async () => {
+    const { p } = onCamera();
+    await tiles(/land/, false);
+    const map = fakeMap();
+    const set = vi.fn();
+    Object.assign(map, { setPaintProperty: set, getLayer: () => ({}) });
+    p.takeOver(map as unknown as MlMap);
+    await settle();
+    asked = [];
+    p.setStyle({ style: { sources: {}, layers: [{ id: "background", type: "background" }] }, baseLayers: [], background: { id: "background", opacity: 1 }, dark: false } as unknown as DressedStyle);
+    await pass(500, map);
+    expect(set).toHaveBeenCalledWith("background", "background-opacity", 1, expect.anything());
+    expect(asked.filter((a) => /land/.test(a.url))).toEqual([]);
+    p.remove();
+  });
 });
