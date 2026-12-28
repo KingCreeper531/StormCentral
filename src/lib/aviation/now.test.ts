@@ -26,6 +26,30 @@ describe("what the nearest airports report", () => {
     expect(near(airport("KAAA", 5, "-FZRA", 76)).ice).toBeNull();
   });
 
+  it("doesn't let a mountain top speak for the valley, nor the valley for the mountain", () => {
+    // Glenwood Springs, March 6, 2025: heavy snow on Sunlight Peak, light rain down at Rifle.
+    const [peak, rifle] = [{ ...airport("K5SM", 14, "+SN"), elevM: 3229 }, { ...airport("KRIL", 35, "-RA"), elevM: 1676 }];
+    const at = (elevM?: number) => reportsNear([peak, rifle], { ...place, elevM }, now).nearest?.airport.id;
+    expect([at(1757), at(3100), at(2500)]).toEqual(["KRIL", "K5SM", undefined]);
+    // Where the forecast doesn't know the place's height (0 with some sources), the lowest airport's stands for it.
+    expect([at(), at(0)]).toEqual(["KRIL", "KRIL"]);
+    // Freezing rain as well, and airports without a height count as before.
+    expect(reportsNear([{ ...peak, falls: "-FZRA" }, rifle], { ...place, elevM: 1757 }, now).ice).toBeNull();
+    expect(reportsNear([airport("KAAA", 5, "-SN"), peak], { ...place, elevM: 1757 }, now).nearest?.airport.id).toBe("KAAA");
+  });
+
+  it("lets fresher reports of rain speak where the nearest was dry over half an hour ago, when there are two and none is dry", () => {
+    // Philadelphia, December 28, 2026, 12:46 UTC: dry at KPNE at 11:54, rain from 12:01 on.
+    const [trenton, doylestown] = [airport("KTTN", 35, "-RA", 12), airport("KDYL", 30, "-DZ", 20)];
+    const by = (...airports: AirportNow[]) => near(...airports).nearest?.airport.id;
+    expect(by(airport("KPNE", 10, "", 52), trenton, doylestown)).toBe("KDYL");
+    expect(by(airport("KPNE", 10, "", 25), trenton, doylestown)).toBe("KPNE");
+    expect(by(airport("KPNE", 10, "-SN", 52), trenton, doylestown)).toBe("KPNE");
+    // One alone is wrong more often than right, and so are two beside a dry one: SeaTac, December 10, 2023, drizzle at Tacoma.
+    expect(by(airport("KPNE", 10, "", 52), trenton)).toBe("KPNE");
+    expect(by(airport("KPNE", 10, "", 52), trenton, doylestown, airport("KPHL", 22, "", 15))).toBe("KPNE");
+  });
+
   it("names the town, not the airport, and no other town", () => {
     expect(["Oklahoma City/Will Rogers Wld, OK, US", "Duluth Intl, MN, US", "St Cloud Rgnl, MN, US", "", null].map(townOf)).toEqual(["Oklahoma City", "Duluth", "St Cloud", null, null]);
     expect(["Orange County, CA, US", "Lake County Muni, IL, US", "Boone Co, KY, US", "Smith Mem, KS, US", "Tinker AFB, OK, US"].map(townOf)).toEqual(["Orange County", "Lake County", "Boone County", null, "Tinker AFB"]);

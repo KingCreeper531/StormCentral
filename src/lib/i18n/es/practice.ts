@@ -8,6 +8,7 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "Not a real warning": "No es un aviso real",
   "Practice, not a real warning.": "Simulacro, no es un aviso real.",
   Practice: "Simulacro",
+  "The practice couldn't load. Trying again.": "No se pudo cargar la práctica. Se reintentará.",
   "Practice a tornado warning": "Hacer un simulacro de tornado",
   "Try out a tornado warning before a real one comes: a real tornado's radar moves over your town, you go to your safe place, and see how long it took.":
     "Prueba un aviso de tornado antes de que llegue uno real: el radar de un tornado real pasa sobre tu ciudad, vas a tu lugar seguro y ves cuánto tardaste.",

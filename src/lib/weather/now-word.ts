@@ -7,7 +7,7 @@
 import type { Forecast } from "../api/forecast-shape";
 import type { NowWord } from "../aviation/word";
 import { isIce, isSnow, isStorm } from "../day-chance";
-import { intensityOf, precipKind, SLOT_MS, WET_MM } from "./rain-outlook";
+import { fitsMix, intensityOf, precipKind, SLOT_MS, WET_MM } from "./rain-outlook";
 import { measuredNow } from "./day-view";
 
 const isWet = (code: number | null | undefined): code is number => code != null && code >= 51;
@@ -42,9 +42,11 @@ export function withNowWord(f: Forecast, now: number, airport: NowWord | null | 
   if (!wet) return f;
   const kind = precipKind(temp);
   // An airport's snow, up to 40 km off or up a mountain, isn't the place's where it's warm, nor its rain where it freezes.
-  const heard = fresh?.code != null && (isStorm(fresh.code) || (isSnow(fresh.code) || isIce(fresh.code) ? kind !== "rain" : kind !== "snow")) ? fresh.code : null;
+  const says = fresh?.code != null && (isStorm(fresh.code) || (isSnow(fresh.code) || isIce(fresh.code) ? kind !== "rain" : kind !== "snow")) ? fresh.code : null;
+  // Between 0 and 2 °C an airport's snow or rain that doesn't fit the place's own heat says that something falls, not what.
+  const heard = says != null && kind === "mix" && isWet(code) && !isStorm(says) && !isIce(says) && !fitsMix(isSnow(says) ? "snow" : "rain", temp!) ? null : says;
   // Nothing at all in these 15 minutes, and no airport that says otherwise. Under 0.1 mm it can well snow: gauges had less than that in 93 of 100 hours with light snow.
-  if (mm === 0 && heard == null) return isStorm(code) || isIce(code!) ? f : put(cloud == null ? 3 : cloud < 20 ? 0 : cloud < 50 ? 1 : cloud < 80 ? 2 : 3, false);
+  if (mm === 0 && says == null) return isStorm(code) || isIce(code!) ? f : put(cloud == null ? 3 : cloud < 20 ? 0 : cloud < 50 ? 1 : cloud < 80 ? 2 : 3, false);
   const force = intensityOf(mm ?? 0);
   const step = { light: 0, moderate: 1, heavy: 2 }[force];
   const byAmount = (kind === "snow" ? [71, 73, 75] : [61, 63, 65])[step]!;

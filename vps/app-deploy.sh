@@ -105,13 +105,25 @@ if [ ! -f "$rel/.built" ]; then
   # Building takes about 2.2 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
   # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
   # run by hand), unless somebody switched it off meanwhile (systemctl disable).
-  # The chance of rain in the next hour pauses too: its timer, and a run that's under way.
+  # The chance of rain in the next hour pauses too: its timer, and a run that's under way. It's gone from the map 15 minutes
+  # after its scan, so one run comes before the pause (20 seconds as a rule), and one after it rather than at the timer's
+  # next round. Neither can hold up an update or make it fail: after a minute it's stopped like any other run.
   paused=()
   for unit in stormcentral-mosaic stormcentral-next-hour.timer; do
     if systemctl is-active -q "$unit" 2>/dev/null; then paused+=("$unit"); fi
   done
   if [ "${#paused[@]}" -gt 0 ]; then
-    trap 'for u in "${paused[@]}"; do if systemctl is-enabled -q "$u"; then systemctl start --no-block "$u" || true; fi; done' EXIT
+    go_on() {
+      local u
+      for u in "${paused[@]}"; do
+        if systemctl is-enabled -q "$u"; then
+          systemctl start --no-block "$u" || true
+          if [ "$u" = stormcentral-next-hour.timer ]; then systemctl start --no-block stormcentral-next-hour.service || true; fi
+        fi
+      done
+    }
+    case " ${paused[*]} " in *" stormcentral-next-hour.timer "*) timeout -k 5 60 systemctl start stormcentral-next-hour.service 2>/dev/null || true ;; esac
+    trap go_on EXIT
     systemctl stop "${paused[@]}" stormcentral-next-hour.service 2>/dev/null || true
   fi
   rm -rf "$rel"

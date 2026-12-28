@@ -100,7 +100,8 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const down = on && !shared && (usable === false || times.isError);
   // What the nearest airports report: asked last, once there's a sentence, which stands without it. Also when that only says why there's no picture.
   const airports = useQuery({ ...airportsNow({ lat, lon }), refetchInterval: 5 * 60_000, enabled: !archived && nowcastSupported() && !!area && (!near || read?.place === place || broken || down) });
-  const reports = useMemo(() => reportsNear(airports.data?.airports, { lat, lon }, now), [airports.data, lat, lon, now]);
+  const elevM = forecast.data?.elevation;
+  const reports = useMemo(() => reportsNear(airports.data?.airports, { lat, lon, elevM }, now), [airports.data, lat, lon, elevM, now]);
   // Nor is it told aloud by a clock that changes a moment later: until the forecast has named the place's. But a storm doesn't wait long for that.
   const unnamed = timeZone === null && forecast.isLoading;
   const late = useLasting(unnamed, ZONE_MS);

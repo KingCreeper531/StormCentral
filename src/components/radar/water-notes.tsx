@@ -28,7 +28,7 @@ export function RoadsNote({ variant = "card" }: { variant?: "card" | "line" | "k
           </svg>
         </span>
       )}
-      {shown === "failed" ? t("Roads that flood can't be shown right now. Turn around when there is water on the road.") : t("Only some roads that flood are marked. Turn around when there is water on the road.")}
+      {shown === "failed" ? t("Roads that flood can't be shown right now. Turn around when there is water on the road.") : shown === "some" ? t("Only some roads that flood are marked. Turn around when there is water on the road.") : t("No road is marked here, but roads here can flood too. Turn around when there is water on the road.")}
     </div>
   );
 }

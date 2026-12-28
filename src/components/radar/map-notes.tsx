@@ -12,7 +12,7 @@ import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
-import { isFlood, surgeShown } from "@/lib/surge/when";
+import { surgeShown, wetsRoads } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
 import { LayerPart } from "../map/layers/layer-part";
@@ -61,8 +61,8 @@ export function SurgeMapKey({ data: d, variant }: { data: RadarData; variant?: "
 }
 
 const roadsNote = () => import("./few-parts").then((m) => m.RoadsNote);
-/** That not every road that floods is marked, while some are. */
-export const RoadsNote = ({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) => <LayerPart load={roadsNote} on={!d.archived && d.alerts.all.some(isFlood)} props={{ variant }} />;
+/** That not every road that floods is marked. */
+export const RoadsNote = ({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) => <LayerPart load={roadsNote} on={!d.archived && d.alerts.all.some(wetsRoads)} props={{ variant }} />;
 
 /** The outlook's and the snow map's own legends, while those layers are on: few have them on. */
 export function LayerLegends({ data: d }: { data: RadarData }) {

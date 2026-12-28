@@ -16,6 +16,7 @@ export const WATER_MARKS: Record<string, string> = {
     "Según los inspectores de puentes, más o menos una vez cada 3 a 10 años; el puente mismo queda sobre el agua. Aquí no se sabe si ahora la carretera está bajo el agua.",
   "By the bridge inspectors' rating about once in 3 to 10 years. Whether it is under water now isn't known here.": "Según los inspectores de puentes, más o menos una vez cada 3 a 10 años. Aquí no se sabe si ahora está bajo el agua.",
   "Only some roads that flood are marked. Turn around when there is water on the road.": "Solo están marcadas algunas de las carreteras que se inundan. Da la vuelta si hay agua en la carretera.",
+  "No road is marked here, but roads here can flood too. Turn around when there is water on the road.": "Aquí no hay ninguna carretera marcada, pero las de aquí también pueden inundarse. Da la vuelta si hay agua en la carretera.",
   "Roads that flood can't be shown right now. Turn around when there is water on the road.": "Ahora no se pueden mostrar las carreteras que se inundan. Da la vuelta si hay agua en la carretera.",
   "This warning speaks of a dam or levee:": "Este aviso habla de una presa o un dique:",
   "A crossing without a mark can flood too. Turn around when there is water on the road.": "Un cruce sin marca también puede inundarse. Da la vuelta si hay agua en la carretera.",

@@ -21,7 +21,7 @@ export interface NowWord {
  * something the codes have no word for. Freezing rain of the three nearest comes first, from within 10 miles, or where
  * it's cold enough for it here (`temp`, °C).
  */
-export function nowWord(airports: AirportsNowResponse["airports"] | undefined, place: LatLon, now: number, temp: number | null): NowWord | null {
+export function nowWord(airports: AirportsNowResponse["airports"] | undefined, place: LatLon & { elevM?: number | null }, now: number, temp: number | null): NowWord | null {
   const near = reportsNear(airports, place, now);
   const counts = (r: NearestReport | null) => (r && isIce(r.falls) && r.km > HEARD_KM && !(temp != null && temp <= FREEZES_C) ? null : r);
   const nearest = (near.ice && near.ice.minutes <= 60 ? counts(near.ice) : null) ?? counts(near.nearest);
