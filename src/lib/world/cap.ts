@@ -38,7 +38,6 @@ const iso = (t: number) => new Date(t).toISOString();
 const plain = (s: string, most: number) =>
   s
     .replace(/<\/?[a-z][^<>]{0,200}>/gi, " ")
-    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "")
     .replace(/[ \t]+/g, " ")
     .replace(/ ?\n ?/g, "\n")

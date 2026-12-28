@@ -108,7 +108,7 @@ export const SOURCES: readonly WorldSource[] = [
     heights: true,
     emptyNames: /^polygonal event area$/i,
     level: german,
-    compared: null,
+    compared: "2026-12-28",
     leavesOut: "Floods are warned of by the states, not here.",
   },
   {
@@ -125,7 +125,7 @@ export const SOURCES: readonly WorldSource[] = [
     quietDays: null,
     within: [-15, 54, 45, 83],
     level: awareness,
-    compared: null,
+    compared: "2026-12-28",
     leavesOut: "Floods, landslides and avalanches come from varsom.no, not from here.",
   },
   hub("PY", ["py-dmh-es"], "Dirección de Meteorología e Hidrología", "https://www.meteorologia.gov.py/", [-63.5, -28.5, -53.5, -18.5], null, { emptyNames: /^mapa \d+/i }),
