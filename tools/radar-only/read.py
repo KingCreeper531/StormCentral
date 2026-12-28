@@ -24,8 +24,7 @@ import time
 import types
 import warnings
 import zlib
-from concurrent.futures import ThreadPoolExecutor
-from multiprocessing import Pool
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
 import numpy as np
 import pandas as pd
@@ -158,6 +157,19 @@ def debris(x, az, range_m):
     return vrot, float((0.25 * km * np.radians(0.5) * ok).sum())
 
 
+def slim(cuts, d):
+    """Only the gates the numbers can still ask for: within 24 km of a place that may lie 60 km from here by then. The phase only for the lowest tilts.
+    Whole circles out to 460 km for storms beside the radar took a process to 4 GB."""
+    for c in cuts:
+        if c["el"] >= 0.75:
+            c.pop("PHI", None), c.pop("PHI_r", None)
+        for m in ("REF", "VEL", "ZDR", "RHO", "PHI"):
+            if m in c:
+                k = np.abs(c[m + "_r"] - d) <= W.K.HALF_KM + 60
+                c[m], c[m + "_r"] = c[m][:, k].copy(), c[m + "_r"][k].copy()
+    return cuts
+
+
 def near_site(a):
     day, s, d, todo, zero, script = a
     c, out, bad, size, name = Clock(), [], [], 0, scan.SITES[s]
@@ -239,7 +251,7 @@ def near_site(a):
                         px, py = x0 + u * (k + 150 - r.t), y0 + w * (k + 150 - r.t)
                         half = np.degrees(np.arcsin(min(0.99, W.K.HALF_KM / max(np.hypot(px, py), W.K.HALF_KM * 1.02))))
                         mine = cuts.setdefault(int(r.storm), {})
-                        mine[k] = W.L.volume(v, np.degrees(np.arctan2(px, py)) % 360, half + 15, top=20)  # wide: the listed place may jump, and later pictures look back into this one
+                        mine[k] = slim(W.L.volume(v, np.degrees(np.arctan2(px, py)) % 360, half + 15, top=20), float(np.hypot(px, py)))  # wide: the listed place may jump, and later pictures look back into this one
                         for old in [q for q in mine if q < k - KEEP_S]:
                             del mine[old]
                         t = c("cuts of the whole storm", t)
@@ -336,7 +348,7 @@ if __name__ == "__main__":
     n, what = int(n[0]) if n else 4, n[1] if len(n) > 1 else "all"
     os.makedirs(to, exist_ok=True)
     border = json.load(open(f"{first}/first.json"))["reading border"]
-    with Pool(n) as pool, ThreadPoolExecutor(12) as ex:
+    with ProcessPoolExecutor(n) as pool, ThreadPoolExecutor(12) as ex:  # says so when a process is killed; Pool waits for ever
         for day in D.may_read(open(listed).read().split()):
             for kind in ("near", "far") if what == "all" else (what,):
                 f = f"{to}/{day}{'-far' if kind == 'far' else ''}"
@@ -360,7 +372,7 @@ if __name__ == "__main__":
                     for s, j in sorted(todo, key=lambda x: -sum(1 + 4 * len(c[2]) for c in x[1])):
                         mine = {(x if isinstance(x, int) else x[0]) for c in j for x in c[2]}
                         jobs.append((day, s, q.loc[sorted(mine)], j) + (({k: v for k, v in z.items() if k[1] in mine}, script) if kind == "near" else ()))
-                    for _, o, c, b_, k, w in pool.imap_unordered(near_site if kind == "near" else far_site, jobs):
+                    for _, o, c, b_, k, w in (x.result() for x in as_completed([pool.submit(near_site if kind == "near" else far_site, j) for j in jobs])):
                         got, size, count, bad = got + o, size + b_, count + k, bad + w
                         for x, y in c.items():
                             sec[x] = sec.get(x, 0) + y
