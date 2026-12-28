@@ -108,7 +108,7 @@ describe("the files in public/tornadoes", () => {
     for (const f of readdirSync(dir).filter((n) => n !== "squares.json")) {
       for (const x of read(f)) {
         for (const [, , ...counts] of x.b ?? []) expect(counts.reduce((a, b) => a + b, 0), `${f} ${x.i}`).toBeGreaterThanOrEqual(FEW);
-        const extra = Object.keys(x).filter((k) => !"i n g z d r l w a h p t s b o v u k".split(" ").includes(k));
+        const extra = Object.keys(x).filter((k) => !"i n g z d r l w a h c p t s b o v u k".split(" ").includes(k));
         expect(extra, f).toEqual([]);
       }
     }

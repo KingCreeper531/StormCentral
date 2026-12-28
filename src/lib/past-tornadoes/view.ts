@@ -46,14 +46,18 @@ export function strongest(x: PastTornado): { rating: number; from: number; to: n
   return { rating, from: s.indexOf(String(rating)) / s.length, to: (s.lastIndexOf(String(rating)) + 1) / s.length };
 }
 
-/** The path as wide as the tornado at its widest, in stretches with their strongest rating (-1: fewer than three ratings, or none). */
-export function ribbon(x: PastTornado): { rating: number; ring: LatLon[] }[] {
+/**
+ * The path as wide as the tornado at its widest, in stretches with their strongest rating (-1: fewer than three ratings,
+ * or none). `join`: so many of the survey's stretches in one.
+ */
+export function ribbon(x: PastTornado, join = 1): { rating: number; ring: LatLon[] }[] {
   if (!x.path) return [];
   const geo = plane(x.path[0]!);
   const line = x.path.map(geo.to);
   const along = lengths(line);
   const long = along.at(-1)!;
-  const ratings = [...(x.s ?? ".")].map((c) => (c === "." ? -1 : Number(c)));
+  const single = [...(x.s ?? ".")].map((c) => (c === "." ? -1 : Number(c)));
+  const ratings = single.map((_, i) => Math.max(...single.slice(Math.floor(i / join) * join, (Math.floor(i / join) + 1) * join)));
   // Neighbours with the same rating are one piece.
   const pieces: { rating: number; from: number; to: number }[] = [];
   ratings.forEach((rating, i) => {
@@ -140,6 +144,26 @@ export function wholeZoom(x: PastTornado): number {
   return Math.log2((300 * 78_271.5 * Math.cos(lat)) / Math.max(100, lengths(x.path!.map(geo.to)).at(-1)!));
 }
 
+/** At most so many stretches on the whole path: at 300 pixels, narrower ones are only stripes. */
+const MOST_STRETCHES = 24;
+/** The ribbon for each zoom: from the whole path on, with every step closer half as many stretches in one, down to the survey's own. */
+export function ribbonSteps(x: PastTornado): { from: number; to: number; join: number }[] {
+  const n = x.s?.length ?? 1;
+  const z = Math.round(wholeZoom(x));
+  const steps = Math.max(0, Math.ceil(Math.log2(n / MOST_STRETCHES)));
+  return Array.from({ length: steps + 1 }, (_, i) => ({ from: i ? z + i : 0, to: i === steps ? 99 : z + i + 1, join: 2 ** (steps - i) }));
+}
+
+/** From where the map in 3D looks: the path runs across the picture, with north away from the one who looks. */
+export function sideView(x: PastTornado): number {
+  const [a, b] = [x.path?.[0] ?? x.start, x.path?.at(-1) ?? x.end];
+  const { to } = plane(a);
+  const [e, n] = to(b);
+  const along = (Math.atan2(e, n) * 180) / Math.PI;
+  const across = along > 0 ? along - 90 : along + 90;
+  return Math.round(across);
+}
+
 /** The year's places along the path, each with the zoom from which it's shown: two on the whole path, twice as many with every step closer. */
 export function yearPlaces(x: PastTornado): { share: number; from: number }[] {
   const z = wholeZoom(x);
@@ -149,11 +173,12 @@ export function yearPlaces(x: PastTornado): { share: number; from: number }[] {
 }
 
 /** One label for each stretch between two ratings, at its middle; for a map of outlines only the strongest, until they're big enough for their own. */
-export function ratingPlaces(x: PastTornado): { share: number; rating: number }[] {
+export function ratingPlaces(x: PastTornado, join = 1): { share: number; rating: number }[] {
   if (x.outlines.length) {
     const top = strongest(x);
     return top ? [{ share: (top.from + top.to) / 2, rating: top.rating }] : [];
   }
-  const s = x.s ?? "";
+  const one = x.s ?? "";
+  const s = [...one].map((_, i) => [...one.slice(Math.floor(i / join) * join, (Math.floor(i / join) + 1) * join)].sort().at(-1)!).join("");
   return [...s.matchAll(/(\d)\1*/g)].map((m) => ({ share: (m.index + m[0].length / 2) / s.length, rating: Number(m[1]) }));
 }

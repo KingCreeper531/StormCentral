@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { usePart } from "@/hooks/use-part";
 import { useRealWarnings } from "@/hooks/use-real-warnings";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { EF_DARK, EF_LIGHT, EF_MPH, UNRATED } from "@/lib/past-tornadoes/colors";
 import type { PastTornado } from "@/lib/past-tornadoes/format";
 import { oneTornado } from "@/lib/past-tornadoes/load";
+import { manyBlocks, minuteOfMost } from "@/lib/past-tornadoes/houses";
 import { firstWarned, momentAt, ribbon, strongest } from "@/lib/past-tornadoes/view";
 import { GO_ON_MS, type RealWarning } from "@/lib/real-warnings";
 import { slabLevel } from "@/lib/warning-advice";
@@ -79,10 +80,18 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
   const t = useT();
   const units = useAppStore((s) => s.units);
   const dark = useResolvedTheme() === "dark";
-  const slider = useId();
   const w = tornadoWords(x, t, units);
   const [minute, setMinute] = useState(() => Math.round((x.d[0] + x.d[1]) / 2));
   const [blocks, setBlocks] = useState(false);
+  /** Somebody moved the slider: the view stays with that. */
+  const [chosen, setChosen] = useState(false);
+  const [three, setThree] = useState(false);
+  const stand = (on: boolean) => {
+    setThree(on);
+    if (!on) return;
+    setBlocks(manyBlocks(x));
+    if (!chosen) setMinute((m) => minuteOfMost(x) ?? m);
+  };
   const { Part: Map, failed, retry } = usePart(loadMap, !!x.path);
   const moment = momentAt(x, minute);
   const time = moment ? (moment.known ? w.clock(moment.minute) : t("about {time}", { time: w.clock(moment.minute) })) : "";
@@ -92,6 +101,13 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
   const pieces = x.path ? ribbon(x) : [];
   const parts = x.outlines.length ? null : pieces.some((p) => p.rating >= 0);
   const hidden = x.outlines.length > 0 && x.r > Math.max(...x.outlines.map((o) => o.rating));
+
+  const ways = moment && x.d[1] > x.d[0] && (
+    <div className="mt-3 print:hidden">
+      <output className="block text-lg font-[650] text-ink tabular">{time}</output>
+      <input type="range" min={x.d[0]} max={x.d[1]} step={1} value={minute} onChange={(e) => { setChosen(true); setMinute(Number(e.target.value)); }} aria-label={t("Where it was at a time")} aria-valuetext={time} className="h-8 w-full accent-[var(--color-accent)] pointer-coarse:h-11" />
+    </div>
+  );
 
   return (
     <>
@@ -107,7 +123,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
             </a>
           )}
           {/* The people first, and not between two measurements. How many is in the official entry. */}
-          {x.h && <p className={cn(TEXT, "mb-2")}>{x.h === 3 ? t("People lost their lives in this tornado.") : x.h === 2 ? t("A person lost their life in this tornado.") : t("People were hurt in this tornado.")}</p>}
+          {x.h && <p className={cn(TEXT, "mb-2")}>{x.c ? w.people(...x.c) : x.h === 3 ? t("People lost their lives in this tornado.") : x.h === 2 ? t("A person lost their life in this tornado.") : t("People were hurt in this tornado.")}</p>}
           <p className={TEXT}>
             {x.d[1] > x.d[0] ? t("This tornado touched down at {from} and ended at {to} ({zone}).", { from: w.clock(x.d[0]), to: w.clock(x.d[1]), zone: w.zone }) : t("This tornado touched down at {from} ({zone}) and ended within the minute.", { from: w.clock(x.d[0]), zone: w.zone })}{" "}
             {known.length && known.width
@@ -116,31 +132,33 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
                 ? t("Its path was {length} long. The record has no width for it.", { length: w.length })
                 : t("The record has no length for its path.")}{" "}
             {x.r < 0 ? t("It met nothing it could be rated by.") : t("The strongest damage was rated {rating}.", { rating: ratingName(x, t) })}{" "}
-            {top && x.path && top.rating > 0 && t("{rating} damage was found between {from} and {to} from its start.", { rating: `EF${top.rating}`, from: km(top.from * x.l * 1.609344), to: km(top.to * x.l * 1.609344) })}
+            {top && x.path && top.rating > 0 && (top.from * x.l < 0.1 ? t("{rating} damage was found from its start to {to} along its path.", { rating: `EF${top.rating}`, to: km(top.to * x.l * 1.609344) }) : t("{rating} damage was found between {from} and {to} from its start.", { rating: `EF${top.rating}`, from: km(top.from * x.l * 1.609344), to: km(top.to * x.l * 1.609344) }))}
           </p>
+          <Warned x={x} w={w} />
           {!x.path ? (
             <p className={cn(TEXT, "mt-3")}>{t("We have no map of this tornado, because the survey's path isn't in the archive we use.")}</p>
           ) : (
             <div id="tornado-map" tabIndex={-1} className="mt-4 scroll-mt-24 outline-none">
               {Map ? (
-                <Map x={x} moment={moment} time={time} blocks={blocks} onBlocks={setBlocks} />
+                <Map x={x} moment={moment} time={time} blocks={blocks} onBlocks={setBlocks} three={three} onThree={stand}>
+                  {ways}
+                </Map>
               ) : failed ? (
                 <div className="space-y-2">
                   <p className={TEXT}>{t("The map couldn't be loaded. All it shows is in the text as well.")}</p>
                   <Button size="sm" onClick={retry}>{t("Try again")}</Button>
+                  {ways}
                 </div>
               ) : (
                 <Skeleton className="h-72 w-full" />
               )}
             </div>
           )}
-          <Warned x={x} w={w} />
         </Section>
 
         {moment && x.d[1] > x.d[0] && (
-          <Section title={<span id={slider}>{t("Its path and times")}</span>}>
-            <output className="block text-lg font-[650] text-ink tabular">{time}</output>
-            <input type="range" min={x.d[0]} max={x.d[1]} step={1} value={minute} onChange={(e) => setMinute(Number(e.target.value))} aria-labelledby={slider} aria-valuetext={time} className="h-8 w-full accent-[var(--color-accent)] pointer-coarse:h-11 print:hidden" />
+          <Section title={t("Its path and times")}>
+            <p className="mb-1 font-[650] text-ink tabular">{time}</p>
             <p className="note max-w-[68ch]">
               {moment.known
                 ? t("This time and place are in the official record.")
@@ -163,13 +181,19 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
 
         {x.path && (
           <Section title={t("What the survey found")}>
+            {three && (
+              <p className={cn(TEXT, "mb-3")}>
+                {t("The houses are the ones that stand there today, not those of that day.")}{" "}
+                {(blocks || parts || x.outlines.length > 0) && t("Each has the color of the ground it's on. That isn't what happened to that house: the survey rated places, and we show them only together.")}
+              </p>
+            )}
             <p className="max-w-[68ch] text-sm text-ink-2">
               {blocks
                 ? t("Each block is about {size} wide and shows its strongest rating. Not every building in it had that damage. Blocks with fewer than three ratings aren't shown. The map doesn't say what happened to any one home.", { size: w.width(220) })
                 : x.outlines.length
                   ? t("Outlines drawn by the survey team. Inside each one, damage of that rating or stronger was found, not at every building.")
                   : parts
-                    ? t("Each stretch shows the strongest rating found along it, drawn as wide as the tornado was at its widest.")
+                    ? t("Each stretch shows the strongest rating found along it, drawn as wide as the tornado was at its widest. Closer in, the stretches get shorter.")
                     : t("The archive has too few single ratings along this path to show where the damage was stronger or weaker.")}
             </p>
             {(blocks || parts || x.outlines.length > 0) && (
@@ -191,7 +215,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
                   })}
                 {parts && !blocks && pieces.some((p) => p.rating < 0) && (
                   <li className="flex items-center gap-2.5 text-sm text-ink-2">
-                    <span aria-hidden className="h-4 w-6 shrink-0 rounded-[3px] border border-line" style={{ background: UNRATED, forcedColorAdjust: "none" }} />
+                    <span aria-hidden className="h-4 w-6 shrink-0 rounded-[3px] border border-line" style={{ borderColor: UNRATED, forcedColorAdjust: "none" }} />
                     {t("Fewer than three ratings on this stretch")}
                   </li>
                 )}

@@ -32,6 +32,11 @@ export function tornadoWords(x: PastTornado, t: Translator, units: Parameters<ty
     date: dateFormat(t.locale, { timeZone: zone, dateStyle: "long" }).format(x.d[0] * 60_000),
     clock: (minute: number) => dateFormat(t.locale, withClock({ timeZone: zone, hour: "numeric", minute: "2-digit" })).format(minute * 60_000),
     zone: dateFormat(t.locale, { timeZone: zone, timeZoneName: "short" }).formatToParts(x.d[0] * 60_000).find((p) => p.type === "timeZoneName")?.value ?? "",
+    /** How many died and were hurt, once and plainly, as the official entries count them. */
+    people: (died: number, hurt: number) => {
+      const n = (k: number) => ({ n: k.toLocaleString(t.locale) });
+      return [died && t.plural(died, "One person died in this tornado.", "{n} people died in this tornado.", n(died)), hurt && t.plural(hurt, "One person was hurt.", "{n} people were hurt.", n(hurt))].filter(Boolean).join(" ");
+    },
     minutes: (n: number) => t.plural(n, "{n} minute", "{n} minutes"),
     wind: (mph: number) => show.wind(mph * 0.44704),
   };

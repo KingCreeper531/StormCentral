@@ -31,6 +31,16 @@ export const PAST_TORNADOES: Record<string, string> = {
   "People lost their lives in this tornado.": "Hubo personas que perdieron la vida en este tornado.",
   "A person lost their life in this tornado.": "Una persona perdió la vida en este tornado.",
   "People were hurt in this tornado.": "Hubo personas heridas en este tornado.",
+  "One person died in this tornado.": "Una persona murió en este tornado.",
+  "{n} people died in this tornado.": "{n} personas murieron en este tornado.",
+  "One person was hurt.": "Una persona resultó herida.",
+  "{n} people were hurt.": "{n} personas resultaron heridas.",
+  "{rating} damage was found from its start to {to} along its path.": "Se encontró daño {rating} desde su comienzo hasta {to} de su trayectoria.",
+  "Houses in 3D": "Casas en 3D",
+  "Where it was at a time": "Dónde estaba a cada hora",
+  "The houses are the ones that stand there today, not those of that day.": "Las casas son las que hay hoy, no las de aquel día.",
+  "Each has the color of the ground it's on. That isn't what happened to that house: the survey rated places, and we show them only together.":
+    "Cada una tiene el color del terreno donde está. Eso no es lo que le pasó a esa casa: la inspección clasificó lugares, y solo los mostramos juntos.",
   "This tornado touched down at {from} and ended at {to} ({zone}).": "Este tornado tocó tierra a las {from} y terminó a las {to} ({zone}).",
   "This tornado touched down at {from} ({zone}) and ended within the minute.": "Este tornado tocó tierra a las {from} ({zone}) y terminó en menos de un minuto.",
   "Its path was {length} long and up to {width} wide.": "Su trayectoria midió {length} de largo y hasta {width} de ancho.",
@@ -59,8 +69,8 @@ export const PAST_TORNADOES: Record<string, string> = {
     "Cada cuadro mide unos {size} y muestra su clasificación más fuerte. No todos los edificios de adentro tuvieron ese daño. Los cuadros con menos de tres clasificaciones no se muestran. El mapa no dice qué le pasó a ninguna casa en particular.",
   "Outlines drawn by the survey team. Inside each one, damage of that rating or stronger was found, not at every building.":
     "Contornos trazados por el equipo de inspección. Dentro de cada uno se encontró daño de esa clasificación o más fuerte, pero no en todos los edificios.",
-  "Each stretch shows the strongest rating found along it, drawn as wide as the tornado was at its widest.":
-    "Cada tramo muestra la clasificación más fuerte que se encontró en él, dibujado con el ancho máximo del tornado.",
+  "Each stretch shows the strongest rating found along it, drawn as wide as the tornado was at its widest. Closer in, the stretches get shorter.":
+    "Cada tramo muestra la clasificación más fuerte que se encontró en él, dibujado con el ancho máximo del tornado. De cerca, los tramos son más cortos.",
   "The archive has too few single ratings along this path to show where the damage was stronger or weaker.":
     "El archivo tiene muy pocas clasificaciones a lo largo de esta trayectoria para mostrar dónde el daño fue más fuerte o más débil.",
   "over {wind}": "más de {wind}",
