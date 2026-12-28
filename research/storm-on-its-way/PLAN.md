@@ -125,3 +125,5 @@ Asked for by the parent session after the test: below 50 °F, what the notificat
 - A storm that's due after midnight UTC, where the day's list ends, can't be followed to the end: left out and counted.
 
 If it holds it's built and March judges the whole. If not, nothing is built before March.
+
+**Added after the count (December 28, 2026):** it didn't hold (`later.txt`). In March the same count, with the same bounds, is made once on December 29, 2026 to March 15, 2027, beside the rule for the cold in RESULT.md. Nothing is built before.

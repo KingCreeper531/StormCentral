@@ -111,6 +111,24 @@ Asked afterwards, not used: what the limit would have held back in the cold come
 
 Each of Boston's four had a single flash within 10 miles, on two mornings (January 16 and December 11, 2021). By its track, three of the four storms would have had a flash within 20 miles at the next look 15 minutes later, and rung then, before they were due. The fourth wouldn't: its flash came 2 minutes after it was due.
 
+### Silent first, then a ring: it doesn't hold
+
+Counted over the whole country on days already opened (`later.py`, `later.txt`; the bounds stand in PLAN.md, written before the count): below 50 °F it comes without a sound, and rings as soon as a storm for that place shows a flash, more liquid, rotation, hail or a warning.
+
+| of 100 real ones below 50 °F, never ring before the storm is due | allowed | looks every 15 minutes | every 20 to 30 | every 5 (desktop, web) |
+|---|---|---|---|---|
+| 2021/22 | 10 | 2.5 [1 to 9] | 3.6 [1 to 11] | 2.1 [0 to 7] |
+| 2026 | 10 | **10.6** [0 to 25], 11 of 75 | **11.7** [0 to 29], 12 of 75 | 6.2 [0 to 14], 7 of 75 |
+| named winter days | 15 | **16.2** [3 to 42], 16 of 144 | **15.4** [4 to 37], 16 of 144 | 9.3 [2 to 24], 11 of 144 |
+
+- **It misses narrowly, but it misses.** The ranges reach far above what's allowed. So nothing is built before March.
+- **The ring comes in time where it comes:** 10 minutes or more before the storm is due at 12 of 21 (every 15 minutes) and 11 of 18 (every 20 to 30).
+- **It's mostly another storm that rings,** not the one told silently. Counted by the same storm alone, 20 of 100 never ring in 2026, however often the phone looks.
+- **About 9 of 10 false ones would stay silent.**
+- **Looking every 5 minutes it would have held.** Android lets an app look by itself only every 15 minutes or so. A ring sent by our server the moment a flash is seen would be as quick as that. It's an idea, not counted as such.
+
+In March it's counted once more on the winter's new days, with these same bounds, beside the rule for the cold.
+
 ## Weak spots
 
 - **The satellites are a judge and part of the limit.** That flatters it: a storm with a flash seen is kept and is most likely real by the same eyes. By airports and reports alone the losses are about the same.
