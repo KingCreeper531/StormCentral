@@ -362,7 +362,7 @@ export const LIB: Record<string, string> = {
   "Flow rising fast — turbid water": "Caudal en rápido aumento: agua turbia",
   "Stable river flow": "Caudal del río estable",
   Thunderstorms: "Tormentas eléctricas",
-  "Lightning risk — get off the water when thunder is audible.": "Riesgo de rayos: sal del agua cuando oigas truenos.",
+  "Lightning risk — get off the water when thunder is audible.": "Riesgo de rayos: vuelve a tierra en cuanto oigas truenos.",
   "Light rain washes in food": "La lluvia ligera arrastra alimento al agua",
 
   // ─── science/air.ts (US AQI categories; "Good" is with the bite index) ─────

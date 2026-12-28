@@ -40,7 +40,7 @@ export const RADAR: Record<string, string> = {
   "Storms may have changed.": "Las tormentas pueden haber cambiado.",
   "Move storms to now": "Mover las tormentas al presente",
   "A radar needs a few minutes for its next look. Until then its last one moves along with the storms, all at the same speed. That's an estimate: storms can grow, shrink or turn on the way.":
-    "Un radar tarda unos minutos en volver a mirar. Hasta entonces, su último escaneo se mueve con las tormentas, todas a la misma velocidad. Es una estimación: por el camino pueden crecer, debilitarse o girar.",
+    "Un radar tarda unos minutos en volver a mirar. Hasta entonces, su último escaneo se mueve con las tormentas, todas a la misma velocidad. Es una estimación: por el camino pueden crecer, debilitarse o cambiar de rumbo.",
   Score: "Puntuación",
   "Our radar map in numbers": "Nuestro mapa de radar en números",
   "Once an hour our own radar map and NOAA's two maps are compared with what airport stations reported at that minute. No map uses these reports.":
@@ -279,7 +279,7 @@ export const RADAR: Record<string, string> = {
   "{n} reports": "{n} reportes",
 
   // ─── alert-detail.tsx ──────────────────────────────────────────────────────
-  "Issued {issued}, {when}": "Emitido {issued}, {when}",
+  "Issued {issued}, {when}": "Se emitió {issued}, {when}",
   "Close alert": "Cerrar alerta",
   "It can be there any minute. The times are for the middle of the storm.": "Puede llegar allí en cualquier momento. Las horas son las del centro de la tormenta.",
   "It can be there any minute.": "Puede llegar allí en cualquier momento.",
@@ -330,7 +330,7 @@ export const RADAR: Record<string, string> = {
   "In the whole US:": "En todo EE. UU.:",
   "Passes close by, about {distance} {side} of you": "Pasa cerca de ti, más o menos a {distance} {side}",
   "Passes about {distance} {side} of you": "Pasa a cerca de {distance} {side} de ti",
-  "By its motion now, and for this storm only. Storms turn, and new ones form.": "Según su movimiento actual, y solo para esta tormenta. Las tormentas cambian de rumbo y se forman otras nuevas.",
+  "By its motion now, and for this storm only. Storms turn, and new ones form.": "Según su movimiento actual, y solo para esta tormenta. Las tormentas pueden cambiar de rumbo, y se forman otras nuevas.",
   "Another storm can follow within the next two hours.": "Puede venir otra tormenta en las próximas dos horas.",
   "Not known yet": "Aún no se sabe",
   // alert-detail.tsx
@@ -352,7 +352,7 @@ export const RADAR: Record<string, string> = {
   "A little": "Poco",
   // map-notes.tsx
   "The list of storms is from {time}, too old to show where they are now.": "La lista de tormentas es de {time}, demasiado antigua para mostrar dónde están ahora.",
-  "About {size}": "Unos {size}",
+  "About {size}": "Alrededor de {size}",
   "Small, under {size}": "Pequeño, menos de {size}",
   "Not known": "No se sabe",
   "At least {height}": "Al menos {height}",
@@ -789,13 +789,13 @@ export const RADAR: Record<string, string> = {
   "{n} storms are coming toward you, the first in about {m} min.": "{n} tormentas vienen hacia ti, la primera en unos {m} min.",
   "Of one storm near enough to reach you it isn't known where it goes.": "De una tormenta que podría alcanzarte no se sabe hacia dónde va.",
   "Of {n} storms near enough to reach you it isn't known where they go.": "De {n} tormentas que podrían alcanzarte no se sabe hacia dónde van.",
-  "By their motion now. Storms turn, and new ones form.": "Según su movimiento ahora. Las tormentas cambian de rumbo y se forman otras nuevas.",
+  "By their motion now. Storms turn, and new ones form.": "Según su movimiento ahora. Las tormentas pueden cambiar de rumbo, y se forman otras nuevas.",
   "A storm is moving toward you, more than an hour away.": "Una tormenta se mueve hacia ti, a más de una hora.",
   "A storm may pass close by you.": "Puede que una tormenta pase cerca de ti.",
   "A storm is near you and moving away. None on the list is coming toward you.": "Hay una tormenta cerca de ti que se aleja. Ninguna de la lista viene hacia ti.",
   "None of the strong storms is coming toward you.": "Ninguna de las tormentas fuertes viene hacia ti.",
   "A strong storm is near you and moving away. None of the strong ones is coming toward you.": "Hay una tormenta fuerte cerca de ti que se aleja. Ninguna de las fuertes viene hacia ti.",
-  "By their motion now. A weaker one can bring rain or snow here. Storms turn, and new ones form.": "Según su movimiento actual. Una más débil puede traer lluvia o nieve aquí. Las tormentas cambian de rumbo y se forman otras nuevas.",
+  "By their motion now. A weaker one can bring rain or snow here. Storms turn, and new ones form.": "Según su movimiento actual. Una más débil puede traer lluvia o nieve aquí. Las tormentas pueden cambiar de rumbo, y se forman otras nuevas.",
   "None of the storms on the list is coming toward you.": "Ninguna de las tormentas de la lista viene hacia ti.",
   "Most important first": "Primero lo más importante",
   "Strongest first": "Primero lo más fuerte",

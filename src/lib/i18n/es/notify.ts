@@ -3,7 +3,7 @@ export const NOTIFY: Record<string, string> = {
   "{event} also in effect.": "También vigente: {event}.",
   "within a mile": "a menos de una milla",
   "within a kilometre": "a menos de un kilómetro",
-  "about {n} {unit} away": "a unos {n} {unit}",
+  "about {n} {unit} away": "a cerca de {n} {unit}",
   "Lightning near {place}": "Rayos cerca de {place}",
   "Lightning detected {distance} in the last 15 minutes. When thunder roars, go indoors.":
     "Se detectaron rayos {distance} en los últimos 15 minutos. Si oyes truenos, entra a un lugar cerrado.",
@@ -70,7 +70,7 @@ export const NOTIFY: Record<string, string> = {
   "Light rain or snow": "Lluvia o nieve ligera",
   "Rain or snow": "Lluvia o nieve",
   "Heavy rain or snow": "Lluvia o nieve fuerte",
-  "{what} at {place}, lasting at least {h} hours.": "{what} en {place}, durante al menos {h} horas.",
+  "{what} at {place}, lasting at least {h} hours.": "{what} en {place}, durante {h} h o más.",
   "{what} at {place}, lasting about {n} min.": "{what} en {place}, durante unos {n} min.",
   north: "el norte",
   northeast: "el noreste",

@@ -435,7 +435,7 @@ export const PRO: Record<string, string> = {
   "Radars": "Radares",
   "Both see it": "Ambos la ven",
   "from about {h} up": "desde unos {h} hacia arriba",
-  "Moving {dir} at about {speed}.": "Se mueve hacia {dir} a unos {speed}.",
+  "Moving {dir} at about {speed}.": "Se mueve hacia {dir} a cerca de {speed}.",
   "Rising and sinking air": "Aire que sube y baja",
   "Rising air": "Aire que sube",
   "Sinking air": "Aire que baja",

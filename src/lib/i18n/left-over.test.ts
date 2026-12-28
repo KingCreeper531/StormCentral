@@ -37,6 +37,8 @@ describe("English left over in Spanish", () => {
       const text = readFileSync(file, "utf8");
       for (const m of text.matchAll(written)) {
         const words = (m[1] ?? m[2])!;
+        // English that says it is, with the Spanish beside it (app/layout).
+        if (/<span lang="en"$/.test(text.slice(0, m.index)) && /^[^\n]*\n\s*<span lang="es">/.test(text.slice(m.index))) continue;
         // <T>Weather news</T>, and parts that translate what they are given by a name it has Spanish for.
         if (!SAME.test(words) && !has(words)) bare.push(`${at(file, text, m.index)} ${words}`);
       }

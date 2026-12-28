@@ -18,6 +18,7 @@ export const OWN_ADVICE: readonly [RegExp, string][] = [
   [/flood warning/i, "Stay out of flood water"],
   [/(snow squall|dust storm) warning/i, "Stay off the roads now"],
   [/tsunami warning/i, "Get away from the shore now"],
+  [/tsunami advisory/i, "Stay out of the water and away from beaches and waterways."],
   [/(storm surge|hurricane|typhoon) warning/i, "Leave now if you are told to"],
   [/evacuation|shelter in place|civil|nuclear|radiological|hazardous materials|law enforcement|^fire warning/i, "Follow local officials now"],
   [/small craft|gale|^storm w|hurricane force|hazardous seas|freezing spray|brisk wind|lake wind/i, "Stay in harbor, or head for one, and wear a life jacket."],
