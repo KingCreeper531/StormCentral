@@ -1,12 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { memo, useMemo, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useQuiet } from "@/hooks/use-soon";
 import type { WeatherAlert } from "@/lib/api/types";
 import { byDangerThenEnd, isEvent } from "@/lib/broadcast/warnings";
+import { firstPlace } from "@/lib/first-place";
 import { isExample } from "@/lib/first-visit";
+import { alertName } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { useAppStore } from "@/store/app-store";
@@ -24,24 +26,39 @@ export const allWarningsCode = { queryKey: ["code", "all-warnings"], queryFn: ()
 
 /** Longer than any tap takes. */
 const HOLD_MS = 2000;
+const LET_GO = ["click", "pointercancel", "scroll"];
+
+/**
+ * What can be tapped stays where it is while a finger is on it: `held` is what was there at the press, until its click,
+ * until the finger scrolls, and never longer than two seconds. A press in that time doesn't lengthen it, or somebody who
+ * goes on tapping would see no new warning. What stands above it (`data-words`) says what is known now, in the room it had.
+ */
+function useHeld<T>() {
+  const page = useRef<HTMLDivElement>(null);
+  const [held, hold] = useState<T | null>(null);
+  useLayoutEffect(() => {
+    if (!held) return;
+    const words = page.current!.querySelectorAll<HTMLElement>("[data-words]");
+    words.forEach((el) => (el.style.cssText = `height:${el.offsetHeight}px;overflow:hidden`));
+    const letGo = () => hold(null);
+    const timer = setTimeout(letGo, HOLD_MS);
+    // The click only once the row has had it; a list's scrolling isn't heard here in any other way.
+    LET_GO.forEach((name) => addEventListener(name, letGo, name !== "click"));
+    return () => {
+      clearTimeout(timer);
+      LET_GO.forEach((name) => removeEventListener(name, letGo, name !== "click"));
+      words.forEach((el) => (el.style.cssText = ""));
+    };
+  }, [held]);
+  return { page, held, hold };
+}
 
 /** The warnings near the place, or every one in the country, as squares or as a list. */
-export const WarningsTab = memo(function WarningsTab({ data, selectedId, onFocus }: { data: RadarData; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
+export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFocus }: { data: RadarData; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
   const t = useT();
   const fmt = useFormat();
-  // What is under a finger doesn't change: squares and rows stay as they are from the press until its click has come.
-  const [held, hold] = useState<{ d: RadarData } | null>(null);
-  const { d } = held ?? { d: data };
-  const press = () => {
-    const now = { d };
-    hold(now);
-    // Unless another press holds them by then.
-    setTimeout(() => hold((held) => (held === now ? null : held)), HOLD_MS);
-  };
-  // The two switches answer at once.
-  const { radar, setRadar } = data;
-  const { now, warningZone, archived } = d;
-  const { national, holding, noOutline, lacking, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial, error, ranked, reportsFor, allAsked, canada, listed } = d.alerts;
+  const { radar, setRadar, now, warningZone, archived } = d;
+  const { national, holding, noOutline, lacking, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial, error, ranked, allAsked, canada, listed } = d.alerts;
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
   const quiet = useQuiet();
@@ -80,65 +97,70 @@ export const WarningsTab = memo(function WarningsTab({ data, selectedId, onFocus
     !none && !mapLacks && !warningsFailed && missing,
     !none && archive,
   ];
+  const { page, held, hold } = useHeld<{ d: RadarData; items: WeatherAlert[]; every: typeof every }>();
+  const here = held ?? { d, items, every };
+  // Its square waits for the finger. That there is one doesn't.
+  const fresh = held && !none && warnings.find((a) => !held.items.some(({ id }) => id === a.id));
+  const sentence = whole && (none ? !pending && noneInAll : fresh && `${alertName(t.lang, fresh)}: ${firstPlace(fresh, d.loc, t)}`);
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-2 px-3 pt-3 md:px-5">
-        <Segmented
-          ariaLabel={t("Warnings view")}
-          size="sm"
-          value={radar.warningsView}
-          onChange={(warningsView) => setRadar({ warningsView })}
-          options={[
-            { value: "squares", label: t("Squares") },
-            { value: "list", label: t("List") },
-          ]}
-        />
-        {squares && (
+    <div ref={page} onPointerDown={(e) => !held && (e.target as Element).closest("li") && hold(here)}>
+      <div data-words>
+        <div className="flex flex-wrap items-center gap-2 px-3 pt-3 md:px-5">
           <Segmented
-            ariaLabel={t("Which warnings")}
+            ariaLabel={t("Warnings view")}
             size="sm"
-            value={radar.warningsScope}
-            onChange={(warningsScope) => setRadar({ warningsScope })}
+            value={radar.warningsView}
+            onChange={(warningsView) => setRadar({ warningsView })}
             options={[
-              { value: "nearby", label: t("Nearby") },
-              { value: "all", label: t(canada ? "US and Canada" : "All US") + (n != null ? ` (${n})` : "") },
+              { value: "squares", label: t("Squares") },
+              { value: "list", label: t("List") },
             ]}
           />
+          {squares && (
+            <Segmented
+              ariaLabel={t("Which warnings")}
+              size="sm"
+              value={radar.warningsScope}
+              onChange={(warningsScope) => setRadar({ warningsScope })}
+              options={[
+                { value: "nearby", label: t("Nearby") },
+                { value: "all", label: t(canada ? "US and Canada" : "All US") + (n != null ? ` (${n})` : "") },
+              ]}
+            />
+          )}
+        </div>
+        {(national.isLoading || (pending && (warningsLoading || warningsOld))) && !warningsFailed && (
+          <p role="status" className="label px-4 pt-3 pb-1 md:px-6">
+            {t("Loading NWS warnings")}
+          </p>
+        )}
+        {warningsFailed && (
+          <div className="px-4 pt-3 pb-1 md:px-6">
+            <ErrorNote error={error} what="the NWS warnings" />
+          </div>
+        )}
+        {notes.map(
+          (note) =>
+            note && (
+              <p key={note} role="status" className="px-4 pt-3 text-xs text-ink-3 md:px-6">
+                {note}
+              </p>
+            ),
+        )}
+        {sentence && (
+          <p role="status" className="px-4 pt-3 text-[0.8125rem] leading-5 text-ink-2 md:px-6">
+            {sentence}
+          </p>
         )}
       </div>
-      {(national.isLoading || (pending && (warningsLoading || warningsOld))) && !warningsFailed && (
-        <p role="status" className="label px-4 pt-3 pb-1 md:px-6">
-          {t("Loading NWS warnings")}
-        </p>
-      )}
-      {warningsFailed && (
-        <div className="px-4 pt-3 pb-1 md:px-6">
-          <ErrorNote error={error} what="the NWS warnings" />
-        </div>
-      )}
-      {notes.map(
-        (note) =>
-          note && (
-            <p key={note} role="status" className="px-4 pt-3 text-xs text-ink-3 md:px-6">
-              {note}
-            </p>
-          ),
-      )}
-      {whole && none && !pending && noneInAll && (
-        <p role="status" className="px-4 pt-3 text-[0.8125rem] leading-5 text-ink-2 md:px-6">
-          {noneInAll}
-        </p>
-      )}
-      <div className="md:px-2" onPointerDown={press}>
+      <div className="md:px-2">
         {!squares
-          ? !pending && <AlertList items={ranked} selectedId={selectedId} onSelect={onFocus} now={now} timeZone={warningZone} emptyTitle={words} />
-          : (whole ? items.length > 0 : !pending) && <WarningSquares items={items} reportsFor={reportsFor} selectedId={selectedId} onSelect={onFocus} now={now} timeZone={warningZone} emptyTitle={words} />}
+          ? (held || !pending) && <AlertList items={here.d.alerts.ranked} selectedId={selectedId} onSelect={onFocus} now={here.d.now} timeZone={warningZone} emptyTitle={words} />
+          : (whole ? here.items.length > 0 : held || !pending) && <WarningSquares items={here.items} reportsFor={here.d.alerts.reportsFor} selectedId={selectedId} onSelect={onFocus} now={here.d.now} timeZone={warningZone} emptyTitle={words} />}
       </div>
       {whole &&
         (code && every ? (
-          <div onPointerDown={press}>
-            <code.AllWarnings data={d} all={every} selectedId={selectedId} onFocus={onFocus} />
-          </div>
+          <code.AllWarnings data={d} all={every} here={here} selectedId={selectedId} onFocus={onFocus} />
         ) : (
           <p role="status" className="label px-4 py-3 md:px-6">
             {noCode ? t("The other kinds of warnings couldn't be loaded. Trying again automatically.") : t("Loading the other kinds of warnings")}
@@ -149,6 +171,6 @@ export const WarningsTab = memo(function WarningsTab({ data, selectedId, onFocus
           {squares ? `${where}. ${t("Reports are NWS local storm reports from the last {n} hours (trained spotters, chasers, emergency managers).", within)}` : where}
         </p>
       )}
-    </>
+    </div>
   );
 });

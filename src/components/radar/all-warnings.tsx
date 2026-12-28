@@ -141,9 +141,10 @@ function Areas({ group, data: { loc: near, now, warningZone }, selectedId, onFoc
 
 /**
  * What stands under the squares in "All US" (near the border "US and Canada"): the other warnings by their kind, how many
- * watches and advisories there are, and what the list can't tell.
+ * watches and advisories there are, and what the list can't tell. `here`: what its rows are from while a finger is on
+ * one; the words are always from `all`.
  */
-export function AllWarnings({ data: d, all, selectedId, onFocus }: { data: RadarData; all: ReturnType<typeof everything>; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
+export function AllWarnings({ data: d, all, here, selectedId, onFocus }: { data: RadarData; all: ReturnType<typeof everything>; here: { d: RadarData; every: ReturnType<typeof everything> | null }; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
   const t = useT();
   const [open, setOpen] = useState<string | null>(null);
   const { canada } = d.alerts;
@@ -158,27 +159,31 @@ export function AllWarnings({ data: d, all, selectedId, onFocus }: { data: Radar
     off: t("The other kinds of warnings aren't loaded: they're switched off under Layers, at \"NWS warnings\"."),
     loading: null,
   }[all.known === "some" && !all.groups.length ? "failed" : all.known];
+  const rows = here.every?.groups.length ? here.every : all;
+  const { groups } = rows;
   // "No tornado… warnings right now" stands above, and right under it what there is: on a phone every line counts.
-  const plain = sure && !all.squares.length && all.groups.length > 0;
+  const plain = rows.count != null && !rows.squares.length && groups.length > 0;
   return (
     <>
-      {all.known === "loading" && (
-        <p role="status" className="label px-4 pt-3 pb-1 md:px-6">
-          {t("Loading the other kinds of warnings")}
-        </p>
-      )}
-      {note && (
-        <p role="status" className="px-4 pt-3 text-xs text-ink-3 md:px-6">
-          {note}
-        </p>
-      )}
-      {(all.groups.length > 0 || sure) && (
+      <div data-words>
+        {all.known === "loading" && (
+          <p role="status" className="label px-4 pt-3 pb-1 md:px-6">
+            {t("Loading the other kinds of warnings")}
+          </p>
+        )}
+        {note && (
+          <p role="status" className="px-4 pt-3 text-xs text-ink-3 md:px-6">
+            {note}
+          </p>
+        )}
+      </div>
+      {(groups.length > 0 || sure) && (
         <section className="pt-3">
           <h3 className={plain ? "sr-only" : "px-4 pb-1.5 text-xs font-medium text-ink-2 md:px-6"}>
-            {!all.groups.length ? t("No other kinds of warnings right now.") : sure ? t("Other warnings ({n})", { n: all.others }) : t("Other warnings")}
+            {!groups.length ? t("No other kinds of warnings right now.") : sure ? t("Other warnings ({n})", { n: all.others }) : t("Other warnings")}
           </h3>
           <ul className="divide-y divide-line border-y border-line empty:hidden">
-            {all.groups.map((group) => {
+            {groups.map((group) => {
               const shown = open === group.event;
               return (
                 <li key={group.event}>
@@ -187,12 +192,12 @@ export function AllWarnings({ data: d, all, selectedId, onFocus }: { data: Radar
                     <span className="min-w-0 flex-1">
                       <span className="block text-[0.8125rem] leading-5 font-semibold text-ink">{groupName(group, t)}</span>
                       <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">
-                        <GroupLine group={group} now={d.now} />
+                        <GroupLine group={group} now={here.d.now} />
                       </span>
                     </span>
                     <ChevronDown className={cn("mt-1 size-4 shrink-0 text-ink-3 transition-transform", shown && "rotate-180")} aria-hidden />
                   </button>
-                  {shown && <Areas group={group} data={d} selectedId={selectedId} onFocus={onFocus} />}
+                  {shown && <Areas group={group} data={here.d} selectedId={selectedId} onFocus={onFocus} />}
                 </li>
               );
             })}
