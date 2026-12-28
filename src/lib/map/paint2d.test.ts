@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { warningLayers } from "@/components/map/layers/warnings-style";
+import { HAZARD_COLORS } from "@/lib/alerts";
 import { evaluate, paintLayer, type Shape } from "./paint2d";
 import type { BaseLayer } from "./style";
 
@@ -37,7 +38,7 @@ describe("evaluate", () => {
 });
 
 describe("paintLayer", () => {
-  const warning = (look: string, emergency = 0) => shape({ id: "1", color: "#ff0000", casing: "#ffffff", look, emergency });
+  const warning = (look: string, emergency = 0, quiet = 0) => shape({ id: "1", color: "#ff0000", casing: "#ffffff", look, emergency, quiet });
   const paint = (shapes: Shape[], zoom = 8) => {
     const c = canvas();
     for (const l of warningLayers([])) paintLayer(c.ctx, l as unknown as BaseLayer, shapes, zoom);
@@ -56,6 +57,19 @@ describe("paintLayer", () => {
     // Watches and advisories: a light wash with a thin edge. Discussions: an outline, nothing inside.
     expect(paint([warning("area")]).map((d) => [d.how, d.width])).toEqual([["fill", undefined], ["line", 1.2]]);
     expect(paint([warning("outline")]).map((d) => [d.how, d.width])).toEqual([["line", 2]]);
+    // An advisory's edge steps back from afar, and no other's does.
+    const edge = (zoom: number, quiet: number) => paint([warning("area", 0, quiet)], zoom).filter((d) => d.how === "line").map((d) => [d.width, d.alpha].map((n) => Number(n!.toFixed(3))))[0];
+    expect([3, 4, 7.5, 8, 12].map((z) => edge(z, 1))).toEqual([[0.7, 0.5], [0.7, 0.5], [1.137, 0.85], [1.2, 0.85], [1.2, 0.85]]);
+    expect([4, 5, 6.5, 8].map((z) => edge(z, 0))).toEqual([[1.1, 0.85], [1.1, 0.85], [1.15, 0.85], [1.2, 0.85]]);
+    expect([4, 6.5, 8].map((z) => paint([warning("storm")], z).at(-1)!).map((d) => [Number(d.width!.toFixed(3)), d.alpha])).toEqual([[2, 1], [2.8, 1], [3.6, 1]]);
+    // The palest keep their strength on a light map, where nothing would be left of them.
+    const pale = (color: string, dark: boolean) => {
+      const c = canvas();
+      for (const l of warningLayers([], dark)) paintLayer(c.ctx, l as unknown as BaseLayer, [shape({ id: "1", color, casing: "#000000", look: "area", emergency: 0, quiet: 1 })], 4);
+      return c.drawn.find((d) => d.how === "line")!.alpha;
+    };
+    for (const event of ["Special Weather Statement", "Storm Watch", "Marine Weather Statement", "Fire Weather Watch"]) expect([pale(HAZARD_COLORS[event]!, false), pale(HAZARD_COLORS[event]!, true)], event).toEqual([0.85, 0.5]);
+    expect(pale(HAZARD_COLORS["Wind Advisory"]!, false)).toBe(0.5);
     // Not official: dashed.
     expect(paint([warning("spotter")]).at(-1)!.dash).toEqual([5.2, 3.12]);
     // What something else draws.

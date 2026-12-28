@@ -25,6 +25,8 @@ import { canadaList, type CanadaList, type EcccFeature, type EcccProps } from ".
 import { heldShapes, type ListedAlert, type SourceAlerts } from "./held-shapes";
 import type { Feed } from "./types";
 import { featuresOf, upstreamJson } from "./upstream";
+import { sameParts, setParts } from "../zones/parts";
+import { zoneFinder } from "./zone-finder";
 
 const WWA = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query";
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
@@ -267,6 +269,32 @@ export function withoutSpecks(g: { type: string; coordinates: unknown }): { type
   return coordinates.length ? { type: "MultiPolygon", coordinates } : g;
 }
 
+/** Drawn from a polygon of their own, always exactly that one, whatever zone it may look like. */
+const OWN_POLYGON = /^(?:Tornado|Severe Thunderstorm|Flash Flood|Extreme Wind|Snow Squall|Dust Storm|Special Marine) Warning$/;
+
+/** Notes which zones each alert's rows are, where our server knows them (zones/parts.ts); what is none it knows stays as it was drawn. */
+export function noteZones(alerts: readonly WeatherAlert[], rows: readonly GeoFeature<WwaProps>[]): void {
+  const finder = zoneFinder();
+  if (!finder) return;
+  const of = new Map<string, { zones: Set<number>; rest: GeoFeature<WwaProps>[] }>();
+  for (const row of rows) {
+    const id = row.properties.cap_id;
+    if (!id || !row.geometry || OWN_POLYGON.test(row.properties.prod_type ?? "")) continue;
+    const got = of.get(id) ?? { zones: new Set(), rest: [] };
+    of.set(id, got);
+    const zone = finder.find(row.geometry);
+    if (zone === null) got.rest.push(row);
+    else got.zones.add(zone);
+  }
+  for (const a of alerts) {
+    const { zones, rest } = of.get(a.id) ?? {};
+    if (!zones?.size) continue;
+    // As it was drawn, whatever the time is by now: one that ends in this very moment is still in the list. No shape of what's left: then all of it stays as it is.
+    const left = rest!.length ? parseWwa({ features: rest!.map((f) => ({ ...f, geometry: withoutSpecks(f.geometry!) })) }, 0)[0]?.geometry : null;
+    if (left !== undefined) setParts(a, { build: finder.build, zones: [...zones].sort((x, y) => x - y), rest: left });
+  }
+}
+
 /**
  * These alerts with their shapes, simplified to about a kilometer and rounded to two decimals: zones are drawn for the
  * overview, and with a third decimal and every islet the map of a busy day weighs twice as much.
@@ -283,7 +311,9 @@ async function wwaShapes(which: string[] | "all") {
   // A zone the service has no shape for came as well: it mustn't keep the alert's other zones off the map.
   const zones = new Map<string | undefined, number>();
   for (const { properties: p } of rows) zones.set(p.cap_id, (zones.get(p.cap_id) ?? 0) + 1);
-  return parseWwa({ features }).map((alert) => ({ alert, zones: zones.get(alert.id)! }));
+  const alerts = parseWwa({ features });
+  noteZones(alerts, rows);
+  return alerts.map((alert) => ({ alert, zones: zones.get(alert.id)! }));
 }
 
 /** The storm-based warnings as api.weather.gov has them (minutes ahead of the map service), read like the map's. */
@@ -621,7 +651,7 @@ export const restoreShapes = (alerts: readonly WeatherAlert[]) =>
   loadNws.restore(
     alerts.map((a) => {
       const now = wwaAlert(a);
-      return JSON.stringify(now) === JSON.stringify(a) ? a : now;
+      return JSON.stringify(now) === JSON.stringify(a) ? a : sameParts(a, now);
     }),
   );
 

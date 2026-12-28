@@ -30,7 +30,6 @@ import { useDrawStore } from "@/store/draw-store";
 import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
 import { inVisit, useVisit3d } from "@/store/visit-3d-store";
 import { DrawingLayer } from "../draw/drawing-layer";
-import { AviationLayer } from "../map/layers/aviation-layer";
 import { FloodLayer } from "../map/layers/flood-layer";
 import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
@@ -127,6 +126,7 @@ const autoOutlook = () => import("./few-parts").then((m) => m.AutoOutlookLayer);
 const satelliteLayer = () => import("./few-parts").then((m) => m.SatelliteLayer);
 const crossings = () => import("./few-parts").then((m) => m.CrossingsLayer);
 const dams = () => import("./few-parts").then((m) => m.DamsLayer);
+const aviation = () => import("./few-parts").then((m) => m.AviationLayer);
 const surgeLayer = () => import("./few-parts").then((m) => m.SurgeLayer);
 /** The river an open flood warning names. */
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
@@ -372,16 +372,11 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       )}
       <LayerPart load={webcams} on={layers.showCams} props={{ cams: d.camList, selectedId: picked("cam"), onSelect: (id: string) => onSelect("cam", id) }} />
       <LayerPart load={buoys} on={layers.showBuoys} props={{ buoys: d.buoyList, selectedId: picked("buoy"), onSelect: (id: string) => onSelect("buoy", id) }} />
-      {layers.showAviation && (
-        <AviationLayer
-          airports={d.airportList}
-          advisories={d.advisoryList}
-          selectedAirport={picked("airport")}
-          selectedAdvisory={picked("advisory")}
-          onSelectAirport={(id) => onSelect("airport", id)}
-          onSelectAdvisory={(id) => onSelect("advisory", id)}
-        />
-      )}
+      <LayerPart
+        load={aviation}
+        on={layers.showAviation}
+        props={{ airports: d.airportList, advisories: d.advisoryList, selectedAirport: picked("airport"), selectedAdvisory: picked("advisory"), onSelectAirport: (id: string) => onSelect("airport", id), onSelectAdvisory: (id: string) => onSelect("advisory", id) }}
+      />
       <LayerPart load={chasers} on={COMMUNITY_ENABLED && layers.showChasers} props={{ chasers: d.chaserList, isLive: (c: (typeof d.chaserList)[number]) => !!d.liveOf(c), fetchedAt: trueTime(d.chasers.dataUpdatedAt), now, onSelect: (u: string) => onSelect("chaser", u) }} />
       <LayerPart load={rangeRings} on={!calm && radar.showRings} props={{ center: product.site ?? loc, step: radar.ringStep, unit: fmt.units.distance, spokes: radar.ringSpokes }} />
       {layers.showTvs && !broadcasting && <RotationsNow detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}

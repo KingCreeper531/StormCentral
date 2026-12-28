@@ -4,6 +4,8 @@ import { HttpError, retryOnce } from "../api/http";
 import type { LatLon } from "../geo";
 import { decodePack, PACK_ID_LENGTH, packsUrl, packUrl, touching, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
 import { afterMap } from "../early";
+import "../zones/draw"; // tells the map how to draw what names zones
+import { decodeZonePack } from "../zones/pack";
 import type { HazardsResponse } from "./hazards";
 
 /** The packs of each source that its last list named. Their alerts stay the same objects, so the map sees what's new. */
@@ -65,12 +67,12 @@ async function isPack(id: string, bytes: Uint8Array<ArrayBuffer>): Promise<boole
   return btoa(String.fromCharCode(...sum)).replaceAll("+", "-").replaceAll("/", "_").slice(0, PACK_ID_LENGTH) === id;
 }
 
-async function getPack(id: string, near: boolean, signal?: AbortSignal): Promise<WeatherAlert[]> {
+async function getPack(id: string, byZone: boolean, near: boolean, signal?: AbortSignal): Promise<WeatherAlert[]> {
   const bytes = await retryOnce(() => read(id, near, signal));
   if (!(await isPack(id, bytes))) throw new Error("That isn't the pack that was asked for");
   // Taking one apart is a few milliseconds of work: a tap between two doesn't wait for them all.
   await new Promise((r) => setTimeout(r, 0));
-  return decodePack(bytes);
+  return byZone ? decodeZonePack(bytes) : decodePack(bytes);
 }
 
 /** What a phone's radar shows of a place when it opens, and somewhat more. */
@@ -87,14 +89,14 @@ export async function hazardsFromPacks(
 ): Promise<HazardsResponse> {
   const answer = (await server(packsUrl(source))) as HazardPacks | HazardsResponse;
   if (!("packs" in answer)) return answer;
-  const { packs, count, ...rest } = answer;
+  const { packs, count, byZone = false, ...rest } = answer;
   const before = kept.get(source) ?? new Map<string, Promise<WeatherAlert[]>>();
   const now = new Map<string, Promise<WeatherAlert[]>>();
   kept.set(source, now);
   const get = ({ id }: PackRef, near: boolean) => {
     let pack = now.get(id) ?? before.get(id);
     if (!pack) {
-      pack = getPack(id, near, o.signal);
+      pack = getPack(id, byZone, near, o.signal);
       pack.catch(() => now.delete(id)); // the next round asks again
     }
     now.set(id, pack);

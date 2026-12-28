@@ -1,7 +1,7 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { qk } from "@/hooks/queries";
 import { useFirstAnswerComing } from "@/hooks/use-first-answer";
 import { useSafeColors } from "@/hooks/use-safe-colors";
@@ -12,6 +12,7 @@ import type { StormMark } from "@/lib/map-marks";
 import { safeId } from "@/lib/radar/safe-id";
 import { noRadarSees } from "@/lib/radar/unseen";
 import type { TvsDetection } from "@/lib/tvs-marks";
+import { onPaint, thePainter } from "@/lib/zones/painter";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useMarkColors } from "../map/layers/use-mark-colors";
 import { warningFeatures } from "../map/layers/warnings-style";
@@ -80,7 +81,10 @@ export function StandIn({ on, map, dressed, data, marks, rotations, onEnd, onLan
   useEffect(() => picture.current?.setScan(scan, { opacity: radar.opacity, crisp, gray, on: mapsOwn }), [on, scan, radar.opacity, crisp, gray, mapsOwn]);
   // Known once either answer is here: the storm warnings, or the rest of the country's.
   const known = !!alerts.national.data || alerts.map.length > 0;
-  const warnings = useMemo(() => (!alerts.drawn ? "none" : known ? warningFeatures(alerts.map) : null), [alerts.drawn, alerts.map, known]);
+  // As the map does it (warnings-layer): drawn anew once the finer shapes can be.
+  const painter = useSyncExternalStore(onPaint, thePainter, thePainter);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `painter`: see above
+  const warnings = useMemo(() => (!alerts.drawn ? "none" : known ? warningFeatures(alerts.map) : null), [alerts.drawn, alerts.map, known, painter]);
   useEffect(() => picture.current?.setWarnings(warnings), [on, warnings]);
   const colors = useMarkColors();
   useEffect(() => picture.current?.setRotations({ detections: rotations, marks, place: loc, colors }), [on, rotations, marks, loc, colors]);
