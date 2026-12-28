@@ -36,3 +36,5 @@ forecast's, or the airport's own, brought to the place's height (0.65 °C for 10
 - The first 800 hours had only 16 to 28 days with the cases asked for. Shares were clear, the ranges wide: snow in 70 (44-90) and 66 (40-88) of 100 where the forecast
   had more than 2 °C and the airport up to 1. So **every** hour of the two winters that fits is taken now (4,353), which leaves nothing more to choose. The rule stays.
 - An earlier run had read half the places wrong (every second row of the Blend's grid runs backwards) and is void.
+- The page is only to believe more snow than today, never less: the colder of the two temperatures judges. Shown for that: snow the page believes today though the
+  airport, at the place's height, has more than 1 °C.

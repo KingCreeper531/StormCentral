@@ -114,11 +114,13 @@ if __name__ == "__main__":
         q = [l for l in q if l[12] < .1]; print(" beside a dry forecast, anything fell at the place:"); line("all", q, falls); line("snow", q, snow)
         for lo, hi in KM: line(f"{lo}-{hi} km", [l for l in q if lo <= l[3] < hi], falls)
     S = [l for l in L if l[6] == "snow"]
+    asked("1. Asked: forecast above 1, airport up to 1", [l for l in S if l[7] > 1 and l[8] <= 1])
     asked("1a. Forecast above 2, airport up to 1", [l for l in S if l[7] > 2 and l[8] <= 1])
     asked("1b. Forecast 1 to 2, airport up to 1", [l for l in S if 1 < l[7] <= 2 and l[8] <= 1])
     asked("2a. Forecast above 2, airport 1 to 2", [l for l in S if l[7] > 2 and 1 < l[8] <= 2])
     asked("2b. Forecast above 2, airport above 2", [l for l in S if l[7] > 2 and l[8] > 2])
     asked("3. Believed today: forecast up to 1", [l for l in S if l[7] <= 1])
+    asked("3b. Believed today, though the airport is above 1: forecast up to 1", [l for l in S if l[7] <= 1 and l[8] > 1])
     asked("4. The other way: airport rain above 2, forecast 0 or less", [l for l in L if l[6] == "rain" and l[7] <= 0 and l[8] > 2])
     print("\n5. The number: degrees C from the place's own at the full hours (mean): forecast, airport | 2 or more apart: airport nearer, of 100")
     Q = [l for l in L if l[11] and l[10] is not None]

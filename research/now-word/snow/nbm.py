@@ -40,7 +40,7 @@ def values(blob):
     v = E.codes_get_values(g); E.codes_release(g)
     return {s: float(v[i]) for s, i in near.items()}
 todo = [h for h in H if str(h) not in done]; bad = 0
-with ThreadPoolExecutor(4) as pool:
+with ThreadPoolExecutor(10) as pool:
     for n, (h, got) in enumerate(pool.map(one, todo)):
         if isinstance(got, str): bad += 1; print(h, got, flush=True); continue
         t, p = values(got["TMP"]), values(got["APCP"])

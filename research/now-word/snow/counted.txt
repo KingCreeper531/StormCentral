@@ -1,156 +1,202 @@
-73743 looks, 53 places. Winters 2023/24 | 2024/25. In 100.
+400244 looks, 53 places. Winters 2023/24 | 2024/25. In 100.
+
+1. Asked: forecast above 1, airport up to 1
+ beside a wet forecast, snow where something fell at the place:
+  all: 86 (80-91) of 1889 looks, 73 days | 79 (72-86) of 1886 looks, 71 days
+  rain alone: 14 (9-20) of 1889 looks, 73 days | 19 (13-25) of 1886 looks, 71 days
+  freezing rain: 0 (0-0) of 1889 looks, 73 days | 2 (1-4) of 1886 looks, 71 days
+  0-10 km: 93 (77-98) of 394 looks, 16 days | 83 (71-90) of 583 looks, 33 days
+  10-20 km: 94 (90-98) of 582 looks, 40 days | 82 (69-93) of 442 looks, 31 days
+  20-30 km: 67 (51-80) of 386 looks, 30 days | 69 (56-82) of 399 looks, 36 days
+  30-41 km: 87 (78-92) of 527 looks, 41 days | 81 (67-93) of 462 looks, 35 days
+  0-100 m apart: 82 (73-89) of 1261 looks, 56 days | 78 (70-84) of 1395 looks, 60 days
+  100-250 m apart: 96 (86-100) of 134 looks, 15 days | 76 (55-93) of 86 looks, 18 days
+  250-501 m apart: 93 (86-98) of 494 looks, 34 days | 85 (70-95) of 405 looks, 26 days
+  airport 150 m higher or more: 93 (84-99) of 406 looks, 31 days | 78 (60-91) of 318 looks, 28 days
+  0-30 min old: 86 (81-91) of 1666 looks, 73 days | 80 (73-86) of 1691 looks, 71 days
+  30-61 min old: 87 (74-96) of 223 looks, 39 days | 75 (65-85) of 195 looks, 34 days
+ beside a dry forecast, anything fell at the place:
+  all: 44 (35-52) of 2094 looks, 96 days | 47 (37-56) of 1773 looks, 99 days
+  snow: 38 (29-46) of 2094 looks, 96 days | 40 (29-50) of 1773 looks, 99 days
+  0-10 km: 75 (51-94) of 128 looks, 20 days | 76 (59-86) of 317 looks, 24 days
+  10-20 km: 55 (43-66) of 493 looks, 45 days | 60 (44-71) of 361 looks, 34 days
+  20-30 km: 54 (44-63) of 506 looks, 61 days | 52 (39-63) of 351 looks, 50 days
+  30-41 km: 29 (19-39) of 967 looks, 56 days | 26 (18-34) of 744 looks, 65 days
 
 1a. Forecast above 2, airport up to 1
  beside a wet forecast, snow where something fell at the place:
-  all: 70 (44-90) of 99 looks, 22 days | 66 (40-88) of 122 looks, 16 days
-  rain alone: 30 (10-56) of 99 looks, 22 days | 34 (12-60) of 122 looks, 16 days
-  freezing rain: 0 (0-0) of 99 looks, 22 days | 0 (0-0) of 122 looks, 16 days
-  0-10 km: 100 (100-100) of 16 looks, 2 days | 63 (20-95) of 19 looks, 5 days
-  10-20 km: 100 (100-100) of 13 looks, 5 days | 52 (8-86) of 31 looks, 4 days
-  20-30 km: 40 (14-83) of 35 looks, 9 days | 50 (22-83) of 38 looks, 6 days
-  30-41 km: 74 (32-100) of 35 looks, 9 days | 97 (86-100) of 34 looks, 7 days
-  0-100 m apart: 66 (34-90) of 76 looks, 17 days | 58 (30-85) of 77 looks, 12 days
-  100-250 m apart: - | 22 (0-100) of 9 looks, 3 days
-  250-501 m apart: 83 (48-100) of 23 looks, 7 days | 92 (80-100) of 36 looks, 5 days
-  airport 150 m higher or more: 80 (40-100) of 20 looks, 6 days | 79 (44-100) of 34 looks, 7 days
-  0-30 min old: 69 (45-90) of 84 looks, 22 days | 65 (39-88) of 110 looks, 16 days
-  30-61 min old: 73 (11-100) of 15 looks, 5 days | 75 (38-100) of 12 looks, 7 days
+  all: 82 (67-92) of 631 looks, 47 days | 78 (65-87) of 534 looks, 40 days
+  rain alone: 18 (8-33) of 631 looks, 47 days | 22 (12-34) of 534 looks, 40 days
+  freezing rain: 0 (0-0) of 631 looks, 47 days | 0 (0-1) of 534 looks, 40 days
+  0-10 km: 99 (94-100) of 140 looks, 8 days | 81 (62-93) of 175 looks, 18 days
+  10-20 km: 95 (88-100) of 160 looks, 23 days | 76 (53-91) of 102 looks, 16 days
+  20-30 km: 44 (20-83) of 102 looks, 15 days | 56 (33-82) of 121 looks, 16 days
+  30-41 km: 79 (60-92) of 229 looks, 24 days | 94 (86-98) of 136 looks, 17 days
+  0-100 m apart: 78 (56-92) of 386 looks, 33 days | 75 (61-87) of 389 looks, 35 days
+  100-250 m apart: 100 (100-100) of 26 looks, 7 days | 56 (18-93) of 25 looks, 8 days
+  250-501 m apart: 86 (72-97) of 219 looks, 23 days | 91 (83-96) of 120 looks, 14 days
+  airport 150 m higher or more: 84 (64-97) of 169 looks, 20 days | 83 (61-95) of 103 looks, 15 days
+  0-30 min old: 82 (67-92) of 557 looks, 47 days | 78 (65-88) of 474 looks, 40 days
+  30-61 min old: 82 (61-96) of 74 looks, 19 days | 73 (57-86) of 60 looks, 17 days
  beside a dry forecast, anything fell at the place:
-  all: 40 (26-59) of 126 looks, 27 days | 44 (26-61) of 103 looks, 22 days
-  snow: 35 (21-52) of 126 looks, 27 days | 36 (18-53) of 103 looks, 22 days
-  0-10 km: 50 (13-100) of 16 looks, 4 days | 83 (40-100) of 18 looks, 5 days
-  10-20 km: 45 (19-77) of 29 looks, 9 days | 50 (24-73) of 50 looks, 9 days
-  20-30 km: 67 (38-92) of 15 looks, 4 days | 50 (50-50) of 2 looks, 1 days
-  30-41 km: 30 (14-53) of 66 looks, 14 days | 12 (0-28) of 33 looks, 12 days
+  all: 39 (29-51) of 706 looks, 67 days | 41 (30-51) of 580 looks, 56 days
+  snow: 34 (25-43) of 706 looks, 67 days | 32 (20-42) of 580 looks, 56 days
+  0-10 km: 66 (30-97) of 61 looks, 12 days | 75 (48-90) of 93 looks, 14 days
+  10-20 km: 53 (34-71) of 152 looks, 25 days | 52 (36-68) of 157 looks, 18 days
+  20-30 km: 47 (30-64) of 136 looks, 28 days | 37 (16-56) of 89 looks, 19 days
+  30-41 km: 26 (14-39) of 357 looks, 39 days | 21 (12-30) of 241 looks, 33 days
 
 1b. Forecast 1 to 2, airport up to 1
  beside a wet forecast, snow where something fell at the place:
-  all: 90 (78-96) of 243 looks, 28 days | 78 (65-89) of 228 looks, 32 days
-  rain alone: 10 (4-22) of 243 looks, 28 days | 18 (8-29) of 228 looks, 32 days
-  freezing rain: 0 (0-0) of 243 looks, 28 days | 4 (0-10) of 228 looks, 32 days
-  0-10 km: 100 (100-100) of 75 looks, 5 days | 74 (52-96) of 65 looks, 11 days
-  10-20 km: 91 (73-100) of 67 looks, 10 days | 80 (49-96) of 71 looks, 10 days
-  20-30 km: 78 (55-93) of 72 looks, 13 days | 78 (60-93) of 60 looks, 15 days
-  30-41 km: 93 (78-100) of 29 looks, 10 days | 81 (65-100) of 32 looks, 9 days
-  0-100 m apart: 91 (79-97) of 193 looks, 22 days | 79 (64-91) of 184 looks, 27 days
-  100-250 m apart: 62 (0-100) of 13 looks, 3 days | 75 (25-100) of 12 looks, 4 days
-  250-501 m apart: 97 (88-100) of 37 looks, 9 days | 75 (58-96) of 32 looks, 6 days
-  airport 150 m higher or more: 97 (82-100) of 30 looks, 7 days | 65 (38-94) of 26 looks, 6 days
-  0-30 min old: 90 (77-96) of 210 looks, 28 days | 77 (63-90) of 199 looks, 32 days
-  30-61 min old: 94 (79-100) of 33 looks, 10 days | 83 (59-97) of 29 looks, 10 days
+  all: 89 (83-92) of 1258 looks, 64 days | 80 (73-87) of 1352 looks, 66 days
+  rain alone: 11 (8-17) of 1258 looks, 64 days | 17 (11-24) of 1352 looks, 66 days
+  freezing rain: 0 (0-0) of 1258 looks, 64 days | 3 (1-4) of 1352 looks, 66 days
+  0-10 km: 90 (71-97) of 254 looks, 14 days | 84 (71-93) of 408 looks, 28 days
+  10-20 km: 94 (87-99) of 422 looks, 32 days | 84 (72-95) of 340 looks, 27 days
+  20-30 km: 75 (59-87) of 284 looks, 25 days | 75 (61-86) of 278 looks, 31 days
+  30-41 km: 93 (86-97) of 298 looks, 32 days | 76 (58-92) of 326 looks, 30 days
+  0-100 m apart: 84 (78-90) of 875 looks, 47 days | 79 (71-86) of 1006 looks, 53 days
+  100-250 m apart: 95 (84-100) of 108 looks, 12 days | 84 (68-97) of 61 looks, 13 days
+  250-501 m apart: 99 (97-100) of 275 looks, 23 days | 83 (65-97) of 285 looks, 24 days
+  airport 150 m higher or more: 99 (97-100) of 237 looks, 23 days | 76 (54-93) of 215 looks, 24 days
+  0-30 min old: 89 (84-93) of 1109 looks, 64 days | 81 (74-88) of 1217 looks, 66 days
+  30-61 min old: 89 (76-98) of 149 looks, 30 days | 76 (63-90) of 135 looks, 27 days
  beside a dry forecast, anything fell at the place:
-  all: 45 (33-58) of 258 looks, 38 days | 41 (26-56) of 187 looks, 33 days
-  snow: 38 (26-50) of 258 looks, 38 days | 32 (19-46) of 187 looks, 33 days
-  0-10 km: 67 (0-100) of 9 looks, 2 days | 81 (50-97) of 26 looks, 5 days
-  10-20 km: 52 (29-76) of 67 looks, 12 days | 73 (57-100) of 11 looks, 4 days
-  20-30 km: 48 (26-71) of 58 looks, 16 days | 58 (34-84) of 52 looks, 12 days
-  30-41 km: 37 (23-52) of 124 looks, 21 days | 18 (5-35) of 98 looks, 19 days
+  all: 46 (36-55) of 1388 looks, 88 days | 50 (38-59) of 1193 looks, 87 days
+  snow: 40 (30-49) of 1388 looks, 88 days | 44 (32-54) of 1193 looks, 87 days
+  0-10 km: 84 (64-100) of 67 looks, 14 days | 76 (58-88) of 224 looks, 19 days
+  10-20 km: 55 (40-69) of 341 looks, 37 days | 66 (46-78) of 204 looks, 28 days
+  20-30 km: 56 (44-67) of 370 looks, 52 days | 56 (43-69) of 262 looks, 42 days
+  30-41 km: 30 (19-42) of 610 looks, 46 days | 28 (17-39) of 503 looks, 49 days
 
 2a. Forecast above 2, airport 1 to 2
  beside a wet forecast, snow where something fell at the place:
-  all: 61 (37-82) of 142 looks, 25 days | 65 (47-82) of 119 looks, 22 days
-  rain alone: 39 (18-63) of 142 looks, 25 days | 35 (18-53) of 119 looks, 22 days
-  freezing rain: 0 (0-0) of 142 looks, 25 days | 0 (0-0) of 119 looks, 22 days
-  0-10 km: 88 (50-100) of 8 looks, 4 days | 90 (65-98) of 39 looks, 7 days
-  10-20 km: 83 (57-100) of 48 looks, 9 days | 86 (64-100) of 22 looks, 6 days
-  20-30 km: 49 (24-80) of 37 looks, 9 days | 35 (8-75) of 34 looks, 9 days
-  30-41 km: 45 (14-81) of 49 looks, 12 days | 46 (16-82) of 24 looks, 7 days
-  0-100 m apart: 62 (40-83) of 68 looks, 18 days | 76 (54-91) of 82 looks, 16 days
-  100-250 m apart: 86 (52-100) of 37 looks, 6 days | 47 (6-100) of 15 looks, 5 days
-  250-501 m apart: 35 (0-81) of 37 looks, 8 days | 36 (9-77) of 22 looks, 5 days
-  airport 150 m higher or more: 63 (24-91) of 67 looks, 11 days | 33 (8-70) of 33 looks, 8 days
-  0-30 min old: 64 (39-85) of 118 looks, 22 days | 63 (46-80) of 100 looks, 22 days
-  30-61 min old: 50 (17-87) of 24 looks, 10 days | 74 (40-100) of 19 looks, 6 days
+  all: 71 (56-81) of 734 looks, 50 days | 59 (46-69) of 615 looks, 48 days
+  rain alone: 29 (19-44) of 734 looks, 50 days | 41 (31-54) of 615 looks, 48 days
+  freezing rain: 0 (0-0) of 734 looks, 50 days | 0 (0-0) of 615 looks, 48 days
+  0-10 km: 91 (60-98) of 168 looks, 9 days | 70 (47-85) of 159 looks, 16 days
+  10-20 km: 77 (65-85) of 222 looks, 26 days | 80 (62-93) of 136 looks, 26 days
+  20-30 km: 52 (26-74) of 140 looks, 18 days | 36 (19-59) of 152 looks, 21 days
+  30-41 km: 60 (42-77) of 204 looks, 26 days | 51 (19-79) of 168 looks, 19 days
+  0-100 m apart: 74 (55-86) of 409 looks, 34 days | 62 (48-74) of 412 looks, 35 days
+  100-250 m apart: 74 (51-84) of 148 looks, 18 days | 49 (26-73) of 79 looks, 14 days
+  250-501 m apart: 60 (36-82) of 177 looks, 23 days | 52 (15-83) of 124 looks, 16 days
+  airport 150 m higher or more: 68 (49-83) of 295 looks, 30 days | 48 (26-68) of 191 looks, 22 days
+  0-30 min old: 72 (58-81) of 643 looks, 48 days | 59 (47-69) of 553 looks, 48 days
+  30-61 min old: 65 (39-85) of 91 looks, 17 days | 58 (38-78) of 62 looks, 18 days
  beside a dry forecast, anything fell at the place:
-  all: 43 (29-56) of 163 looks, 40 days | 25 (15-37) of 189 looks, 36 days
-  snow: 34 (20-46) of 163 looks, 40 days | 16 (8-26) of 189 looks, 36 days
-  0-10 km: 43 (9-75) of 23 looks, 6 days | 48 (26-77) of 21 looks, 5 days
-  10-20 km: 48 (22-75) of 44 looks, 12 days | 26 (8-48) of 65 looks, 11 days
-  20-30 km: 41 (14-74) of 39 looks, 12 days | 47 (6-82) of 15 looks, 8 days
-  30-41 km: 40 (21-65) of 57 looks, 19 days | 16 (4-33) of 88 looks, 20 days
+  all: 39 (31-47) of 876 looks, 80 days | 34 (26-43) of 768 looks, 69 days
+  snow: 29 (21-37) of 876 looks, 80 days | 21 (14-29) of 768 looks, 69 days
+  0-10 km: 53 (43-67) of 103 looks, 17 days | 75 (62-90) of 101 looks, 15 days
+  10-20 km: 48 (33-67) of 258 looks, 35 days | 33 (23-47) of 271 looks, 33 days
+  20-30 km: 26 (17-38) of 165 looks, 36 days | 39 (24-55) of 96 looks, 27 days
+  30-41 km: 34 (23-45) of 350 looks, 43 days | 20 (12-29) of 300 looks, 39 days
 
 2b. Forecast above 2, airport above 2
  beside a wet forecast, snow where something fell at the place:
-  all: 32 (20-46) of 169 looks, 38 days | 23 (12-38) of 132 looks, 30 days
-  rain alone: 68 (54-80) of 169 looks, 38 days | 77 (62-88) of 132 looks, 30 days
-  freezing rain: 0 (0-0) of 169 looks, 38 days | 0 (0-0) of 132 looks, 30 days
-  0-10 km: 33 (0-100) of 9 looks, 3 days | 0 (0-0) of 5 looks, 2 days
-  10-20 km: 42 (14-70) of 40 looks, 10 days | 45 (19-78) of 29 looks, 10 days
-  20-30 km: 32 (13-53) of 66 looks, 18 days | 38 (12-68) of 21 looks, 7 days
-  30-41 km: 24 (6-47) of 54 looks, 18 days | 12 (2-29) of 77 looks, 15 days
-  0-100 m apart: 41 (22-62) of 68 looks, 20 days | 40 (15-69) of 30 looks, 8 days
-  100-250 m apart: 38 (9-73) of 39 looks, 8 days | 41 (12-76) of 17 looks, 8 days
-  250-501 m apart: 18 (2-37) of 62 looks, 19 days | 13 (2-29) of 85 looks, 17 days
-  airport 150 m higher or more: 22 (8-39) of 92 looks, 25 days | 12 (3-27) of 96 looks, 22 days
-  0-30 min old: 29 (17-41) of 153 looks, 38 days | 20 (10-36) of 113 looks, 29 days
-  30-61 min old: 62 (37-100) of 16 looks, 5 days | 37 (12-62) of 19 looks, 8 days
+  all: 33 (26-39) of 901 looks, 71 days | 28 (18-39) of 723 looks, 59 days
+  rain alone: 67 (61-74) of 901 looks, 71 days | 72 (61-82) of 723 looks, 59 days
+  freezing rain: 0 (0-0) of 901 looks, 71 days | 0 (0-0) of 723 looks, 59 days
+  0-10 km: 54 (38-74) of 105 looks, 14 days | 47 (19-66) of 121 looks, 10 days
+  10-20 km: 30 (18-43) of 246 looks, 29 days | 35 (21-52) of 150 looks, 27 days
+  20-30 km: 30 (17-44) of 260 looks, 34 days | 16 (3-27) of 97 looks, 17 days
+  30-41 km: 29 (15-42) of 290 looks, 29 days | 21 (6-39) of 355 looks, 34 days
+  0-100 m apart: 38 (26-50) of 346 looks, 42 days | 44 (29-56) of 230 looks, 27 days
+  100-250 m apart: 34 (21-50) of 188 looks, 23 days | 21 (10-35) of 117 looks, 19 days
+  250-501 m apart: 27 (16-38) of 367 looks, 36 days | 19 (5-37) of 376 looks, 34 days
+  airport 150 m higher or more: 27 (19-35) of 522 looks, 48 days | 19 (7-33) of 484 looks, 43 days
+  0-30 min old: 30 (25-37) of 804 looks, 71 days | 24 (15-35) of 623 looks, 59 days
+  30-61 min old: 51 (36-68) of 97 looks, 22 days | 52 (34-69) of 100 looks, 21 days
  beside a dry forecast, anything fell at the place:
-  all: 31 (21-41) of 270 looks, 48 days | 26 (14-35) of 196 looks, 31 days
-  snow: 8 (4-13) of 270 looks, 48 days | 10 (1-18) of 196 looks, 31 days
-  0-10 km: 16 (0-39) of 19 looks, 4 days | 31 (3-62) of 36 looks, 6 days
-  10-20 km: 22 (11-37) of 83 looks, 20 days | 23 (8-44) of 64 looks, 15 days
-  20-30 km: 39 (20-59) of 70 looks, 20 days | 36 (0-61) of 36 looks, 9 days
-  30-41 km: 36 (19-55) of 98 looks, 21 days | 20 (4-46) of 60 looks, 16 days
+  all: 31 (26-37) of 1834 looks, 100 days | 24 (18-30) of 1086 looks, 78 days
+  snow: 9 (6-12) of 1834 looks, 100 days | 8 (4-12) of 1086 looks, 78 days
+  0-10 km: 26 (14-40) of 224 looks, 20 days | 31 (12-62) of 119 looks, 13 days
+  10-20 km: 33 (26-41) of 514 looks, 51 days | 23 (13-34) of 387 looks, 38 days
+  20-30 km: 34 (27-43) of 389 looks, 54 days | 25 (14-37) of 169 looks, 29 days
+  30-41 km: 29 (18-44) of 707 looks, 55 days | 22 (14-33) of 411 looks, 52 days
 
 3. Believed today: forecast up to 1
  beside a wet forecast, snow where something fell at the place:
-  all: 93 (90-95) of 2416 looks, 64 days | 91 (87-94) of 2664 looks, 78 days
-  rain alone: 7 (4-10) of 2416 looks, 64 days | 8 (5-11) of 2664 looks, 78 days
-  freezing rain: 0 (0-0) of 2416 looks, 64 days | 2 (0-3) of 2664 looks, 78 days
-  0-10 km: 95 (88-99) of 428 looks, 24 days | 94 (87-99) of 394 looks, 27 days
-  10-20 km: 96 (91-99) of 563 looks, 36 days | 92 (86-98) of 595 looks, 39 days
-  20-30 km: 89 (84-93) of 798 looks, 41 days | 88 (83-92) of 1093 looks, 60 days
-  30-41 km: 94 (90-98) of 627 looks, 39 days | 93 (85-98) of 582 looks, 46 days
-  0-100 m apart: 94 (90-96) of 1768 looks, 56 days | 91 (87-95) of 1955 looks, 73 days
-  100-250 m apart: 85 (77-92) of 378 looks, 33 days | 85 (77-91) of 424 looks, 40 days
-  250-501 m apart: 99 (97-100) of 270 looks, 22 days | 96 (91-99) of 285 looks, 31 days
-  airport 150 m higher or more: 88 (81-93) of 478 looks, 39 days | 87 (82-92) of 603 looks, 46 days
-  0-30 min old: 93 (90-95) of 2146 looks, 64 days | 91 (87-94) of 2330 looks, 78 days
-  30-61 min old: 95 (89-98) of 270 looks, 37 days | 91 (85-96) of 334 looks, 50 days
+  all: 92 (90-94) of 12737 looks, 94 days | 90 (87-93) of 13857 looks, 111 days
+  rain alone: 8 (6-10) of 12737 looks, 94 days | 8 (6-11) of 13857 looks, 111 days
+  freezing rain: 0 (0-0) of 12737 looks, 94 days | 2 (1-3) of 13857 looks, 111 days
+  0-10 km: 93 (88-97) of 1991 looks, 42 days | 90 (85-95) of 1965 looks, 44 days
+  10-20 km: 94 (90-97) of 2876 looks, 59 days | 92 (89-96) of 3134 looks, 62 days
+  20-30 km: 89 (87-92) of 4748 looks, 71 days | 87 (83-90) of 5662 looks, 94 days
+  30-41 km: 94 (92-96) of 3122 looks, 64 days | 93 (89-96) of 3096 looks, 82 days
+  0-100 m apart: 93 (91-95) of 9134 looks, 89 days | 91 (88-93) of 10262 looks, 108 days
+  100-250 m apart: 84 (80-88) of 1998 looks, 63 days | 81 (74-87) of 1911 looks, 67 days
+  250-501 m apart: 97 (94-99) of 1605 looks, 40 days | 96 (93-98) of 1684 looks, 61 days
+  airport 150 m higher or more: 87 (82-90) of 2737 looks, 70 days | 85 (80-90) of 2892 looks, 77 days
+  0-30 min old: 92 (90-94) of 11288 looks, 94 days | 90 (87-92) of 12266 looks, 111 days
+  30-61 min old: 94 (91-96) of 1449 looks, 74 days | 92 (88-95) of 1591 looks, 84 days
  beside a dry forecast, anything fell at the place:
-  all: 47 (42-53) of 4373 looks, 95 days | 47 (43-51) of 6607 looks, 102 days
-  snow: 42 (36-47) of 4373 looks, 95 days | 44 (39-47) of 6607 looks, 102 days
-  0-10 km: 65 (53-76) of 375 looks, 40 days | 55 (44-67) of 460 looks, 50 days
-  10-20 km: 42 (32-50) of 1214 looks, 67 days | 39 (32-46) of 1770 looks, 76 days
-  20-30 km: 53 (47-60) of 1604 looks, 79 days | 60 (55-64) of 2426 looks, 84 days
-  30-41 km: 39 (32-48) of 1180 looks, 69 days | 37 (32-43) of 1951 looks, 81 days
+  all: 50 (46-55) of 24972 looks, 125 days | 47 (44-50) of 37621 looks, 127 days
+  snow: 44 (39-49) of 24972 looks, 125 days | 43 (40-46) of 37621 looks, 127 days
+  0-10 km: 72 (64-78) of 2418 looks, 69 days | 63 (54-70) of 3263 looks, 83 days
+  10-20 km: 43 (36-50) of 7008 looks, 95 days | 35 (31-40) of 9564 looks, 103 days
+  20-30 km: 56 (51-60) of 8865 looks, 102 days | 57 (53-60) of 14206 looks, 109 days
+  30-41 km: 43 (36-49) of 6681 looks, 103 days | 40 (36-44) of 10588 looks, 112 days
+
+3b. Believed today, though the airport is above 1: forecast up to 1
+ beside a wet forecast, snow where something fell at the place:
+  all: 76 (67-83) of 860 looks, 56 days | 83 (75-90) of 337 looks, 30 days
+  rain alone: 24 (17-33) of 860 looks, 56 days | 16 (10-24) of 337 looks, 30 days
+  freezing rain: 0 (0-0) of 860 looks, 56 days | 1 (0-2) of 337 looks, 30 days
+  0-10 km: 89 (42-98) of 36 looks, 8 days | 92 (91-100) of 13 looks, 3 days
+  10-20 km: 72 (48-88) of 230 looks, 19 days | 85 (78-96) of 163 looks, 14 days
+  20-30 km: 81 (71-91) of 495 looks, 30 days | 72 (56-86) of 98 looks, 11 days
+  30-41 km: 55 (35-74) of 99 looks, 21 days | 90 (74-100) of 63 looks, 15 days
+  0-100 m apart: 78 (66-85) of 528 looks, 44 days | 86 (80-95) of 212 looks, 22 days
+  100-250 m apart: 77 (59-91) of 250 looks, 15 days | 57 (22-75) of 65 looks, 7 days
+  250-501 m apart: 63 (23-95) of 82 looks, 10 days | 100 (100-100) of 60 looks, 10 days
+  airport 150 m higher or more: 71 (54-85) of 306 looks, 23 days | 77 (57-91) of 123 looks, 14 days
+  0-30 min old: 76 (68-83) of 746 looks, 55 days | 81 (74-89) of 276 looks, 27 days
+  30-61 min old: 76 (54-92) of 114 looks, 27 days | 90 (81-96) of 61 looks, 15 days
+ beside a dry forecast, anything fell at the place:
+  all: 30 (24-37) of 1208 looks, 81 days | 33 (24-43) of 843 looks, 78 days
+  snow: 20 (14-25) of 1208 looks, 81 days | 23 (14-34) of 843 looks, 78 days
+  0-10 km: 32 (15-57) of 88 looks, 14 days | 62 (33-83) of 141 looks, 20 days
+  10-20 km: 27 (14-45) of 287 looks, 33 days | 22 (12-34) of 287 looks, 45 days
+  20-30 km: 38 (28-48) of 530 looks, 54 days | 37 (24-52) of 183 looks, 28 days
+  30-41 km: 19 (12-27) of 303 looks, 41 days | 25 (16-35) of 232 looks, 34 days
 
 4. The other way: airport rain above 2, forecast 0 or less
  beside a wet forecast, snow where something fell at the place:
-  all: 0 (0-0) of 6 looks, 1 days | -
-  rain alone: 100 (100-100) of 6 looks, 1 days | -
-  freezing rain: 0 (0-0) of 6 looks, 1 days | -
+  all: 0 (0-0) of 14 looks, 2 days | 28 (0-71) of 18 looks, 3 days
+  rain alone: 100 (100-100) of 14 looks, 2 days | 33 (0-100) of 18 looks, 3 days
+  freezing rain: 0 (0-0) of 14 looks, 2 days | 39 (0-100) of 18 looks, 3 days
   0-10 km: - | -
-  10-20 km: - | -
-  20-30 km: - | -
-  30-41 km: 0 (0-0) of 6 looks, 1 days | -
-  0-100 m apart: 0 (0-0) of 6 looks, 1 days | -
-  100-250 m apart: - | -
+  10-20 km: - | 0 (0-0) of 2 looks, 1 days
+  20-30 km: 0 (0-0) of 2 looks, 1 days | 42 (0-100) of 12 looks, 2 days
+  30-41 km: 0 (0-0) of 12 looks, 1 days | 0 (0-0) of 4 looks, 1 days
+  0-100 m apart: 0 (0-0) of 14 looks, 2 days | 29 (0-71) of 17 looks, 3 days
+  100-250 m apart: - | 0 (0-0) of 1 looks, 1 days
   250-501 m apart: - | -
-  airport 150 m higher or more: - | -
-  0-30 min old: 0 (0-0) of 6 looks, 1 days | -
-  30-61 min old: - | -
+  airport 150 m higher or more: - | 0 (0-0) of 1 looks, 1 days
+  0-30 min old: 0 (0-0) of 12 looks, 1 days | 29 (0-71) of 17 looks, 3 days
+  30-61 min old: 0 (0-0) of 2 looks, 1 days | 0 (0-0) of 1 looks, 1 days
  beside a dry forecast, anything fell at the place:
-  all: 14 (0-60) of 7 looks, 4 days | 17 (0-60) of 18 looks, 5 days
-  snow: 0 (0-0) of 7 looks, 4 days | 0 (0-0) of 18 looks, 5 days
-  0-10 km: - | -
-  10-20 km: - | 0 (0-0) of 5 looks, 2 days
-  20-30 km: - | -
-  30-41 km: 14 (0-60) of 7 looks, 4 days | 23 (0-75) of 13 looks, 4 days
+  all: 16 (0-43) of 57 looks, 14 days | 22 (8-47) of 59 looks, 15 days
+  snow: 0 (0-0) of 57 looks, 14 days | 7 (0-23) of 59 looks, 15 days
+  0-10 km: 100 (100-100) of 3 looks, 1 days | 100 (100-100) of 3 looks, 1 days
+  10-20 km: 0 (0-0) of 9 looks, 5 days | 5 (0-21) of 19 looks, 9 days
+  20-30 km: 20 (0-67) of 10 looks, 3 days | 67 (67-67) of 3 looks, 1 days
+  30-41 km: 11 (0-50) of 35 looks, 6 days | 21 (2-55) of 34 looks, 8 days
 
 5. The number: degrees C from the place's own at the full hours (mean): forecast, airport | 2 or more apart: airport nearer, of 100
-  0-10 km: 1.00, 0.86 (8291)
-    airport nearer: 58 (54-63) of 684 looks, 119 days | 68 (63-73) of 800 looks, 116 days
-    while it rains or snows at the airport: 0.95, 0.61 (1166)
-  10-20 km: 1.09, 1.18 (9585)
-    airport nearer: 44 (39-48) of 1026 looks, 122 days | 50 (46-54) of 1173 looks, 118 days
-    while it rains or snows at the airport: 0.98, 0.76 (1788)
-  20-30 km: 1.01, 1.04 (11698)
-    airport nearer: 45 (41-49) of 1161 looks, 124 days | 54 (50-59) of 1063 looks, 118 days
-    while it rains or snows at the airport: 0.88, 0.80 (2111)
-  30-41 km: 1.06, 1.13 (9759)
-    airport nearer: 43 (39-47) of 839 looks, 122 days | 48 (45-52) of 1100 looks, 118 days
-    while it rains or snows at the airport: 0.91, 0.99 (1768)
-  0-41 km: 1.04, 1.06 (39333)
-    airport nearer: 47 (44-49) of 3710 looks, 125 days | 54 (52-57) of 4136 looks, 119 days
-    while it rains or snows at the airport: 0.93, 0.81 (6833)
+  0-10 km: 0.99, 0.86 (44840)
+    airport nearer: 59 (56-62) of 3834 looks, 140 days | 66 (63-70) of 4147 looks, 137 days
+    while it rains or snows at the airport: 0.95, 0.61 (6340)
+  10-20 km: 1.09, 1.18 (52211)
+    airport nearer: 44 (41-48) of 5846 looks, 140 days | 48 (45-50) of 6035 looks, 138 days
+    while it rains or snows at the airport: 1.00, 0.75 (9522)
+  20-30 km: 1.01, 1.03 (63750)
+    airport nearer: 48 (45-50) of 6777 looks, 140 days | 53 (51-56) of 5769 looks, 138 days
+    while it rains or snows at the airport: 0.88, 0.82 (11371)
+  30-41 km: 1.05, 1.12 (52987)
+    airport nearer: 44 (41-46) of 4745 looks, 140 days | 50 (47-52) of 5703 looks, 139 days
+    while it rains or snows at the airport: 0.89, 1.01 (9605)
+  0-41 km: 1.04, 1.06 (213788)
+    airport nearer: 48 (46-50) of 21202 looks, 140 days | 53 (52-55) of 21654 looks, 139 days
+    while it rains or snows at the airport: 0.93, 0.82 (36838)
