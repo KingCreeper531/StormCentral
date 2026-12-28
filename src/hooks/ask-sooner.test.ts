@@ -90,6 +90,20 @@ describe("the place's warnings are asked for", () => {
     expect(service.asked).toHaveLength(n);
   });
 
+  it("goes on after an answer from before the page's own list, which takes no warning away", async () => {
+    const at = (sec: number) => new Date(START + sec * 1000).toISOString();
+    const warned = { ...list(alert("Tornado Warning")), listChanged: at(0) };
+    own(warned);
+    service.answer = () => ({ ...list(), listChanged: at(-30) });
+    stop = askSooner(client);
+    await run(30_000);
+    expect(service.asked).toHaveLength(1);
+    expect(client.getQueryData<AlertsResponse>(qk.localAlerts(HOME))!.alerts).toHaveLength(1);
+    await run(60_000);
+    expect(service.asked.length).toBeGreaterThanOrEqual(3);
+    expect(client.getQueryData<AlertsResponse>(qk.localAlerts(HOME))!.alerts).toHaveLength(1);
+  });
+
   it("not for five minutes after the service failed, refused or was slow", async () => {
     for (const bad of [{ answer: () => Promise.reject(new Error("429")) }, { ms: 5_000 }]) {
       Object.assign(service, { asked: [], ms: 200, answer: () => list(WATCH), ...bad });
