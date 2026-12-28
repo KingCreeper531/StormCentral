@@ -1,6 +1,7 @@
 //! What the shell itself says, in English and Spanish. The page has its own words (src/lib/i18n).
 use std::sync::OnceLock;
 
+#[cfg_attr(not(windows), allow(dead_code))]
 pub struct Words {
     pub open: &'static str,
     pub check: &'static str,
@@ -11,7 +12,6 @@ pub struct Words {
     pub quit: &'static str,
     pub hint: &'static str,
     pub hint_tray: &'static str,
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub hint_mac: &'static str,
     pub air: &'static str,
     pub air_all: &'static str,

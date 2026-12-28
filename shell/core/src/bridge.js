@@ -1,7 +1,8 @@
 // What the app's own page finds in its main window. The same as desktop/preload.cjs gives it, and what the systems' web views
 // lack: notifications, and on a Mac the place. $NAMES are filled in by bridge.rs.
 (() => {
-  if (window.top !== window || location.origin !== $ORIGIN || window.stormcentralDesktop) return;
+  // A window that another one opened is a pop-out (pane.js), also where a system gives it the same scripts.
+  if (window.top !== window || window.opener || location.origin !== $ORIGIN || window.stormcentralDesktop) return;
   const token = $TOKEN, post = window.ipc?.postMessage.bind(window.ipc), say = JSON.stringify;
   if (!post) return;
   let last = 0;

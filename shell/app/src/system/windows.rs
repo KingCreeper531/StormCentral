@@ -465,6 +465,8 @@ fn why(status: COREWEBVIEW2_WEB_ERROR_STATUS) -> &'static str {
 fn dress_any(v: &ICoreWebView2, home: Option<Home>, say: Rc<dyn Fn(Seen)>) -> windows::core::Result<()> {
     let mut t = Default::default();
     unsafe {
+        // Edge's own page for that would show for a moment before ours.
+        v.Settings()?.SetIsBuiltInErrorPageEnabled(false)?;
         let s = say.clone();
         // Which page it was: Source is still the one before.
         let asked = Rc::new(RefCell::new(String::new()));

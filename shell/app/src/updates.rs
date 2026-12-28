@@ -12,6 +12,7 @@ const FRESH: Duration = Duration::from_secs(60);
 const MOST: u64 = 400 << 20;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
+#[cfg_attr(not(windows), allow(dead_code))]
 pub enum How {
     /// Built by somebody for themselves.
     Not,

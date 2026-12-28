@@ -180,7 +180,8 @@ fn main() {
         looked: Instant::now(),
         gone: vec![],
     };
-    let hidden = (args.iter().any(|a| a == "--hidden") || system::opened_at_login()) && !args.iter().any(|a| a.starts_with("stormcentral:"));
+    let link = args.iter().any(|a| a.starts_with("stormcentral:"));
+    let hidden = args.iter().any(|a| a == "--hidden");
     #[cfg(feature = "tests")]
     system::tests::listen(to.clone());
 
@@ -197,7 +198,8 @@ fn main() {
         match event {
             Event::NewEvents(StartCause::Init) => {
                 started = true;
-                app.start(hidden);
+                // The Mac says only now what opened it.
+                app.start((hidden || system::opened_at_login()) && !link);
             }
             Event::UserEvent(go) => app.go(go),
             // The Mac's Dock icon, and stormcentral:// links there.

@@ -37,6 +37,7 @@ impl Place {
         self.now.set(rect.map(|rect| Saved { rect, maximized }));
     }
     pub fn write(&self, w: &Window) {
+        self.note(w);
         let Some(s) = self.now.get().filter(|s| self.written.get() != Some(*s)) else { return };
         if write_whole(&self.file, places::write(s, w.scale_factor(), system::IN_POINTS).as_bytes()).is_ok() {
             self.written.set(Some(s));

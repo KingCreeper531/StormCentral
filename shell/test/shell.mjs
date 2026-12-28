@@ -100,7 +100,7 @@ check((await until(a.windows, (w) => w.outside)).outside === "example.com - Stor
 console.log("Without the server");
 await s.down();
 await a.say("(location.reload(), 1)");
-const off = await until(() => a.say("document.querySelector('h1')?.textContent"), (t) => t && t !== "App", 40);
+const off = await until(() => a.say("document.querySelector('h1')?.textContent"), (t) => /reach Storm|conectar con Storm/.test(t ?? ""), 40);
 check(/Can't reach|No se puede/.test(off), "it says so", off);
 check((await a.say("typeof stormcentralDesktop")) === "undefined", "that page has no bridge");
 await s.up();

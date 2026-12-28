@@ -17,6 +17,7 @@ pub enum Seen {
     Failed { url: String, why: String },
     /// Its process ended; `all`: the whole browser, so that the view is no use any more.
     Gone { all: bool, why: String },
+    #[cfg_attr(not(windows), allow(dead_code))]
     FullScreen(bool),
     #[cfg_attr(not(windows), allow(dead_code))]
     Zoom(f64),
