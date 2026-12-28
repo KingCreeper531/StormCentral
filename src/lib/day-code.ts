@@ -14,7 +14,7 @@ type Hourly = Forecast["hourly"];
 export type Days = Pick<Forecast, "hoursTo" | "codes"> & { hourly: Pick<Hourly, "time" | "code" | "precipProb"> & Partial<Pick<Hourly, "precip" | "snowfall" | "temp">>; daily: Pick<Forecast["daily"], "time"> };
 
 const HOUR = 3600;
-/** 68: rain and snow mixed, only from Environment Canada and Google. */
+/** 68: rain and snow mixed, never from Open-Meteo. */
 const kindOf = (code: number): DayFalls => (isStorm(code) ? "storm" : isIce(code) ? "ice" : isSnow(code) ? "snow" : code === 68 ? "mix" : "rain");
 export const isHeavySnow = (code: number) => [75, 86].includes(code);
 /** So much snow (cm), or so many hours of heavy snow, name the day whatever else falls. */
