@@ -126,6 +126,7 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
 /** The river an open flood warning names. */
 const autoOutlook = () => import("../map/layers/auto-outlook-layer").then((m) => m.AutoOutlookLayer);
 const satelliteLayer = () => import("../map/layers/satellite-layer").then((m) => m.SatelliteLayer);
+const crossings = () => import("../map/layers/crossings-layer").then((m) => m.CrossingsLayer);
 const surgeLayer = () => import("../map/layers/surge-layer").then((m) => m.SurgeLayer);
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
 
@@ -256,6 +257,7 @@ function OwnDrawing() {
 const NO_MARKS: readonly StormMark[] = [];
 const NO_ROTATIONS: readonly TvsDetection[] = [];
 const NO_REPORTS: StormReport[] = [];
+const FLOOD = /^(Flash )?Flood Wa/;
 /** What a red warning puts away until "Show all" (RadarMapProps.calm). */
 const PUT_AWAY = { showFlood: false, surge: "off", satellite: "off", modelField: "off", showOutlook: false, showNextHour: false, showTropical: false, showWaves: false, showLightning: false, showSites: false, showCells: false, showCams: false, showBuoys: false, showAviation: false, showChasers: false } as const satisfies Partial<RadarSettings>;
 
@@ -289,6 +291,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   const surge = archived ? "off" : surgeShown(layers.surge, d.alerts.all);
+  const floods = useMemo(() => (broadcasting || archived ? [] : d.alerts.all.filter((a) => FLOOD.test(a.event))), [broadcasting, archived, d.alerts.all]);
   const flood = d.alerts.all.find((a) => a.id === picked("alert") && a.event === "Flood Warning");
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const drawings = useBroadcastStore((s) => !broadcasting || s.parts.drawing);
@@ -342,6 +345,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
       <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />
+      <LayerPart load={crossings} on={floods.length > 0} props={{ floods }} />
       {!broadcasting && layers.showFlood && (
         <OnceThere load={floodKey}>
           <FloodLayer />

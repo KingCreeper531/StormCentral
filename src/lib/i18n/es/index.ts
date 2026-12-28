@@ -48,6 +48,7 @@ import { LIB } from "./lib";
 import { MAP } from "./map";
 import { MAP_DETAIL } from "./map-detail";
 import { SURGE } from "./surge";
+import { WATER_MARKS } from "./water-marks";
 import { MARINE } from "./marine";
 import { MODES } from "./modes";
 import { NEXT_HOUR } from "./next-hour";
@@ -78,6 +79,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...MAP,
   ...MAP_DETAIL,
   ...SURGE,
+  ...WATER_MARKS,
   ...MARINE,
   ...COMMUNITY,
   ...SETTINGS,

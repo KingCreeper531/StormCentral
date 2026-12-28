@@ -162,6 +162,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /layers\/tropical-layer/,
     /layers\/(surge|satellite|auto-outlook)-layer/,
     /lib\/surge\/(model|on-map|load)/,
+    /lib\/water-marks\//,
     /layers\/(buoys|chasers)-layer/,
     /radar\/(outlook|snow)-legend/,
   ],

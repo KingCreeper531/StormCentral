@@ -175,6 +175,11 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
     },
     {
+      // Roads that go under water (lib/water-marks). As with /places, the name has the checksum of the contents.
+      source: "/water/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    },
+    {
       source: "/sw.js",
       headers: [
         { key: "Cache-Control", value: "no-cache" },
