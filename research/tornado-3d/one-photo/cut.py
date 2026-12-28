@@ -14,6 +14,15 @@ OURS = ("Computer picture made from one photo", "The photo shows one side only. 
 if sys.argv[2] == "beside":
     k = int(sys.argv[4]) if len(sys.argv) > 4 else 0; x = raw(k); a = label(Image.fromarray(develop(x, meter(x), k)), *OURS); p = cv2.cvtColor(cv2.imread(S["photo"]), cv2.COLOR_BGR2RGB); h = round(p.shape[0] * W / p.shape[1])
     p = label(Image.fromarray(cv2.resize(p, (W, h), interpolation=cv2.INTER_CUBIC)[(h - H) // 2:][:H]), "The photo", S.get("credit", S["about"].split(";")[0]), False); s = Image.new("RGB", (W, 2 * H + 10), (20, 20, 20)); s.paste(p, (0, 0)); s.paste(a, (0, H + 10)); s.save(sys.argv[3], quality=92); sys.exit()
+if sys.argv[2] == "web": # for our website: all the pictures in one file (how many, how long each is, then the pictures), the front, the back and the photo
+    import io, os, struct
+    out = sys.argv[3]; os.makedirs(out, exist_ok=True); n = len(files); e = np.log([meter(raw(k)) for k in range(n)]); q = np.exp(-.5 * (np.arange(-n // 2, n // 2) / (n / 26)) ** 2); e = np.exp(np.array([(np.roll(e, n // 2 - k) * q).sum() / q.sum() for k in range(n)]))
+    def one(k):
+        im = Image.fromarray(develop(raw(k), e[k], 7, .010)); d = ImageDraw.Draw(im, "RGBA"); d.rectangle((0, 0, W, 132), fill=(0, 0, 0, 200)); d.text((W / 2, 40), "Computer picture made from one photo.", font=font(50, "-Bold"), fill=(255, 214, 92), anchor="mm"); d.text((W / 2, 99), "The photo shows one side only; the back is a guess.", font=font(42), fill=(245, 245, 245), anchor="mm")
+        b = io.BytesIO(); im.save(b, "WEBP", quality=int(sys.argv[4]) if len(sys.argv) > 4 else 72, method=6); return b.getvalue()
+    with ThreadPoolExecutor(4) as pool: P = list(pool.map(one, range(n)))
+    open(out + "/turn.bin", "wb").write(struct.pack(f"<{n + 1}I", n, *map(len, P)) + b"".join(P)); open(out + "/front.webp", "wb").write(P[0]); open(out + "/back.webp", "wb").write(P[n // 2]); Image.open(S["photo"]).convert("RGB").save(out + "/photo.webp", quality=84, method=6)
+    print(n, "pictures,", round(sum(map(len, P)) / 1e6, 2), "MB"); sys.exit()
 if sys.argv[2] == "turn": # one page, all in it, to be turned with a finger, the mouse or the arrow keys
     import base64, io
     n = len(files); e = np.log([meter(raw(k)) for k in range(n)]); q = np.exp(-.5 * (np.arange(-n // 2, n // 2) / (n / 26)) ** 2); e = np.exp(np.array([(np.roll(e, n // 2 - k) * q).sum() / q.sum() for k in range(n)])); P = []

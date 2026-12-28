@@ -33,6 +33,15 @@ Marking takes most of an hour the first time; the computer's look takes 2 to 3 m
    edges, change the numbers, run it again.
 9. When it fits: `./make.sh yours.json turn` gives `yours-turn.html`, one page to turn with a finger (about 20 minutes);
    `./make.sh yours.json film` gives `yours-film.mp4`, once round in 17 seconds (about 2 hours).
+   After `turn`, `python3 cut.py yours.json web folder` packs the same 72 pictures into one file for our website.
+
+**The ground from above** (`fields`, may be left out): `python3 fields_get.py 16 34.4995 -102.3292 12 fields.png` fetches a square of
+6 km from the U.S. Geological Survey's public domain aerial photos (The National Map), here farmland south of Dimmitt. Choose
+a square without a town. It's today's fields, not those of the day, and not the tornado's exact place.
+
+**The sky from elsewhere** (`far_level`, `far_dark`, `far_patch`, `far_clouds`, may be left out): black patches in the photo are dust and low
+cloud near the tornado. From the photo's side they stay; from elsewhere they're filled in from the clean sky round them, and a
+wide layer of cloud of our own covers the rest.
 
 Settings for other shapes (see `el-reno.json`): `grid` (above 1 for a taller tornado), `sheath_thick` and `dust_thick`
 (0 = none), `things` (how many boards in the air), `cloud_white` (how bright the funnel is, set by comparing with the
@@ -67,11 +76,12 @@ same second: a real one will be worse.
 - **From a published abstract** (Rasmussen and Straka; read as a search extract only): the funnel about 225 m wide near
   the ground, 320 m at the cloud base, the dust about 400 m across.
 - **Assumed:** the lens (46°), and so the distance of 1,070 m; the sun low behind the tornado, from the bright sky in the
-  photo and the time of day, not proven; the fields.
+  photo and the time of day, not proven.
+- **From another picture:** the fields, from an aerial photo taken many years later, a few miles from the town.
 - **Made up:** the depth (round), the far side, the sky behind the tornado and everywhere outside the photo, the wind's
   speed in the film. The film's turning isn't measured.
 
-**What still gives it away:** the funnel's edge is smoother than the real one; a faint trace of the wires; a soft sky,
+**What still gives it away:** the funnel's edge is smoother than the real one; a faint trace of the wires; the light turns from yellow-green to grey on the way to the back; a soft sky,
 because the photo is only 700 pixels wide; no poles, road or houses.
 
 ## And for El Reno

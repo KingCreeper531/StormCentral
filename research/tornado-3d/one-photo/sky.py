@@ -1,6 +1,6 @@
 """The sky dome: in the photo's direction the photo's own sky (funnel, poles and wires taken out), everywhere else clouds
 of our own in the photo's colours. Writes sky.f32 (el rows from 0 to 90 degrees, az columns from -180 to 180, linear light)."""
-import json, sys
+import json, os, sys
 import numpy as np, cv2
 S = json.load(open(sys.argv[1])); W, H = 4096, 1024
 im = cv2.cvtColor(cv2.imread(S["photo"]), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
@@ -58,4 +58,14 @@ f_ = bend((d_ + 0) * .45, .28)[..., None]; e1 = edge[..., None]; behind = np.exp
 rest = np.exp(np.log(np.maximum(own, .002)) * (1 - e1) + np.log(behind) * e1); K1 = K
 dome = np.exp(np.log(np.maximum(rest, .002)) * (1 - K1) + np.log(P) * K1)
 np.maximum(dome, .002).astype(np.float32).tofile("sky.f32")
+# ---- the same sky for whoever has left the photo's side: the black patches in the photo are dust and low cloud near the tornado, so they don't belong in the sky behind it from elsewhere
+shown = lambda x: (np.clip(x * 1.12 / (1 + x), 0, 1) ** (1 / 2.2) * 255)[::-1, :, ::-1][300:].astype(np.uint8)
+if os.path.exists("sky-far.f32"): os.remove("sky-far.f32")
+if "far_level" in S:
+    z_ = np.clip(low(edge, 30) * 3, 0, 1); ly = np.log(np.maximum(Y(dome), .002)); t_ = np.clip((S.get("far_patch", -1.5) - low(ly, 9)) / .7, 0, 1); bad = low(cv2.dilate((t_ * z_).astype(np.float32), np.ones((25, 25))), 14)[..., None]; good = np.clip(1 - bad * 1.6, 0, 1); lg = np.log(np.maximum(dome, .002)); num = sum(low(lg * good, s_) * w_ for s_, w_ in ((25, 1), (60, .1), (160, .01))); den = sum(low(np.repeat(good, 3, -1), s_) * w_ for s_, w_ in ((25, 1), (60, .1), (160, .01))); near_ = dome; dome = np.exp(lg * (1 - bad) + num / np.maximum(den, 1e-5) * bad) # filled from the clean sky round them
+    ly = np.log(np.maximum(Y(dome), .002)); wide = cv2.copyMakeBorder(ly, 0, 0, 512, 512, cv2.BORDER_WRAP).astype(np.float32); lw = low(wide, 24)[:, 512:-512]; mid = S.get("far_level", -1.6); dn = np.minimum(lw - mid, 0); up = np.maximum(lw - mid, 0)
+    dark = S.get("far_dark", .5); dark = dark + (.10 - dark) * np.clip(low(edge, 30) * 2.2, 0, 1); flat = mid + dn * dark + up * .85
+    rng = np.random.default_rng(5); N = 1024; fx = np.fft.fftfreq(N)[:, None], np.fft.rfftfreq(N)[None]; fr = np.hypot(*fx); fr[0, 0] = 1; n2 = np.fft.irfft2(np.fft.rfft2(rng.normal(size=(N, N))) * fr ** -1.75 * (fr > 2.5 / N), s=(N, N)); n2 = (n2 / n2.std()).astype(np.float32) # a wide layer of cloud, seen from below: small and flat far away, large overhead
+    hi_ = 1 / np.tan(np.maximum(E, np.radians(1.2)) + .035); tx, ty = hi_ * np.sin(A) * 62 + 300, hi_ * np.cos(A) * 62 + 500; far_n = sum(w_ * cv2.remap(n2, (tx * s_ % N).astype(np.float32), (ty * s_ % N).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP) for w_, s_ in ((.75, 1), (.35, 2.7))) * np.clip(np.degrees(E) / 5, .15, 1); far_n = bend(low(far_n, 1.6), 1.6) * (1 - .85 * np.clip(low(edge, 30) * 1.6, 0, 1) * (1 - bad[..., 0]))
+    far = dome * np.exp(flat - lw - .15 * (ly - lw) + S.get("far_clouds", .30) * far_n)[..., None]; y_ = Y(far)[..., None]; far = y_ + (far - y_) * S.get("far_colour", 1.); np.maximum(far, .002).astype(np.float32).tofile("sky-far.f32"); dome = near_; cv2.imwrite("sky-far.png", shown(far))
 o = dome * 1.12 / (1 + dome); cv2.imwrite("sky.png", (np.clip(o, 0, 1) ** (1 / 2.2) * 255)[::-1, :, ::-1][300:].astype(np.uint8))

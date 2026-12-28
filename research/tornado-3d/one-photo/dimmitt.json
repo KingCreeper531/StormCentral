@@ -40,7 +40,9 @@
    5
   ]
  ],
+ "far_level": -1.6,
  "m_per_px": 1.3,
+ "fields": "fields.png",
  "ground_row": 437,
  "foot_col": 262,
  "core": [
