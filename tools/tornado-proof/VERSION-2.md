@@ -2,6 +2,27 @@
 
 Written 2026-12-25 06:58 UTC, on the parent session's word, before path 2 has read a single one of the days it is counted on. It changes nothing for version 1, which is frozen and goes to the exam alone.
 
+## How it goes now
+Decided by the parent session on 2026-12-28, 09:49 UTC, and written here at 09:50 UTC, before the third voice is counted and before any chance on the 307 days has met an outcome. **It counts wherever something below differs.**
+
+**Why it changed.** The 307 days hold only 326 tornadoes, the 232 days of the join 1,743 (corrected below). Chances that a gain as large as the one seen, if it is wholly real, passes; worked out from the numbers of tornadoes alone, so roughly:
+
+| Where version 2 meets version 1 | Tornadoes | at 99% | at 95% | if only half of it is real, at 99% |
+|---|---|---|---|---|
+| the 307 days alone, as first planned | 326 | 15 of 100 | 33 | 3 |
+| a secret block | about 600 | 30 | 54 | 6 |
+| the days to come until June 30, 2027 | about 950 in an ordinary year | 51 | 74 | 10 |
+| **the 307 days and the days to come together** | **about 1,280** | **67** | **85** | **14** |
+
+1. **The 307 days stay shut,** the 188 that path 2 has read and the 119 it hasn't. No outcome of theirs meets a chance before the count.
+2. The third voice is counted on the 232 used days, as written below. Then the parent session names version 2's list in writing, with its checksum, and it is frozen the same day.
+3. **Version 2 speaks about the days to come beside version 1** (`UNSEEN.md`), from the first day that begins after its freeze.
+4. **It meets version 1 once:** the 307 days and the days to come together, when NOAA's records are complete for June 30, 2027 (about October). The number, the conditions and the opponent are those below: marks with a tornado still to come at 5 a day for the line; for a list with the voice, tornadoes with a right mark before touchdown at 2.7. The level is set over all these days together. **The 99% range counts.** The 95% range is shown beside it and doesn't count.
+5. **Block 1 goes to version 1 as it is frozen,** on the words "open block 1", after point 2.
+6. If version 2 passes an exam of its own, it may have a block. **That says whether it is good enough by itself, not that it is better than version 1,** and the result has to say so.
+
+---
+
 **Why.** The join of both paths didn't pass at its named number (right of 100 at 2.7 marks a day, LEDGER.md). Beside it something else was seen on the same 232 days: at 5 marks a day the line had 281 marks with a tornado still to come, idea 6 alone 240. A number that was found that way proves nothing on the days it was found on. So it gets days of its own.
 
 **The one number:** marks with **a tornado still to come,** at **5 marks a day,** `line` minus idea 6 alone, counted by `gain.py` (days not weighted).

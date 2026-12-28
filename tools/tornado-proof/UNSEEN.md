@@ -25,7 +25,7 @@ Written 2026-12-28 09:22 UTC. Every day from December 24, 2026 on is closed to a
 
 ## The count
 - **Once for each version, when NOAA's Storm Events are complete for its last day.** That takes about three months: for June about October 2027. An earlier count from preliminary reports would be another truth, so there is none. If the owner wants one, it is called provisional and is told together with the final one.
-- The four limits of RULES.md, the same judge. All versions with enough common days are also set side by side on those days: right marks at the same number, 95% range.
+- The four limits of RULES.md, the same judge. All versions with enough common days are also set side by side on those days: right marks at the same number, 95% range. *For version 2 against version 1 another count decides:* `VERSION-2.md`, "How it goes now", with the 307 open days as well and 99%.
 - With fewer than 300 tornadoes in its days a version isn't judged on "20 of 100 found" and "40 of 100 of EF2 and stronger"; that is said, and more days are added at the end, all of them, until there are 300.
 
 ## What a live run would add
