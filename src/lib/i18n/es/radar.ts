@@ -951,7 +951,7 @@ export const RADAR: Record<string, string> = {
   "Under {depth} isn't drawn.": "Menos de {depth} no se muestra.",
   "Living map: the lower 48 states": "Mapa vivo: los 48 estados contiguos",
   "Snow on the ground, NOAA's analysis of {time}. What fell or melted since isn't on it.":
-    "Nieve en el suelo, análisis de la NOAA: {time}. Lo que cayó o se derritió después no aparece.",
+    "Nieve en el suelo, según el análisis de la NOAA hecho {time}; lo que cayó o se derritió después no aparece.",
   "No snow is drawn under rain or snow on the radar or near storm warnings, so that they stay clear. There can be snow there.":
     "La nieve del suelo no se muestra debajo de la lluvia o la nieve del radar ni cerca de los avisos de tormenta, para que se vean claros. Puede haber nieve ahí.",
   "The ground is plain while the radar shows this product: snow and city lights could be taken for its colors.":

@@ -39,7 +39,7 @@ export const MAP: Record<string, string> = {
   "The satellite map covers it.": "El mapa satelital lo tapa.",
   "Off on this device for now: it saves data, or its battery is low.": "Apagado por ahora en este dispositivo: ahorra datos o le queda poca batería.",
   "Snow on the ground: {time}": "Nieve en el suelo: {time}",
-  "Rain of the 6 hours until {time}": "Lluvia de las 6 horas hasta: {time}",
+  "Rain of the 6 hours until {time}": "Lluvia de las 6 horas hasta {time}",
   "Plants: the 8 days until {day}": "Vegetación: los 8 días hasta el {day}",
   "Terrain shading": "Sombreado del relieve",
   "3D terrain": "Relieve en 3D",
