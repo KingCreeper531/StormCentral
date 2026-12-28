@@ -31,7 +31,7 @@ import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar } from "../radar/time-bar";
-import { ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { ThreeDButton, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
 import { keepView } from "@/lib/keep-view";
 import { takeView } from "@/lib/take-view";
 import type { Padding } from "@/lib/map/padding";
@@ -133,6 +133,8 @@ export function SevereMode() {
   const [barRef, barH] = useHeight<HTMLDivElement>();
   const [pageRef, pageH] = useHeight<HTMLDivElement>();
   const [slabRef, slabH] = useHeight<HTMLDivElement>();
+  /** Where the 3D button says something: along the foot of the map, over everything else there. One question at a time: the other one waits. */
+  const [line, setLine] = useState<HTMLElement | null>(null);
   const tools = useRadarTools();
 
   const barMore = useAppStore((s) => s.radar.barMore);
@@ -323,6 +325,10 @@ export function SevereMode() {
       <span className={cn(t("Tools").length > 7 && !desktop && "sr-only")}>{t("Key")}</span>
     </KeyButton>
   );
+  /** On a phone the 3D button and its line give way to an open warning, and to a sheet that leaves the map no room. */
+  const tilts = !sheetOver && !(large && barCovered) && active?.kind !== "alert";
+  const beside = desktop || frame.view;
+  const says = tilts && <div ref={setLine} className="basis-full" />;
   const wideView = { view: frame.view, onWide: frame.showWide, onWarning: frame.showWarning, back: near ? t("Storm area") : undefined };
   const scale = <ScaleWords family={product.family} className="[--scale-h:8px]" />;
 
@@ -405,7 +411,7 @@ export function SevereMode() {
                 </div>
                 {!short && (
                   <div ref={stripRef} className="absolute right-[16px] bottom-[16px] z-[35]">
-                    <ToolStrip map={map} tools={tools} onTouch={touched} />
+                    <ToolStrip map={map} tools={tools} onTouch={touched} line={line} />
                   </div>
                 )}
               </>
@@ -419,16 +425,27 @@ export function SevereMode() {
 
             {/* Along the foot of the map: what belongs to the layers that are on. */}
             <div
-              className={cn("pointer-events-none absolute z-[33] flex items-end justify-between gap-2", desktop && !short ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
+              className={cn("pointer-events-none absolute z-[33] flex flex-wrap items-end justify-between gap-2", desktop && !short ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
+              {/* A row of its own on a phone; beside the buttons where that would reach up to a warning, on the map or its slab. */}
+              {!beside && says}
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                {!sheetOver && !(large && barCovered) && <ColorHint data={data} />}
+                {beside && says}
+                {!sheetOver && !(large && barCovered) && <div className="map-hint"><ColorHint data={data} /></div>}
                 <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {(!desktop || short) && (
-                <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
+                <div className="ml-auto flex flex-col items-end gap-2">
+                  {/* Not in the zoom box, which is away on a calm map. */}
+                  {tilts && (
+                    <div {...MAP_OVERLAY} data-chrome className={cn("on-frame map-card pointer-events-auto overflow-hidden", frame.view && "max-[22.4rem]:hidden")}>
+                      <ThreeDButton map={map} line={line} className={ZOOM_BUTTON} />
+                    </div>
+                  )}
+                  <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto" />
+                </div>
               )}
             </div>
 
