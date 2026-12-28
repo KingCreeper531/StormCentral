@@ -68,7 +68,7 @@ trap stopped EXIT
 # ── The answers ─────────────────────────────────────────────────────────────
 mkdir -p "$CONF"
 chmod 755 "$CONF"
-DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" NEXT_HOUR="no" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
+DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" NEXT_HOUR="no" SECOND_CODE="" FORECAST_ON="second" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
 # shellcheck disable=SC1090
 [ -f "$SETTINGS" ] && . "$SETTINGS"
 
@@ -126,6 +126,33 @@ ask_for() { # ask_for ipv4|ips|host VAR "Question" [needed]
   done
 }
 
+# What a server's code says (vps/line.sh makes them): CODE_IP, CODE_PORT and CODE_KEY. Or, in plain words, what's wrong with it. The same
+# in setup.sh and worker.sh, which read one before the rest of the code is here.
+tidy() { tr -d "[:space:]\"'\`" <<<"$1" | tr '[:lower:]' '[:upper:]'; }
+# A window that isn't wide enough may have broken a code in two: then the rest comes as a line of its own.
+whole_code() { # whole_code TEXT, sets CODE
+  local more
+  CODE=$(tidy "$1")
+  while [[ $CODE == SC[WA]* ]] && [ "${#CODE}" -lt 72 ] && IFS= read -r -t 3 more </dev/tty; do CODE+=$(tidy "$more"); done
+}
+read_code() { # read_code W|A TEXT
+  local t body sum
+  t=$(tidy "$2")
+  case $t in
+    SC"$1"*) ;;
+    SCW* | SCA*) echo "That is the code of this server itself. It's for the other one; here goes the one that the other one shows."; return 1 ;;
+    *) echo "That isn't a server's code. One starts with SC$1 and has 72 letters and numbers."; return 1 ;;
+  esac
+  [ "${#t}" = 72 ] || { echo "The code isn't whole: it has ${#t} letters and numbers, and 72 are needed. Copy it again from its beginning to its end."; return 1; }
+  body=$(printf '%s===' "${t:3}" | base32 -d 2>/dev/null | od -An -v -tx1 | tr -d ' \n') || body=""
+  sum=$({ sed 's/../\\x&/g' <<<"${body:0:76}" | while IFS= read -r h; do printf '%b' "$h"; done; printf '%s' "$1"; } | sha256sum | cut -c1-10)
+  [ "${#body}" = 86 ] && [ "${body:76}" = "$sum" ] || { echo "Something in the code isn't as it was made: a letter is wrong or two have changed places. Copy it again; don't type it."; return 1; }
+  CODE=$t
+  CODE_IP=$((16#${body:0:2})).$((16#${body:2:2})).$((16#${body:4:2})).$((16#${body:6:2}))
+  CODE_PORT=$((16#${body:8:4}))
+  CODE_KEY="ssh-ed25519 $({ printf '\0\0\0\013ssh-ed25519\0\0\0 '; sed 's/../\\x&/g' <<<"${body:12:64}" | while IFS= read -r h; do printf '%b' "$h"; done; } | base64 -w 0)"
+}
+
 echo "Storm Central server setup. Leave an answer empty to skip that part; \"none\" takes a saved one away."
 ask_for host DOMAIN "Pro data server on this server? Its domain (e.g. pro.example.com; DNS A record pointing here, not proxied)"
 ask_for host APP_DOMAIN "Web app on this server? Its domain (e.g. app.example.com, on Cloudflare)"
@@ -136,7 +163,17 @@ if [ -n "$APP_DOMAIN" ]; then
   [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to a backup if this server goes down."
   ask OWN_RADAR "Our own radar map on this server (about half a processor core and up to all of one, up to 600 MB of memory, 500 MB of disk, 20 to 30 GB of downloads a day)? yes/no"
   ask NEXT_HOUR "The chance of rain in the next hour, an experiment, on this server (one processor core for about 20 seconds every 10 minutes, up to 700 MB of memory while it runs, 1 GB of disk, 0.2 to 0.5 GB of downloads a day)? yes/no"
+  while :; do
+    ask SECOND_CODE "A second server that works for this one (vps/worker.sh)? The code that it showed"
+    if [ -z "$SECOND_CODE" ] || [ "${SECOND_CODE,,}" = none ]; then SECOND_CODE=""; break; fi
+    if { : </dev/tty; } 2>/dev/null; then whole_code "$SECOND_CODE" && SECOND_CODE=$CODE; fi
+    if read_code W "$SECOND_CODE"; then SECOND_CODE=$CODE; break; fi
+    { : </dev/tty; } 2>/dev/null || { echo "Put it right in $SETTINGS (SECOND_CODE), or run this from a terminal." >&2; exit 1; }
+    SECOND_CODE=""
+  done
+  if [ -n "$SECOND_CODE" ]; then ask FORECAST_ON "Where our own forecast runs: here or on the second server? here/second"; fi
 fi
+case "${FORECAST_ON,,}" in here | h) FORECAST_ON=here ;; *) FORECAST_ON=second ;; esac
 case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
 case "${NEXT_HOUR,,}" in y | yes) NEXT_HOUR=yes ;; *) NEXT_HOUR=no ;; esac
 ask_for host WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
@@ -197,7 +234,7 @@ remove_old_stream() {
 remove_old_stream
 
 umask 077
-for v in DOMAIN APP_DOMAIN OWN_RADAR NEXT_HOUR WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
+for v in DOMAIN APP_DOMAIN OWN_RADAR NEXT_HOUR SECOND_CODE FORECAST_ON WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
 umask 022
 
 if [ -z "$DOMAIN$APP_DOMAIN$WATCH_DOMAIN" ]; then
@@ -466,6 +503,38 @@ else
   git clone -q --depth 1 -b "$BRANCH" "$REPO" "$SRC"
 fi
 
+# ── The second server ───────────────────────────────────────────────────────
+# Which of the two makes our own forecast. The app finds it by $CONF/workers.env, which it reads when it starts.
+# shellcheck source=vps/line.sh
+. "$SRC/vps/line.sh"
+# shellcheck source=vps/forecast.sh
+. "$SRC/vps/forecast.sh"
+FC_FOR="" FC_SECOND="" LINE_CODE=""
+[ -n "$APP_DOMAIN" ] && FC_FOR=$(setting NEXT_PUBLIC_OWN_FORECAST_FOR "$APP_ENV")
+if [ -n "$APP_DOMAIN" ] && [ -n "$SECOND_CODE" ]; then
+  say "The line to the second server ($CODE_IP)"
+  apt-get install -y -qq openssh-client iproute2 >/dev/null
+  line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY"
+  LINE_CODE=$(make_code A "$(own_ip "$CODE_IP")" 22 "$(line_key)")
+  LINE_UP=""
+  if line_answers 20; then LINE_UP=yes; echo "It's up, and the forecast there answers."; else echo "Nothing answers there yet. The line tries again by itself."; fi
+  if [ "$FORECAST_ON" = second ] && [[ $FC_FOR =~ ^(stand-in|all)$ ]]; then
+    # One that works here stays until the one there answers: the app is never left without for a slip of the pen.
+    if [ -n "$LINE_UP" ] || ! systemctl is-active -q stormcentral-forecast; then FC_SECOND=yes; else
+      warn "So our own forecast stays on this server for now. Once the second server answers, run this again."
+    fi
+  fi
+else
+  line_hang_up
+fi
+if [ -n "$APP_DOMAIN" ]; then
+  if [ -n "$FC_SECOND" ]; then
+    printf 'OWN_FORECAST_SERVER=http://127.0.0.1:8190\nDRIVE_SERVER=http://127.0.0.1:8191\n' >"$CONF/workers.env"
+  else
+    rm -f "$CONF/workers.env"
+  fi
+fi
+
 # ── Pro data server ─────────────────────────────────────────────────────────
 if [ -n "$DOMAIN" ]; then
   say "Pro data server for https://$DOMAIN"
@@ -715,6 +784,8 @@ StartLimitIntervalSec=0
 User=$SVC_USER
 WorkingDirectory=$BASE/app/current
 EnvironmentFile=$APP_ENV
+# Where the workers are, when that's another server.
+EnvironmentFile=-$CONF/workers.env
 Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # /var/lib/stormcentral-push: which warnings phones were told about, kept from one version of the app to the next.
 StateDirectory=stormcentral-push
@@ -937,11 +1008,7 @@ fi
 # ── Our own forecast ────────────────────────────────────────────────────────
 # Only for the web app on this server, and only while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR (stand-in or all; .env.example).
 # Without that line, running this again takes everything of it away.
-FC=/usr/local/lib/stormcentral-forecast
-FC_DATA=/var/lib/stormcentral-forecast
-FC_USER=stormcentral-forecast
-FC_FOR=""
-[ -n "$APP_DOMAIN" ] && FC_FOR=$(setting NEXT_PUBLIC_OWN_FORECAST_FOR "$APP_ENV")
+# With a second server that does it (above), nothing of it stays here.
 case $FC_FOR in
 "" | stand-in | all) ;;
 *)
@@ -949,7 +1016,10 @@ case $FC_FOR in
   FC_FOR=""
   ;;
 esac
-if [ -n "$FC_FOR" ]; then
+if [ -n "$FC_SECOND" ]; then
+  say "Our own forecast runs on the second server ($FC_FOR)"
+  FC_FOR="" DRIVES=0
+elif [ -n "$FC_FOR" ]; then
   say "Our own forecast, for the app on this server ($FC_FOR)"
   [ "$(df --output=avail -BG /var/lib | tail -1 | tr -dc 0-9)" -ge 8 ] || warn "Less than 8 GB of disk is free; the forecast takes up to 4."
   # OWN_FORECAST_UPDATES=1 in app.env: one update between two whole runs instead of two, for 120 GB a month less.
@@ -958,63 +1028,7 @@ if [ -n "$FC_FOR" ]; then
   # NEXT_PUBLIC_DRIVES=on in app.env: the weather along a drive (drive-server/), which needs a few more of NOAA's fields.
   DRIVES=0
   [ "$(setting NEXT_PUBLIC_DRIVES "$APP_ENV")" = on ] && DRIVES=1
-  # A user of its own, which can read none of the app's settings.
-  id "$FC_USER" >/dev/null 2>&1 || useradd --system --no-create-home --home-dir "$FC_DATA" --shell /usr/sbin/nologin "$FC_USER"
-  mkdir -p "$FC"
-  npm install --prefix "$FC" --no-audit --no-fund --silent @photostructure/tz-lookup@11.8.0 esbuild@0.28.2
-  (cd "$SRC" && NODE_PATH=$FC/node_modules "$FC/node_modules/.bin/esbuild" forecast-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/serve.mjs" --log-level=warning)
-  forecast_unit() { # forecast_unit NAME "Description" "arguments" < what else goes under [Service]
-    {
-      cat <<EOF
-[Unit]
-Description=$2
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=$FC_USER
-# Not without its line in the app's settings, also after a restart of the server. (+: read as root.)
-ExecCondition=+/bin/grep -qE "^NEXT_PUBLIC_OWN_FORECAST_FOR=[\"']?(stand-in|all)" $APP_ENV
-ExecStart=$(command -v node) $FC/serve.mjs$3
-Environment=NODE_ENV=production FORECAST_DIR=$FC_DATA
-StateDirectory=stormcentral-forecast
-Restart=always
-RestartSec=10
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectHome=true
-ProtectSystem=strict
-EOF
-      cat
-      printf '\n[Install]\nWantedBy=multi-user.target\n'
-    } >"/etc/systemd/system/$1.service"
-  }
-  # On this machine only (127.0.0.1): the app asks it and hands the answer on.
-  forecast_unit stormcentral-forecast "Storm Central's own forecast (answers)" "" <<EOF
-Environment=FORECAST_HOST=127.0.0.1 FORECAST_PORT=8090
-Nice=5
-CPUWeight=50
-MemoryMax=350M
-OOMScoreAdjust=500
-EOF
-  # Loading comes after everything else here: it gets what nobody wants of the processor and the disk, one core at most,
-  # goes first when memory runs out, and stops while a new version of the app is built.
-  forecast_unit stormcentral-forecast-loader "Storm Central's own forecast (loads NOAA's runs)" " loader" <<EOF
-Environment=FORECAST_YIELD_TO=/usr/local/bin/stormcentral-app-deploy FORECAST_UPDATES=$FC_UPDATES FORECAST_DRIVE=$DRIVES
-Nice=19
-CPUWeight=idle
-CPUQuota=100%
-IOWeight=1
-IOSchedulingClass=idle
-MemoryMax=450M
-# The most there is. Linux counts size too, so a build over about 1 GB still goes before it; by then loading has stopped for the build.
-OOMScoreAdjust=1000
-# A load stopped for its memory has failed, but the loader goes on: it notes that, and waits before the next try.
-OOMPolicy=continue
-EOF
-  systemctl daemon-reload
-  systemctl enable stormcentral-forecast stormcentral-forecast-loader >/dev/null 2>&1
-  systemctl restart stormcentral-forecast stormcentral-forecast-loader
+  forecast_install
 else
   DRIVES=0
   [ -z "$APP_DOMAIN" ] || [ "$(setting NEXT_PUBLIC_DRIVES "$APP_ENV")" != on ] ||
@@ -1025,77 +1039,16 @@ fi
 # A process of its own, so that neither the roads' memory nor a long drive can take the forecast along.
 if [ "$DRIVES" = 1 ]; then
   say "The weather along a drive"
-  (cd "$SRC" && NODE_PATH=$FC/node_modules "$FC/node_modules/.bin/esbuild" drive-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/drive.mjs" --log-level=warning)
-  # The roads (some 40 MB) come from a release here, made by .github/workflows/drive-roads.yml. A file that isn't what its
-  # sum says is never used, and the one before stays.
-  cat >/usr/local/bin/stormcentral-drive-roads <<EOF
-#!/usr/bin/env bash
-set -euo pipefail
-FROM=\${DRIVE_ROADS_FROM:-https://github.com/KingCreeper531/StormCentral/releases/download/drive-roads}
-TO=$FC/roads.bin
-want=\$(curl -fsSL -m 60 --retry 3 "\$FROM/roads.bin.sha256" | cut -c1-64)
-[[ "\$want" =~ ^[0-9a-f]{64}\$ ]] || { echo "No sum for the roads"; exit 1; }
-[ -f "\$TO" ] && [ "\$(sha256sum "\$TO" | cut -c1-64)" = "\$want" ] && exit 0
-trap 'rm -f "\$TO.new"' EXIT
-curl -fsSL -m 900 --retry 3 "\$FROM/roads.bin.gz" | gunzip >"\$TO.new"
-[ "\$(sha256sum "\$TO.new" | cut -c1-64)" = "\$want" ] || { echo "The roads aren't what their sum says; keeping the ones from before"; exit 1; }
-chmod 644 "\$TO.new"
-mv "\$TO.new" "\$TO"
-# Also when it has never run: it waits for these.
-systemctl restart stormcentral-drive
-EOF
-  chmod 755 /usr/local/bin/stormcentral-drive-roads
-  forecast_unit stormcentral-drive "Storm Central's weather along a drive" "" <<EOF
-Environment=DRIVE_HOST=127.0.0.1 DRIVE_PORT=8091 DRIVE_ROADS=$FC/roads.bin
-# Not without the roads.
-ExecCondition=/usr/bin/test -s $FC/roads.bin
-Nice=5
-CPUWeight=50
-MemoryMax=400M
-# Before the forecast, after a build of the app.
-OOMScoreAdjust=650
-EOF
-  sed -i "s#^ExecStart=.*#ExecStart=$(command -v node) --max-old-space-size=96 $FC/drive.mjs#" /etc/systemd/system/stormcentral-drive.service
-  cat >/etc/systemd/system/stormcentral-drive-roads.service <<EOF
-[Unit]
-Description=Fetch newer roads for Storm Central's weather along a drive
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/bin/stormcentral-drive-roads
-EOF
-  cat >/etc/systemd/system/stormcentral-drive-roads.timer <<EOF
-[Unit]
-Description=Look for newer roads once a day
-
-[Timer]
-OnCalendar=*-*-* 10:40
-RandomizedDelaySec=1h
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-EOF
-  systemctl daemon-reload
-  /usr/local/bin/stormcentral-drive-roads || warn "The roads couldn't be fetched, so there's no weather along a drive yet; it tries again every day."
-  systemctl enable stormcentral-drive >/dev/null 2>&1
-  systemctl enable --now stormcentral-drive-roads.timer >/dev/null 2>&1
-  [ ! -s "$FC/roads.bin" ] || systemctl restart stormcentral-drive
+  drive_install
 elif [ -f /etc/systemd/system/stormcentral-drive.service ]; then
-  say "Taking the weather along a drive away"
-  systemctl disable --now stormcentral-drive-roads.timer stormcentral-drive >/dev/null 2>&1 || true
-  rm -f /etc/systemd/system/stormcentral-drive.service /etc/systemd/system/stormcentral-drive-roads.{service,timer} /usr/local/bin/stormcentral-drive-roads "$FC/roads.bin" "$FC/drive.mjs"
-  systemctl daemon-reload
-  systemctl reset-failed stormcentral-drive stormcentral-drive-roads >/dev/null 2>&1 || true
+  drive_remove
 fi
 
-if [ -z "$FC_FOR" ] && { [ -d "$FC" ] || [ -f /etc/systemd/system/stormcentral-forecast.service ]; }; then
-  say "Taking the forecast server away"
-  systemctl disable --now stormcentral-forecast-loader stormcentral-forecast >/dev/null 2>&1 || true
-  rm -rf /etc/systemd/system/stormcentral-forecast.service /etc/systemd/system/stormcentral-forecast-loader.service "$FC" "$FC_DATA"
-  systemctl daemon-reload
-  systemctl reset-failed stormcentral-forecast stormcentral-forecast-loader >/dev/null 2>&1 || true
-  if id "$FC_USER" >/dev/null 2>&1; then userdel "$FC_USER"; fi
+if [ -n "$FC_SECOND" ] && [ -z "$UPDATED" ]; then
+  # The app goes on as it was started, and so with the forecast here.
+  warn "The one that ran on this server stays until the app has been updated: run this again."
+elif [ -z "$FC_FOR" ] && { [ -d "$FC" ] || [ -f /etc/systemd/system/stormcentral-forecast.service ]; }; then
+  forecast_remove
 fi
 
 # ── Failover watcher ────────────────────────────────────────────────────────
@@ -1246,6 +1199,10 @@ Web app:  running $(timeout 5 runuser -u "$SVC_USER" -- head -c 7 "$BASE/app/dep
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
   For failover, run this setup on another server as the watcher, with this server's IP.
 EOF
+  if [ -n "$LINE_CODE" ]; then
+    printf '%s\n\n' "Second server:  $CODE_IP. \"workers\" at https://$APP_DOMAIN/api/health says what runs where and how old it is." "This server's code, for that one (it's no secret):" "$LINE_CODE"
+    echo "  Logs:     journalctl -u stormcentral-line"
+  fi
   if [ "$OWN_RADAR" = yes ]; then
     cat <<EOF
 Our own radar map:  every scan of 144 radars, in /var/lib/stormcentral/mosaic; "joined" at https://$APP_DOMAIN/api/health says how new it is.
