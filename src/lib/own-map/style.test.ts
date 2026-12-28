@@ -104,6 +104,11 @@ describe("what people find themselves by", () => {
     expect(paint("dark", "place_city_dot")["icon-opacity"]).toEqual(["interpolate", ["linear"], ["zoom"], 10, 1, 11, 0]);
   });
 
+  it("draws each of the widest roads as one line until zoom 9: nobody sees a second one in it, and moving the map got slower", () => {
+    const all = layers("dark") as unknown as { id: string; minzoom?: number }[];
+    for (const road of ["pri", "trunk", "mot"]) expect(all.find((l) => l.id === `road_${road}_fill`)!.minzoom, road).toBeGreaterThanOrEqual(9);
+  });
+
   it("writes the list's names in Spanish where the tiles do", () => {
     const named = (lang: "en" | "es") => {
       const style = ownStyle({ look: "dark", lang, origin: "https://example.com" });
