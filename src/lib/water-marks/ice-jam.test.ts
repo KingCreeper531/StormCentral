@@ -18,6 +18,10 @@ describe("whether a flood warning speaks of an ice jam (the weather service's ow
     "The ice jam has broken up and the river is falling.",
     "The ice jam has been released.",
     "There is no ice jam on the river.",
+    "The flooding is not due to an ice jam.",
+    "There is no sign of an ice jam.",
+    "Ice jams are not expected.",
+    "The threat of ice jam flooding has ended.",
     "Moderate flooding is occurring. Traffic is jammed.",
   ])("no: %s", (text) => expect(speaksOfIceJam(warning(text))).toBe(false));
   it("only a warning: a watch or an advisory isn't called one", () => {

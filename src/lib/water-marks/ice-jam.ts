@@ -10,7 +10,7 @@ import { riverOf } from "../rivers";
 const JAM = /\bice[ -]?jam(s|med|ming)?\b/i;
 /** Jams of other years, what happens at some level of the water, and jams that are gone. */
 const NOT_NOW =
-  /\b(historical|history|previous|past|in (19|20)\d\d)\b|^\W*(impacts?\W+)?(at|above|near) [\d.]+ (feet|ft)\b|\bno (more |longer )?(an )?ice[ -]?jam|\bice[ -]?jams? (has|have|had|is|are) (since |now )?(been )?(broken|released|cleared|melted|dissipated|dissolved|moved out|gone|flushed|no longer)|\bno longer (an )?ice[ -]?jam/i;
+  /\b(historical|history|previous|past|in (19|20)\d\d)\b|^\W*(impacts?\W+)?(at|above|near) [\d.]+ (feet|ft)\b|\bno (more |longer )?(an )?ice[ -]?jam|\bice[ -]?jams? (has|have|had|is|are) (since |now )?(been )?(broken|released|cleared|melted|dissipated|dissolved|moved out|gone|flushed|no longer)|\bno longer (an )?ice[ -]?jam|\bice[ -]?jams? (is|are|was|were) not (occurring|present|(expected|likely)(?! to))\b|\bice[ -]?jam flooding (has|is|was) (ended|over|not)\b|\bnot (due to|caused by|because of) (an? |any )?ice[ -]?jam|\bno sign of (an? |any )?ice[ -]?jam/i;
 
 export function speaksOfIceJam(a: Pick<WeatherAlert, "event" | "description"> & Partial<Pick<WeatherAlert, "headline">>): boolean {
   if (!/^(Flash )?Flood Warning$/.test(a.event)) return false;

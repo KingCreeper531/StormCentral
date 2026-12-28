@@ -31,7 +31,8 @@ def scans(last, minutes):
     for m in minutes:
         s = min(have, key=lambda s: abs(s - last - 60 * m), default=None)
         try: yield C.shrink(*mrms.packed(mrms.get(mrms.S3 + have[s]))) if s is not None and abs(s - last - 60 * m) <= 60 else None
-        except (ValueError, AssertionError, EOFError): yield None  # cut off
+        except OSError: raise  # not to be had now: the next hour asks again
+        except Exception: yield None  # cut off or damaged, in whatever way
 
 def count(last, cells):
     before = [q for q in scans(last, (-30, -20, -10, 0))]
@@ -61,15 +62,16 @@ def keep(pending, data):
         if not os.path.exists(f"{pending}/{name}"):
             blob = ask(f"{API}/{name}")
             with open(f"{pending}/{name}", "wb") as f: f.write(blob if blob[:2] == b"\x1f\x8b" else gzip.compress(blob, 6))
-    except (OSError, ValueError, KeyError) as e: print(f"::warning::No estimate to keep this hour: {e!r}")
-    done = {r["time"] for r in rows(data)}
+    except Exception as e: print(f"::warning::No estimate to keep this hour: {e!r}")
+    done, began = {r["time"] for r in rows(data)}, time.time()
     for f in sorted(glob.glob(f"{pending}/*.bin")):
         last = int(os.path.basename(f)[:-4]) // 1000
         # Its file goes only once its line is safe on the branch.
         if last in done or time.time() - last > 2 * 86400: os.remove(f); continue
         if time.time() < last + 3840: continue
+        if time.time() - began > 480: break  # what's counted still has to be saved within the job's time
         try: row = count(last, np.frombuffer(gzip.decompress(open(f, "rb").read()), np.uint8).reshape(C.H, C.W))
-        except (OSError, ValueError, EOFError) as e: print(f"::warning::{last} isn't counted yet: {e!r}"); continue
+        except Exception as e: print(f"::warning::{last} isn't counted yet: {e!r}"); continue
         if row is None: print(f"::warning::{last} can't be counted: scans are missing"); continue
         to = f"{data}/hours/{time.strftime('%Y-%m/%d', time.gmtime(last))}.jsonl"; os.makedirs(os.path.dirname(to), exist_ok=True)
         with open(to, "a") as out: out.write(json.dumps(row, separators=(",", ":")) + "\n")
