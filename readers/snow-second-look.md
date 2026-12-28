@@ -1,4 +1,4 @@
-# The snow fix, second look
+# The snow fix, second look by two
 
 # Reader: READY
 
@@ -55,3 +55,168 @@ Mount Pocono with a dry forecast at 38 °F: "Little chance of rain for the rest 
 The headline says "Rain or snow now, over by 11 PM", and the rain part under it "Rain or snow until at least 8 PM". A page with rain says 11 PM in both. Both sentences are true, and the live version already does this for freezing rain (Evans Mills at 34 °F). It comes from the hours after now being plain rain.
 
 **Proposed:** Nothing for tonight.
+
+# Reader: NOT YET
+
+I ran main e1892ae7d and branch 272b4c45b side by side, each in a worktree of my own (now removed). I used the real functions: wordNear, nowWord, withAirport, withReported, quietHeading, rainHeading, rainTotal, nextRain and readingWords, in English and Spanish, with the kind of danger the screen reader gets. That was 516 written cases, 56 cases of snow turning to rain, and 4,800 random ones. All forecasts, airports and stations were made up. The real data was one request to aviationweather.gov (400 reports) and one to mesonet.agron.iastate.edu (20 northern airports, December 2025 to March 2026).
+
+IN SHORT: the fault itself is cured. Burlington at 38 °F with -SN at 33 °F two miles away now says snow in every sentence. One thing must be cured first: heavy rain that comes after the snow is no longer said anywhere in these sentences, and live says it.
+
+WHAT CHANGED (live ==> branch) AND MY JUDGMENT
+
+1. Burlington 38 °F, -SN 33 °F, 2 mi. GOOD.
+- First line: "Light rain now." ==> "Light snow now."
+- Title: "Rain until at least midnight" ==> "Light rain or snow until at least 6:45 PM"
+- Amount line: "About 0.4 in more..." ==> gone
+- Radar: "Light rain here now." ==> "Snow here now."
+- Spanish: "Lluvia ligera ahora." ==> "Nieve ligera ahora."
+- Screen reader's kind: rain ==> snow
+
+2. Age of the report.
+- 5, 19 and 20 minutes: snow. 21 to 60 minutes: "Rain or snow now". 61 minutes and more: as live. GOOD.
+- Dry forecast: named up to 15 minutes. After that "Dry for the rest of the day" stands, as on live.
+
+3. Distance.
+- 19.9 km with a forecast of 2.9 and 3.1 °C: snow.
+- 20.1 km: snow at 2.9 °C, as live at 3.1 °C. 30 km at 4.5 °C and 38 km at 85 °F: as live. GOOD.
+- Under 20 km there is no upper limit (3 mi with an 85 °F forecast says snow), as the rules say.
+
+4. Air at the airport.
+- Up to 1.0 °C: snow. 1.1 to 3.0 °C near, and 1.1 to 2.0 °C far: "Rain or snow". Above that, or temperature missing: as live. GOOD.
+
+5. Height.
+- +499 m at -2.5 °C and -499 m at 4 °C count. +-501 m: as live. Height unknown: counts. GOOD.
+
+6. Freezing rain within 10 mi.
+- Dry forecast: "Dry for the rest of the day." ==> "Freezing rain at Plattsburgh airport, 6 mi away, 9 min ago."
+- Rain forecast: "Freezing rain now."
+- -FZRA beside -SN: the ice wins.
+- 17 km, no temperature, or +3 °C at the airport: as live. GOOD.
+
+7. Canada, Daily.
+- Windsor's station with rain 5 mi away beats US snow 21 mi away.
+- A nearer US airport beats the station, and a silent station lets the airport count.
+- Freezing rain and thunder keep their place. Niagara Falls, Ontario is right too. GOOD.
+
+8. Radar storms.
+- Strong storm over the place, "may be here about", our own track, and Daily's thunder: word for word as live. GOOD.
+- Hail in a storm that is on its way: see the finding.
+
+9. Kinds of report at 3.3 °C.
+- -SNRA, -RASN, -SNPL: "Rain and snow now", Radar "Rain or snow". GOOD.
+- UP and GR: as live. TSSN: Daily as live, and Radar only adds "Snow here now." and keeps its thunder sentence.
+- PL and GS on Radar: see the finding.
+
+10. Heavy rain forecast now, airport -SN: "Heavy rain now." ==> "Light snow now.", "Heavy rain until" ==> "Rain or snow until". The contradiction is gone, but so is "Heavy at times.".
+
+11. Rain airports only: nothing changed in 80 cases (8 kinds, 5 temperatures, 2 distances). In 1,200 random cases without reported snow, 26 changed. All of those I read had snow or mixed snow in the forecast itself.
+
+12. Forecast up to 0 °C, plain snow: the written cases are the same. From 0.1 to 1 °C only the amount of melted water goes. GOOD. Mixed reports DO change: see the finding.
+
+13. No airports: dry, drizzle, rain, showers, freezing rain and thunder are the same at five temperatures. A snow code loses the melted inches. GOOD. "Rain and snow" gets the title "Rain or snow until at least midnight" instead of "Rain and snow until at least 6:45 PM". Fine.
+
+14. No temperature in the forecast: -SN loses the amount and gets "Light rain or snow until". -RASN says "Rain and snow". Fine.
+
+15. Anchorage: rain with PANC -SN says snow, 1.7 °C says "Rain or snow", -5 °C snow is as live, and freezing rain is now named beside a dry forecast. GOOD.
+
+REAL REPORTS: the temperature read from all 400 fits the site's own to about 0.5 °C. The Okinawa example from the readers' file gives 13 °C, as it should.
+
+TESTS: with my fixes, 377 of 378 tests in 24 test files pass and TypeScript is clean. The one that fails expects no result at all, where the fix now gives an empty one.
+
+NOT CHECKED: the untouched branch's own test suite, a build, eslint, a browser or phone, the rendered page, the widget, the moving sky, the hour list, the drive page, real forecasts, a real Canadian station's answer, real radar pictures, and how often a forecast has heavy rain right after an airport's snow.
+
+## (blocks) Heavy rain that comes after the snow is no longer said: "Heavy rain from 5 PM" becomes "Snow until at least 6:45 PM"
+
+NEW, and worse than live. In each case light rain is forecast now, 12 mm an hour from 5 PM, and the airport 2 mi away has -SN at 0.6 °C.
+
+1) Forecast 1 °C now and 46 °F from 5 PM. Live already says "Light snow now" here.
+- Live: "Heavy rain from 5 PM EST" and "Heavy at times. About 4 in more by midnight EST, usually no more than 6 in."
+- Branch: "Snow until at least 6:45 PM EST" and no second line.
+- Spanish: "Lluvia fuerte desde las 5 p.m." becomes "Nieve al menos hasta las 6:45 p.m."
+
+2) Forecast 3.3 °C: "Heavy rain from 5 PM EST" becomes "Rain or snow until at least 6:45 PM EST", and the second line is gone.
+
+The first line of the page doesn't name heavy rain either. With a Flood Watch only the general flood sentence stays, and "It may be heavy at times." is gone.
+
+In 1,200 random cases with a forecast up to 1 °C and snow at an airport, "heavy" disappeared completely in 334, and in 297 of 1,200 with a warmer one. My random forecasts had far more heavy rain than real ones.
+
+CAUSE: in rainHeading (sentences.ts) `heavy` is switched off for all three hours, not only for the hour in which the airport's word counts. And rainTotal returns nothing at all under snow. The readers' file had warned about exactly this: 'Leave "heavy" in the title'.
+
+HOW OFTEN: rare. At 20 northern airports from December 2025 to March 2026, heavy rain followed within 3 hours after 1 of 4,356 snow reports near freezing. It still breaks both rules: the more dangerous word gives way, and live said it.
+
+**Proposed:** TRIED, works: every one of these cases says "Heavy rain from 5 PM EST" and "Heavy at times." again, without inches.
+
+src/lib/weather/sentences.ts, rainHeading:
+- const heavy = (x: { from: number; mm: number }) => intensityOf(x.mm) === "heavy" && !(theirs && x.from < now0[0]!.to);
+- const firstHeavy = q.findIndex(heavy); let peak = wettest(theirs && firstHeavy > 0 ? firstHeavy : 0, q.length); const isHeavy = heavy(q[peak]!);
+- call heavy(q[k]!) and heavy(q[peak]!) in `same` and `own`
+- const force = theirs && !isHeavy && !(...)
+
+src/lib/weather/rain-total.ts:
+- if (end == null) return nothing; const snows = !!falls && code != null && (isSnow(code) || code === 68 || code === 69);
+- add `|| snows` to `careful` and `snows ||` to the condition that makes `amount` null
+
+The test "has no melted inches that read as its depth" then has to expect force and total null instead of null.
+
+## (misleads a little) "Snow until at least 6:45 PM" while the forecast has rain at 46 °F from 5 PM
+
+NEW between 1.1 and 2 °C, and on live already up to 1 °C. Forecast 1.5 °C now, 8 °C with moderate rain from 5 PM, airport -SN at 0.6 °C 2 mi away.
+- Live: "Rain until at least midnight EST"
+- Branch: "Snow until at least 6:45 PM EST", right beside "46° by 5 PM EST."
+
+The same happens with 4 °C later. With 2.5 or 3.3 °C now it correctly says "Rain or snow until".
+
+CAUSE: in rainHeading, `turns` looks only at the temperature of the first hour (spell[0]). The comment above it says that an airport's snow isn't taken into hours too warm for it.
+
+**Proposed:** TRIED, works. In `turns`, look at every hour: (first === "snow" && spell.some((h, k) => kinds[k] === "rain" && precipKind(f.hourly.temp[h.i]) === "rain")). The title is then "Rain or snow until at least 6:45 PM EST". Nothing else changed in my 516 cases.
+
+## (misleads a little) At 27 °F, "Heavy snow now" becomes "Rain and snow now" when an airport has mixed snow, even snow with ice pellets and no rain
+
+NEW, against the rule that nothing may change with a forecast below 1 °C. Forecast -3 °C (27 °F), airport 2 mi away.
+- Heavy snow forecast, -RASN: "Heavy snow now." becomes "Rain and snow now, heavy snow from 4 PM EST."
+- Snow forecast, -RASN: "Snow now." becomes "Rain and snow now."
+- -SNPL, +SNPL and -PLSN: "Light snow now." or "Snow now." becomes "Rain and snow now.", although no rain is reported.
+
+By the code this counts for airports up to 40 km away.
+
+CAUSE: `isMixed` counts ice pellets as rain, and in `nowWord` a mixed report always counts as soon as the forecast is cold (fitsSnow).
+
+HOW OFTEN: rare. Of 20,983 snow reports at 20 northern airports last winter, 43 were snow with ice pellets (35 of them at 0 °C or colder), and 14 were snow with rain at 0 °C or colder.
+
+**Proposed:** TRIED, works: up to 0 °C everything reads as on live again. In nowWord, src/lib/aviation/word.ts:
+- fitsSnow(temp) ? (mixed && temp != null && temp > 0 ? "snow" : null) : snowHere(...)
+- const rain = mixed && !snow && !fitsSnow(temp) ? ...
+
+Not tried: leave PL out of `isMixed`, so that snow with ice pellets never says rain.
+
+## (misleads a little) Radar still loses "hail likely" for a storm that is on its way
+
+Finding 4 of the readers' file is cured for storms over the place, but not for those that come. Strongest echo (strength 4) 7 mi west, airport 9 mi away with -SN at 0.6 °C, forecast 3.3, 7.2 or 15 °C.
+- Live: "Heavy rain, hail likely 7 mi west, moving toward you."
+- Branch: "Heavy snow 7 mi west, moving toward you.", and the hail is gone from the danger too.
+
+It is the same for one 19 mi away moving this way, and for one beside the place. It still counts as a storm.
+
+CAUSE: in reading-words.ts the condition given to `kindAt` asks for `here`, `strongIn` and `strongMay`, but not for `coming`, `nearest` or `beside`.
+
+HOW OFTEN: probably rare, since such an echo has to stand next to an airport with snow. I didn't count it on real pictures.
+
+**Proposed:** TRIED, works: these cases read as on live again. In readingWords, add to the second argument of kindAt: || r.coming?.strength === 4 || (r.nearest?.going === "here" && r.nearest.strength === 4) || r.beside?.strength === 4
+
+## (small) In Canada, Radar says snow while Daily says rain by the place's own station
+
+Finding 3 is cured on Daily only.
+- Niagara Falls, Ontario: own station light rain 10 km away, the US airport -SN at 0.6 °C 12 km away, forecast 3.3 °C. Daily says "Light rain now." Radar goes from "Light rain here now." on live to "Snow here now."
+- Windsor at 1.5 °C with US snow 33 km away: "Rain or snow here now." becomes "Snow here now."
+
+Radar's sentence doesn't know the Canadian station.
+
+**Proposed:** NOT TRIED: in src/hooks/use-radar-reading.ts leave out the airports' tempC where warnedByCanada is true, so that Radar stays as on live there. It can follow later.
+
+## (small) Radar no longer names ice pellets, and calls snow pellets snow while Daily says rain
+
+Left over from finding 6. Forecast 3.3 °C, airport 2 mi away.
+- PL: "Light rain here now. The airport at Burlington, 2 mi east, reports ice pellets." becomes "Rain or snow here now." The slick part is no longer said.
+- GS and -SHGS: Radar goes from "Light rain here now." to "Snow here now.", while Daily keeps "Light rain now."
+
+**Proposed:** NOT TRIED: in readingWords keep the airport's own sentence when its report has PL. Snow pellets can wait.
