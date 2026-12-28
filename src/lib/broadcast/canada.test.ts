@@ -6,7 +6,8 @@ import { airColors } from "./kinds";
 import { acrossBorder, pickLead } from "./lead";
 import { cleanLook, DEFAULT_LOOK } from "./look";
 import { airModel, quietWords, type AirInput, type Nearby } from "./model";
-import { canadaWarnings, placeAlerts, together } from "./warnings";
+import { placeAlerts } from "./place-alerts";
+import { canadaWarnings, together } from "./warnings";
 
 const NOW = Date.parse("2027-07-01T20:10:00Z");
 const TORONTO = { lat: 43.65, lon: -79.38 };
@@ -67,7 +68,7 @@ describe("Canada's warnings on air", () => {
     expect(status({ other: "Snow Squall Warning", color: "Orange" })).toBe("Orange: Snow Squall Warning");
     expect(status({ canada: "loading", all: true })).toBe("Loading warnings");
     expect(status({ canada: "failed", all: true })).toBe("Warnings unavailable, check weather.gc.ca");
-    expect(status({ all: true }, { scene: true })).toBe("No storm warnings in view");
+    expect(status({ all: true }, { scene: true })).toBe("No severe storm warnings in view");
     expect(status({ all: true }, { scene: true, state: "failed" })).not.toMatch(/^No /);
     expect(quietWords({ t: translator("es"), state: "ready", scene: false, nearby: { warnings: 0, other: "Snow Squall Warning", color: "Orange", all: false, covered: false, canada: "ready" } }, "Toronto")[0]).toMatch(/^Naranja: .*: Toronto$/);
     // One that leads goes on while the list can't be had, and the picture says so.
@@ -87,7 +88,7 @@ describe("Canada's warnings on air", () => {
     const near = (...a: Parameters<typeof model>) => [words(model(...a).status), words(model(...a).across ?? [])];
     const red = "Across the border: red, Tornado Warning, Windsor, Ontario";
     expect(near({})).toEqual(["No warnings for Detroit", red]);
-    expect(near({}, { scene: true })).toEqual(["No U.S. storm warnings in view", red]);
+    expect(near({}, { scene: true })).toEqual(["No U.S. severe storm warnings in view", red]);
     expect(near({}, {}, "es")).toEqual(["Sin avisos para Detroit", "Al otro lado de la frontera: rojo, Aviso de tornado, Windsor, Ontario"]);
     expect(near({ other: "Flood Warning", all: false })).toEqual(["Flood Warning", red]);
     expect(near({ across: null })).toEqual(["No warnings for Detroit", ""]);

@@ -42,7 +42,6 @@ import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
-import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
 import { Signs } from "../map/layers/signs";
 import { SitesLayer } from "../map/layers/sites-layer";
 import { SnowLayer } from "../map/layers/snow-layer";
@@ -136,6 +135,8 @@ const namesLayer = () => import("../map/layers/warned-names-layer").then((m) => 
 const countyNames = () => import("../map/layers/county-names-layer").then((m) => m.CountyNamesLayer);
 const exits = () => import("../map/layers/exits-layer").then((m) => m.ExitsLayer);
 
+/** None of the living map's code or pictures comes to who has it off. */
+const livingLayer = () => import("../map/layers/living-layer").then((m) => m.LivingLayer);
 const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);
 const buoys = () => import("../map/layers/buoys-layer").then((m) => m.BuoysLayer);
 const chasers = () => import("../map/layers/chasers-layer").then((m) => m.ChasersLayer);
@@ -177,6 +178,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
         onStatus={onPictures}
         newestOnly={loop.newestOnly}
         going={loop.going}
+        gray={loop.old?.look === "gray"}
       />
       {/* Not in Broadcast mode yet, and there's no archive of it. */}
       {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
@@ -211,6 +213,8 @@ function TakeOver({ map, dressed, onMade }: { map: MlMap; dressed: DressedStyle 
   return null;
 }
 
+/** Its code comes with its switch. */
+const SatelliteMapLayer = later(untilThere(() => import("../map/layers/satellite-map-layer").then((m) => m.SatelliteMapLayer)));
 const AirMarks = later(untilThere(() => import("../broadcast/air-marks").then((m) => m.AirMarks), true));
 /** What the on-air marks draw themselves. */
 const ON_AIR: ReadonlySet<string> = new Set(BROADCAST_EVENTS);
@@ -311,6 +315,8 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       onMap={onMap}
     >
       {radar.satelliteMap && <SatelliteMapLayer />}
+      {/* The ground as it is now: on air its key would be missing. */}
+      <LayerPart load={livingLayer} on={d.living && !broadcasting} props={{ d }} />
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
       <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />

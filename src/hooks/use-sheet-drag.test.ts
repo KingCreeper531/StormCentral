@@ -24,7 +24,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 /** A sheet at rest at 600 px, which goes to 300 px when it's let go. */
-const useSheet = () => useSheetDrag({ rest: 600, end: 600, off: false, letGo: () => ({ to: 300 }) });
+const useSheet = () => useSheetDrag({ rest: 600, end: 600, letGo: () => ({ to: 300 }) });
 
 /** Takes it, moves it by `dy` and lets go. */
 function drag({ ref, grab }: ReturnType<typeof useSheetDrag>, dy: number) {

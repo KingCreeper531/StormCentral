@@ -190,6 +190,15 @@ it("lets its scan go only once the map has painted its own whole", async () => {
   expect(canvases.scan!.style.opacity).toBe("0");
 });
 
+it("shows a scan too old for the colors of now without them, as the map does", () => {
+  const { p } = open();
+  const look = { opacity: 0.85, crisp: false, on: { id: "a", safe: false } };
+  p.setScan(SCAN, { ...look, gray: true });
+  expect(canvases.scan!.style.filter).toBe("grayscale(1)");
+  p.setScan(SCAN, look);
+  expect(canvases.scan!.style.filter).toBe("");
+});
+
 it("shows on a slow line what's there of the scan after a second, says that some is missing, and has the rest come in softly", async () => {
   const { p, said, waits } = open();
   p.setStyle(DRESSED);

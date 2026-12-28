@@ -24,10 +24,13 @@ export interface MapCtx {
   /** The satellite map stands in for the basemap's area fills (set by SatelliteMapLayer). */
   satellite: boolean;
   setSatellite: (on: boolean) => void;
+  /** The county lines are drawn over the radar in place of the basemap's (set by StreetLinesLayer). */
+  countiesOver: boolean;
+  setCountiesOver: (on: boolean) => void;
 }
 export type LoadedMap = Pick<MapCtx, "map" | "font" | "basemap" | "baseLayers" | "dark">;
 export const UNLOADED: LoadedMap = { map: null, font: [], basemap: new Set(), baseLayers: [], dark: true };
-export const MapContext = createContext<MapCtx>({ ...UNLOADED, satellite: false, setSatellite: () => {} });
+export const MapContext = createContext<MapCtx>({ ...UNLOADED, satellite: false, setSatellite: () => {}, countiesOver: false, setCountiesOver: () => {} });
 
 /**
  * True while the map still has a style. React may run the MapView's cleanup

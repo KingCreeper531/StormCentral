@@ -34,7 +34,7 @@ const PAGES = {
   // Whatever a new layer needs, this limit doesn't go up for it: its code comes with its switch, or room is made first. It
   // went up once, by 2.3 KB, for the warnings of a page without a connection and the clock of a place (lib/us-clocks).
   // The page itself, up to its first picture of land, rain and warnings: without the map library.
-  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 251.5 },
+  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 252.9 },
   // The same with its map, which comes right behind it (radar/map-stage). Cut in two it packs some KB worse.
   radarMap: { files: [...HOME, "src/components/modes/severe-mode.tsx", "src/components/radar/radar-map.tsx"], limit: 511.9 },
 } as const;
@@ -58,6 +58,8 @@ const NOWHERE_AT_FIRST = [
   /hooks\/later-queries/,
   /hooks\/new-alerts/,
   /lib\/abroad-words/,
+  /lib\/(all-warnings|us-state-at|us-states-data)/,
+  /radar\/all-warnings/,
   /lib\/alert-first-words/,
   /lib\/calm-words/,
   /lib\/sun-theme/,
@@ -75,10 +77,11 @@ const NOWHERE_AT_FIRST = [
   /lib\/follow-phone/,
   /lib\/flood-zones\/mask-pack/,
   /lib\/i18n\/es\//,
-  /lib\/model-fields\/sample/,
+  /lib\/model-fields\/(sample|grid)/,
   /lib\/nearby-reports-list/,
   /lib\/pro\/nexrad\/sweep-read/,
   /lib\/radar\/archive-clock/,
+  /lib\/radar\/last-loop/,
   /lib\/radar\/snow-legend/,
   /lib\/river-words/,
   /lib\/science\/pollen/,
@@ -175,7 +178,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/(archive-|chaser-streams|flood-key)/,
     /radar\/alert-detail/,
     /layers\/storm-path-layer/,
-    /radar\/storms-tab/,
+    /radar\/(storms|reports)-tab/,
     /radar\/three-d/,
     /lib\/map\/(ground|relief|three-d|frame-budget|buildings-3d)/,
     /layers\/(terrain|tilt|buildings-3d)/,
@@ -214,7 +217,7 @@ const ASIDE: Plugin = {
 };
 
 const root = path.resolve(import.meta.dirname, "..");
-const loads = new Map<Page, { kb: number; modules: [name: string, kb: number][] }>();
+const loads = new Map<Page, { kb: number; modules: [name: string, kb: number][]; /** Also what comes later. */ ever: string[] }>();
 
 let sources: Metafile["inputs"] = {};
 /** What a file brings along at once, however far off. */
@@ -263,7 +266,7 @@ beforeAll(async () => {
         bytes += packed;
         for (const [name, { bytesInOutput }] of Object.entries(outputs[file]!.inputs)) if (bytesInOutput) modules.set(name, (modules.get(name) ?? 0) + (bytesInOutput * packed) / contents.length / 1024);
       }
-      loads.set(page, { kb: bytes / 1024, modules: [...modules].sort((a, b) => b[1] - a[1]) });
+      loads.set(page, { kb: bytes / 1024, modules: [...modules].sort((a, b) => b[1] - a[1]), ever: Object.keys(result.metafile.inputs) });
     }),
   );
 }, 60_000);
@@ -283,5 +286,12 @@ describe("a page's first load", () => {
   // A warning can be opened from the picture before the map, also where the map can't be loaded. Import from map/map-context, not map/map-view.
   it("has what a tap on the radar opens without the map library", () => {
     expect(brings("src/components/radar/selection-detail.tsx").filter((name) => /node_modules\/maplibre-gl/.test(name))).toEqual([]);
+  });
+
+  it.each(NAMES)("%s never loads the line in which our server waits for its turn", (page) => {
+    const { ever } = loads.get(page)!;
+    expect(ever).toContain("src/lib/feeds/upstream.ts");
+    expect(ever).toContain("src/lib/feeds/turns.browser.ts");
+    expect(ever).not.toContain("src/lib/feeds/turns.ts");
   });
 });

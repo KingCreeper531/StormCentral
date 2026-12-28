@@ -16,8 +16,9 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { alertMeaning } from "@/lib/alert-meaning";
 import { inEnglish } from "@/lib/warning-advice";
 import { inEffect } from "@/lib/alerts";
-import { floodRank, type FloodCategory, type FloodGauge } from "@/lib/feeds/flood-gauges";
+import { floodRank, type FloodGauge } from "@/lib/feeds/flood-gauges";
 import { byUrgency, warningName } from "@/lib/opening";
+import { FLOOD_COLOR, FLOOD_LABEL } from "@/lib/flood-looks";
 import { useT } from "@/lib/i18n/use-t";
 import { dailyBars, lastRain, rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
@@ -28,9 +29,6 @@ import { Skeleton } from "../ui/misc";
 import { Chapter, Fact, FACTS, Folds, HEAD_LINK, type PanelProps } from "./chapter";
 import { Doubt } from "./doubt";
 
-/** NWS hydrograph colours for each flood category (data colouring, not text). */
-const FLOOD_COLOR: Record<FloodCategory, string> = { none: "#2fb344", action: "#f5d90a", minor: "#ff9900", moderate: "#ff2a2a", major: "#cc33ff" };
-const FLOOD_LABEL: Record<FloodCategory, string> = { none: "Normal", action: "Near flood stage", minor: "Minor flooding", moderate: "Moderate flooding", major: "Major flooding" };
 
 const FLOOD_EVENT = /flood|hydrologic/i;
 

@@ -69,6 +69,7 @@ export function StandIn({ on, map, dressed, data, marks, rotations, onEnd, onLan
   }, [on, map, dressed]);
   const scan = loop.drawn.frames[loop.drawn.index] ?? null;
   const crisp = isCrisp(data);
+  const gray = loop.old?.look === "gray";
   // As hooks/use-safe-loop has it, without the code that paints for the map.
   const safe = useSafeColors() && product.family === "reflectivity";
   const mapsOwn = useMemo(() => {
@@ -76,7 +77,7 @@ export function StandIn({ on, map, dressed, data, marks, rotations, onEnd, onLan
     const id = safe ? safeId(scan) : scan.id;
     return { id, safe: id !== scan.id };
   }, [safe, scan]);
-  useEffect(() => picture.current?.setScan(scan, { opacity: radar.opacity, crisp, on: mapsOwn }), [on, scan, radar.opacity, crisp, mapsOwn]);
+  useEffect(() => picture.current?.setScan(scan, { opacity: radar.opacity, crisp, gray, on: mapsOwn }), [on, scan, radar.opacity, crisp, gray, mapsOwn]);
   // Known once either answer is here: the storm warnings, or the rest of the country's.
   const known = !!alerts.national.data || alerts.map.length > 0;
   const warnings = useMemo(() => (!alerts.drawn ? "none" : known ? warningFeatures(alerts.map) : null), [alerts.drawn, alerts.map, known]);

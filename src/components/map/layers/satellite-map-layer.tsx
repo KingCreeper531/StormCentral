@@ -3,8 +3,11 @@
 import type { AddLayerObject, Map as MlMap } from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { askAgain } from "@/lib/radar/photo-again";
+import { FAR_PHOTOS_ID, FAR_PHOTOS_SOURCE, farPhotosOpacity, photoOpacity, PHOTO_LEFT } from "@/lib/radar/photo-layers";
 import { photoPaint, SATELLITE_MAP_ID, SATELLITE_MAP_SOURCE, satelliteMapPlan } from "@/lib/radar/satellite-map";
 import { deviceSavesData, overUS, SHARP_GROUND_ID, sharpGround } from "@/lib/radar/sharp-ground";
+import { useMapStyleStore } from "@/store/map-style-store";
 import { useAppStore } from "@/store/app-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-context";
 
@@ -32,7 +35,16 @@ export function SatelliteMapLayer() {
   const { map, basemap, setSatellite } = useMapContext();
   const theme = useResolvedTheme();
   const look = useAppStore((s) => s.radar.photos);
-  const paint = useMemo(() => ({ [SATELLITE_MAP_ID]: photoPaint(theme, look), [SHARP_GROUND_ID]: photoPaint(theme, look, true) }), [theme, look]);
+  const lines = useMapStyleStore((s) => s.style.streetLines);
+  const paint = useMemo(() => {
+    const saving = deviceSavesData();
+    const stay = saving || !lines;
+    return {
+      [FAR_PHOTOS_ID]: { ...photoPaint(theme, look), "raster-opacity": farPhotosOpacity(stay) },
+      [SATELLITE_MAP_ID]: { ...photoPaint(theme, look), "raster-opacity": photoOpacity([], stay) },
+      [SHARP_GROUND_ID]: { ...photoPaint(theme, look, true), "raster-opacity": photoOpacity(sharpGround(saving).comes, stay, PHOTO_LEFT.sharp) },
+    };
+  }, [theme, look, lines]);
   const latest = useRef(paint);
 
   useEffect(() => {
@@ -50,14 +62,17 @@ export function SatelliteMapLayer() {
   useEffect(() => {
     if (!mapAlive(map)) return;
     const sharp = sharpGround(deviceSavesData());
+    const enough = askAgain(map, [FAR_PHOTOS_ID, SATELLITE_MAP_ID, SHARP_GROUND_ID]);
     const plan = satelliteMapPlan(map.getStyle().layers, basemap).before ?? SLOTS.base;
     const before = map.getLayer(plan) ? plan : undefined;
+    map.addSource(FAR_PHOTOS_ID, { type: "raster", ...FAR_PHOTOS_SOURCE, tiles: [...FAR_PHOTOS_SOURCE.tiles] });
+    map.addLayer({ id: FAR_PHOTOS_ID, type: "raster", source: FAR_PHOTOS_ID, paint: latest.current[FAR_PHOTOS_ID] } as AddLayerObject, before);
     map.addSource(SATELLITE_MAP_ID, { type: "raster", ...SATELLITE_MAP_SOURCE, tiles: [...SATELLITE_MAP_SOURCE.tiles] });
     map.addLayer({ id: SATELLITE_MAP_ID, type: "raster", source: SATELLITE_MAP_ID, paint: latest.current[SATELLITE_MAP_ID] } as AddLayerObject, before);
     map.addSource(SHARP_GROUND_ID, sharp.source);
     // Hidden, it asks for no tiles.
     let shown = false;
-    map.addLayer({ id: SHARP_GROUND_ID, type: "raster", source: SHARP_GROUND_ID, minzoom: sharp.from, layout: { visibility: "none" }, paint: { ...latest.current[SHARP_GROUND_ID], "raster-opacity": sharp.opacity } } as AddLayerObject, before);
+    map.addLayer({ id: SHARP_GROUND_ID, type: "raster", source: SHARP_GROUND_ID, minzoom: sharp.from, layout: { visibility: "none" }, paint: latest.current[SHARP_GROUND_ID] } as AddLayerObject, before);
 
     const place = () => {
       const b = map.getBounds();
@@ -81,8 +96,9 @@ export function SatelliteMapLayer() {
     return () => {
       clearTimeout(timer);
       map.off("moveend", place);
+      enough();
       if (!mapAlive(map)) return;
-      for (const id of [SATELLITE_MAP_ID, SHARP_GROUND_ID]) {
+      for (const id of [FAR_PHOTOS_ID, SATELLITE_MAP_ID, SHARP_GROUND_ID]) {
         if (map.getLayer(id)) map.removeLayer(id);
         if (map.getSource(id)) map.removeSource(id);
       }

@@ -68,16 +68,18 @@ const FULL = "image/png";
 const FITS_SMALL = /^(conus|alaska|hawaii|carib|guam)_bref_qcd$|_sr_bref$/;
 /** Set once noaaTilesUsable has seen the server send one. */
 let smallWorks = false;
+/** Whether a layer's pictures come in the small format. */
+export const comesSmall = (layer: string): boolean => smallWorks && FITS_SMALL.test(layer);
 
 /** WMS GetMap template for MapLibre; `{bbox-epsg-3857}` is filled per tile. */
-export function noaaTileUrl(l: Pick<NoaaLayer, "workspace" | "layer">, time: string): string {
+export function noaaTileUrl(l: Pick<NoaaLayer, "workspace" | "layer">, time: string, small = comesSmall(l.layer)): string {
   const q = [
     "service=WMS",
     "version=1.3.0",
     "request=GetMap",
     `layers=${l.layer}`,
     "styles=",
-    `format=${smallWorks && FITS_SMALL.test(l.layer) ? SMALL : FULL}`,
+    `format=${small ? SMALL : FULL}`,
     "transparent=true",
     "crs=EPSG:3857",
     `width=${NOAA_TILE}`,
@@ -88,11 +90,11 @@ export function noaaTileUrl(l: Pick<NoaaLayer, "workspace" | "layer">, time: str
   return `${NOAA_GEOSERVER}/${l.workspace}/ows?${q}`;
 }
 
-export function noaaFrame(l: NoaaLayer, iso: string): RadarFrame {
+export function noaaFrame(l: NoaaLayer, iso: string, small?: boolean): RadarFrame {
   return {
     id: `noaa-${l.layer}-${iso}`,
     time: Date.parse(iso),
-    tileUrl: noaaTileUrl(l, iso),
+    tileUrl: noaaTileUrl(l, iso, small),
     maxzoom: l.maxzoom,
     attribution: l.workspace === "conus" ? MOSAIC_ATTRIBUTION : NOAA_ATTRIBUTION,
     tileSize: NOAA_TILE,
@@ -100,10 +102,10 @@ export function noaaFrame(l: NoaaLayer, iso: string): RadarFrame {
   };
 }
 
-/** Loop frames from NOAA's times: up to `count` over about `spanMs`, ending on the newest (`loopTimes`). */
-export function noaaFrames(l: NoaaLayer, times: readonly string[], count: number, spanMs: number): RadarFrame[] {
+/** Loop frames from NOAA's times: up to `count` over about `spanMs`, ending on the newest (`loopTimes`). `small`: the format they were kept in (last-loop). */
+export function noaaFrames(l: NoaaLayer, times: readonly string[], count: number, spanMs: number, small?: boolean): RadarFrame[] {
   const iso = new Map(times.map((t) => [Date.parse(t), t] as const).filter(([ms]) => Number.isFinite(ms)));
-  return loopTimes([...iso.keys()], count, spanMs).map((ms) => noaaFrame(l, iso.get(ms)!));
+  return loopTimes([...iso.keys()], count, spanMs).map((ms) => noaaFrame(l, iso.get(ms)!, small));
 }
 
 /** Whether it can be reached is asked with a tiny picture. The small format unless told otherwise. */
@@ -115,12 +117,12 @@ export const noaaCheckUrl = (format = SMALL) =>
     .replace(`height=${NOAA_TILE}`, "height=8")
     .replace("{bbox-epsg-3857}", "-10900000,4100000,-10800000,4200000");
 
-/** One tiny picture in a format. The server answers a format it doesn't have with an error page, not an error status. */
-async function tryFormat(format: string): Promise<"picture" | "refused" | "unreachable"> {
+/** One tiny picture in a format. `again`: not out of the browser's cache, which knows nothing of the line. The server answers a format it doesn't have with an error page, not an error status. */
+async function tryFormat(format: string, again = false): Promise<"picture" | "refused" | "unreachable"> {
   try {
     const url = noaaCheckUrl(format);
     const signal = AbortSignal.timeout(8000);
-    const res = (await takeEarly(url, signal)) ?? (await fetch(url, { mode: "cors", credentials: "omit", signal }));
+    const res = (await takeEarly(url, signal)) ?? (await fetch(url, { mode: "cors", credentials: "omit", signal, ...(again && { cache: "no-store" }) }));
     return res.ok && (res.headers.get("content-type") ?? "").startsWith("image/") ? "picture" : "refused";
   } catch {
     return "unreachable";
@@ -133,15 +135,20 @@ async function tryFormat(format: string): Promise<"picture" | "refused" | "unrea
  * have them in the smaller format. Checked once per session with one tiny
  * GetMap (two if the server refuses the small format); IEM tiles are used when
  * it fails. No NOAA tile is asked for before this has answered.
+ * A device that couldn't reach it is asked again the next time somebody wants
+ * to know: phones in a dead zone mostly say that they have a connection.
  */
 let usable: Promise<boolean> | null = null;
-export function noaaTilesUsable(): Promise<boolean> {
+export function noaaTilesUsable(/** Something else failed: is it still there? */ again = false): Promise<boolean> {
+  if (again) usable = null;
   usable ??= (async () => {
-    const small = await tryFormat(SMALL);
+    const small = await tryFormat(SMALL, again);
+    if (small === "unreachable") {
+      usable = null;
+      return false;
+    }
     smallWorks = small === "picture";
-    // Without a connection that says nothing of NOAA: checked again once there is one.
-    if (small === "unreachable" && typeof navigator !== "undefined" && navigator.onLine === false) usable = null;
-    return smallWorks || (small === "refused" && (await tryFormat(FULL)) === "picture");
+    return smallWorks || (await tryFormat(FULL)) === "picture";
   })();
   return usable;
 }

@@ -86,6 +86,8 @@ describe("parseAirportsNow", () => {
     // It began and ended in the hour before: that's behind "RMK".
     expect(falls("BR", "AO2 SNB05E32")).toEqual([""]);
     expect([falls("-SN", "AO1"), falls("", "AO2 PWINO"), falls("-SN", "")]).toEqual([[], [], []]);
+    // Air bases write AO2A where somebody looks after the sensor.
+    expect(falls("-SN", "AO2A SLP807")).toEqual(["-SN"]);
   });
   it("takes no height that stands in feet: the town's own airport would lie on a mountain", () => {
     const at = (icaoId: string, elev: number) => parseAirportsNow([metar({ icaoId, elev, rawOb: `METAR ${icaoId} 201752Z AUTO 18012KT 2SM -SN OVC011 00/M01 A2998 RMK AO2` })], NOW)[0]?.elevM;
@@ -108,8 +110,8 @@ describe("parseAirportsNow", () => {
     const before = metar({ obsTime: s("2026-10-20T16:52:00Z"), rawOb: "METAR KOKC 201652Z 18010KT 2SM -RA OVC011 15/15 A2998 RMK AO2" });
     expect(parseAirportsNow([metar({ rawOb: "METAR KOKC 201752Z AUTO 2SM UP CLR M02/M02 A3026 RMK AO2" }), before], NOW)).toEqual([]);
   });
-  it("has the height, and no town for a missile site called Mike", () => {
-    expect(parseAirportsNow([metar({ icaoId: "K1MM", name: "Mike, MT, US", elev: "1100.4" })], NOW)).toMatchObject([{ id: "K1MM", town: null, elevM: 1100 }]);
+  it("has the height, and no name for a missile site called Mike, which is no airport either", () => {
+    expect(parseAirportsNow([metar({ icaoId: "K1MM", name: "Mike, MT, US", elev: "1100.4" })], NOW)).toMatchObject([{ id: "K1MM", town: null, station: "", elevM: 1100 }]);
   });
   it("keeps each airport's newest report", () => {
     const older = metar({ obsTime: s("2026-10-20T16:52:00Z"), rawOb: "METAR KOKC 201652Z 18010KT 2SM -RA OVC011 15/15 A2998 RMK AO2" });

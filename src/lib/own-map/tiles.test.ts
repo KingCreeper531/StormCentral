@@ -295,6 +295,21 @@ describe("when our storage doesn't answer", () => {
     expect(all.at(-1)).toBe("carto");
   });
 
+  it("leaves a weak line to our tile for longer, and still asks CARTO when nothing comes", async () => {
+    let comes = () => {};
+    const { asked, setup } = world({ own: (url) => (url.endsWith("current.json") ? undefined : new Promise<Response>((r) => (comes = () => r(new Response(words("ours")))))) });
+    const tiles = new OwnTiles({ ...setup, weak: () => true });
+    const got = tiles.get("map", 5, 7, 12);
+    await vi.advanceTimersByTimeAsync(4_500);
+    expect(asked.some((u) => u.includes("carto"))).toBe(false);
+    comes();
+    await vi.advanceTimersByTimeAsync(100);
+    expect((await got).from).toBe("own");
+    const next = tiles.get("map", 5, 8, 12);
+    await vi.advanceTimersByTimeAsync(11_100);
+    expect((await next).from).toBe("carto");
+  });
+
   it("looks at what has come before it gives up on ours, when the page itself was busy", async () => {
     let answer: (r: Response) => void = () => {};
     const { asked, setup } = world({ own: (url) => (url.includes("/t/") ? new Promise((r) => (answer = r)) : undefined) });

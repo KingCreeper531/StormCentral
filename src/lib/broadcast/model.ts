@@ -110,7 +110,7 @@ export const airTime = (at: number, zone: string | undefined, t: Translator) => 
 /** "May 17, 2019". */
 export const airDate = (at: number, zone: string | undefined, t: Translator) => format(zone, { month: "long", day: "numeric", year: "numeric" }, t.locale).format(at);
 const dayKey = (at: number, zone: string | undefined) => format(zone, { year: "numeric", month: "numeric", day: "numeric" }, "en-US").format(at);
-const weekday = (at: number, zone: string | undefined, t: Translator) => format(zone, { weekday: "short" }, t.locale).format(at);
+const weekday = (at: number, zone: string | undefined, t: Translator) => format(zone, { weekday: "short" }, t.locale).format(at).replace(/^mar$/, "martes"); // "hasta el mar" is as far as the sea
 
 /** `year`: for an old storm, whose date says which year it was. */
 export function airClock(now: number, zone: string | undefined, t: Translator, year = false) {
@@ -393,11 +393,11 @@ function statusRuns(i: AirInput): Run[] {
     case "failed": return unavailable(i);
     case "loading": return runs(t("Loading warnings"));
     case "near": return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
-    case "view": return runs(nearby.canada ? t("No storm warnings in view") : t("No U.S. storm warnings in view"));
+    case "view": return runs(nearby.canada ? t("No severe storm warnings in view") : t("No U.S. severe storm warnings in view"));
     case "abroad": return runs(t("Warnings are for the U.S. only"));
     case "other": return runs(`**${colored(nearby.color ?? null, nearby.other!, t)}**`);
     case "none": return runs(t("No warnings for {place}", { place: name }));
-    case "noStorm": return runs(t("No storm warnings for {place}", { place: name }));
+    case "noStorm": return runs(t("No severe storm warnings for {place}", { place: name }));
   }
 }
 
@@ -416,11 +416,11 @@ function ownWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">, place: 
     case "failed": return [t("Warnings couldn't be loaded"), t("Trying again. The picture says so too.")];
     case "loading": return [t("Warnings are loading"), t("The picture says so too.")];
     case "near": return [t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby").replaceAll("**", ""), place];
-    case "view": return [nearby.canada ? t("No storm warnings in view") : t("No U.S. storm warnings in view"), next];
+    case "view": return [nearby.canada ? t("No severe storm warnings in view") : t("No U.S. severe storm warnings in view"), next];
     case "abroad": return [t("Warnings are for the U.S. only"), t("There may be one for {place}. The picture says so too.", { place })];
     case "other": return [t("{event}: {place}", { event: colored(nearby.color ?? null, nearby.other!, t), place }), t("To have it lead, click it on the map.")];
     case "none": return [t("No warnings for {place}", { place }), next];
-    case "noStorm": return [t("No storm warnings for {place}", { place }), next];
+    case "noStorm": return [t("No severe storm warnings for {place}", { place }), next];
   }
 }
 

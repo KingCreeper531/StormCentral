@@ -63,9 +63,12 @@ describe("the camera before the map", () => {
   });
 
   it("knows the edges as the map would have them: never so wide that nothing is left", () => {
-    const c = new FlatCamera(box(320, 337), { center: OKC, zoom: 6, padding: { top: 300, right: 8, bottom: 200, left: 8 } });
-    const { top, bottom } = c.getPadding();
-    expect(337 - top - bottom).toBeGreaterThanOrEqual(160);
+    // A low map keeps more of its edges (lib/map/padding).
+    for (const [height, left] of [[541, 160], [337, 48]] as const) {
+      const c = new FlatCamera(box(320, height), { center: OKC, zoom: 6, padding: { top: 400, right: 8, bottom: 300, left: 8 } });
+      const { top, bottom } = c.getPadding();
+      expect(height - top - bottom).toBeGreaterThanOrEqual(left);
+    }
   });
 
   it("keeps what lies past the poles on the map", () => {

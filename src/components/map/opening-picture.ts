@@ -199,7 +199,7 @@ export class OpeningPicture {
   }
 
   /** The scan the time bar names. Another one (somebody moved on, or a new one came out) takes the last one's place: that goes at once. */
-  setScan(frame: RadarFrame | null, look: { opacity: number; crisp: boolean; /** The map's own name for it, and whether that is in the colour-blind safe colours (hooks/use-safe-loop). */ on: { id: string; safe: boolean } | null }) {
+  setScan(frame: RadarFrame | null, look: { opacity: number; crisp: boolean; /** Too old for the colors of now (radar-layer). */ gray?: boolean; /** The map's own name for it, and whether that is in the colour-blind safe colours (hooks/use-safe-loop). */ on: { id: string; safe: boolean } | null }) {
     if (this.gone.has("scan")) return;
     if (this.frame && (frame?.id !== this.frame.id || look.on?.id !== this.asMap?.id)) {
       this.dropOthers(this.tiles.scan, new Set());
@@ -216,6 +216,7 @@ export class OpeningPicture {
     this.asMap = look.on;
     this.crisp = look.crisp;
     this.opacity = look.opacity;
+    this.canvas.scan.style.filter = look.gray ? "grayscale(1)" : "";
     this.load();
   }
   private opacity = 1;

@@ -56,12 +56,12 @@ describe("the words for danger", () => {
   it("are the ones people know", () => {
     expect(wrong(/\bbasement/i, /sótano/i)).toEqual([]);
     expect(wrong(/mobile home/i, /casas? móvil/i)).toEqual([]);
-    expect(wrong(/flash flood/i, /inundación|inundaciones repentinas/i)).toEqual([]);
+    expect(wrong(/flash flood/i, /(inundación|inund\.) repentina|inundaciones repentinas/i)).toEqual([]);
     expect(wrong(/storm surge/i, /marejada ciclónica/i)).toEqual([]);
     expect(wrong(/\bhail/i, /graniz/i)).toEqual([]);
     expect(wrong(/\bgust/i, /ráfaga/i)).toEqual([]);
     expect(wrong(/take cover/i, /refúgia|refugio/i)).toEqual([]);
-    expect(PAIRS.filter(([, s]) => /armario|aguanieve|desaloj|te ordenan salir|\bsal (de inmediato|ahora)|manoplas/i.test(s))).toEqual([]);
+    expect(PAIRS.filter(([, s]) => /armario|aguanieve|desaloj|te ordenan salir|\bsal (de inmediato|ahora)|manoplas|barricada|tormentas giran/i.test(s))).toEqual([]);
   });
 
   it("say as much as in English: at once, now, never", () => {
@@ -74,11 +74,16 @@ describe("a value in a Spanish sentence", () => {
   const es = translator("es");
   it("has its article at one o'clock, and inches by their name", () => {
     const at = (time: string) => es("Arriving around {time} (in about {n} min).", { time, n: 1 });
-    expect(at("1:05 p. m.")).toBe("Llega cerca de la 1:05 p. m. (en unos 1 min).");
+    expect(at("1:05 p. m.")).toBe("Llega cerca de la 1:05 p. m. (en 1 min).");
     expect(at("01:05")).toContain("de la 01:05");
     for (const time of ["10:15 p. m.", "11 a. m.", "13:00", "3:12 p. m."]) expect(at(time)).toContain(`de las ${time}`);
     expect(es("Hail to {size}.", { size: "1.75 in" })).toBe("Granizo de hasta 1.75 pulgadas.");
     expect(es("Hail to {size}.", { size: "1\u00a0in" })).toBe("Granizo de hasta 1\u00a0pulgada.");
+    // Midnight comes with its article (push/tell.ts), and one of something isn't "unos".
+    expect(es("It was in effect until {time}. Open Storm Central to see what is on now.", { time: "la medianoche" })).toMatch(/^Estuvo vigente hasta la medianoche\./);
+    expect(es("Rain starting in about {n} min", { n: 1 })).toBe("Lluvia en 1 min");
+    // Inches and miles are feminine, millimeters and kilometers masculine: before a measure "alrededor de" or "cerca de".
+    expect(PAIRS.filter(([, s]) => /\bun[oa]s \{(amount|size|distance|speed|gap|height)\}|un[oa]s \{n\} \{unit\}/i.test(s))).toEqual([]);
     // Not in the words of others.
     expect(es("{agency}: {text}", { agency: "NWS", text: "about 2 in of rain" })).toBe("NWS: about 2 in of rain");
   });

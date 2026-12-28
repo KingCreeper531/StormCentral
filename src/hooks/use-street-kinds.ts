@@ -14,9 +14,10 @@ const onConnection = (changed: () => void) => {
 };
 const savesData = () => !!connection()?.saveData;
 
-/** Which lines a map draws; without `satellite` those it opens with (MapView: `streets`). */
-export function useStreetKinds(onAir: boolean, satellite = false): StreetKind[] {
+/** Which lines a map draws, from the start (MapView: `streets`). */
+export function useStreetKinds(onAir: boolean): StreetKind[] {
   const on = useMapStyleStore((s) => s.style.streetLines);
+  const counties = useMapStyleStore((s) => s.style.counties.show !== "off");
   const saveData = useSyncExternalStore(onConnection, savesData, () => false);
-  return useMemo(() => streetKinds({ on, onAir, satellite, saveData }), [on, onAir, satellite, saveData]);
+  return useMemo(() => streetKinds({ on, onAir, saveData, counties }), [on, onAir, saveData, counties]);
 }

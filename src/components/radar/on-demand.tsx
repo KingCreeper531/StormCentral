@@ -61,7 +61,7 @@ function LoadFailed({ gone, onRetry, onClose, className }: { /** The page is fro
 }
 
 /** Whether the colors are hard to tell apart (./color-hint). It can wait: nothing says so when it can't be loaded. */
-export const ColorHint = (props: { data: RadarData }) => <LayerPart load={colorLine} props={props} />;
+export const ColorHint = (props: { data: RadarData; moved?: MlMap | null; inKey?: boolean }) => <LayerPart load={colorLine} props={props} />;
 
 /**
  * A tool over the map whose code comes once the page is quiet or with the first press (use-dialog-part): the tap that

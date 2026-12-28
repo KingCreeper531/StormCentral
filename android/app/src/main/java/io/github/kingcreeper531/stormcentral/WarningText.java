@@ -49,15 +49,21 @@ final class WarningText {
             body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
         }
         String also = also(props, all, now, es);
+        // To a reader of Spanish what to do, as the headline is English; or that headline with a word before it.
+        String own = !es ? "" : also.isEmpty() ? OwnAdvice.line(event(props), WarningRules.dangerousSituation(props) || WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE"), WarningRules.floodEmergency(props)) : " ";
         if (example && also.isEmpty() && on(props, now)) {
             String danger = WarningRules.danger(props);
+            if (es && (danger.equals("tornado") || danger.equals("flood"))) own = " ";
             if (danger.equals("tornado")) body.append(es ? "Si estás ahí: refúgiate ahora. " : "If you're there: take cover now. ");
             else if (danger.equals("flood")) body.append(es ? "Si estás ahí: ve a un terreno más alto ahora. " : "If you're there: move to higher ground now. ");
         }
         body.append(also);
-        String detail = river.isEmpty() ? WarningRules.str(props, "headline") : es ? "Nunca cruces una calle o carretera inundada, ni en auto ni a pie." : "Never drive or walk through water on a road.";
+        String headline = WarningRules.str(props, "headline");
+        if (es && !headline.isEmpty()) headline = "En inglés: " + headline;
+        String detail = river.isEmpty() ? own.isEmpty() ? headline : own : es ? "Nunca cruces una calle o carretera inundada, ni en auto ni a pie." : "Never drive or walk through water on a road.";
         detail = (detail.isEmpty() ? WarningRules.str(props, "areaDesc") : detail).replaceAll("\\s+", " ").trim();
-        if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
+        if (detail.isEmpty() && body.length() > 0) body.setLength(body.length() - 1);
+        if (own.isEmpty() && detail.length() > 160) detail = detail.substring(0, 157) + "…";
         body.append(detail);
         // The NWS's headlines end without a period.
         if (example && detail.matches(".*\\w")) body.append('.');
@@ -153,7 +159,8 @@ final class WarningText {
         if (es) at = (at.startsWith("1:") || at.startsWith("01:") ? "la " : "las ") + at;
         if (day("yyyy-MM-dd", ms, zone, es).equals(day("yyyy-MM-dd", now, zone, es))) return at;
         String day = day(Math.abs(ms - now) < 6 * DAY ? "EEE" : es ? "d MMM" : "MMM d", ms, zone, es);
-        return es ? "el " + day + " a " + at : day + " " + at;
+        // "Hasta el mar" is as far as the sea.
+        return es ? "el " + day.replaceFirst("^mar\\.?$", "martes") + " a " + at : day + " " + at;
     }
 
     /**

@@ -35,7 +35,7 @@ export const RECORD: Record<string, string> = {
   "It was": "Fue",
   "How we count": "Cómo contamos",
   "Once a day, in the morning, a program saves what this app says for the days ahead at {n} airports, and what the National Weather Service says for the same places. Two days after each day it reads what was measured there.":
-    "Una vez al día, por la mañana, un programa guarda lo que esta aplicación dice para los días siguientes en {n} aeropuertos, y lo que dice el Servicio Nacional de Meteorología para los mismos lugares. Dos días después de cada día lee lo que se midió allí.",
+    "Una vez al día, por la mañana, un programa guarda lo que esta app dice para los días siguientes en {n} aeropuertos, y lo que dice el Servicio Nacional de Meteorología para los mismos lugares. Dos días después de cada día lee lo que se midió allí.",
   "A high or low was close when it was within 3°. A day is the airport's calendar day.": "Una máxima o mínima estuvo cerca si la diferencia fue de 3° o menos. Un día es el día del calendario en el aeropuerto.",
   "A high or low was close when it was within 3 °F, which is 1.7 °C. A day is the airport's calendar day.":
     "Una máxima o mínima estuvo cerca si la diferencia fue de 3 °F (1.7 °C) o menos. Un día es el día del calendario en el aeropuerto.",

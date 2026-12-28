@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { preloadPart } from "@/hooks/use-part";
 import type { DressedStyle, NamedPlace } from "@/lib/map/dress";
-import { stands } from "@/lib/map/style";
+import { stands } from "@/lib/map/stands";
 import { placeLabel, type StormMark } from "@/lib/map-marks";
 import { calmRotations, type CalmMap } from "@/lib/radar/calm";
 import { FAMILIES } from "@/lib/radar/products";

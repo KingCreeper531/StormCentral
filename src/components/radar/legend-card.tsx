@@ -26,8 +26,10 @@ import { IconButton } from "../ui/button";
 import { onRovingKey } from "../ui/roving";
 import { calmSigns } from "@/lib/radar/calm";
 import { SignsInKey } from "../map/layers/signs";
+import { LayerPart } from "../map/layers/layer-part";
 import { PlaceCreditsButton } from "./place-credits";
 import { useLoop } from "./loop-context";
+import { ColorHint } from "./on-demand";
 import { ownMapCaption } from "./own-map";
 import { OwnMapNote } from "./own-map-parts";
 import { HC_CLASSES, sentenceCase } from "./radar-legend";
@@ -217,9 +219,9 @@ export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarDat
   );
 }
 
-export function KeyButton({ open, onClick, className, children, label }: { open: boolean; onClick: () => void; className?: string; children: React.ReactNode; label?: string }) {
+export function KeyButton({ open, onClick, className, children }: { open: boolean; onClick: () => void; className?: string; children: React.ReactNode }) {
   return (
-    <button type="button" data-key-button aria-expanded={open} aria-label={label} onClick={onClick} className={className}>
+    <button type="button" data-key-button aria-expanded={open} onClick={onClick} className={className}>
       {children}
     </button>
   );
@@ -257,6 +259,8 @@ function Credits({ map }: { map: MlMap | null }) {
     />
   );
 }
+
+const livingKey = () => import("../map/layers/living-layer").then((m) => m.LivingKey);
 
 /** The scale's numbers and unit, how fresh the radar is, what the marks mean, and the map's credits. */
 export function KeyPanel({ data, map, onClose, phone = false, calm = false, extra, className, style }: { data: RadarData; map: MlMap | null; onClose: () => void; phone?: boolean; /** The map shows only what a red warning leaves on it. */ calm?: boolean; /** The outlook's and the snow map's legends, on phones. */ extra?: React.ReactNode; className?: string; style?: React.CSSProperties }) {
@@ -304,6 +308,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
               </div>
             </>
           )}
+          {phone && <ColorHint data={data} inKey />}
           <p className="mt-2 text-ink">{caption}</p>
           <p className="mt-0.5 tabular">
             {data.archived || age == null || loop.foreign ? from : age < 1 ? t("{source}, updated now", { source: from }) : t("{source}, updated {n} min ago", { source: from, n: age })}
@@ -329,6 +334,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
           {data.layers.showReports && <Sign mark={<ReportMarkIcon post="hail" size={20} />}>{t("Disc: a spotter's post")}</Sign>}
         </ul>
         <SignsInKey kinds={calm ? calmSigns(data.layers.placeSigns) : data.layers.placeSigns} />
+        <LayerPart load={livingKey} on={data.living} props={{}} />
         {extra}
         <div className="border-t border-line pt-3">
           <h4 className="mb-1 font-semibold text-ink">{t("Map credits")}</h4>

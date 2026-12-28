@@ -2,7 +2,8 @@
 
 import type { Map as MlMap, SkySpecification } from "maplibre-gl";
 import { useEffect, useRef } from "react";
-import { MAX_PITCH, skyFor, stands, START_PITCH, type MapStyle } from "@/lib/map/style";
+import { skyFor, stands } from "@/lib/map/stands";
+import { MAX_PITCH, START_PITCH, type MapStyle } from "@/lib/map/style";
 import { mapAlive, useMapContext } from "../map-context";
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

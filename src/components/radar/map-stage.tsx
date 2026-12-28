@@ -8,6 +8,7 @@ import { useStreetKinds } from "@/hooks/use-street-kinds";
 import { dressStyle, type DressedStyle } from "@/lib/map/dress";
 import { FlatCamera, type Spot } from "@/lib/map/flat-camera";
 import { mapFirst } from "@/lib/early";
+import { useCanDraw } from "@/lib/map/can-draw";
 import { loadStyle } from "@/lib/map/load-style";
 import type { NowcastMap } from "@/hooks/use-nowcast";
 import type { FramedMap } from "@/lib/map-framer";
@@ -58,7 +59,9 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
   const { loc } = data;
   // Said once, for the first map: a later one has the page's settings as they are by then.
   const standsIn = useStandsIn(data);
-  const [first] = useState(standsIn && !tilted);
+  // Where a device can't draw the map, what says so is there at once.
+  const canDraw = useCanDraw();
+  const [first] = useState(standsIn && !tilted && canDraw);
   const [over, setOver] = useState(!first);
   const host = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState<FlatCamera | null>(null);

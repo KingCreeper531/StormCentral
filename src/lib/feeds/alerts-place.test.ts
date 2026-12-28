@@ -56,6 +56,14 @@ describe("a place the weather service gives no answer for", () => {
     expect((alertsFeed.maxAge as (p: URLSearchParams, d: unknown) => number)(new URLSearchParams("lat=1&lon=1"), { alerts: [], partial: true })).toBe(15);
   });
 
+  it("gets one whose line it is exactly on, as the weather service counts it", async () => {
+    // Its eastern edge; and 100 m past that.
+    all = () => [feature("line", "Tornado Warning", [lat, -97.2])];
+    place = () => 503;
+    expect(await after(5_000, load())).toMatchObject({ partial: true, alerts: [{ id: "line" }] });
+    expect((await after(5_000, load(`lat=${lat}&lon=-96.999`))).alerts).toEqual([]);
+  });
+
   it("gets them within seconds when it doesn't answer at all, and its own list as soon as there is one", async () => {
     all = () => [];
     place = () => "hangs";

@@ -153,7 +153,7 @@ export function Terrain3dLayer({ exaggeration, relief, onGround }: { exaggeratio
       if (map.style.hasTransitions()) map.terrain?.tileManager.releaseAllRTT();
     };
     // On a phone finer heights than these only make the shape come later. The shading may use finer ones.
-    map.addSource(DEM_3D, { ...elevationSource(), ...(thisDevice().touch && { maxzoom: TERRAIN_SOURCE.maxzoom }) });
+    map.addSource(DEM_3D, { ...elevationSource(map, DEM_3D), ...(thisDevice().touch && { maxzoom: TERRAIN_SOURCE.maxzoom }) });
     const apart = layTogether(map);
     map.setTerrain({ source: DEM_3D, exaggeration: 0 });
     setGroundQuality(map, latest.current.quality);

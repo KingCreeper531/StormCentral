@@ -22,6 +22,9 @@ export interface Tile {
 export const HEDGE_MS = 1500;
 /** No tile waits longer than this for ours alone, however many others come meanwhile. */
 export const LONGEST_MS = 6000;
+/** The same two on a weak line. Its tiles come, only slowly, and CARTO's list and tiles beside them would take the line from the radar. */
+const WEAK_HEDGE_MS = 5000;
+const WEAK_LONGEST_MS = 11_000;
 /** So long without a byte from anybody, and what was asked for won't come. */
 export const GIVE_UP_MS = 12_000;
 /** On a page that was busy the timer goes off before the answers that have come meanwhile are looked at. */
@@ -62,6 +65,8 @@ export interface Setup {
   shelf?: Shelf;
   /** Whether ours is wanted outside the US too: from far away it's slower than CARTO's. Left out: yes. */
   abroad?: () => boolean;
+  /** Whether the line is weak now (lib/weak-line). Left out: no. */
+  weak?: () => boolean;
 }
 
 interface Square {
@@ -252,8 +257,10 @@ export class OwnTiles {
   /** Ends when our storage has been silent for HEDGE_MS, or after LONGEST_MS. */
   private async silence(): Promise<void> {
     const begun = this.now();
+    await later(HEDGE_MS);
+    const [hedge, longest] = this.setup.weak?.() ? [WEAK_HEDGE_MS, WEAK_LONGEST_MS] : [HEDGE_MS, LONGEST_MS];
     for (;;) {
-      const due = () => Math.min(Math.max(begun, this.lastCame) + HEDGE_MS, begun + LONGEST_MS) - this.now();
+      const due = () => Math.min(Math.max(begun, this.lastCame) + hedge, begun + longest) - this.now();
       if (due() > 0) await later(due());
       if (due() > 0) continue;
       await later(GRACE_MS);

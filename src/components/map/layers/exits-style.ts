@@ -2,8 +2,13 @@ import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 
 export const EXITS_SRC = "exits";
 export const STRETCH_SRC = "warned-stretch";
-/** Exits show from here; while a warning is open, a little farther out. */
-export const EXITS_FROM = { quiet: 11, open: 10.5 } as const;
+/**
+ * Exits show from here. While a sudden storm's warning is open they come farther out: its text names them. A river's flood
+ * or a day of wind doesn't, and in a city a dozen numbers would cover the map for nothing.
+ */
+const EXITS_QUIET = 12;
+const EXITS_OPEN = 10.5;
+export const exitsFrom = (event: string | undefined) => (/^(tornado|severe thunderstorm|flash flood|snow squall|dust storm|extreme wind) warning$/i.test(event ?? "") ? EXITS_OPEN : EXITS_QUIET);
 
 const width = (add: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 7, 2 + add, 11, 4 + add, 14, 7 + add];
 
@@ -18,7 +23,7 @@ export const exitLayers = (font: string[]): LayerSpecification[] => [
     id: EXITS_SRC,
     type: "symbol",
     source: EXITS_SRC,
-    minzoom: EXITS_FROM.quiet,
+    minzoom: EXITS_QUIET,
     layout: {
       "text-field": exitText("Exit"),
       "text-font": font,
