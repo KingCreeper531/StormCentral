@@ -14,8 +14,9 @@ describe("weather in the picture", () => {
   it("is found where it is in a tile, and only there", () => {
     const w = 256;
     const px = new Uint8Array(w * w * 4);
-    // One wet pixel in the middle of the northeast quarter.
-    px[(64 * w + 192) * 4 + 3] = 255;
+    // A small shower in the middle of the northeast quarter, and a stray dot in the southwest.
+    for (const y of [64, 65, 66]) for (const x of [192, 193, 194]) px[(y * w + x) * 4 + 3] = 255;
+    px[(200 * w + 30) * 4 + 3] = 255;
     const squares = wetSquares(px, w, w);
     const tileID = { wrap: 0, canonical: { x: 1, y: 1, z: 2 } };
     const box = (west: number, north: number, size: number): WorldBox => [west, north, west + size, north + size].map((v) => (1 + v) / 4) as WorldBox;

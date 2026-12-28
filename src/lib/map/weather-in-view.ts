@@ -45,10 +45,28 @@ const knownOf = (tile: PictureTile): Uint8Array | null => {
   return known && known.loaded === tile.timeAdded ? known.squares : null;
 };
 
-/** Which of a tile's squares have anything painted on them, from the northwest on. */
+/**
+ * Which of a tile's squares have rain on them, from the northwest on. A pixel counts as part of a patch of three by three:
+ * a radar shows stray dots on a dry day too (up to 132 of a tile's 65,536 pixels around Chicago), and nearly every day
+ * had one in view. What lies past the tile's edge counts as rain, as nobody sees it here.
+ */
 export function wetSquares(px: Uint8Array, w: number, h: number): Uint8Array {
   const squares = new Uint8Array(SQUARES * SQUARES);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3]! > 24) squares[Math.floor((y * SQUARES) / h) * SQUARES + Math.floor((x * SQUARES) / w)] = 1;
+  // With a border around it, which counts as painted. Plain loops: this runs while the map moves.
+  const across = w + 2;
+  const on = new Uint8Array(across * (h + 2)).fill(1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) on[(y + 1) * across + x + 1] = px[(y * w + x) * 4 + 3]! > 24 ? 1 : 0;
+  // Painted, and its neighbors in the row too.
+  const three = new Uint8Array(on.length);
+  for (let i = 1; i < on.length - 1; i++) three[i] = on[i - 1]! & on[i]! & on[i + 1]!;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y + 1) * across + x + 1;
+      if (!(three[i - across]! & three[i]! & three[i + across]!)) continue;
+      const [top, bottom] = [Math.max(0, y - 1), Math.min(h - 1, y + 1)];
+      const [left, right] = [Math.max(0, x - 1), Math.min(w - 1, x + 1)];
+      for (const j of [top, bottom]) for (const k of [left, right]) squares[Math.floor((j * SQUARES) / h) * SQUARES + Math.floor((k * SQUARES) / w)] = 1;
+    }
   return squares;
 }
 
