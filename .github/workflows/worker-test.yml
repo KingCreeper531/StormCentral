@@ -48,7 +48,8 @@ jobs:
           docker exec -d box bash -c 'setsid bash /worker.sh > /tmp/broken.txt 2>&1'
           for _ in $(seq 600); do if docker exec box pgrep -x dpkg > /dev/null; then break; fi; sleep 0.1; done
           sleep 1
-          docker exec box bash -c 'pkill -9 -f /worker.sh; pkill -9 apt-get; pkill -9 dpkg; sleep 1; cat /tmp/broken.txt; dpkg --audit | head -20; dpkg -l | grep -vc "^ii"' || true
+          docker exec box bash -c 'pkill -9 -f "[/]worker.sh"; pkill -9 apt-get; pkill -9 dpkg; sleep 1; cat /tmp/broken.txt; echo "What is left half done:"; dpkg --audit | head -20; ls /var/lib/dpkg/updates | head -3'
+          if docker exec box pgrep -x "apt-get|dpkg"; then exit 1; fi
           if docker exec box grep -q "==> Done" /tmp/broken.txt; then echo "::error::It wasn't broken off"; exit 1; fi
           test "$(bash login.sh "$PASSWORD")" = root
       - name: The second one finishes it, with a private key pasted by mistake and then the right one
@@ -115,9 +116,11 @@ jobs:
           docker exec box touch /etc/stormcentral/app.env
           if docker exec box bash /worker.sh > refused.txt 2>&1; then exit 1; fi
           grep -q "Nothing was changed" refused.txt
-      - name: SSH on another port stays reachable
+      - name: SSH on another port stays reachable, and it waits while Ubuntu installs something
         run: |
-          docker exec box bash -c 'rm /etc/stormcentral/app.env; echo "Port 2222" > /etc/ssh/sshd_config.d/10-port.conf; bash /worker.sh > /tmp/port.txt 2>&1; tail -4 /tmp/port.txt; ufw status | grep -E "^2222/tcp +ALLOW"'
+          docker exec -d box python3 -c 'import fcntl, time; f = open("/var/lib/dpkg/lock-frontend", "w"); fcntl.lockf(f, fcntl.LOCK_EX); time.sleep(25)'
+          sleep 1
+          docker exec box bash -c 'rm /etc/stormcentral/app.env; echo "Port 2222" > /etc/ssh/sshd_config.d/10-port.conf; bash /worker.sh > /tmp/port.txt 2>&1; cat /tmp/port.txt; grep -q "waiting for it" /tmp/port.txt; if grep -q "from before could" /tmp/port.txt; then exit 1; fi; ufw status | grep -E "^2222/tcp +ALLOW"'
   machine:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -144,8 +147,13 @@ jobs:
           sudo swapoff -a && sudo swapon -a && swapon --show | grep -q /swapfile
           test "$(date +%Z)" = UTC
       - name: Ubuntu installs its security updates and nothing else
+        # The first round starts at once, by itself: that one is waited for.
         run: |
-          sudo unattended-upgrade --dry-run -v 2>&1 | tee updates.txt | grep 'Allowed origins'
+          for _ in $(seq 60); do if ! systemctl is-active -q apt-daily.service apt-daily-upgrade.service && ! pgrep -f unattended-upgrade$ > /dev/null; then break; fi; sleep 5; done
+          sudo unattended-upgrade --dry-run -v > updates.txt 2>&1 || true
+          head -5 updates.txt | cut -c1-300
           grep 'Allowed origins' updates.txt | grep -q 'a=noble-security'
           if grep 'Allowed origins' updates.txt | grep -E 'noble-updates'; then echo "::error::More than security updates"; exit 1; fi
-          grep -n "reboot_if_requested_and_needed()" /usr/bin/unattended-upgrade
+          # A restart that is due comes also on a day without updates.
+          grep -n "reboot_if_requested_and_needed" -B12 /usr/bin/unattended-upgrade
+          grep -h "Reboot\|reboot" /var/log/unattended-upgrades/*.log || true

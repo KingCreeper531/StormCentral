@@ -34,6 +34,7 @@ apt-get() { command apt-get -o DPkg::Lock::Timeout=600 "$@" 9>&-; }
 
 stopped() {
   local code=$?
+  rm -f "${LOG:-}"
   if [ "$code" = 0 ] || [ -z "$STEP" ]; then return; fi
   printf '\n\033[1;31mIt stopped before it was through, at: %s\033[0m\nRun the same command again to finish it.\n' "$STEP" >&2
 }
@@ -74,18 +75,20 @@ if command -v cloud-init >/dev/null; then timeout 300 cloud-init status --wait >
 # Ubuntu's own updates may be at it, and hold what a try needs: tried again for ten minutes. What a run that was broken
 # off left half installed is finished first.
 LOG=$(mktemp)
+dpkg_configure() { command dpkg --force-confdef --force-confold --configure -a 9>&-; }
 again() {
   local n
   for n in $(seq 40); do
     if "$@" >"$LOG" 2>&1; then return 0; fi
-    if ! grep -qiE 'could not get lock|is locked by another|unable to (acquire|lock)' "$LOG"; then break; fi
+    # (A run broken off in the middle of this very one: dpkg wants to finish that first.)
+    if grep -q 'dpkg was interrupted' "$LOG"; then dpkg_configure >/dev/null 2>&1 || true; continue; fi
+    if ! grep -qiE "could not get lock|locked by another|unable to (acquire|lock)" "$LOG"; then break; fi
     [ "$n" != 1 ] || echo "Ubuntu is installing something itself; waiting for it."
     sleep 15
   done
   tail -n 5 "$LOG" >&2
   return 1
 }
-dpkg_configure() { command dpkg --force-confdef --force-confold --configure -a 9>&-; }
 again dpkg_configure || warn "Something from before couldn't be finished; going on."
 again apt-get update -q || warn "Not every source of packages could be read. Going on with what is known from before."
 again apt-get install -y -q --fix-broken || true
