@@ -5,10 +5,13 @@
 #include "files.h"
 #include "moving.h"
 #include "pages.h"
-#include <WebView2.h>
 #include <functional>
 #include <memory>
 #include <wrl/client.h>
+
+// WebView2's needs what that one says.
+#include <objbase.h>
+#include <WebView2.h>
 
 namespace storm {
 using Microsoft::WRL::ComPtr;

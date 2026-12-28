@@ -7,6 +7,7 @@
 #include "test.h"
 #include "win.h"
 #include "words.h"
+#include <objbase.h>
 #include <winrt/Windows.Data.Xml.Dom.h>
 
 using namespace storm;
