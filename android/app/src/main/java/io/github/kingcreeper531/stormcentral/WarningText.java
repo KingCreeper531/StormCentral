@@ -3,14 +3,17 @@ package io.github.kingcreeper531.stormcentral;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.regex.Pattern;
 
 /**
- * What a warning's notification says: what makes it dangerous, how long it lasts, and the NWS's own headline. As the
+ * What a warning's notification says: what to do where minutes count, how long it lasts, what makes it dangerous, and
+ * what's coming in the weather service's own words. As the
  * page words it (warningNotification in src/lib/alerting/engine.ts). Nothing of Android in here, so it's tested
  * without a phone.
  */
@@ -22,81 +25,124 @@ final class WarningText {
 
     /** {@code all}: everything listed for the place, to say it when it's under a tornado and a flash flood warning at once. */
     static String body(JSONObject props, List<JSONObject> all, long now, PlaceClock clock, boolean es, boolean h24) {
-        return body(props, all, now, clock, es, h24, false);
-    }
-
-    /** {@code clock}: the place's; Canada's times are written by it already. {@code example}: for a place nobody chose, so what to do is for whoever is there, and they're asked (src/lib/alerting/named-place.ts). */
-    static String body(JSONObject props, List<JSONObject> all, long now, PlaceClock clock, boolean es, boolean h24, boolean example) {
-        if (CanadaText.is(props)) return CanadaText.body(props, now, es, h24);
-        // A river's flood says which one, how bad it gets and when it's highest (floodLead in src/lib/rivers.ts).
-        String river = Rivers.lead(props, now, es);
-        StringBuilder body = new StringBuilder((Rivers.says(props) ? river : says(props, es) + " " + river).trim());
-        if (body.length() > 0) body.append(' ');
-        long ends = WarningRules.endOf(props);
-        if (ends != IsoTime.NONE) {
-            // Sent ahead of time (lib/alert-when.ts): "From Wed 6:00 AM until 6:00 PM."
-            String onset = WarningRules.str(props, "onset");
-            long start = IsoTime.parse(onset);
-            boolean ahead = start != IsoTime.NONE && start > now;
-            if (ahead) body.append(es ? "Desde " : "From ").append(until(start, now, clock, es, h24));
-            // A flood without an end: its message can expire before the water rises.
-            String end = end(ends, now, ahead ? start : now, clock, es, h24);
-            boolean open = WarningRules.openEnded(props);
-            if (!ahead && open) body.append(es ? "Hasta nuevo aviso" : "Until further notice");
-            else if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
-            else if (ends > start && !open) body.append(es ? " hasta " : " until ").append(end);
-            // Spanish clock times already end in a period.
-            body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
-        }
-        String also = also(props, all, now, es);
-        // To a reader of Spanish what to do, as the headline is English; or that headline with a word before it.
-        String own = !es ? "" : also.isEmpty() ? OwnAdvice.line(event(props), WarningRules.dangerousSituation(props) || WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE"), WarningRules.floodEmergency(props)) : " ";
-        if (example && also.isEmpty() && on(props, now)) {
-            String danger = WarningRules.danger(props);
-            if (es && (danger.equals("tornado") || danger.equals("flood"))) own = " ";
-            if (danger.equals("tornado")) body.append(es ? "Si estás ahí: refúgiate ahora. " : "If you're there: take cover now. ");
-            else if (danger.equals("flood")) body.append(es ? "Si estás ahí: ve a un terreno más alto ahora. " : "If you're there: move to higher ground now. ");
-        }
-        body.append(also);
-        String headline = WarningRules.str(props, "headline");
-        if (es && !headline.isEmpty()) headline = "En inglés: " + headline;
-        String detail = river.isEmpty() ? own.isEmpty() ? headline : own : es ? "Nunca cruces una calle o carretera inundada, ni en auto ni a pie." : "Never drive or walk through water on a road.";
-        detail = (detail.isEmpty() ? WarningRules.str(props, "areaDesc") : detail).replaceAll("\\s+", " ").trim();
-        if (detail.isEmpty() && body.length() > 0) body.setLength(body.length() - 1);
-        if (own.isEmpty() && detail.length() > 160) detail = detail.substring(0, 157) + "…";
-        body.append(detail);
-        // The NWS's headlines end without a period.
-        if (example && detail.matches(".*\\w")) body.append('.');
-        if (example) body.append(es ? " ¿Es este tu lugar? Di dónde estás." : " Is this your place? Say where you are.");
-        return body.toString().trim();
+        return body(props, all, now, clock, es, h24, false, "");
     }
 
     /**
-     * For a tornado warning and a flash flood warning that are both on: what the other one is, and what goes for both,
-     * with a space after it. "" for any other (alsoOn in src/lib/alerting/engine.ts).
+     * {@code clock}: the place's; Canada's times are written by it already. {@code example}: for a place nobody chose, so
+     * what to do is for whoever is there, and they're asked (src/lib/alerting/named-place.ts). {@code place}: its name,
+     * to find it in the bulletin.
      */
-    private static String also(JSONObject props, List<JSONObject> all, long now, boolean es) {
+    static String body(JSONObject props, List<JSONObject> all, long now, PlaceClock clock, boolean es, boolean h24, boolean example, String place) {
+        if (CanadaText.is(props)) return CanadaText.body(props, now, es, h24);
+        // A river's flood says which one, how bad it gets and when it's highest (floodLead in src/lib/rivers.ts).
+        String river = Rivers.lead(props, now, es);
+        String lead = (Rivers.says(props) ? river : says(props, es) + " " + river).trim();
+        String[] also = also(props, all, now, es);
         String danger = WarningRules.danger(props);
-        if (danger.isEmpty() || !on(props, now)) return "";
-        boolean other = false;
-        boolean emergency = false;
-        boolean tornado = danger.equals("tornado");
-        boolean surge = false;
+        // On a locked phone some forty letters are read, so what to do comes first, and where, if water is there too:
+        // never up a hill and into a tornado, nor into a basement that floods. Then when.
+        String act = example || !on(props, now) ? "" : also == null ? whatToDo(props, es) : away(props) ? also[1] : whatToDo(props, es) + " " + also[1];
+        List<String> parts = new ArrayList<>();
+        if (act.isEmpty()) parts.add(lead);
+        else {
+            parts.add(act);
+            if (danger.equals("tornado")) parts.add(Said.near(props, place, now, clock, es, h24));
+        }
+        parts.add(when(props, now, clock, es, h24));
+        if (!act.isEmpty()) parts.add(lead);
+        // To a reader of Spanish what to do, as the bulletin's words are English; or those with a word before them.
+        String own = !es ? "" : also != null || !act.isEmpty() ? " " : OwnAdvice.line(event(props), WarningRules.dangerousSituation(props) || WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE"), WarningRules.floodEmergency(props));
+        if (example && also == null && on(props, now)) {
+            if (es && !danger.isEmpty()) own = " ";
+            if (danger.equals("tornado")) parts.add(es ? "Si estás ahí: refúgiate ahora." : "If you're there: take cover now.");
+            else if (danger.equals("flood")) parts.add(es ? "Si estás ahí: ve a un terreno más alto ahora." : "If you're there: move to higher ground now.");
+        }
+        if (also != null) parts.add(act.isEmpty() ? also[0] + " " + also[1] : also[0]);
+        String detail;
+        if (!river.isEmpty()) detail = es ? "Nunca cruces una calle o carretera inundada, ni en auto ni a pie." : "Never drive or walk through water on a road.";
+        else if (!Said.surge(props, es).isEmpty()) detail = (own + " " + Said.surge(props, es)).trim();
+        else if (!own.isEmpty()) detail = own.trim();
+        else {
+            detail = Said.detail(props);
+            if (es && !detail.isEmpty() && !detail.equals(Said.areas(props))) detail = "En inglés: " + detail;
+            detail = Said.cutTo(detail, DETAIL);
+        }
+        // The NWS's headlines end without a period.
+        parts.add(example && detail.matches(".*\\w") ? detail + "." : detail);
+        if (example) parts.add(es ? "¿Es este tu lugar? Di dónde estás." : "Is this your place? Say where you are.");
+        StringBuilder body = new StringBuilder();
+        for (String part : parts) if (!part.isEmpty()) body.append(body.length() > 0 ? " " : "").append(part);
+        return body.toString();
+    }
+
+    /** The longest that the weather service's own words get. */
+    private static final int DETAIL = 140;
+
+    /** "Until 4:45 PM.", "From Wed 6:00 AM until 6:00 PM.", "Until further notice.", or "". */
+    private static String when(JSONObject props, long now, PlaceClock clock, boolean es, boolean h24) {
+        long ends = WarningRules.endOf(props);
+        if (ends == IsoTime.NONE) return "";
+        StringBuilder when = new StringBuilder();
+        // Sent ahead of time (lib/alert-when.ts): "From Wed 6:00 AM until 6:00 PM."
+        long start = IsoTime.parse(WarningRules.str(props, "onset"));
+        boolean ahead = start != IsoTime.NONE && start > now;
+        if (ahead) when.append(es ? "Desde " : "From ").append(until(start, now, clock, es, h24));
+        // A flood without an end: its message can expire before the water rises.
+        String end = end(ends, now, ahead ? start : now, clock, es, h24);
+        boolean open = WarningRules.openEnded(props);
+        if (!ahead && open) when.append(es ? "Hasta nuevo aviso" : "Until further notice");
+        else if (!ahead) when.append(es ? "Hasta " : "Until ").append(end);
+        else if (ends > start && !open) when.append(es ? " hasta " : " until ").append(end);
+        // Spanish clock times already end in a period.
+        return when.charAt(when.length() - 1) == '.' ? when.toString() : when.append('.').toString();
+    }
+
+    /** It sends people out: up a hill, away from the coast (AWAY in src/lib/alerting/engine.ts). */
+    private static boolean away(JSONObject props) {
+        return WarningRules.danger(props).equals("flood") || WarningRules.surge(props) || WarningRules.hurricane(props);
+    }
+
+    private static final Pattern STAY_OFF = Pattern.compile("(?i)(snow ?squall|dust storm) warning");
+
+    /** What to do, for the warnings where minutes count, or where people may have to leave; "" for the others (whatToDo in src/lib/alerting/engine.ts). */
+    private static String whatToDo(JSONObject props, boolean es) {
+        String event = WarningRules.str(props, "event"), danger = WarningRules.danger(props);
+        // Whoever sits in a car that's stuck is right to stay inside too.
+        if (event.equals("Blizzard Warning")) return es ? "Quédate adentro. No conduzcas." : "Stay inside. Don't drive.";
+        boolean worst = event.equals("Severe Thunderstorm Warning") && (WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE") || WarningRules.dangerousSituation(props));
+        if (danger.equals("tornado") || WarningRules.extremeWind(props) || worst) return es ? "Refúgiate ahora." : "Take cover now.";
+        if (danger.equals("flood")) return !WarningRules.floodEmergency(props) && !WarningRules.dangerousSituation(props) && !WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE") ? "" : es ? "Ve a un terreno más alto ahora." : "Move to higher ground now.";
+        if (STAY_OFF.matcher(event).find()) return es ? "No salgas a conducir ahora." : "Stay off the roads now.";
+        if (WarningRules.surge(props) || WarningRules.hurricane(props)) return es ? "Evacúa ahora si te lo indican." : "Leave now if you are told to.";
+        if (event.equals("Tsunami Warning")) return es ? "Aléjate de la costa ahora." : "Get away from the shore now.";
+        return "";
+    }
+
+    /**
+     * For a warning to take cover (a tornado, a hurricane's core) and one that sends people away (a flash flood, a storm
+     * surge, a hurricane) that are both on: what the other one is, and what goes for both. Null for any other (alsoOn in src/lib/alerting/engine.ts).
+     */
+    private static String[] also(JSONObject props, List<JSONObject> all, long now, boolean es) {
+        String danger = WarningRules.danger(props);
+        boolean cover = danger.equals("tornado") || WarningRules.extremeWind(props);
+        if (!on(props, now) || (!cover && !away(props))) return null;
+        boolean first = false, emergency = false, second = false;
         for (JSONObject o : all) {
-            surge |= tornado && on(o, now) && WarningRules.surge(o);
-            if (!on(o, now) || !WarningRules.danger(o).equals(tornado ? "flood" : "tornado")) continue;
-            other = true;
-            emergency |= tornado ? WarningRules.floodEmergency(o) : WarningRules.tornadoEmergency(o);
+            if (!on(o, now)) continue;
+            // The flash flood warning is named before the sea's, a tornado before a hurricane's core.
+            second |= cover ? WarningRules.surge(o) : WarningRules.extremeWind(o);
+            if (!WarningRules.danger(o).equals(cover ? "flood" : "tornado")) continue;
+            first = true;
+            emergency |= cover ? WarningRules.floodEmergency(o) : WarningRules.tornadoEmergency(o);
         }
-        if (!other && !surge) return "";
-        // The flash flood warning is named first where there are both.
-        surge &= !other;
-        if (es) {
-            String name = (emergency ? "Emergencia de " : "Aviso de ") + (surge ? "marejada ciclónica" : tornado ? "inundaciones repentinas" : "tornado");
-            return "También vigente: " + name + ". " + (tornado ? "Piso más bajo que siga seco, lejos de ventanas. " : "Refúgiate en el piso más bajo que siga seco. ");
-        }
-        String name = (surge ? "Storm Surge " : tornado ? "Flash Flood " : "Tornado ") + (emergency ? "Emergency" : "Warning");
-        return name + " also in effect. " + (tornado ? "Lowest floor that stays dry, away from windows. " : "Shelter on the lowest floor that stays dry. ");
+        if (!first && !second) return null;
+        String where = es ? (cover ? "Piso más bajo que siga seco, lejos de ventanas." : "Refúgiate en el piso más bajo que siga seco.") : cover ? "Lowest floor that stays dry, away from windows." : "Shelter on the lowest floor that stays dry.";
+        String name;
+        if (!first) name = es ? (cover ? "Aviso de marejada ciclónica" : "Aviso de vientos extremos") : cover ? "Storm Surge Warning" : "Extreme Wind Warning";
+        else if (es) name = (emergency ? "Emergencia de " : "Aviso de ") + (cover ? "inundaciones repentinas" : "tornado");
+        else name = (cover ? "Flash Flood " : "Tornado ") + (emergency ? "Emergency" : "Warning");
+        return new String[] {es ? "También vigente: " + name + "." : name + " also in effect.", where};
     }
 
     /** In effect, and not only from later on. */
@@ -120,7 +166,7 @@ final class WarningText {
         StringBuilder tags = new StringBuilder();
         if (WarningRules.floodEmergency(props)) {
             if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundaciones repentinas" : "Flash flood emergency");
-        } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, "Considerable");
+        } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, es ? "Inundaciones repentinas considerables" : "Considerable flash flooding");
         if (WarningRules.is(props, "tornadoDetection", "OBSERVED")) tag(tags, es ? "Tornado observado" : "Tornado observed");
         else if (WarningRules.tornadoPossible(props)) tag(tags, es ? "Posible tornado" : "Tornado possible");
         if (WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE")) tag(tags, es ? "Destructivo" : "Destructive");

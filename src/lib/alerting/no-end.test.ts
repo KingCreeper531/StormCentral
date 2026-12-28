@@ -47,8 +47,8 @@ describe.each(WAYS)("a hurricane warning, when %s", (_, more) => {
     expect([alertRow(a, say("en")).until, alertRow(a, say("es")).until]).toEqual(["until further notice", "hasta nuevo aviso"]);
     expect(endsLine(a, say("en"))).toBe("In effect until further notice.");
     const note = (lang: "en" | "es") => warningNotification({ a, event: "x", level: 0 }, [a], PLACE, "27.5,-81.44", NOW, { ...CFG, lang }).body;
-    expect(note("en")).toMatch(/^Until further notice\. Hurricane Warning i/i);
-    expect(note("es")).toMatch(/^Hasta nuevo aviso\. /);
+    expect(note("en")).toMatch(/^Leave now if you are told to\. Until further notice\.(?: \S.*)?$/);
+    expect(note("es")).toMatch(/^Evacúa ahora si te lo indican\. Hasta nuevo aviso\.$/);
   });
 });
 
