@@ -25,3 +25,6 @@ The estimate from the air was off by 5.7 on average (research/water-temperature,
 - **How many places have one:** of 2,481 airports in the 48 states 46 in 100 have a gauge that works within 40 km, 66 within 65 km. For the
   rest the estimate stays.
 - A gauge that breaks after this isn't noticed unless its values can't be water's.
+
+**Since December 28, 2026:** 27 more are left out, 1,766 stay. The river service puts them more than 10 km from the place their values come
+with, two of them by 170 and 334 km, and nobody can say whose water it is. Compared were 1,306; the river service doesn't have the others.
