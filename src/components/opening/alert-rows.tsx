@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronRight, Siren } from "lucide-react";
 import { useId, useState } from "react";
 import { alertMeaning } from "@/lib/alert-meaning";
+import type { WeatherAlert } from "@/lib/api/types";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, moreWords, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
@@ -94,6 +95,7 @@ export function OtherAlerts({
   say,
   show = 2,
   inline = false,
+  there,
   onPress,
   pressLabel,
 }: {
@@ -101,6 +103,8 @@ export function OtherAlerts({
   say: Speaking;
   show?: number;
   inline?: boolean;
+  /** The alert that isn't hidden behind "2 more", since what it's about is there now (`iceThere` in components/daily/ice-there): one line more. */
+  there?: WeatherAlert | null;
   /** For the first row, when no warning leads (see AlertRow). */
   onPress?: () => void;
   pressLabel?: string;
@@ -112,7 +116,8 @@ export function OtherAlerts({
   if (!rows.length) return null;
   const inRow = inline && !!o.warning;
   const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : show;
-  const rest = rows.slice(shown);
+  const own = (r: Row) => !inline && r.alert === there;
+  const rest = rows.slice(shown).filter((r) => !own(r));
   // Under a red warning every line counts, in the low bar there's only one, and one to act on says enough by its color.
   const meaning = (r: Row) => (inline || slabLevel(r.alert) || o.warning?.level === "red" ? null : alertMeaning(r.alert, say.now, t));
   // An example for most, but somebody may live there: a warning to act on leads to the steps in one press, in their language.
@@ -143,6 +148,7 @@ export function OtherAlerts({
   return (
     <div className="[--focus-offset:-3px]">
       {rows.slice(0, shown).map(line)}
+      {rows.slice(shown).filter(own).map((r) => <AlertRow key={r.alert.id} row={r} inline />)}
       {rest.length > 0 && (
         <>
           {!plus && (
