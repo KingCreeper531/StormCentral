@@ -1,0 +1,42 @@
+faults over 60 degrees left out: 0
+cases 119767 places 104
+mean score    {'region': 20.825, 'one': 21.158, 'old': 21.113} | mean width {'region': 13.03, 'one': 13.18, 'old': 13.66}
+by region minus one: -0.333 (-0.454 to -0.211)
+by region minus old: -0.288 (-0.423 to -0.147)
+what         hi                                 lo                             
+region    coast  east mountains plains  west coast  east mountains plains  west
+in_region  80.8  80.8      79.1   79.9  79.1  80.2  77.9      78.0   74.8  79.4
+in_one     88.1  81.8      75.7   71.7  82.3  85.9  77.7      76.2   70.3  86.7
+in_old     89.4  83.6      77.2   73.8  83.5  86.6  78.5      77.1   71.2  87.0
+what         hi                  lo              
+season     fall spring summer  fall spring summer
+in_region  79.5   76.1   81.3  78.0   79.2   77.5
+in_one     79.8   75.9   80.1  79.1   79.6   77.5
+in_old     81.3   76.3   82.0  79.1   80.6   79.0
+cases by day ahead {('hi', 8): 15906, ('hi', 9): 20793, ('hi', 10): 20689, ('lo', 8): 20793, ('lo', 9): 20793, ('lo', 10): 20689} | days 2026-05-14 to 2026-11-30
+
+1. IT FITS: 75 to 85 of 100 inside, 5 regions, summer and fall, high and low; 1 of 14 may miss.
+   hi coast: 80.8 of 14340
+   hi east: 80.8 of 12144
+   hi mountains: 79.1 of 13242
+   hi plains: 79.9 of 13248
+   hi west: 79.1 of 4414
+   lo coast: 80.2 of 15559
+   lo east: 77.9 of 13178
+   lo mountains: 78.0 of 14373
+   lo plains: 74.8 of 14376
+   lo west: 79.4 of 4789
+   hi fall: 79.5 of 28068
+   hi summer: 81.3 of 25680
+   lo fall: 78.0 of 28068
+   lo summer: 77.5 of 28695
+   (shown only) hi spring: 76.1 of 3640
+   (shown only) lo spring: 79.2 of 5512
+   missed: {'lo plains': (74.8, 'too narrow')} -> HOLDS
+2. IT IS BETTER than both one widths; whole 95% range below 0.
+   minus one: -0.333 (-0.454 to -0.211) -> HOLDS
+   minus old: -0.288 (-0.423 to -0.147) -> HOLDS
+3. ON TODAY'S VERSION (runs from July 29 on), 72360 cases: ahead of both in the middle value.
+   minus one: -0.303 (-0.441 to -0.156) -> HOLDS
+   minus old: -0.321 (-0.478 to -0.154) -> HOLDS
+ANSWER: ranges by region
