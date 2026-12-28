@@ -30,3 +30,9 @@ forecast's, or the airport's own, brought to the place's height (0.65 °C for 10
 - **The big number**, only proposed: how far the forecast's and the airport's temperature are from the place's own, by distance, and where they are 2 °C or
   more apart, which is nearer.
 - **Range**: 1,000 draws of whole days, 95 of 100.
+
+# Added after 800 hours
+
+- The first 800 hours had only 16 to 28 days with the cases asked for. Shares were clear, the ranges wide: snow in 70 (44-90) and 66 (40-88) of 100 where the forecast
+  had more than 2 °C and the airport up to 1. So **every** hour of the two winters that fits is taken now (4,353), which leaves nothing more to choose. The rule stays.
+- An earlier run had read half the places wrong (every second row of the Blend's grid runs backwards) and is void.

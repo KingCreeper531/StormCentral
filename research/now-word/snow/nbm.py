@@ -8,7 +8,7 @@ hours = {2023: set(), 2024: set()}
 for l in count.looks():
     if l[6] == "snow" and l[8] > -2: hours[l[0]].add(l[13])
 r = random.Random(28); H = []
-for w in hours: q = sorted(hours[w]); print(w, len(q), "hours to draw from"); H += r.sample(q, min(400, len(q)))
+for w in hours: q = sorted(hours[w]); print(w, len(q), "hours to draw from"); r.sample(q, min(400, len(q))); H += q  # the first 400 were by lot
 done = json.load(open("nbm.json")) if os.path.exists("nbm.json") else {}
 base = "https://noaa-nbm-grib2-pds.s3.amazonaws.com/"
 def ask(url, part=None):
@@ -32,7 +32,11 @@ near = {}
 def values(blob):
     g = E.codes_new_from_message(blob)
     if not near:
-        for s, (la, lo) in at.items(): near[s] = E.codes_grib_find_nearest(g, la, lo)[0].index
+        # Every second row of the grid runs from east to west, which the search for the nearest point doesn't know.
+        wide = E.codes_get(g, "Nx"); back = E.codes_get(g, "alternativeRowScanning")
+        for s, (la, lo) in at.items():
+            row, col = divmod(E.codes_grib_find_nearest(g, la, lo)[0].index, wide)
+            near[s] = row * wide + (wide - 1 - col if back and row % 2 else col)
     v = E.codes_get_values(g); E.codes_release(g)
     return {s: float(v[i]) for s, i in near.items()}
 todo = [h for h in H if str(h) not in done]; bad = 0
