@@ -9,7 +9,7 @@ import { withoutCodes } from "@/lib/alert-text";
 import { whatOf } from "@/lib/alert-what";
 import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
-import { inEnglish } from "@/lib/warning-advice";
+import { inEnglish, langOf } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
 import { getJson } from "@/lib/api/http";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -202,8 +202,8 @@ export function AlertDetail({
   // The archive's bulletins come with their lines for machines; the link under the text leads to the original.
   const { french, english } = useCanadasFrench(a);
   const text = french?.text ?? a.description;
-  /** So that a screen reader says it as French. */
-  const lang = french ? "fr" : undefined;
+  /** So that a screen reader says it as French, or in Spanish as English. */
+  const lang = french ? "fr" : langOf(a, t);
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
   const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
@@ -340,7 +340,7 @@ export function AlertDetail({
         )}
         {/* Once, before the first words that are; again where some of ours stand between. */}
         {!french && !(what && !between) && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
-        {a.headline && a.source !== "spotter" && !(whole && ONLY_UNTIL.test(a.headline)) && <p className="text-sm font-medium text-ink">{a.headline}</p>}
+        {a.headline && a.source !== "spotter" && !(whole && ONLY_UNTIL.test(a.headline)) && <p lang={langOf(a, t)} className="text-sm font-medium text-ink">{a.headline}</p>}
         {french && (
           <p lang="fr" className="text-sm font-medium text-ink">
             {french.name}
@@ -369,7 +369,7 @@ export function AlertDetail({
             <div className="mt-3">
               <p className="label">{t("Safety instructions")}</p>
               {inEnglish(a, t) && <p className="mt-1 text-xs text-ink-2">{t("In English:")}</p>}
-              <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{flowing(a.instruction)}</p>
+              <p lang={langOf(a, t)} className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{flowing(a.instruction)}</p>
             </div>
           )}
         </div>
@@ -396,7 +396,7 @@ export function AlertDetail({
       {/* After what the warning says and what to do: an estimate never pushes that down. */}
       {(eta != null || soon) && (
         <div className="mt-3 border-t border-line pt-3">
-          <h4 className="label">{loc.name}</h4>
+          <h3 className="label">{loc.name}</h3>
           <p className="mt-0.5 text-sm font-medium text-ink">{anyMinute(eta != null ? clock(now + eta * 60_000) : null, t, eta == null || isSoon(coverageOf(a, loc, own) !== "outside", eta))}</p>
           {eta != null && <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>}
         </div>

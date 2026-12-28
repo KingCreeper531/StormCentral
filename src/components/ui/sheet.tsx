@@ -118,7 +118,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
   const cycle = () => onDetentChange(detent === "full" ? "peek" : ORDER[ORDER.indexOf(detent) + 1]!);
 
   return (
-    <div ref={ref} className="fixed right-0 left-[var(--rail-w)] z-30" style={{ ...style, height: full, bottom }}>
+    <div ref={ref} className="fixed right-0 left-[var(--rail-w)] z-30" style={{ ...style, height: `calc(${full}px - max(0px, var(--over-h, 0px) - 12px))`, bottom }}>
       {/* The handle is 28 px high under a finger; the unseen strip above its middle makes that 44. */}
       <div aria-hidden className="absolute bottom-full left-1/2 hidden w-40 -translate-x-1/2 touch-none select-none pointer-coarse:block" style={{ height: handleReach }} onPointerDown={grab} onClick={cycle} />
       {accessory && (
@@ -137,6 +137,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
             type="button"
             onClick={cycle}
             className="flex h-5 w-full items-center justify-center pointer-coarse:h-7"
+            aria-expanded={detent !== "peek"}
             aria-label={detent === "full" ? t("Collapse panel") : t("Expand panel")}
           >
             <span className="h-1 w-9 rounded-full bg-line-strong" />
@@ -146,7 +147,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
         <div
           data-sheet-body
           className={cn("min-h-0 overflow-y-auto overscroll-contain border-t border-line", detent === "peek" && "invisible")}
-          style={{ height: Math.max(0, heights[detent] - headerSize.height) }}
+          style={{ height: `calc(${Math.max(0, heights[detent] - headerSize.height)}px - max(0px, var(--over-h, 0px) - 12px))` }}
         >
           {children}
         </div>

@@ -44,6 +44,8 @@ const savedSettings = () => browserStorage()?.getItem(APP_STORE_KEY) ?? null;
 
 // A page in another language than English needs its words: they come in while React goes over the server's markup.
 if (typeof window !== "undefined") void loadWords(savedLang(savedSettings()));
+// Whoever goes by the phone's position has its warnings follow at once: that code comes along with the page's own.
+if (typeof window !== "undefined" && savedSettings()?.includes('"source":"gps"')) void import("@/lib/follow-phone").catch(() => {});
 
 /**
  * Restores the saved settings and alerts; other stores do that as they arrive (store/late-store). The first

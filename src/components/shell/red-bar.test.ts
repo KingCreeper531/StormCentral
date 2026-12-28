@@ -130,9 +130,10 @@ describe("the red warning's bar", () => {
     place.example = false;
   });
 
-  it("is for what the opening counts as red, while it lasts", () => {
+  it("is for every warning to act on, while it lasts", () => {
     expect(bar(alert("Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] }))).toContain("data-red-bar");
-    for (const other of [alert("Severe Thunderstorm Warning"), alert("Tornado Watch"), alert("Tornado Warning", { expires: at(-1), ends: at(-1) })]) expect(bar(other), other.event).not.toContain("data-red-bar");
+    expect(bar(alert("Severe Thunderstorm Warning"))).toMatch(/on-urgent.*Move indoors now/);
+    for (const other of [alert("Tornado Watch"), alert("Tornado Warning", { expires: at(-1), ends: at(-1) })]) expect(bar(other), other.event).not.toContain("data-red-bar");
     expect(bar()).not.toContain("data-red-bar");
   });
 });

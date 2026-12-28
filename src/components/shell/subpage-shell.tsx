@@ -36,7 +36,10 @@ export function SubpageShell({ children, width = "max-w-2xl" }: { children: Reac
       />
       <Rail />
       <TopBar />
-      <RedWarning />
+      {/* The way past the menu (app/layout) stops before a red warning, not after it. */}
+      <div id="main" tabIndex={-1}>
+        <RedWarning />
+      </div>
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
       <main data-makes-room className={cn("relative mx-auto w-full", GUTTER, PAGE_PAD, width)}>{children}</main>

@@ -66,6 +66,7 @@ const NOWHERE_AT_FIRST = [
   /lib\/draw\/simplify/,
   /lib\/feeds\/report-words-more/,
   /lib\/first-visit-room/,
+  /lib\/follow-phone/,
   /lib\/flood-zones\/mask-pack/,
   /lib\/i18n\/es\//,
   /lib\/model-fields\/sample/,

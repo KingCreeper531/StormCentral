@@ -6,7 +6,7 @@
  */
 import { deviceByName } from "./clock";
 import type { WeatherAlert } from "./api/types";
-import { dangerLevel, endOf, isOver, namesOf, newsFor, openEnded, remember, type Told } from "./alerting/told";
+import { dangerLevel, endOf, newsFor, openEnded, remember, type Told } from "./alerting/told";
 import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
@@ -184,7 +184,7 @@ export interface Said extends Told {
 }
 
 /** How serious a warning reads: red above orange, whatever it's called, then its danger. */
-const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dangerLevel(a);
+export const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dangerLevel(a);
 
 /**
  * The sentences for the warnings to act on now that haven't been said yet,
@@ -192,7 +192,7 @@ const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dang
  * (alerting/told.ts), wherever the place is: an update is only said again
  * when it became something worse (a tornado emergency, a tornado seen).
  * Notes them in `said`. While the place's zone isn't known it leaves the end out: in the device's it would be another
- * hour than the page's a moment later. `announceLonger` says it once the zone is here.
+ * hour than the page's a moment later. `announceLonger` (lib/calm-words) says it once the zone is here.
  */
 export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
   const news = newsFor(said, alerts.filter(slabLevel), "", say.now, seriousness);
@@ -215,35 +215,11 @@ export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: 
 }
 
 /** Its end hasn't been said. */
-const UNSAID = 0;
+export const UNSAID = 0;
 /** Until further notice is the latest there is: the next message about it says nothing new. */
-const untilOf = (a: WeatherAlert, now: number) => (openEnded(a) ? Infinity : endOf(a, now));
+export const untilOf = (a: WeatherAlert, now: number) => (openEnded(a) ? Infinity : endOf(a, now));
 
-const noteUntil = (said: Said, names: readonly string[], until: number) => {
+export const noteUntil = (said: Said, names: readonly string[], until: number) => {
   said.until ??= {};
   for (const name of names) said.until[name] = until;
 };
-
-/**
- * That a warning which was said already lasts longer now: once for each later end, or null; and the end `announceNew`
- * left out. It's no new warning and nothing worse, so it's for the quiet voice. Call it after `announceNew`, which says the end itself.
- */
-export function announceLonger(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
-  const out: string[] = [];
-  if (deviceByName(say.timeZone)) return null;
-  for (const a of alerts) {
-    // One without an end that can be read (`readable` leaves it empty) has nothing to be later than.
-    if (!slabLevel(a) || isOver(a, say.now) || !(a.ends || a.expires)) continue;
-    const names = namesOf(a, said, "");
-    const told = names.map((name) => said.until?.[name]).filter((at) => at != null);
-    if (!told.length) continue;
-    const [was, until] = [Math.max(...told), untilOf(a, say.now)];
-    // Its next update may name only this message.
-    noteUntil(said, names, Math.max(was, until));
-    // (Until further notice, and still: no number.)
-    if (!(until - was >= 60_000)) continue;
-    const w = describeWarning(a, place, say, { applies: true });
-    if (w.until) out.push(was === UNSAID ? `${w.name} ${w.until}.` : say.t("{warning} now {until}.", { warning: w.name, until: w.until }));
-  }
-  return out.length ? oneStop(out.join(" ")) : null;
-}

@@ -43,6 +43,8 @@ export const metadata: Metadata = {
   manifest: IS_STATIC_BUNDLE ? undefined : "/manifest.webmanifest",
 };
 
+const SKIP_SCRIPT = `document.addEventListener("click",function(e){var m=document.getElementById("main");if(m&&e.target.closest&&e.target.closest(".skip-link")){e.preventDefault();m.focus()}})`;
+
 export const viewport: Viewport = {
   // The frame's colour; the client keeps it in step with the theme and with what is at the top of the page (lib/theme.ts).
   themeColor: FRAME_COLOR.dark,
@@ -65,6 +67,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: OPENING_BOOT_SCRIPT }} />
       </head>
       <body className="font-sans">
+        {/* The first stop of the Tab key, seen only then: past the menu to the page, whose first words are the warning's. In
+            both languages, as it's no part of the app's code. */}
+        <a href="#main" className="skip-link">
+          <span lang="en">Skip to the page</span>
+          <span lang="es">Ir a la página</span>
+        </a>
+        {/* Without the address: that has Settings' open tab in it. */}
+        <script dangerouslySetInnerHTML={{ __html: SKIP_SCRIPT }} />
         <Providers>{children}</Providers>
       </body>
     </html>
