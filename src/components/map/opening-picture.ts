@@ -621,18 +621,25 @@ const moved = (c: Pen, t: Tile): Pen => ({
  * comes back once, with the tile. An answer, its blob and an `ImageBitmap` were three turns, and took up to 1 s longer.
  * As urgent as what the map asks for: a slow line keeps ordinary pictures back until nothing else is on its way.
  */
+/** A scan's tiles stay for the next opening, by addresses that name the scan's time: the browser keeps every copy it has unpacked, 6 MB each time the same ones came anew. */
+const MOST_KEPT = 48;
 const picture = (url: string, stop: AbortSignal) =>
   new Promise<HTMLImageElement>((ok, no) => {
-    // The head's script has asked for the first ones (lib/opening-boot): one that's in needs no turn at all.
+    // Kept from before, or asked for by the head's script (lib/opening-boot): one that's in needs no turn at all.
     const early = window.__scan?.[url];
     if (early?.complete && early.naturalWidth) return ok(early);
     const img = new Image();
     img.crossOrigin = "anonymous"; // the map finds it in the browser's cache, and asks like that
     img.fetchPriority = "high";
-    img.onload = () => ok(img);
+    img.onload = () => {
+      const kept = (window.__scan ??= {});
+      if (/time=\d|\d{12}/.test(url)) kept[url] = img;
+      for (const old of Object.keys(kept).slice(0, -MOST_KEPT)) delete kept[old];
+      ok(img);
+    };
     img.onerror = no;
     img.src = url;
-    stop.addEventListener("abort", () => (img.src = ""), { once: true });
+    stop.addEventListener("abort", () => img.complete || (img.src = ""), { once: true });
   });
 
 /** One in the colour-blind safe colours, as the map gets it (lib/radar/recolor-client). */
