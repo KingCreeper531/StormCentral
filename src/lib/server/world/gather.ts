@@ -5,6 +5,7 @@
 import { CAP_MOST, readCap, type Message } from "../../world/cap";
 import { inEffect, type Out } from "../../world/in-effect";
 import type { WorldSource } from "../../world/sources";
+import { readHongKong, readMalaysia } from "../../world/plain";
 import type { CountryRead } from "../../world/types";
 import { kids, readXml, textOf, unescape, type Node } from "../../world/xml";
 import { gatherJapan, newJapan, type JapanMemory } from "./japan";
@@ -28,6 +29,7 @@ export interface Memory {
 export const newMemory = (): Memory => ({ files: new Map(), tries: new Map(), lists: new Map() });
 
 const LIST_MOST = 3_000_000;
+const PLAIN_MOST = 1_000_000;
 const ZIP_MOST = 12_000_000;
 const UNZIPPED_MOST = 60_000_000;
 /** Newest first: what's older than the last so many files of a list has ended in every real one. */
@@ -80,6 +82,13 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
     memory.lists.set(url, got);
     return got.body;
   };
+  if (source.feed.kind === "plain") {
+    const got: unknown[] = [];
+    for (const url of source.feed.urls) got.push(JSON.parse(text(await get(url, PLAIN_MOST))));
+    const { out, unread, newestAt } = (source.feed.read === "hk" ? readHongKong : readMalaysia)(got, source, now);
+    out.sort((a, b) => (b.warning.level?.step ?? 0) - (a.warning.level?.step ?? 0) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent));
+    return { read: { readAt: now, madeAt: null, unread, undrawn: out.length, newestAt }, out };
+  }
   const messages: Message[] = [];
   let unread = 0;
   let madeAt: number | null = null;

@@ -81,6 +81,7 @@ export const WORLD: Record<string, string> = {
   "Flood warnings come from Germany's states. We don't have them.": "Los avisos de inundación los dan los estados de Alemania. Aquí no los tenemos.",
   "Flood, landslide and avalanche warnings come from varsom.no. We don't have them.": "Los avisos de inundaciones, deslizamientos y avalanchas los da varsom.no. Aquí no los tenemos.",
   "Warnings of rivers, tsunamis and volcanoes are in other lists. We don't have them.": "Los avisos de ríos, tsunamis y volcanes están en otras listas. Aquí no los tenemos.",
+  "Somewhere in the country: read in the text where": "En alguna parte del país: lee en el texto dónde",
   "no list right now": "sin lista por ahora",
   "list from {ago}": "lista de {ago}",
   "nothing new for a long time": "nada nuevo desde hace mucho",

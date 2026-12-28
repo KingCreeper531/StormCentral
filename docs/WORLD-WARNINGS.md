@@ -1,6 +1,6 @@
 # Official warnings of every country
 
-Shown: Germany, Norway, Finland, Iceland, Algeria, Botswana, Mexico, Costa Rica, Ecuador, Chile, New Zealand and Japan. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Uruguay, Jamaica, Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini and Cameroon. Every source that was looked at, with its terms: `research/world-warnings/SOURCES.md`.
+Shown: Germany, Norway, Finland, Iceland, Algeria, Botswana, Mexico, Costa Rica, Ecuador, Chile, New Zealand and Japan. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Uruguay, Jamaica, Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini, Cameroon, Hong Kong and Malaysia. Every source that was looked at, with its terms: `research/world-warnings/SOURCES.md`.
 
 ## Apart from the US and Canada
 
@@ -27,6 +27,13 @@ Not CAP but its own XML (`lib/world/jma.ts`, `server/world/japan.ts`). Its lists
 - Colors as on its own page for other languages. Its danger warnings and emergency warnings lead a place's page.
 - Not here: warnings of rivers (指定河川洪水予報), tsunamis and volcanoes, which are other files.
 
+## Hong Kong and Malaysia
+
+Lists in JSON, without shapes or codes (`lib/world/plain.ts`, `shapeless` in the entry). Neither is ever drawn.
+
+- **Hong Kong:** its warnings are for the whole territory, unless the text names a part (frost, floods in the northern New Territories), so each stands on the page of every place there. An empty answer is what it gives on a quiet day. Black rainstorms and signals from No. 8 on lead. The announcement before signal No. 8 stands only among the texts, and counts too. Not shown yet: none was out on Dec 28, 2026, and it's tested by the examples in its own documentation.
+- **Malaysia:** which districts, only the text says, and we don't guess: they stand under "Somewhere in the country: read in the text where", and a place without a shape is never told "none" while one is out. Its times have no zone; they are Malaysia's (one was issued "06:00" and was there at 22:11 UTC). Not shown yet: its own page wasn't reachable to compare.
+
 ## Two kinds of area
 
 - **Drawn by the issuer** (CAP polygon or circle): exactly that shape, with a bold line like a storm-based warning's here. The open warning says "Warned area drawn by {issuer}".
@@ -47,7 +54,7 @@ One question to our server, with the place. **Who is asked:** the sources of all
 | one country of two is none of ours | We can't tell which country's warnings count here |
 | none of ours | We don't get this country's official warnings. There may be some |
 
-`server/world/places.test.ts` has 69 towns on coasts, islands and borders.
+`server/world/places.test.ts` has 77 towns on coasts, islands and borders.
 
 **The apps.** Android's has no server and the desktop's doesn't gather these: both ask our website. While an answer can't be had, there or on the website itself, Radar draws Germany's by the old way (`OLD_GERMANY` in `hooks/radar-queries.ts`), as it did before; `/api/hazards` keeps them for versions that are installed already.
 

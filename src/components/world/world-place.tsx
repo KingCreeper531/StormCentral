@@ -2,6 +2,7 @@
 
 import { Globe, TriangleAlert } from "lucide-react";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { Fragment } from "react";
 import { useNow } from "@/hooks/use-now";
 import { TOO_OLD_MS, useWorldPlace, useWorldWords } from "@/hooks/use-world-warnings";
 
@@ -30,8 +31,11 @@ function WorldPlace({ className, unanswered, otherwise }: { className?: string; 
   // Our server no longer answers: what was out then isn't told as if it were now.
   if (!data?.sources.length || now - trueTime(dataUpdatedAt) > TOO_OLD_MS) return otherwise;
   const out = data.warnings.filter((w) => !w.ends || !isPast(Date.parse(w.ends), now));
-  const here = out.filter((w) => !w.near);
-  const near = out.filter((w) => w.near);
+  const here = out.filter((w) => !w.near && !w.somewhere);
+  const more = [
+    { title: t("Official warnings nearby"), all: out.filter((w) => w.near) },
+    { title: t("Somewhere in the country: read in the text where"), all: out.filter((w) => w.somewhere) },
+  ].filter((m) => m.all.length > 0);
   const own = data.sources[0]!;
   const of = (id: string) => data.sources.find((s) => s.id === id)!;
   const Icon = here.length ? TriangleAlert : Globe;
@@ -67,16 +71,16 @@ function WorldPlace({ className, unanswered, otherwise }: { className?: string; 
             <WorldWarningItem key={w.id} warning={w} source={of(w.source)} now={now} />
           ))}
         </div>
-        {near.length > 0 && (
-          <>
-            <h2 className="mt-2 font-semibold">{t("Official warnings nearby")}</h2>
+        {more.map(({ title, all }) => (
+          <Fragment key={title}>
+            <h2 className="mt-2 font-semibold">{title}</h2>
             <div className="divide-y divide-line">
-              {near.map((w) => (
+              {all.map((w) => (
                 <WorldWarningItem key={w.id} warning={w} source={of(w.source)} now={now} />
               ))}
             </div>
-          </>
-        )}
+          </Fragment>
+        ))}
         <div className="mt-1 space-y-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">
           {data.sources.map((s) => (
             <div key={s.id}>
@@ -102,7 +106,7 @@ function useHere(unanswered: boolean) {
   const loc = useAppStore((s) => s.location);
   const { data, dataUpdatedAt } = useWorldPlace(loc, !unanswered || nobodyWarns(loc));
   const fresh = data && now - trueTime(dataUpdatedAt) <= TOO_OLD_MS ? data : undefined;
-  return { now, here: (fresh?.warnings ?? []).filter((w) => !w.near && (!w.ends || !isPast(Date.parse(w.ends), now))), sources: fresh?.sources ?? [] };
+  return { now, here: (fresh?.warnings ?? []).filter((w) => !w.near && !w.somewhere && (!w.ends || !isPast(Date.parse(w.ends), now))), sources: fresh?.sources ?? [] };
 }
 
 /**

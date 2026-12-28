@@ -6,6 +6,7 @@ vi.mock("server-only", () => ({}));
 // Nobody is asked from here.
 vi.mock("./helper", () => ({ keptHelper: () => ({ ask: () => new Promise(() => {}), stop() {} }) }));
 import { readCap } from "../../world/cap";
+import { readMalaysia } from "../../world/plain";
 import { sourceOf } from "../../world/sources";
 import { placeNow } from "./answer";
 import { countriesOf } from "./country-at";
@@ -25,6 +26,7 @@ const TOWNS: Record<string, [string, number, number][]> = {
   NZ: [["Picton", -41.29, 174.01], ["Oban", -46.9, 168.13], ["Waitangi", -43.95, -176.56], ["Napier", -39.49, 176.92]],
   DZ: [["Annaba", 36.9, 7.76], ["Oran", 35.7, -0.65], ["El Kala", 36.9, 8.44]],
   CR: [["Puntarenas", 9.98, -84.83], ["Limón", 9.99, -83.03]],
+  JP: [["Naha", 26.21, 127.68], ["Wakkanai", 45.41, 141.67], ["Izuhara", 34.2, 129.29], ["Nemuro", 43.33, 145.58], ["Ishigaki", 24.34, 124.16], ["Ogasawara", 27.09, 142.19], ["Ryotsu", 38.08, 138.44], ["Naze", 28.38, 129.49]],
   BW: [["Kasane", -17.8, 25.15], ["Gaborone", -24.65, 25.91]],
 };
 /** By the shores, right across a line: no outline tells for sure, and it's said that we can't. */
@@ -36,7 +38,7 @@ it("every one of them is placed in its country, or among those it can be in", ()
     return near.includes(code) && (BOTH.includes(name) ? home.includes(code) : home.join() === code) ? [] : [`${name}: ${home.join()}, not ${code}`];
   }));
   expect(wrong).toEqual([]);
-  expect(Object.values(TOWNS).flat()).toHaveLength(69);
+  expect(Object.values(TOWNS).flat()).toHaveLength(77);
 });
 
 it("at sea it's the nearest country's, and far out nobody's", () => {
@@ -68,3 +70,27 @@ it("whoever warns for a place is heard, whatever our outlines say of it, and nev
   expect([elsewhere.warnings, elsewhere.home, elsewhere.empty]).toEqual([[], "ours", true]);
   expect((await placeNow({ lat: 48.85, lon: 2.35 })).home).toBe("without");
 }, 30_000);
+
+/** A service without shapes: whether its warnings hold here can only be said for all of the country, or not at all. */
+it.each([["hk", 22.3, 114.17, "here"], ["my", 3.14, 101.69, "somewhere"], ["my", 5.98, 116.07, "somewhere"]] as const)("without shapes, %s's at %d, %d are %s", async (id, lat, lon, how) => {
+  const source = sourceOf(id)!;
+  const { out } = readMalaysia([JSON.parse(readFileSync(path.join(import.meta.dirname, "../../world/fixtures/my-warnings.json"), "utf8"))], source, Date.parse("2026-12-28T22:11:00Z"));
+  const now = Date.now();
+  const warnings = out.map((o) => ({ ...o.warning, begins: null, ends: null }));
+  const before = source.compared;
+  source.compared = "2026-12-28";
+  try {
+    const of = async (warnings: typeof out[number]["warning"][]) => {
+      put(id, { source: id, read: { readAt: now, madeAt: null, unread: 0, undrawn: warnings.length, newestAt: now }, warnings, box: null, pack: new Uint8Array(), exact: {}, words: {} });
+      return placeNow({ lat, lon });
+    };
+    const got = await of(warnings);
+    expect(got.home).toBe("ours");
+    expect(got.empty).toBe(false);
+    expect(got.warnings).toHaveLength(4);
+    expect(got.warnings.every((w) => !!w.somewhere === (how === "somewhere"))).toBe(true);
+    expect((await of([])).empty).toBe(true);
+  } finally {
+    source.compared = before;
+  }
+});

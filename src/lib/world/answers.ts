@@ -41,8 +41,8 @@ export interface WorldPlaceNow {
   sources: WorldSourceNow[];
   /** Some country in reach, other than the US and Canada, is none of ours. */
   without: boolean;
-  /** Those that hold the place, or (`near`) begin within ten kilometers of it. */
-  warnings: (WorldWarning & { near?: true })[];
+  /** Those that hold the place, or (`near`) begin within ten kilometers of it, or (`somewhere`) hold in parts of its country that only their text names. */
+  warnings: (WorldWarning & { near?: true; somewhere?: true })[];
   /** Nothing holds it, and every country in reach can say so. */
   empty: boolean;
 }

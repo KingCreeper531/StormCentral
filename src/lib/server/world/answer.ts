@@ -74,18 +74,23 @@ export async function placeNow(p: LatLon): Promise<WorldPlaceNow> {
     await soon(asked.map((x) => x.id), 9_000);
   }
   const now = trueNow();
-  const warnings = shown().flatMap((x) => holding(x, p, now));
+  const mine = foreign(home);
+  const warnings = shown().flatMap((x) => {
+    if (!x.shapeless) return holding(x, p, now);
+    if (!x.countries.some((c) => mine.includes(c))) return [];
+    return (knownOf(x.id)?.warnings ?? []).filter(current(now)).map((w): WorldPlaceNow["warnings"][number] => (x.shapeless === "everywhere" ? w : { ...w, somewhere: true }));
+  });
   // Whoever warns for the place has a say about it, near or not by our outlines.
   const sources = shown().filter((x) => asked.includes(x) || warnings.some((w) => w.source === x.id));
   if (sources.length > asked.length) want();
   // What holds it first, by the country's own level; of one level what has begun before what hasn't. Between two countries nothing is weighed.
   const later = (w: WorldWarning) => Number(Date.parse(w.begins ?? "") > now);
-  warnings.sort((a, b) => Number(!!a.near) - Number(!!b.near) || (a.source === b.source ? (b.level?.step ?? 0) - (a.level?.step ?? 0) || later(a) - later(b) : 0));
+  const far = (w: WorldPlaceNow["warnings"][number]) => (w.near ? 1 : w.somewhere ? 2 : 0);
+  warnings.sort((a, b) => far(a) - far(b) || (a.source === b.source ? (b.level?.step ?? 0) - (a.level?.step ?? 0) || later(a) - later(b) : 0));
 
-  const mine = foreign(home);
   const covered = mine.filter((c) => sources.some((x) => x.countries.includes(c)));
   // Somebody's warning holds here: then it's no place whose country we have nothing of, whatever our outlines say.
-  const held = warnings.some((w) => !w.near);
+  const held = warnings.some((w) => !far(w));
   const is: WorldPlaceNow["home"] = mine.length && covered.length === mine.length ? "ours" : covered.length || held ? "unsure" : "without";
   const said = sources.map((x) => sourceNow(x, now)).sort((a, b) => Number(b.countries.some((c) => home.includes(c))) - Number(a.countries.some((c) => home.includes(c))));
   const without = foreign(near).some((c) => !sources.some((x) => x.countries.includes(c)));

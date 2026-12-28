@@ -22,7 +22,7 @@ export interface WorldSource {
   credit: string;
   license: { name: string; url: string | null };
   /** One file with all that is in effect, or a list of files, each loaded once; or Japan's own kind (server/world/japan.ts): its lists of the last hours and the last week, and where its files are. */
-  feed: { kind: "zip"; url: string } | { kind: "list"; urls: readonly string[] } | { kind: "jma"; url: string; week: string; files: string };
+  feed: { kind: "zip"; url: string } | { kind: "list"; urls: readonly string[] } | { kind: "jma"; url: string; week: string; files: string } | { /** ./plain */ kind: "plain"; read: "hk" | "my"; urls: readonly string[] };
   /** "in-effect": the list has only what holds now, so what isn't in it any more is over. "sent": it has what was sent lately, over or not. */
   lists: "in-effect" | "sent";
   /** How often it's asked, and from when on what we have counts as old. */
@@ -33,6 +33,8 @@ export interface WorldSource {
    * feed has answered, empty, since 2020). For a list that says itself that it was made anew, null.
    */
   quietDays: number | null;
+  /** It has no shapes. "everywhere": its warnings are for the whole territory, unless their text names a part. "in-text": they say in the text for which parts, and we don't guess. */
+  shapeless?: "everywhere" | "in-text";
   /** The country and its waters, roughly: a shape that reaches out of it isn't drawn. */
   within: Bounds;
   /** Its polygons hold all the places it names beside them. */
@@ -218,6 +220,31 @@ export const SOURCES: readonly WorldSource[] = [
     // 危険警報, "everyone out of dangerous places", and 特別警報, once in decades.
     leadsFrom: 3,
     leavesOut: "Warnings of rivers, tsunamis and volcanoes are in other lists. We don't have them.",
+  },
+  {
+    ...list("HK", "", "Asia/Hong_Kong", "Hong Kong Observatory", "https://www.hko.gov.hk/en/wxinfo/dailywx/wxwarntoday.htm", [113.7, 22.1, 114.6, 22.7], null),
+    credit: "Hong Kong Observatory, through DATA.GOV.HK",
+    license: { name: "DATA.GOV.HK", url: "https://data.gov.hk/en/terms-and-conditions" },
+    feed: { kind: "plain", read: "hk", urls: ["warnsum&lang=en", "warnsum&lang=tc", "warningInfo&lang=en", "warningInfo&lang=tc"].map((what) => `https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=${what}`) },
+    lists: "in-effect",
+    everyMs: 3 * MIN,
+    // An empty answer is what it says on a quiet day.
+    quietDays: null,
+    shapeless: "everywhere",
+    level: () => null,
+    ownTitle: true,
+    leadsFrom: 3,
+  },
+  {
+    ...list("MY", "", "Asia/Kuala_Lumpur", "MET Malaysia", "https://www.met.gov.my/en/forecast/weather/warning/", [98, 0, 120, 9], null),
+    credit: "MET Malaysia, through data.gov.my",
+    feed: { kind: "plain", read: "my", urls: ["https://api.data.gov.my/weather/warning/?limit=100"] },
+    lists: "in-effect",
+    // "No Advisory", too, is said anew each day.
+    quietDays: 3,
+    shapeless: "in-text",
+    level: () => null,
+    ownTitle: true,
   },
   meteoalarm("AD", "andorra", "Europe/Andorra", "Servei Meteorològic Nacional d'Andorra", "https://www.meteo.ad/alertes", [1, 42, 2.2, 43]),
   meteoalarm("AT", "austria", "Europe/Vienna", "GeoSphere Austria", "https://www.geosphere.at/", [9, 46, 17.6, 49.5]),
