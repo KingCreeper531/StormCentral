@@ -7,7 +7,7 @@ import { nameRule, placeLabel, type StormMark } from "@/lib/map-marks";
 import { mapLook } from "@/lib/map-mark-colors";
 import { townFilters } from "@/lib/map/dress";
 import { useAppStore } from "@/store/app-store";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 import { isSmallMap, nameBlockers } from "./mark-dom";
 import { placeMark } from "./place-mark";
 import { useMarkColors } from "./use-mark-colors";

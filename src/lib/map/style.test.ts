@@ -1,6 +1,6 @@
 import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-import { SLOTS } from "@/components/map/map-view";
+import { SLOTS } from "@/components/map/map-context";
 import CARTO_STYLES from "./__fixtures__/carto-styles.json";
 import { streetKinds, streetLines } from "./street-lines";
 import {

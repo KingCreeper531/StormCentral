@@ -8,7 +8,7 @@ import { useNow } from "@/hooks/use-now";
 import { getJson } from "@/lib/api/http";
 import { boltsFromFile, flashesBbox, flashesUrl, LIGHTNING_ATTRIBUTION, LIGHTNING_REFRESH_MS, lightningTileUrl, type Bbox, type LightningFile } from "@/lib/radar/lightning";
 import type { MarkColors } from "@/lib/map-mark-colors";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
 

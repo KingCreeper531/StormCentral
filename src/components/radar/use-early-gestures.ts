@@ -6,6 +6,8 @@ import { moved, type FlatCamera, type Spot } from "@/lib/map/flat-camera";
 
 /** The wheel has come to rest. */
 const WHEEL_REST_MS = 200;
+/** Farther than this isn't a tap: a finger is never quite still. */
+const TAP_PX = 8;
 /** MapLibre's own pace for a mouse's wheel. */
 const wheelZoom = (delta: number) => Math.log2(2 / (1 + Math.exp(-Math.abs(delta / 450)))) * (delta > 0 ? -1 : 1);
 
@@ -14,19 +16,22 @@ const apart = ([a, b]: readonly Spot[]) => (a && b ? Math.hypot(a.x - b.x, a.y -
 
 /**
  * Fingers, the mouse and its wheel on the picture before the map (./map-stage): one drags, two zoom as well. What is
- * still down when the map is made goes on moving that until it lets go: the map itself never heard it come down.
+ * still down when the map is made goes on moving that until it lets go: the map itself never heard it come down. `onTap`:
+ * a press that didn't move, also on the map as long as the picture lies on it.
  */
-export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, camera: FlatCamera | null, map: MlMap | null) {
-  const on = useRef({ camera, map });
+export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, camera: FlatCamera | null, map: MlMap | null, onTap: (at: Spot) => void) {
+  const on = useRef({ camera, map, onTap });
   useLayoutEffect(() => {
-    on.current = { camera, map };
-  }, [camera, map]);
+    on.current = { camera, map, onTap };
+  });
   useEffect(() => {
     const el = host.current;
     const around = el?.parentElement;
     if (!el || !around) return;
     const down = new Map<number, Spot>();
     let held: FlatCamera | null = null;
+    /** The press that may still be a tap. */
+    let tap: { id: number; at: Spot } | null = null;
     const spot = (e: MouseEvent): Spot => {
       const r = el.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -41,6 +46,7 @@ export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, came
     const press = (e: PointerEvent) => {
       const { camera } = on.current;
       if (!onMap(e) || e.button !== 0) return;
+      tap = down.size || !e.isPrimary ? null : { id: e.pointerId, at: spot(e) };
       // The map has this one: ours would pull at it too.
       if (!camera) return letGo(e);
       if (down.size === 2) return;
@@ -48,6 +54,7 @@ export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, came
       (held ??= camera).grab(e);
     };
     const move = (e: PointerEvent) => {
+      if (tap?.id === e.pointerId && apart([tap.at, spot(e)]) > TAP_PX) tap = null;
       if (!down.has(e.pointerId)) return;
       const was = [...down.values()];
       down.set(e.pointerId, spot(e));
@@ -60,6 +67,10 @@ export function useEarlyGestures(host: React.RefObject<HTMLElement | null>, came
     };
     const up = (e: PointerEvent) => {
       if (down.delete(e.pointerId) && !down.size) letGo(e);
+      if (tap?.id !== e.pointerId) return;
+      const { at } = tap;
+      tap = null;
+      if (e.type === "pointerup") on.current.onTap(at);
     };
     let rest: ReturnType<typeof setTimeout> | undefined;
     const wheel = (e: WheelEvent) => {

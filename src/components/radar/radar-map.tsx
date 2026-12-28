@@ -236,8 +236,8 @@ export interface RadarMapProps {
   calm?: CalmMap | null;
   /** The zoom the place is shown at; left out, the radar page's own. */
   zoom?: number;
-  /** A picture was there before this map (./map-stage): where it stands, and who takes the map once it's made. Null: no more. */
-  before?: { state: () => FlatCameraState; onMade: (made: MadeMap | null) => void } | null;
+  /** A picture was there before this map (./map-stage): where it stands, and who takes the map once it's made (nobody any more: undefined). */
+  before?: { state: () => FlatCameraState; onMade: undefined | ((made: MadeMap | null) => void) } | null;
   /** There won't be a map, or it has gone. */
   onNoMap?: () => void;
 }

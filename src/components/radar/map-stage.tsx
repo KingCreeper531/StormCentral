@@ -6,7 +6,7 @@ import { useLang, useT } from "@/lib/i18n/use-t";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useStreetKinds } from "@/hooks/use-street-kinds";
 import { dressStyle, type DressedStyle } from "@/lib/map/dress";
-import { FlatCamera } from "@/lib/map/flat-camera";
+import { FlatCamera, type Spot } from "@/lib/map/flat-camera";
 import { loadStyle } from "@/lib/map/load-style";
 import type { NowcastMap } from "@/hooks/use-nowcast";
 import type { FramedMap } from "@/lib/map-framer";
@@ -15,11 +15,14 @@ import { basemapUrl, groundOf, isDarkBasemap, resolveBasemap } from "@/lib/map/s
 import { ownMapOn } from "@/lib/own-map/switch";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { LayerPart } from "../map/layers/layer-part";
+import { TVS_LAYER } from "../map/layers/tvs-style";
+import { mapAlive } from "../map/map-context";
 import { loadOwnMap } from "../map/own-map-code";
 import { arrowsOf, marksOf, openingZoom, useRotations, useStandsIn, useTown, type MadeMap } from "./map-basics";
 import type { RadarMapProps } from "./radar-map";
 import { radarMap } from "./radar-map-code";
 import { EarlyPlace } from "./early-place";
+import { pressedRotation, pressedWarning } from "./pressed";
 import { StandIn } from "./stand-in";
 import type { Zooms } from "./tools";
 import { useEarlyGestures } from "./use-early-gestures";
@@ -102,14 +105,24 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
   }, [early, loc]);
 
   const onMade = useCallback((m: MadeMap | null) => (m ? setMade(m) : setOver(true)), []);
-  const before = useMemo(() => (over || !camera ? null : { state: camera.state, onMade }), [over, camera, onMade]);
+  // Also for a map that's tried again after the first couldn't start: it opens where the picture stood.
+  const before = useMemo(() => camera && { state: camera.state, onMade: over ? undefined : onMade }, [over, camera, onMade]);
   const end = useCallback(() => setOver(true), []);
-  const mapMade = useCallback((map: MlMap) => onMap(map, !!before), [onMap, before]);
-  useEarlyGestures(host, early, made?.map ?? null);
-
+  const mapMade = useCallback((map: MlMap) => onMap(map, !!before?.onMade), [onMap, before]);
   const marks = marksOf(data, opening);
   const arrows = useMemo(() => arrowsOf(marks), [marks]);
   const rotations = useRotations(data, calm, arrows);
+  const { onSelect, measuring } = props;
+  // A tap is answered from the picture itself: the map may be a while, and hears nothing of what came before it.
+  const onTap = (spot: Spot) => {
+    const on = made?.map ?? camera;
+    if (over || !on || measuring || (made && answersItself(made.map, spot))) return;
+    const cell = pressedRotation({ detections: rotations, marks, place: loc }, on, spot);
+    if (cell) return onSelect("cell", cell);
+    const id = data.alerts.drawn ? pressedWarning(data.alerts.map, on, spot) : null;
+    if (id && data.alerts.all.some((a) => a.id === id)) onSelect("alert", id);
+  };
+  useEarlyGestures(host, early, made?.map ?? null, onTap);
   const { ground, dressed, dark } = useEarlyLand(data, !!early && !over);
   const { onReady } = props;
   const [there, setThere] = useState(!first);
@@ -128,12 +141,18 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
         <LayerPart
           load={radarMap}
           props={{ ...props, onReady: ready, onMap: mapMade, before, onNoMap: end }}
-          says={{ loading: t("Loading map"), failed: t("This couldn't be loaded. Check your connection."), card: "label pointer-events-none absolute top-[calc(var(--map-tools-top,12px)_+_2.25rem)] left-[var(--map-tools-left,10px)] z-[33] max-w-72 rounded-md bg-surface-2 px-2.5 py-1.5" }}
+          says={{ loading: t("Loading map"), failed: t(over ? "This couldn't be loaded. Check your connection." : "The map couldn't be loaded, this is only a picture of it. Check your connection."), card: "label pointer-events-none absolute top-[calc(var(--map-tools-top,12px)_+_2.25rem)] left-[var(--map-tools-left,10px)] z-[33] max-w-72 rounded-md bg-surface-2 px-2.5 py-1.5" }}
         />
       )}
       {!over && camera && <EarlyPlace on={made?.map ?? camera} place={loc} storms={marks} dark={dark} there={there} />}
     </>
   );
+}
+
+/** The map has something under this spot that answers a press by itself. */
+function answersItself(map: MlMap, { x, y }: Spot): boolean {
+  const layers = ["warn-fill", TVS_LAYER].filter((id) => mapAlive(map) && map.getLayer(id));
+  return !!layers.length && map.queryRenderedFeatures([x, y], { layers }).length > 0;
 }
 
 /** The land's look before the map asks for it, and the ground's colour. */

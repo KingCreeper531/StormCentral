@@ -4,7 +4,7 @@ import type { AddLayerObject } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
 import { useStreetKinds } from "@/hooks/use-street-kinds";
 import { streetLines } from "@/lib/map/street-lines";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 
 /** Streets and houses as thin lines over the radar when zoomed in (lib/map/street-lines.ts). On air only the larger roads. */
 export function StreetLinesLayer({ onAir = false }: { onAir?: boolean }) {

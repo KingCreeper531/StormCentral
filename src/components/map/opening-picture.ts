@@ -21,6 +21,8 @@ import { loadOwnMap } from "./own-map-code";
 
 /** The land's and the scan's tiles show once they're all in, or after this long those that are there. */
 const TOGETHER_MS = 900;
+/** Before there's a map nobody else asks for what couldn't be had: this long after, then half as often each time, up to the second. */
+const AGAIN_MS = [4_000, 30_000] as const;
 /** Rain without its warnings would say there are none: the scan waits this long for them. */
 const WARNINGS_FIRST_MS = 1_200;
 
@@ -164,6 +166,7 @@ export class OpeningPicture {
     if (this.stop.signal.aborted || map === this.map) return;
     this.letGo();
     this.camera = null;
+    this.gaps = false;
     this.map = map;
     this.hang();
     this.follow();
@@ -244,6 +247,7 @@ export class OpeningPicture {
     this.stop.abort();
     for (const tiles of Object.values(this.tiles)) this.dropOthers(tiles, new Set());
     for (const t of this.timers.values()) clearTimeout(t);
+    clearTimeout(this.retry);
     this.letGo();
     for (const c of Object.values(this.canvas)) c.remove();
     this.wait();
@@ -308,10 +312,22 @@ export class OpeningPicture {
     into.coming.delete(key);
     if (got) into.data.set(key, got);
     else {
-      into.data.delete(key); // The map asks for it too, and has its own ways when it fails.
+      into.data.delete(key); // The map asks for it too, and has its own ways when it fails. Before there's one:
       into.failed.add(key);
+      this.askAgain();
     }
     draw();
+  }
+
+  private retry: ReturnType<typeof setTimeout> | undefined;
+  private pause: number = AGAIN_MS[0];
+  private askAgain() {
+    if (!this.camera) return;
+    this.retry ??= setTimeout(() => {
+      this.retry = undefined;
+      this.pause = Math.min(AGAIN_MS[1], this.pause * 2);
+      if (this.camera) this.load();
+    }, this.pause);
   }
 
   private async scanTile(url: string, stop: AbortSignal, safe?: boolean) {
@@ -405,10 +421,17 @@ export class OpeningPicture {
     const v = this.view();
     if (this.gone.has("scan") || !this.frame) return;
     const { data, failed } = this.tiles.scan;
-    const tiles = (scanTiles(this.frame, v) ?? []).map((t) => ({ t, got: data.get(t.url), over: failed.has(t.url) }));
+    const made = scanTiles(this.frame, v);
+    const tiles = (made ?? []).map((t) => ({ t, got: data.get(t.url), over: failed.has(t.url) }));
+    this.gaps = !!this.camera && tiles.some((x) => x.over);
     if (!this.shown.has("scan")) {
-      // Not made of tiles, none here, or none to be had: that's between the map and its server.
+      // Not made of tiles, none here, or none to be had: that's between the map and its server. Without a map it's missing
+      // (`onWait`), and asked for again: land and a warning with no rain would read as dry weather.
       if (tiles.every((x) => x.over)) {
+        if (this.camera) {
+          this.none = !!made && !made.length;
+          return this.wait();
+        }
         this.none = true;
         this.wait();
         return this.leave("scan");
@@ -431,9 +454,10 @@ export class OpeningPicture {
       this.changed ??= performance.now();
       const left = this.changed + TOGETHER_MS - performance.now();
       if (out.length && left > 0) return this.later(left, this.drawScan);
-      if (!tiles.some((x) => x.got) || out.some((x) => this.needed(x.t, v))) return;
+      if (!tiles.some((x) => x.got) || out.some((x) => this.needed(x.t, v))) return this.wait();
     }
     this.changed = null;
+    this.none = false;
     this.on = new Set(tiles.filter((x) => x.got).map((x) => x.t.url));
     const ctx = this.begin("scan", v);
     ctx.imageSmoothingEnabled = !this.crisp;
@@ -454,12 +478,14 @@ export class OpeningPicture {
   };
   /** Tells whether some of the scan is missing on the map (`onWait`). */
   private wait() {
-    const has = this.stop.signal.aborted || this.so.scan != null || (this.shown.has("scan") && !this.gone.has("scan") && !this.tiles.scan.coming.size) || this.none;
+    const has = this.stop.signal.aborted || this.so.scan != null || (this.shown.has("scan") && !this.gone.has("scan") && !this.tiles.scan.coming.size && !this.gaps) || this.none;
     if (has !== this.waiting) return;
     this.waiting = !has;
     this.o.onWait(this.waiting);
   }
   private waiting = false;
+  /** Some of it couldn't be had, and there's no map yet to do better. */
+  private gaps = false;
   /** There's no scan to be had here. */
   private none = false;
   /** The tiles that are drawn, and since when others are waited for. */

@@ -6,7 +6,7 @@ import { mapLook } from "@/lib/map-mark-colors";
 import type { StormMark } from "@/lib/map-marks";
 import { nextInGroup } from "@/lib/map-reports";
 import type { TvsDetection } from "@/lib/tvs-marks";
-import { useMapContext } from "../map-view";
+import { useMapContext } from "../map-context";
 import { NO_STORMS, nearestIds } from "./report-marks";
 import { TvsControl } from "./tvs-control";
 import { TVS_LAYER } from "./tvs-style";

@@ -2,7 +2,7 @@
 
 import type { ExpressionSpecification } from "maplibre-gl";
 import { useEffect } from "react";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 
 /** Puts layers of ours away for a while, with all that's in them: they're there again at once. Call it after what adds them. */
 export function useLayersShown(ids: readonly string[], shown: boolean) {

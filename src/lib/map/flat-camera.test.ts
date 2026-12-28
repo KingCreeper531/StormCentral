@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FlatCamera, inWorld } from "./flat-camera";
+import { FlatCamera, inWorld, placeAt } from "./flat-camera";
 
 const box = (clientWidth: number, clientHeight: number) => ({ clientWidth, clientHeight }) as HTMLElement;
 const OKC: [number, number] = [-97.5164, 35.4676];
@@ -71,5 +71,35 @@ describe("the camera before the map", () => {
   it("keeps what lies past the poles on the map", () => {
     expect(inWorld(0, 90)[1]).toBeCloseTo(0, 6);
     expect(inWorld(0, 0)).toEqual([0.5, 0.5]);
+  });
+
+  it("doesn't throw a view that opened closer than its end back out when somebody goes closer", () => {
+    const c = new FlatCamera(box(390, 541), { center: OKC, zoom: 16.5, padding: none });
+    c.drag({ x: 100, y: 100 }, { x: 100, y: 100 }, 0.3, {});
+    expect(c.getZoom()).toBe(16.5);
+    c.zoomIn();
+    expect(c.getZoom()).toBe(16.5);
+    c.zoomOut();
+    expect(c.getZoom()).toBe(15.5);
+    c.jumpTo({ zoom: 13.6 });
+    c.zoomIn();
+    expect(c.getZoom()).toBe(14);
+    c.jumpTo({ zoom: 2.5 });
+    c.zoomOut();
+    expect(c.getZoom()).toBe(2.5);
+  });
+
+  it("has a place across the date line next door", () => {
+    const c = new FlatCamera(box(390, 541), { center: [179.9, 52], zoom: 7, padding: none });
+    const { x } = c.project([-179.9, 52]);
+    expect(x - 390 / 2).toBeCloseTo((0.2 * 512 * 128) / 360, 3);
+  });
+
+  it("knows the place under a spot", () => {
+    const c = new FlatCamera(box(390, 541), { center: OKC, zoom: 7.3, padding: { top: 87, right: 8, bottom: 8, left: 28 } });
+    const { x, y } = c.project([-96.9, 35.9]);
+    const at = placeAt(c, { x, y });
+    expect(at.lon).toBeCloseTo(-96.9, 9);
+    expect(at.lat).toBeCloseTo(35.9, 9);
   });
 });

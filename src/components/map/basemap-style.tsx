@@ -21,7 +21,7 @@ import {
 import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { elevationSource } from "./elevation-protocol";
-import { mapAlive, SLOTS, useMapContext } from "./map-view";
+import { mapAlive, SLOTS, useMapContext } from "./map-context";
 
 // Its code comes with the switch.
 const Buildings3dLayer = dynamic(() => import("./layers/buildings-3d-layer").then((m) => m.Buildings3dLayer), { ssr: false });

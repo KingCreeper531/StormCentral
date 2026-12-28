@@ -5,7 +5,7 @@ import type { ExpressionSpecification } from "maplibre-gl";
 import { useMemo } from "react";
 import type { AutoArea } from "@/lib/auto-outlook/types";
 import { useT } from "@/lib/i18n/use-t";
-import { SLOTS } from "../map-view";
+import { SLOTS } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useLayerClick } from "./use-layer-click";
 

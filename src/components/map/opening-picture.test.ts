@@ -479,3 +479,68 @@ describe("before there's a map", () => {
     expect(asked.length).toBeGreaterThan(0);
   });
 });
+
+describe("without a map, when rain can't be had", () => {
+  function onCamera() {
+    const el = { clientWidth: 390, clientHeight: 470, append: () => {}, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+    const camera = new FlatCamera(el as unknown as HTMLElement, { center: [-84.3, 30.4], zoom: 6, padding: { top: 0, right: 0, bottom: 0, left: 0 } });
+    const o = open(camera);
+    o.p.setStyle(DRESSED);
+    o.p.setWarnings(warning(-84.3, 30.4));
+    o.p.setScan(SCAN, { opacity: 0.85, crisp: false, on: { id: "a", safe: false } });
+    return o;
+  }
+
+  it("goes on saying that it's missing, asks again, and shows it once it's there", async () => {
+    const { waits, said, p } = onCamera();
+    await tiles(/land/);
+    await tiles(/noaa/, false);
+    await pass(1_500);
+    expect(canvases.scan!.style.opacity).not.toBe("0.85");
+    expect(waits.at(-1)).toBe(true);
+    // The loop is still held: nobody else has the scan.
+    expect(said).not.toContain("gone");
+    await pass(3_000);
+    expect(asked.filter((a) => /noaa/.test(a.url)).length).toBeGreaterThan(0);
+    await tiles(/noaa/, false);
+    // Half as often each time.
+    await pass(5_000);
+    expect(asked.filter((a) => /noaa/.test(a.url))).toEqual([]);
+    await pass(4_000);
+    await tiles(/noaa/);
+    await pass(100);
+    expect(canvases.scan!.style.opacity).toBe("0.85");
+    expect(waits.at(-1)).toBe(false);
+    p.remove();
+  });
+
+  it("says so for a single gap as well, until that is filled", async () => {
+    const { waits, p } = onCamera();
+    await tiles(/land/);
+    const one = asked.find((a) => /noaa/.test(a.url))!;
+    one.come(false);
+    asked = asked.filter((a) => a !== one);
+    await tiles(/noaa/);
+    await pass(1_000);
+    expect(canvases.scan!.style.opacity).toBe("0.85");
+    expect(waits.at(-1)).toBe(true);
+    await pass(4_000);
+    await tiles(/noaa/);
+    await pass(500);
+    expect(waits.at(-1)).toBe(false);
+    p.remove();
+  });
+
+  it("leaves it to the map as soon as there is one", async () => {
+    const { p, said } = onCamera();
+    await tiles(/land/);
+    await tiles(/noaa/, false);
+    p.takeOver(fakeMap() as unknown as MlMap);
+    await tiles(/noaa/, false);
+    expect(said).toContain("gone");
+    const before = asked.length;
+    await pass(40_000);
+    expect(asked.length).toBe(before);
+    p.remove();
+  });
+});

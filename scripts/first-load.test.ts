@@ -206,6 +206,14 @@ const ASIDE: Plugin = {
 const root = path.resolve(import.meta.dirname, "..");
 const loads = new Map<Page, { kb: number; modules: [name: string, kb: number][] }>();
 
+let sources: Metafile["inputs"] = {};
+/** What a file brings along at once, however far off. */
+function brings(file: string): string[] {
+  const all = new Set([file]);
+  for (const f of all) for (const i of sources[f]!.imports) if (i.kind === "import-statement" && !i.external) all.add(i.path);
+  return [...all];
+}
+
 /** The files a page can't start without: its own and what they import, not what they import(). */
 function atStart(outputs: Metafile["outputs"], entry: string) {
   const files = new Set([entry]);
@@ -234,7 +242,8 @@ beforeAll(async () => {
         loader: { ".css": "empty", ".wasm": "binary" },
         define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BUILD_TARGET": '"web"' },
       });
-      const { outputs } = result.metafile;
+      const { outputs, inputs } = result.metafile;
+      if (page === "radar") sources = inputs;
       const entry = Object.keys(outputs).find((o) => outputs[o]!.entryPoint === "start.ts")!;
       const modules = new Map<string, number>();
       let bytes = 0;
@@ -259,5 +268,10 @@ describe("a page's first load", () => {
   it.each(NAMES)("%s starts without what only a tap or a setting needs", (page) => {
     const names = loads.get(page)!.modules.map(([name]) => name);
     expect(names.filter((name) => NOT_AT_FIRST[page].some((x) => x.test(name)))).toEqual([]);
+  });
+
+  // A warning can be opened from the picture before the map, also where the map can't be loaded. Import from map/map-context, not map/map-view.
+  it("has what a tap on the radar opens without the map library", () => {
+    expect(brings("src/components/radar/selection-detail.tsx").filter((name) => /node_modules\/maplibre-gl/.test(name))).toEqual([]);
   });
 });

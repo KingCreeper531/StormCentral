@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { warningFeatures, WARNINGS_SRC, warningLayers } from "./warnings-style";

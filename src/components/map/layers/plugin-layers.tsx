@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { PluginLayer } from "@/lib/addons/manifest";
 import { expandTileUrl } from "@/lib/addons/tile-url";
 import { useAddonsStore } from "@/store/addons-store";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 
 /** Short, stable, id-safe hash of a plugin's source URL. */
 function hash(s: string) {

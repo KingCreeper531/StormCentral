@@ -10,7 +10,7 @@ import type { PathPlace } from "@/lib/storm-path";
 import { cellHeading } from "@/lib/feeds/cell-path";
 import { tvsCells } from "@/lib/tvs-marks";
 import { useMapStyleStore } from "@/store/map-style-store";
-import { mapAlive, useMapContext } from "../map/map-view";
+import { mapAlive, useMapContext } from "../map/map-context";
 import { AirMarksControl, type AirMarksState } from "./air-marks-control";
 import { useAirShared } from "./air-shared";
 import { useAirMeasure } from "./use-air-measure";

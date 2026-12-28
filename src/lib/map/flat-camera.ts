@@ -66,7 +66,9 @@ export class FlatCamera {
     const [x, y] = inWorld(lng, lat);
     const [cx, cy] = inWorld(...this.at.center);
     const m = middle(this);
-    return { x: m.x + (x - cx) * scale, y: m.y + (y - cy) * scale };
+    // The nearer way round the world: a place on the other side of the date line is next door.
+    const across = x - cx - Math.round(x - cx);
+    return { x: m.x + across * scale, y: m.y + (y - cy) * scale };
   };
 
   /** At once: nothing glides that has hardly been seen. */
@@ -78,8 +80,8 @@ export class FlatCamera {
   };
   easeTo = (to: Partial<FlatCameraState>) => this.jumpTo(to);
   // As the zoom buttons ask the map.
-  zoomIn = (_?: object, e?: Moved) => this.jumpTo({ zoom: bounded(this.at.zoom + 1) }, e);
-  zoomOut = (_?: object, e?: Moved) => this.jumpTo({ zoom: bounded(this.at.zoom - 1) }, e);
+  zoomIn = (_?: object, e?: Moved) => this.jumpTo({ zoom: bounded(this.at.zoom, 1) }, e);
+  zoomOut = (_?: object, e?: Moved) => this.jumpTo({ zoom: bounded(this.at.zoom, -1) }, e);
 
   // ── A finger or the mouse ─────────────────────────────────────────────────
 
@@ -122,7 +124,9 @@ interface Box {
 }
 
 /** The map has more on both ends; a picture of the whole world, or of a street, isn't what it's for. */
-const bounded = (zoom: number) => Math.max(3, Math.min(14, zoom));
+const [WIDEST, CLOSEST] = [3, 14];
+/** `by` closer. One that opened beyond an end stays there: closer never takes it farther away, nor the other way round. */
+const bounded = (zoom: number, by: number) => (by > 0 ? Math.min(Math.max(CLOSEST, zoom), zoom + by) : Math.max(Math.min(WIDEST, zoom), zoom + by));
 
 /** The middle of what isn't covered, where the centre lies. */
 function middle(c: Seen): Spot {
@@ -131,10 +135,16 @@ function middle(c: Seen): Spot {
   return { x: (left + clientWidth - right) / 2, y: (top + clientHeight - bottom) / 2 };
 }
 
+/** The place under a spot. */
+export function placeAt(c: Seen, at: Spot): { lat: number; lon: number } {
+  const [lon, lat] = moved(c, at, middle(c)).center;
+  return { lat, lon };
+}
+
 /** The centre and zoom once what was at `from` is at `to`, with the zoom changed by `closer` around it. */
 export function moved(c: Seen, from: Spot, to: Spot, closer = 0): Pick<FlatCameraState, "center" | "zoom"> {
   const m = middle(c);
-  const zoom = closer ? bounded(c.getZoom() + closer) : c.getZoom();
+  const zoom = closer ? bounded(c.getZoom(), closer) : c.getZoom();
   const [before, after] = [512 * 2 ** c.getZoom(), 512 * 2 ** zoom];
   const { lng, lat } = c.getCenter();
   const [cx, cy] = inWorld(lng, lat);

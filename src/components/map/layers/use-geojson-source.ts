@@ -6,7 +6,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import type { Box } from "@/lib/geo-box";
 import { nextStep } from "@/lib/map/feature-steps";
 import { sameFeatures } from "@/lib/map/same-features";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 
 /** Adds one of our own layers. MapLibre would check it against the whole style, written out anew for each: that's for styles from elsewhere. */
 function addLayer(map: MlMap, layer: AddLayerObject, beforeId: string) {

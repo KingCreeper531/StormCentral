@@ -11,7 +11,7 @@ import { samePlaces, type PathPlace } from "@/lib/storm-path";
 import { tvsBox } from "@/lib/tvs-marks";
 import { basemapPlaces, basemapSource } from "../map/basemap-places";
 import { paintTvs } from "../map/layers/mark-images";
-import { mapAlive, SLOTS } from "../map/map-view";
+import { mapAlive, SLOTS } from "../map/map-context";
 import type { AirShared } from "./air-shared";
 import { outlineOn } from "./outline-on";
 
