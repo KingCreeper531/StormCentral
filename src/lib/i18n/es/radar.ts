@@ -319,6 +319,7 @@ export const RADAR: Record<string, string> = {
   "Safety instructions": "Instrucciones de seguridad",
   "Full text and safety instructions": "Texto completo e instrucciones de seguridad",
   "Full text": "Texto completo",
+  "Storm reports don't go back this far.": "Los reportes de tormentas no llegan tan atrás.",
   "No storm reports inside this warning yet": "Aún no hay reportes de tormentas dentro de este aviso",
   "Storm reports in this warning: {n}": "Reportes de tormentas en este aviso: {n}",
   "Storm reports in this warning: {n}, {spotters} from trained spotters and officials":
@@ -367,7 +368,7 @@ export const RADAR: Record<string, string> = {
   "{n} dBZ at its strongest": "{n} dBZ en lo más fuerte",
   "Tight and fast": "Estrecha y rápida",
   Weak: "Débil",
-  "Height of the storm": "Altura de la tormenta",
+  "Top of its strong core": "Tope de su núcleo fuerte",
   "Rain and ice inside the storm": "Lluvia y hielo dentro de la tormenta",
   "Toward the {dir}, {speed}": "Hacia {dir}, {speed}",
   "A huge amount": "Una cantidad enorme",
@@ -426,7 +427,7 @@ export const RADAR: Record<string, string> = {
   "Meso, rank {n}": "Meso, rango {n}",
   Moving: "Movimiento",
   "Max reflectivity": "Reflectividad máx.",
-  "Echo top": "Tope del eco",
+  "The whole storm reaches higher": "La tormenta entera llega más alto",
   "Hail chance": "Prob. de granizo",
   "Radar storm-cell algorithms (SCIT, HDA, MDA, TDA). Automated, unverified signals.":
     "Algoritmos de celdas de tormenta del radar (SCIT, HDA, MDA, TDA). Señales automáticas, sin verificar.",

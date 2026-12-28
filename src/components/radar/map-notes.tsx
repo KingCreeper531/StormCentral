@@ -12,6 +12,7 @@ import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
+import { SCAN_NOTE_ZOOM } from "@/lib/radar/scan-words";
 import { surgeShown, wetsRoads } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
@@ -22,9 +23,8 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
 import { ToldOnce, type OnceNote } from "../ui/told-once";
 import { useLoop } from "./loop-context";
-import { GroundNote } from "./ground-note";
+import { groundInView } from "./ground-note";
 import { NextHour } from "./next-hour-parts";
-import { ScanNote } from "./scan-note";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
 
@@ -38,6 +38,9 @@ const snowLegend = () => import("./snow-legend").then((m) => m.SnowLegend);
 const photosThere = () => import("../map/layers/satellite-map-layer").then(() => () => null);
 /** The same of the layers in ./few-parts: without a word a map that has none of them would read as "nothing here". */
 const fewThere = () => import("./few-parts").then(() => () => null);
+/** What only a close look needs. */
+const scanNote = () => import("./scan-note").then((m) => m.ScanNote);
+const groundNote = () => import("./scan-note").then((m) => m.GroundNote);
 const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
 /** It says which day the map shows, and leads back to now: <LayerPart> asks for it again until it's there, or offers to reload once the server has it no more. */
 export const archiveStrip = () => import("./archive-strip").then((m) => m.ArchiveStrip);
@@ -224,6 +227,9 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
   const drawn = useDrawStore((s) => s.open || s.shapes.length > 0);
   const few = drawn || layers.showOutlook || layers.satellite !== "off" || layers.showAviation || layers.showAutoOutlook || (!calm && layers.showWaves) || (!d.archived && !calm && d.radar.snow !== "off");
   const fewComing = (card?: string) => <LayerPart load={fewThere} on={few} props={{}} says={{ loading: t("Loading map layers"), failed: t("Some layers of the map didn't load. Trying again."), card }} />;
+  // Asked again with every move of the map, which changes `d`.
+  const streets = (brief = false) => <LayerPart load={scanNote} on={(d.zoom() ?? 0) >= SCAN_NOTE_ZOOM} props={{ data: d, brief }} />;
+  const ground = (brief = false) => <LayerPart load={groundNote} on={groundInView(d)} props={{ brief }} />;
   const photos = (card?: string) => <LayerPart load={photosThere} on={d.radar.satelliteMap} props={{}} says={{ loading: t("Loading satellite photos"), failed: t("Satellite photos didn't load. Trying again."), card }} />;
   return (
     <div
@@ -240,8 +246,8 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
           <FloodZonesKey data={d} />
           {photos("overlay px-2.5 py-2")}
           {fewComing("overlay px-2.5 py-2")}
-          <GroundNote data={d} />
-          <ScanNote data={d} />
+          {ground()}
+          {streets()}
         </>
       ) : (
         // A phone's map is small: one box, a line each, and with large text the flood zones' words stay on top.
@@ -249,10 +255,10 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
           <RoadsNote data={d} variant="line" />
           {!calm && <SurgeMapKey data={d} variant="line" />}
           {!calm && <FloodZonesKey data={d} variant="line" />}
-          <ScanNote data={d} brief />
+          {streets(true)}
           {photos()}
           {fewComing()}
-          <GroundNote data={d} brief />
+          {ground(true)}
           {!calm && layers.showNextHour && <NextHour as="line" data={d} />}
         </div>
       )}

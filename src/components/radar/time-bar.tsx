@@ -17,6 +17,7 @@ import { clockIn, fmtIn } from "@/lib/weather/view";
 import { frameOnScreen, useOwnMap, type OwnMap } from "@/store/own-map-store";
 import { onRovingKey } from "../ui/roving";
 import { useLoop } from "./loop-context";
+import { useRadarSilent } from "./reading-line";
 import { noTimeLabel } from "./radar-timeline";
 
 /**
@@ -301,7 +302,8 @@ export function TimeScale({ size, now, timeZone, archived = false, className }: 
   const { frames, index } = loop;
   const n = frames.length;
   const g = GEOMETRY[size];
-  const gap = useMemo(() => loop.gap && GAPS[loop.gap].map((w) => t(w)), [loop.gap, t]);
+  const silent = useRadarSilent();
+  const gap = useMemo(() => loop.gap && GAPS[silent && /dry|few/.test(loop.gap) ? "none" : loop.gap].map((w) => t(w)), [loop.gap, silent, t]);
   // Without an estimate its hour stays on the bar, empty: that says why, and "Now" isn't the end. While it's being
   // worked out it's there too: the scans and the model's frames would move aside for it otherwise.
   const hour = !!gap || loop.estimateComing;
