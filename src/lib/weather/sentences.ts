@@ -17,7 +17,7 @@ import { atHour, oneStop } from "./say-time";
 import { hourSpan } from "./say-hours";
 import { convertTemp, formatters, type UnitPrefs } from "./units";
 import { worse } from "./now-word";
-import { dayFmtIn } from "./view";
+import { dayFmtIn, fmtIn } from "./view";
 import { measuredNow } from "./day-view";
 import { describeCode } from "./wmo";
 
@@ -388,11 +388,22 @@ const dangersIn = (f: Forecast, now: number, list: readonly Hour[], lead: Kind |
 const isDangerKind = (k: Kind) => k === "storm" || k === "freezing" || k === "heavy";
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+/**
+ * "4 AM", or "4 AM Tuesday" where the hour alone would be taken for today's: one long rain counts as a whole, also past
+ * midnight, and at 6 AM "heavy snow from 4 AM" was read as over already. In the evening the night's own hours need no day.
+ */
+function hourAhead(f: Forecast, now: number, at: number, t: Translator): string {
+  const time = atHour(f.timezone, at, t);
+  if (at <= nextMidnight(f, now) || (period(f, now).night && at - now < 12 * HOUR)) return time;
+  const day = fmtIn(f.timezone, { weekday: "long" }, t.locale).format(at);
+  return t.lang === "es" ? `${time} del ${day}` : `${time} ${day}`;
+}
+
 function fromThen(f: Forecast, now: number, h: Hour, t: Translator): string {
   const kind = dangerOf(f, h);
   // In the hour we're in, while the sky and the 15 minutes don't have it: no time that's past, and nothing certain.
   if (h.from <= now) return t(kind === "storm" ? "thunderstorms possible" : kind === "heavy" ? "heavy snow possible" : "freezing rain possible");
-  const time = atHour(f.timezone, h.from, t);
+  const time = hourAhead(f, now, h.from, t);
   if (isLikely(h)) return t("{what} from {time}", { what: t(NOUN[kind]), time });
   // No hour of it is likely, all of them together are: "80% chance of freezing rain" is neither certain nor just "possible".
   if ((h.own ?? 0) >= LIKELY) return t("{p}% chance of {what} from {time}", { p: Math.round(h.own!), what: t(NOUN[kind]), time });
