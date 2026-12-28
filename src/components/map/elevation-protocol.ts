@@ -3,6 +3,7 @@ import { slowConnection } from "@/lib/connection";
 import { cleanElevation } from "@/lib/map/elevation";
 import { ElevationTiles, type Pixels } from "@/lib/map/elevation-tiles";
 import { TERRAIN_SOURCE } from "@/lib/map/style";
+import { OWN_MAP_URL, ownGroundOn } from "@/lib/own-map/switch";
 
 const SCHEME = "elevation";
 const SIZE = TERRAIN_SOURCE.tileSize;
@@ -31,14 +32,22 @@ function readsExactly(): boolean {
   return exact;
 }
 
-async function load(key: string, signal: AbortSignal): Promise<Pixels> {
-  const [z, x, y] = key.split("/").map(Number) as [number, number, number];
-  const res = await fetch(TERRAIN_SOURCE.tiles[0].replace("{z}/{x}/{y}", key), { signal });
-  if (!res.ok) throw new Error(`Elevation tile ${key}: ${res.status}`);
-  const image = await createImageBitmap(await res.blob(), EXACT);
+async function heights(picture: Blob): Promise<Pixels> {
+  const image = await createImageBitmap(picture, EXACT);
+  if (image.width !== SIZE || image.height !== SIZE) throw new Error("Not a tile of heights");
   canvas!.drawImage(image, 0, 0);
   image.close();
-  const px = canvas!.getImageData(0, 0, SIZE, SIZE).data as Pixels;
+  return canvas!.getImageData(0, 0, SIZE, SIZE).data as Pixels;
+}
+
+async function load(key: string, signal: AbortSignal): Promise<Pixels> {
+  const [z, x, y] = key.split("/").map(Number) as [number, number, number];
+  // Its code comes with the first tile.
+  const own = ownGroundOn() && (await (await import("./own-ground-code").catch(() => null))?.ownHeights(OWN_MAP_URL, z, x, y, signal, heights, tiles!));
+  if (own) return own;
+  const res = await fetch(TERRAIN_SOURCE.tiles[0].replace("{z}/{x}/{y}", key), { signal });
+  if (!res.ok) throw new Error(`Elevation tile ${key}: ${res.status}`);
+  const px = await heights(await res.blob());
   cleanElevation(px, SIZE, { z, x, y });
   return px;
 }
@@ -47,7 +56,7 @@ async function load(key: string, signal: AbortSignal): Promise<Pixels> {
 const keep = () => (((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4 ? 48 : 96);
 let tiles: ElevationTiles | null = null;
 
-/** The free elevation tiles for MapLibre, without the sea floor and the wild values (lib/map/elevation). */
+/** Our own heights of the US (lib/map/own-ground) and the free elevation tiles for MapLibre, without the sea floor and the wild values (lib/map/elevation). */
 export function elevationSource() {
   // On a slow line, or for someone saving data, a zoom coarser: a third of the data, a little softer.
   const source = { ...TERRAIN_SOURCE, tileSize: slowConnection() ? SIZE * 2 : SIZE };
@@ -59,5 +68,5 @@ export function elevationSource() {
     // A new picture each time: MapLibre hands it on to its worker.
     return { data: await createImageBitmap(new ImageData(px, SIZE, SIZE), EXACT) };
   });
-  return { ...source, tiles: [`${SCHEME}://{z}/{x}/{y}`] };
+  return { ...source, tiles: [`${SCHEME}://{z}/{x}/{y}`], ...(ownGroundOn() && { maxzoom: TERRAIN_SOURCE.maxzoom + 1 }) };
 }

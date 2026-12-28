@@ -47,3 +47,15 @@ export function ownMapOn(): boolean {
   }
   return (on = wanted.on);
 }
+
+const GROUND_KEY = "stormcentral:own-ground";
+/** Our own finer ground (lib/map/own-ground): only for who asks for it with ?ownground=on, also later, until it has been looked at beside the free one. */
+export function ownGroundOn(): boolean {
+  try {
+    const asked = new URLSearchParams(location.search).get("ownground");
+    if (asked) localStorage.setItem(GROUND_KEY, asked);
+    return localStorage.getItem(GROUND_KEY) === "on";
+  } catch {
+    return false; // On the server, or storage is blocked.
+  }
+}
