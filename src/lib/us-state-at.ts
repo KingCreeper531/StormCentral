@@ -149,13 +149,36 @@ function offShore(area: Area): string[] {
   return far < 3 * FAR ? [code] : [];
 }
 
+/** The ground inside a ring, in square degrees: enough to say how much of a state is covered. */
+const ground = (x: readonly number[], y: readonly number[]) => Math.abs(x.reduce((sum, at, i) => sum + at * y[(i + 1) % y.length]! - x[(i + 1) % x.length]! * y[i]!, 0)) / 2;
+
 type Where = "zones" | "drawn" | "sea";
 type Piece = { code: string; area: Area };
+
+/** One state has nearly all of a list of zones from this share on. */
+const NEARLY_ALL = 0.99;
+/** And then less than this in another, in km², is an islet that our rough borders put there: Fishers Island, New York, is 9. Block Island, a zone of Rhode Island's, is 24, and Washington 150. */
+const CRUMB_KM2 = 12;
+const km2 = ({ ring, south, north }: Area) => ground(ring.map((p) => p[0]!), ring.map((p) => p[1]!)) * 12_390 * Math.cos((((south + north) / 2) * Math.PI) / 180);
+/** The pieces of a list of zones, without a state that only such crumbs fall in. */
+function withoutCrumbs(pieces: Piece[]): Piece[] {
+  const has = new Map<string, number>();
+  for (const { code, area } of pieces) has.set(code, (has.get(code) ?? 0) + km2(area));
+  if (has.size < 2) return pieces;
+  const shares = [...has.values()];
+  const most = Math.max(...shares);
+  if (most < NEARLY_ALL * shares.reduce((sum, share) => sum + share, 0)) return pieces;
+  return pieces.filter(({ code }) => has.get(code) === most || has.get(code)! >= CRUMB_KM2);
+}
 const told = { zones: new WeakMap<object, Piece[]>(), drawn: new WeakMap<object, Piece[]>(), sea: new WeakMap<object, Piece[]>() };
 /** Every area of an alert with a state it lies in, or off whose coast. `drawn`: by hand, not a list of zones. */
 function piecesOf(g: NonNullable<WeatherAlert["geometry"]>, where: Where): Piece[] {
   let pieces = told[where].get(g);
-  if (!pieces) told[where].set(g, (pieces = areasOf(g).flatMap((area) => (where === "sea" ? offShore(area) : onLand(area, where === "drawn")).map((code) => ({ code, area })))));
+  if (!pieces) {
+    pieces = areasOf(g).flatMap((area) => (where === "sea" ? offShore(area) : onLand(area, where === "drawn")).map((code) => ({ code, area })));
+    if (where === "zones") pieces = withoutCrumbs(pieces);
+    told[where].set(g, pieces);
+  }
   return pieces;
 }
 
@@ -170,9 +193,6 @@ export function statesOf({ geometry }: Pick<WeatherAlert, "geometry">, where: Wh
 
 /** An outline that goes on over more than this much of a state isn't in its north or south, and this much of its ground is most of it. */
 const MOST = 0.6;
-
-/** The ground inside a ring, in square degrees: enough to say how much of a state is covered. */
-const ground = (x: readonly number[], y: readonly number[]) => Math.abs(x.reduce((sum, at, i) => sum + at * y[(i + 1) % y.length]! - x[(i + 1) % x.length]! * y[i]!, 0)) / 2;
 
 /** The same with the part of each, for "northern Virginia"; null for one it goes through from end to end, or has pieces all over. */
 export function partsOf(a: Pick<WeatherAlert, "geometry">, where: Where): { code: string; part: StatePart | null }[] {

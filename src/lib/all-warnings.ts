@@ -1,37 +1,48 @@
 /**
  * Radar's "All US" (near the border "US and Canada"): every official warning in effect, and how much of that is known.
- * The storms' warnings lead as squares; the others stand under them by their kind, the most dangerous kind first. Of
- * the watches, advisories and statements only their number is told.
+ * The storms' warnings lead as squares, and with them the few others that nobody may have to look for; the rest stand
+ * under them by their kind, the most dangerous kind first. Of the watches, advisories and statements only their number
+ * is told.
  */
 import type { RadarData } from "@/components/radar/use-radar-data";
-import { alertCategory, alertsUnknown, HAZARD_COLORS, inNationalList } from "./alerts";
+import { startsAt } from "./alert-when";
+import { endsAt } from "./alerting/told";
+import { alertCategory, alertsUnknown, baseRank, inNationalList } from "./alerts";
 import type { WeatherAlert } from "./api/types";
-import { BROADCAST_EVENTS } from "./broadcast/warnings";
+import { ORDERS } from "./broadcast/place-alerts";
+import { byDangerThenEnd, isEvent } from "./broadcast/warnings";
+import { canadaColor } from "./canada";
 import { trueTime } from "./feeds/true-time";
+import type { PolygonalGeometry } from "./geo";
 import { isOldList, isTest } from "./opening";
 import { US_STATES } from "./us-states";
 import { PROVINCES } from "./us-states-in-text";
 import { statesOf } from "./us-state-at";
-import { dangerRank, slabLevel } from "./warning-advice";
+import { slabLevel, toCover, warningKind } from "./warning-advice";
 
+const isUs = (a: WeatherAlert) => (a.source ?? "nws") === "nws";
 /** Tornado, extreme wind, severe thunderstorm and flash flood warnings: the ones with a square of their own. */
-export const isStorm = (a: Pick<WeatherAlert, "event">): boolean => (BROADCAST_EVENTS as readonly string[]).includes(a.event);
+export const isStorm = (a: Pick<WeatherAlert, "event">): boolean => isEvent(a.event);
 
-/** Orders for the people there, whose names don't say "warning". */
-const ORDERS = new Set(["Evacuation Immediate", "Civil Emergency Message"]);
+/** What the authorities tell people to do or to know, whatever the weather: evacuate, shelter in place, 911 can't be called. */
+const isOrder = (a: WeatherAlert) => ORDERS.includes(a.event) || a.event === "Local Area Emergency" || warningKind(a) === "official";
 
-type Told = "warnings" | "watches" | "advisories" | "statements";
+/** Sent the same way, by the police, and no word of a danger at a place. */
+const NOTICES = new Set(["Child Abduction Emergency", "Blue Alert"]);
+
+type Told = "warnings" | "watches" | "advisories" | "statements" | "notices";
 const TOLD = { warning: "warnings", watch: "watches", advisory: "advisories", statement: "statements" } as const;
 /** What an alert counts as; null for what isn't an alert for people at a place (an outlook's discussion, a test). */
 function toldAs(a: WeatherAlert): Told | null {
   const category = a.category ?? alertCategory(a.event);
   if (category === "discussion" || isTest(a)) return null;
-  if (ORDERS.has(a.event)) return "warnings";
+  if (NOTICES.has(a.event)) return "notices";
+  if (ORDERS.includes(a.event)) return "warnings";
   if (category !== "marine") return TOLD[category];
   return /Warning$/.test(a.event) ? "warnings" : /Watch$/.test(a.event) ? "watches" : /Advisory$/.test(a.event) ? "advisories" : "statements";
 }
 
-const atSea = (a: WeatherAlert) => (a.source ?? "nws") === "nws" && (alertCategory(a.event) === "marine" || a.event === "Special Marine Warning");
+const atSea = (a: WeatherAlert) => isUs(a) && (alertCategory(a.event) === "marine" || a.event === "Special Marine Warning");
 
 /** A flood's area, and a storm's, is drawn by hand; the others are made of whole counties and forecast zones. */
 export const howDrawn = (a: WeatherAlert) => (atSea(a) ? "sea" : /^(?:Flood|Flash Flood|Dust Storm|Snow Squall)/.test(a.event) ? "drawn" : "zones");
@@ -76,27 +87,103 @@ export function placesOf({ warnings, sea }: WarningGroup): Places | null {
   return { codes, elsewhere, only: placed && codes.length === 1 ? codes[0]! : null, states: countable ? codes.length - provinces - Number(dc) : 0, provinces, dc };
 }
 
-const LEVELS = { red: 2, orange: 1, none: 0 } as const;
-/** First what to act on right away, then by rank, a kind on land before one at sea; of equals in the weather service's own order. */
-const ORDER = new Map(Object.keys(HAZARD_COLORS).map((event, i) => [event, i]));
-function danger({ warnings }: WarningGroup): [level: number, rank: number, order: number] {
-  const most = (of: (a: WeatherAlert) => number) => Math.max(...warnings.map(of));
-  const level = (a: WeatherAlert) => LEVELS[slabLevel(a) ?? (ORDERS.has(a.event) ? "orange" : "none")];
-  return [most(level), most(dangerRank), -(ORDER.get(warnings[0]!.event) ?? ORDER.size)];
-}
+/** How many of a group haven't begun, and how many Canada has in orange: a red one has a square of its own. */
+export const startLater = ({ warnings }: WarningGroup, now: number) => warnings.filter((a) => startsAt(a, now) != null).length;
+export const inOrange = ({ warnings }: WarningGroup) => warnings.filter((a) => canadaColor(a) === "Orange").length;
 
-/** Warnings by their kind, the most dangerous kind first. */
+const LEVELS = { red: 2, orange: 1, none: 0 } as const;
+const COLD = /^(?:Extreme Cold|Wind Chill) Warning$/;
+/** Kinds that count as much as another: an order comes right after a storm surge, and cold beside heat. */
+const likeRank = (a: WeatherAlert) => (isOrder(a) ? baseRank("Storm Surge Warning") - 1 : COLD.test(a.event) ? baseRank("Extreme Heat Warning") : 0);
+const dangers = new WeakMap<WeatherAlert, number>();
+/**
+ * First what to act on right away, then the kind's rank. The kind's own and not the alert's, as the map's alerts come
+ * without what adds to that; Canada's goes by its color.
+ */
+function dangerOf(a: WeatherAlert): number {
+  let danger = dangers.get(a);
+  if (danger == null) dangers.set(a, (danger = 1000 * LEVELS[slabLevel(a) ?? (isOrder(a) ? "orange" : "none")] + Math.max(isUs(a) ? baseRank(a.event) : a.rank, likeRank(a))));
+  return danger;
+}
+const worseFirst = (x: WeatherAlert, y: WeatherAlert) => dangerOf(y) - dangerOf(x);
+/** Kinds that weigh the same, in the weather service's own order. One that isn't here comes after these. */
+const ORDER = [
+  "Shelter In Place Warning", "Civil Danger Warning", "Nuclear Power Plant Warning", "Radiological Hazard Warning", "Hazardous Materials Warning", "Fire Warning", "Civil Emergency Message", "Law Enforcement Warning", "Local Area Emergency", "911 Telephone Outage",
+  "Extreme Heat Warning", "Excessive Heat Warning", "Extreme Cold Warning", "Wind Chill Warning",
+  "Tropical Storm Warning", "Lake Effect Snow Warning", "Avalanche Warning", "Earthquake Warning", "Volcano Warning", "Ashfall Warning", "Blowing Dust Warning", "Coastal Flood Warning", "Lakeshore Flood Warning", "High Surf Warning", "Freeze Warning", "Hard Freeze Warning",
+  "Hurricane Force Wind Warning", "Heavy Freezing Spray Warning", "Storm Warning", "Gale Warning", "Hazardous Seas Warning",
+];
+const orderOf = ({ event }: WarningGroup) => (ORDER.indexOf(event) + 1 || Infinity);
+
+/** Warnings by their kind, the most dangerous kind first, and in each kind the most dangerous one. */
 export function inGroups(warnings: readonly WeatherAlert[]): WarningGroup[] {
   const groups = new Map<string, WarningGroup>();
-  for (const a of warnings) {
+  for (const a of [...warnings].sort(worseFirst)) {
     const group = groups.get(a.event);
     if (group) group.warnings.push(a);
     else groups.set(a.event, { event: a.event, warnings: [a], sea: atSea(a) });
   }
-  return [...groups.values()]
-    .map((group) => ({ group, of: danger(group) }))
-    .sort((x, y) => y.of[0] - x.of[0] || y.of[1] - x.of[1] || y.of[2] - x.of[2] || x.group.event.localeCompare(y.group.event))
-    .map(({ group }) => group);
+  return [...groups.values()].sort((x, y) => worseFirst(x.warnings[0]!, y.warnings[0]!) || orderOf(x) - orderOf(y) || x.event.localeCompare(y.event));
+}
+
+/** None of a storm's, and still nothing to look for under forty of those: a tsunami, an order to leave, an emergency like a dam that breaks. */
+const isUrgent = (a: WeatherAlert) => a.event === "Tsunami Warning" || a.event === "Evacuation Immediate" || slabLevel(a) === "red";
+
+const outlines = new WeakMap<PolygonalGeometry, string>();
+/** Two alerts for the same areas get the same words, in whatever order those come: how many corners each has, and their sums. */
+function outlineOf(g: PolygonalGeometry): string {
+  let words = outlines.get(g);
+  if (words == null) {
+    words = (g.type === "Polygon" ? [g.coordinates] : g.coordinates)
+      .map(([ring = []]) => `${ring.length} ${ring.reduce((sum, p) => sum + p[0]!, 0).toFixed(1)} ${ring.reduce((sum, p) => sum + p[1]!, 0).toFixed(1)}`)
+      .sort()
+      .join();
+    outlines.set(g, words);
+  }
+  return words;
+}
+
+/** What was sent ahead of time says when it begins. The others hold since they were sent. */
+const beginsAt = (a: WeatherAlert) => Date.parse(a.onset ?? a.sent);
+
+/** One row for warnings whose times touch: the newest message, from when the first of them begins to when the last one ends. */
+function asOne(run: readonly WeatherAlert[]): WeatherAlert {
+  if (run.length < 2) return run[0]!;
+  const [first] = run;
+  const newest = run.reduce((a, b) => (Date.parse(b.sent) > Date.parse(a.sent) ? b : a));
+  const { ends, expires } = run.reduce((a, b) => (endsAt(b) > endsAt(a) ? b : a));
+  return { ...newest, onset: first!.onset, ends, expires };
+}
+
+/**
+ * Some offices, Alaska's most of all, leave a message standing when they send the next one for the same waters: five gale
+ * warnings for one bay. The same kind for the same areas, at times that touch, is one here. Never for the storms' squares.
+ */
+export function folded(alerts: readonly WeatherAlert[]): WeatherAlert[] {
+  const same = new Map<string, WeatherAlert[]>();
+  for (const a of alerts) {
+    const key = isUs(a) && a.geometry ? `${a.event} ${outlineOf(a.geometry)}` : a.id;
+    const those = same.get(key);
+    if (those) those.push(a);
+    else same.set(key, [a]);
+  }
+  return [...same.values()].flatMap((those) => {
+    if (those.length < 2) return those;
+    const rows: WeatherAlert[] = [];
+    let run: WeatherAlert[] = [];
+    let end = -Infinity;
+    for (const a of those.sort((x, y) => beginsAt(x) - beginsAt(y) || 0)) {
+      // One with a time that can't be read stays by itself.
+      if (run.length && !(beginsAt(a) <= end)) {
+        rows.push(asOne(run));
+        run = [];
+        end = -Infinity;
+      }
+      run.push(a);
+      end = Math.max(end, endsAt(a));
+    }
+    return [...rows, asOne(run)];
+  });
 }
 
 /** What is known of a list: all of it, some, nothing yet, nothing at all, or not asked for (switched off under Layers). */
@@ -118,41 +205,62 @@ export function knownOf(list: RadarData["alerts"]["list"], now: number): Known {
   return lacks || isOldList(made, now) ? "some" : "whole";
 }
 
+/** Where an outline ends in each direction. */
+const edges = (g: PolygonalGeometry) => {
+  const points = (g.type === "Polygon" ? [g.coordinates] : g.coordinates).flatMap(([ring = []]) => ring);
+  return [0, 1].flatMap((i) => [Math.min(...points.map((p) => p[i]!)), Math.max(...points.map((p) => p[i]!))]);
+};
+/** Whether one is the copy of the other that the archive has, which stands in for the weather service's list and gives its warnings ids of its own. */
+const copyOf = (a: WeatherAlert, b: WeatherAlert) => {
+  if (!b.id.startsWith("iem-") || a.event !== b.event || !a.geometry || !b.geometry) return false;
+  const at = edges(b.geometry);
+  return edges(a.geometry).every((edge, i) => Math.abs(edge - at[i]!) < 0.02);
+};
+
 export interface Everything {
-  /** With a square of their own. */
+  /** With a square of their own, in their order. */
   squares: WeatherAlert[];
+  /** Whether a storm's warning is among them: else the storms' list may have its "none". */
+  storms: boolean;
   /** Under them. */
   groups: WarningGroup[];
   /** How many warnings those are. */
   others: number;
-  also: { watches: number; advisories: number; statements: number };
+  also: { watches: number; advisories: number; statements: number; notices: number };
   /** Of the hazard map's list, which has every kind but the storms'. */
   known: Known;
+  /** Another list has a storm's warning that the storms' own hasn't yet, and can't say is over. */
+  behind: boolean;
   /** Every warning in effect: null when somebody could be missing one. */
   count: number | null;
 }
 
 /** What Radar's warnings are, in the words of use-radar-data. */
-type Lists = Pick<RadarData["alerts"], "national" | "warnings" | "noOutline" | "lacking" | "nationalFailed" | "warningsOld" | "canada" | "listed" | "list">;
+type Lists = Pick<RadarData["alerts"], "national" | "warnings" | "holding" | "noOutline" | "lacking" | "canada" | "listed" | "isOver" | "list">;
 
 /** Every official warning in effect in the US, and in Canada where that is in reach. */
-export function everything({ national, warnings, noOutline, lacking, nationalFailed, warningsOld, canada, listed, list }: Lists, now: number): Everything {
+export function everything({ national, warnings, holding, noOutline, lacking, canada, listed, isOver, list }: Lists, now: number): Everything {
   const known = knownOf(list, now);
-  const country = [...warnings, ...noOutline];
-  const squares = [...country.filter(isStorm), ...(canada?.storms ?? [])];
+  const country = [...holding, ...noOutline];
+  const have = new Set(country.map((a) => a.id));
+  // At first only the part near the place is here: enough for a storm that's there, not to speak of the other kinds.
+  const map = listed.filter((a) => isUs(a) && !have.has(a.id) && (known !== "loading" || isStorm(a)) && !(isOver ? isOver(a) : isStorm(a) && country.some((b) => copyOf(a, b))));
+  const behind = !!national.data && (holding.some((a) => !warnings.includes(a)) || map.some((a) => inNationalList(a) && a.event.endsWith("Warning")));
+  const squares = [...country.filter(isStorm), ...map.filter(isStorm), ...(canada?.storms ?? [])].sort(byDangerThenEnd);
+  const storms = squares.length > 0;
   const seen = new Set(squares.map((a) => a.id));
-  // The storm-based list is the first to know of its warnings, and when they're over.
-  const map = known === "loading" ? [] : listed.filter((a) => (a.source ?? "nws") === "nws" && !(national.data && a.event.endsWith("Warning") && inNationalList(a)));
+  const rest = [...country, ...map, ...(canada?.alerts ?? [])].filter((a) => !seen.has(a.id) && !!seen.add(a.id));
+  const urgent: WeatherAlert[] = [];
   const others: WeatherAlert[] = [];
-  const also = { watches: 0, advisories: 0, statements: 0 };
-  for (const a of [...country, ...map, ...(canada?.alerts ?? [])]) {
-    const as = seen.has(a.id) ? null : toldAs(a);
-    seen.add(a.id);
-    if (as === "warnings") others.push(a);
+  const also = { watches: 0, advisories: 0, statements: 0, notices: 0 };
+  for (const a of folded(rest)) {
+    const as = toldAs(a);
+    if (as === "warnings") (isUrgent(a) ? urgent : others).push(a);
     else if (as) also[as]++;
   }
+  // Right after the tornadoes and the extreme wind. The storms keep their own order.
+  squares.splice(Math.max(-1, ...squares.map((a, i) => (toCover(a) ? i : -1))) + 1, 0, ...urgent.sort((x, y) => worseFirst(x, y) || byDangerThenEnd(x, y)));
   // An archive that stands in, a message that nobody can read, an old list: each may lack some.
-  const unread = national.data?.unread || (lacking && !noOutline.length);
-  const whole = known === "whole" && national.data && !national.data.from && !unread && !nationalFailed && !warningsOld && canada?.known !== false;
-  return { squares, groups: inGroups(others), others: others.length, also, known, count: whole ? squares.length + others.length : null };
+  const whole = isOver && known === "whole" && !behind && !(lacking && !noOutline.length) && canada?.known !== false;
+  return { squares, storms, groups: inGroups(others), others: others.length, also, known, behind, count: whole ? squares.length + others.length : null };
 }

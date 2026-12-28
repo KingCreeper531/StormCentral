@@ -153,6 +153,7 @@ final class Lang {
                 {"Air Quality Alert", "Alerta de calidad del aire"},
                 {"Evacuation Immediate", "Evacuación inmediata"},
                 {"Civil Emergency Message", "Mensaje de emergencia civil"},
+                {"911 Telephone Outage", "Interrupción del servicio telefónico 911"},
                 {"Special Weather Statement", "Comunicado especial del tiempo"},
                 {"Severe Weather Statement", "Comunicado de tiempo severo"},
                 {"Small Craft Advisory", "Advertencia para embarcaciones pequeñas"},

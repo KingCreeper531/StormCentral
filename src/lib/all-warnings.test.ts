@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { codesOf, everything, inGroups, knownOf, placesOf } from "./all-warnings";
-import { alertCategory, baseRank, hazardColor } from "./alerts";
+import { codesOf, everything, folded, inGroups, inOrange, knownOf, placesOf, startLater } from "./all-warnings";
+import { alertCategory, baseRank, hazardColor, inNationalList } from "./alerts";
 import type { WeatherAlert } from "./api/types";
+import { canadaAdvice, canadaRank } from "./canada-advice";
 
 const NOW = Date.parse("2026-12-28T12:00:00Z");
 const MIN = 60_000;
-let made = 0;
+let ids = 0;
 const place = { VA: [37.5, -78.5], MD: [39.4, -76.8], NY: [42.8, -75.5], PR: [18.2, -66.4], DC: [38.9, -77.02], off: [39.2, -73.2] } as const;
 /** A warning of the weather service's in these places. */
 function alert(event: string, where: (keyof typeof place)[] = ["VA"], more: Partial<WeatherAlert> = {}): WeatherAlert {
@@ -14,7 +15,7 @@ function alert(event: string, where: (keyof typeof place)[] = ["VA"], more: Part
     const d = w === "DC" ? 0.02 : 0.2;
     return [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]];
   });
-  return { id: `a${made++}`, event, headline: null, severity: "Severe", sent: "2026-12-28T06:00:00Z", expires: "2026-12-28T20:00:00Z", ends: "2026-12-28T23:00:00Z", areaDesc: "", description: "", tags: [], hazards: {}, color: hazardColor(event), category: alertCategory(event), geometry: { type: "MultiPolygon", coordinates }, rank: baseRank(event), ...more } as unknown as WeatherAlert;
+  return { id: `a${ids++}`, event, headline: null, severity: "Severe", sent: "2026-12-28T06:00:00Z", expires: "2026-12-28T20:00:00Z", ends: "2026-12-28T23:00:00Z", areaDesc: "", description: "", tags: [], hazards: {}, color: hazardColor(event), category: alertCategory(event), geometry: { type: "MultiPolygon", coordinates }, rank: baseRank(event), ...more } as unknown as WeatherAlert;
 }
 const canadian = (event: string, id: string, more: Partial<WeatherAlert> = {}) => alert(event, ["NY"], { id, source: "eccc", severity: "Moderate", ...more });
 
@@ -25,7 +26,12 @@ const list = (answer: Partial<Answer> | null = {}, query: object = {}) => {
   const data = answer && { alerts: [], updated: "", failed: [], ...answer };
   return { data: data ? { ...data, answers: [data] } : undefined, sources: [{ data, dataUpdatedAt: data ? NOW - MIN : 0, isError: false, error: null, errorUpdateCount: 0, failureCount: 0, fetchStatus: "idle", ...query }] } as unknown as Lists["list"];
 };
-const lists = (more: Partial<Lists> = {}): Lists => ({ national: { data: { alerts: [], updated: "" } } as unknown as Lists["national"], warnings: [], noOutline: [], lacking: false, nationalFailed: false, warningsOld: false, canada: null, listed: [], list: list(), ...more });
+/** `made`: how many minutes ago the storms' list was, and null when it can't say that one is over (hooks/use-map-alerts, whose own rule is in components/radar/warnings-tab.test). */
+const lists = ({ warnings = [], made = 1, ...more }: Partial<Lists> & { made?: number | null } = {}): Lists => ({
+  national: { data: { alerts: [], updated: "" } } as unknown as Lists["national"], warnings, holding: warnings, noOutline: [], lacking: false, canada: null, listed: [], list: list(),
+  isOver: made == null ? undefined : (a) => inNationalList(a) && a.event.endsWith("Warning") && Date.parse(a.sent) <= NOW - made * MIN && !warnings.includes(a),
+  ...more,
+});
 
 describe("the warnings by their kind", () => {
   it("the more dangerous kind first, one at sea after those on land, each kind once", () => {
@@ -40,7 +46,70 @@ describe("the warnings by their kind", () => {
 
   it("a kind counts as its worst: a dangerous dam break among floods goes first", () => {
     const worst = alert("Flood Warning", ["NY"], { tags: ["PDS"] });
-    expect(inGroups([alert("Blizzard Warning"), alert("Flood Warning"), worst]).map((g) => g.event)).toEqual(["Flood Warning", "Blizzard Warning"]);
+    const [first, second] = inGroups([alert("Blizzard Warning"), alert("Flood Warning"), worst]);
+    expect([first!.event, second!.event]).toEqual(["Flood Warning", "Blizzard Warning"]);
+    // And stands first in it: its color is the group's.
+    expect(first!.warnings[0]).toBe(worst);
+  });
+
+  it("orders for the people there come right after a storm surge, and before a boat's warning", () => {
+    const kinds = ["Special Marine Warning", "Blizzard Warning", "Snow Squall Warning", "Civil Emergency Message", "Storm Surge Warning", "911 Telephone Outage", "Dust Storm Warning", "Shelter In Place Warning", "Local Area Emergency", "Hurricane Warning"];
+    const order = inGroups(kinds.map((event) => alert(event))).map((g) => g.event);
+    expect(order.slice(0, 2)).toEqual(["Hurricane Warning", "Storm Surge Warning"]);
+    expect(order.slice(2, 6).sort()).toEqual(["911 Telephone Outage", "Civil Emergency Message", "Local Area Emergency", "Shelter In Place Warning"]);
+    expect(order.slice(6)).toEqual(["Snow Squall Warning", "Dust Storm Warning", "Special Marine Warning", "Blizzard Warning"]);
+  });
+
+  it("extreme cold stands beside extreme heat, not under the high surf", () => {
+    const order = inGroups(["High Surf Warning", "Coastal Flood Warning", "Extreme Cold Warning", "Red Flag Warning", "Extreme Heat Warning", "Wind Chill Warning"].map((event) => alert(event))).map((g) => g.event);
+    expect(order.slice(0, 3).sort()).toEqual(["Extreme Cold Warning", "Extreme Heat Warning", "Wind Chill Warning"]);
+  });
+
+  it("Canada's orange one leads its kind, and is told", () => {
+    const snow = (id: string, severity: string) => canadian("Snowfall Warning", id, { severity, advice: canadaAdvice("Snowfall Warning", "warning", severity), rank: canadaRank("Snowfall Warning", "warning", severity, 32) } as Partial<WeatherAlert>);
+    const [yellow, orange] = [snow("eccc-ON-1", "Moderate"), snow("eccc-ON-2", "Severe")];
+    const [group] = inGroups([yellow, orange, yellow]);
+    expect(group!.warnings[0]).toBe(orange);
+    expect(inOrange(group!)).toBe(1);
+  });
+
+  it("tells how many haven't begun", () => {
+    const [group] = inGroups([alert("Coastal Flood Warning", ["NY"], { onset: "2026-12-28T23:00:00Z", ends: "2026-12-29T09:00:00Z" }), alert("Coastal Flood Warning", ["MD"])]);
+    expect(startLater(group!, NOW)).toBe(1);
+  });
+});
+
+describe("messages for the same waters", () => {
+  const at = (hours: number) => new Date(Date.parse("2026-12-28T00:00:00Z") + hours * 60 * MIN).toISOString();
+  const gale = (sent: number, onset: number | null, ends: number, more: Partial<WeatherAlert> = {}) => alert("Gale Warning", ["off"], { sent: at(sent), ...(onset != null && { onset: at(onset) }), expires: at(ends), ends: at(ends), ...more });
+
+  it("are one row, the newest message, from when the first of them begins to when the last one ends", () => {
+    const [old, later, newest] = [gale(-40, null, 24), gale(-20, 6, 24), gale(-2, 18, 30)];
+    const rows = folded([newest, old, later]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: newest.id, sent: newest.sent, ends: at(30) });
+    // It has begun: the newest alone would say that it hasn't.
+    expect(startLater({ event: "Gale Warning", warnings: rows, sea: true }, NOW)).toBe(0);
+    expect(startLater({ event: "Gale Warning", warnings: [newest], sea: true }, NOW)).toBe(1);
+    expect(everything(lists({ listed: [old, later, newest] }), NOW)).toMatchObject({ others: 1, count: 1 });
+  });
+  it("whose times don't touch are two, and so is another kind, another area, one whose times can't be read", () => {
+    expect(folded([gale(-20, null, 18), gale(-2, 30, 40)])).toHaveLength(2);
+    expect(folded([gale(-20, null, 18), gale(-2, 18, 40)])).toHaveLength(1);
+    expect(folded([gale(-20, null, 18), { ...gale(-2, 6, 40), event: "Storm Warning" }])).toHaveLength(2);
+    expect(folded([gale(-20, null, 18), { ...gale(-2, 6, 40), geometry: alert("Gale Warning", ["off", "NY"]).geometry }])).toHaveLength(2);
+    expect(folded([gale(-20, null, 18), gale(-2, null, 18, { onset: "soon" })])).toHaveLength(2);
+    expect(folded([gale(-20, null, 18, { geometry: null }), gale(-2, 6, 18, { geometry: null })])).toHaveLength(2);
+  });
+  it("are known by their areas in any order", () => {
+    const [ab, ba] = [alert("Flood Warning", ["NY", "MD"]), alert("Flood Warning", ["MD", "NY"], { sent: "2026-12-28T08:00:00Z" })];
+    expect(folded([ab, ba]).map((a) => a.id)).toEqual([ba.id]);
+  });
+  it("one alone, and the storms' squares, stay as they are", () => {
+    const one = gale(-2, 6, 18);
+    expect(folded([one])[0]).toBe(one);
+    const storms = [alert("Severe Thunderstorm Warning"), alert("Severe Thunderstorm Warning")];
+    expect(everything(lists({ warnings: storms }), NOW)).toMatchObject({ squares: storms, count: 2 });
   });
 });
 
@@ -71,21 +140,69 @@ describe("where a kind is", () => {
 describe("every warning in effect", () => {
   const tornado = alert("Tornado Warning");
   const squall = alert("Snow Squall Warning");
-  const listed = [alert("Winter Storm Warning"), alert("Winter Storm Warning"), alert("Gale Warning"), alert("High Wind Watch"), alert("Gale Watch"), alert("Wind Advisory"), alert("Small Craft Advisory"), alert("Special Weather Statement"), alert("Marine Weather Statement"), alert("Evacuation Immediate")];
+  const listed = [alert("Winter Storm Warning"), alert("Winter Storm Warning", ["NY"]), alert("Gale Warning"), alert("High Wind Watch"), alert("Gale Watch"), alert("Wind Advisory"), alert("Small Craft Advisory"), alert("Special Weather Statement"), alert("Marine Weather Statement"), alert("Evacuation Immediate")];
 
   it("the storms' have squares, the other warnings their groups, and the number is all of them", () => {
     const all = everything(lists({ warnings: [tornado, squall], listed }), NOW);
-    expect(all.squares).toEqual([tornado]);
-    expect(all.groups.map((g) => [g.event, g.warnings.length])).toEqual([["Snow Squall Warning", 1], ["Evacuation Immediate", 1], ["Winter Storm Warning", 2], ["Gale Warning", 1]]);
-    expect([all.others, all.count, all.known]).toEqual([5, 6, "whole"]);
+    expect(all.squares.map((a) => a.event)).toEqual(["Tornado Warning", "Evacuation Immediate"]);
+    expect(all.groups.map((g) => [g.event, g.warnings.length])).toEqual([["Snow Squall Warning", 1], ["Winter Storm Warning", 2], ["Gale Warning", 1]]);
+    expect([all.others, all.count, all.known]).toEqual([4, 6, "whole"]);
     expect(all.count).toBe(all.squares.length + all.groups.reduce((n, g) => n + g.warnings.length, 0));
-    expect(all.also).toEqual({ watches: 2, advisories: 2, statements: 2 });
+    expect(all.also).toEqual({ watches: 2, advisories: 2, statements: 2, notices: 0 });
   });
 
-  it("the storm-based list is the first to know of its kinds: one that's over there doesn't come back from the map's", () => {
-    const over = alert("Severe Thunderstorm Warning");
-    expect(everything(lists({ warnings: [tornado], listed: [over, tornado, ...listed] }), NOW).squares).toEqual([tornado]);
-    expect(everything(lists({ warnings: [tornado], listed: [over, tornado] }), NOW).count).toBe(1);
+  describe("a storm's warning that only the hazard map's list has", () => {
+    const sent = (ago: number, event = "Tornado Warning") => alert(event, ["MD"], { sent: new Date(NOW - ago * MIN).toISOString() });
+    const of = (more: Parameters<typeof lists>[0]) => everything(lists({ listed: [...listed, sent(2)], ...more }), NOW);
+
+    it("is over when the storms' list was made since and lacks it", () => {
+      expect(of({})).toMatchObject({ storms: false, behind: false, count: 4 });
+      expect(of({ warnings: [tornado] })).toMatchObject({ storms: true, behind: false, count: 5 });
+    });
+    it("else has its square, and there's no number while the two lists disagree", () => {
+      // Made before it was sent, or not able to tell.
+      for (const made of [3, null]) {
+        const all = of({ made });
+        expect(all.squares.map((a) => a.event)).toEqual(["Tornado Warning", "Evacuation Immediate"]);
+        expect(all).toMatchObject({ storms: true, behind: true, count: null });
+        expect(all.groups.some((g) => g.event === "Tornado Warning")).toBe(false);
+      }
+      // Without any list of the storms': then that is what's said, not that it's behind.
+      expect(of({ made: null, national: { data: undefined } as never })).toMatchObject({ storms: true, behind: false, count: null });
+    });
+    it("stands with the others by its danger, once", () => {
+      const storms = [alert("Severe Thunderstorm Warning"), alert("Flash Flood Warning")];
+      const all = of({ made: 3, warnings: storms, listed: [sent(2), storms[0]!] });
+      expect(all.squares.map((a) => a.event)).toEqual(["Tornado Warning", "Flash Flood Warning", "Severe Thunderstorm Warning"]);
+    });
+    it("shows from the part near the place already, before the rest is here", () => {
+      expect(of({ made: 3, list: list({ part: true }) })).toMatchObject({ squares: [{ event: "Tornado Warning" }], groups: [], known: "loading" });
+    });
+    it("no number either for a kind without a square, or for one that only the place's own list names", () => {
+      expect(everything(lists({ made: 3, listed: [sent(2, "Snow Squall Warning")] }), NOW)).toMatchObject({ storms: false, behind: true, others: 1, count: null });
+      expect(everything(lists({ holding: [tornado] }), NOW)).toMatchObject({ squares: [tornado], behind: true, count: null });
+    });
+    it("isn't there twice when the archive stands in, which gives it an id of its own", () => {
+      const theirs = { ...sent(2), id: "iem-OUN-TO.W-2026-45" };
+      const beside = alert("Tornado Warning", ["VA"], { sent: sent(2).sent });
+      expect(of({ made: null, warnings: [theirs], listed: [sent(2), beside] }).squares.map((a) => a.id).sort()).toEqual([beside.id, theirs.id].sort());
+    });
+  });
+
+  it("a tsunami, an order to leave and an emergency have squares right after the tornadoes, not a row under forty storms", () => {
+    const storms = [alert("Severe Thunderstorm Warning"), alert("Flash Flood Warning"), alert("Extreme Wind Warning"), tornado];
+    const dam = alert("Dam Break Emergency", ["NY"]);
+    const all = everything(lists({ warnings: storms, listed: [dam, alert("Tsunami Warning"), alert("Winter Storm Warning"), alert("Evacuation Immediate")] }), NOW);
+    expect(all.squares.map((a) => a.event).slice(0, 2)).toEqual(["Tornado Warning", "Extreme Wind Warning"]);
+    expect(all.squares.map((a) => a.event).slice(2, 5).sort()).toEqual(["Dam Break Emergency", "Evacuation Immediate", "Tsunami Warning"]);
+    expect(all.squares.map((a) => a.event).slice(5)).toEqual(["Flash Flood Warning", "Severe Thunderstorm Warning"]);
+    expect(all).toMatchObject({ others: 1, count: 8 });
+    // Of the storms' that says nothing.
+    expect(everything(lists({ listed: [alert("Tsunami Warning")] }), NOW)).toMatchObject({ storms: false, count: 1 });
+  });
+
+  it("word of a missing child isn't a weather warning: it isn't in the number", () => {
+    expect(everything(lists({ listed: [alert("Child Abduction Emergency"), alert("Blue Alert"), alert("911 Telephone Outage")] }), NOW)).toMatchObject({ groups: [{ event: "911 Telephone Outage" }], count: 1, also: { notices: 2, statements: 0 } });
   });
 
   it("leaves out outlooks, tests and other countries", () => {
@@ -111,12 +228,8 @@ describe("every warning in effect", () => {
       { list: list(null) },
       { list: list({ part: true }) },
       { list: list({ missing: ["Gale Warning"] } as never) },
-      { nationalFailed: true },
-      { warningsOld: true },
       { lacking: true },
-      { national: { data: undefined } as never },
-      { national: { data: { alerts: [], from: "iem" } } as never },
-      { national: { data: { alerts: [], unread: 1 } } as never },
+      { isOver: undefined },
     ])
       expect(count(more), JSON.stringify(more)).toBeNull();
   });

@@ -1,6 +1,7 @@
 "use client";
 
 import { Radio } from "lucide-react";
+import { useState } from "react";
 import { canadaColor } from "@/lib/canada";
 import { openEnded, startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { lacksOutline, tagLabel } from "@/lib/alerts";
@@ -36,6 +37,9 @@ function timeLeft(a: WeatherAlert, now: number, t: Translator, timeZone: PlaceZo
   return h >= 24 ? t("{n} d left", { n: Math.round(h / 24) }) : t("{h} h {m} min left", { h, m: min % 60 });
 }
 
+/** Longer than any tap takes. */
+const HOLD_MS = 2000;
+
 /**
  * Every warning as a square tile: hazard colour, event, area and time left,
  * plus what NWS storm reports (spotters, chasers, emergency managers) say
@@ -43,7 +47,7 @@ function timeLeft(a: WeatherAlert, now: number, t: Translator, timeZone: PlaceZo
  * text there are fewer tiles in a row, and a tile grows taller than square.
  */
 export function WarningSquares({
-  items,
+  items: all,
   reportsFor,
   selectedId,
   onSelect,
@@ -62,21 +66,25 @@ export function WarningSquares({
   const fmt = useFormat();
   const t = useT();
   const near = useAppStore((s) => s.location);
+  // What is under a finger doesn't change: the squares stay as they are from the press until its click has come.
+  const [held, hold] = useState<WeatherAlert[] | null>(null);
+  const items = held ?? all;
+  const press = () => {
+    const now = [...items];
+    hold(now);
+    // Unless another press holds them by then.
+    setTimeout(() => hold((held) => (held === now ? null : held)), HOLD_MS);
+  };
   if (!items.length) return <EmptyState title={emptyTitle} />;
   return (
     // As many columns as the panel's own width and the text size allow: two at least, unless the text is so large that
     // "Tornado Warning" wouldn't fit in half the panel.
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,6.375rem),1fr))] gap-2 p-3" aria-label={t("Warnings")}>
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,6.375rem),1fr))] gap-2 p-3" aria-label={t("Warnings")} onPointerDown={press}>
       {items.map((a) => {
         const r = reportsFor(a);
         const event = alertName(t.lang, a);
-        const facts = [
-          r.tornadoes ? t.plural(r.tornadoes, "{n} tornado", "{n} tornadoes") : null,
-          r.maxHailIn ? t("{size} hail", { size: fmt.precip(r.maxHailIn * 25.4) }) : null,
-          r.maxWindMph ? t("{speed} wind", { speed: fmt.wind(r.maxWindMph * 0.44704) }) : null,
-        ].filter(Boolean);
+        const worst = r.tornadoes ? t.plural(r.tornadoes, "{n} tornado", "{n} tornadoes") : r.maxHailIn ? t("{size} hail", { size: fmt.precip(r.maxHailIn * 25.4) }) : r.maxWindMph ? t("{speed} wind", { speed: fmt.wind(r.maxWindMph * 0.44704) }) : null;
         const selected = selectedId === a.id;
-        const reports = r.reports.length > 0;
         // Canada's color is its word for how bad it will be; a river's flood has its step.
         const [first] = tagsBeside(a);
         const tag = first ? tagLabel(first) : (canadaColor(a) ?? [null, "Moderate flooding", "Major flooding"][floodLevel(a)]);
@@ -100,12 +108,12 @@ export function WarningSquares({
               <span className="mt-auto line-clamp-2 pt-0.5 text-[0.6875rem] leading-[0.875rem] text-ink-2">{firstPlace(a, near, t)}</span>
               {lacksOutline(a) && <span className="text-[0.6875rem] leading-[0.875rem] text-ink-2">{t("no outline")}</span>}
               <span className="text-[0.6875rem] leading-[0.875rem] text-ink-3 tabular">{timeLeft(a, now, t, timeZone)}</span>
-              {reports && (
+              {r.reports.length > 0 && (
                 <span className="mt-0.5 flex min-w-0 items-start gap-1 text-[0.6875rem] leading-[0.875rem] font-medium text-ink tabular">
                   <Radio className="mt-px size-3 shrink-0 text-accent" aria-hidden />
                   <span>
                     {t.plural(r.reports.length, "{n} report", "{n} reports")}
-                    {facts.length ? `, ${facts[0]}` : ""}
+                    {worst && `, ${worst}`}
                   </span>
                 </span>
               )}

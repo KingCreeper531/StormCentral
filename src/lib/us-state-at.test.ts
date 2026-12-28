@@ -25,6 +25,27 @@ it("a zone or a county lies in one state, whichever has most of it; a hand-drawn
   expect(statesOf(at(0.2, [38.5, -94.79]), "drawn")).toEqual(["KS"]);
 });
 
+it("a list of zones isn't in a state that only an islet of it falls in by our rough borders", () => {
+  const areas = (...some: [south: number, north: number, west: number, east: number][]): Pick<WeatherAlert, "geometry"> => ({
+    geometry: { type: "MultiPolygon", coordinates: some.map(([s, n, w, e]) => [[[w, s], [e, s], [e, n], [w, n], [w, s]]]) },
+  });
+  // As the weather service had them on 28 December 2026: an islet of Accomack, Virginia, half a km² beside Maryland, and Fishers Island, New York, 9 km² beside Connecticut.
+  const [accomack, islet] = [[37.5, 37.85, -75.85, -75.55], [37.9, 37.91, -75.91, -75.9]] as const;
+  const [longIsland, fishers] = [[40.7, 41, -73.4, -72.5], [41.26, 41.28, -72.02, -71.97]] as const;
+  expect(statesOf(areas([...islet]), "zones")).toEqual(["MD"]);
+  expect(statesOf(areas([...accomack], [...islet]), "zones")).toEqual(["VA"]);
+  expect(statesOf(areas([...fishers]), "zones")).toEqual(["CT"]);
+  expect(statesOf(areas([...longIsland], [...fishers]), "zones")).toEqual(["NY"]);
+  // Better one state too many than one missing. A zone that is as small as they come, Block Island, 24 km², beside all of Connecticut and Massachusetts' coast:
+  expect(statesOf(areas([41.4, 42, -73.4, -72], [41.15, 41.21, -71.61, -71.565]), "zones")).toEqual(["CT", "RI"]);
+  // Washington beside Maryland.
+  expect(statesOf(areas([38.95, 39.6, -77.4, -76.4], [38.86, 38.94, -77.05, -76.96]), "zones").sort()).toEqual(["DC", "MD"]);
+  // Two small ones of about the same size, neither with nearly all.
+  expect(statesOf(areas([37.7, 37.72, -75.7, -75.68], [...islet]), "zones").sort()).toEqual(["MD", "VA"]);
+  // An outline drawn by hand is as it is.
+  expect(statesOf(areas([...accomack], [...islet]), "drawn")).toEqual(["VA", "MD"]);
+});
+
 it("water is off the states whose shores it touches, or off the nearest one", () => {
   expect(statesOf(at(0.25, [38.95, -75.1]), "sea").sort()).toEqual(["DE", "NJ"]);
   expect(statesOf(at(0.3, [39.2, -73.2]), "sea")).toEqual(["NJ"]);

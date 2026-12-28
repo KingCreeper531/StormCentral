@@ -172,7 +172,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/(archive-|chaser-streams|flood-key)/,
     /radar\/alert-detail/,
     /layers\/storm-path-layer/,
-    /radar\/storms-tab/,
+    /radar\/(storms|reports)-tab/,
     /signs-(layer|style)/,
     /lib\/pro\/scales/,
     /radar\/tropical-list/,

@@ -6,7 +6,8 @@ import { airColors } from "./kinds";
 import { acrossBorder, pickLead } from "./lead";
 import { cleanLook, DEFAULT_LOOK } from "./look";
 import { airModel, quietWords, type AirInput, type Nearby } from "./model";
-import { canadaWarnings, placeAlerts, together } from "./warnings";
+import { placeAlerts } from "./place-alerts";
+import { canadaWarnings, together } from "./warnings";
 
 const NOW = Date.parse("2027-07-01T20:10:00Z");
 const TORONTO = { lat: 43.65, lon: -79.38 };

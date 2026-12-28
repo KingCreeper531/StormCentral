@@ -4,12 +4,14 @@ import { ChevronDown } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { whenLine } from "@/lib/alert-when";
-import { codesOf, howDrawn, placesOf, type Everything, type Places, type WarningGroup } from "@/lib/all-warnings";
+import * as lib from "@/lib/all-warnings";
+import { codesOf, howDrawn, inOrange, placesOf, startLater, type Places, type WarningGroup } from "@/lib/all-warnings";
 import type { WeatherAlert } from "@/lib/api/types";
+import { canadaColor } from "@/lib/canada";
 import { listOf, placeOf } from "@/lib/auto-outlook/words";
 import { distanceToGeometryKm } from "@/lib/geo";
-import { alertName } from "@/lib/i18n/alert-name";
 import type { Translator } from "@/lib/i18n/core";
+import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { US_STATES } from "@/lib/us-states";
@@ -19,24 +21,58 @@ import { cn } from "@/lib/utils";
 import { HazardSwatch } from "./alert-list";
 import type { RadarData } from "./use-radar-data";
 
-export { everything } from "@/lib/all-warnings";
-
 /** Too small to have a north and a south, or a string of islands. */
 const WHOLE = new Set(["DC", "DE", "RI", "HI", "PR", "VI", "GU", "MP", "AS"]);
 const nameOf = (code: string, t: Translator) => (code === "DC" ? "Washington, D.C." : t(US_STATES[code] ?? PROVINCES[code]!));
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** So many letters take about three lines on the smallest phone. */
+const ROOM = 100;
+/** As many names as there's room for, each of them whole, and how many more there are. */
+function fitting(names: readonly string[], join: (names: string[]) => string, t: Translator): string {
+  let n = 1;
+  while (n < names.length && join(names.slice(0, n + 1)).length <= ROOM) n++;
+  return join(n < names.length ? [...names.slice(0, n), t("{n} more", { n: names.length - n })] : [...names]);
+}
+
 /** "Northern Virginia and most of Maryland", "Off southern Alaska"; for Canada its own names of the areas, with the province. */
 export function areaLine(a: WeatherAlert, t: Translator): string {
   const zones = a.areaDesc.split(";").map((z) => z.trim()).filter(Boolean);
-  if (zones.length) return a.source === "eccc" ? [codesOf(a).join("/"), zones.join(", ")].filter(Boolean).join(": ") : zones.join("; ");
+  if (zones.length) return a.source === "eccc" ? [codesOf(a).join("/"), fitting(zones, (z) => z.join(", "), t)].filter(Boolean).join(": ") : fitting(zones, (z) => z.join("; "), t);
   if (!a.geometry) return upper(t("no outline"));
   const how = howDrawn(a);
   const parts = partsOf(a, how);
   if (!parts.length) return t("Islands in the western Pacific");
-  const place = listOf(parts.map(({ code, part }) => (part && !WHOLE.has(code) ? placeOf({ states: [{ code, part }] }, t) : nameOf(code, t))), t);
+  const place = fitting(parts.map(({ code, part }) => (part && !WHOLE.has(code) ? placeOf({ states: [{ code, part }] }, t) : nameOf(code, t))), (names) => listOf(names, t), t);
   // Spanish joins "a el": "frente al sur de Maine y al este de Nuevo Hampshire".
   return upper(how === "sea" ? t("off {place}", { place }).replace(/\ba el /, "al ").replace(/(, | y )el /g, "$1al ") : place);
+}
+
+/**
+ * All the country's warnings (lib/all-warnings), the squares with their place in words: the hazard map's come without one,
+ * and a square can't do without. One state by its part, more of them by their letters. `behind`: what is said about
+ * that; `none`: what is said when no storm's warning is known.
+ */
+export function everything(lists: Parameters<typeof lib.everything>[0], now: number, t: Translator) {
+  const all = lib.everything(lists, now);
+  const placed = (a: WeatherAlert) => {
+    if (a.areaDesc || !a.geometry) return a;
+    const codes = codesOf(a);
+    return { ...a, areaDesc: codes.length > 1 ? codes.join(", ") : areaLine(a, t) };
+  };
+  const behind = all.behind ? t("The list of storm warnings isn't up to date, so some may be missing here.") : null;
+  const none = behind ?? (lists.canada?.known ? t("No tornado, severe thunderstorm or flash flood warnings in the US or Canada right now.") : t("No tornado, severe thunderstorm or flash flood warnings in the US right now."));
+  return { ...all, squares: all.squares.map(placed), behind, none };
+}
+
+/** A kind's name. One that only Canada has now says so: in Spanish two of its kinds are called like the weather service's. */
+export const groupName = ({ event, warnings }: WarningGroup, t: Translator): string => eventName(t.lang, event) + (warnings.every((a) => a.source === "eccc") ? ` (${t("Canada")})` : "");
+
+/** What a group's own line can't leave to its areas: "1 orange, 12 start later". Empty when there's nothing to say. */
+export function groupNote(group: WarningGroup, now: number, t: Translator): string {
+  const [of, later, orange] = [group.warnings.length, startLater(group, now), inOrange(group)];
+  const start = later && (later < of ? t.plural(later, "{n} starts later", "{n} start later") : of > 1 ? t("all start later") : t("starts later"));
+  return upper([orange && t("{n} orange", { n: orange }), start].filter(Boolean).join(", "));
 }
 
 /** "12 warnings in 13 states: AK, CA, CT", "9 warnings off Alaska"; without `at` only how many. */
@@ -52,23 +88,23 @@ export function groupLine({ warnings, sea }: WarningGroup, at: Places | null, t:
 }
 
 /** The letters come a moment after the rest: they're read off the areas' outlines. */
-function GroupLine({ group }: { group: WarningGroup }) {
+function GroupLine({ group, now }: { group: WarningGroup; now: number }) {
   const t = useT();
   const ready = useDeferredValue(true, false);
   const at = useMemo(() => (ready ? placesOf(group) : null), [ready, group]);
-  return groupLine(group, at, t);
+  return [groupLine(group, at, t), groupNote(group, now, t)].filter(Boolean).join(". ");
 }
 
 /** As many are drawn at first: more are a tap away. */
 const AT_FIRST = 40;
 
-/** The areas of an open group, the nearest first. */
+/** The areas of an open group: those in orange, then the nearest. */
 function Areas({ group, data: { loc: near, now, warningZone }, selectedId, onFocus }: { group: WarningGroup; data: RadarData; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
   const t = useT();
   const fmt = useFormat();
   const [whole, setWhole] = useState(false);
   const rows = useMemo(
-    () => group.warnings.map((a) => ({ a, km: a.geometry ? distanceToGeometryKm(a.geometry, near) : null })).sort((x, y) => (x.km ?? Infinity) - (y.km ?? Infinity)),
+    () => group.warnings.map((a) => ({ a, km: a.geometry ? distanceToGeometryKm(a.geometry, near) : null })).sort((x, y) => Number(canadaColor(y.a) === "Orange") - Number(canadaColor(x.a) === "Orange") || (x.km ?? Infinity) - (y.km ?? Infinity)),
     [group, near],
   );
   return (
@@ -83,7 +119,7 @@ function Areas({ group, data: { loc: near, now, warningZone }, selectedId, onFoc
               aria-current={selected ? "true" : undefined}
               className={cn("block w-full border-l-2 py-2 pr-4 pl-8 text-left transition-colors md:pr-6 md:pl-10 pointer-coarse:min-h-11", selected ? "border-accent bg-surface-2" : "border-transparent hover:bg-surface-2")}
             >
-              <span className="line-clamp-2 text-[0.8125rem] leading-5 text-ink">{areaLine(a, t)}</span>
+              <span className="block text-[0.8125rem] leading-5 text-ink">{areaLine(a, t)}</span>
               <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-ink-3 tabular">
                 <span>{whenLine(a, warningZone, now, t)}</span>
                 {km != null && <span>{km ? t("{distance} away", { distance: fmt.distanceKm(km) }) : t("Over your location")}</span>}
@@ -104,18 +140,17 @@ function Areas({ group, data: { loc: near, now, warningZone }, selectedId, onFoc
 }
 
 /**
- * What stands under the storms' squares in "All US" (near the border "US and Canada"): the other warnings by their kind,
- * how many watches and advisories there are, and what the list can't tell. `instead`: why nobody can say that there are no
- * storms' warnings; `silent`: that's said above already.
+ * What stands under the squares in "All US" (near the border "US and Canada"): the other warnings by their kind, how many
+ * watches and advisories there are, and what the list can't tell.
  */
-export function AllWarnings({ data: d, all, instead, silent, selectedId, onFocus }: { data: RadarData; all: Everything; instead: string | null; silent: boolean; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
+export function AllWarnings({ data: d, all, selectedId, onFocus }: { data: RadarData; all: ReturnType<typeof everything>; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
   const t = useT();
   const [open, setOpen] = useState<string | null>(null);
   const { canada } = d.alerts;
   const both = canada?.known;
   const sure = all.count != null;
-  const { watches, advisories, statements } = all.also;
-  const also = [watches && t.plural(watches, "{n} watch", "{n} watches"), advisories && t.plural(advisories, "{n} advisory", "{n} advisories"), statements && t.plural(statements, "{n} statement", "{n} statements")].filter(Boolean) as string[];
+  const { watches, advisories, statements, notices } = all.also;
+  const also = [watches && t.plural(watches, "{n} watch", "{n} watches"), advisories && t.plural(advisories, "{n} advisory", "{n} advisories"), statements && t.plural(statements, "{n} statement", "{n} statements"), notices && t.plural(notices, "{n} notice", "{n} notices")].filter(Boolean) as string[];
   const note = {
     whole: canada && !both ? t("Not all of Canada's warnings could be checked yet. Some may be missing here.") : null,
     some: t("This list may be old, or miss some warnings. Trying again automatically."),
@@ -123,15 +158,10 @@ export function AllWarnings({ data: d, all, instead, silent, selectedId, onFocus
     off: t("The other kinds of warnings aren't loaded: they're switched off under Layers, at \"NWS warnings\"."),
     loading: null,
   }[all.known === "some" && !all.groups.length ? "failed" : all.known];
-  // "No tornado… warnings right now", and right under it what there is: on a phone every line counts.
-  const plain = !all.squares.length && !silent && !instead && sure && all.groups.length > 0;
+  // "No tornado… warnings right now" stands above, and right under it what there is: on a phone every line counts.
+  const plain = sure && !all.squares.length && all.groups.length > 0;
   return (
     <>
-      {!all.squares.length && !silent && (
-        <p role="status" className="px-4 pt-3 text-[0.8125rem] leading-5 text-ink-2 md:px-6">
-          {instead ?? (both ? t("No tornado, severe thunderstorm or flash flood warnings in the US or Canada right now.") : t("No tornado, severe thunderstorm or flash flood warnings in the US right now."))}
-        </p>
-      )}
       {all.known === "loading" && (
         <p role="status" className="label px-4 pt-3 pb-1 md:px-6">
           {t("Loading the other kinds of warnings")}
@@ -155,9 +185,9 @@ export function AllWarnings({ data: d, all, instead, silent, selectedId, onFocus
                   <button type="button" aria-expanded={shown} onClick={() => setOpen(shown ? null : group.event)} className="flex w-full gap-2.5 py-2.5 pr-4 pl-4 text-left transition-colors hover:bg-surface-2 md:px-6">
                     <HazardSwatch color={group.warnings[0]!.color} className="mt-1.5" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[0.8125rem] leading-5 font-semibold text-ink">{alertName(t.lang, group.warnings[0]!)}</span>
+                      <span className="block text-[0.8125rem] leading-5 font-semibold text-ink">{groupName(group, t)}</span>
                       <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">
-                        <GroupLine group={group} />
+                        <GroupLine group={group} now={d.now} />
                       </span>
                     </span>
                     <ChevronDown className={cn("mt-1 size-4 shrink-0 text-ink-3 transition-transform", shown && "rotate-180")} aria-hidden />
@@ -172,9 +202,12 @@ export function AllWarnings({ data: d, all, instead, silent, selectedId, onFocus
       {sure && also.length > 0 && <p className="px-4 pt-3 text-xs text-ink-3 md:px-6">{t("Also in effect: {list}.", { list: listOf(also, t) })}</p>}
       <p className="label px-4 py-3 empty:hidden md:px-6">
         {[
-          sure && (both ? t("Every warning of the National Weather Service and Environment Canada in effect right now.") : t("Every warning of the National Weather Service in effect right now.")),
+          // Else it stands above, where "none" would be.
+          all.storms && all.behind,
+          sure && (both ? t("Every warning that the National Weather Service and Environment Canada have out right now.") : t("Every warning that the National Weather Service has out right now.")),
+          sure && t("New ones can take a few minutes to show here."),
           all.others > 0 && t("One warning can cover many counties."),
-          all.squares.length > 0 &&
+          all.storms &&
             (canada
               ? t("Reports are NWS local storm reports from the last {n} hours, from the US side only.", { n: LSR_HOURS })
               : t("Reports are NWS local storm reports from the last {n} hours (trained spotters, chasers, emergency managers).", { n: LSR_HOURS })),
