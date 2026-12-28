@@ -55,6 +55,17 @@ export function PlaceQuestion() {
           : "";
   const room = useQuestionRoom(box, foot, `${t.lang} ${place} ${said} ${saved.length}`);
   const bar = room?.as === "bar";
+  // Once it has been painted the example's map may come. (Closed or answered sooner: then too.)
+  const shown = !!room?.shown;
+  useEffect(() => {
+    if (!shown) return;
+    const go = () => useAppStore.setState({ asksFirst: false });
+    const timer = requestAnimationFrame(() => setTimeout(go));
+    return () => {
+      cancelAnimationFrame(timer);
+      go();
+    };
+  }, [shown]);
   useLayoutEffect(() => () => void setTimeout(toPlace, FOCUS_MS), []);
   // While somebody reads it: the position has its name sooner then.
   useEffect(() => void ours().then((o) => o.readyToName(), () => {}), []);
