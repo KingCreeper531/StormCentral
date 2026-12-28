@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "../api/types";
 import type { HazardsResponse } from "../feeds/hazards";
-import { hazardPacker, packBody } from "./hazard-packs";
+import { outlineOf } from "../zones/format";
+import { sameParts, setParts, together } from "../zones/parts";
+import { BY_ZONE, hazardPacker, packBody } from "./hazard-packs";
+import { keepZones, zoneBook } from "./zone-shapes";
 
 /**
  * Packs may save bytes, never a warning: whatever happens to one on its way, the browser ends up with exactly the
@@ -26,11 +29,24 @@ const warning = (id: string, lon: number, lat: number, ends: number): WeatherAle
   const x = (dx: number) => Math.round((lon + dx) * 1000) / 1000;
   return { id, rank: 90, event: "Tornado Warning", ends: at(ends), source: "nws", geometry: { type: "Polygon", coordinates: [[[x(0), lat], [x(0.317), lat], [x(0.2), lat + 0.25], [x(0), lat]]] } } as unknown as WeatherAlert;
 };
-const byId = (alerts: WeatherAlert[]) => [...alerts].sort((a, b) => (a.id < b.id ? -1 : 1));
+/** As the browser puts it together: with the zones' own outlines. */
+const forZones = (id: string, zones: number[], ends: number): WeatherAlert => {
+  const { build, shapes } = zoneBook()!;
+  const a = { id, rank: 14, event: "Wind Advisory", ends: at(ends), source: "nws", area: true, geometry: together(zones.map((z) => outlineOf(shapes, shapes.zones.get(z)!))) } as unknown as WeatherAlert;
+  setParts(a, { build, zones, rest: null });
+  return a;
+};
+/** One put together from zones may begin its rings at other corners: then all corners count, whatever their order. */
+const corners = (a: WeatherAlert) => (a.event === "Wind Advisory" ? { ...a, geometry: (a.geometry!.coordinates.flat(a.geometry!.type === "Polygon" ? 0 : 1) as number[][][]).map((r) => r.slice(1).map(String).sort().join(" ")).sort() } : a);
+const byId = (alerts: WeatherAlert[]) => alerts.map(corners).sort((a, b) => (a.id < b.id ? -1 : 1));
 
-describe.each(["nws", "eccc"])("the hazard map in packs, from %s", (source) => {
+describe.each([["nws", false], ["nws", true], ["eccc", false]] as const)("the hazard map in packs, from %s (by zone: %s)", (source, byZone) => {
+  const packing = () => (byZone ? hazardPacker([], BY_ZONE) : hazardPacker());
+  /** Every third one is for whole zones, some of them the same. */
+  const made = (id: string, lon: number, lat: number, ends: number) => (byZone && lat % 3 === 0 ? forZones(id, [Math.abs(Math.round(lon)) * 7, lat * 11, 4_000], ends) : warning(id, lon, lat, ends));
   let load: (server: (url: string) => Promise<unknown>) => Promise<HazardsResponse>;
   beforeEach(async () => {
+    keepZones();
     vi.useFakeTimers({ now: Date.UTC(2026, 11, 24) });
     // Sums and time limits by the test's clock too.
     vi.stubGlobal("crypto", { subtle: { digest: async (_: string, bytes: Uint8Array) => new Uint8Array(createHash("sha1").update(bytes).digest()).buffer } });
@@ -54,7 +70,7 @@ describe.each(["nws", "eccc"])("the hazard map in packs, from %s", (source) => {
 
   it.each(FAULTS)("is the server's full list in every round (%s)", async (fault) => {
     const roll = dice(FAULTS.indexOf(fault) + 7);
-    const pack = hazardPacker();
+    const pack = packing();
     const fetched: string[] = [];
     let failing = new Set<string>();
     vi.stubGlobal("fetch", (url: string, { signal }: RequestInit) => {
@@ -73,24 +89,24 @@ describe.each(["nws", "eccc"])("the hazard map in packs, from %s", (source) => {
       return Promise.resolve(good());
     });
 
-    let out = Array.from({ length: 60 }, (_, i) => warning(`w${i}`, -120 + roll(50), 28 + roll(20), 6));
+    let out = Array.from({ length: 60 }, (_, i) => made(`w${i}`, -120 + roll(50), 28 + roll(20), 6));
     let whole = 0;
     for (let round = 0; round < 120; round++) {
       const i = roll(out.length);
       const old = out[i]!;
       const change = roll(5);
       if (change === 0) out = out.filter((a) => a !== old); // cancelled
-      if (change === 1) out = out.map((a) => (a === old ? { ...a, ends: at(1 + roll(3)) } : a)); // shortened, or extended, under the same id
-      if (change === 2) out = [...out.filter((a) => a !== old), warning(`r${round}`, -120 + roll(50), 28 + roll(20), 6)]; // replaced
+      if (change === 1) out = out.map((a) => (a === old ? sameParts(a, { ...a, ends: at(1 + roll(3)) }) : a)); // shortened, or extended, under the same id
+      if (change === 2) out = [...out.filter((a) => a !== old), made(`r${round}`, -120 + roll(50), 28 + roll(20), 6)]; // replaced
       if (change === 3) out = out.map((a) => (a === old ? { ...warning(a.id, -100, 35 + roll(5), 6) } : a)); // its outline cut back
-      out = [...out, warning(`n${round}`, -120 + roll(50), 28 + roll(20), 6)];
+      out = [...out, made(`n${round}`, -120 + roll(50), 28 + roll(20), 6)];
       const list: HazardsResponse = { alerts: out, updated: at(0), failed: [] };
       const answer = pack(list);
       failing = new Set(answer.packs.filter(() => roll(2) === 0).map((p) => p.id));
       const from = Date.now();
       let got: HazardsResponse | undefined;
       const asking = load(async (url) => {
-        if (url.includes("as=packs")) return JSON.parse(JSON.stringify(answer));
+        if (/as=(packs|zones)/.test(url)) return JSON.parse(JSON.stringify(answer));
         whole++;
         return JSON.parse(JSON.stringify(list));
       }).then((d) => (got = d));
@@ -111,7 +127,7 @@ describe.each(["nws", "eccc"])("the hazard map in packs, from %s", (source) => {
     const states: Partial<HazardsResponse>[] = [{ asOf: Date.UTC(2026, 11, 23, 23) }, { failed: ["nws"], missing: ["late"] }, { partial: true, old: 90, listChanged: at(-1) }, { later: "said" } as Partial<HazardsResponse>];
     for (const [n, said] of states.entries()) {
       const list: HazardsResponse = { alerts, updated: at(0), failed: [], made: { run: "a", n }, ...said };
-      const answer = hazardPacker()(list);
+      const answer = packing()(list);
       const asking = hazardsFromPacks(source, async () => JSON.parse(JSON.stringify(answer)));
       await vi.advanceTimersByTimeAsync(100);
       expect(await asking).toEqual({ ...list, packed: true });
@@ -121,19 +137,19 @@ describe.each(["nws", "eccc"])("the hazard map in packs, from %s", (source) => {
   it("never goes back to an older list, of packs or whole, whatever fails and whatever the clock does", async () => {
     const { newestHazards, sameHazards } = await import("../alerts");
     const roll = dice(41);
-    const pack = hazardPacker();
+    const pack = packing();
     let failing = new Set<string>();
     vi.stubGlobal("fetch", async (url: string) => {
       const id = url.split("pack=")[1]!;
       return failing.has(id) ? new Response("", { status: 404 }) : new Response(packBody(id)!.slice());
     });
-    let out = Array.from({ length: 40 }, (_, i) => warning(`w${i}`, -120 + roll(50), 28 + roll(20), 6));
+    let out = Array.from({ length: 40 }, (_, i) => made(`w${i}`, -120 + roll(50), 28 + roll(20), 6));
     const lists: { whole: HazardsResponse; packs: ReturnType<typeof pack> }[] = [];
     let shown: HazardsResponse | undefined;
     let newest = -1;
     let older = 0;
     for (let round = 0; round < 400; round++) {
-      out = [...out.filter((_, i) => i !== roll(out.length)), ...(roll(3) ? [warning(`n${round}`, -120 + roll(50), 28 + roll(20), 6)] : [])];
+      out = [...out.filter((_, i) => i !== roll(out.length)), ...(roll(3) ? [made(`n${round}`, -120 + roll(50), 28 + roll(20), 6)] : [])];
       // The server's clock is put back and forth meanwhile.
       const whole: HazardsResponse = { alerts: out, updated: new Date(Date.now() + (roll(5) - 2) * HOUR).toISOString(), failed: [], made: { run: "a", n: round } };
       lists.push({ whole, packs: pack(whole) });
@@ -143,7 +159,7 @@ describe.each(["nws", "eccc"])("the hazard map in packs, from %s", (source) => {
       failing = new Set(lists[a]!.packs.packs.filter(() => roll(6) === 0).map((p) => p.id));
       let used = a;
       const asking = load(async (url) => {
-        if (url.includes("as=packs")) return JSON.parse(JSON.stringify(lists[a]!.packs));
+        if (/as=(packs|zones)/.test(url)) return JSON.parse(JSON.stringify(lists[a]!.packs));
         used = b;
         return JSON.parse(JSON.stringify(lists[b]!.whole));
       });
