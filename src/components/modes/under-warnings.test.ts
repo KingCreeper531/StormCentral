@@ -38,10 +38,11 @@ function calm(): Forecast {
 }
 
 /** The page's words. `min`: how old the place's list of warnings is. `list`: what else the answer says of it. */
-function page(part: typeof DroneModePage, alerts: WeatherAlert[], min = 0, list: object = {}): string {
+function page(part: typeof DroneModePage, alerts: WeatherAlert[], min = 0, list: object = {}, country: WeatherAlert[] = []): string {
   const client = new QueryClient();
   client.setQueryData(qk.forecast(DEFAULT_LOCATION), calm());
   client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: new Date(NOW - min * 60_000).toISOString(), ...list }, { updatedAt: NOW - min * 60_000 });
+  if (country.length) client.setQueryData(qk.nationalAlerts, { alerts: country, updated: new Date(NOW).toISOString() }, { updatedAt: NOW });
   // What the satellites and the sun do is known, and quiet.
   client.setQueryData(qk.kp, { series: Array.from({ length: 20 }, (_, i) => ({ time: iso(3 * i - 30), kp: 1, source: "observed" })), maxNext24h: 1 });
   client.setQueryData(qk.gnss(DEFAULT_LOCATION), { elementsFetched: iso(-1), time: NOW, count: 24, byConstellation: {}, sats: [], dop: null, timeline: Array.from({ length: 30 }, (_, i) => ({ time: NOW + i * H, count: 24, pdop: 1 })) });
@@ -180,6 +181,35 @@ describe("UAV", () => {
     }
     shown.lang = "en";
     expect(page(DroneModePage, [], 15)).toContain("Best window|No window");
+  });
+});
+
+describe("a warning right beside the place", () => {
+  const { lat, lon } = DEFAULT_LOCATION;
+  // Its edge is about half a mile east.
+  const geometry = { type: "Polygon", coordinates: [[[lon + 0.01, lat - 0.3], [lon + 0.5, lat - 0.3], [lon + 0.5, lat + 0.3], [lon + 0.01, lat + 0.3], [lon + 0.01, lat - 0.3]]] } as WeatherAlert["geometry"];
+  it("counts for the hour that's going on, and a river's flood doesn't", () => {
+    const beside = (event: string, part: typeof DroneModePage) => page(part, [], 0, {}, [alert(event, -0.2, 0.75, { geometry })]);
+    const uav = beside("Tornado Warning", DroneModePage);
+    expect(uav).toContain("12 PM: Fly with caution");
+    expect(uav).toContain("1 PM: Good to fly");
+    expect(beside("Tornado Warning", AnglerModePage)).toMatch(/Tornado Warning right beside [^|]*: stay off the water\./);
+    // Nor is it called good to go there.
+    expect(beside("Tornado Warning", AnglerModePage)).not.toMatch(/\|(Good|Excellent)\|/);
+    expect(beside("Flood Warning", DroneModePage)).toContain("12 PM: Good to fly");
+    const angler = beside("Flood Warning", AnglerModePage);
+    expect(angler).not.toContain("Safety:");
+    expect(angler).not.toContain("stay off the water");
+  });
+});
+
+describe("where no country's warnings are in our lists", () => {
+  it("says so on both pages, and calls a good hour good all the same", () => {
+    for (const part of [DroneModePage, AnglerModePage]) {
+      expect(page(part, [], 0, { covered: false })).toMatch(/Check (Mexico's|your national) weather service\|The National Weather Service doesn't cover /);
+      expect(page(part, [])).not.toContain("doesn't cover");
+    }
+    expect(page(DroneModePage, [], 0, { covered: false })).toContain("12 PM: Good to fly");
   });
 });
 

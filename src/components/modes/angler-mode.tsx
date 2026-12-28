@@ -13,6 +13,7 @@ import type { BiteIndex } from "@/lib/science/scores";
 import { convertPressure } from "@/lib/weather/units";
 import { anglerModel } from "@/lib/weather/hourly-scores";
 import { currentHourIndex, fmtIn } from "@/lib/weather/view";
+import { warnedByCanada } from "@/lib/canada";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, lastChecked } from "@/lib/opening";
 import { advisedBetween, doubtWords, onWater, standsAgainst, warnedBetween } from "@/lib/warned-hours";
@@ -28,6 +29,7 @@ import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
 import { Hatch, TimeSeriesChart } from "../charts/time-series";
 import { ForecastNotice } from "../daily/forecast-notice";
+import { NobodyWarns } from "./nobody-warns";
 import { MoonDisc } from "../ui/dials";
 import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
@@ -85,10 +87,10 @@ function AnglerMode() {
 
   // The index is about the fish. Whether to be out there, the warnings above this page say.
   const warned = useOpening({ estimate: false });
-  const { opening, known, asking, unanswered, say } = warned;
-  const doubt = doubtWords(warned, t);
+  const { opening, asking, unanswered, say } = warned;
+  const doubt = doubtWords(warned, now, t);
   const checked = lastChecked(warned.checkedAt, say);
-  const on = onWater(opening.alerts, known, now, now + 24 * 3_600_000);
+  const on = onWater(opening.alerts, !doubt, now, now + 24 * 3_600_000);
   const named = (a: WeatherAlert) => {
     const r = alertRow(a, say);
     return { warning: [r.name, r.until].filter(Boolean).join(" ") };
@@ -132,7 +134,8 @@ function AnglerMode() {
   // Hour by hour what stands against being at the water, for the chart: gray under a warning, its name under anything.
   const marks = model.hours.map(({ t: at }) => {
     const [from, to] = [Math.max(at, now), at + 3_600_000];
-    const found = standsAgainst(opening.alerts, known, from, to, now, true);
+    // One right beside the place counts for now.
+    const found = standsAgainst(opening.alerts, !doubt || (!asking && !unanswered && at > now), from, to, now, true);
     const alert = found ? found.alert : (advisedBetween(opening.alerts, "water", from, to, now) ?? advisedBetween(opening.alerts, "watch", from, to, now));
     return found || alert ? { gray: found?.level === "stop" || found?.level === "unknown", name: alert ? alertRow(alert, say).name : doubt! } : null;
   });
@@ -146,6 +149,8 @@ function AnglerMode() {
     <>
       <h1 className="sr-only">{t("Angler")}</h1>
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
+      {/* A good hour here knows of no warnings: nobody's are in our lists. In Canada its own list is asked. */}
+      {!warnedByCanada(loc, f.timezone) && <NobodyWarns opening={opening} />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <BiteNow bite={cur.bite} danger={danger} gray={on.gray} only={warnedBetween(opening.alerts, now, now + 1, now, true)?.level === "stop"} />
 

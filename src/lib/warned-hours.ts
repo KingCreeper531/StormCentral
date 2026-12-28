@@ -3,7 +3,9 @@
  * notifications people set for either. The forecast doesn't know them. Pure; it also runs in the Android background runner.
  */
 import { endsAt, isOver } from "./alerting/told";
+import { hasBeside } from "./alerting/known-list";
 import type { WeatherAlert } from "./api/types";
+import type { LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { isOver as saysOver, isStormWatch, slabLevel } from "./warning-advice";
 
@@ -83,6 +85,14 @@ export function onWater(alerts: readonly WeatherAlert[], known: boolean, now: nu
   return { main, also, gray };
 }
 
+interface Doubted {
+  opening: { notice: { about: string; title: string } | null; alerts: readonly WeatherAlert[] };
+  known: boolean;
+  asking: boolean;
+  around: readonly WeatherAlert[];
+  place: LatLon;
+}
 /** Why `known` isn't so on a page, or that a warning is right beside the place, in a few words without a dot; null when all is known. */
-export const doubtWords = ({ opening, known, asking }: { opening: { notice: { title: string } | null }; known: boolean; asking: boolean }, t: Translator): string | null =>
-  known ? null : (opening.notice?.title ?? t(asking ? "Checking warnings" : "We can't check warnings right now"));
+export const doubtWords = ({ opening, known, asking, around, place }: Doubted, now: number, t: Translator): string | null =>
+  // A river's flood beside the place says nothing of flying or fishing here, as one that holds the place doesn't.
+  known || (opening.notice?.about === "beside" && !hasBeside(around, opening.alerts, place, now)) ? null : (opening.notice?.title ?? t(asking ? "Checking warnings" : "We can't check warnings right now"));

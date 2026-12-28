@@ -10,6 +10,7 @@ import { flyabilityAt, WIND_LEVELS } from "@/lib/weather/hourly-scores";
 import { fmtIn } from "@/lib/weather/view";
 import { hourRange } from "@/lib/weather/day-view";
 import { compassPoint } from "@/lib/geo";
+import { warnedByCanada } from "@/lib/canada";
 import { useT } from "@/lib/i18n/use-t";
 import { useForecast } from "@/hooks/queries";
 import { useGnss, useSpaceWeather } from "@/hooks/later-queries";
@@ -23,6 +24,7 @@ import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { ForecastNotice } from "../daily/forecast-notice";
+import { NobodyWarns } from "./nobody-warns";
 import { FlightWindows, VERDICT } from "../drone/flight-windows";
 import { kpAt, kpLevel, roundKp } from "../drone/kp";
 import { CONSTELLATION_STYLE, CONSTELLATIONS, Marker, SkyPlot } from "../drone/sky-plot";
@@ -76,7 +78,7 @@ function DroneMode() {
   // The warnings that stand above this page.
   const warned = useOpening({ estimate: false });
   const { opening, asking, unanswered, say } = warned;
-  const doubt = doubtWords(warned, t);
+  const doubt = doubtWords(warned, now, t);
   const checked = lastChecked(warned.checkedAt, say);
   const { alerts } = opening;
   const known = !asking && !unanswered;
@@ -190,6 +192,8 @@ function DroneMode() {
     <>
       <h1 className="sr-only">{t("UAV pilot")}</h1>
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
+      {/* A good hour here knows of no warnings: nobody's are in our lists. In Canada its own list is asked. */}
+      {!warnedByCanada(loc, f.timezone) && <NobodyWarns opening={opening} />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Section title={t("Flight conditions")} subtitle={t("{profile} at {height} AGL", { profile: profileName, height: fmt.height(altitudeM) })} className="flex flex-col">
           <div className="@container flex flex-1 flex-col">
