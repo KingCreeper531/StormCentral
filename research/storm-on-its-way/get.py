@@ -33,7 +33,7 @@ def days(F, G):
         d = [x for x in d if x not in used]
         test += sorted(r.choice(d, min(len(d), 12 if m in (11, 12, 1, 2, 3) else 8), replace=False))
     for half, ds in (("learn", learn), ("test", test)):
-        out += [dict(half=half, named=False, day=str(d), t=f"{pd.Timestamp(d) + pd.Timedelta(minutes=int(r.integers(0, 88)) * 15):%Y-%m-%dT%H:%M}") for d in ds]
+        out += [dict(half=half, named=False, day=str(d), t=f"{pd.Timestamp(str(d)) + pd.Timedelta(minutes=int(r.integers(2, 88)) * 15):%Y-%m-%dT%H:%M}") for d in ds]
         for d in sorted(set(old[old.named & (old.half == ("choose" if half == "learn" else "test"))].day)):
             out += [dict(half=half, named=True, day=d, t=f"{d}T{h:02d}:00") for h in (6, 18)]
     json.dump(out, open(f"{F}/blocks.json", "w"), indent=0)
