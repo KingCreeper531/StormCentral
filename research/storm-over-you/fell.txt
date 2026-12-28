@@ -1,0 +1,4 @@
+2191 moments at 845 airports on 64 days
+  all: 2191; heavy 11 of 100, moderate at most 26, light only 43, nothing falling 20; snow in it 14
+  below 35 F: 567; heavy 6 of 100, moderate at most 21, light only 53, nothing falling 20; snow in it 42
+  35 to 50 F: 1624; heavy 13 of 100, moderate at most 28, light only 39, nothing falling 19; snow in it 4

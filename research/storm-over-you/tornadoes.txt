@@ -1,0 +1,7 @@
+fetched for 17 times; failed []
+1099 tornadoes of November to March, 2021 and 2022, on 84 days; with a storm of the list within 10 miles at their start: 1075
+  word kept by the limit alone: 1074; or by rotation, hail or a warning: 1074; lost: 1
+         keeps  always  top   dbz   ef                   t  warned
+tornado                                                           
+977      False   False  7.0  50.0  EF0 2022-11-08 21:40:00   False
+  not touched because of a warning only: 0
