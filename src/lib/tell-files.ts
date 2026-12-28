@@ -9,12 +9,23 @@ const ICONS_MS = 25_000;
 
 /**
  * On a first visit the app's files come past the service worker, which isn't there yet. It's told which ones the page has
- * loaded and keeps them, so that the app opens without our server from the next visit on (public/sw.js).
+ * loaded and keeps them, so that the app opens without our server from the next visit on (public/sw.js). Also those that
+ * finish later: the map's code is the largest file, was asked for before the worker was there, and takes half a minute on
+ * a weak line. Without it the kept app had warnings, but no radar.
  * Then the icon of every weather, on later visits too: without a connection tomorrow's rain would have none if only the
  * sun had been shown until then. What's kept already isn't loaded again.
  */
 export async function tellFiles(first: boolean): Promise<void> {
   const { active } = await navigator.serviceWorker.ready;
-  if (first) active?.postMessage({ keep: performance.getEntriesByType("resource").map((e) => e.name) });
-  setTimeout(() => active?.postMessage({ keep: forecastIcons().map((url) => location.origin + url) }), ICONS_MS);
+  const keep = (urls: string[]) => active?.postMessage({ keep: urls });
+  if (first) {
+    keep(performance.getEntriesByType("resource").map((e) => e.name));
+    // Not what the worker has seen itself: that is kept already.
+    const late = (list: PerformanceEntry[]) => list.filter((e) => /\/_next\/static\//.test(e.name) && !(e as PerformanceResourceTiming).workerStart).map((e) => e.name);
+    new PerformanceObserver((list) => {
+      const urls = late(list.getEntries());
+      if (urls.length) keep(urls);
+    }).observe({ type: "resource" });
+  }
+  setTimeout(() => keep(forecastIcons().map((url) => location.origin + url)), ICONS_MS);
 }

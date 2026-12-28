@@ -1,40 +1,68 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { keepLoop, KEPT_MS, keptLoop } from "./last-loop";
+import { translator } from "../i18n/core";
+import { keepLoop, KEPT_MS, keptLoop, oldLook, oldWords } from "./last-loop";
 
 const store = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
 const NOW = Date.parse("2026-12-24T02:00:00Z");
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
+const US = "conus_bref_qcd";
+const keep = (layer: string, ...min: number[]) => keepLoop({ layer, times: min.map(ago) }, NOW);
+const kept = (layer = US, now = NOW) => keptLoop(layer, now)?.times;
 beforeEach(() => store.clear());
 
 describe("the last loop", () => {
-  it("is there for the same area, and not for another", () => {
-    keepLoop("conus_bref_qcd", [ago(10), ago(4)], NOW);
-    expect(keptLoop("conus_bref_qcd", NOW)).toEqual([ago(10), ago(4)]);
-    expect(keptLoop("alaska_bref_qcd", NOW)).toBeUndefined();
-    keepLoop("alaska_bref_qcd", [ago(3)], NOW);
-    expect(keptLoop("conus_bref_qcd", NOW)).toBeUndefined();
+  it("is there for the national radar and for the last single one, and no third", () => {
+    keep(US, 10, 4);
+    keep("klwx_sr_bref", 3);
+    expect([kept(), kept("klwx_sr_bref"), kept("alaska_bref_qcd")]).toEqual([[ago(10), ago(4)], [ago(3)], undefined]);
+    keep("ktlx_sr_bref", 2);
+    expect([kept(), kept("klwx_sr_bref"), kept("ktlx_sr_bref")]).toEqual([undefined, [ago(3)], [ago(2)]]);
   });
 
   it("keeps the older scans of a longer loop, once each", () => {
-    keepLoop("conus_bref_qcd", [ago(80), ago(40), ago(4)], NOW);
-    keepLoop("conus_bref_qcd", [ago(40), ago(4), ago(2)], NOW);
-    expect(keptLoop("conus_bref_qcd", NOW)).toEqual([ago(80), ago(40), ago(4), ago(2)]);
+    keep(US, 80, 40, 4);
+    keep(US, 40, 4, 2);
+    expect(kept()).toEqual([ago(80), ago(40), ago(4), ago(2)]);
   });
 
-  it("goes when its pictures are gone, and stays small", () => {
-    keepLoop("conus_bref_qcd", [ago(10)], NOW);
-    expect(keptLoop("conus_bref_qcd", NOW + KEPT_MS)).toBeUndefined();
-    expect(store.size).toBe(0);
-    for (let m = 600; m >= 0; m -= 2) keepLoop("conus_bref_qcd", [new Date(NOW - m * 60_000).toISOString()], NOW - m * 60_000);
+  it("knows how its pictures were asked for, and starts anew when that changes", () => {
+    keepLoop({ layer: US, times: [ago(10)], small: true }, NOW);
+    expect(keptLoop(US, NOW)).toEqual({ layer: US, times: [ago(10)], small: true });
+    keepLoop({ layer: US, times: [ago(4)], small: false }, NOW);
+    expect(keptLoop(US, NOW)).toEqual({ layer: US, times: [ago(4)], small: false });
+  });
+
+  it("goes after two hours, and stays small", () => {
+    keep(US, 10);
+    expect(kept(US, NOW + KEPT_MS)).toBeUndefined();
+    for (let m = 600; m >= 0; m -= 2) keepLoop({ layer: US, times: [ago(m)] }, NOW - m * 60_000);
     expect([...store.values()].join("").length).toBeLessThan(2_600);
   });
 
-  it("puts up with storage that is broken or not there", () => {
-    store.set("stormcentral:last-loop", "{nonsense");
-    expect(keptLoop("conus_bref_qcd", NOW)).toBeUndefined();
+  it("loses its colors after 20 minutes, and isn't shown after two hours", () => {
+    expect([0, 14, 20, 21, 120, 121].map((m) => oldLook(NOW - m * 60_000, NOW))).toEqual(["color", "color", "color", "gray", "gray", "gone"]);
+  });
+
+  it("says its age, which grows, and never less than there is to say", () => {
+    const t = translator("en");
+    const says = (min: number, offline = true) => oldWords(NOW - min * 60_000, NOW, offline, t);
+    expect(says(1)).toMatch(/^Last radar: 1 minute old, no connection\./);
+    expect(says(14)).toBe("Last radar: 14 minutes old, no connection. Elsewhere the map may stay empty.");
+    expect(says(75)).toBe("Last radar: 1 h 15 min old, no connection. In gray, as the rain has moved since. Elsewhere the map may stay empty.");
+    expect(says(121)).toBe("No connection. The last radar is over 2 hours old and isn't shown.");
+    expect(says(14, false)).toBe("Last radar: 14 minutes old, loading a newer one.");
+  });
+
+  it("puts up with storage that is broken, from an earlier version or not there", () => {
+    for (const text of ["{nonsense", `{"layer":"${US}","times":["${ago(4)}"]}`, "[null,{}]"]) {
+      store.set("stormcentral:last-loop", text);
+      expect(kept()).toBeUndefined();
+    }
+    keep(US, 1);
+    expect(kept()).toEqual([ago(1)]);
     vi.stubGlobal("localStorage", undefined);
-    expect(keptLoop("conus_bref_qcd", NOW)).toBeUndefined();
-    expect(() => keepLoop("conus_bref_qcd", [ago(1)], NOW)).not.toThrow();
+    expect(kept()).toBeUndefined();
+    expect(() => keep(US, 1)).not.toThrow();
   });
 });

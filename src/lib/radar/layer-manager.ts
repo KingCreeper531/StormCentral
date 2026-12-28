@@ -147,6 +147,17 @@ const WAITING_MS = 5_000;
 /** A frame still loading after this long doesn't hold up the next ones. */
 const SLOW_FRAME_MS = 6_000;
 
+/** The maps whose radar is too old for its colors (lib/radar/last-loop: oldLook), and who draws on each map: other countries' and areas' radar go gray with the loop. */
+const grayMaps = new WeakSet<object>();
+const drawnBy = new WeakMap<object, Set<RadarLayerManager>>();
+const saturation = (map: object) => (grayMaps.has(map) ? -1 : 0);
+export function grayRadar(map: RadarMap, on: boolean) {
+  if (on === grayMaps.has(map)) return;
+  if (on) grayMaps.add(map);
+  else grayMaps.delete(map);
+  for (const m of drawnBy.get(map) ?? []) m.paintGray();
+}
+
 export class RadarLayerManager {
   private frames: RadarFrame[] = [];
   private visibleId: string | null = null;
@@ -191,6 +202,7 @@ export class RadarLayerManager {
     map.on("movestart", this.onMoveStart);
     map.on("moveend", this.onMoveEnd);
     map.on("render", this.onRender);
+    drawnBy.set(map, (drawnBy.get(map) ?? new Set()).add(this));
     this.look();
   }
 
@@ -295,6 +307,11 @@ export class RadarLayerManager {
     }
   }
 
+  /** After `grayRadar`. */
+  paintGray() {
+    for (const f of this.frames) this.safePaint(LAYER_PREFIX + f.id, "raster-saturation", saturation(this.map));
+  }
+
   setCrisp(crisp: boolean) {
     if (crisp === this.crisp) return;
     this.crisp = crisp;
@@ -304,6 +321,7 @@ export class RadarLayerManager {
   /** Remove every radar layer/source and detach listeners. */
   destroy() {
     if (this.destroyed) return;
+    drawnBy.get(this.map)?.delete(this);
     this.dropLeaving();
     for (const f of this.frames) this.removeFrame(f.id);
     if (this.sweeps && this.map.getLayer(this.sweeps.id)) this.map.removeLayer(this.sweeps.id);
@@ -353,6 +371,7 @@ export class RadarLayerManager {
           // Tiles must appear instantly when a frame becomes visible.
           "raster-fade-duration": 0,
           "raster-resampling": this.crisp ? "nearest" : "linear",
+          ...(grayMaps.has(this.map) && { "raster-saturation": -1 }),
         },
       },
       beforeId && this.map.getLayer(beforeId) ? beforeId : undefined,

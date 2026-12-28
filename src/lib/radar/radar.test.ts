@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n/core";
 import { compactUtc, frameLabel, framesFromScans, frameBudget, frameChoices, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans, withScanOnScreen, type RadarFrame } from "./frames";
-import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
+import { grayRadar, RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
 import type { PictureCorners } from "./nowcast-view";
 import { crossfadeFor, frameDelayMs, newestIsIn, nextIndexTo, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopPlace } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
@@ -428,6 +428,20 @@ describe("RadarLayerManager", () => {
 
     mgr.destroy();
     expect(map.layers).toHaveLength(0);
+  });
+
+  it("turns all radar on a map gray at once, also what comes later, and back", () => {
+    const map = mockMap();
+    const [loop, abroad] = [1, 2].map(() => new RadarLayerManager(map, { schedule: (fn) => fn() }));
+    loop!.sync([frame(0), frame(5)]);
+    abroad!.sync([frame(20)]);
+    const all = () => map.layers.map((l) => l.paint["raster-saturation"] ?? 0);
+    grayRadar(map, true);
+    loop!.sync([frame(0), frame(5), frame(10)]);
+    expect(all()).toEqual([-1, -1, -1, -1]);
+    abroad!.destroy();
+    grayRadar(map, false);
+    expect(all()).toEqual([0, 0, 0]);
   });
 
   it("knows a picture from a tile that failed", () => {
