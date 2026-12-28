@@ -170,16 +170,44 @@ describe("a place whose own list couldn't be had", () => {
     let shown = withOthers(map(-10, wind), undefined);
     expect(ids(shown)).toEqual([["wind"], NOW - 10 * 60_000]);
     // The map got newer ones: an update has another id, and what isn't there again stays, with the time it was told.
-    shown = withOthers(map(5, { ...wind, id: "wind 2" }), { data: { ...shown, alerts: [wind, WATCH] }, dataUpdatedAt: NOW });
+    shown = withOthers(map(5, { ...wind, id: "wind 2", sent: iso(4) }), { data: { ...shown, alerts: [wind, WATCH] }, dataUpdatedAt: NOW });
     expect(ids(shown)).toEqual([["watch", "wind 2"], NOW - 10 * 60_000]);
     // A page that was open before: its own last list was newer than the map.
     shown = withOthers(map(-10, wind), { data: { alerts: [wind, WATCH], updated: "" }, dataUpdatedAt: NOW });
-    expect(ids(shown)).toEqual([["watch", "wind"], NOW - 10 * 60_000]);
+    expect(ids(shown)).toEqual([["watch", "wind"], NOW]);
     // Of two rivers in flood it has the one: the other isn't over for that, by their numbers.
     const river = (n: number) => alert({ id: `river ${n}`, event: "Flood Warning", geometry: null, vtec: `/O.CON.KBOX.FL.W.000${n}.000000T0000Z-000000T0000Z/` });
-    expect(ids(withOthers(map(5, { ...river(2), id: "river 2, later" }), { data: { alerts: [river(1), river(2)], updated: "" }, dataUpdatedAt: NOW }))[0]).toEqual(["river 1", "river 2, later"]);
+    expect(ids(withOthers(map(5, { ...river(2), id: "river 2, later", sent: iso(4) }), { data: { alerts: [river(1), river(2)], updated: "" }, dataUpdatedAt: NOW }))[0]).toEqual(["river 1", "river 2, later"]);
     // And with nothing left from before it's the map's time.
     expect(ids(withOthers(map(20, wind), { data: { alerts: [wind], updated: "" }, dataUpdatedAt: NOW }))).toEqual([["wind"], NOW + 20 * 60_000]);
+  });
+
+  it("is never told less by that map, which can stand still for hours, than it knew", () => {
+    const iso = (min: number) => new Date(NOW + min * 60_000).toISOString();
+    const county = (id: string, event: string, number: string, sent: number, ends: number) =>
+      alert({ id, event, geometry: null, sent: iso(sent), expires: iso(ends), ends: iso(ends), vtec: `/O.CON.KBOX.${number}.000000T0000Z-000000T0000Z/` });
+    const [wind, watch] = [county("wind", "High Wind Warning", "HW.W.0009", -400, 300), county("watch", "Coastal Flood Watch", "CF.A.0006", -400, 400)];
+    const map = (min: number, ...alerts: WeatherAlert[]): AlertsResponse => ({ alerts, updated: "", partial: true, othersUpdated: iso(min) });
+    const own = (...alerts: WeatherAlert[]) => ({ data: { alerts, updated: "" }, dataUpdatedAt: NOW });
+    const ids = (r: AlertsResponse) => [r.alerts.map((a) => a.id).sort(), r.othersAt];
+    // Its own list no longer had the watch: a map from before doesn't bring it back, nor the message before an update.
+    expect(ids(withOthers(map(-12, wind, watch), own(wind)))).toEqual([["wind"], NOW]);
+    expect(ids(withOthers(map(-12, wind), own(county("longer", "High Wind Warning", "HW.W.0009", -5, 390))))).toEqual([["longer"], NOW]);
+    // Extended a minute before the list, and the map of a minute after it hasn't got that yet.
+    expect(ids(withOthers(map(1, wind), own(county("longer", "High Wind Warning", "HW.W.0009", -1, 390))))[0]).toEqual(["longer"]);
+    // The full text it has stays, also where the map has the same alert, which comes without.
+    expect(withOthers(map(5, { ...wind, description: "" }), own({ ...wind, description: "West winds 30 to 40 mph." })).alerts[0]!.description).toBe("West winds 30 to 40 mph.");
+
+    // A few steps away: a warning that the map hasn't got, or has no outline for, isn't over; one it has a later message of is told once.
+    const client = new QueryClient();
+    const step = { lat: DEFAULT_LOCATION.lat + 0.001, lon: DEFAULT_LOCATION.lon };
+    client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [wind, watch], updated: iso(-20) }, { updatedAt: NOW - 20 * 60_000 });
+    let there: AlertsResponse | undefined;
+    for (const [min, answer] of [[0, map(-12, watch)], [1, map(-12, watch)], [2, { ...map(0, watch), othersUpdated: undefined }], [3, map(3, county("watch 2", "Coastal Flood Watch", "CF.A.0006", 2, 400))]] as const) {
+      there = withOthers(answer, there && { data: there, dataUpdatedAt: NOW + (min - 1) * 60_000 });
+      client.setQueryData(qk.localAlerts(step), there, { updatedAt: NOW + min * 60_000 });
+      expect(knownAlerts(client, step).here.map((a) => a.id).sort(), `${min} min`).toEqual([min === 3 ? "watch 2" : "watch", "wind"]);
+    }
   });
 
   it("still leads with a hurricane warning told long ago, and says when that was checked, also after a move", () => {

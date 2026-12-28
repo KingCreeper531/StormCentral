@@ -278,6 +278,9 @@ describe("the sea's warnings", () => {
     const old = page(DroneModePage, [], 0, {}, [], [], 20);
     expect(old).toContain("We can't check the warnings for the water right now.");
     expect(old).not.toMatch(good);
+    // What is known is named all the same: the gale of the last answer, a watch or an advisory of the place's own.
+    expect(page(DroneModePage, [], 0, {}, [], [alert("Gale Warning", -1, 9)], 20)).toMatch(/On the water off \w+, Gale Warning until/);
+    for (const event of ["Tornado Watch", "Wind Advisory"]) expect(page(DroneModePage, [alert(event, -1, 6)])).toContain(`${event} until`);
   });
   it("is told once when the place's own list has the update already, and the water's still the gale it replaced", () => {
     near.sea = true;

@@ -120,8 +120,7 @@ function DroneMode() {
       const clearance = ceiling?.baseM != null ? ceiling.baseM - altitudeM : null;
       // No green hour under a warning, nor while nobody can say whether one is on.
       // One right beside the place counts for now.
-      const sure = known && !(doubt && time <= now);
-      const against = standsAgainst(alerts, sure && !sea.asking && !sea.unknown, time, time + 3_600_000, now);
+      const against = standsAgainst(alerts, known && !(doubt && time <= now), time, time + 3_600_000, now);
       // An advisory only where the forecast's own figures don't say it already, or it has none.
       const fine = (...keys: string[]) => scored.factors.every((x) => !keys.includes(x.key) || x.status === "go" || x.unknown);
       const from = Math.max(time, now);
@@ -129,12 +128,14 @@ function DroneMode() {
       const advisory = against ? undefined : (advisedBetween(alerts, "air", from, time + 3_600_000, now) ?? atSea) || ((fine("wind", "gust") && advisedBetween(alerts, "wind", time, time + 3_600_000, now)) || (fine("visibility") && advisedBetween(alerts, "fog", time, time + 3_600_000, now)) || undefined);
       const told = against?.alert ?? advisory;
       const words = told && (told === atSea ? ofWater(lasting(told, gales, say), loc.name, sea.farther.includes(told.id), t) : lasting(told, alerts, say));
-      const judged = against || advisory
+      // What is known is told; with nothing, that nobody can say yet what is out on the water.
+      const unseen = !against && !advisory && (sea.asking || sea.unknown);
+      const judged = against || advisory || unseen
         ? withFactor(scored, {
             key: "warnings",
             label: t("Official warnings"),
             status: against?.level === "stop" ? "no-go" : "caution",
-            detail: words ? words : sure ? t(sea.asking ? "Checking the water's warnings." : "We can't check the warnings for the water right now.") : [doubt, checked].filter(Boolean).join(". "),
+            detail: words ? words : unseen ? t(sea.asking ? "Checking the water's warnings." : "We can't check the warnings for the water right now.") : [doubt, checked].filter(Boolean).join(". "),
           })
         : scored;
       const result = {
