@@ -11,7 +11,7 @@ import { isOver as saysOver, isStormWatch, slabLevel } from "./warning-advice";
  * over the shore, winter storms. "64 of 100, good" stood on the page for fishing in Chatham, Massachusetts, on December 28,
  * 2026, under a High Wind and a Coastal Flood Warning. Heat, cold and smoke aren't, nor a river's flood that lasts for weeks.
  */
-const OUT_THERE = /\b(wind(?! chill)|gale|storm|hurricane|typhoon|surf|surge|tsunami|(coastal|lakeshore) flood|blizzard|squall|blowing dust|freezing (spray|rain))\b.*\bwarning\b/i;
+const OUT_THERE = /\b(wind(?! chill)|gale|storm|hurricane|typhoon|surf|surge|tsunami|(coastal|lakeshore) flood(ing)?|hazardous seas|blizzard|squall|snow(fall|storm)?|ashfall|blowing dust|freezing (spray|rain))\b.*\bwarning\b/i;
 
 /** `stop`: a warning to act on, the kind that leads the page, or one about being out there. `care`: storms are likely (a watch). One whose own headline says it's over is none. Others say nothing of an hour. */
 export type Against = "stop" | "care";

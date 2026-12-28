@@ -74,9 +74,9 @@ describe("what stands against an hour outdoors", () => {
   });
   it("strong wind, surf, the sea at the coast and winter storms, though they lead no page; not heat, cold or a mere watch", () => {
     // Chatham, Massachusetts, December 28, 2026: "64 of 100, good" for fishing, with gusts up to 65 mph to come.
-    for (const event of ["High Wind Warning", "Coastal Flood Warning", "Lakeshore Flood Warning", "High Surf Warning", "Gale Warning", "Storm Warning", "Hurricane Force Wind Warning", "Winter Storm Warning", "Blizzard Warning", "Ice Storm Warning", "Storm Surge Warning"])
+    for (const event of ["High Wind Warning", "Coastal Flood Warning", "Lakeshore Flood Warning", "High Surf Warning", "Gale Warning", "Storm Warning", "Hurricane Force Wind Warning", "Winter Storm Warning", "Blizzard Warning", "Ice Storm Warning", "Storm Surge Warning", "Lake Effect Snow Warning", "Hazardous Seas Warning", "Ashfall Warning", "Coastal Flooding Warning", "Snowfall Warning", "Snowstorm Warning", "Blowing Snow Warning"])
       expect([0, 5].map((h) => at([alert(event, 5, 17)], h)), event).toEqual([null, "stop"]);
-    for (const event of ["Wind Advisory", "High Wind Watch", "Extreme Cold Warning", "Wind Chill Warning", "Extreme Heat Warning", "Flood Watch", "Small Craft Advisory"]) expect(at([alert(event, -1, 9)], 0), event).toBeNull();
+    for (const event of ["Wind Advisory", "High Wind Watch", "Extreme Cold Warning", "Wind Chill Warning", "Extreme Heat Warning", "Flood Watch", "Small Craft Advisory", "Freeze Warning", "Flash Freeze Warning", "Red Flag Warning", "Rainfall Warning", "Air Quality Warning"]) expect(at([alert(event, -1, 9)], 0), event).toBeNull();
   });
 });
 
