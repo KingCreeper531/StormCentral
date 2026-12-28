@@ -37,6 +37,8 @@ const PAGES = {
   // Whatever a new layer needs, this limit doesn't go up for it: its code comes with its switch, or room is made first. It
   // went up once, by 2.3 KB, for the warnings of a page without a connection and the clock of a place (lib/us-clocks).
   radar: { start: HOME, beside: [FEED, "src/components/modes/severe-mode.tsx"], limit: 417.2 },
+  // Daily with notifications on, and always in the Android app: the checks' code comes with the page's own (alerts/alert-watcher).
+  told: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx", "src/components/alerts/alert-checks.tsx"], limit: 156 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -56,6 +58,7 @@ const NOWHERE_AT_FIRST = [
   /(components|lib)\/practice\//,
   /community\/chaser-beacon\.tsx/,
   /hooks\/later-queries/,
+  /lib\/sea-(near|grid)/,
   /hooks\/new-alerts/,
   /lib\/abroad-words/,
   /lib\/(all-warnings|us-state-at|us-states-data)/,
@@ -109,6 +112,7 @@ const ADDONS = [/store\/addons-store/, /addons\/manifest/, /layers\/plugin-layer
 const FORECAST = [/lib\/(forecast-load|own-forecast|nws-point|border-forecast)/, /lib\/api\/(open-meteo|forecast-shape)\.ts/];
 /** And out of these pages'. */
 const NOT_AT_FIRST: Record<Page, RegExp[]> = {
+  told: [/hooks\/later-queries/, /lib\/sea-(near|grid)/, /lib\/map\/(style|preset)/, /node_modules\/(motion|framer-motion|maplibre-gl)\//, /us-outline-(data|exact)/, /lib\/i18n\/es\//],
   news: [
     ...NOWHERE_AT_FIRST,
     ...FORECAST,

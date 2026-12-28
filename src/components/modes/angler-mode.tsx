@@ -20,7 +20,8 @@ import { advisedBetween, doubtWords, onWater, standsAgainst, warnedBetween } fro
 import { seaNear } from "@/lib/sea-near";
 import { cn } from "@/lib/utils";
 import { useForecast } from "@/hooks/queries";
-import { useRivers, useWaterAlerts } from "@/hooks/later-queries";
+import { useRivers } from "@/hooks/later-queries";
+import { useWaterAlerts } from "@/hooks/use-water-alerts";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";

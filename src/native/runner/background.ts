@@ -31,6 +31,7 @@ import { fetchGoogleForecast } from "../../lib/google-weather";
 import { setClock } from "../../lib/feeds/true-time";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
 import { ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "../../lib/own-forecast";
+import { seaNear } from "../../lib/sea-near";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
 import { mixUs, runTooOld } from "../../lib/us-mix";
 import { haveOutline, in48 } from "../../lib/us-outline";
@@ -128,6 +129,7 @@ const io: EngineIO = {
     if (!Array.isArray(sea?.alerts)) throw new Error("no list of alerts at sea");
     return sea;
   },
+  nearSea: seaNear,
   fetchForecast: (lat, lon) => fetchChosen(lat, lon),
   fetchAir: async (lat, lon) => parseAirQuality(await getJson(airQualityUrl(lat, lon))),
   kvGet,
