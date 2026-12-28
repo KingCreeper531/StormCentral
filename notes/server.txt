@@ -1,0 +1,9 @@
+▲ Next.js 16.4.6
+- Local:         http://localhost:3000
+- Network:       http://10.0.132.174:3000
+✓ Ready in 134ms
+✓ Running next.config.ts took 56ms
+[api] fetch failed
+[api] fetch failed
+[api] fetch failed
+[api] fetch failed

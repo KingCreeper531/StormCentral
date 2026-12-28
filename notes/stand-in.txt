@@ -1,0 +1,1298 @@
+stand-in on 8899: app.stormcentralwx.com is http://127.0.0.1:3000
+18:32:04 api.weather.gov HEAD /
+18:32:04 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:32:04 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:32:21 app.stormcentralwx.com GET /
+18:32:21 app.stormcentralwx.com GET /_next/static/media/Geist_Variable-s.p.0mrjj4bg00-he.woff2
+18:32:22 app.stormcentralwx.com GET /_next/static/chunks/3_ab9r15ucs57.css
+18:32:22 app.stormcentralwx.com GET /_next/static/chunks/1t41w8fxegcr2.css
+18:32:22 app.stormcentralwx.com GET /icon.svg
+18:32:22 app.stormcentralwx.com GET /_next/static/chunks/30getrsh8qyka.js
+18:32:22 app.stormcentralwx.com GET /_next/static/chunks/17fms_jsrb1ne.js
+18:32:22 app.stormcentralwx.com GET /_next/static/chunks/262uxxszab7p8.js
+18:32:22 app.stormcentralwx.com GET /_next/static/chunks/0ybv8mj2f-1lj.js
+18:32:22 app.stormcentralwx.com GET /_next/static/chunks/turbopack-077hmtqrhcoji.js
+18:32:22 app.stormcentralwx.com GET /_next/static/chunks/14yo_twg1lz65.js
+18:32:22 app.stormcentralwx.com GET /_next/static/chunks/380_lh931w2if.js
+18:32:22 app.stormcentralwx.com GET /_next/static/chunks/1dpycs4ozx0nq.js
+18:32:23 app.stormcentralwx.com GET /_next/static/chunks/3t_vxhrn9ado7.js
+18:32:23 app.stormcentralwx.com GET /_next/static/chunks/3sseazjh4mk2q.js
+18:32:23 app.stormcentralwx.com GET /_next/static/chunks/35fetrm89--78.js
+18:32:23 app.stormcentralwx.com GET /_next/static/chunks/2cvdurv9t299h.js
+18:32:23 app.stormcentralwx.com GET /_next/static/chunks/37sgzie8wz0pw.js
+18:32:23 app.stormcentralwx.com GET /_next/static/chunks/3wjcjmf-p6avf.js
+18:32:23 app.stormcentralwx.com GET /_next/static/chunks/39wf_e386ark5.js
+18:32:23 app.stormcentralwx.com GET /_next/static/chunks/2xtr_vd2lxfgv.js
+18:32:23 app.stormcentralwx.com GET /_next/static/chunks/3vsl51inuvy5i.js
+18:32:25 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.223,-97.439
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/1kot8g5hw8kqa.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/387f0a8suzi30.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/1pn5d8__ixaz3.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/1oej2n6qs0iy6.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/2uc-mjl9fd6jr.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/2apz0m152ruch.js
+18:32:25 app.stormcentralwx.com GET /api/auth/me
+18:32:25 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/1ovozxs_nv09h.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/38mmg0ri6ebi-.js
+18:32:25 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/41fjjrzagq_65.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/26wjrxcwpfviz.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/0cohie8q1xpkf.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/1xmknaxeoa5lv.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/3ot5n4sdwp3kh.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/0qc58abje3o76.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/3nmwnsgznbfxr.js
+18:32:25 app.stormcentralwx.com GET /_next/static/chunks/2m_s6bs4cxhfy.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/2wik_9pqt4gn8.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/0wztq4m17p3-m.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/36hbiv_-tdr95.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/0vkp11m9x_gnf.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/3qf-muxl-9m5i.js
+18:32:26 app.stormcentralwx.com GET /sw.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/2riir042yxfoe.js
+18:32:26 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/35k4t9i802de-.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/2lmdg-2-o-3e5.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/08_egdeaev7wd.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/142-cyreq4u8e.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/1kgovjlzhq-yn.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/09-dfzsd02v8i.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/1g-q85wpev9g3.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/2zg1xmnz042l5.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/3dcwdgiocby0b.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/2jhwthw-wq2lq.css
+18:32:26 app.stormcentralwx.com GET /valleys/34_-98.txt
+18:32:26 app.stormcentralwx.com GET /api/auth/me
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/12d1v_dx90p6k.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/19786rh-3b-zo.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/2rsz2a59f35zo.js
+18:32:26 app.stormcentralwx.com GET /_next/static/chunks/0oznkik0dgmu4.js
+18:32:28 app.stormcentralwx.com GET /_next/static/chunks/0bxx-ig9uwj42.js
+18:32:28 app.stormcentralwx.com GET /_next/static/chunks/0epkv1ipc4u2d.js
+18:32:28 app.stormcentralwx.com GET /_next/static/chunks/0ubbr-98or3ah.js
+18:32:28 app.stormcentralwx.com GET /_next/static/chunks/2hdq70_22omji.js
+18:32:28 app.stormcentralwx.com GET /_next/static/chunks/2zho2xg0m3t-n.js
+18:32:28 app.stormcentralwx.com GET /_next/static/chunks/2xbei8opbqr-h.js
+18:32:28 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:32:28 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:32:28 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:32:28 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:32:28 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:32:28 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:32:28 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:32:28 app.stormcentralwx.com GET /offline.html
+18:32:28 app.stormcentralwx.com GET /_next/static/chunks/3s6b1q4p5v3r-.js
+18:32:28 app.stormcentralwx.com GET /icon.svg
+18:32:28 app.stormcentralwx.com GET /icons/weather/animated/clear-day.svg
+18:32:28 app.stormcentralwx.com GET /icons/weather/static/clear-day.svg
+18:32:28 app.stormcentralwx.com GET /icons/weather/static/clear-night.svg
+18:32:28 app.stormcentralwx.com GET /icons/weather/static/cloudy-1-night.svg
+18:32:28 app.stormcentralwx.com GET /icons/weather/static/cloudy.svg
+18:32:28 app.stormcentralwx.com GET /icons/weather/static/cloudy-2-night.svg
+18:32:28 app.stormcentralwx.com GET /_next/static/chunks/37wwi4exei6t2.js
+18:32:29 app.stormcentralwx.com GET /fonts/map/marks-2@2x.json
+18:32:29 app.stormcentralwx.com GET /fonts/map/marks-2@2x.png
+18:32:29 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:32:29 app.stormcentralwx.com GET /_next/static/chunks/0pmtvhj5cx835.js
+18:32:29 app.stormcentralwx.com GET /vendor/maplibre-gl-worker.mjs?v=6.23.1
+18:32:32 app.stormcentralwx.com GET /_next/static/chunks/0z-gpnllv0fy4.js
+18:32:32 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:32:32 app.stormcentralwx.com GET /_next/static/chunks/2zroczo175akh.js
+18:32:32 app.stormcentralwx.com GET /_next/static/chunks/07jorpx9yay79.js
+18:32:32 app.stormcentralwx.com GET /icons/weather/static/cloudy-1-day.svg
+18:32:32 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:32:32 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:32:32 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:32:32 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:32:32 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:32:32 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:32:32 app.stormcentralwx.com GET /api/climate?lat=35.25&lon=-97.5
+18:32:32 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:32:32 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:32:32 app.stormcentralwx.com GET /api/hazards?pack=wDMPtMgN5jF0Iy-_
+18:32:32 app.stormcentralwx.com GET /api/hazards?pack=tVbr4rRhoeOjwYJK
+18:32:32 app.stormcentralwx.com GET /icons/weather/static/rainy-1.svg
+18:32:32 app.stormcentralwx.com GET /icons/weather/static/cloudy-2-day.svg
+18:32:32 app.stormcentralwx.com GET /_next/static/chunks/34pwt3u67zy92.js
+18:32:32 app.stormcentralwx.com GET /api/hazards?pack=2uRpEvzgfZ1bbw4y
+18:32:32 app.stormcentralwx.com GET /api/hazards?pack=qtfbMRr5LZ7yQ-ZM
+18:32:32 app.stormcentralwx.com GET /api/hazards?pack=vDXMMh1z4B1DwEFr
+18:32:34 api.weather.gov GET /points/35.22,-97.44
+18:32:34 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:32:34 app.stormcentralwx.com GET /_next/static/chunks/2iix2rvxu-5ko.js
+18:32:34 app.stormcentralwx.com GET /api/hazards?pack=xLagitxylgeIWbvJ
+18:32:34 app.stormcentralwx.com GET /api/hazards?pack=L5ZG3pNt3qiBaVqv
+18:32:34 app.stormcentralwx.com GET /api/hazards?pack=vMvGUUUA8TcDzlmK
+18:32:34 app.stormcentralwx.com GET /fonts/map/montserrat-latin-600-normal.woff2
+18:32:34 app.stormcentralwx.com GET /
+18:32:34 app.stormcentralwx.com GET /api/hazards?pack=py8kWY_p2SMwhS8K
+18:32:34 app.stormcentralwx.com GET /api/hazards?pack=KuuTOH3A1z1KBmG5
+18:32:34 app.stormcentralwx.com GET /api/hazards?pack=lunOoTctIfumQlG-
+18:32:34 app.stormcentralwx.com GET /_next/static/chunks/2wja742wplbqd.js
+18:32:34 app.stormcentralwx.com GET /_next/static/chunks/2yx588x_4xez4.js
+18:32:34 app.stormcentralwx.com GET /_next/static/chunks/1r-gwm2no5uo9.js
+18:32:34 app.stormcentralwx.com GET /_next/static/chunks/3_vdkshhhudrb.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/2efgdx3ony8zp.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/2y7o4dnhqd-0j.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/1zxxejd04ns04.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/31l10_re4niwm.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/41sitb67zy1-k.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/11atpixuc2ras.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/2esadazr-3_oa.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/0odzcxgtc1b_l.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/21st09sq0m10w.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/32m2j7ulvkou0.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/2k_1-9jbuqafg.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/03loe-wunyk6f.js
+18:32:35 app.stormcentralwx.com GET /_next/static/chunks/2pdyeh0xrdfdd.js
+18:32:35 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:32:35 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:32:35 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:32:37 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:32:37 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:32:38 app.stormcentralwx.com GET /_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js
+18:32:38 app.stormcentralwx.com GET /_next/static/chunks/turbopack-2mu36ifbvkre8.js
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/3flwc1edrk1-5.js
+18:32:39 app.stormcentralwx.com GET /_next/static/media/GeistMono_Variable.3ms9vq719j3f8.woff2
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/3_xayo6l-012w.js
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/0o4ro4fpm7ofy.js
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/2_t8ejivjo7qk.js
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/3mxw9zs-9k0z3.js
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/3swfwzu853no8.js
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/412c-eq_689sw.js
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/0jwmblzqa97e_.js
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/285rvvqasdl_b.js
+18:32:39 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:32:39 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/20bmerviriu-9.js
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/1iwoorkr3nj99.js
+18:32:39 app.stormcentralwx.com GET /_next/static/chunks/0-xudfztlwp0e.js
+18:32:40 app.stormcentralwx.com GET /_next/static/chunks/1u3s3y9xwjl-7.js
+18:32:40 app.stormcentralwx.com GET /_next/static/chunks/13k97rixfi21m.js
+18:32:40 app.stormcentralwx.com GET /_next/static/chunks/0-mfw624r4fss.js
+18:32:40 app.stormcentralwx.com GET /_next/static/chunks/3eq-3bmjnuzub.js
+18:32:41 app.stormcentralwx.com GET /_next/static/chunks/44m2c6jzfkly7.js
+18:32:41 app.stormcentralwx.com GET /_next/static/chunks/1f-mnhkeconwh.js
+18:32:54 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/wind.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/thunderstorms.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/cloudy-1-night.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/cloudy-2-day.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/clear-night.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/cloudy-1-day.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/cloudy-2-night.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/cloudy.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/fog-day.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/fog-night.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/frost-day.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/frost-night.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/rainy-1.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/rainy-2.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/rain-and-sleet-mix.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/rainy-3.svg
+18:32:57 app.stormcentralwx.com GET /icons/weather/animated/snow-and-sleet-mix.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/snowy-1.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/snowy-2.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/rainy-1-day.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/rainy-1-night.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/rainy-2-day.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/rainy-2-night.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/snowy-1-night.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/snowy-3.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/scattered-thunderstorms-night.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/scattered-thunderstorms-day.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/severe-thunderstorm.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/snowy-1-day.svg
+18:32:58 app.stormcentralwx.com GET /icons/weather/animated/hail.svg
+18:33:02 app.stormcentralwx.com GET /settings
+18:33:02 app.stormcentralwx.com GET /icon.svg
+18:33:02 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/18k7zj1iptg2t.js
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/2-4jatmk0ncca.js
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/3h_trjmasejwt.js
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/1gq5rkedzwqde.js
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/2708ii3w5fqtm.js
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/1jomlafd-5-q9.js
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/2p8z9bkph6dr1.js
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/25mgbet1ii140.js
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/4254rwvkodyxc.js
+18:33:03 app.stormcentralwx.com GET /api/auth/me
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/2n42fot69t5jd.js
+18:33:03 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.223,-97.439
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:33:03 app.stormcentralwx.com GET /_next/static/chunks/2s427pni33t-5.js
+18:33:03 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:33:05 app.stormcentralwx.com GET /sw.js
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/1wy_f3upe7odo.js
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/2kdc85lq23wwc.js
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/29_5biyg6609f.js
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/14nd68fikaf3d.js
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/1oexhratrngfr.js
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/1hlx8sofwv-o-.js
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/0s0l5aqsjy67z.js
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/3285f77w9pwq3.js
+18:33:05 app.stormcentralwx.com GET /?_rsc=DQxjArDrgutTG17x
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/0wk2_5iis_8hq.js
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/10g9iy5qld98p.js
+18:33:05 app.stormcentralwx.com GET /_next/static/chunks/0z2be4k9iw-2j.js
+18:33:05 app.stormcentralwx.com GET /?_rsc=ERfXn7tGRj5EupPH
+18:33:05 app.stormcentralwx.com GET /?_rsc=cdk-OvPaaQdzy3F4
+18:33:15 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:33:19 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:33:39 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:33:39 app.stormcentralwx.com GET /icon.svg
+18:33:39 app.stormcentralwx.com GET /_next/static/chunks/231px4iz-oo7p.js
+18:33:39 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:33:39 app.stormcentralwx.com GET /api/auth/me
+18:33:39 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:33:40 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:33:40 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:33:40 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:33:40 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:33:40 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:33:40 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:33:40 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:33:40 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:33:40 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:33:40 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:33:40 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:33:40 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:33:40 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:33:40 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:33:40 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:33:40 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:33:40 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:33:41 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:33:41 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:33:42 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:33:44 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:33:45 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:33:45 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:33:45 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:33:45 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:33:45 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:33:46 app.stormcentralwx.com GET /sw.js
+18:33:56 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:33:59 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:34:00 app.stormcentralwx.com GET /icon.svg
+18:34:00 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:34:00 app.stormcentralwx.com GET /api/auth/me
+18:34:00 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:34:00 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:34:00 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:34:00 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:34:00 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:34:00 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:34:00 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:34:01 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:34:01 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:34:03 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:34:05 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:34:05 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:34:05 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:34:05 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:34:05 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:34:07 app.stormcentralwx.com GET /sw.js
+18:34:09 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:34:16 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:34:18 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:34:25 app.stormcentralwx.com GET /broadcast
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/14vzmkvb0h5k-.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/3m6671cu-kp0t.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/1wo6w4ia7ga4i.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/0hx9bww6pj2kf.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/0wt7qzof4daqw.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/0_0zcrs4fe6ov.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/3xd9b-lq70_xn.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/06_qlv7z2q3m0.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/3kgwl5sn4tc3e.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/3zxhi05hzv0nz.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/38kael05y-7ig.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/0_s7d8pmans8p.js
+18:34:25 app.stormcentralwx.com GET /_next/static/chunks/3umukrt2pjrl7.js
+18:34:26 app.stormcentralwx.com GET /icon.svg
+18:34:26 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=87
+18:34:26 app.stormcentralwx.com GET /api/radar/products?site=TLX
+18:34:26 app.stormcentralwx.com GET /api/auth/me
+18:34:26 app.stormcentralwx.com GET /api/storm-reports?hours=6
+18:34:26 app.stormcentralwx.com GET /api/storm-cells
+18:34:26 app.stormcentralwx.com GET /api/tropical
+18:34:26 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:34:27 app.stormcentralwx.com GET /_next/static/chunks/0aijz9rdxi1m-.js
+18:34:27 app.stormcentralwx.com GET /_next/static/chunks/3yeb2h26nti53.js
+18:34:27 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:34:27 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:34:27 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:34:27 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:34:27 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:34:27 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:34:27 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:34:27 app.stormcentralwx.com GET /vendor/us-county-lines.json
+18:34:27 app.stormcentralwx.com GET /_next/static/chunks/0r2-zmj3mg5wc.js
+18:34:28 app.stormcentralwx.com GET /api/hazards?pack=8EPV1CAM_V6y-P6E
+18:34:28 app.stormcentralwx.com GET /_next/static/chunks/turbopack-2-n_3tpts3xce.js
+18:34:28 app.stormcentralwx.com GET /_next/static/chunks/3vfimrepix9e-.js
+18:34:28 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:34:28 app.stormcentralwx.com GET /_next/static/chunks/2m6z6w7kknqad.js
+18:34:33 app.stormcentralwx.com GET /_next/static/chunks/2wtebtdg8k610.js
+18:34:33 app.stormcentralwx.com GET /_next/static/chunks/1ksk_66biy5ks.js
+18:34:34 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:34:41 app.stormcentralwx.com GET /sw.js
+18:34:44 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:34:57 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:34:59 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:35:07 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:35:10 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:35:10 app.stormcentralwx.com GET /icon.svg
+18:35:11 app.stormcentralwx.com GET /api/auth/me
+18:35:11 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:35:11 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:35:11 app.stormcentralwx.com GET /_next/static/chunks/2k0vvewk_b9m5.js
+18:35:11 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:35:11 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:35:11 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:35:11 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:35:11 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:35:11 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:35:11 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:35:11 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:35:11 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:35:11 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:35:11 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:35:11 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:35:11 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:35:11 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:35:11 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:35:11 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:35:12 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:35:12 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:35:13 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:35:14 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:35:15 app.stormcentralwx.com GET /api/auth/me
+18:35:16 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:35:17 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:35:17 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:35:17 app.stormcentralwx.com GET /settings?_rsc=yIp22O3xgPPxC28X
+18:35:17 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:35:17 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:35:19 app.stormcentralwx.com GET /sw.js
+18:35:24 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:35:25 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:35:25 app.stormcentralwx.com GET /icon.svg
+18:35:25 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:35:25 app.stormcentralwx.com GET /api/auth/me
+18:35:25 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:35:26 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:35:26 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:35:26 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:35:26 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:35:28 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:35:31 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:35:31 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:35:31 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:35:31 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:35:31 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:35:33 app.stormcentralwx.com GET /sw.js
+18:35:42 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:35:49 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:36:07 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:36:07 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:36:08 app.stormcentralwx.com GET /icon.svg
+18:36:08 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:36:09 app.stormcentralwx.com GET /api/auth/me
+18:36:09 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:36:09 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:36:09 app.stormcentralwx.com GET /_next/static/chunks/26xz5z34voc_r.js
+18:36:09 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:36:09 app.stormcentralwx.com GET /api/alerts?scope=national
+18:36:09 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:36:09 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:36:09 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:36:09 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:36:09 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:36:09 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:36:09 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:36:10 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:36:11 app.stormcentralwx.com GET /api/auth/me
+18:36:11 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:36:14 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:36:16 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:36:16 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:36:16 app.stormcentralwx.com GET /community?_rsc=5CB68i4pnAekjehf
+18:36:16 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:36:16 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:36:16 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:36:16 app.stormcentralwx.com GET /community?_rsc=OMUg2DPXBg2fqVPi
+18:36:16 app.stormcentralwx.com GET /_next/static/chunks/1w5zb-dsauwjc.js
+18:36:16 app.stormcentralwx.com GET /_next/static/chunks/1myc9qo42_fpw.js
+18:36:16 app.stormcentralwx.com GET /_next/static/chunks/21grcb1lmq9xc.js
+18:36:16 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:36:19 app.stormcentralwx.com GET /sw.js
+18:36:24 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:36:39 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:36:54 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:36:54 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:36:54 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:36:55 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:36:55 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:36:55 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:36:55 app.stormcentralwx.com GET /icon.svg
+18:36:55 app.stormcentralwx.com GET /api/auth/me
+18:36:55 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:36:55 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:36:56 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:36:56 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:36:56 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:36:56 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:36:56 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:36:56 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:36:56 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:36:56 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:36:56 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:36:56 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:36:56 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:36:56 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:36:56 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:36:56 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:36:57 app.stormcentralwx.com GET /api/hazards?pack=q7-vTbboZxfQ2IWs
+18:36:57 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:36:57 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:36:57 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:36:57 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:37:01 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:37:01 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:37:01 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:37:01 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:37:01 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:37:03 app.stormcentralwx.com GET /sw.js
+18:37:04 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:37:11 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:37:17 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:37:29 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:37:36 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:37:36 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:37:36 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:37:36 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:37:37 app.stormcentralwx.com GET /icon.svg
+18:37:37 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:37:38 app.stormcentralwx.com GET /api/auth/me
+18:37:38 app.stormcentralwx.com GET /_next/static/chunks/0d-m5_3wvpz18.js
+18:37:38 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:37:38 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:37:38 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:37:38 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:37:38 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:37:38 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:37:38 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:37:40 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:37:40 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:37:42 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:37:47 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:37:47 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:37:47 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:37:47 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:37:47 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:37:48 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:37:49 app.stormcentralwx.com GET /sw.js
+18:37:54 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:37:54 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:38:19 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:38:23 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:38:23 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:38:23 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:38:23 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:38:24 app.stormcentralwx.com GET /icon.svg
+18:38:24 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:38:24 app.stormcentralwx.com GET /api/auth/me
+18:38:24 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:38:25 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:38:25 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:38:25 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:38:25 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:38:25 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:38:25 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:38:25 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:38:25 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:38:25 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:38:25 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:38:25 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:38:25 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:38:25 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:38:25 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:38:25 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:38:25 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:38:26 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:38:26 app.stormcentralwx.com GET /api/hazards?pack=xFyE_n76DzOxPgrO
+18:38:27 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:38:27 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:38:32 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:38:32 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:38:32 app.stormcentralwx.com GET /community?_rsc=5CB68i4pnAekjehf
+18:38:32 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:38:32 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:38:32 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:38:32 app.stormcentralwx.com GET /community?_rsc=OMUg2DPXBg2fqVPi
+18:38:33 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:38:33 app.stormcentralwx.com GET /icon.svg
+18:38:33 app.stormcentralwx.com GET /api/auth/me
+18:38:33 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:38:33 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:38:33 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:38:34 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:38:34 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:38:36 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:38:39 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:38:39 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:38:39 app.stormcentralwx.com GET /community?_rsc=5CB68i4pnAekjehf
+18:38:39 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:38:39 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:38:39 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:38:39 app.stormcentralwx.com GET /community?_rsc=OMUg2DPXBg2fqVPi
+18:38:41 app.stormcentralwx.com GET /sw.js
+18:38:44 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:38:48 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:38:51 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:39:09 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:39:34 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:39:48 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:39:59 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:40:02 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:40:02 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:40:02 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:40:02 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:40:02 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:40:02 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:40:02 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:40:02 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:40:02 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:40:02 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:40:02 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:40:02 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:40:03 app.stormcentralwx.com GET /icon.svg
+18:40:03 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:40:03 app.stormcentralwx.com GET /api/auth/me
+18:40:03 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:40:03 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:40:03 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:40:03 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:40:03 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:40:03 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:40:03 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:40:03 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:40:03 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:40:03 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:40:03 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:40:03 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:40:04 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:40:04 app.stormcentralwx.com GET /api/hazards?pack=_Hdva121Ln9eV0JE
+18:40:05 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:40:08 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:40:09 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:40:09 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:40:09 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:40:09 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:40:09 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:40:11 app.stormcentralwx.com GET /sw.js
+18:40:21 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:40:24 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:40:49 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:40:49 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:40:50 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:40:59 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:41:00 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:41:05 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:41:06 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:41:09 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:41:09 app.stormcentralwx.com GET /
+18:41:09 app.stormcentralwx.com GET /icon.svg
+18:41:09 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:41:12 app.stormcentralwx.com GET /api/auth/me
+18:41:12 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:41:12 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:41:12 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:41:12 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:41:12 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:41:12 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:41:12 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:41:12 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:41:12 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:41:12 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:41:12 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:41:12 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:41:12 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:41:12 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:41:12 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:41:12 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:41:12 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:41:12 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:41:12 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:41:12 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:41:14 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:41:14 app.stormcentralwx.com GET /icon.svg
+18:41:14 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:41:14 app.stormcentralwx.com GET /api/auth/me
+18:41:15 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:41:15 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:41:16 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:41:16 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:41:17 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:41:20 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:41:20 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:41:20 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:41:20 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:41:20 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:41:21 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:41:22 app.stormcentralwx.com GET /sw.js
+18:41:33 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:41:46 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:41:54 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:42:02 app.stormcentralwx.com GET /
+18:42:02 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:42:02 app.stormcentralwx.com GET /icon.svg
+18:42:04 app.stormcentralwx.com GET /api/auth/me
+18:42:04 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:42:04 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:42:04 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:42:04 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:42:04 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:42:04 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:42:04 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:42:04 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:42:04 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:42:04 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:42:04 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:42:04 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:42:04 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:42:04 app.stormcentralwx.com GET /api/alerts?scope=national
+18:42:04 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:42:04 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:42:05 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:42:06 app.stormcentralwx.com GET /api/climate?lat=35.25&lon=-97.5
+18:42:06 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:42:06 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:42:06 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:42:06 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:42:06 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:42:06 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:42:06 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:42:06 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:42:07 app.stormcentralwx.com GET /icon.svg
+18:42:07 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:42:07 app.stormcentralwx.com GET /api/auth/me
+18:42:07 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:42:07 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:42:07 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:42:08 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:42:08 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:42:08 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:42:08 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:42:08 app.stormcentralwx.com GET /api/auth/me
+18:42:08 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:42:08 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:42:08 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:42:08 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:42:08 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:42:08 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:42:08 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:42:08 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:42:08 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:42:08 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:42:08 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:42:08 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:42:08 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:42:09 app.stormcentralwx.com GET /api/climate?lat=35.25&lon=-97.5
+18:42:11 app.stormcentralwx.com GET /_next/static/chunks/3ndaftrs2kz49.js
+18:42:11 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:42:11 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:42:14 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:42:14 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:42:14 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:42:14 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:42:14 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:42:14 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:42:14 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:42:14 app.stormcentralwx.com GET /icon.svg
+18:42:14 app.stormcentralwx.com GET /_next/static/chunks/3897rrcozu1uf.js
+18:42:14 app.stormcentralwx.com GET /api/auth/me
+18:42:15 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:42:15 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:42:15 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:42:15 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:42:15 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:42:15 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:42:15 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:42:15 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:42:15 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:42:15 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:42:15 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:42:15 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:42:15 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:42:15 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:42:15 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:42:15 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:42:15 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:42:15 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:42:15 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:42:15 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:42:16 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:42:16 app.stormcentralwx.com GET /api/climate?lat=35.25&lon=-97.5
+18:42:17 app.stormcentralwx.com GET /api/hazards?pack=K6-6_nqDzjHr7KqV
+18:42:18 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:42:20 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:42:20 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:42:21 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:42:21 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:42:21 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:42:22 app.stormcentralwx.com GET /sw.js
+18:42:32 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:42:36 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:42:51 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:42:51 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:42:51 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:42:51 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:42:52 app.stormcentralwx.com GET /icon.svg
+18:42:52 app.stormcentralwx.com GET /api/auth/me
+18:42:52 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:42:52 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:42:52 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:42:52 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:42:52 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:42:52 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:42:52 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:42:52 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:42:53 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:42:53 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:42:53 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:42:53 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:42:53 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:42:53 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:42:53 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:42:53 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:42:53 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:42:53 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:42:53 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:42:53 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:42:53 app.stormcentralwx.com GET /api/climate?lat=35.25&lon=-97.5
+18:42:54 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:42:54 app.stormcentralwx.com GET /api/auth/me
+18:42:55 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:42:58 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:42:58 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:42:58 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:42:58 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:42:58 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:43:00 app.stormcentralwx.com GET /sw.js
+18:43:01 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:43:10 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:43:10 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:43:26 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:43:26 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:43:38 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:43:41 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:43:42 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:43:57 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:43:58 app.stormcentralwx.com GET /
+18:43:58 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:43:58 app.stormcentralwx.com GET /icon.svg
+18:44:00 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:44:00 app.stormcentralwx.com GET /api/auth/me
+18:44:00 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:44:00 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:44:00 app.stormcentralwx.com GET /api/auth/me
+18:44:00 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:44:00 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:44:00 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:44:00 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:44:00 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:44:00 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:44:00 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:44:00 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:44:00 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:44:00 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:44:00 app.stormcentralwx.com GET /api/alerts?scope=national
+18:44:00 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:44:03 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:44:03 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:44:03 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:44:03 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:44:03 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:44:03 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:44:03 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:44:03 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:44:04 app.stormcentralwx.com GET /icon.svg
+18:44:04 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:44:04 app.stormcentralwx.com GET /api/auth/me
+18:44:04 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:44:04 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:44:06 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:44:06 app.stormcentralwx.com GET /api/hazards?pack=ybRPvFGCPX7-yZ_d
+18:44:06 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:44:07 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:44:10 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:44:10 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:44:10 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:44:10 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:44:10 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:44:11 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:44:12 app.stormcentralwx.com GET /sw.js
+18:44:22 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:44:22 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:44:43 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:44:47 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:12 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:12 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:12 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:13 app.stormcentralwx.com GET /
+18:45:13 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:45:13 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:13 app.stormcentralwx.com GET /icon.svg
+18:45:15 app.stormcentralwx.com GET /api/auth/me
+18:45:15 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:15 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:45:15 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:45:16 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:45:16 app.stormcentralwx.com GET /api/auth/me
+18:45:16 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:45:16 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:45:16 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:45:16 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:45:16 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:45:16 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:45:16 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:45:16 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:45:16 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:45:16 app.stormcentralwx.com GET /api/alerts?scope=national
+18:45:16 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:45:16 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:16 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:45:18 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:18 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:45:18 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:45:18 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:45:18 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:45:18 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:45:18 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:45:18 app.stormcentralwx.com GET /?mode=daily&lat=35.34&lon=-97.49&name=Moore%2C%20OK
+18:45:18 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:18 app.stormcentralwx.com GET /api/alerts?lat=35.22&lon=-97.44
+18:45:18 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:19 app.stormcentralwx.com GET /icon.svg
+18:45:19 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:19 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:19 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:19 api.weather.gov GET /points/35.22,-97.44
+18:45:19 app.stormcentralwx.com GET /api/auth/me
+18:45:19 app.stormcentralwx.com GET /api/storm-eta?lat=35.34&lon=-97.49
+18:45:19 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:19 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:45:20 app.stormcentralwx.com GET /api/aviation/now?lat=35.3&lon=-97.5
+18:45:20 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.34&lon=-97.49&radiusKm=161
+18:45:20 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.3&lon=-97.5&radiusKm=161
+18:45:20 app.stormcentralwx.com GET /api/flood-gauges?lat=35.3&lon=-97.5&radiusKm=150
+18:45:20 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:20 api.weather.gov GET /points/35.34,-97.49
+18:45:20 app.stormcentralwx.com GET /api/forecast-record?lat=35.3&lon=-97.5
+18:45:20 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:20 app.stormcentralwx.com GET /api/alerts?lat=35.34&lon=-97.49
+18:45:20 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:45:20 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:21 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:21 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:21 api.weather.gov GET /points/35.34,-97.49
+18:45:21 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:22 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:22 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:45:22 app.stormcentralwx.com GET /api/hazards?pack=yFMGbc9Ljj_2uIpa
+18:45:22 app.stormcentralwx.com GET /api/hazards?pack=ybRPvFGCPX7-yZ_d
+18:45:22 app.stormcentralwx.com GET /sw.js
+18:45:23 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:25 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:45:25 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:45:25 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:45:25 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:45:25 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:45:28 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:29 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:41 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:42 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:44 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:45 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:52 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:45:52 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:53 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:45:53 app.stormcentralwx.com GET /api/alerts?lat=35.34&lon=-97.49
+18:45:53 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:54 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:54 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:45:55 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:46:00 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:46:00 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:46:01 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:46:01 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.34&lon=-97.49&radiusKm=161
+18:46:01 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:46:01 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.340,-97.490
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:46:02 app.stormcentralwx.com GET /icon.svg
+18:46:02 app.stormcentralwx.com GET /api/auth/me
+18:46:02 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:46:03 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:46:03 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:46:03 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:46:03 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:46:03 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:46:03 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:46:03 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:46:04 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:46:04 app.stormcentralwx.com GET /api/alerts?scope=national
+18:46:04 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:46:04 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:46:08 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:46:08 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:46:08 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:46:08 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:46:08 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:46:09 app.stormcentralwx.com GET /sw.js
+18:46:12 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:46:15 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:46:21 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:46:21 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:46:22 app.stormcentralwx.com GET /icon.svg
+18:46:22 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:46:22 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:46:22 app.stormcentralwx.com GET /api/auth/me
+18:46:22 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:46:22 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:46:22 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:46:22 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:46:22 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:46:22 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:46:22 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:46:22 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:46:22 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:46:22 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:46:22 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:46:22 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:46:22 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:46:22 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:46:22 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:46:22 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:46:22 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:46:22 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:46:22 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:46:24 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:46:26 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:46:27 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:46:27 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:46:27 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:46:27 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:46:27 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:46:29 app.stormcentralwx.com GET /sw.js
+18:46:40 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:47:04 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:47:04 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:47:04 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:47:04 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:47:04 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:47:04 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:47:05 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:47:05 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:47:05 app.stormcentralwx.com GET /icon.svg
+18:47:05 app.stormcentralwx.com GET /api/auth/me
+18:47:06 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:47:06 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:47:06 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:47:06 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:47:06 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:47:06 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:47:06 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:47:06 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:47:07 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:47:09 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:47:12 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:47:12 app.stormcentralwx.com GET /community?_rsc=5CB68i4pnAekjehf
+18:47:12 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:47:13 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:47:13 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:47:13 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:47:13 app.stormcentralwx.com GET /community?_rsc=OMUg2DPXBg2fqVPi
+18:47:13 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:47:13 app.stormcentralwx.com GET /sw.js
+18:47:21 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:47:30 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:47:50 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:47:50 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:47:50 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:47:50 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:47:50 app.stormcentralwx.com GET /icon.svg
+18:47:51 app.stormcentralwx.com GET /api/auth/me
+18:47:51 app.stormcentralwx.com GET /api/storm-eta?lat=35.22&lon=-97.44
+18:47:51 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:47:51 app.stormcentralwx.com GET /api/aviation/now?lat=35.2&lon=-97.4
+18:47:51 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:47:51 app.stormcentralwx.com GET /api/storm-reports?hours=24&lat=35.2&lon=-97.4&radiusKm=161
+18:47:51 app.stormcentralwx.com GET /api/outlook?day=1&kind=categorical
+18:47:51 app.stormcentralwx.com GET /api/outlook?day=1&kind=tornado
+18:47:51 app.stormcentralwx.com GET /api/outlook?day=1&kind=hail
+18:47:51 app.stormcentralwx.com GET /api/outlook?day=1&kind=wind
+18:47:51 app.stormcentralwx.com GET /api/flood-gauges?lat=35.2&lon=-97.4&radiusKm=150
+18:47:51 app.stormcentralwx.com GET /api/wildfires?lat=35.25&lon=-97.5
+18:47:51 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:47:51 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:47:51 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:47:51 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:47:51 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:47:51 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:47:51 app.stormcentralwx.com GET /api/forecast-record?lat=35.2&lon=-97.4
+18:47:51 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:47:52 app.stormcentralwx.com GET /api/hazards?pack=CjuLEF_lh2GSzgUb
+18:47:52 app.stormcentralwx.com GET /api/hazards?pack=tN5GEpdkkMSLUMsZ
+18:47:53 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:47:53 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:47:55 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:47:57 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:47:57 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:47:57 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:47:57 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:47:57 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:47:57 app.stormcentralwx.com GET /sw.js
+18:48:14 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:48:20 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:48:32 app.stormcentralwx.com GET /?mode=daily&lat=35.22&lon=-97.44&name=Norman%2C%20OK
+18:48:32 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:48:32 app.stormcentralwx.com GET /api/radar/noaa?workspace=conus&layer=conus_bref_qcd&minutes=75
+18:48:32 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:48:33 app.stormcentralwx.com GET /icon.svg
+18:48:33 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:48:33 app.stormcentralwx.com GET /api/auth/me
+18:48:34 app.stormcentralwx.com GET /api/posts?sort=nearby&lat=35.22&lon=-97.44&radiusKm=161
+18:48:34 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:48:34 app.stormcentralwx.com GET /api/hazards?sources=nws&as=zones
+18:48:34 app.stormcentralwx.com GET /api/hazards?sources=spc&as=packs
+18:48:34 app.stormcentralwx.com GET /api/hazards?sources=wpc&as=packs
+18:48:34 app.stormcentralwx.com GET /api/hazards?sources=eccc&as=packs
+18:48:34 app.stormcentralwx.com GET /api/hazards?sources=dwd&as=packs
+18:48:34 app.stormcentralwx.com GET /icon.svg?icon.17syfzzgs3oi4.svg
+18:48:35 api.weather.gov GET /products/types/AFD/locations/OUN/latest
+18:48:35 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by StormCentral/0.4 (github.com/KingCreeper531/StormCentral)
+18:48:40 app.stormcentralwx.com GET /?_rsc=5CB68i4pnAekjehf
+18:48:40 app.stormcentralwx.com GET /sw.js
+18:48:40 app.stormcentralwx.com GET /settings?_rsc=5CB68i4pnAekjehf
+18:48:40 app.stormcentralwx.com GET /?_rsc=yIp22O3xgPPxC28X
+18:48:40 app.stormcentralwx.com GET /?_rsc=8nTjltbQWvg6NcbE
+18:48:40 app.stormcentralwx.com GET /settings?_rsc=DROqpzYuhFJcAG-b
+18:48:45 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:48:50 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&point=35.220,-97.440
+list asked for by Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 StormCentralApp
+18:49:10 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
+18:49:14 api.weather.gov GET /alerts/active?status=actual&message_type=alert,update&event=Tornado%20Warning,Severe%20Thunderstorm%20Warning,Flash%20Flood%20Warning,Extreme%20Wind%20Warning,
+list asked for by StormCentral (github.com/KingCreeper531/StormCentral)
