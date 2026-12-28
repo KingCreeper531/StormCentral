@@ -21,7 +21,7 @@ import type { AlertsResponse, AlertSource, WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
 import { IS_STATIC_BUNDLE } from "../platform";
 import { cached } from "./cache";
-import { canadaList, type CanadaList, type EcccProps } from "./canada-list";
+import { canadaList, type CanadaList, type EcccFeature, type EcccProps } from "./canada-list";
 import { heldShapes, type ListedAlert, type SourceAlerts } from "./held-shapes";
 import type { Feed } from "./types";
 import { featuresOf, upstreamJson } from "./upstream";
@@ -39,7 +39,7 @@ interface GeoFeature<P> {
   properties: P;
 }
 interface FeatureCollection<P> {
-  features?: GeoFeature<P>[];
+  features?: (GeoFeature<P> & { file?: EcccFeature["file"] })[];
 }
 
 export interface HazardsResponse extends AlertsResponse {
@@ -424,7 +424,7 @@ const ECCC_RISK: Record<string, string> = { Moderate: "#facc15", Severe: "#f9731
 const titleCase = (s: string) => s.replace(/(^|[^\p{L}'’])(\p{L})/gu, (_, before: string, c: string) => before + c.toUpperCase());
 
 /** What is out of Canada's list, which entries are one alert, and which regions each names: collected once, there can be hundreds for one. */
-function ecccAlerts(features: readonly { id?: string | number; properties: EcccProps }[], now: number) {
+function ecccAlerts(features: readonly { id?: string | number; file?: EcccFeature["file"]; properties: EcccProps }[], now: number) {
   const out = (p: EcccProps) => !!p.alert_name_en && p.status_en?.toLowerCase() !== "ended" && !isPast(Date.parse(p.event_end_datetime || p.expiration_datetime || ""), now);
   // By color too: two regions with one text, one of them in red, are two alerts.
   const key = (p: EcccProps) => [p.alert_code, p.alert_name_en, p.risk_colour_en, p.province, p.published ?? p.publication_datetime, (p.alert_text_en ?? "").slice(0, 120)].join("|");
@@ -433,11 +433,16 @@ function ecccAlerts(features: readonly { id?: string | number; properties: EcccP
   /**
    * By Canada's own number of the alert ("5591…0506" of "5591…0506_fea1-816"), which stays through all its updates, so
    * that one somebody has open or on air goes on in its newest version. With province and kind it was never two at once
-   * in fifteen lists; should it be, both go by their words, or they could change places with the list's order.
+   * in fifteen lists; should it be, both go by their words, or they could change places with the list's order. Before the
+   * list has what a file says (canada-early.ts), the plain one is where the alert goes on: in the file's newer words, or
+   * else where most of the list's own regions are. Not where it has just come, or is over.
    */
   const ids = new Map<string, string>();
   const shared = new Map<string, number>();
-  for (const { id: of, properties: p } of features) {
+  /** By id, once a file speaks of it: in how many regions each of its alerts goes on. */
+  const goesOn = new Map<string, Map<string, number>>();
+  const filed = new Set<string>();
+  for (const { id: of, file, properties: p } of features) {
     if (!out(p)) continue;
     const k = key(p);
     if (!ids.has(k)) {
@@ -445,14 +450,21 @@ function ecccAlerts(features: readonly { id?: string | number; properties: EcccP
       ids.set(k, id);
       shared.set(id, (shared.get(id) ?? 0) + 1);
     }
+    const id = ids.get(k)!;
+    if (file) filed.add(id);
+    const on = goesOn.get(id) ?? new Map<string, number>();
+    goesOn.set(id, on.set(k, (on.get(k) ?? 0) + (file === "on" ? 10_000 : file === "new" || file === "over" ? 0 : 1)));
     if (!p.feature_name_en) continue;
     const names = areasOf.get(k) ?? new Map<string, string>();
     if (!names.has(p.feature_name_en)) names.set(p.feature_name_en, p.feature_name_fr || p.feature_name_en);
     areasOf.set(k, names);
   }
   const idOf = (p: EcccProps) => {
-    const id = ids.get(key(p))!;
-    return shared.get(id)! > 1 ? `${id}-${shortHash(key(p))}` : id;
+    const k = key(p);
+    const id = ids.get(k)!;
+    if (shared.get(id) === 1) return id;
+    const [first, second] = filed.has(id) ? [...goesOn.get(id)!].sort((a, b) => b[1] - a[1]) : [];
+    return first?.[0] === k && first[1] > second![1] ? id : `${id}-${shortHash(k)}`;
   };
   return { out, key, idOf, areas: (p: EcccProps) => areasOf.get(key(p)) ?? new Map<string, string>() };
 }

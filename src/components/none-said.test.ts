@@ -82,7 +82,7 @@ const tabProps = { selection: null, onFocus: () => {} };
 
 /** The page, what it goes by, the sentence, how many minutes make it old, and the page if it isn't Radar. */
 const SAID: [name: string, page: () => React.ReactNode, seed: Seed, says: RegExp, old: number, mode?: ModeId][] = [
-  ["Radar's warnings", radar((data) => createElement(WarningsTab, { data, selectedId: null, onFocus: () => {} })), lists, /No (US )?storm warnings within/, 11],
+  ["Radar's warnings", radar((data) => createElement(WarningsTab, { data, selectedId: null, onFocus: () => {} })), lists, /No (US )?tornado, severe thunderstorm or flash flood warnings within/, 3],
   ["Radar's storm cells", radar((data) => createElement(StormsTab, { data, ...tabProps })), [[qk.stormCells, { cells: [] }]], /No radar cells with rotation|No storm cells near/, 11],
   ["Radar's storm reports", radar((data) => createElement(StormsTab, { data, ...tabProps })), [[qk.stormReports(LSR_HOURS), { reports: [], hours: LSR_HOURS }]], /No storm reports/, 16],
   ["Radar's cyclones", radar((data) => createElement(StormsTab, { data, ...tabProps })), [[qk.tropical, { storms: [], updated: "" }]], /No active tropical cyclones/, 361],
@@ -125,9 +125,33 @@ describe("warnings", () => {
       onlineManager.setOnline(true);
       return words(renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "severe" as ModeId }, createElement(phone)))));
     };
-    expect(both(1)).toMatch(/No (US )?storm warnings nearby/);
-    expect(both(11)).not.toMatch(/storm warnings nearby/);
+    expect(both(1)).toMatch(/No (US )?tornado or thunderstorm warnings nearby/);
+    expect(both(11)).not.toMatch(/warnings nearby/);
     expect(both(11)).toContain("Loading warnings");
+  });
+
+  it.each([["there's no connection", false], ["nobody answers", true]])("no page says that there are none once it couldn't check: %s", async (_, says) => {
+    const Lead = () => {
+      const { noWarnings, notice } = useOpening().opening;
+      return noWarnings?.title ?? notice?.title;
+    };
+    const pages = { daily: Lead, drone: Lead, angler: Lead, severe: phone } as const;
+    for (const [mode, page] of Object.entries(pages) as [ModeId, () => React.ReactNode][]) {
+      const after = async (min: number, warnings: object[] = []) => {
+        const client = new QueryClient();
+        for (const [key] of lists) {
+          client.setQueryData(key, { ...noAlerts, alerts: warnings }, { updatedAt: NOW - min * MIN });
+          onlineManager.setOnline(true);
+          if (says) await client.prefetchQuery({ queryKey: key, queryFn: () => Promise.reject(new TypeError("Failed to fetch")), retry: false });
+          onlineManager.setOnline(says);
+        }
+        return words(renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: mode }, createElement(page)))));
+      };
+      expect(await after(1), mode).toMatch(/No (US )?(storm )?warnings (for|nearby)/);
+      const cut = await after(3);
+      expect(cut, mode).not.toMatch(/No (US )?(storm )?warnings/);
+      expect(cut, mode).toMatch(/We can't check warnings right now|Warnings unavailable/);
+    }
   });
 
   it("a list from before the device slept says nothing of now: Radar's tab, the picture on air and Pro (after a short sleep: hooks/use-opening-slept.test)", () => {
@@ -141,7 +165,7 @@ describe("warnings", () => {
     expect(read(useAirWarnings, lists, 0)).toMatchObject({ state: "ready", standsIn: false, local: { all: true } });
     expect(read(usePro, lists, 0).warned).toBeNull();
     sleep();
-    expect(draw("severe", tab, lists, 0)).not.toMatch(/No (US )?storm warnings/);
+    expect(draw("severe", tab, lists, 0)).not.toMatch(/No (US )?(tornado|other)/);
     expect(read(useAirWarnings, lists, 0)).toMatchObject({ state: "loading", standsIn: false, old: true, local: { all: false } });
     expect(read(usePro, lists, 0).warned).toBe("unknown");
     // Asked again since: as before.

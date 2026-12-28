@@ -97,6 +97,8 @@ if (target === "desktop") {
   copyTree(path.join(root, ".next", "standalone"), out);
   cpSync(path.join(root, ".next", "static"), path.join(out, ".next", "static"), { recursive: true });
   cpSync(path.join(root, "public"), path.join(out, "public"), { recursive: true });
+  // The living map's pictures come from the website (lib/living/now).
+  rmSync(path.join(out, "public", "living"), { recursive: true, force: true });
   // Never ship a developer's local database or env files.
   for (const junk of ["data", ".env", ".env.local", ".env.production", ".env.production.local"]) rmSync(path.join(out, junk), { recursive: true, force: true });
   // An app that opens the hosted site searches places there: 16 MB less to install. Its own server, should it ever run, asks
@@ -106,6 +108,8 @@ if (target === "desktop") {
   if (!existsSync(path.join(out, "server.js"))) throw new Error("standalone build is missing server.js");
   console.log(`✓ desktop server staged in ${path.relative(root, out)}/`);
 } else {
+  // The living map's pictures come from the website (lib/living/now).
+  rmSync(path.join(root, "out", "living"), { recursive: true, force: true });
   // Where our own forecast is (lib/own-forecast): the runner has no process.env, so the build puts it in.
   // Without an address it stays off there: "the app's own server" means nothing to it.
   const OWN_FORECAST = ["NEXT_PUBLIC_OWN_FORECAST", "NEXT_PUBLIC_OWN_FORECAST_FOR"].map((k) => `--define:process.env.${k}=${JSON.stringify((process.env.NEXT_PUBLIC_OWN_FORECAST && process.env[k]) || "")}`);

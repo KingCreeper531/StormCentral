@@ -1,8 +1,10 @@
+import { BUILDINGS_FROM } from "./buildings-3d";
 import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 import { SLOTS } from "@/components/map/map-view";
 import CARTO_STYLES from "./__fixtures__/carto-styles.json";
 import { streetKinds, streetLines } from "./street-lines";
+import { stands, STANDS_FROM, startPitch } from "./stands";
 import {
   basemapOps,
   basemapUrl,
@@ -22,7 +24,6 @@ import {
   plainStyle,
   resolveBasemap,
   scaleSize,
-  startPitch,
   START_PITCH,
   statesWhenZoomedOut,
   type BaseLayer,
@@ -384,12 +385,19 @@ describe("what the settings reach at the radar's own zoom", () => {
 
 describe("the tilt a map in 3D starts with", () => {
   it("is the usual one when 3D and the basemap change together: the map before couldn't tilt", () => {
-    expect(startPitch({ pitch: 0, tiltable: false })).toBe(START_PITCH);
-    expect(startPitch(null)).toBe(START_PITCH);
+    expect(startPitch({ pitch: 0, tiltable: false }, true)).toBe(START_PITCH);
+    expect(startPitch(null, true)).toBe(START_PITCH);
   });
   it("stays as it was for another basemap, also flat", () => {
-    expect(startPitch({ pitch: 0, tiltable: true })).toBe(0);
-    expect(startPitch({ pitch: 35, tiltable: true })).toBe(35);
+    expect(startPitch({ pitch: 0, tiltable: true }, true)).toBe(0);
+    expect(startPitch({ pitch: 35, tiltable: true }, false)).toBe(35);
+  });
+  it("is none where nothing stands on the map: buildings far out, or somebody laid it flat", () => {
+    const buildings = { terrain3d: false, buildings3d: true };
+    expect(startPitch(null, stands(buildings, 6))).toBe(0);
+    expect(startPitch(null, stands(buildings, 15))).toBe(START_PITCH);
+    expect(startPitch(null, stands({ ...buildings, terrain3d: true }, 6))).toBe(START_PITCH);
+    expect(STANDS_FROM).toBe(BUILDINGS_FROM);
   });
 });
 
@@ -425,7 +433,7 @@ describe.each(Object.entries(CARTO_STYLES) as [string, BaseLayer[]][])("what is 
   const slots = Object.values(SLOTS);
   const underNames = slots.slice(0, slots.indexOf(SLOTS.warnings) + 1);
   const { early, next } = namesAboveGround(layers);
-  const streets = streetLines(layers, streetKinds({ on: true, onAir: false, satellite: false, saveData: false }), name !== "dark-matter");
+  const streets = streetLines(layers, streetKinds({ on: true, onAir: false, saveData: false }), name === "dark-matter" ? "dark" : "light");
   // As components/map/map-view.tsx does it: the early names move up, our slots go under the first name, a layer goes under its slot.
   const stack = layers.map((l) => l.id).filter((id) => !early.includes(id));
   stack.splice(next ? stack.indexOf(next) : stack.length, 0, ...early);
@@ -444,7 +452,7 @@ describe.each(Object.entries(CARTO_STYLES) as [string, BaseLayer[]][])("what is 
     expect(layers.filter((l) => l.type !== "symbol" && at(l.id) > radar).map((l) => l.id)).toEqual([]);
     const over = stack.slice(radar + 1).filter((id) => !layers.some((l) => l.id === id) && !slots.includes(id as (typeof slots)[number]));
     expect(over).toEqual(streets.map((l) => l.id));
-    expect(over).toHaveLength(11);
+    expect(over).toHaveLength(name === "dark-matter" ? 13 : 12);
   });
 
   it("has no name under the radar, our lines or the warnings", () => {

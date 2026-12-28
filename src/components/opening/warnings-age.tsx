@@ -37,11 +37,12 @@ export function useWarningsAge(m: OpeningModel): string | null {
  * "Warnings as of 8:41 PM, the weather service isn't answering": over what leads, while the server gives out its last
  * list or none at all, or where they're from when an archive stands in. "No connection, warnings as of 8:41 PM" when it's
  * this device that has none, and "we can't reach the weather service from here" when it may be either's fault.
- * Not beside "we can't check warnings", which says more, nor while looking back at another day.
+ * Not beside "we can't check warnings", which says more, nor while looking back at another day. Nor over a warning whose
+ * own words say when it was last checked.
  */
 export function WarningsAge({ model: m }: { model: OpeningModel }) {
   const words = useWarningsAge(m);
-  if (!words) return null;
+  if (!words || m.opening.stale) return null;
   return (
     <p role="status" className={cn("on-frame flex items-start gap-2.5 border-b border-line py-2.5 text-[0.84375rem] leading-[1.1875rem] font-medium text-pretty text-ink", PAD)}>
       <Clock className="mt-px size-[1.0625rem] shrink-0 text-est" aria-hidden />

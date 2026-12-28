@@ -44,8 +44,8 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "{low} to {high}": "de {low} a {high}",
   "Storms with {what} are possible in {where} between {from} and {to}.": "Son posibles tormentas con {what} en {where} entre {from} y {to}.",
   "The model has storms in or near {n}% of the area in these hours, with winds up to {wind} near the ground.":
-    "El modelo tiene tormentas en el {n} % del área o cerca en estas horas, con vientos de hasta {wind} cerca del suelo.",
-  "They would move {heading} at about {speed}.": "Se moverían hacia {heading} a unos {speed}.",
+    "El modelo tiene tormentas en el {n}% del área o cerca en estas horas, con vientos de hasta {wind} cerca del suelo.",
+  "They would move {heading} at about {speed}.": "Se moverían hacia {heading} a cerca de {speed}.",
   "{count} weather stations in the area ({time}), compared with the model: {temp}, {dew}.":
     "{count} estaciones meteorológicas del área ({time}), comparadas con el modelo: {temp}, {dew}.",
   "{n} warmer": "{n} más cálido",

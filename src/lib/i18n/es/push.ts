@@ -17,14 +17,14 @@ export const PUSH: Readonly<Record<string, string>> = {
   "Came late: {event} for {places}": "Llegó tarde: {event} para {places}",
   "It isn't on the National Weather Service's list right now. Open Storm Central to see what is on.": "Ahora mismo no está en la lista del Servicio Nacional de Meteorología. Abre Storm Central para ver qué está vigente.",
   "It was in effect until {time}. Open Storm Central to see what is on now.": "Estuvo vigente hasta las {time}. Abre Storm Central para ver qué está vigente ahora.",
-  "Storms can change course, so keep an eye on the radar.": "Las tormentas pueden cambiar de rumbo: sigue atento al radar.",
+  "Storms can change course, so keep an eye on the radar.": "Las tormentas pueden cambiar de rumbo: no pierdas de vista el radar.",
   "Storm Central: test": "Storm Central: prueba",
   "This is only a test. Warnings from our server can reach this device.": "Esto es solo una prueba. Los avisos de nuestro servidor pueden llegar a este dispositivo.",
   "Warnings are still on": "Los avisos siguen activados",
   "Nothing is happening. This is only a check that this device can be reached.": "No pasa nada. Solo comprobamos que este dispositivo recibe mensajes.",
   "Before this, the last contact was on {day}.": "Antes de esto, el último contacto fue el {day}.",
   "Warnings come for {places}. Is that still right? Open Alerts in the settings to change it.": "Los avisos son para {places}. ¿Sigue siendo correcto? Abre Alertas en la configuración para cambiarlo.",
-  "Storms can change course: keep an eye on it, and be ready to take shelter.": "Las tormentas pueden cambiar de rumbo: sigue atento y prepárate para refugiarte.",
+  "Storms can change course: keep an eye on it, and be ready to take shelter.": "Las tormentas pueden cambiar de rumbo: no la pierdas de vista y prepárate para refugiarte.",
 
   // ─── The way there on an iPhone ────────────────────────────────────────────
   "An iPhone only allows this for sites on the Home Screen:": "El iPhone solo lo permite a los sitios de la pantalla de inicio:",
@@ -84,7 +84,7 @@ export const PUSH: Readonly<Record<string, string>> = {
   "Or without the app, in this browser. Use only one of the two, or every warning comes twice.": "O sin la app, en este navegador. Usa solo una de las dos opciones, o cada aviso llegará dos veces.",
   "If you have our Android app too, switch this off in one of them, or every warning comes twice.": "Si también tienes nuestra app para Android, desactívalo en una de las dos, o cada aviso llegará dos veces.",
   "Notifications are blocked for Storm Central. In Chrome: tap the sign beside the address, then Permissions, then Notifications. On your home screen: hold Storm Central's icon, then tap App info, then Notifications. Then come back here.":
-    "Las notificaciones de Storm Central están bloqueadas. En Chrome: toca el símbolo junto a la dirección, luego Permisos y luego Notificaciones. En la pantalla de inicio: mantén pulsado el icono de Storm Central, luego Información de la app y luego Notificaciones. Después vuelve aquí.",
+    "Las notificaciones de Storm Central están bloqueadas. En Chrome: toca el símbolo junto a la dirección, luego Permisos y luego Notificaciones. En la pantalla de inicio: mantén presionado el ícono de Storm Central, luego Información de la app y luego Notificaciones. Después vuelve aquí.",
   "Notifications are blocked for this site. Allow them in your browser's settings for this site (the sign beside the address), then come back here.":
     "Las notificaciones de este sitio están bloqueadas. Permítelas en la configuración del navegador para este sitio (el símbolo junto a la dirección) y vuelve aquí.",
 };

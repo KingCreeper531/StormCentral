@@ -59,7 +59,7 @@ describe("trackLines", () => {
   it("is translated", () => {
     const [a, b] = lines([hail()], [pass()], es);
     for (const l of [a!, b!]) for (const s of [l.title, l.tag, ...l.label]) expect(s).not.toMatch(/rain|hail|Rotation|\bmi\b|south|west/);
-    expect(plain(b!.plain.rest)).toMatch(/a unas 11 km al sur/i);
+    expect(plain(b!.plain.rest)).toMatch(/a cerca de 11 km al sur/i);
   });
 });
 

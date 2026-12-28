@@ -4,6 +4,7 @@ import { keepWarm } from "../feeds/cache";
 import { hazardsFeed } from "../feeds/hazards";
 import { stormCellsFeed } from "../feeds/storm-cells";
 import type { Feed } from "../feeds/types";
+import { hearCanada } from "./canada-feed";
 import { recordStorms } from "./canada-storms-file";
 import { keepPacks } from "./hazard-packs-file";
 import { keepZones } from "./zone-shapes";
@@ -21,5 +22,6 @@ export function keepReady() {
   keepZones();
   keepPacks();
   recordStorms();
+  hearCanada();
   for (const [feed, query] of SHARED) feed.load(new URLSearchParams(query)).catch(() => {}); // the first visitor asks again
 }

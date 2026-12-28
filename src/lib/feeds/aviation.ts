@@ -12,7 +12,7 @@ import {
   type AviationMetarsResponse,
 } from "../aviation";
 import { decodeMetar, FLIGHT_CATEGORIES, type FlightCategory } from "../aviation/decode";
-import { AHEAD_MS, fallingIn, NOW_KM, townOf, type AirportNow, type AirportsNowResponse } from "../aviation/now";
+import { AHEAD_MS, fallingIn, NOW_KM, stationOf, townOf, type AirportNow, type AirportsNowResponse } from "../aviation/now";
 import { haversineKm } from "../geo";
 import { cached } from "./cache";
 import type { Feed } from "./types";
@@ -97,7 +97,7 @@ export function parseMetarRows(raw: unknown, nowMs = trueNow()): AirportRow[] {
 }
 
 /** A sensor that tells rain from snow, and works: the US's stations say so in their remarks. */
-const SENSOR = /\bAO2\b/;
+const SENSOR = /\bAO2A?\b/;
 const NO_SENSOR = /\bPWINO\b/;
 
 /**
@@ -128,7 +128,10 @@ export function parseAirportsNow(raw: unknown, nowMs = trueNow()): AirportNow[] 
     const body = m.rawOb.split(/\sRMK\b/)[0]!;
     const falls = body.split(/\s+/).filter((token) => token !== id && fallingIn(token)).join(" ");
     const elevM = IN_FEET.has(id) ? null : num(m.elev);
-    newest.set(id, { id, town: MISSILE_SITE.test(id) ? null : townOf(m.name), lat: round3(lat), lon: round3(lon), at, falls, ...(elevM != null && { elevM: Math.round(elevM) }), doubtful: isDoubtful(body, falls) });
+    // No airport either, those sites.
+    const station = MISSILE_SITE.test(id) ? "" : stationOf(m.name);
+    const place = { town: MISSILE_SITE.test(id) ? null : townOf(m.name), ...(station != null && { station }) };
+    newest.set(id, { id, ...place, lat: round3(lat), lon: round3(lon), at, falls, ...(elevM != null && { elevM: Math.round(elevM) }), doubtful: isDoubtful(body, falls) });
   }
   return [...newest.values()].flatMap(({ doubtful, ...a }) => (doubtful ? [] : [a]));
 }
@@ -176,7 +179,7 @@ export const aviationMetarsFeed: Feed<AviationMetarsResponse> = {
 };
 
 /** So many airports are given out: the nearest may have an old report, or stand on a mountain. */
-const NOW_MOST = 8;
+const NOW_MOST = 12;
 /** What falls at the airports around a place, for Radar's sentence. `lat` and `lon` in tenths of a degree, so that neighbours share the answer. */
 export const aviationNowFeed: Feed<AirportsNowResponse> = {
   path: "/api/aviation/now",

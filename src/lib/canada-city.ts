@@ -57,6 +57,7 @@ export interface CityPage {
       timestamp?: Both<string>;
       iconCode?: Icon;
       condition?: Both<string>;
+      station?: { value?: Both<string>; lat?: Both<string>; lon?: Both<string> };
       temperature?: Measure;
       dewpoint?: Measure;
       relativeHumidity?: Measure;

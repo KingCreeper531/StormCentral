@@ -10,6 +10,8 @@ export interface AirportNow extends LatLon {
   id: string;
   /** Its town, "Duluth"; null when it isn't known. */
   town: string | null;
+  /** Where it stands, when its name isn't an airport's: "Central Park, New York", "Wolf Creek Pass"; "" without one to give. */
+  station?: string;
   /** When it reported, epoch ms. */
   at: number;
   /** What falls, as reported: "-SN", "FZRA", and "TS" where it only thunders; empty when nothing does. */
@@ -29,8 +31,8 @@ export const NOW_KM = 60;
 const NEAR_KM = 40;
 /** Up to an hour old a report is nearly as good as a new one (counted). */
 const OLDEST_MS = 60 * 60_000;
-/** Freezing rain is told a little longer, with its age: airports report every hour, a few minutes late. */
-const OLDEST_ICE_MS = 75 * 60_000;
+/** What's told with its age is told a little longer: airports report every hour, a few minutes late, and between two reports of snow the page would say "dry". */
+const OLDEST_AGED_MS = 75 * 60_000;
 /** A clock may be a little off. A report from further ahead isn't one. */
 export const AHEAD_MS = 10 * 60_000;
 /** Thunder is heard about 10 miles away, and up to there it's time to go inside. */
@@ -55,13 +57,27 @@ export function fallingIn(token: string): WxGroup | null {
 /** "Oklahoma City/Will Rogers Wld, OK, US" → "Oklahoma City", "Duluth Intl, MN, US" → "Duluth". "Orange County" stays: Orange is another place. */
 export function townOf(name: unknown): string | null {
   if (typeof name !== "string") return null;
-  const town = name
-    .split(/[,/]/)[0]!
+  const town = inFull(name.split(/[,/]/)[0]!)
     .replace(/\s+(?:Intl|International|Rgnl|Regional|Muni|Municipal|Arpt|Airport|Airpark|Fld|Field|Exec|Executive)\b.*$/i, "")
     .replace(/\bCo$/, "County")
     .trim();
   // Named after somebody.
   return town.length > 1 && !/\b(?:Mem|Meml|Memorial)\b/i.test(town) ? town : null;
+}
+
+const AIRPORT = /\b(?:Intl|International|Rgnl|Regional|Muni|Municip|Municipal|Arpt|Airport|Airpark|Arpk|Aprk|Air Park|Air Term|Airfld|Airfield|Arfld|Arfd|Afld|Jetport|Spaceport|Space Port|Fld|Field|Exec|Executive|Wld|World|Metro|Metropolitan|Natl|Downtown|Cnty|County|Mem|Meml|Memorial|AFB|SFB|AFP|ANGB|JNGB|ARB|AAF|NAS|MCAS)\b/i;
+/** The feed's names are cut short: "Mt Airy", "Copper Mtn". */
+const LONG: Record<string, string> = { Mtn: "Mountain", Mt: "Mount", Ft: "Fort", Cnty: "County", Spgs: "Springs" };
+const inFull = (name: string) => name.replace(/\b(?:Mtn|Mt|Ft|Cnty|Spgs)\b/g, (w) => LONG[w]!);
+/**
+ * Not every station that reports as airports do is one: "New York/Central Park", or those on Colorado's passes. Only a
+ * name that says so is an airport's (one called after a county or a person is, too); for any other, where it stands.
+ */
+export function stationOf(name: unknown): string | undefined {
+  if (typeof name !== "string") return "";
+  const [at = "", more = ""] = name.split(",")[0]!.split("/").map((x) => inFull(x.trim()));
+  if (AIRPORT.test(name)) return undefined;
+  return at === "UNK" ? "" : more ? `${more}, ${at}` : at;
 }
 
 export interface NearestReport {
@@ -80,6 +96,8 @@ export interface ReportsNear {
   nearest: NearestReport | null;
   /** The nearest with freezing rain or drizzle, of the three nearest, or the one that speaks for the place. */
   ice: NearestReport | null;
+  /** All where something falls, the nearest first. */
+  falling: NearestReport[];
 }
 
 export const isIce = (falls: WxGroup | null | undefined) => falls?.descriptor === "FZ";
@@ -101,7 +119,7 @@ export function reportsNear(airports: readonly AirportNow[] | undefined, p: LatL
       const groups = airport.falls.split(" ").flatMap((token) => fallingIn(token) ?? []);
       return { airport, km: haversineKm(p, airport), deg: bearingDeg(p, airport), minutes: Math.max(0, (now - airport.at) / 60_000), falls: wordOf(groups) };
     })
-    .filter(({ airport, km }) => km <= NEAR_KM && now - airport.at <= OLDEST_ICE_MS && airport.at - now <= AHEAD_MS)
+    .filter(({ airport, km }) => km <= NEAR_KM && now - airport.at <= OLDEST_AGED_MS && airport.at - now <= AHEAD_MS)
     .sort((a, b) => a.km - b.km);
   const ground = p.elevM || Math.min(...near.map((r) => r.airport.elevM ?? Infinity));
   const here = near.filter(({ airport }) => airport.elevM == null || Math.abs(airport.elevM - ground) <= OTHER_HEIGHT_M);
@@ -115,5 +133,5 @@ export function reportsNear(airports: readonly AirportNow[] | undefined, p: LatL
   // From further off than it's heard it doesn't silence a nearer airport's rain, and never one's ice.
   const storm = fresh.find((r) => isThunder(r.falls)) ?? null;
   const speaks = (storm && wetter && (isIce(wetter.falls) || storm.km > HEARD_KM) ? wetter : (storm ?? wetter)) ?? nearest;
-  return { nearest: speaks, ice: here.slice(0, ICE_OF).find((r) => isIce(r.falls)) ?? (isIce(speaks?.falls) ? speaks : null) };
+  return { nearest: speaks, falling: here.filter((r) => r.falls), ice: here.slice(0, ICE_OF).find((r) => isIce(r.falls)) ?? (isIce(speaks?.falls) ? speaks : null) };
 }

@@ -380,6 +380,30 @@ public class WarningRulesTest {
         assertEquals(1, WarningRules.newsFor(told, levels, listed, "saved", now).size());
     }
 
+    /** As the page's own first words, by the tags too (src/lib/own-advice.test.ts). */
+    @Test
+    public void saysInSpanishWhatToDoByItsTags() throws Exception {
+        long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
+        String[][] cases = {
+                {"Severe Thunderstorm Warning", "thunderstormDamageThreat", "DESTRUCTIVE", "Refúgiate ahora."},
+                {"Severe Thunderstorm Warning", "thunderstormDamageThreat", "CONSIDERABLE", "Entra a un edificio ahora."},
+                {"Severe Thunderstorm Warning", "flashFloodDamageThreat", "CATASTROPHIC", "Ve a un terreno más alto ahora."},
+                {"Flash Flood Warning", "flashFloodDamageThreat", "CATASTROPHIC", "Ve a un terreno más alto ahora."},
+                {"Flash Flood Warning", "flashFloodDamageThreat", "CONSIDERABLE", "Ve a un terreno más alto ahora."},
+                {"Tornado Warning", "tornadoDamageThreat", "CATASTROPHIC", "Refúgiate ahora."},
+                {"Tornado Warning", "tornadoDamageThreat", "CONSIDERABLE", "Refúgiate ahora."},
+        };
+        for (String[] c : cases) {
+            JSONObject props = new JSONObject().put("event", c[0]).put("headline", "For Cleveland County").put("expires", "2026-05-20T16:45:00-05:00")
+                    .put("parameters", new JSONObject().put(c[1], new org.json.JSONArray().put(c[2])));
+            String says = WarningText.body(props, new ArrayList<JSONObject>(), now, PlaceClock.written(WarningRules.endText(props)), true, false);
+            assertTrue(c[0] + " " + c[2] + ": " + says, says.endsWith(c[3]));
+        }
+        JSONObject pds = new JSONObject().put("event", "Severe Thunderstorm Warning").put("description", "THIS IS A PARTICULARLY DANGEROUS SITUATION. SEEK SHELTER NOW!").put("expires", "2026-05-20T16:45:00-05:00");
+        String says = WarningText.body(pds, new ArrayList<JSONObject>(), now, PlaceClock.written(WarningRules.endText(pds)), true, false);
+        assertTrue(says, says.endsWith("Refúgiate ahora."));
+    }
+
     /** As the page words them (src/lib/alerting/engine.test.ts). */
     @Test
     public void asksWhetherTheExampleIsTheirPlace() throws Exception {
@@ -390,7 +414,7 @@ public class WarningRulesTest {
         long now = IsoTime.parse("2026-05-20T16:00:00-05:00");
         String asks = "For Cleveland County. Is this your place? Say where you are.";
         assertEquals("Until 4:45 PM. If you're there: take cover now. " + asks, WarningText.body(tornado, none, now, PlaceClock.written(WarningRules.endText(tornado)), false, false, true));
-        assertEquals("Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. For Cleveland County. ¿Es este tu lugar? Di dónde estás.", WarningText.body(tornado, none, now, PlaceClock.written(WarningRules.endText(tornado)), true, false, true));
+        assertEquals("Hasta las 4:45 p. m. Si estás ahí: refúgiate ahora. ¿Es este tu lugar? Di dónde estás.", WarningText.body(tornado, none, now, PlaceClock.written(WarningRules.endText(tornado)), true, false, true));
         assertEquals("Until 4:45 PM. If you're there: move to higher ground now. " + asks, WarningText.body(flood, none, now, PlaceClock.written(WarningRules.endText(flood)), false, false, true));
         assertEquals("Until 4:45 PM. " + asks, WarningText.body(wind, none, now, PlaceClock.written(WarningRules.endText(wind)), false, false, true));
         List<JSONObject> both = new ArrayList<>();
@@ -413,7 +437,7 @@ public class WarningRulesTest {
             long now = IsoTime.parse("2026-12-22T18:14:00-06:00");
             String rest = "Tornado Warning issued December 22 at 6:13PM CST until December 22 at 6:45PM CST";
             assertEquals("Until 6:45 PM CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
-            assertEquals("Hasta las 18:45 CST. " + rest, WarningText.body(tornado, none, now, norman, true, true));
+            assertEquals("Hasta las 18:45 CST. Refúgiate ahora.", WarningText.body(tornado, none, now, norman, true, true));
             // After midnight at the phone, still the same day at the place.
             tornado.put("ends", "2026-12-22T23:30:00-06:00");
             assertEquals("Until 11:30 PM CST. " + rest, WarningText.body(tornado, none, IsoTime.parse("2026-12-22T22:50:00-06:00"), norman, false, false));
@@ -425,7 +449,10 @@ public class WarningRulesTest {
             assertEquals("From Wed 6:00 AM CST until midnight CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
             tornado.remove("onset");
             assertEquals("Until midnight Wednesday CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
-            assertEquals("Hasta la medianoche del miércoles CST. " + rest, WarningText.body(tornado, none, now, norman, true, true));
+            assertEquals("Hasta la medianoche del miércoles CST. Refúgiate ahora.", WarningText.body(tornado, none, now, norman, true, true));
+            // "Hasta el mar" is as far as the sea.
+            tornado.put("ends", "2026-12-29T18:00:00-06:00");
+            assertEquals("Hasta el martes a las 18:00 CST. Refúgiate ahora.", WarningText.body(tornado, none, IsoTime.parse("2026-12-28T12:00:00-06:00"), norman, true, true));
             tornado.put("ends", "2026-12-23T00:00:00-06:00");
             assertEquals("Until midnight tonight CST. " + rest, WarningText.body(tornado, none, now, norman, false, false));
             // Where the place's clock isn't known: by the phone's.

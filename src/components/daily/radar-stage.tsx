@@ -195,7 +195,7 @@ export default function RadarStage({
       >
         <MapView center={loc} zoom={ZOOM} interactive={false} town={town} onReady={setMap}>
           <BesideRadarLayers loop={painted} opacity={0.8} />
-          <RadarLayer {...painted.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} newestOnly={loop.newestOnly} going={loop.going} />
+          <RadarLayer {...painted.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} newestOnly={loop.newestOnly} going={loop.going} gray={loop.old?.look === "gray"} />
           <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
           {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} rotations={rotations} onSelect={() => router.push("/community")} />}
           <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} detections={rotations} />

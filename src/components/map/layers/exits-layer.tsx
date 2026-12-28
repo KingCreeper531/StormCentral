@@ -11,7 +11,7 @@ import { type ExitFile, exitFeatures, exitSquares, exitsUrl, litRoads, type Mile
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
-import { EXITS_FROM, EXITS_SRC, exitLayers, exitText, STRETCH_SRC, stretchLayers } from "./exits-style";
+import { EXITS_SRC, exitLayers, exitsFrom, exitText, STRETCH_SRC, stretchLayers } from "./exits-style";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
 
@@ -70,7 +70,7 @@ export function ExitsLayer({ alert }: { alert: WeatherAlert | null }) {
   const { map, dark, satellite } = useMapContext();
   const colors = useMarkColors();
   const open = alert && (alert.source ?? "nws") === "nws" ? alert : null;
-  const from = open ? EXITS_FROM.open : EXITS_FROM.quiet;
+  const from = exitsFrom(open?.event);
   const shown = useMapStyleStore((s) => s.style.roadLabels);
   const squares = useSquares(from, shown);
   const exits = useQueries({
