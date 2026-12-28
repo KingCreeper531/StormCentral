@@ -188,6 +188,14 @@ async function headers() {
       // Roads that go under water (lib/water-marks). As with /places, the name has the checksum of the contents.
       source: "/water/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+      // Past tornadoes (lib/past-tornadoes), made anew a few times a year. The installed apps read them from here.
+      source: "/tornadoes/:path*",
+      headers: [
+        { key: "Cache-Control", value: "public, max-age=86400" },
+        { key: "Access-Control-Allow-Origin", value: "*" },
+      ],
     },
     {
       source: "/sw.js",
