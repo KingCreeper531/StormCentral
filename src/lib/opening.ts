@@ -844,7 +844,8 @@ function leadingStorm(input: OpeningInput, alerts: readonly WeatherAlert[], say:
     return approachingWords(a, eta, comes ? arrivingWords(comes, input.place, say) : passes ? passingWords(passes, input.place, say) : null, say);
   }
   const first = coming.find(isRotating) ?? coming[0];
-  if (first) return arrivingWords(first, input.place, say);
+  // Nor does it lead before a rotating one that goes by.
+  if (first && !(first.echo && passing[0])) return arrivingWords(first, input.place, say);
   return passing[0] ? passingWords(passing[0], input.place, say) : null;
 }
 

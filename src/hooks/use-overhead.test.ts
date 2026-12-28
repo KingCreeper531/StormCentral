@@ -663,6 +663,13 @@ it("an ordinary storm keeps its time while the country's warnings aren't here, u
   };
   expect(await both({ level: 2, maxHailIn: 1.5, maxDbz: 64 })).toEqual([expect.stringMatching(/^Rain and hail about \d/), "Rain or snow", "Heaviest rain and hail"]);
   expect((await both({ onlyRain: true }))[0]).toMatch(/^Storm with rain near you about \d/);
+  // Nor before a rotating one that only goes by.
+  const by = { ...storm, id: "TLX-P", stormId: "P", level: 3, meso: 8, passesInMin: 20, passesAt: NOW + 20 * MIN, closestKm: 13, sideDeg: 180 };
+  for (const [first, says] of [[echo, /^Rotating storm passes/], [{ onlyRain: true }, /^Storm with rain/]] as const) {
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [{ ...storm, ...first }], passing: [by], turning: [], updated: new Date(NOW).toISOString() });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    expect(m.opening.storm!.title).toMatch(says);
+  }
   await act(async () => useAppStore.setState({ language: "es" }));
   expect((await both({ level: 2, maxHailIn: 1.5, maxDbz: 64 }))[0]).toMatch(/^Lluvia y granizo/);
   expect((await both({ echo: true, onlyRain: true }))[0]).toMatch(/^Lluvia o nieve cerca de ti/);
