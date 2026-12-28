@@ -37,7 +37,7 @@ def now(q, scans, t):
 
 
 def reports(day):
-    a = pd.concat([pd.read_csv(gzip.open(f"{R.F}/asos/{day}-{k}.csv.gz"), low_memory=False) for k in range(6)])
+    a = pd.read_csv(gzip.open(f"{R.F}/asos/{day}.csv.gz"), low_memory=False)
     a["valid"] = pd.to_datetime(a.valid)
     a = a[a.lat.between(24.5, 49.5) & a.lon.between(-125, -66.5)].sort_values("valid")
     a["ts"] = a.wxcodes.fillna("").str.contains("TS")
@@ -131,7 +131,8 @@ if __name__ == "__main__":
         print(g[~(g.keeps | g.always)].to_string())
         print("  not touched because of a warning only:", int((~g.keeps & g.always).sum()))
         sys.exit()
-    days = sorted(set(M[(M.half == half)].day))
+    days = [d for d in sorted(set(M[M.half == half].day)) if os.path.exists(f"{R.F}/asos/{d}.csv.gz")]
+    print(len(days), "days with airports")
     named = set(M[M.named].day)
     with Pool(4) as p:
         x = pd.concat(p.map(airport_day, days), ignore_index=True)

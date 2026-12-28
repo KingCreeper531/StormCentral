@@ -30,6 +30,8 @@ def ask(url, tries=4, head=None):
     for k in range(tries):
         try:
             r = OPEN.s.get(url, headers=head or {}, timeout=200)
+            if r.status_code == 429:  # asked too often: wait as long as they say
+                time.sleep(max(60, int(r.headers.get("Retry-After", 0) or 0)))
             if r.status_code == 404:
                 raise FileNotFoundError(url)
             r.raise_for_status()
@@ -59,7 +61,6 @@ def iem(F, tornado_days):
     """The radars' storms of whole days, the airports' reports, the official storm warnings."""
     M = pd.DataFrame(json.load(open(f"{F}/moments.json")))
     os.makedirs(f"{F}/attr", exist_ok=True), os.makedirs(f"{F}/asos", exist_ok=True)
-    st = "AL AZ AR CA CO CT DE FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split()
 
     def one(path, url):
         if os.path.exists(path):
@@ -75,12 +76,6 @@ def iem(F, tornado_days):
         a, b = pd.Timestamp(d) - pd.Timedelta(hours=1), pd.Timestamp(d) + pd.Timedelta(days=1)
         one(f"{F}/attr/{d}.csv.gz", f"{IEM}/cgi-bin/request/gis/nexrad_storm_attrs.py?fmt=csv&sts={a:%Y-%m-%dT%H:%M}Z&ets={b:%Y-%m-%dT%H:%M}Z")
     print("storms done", flush=True)
-    # at most 10 networks in one request
-    for d in sorted(day, key=lambda d: (d >= "2026", d)):
-        a, b = pd.Timestamp(d) - pd.Timedelta(minutes=30), pd.Timestamp(d) + pd.Timedelta(minutes=1470)
-        for k in range(6):
-            net = "&".join(f"network={s}_ASOS" for s in st[k * 8:k * 8 + 8])
-            one(f"{F}/asos/{d}-{k}.csv.gz", f"{IEM}/cgi-bin/request/asos.py?{net}&data=tmpf&data=wxcodes&sts={a:%Y-%m-%dT%H:%M}Z&ets={b:%Y-%m-%dT%H:%M}Z&tz=Etc/UTC&format=onlycomma&latlon=yes&missing=empty&trace=empty&report_type=3&report_type=4")
     os.makedirs(f"{F}/warn", exist_ok=True)
     for y in (2021, 2022, 2026):
         for p in ("TO", "SV"):
@@ -89,6 +84,33 @@ def iem(F, tornado_days):
                 b = ask(f"{IEM}/cgi-bin/request/gis/watchwarn.py?accept=shapefile&addsvs=1&limitps=1&limit1=1&phenomena={p}&significance=W&sts={y}-01-01T00:00Z&ets={end}T00:00Z")
                 open(f"{F}/warn/{p}_{y}.zip", "wb").write(b)
                 time.sleep(1)
+    print("warnings done", flush=True)
+
+
+def airports(F, half):
+    """Reports of the airports with a storm of the list over them that day (PLAN.md: October to April and the named days)."""
+    import airports as A
+    import replay as R
+    R.F = F
+    M = pd.DataFrame(json.load(open(f"{F}/moments.json")))
+    S = pd.read_csv(f"{F}/airports.csv")
+    M = M[(M.half == half) & (M.named | pd.to_datetime(M.day).dt.month.isin([10, 11, 12, 1, 2, 3, 4]))]
+    for d in sorted(set(M.day)):
+        path = f"{F}/asos/{d}.csv.gz"
+        if os.path.exists(path):
+            continue
+        q, scans = A.storms(d)
+        near = set()
+        for t in pd.date_range(d, periods=96, freq="15min"):
+            for r in A.now(q, scans, t).itertuples():
+                near |= set(S.station[R.far(S.lat.to_numpy(), S.lon.to_numpy(), r.lat, r.lon) <= 5])
+        b = b""
+        if near:
+            a, z = pd.Timestamp(d) - pd.Timedelta(minutes=90), pd.Timestamp(d) + pd.Timedelta(minutes=1470)
+            b = ask(f"{IEM}/cgi-bin/request/asos.py?" + "&".join(f"station={s}" for s in sorted(near)) + f"&data=tmpf&data=wxcodes&sts={a:%Y-%m-%dT%H:%M}Z&ets={z:%Y-%m-%dT%H:%M}Z&tz=Etc/UTC&format=onlycomma&latlon=yes&missing=empty&trace=empty&report_type=3&report_type=4")
+        with gzip.open(path, "wb") as f:
+            f.write(b or b"station,valid,lon,lat,tmpf,wxcodes\n")
+        time.sleep(5)
     print("airports done", flush=True)
 
 
@@ -141,6 +163,8 @@ if __name__ == "__main__":
         days(F)
     elif what == "iem":
         iem(F, json.load(open(f"{F}/tornado-days.json")))
+    elif what == "airports":
+        airports(F, sys.argv[3])
     else:
         os.makedirs(f"{F}/{what}", exist_ok=True)
         M = json.load(open(f"{F}/moments.json"))

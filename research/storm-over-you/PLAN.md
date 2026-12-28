@@ -88,3 +88,4 @@ At the least, the word "storm" and the sentence about thunder only where the cou
 - The same for the tornadoes of November to March.
 - How many false ones are taken away is judged by the satellites alone: for that every hour of every day would have to be fetched.
 - One moment of 2022 is left out, since the satellites' archive lacks that hour.
+- **Fewer reports are fetched than planned** (16:40 UTC, before any airport was looked at): Iowa State answered "too many requests". So only October to April and the named days, since it's hardly below 50 °F in the other months, and only the airports over which the list has a storm that day. One request for each day, with a longer pause.
