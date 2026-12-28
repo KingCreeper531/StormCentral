@@ -6,7 +6,7 @@ The rules, written before counting. No warning has been laid over a tornado in t
 
 ## Is it published?
 
-**Not found as asked, but its neighbors are.** About twenty searches, December 28, 2026.
+**Not found as asked, but its neighbors are.** About a dozen searches for this question, December 28, 2026.
 
 - **Closest: Stumpf and Gerard 2021** (Weather and Forecasting 36, "Threats-in-Motion") [read]. All 433 tornadoes from October 2007 to April 2020 with a path of at least 40 km or at least 30 minutes, 20,070 single minutes. 6 of 100 of those minutes had no warning before the tornado came. But tornadoes that were never warned are left out there, all minutes are in one pot, and the time since touchdown isn't shown.
 - **Brooks and Correia 2018** [read]. All tornadoes from 2012 to 2016: about half warned in advance, 12.4 of 100 only while on the ground, the rest never. So it is known that some get their warning on the way. Which places still go without isn't said. They describe the Weather Service's own measure, the share of a tornado's minutes that were warned.
