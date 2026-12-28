@@ -27,6 +27,7 @@ import { parseOutsideRequest } from "./outside-url.mjs";
 import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
+import { createRest } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
 import { appIcon, createTray, parseTrayStatus, windowIcon } from "./tray.mjs";
 import { checkForUpdatesFromMenu, checkForUpdatesFromPage, initAutoUpdates, installUpdateFromPage } from "./updater.mjs";
@@ -57,6 +58,7 @@ const IPC = {
   checkUpdates: "stormcentral:check-updates",
   installUpdate: "stormcentral:install-update",
   openOutsidePage: "stormcentral:open-outside-page",
+  kept: "stormcentral:kept",
 };
 
 const log = createLog(path.join(app.getPath("logs"), "main.log"));
@@ -81,6 +83,27 @@ let openedFromLink = false;
 const popouts = new Set();
 /** Broadcast mode's picture: it's on air, so it doesn't go away with the main window. @type {Set<BrowserWindow>} */
 const pictures = new Set();
+
+/** Puts the page away while the window is hidden in the tray, and watches meanwhile. */
+const rest = createRest({
+  window: () => mainWindow,
+  mayGo: () => !isQuitting && popouts.size === 0 && pictures.size === 0,
+  origin: () => appOrigin,
+  putAway() {
+    if (!mainWindow) return;
+    lastUrl = mainWindow.webContents.getURL();
+    mainWindow.destroy();
+  },
+  bringBack: () => openAgain({ hidden: true }),
+  open: () => showWindow(),
+  tray: (status) => tray?.setStatus(status),
+  log,
+  file: path.join(app.getPath("userData"), "told.json"),
+  // For the measurements and tests (shell/test).
+  after: Number(process.env.STORMCENTRAL_REST_AFTER_MS) || undefined,
+});
+/** Where the page was when it was put away. */
+let lastUrl = "";
 
 /** @param {unknown} value */
 function httpsUrl(value) {
@@ -162,6 +185,8 @@ function createWindow({ hidden }) {
   // Pop-out panels follow the workspace that drives them: hidden with it, back with it, gone with it. The picture on air doesn't.
   win.on("hide", () => popouts.forEach((w) => !w.isDestroyed() && w.hide()));
   win.on("show", () => popouts.forEach((w) => !w.isDestroyed() && w.showInactive()));
+  win.on("hide", () => rest.hidden());
+  win.on("show", () => rest.shown());
   win.on("closed", () => popouts.forEach((w) => !w.isDestroyed() && w.close()));
   if (IS_LINUX) win.on("focus", () => void trayHost().then((is) => (trayShown = is)));
   // Windows sign-out or shutdown: let the window close, or it would hold up the session ending.
@@ -182,13 +207,20 @@ function createWindow({ hidden }) {
 /** Shows and focuses the window, recreating it if it was ever really closed. */
 function showWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) {
-    mainWindow = openMainWindow({ hidden: false });
-    if (appUrl) loadApp(mainWindow, appUrl);
+    openAgain({ hidden: false });
     return;
   }
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
+}
+
+/** A new window with the page where it was. @param {{ hidden: boolean }} opts */
+function openAgain(opts) {
+  rest.shown();
+  mainWindow = openMainWindow(opts);
+  if (appUrl) loadApp(mainWindow, isAppUrl(lastUrl) ? lastUrl : appUrl);
+  lastUrl = "";
 }
 
 /** @param {{ hidden: boolean }} opts */
@@ -197,7 +229,7 @@ function openMainWindow(opts) {
   win.on("closed", () => {
     if (mainWindow === win) mainWindow = null;
     // macOS keeps running without a window, but nothing updates the menu bar icon then; don't leave a stale temperature.
-    if (IS_MAC && !isQuitting) tray?.setStatus({ text: "", tooltip: "" });
+    if (IS_MAC && !isQuitting && !rest.isResting()) tray?.setStatus({ text: "", tooltip: "" });
   });
   return win;
 }
@@ -312,6 +344,10 @@ function registerIpc() {
     const status = parseTrayStatus(payload);
     if (status) tray?.setStatus(status);
     else log("ipc: ignored an invalid tray status");
+  });
+  // Before the page reads its storage: what was told while it was put away.
+  ipcMain.on(IPC.kept, (event) => {
+    event.returnValue = fromApp(event) ? rest.take() : {};
   });
   ipcMain.on(IPC.showWindow, (event) => {
     if (fromApp(event)) showWindow();
@@ -629,6 +665,7 @@ async function start() {
   appOrigin = new URL(url).origin;
   appUrl = url;
   if (mainWindow) loadApp(mainWindow, url);
+  if (startHidden) rest.hidden();
   initAutoUpdates({ log, repo: REPO });
 }
 

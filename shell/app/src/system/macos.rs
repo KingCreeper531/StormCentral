@@ -264,8 +264,8 @@ impl Notes {
         });
         Notes { say, log, center, names: HashMap::new() }
     }
-    pub fn show(&mut self, n: &Note) {
-        let Some((center, _)) = &self.center else { return self.plain(n) };
+    pub fn show(&mut self, n: &Note) -> bool {
+        let Some((center, _)) = &self.center else { self.plain(n); return true };
         let c = UNMutableNotificationContent::new();
         c.setTitle(&NSString::from_str(&n.title));
         c.setBody(&NSString::from_str(&n.body));
@@ -287,6 +287,7 @@ impl Notes {
         });
         center.addNotificationRequest_withCompletionHandler(&r, Some(&done));
         self.names.insert(n.id, name);
+        true
     }
     fn plain(&self, n: &Note) {
         script(n);
@@ -396,6 +397,7 @@ pub fn build_outside(b: WebViewBuilder, w: &Window) -> Made {
     Ok(v)
 }
 pub fn rest(_: &WebView, _: bool) {}
+pub fn is_audible(_: &WebView) -> bool { false }
 pub fn popout_answer(v: &WebView) -> NewWindowResponse {
     let web = v.webview();
     NewWindowResponse::Create { webview: web.into_super() }

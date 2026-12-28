@@ -54,7 +54,9 @@ export function writeLicenses(target, file) {
   const texts = new Map();
   for (const p of packages) {
     const dir = path.dirname(p.manifest_path);
-    for (const f of readdirSync(dir).filter((f) => /^(licen[cs]e|copying|notice|copyright)/i.test(f))) {
+    // Also of what a package brings along in a folder of its own, as QuickJS in rquickjs-sys.
+    const files = [dir, ...readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith(".")).map((d) => path.join(dir, d.name))];
+    for (const f of files.flatMap((at) => readdirSync(at).filter((f) => /^(licen[cs]e|copying|notice|copyright)/i.test(f)).map((f) => path.relative(dir, path.join(at, f))))) {
       let text = "";
       try { text = readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n").trim(); } catch { continue; }
       if (text) texts.set(text, [...(texts.get(text) ?? []), `${p.name} ${p.version}`]);

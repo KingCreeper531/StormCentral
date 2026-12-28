@@ -8,4 +8,5 @@ pub mod places;
 pub mod releases;
 pub mod settings;
 pub mod swap;
+pub mod told;
 pub mod tray;

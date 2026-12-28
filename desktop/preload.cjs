@@ -18,7 +18,21 @@ const CHANNEL = {
   checkUpdates: "stormcentral:check-updates",
   installUpdate: "stormcentral:install-update",
   openOutsidePage: "stormcentral:open-outside-page",
+  kept: "stormcentral:kept",
 };
+
+// What the app told of while the page was put away (rest.mjs), before the page looks what it has told. Not in frames or on
+// the app's own pages (main.mjs says whose it is).
+if (/^https?:$/.test(location.protocol)) {
+  for (const [key, value] of Object.entries(ipcRenderer.sendSync(CHANNEL.kept) ?? {})) {
+    try {
+      if (typeof value === "string") localStorage.setItem(key, value);
+      else localStorage.removeItem(key);
+    } catch {
+      // Storage full or blocked: at worst something is told twice.
+    }
+  }
+}
 
 /** @param {unknown} v */
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);

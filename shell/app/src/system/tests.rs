@@ -70,6 +70,15 @@ impl App {
                 let all = v.cookies_for_url(w["url"].as_str().unwrap_or("")).unwrap_or_default();
                 let _ = t.say.send(all.iter().map(|c| json!({ "name": c.name(), "value": c.value(), "path": c.path(), "domain": c.domain(), "secure": c.secure(), "httpOnly": c.http_only() })).collect());
             }),
+            // Presses the newest notification.
+            "note" => {
+                if let Some(id) = self.rest.showing.iter().max_by_key(|(_, (_, at))| *at).map(|(id, _)| *id) { self.to.send(Go::Note(id, "click")); }
+                let _ = t.say.send(json!(true));
+            }
+            "break" => {
+                self.rest_broken("a test");
+                let _ = t.say.send(json!(true));
+            }
             "look" => {
                 self.look();
                 let _ = t.say.send(json!(true));

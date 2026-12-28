@@ -3,19 +3,22 @@
  * Windows: what an app takes of the memory and the processor, all its processes together: open on Radar, minimized, closed to
  * the tray. From outside, as a person has it, without a debugging port while it's measured. Changes this PC's app data, so
  * only for a computer that's thrown away.
- *   node shell/test/memory.mjs <name> <program> [--electron] [--minutes n] [--only open] [-- switches for the browser]
+ *   node shell/test/memory.mjs <name> <program> [--electron] [--minutes n] [--only open] [--note] [-- switches for the browser]
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { until, wait } from "./lib.mjs";
+import { note } from "./note.mjs";
 
 const cut = process.argv.indexOf("--");
 const args = process.argv.slice(2, cut < 0 ? undefined : cut), switches = cut < 0 ? [] : process.argv.slice(cut + 1);
 const [name = "", program = ""] = args;
 const electron = args.includes("--electron");
 const minutes = Number(args.includes("--minutes") ? args[args.indexOf("--minutes") + 1] : 10);
+/** The page leaves what the app's watcher goes by, so an app that has one puts the page away in the tray. */
+const leaves = args.includes("--note");
 const onlyOpen = args.includes("--only");
 const exe = path.resolve(program), PORT = 9350, SITE = "https://app.stormcentralwx.com";
 
@@ -64,7 +67,7 @@ await new Promise((ok) => (ws.onopen = ok));
 const say = (/** @type {string} */ expression) => new Promise((ok) => { ws.onmessage = (e) => ok(JSON.parse(String(e.data)).result?.result?.value); ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, returnByValue: true } })); setTimeout(() => ok(null), 10_000); });
 await until(() => say(`!!localStorage.getItem("stormcentral:v1")`), (t) => t, 40);
 await wait(5000);
-console.log(`${name}: set ${await say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.mode = "severe"; s.state.location = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" }; s.state.placeAsked = true; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); return s.state.mode; })()`)}`);
+console.log(`${name}: set ${await say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.mode = "severe"; s.state.location = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" }; s.state.placeAsked = true; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); ${leaves ? `localStorage.setItem("stormcentral:alerts:watching", ${JSON.stringify(JSON.stringify(note()))});` : ""} return s.state.mode; })()`)}`);
 if (electron) ws.send(JSON.stringify({ id: 2, method: "Browser.close" })); else spawnSync(exe, ["--quit"], { stdio: "ignore" });
 await until(async () => child.exitCode, (c) => c !== null, 30);
 await wait(3000);
@@ -96,6 +99,11 @@ if (!onlyOpen) {
   await wait(3000);
   console.log(`${name}: ${look(root, "windows")} windows after closing it to the tray`);
   await phase("tray");
+  // From the tray, as a second start opens it.
+  const began = Date.now();
+  spawnSync(exe, [], { stdio: "ignore", timeout: 20_000 });
+  await until(async () => Number(look(root, "windows")), (n) => n > 0, 20);
+  console.log(`${name}: a window ${Date.now() - began} ms after opening it from the tray (looking takes about a second itself)`);
 }
 console.log(`## ${name} | ${Object.entries(table).map(([k, v]) => `${k} ${v.mb} MB (commit ${v.commit}), ${v.cpu} s of processor`).join(" | ")}`);
 spawnSync("taskkill", ["/F", "/T", "/PID", String(root)]);

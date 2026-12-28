@@ -1,0 +1,24 @@
+[package]
+name = "storm-watch"
+description = "Looks for warnings while Storm Central's page is put away: the page's own checks in a small script engine."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[features]
+# Lets a test put its own weather service in place of the real one. Never in what people get.
+tests = []
+
+[dependencies]
+rquickjs = "0.15"
+serde_json = "1"
+ureq = { version = "3", default-features = false, features = ["native-tls", "gzip"] }
+flate2 = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Time"] }
+
+[build-dependencies]
+flate2 = "1"

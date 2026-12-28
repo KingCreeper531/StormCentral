@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core", "app", "install", "setup"]
+members = ["core", "app", "install", "setup", "watch"]
 exclude = ["trial"]
 
 [workspace.package]

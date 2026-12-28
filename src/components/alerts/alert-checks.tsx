@@ -4,28 +4,25 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
-import { waterAlertsUrl, waterTempsQuery } from "@/hooks/later-queries";
+import { waterTempsQuery } from "@/hooks/later-queries";
 import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/measured-from";
-import { knownAt, newest } from "@/lib/warnings-age";
+import { knownAt } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
-import type { WaterAlertsResponse } from "@/lib/feeds/water-alerts";
-import { fetchAirQuality, type Forecast } from "@/lib/api/open-meteo";
-import { fetchNowcast } from "@/lib/api/open-meteo-more";
+import type { Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
+import { checkAsks, withDaysNow } from "@/lib/alerting/asks";
 import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO, type WidgetSnapshot } from "@/lib/alerting/engine";
 import { waterHere } from "@/lib/water-here";
-import { placeAlerts } from "@/lib/alerting/canada-check";
 import { saysAll } from "@/lib/alerting/known-list";
 import { warnedByCanada } from "@/lib/canada";
 import { canadaLangOf } from "@/lib/canada-details";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
-import type { ActivityItem, BlockedUserDto, FeedResponse } from "@/lib/community";
+import type { BlockedUserDto } from "@/lib/community";
 import { translator, type Lang } from "@/lib/i18n/core";
 import { useLang } from "@/lib/i18n/use-t";
-import type { StormEtaResponse } from "@/lib/storm-eta";
 import { nativeAlerts, nativeAlertsAvailable } from "@/lib/native/storm-alerts";
 import { askIfNeverAsked, nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { announcePermission, PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
@@ -33,13 +30,11 @@ import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
 import { toldHere } from "@/lib/push/told-here";
 import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
-import { withDayChances } from "@/lib/day-chance";
 import { storedForecast } from "@/lib/stored-forecast";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import { widgetNote } from "@/lib/widget-note";
-import { loadForecast } from "@/lib/forecast-load";
 import { forecastSource } from "@/lib/forecast-sources";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
@@ -107,9 +102,6 @@ export function useWatchConfig(): WatchConfig | null {
   }, [hydrated, places, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
 }
 
-/** The forecast with its days as Daily has them now, also when it came without the code that works them out (lib/api/open-meteo). */
-const withDaysNow = <F extends Forecast>(f: F): F => withDayChances(f, null, trueNow());
-
 /** The widget snapshot for the selected location from whatever the app has loaded, with today's highlight. */
 export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", lang: Lang = "en") {
   const now = trueNow();
@@ -139,39 +131,15 @@ function loadedForecast(qc: QueryClient, loc: AppLocation) {
   return f ? storedForecast(loc, withDaysNow(f), trueNow()) : null;
 }
 
-/** Each place's list of warnings, and when it got here. */
-const lists = new Map<string, { data: AlertsResponse; dataUpdatedAt: number }>();
-const pointOf = (lat: number, lon: number) => `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
-
-/** When a place's list last changed, by the time of whoever warns there: words from before a notification don't take its place. */
-const changedAt = ({ lat, lon }: { lat: number; lon: number }) => Date.parse(lists.get(pointOf(lat, lon))?.data.listChanged ?? "");
-
-/** The same to take one down by. The national list standing in lacks what has no outline, Canada's can be cut short, and a message that can't be read may be the one looked for: by those, no notification is taken down. */
-function listAt({ lat, lon }: { lat: number; lon: number }): number {
-  const list = lists.get(pointOf(lat, lon))?.data;
-  return list && !list.partial && !list.unread ? changedAt({ lat, lon }) : NaN;
-}
-
-/** A place's list, from whoever warns there. */
-async function askWarned(lat: number, lon: number): Promise<AlertsResponse> {
-  const point = pointOf(lat, lon);
-  const answer = await placeAlerts(point, { lat, lon }, canadaLangOf(useAlertsStore.getState().settings.canadaLang, deviceLangs()), trueNow);
-  // As on the page, never an older list than the one before: it would turn an emergency back into a warning.
-  const now = Date.now();
-  const data = newest(answer, lists.get(point), now);
-  lists.set(point, { data, dataUpdatedAt: now });
-  return data;
-}
+/** What the checks ask, as both the page and the desktop app's watcher do (lib/alerting/asks). */
+const asks = checkAsks({
+  canadaLang: () => canadaLangOf(useAlertsStore.getState().settings.canadaLang, deviceLangs()),
+});
+const { changedAt, listAt } = asks;
 
 export const pageIO: EngineIO = {
   now: trueNow,
-  // Through our own /api route: cached server-side, and in the Android bundle served in-process.
-  fetchAlerts: async (lat, lon) => (await askWarned(lat, lon)).alerts,
-  fetchWarned: askWarned,
-  fetchAtSea: (lat, lon) => getJson<WaterAlertsResponse>(waterAlertsUrl({ lat, lon }), { timeoutMs: 25_000 }),
-  // As the page loads it, so a briefing says the same high as the page.
-  fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", "").then(withDaysNow),
-  fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
+  ...asks.engine,
   kvGet: (key) => {
     try {
       return localStorage.getItem(KV_PREFIX + key);
@@ -211,25 +179,13 @@ export async function waterFor(qc: QueryClient, place: { lat: number; lon: numbe
   return { tempC: water?.tempC ?? null, flowChange24h };
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /** The newer checks in the page: the same storage and notifier as the engine, plus lightning and reports. */
 function extrasIO(io: EngineIO): ExtrasIO {
   return {
     now: io.now,
-    localClock: () => {
-      const d = new Date(trueNow());
-      return { minutes: d.getHours() * 60 + d.getMinutes(), day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` };
-    },
     fetchForecast: io.fetchForecast,
     fetchWarned: io.fetchWarned,
-    fetchLightningKm: async (lat, lon, radiusKm) =>
-      (await getJson<{ nearestKm: number | null }>(`/api/lightning?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&radiusKm=${Math.round(radiusKm)}`)).nearestKm,
-    fetchNearbyReports: async (lat, lon, radiusKm) =>
-      (await getJson<FeedResponse>(`/api/posts?sort=nearby&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&radiusKm=${Math.round(radiusKm)}`)).posts,
-    fetchNowcast: (lat, lon) => fetchNowcast(lat, lon),
-    fetchIncomingStorms: async (lat, lon) => (await getJson<StormEtaResponse>(`/api/storm-eta?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`)).storms,
-    fetchActivity: async (since) => (await getJson<{ items: ActivityItem[] }>(`/api/activity?since=${Math.round(since)}`)).items,
+    ...asks.extras,
     kvGet: io.kvGet,
     kvSet: io.kvSet,
     notify: io.notify,

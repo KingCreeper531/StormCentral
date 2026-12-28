@@ -5,6 +5,7 @@
 mod instance;
 mod outside;
 mod panes;
+mod rest;
 mod system;
 mod tray;
 mod updates;
@@ -67,6 +68,7 @@ pub enum Go {
     /// Every half minute.
     Tick,
     Saved(PathBuf),
+    Rest(rest::RestGo),
     #[cfg(feature = "tests")]
     Test(system::tests::Try),
 }
@@ -124,6 +126,7 @@ struct App {
     store: settings::Store,
     updates: Updates,
     moving: Moving,
+    rest: rest::Rest,
     web: WebContext,
     home: Home,
     data: PathBuf,
@@ -174,6 +177,7 @@ fn main() {
         store: settings::Store::open(data.join("settings.json")),
         updates,
         moving: Moving::default(),
+        rest: rest::Rest::new(system::web_dir(&data).join("told.json")),
         web: WebContext::new(Some(system::web_dir(&data))),
         home,
         data,
@@ -230,7 +234,11 @@ impl App {
         }
         system::menu_bar(&self.to);
         // A window that can't be brought back doesn't start out of sight.
-        self.open_main(hidden && (self.tray.is_some() || cfg!(target_os = "macos")));
+        let hidden = hidden && (self.tray.is_some() || cfg!(target_os = "macos"));
+        self.open_main(hidden);
+        if hidden {
+            self.rest_soon();
+        }
         let to = self.to.clone();
         system::look_for_tray(hidden, move |is| to.send(Go::TrayShown(is)));
         self.updates.start();
@@ -363,6 +371,9 @@ impl App {
         if let Some(script) = self.moving.script.clone() {
             builder = builder.with_initialization_script_for_main_only(script, true);
         }
+        if let Some(script) = self.rest.script(&origin) {
+            builder = builder.with_initialization_script_for_main_only(script, true);
+        }
         builder = builder.with_initialization_script_for_main_only(bridge::script(system::PLATFORM, &token, &origin, system::SEES_PLACE, cfg!(feature = "tests")), true);
         let view = system::build_main(builder, &window)?;
         let to = self.to.clone();
@@ -392,6 +403,7 @@ impl App {
     }
 
     fn show_main(&mut self) {
+        self.rest.end();
         if self.main.is_none() {
             return self.open_main(false);
         }
@@ -416,6 +428,7 @@ impl App {
             m.window.set_visible(false);
             system::rest(&m.view, true);
             self.panes.show_panels(false);
+            self.rest_soon();
         }
     }
 
@@ -426,7 +439,7 @@ impl App {
         self.outside = None;
         drop(m.view);
         // Nothing keeps the temperature up to date now.
-        if let Some(t) = &mut self.tray {
+        if let Some(t) = self.tray.as_mut().filter(|_| !self.rest.on()) {
             t.set(&Default::default());
         }
     }
@@ -453,6 +466,9 @@ impl App {
         let late = self.looked.elapsed();
         self.looked = Instant::now();
         self.panes.write_places();
+        if late <= LOOK * 2 {
+            self.look_at_watcher();
+        }
         let Some(m) = &self.main else { return };
         m.place.write(&m.window);
         if m.stage.get() != Stage::App || late > LOOK * 2 {
@@ -584,6 +600,9 @@ impl App {
                 if what == "click" {
                     self.show_main();
                 }
+                if what != "show" {
+                    self.rest.gone(id);
+                }
                 self.say(&bridge::told(id, what));
             }
             Go::Again(args) => {
@@ -608,6 +627,7 @@ impl App {
                 let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                 self.notes.own(words().saved, &name);
             }
+            Go::Rest(go) => self.rest(go),
             #[cfg(feature = "tests")]
             Go::Test(t) => self.test(t),
         }
@@ -653,7 +673,7 @@ impl App {
                 };
                 self.say(&answer(json!(ok)));
             }
-            Ask::Notify(n) => self.notes.show(&n),
+            Ask::Notify(n) => { if self.notes.show(&n) { self.rest.shown(&n); } }
             Ask::CloseNote(id) => self.notes.close(id),
             Ask::Place => {
                 let to = self.to.clone();
@@ -676,12 +696,15 @@ impl App {
                 m.heard.set(Instant::now());
                 m.stage.set(stage);
             }
+            if self.home.is_main(url) {
+                self.rest.taken();
+            }
             // Nothing for the page to take over, but something to say.
             if !self.moving.done && self.moving.script.is_none() && self.home.is_main(url) {
                 self.came_along(0, &[]);
             }
         } else if m.stage.get() == Stage::Splash {
-            let url = self.home.url.clone();
+            let url = self.rest.at.take().unwrap_or(self.home.url.clone());
             self.load(&url);
         }
     }

@@ -84,6 +84,7 @@ function storePackage(app) {
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
+run(process.execPath, [path.join(root, "scripts/build-watcher.mjs"), path.join(shell, "watch", "watch.js")]);
 writeLicenses(process.platform === "win32" ? "x86_64-pc-windows-msvc" : process.platform === "darwin" ? "aarch64-apple-darwin" : "x86_64-unknown-linux-gnu", licenses);
 if (process.platform === "win32") {
   // The C runtime goes into the program: a fresh Windows doesn't have it.

@@ -329,12 +329,15 @@ impl Notes {
         }
         Notes { say: Arc::new(move |id, what| if let Ok(f) = say.lock() { f(id, what) }), log, with: with.ok(), shown: HashMap::new() }
     }
-    pub fn show(&mut self, n: &Note) {
-        if let Err(e) = self.try_show(n) {
+    /// False when Windows won't.
+    pub fn show(&mut self, n: &Note) -> bool {
+        let done = self.try_show(n);
+        if let Err(e) = &done {
             // Said as the web does; the page then shows its own (src/lib/alerting).
             self.log.say(&format!("notification failed: {e}"));
             (self.say)(n.id, "error");
         }
+        done.is_ok()
     }
     fn try_show(&mut self, n: &Note) -> windows::core::Result<()> {
         let with = self.with.as_ref().ok_or_else(|| windows::core::Error::new(windows::Win32::Foundation::E_FAIL, "no notifier"))?;
@@ -451,6 +454,11 @@ pub fn rest(v: &WebView, on: bool) {
         return;
     }
     let _ = v.set_memory_usage_level(if on { wry::MemoryUsageLevel::Low } else { wry::MemoryUsageLevel::Normal });
+}
+/// Somebody listens to it: the weather radio, a warning read out.
+pub fn is_audible(v: &WebView) -> bool {
+    let mut on = windows::core::BOOL(0);
+    unsafe { v.webview().cast::<ICoreWebView2_8>().and_then(|w| w.IsDocumentPlayingAudio(&mut on)) }.is_ok() && on.as_bool()
 }
 pub fn popout_answer(v: &WebView) -> NewWindowResponse {
     NewWindowResponse::Create { webview: v.webview() }

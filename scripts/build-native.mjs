@@ -94,6 +94,8 @@ rmSync(path.join(root, ".next"), { recursive: true, force: true });
 npx(["next", "build"], { BUILD_TARGET: target === "android" ? "mobile" : "desktop", NEXT_TELEMETRY_DISABLED: "1" });
 
 if (target === "desktop") {
+  // What looks for warnings while the page is put away (desktop/rest.mjs).
+  if (spawnSync(process.execPath, ["scripts/build-watcher.mjs", "desktop/watch.js"], { cwd: root, stdio: "inherit" }).status) process.exit(1);
   // The standalone server serves .next/static and public/ itself once they're copied in.
   const out = path.join(root, "build", "desktop", "server");
   rmSync(out, { recursive: true, force: true });

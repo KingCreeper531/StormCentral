@@ -13,13 +13,14 @@ path = "src/main.rs"
 
 [features]
 # Lets a test talk to the page (system/tests.rs). Never in what people get.
-tests = ["probe"]
+tests = ["probe", "storm-watch/tests"]
 # The app as people get it, but for STORM_BROWSER_ARGS: what WebView2 is started with besides. (Its own way for that,
 # WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, isn't heard by an administrator's programs, and GitHub's are.)
 probe = []
 
 [dependencies]
 storm-core = { path = "../core" }
+storm-watch = { path = "../watch" }
 getrandom = "0.3"
 interprocess = "2"
 png = "0.18"

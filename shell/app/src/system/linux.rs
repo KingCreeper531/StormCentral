@@ -61,7 +61,7 @@ pub fn monitors() -> Vec<Monitor> {
 pub struct Notes(Box<dyn Fn(u64, &'static str)>);
 impl Notes {
     pub fn new(_: Log, say: impl Fn(u64, &'static str) + Send + 'static) -> Notes { Notes(Box::new(say)) }
-    pub fn show(&mut self, n: &Note) { println!("NOTE {} {}: {} | {} | silent {} stays {}", n.id, n.tag, n.title, n.body, n.silent, n.stays); (self.0)(n.id, "show") }
+    pub fn show(&mut self, n: &Note) -> bool { println!("NOTE {} {}: {} | {} | silent {} stays {}", n.id, n.tag, n.title, n.body, n.silent, n.stays); (self.0)(n.id, "show"); true }
     pub fn close(&mut self, id: u64) { println!("NOTE {id} closed"); (self.0)(id, "close") }
     pub fn own(&mut self, title: &str, body: &str) { println!("NOTE own: {title} | {body}") }
 }
@@ -72,6 +72,7 @@ pub fn build_popout(b: WebViewBuilder, w: &Window, o: NewWindowOpener) -> Made {
 pub fn build_child(b: WebViewBuilder, w: &Window) -> Made { Ok(b.build_gtk(at(w))?) }
 pub fn build_outside(b: WebViewBuilder, w: &Window) -> Made { Ok(b.build_gtk(at(w))?) }
 pub fn rest(_: &WebView, _: bool) {}
+pub fn is_audible(_: &WebView) -> bool { false }
 pub fn popout_answer(v: &WebView) -> NewWindowResponse { NewWindowResponse::Create { webview: v.webview() } }
 
 pub fn dress(v: &WebView, _: &Home, say: Rc<dyn Fn(Seen)>) {

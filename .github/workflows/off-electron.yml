@@ -34,22 +34,26 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund && node scripts/build-watcher.mjs
       - name: Unit tests
         if: matrix.part == 'try'
         working-directory: shell
-        run: cargo test --locked -p storm-core -p storm-install -p storm-central --features storm-central/tests
+        run: cargo test --locked -p storm-core -p storm-watch -p storm-install -p storm-central --features storm-central/tests
       - name: Build it for tests
         if: matrix.part != 'handover'
         run: node scripts/shell-build.mjs --tests
       - name: Try it
         if: matrix.part == 'try'
         run: node shell/test/shell.mjs dist/shell/StormCentral.exe
+      - name: With the page put away
+        if: matrix.part == 'try' && !cancelled()
+        run: node shell/test/away.mjs dist/shell/StormCentral.exe
       - name: Without our server
         if: matrix.part == 'try'
         run: node shell/test/kept.mjs dist/shell/StormCentral.exe
       - name: Out of sight for an hour
         if: matrix.part == 'watch'
-        run: node shell/test/watch.mjs dist/shell/StormCentral.exe 60
+        run: node shell/test/away.mjs dist/shell/StormCentral.exe --minutes 60
       - name: Build the installers
         if: matrix.part == 'handover'
         run: |
@@ -83,7 +87,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - run: cargo test --locked -p storm-core -p storm-central --features storm-central/tests
+      - run: npm ci --ignore-scripts --no-audit --no-fund && node scripts/build-watcher.mjs
+      - run: cargo test --locked -p storm-core -p storm-watch -p storm-central --features storm-central/tests
         working-directory: shell
       - run: node scripts/shell-build.mjs --tests
       - name: Look at the app
@@ -97,6 +102,9 @@ jobs:
         run: |
           curl -sfL -o /tmp/old.dmg "$OLD/StormCentral-0.10.0.dmg" && hdiutil attach -nobrowse -mountpoint /tmp/sc /tmp/old.dmg > /dev/null && cp -R /tmp/sc/StormCentral.app /tmp/
           node shell/test/moving.mjs /tmp/StormCentral.app/Contents/MacOS/StormCentral dist/shell/StormCentral.app/Contents/MacOS/StormCentral
+      - name: With the page put away
+        if: ${{ !cancelled() }}
+        run: node shell/test/away.mjs dist/shell/StormCentral.app/Contents/MacOS/StormCentral
       - name: Out of sight
         if: ${{ !cancelled() }}
         run: node shell/test/watch.mjs dist/shell/StormCentral.app/Contents/MacOS/StormCentral ${{ contains(github.event.head_commit.message, 'hour') && 60 || 4 }}

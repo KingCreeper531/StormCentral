@@ -1,0 +1,218 @@
+/**
+ * The desktop app's watcher. With the window closed to the tray the app puts its page away, and the browser with it, which
+ * takes hundreds of megabytes. What the page did meanwhile, this does: the same checks (components/alerts/alert-checks), as
+ * often, with the same questions to the same services (lib/alerting/asks), and the icon in the tray. What was told already
+ * comes from the page's storage and goes back there. Built into the app by scripts/build-watcher.mjs.
+ */
+import { begin, type HostNote } from "./host";
+import { temperatureIcon } from "./icon";
+import "../../lib/i18n/all";
+import { checkAsks, withDaysNow } from "../../lib/alerting/asks";
+import { checkRules, checkWarnings, type EngineIO } from "../../lib/alerting/engine";
+import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "../../lib/alerting/extras";
+import { oneAtATime } from "../../lib/alerting/watch";
+import { getJson, HttpError } from "../../lib/api/http";
+import type { AlertsResponse, RiversResponse, WeatherAlert } from "../../lib/api/types";
+import { hearAnswer } from "../../lib/device-clock";
+import { ownTime, trueNow } from "../../lib/feeds/true-time";
+import { loadForecast } from "../../lib/forecast-load";
+import { translator } from "../../lib/i18n/core";
+import { measuredFrom } from "../../lib/measured-from";
+import type { TrayStatus } from "../../lib/native/desktop";
+import { topWarning, trayWords, type TrayWords } from "../../lib/native/tray-words";
+import { WATCH_NOTE_KEY, type WatchNote } from "../../lib/native/watch-note";
+import type { WaterTempsResponse } from "../../lib/science/water-gauges";
+import { haveOutline } from "../../lib/us-outline";
+import { insideOutline } from "../../lib/us-outline-exact";
+import { waterHere } from "../../lib/water-here";
+
+haveOutline(insideOutline);
+
+/** As the page has them (alert-checks; modes/registry: localAlerts, forecast). */
+const WARNINGS_MS = 2 * 60_000;
+const EXTRAS_MS = 5 * 60_000;
+const RULES_MS = 30 * 60_000;
+/** From one answer to the next question: for a minute the same answer is kept (lib/feeds/alerts), so a little more. */
+const PLACE_MS = 61_000;
+const FORECAST_MS = 10 * 60_000;
+const GOOGLE_MS = 30 * 60_000;
+/** After nobody answered. */
+const AGAIN_MS = 30_000;
+/** How often it's looked what is due. By the time of day, not by timers: those stand still while the computer sleeps. */
+const LOOK_MS = 5_000;
+
+const KV_PREFIX = "stormcentral:alerts:kv:";
+const WATER_FRESH_MS = 25 * 60_000;
+const tagOf = (id: number) => `stormcentral-${id}`;
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Nobody's answer, but this script: something it takes for granted isn't here. The page has it. */
+function ours<E>(err: E): E {
+  if (err instanceof ReferenceError || (err instanceof TypeError && !/Failed to fetch/.test(err.message))) host.broken(String(err));
+  return err;
+}
+
+function watch(note: WatchNote) {
+  const cfg = note.watch;
+  const { tray } = note;
+  const t = translator(note.lang);
+  const asks = checkAsks({ canadaLang: () => note.canadaLang });
+  let failed = false;
+
+  const io: EngineIO = {
+    now: trueNow,
+    ...asks.engine,
+    fetchWarned: async (lat, lon) => {
+      try {
+        const list = await asks.engine.fetchWarned(lat, lon);
+        hearAnswer(list);
+        return list;
+      } catch (err) {
+        if (!(err instanceof HttpError && err.status === 400)) failed = true;
+        throw ours(err);
+      }
+    },
+    kvGet: (key) => localStorage.getItem(KV_PREFIX + key),
+    kvSet: (key, value) => localStorage.setItem(KV_PREFIX + key, value),
+    notify: (n) => host.notify(JSON.stringify({ title: n.title, body: n.body, tag: tagOf(n.id), silent: !!n.silent, stays: n.kind === "warning" } satisfies HostNote)),
+    // As alerting/notify-web: replaceWebNotification.
+    replace: (id, n, place) => {
+      const listAt = place ? ownTime((n ? asks.changedAt : asks.listAt)(place)) : Infinity;
+      let done = true;
+      for (const mine of (JSON.parse(host.showing()) as { tag: string; title: string; body: string; at: number }[]).filter((x) => x.tag === tagOf(id))) {
+        if (!n) {
+          if (mine.at < listAt) host.close(mine.tag);
+          else done = false;
+        } else if (!(mine.at >= listAt) && (mine.title !== n.title || mine.body !== n.body)) void io.notify({ ...n, id, silent: true });
+      }
+      return done;
+    },
+    listAt: asks.listAt,
+    log: (m) => host.log(m),
+  };
+
+  /* The water for a bite index, as alert-checks: waterFor. */
+  const water = new Map<string, { at: number; answer: Promise<unknown> }>();
+  function askWater<T>(url: string): Promise<T> {
+    const had = water.get(url);
+    if (had && Date.now() - had.at < WATER_FRESH_MS) return had.answer as Promise<T>;
+    const answer = getJson<T>(url, { timeoutMs: 25_000 });
+    water.set(url, { at: Date.now(), answer });
+    answer.catch(() => water.delete(url));
+    return answer;
+  }
+  const fetchWater: EngineIO["fetchWater"] = async (place) => {
+    const at = `lat=${r2(place.lat)}&lon=${r2(place.lon)}`;
+    const [temps, rivers] = await Promise.allSettled([askWater<WaterTempsResponse>(`/api/water-temps?${at}`), askWater<RiversResponse>(`/api/rivers?${at}&radiusKm=${Math.round(Math.min(160, note.gauges.radiusKm))}`)]);
+    const { water: found, flowChange24h } = waterHere({
+      place,
+      temps: temps.status === "fulfilled" ? temps.value : undefined,
+      sites: rivers.status === "fulfilled" ? measuredFrom(rivers.value.sites, place) : [],
+      picks: note.gauges.picks,
+      now: trueNow(),
+    });
+    return { tempC: found?.tempC ?? null, flowChange24h };
+  };
+
+  const warnings = oneAtATime(async () => {
+    if (!cfg) return;
+    failed = false;
+    try {
+      await checkWarnings(cfg, io);
+    } catch (err) {
+      failed = true;
+      ours(err);
+    } finally {
+      next.warnings = Math.max(next.warnings, Date.now() + WARNINGS_MS);
+      if (failed) next.warnings = Math.min(next.warnings, Date.now() + AGAIN_MS);
+      host.log(failed ? "looked for warnings: not every place was answered for" : "looked for warnings");
+    }
+  });
+  const extras = oneAtATime(async () => {
+    const s = cfg?.settings;
+    if (!cfg || !s) return;
+    const x: ExtrasIO = { now: io.now, fetchForecast: io.fetchForecast, fetchWarned: io.fetchWarned, ...asks.extras, kvGet: io.kvGet, kvSet: io.kvSet, notify: io.notify };
+    const said = (err: unknown) => host.log(`a check failed: ${String(ours(err))}`);
+    if (s.lightning?.enabled) await checkLightning(cfg, x).catch(said);
+    if (s.spotter?.enabled && cfg.community) await checkSpotterReports(cfg, x).catch(said);
+    if (s.briefing?.enabled) await checkBriefing(cfg, x).catch(said);
+    if (s.rain?.enabled) await checkRainSoon(cfg, x).catch(said);
+    if (s.storms?.enabled && cfg.server) await checkStorms(cfg, x).catch(said);
+    if (s.activity?.enabled && cfg.community?.username) await checkActivity(cfg, x).catch(said);
+  });
+  const rules = oneAtATime(async () => {
+    if (cfg && cfg.settings.custom !== false && cfg.rules.some((r) => r.enabled)) await checkRules(cfg, { ...io, fetchWater }).catch(ours);
+  });
+
+  /* ---------- The icon in the tray ---------- */
+
+  let here: AlertsResponse | null = null;
+  let current: { temp: number | null; code: number | null } | null = null;
+  let shown = "";
+  function show() {
+    const now = trueNow();
+    // Until the first forecast is here the icon stays as the page left it, but for a warning.
+    const warning = tray.example ? null : topWarning(here?.alerts, now);
+    if (!current && !warning) return;
+    const words = JSON.stringify(trayWords({ place: tray.place, tempC: current?.temp ?? null, code: current?.code ?? null, warning, now, unit: tray.unit, h24: tray.h24, t }));
+    if (words === shown) return;
+    shown = words;
+    const { text, tooltip, label, badge } = JSON.parse(words) as TrayWords;
+    host.tray(JSON.stringify({ text, tooltip, ...(label && { iconDataUrl: temperatureIcon(label, badge) }), ...(badge && { badge }) } satisfies TrayStatus));
+  }
+  const place = oneAtATime(async () => {
+    try {
+      const { lat, lon } = tray.place;
+      const list = (await io.fetchWarned!(lat, lon)) as AlertsResponse;
+      const isNew = (a: WeatherAlert) => !here?.alerts.some((b) => b.id === a.id);
+      // Just issued: told now, not with the next round.
+      if (here && list.alerts.some(isNew)) warnings();
+      here = list;
+      next.place = Date.now() + PLACE_MS;
+    } catch (err) {
+      if (!(err instanceof HttpError && err.status === 400)) next.place = Math.min(next.place, Date.now() + AGAIN_MS);
+    }
+    show();
+  });
+  const forecast = oneAtATime(async () => {
+    try {
+      const f = withDaysNow(await loadForecast(tray.place.lat, tray.place.lon, tray.source, tray.googleKey, undefined, t));
+      current = { temp: f.current.temp ?? null, code: f.current.code ?? null };
+    } catch (err) {
+      ours(err);
+      next.forecast = Math.min(next.forecast, Date.now() + 60_000);
+    }
+    show();
+  });
+
+  /* ---------- When ---------- */
+
+  const rounds = { warnings, extras, rules, place, forecast };
+  const every = { warnings: WARNINGS_MS, extras: EXTRAS_MS, rules: RULES_MS, place: PLACE_MS, forecast: tray.googleKey ? GOOGLE_MS : FORECAST_MS };
+  const next = { warnings: 0, extras: 0, rules: 0, place: 0, forecast: 0 };
+  let last = Date.now();
+  const look = () => {
+    const now = Date.now();
+    // It slept, or the clock was set: what is known is from before.
+    const jumped = Math.abs(now - last - LOOK_MS) > 60_000;
+    last = now;
+    for (const k of Object.keys(rounds) as (keyof typeof rounds)[]) {
+      if (now < next[k] && !jumped) continue;
+      next[k] = now + every[k];
+      rounds[k]();
+    }
+  };
+  look();
+  setInterval(look, LOOK_MS);
+}
+
+/** False: this isn't something to watch by, and the app keeps its page. */
+Object.assign(globalThis, {
+  start(site: string, saved: string): boolean {
+    begin(site, JSON.parse(saved) as Record<string, string>);
+    const note = JSON.parse(localStorage.getItem(WATCH_NOTE_KEY) ?? "null") as WatchNote | null;
+    if (note?.v !== 1) return false;
+    watch(note);
+    return true;
+  },
+});
