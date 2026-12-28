@@ -397,6 +397,8 @@ export const RADAR: Record<string, string> = {
   "No radar has detected this kind of rotation right now.": "Ningún radar detecta este tipo de rotación en este momento.",
   "Severe hail chance": "Prob. de granizo severo",
   Rotation: "Rotación",
+  // On the map, beside a storm that turns (storm-cells-layer.tsx).
+  Rotating: "Con rotación",
   "Meso, rank {n}": "Meso, rango {n}",
   Moving: "Movimiento",
   "Max reflectivity": "Reflectividad máx.",
