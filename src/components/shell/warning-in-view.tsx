@@ -11,7 +11,6 @@ import { WARNING_LINE } from "@/lib/first-visit";
 import { distanceToGeometryKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { BESIDE_KM } from "@/lib/none-out";
-import { page } from "@/lib/old-page";
 import { isOver, isTest, placeInSentence, untilText, warningName } from "@/lib/opening";
 import { slabLevel, warningKind, type SlabLevel } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
@@ -174,12 +173,6 @@ export function WarningInView({ model }: { model: OpeningModel }) {
   const t = useT();
   const bar = barOf(model);
   const sheet = useWarningSheet((s) => s.view?.alert.id);
-  // An old page doesn't load itself again under it (lib/newer-version.ts).
-  const warned = !!bar || (!model.known && "unsure");
-  useEffect(() => {
-    page.warned = warned;
-    return () => void (page.warned = false);
-  }, [warned]);
   // Its slab by its label; one beside the place is a line of the page; and the bar of the pages about something else.
   const label = bar?.level && t("Official warning: {name}", { name: bar.name });
   const spot = useSpot(bar && (label ? `[data-red-bar], main [aria-label=${JSON.stringify(label)}]` : "[data-red-bar], main [data-warning-line]"), bar && !label ? bar.name : null, sheet, bar?.id);
