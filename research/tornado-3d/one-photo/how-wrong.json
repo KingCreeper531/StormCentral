@@ -1,0 +1,186 @@
+{
+ "scenes": 2000,
+ "each": "middle one, then the worst tenth begins at",
+ "results": {
+  "1 photo; size known to 3%": {
+   "width from other sides %": [
+    9.29,
+    19.64
+   ],
+   "place toward or away, widths": [
+    0.21,
+    0.91
+   ],
+   "volume %": [
+    10.75,
+    30.44
+   ],
+   "overlap": [
+    0.58,
+    0.16
+   ]
+  },
+  "1 photo; size known to 15%": {
+   "width from other sides %": [
+    13.84,
+    29.6
+   ],
+   "place toward or away, widths": [
+    0.21,
+    0.91
+   ],
+   "volume %": [
+    23.41,
+    62.08
+   ],
+   "overlap": [
+    0.52,
+    0.14
+   ]
+  },
+  "2 photos, 30 degrees apart; size known to 3%": {
+   "width from other sides %": [
+    10.79,
+    20.68
+   ],
+   "place toward or away, widths": [
+    0.06,
+    0.09
+   ],
+   "volume %": [
+    10.62,
+    26.08
+   ],
+   "overlap": [
+    0.77,
+    0.67
+   ]
+  },
+  "2 photos, 30 degrees apart; size known to 15%": {
+   "width from other sides %": [
+    18.67,
+    29.97
+   ],
+   "place toward or away, widths": [
+    0.08,
+    0.3
+   ],
+   "volume %": [
+    21.12,
+    44.28
+   ],
+   "overlap": [
+    0.63,
+    0.37
+   ]
+  },
+  "2 photos, 90 degrees apart; size known to 3%": {
+   "width from other sides %": [
+    5.9,
+    13.03
+   ],
+   "place toward or away, widths": [
+    0.02,
+    0.03
+   ],
+   "volume %": [
+    4.59,
+    12.69
+   ],
+   "overlap": [
+    0.86,
+    0.78
+   ]
+  },
+  "2 photos, 90 degrees apart; size known to 15%": {
+   "width from other sides %": [
+    10.41,
+    19.85
+   ],
+   "place toward or away, widths": [
+    0.03,
+    0.11
+   ],
+   "volume %": [
+    14.96,
+    37.53
+   ],
+   "overlap": [
+    0.75,
+    0.59
+   ]
+  },
+  "2 photos, from opposite sides; size known to 3%": {
+   "width from other sides %": [
+    10.59,
+    20.41
+   ],
+   "place toward or away, widths": [
+    0.2,
+    0.79
+   ],
+   "volume %": [
+    11.79,
+    26.61
+   ],
+   "overlap": [
+    0.57,
+    0.17
+   ]
+  },
+  "2 photos, from opposite sides; size known to 15%": {
+   "width from other sides %": [
+    12.74,
+    24.72
+   ],
+   "place toward or away, widths": [
+    0.2,
+    0.79
+   ],
+   "volume %": [
+    17.71,
+    40.62
+   ],
+   "overlap": [
+    0.54,
+    0.17
+   ]
+  },
+  "3 photos, 60 degrees apart; size known to 3%": {
+   "width from other sides %": [
+    5.27,
+    7.18
+   ],
+   "place toward or away, widths": [
+    0.02,
+    0.03
+   ],
+   "volume %": [
+    3.23,
+    8.62
+   ],
+   "overlap": [
+    0.88,
+    0.84
+   ]
+  },
+  "3 photos, 60 degrees apart; size known to 15%": {
+   "width from other sides %": [
+    12.52,
+    22.29
+   ],
+   "place toward or away, widths": [
+    0.03,
+    0.09
+   ],
+   "volume %": [
+    12.17,
+    30.4
+   ],
+   "overlap": [
+    0.74,
+    0.58
+   ]
+  }
+ }
+}

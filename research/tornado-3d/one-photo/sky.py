@@ -1,0 +1,53 @@
+"""The sky dome: in the photo's direction the photo's own sky (funnel, poles and wires taken out), everywhere else clouds
+of our own in the photo's colours. Writes sky.f32 (el rows from 0 to 90 degrees, az columns from -180 to 180, linear light)."""
+import json, sys
+import numpy as np, cv2
+S = json.load(open(sys.argv[1])); W, H = 4096, 1024
+im = cv2.cvtColor(cv2.imread(S["photo"]), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
+h, w = im.shape[:2]
+im = cv2.fastNlMeansDenoisingColored((im * 255).astype(np.uint8), None, S.get("denoise", 5), 9, 5, 15).astype(np.float32) / 255
+def inv(x): # out of the slide film's steep curve: shadows are lost there, lights open up
+    x = np.clip(x, 0, .985); return (x ** 2.2) / (1.12 - x ** 2.2)
+wm = np.zeros((h, w), np.uint8)
+for a, b, t in S.get("wires", []): cv2.line(wm, tuple(a), tuple(b), 255, t)
+im = cv2.inpaint((im * 255).astype(np.uint8), wm, 4, cv2.INPAINT_TELEA).astype(np.float32) / 255; lin = inv(im)
+mask = np.zeros((h, w), np.uint8)
+for poly in S["not_sky"]: cv2.fillPoly(mask, [np.array(poly, np.int32)], 255)
+keep = (mask == 0).astype(np.float32)
+def fill(x, k): # from coarse to fine: what's masked takes the mean of what's round it
+    out = np.zeros_like(x); have = np.zeros(k.shape, np.float32)
+    for s in (3, 6, 12, 25, 50, 100, 200):
+        n = cv2.GaussianBlur(x * k[..., None], (0, 0), s); d = cv2.GaussianBlur(k, (0, 0), s); ok = np.clip(d * 6, 0, 1) * (1 - have)
+        out += n / np.maximum(d, 1e-4)[..., None] * ok[..., None]; have += ok
+    return x * k[..., None] + (1 - k[..., None]) * out / np.maximum(have, 1e-3)[..., None]
+filled = fill(lin, keep); KEEP0 = keep.copy()
+big = np.zeros((h, w), np.uint8) # small things (poles, a flying board) are simply filled in; only behind the funnel our own clouds take over
+for i, poly in enumerate(S["not_sky"]):
+    if i not in S.get("small", []): cv2.fillPoly(big, [np.array(poly, np.int32)], 255)
+keep = (big == 0).astype(np.float32); PAD = int(w * .34); filled = cv2.copyMakeBorder(filled, PAD, 0, PAD, PAD, cv2.BORDER_REFLECT); keep = cv2.copyMakeBorder(keep, PAD, 0, PAD, PAD, cv2.BORDER_REFLECT) # mirrored a little past its frame, to fade out there
+soft = cv2.erode(keep, np.ones((13, 13))); soft = cv2.GaussianBlur(soft, (0, 0), 7)
+# ---- our own clouds (dome.cpp) in the photo's colours: how bright a spot is decides its colour, as in the photo
+dome = np.fromfile("dome.f32", np.float32).reshape(H, W, 3); lo_ = 17; g_ = cv2.GaussianBlur(np.tile(dome[lo_ + 8:lo_ + 20].mean(0)[None], (1, 3, 1)), (0, 0), 90)[:, W:2 * W]; t_ = np.clip((np.arange(60) - lo_) / 40, 0, 1)[:, None, None]; t_ = t_ * t_ * (3 - 2 * t_); dome[:60] = g_ * (1 - t_) + dome[:60] * t_; az = (np.arange(W) + .5) / W * 360 - 180; el = (np.arange(H) + .5) / H * 90; A, E = np.meshgrid(np.radians(az), np.radians(el))
+Y = lambda x: x @ np.array([.3, .6, .1], np.float32)
+px = lin[KEEP0 > 0]; o = np.argsort(Y(px)); px = px[o]; q = np.linspace(.01, .995, 60); lum = np.array([Y(px[int(max(0, (k - .02)) * len(px)):int(min(1, k + .02) * len(px)) + 1]).mean() for k in q]); pal = np.array([px[int(max(0, (k - .02)) * len(px)):int(min(1, k + .02) * len(px)) + 1].mean(0) for k in q])
+yd = Y(dome); win = (np.abs(np.degrees(A) - S["yaw"]) < S["fov"] * .9) & (np.degrees(E) < 40); qd = np.quantile(yd[win], q)
+lo, hi = np.log(qd), np.log(np.maximum(lum, .004)); fit = np.polyfit(lo, hi, 1); ly = np.log(np.maximum(yd, 1e-4)); L = np.where(ly < lo[0], hi[0] + (ly - lo[0]) * 1.25, np.interp(ly, lo, hi)); L = np.exp(np.minimum(L, hi[-1] + .3)); L = .0045 + L
+col = np.stack([np.interp(L, np.maximum.accumulate(lum) + np.arange(60) * 1e-6, pal[:, k] / np.maximum(lum, 1e-3)) for k in range(3)], -1); dome = (dome / np.maximum(yd, 1e-4)[..., None] * .35 + col * .65) * L[..., None]
+m = np.log(np.maximum(cv2.GaussianBlur(yd, (0, 0), 3), 1e-4)) - np.log(np.maximum(cv2.GaussianBlur(yd, (0, 0), 60), 1e-4)); n1 = dome
+# ---- the photo on it
+f = w / 2 / np.tan(np.radians(S["fov"] / 2)); yaw, pitch = np.radians(S["yaw"]), np.radians(S["pitch"]); dx, dy, dz = np.sin(A - yaw) * np.cos(E), np.cos(A - yaw) * np.cos(E), np.sin(E)
+fy, fz = dy * np.cos(pitch) + dz * np.sin(pitch), -dy * np.sin(pitch) + dz * np.cos(pitch); u, v = w / 2 + f * dx / np.maximum(fy, 1e-3), h / 2 - f * fz / np.maximum(fy, 1e-3)
+u, v = u + PAD, v + PAD; w2, h2 = w + 2 * PAD, h + PAD; inside = (fy > .1) & (u > 0) & (u < w2 - 1) & (v > 0) & (v < h2 - 1); U, Vv = np.where(inside, u, -9).astype(np.float32), np.where(inside, v, -9).astype(np.float32)
+P = cv2.remap(filled, U, Vv, cv2.INTER_CUBIC); K = cv2.remap(soft, U, Vv, cv2.INTER_LINEAR)
+edge = np.clip(np.minimum.reduce([(U - PAD * S.get('left_fade', 0)) * (1 if not S.get('left_fade') else .9), w2 - 1 - U, Vv]) / (PAD * .95), 0, 1) * inside; edge = edge * edge * (3 - 2 * edge)
+e0 = cv2.GaussianBlur(edge.astype(np.float32), (0, 0), 6)
+K = (K * edge)[..., None] # behind the tornado nobody knows: there it's our clouds, brought to the brightness of what's round it
+low = lambda x, s: cv2.GaussianBlur(x.astype(np.float32), (0, 0), s); g = np.exp(low(np.log(np.maximum(P, 1e-3)) * K, 55) / np.maximum(low(np.repeat(K, 3, -1).astype(np.float32), 55), .02) - low(np.log(np.maximum(dome, 1e-3)) * K, 55) / np.maximum(low(np.repeat(K, 3, -1).astype(np.float32), 55), .02))
+near = cv2.GaussianBlur(edge.astype(np.float32), (0, 0), 70)[..., None]; g = np.repeat(np.exp(np.log(np.maximum(g, 1e-3)).mean(-1, keepdims=True)), 3, -1); own = dome * np.clip(g, .25, 4) ** near
+lq = np.log(np.maximum(lum, 1e-3)); fits = [np.polyfit(lq, pal[:, k] / np.maximum(lum, 1e-3), 2) for k in range(3)]; print("tint dark..bright", [[round(float(np.polyval(f_, t)), 2) for f_ in fits] for t in (lq[5], lq[30], lq[55])])
+def film(x, k): # towards the film's own tint for that brightness (a smooth curve through the photo's sky)
+    y = Y(x)[..., None]; t = np.clip(np.log(np.maximum(y, 1e-4)), lq[2], lq[-2]); return y * ((x / np.maximum(y, 1e-4)) * (1 - k) + np.concatenate([np.polyval(f_, t) for f_ in fits], -1) * k)
+own = film(own, .92); P = np.maximum(P, .002); P = film(P, .85 * (1 - K)) # only the photo itself keeps its full colour
+dome = np.exp(np.log(np.maximum(own, .002)) * (1 - K) + np.log(P) * K)
+np.maximum(dome, .002).astype(np.float32).tofile("sky.f32")
+o = dome * 1.12 / (1 + dome); cv2.imwrite("sky.png", (np.clip(o, 0, 1) ** (1 / 2.2) * 255)[::-1, :, ::-1][300:].astype(np.uint8))

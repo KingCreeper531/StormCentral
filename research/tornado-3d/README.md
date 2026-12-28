@@ -18,6 +18,8 @@ size and place. No real tornado with several usable videos was found, so the ful
 | `two_sides.py` | Only two cameras: which angle works → `results/two-sides.json` |
 | `check.py` | Checks that the test itself is right |
 
+**From one photo only:** [one-photo](one-photo/README.md), with a film going around it.
+
 **The next real tornado:** [NEXT.md](NEXT.md) says what the videos must have and what to do, step by step.
 
 Needs Python with numpy, scipy, matplotlib and pillow (`radar_place.py`: arm-pyart too). Photos and radar files are
