@@ -545,6 +545,36 @@ it("a strong storm overhead is never a calm day, and is said also while another 
   client.clear();
 });
 
+it("a strong echo that is no storm is told as rain or snow, without thunder, and isn't remembered as a storm", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+  const client = new QueryClient();
+  const root = createRoot(barePage());
+  let m!: OpeningModel;
+  const Page = () => ((m = useOpening()), useDoubt(m), null);
+  const key = ["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100];
+  const look = async (min: number, o?: object, alerts: object[] = []) => {
+    await act(async () => void (await vi.advanceTimersByTimeAsync(NOW + min * MIN - Date.now())));
+    if (o) client.setQueryData(key, { storms: [], passing: [], turning: [], updated: new Date(NOW + min * MIN).toISOString(), ...o }, { updatedAt: NOW + min * MIN });
+    client.setQueryData(qk.localAlerts(HERE), { alerts, updated: "" });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+    return [m.tone, m.trackNote, m.trackNoteBrief];
+  };
+  const over = { over: NOW - 2 * MIN };
+  const RAIN = "Rain or snow may be over you now, by the radar.";
+  // The server doesn't say it: then it stays a storm.
+  expect((await look(0, over))[1]).toBe(`A storm is over you or right beside you now. ${THUNDER}`);
+  expect(await look(0, { ...over, overRain: true })).toEqual(["frame", RAIN, RAIN]);
+  // One with an arrival of its middle doesn't lead the page as a strong storm either.
+  const slow = { id: "CCX-B", etaMin: 1, arrivesAt: NOW + MIN, level: 0, distanceKm: 1, headingDeg: 90, speedKt: 20, maxHailIn: 0, maxDbz: 52, tvs: null, meso: null, radar: "CCX", stormId: "B", lat: HERE.lat, lon: HERE.lon - 0.01, over: NOW - 2 * MIN };
+  expect((await look(0, { ...over, overRain: true, storms: [slow] }))[1]).toBe(RAIN);
+  expect(m.opening.storm).toBeNull();
+  // Without a new answer nobody says that a storm was here.
+  expect((await look(4))[1]).toBeNull();
+  expect((await look(30))[1]).toBeNull();
+  await act(async () => root.unmount());
+  client.clear();
+});
+
 it("a storm overhead doesn't go away with the connection: only a new answer without it takes it away", async () => {
   useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
   const client = new QueryClient();

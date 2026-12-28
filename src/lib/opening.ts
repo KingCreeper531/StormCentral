@@ -520,7 +520,9 @@ export const isRecent = ({ tracksAt, failing }: Pick<Overhead, "tracksAt" | "fai
 export const overheadNow = (o: Overhead, now: number): "surely" | "maybe" | null => (!o.over || !isRecent(o, now) ? null : now - o.over <= SEEN_MS ? "surely" : "maybe");
 
 /** That in words. `another`: the page speaks of a different one beside it, by a warning or in the list below. */
-export function overheadLine(here: "surely" | "maybe", another: boolean, { t }: Speaking): string {
+export function overheadLine(here: "surely" | "maybe", another: boolean, { t }: Speaking, rain = false): string {
+  // Airports under such an echo report light rain or snow most often, heavy at 11 of 100, nothing at 20: so "may", and not "heavy" (lib/storm-word).
+  if (rain) return t("Rain or snow may be over you now, by the radar.");
   if (another) return here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now.");
   return here === "surely" ? t("A storm is over you or right beside you now.") : t("A storm may be over you now.");
 }

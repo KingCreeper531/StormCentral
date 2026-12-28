@@ -44,6 +44,8 @@ export const { toPoint, fromPoint } = lambert(6371200, 25, -95, 19.229, -126.276
 export const HRRR_NX = 1799;
 export const HRRR_NY = 1059;
 const hrrr = lambert(6371229, 38.5, -97.5, 21.138123, -122.719528, 3000);
+/** Where a place lies on it, in points from the lower left one. */
+export const toHrrr = hrrr.toPoint;
 
 /** For each kept point of the Blend's grid, in the order they are stored: the HRRR's point to its lower left, and how far on it lies. -1 outside. */
 export function onHrrr(): { at: Int32Array; right: Float32Array; up: Float32Array } {
