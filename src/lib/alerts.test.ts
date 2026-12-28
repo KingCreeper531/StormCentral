@@ -1,6 +1,7 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { alertsUnknown, STALE_MS, clockOff, emergencyIn, inEffect, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, normalizeAlert, sameHazards, withoutCopies } from "./alerts";
+import { alertsUnknown, STALE_MS, clockOff, emergencyIn, inEffect, normalizeAlerts, type RawAlertFeature, newestHazards, normalizeAlert, sameHazards, withoutCopies } from "./alerts";
+import { keepFailedSources } from "./hazards-kept";
 import { joinHazards } from "./join-hazards";
 import { hazardsIncomplete } from "./hazards-incomplete";
 import { nearAlerts } from "./near-alerts";
@@ -66,6 +67,13 @@ describe("alerts", () => {
   it.each(emergencies.texts)("reads from the words whether it's an emergency: $from", ({ event, is, description, NWSheadline }) => {
     const [a] = normalizeAlerts([feature(event, { flashFloodDamageThreat: ["CONSIDERABLE"], ...(NWSheadline && { NWSheadline: [NWSheadline] }) }, { description: description ?? "Flash flooding is ongoing." })]);
     expect(a!.tags.filter((tag) => tag.endsWith("EMERGENCY"))).toEqual(is ? [is === "flood" ? "FLASH FLOOD EMERGENCY" : "TORNADO EMERGENCY"] : []);
+  });
+
+  it("doesn't keep a watch that became a warning, once the message that says so has run out", () => {
+    // Boston, December 27 and 28, 2026: the weather service listed it for another day beside the warning.
+    const soon = new Date(Date.now() + 5 * 60_000).toISOString();
+    const watch = (id: string, action: string, expires: string) => feature("Coastal Flood Watch", { VTEC: [`/O.${action}.KBOX.CF.A.0006.261228T1700Z-261228T2300Z/`] }, { id, messageType: "Alert", expires, ends: future });
+    expect(normalizeAlerts([watch("became a warning", "UPG", past), watch("just now", "UPG", soon), watch("goes on", "NEW", past)]).map((a) => a.id).sort()).toEqual(["goes on", "just now"]);
   });
 
   it("keeps the messages an update replaces, and never shows a cancellation as a warning", () => {

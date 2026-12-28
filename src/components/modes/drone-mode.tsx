@@ -128,12 +128,14 @@ function DroneMode() {
       const advisory = against ? undefined : (advisedBetween(alerts, "air", from, time + 3_600_000, now) ?? atSea) || ((fine("wind", "gust") && advisedBetween(alerts, "wind", time, time + 3_600_000, now)) || (fine("visibility") && advisedBetween(alerts, "fog", time, time + 3_600_000, now)) || undefined);
       const told = against?.alert ?? advisory;
       const words = told && (told === atSea ? ofWater(lasting(told, gales, say), loc.name, sea.farther.includes(told.id), t) : lasting(told, alerts, say));
-      const judged = against || advisory
+      // What is known is told; with nothing, that nobody can say yet what is out on the water.
+      const unseen = !against && !advisory && (sea.asking || sea.unknown);
+      const judged = against || advisory || unseen
         ? withFactor(scored, {
             key: "warnings",
             label: t("Official warnings"),
             status: against?.level === "stop" ? "no-go" : "caution",
-            detail: words ? words : [doubt, checked].filter(Boolean).join(". "),
+            detail: words ? words : unseen ? t(sea.asking ? "Checking the water's warnings." : "We can't check the warnings for the water right now.") : [doubt, checked].filter(Boolean).join(". "),
           })
         : scored;
       const result = {
@@ -150,7 +152,7 @@ function DroneMode() {
       };
       return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result };
     });
-  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t, alerts, known, doubt, checked, say, gales, sea.farther, loc.name]);
+  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t, alerts, known, doubt, checked, say, gales, sea.farther, sea.asking, sea.unknown, loc.name]);
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;
   if (!f || !hours.length)

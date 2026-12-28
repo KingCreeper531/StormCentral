@@ -13,7 +13,7 @@ import { setClock } from "@/lib/feeds/true-time";
 import type { IncomingStorm } from "@/lib/storm-eta";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { Doubt, LATER, UNANSWERED } from "./doubt";
+import { Doubt, LATER, UNANSWERED, withReport } from "./doubt";
 import { NowBlock, NowLine, QuietHero, QuietWords, useSay } from "./now";
 import { QuietFacts } from "./quiet-facts";
 import { loadChart, rainAhead, RainSection } from "./rain-section";
@@ -347,4 +347,11 @@ describe("a danger on the page that doesn't lead it", () => {
     expect(doubt(near(flood))).toBe(Date.parse("2026-12-25T06:00:00Z"));
     expect(doubt(model({ alerts: [alert("Tornado Watch")] }))).toBe(0);
   });
+});
+
+it("an airport's report that the forecast doesn't have keeps the page from saying dry, also under a warning for later", () => {
+  // Freezing drizzle 12 miles off and a winter storm warning for tomorrow: "Dry and sunny for the rest of the day" (December 28, 2026).
+  for (const none of [null, LATER, UNANSWERED]) expect(withReport(none, 5)).toBe(5);
+  for (const none of [null, LATER, UNANSWERED]) expect(withReport(none, undefined)).toBe(none);
+  for (const until of [0, 9]) expect(withReport(until, 5)).toBe(until);
 });
