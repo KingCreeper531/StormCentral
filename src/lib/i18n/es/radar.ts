@@ -936,4 +936,21 @@ export const RADAR: Record<string, string> = {
   "Its top is about one fist above the horizon, or higher (your fist at arm's length).": "Su parte más alta está a un puño sobre el horizonte más o menos, o más arriba (tu puño con el brazo estirado).",
   "Its top is about {n} fists above the horizon, or higher (your fist at arm's length).": "Su parte más alta está a unos {n} puños sobre el horizonte, o más arriba (tu puño con el brazo estirado).",
   "Clouds, trees or rain may hide it.": "Las nubes, los árboles o la lluvia pueden taparla.",
+  "Over {depth}": "Más de {depth}",
+  "Under {depth} isn't drawn.": "Menos de {depth} no se muestra.",
+  "Living map: the lower 48 states": "Mapa vivo: los 48 estados contiguos",
+  "Snow on the ground, NOAA's analysis of {time}. What fell or melted since isn't on it.":
+    "Nieve en el suelo, análisis de la NOAA: {time}. Lo que cayó o se derritió después no aparece.",
+  "No snow is drawn under rain or snow on the radar or near storm warnings, so that they stay clear. There can be snow there.":
+    "La nieve del suelo no se muestra debajo de la lluvia o la nieve del radar ni cerca de los avisos de tormenta, para que se vean claros. Puede haber nieve ahí.",
+  "No snow is drawn under rain or snow on the radar, so that it stays clear. There can be snow there.":
+    "La nieve del suelo no se muestra debajo de la lluvia o la nieve del radar, para que se vea claro. Puede haber nieve ahí.",
+  "High rivers, as measured at their gauges in the last 3 hours, not the forecast": "Ríos crecidos, según sus medidores en las últimas 3 horas, no el pronóstico",
+  "Not every river in flood is colored: many have no gauge, or one we can't show, and lakes never are. Go by the warnings.":
+    "No todos los ríos inundados tienen color: muchos no tienen medidor, o tienen uno que no podemos mostrar, y los lagos nunca lo tienen. Guíate por los avisos.",
+  "Shown within about {distance} of the gauge, which is our guess. Farther off it can be different.":
+    "Se muestra a unos {distance} del medidor como máximo, que es nuestra estimación. Más lejos puede ser distinto.",
+  "Darker ground: rain of the last 6 hours.": "Suelo más oscuro: lluvia de las últimas 6 horas.",
+  "Greener: plants, the last 8 days.": "Más verde: vegetación, los últimos 8 días.",
+  "City lights: NASA, 2016. Not live, so they don't show power cuts.": "Luces de las ciudades: NASA, 2016. No son en vivo, así que no muestran apagones.",
 };

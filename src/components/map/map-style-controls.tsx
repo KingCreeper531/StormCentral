@@ -1,6 +1,7 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useId } from "react";
 import { useProSatellite } from "@/hooks/use-pro-satellite";
 import { colorName } from "@/lib/color-names";
@@ -92,6 +93,9 @@ function Heading({ children }: { children: React.ReactNode }) {
   return <h4 className="pt-1 text-[12px] font-semibold text-ink-2">{children}</h4>;
 }
 
+/** What the living map (lib/living) is made of, and of when. */
+const LivingNow = dynamic(() => import("./living-now").then((m) => m.LivingNow), { ssr: false });
+
 /**
  * The map's look (lib/map/style.ts), for every map in the app: basemap,
  * terrain shading and 3D, borders, roads, labels and colours. Turning on 3D
@@ -139,6 +143,14 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
           ]}
         />
       </div>
+
+      {/* Never on air. The words come after the switch: its place is kept. */}
+      {!onAir && (
+        <div className="min-h-15">
+          <Toggle label={t("Living map")} checked={style.living} onChange={(living) => set({ living })} />
+          <LivingNow on={style.living} covered={covered} />
+        </div>
+      )}
 
       <Heading>{t("Terrain")}</Heading>
       <Slider

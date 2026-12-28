@@ -143,6 +143,8 @@ const namesLayer = () => import("../map/layers/warned-names-layer").then((m) => 
 const countyNames = () => import("../map/layers/county-names-layer").then((m) => m.CountyNamesLayer);
 const exits = () => import("../map/layers/exits-layer").then((m) => m.ExitsLayer);
 
+/** None of the living map's code or pictures comes to who has it off. */
+const livingLayer = () => import("../map/layers/living-layer").then((m) => m.LivingLayer);
 const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);
 const buoys = () => import("../map/layers/buoys-layer").then((m) => m.BuoysLayer);
 const chasers = () => import("../map/layers/chasers-layer").then((m) => m.ChasersLayer);
@@ -356,6 +358,8 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       onMap={onMap}
     >
       {radar.satelliteMap && <SatelliteMapLayer />}
+      {/* The ground as it is now: on air its key would be missing. */}
+      <LayerPart load={livingLayer} on={d.living && !broadcasting} props={{ d }} />
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
       <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />
