@@ -6,11 +6,14 @@
  *   npm run build && npm run check:everyone
  *
  * About a minute. It starts the built app itself, or takes the address of one that runs: node scripts/for-everyone.mjs
- * http://localhost:3000. CHROME names a browser, else Playwright's own. Weather, warnings and places are made up here
+ * http://localhost:3000. CHROME names a browser, else Playwright's own, and PICTURES a folder for the screen as it was at
+ * each fault (GitHub keeps it). Weather, warnings and places are made up here
  * and nothing is asked of the internet, so it's the same every time. Ends with 1 when something is wrong. What only a
  * real screen reader can tell (how it sounds, whether a phone's own gestures get through) it doesn't.
  */
 import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
 import { chromium } from "playwright-core";
 
 const PORT = 3217;
@@ -18,6 +21,14 @@ const BASE = process.argv[2] ?? `http://localhost:${PORT}`;
 const PLACE = { lat: 37.6872, lon: -97.3301, name: "Wichita, Kansas", country: "US", source: "search" };
 const MIN = 60_000;
 const wrong = [];
+const PICTURES = process.env.PICTURES;
+if (PICTURES) mkdirSync(PICTURES, { recursive: true });
+let pictures = 0;
+/** The page of each way under way, for a picture when it stops. */
+const pages = new Map();
+const picture = async (page) => {
+  if (PICTURES && !page.isClosed()) await page.screenshot({ path: path.join(PICTURES, `${++pictures}.png`), timeout: 5000 }).catch(() => {});
+};
 let checked = 0;
 
 /* ---------- Made-up weather ---------- */
@@ -66,6 +77,8 @@ const TOWNS = [["a", "Moore", "Oklahoma", 35.34, -97.49], ["b", "Moore", "Texas"
 async function open(browser, name, { path = "/", mode = "daily", language = "en", sky, clock = false, refuse = false }) {
   const context = await browser.newContext({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true, locale: "en-US", timezoneId: "America/Chicago", serviceWorkers: "block" });
   const page = await context.newPage();
+  pages.set(name, page);
+  const taken = [];
   page.setDefaultTimeout(15_000);
   if (clock) await page.clock.install();
   await context.addInitScript(([state, refuse]) => {
@@ -100,7 +113,9 @@ async function open(browser, name, { path = "/", mode = "daily", language = "en"
 
   const check = (what, ok, saw = "") => {
     checked++;
-    if (!ok) wrong.push(`${name}: ${what}${saw && ` (${typeof saw === "string" ? saw : JSON.stringify(saw)})`}`);
+    if (ok) return;
+    wrong.push(`${name}: ${what}${saw && ` (${typeof saw === "string" ? saw : JSON.stringify(saw)})`}`);
+    taken.push(picture(page));
   };
   /** Waits for it, and doesn't stop everything when it never comes. */
   const comes = async (what, locator) => {
@@ -129,7 +144,11 @@ async function open(browser, name, { path = "/", mode = "daily", language = "en"
     const levels = await page.evaluate(() => [...(document.querySelector("[aria-modal=true],dialog[open]") ?? document.querySelector("main")).querySelectorAll("h1,h2,h3,h4,h5")].filter((h) => h.checkVisibility()).map((h) => +h.tagName[1]));
     check(`${which}: no step left out in the headings`, levels.every((l, i) => !i || l <= levels[i - 1] + 1), levels.join(" "));
   };
-  return { page, context, check, comes, focus, press, told, screen, close: () => context.close() };
+  return { page, context, check, comes, focus, press, told, screen, close: async () => {
+    await Promise.all(taken);
+    pages.delete(name);
+    await context.close();
+  } };
 }
 
 /* ---------- The ways ---------- */
@@ -353,8 +372,14 @@ try {
   const ways = [...[false, true].flatMap((warned) => [warningAndRain, radar, changePlace, notifications].map((way) => () => way(browser, warned))), () => comesAndGoes(browser), () => archive(browser), () => spanish(browser)];
   // Three at a time: more, and a slow computer isn't in time.
   await Promise.all([0, 1, 2].map(async () => {
-    for (let way; (way = ways.shift()); ) await way().catch((err) => wrong.push(`A way stopped: ${err.message.split("\n")[0]}`));
+    for (let way; (way = ways.shift()); )
+      await way().catch((err) => wrong.push(`A way stopped: ${err.message.split("\n")[0]}`));
   }));
+  // What is still open has stopped on its way.
+  for (const [name, page] of pages) {
+    wrong.push(`Stopped: ${name}`);
+    await picture(page);
+  }
 } finally {
   await browser?.close();
   if (server) process.kill(-server.pid);
