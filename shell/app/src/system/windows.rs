@@ -400,7 +400,11 @@ fn plain(b: WebViewBuilder) -> WebViewBuilder {
     b.with_default_context_menus(false)
 }
 pub fn build_main(b: WebViewBuilder, w: &Window) -> Made {
-    Ok(plain(b).with_additional_browser_args(ARGS).with_browser_accelerator_keys(true).build(w)?)
+    #[cfg(feature = "probe")]
+    let args = format!("{ARGS} {}", std::env::var("STORM_BROWSER_ARGS").unwrap_or_default());
+    #[cfg(not(feature = "probe"))]
+    let args = ARGS;
+    Ok(plain(b).with_additional_browser_args(args).with_browser_accelerator_keys(true).build(w)?)
 }
 pub fn build_popout(b: WebViewBuilder, w: &Window, o: NewWindowOpener) -> Made {
     Ok(plain(b).with_environment(o.environment).build(w)?)

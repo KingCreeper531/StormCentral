@@ -731,6 +731,12 @@ impl App {
             }
             "notes" => system::open(&format!("https://github.com/{}/releases", updates::REPO)),
             "logs" => system::open_folder(&system::log_dir(&self.data)),
+            "licenses" => {
+                let file = self.data.join("licenses.txt");
+                if std::fs::write(&file, include_str!(env!("STORM_LICENSES"))).is_ok() {
+                    system::open_folder(&file);
+                }
+            }
             "about" => system::tell(self.parent(), &format!("Storm Central {}", updates::VERSION), &format!("{}\n\n{}\n{} {}", w.about_why, self.home.url, system::VIEW, wry::webview_version().unwrap_or_default())),
             "close" => { if let Some(id) = self.main.as_ref().map(|m| m.window.id()) { self.window(id, WindowEvent::CloseRequested) } }
             "reload" => { if let Some(m) = &self.main { let _ = m.view.reload(); } }

@@ -25,6 +25,7 @@ npm run dev                  # http://localhost:3000
 | `npm run check:sentence` | Holds Radar's sentence against what 24 airports reported within the last hour or so (no key; asks NOAA and Iowa State University once in five minutes) |
 | `npm run build` / `npm start` | Production build of the web app |
 | `npm run desktop:build`, `desktop:dist` | Windows app (Electron) |
+| `node scripts/shell-build.mjs` | Windows and Mac app with the system's own web view (needs [Rust](https://rustup.rs)) |
 | `npm run desktop:dist:mac` | Mac app (.dmg), on a Mac |
 | `npm run desktop:dist:linux` | Linux app (AppImage and .deb), on a Linux computer with the processor it's for |
 | `npm run android:build` | Android app (static export + Capacitor) |
@@ -42,6 +43,7 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 | `src/` | The app (Next.js): `app/` pages and API routes, `components/`, `lib/` (feeds, radar, science, server code), `hooks/`, `store/`, `modes/`, `types/`, `native/` (Android-only code) |
 | `public/` | Static files the app serves: icons, the service worker, vendored map data |
 | `desktop/` | The Windows, Mac and Linux app (Electron) |
+| `shell/` | The Windows and Mac app with the system's own web view (Rust), to take Electron's place |
 | `android/` | The Android app (Capacitor), including its widgets and Glyph support |
 | `outlook/` | The hourly automatic storm outlook ([README](outlook/README.md)) |
 | `vps/` | One-command setup for a self-hosted server |

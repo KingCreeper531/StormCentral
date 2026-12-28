@@ -26,7 +26,7 @@ const log = () => readFileSync(path.join(roaming, "logs", "main.log"), "utf8");
 
 /** The page, over Chromium's debugging port: the same for both apps. @param {number} port */
 async function page(port) {
-  const target = await until(() => fetch(`http://127.0.0.1:${port}/json/list`).then((r) => r.json()).then((l) => l.find((/** @type {any} */ t) => t.type === "page" && t.url.startsWith(SITE))).catch(() => null), (t) => t, 90);
+  const target = await until(() => fetch(`http://127.0.0.1:${port}/json/list`).then((r) => r.json()).then((l) => l.find((/** @type {any} */ t) => t.type === "page" && t.url.startsWith(SITE))).catch(() => null), (t) => t, 60);
   if (!target) return null;
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((ok, no) => ((ws.onopen = ok), (ws.onerror = no)));
@@ -63,7 +63,8 @@ console.log(readFileSync(feedFile, "utf8").trim().replace(/^/gm, "  | "));
 writeFileSync(feedFile, "provider: generic\nurl: http://127.0.0.1:8123\nupdaterCacheDirName: stormcentral-desktop-updater\n");
 offered = broken;
 
-const start = (/** @type {string[]} */ ...args) => spawn(exe, args, { detached: true, stdio: "ignore", env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9444" } }).unref();
+process.env.STORM_BROWSER_ARGS = "--remote-debugging-port=9444";
+const start = (/** @type {string[]} */ ...args) => spawn(exe, args, { detached: true, stdio: "ignore" }).unref();
 const place = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" };
 start("--remote-debugging-port=9333");
 let p = await page(9333);
@@ -89,7 +90,6 @@ async function take() {
 }
 
 console.log("\nAn update that doesn't start on this PC");
-process.env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9444";
 await take();
 await wait(12_000);
 // It says why, and waits for somebody to press OK.

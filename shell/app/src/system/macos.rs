@@ -175,7 +175,7 @@ pub fn menu_bar(to: &Proxy) {
     let item = |id: &str, text: &str, a: Option<Accelerator>| MenuItem::with_id(id, text, true, a);
     let build = || -> Result<Menu, tray_icon::menu::Error> {
         let window = Submenu::with_items(t("Window", "Ventana"), true, &[&P::minimize(Some(t("Minimize", "Minimizar"))), &P::maximize(Some("Zoom")), &P::separator(), &P::bring_all_to_front(Some(t("Bring All to Front", "Traer todo al frente")))])?;
-        let help = Submenu::with_items(w.help, true, &[&item("notes", w.notes, None), &item("logs", w.logs, None)])?;
+        let help = Submenu::with_items(w.help, true, &[&item("notes", w.notes, None), &item("logs", w.logs, None), &item("licenses", w.licenses, None)])?;
         let m = Menu::with_items(&[
             &Submenu::with_items("Storm Central", true, &[
                 &item("about", w.about, None), &item("check", w.check, None), &P::separator(), &P::services(Some(t("Services", "Servicios"))), &P::separator(),

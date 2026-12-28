@@ -45,6 +45,9 @@ jobs:
           path: ~/.cache/storm-central-android-test
           key: android-test-${{ hashFiles('scripts/test-android-java.sh') }}
       - run: bash scripts/test-android-java.sh
+      # What the desktop shell decides (shell/core): who may use the bridge, what comes along from the Electron app.
+      - run: cargo test --locked -p storm-core
+        working-directory: shell
       - run: for f in vps/*.sh scripts/*.sh; do bash -n "$f"; done
   # The five most important ways through the built app, by keyboard and by what a screen reader gets. Nothing is asked of
   # the internet, so it's the same every time.

@@ -54,7 +54,7 @@ jobs:
         if: matrix.part == 'handover'
         run: |
           mkdir -p "$RUNNER_TEMP/i"
-          for v in 0.11.0 0.12.0; do STORM_VERSION=$v SKIP_MSIX=$([ $v = 0.12.0 ] && echo 1) node scripts/shell-build.mjs; ls -la dist/shell; cp dist/shell/StormCentral-Setup-$v.exe "$RUNNER_TEMP/i/"; done
+          for v in 0.11.0 0.12.0; do STORM_VERSION=$v SKIP_MSIX=$([ $v = 0.12.0 ] && echo 1) node scripts/shell-build.mjs --probe; ls -la dist/shell; cp dist/shell/StormCentral-Setup-$v.exe "$RUNNER_TEMP/i/"; done
           # One whose app doesn't start here: some other program is in it.
           cd shell && STORM_VERSION=0.10.9 STORM_APP='C:\Windows\System32\where.exe' cargo build --release --locked -p storm-setup && cp target/release/storm-setup.exe "$RUNNER_TEMP/i/StormCentral-Setup-0.10.9.exe"
           curl -sfL -o "$RUNNER_TEMP/i/old.exe" "$OLD/StormCentral-Setup-0.10.0.exe"

@@ -3,7 +3,7 @@
  * Builds the desktop app with the system's own web view (shell/): on Windows the app and its installer, on a Mac the app and
  * its .dmg. Beside `npm run desktop:dist`, which builds the Electron app.
  *
- *   node scripts/shell-build.mjs [--tests]     → dist/shell/
+ *   node scripts/shell-build.mjs [--tests | --probe]     → dist/shell/
  *
  * STORMCENTRAL_URL and STORMCENTRAL_BACKUP_URL are the addresses it opens; without them it's Storm Central's own site.
  */
@@ -11,16 +11,20 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { writeLicenses } from "./shell-licenses.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const shell = path.join(root, "shell");
 const out = path.join(root, "dist", "shell");
 const version = process.env.STORM_VERSION || JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version;
+const licenses = path.join(out, "licenses.txt");
 const tests = process.argv.includes("--tests");
+/** `--tests` lets shell/test/ into the app; `--probe` only lets a test start the web view with switches of its own. */
+const features = tests ? ["--features", "tests"] : process.argv.includes("--probe") ? ["--features", "probe"] : [];
 
 /** @param {string} cmd @param {string[]} args @param {Record<string, string>} [env] */
 function run(cmd, args, env = {}) {
-  const r = spawnSync(cmd, args, { cwd: shell, stdio: "inherit", env: { ...process.env, STORM_VERSION: version, ...env } });
+  const r = spawnSync(cmd, args, { cwd: shell, stdio: "inherit", env: { ...process.env, STORM_VERSION: version, STORM_LICENSES: licenses, ...env } });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 /** The feed that the installed apps read, the Electron one too: the lines electron-builder writes. @param {string} file */
@@ -80,10 +84,11 @@ function storePackage(app) {
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
+writeLicenses(process.platform === "win32" ? "x86_64-pc-windows-msvc" : process.platform === "darwin" ? "aarch64-apple-darwin" : "x86_64-unknown-linux-gnu", licenses);
 if (process.platform === "win32") {
   // The C runtime goes into the program: a fresh Windows doesn't have it.
   const env = { RUSTFLAGS: "-C target-feature=+crt-static" };
-  run("cargo", ["build", "--release", "--locked", "-p", "storm-central", ...(tests ? ["--features", "tests"] : [])], env);
+  run("cargo", ["build", "--release", "--locked", "-p", "storm-central", ...features], env);
   const app = path.join(shell, "target", "release", "StormCentral.exe");
   copyFileSync(app, path.join(out, "StormCentral.exe"));
   if (!tests) {
@@ -98,7 +103,7 @@ if (process.platform === "win32") {
   const kinds = ["aarch64-apple-darwin", "x86_64-apple-darwin"];
   for (const target of kinds) {
     run("rustup", ["target", "add", target]);
-    run("cargo", ["build", "--release", "--locked", "-p", "storm-central", "--target", target, ...(tests ? ["--features", "tests"] : [])], { MACOSX_DEPLOYMENT_TARGET: "13.0" });
+    run("cargo", ["build", "--release", "--locked", "-p", "storm-central", "--target", target, ...features], { MACOSX_DEPLOYMENT_TARGET: "13.0" });
   }
   const app = path.join(out, "StormCentral.app"), inside = path.join(app, "Contents");
   for (const d of ["MacOS", "Resources/en.lproj", "Resources/es.lproj"]) mkdirSync(path.join(inside, d), { recursive: true });
@@ -124,7 +129,7 @@ if (process.platform === "win32") {
   run("hdiutil", ["create", "-volname", `Storm Central ${version}`, "-srcfolder", folder, "-format", "ULFO", "-ov", path.join(out, `StormCentral-${version}.dmg`)]);
   rmSync(folder, { recursive: true });
 } else {
-  run("cargo", ["build", "--release", "--locked", "-p", "storm-central", ...(tests ? ["--features", "tests"] : [])]);
+  run("cargo", ["build", "--release", "--locked", "-p", "storm-central", ...features]);
   copyFileSync(path.join(shell, "target", "release", "StormCentral"), path.join(out, "StormCentral"));
 }
 console.log(`✓ ${out}`);

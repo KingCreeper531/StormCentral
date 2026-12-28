@@ -16,7 +16,7 @@ check((await until(() => a.later("navigator.serviceWorker.getRegistration().then
 await wait(45_000);
 console.log(`  kept: ${JSON.stringify((await a.later("caches.keys().then((all) => Promise.all(all.map(async (k) => [k, (await (await caches.open(k)).keys()).length])))"))?.v)}`);
 await a.quit();
-a = await start({ program, data: a.dir, env: { ...env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--host-resolver-rules="MAP app.stormcentralwx.com ~NOTFOUND"` } });
+a = await start({ program, data: a.dir, env: { ...env, STORM_BROWSER_ARGS: `--host-resolver-rules="MAP app.stormcentralwx.com ~NOTFOUND"` } });
 const text = await until(() => a.say("document.body?.innerText.slice(0, 3000)"), (t) => /Tulsa/.test(t ?? ""), 60);
 check(/Tulsa/.test(text), "without the server the app opens, with its place", String(text).slice(0, 300));
 check((await a.later("fetch('/manifest.webmanifest?' + Math.random(), { cache: 'no-store' }).then((r) => r.status, () => 'gone')"))?.v !== 200, "the server really is out of reach");

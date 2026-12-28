@@ -65,7 +65,7 @@ impl Tray {
     pub fn new(on: impl Fn(String) + Send + Sync + Clone + 'static) -> Result<Tray, Box<dyn std::error::Error>> {
         let w = words();
         let item = |id: &str, text: &str| MenuItem::with_id(id, text, true, None);
-        let help = Submenu::with_items(w.help, true, &[&item("notes", w.notes), &item("logs", w.logs), &item("about", w.about)])?;
+        let help = Submenu::with_items(w.help, true, &[&item("notes", w.notes), &item("logs", w.logs), &item("licenses", w.licenses), &item("about", w.about)])?;
         let menu = Menu::with_items(&[&item("open", w.open), &item("check", w.check), &help, &PredefinedMenuItem::separator(), &item("quit", w.quit)])?;
         let mut b = TrayIconBuilder::new().with_menu(Box::new(menu)).with_tooltip("Storm Central").with_menu_on_left_click(cfg!(target_os = "macos"));
         b = match pixels(system::TRAY_ICON).and_then(|(p, w, h)| Icon::from_rgba(p, w, h).ok()) {
