@@ -1,10 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { usePart } from "@/hooks/use-part";
 import { useVividSky } from "@/hooks/use-vivid-sky";
 import type { LiveSkyProps } from "./live-sky";
 
-const LiveSky = dynamic(() => import("./live-sky").then((m) => m.LiveSky), { ssr: false });
+/** Not next/dynamic: a sky whose file doesn't come must not take the page along. */
+const liveSky = () => import("./live-sky").then((m) => m.LiveSky);
 
 /**
  * The live sky behind the page, for themes that ask for it ("sky": "vivid").
@@ -20,5 +21,7 @@ const LiveSky = dynamic(() => import("./live-sky").then((m) => m.LiveSky), { ssr
  */
 export function WeatherBackground({ hidden, ...sky }: LiveSkyProps & { hidden?: boolean }) {
   const vivid = useVividSky();
-  return vivid && !hidden ? <LiveSky {...sky} /> : null;
+  const shown = vivid && !hidden;
+  const { Part: LiveSky } = usePart(liveSky, shown);
+  return shown && LiveSky ? <LiveSky {...sky} /> : null;
 }

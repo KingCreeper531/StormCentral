@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
-import dynamic from "next/dynamic";
 import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo-more";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
@@ -50,6 +49,7 @@ import { ClosedWarnings } from "./closed-warnings";
 import { notifyMe } from "./notify-me";
 import { FastWarnings } from "./fast-warnings";
 import { NightAlarm } from "./night-alarm";
+import { LayerPart } from "../map/layers/layer-part";
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
@@ -58,7 +58,7 @@ const GROUPS: MetricGroup[] = ["Daily", "UAV pilot", "Angler", "Air quality"];
 const noSubscribe = () => () => {};
 
 /** Only loaded when someone opens it. */
-const PracticeHost = dynamic(() => import("./practice-host"), { ssr: false });
+const practiceHost = () => import("./practice-host").then((m) => m.default);
 
 type Permission = NotificationPermission | "unsupported" | "unknown";
 
@@ -949,7 +949,7 @@ function PracticePanel() {
       <Button ref={button} size="sm" className="mt-3 h-auto min-h-8 max-w-full py-1 whitespace-normal" onClick={() => setState("open")}>
         {t("Practice a tornado warning")}
       </Button>
-      {state !== "closed" && <PracticeHost bar={state === "bar"} onBar={bar} onClose={close} />}
+      <LayerPart load={practiceHost} on={state !== "closed"} props={{ bar: state === "bar", onBar: bar, onClose: close }} says={{ loading: t("Loading"), failed: t("The practice couldn't load. Trying again."), card: "mt-2" }} />
     </Section>
   );
 }
