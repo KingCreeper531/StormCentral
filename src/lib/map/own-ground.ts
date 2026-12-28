@@ -51,6 +51,8 @@ export function groundFile(z: number, x: number, y: number): string {
 
 /** So long without an answer, and the free source is asked instead. */
 export const TOO_LONG_MS = 2500;
+/** Waited in so many pieces: while the page opens the browser is busy for seconds, and answers that are there already can't be read. One long wait would be over first, and everything asked for twice. */
+const PIECES = 5;
 /** So many failures one after another, and ours isn't asked any more until the page is opened again. */
 const FAILURES = 3;
 const LISTS = 40;
@@ -81,8 +83,12 @@ export class OwnGround {
   async tile(z: number, x: number, y: number, signal: AbortSignal): Promise<Uint8Array | "flat" | null> {
     if (z < GROUND_ZOOMS.top[0] || z > GROUND_MAX_ZOOM || this.failures >= FAILURES) return null;
     const wait = this.setup.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    const slow = async () => {
+      for (let i = 0; i < PIECES; i++) await wait(TOO_LONG_MS / PIECES);
+      return "slow" as const;
+    };
     try {
-      const got = await Promise.race([this.look(z, x, y, signal), wait(TOO_LONG_MS).then(() => "slow" as const)]);
+      const got = await Promise.race([this.look(z, x, y, signal), slow()]);
       if (got === "slow") throw new Error("Too slow");
       this.failures = 0;
       return got;

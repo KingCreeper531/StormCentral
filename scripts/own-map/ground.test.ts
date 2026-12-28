@@ -127,6 +127,18 @@ describe("our own ground in the app", () => {
     for (let i = 0; i < 5; i++) expect(await broken.get(12, 952 + (i % 4), 1604)).toBeNull();
     expect(broken.asked.filter((u) => u.endsWith("238-401.bin"))).toHaveLength(3);
   });
+  it("doesn't take a browser that was busy for a slow answer", async () => {
+    // The answer is there once the browser has had two turns, however long the first of them took.
+    let turns = 0;
+    let answer = () => {};
+    const wait = async () => {
+      if (++turns === 2) answer();
+      await new Promise((r) => setTimeout(r, 5));
+    };
+    const own = new OwnGround({ base: "", unzip: async (b) => b, wait, fetch: () => new Promise((r) => (answer = () => r(new Response(JSON.stringify({ version: 1, folder: "ground-1", cover: {} }))))) });
+    await own.tile(12, 850, 1550, new AbortController().signal);
+    expect((own as unknown as { failures: number }).failures).toBe(0);
+  });
   it("counts a busy moment that holds up many tiles as one failure", async () => {
     let now = 0;
     let asked = 0;
