@@ -36,7 +36,6 @@ import { inVisit, useVisit3d } from "@/store/visit-3d-store";
 import { FloodLayer } from "../map/layers/flood-layer";
 import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
-import { LightningLayer } from "../map/layers/lightning-layer";
 import { LayerPart, OnceThere } from "../map/layers/layer-part";
 import { later } from "../ui/later";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -57,7 +56,7 @@ import { warningFeatures } from "../map/layers/warnings-style";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { MapView } from "../map/map-view";
 import { OpeningPicture } from "../map/opening-picture";
-import { useLater, useLoop } from "./loop-context";
+import { useLater, useLoop, type LayerSaid } from "./loop-context";
 import { useJoinedStatus } from "./own-map";
 import { floodKey } from "./flood-code";
 import { Measuring } from "./on-demand";
@@ -81,11 +80,19 @@ const modelField = () => import("./model-field-parts").then((m) => m.ModelFieldL
 /* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
 
 function LoopSatellite({ data }: { data: RadarData }) {
-  const { loop, setSatImage } = useLoop();
+  const { loop, say } = useLoop();
+  const onSay = useCallback((s: LayerSaid | null) => say("satellite", s), [say]);
   const band = data.layers.satellite;
   // There's no imagery of the future: it holds the newest scan's image while forecast frames play.
   const sat = satelliteTimes(loop.drawn.frames, loop.drawn.index, data.now);
-  return band === "off" ? null : <LayerPart load={satelliteLayer} props={{ band, times: loop.newestOnly ? [sat.current] : sat.times, current: sat.current, onImage: setSatImage }} />;
+  return band === "off" ? null : <LayerPart load={satelliteLayer} props={{ band, times: loop.newestOnly ? [sat.current] : sat.times, current: sat.current, timeZone: data.timeZone, onSay }} />;
+}
+
+const lightningLayer = () => import("./few-parts").then((m) => m.LightningLayer);
+function Lightning() {
+  const { say } = useLoop();
+  const onSay = useCallback((s: LayerSaid | null) => say("lightning", s), [say]);
+  return <LayerPart load={lightningLayer} props={{ onSay }} />;
 }
 
 /** Tropical storms: on most days there are none, anywhere. */
@@ -410,7 +417,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       )}
       {layers.showTropical && <LayerPart load={tropicalLayer} on={d.storms.length > 0} props={{ storms: d.storms, timeZone: d.timeZone, now: d.now, selectedId: picked("storm"), onSelect: (id: string) => onSelect("storm", id) }} />}
       <LayerPart load={wavesLayer} on={layers.showWaves} props={{ grid: d.waves.data ?? null, hour: d.waveHour }} />
-      {layers.showLightning && <LightningLayer />}
+      {layers.showLightning && <Lightning />}
       {!calm && <AddedLayers />}
       <LoopRadar data={d} broadcasting={broadcasting} />
       {d.alerts.drawn && (

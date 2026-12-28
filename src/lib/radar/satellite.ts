@@ -3,9 +3,9 @@
  *
  * Tiles come from GIBS's Web Mercator WMS rather than WMTS: MapLibre fills in
  * `{bbox-epsg-3857}` per 256 px tile, so we never need each layer's WMTS
- * tile-matrix set. The ABI layers update every 10 minutes and appear ~15–30
- * minutes after scan time, so each radar frame maps to the 10-minute slot a
- * fixed latency margin before it. Several radar frames share a slot, which is
+ * tile-matrix set. The ABI layers update every 10 minutes and appear some 30
+ * to 50 minutes after scan time, with holes, so each radar frame gets the
+ * newest image there is (./satellite-there) from at least a fixed margin before it. Several radar frames share a slot, which is
  * what keeps a 12-frame loop down to ~6 satellite images.
  */
 import type { PlaceZone } from "../clock";
@@ -19,7 +19,7 @@ export const GIBS_WMS = "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.c
 export const SATELLITE_ATTRIBUTION = "GOES imagery: NASA GIBS / NOAA";
 /** ABI full-disk / CONUS imagery cadence in GIBS. */
 export const SLOT_MS = 10 * 60_000;
-/** How far behind scan time GIBS imagery reliably exists. */
+/** The least GIBS imagery is behind its scan time. What there really is, ./satellite-there tells. */
 export const DEFAULT_LATENCY_MIN = 20;
 /** Most satellite images held at once (each is a full viewport of textures). */
 export const MAX_SLOTS = 8;
@@ -90,13 +90,6 @@ export function pickSatellite(lon: number, prev?: GoesSat): GoesSat {
   // Positive margin when leaving `prev` means the line must be cleared by that much.
   if (prev === "west") return x < WEST_OF_LON + margin || x > FAR_SIDE_LON - margin ? "west" : "east";
   return x < WEST_OF_LON - margin || x > FAR_SIDE_LON + margin ? "west" : "east";
-}
-
-/** Distinct satellite slots for a set of radar frame times, oldest → newest, newest `max` kept. */
-export function slotsFor(times: readonly number[], latencyMin = DEFAULT_LATENCY_MIN, max = MAX_SLOTS): number[] {
-  const set = new Set<number>();
-  for (const t of times) if (Number.isFinite(t)) set.add(satelliteSlot(t, latencyMin));
-  return [...set].sort((a, b) => a - b).slice(-max);
 }
 
 /**

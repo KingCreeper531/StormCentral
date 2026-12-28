@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boltsFromFile, flashesBbox, flashesUrl, lightningTileUrl, parseBbox } from "./lightning";
+import { boltsFromFile, flashesBbox, flashesHold, flashesUrl, lightningTileUrl, parseBbox } from "./lightning";
 
 describe("lightning", () => {
   it("ages GLM flashes from the file's time and drops the expired", () => {
@@ -7,6 +7,13 @@ describe("lightning", () => {
     const now = Date.parse(file.generated) + 20_000;
     expect(boltsFromFile(file, now)).toEqual([{ lon: -96, lat: 36, age: 50 }]);
     expect(boltsFromFile({ ...file, generated: "nope" }, now)).toEqual([]);
+  });
+
+  it("knows a file whose 15 minutes are over: it has no bolts left, which isn't no lightning", () => {
+    const file = { generated: "2026-10-20T18:48:53Z", minutes: 15, flashes: [] };
+    const made = Date.parse(file.generated);
+    expect([made + 14 * 60_000, made + 15 * 60_000].map((now) => flashesHold(file, now))).toEqual([true, false]);
+    expect(flashesHold({ ...file, generated: "nope" }, made)).toBe(false);
   });
 
   it("asks nowCOAST for density-grid tiles, a new address per update", () => {

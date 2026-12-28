@@ -11,7 +11,6 @@ import { isStriped } from "@/lib/radar/frames";
 import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { noRadarSees } from "@/lib/radar/unseen";
-import { satelliteLabel } from "@/lib/radar/satellite";
 import { surgeShown, wetsRoads } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
@@ -150,17 +149,24 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
 }
 
 const HOUR_MS = 3_600_000;
-/** What the loop can't show, and which satellite picture is on. These follow the loop. */
+/** What the loop can't show, which satellite picture is on, and what of the clouds and the lightning didn't come. These follow the loop. */
 function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolean; led: boolean }) {
   const t = useT();
-  const { loop, satImage } = useLoop();
+  const { loop, said } = useLoop();
   const { product, layers, timeZone, setRadar } = d;
   const { site, isSite, productCode } = product;
   const hours = Math.round((loop.frames[loop.liveCount - 1]?.time ?? 0) / HOUR_MS - (loop.frames[0]?.time ?? 0) / HOUR_MS);
-  const sat = layers.satellite !== "off" && satImage ? satelliteLabel(satImage.band, satImage.slotMs, timeZone, satImage.sat, t) : null;
   return (
     <>
-      {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
+      {[said.satellite, said.lightning].map(
+        (s, i) =>
+          s && (
+            <p key={i} role={s.failed ? "status" : undefined} className={s.failed ? NOTE : "overlay px-2.5 py-1 text-xs text-ink-2 tabular"}>
+              {s.failed && <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />}
+              {s.text}
+            </p>
+          ),
+      )}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
       {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} brief={!legends && led} />
@@ -222,7 +228,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
   const t = useT();
   const { layers, timeZone, waves, model } = d;
   const drawn = useDrawStore((s) => s.open || s.shapes.length > 0);
-  const few = drawn || layers.showOutlook || layers.satellite !== "off" || layers.showAviation || layers.showAutoOutlook || (!calm && layers.showWaves) || (!d.archived && !calm && d.radar.snow !== "off");
+  const few = drawn || layers.showOutlook || layers.satellite !== "off" || layers.showLightning || layers.showAviation || layers.showAutoOutlook || (!calm && layers.showWaves) || (!d.archived && !calm && d.radar.snow !== "off");
   const fewComing = (card?: string) => <LayerPart load={fewThere} on={few} props={{}} says={{ loading: t("Loading map layers"), failed: t("Some layers of the map didn't load. Trying again."), card }} />;
   const photos = (card?: string) => <LayerPart load={photosThere} on={d.radar.satelliteMap} props={{}} says={{ loading: t("Loading satellite photos"), failed: t("Satellite photos didn't load. Trying again."), card }} />;
   return (
