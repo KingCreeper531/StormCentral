@@ -42,5 +42,8 @@
  "sun": [165, 28],
  "rain": -60,
  "denoise": 3,
+ "stained_left": 110,
+ "own_contrast": 0.3,
+ "own_soft": 22,
  "left_fade": 0
 }

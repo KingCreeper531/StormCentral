@@ -37,8 +37,8 @@ Marking takes most of an hour the first time; the computer's look takes 2 to 3 m
 Settings for other shapes (see `el-reno.json`): `grid` (above 1 for a taller tornado), `sheath_thick` and `dust_thick`
 (0 = none), `things` (how many boards in the air), `cloud_white` (how bright the funnel is, set by comparing with the
 photo), `fade_m` (where a rope fades into the cloud), `own_cloud_base` (below 1: our own cloud isn't drawn from the
-photo's side, because the photo already shows it), `light` (the light's colour), `own_sky_max` (how bright our own sky
-may get), `show_ground` (degrees the camera looks lower than in the photo).
+photo's side, because the photo already shows it), `light` (the light's colour), `own_sky_max`, `own_contrast` and `own_soft`
+(how bright, how rich in contrast and how soft our own sky is), `stained_left` (columns at the left where the old film has gone off colour), `show_ground` (degrees the camera looks lower than in the photo).
 
 Needs g++ with OpenMP, ffmpeg and Python with numpy, opencv, matplotlib and pillow.
 

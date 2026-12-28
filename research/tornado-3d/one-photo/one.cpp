@@ -130,7 +130,7 @@ static V render(V o, V d, F jit) {
   F b = o.x * d.x + o.y * d.y, a2 = max(d.x * d.x + d.y * d.y, 1e-6f), tc = -b / a2; F near = sqrtf(max(0.f, o.x * o.x + o.y * o.y - b * b / a2)); // how close the line passes the axis
   while (s < q1 && tr > .008f && it++ < 700) {
     V p = o + d * s; F gx = sqrtf(p.x * p.x + p.y * p.y); Row r = at(max(p.z, 0.f)); F w = max(max(fabsf(r.sl), r.sr) * 1.35f + 30, p.z < 330 * FS ? 380.f * FS : 0.f), st; w = min(w, 640.f * KK); if (p.z > 820 * KK) w = 0;
-    if (gx > w) { st = max(7.f, (gx - w) * .8f); if (p.z > BASE - 300) st = min(st, max(14.f, s * .012f)); else if (d.z > 0) st = min(st, max(8.f, (BASE - 300 - p.z) / d.z)); } else st = 3.4f;
+    if (gx > w) { st = max(7.f, (gx - w) * .8f); if (p.z > BASE - 300) st = min(st, min(max(14.f, s * .012f), 20.f)); else if (d.z > 0) st = min(st, max(8.f, (BASE - 300 - p.z) / d.z)); } else st = 3.4f;
     F j = s + st * jit; V m = o + d * j; Air k = air(m, true); F x = k.cloud + k.dust;
     if (x > 1e-6f) { V L = grid(GLOW, V(m.x, m.y, min(m.z, 760.f * KK))) * mix(1.f, .25f, step(700 * KK, 1100 * KK, m.z)); bool in = fabsf(m.x) < NX * NC * .5f && fabsf(m.y) < NX * NC * .5f && m.z < NZ * NC;
       V kl(0); F ph = .75f; if (in) kl = key(m); else { for (size_t q = 0; q < KD.size(); q++) { F y = deck(m + KD[q] * 70, false) * 120 + deck(m + KD[q] * 230, false) * 260; kl = kl + KC[q] * (.0796f * (.8f * expf(-y) + .16f * expf(-y * .25f))); } } { F cs = 0, bk = 0, bw = 0; for (size_t q = 0; q < KD.size(); q++) { F g_ = dot(d, KD[q]), y_ = KC[q].y; cs = max(cs, g_); bk += y_ * max(-g_, 0.f); bw += y_; } ph = .62f + .95f * powf(max(cs, 0.f), 9.f) + .9f * bk / max(bw, 1e-4f); } // thin dust in front of the light glows
