@@ -110,6 +110,13 @@ export function useNoaaTimes(layer: { workspace: string; layer: string } | null,
   });
 }
 
+/** The keys (queries: qk) that nothing else needs. */
+const radarKeys = {
+  scans: (site: string, product: string, minutes: number, end: number | null = null) => ["scans", site, product, minutes, end] as const,
+  products: (site: string) => ["products", site] as const,
+  typhoons: ["typhoons"] as const,
+};
+
 /** `end`: the window ends at this past time (the archive) instead of now. */
 export function useRadarScans(site: string | null, product: string, minutes: number, end: number | null = null) {
   // Only mounted by radar views, so availability is gated by the component tree;
@@ -117,7 +124,7 @@ export function useRadarScans(site: string | null, product: string, minutes: num
   const { refetchInterval } = usePoll("radar");
   const hydrated = useAppStore((s) => s.hydrated);
   return useQuery({
-    queryKey: qk.scans(site ?? "-", product, minutes, end),
+    queryKey: radarKeys.scans(site ?? "-", product, minutes, end),
     queryFn: ({ signal }) =>
       getJson<ScansResponse>(`/api/radar/scans?site=${site}&product=${product}&minutes=${minutes}${end != null ? `&end=${new Date(end).toISOString()}` : ""}`, { signal }),
     enabled: hydrated && !!site,
@@ -132,7 +139,7 @@ export function useRadarScans(site: string | null, product: string, minutes: num
 
 export function useRadarProducts(site: string | null) {
   return useQuery({
-    queryKey: qk.products(site ?? "-"),
+    queryKey: radarKeys.products(site ?? "-"),
     queryFn: ({ signal }) => getJson<ProductsResponse>(`/api/radar/products?site=${site}`, { signal }),
     enabled: !!site,
     staleTime: 10 * 60_000,
@@ -155,7 +162,7 @@ export function useStormReports(enabled: boolean, hours = 6, end: number | null 
 export function useTyphoons(enabled: boolean) {
   const { enabled: polling, refetchInterval } = usePoll("tropical");
   return useQuery({
-    queryKey: qk.typhoons,
+    queryKey: radarKeys.typhoons,
     queryFn: ({ signal }) => getJson<TropicalResponse>("/api/typhoons", { signal, timeoutMs: 30_000 }),
     enabled: enabled && polling,
     refetchInterval,

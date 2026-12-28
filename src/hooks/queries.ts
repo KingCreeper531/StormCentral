@@ -13,7 +13,6 @@ import { inTime } from "@/lib/in-time";
 import { PollAs, usePageMode } from "./poll-as";
 import { urlLocation } from "./use-url-sync";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
-import type { GridVariable } from "@/lib/api/open-meteo";
 import { forecastCode, keyTag, standsIn } from "@/lib/forecast-code";
 import { translator } from "@/lib/i18n/core";
 import { currentLang } from "@/lib/i18n/use-t";
@@ -21,7 +20,7 @@ import type { AlertSource, AlertsResponse, GnssResponse, OutlookKind, RiversResp
 import type { StormCellsResponse } from "@/lib/feeds/storm-cells";
 import type { StormEtaResponse } from "@/lib/storm-eta";
 import type { StormReportsResponse } from "@/lib/feeds/storm-reports";
-import { haversineKm, type BBox, type LatLon } from "@/lib/geo";
+import { haversineKm, type LatLon } from "@/lib/geo";
 import { cleanLocation, DEFAULT_LOCATION, MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { pollFor, type Feed, type ModeId } from "@/modes/registry";
 import { askedEarly, LSR_HOURS, peekEarly, placeAlertsPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath, whenRestAsked } from "@/lib/early";
@@ -51,23 +50,17 @@ export const qk = {
     return ["forecast", r2(p.lat), r2(p.lon), forecastSource, forecastSource === "google" ? keyTag(googleKey.trim()) : ""] as const;
   },
   air: (p: LatLon) => ["air", r2(p.lat), r2(p.lon)] as const,
-  airGrid: (b: BBox, v: GridVariable) => ["airGrid", v, b.west.toFixed(1), b.south.toFixed(1), b.east.toFixed(1), b.north.toFixed(1)] as const,
   localAlerts: (p: LatLon) => ["alerts", "local", r3(p.lat), r3(p.lon)] as const,
   nationalAlerts: ["alerts", "national"] as const,
-  scans: (site: string, product: string, minutes: number, end: number | null = null) => ["scans", site, product, minutes, end] as const,
-  products: (site: string) => ["products", site] as const,
   kp: ["kp"] as const,
   news: ["news"] as const,
   newsStory: (id: string) => ["news", "story", id] as const,
-  pastWarnings: (lat: number, lon: number) => ["past-warnings", lat.toFixed(2), lon.toFixed(2)] as const,
-  stormHistory: (lat: number, lon: number, date: string) => ["storm-history", lat.toFixed(2), lon.toFixed(2), date] as const,
   rivers: (p: LatLon) => ["rivers", r2(p.lat), r2(p.lon)] as const,
   gnss: (p: LatLon) => ["gnss", q4(p.lat), q4(p.lon)] as const,
   outlook: (day: number, kind: OutlookKind) => ["outlook", day, kind] as const,
   stormReports: (hours: number, end: number | null = null) => ["stormReports", hours, end] as const,
   stormCells: ["stormCells"] as const,
   tropical: ["tropical"] as const,
-  typhoons: ["typhoons"] as const,
   recentPrecip: (p: LatLon) => ["recentPrecip", r2(p.lat), r2(p.lon)] as const,
   floodGauges: (p: LatLon, radiusKm: number) => ["floodGauges", r1(p.lat), r1(p.lon), radiusKm] as const,
   forecasterNotes: (p: LatLon) => ["forecasterNotes", r2(p.lat), r2(p.lon)] as const,
