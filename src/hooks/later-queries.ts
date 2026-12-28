@@ -182,13 +182,13 @@ const SEA_OLD_MS = 15 * 60_000;
  */
 export function useWaterAlerts(now: number): { alerts: readonly WeatherAlert[]; farther: readonly string[]; unknown: boolean } {
   const loc = useAppStore((s) => s.location);
-  const { enabled, refetchInterval } = usePoll("rivers");
+  const { enabled, refetchInterval } = usePoll("waterAlerts");
   const near = seaNear(loc);
   const { data, dataUpdatedAt, failureCount } = useQuery({
     queryKey: ["waterAlerts", r2(loc.lat), r2(loc.lon)] as const,
     queryFn: ({ signal }) => getJson<WaterAlertsResponse>(waterAlertsUrl(loc), { signal, timeoutMs: 25_000 }),
     enabled: enabled && near,
-    refetchInterval: ({ state }) => refetchInterval && (state.error ? 30_000 : 5 * 60_000),
+    refetchInterval: ({ state }) => refetchInterval && (state.error ? 30_000 : refetchInterval),
     staleTime: 2 * 60_000,
   });
   return { alerts: data?.alerts ?? NO_ALERTS, farther: data?.farther ?? NO_IDS, unknown: near && (data ? now - trueTime(dataUpdatedAt) > SEA_OLD_MS : failureCount > 0) };

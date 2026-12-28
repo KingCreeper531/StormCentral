@@ -9,6 +9,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { setClock } from "@/lib/feeds/true-time";
 import { translator } from "@/lib/i18n/core";
 import { standsAgainst } from "@/lib/warned-hours";
+import { pollFor } from "@/modes/registry";
 import { DEFAULT_LOCATION } from "@/store/app-store";
 import { AnglerModePage } from "./angler-mode";
 import { DroneModePage } from "./drone-mode";
@@ -229,6 +230,10 @@ describe("a strong thunderstorm's statement, and the wind watches", () => {
     }
     expect(page(DroneModePage, [statement("Patchy fog will form in the valleys.")])).toContain("12 PM: Good to fly");
     expect(page(AnglerModePage, [storm])).toContain("storms are likely, so be careful on the water.");
+  });
+  it("is asked for on both pages", () => {
+    for (const mode of ["angler", "drone"] as const) expect(pollFor("waterAlerts", mode), mode).toBeTruthy();
+    expect(pollFor("waterAlerts", "daily")).toBe(false);
   });
   it("names a gale off the beach on the UAV page, as a caution", () => {
     const s = page(DroneModePage, [], 0, {}, [], [alert("Gale Warning", -1, 2)]);
