@@ -22,7 +22,7 @@ export function useScanWords(loop: RadarLoop, now: number, timeZone: PlaceZone) 
   return {
     none,
     time: frameTimeLabel(loop, timeZone, t) ?? (loop.unavailable === "nowhere" ? (foreign ? t("No U.S. radar here") : t("No radar here")) : loop.unavailable === "offline" ? t("No connection for the radar") : none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
-    age: frame && loop.going >= 0 && !loop.goingFailed ? t("Loading radar") : frame ? [!frame.forecast && frame.time > now + 300_000 ? null : agoInText(frame.time, now, t), loop.offline && t("no connection")].filter(Boolean).join(", ") : null,
+    age: frame && loop.going >= 0 && !loop.goingFailed ? t("Loading radar") : frame ? [!frame.forecast && frame.time > now + 300_000 ? null : agoInText(frame.time, now, t), loop.offline && t("no connection")].filter(Boolean).join(", ") : loop.unavailable === "nowhere" ? t("It may rain all the same.") : null,
     source: none ? null : loop.canada && loop.sourceLabel ? t("NOAA and Environment Canada") : loop.area === "conus" && !loop.sourceLabel ? t("NEXRAD national mosaic") : t("NOAA {source} mosaic", { source: "MRMS" }),
   };
 }
@@ -152,7 +152,7 @@ export function RadarBar({
           <span className="text-ink-2">
             {age && <span className="whitespace-nowrap">{age}</span>}
             <span className="@max-[46rem]:sr-only">
-              {age && ", "}
+              {age && source && ", "}
               {source}
             </span>
           </span>
