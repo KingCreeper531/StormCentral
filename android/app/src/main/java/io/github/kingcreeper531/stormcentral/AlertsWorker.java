@@ -1066,7 +1066,7 @@ public final class AlertsWorker extends Worker {
         for (Place p : places) {
             JSONArray storms;
             try {
-                storms = new JSONObject(get(server + "/api/storm-eta?lat=" + fmt(p.lat) + "&lon=" + fmt(p.lon), "application/json")).optJSONArray("storms");
+                storms = StormRules.loud(new JSONObject(get(server + "/api/storm-eta?lat=" + fmt(p.lat) + "&lon=" + fmt(p.lon), "application/json")).optJSONArray("storms"));
             } catch (Exception e) {
                 // This place's request failed; the others' storms, and what's been told, still count.
                 continue;
