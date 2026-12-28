@@ -6,7 +6,7 @@ import { NOTIFY } from "./i18n/es/notify";
 import { OPENING } from "./i18n/es/opening";
 import { translator } from "./i18n/core";
 import { openingState } from "./opening";
-import { actionFor, slabLevel, stepsFor } from "./warning-advice";
+import { actionFor, creditLine, shortInstruction, slabLevel, stepsFor } from "./warning-advice";
 
 const NOW = Date.parse("2026-12-25T15:00:00Z");
 const en = translator("en");
@@ -33,9 +33,9 @@ describe("Canada's colors", () => {
   });
   it("in orange and red say what to do, for every kind, and lead", () => {
     const table: [string, string, string][] = [
-      ["storm surge warning", "Leave now if you are told to", "Leave now if you are told to"],
-      ["coastal flooding warning", "Leave now if you are told to", "Leave now if you are told to"],
-      ["hurricane warning", "Leave now if you are told to", "Leave now if you are told to"],
+      ["storm surge warning", "Do what officials tell you", "Do what officials tell you"],
+      ["coastal flooding warning", "Do what officials tell you", "Do what officials tell you"],
+      ["hurricane warning", "Do what officials tell you", "Do what officials tell you"],
       ["blizzard warning", "Put off travel if you can", "Stay off the roads"],
       ["snow squall warning", "Put off travel if you can", "Stay off the roads"],
       ["freezing rain warning", "Put off travel if you can", "Stay off the roads"],
@@ -64,7 +64,31 @@ describe("Canada's colors", () => {
     expect(shown("severe thunderstorm warning", "yellow")).toEqual(["orange", "Go indoors if a thunderstorm comes near"]);
   });
   it("let a yellow hurricane lead, for whoever has to leave", () => {
-    expect(shown("hurricane warning", "yellow")).toEqual(["orange", "Leave now if you are told to"]);
+    expect(shown("hurricane warning", "yellow")).toEqual(["orange", "Do what officials tell you"]);
+  });
+  it("say in a storm surge what Environment Canada's own text says, as it stands and in its name", () => {
+    // British Columbia, December 26, 2026, in orange, and December 28.
+    const text = (tells: string) => `This warning is in effect for parts of the coast due to the following hazard(s): \n- High storm surge\n- Large waves\n\nUnsafe driving conditions due to flooded roads and/or debris, such as driftwood and rocks, is likely.\n\n${tells && `${tells}\n\n`}Please continue to monitor alerts and forecasts issued by Environment Canada. To report severe weather, send an email to BCstorm@ec.gc.ca or post reports on social media using #BCStorm.`;
+    const line = (name: string, tells: string, t = en) => {
+      const e = entry(name, "orange");
+      const [w] = parseEccc({ type: "FeatureCollection", features: [{ ...e, properties: { ...e.properties, alert_text_en: text(tells) } }] } as never, NOW);
+      return creditLine(shortInstruction(w!, t), t);
+    };
+    const own = "Do not attempt to travel across flooded roads as even shallow, fast-moving water can sweep a vehicle away.";
+    expect(line("coastal flooding warning", own)).toBe(`Environment and Climate Change Canada: ${own}`);
+    expect(line("storm surge warning", "Don't drive through flooded roadways.")).toBe("Environment and Climate Change Canada: Don't drive through flooded roadways.");
+    expect(line("hurricane warning", "")).toBe("Read the full warning and follow instructions from local officials.");
+    // Nobody translates it.
+    expect(line("coastal flooding warning", own, translator("es"))).not.toMatch(/Do not|Canada/);
+    // Any other kind keeps our own.
+    expect(line("blizzard warning", "Secure loose objects.")).not.toContain("Secure");
+  });
+  it("never tell anybody in a hurricane or a storm surge to leave: no text of Canada's was found to", () => {
+    for (const name of ["storm surge warning", "coastal flooding warning", "hurricane warning"])
+      for (const color of ["yellow", "orange", "red"]) {
+        const w = parsed(name, color);
+        expect([w.advice!.action, w.advice!.meaning, w.advice!.short, ...stepsFor(w, en).flatMap((s) => [s.title, s.text])].join(" "), name).not.toMatch(/\bleave\b|evacuat|lowest level/i);
+      }
   });
   it("send nobody driving into snow that hides the road or onto ice, and nobody into a basement that can flood", () => {
     for (const name of ["blizzard warning", "snow squall warning", "blowing snow advisory", "freezing rain warning", "flash freeze warning"]) expect(parsed(name, "yellow", name.split(" ").at(-1)).advice!.meaning, name).toMatch(/Put off travel if you can\.$/);

@@ -102,6 +102,11 @@ export const DRIVE: Record<string, string> = {
   "{time}, {far} into the drive, {away} off the road.": "{time}, a {far} de la salida y a {away} de la carretera.",
   "From airports, for the first hour of the drive. Most roads have none beside them.": "De los aeropuertos, para la primera hora del viaje. La mayoría de las carreteras no tiene ninguno cerca.",
   "Airports beside the way report bad weather right now.": "Los aeropuertos junto a la ruta reportan mal tiempo ahora mismo.",
+  "Flash flooding on this way": "Inundaciones repentinas en esta ruta",
+  "{far} into the drive.": "A {far} de la salida.",
+  "Only some of the roads that flood are known. Any other can go under water too.": "Solo se conocen algunas de las carreteras que se inundan. Cualquier otra también puede quedar bajo el agua.",
+  "Any road under a flash flood warning can go under water.": "Cualquier carretera bajo un aviso de inundación repentina puede quedar bajo el agua.",
+  "Turn around when there is water on the road.": "Da la vuelta si hay agua en la carretera.",
   Mexico: "México",
   "A warning, watch or advisory is in effect on the way, whatever the bar shows.": "Hay un aviso, una vigilancia o una advertencia en el camino, muestre lo que muestre la barra.",
 };

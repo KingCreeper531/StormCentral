@@ -37,6 +37,8 @@ export interface Advice {
   /** One or two sentences, for when the warning has no instruction of its own. */
   short: string;
   steps: readonly AdviceStep[];
+  /** In place of `short`: the warning's own sentence, where its agency has no field for it (lib/canada-advice `canadaTells`). */
+  own?: string;
 }
 
 // https://www.weather.gov/safety/flood-watch-warning and https://www.weather.gov/safety/flood-during
@@ -398,6 +400,7 @@ export function shortInstruction(a: WeatherAlert, t: Translator, alerts?: readon
   const kind = warningKind(a);
   const advice = adviceOf(a, alerts);
   const ours: Instruction = { text: t(advice.short), credit: null };
+  if (a.advice?.own && t.lang === "en") return { text: a.advice.own, credit: agencyOf(a, t) };
   // (In a hurricane, once it's no longer to leave: a sentence of its instruction may still say it.)
   if (!readable(a, t) || (advice !== a.advice && advice !== ADVICE[kind])) return ours;
   const action = bare(actionFor(a, t));

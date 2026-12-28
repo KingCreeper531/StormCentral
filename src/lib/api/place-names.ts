@@ -1,4 +1,4 @@
-import { type BdcPlace, placeLabel } from "../place-name";
+import type { BdcPlace } from "../place-name";
 import { getJson, isTimeout, qs } from "./http";
 
 /** Our own place search and names. Only who searches or shares a position needs them. */
@@ -21,5 +21,5 @@ export async function reverseGeocode(lat: number, lon: number, signal?: AbortSig
     signal,
     timeoutMs: 8000,
   });
-  return placeLabel(r);
+  return (await import("../place-name")).placeLabel(r);
 }

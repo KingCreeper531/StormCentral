@@ -249,6 +249,32 @@ describe("hazardsFeed", () => {
     }
   });
 
+  it("carries Environment Canada's own sentence of what to do with a warning for the coast, beside its whole text", async () => {
+    vi.useFakeTimers({ now: NOW + 2 * 86_400_000 }); // past what other tests have loaded
+    try {
+      const at = Date.now();
+      const own = "Do not attempt to travel across flooded roads as even shallow, fast-moving water can sweep a vehicle away.";
+      // British Columbia, December 26, 2026, in orange: as its list writes it.
+      const alert_text_en = [
+        "This warning is in effect for parts of the coast due to the following hazard(s): \n- High storm surge\n- Large waves\n- Very high tides\n- Higher than normal water levels",
+        "Unsafe driving conditions due to flooded roads and/or debris, such as driftwood and rocks, is likely. Coastal erosion is likely in sensitive areas, such as tidal flats, estuaries, dunes, beaches or barrier islands.",
+        own,
+        "Please continue to monitor alerts and forecasts issued by Environment Canada. To report severe weather, send an email to BCstorm@ec.gc.ca or post reports on social media using #BCStorm.",
+      ].join("\n\n");
+      const entry = (alert_name_en: string, x: number, risk_colour_en = "orange") => ({ geometry: { type: "Polygon", coordinates: square(x, 50) }, properties: { alert_code: `x${x}`, alert_type: "warning", alert_name_en, alert_text_en, risk_colour_en, province: "BC", publication_datetime: new Date(at).toISOString(), event_end_datetime: new Date(at + 86_400_000).toISOString() } });
+      setUpstreamTransport(async () => ({ features: [entry("coastal flooding warning", -125), entry("storm surge warning", -127), entry("wind warning", -129)] }));
+      const { alerts } = await hazardsFeed.load(new URLSearchParams("sources=eccc"));
+      const of = (event: string) => alerts.find((a) => a.event === event)!;
+      for (const event of ["Coastal Flooding Warning", "Storm Surge Warning"]) {
+        expect(of(event).advice, event).toMatchObject({ level: "orange", action: "Do what officials tell you", own });
+        expect(of(event).description).toBe(alert_text_en);
+      }
+      expect(of("Wind Warning").advice).not.toHaveProperty("own");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("gives the very same answer until a source has something new", async () => {
     setUpstreamTransport(async () => ({ features: [] }));
     const sp = new URLSearchParams("sources=wpc,dwd");
@@ -302,7 +328,7 @@ describe("the US map", () => {
     vi.useFakeTimers({ now: NOW });
     vi.resetModules();
     const state = { rows, empty, urls: [] as string[], past, down: false };
-    const properties = (r: { id: string; event?: string; wfo?: string }) => ({ cap_id: r.id, prod_type: r.event ?? "Wind Advisory", wfo: r.wfo ?? "KOUN", issuance: "2026-10-19T12:00:00Z", onset: "2026-10-19T12:00:00Z", expiration: "2026-10-20T00:00:00Z", ends: " ", url: "" });
+    const properties = (r: { id: string; event?: string; wfo?: string }) => ({ cap_id: r.id, prod_type: r.event ?? "Wind Advisory", wfo: r.wfo ?? "KOUN", issuance: "2026-10-19T12:00:00Z", onset: "2026-10-19T12:00:00Z", expiration: "2026-10-20T00:00:00Z", ends: " ", url: "", idp_ingestdate: 1 });
     (await import("./upstream")).setUpstreamTransport(async (url) => {
       state.urls.push(url);
       const q = new URL(url).searchParams;
@@ -353,6 +379,40 @@ describe("the US map", () => {
   it("leaves out nothing when it can't be asked what is past, or a message there can't be read", async () => {
     const { load } = await usMap([{ id: "urn:a", event: "Gale Watch" }], { past: [{ nonsense: true }] });
     expect((await load()).alerts).toHaveLength(1);
+  });
+
+  it("is one for all copies of this file on our server, with what its list says besides", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      const { state, load } = await usMap([{ id: "urn:a" }]);
+      await load();
+      const asked = state.urls.length;
+      vi.resetModules();
+      const other = await import("./hazards");
+      expect((await other.loadNws()).alerts).toHaveLength(1);
+      expect(state.urls).toHaveLength(asked);
+      expect(other.wwaSays().made).toBe(1);
+      // The water's address, in a copy of its own.
+      vi.resetModules();
+      const { waterAlertsFeed } = await import("./water-alerts");
+      await waterAlertsFeed.load(new URLSearchParams({ lat: "36.6", lon: "-121.894" }));
+      expect(state.urls).toHaveLength(asked);
+    } finally {
+      vi.unstubAllEnvs();
+      delete (globalThis as { __stormcentralUsMap?: unknown }).__stormcentralUsMap;
+    }
+  });
+  it("is each copy's own in tests and while developing", async () => {
+    for (const mode of ["test", "development"]) {
+      vi.stubEnv("NODE_ENV", mode);
+      vi.resetModules();
+      const one = await import("./hazards");
+      vi.resetModules();
+      const other = await import("./hazards");
+      expect(other.loadNws, mode).not.toBe(one.loadNws);
+      expect(globalThis, mode).not.toHaveProperty("__stormcentralUsMap");
+    }
+    vi.unstubAllEnvs();
   });
 
   it("knows the kind and the office of one whose outline is missing", async () => {

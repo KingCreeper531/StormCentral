@@ -25,7 +25,7 @@
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" href="assets/fonts/geist.woff2?v=d92afc1a" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=ce3c4226" />
+    <link rel="stylesheet" href="styles.css?v=3c41c5c6" />
     <script src="menu.js?v=5b4805b8" defer></script>
   </head>
 
@@ -1208,6 +1208,48 @@
           </details>
         </article>
 
+        <article class="find" id="ice-jams" aria-labelledby="ice-jams-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 95 past ice jams</span></p>
+            <h3 id="ice-jams-t">Can a river gauge tell of an ice jam? Not by how fast the water rises</h3>
+            <p>
+              When river ice piles up, the water behind it can rise quickly. We hoped to spot that on the river gauges: 2 feet or more within an hour, and the
+              water stays up. But only 29 of 95 ice jams did that. So did 72 of 530 winter floods from rain or melting snow.
+            </p>
+            <p>
+              And in 121 winters without an ice jam warning at the gauge, our rule would have cried ice jam 226 times. About half of those were clearly
+              broken sensors. That leaves 115, and 110 of them came without any flood warning.
+            </p>
+            <p>So our app doesn't guess at ice jams.</p>
+            <p class="find-note">
+              A calm gauge doesn't mean there's no ice jam. Water can rise or drop with little warning, so stay off river ice and away from the banks, and follow
+              official warnings.
+            </p>
+          </div>
+          <details>
+            <summary>How we tested it<span class="sr">: ice jams</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We took every river flood warning up to 2022 that the National Weather Service had marked as an ice jam: 111 at 75 gauges, 95 of them with water
+                levels in the archive of Iowa State University. We compared them with floods from December to March at the same gauges. The rule was
+                written down before we looked, and so was what it had to reach: half of the jams, and at most 5 in 100 of the other floods. It got 31 in 100 jams and
+                14 in 100 other floods.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                A second rule asked for a faster rise than in the gauge's own rain floods. It found 13 of 65 jams, and spoke in 30 of 496 other floods. On January 13,
+                2018, an ice jam flood in Montpelier, Vermont, took the river from 5.8 to 14.6 feet in 15 hours. In no single hour did it rise 2 feet and stay there.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                We only know of jams that got a warning at a gauge. Some of the 121 winters may have had one that nobody marked. We didn't test air temperature, or
+                whether the river had left its forecast.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="hail-size" aria-labelledby="hail-size-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 22 new hail hours</span></p>
@@ -1837,13 +1879,13 @@
 
         <article class="find" id="one-photo" aria-labelledby="one-photo-t">
           <div class="find-text">
-            <p class="find-meta"><span class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</span> <span>December 2026, one real tornado and 2,000 made-up ones</span></p>
+            <p class="find-meta"><span class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</span> <span>December 2026, two real tornadoes and 2,000 made-up ones</span></p>
             <h3 id="one-photo-t">One photo, turned into 3D</h3>
             <p>
               We tried the method on 2,000 made-up tornadoes whose real shape we knew. Seen from the sides the photo doesn't show, the width was usually off
               by 9 to 14 percent, and in the worst tenth by 20 to 30 percent or more.
             </p>
-            <p class="find-note"><a class="btn btn-primary btn-lg" href="/one-photo">Go around the tornado</a></p>
+            <p class="find-note"><a class="btn btn-primary btn-lg" href="/one-photo">Go around two tornadoes</a></p>
           </div>
           <figure class="fig one-tease">
             <a href="/one-photo"><img src="assets/one-photo/back.webp?v=c45b1ade" alt="Computer picture of a tornado seen from behind, brown with dust, over flat fields" width="1280" height="720" loading="lazy" /></a>

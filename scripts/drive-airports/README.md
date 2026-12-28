@@ -11,6 +11,10 @@ winter by the weather service's own ice storm warnings and freezing rain advisor
 they were issued: the 4 days with the most, at least 3 days apart, and 2 drawn at random from the others with at least 10
 zones. For snow, 2 days drawn at random from December to February as well. The seed of the draw is the winter's first year.
 
+*Changed before any report was looked at:* from the winter of 2017/18 on there are no freezing rain advisories of their own
+any more (they became winter weather advisories, which are mostly for snow). For those five winters the ice storm warnings
+stand alone, and the 2 days drawn are from all the others with any.
+
 *Reports.* Every report of every airport in the 48 states on those days (the archive of the Iowa Environmental Mesonet).
 A second airport stands for the road: airport A reports something at a time T, airport B is the place somebody gets to
 at T + D, and B's report nearest to that moment, at most 15 minutes off it, says what was there. Pairs more than 500 m

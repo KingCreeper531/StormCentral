@@ -197,8 +197,8 @@ export const TERRAIN_SOURCE = {
 
 /** The map can be tilted and turned: there is something standing on it. */
 export const tilts = (s: Pick<MapStyle, "terrain3d" | "buildings3d">) => s.terrain3d || s.buildings3d;
-/** How far the map tilts in 3D. More shows the horizon and asks every feed for a far bigger area. */
-export const MAX_PITCH = 60;
+/** How far the map tilts in 3D. More shows the horizon and asks every feed for a far bigger area; a little over 60, MapLibre takes coarser tiles far away, up to 60 % fewer. */
+export const MAX_PITCH = 60.5;
 /** The tilt 3D starts at, so turning it on shows something. */
 export const START_PITCH = 50;
 
@@ -496,6 +496,11 @@ function shown(group: LayerGroup | null, s: MapStyle): boolean {
   }
 }
 
+/** Meters over the ground, from where the buildings stand up on. */
+const ROOFS = ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 40];
+/** Where the tiles have the houses' numbers. */
+const NUMBERS = new Set(["housenumber", "buildings"]);
+
 /**
  * The layout and paint values for every basemap layer this module manages,
  * worked out from the basemap's original layers (as the style was loaded).
@@ -545,7 +550,10 @@ export function basemapOps(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsCo
       if (ctx.satellite && (group === "waterLabels" || group === "poiLabels" || (group === "placeLabels" && SMALL_PLACE.test(layer.id)))) Object.assign(paint, NAME_ON_LINE.photo);
       if (group === "roadLabels" && s.streetLines) Object.assign(paint, NAME_ON_LINE[ctx.satellite ? "photo" : ctx.dark ? "dark" : "light"]);
     }
-    const filter = group === "states" ? statesWhenZoomedOut(layer.filter) : layer.filter;
+    // With buildings in 3D a name of a part of town stands at roof height, and a house's number would lie across walls: none while the map is tilted.
+    if (group === "placeLabels" && layer.type === "symbol") layout["symbol-height-offset"] = s.buildings3d ? ROOFS : undefined;
+    const numbers = s.buildings3d && layer.type === "symbol" && NUMBERS.has(layer["source-layer"] ?? "");
+    const filter = group === "states" ? statesWhenZoomedOut(layer.filter) : numbers ? ["all", ["<", ["pitch"], 20], ...(layer.filter ? [layer.filter] : [])] : layer.filter;
     ops.push({ id: layer.id, ...(filter !== layer.filter && { filter }), layout, paint });
   }
   return ops;
