@@ -39,7 +39,7 @@ describe("map mark layers", () => {
     expect(has(stormPathLayers(FONT), stormPathPaint(words, "#ffffff"))).toBe(true);
   });
 
-  it("dashes are for estimates and unofficial warnings only", () => {
+  it("no outline is dashed but an estimate's and the spotters'", () => {
     const dashed = (layers: LayerSpecification[]) => layers.filter((l) => l.type === "line" && l.paint?.["line-dasharray"]).map((l) => l.id);
     expect(dashed(warningLayers(FONT))).toEqual(["warn-spotter"]);
     expect(dashed(stormMarkLayers(BUILT_IN_MARKS))).toEqual(["storm-mark-dashes"]);
