@@ -1,9 +1,9 @@
 import type { Feature, FeatureCollection } from "geojson";
-import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, LayerSpecification, LineLayerSpecification } from "maplibre-gl";
 import { alertCategory } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { casingFor } from "@/lib/map-mark-colors";
-import { byDanger, isTornadoNow } from "@/lib/warning-advice";
+import { byDanger, isTornadoNow, warningKind } from "@/lib/warning-advice";
 import { thePainter } from "@/lib/zones/painter";
 
 export const WARNINGS_SRC = "warnings";
@@ -15,6 +15,9 @@ export const WARNINGS_SRC = "warnings";
  * discussions and watch boxes as outlines with nothing inside; the spotter network's unofficial warnings dashed and
  * labelled "SPOTTER" so they can't be mistaken for the NWS's. "none": something else draws it (broadcast mode's own
  * marks), and only its clicks are taken here.
+ *
+ * Not by color alone: near enough (`NEAR`), a tornado warning's line is a double one, with its casing's color between.
+ * With the color-blind safe colors on, a flash flood warning's has ticks to its inside, too (./flood-ticks).
  */
 type Look = "storm" | "area" | "outline" | "spotter" | "none";
 const lookOf = (a: WeatherAlert, elsewhere?: ReadonlySet<string>): Look =>
@@ -45,6 +48,7 @@ export function warningFeatures(alerts: WeatherAlert[], elsewhere?: ReadonlySet<
       look,
       quiet: look === "area" && !emergency && isQuiet(a) ? 1 : 0,
       emergency,
+      double: look === "storm" && warningKind(a) === "tornado" ? 1 : 0,
       order: LAYER_ORDER[look] * 10_000 + (isTornadoNow(a) ? 1_000 : 0) + a.rank,
       label: look === "spotter" ? `SPOTTER ${a.short ?? ""}`.trim() : "",
     },
@@ -60,19 +64,24 @@ export function warningFeatures(alerts: WeatherAlert[], elsewhere?: ReadonlySet<
 }
 
 const EMERGENCY: ExpressionSpecification = ["==", ["get", "emergency"], 1];
+const DOUBLE: ExpressionSpecification = ["==", ["get", "double"], 1];
 const QUIET: ExpressionSpecification = ["==", ["get", "quiet"], 1];
+/** From this zoom a warning is large enough for a line that says more: smaller, it would be all edge. */
+export const NEAR = 7;
 /**
  * A width that grows from the far view, where warnings are small, to the near one, `extra` px more for the casing. Between
  * zoom 4 and 8 a quiet edge (`isQuiet`) comes up to any other's.
  */
-const width = (extra: number): ExpressionSpecification => [
+const width = (extra: number, double = false): ExpressionSpecification => [
   "interpolate",
   ["linear"],
   ["zoom"],
   ...[4, 5, 8].flatMap((zoom) => {
     const near = Math.max(0, (zoom - 5) / 3);
     const w = (far: number, close: number) => far + (close - far) * near + extra * (0.8 + 0.2 * near);
-    return [zoom, ["match", ["get", "look"], "storm", ["case", EMERGENCY, w(3.2, 4.8), w(2, 3.6)], "outline", w(1.8, 2), ["case", QUIET, w(0.7 + (zoom - 4) / 8, 1.2), w(1.1, 1.2)]]];
+    const storm = (more: number) => ["case", EMERGENCY, w(3.2, 4.8) + more * 1.5, w(2, 3.6) + more];
+    // Two lines, and what's between them: each nearly as wide as another warning's only one.
+    return [zoom, ["match", ["get", "look"], "storm", double ? ["case", DOUBLE, storm(3.6), storm(0)] : storm(0), "outline", w(1.8, 2), ["case", QUIET, w(0.7 + (zoom - 4) / 8, 1.2), w(1.1, 1.2)]]];
   }),
 ] as unknown as ExpressionSpecification;
 
@@ -92,6 +101,21 @@ const ORDER_LINE = { "line-sort-key": ORDER };
  * How strong the wash over an area is. Near enough to be inside one it would only tint the whole map: the border stays.
  */
 const WASH: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 10, 0.09, 12, 0];
+
+/** A line of the warnings, as it is from afar and from `NEAR` on: the double one is wider from one zoom to the next, not little by little, or it would lie on the storm as a thick bar in between. */
+const line = (id: string, extra: number, filter: ExpressionSpecification, color: unknown, opacity: unknown = 1): LayerSpecification[] =>
+  [false, true].map((near) => ({
+    id: near ? id : `${id}-far`,
+    type: "line",
+    source: WARNINGS_SRC,
+    ...(near ? { minzoom: NEAR } : { maxzoom: NEAR }),
+    filter,
+    layout: { "line-join": "round", ...ORDER_LINE },
+    paint: { "line-color": color, "line-width": width(extra, near), "line-opacity": opacity } as LineLayerSpecification["paint"],
+  }));
+/** The layers whose filter is the selected one's id. */
+export const SELECTED = ["warn-selected-edge", "warn-selected"].flatMap((id) => [id, `${id}-far`]);
+const NONE: ExpressionSpecification = ["==", ["get", "id"], ""];
 
 /** Bottom to top. The looks are explained above; "held", "wash" and "edge" are an area's three parts (lib/zones/draw.ts). `dark`: for a dark map. */
 export const warningLayers = (font: string[], dark = false): LayerSpecification[] => [
@@ -113,38 +137,19 @@ export const warningLayers = (font: string[], dark = false): LayerSpecification[
     layout: { "fill-sort-key": ORDER },
     paint: { "fill-color": ["get", "color"], "fill-opacity": ["match", ["get", "look"], "storm", 0.1, "spotter", 0.08, 0] },
   },
-  {
-    id: "warn-casing",
-    type: "line",
-    source: WARNINGS_SRC,
-    filter: only("storm"),
-    layout: { "line-join": "round", ...ORDER_LINE },
-    paint: { "line-color": ["get", "casing"], "line-width": width(3), "line-opacity": 0.92 },
-  },
+  ...line("warn-casing", 3, only("storm"), ["get", "casing"], 0.92),
   // The selected one: a light band in a dark edge around its line, on any map.
+  ...line("warn-selected-edge", 9, NONE, "#000000", 0.85),
+  ...line("warn-selected", 6, NONE, "#ffffff"),
+  ...line("warn-line", 0, only("storm", "area", "edge", "outline"), ["get", "color"], edge(dark)),
   {
-    id: "warn-selected-edge",
+    id: "warn-double",
     type: "line",
     source: WARNINGS_SRC,
-    filter: ["==", ["get", "id"], ""],
+    minzoom: NEAR,
+    filter: DOUBLE,
     layout: { "line-join": "round", ...ORDER_LINE },
-    paint: { "line-color": "#000000", "line-width": width(9), "line-opacity": 0.85 },
-  },
-  {
-    id: "warn-selected",
-    type: "line",
-    source: WARNINGS_SRC,
-    filter: ["==", ["get", "id"], ""],
-    layout: { "line-join": "round", ...ORDER_LINE },
-    paint: { "line-color": "#ffffff", "line-width": width(6) },
-  },
-  {
-    id: "warn-line",
-    type: "line",
-    source: WARNINGS_SRC,
-    filter: only("storm", "area", "edge", "outline"),
-    layout: { "line-join": "round", ...ORDER_LINE },
-    paint: { "line-color": ["get", "color"], "line-width": width(0), "line-opacity": edge(dark) },
+    paint: { "line-color": ["get", "casing"], "line-width": ["case", EMERGENCY, 2.2, 1.6] },
   },
   {
     id: "warn-spotter-casing",

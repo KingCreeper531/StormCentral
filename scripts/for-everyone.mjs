@@ -74,7 +74,7 @@ const TOWNS = [["a", "Moore", "Oklahoma", 35.34, -97.49], ["b", "Moore", "Texas"
 /* ---------- The page ---------- */
 
 /** `sky.warned`: change it, and the next time that the page asks it has the other list. */
-async function open(browser, name, { path = "/", mode = "daily", language = "en", sky, clock = false, refuse = false, noMap = false }) {
+async function open(browser, name, { path = "/", mode = "daily", language = "en", sky, clock = false, refuse = false, noMap = 0 }) {
   const context = await browser.newContext({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true, locale: "en-US", timezoneId: "America/Chicago", serviceWorkers: "block" });
   const page = await context.newPage();
   pages.set(name, page);
@@ -85,8 +85,9 @@ async function open(browser, name, { path = "/", mode = "daily", language = "en"
     if (!localStorage.getItem("stormcentral:v1")) localStorage.setItem("stormcentral:v1", JSON.stringify({ state, version: 1 }));
     if (noMap) {
       const get = HTMLCanvasElement.prototype.getContext;
+      let refused = 0;
       HTMLCanvasElement.prototype.getContext = function (kind, ...more) {
-        return /webgl/.test(kind) ? null : get.call(this, kind, ...more);
+        return /webgl/.test(kind) && refused++ < noMap ? null : get.call(this, kind, ...more);
       };
     }
     if (refuse) {
@@ -232,8 +233,8 @@ async function warningAndRain(browser, warned) {
 }
 
 async function radar(browser, warned) {
-  const p = await open(browser, warned ? "Radar, warned" : "Radar, ordinary day", { sky: { warned } });
-  const { page, check, comes, focus, press, screen } = p;
+  const p = await open(browser, warned ? "Radar, warned" : "Radar, ordinary day", { sky: { warned }, noMap: warned ? 0 : 2 });
+  const { page, check, comes, focus, press, told, screen } = p;
   const open_ = page.getByRole("button", { name: "Open radar" });
   if (await comes("the button that opens it", open_)) await press(open_);
   check("the focus goes along, and the page says its name", await until(async () => /^main: Radar|^tab|^canvas/.test(await focus()) || (await page.evaluate(() => document.activeElement?.id === "main"))), await focus());
@@ -242,7 +243,12 @@ async function radar(browser, warned) {
   if (warned) {
     await comes("the warning is there too", page.getByRole("region", { name: "Official warning: Tornado Warning" }));
     await comes("and what to do", page.getByRole("button", { name: "What to do" }));
-  } else await comes("it says there's none", page.getByText(/No (storm )?warnings/));
+  } else {
+    await comes("it says there's none", page.getByText(/No (storm )?warnings/));
+    // The graphics weren't there for a moment, twice: no reason to say that there can't be a map.
+    await comes("the map itself comes, after a bad moment", page.locator("canvas[aria-label=Map]"));
+    check("and nobody is told that it can't", !(await told()).some(([, text]) => /can't draw/.test(text)), await told());
+  }
   await comes("the map can be zoomed without two fingers", page.getByRole("button", { name: "Zoom in" }));
   const handle = page.getByRole("button", { name: "Expand panel" });
   if (await comes("the panel can be opened without a drag", handle)) {
@@ -420,7 +426,7 @@ async function archive(browser) {
 
 /** On a device that can't draw a map: it's said, there's something in its place, and the warning loses nothing. */
 async function noMap(browser, warned) {
-  const p = await open(browser, warned ? "No map, warned" : "No map, ordinary day", { sky: { warned }, mode: "severe", noMap: true });
+  const p = await open(browser, warned ? "No map, warned" : "No map, ordinary day", { sky: { warned }, mode: "severe", noMap: 1e9 });
   const { page, check, comes, focus, press, told, screen } = p;
   const SAYS = "This device can't draw the map. Forecasts and warnings still work.";
   await comes("something is there in the map's place", page.getByRole("region", { name: "Map" }).getByText(SAYS));
