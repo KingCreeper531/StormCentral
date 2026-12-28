@@ -96,4 +96,6 @@ That makes at most 487 / 2,021 × 1,183 = **285 pairs, where 292 are needed.** S
 - It's close, but 285 is a limit from above: unlike rotation, unlike air, false rotation and storms of one spell would still come off.
 - The two sides were counted from different records (ours joins pieces of a tornado over county lines). With the Storm Prediction Center's record on both sides it's 268 (the keeper's count).
 - **What stays:** 20 minutes before their tornado, 822 of 2,021 tornadoes (41 of 100) had no storm on the radars' lists that had been there 20 minutes earlier too. Whoever starts from those lists can't say anything about them.
-- **What would change it:** more years with a good model, or a question that doesn't need pairs of one day. The archive grows by about a year each year; nothing to do now.
+- **How much data it would take, so that nobody starts it again by mistake:** at least 1,212 tornadoes on days nobody has opened, with the model's second version or newer, and that only if not one pair is lost. If half of the pairs fall away for unlike
+  rotation, unlike air or false rotation (a guess, never counted), about 2,400. The country has roughly 1,200 to 1,400 tornadoes in a year, so that's one unopened year at the very least and more likely two. To see a true 57 of 100 instead of 60 it takes twice that.
+  Before any start: count the losses on open days first.
