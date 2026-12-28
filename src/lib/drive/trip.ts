@@ -1,6 +1,6 @@
 /** A trip as the page shows it, from what the drive server and the warnings say. Pure; the names of towns are put in by who has them. */
 import type { WeatherAlert } from "../api/types";
-import { alertCategory, calledEvent } from "../alerts";
+import { alertCategory, calledEvent, isOrder } from "../alerts";
 import type { AirportNow } from "../aviation/now";
 import type { LatLon, PolygonalGeometry } from "../geo";
 import { isStormWatch, slabLevel } from "../warning-advice";
@@ -97,9 +97,9 @@ export interface Trip {
   better: number | null;
 }
 
-/** To act on at once beside what the app shows in red or orange everywhere (`slabLevel`): what runs longer, and what isn't weather but closes the road. */
-const ACT = /^(Storm Surge|Hurricane|Typhoon|Tsunami|Avalanche|Civil Danger|Earthquake|Fire|Hazardous Materials|Law Enforcement|Nuclear Power Plant|Radiological Hazard|Shelter In Place|Volcano) Warning$|^(?:Evacuation Immediate|Civil Emergency Message|Local Area Emergency)$/;
-const isAct = (a: WeatherAlert) => slabLevel(a) !== null || ACT.test(a.event);
+/** To act on at once beside orders and what the app shows in red or orange everywhere (`slabLevel`): what runs longer. */
+const ACT = /^(?:Storm Surge|Hurricane|Typhoon|Tsunami|Avalanche|Earthquake|Volcano) Warning$/;
+const isAct = (a: WeatherAlert) => slabLevel(a) !== null || isOrder(a.event) || ACT.test(a.event);
 /** On the beach, in the garden or in the lungs. The page says that these aren't listed, and neither are other statements: change both together. */
 const NOT_ON_ROADS = /Rip Current|Beach|Surf|Frost|Freeze|Air Quality|Low Water/;
 /** Statements by name only: about floods and storms, or what closes roads. */
@@ -197,8 +197,6 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
   const { line, places, weather } = answer;
   const last = line.at(-1)!;
   const alerts = warnings.alerts.filter(matters);
-  // One without an outline can't be placed, so it may be on the way.
-  const incomplete = warnings.incomplete || alerts.some((a) => !hasOutline(a));
   const zoneAt = (km: number) => {
     const on = places.findLast((p) => line[p.at]![3] <= km + 0.01) ?? places[0];
     return on?.zone ?? "";
@@ -209,13 +207,14 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
   const atOnce = (way: readonly DrivePoint[]) => way.map(([lat, lon, , km]) => [lat, lon, 0, km] as DrivePoint);
   // The sea's, on the road alone: the straight line from a door may cross a bay that the way goes around.
   const road = line as DrivePoint[];
-  const seaAlerts = warnings.exact
-    ? alertsAlong(atOnce(road), warnings.checked ?? leave, warnings.alerts.filter((a) => SEA.test(a.event)).map((a) => ({ ...a, onset: undefined, effective: "", expires: "", ends: null }))).flatMap(({ alert: { id } }) => {
-        const a = warnings.alerts.find((x) => x.id === id)!;
-        const geometry = warnings.exact!(a);
-        return geometry ? [{ ...a, geometry }] : [];
-      })
-    : [];
+  const nearSea = alertsAlong(atOnce(road), warnings.checked ?? leave, warnings.alerts.filter((a) => SEA.test(a.event)).map((a) => ({ ...a, onset: undefined, effective: "", expires: "", ends: null }))).map(({ alert: { id } }) => warnings.alerts.find((x) => x.id === id)!);
+  const seaAlerts = nearSea.flatMap((a) => {
+    const geometry = warnings.exact?.(a);
+    return geometry ? [{ ...a, geometry }] : [];
+  });
+  // An alert without an outline can't be placed, so it may be on the way. And the rough outline of a zone of the sea can't tell a bridge
+  // from the road along the shore.
+  const incomplete = warnings.incomplete || alerts.some((a) => !hasOutline(a)) || seaAlerts.length < nearSea.length;
   const along = (at: number) => [...alertsAlong(whole, at, alerts), ...alertsAlong(road, at, seaAlerts, true)];
   const there = along(leave);
   const nowAt = warnings.checked ?? leave;
