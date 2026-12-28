@@ -17,3 +17,9 @@ it("the map and the place, asked at the same moment by an app whose own server h
   expect(got).toEqual([{ sources: ["ours"] }, { sources: ["ours"] }]);
   expect(asked.filter((u) => u.startsWith("https://"))).toHaveLength(2);
 });
+
+it("a list that isn't there yet is asked for again soon, not in two minutes", async () => {
+  const { askAgain } = await import("./use-world-warnings");
+  const with_ = (...is: string[]) => askAgain({ sources: is.map((x) => ({ tells: { is: x } })) });
+  expect([with_("whole", "silent"), with_("whole", "old"), askAgain(undefined)]).toEqual([31_000, 120_000, 120_000]);
+});

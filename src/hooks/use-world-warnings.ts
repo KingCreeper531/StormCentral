@@ -7,6 +7,9 @@ import type { WorldMapNow, WorldPlaceNow, WorldWordsNow } from "@/lib/world/answ
 
 /** Our server asks the sources every three to five minutes. */
 const EVERY_MS = 2 * 60_000;
+/** While a source has no list yet: our server has just started, and has the first ones within a minute. Its answers are good for 30 seconds. */
+const SOON_MS = 31_000;
+export const askAgain = (data: { sources: readonly { tells: { is: string } }[] } | undefined) => (data?.sources.some((s) => s.tells.is === "silent") ? SOON_MS : EVERY_MS);
 /** From when on an answer of ours counts as too old to go by, when our server no longer answers. */
 export const TOO_OLD_MS = 15 * 60_000;
 /**
@@ -29,13 +32,13 @@ export function useWorldPlace({ lat, lon }: LatLon, enabled = true) {
     queryKey: ["world", "place", lat.toFixed(3), lon.toFixed(3)],
     queryFn: ({ signal }) => ask<WorldPlaceNow>(`?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`, signal),
     enabled,
-    refetchInterval: EVERY_MS,
+    refetchInterval: (q) => askAgain(q.state.data),
     staleTime: 60_000,
   });
 }
 
 export function useWorldMap(enabled: boolean) {
-  return useQuery({ queryKey: ["world", "map"], queryFn: ({ signal }) => ask<WorldMapNow>("", signal), enabled, refetchInterval: EVERY_MS, staleTime: 60_000 });
+  return useQuery({ queryKey: ["world", "map"], queryFn: ({ signal }) => ask<WorldMapNow>("", signal), enabled, refetchInterval: (q) => askAgain(q.state.data), staleTime: 60_000 });
 }
 
 /** A pack never changes: each is loaded once. */
