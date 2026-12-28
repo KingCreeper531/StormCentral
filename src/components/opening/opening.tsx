@@ -4,6 +4,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePart } from "@/hooks/use-part";
 import { useQuiet } from "@/hooks/use-soon";
+import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { AlertRow, ApproachingRow, OtherAlerts } from "./alert-rows";
@@ -38,6 +39,7 @@ export function OpeningLead({
   pressLabel,
   more,
   others,
+  there,
 }: {
   model: OpeningModel;
   /** `auto`: the bar on a phone on its side, else full. */
@@ -50,6 +52,8 @@ export function OpeningLead({
   /** Radar on a low screen: a button in the slab for the other alerts, and what it opens in the place of their rows. */
   more?: React.ReactNode;
   others?: React.ReactNode;
+  /** The alert whose snow or ice is there now (OtherAlerts). */
+  there?: WeatherAlert | null;
 }) {
   const short = useShortScreen();
   const bar = size === "bar" || (size === "auto" && short);
@@ -67,7 +71,7 @@ export function OpeningLead({
       ) : o.kind === "storm" ? (
         <StormLead model={m} size={as} mapped={mapped} {...press} />
       ) : null}
-      {others ?? <OtherAlerts opening={o} say={m.say} show={bar ? 1 : 2} inline={bar} {...(!o.warning && o.kind !== "storm" && press)} />}
+      {others ?? <OtherAlerts opening={o} say={m.say} show={bar ? 1 : 2} inline={bar} there={there} {...(!o.warning && o.kind !== "storm" && press)} />}
       {o.storm && o.kind !== "storm" && <ApproachingRow storm={o.storm} />}
       {!bar && Near && <Near model={m} Row={AlertRow} />}
     </>
@@ -87,6 +91,7 @@ export function Opening({
   size = "auto",
   mapped = true,
   forecastBelow = false,
+  there,
   className,
   children,
 }: {
@@ -95,6 +100,7 @@ export function Opening({
   mapped?: Mapped;
   /** The forecast is on this page too: say it's still up to date when warnings can't be checked and it is. */
   forecastBelow?: boolean;
+  there?: WeatherAlert | null;
   className?: string;
   children?: React.ReactNode;
 }) {
@@ -103,7 +109,7 @@ export function Opening({
   const leads = o.warning || o.kind === "unknown" || o.kind === "storm";
   return (
     <div className={cn("flex min-h-0 min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame", className)}>
-      <OpeningLead model={m} size={size} mapped={mapped} />
+      <OpeningLead model={m} size={size} mapped={mapped} there={there} />
       {!leads && children}
       <StormTracking model={m} mapped={mapped} className={cn("grow", (o.kind === "storm" || o.kind === "unknown") && "border-t border-line")} />
       <div className={cn("mt-auto", PAD)}>

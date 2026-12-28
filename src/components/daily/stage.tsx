@@ -29,6 +29,7 @@ import { PanelBoundary } from "../ui/panel-boundary";
 import { PartFailed } from "../ui/part-failed";
 import { SECTION_TITLE } from "../ui/section-title";
 import { Doubt, LATER, UNANSWERED } from "./doubt";
+import { iceThere } from "./ice-there";
 import { ForecastSource } from "./source-part";
 import { NowBlock, NowLine, QuietHero, QuietWords, RainLine, useSay } from "./now";
 import { rainAhead, RainSection } from "./rain-section";
@@ -232,21 +233,22 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
     <HeroLoading />
   ) : null;
 
+  const there = iceThere(m.opening, f, now);
   const lead = phone ? (
     storm ? (
       <div className="on-frame">
-        <OpeningLead model={m} mapped={map} />
+        <OpeningLead model={m} mapped={map} there={there} />
         {failed && quiet}
       </div>
     ) : (
-      <Opening model={m} mapped={map}>
+      <Opening model={m} mapped={map} there={there}>
         {quiet}
       </Opening>
     )
   ) : (
     <div className={cn("flex h-full min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame border-b border-line")}>
       <PlaceHeader tone={m.tone} className="bg-transparent!" />
-      <Opening model={m} mapped={map} forecastBelow className="grow bg-transparent!">
+      <Opening model={m} mapped={map} there={there} forecastBelow className="grow bg-transparent!">
         {quiet}
       </Opening>
       {storm && failed && quiet}
