@@ -152,26 +152,22 @@ describe("the next three hours under a warning the forecast missed", () => {
     expect(show(report, until)).toMatch(/<h2[^>]*>Heavy rain<\/h2>/);
     expect(show(report, until)).not.toMatch(/Starts about|Dry|Over by/);
     // What the section hands to the line with the amount.
-    const line = (missed: boolean, warned: boolean) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(RainTotalLine, { f: report, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW }, end: NOW + 8 * 3_600_000, warned, missed })));
-    // 4.7 in by the forecast, and never told as less than it has.
-    expect(line(true, false)).toMatch(/Heavy at times\..*About 5\sin more by/s);
-    expect(line(true, false)).not.toMatch(/usually no more/);
-    expect(line(false, true)).not.toMatch(/About/);
+    const line = (doubt: number | null, warned = false) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: doubt }, createElement(RainTotalLine, { f: report, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW }, end: NOW + 8 * 3_600_000, warned })))).replace(/\s/g, " ");
+    expect(line(until)).toMatch(/Heavy at times\. About 5 in more by 10 PM CST\./);
+    // Another doubt, or an alert about rain or a storm: the amount stays unsaid.
+    for (const other of [line(until, true), line(until + 1), line(0)]) expect(other).toMatch(/Heavy at times\.<\/p>/);
   });
 
   it("names no amount beside an airport's thunderstorm or freezing rain: of that the forecast missed more", async () => {
-    vi.resetModules();
-    const given: { missed?: boolean; warned: boolean }[] = [];
-    vi.doMock("./outside-when-needed", async (real) => ({ ...(await real<object>()), RainTotalLine: ({ missed, warned }: { missed?: boolean; warned: boolean }) => (given.push({ missed, warned }), null) }));
-    const [{ RainSection: Section }, { Doubt: Unsure }] = [await import("./rain-section"), await import("./doubt")];
+    const { RainTotalLine } = await import("./rain-total-line");
     const until = NOW + 35 * 60_000;
-    for (const grave of [undefined, true]) {
-      const f = forecast([0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]);
-      const beside = { ...f, current: { ...f.current, reported: { until, near: true, grave } } } as unknown as Forecast;
-      renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Unsure, { value: until }, createElement(Section, { f: beside, now: NOW, warned: false }))));
-    }
-    vi.doUnmock("./outside-when-needed");
-    expect(given).toEqual([{ missed: true, warned: false }, { missed: false, warned: true }]);
+    const f = forecast([0, 0, 0, 0, 6, 6, 6, 6, 6, 6, 6, 6]);
+    const line = (grave: boolean | undefined) => {
+      const beside = { ...f, hourly: { ...f.hourly, precip: f.hourly.time.map((x) => (x > T + 3600 && x <= T + 6 * 3600 ? 24 : 0)) }, current: { ...f.current, reported: { until, near: true, grave } } } as unknown as Forecast;
+      return renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: until }, createElement(RainTotalLine, { f: beside, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW }, end: NOW + 8 * 3_600_000 }))));
+    };
+    expect(line(undefined)).toMatch(/Heavy at times\..*About/);
+    expect(line(true)).toMatch(/Heavy at times\.<\/p>/);
   });
 
   it("keeps the forecast's word in the lines under a warning, where nothing says why an airport nearby has none of it", () => {
