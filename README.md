@@ -14,6 +14,7 @@ An experiment, not a warning, and never for the app's alerts. Made by `tools/tor
 - `open-days/places-<year>.parquet`: 322 days to learn from and to choose with.
 - `compare-days/places-<year>.parquet`: 116 of the shared compare days. Please don't open them: only the joining path (`tornado-together`) counts on them (`GAIN.md`, `LEDGER.md` in `tools/tornado-proof` on `tornado-look-test`).
 - `open-days/kept-rows.parquet`: the kept version's surest rows on the 322 open days as the common judge reads them (day, t, lat, lon, east, north, score, id), enough for 25 marks a day and more. Only rows between 12 and 12 UTC of their day.
+- `version-2-days/`: chances alone, without truth, on 188 days for one later count of the join. Its README has the rules.
 - `days.txt` in both: every day scored. A day in it without rows had no place at all.
 - No closed days, and none of the days this path has set aside for itself (`closed-days.txt` on `tornado-early`: please leave those alone too).
 
