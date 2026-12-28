@@ -22,10 +22,11 @@ export function OwnRadarNote({ data: d }: { data: RadarData }) {
   const states = useAbroad((s) => s.states);
   if (!bbox) return null;
   return intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north])
-    .map((r) => (r.times === "own" || states[r.id] === "failed") && <When key={r.id} data={d} r={r} state={states[r.id]} />);
+    .map((r, i, all) => (r.times === "own" || states[r.id] === "failed") && <When key={r.id} data={d} r={r} state={states[r.id]} said={all.slice(0, i).some((o) => states[o.id] === "loading")} />);
 }
 
-function When({ data: d, r, state }: { data: RadarData; r: (typeof INTL_RADARS)[MapRadarId]; state: PictureState | undefined }) {
+/** `said`: one before it is loading already, and says so (Italy and the rest of Europe are two pictures side by side). */
+function When({ data: d, r, state, said }: { data: RadarData; r: (typeof INTL_RADARS)[MapRadarId]; state: PictureState | undefined; said: boolean }) {
   const t = useT();
   const { loop } = useLoop();
   const [list] = useIntlTimes([r.id], intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
@@ -41,7 +42,7 @@ function When({ data: d, r, state }: { data: RadarData; r: (typeof INTL_RADARS)[
   const at = m ? m.frames[m.index[0]!]?.time : Date.parse(times.at(-1)!);
   // Measured against the moment the loop shows: an earlier frame isn't old for being earlier.
   const old = at !== undefined && (shown && loop.index < loop.liveCount - 1 ? shown.time : d.now) - at > OLD_MS;
-  if (at !== undefined && state === "loading") return <p className={NOTE}>{t("Loading radar")}</p>;
+  if (at !== undefined && state === "loading") return said ? null : <p className={NOTE}>{t("Loading radar")}</p>;
   const place = t(r.country);
   const when = at !== undefined && { place, time: untilIn(d.timeZone, at, d.now, t), ago: agoInText(at, d.now, t) };
   return (

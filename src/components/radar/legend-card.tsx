@@ -1,7 +1,6 @@
 "use client";
 
 import type { PlaceZone } from "@/lib/clock";
-import { INTL_RADARS } from "@/lib/radar/intl";
 import { Info } from "lucide-react";
 import { memo } from "react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
@@ -155,7 +154,7 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
 /** The radar a frame came from, by its real name. */
 export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop, "sourceLabel" | "usingFallback" | "foreign" | "canada" | "own">, t: Translator): string {
   if (product.site) return `${product.site.icao}, ${product.site.place}`;
-  if (loop.own) return t("Radar from {agency}", { agency: INTL_RADARS[loop.own].agency });
+  if (loop.own) return t("Radar from {agency}", { agency: loop.own });
   if (loop.foreign) return t("Other countries' radar");
   if (loop.sourceLabel && loop.canada) return t("NOAA {source} mosaic, with Environment and Climate Change Canada's radars", { source: loop.sourceLabel });
   if (loop.sourceLabel) return t("NOAA {source} mosaic", { source: loop.sourceLabel });

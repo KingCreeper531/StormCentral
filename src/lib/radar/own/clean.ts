@@ -24,15 +24,15 @@ export const FAR_KM = 200;
 
 const ROWS = 160;
 
-/** Cleans `px` (levels, `w` wide) in place. `radars`: where those stand that it was made from, in its own columns and rows. */
-export function* cleaning(px: Uint8Array, w: number, radars: readonly (readonly [x: number, y: number])[]): Generator<void, void> {
+/** Cleans `px` (levels, `w` wide) in place. `radars`: where those stand that it was made from, in its own columns and rows; null where nobody says. */
+export function* cleaning(px: Uint8Array, w: number, radars: readonly (readonly [x: number, y: number])[] | null): Generator<void, void> {
   const h = px.length / w;
   const faint = levelOf(FAINT_DBZ);
   // A bit for each pixel: a byte would be 17 MB.
   const seen = new Uint8Array((px.length >> 3) + 1);
   const isSeen = (i: number) => (seen[i >> 3]! >> (i & 7)) & 1;
   const see = (i: number) => void (seen[i >> 3]! |= 1 << (i & 7));
-  const far = farFrom(radars, w, h);
+  const far = radars ? farFrom(radars, w, h) : () => false;
   yield;
   const todo: number[] = [];
   let work = 0;
@@ -69,7 +69,7 @@ export function* cleaning(px: Uint8Array, w: number, radars: readonly (readonly 
     if (core && todo.length >= MIN_KM2 && !isRay(todo, w)) continue;
     for (const j of todo) px[j] = far(j) ? UNSEEN : CLEAR;
   }
-  for (let r = 0; r * BLOCK < h; r++) {
+  for (let r = 0; radars && r * BLOCK < h; r++) {
     if (r % 16 === 0) yield;
     for (let c = 0; c * BLOCK < w; c++) {
       if (!far(r * BLOCK * w + c * BLOCK)) continue;

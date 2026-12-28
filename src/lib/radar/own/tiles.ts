@@ -5,10 +5,12 @@
  * have a file each beside this one (europe.ts, brazil.ts).
  */
 
+import { IT_BOX } from "./italy";
+
 /** The pages inside the Android and desktop apps ask the website, as for the living map (living/now.ts). */
 const FROM = process.env.NEXT_PUBLIC_LIVING_FROM ?? "";
 
-export const OWN_SOURCES = ["opera", "brazil"] as const;
+export const OWN_SOURCES = ["opera", "brazil", "italy"] as const;
 export type OwnSourceId = (typeof OWN_SOURCES)[number];
 export const isOwnSource = (v: unknown): v is OwnSourceId => (OWN_SOURCES as readonly unknown[]).includes(v);
 
@@ -16,7 +18,10 @@ export const isOwnSource = (v: unknown): v is OwnSourceId => (OWN_SOURCES as rea
  * The box a source's tiles cover, [w, s, e, n]: wider than its picture, for the land around that no radar of it sees. Without
  * stripes it would look dry beside striped neighbors (Russia, Egypt, Argentina). No other radar of ours is in it.
  */
-export const OWN_BOXES: Record<OwnSourceId, [number, number, number, number]> = { opera: [-35, 25, 62, 76], brazil: [-83, -56, -30, 13] };
+export const OWN_BOXES: Record<OwnSourceId, [number, number, number, number]> = { opera: [-35, 25, 62, 76], brazil: [-83, -56, -30, 13], italy: IT_BOX };
+
+/** Europe's picture without Italy (italy.ts), in addresses. */
+export const CUT = "opera.it";
 
 export const OWN_TILE = 512;
 /** From here on a kilometer is more than two pixels: nearer, the map enlarges these. */
@@ -37,7 +42,7 @@ export function readStamp(stamp: string): number | null {
   return time % STEP_MS === 0 && stampOf(time) === stamp ? time : null;
 }
 
-export const ownTileUrl = (src: OwnSourceId) => (iso: string) => `${FROM}/api/radar/own/${src}/${stampOf(Date.parse(iso))}/{z}/{x}/{y}.png`;
+export const ownTileUrl = (src: OwnSourceId | typeof CUT) => (iso: string) => `${FROM}/api/radar/own/${src}/${stampOf(Date.parse(iso))}/{z}/{x}/{y}.png`;
 /** Where the pages inside the apps get the list of times; null on the website, whose server makes it. */
 export const ownTimesUrl = (src: string, minutes: number) => (FROM ? `${FROM}/api/radar/intl?src=${src}&minutes=${minutes}` : null);
 
@@ -47,3 +52,5 @@ export const isOwnPicture = (url: string) => url.includes("/api/radar/own/");
 export const SOLID = 200;
 /** So see-through is what's dry, but seen from far away only. */
 export const FAR = 1;
+/** And this, just as invisible, what another source draws: whoever reads the picture mustn't take it for dry. */
+export const ELSEWHERE = 2;

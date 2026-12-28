@@ -2,7 +2,10 @@
 import "./intl-far";
 import { INTL_RADARS, type IntlRadar, type IntlRadarId, wms } from "./intl";
 
-export const PRO_RADARS: Record<IntlRadarId, IntlRadar> = {
+/** Italy's is on the map only, where its credit and license stand beside it. */
+export type ProRadarId = Exclude<IntlRadarId, "italy">;
+
+export const PRO_RADARS: Record<ProRadarId, IntlRadar> = {
   ...INTL_RADARS,
   dwd: {
     id: "dwd",
@@ -22,4 +25,4 @@ export const PRO_RADARS: Record<IntlRadarId, IntlRadar> = {
   },
 };
 
-export const isProRadarId = (v: unknown): v is IntlRadarId => typeof v === "string" && Object.hasOwn(PRO_RADARS, v);
+export const isProRadarId = (v: unknown): v is ProRadarId => typeof v === "string" && Object.hasOwn(PRO_RADARS, v);

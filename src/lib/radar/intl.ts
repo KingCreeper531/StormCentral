@@ -19,7 +19,7 @@ import { MOSAIC_AREAS, NOAA_BLIND } from "./areas";
 import type { RadarFrame } from "./frames";
 
 /** The ones on the radar map. */
-export const INTL_RADAR_IDS = ["eccc", "opera", "brazil", "jma"] as const;
+export const INTL_RADAR_IDS = ["eccc", "opera", "italy", "brazil", "jma"] as const;
 export type MapRadarId = (typeof INTL_RADAR_IDS)[number];
 /** With those only the Pro page has (intl-pro.ts). */
 export type IntlRadarId = MapRadarId | "dwd";
@@ -38,6 +38,8 @@ export interface IntlRadar {
   beyondNoaa?: { radars: readonly LatLon[]; reachKm: number };
   /** What it sees, where its box takes in a lot that no radar does. */
   sees?: (view: readonly number[]) => boolean;
+  /** Another source draws a part of its area. */
+  cut?: true;
   /** How many minutes older than a loop's picture its own may be and still go with it. By default two steps and a little; the map has to say how old it is where it's more. */
   mayLag?: number;
   /** Minutes between frames. */
@@ -80,7 +82,7 @@ export function wms(base: string, layer: string, style: string, iso: string, siz
 }
 
 /**
- * Canada's is always here: maps of the northern states show it. The others come with intl-far.ts, asked for by the first map
+ * Canada's is always here: maps of the northern states show it. The others come with intl-load.ts, asked for by the first map
  * outside (`wantFar`): until then `intlRadarsInView` has none of them, and whoever asks has to look at `farState` before
  * saying that there's no radar.
  */
@@ -174,7 +176,7 @@ export function intlFrame(r: IntlRadar, time: string): RadarFrame {
   // The services know their times to the second only: "…:00.000Z" gets an error in place of a picture.
   const iso = new Date(time).toISOString().replace(".000Z", "Z");
   return {
-    id: `intl-${r.id}-${iso}`,
+    id: `intl-${r.id}${r.cut ? "-cut" : ""}-${iso}`,
     time: Date.parse(iso),
     tileUrl: r.tileUrl(iso),
     maxzoom: r.maxzoom,
@@ -224,7 +226,7 @@ export function matchTimes(times: readonly string[], loop: readonly number[], to
 export const matchFrames = (r: IntlRadar, times: readonly string[], loop: readonly number[], toleranceMin = 12) =>
   matchTimes(times, loop, toleranceMin, (iso) => intlFrame(r, iso));
 
-/** Whether a view [w, s, e, n] reaches where only intl-far.ts knows the radars: Europe and all that's east of it as far as Japan, or south of the equator. */
+/** Whether a view [w, s, e, n] reaches where only intl-table.ts knows the radars: Europe and all that's east of it as far as Japan, or south of the equator. */
 export const isOutside = ([w, s, e, n]: readonly number[]) => (e! > -35 && n! > 25 && w! < 152) || s! < -2;
 
 /** "no": nobody has asked for the others yet. "failed": they're asked for again by themselves. */
@@ -237,7 +239,7 @@ function become(state: FarState) {
   far = state;
   for (const tell of listeners) tell();
 }
-/** For intl-far.ts. */
+/** For intl-load.ts and intl-far.ts. */
 export function addRadars(more: Partial<typeof INTL_RADARS>) {
   Object.assign(INTL_RADARS, more);
   become("here");
@@ -249,7 +251,7 @@ export function wantFar() {
   if (asking || far === "here") return;
   asking = true;
   if (far === "no") become("loading");
-  import("./intl-far").catch(() => {
+  import("./intl-load").then((m) => m.arrive()).catch(() => {
     become("failed");
     setTimeout(() => {
       asking = false;

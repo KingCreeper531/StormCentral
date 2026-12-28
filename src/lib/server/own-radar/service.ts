@@ -6,8 +6,9 @@ import { UNSEEN } from "@/lib/radar/own/levels";
 import { BACK_MS, isOwnSource, OWN_SOURCES, STEP_MS, type OwnSourceId } from "@/lib/radar/own/tiles";
 import { BRAZIL } from "./brazil";
 import { EUROPE } from "./europe";
+import { ITALY } from "./italy";
 import { pictureOf, tileOf, type Picture } from "./picture";
-import type { Get, OwnSource } from "./source";
+import type { Get, OwnSource, Side } from "./source";
 
 /**
  * Radar pictures of other countries that our own server makes from their data, for everybody who looks there at once:
@@ -18,7 +19,7 @@ import type { Get, OwnSource } from "./source";
  * turns of at most some 35 ms, and 1.4 MB kept.
  */
 
-const SOURCES: Record<OwnSourceId, OwnSource> = { opera: EUROPE, brazil: BRAZIL };
+const SOURCES: Record<OwnSourceId, OwnSource> = { opera: EUROPE, brazil: BRAZIL, italy: ITALY };
 
 const HEADERS = { "User-Agent": "StormCentral radar" };
 
@@ -269,12 +270,12 @@ export const canHave = (src: OwnSourceId, time: number, now = trueNow()) =>
   time % STEP_MS === 0 && time <= now && time >= now - BACK_MS - LATE_MS && (time % SOURCES[src].loopMs === 0 || time >= now - LATE_MS);
 
 /** A tile as a PNG; null where it has nothing to show. Rejects when its picture can't be had, or not in time. */
-export async function ownTile(src: OwnSourceId, time: number, z: number, x: number, y: number): Promise<Buffer | null> {
+export async function ownTile(src: OwnSourceId, time: number, z: number, x: number, y: number, side: Side | undefined = SOURCES[src].side): Promise<Buffer | null> {
   looked(src);
   let late: ReturnType<typeof setTimeout> | undefined;
   const wait = new Promise<never>((_, no) => (late = setTimeout(() => no(fail("not ready yet")), TILE_WAIT_MS)));
   const picture = await Promise.race([ownPicture(src, time), wait]).finally(() => clearTimeout(late));
-  const drawn = s.line.then(() => new Promise<void>((next) => setImmediate(next))).then(() => tileOf(picture, z, x, y));
+  const drawn = s.line.then(() => new Promise<void>((next) => setImmediate(next))).then(() => tileOf(picture, z, x, y, side));
   s.line = drawn.catch(() => {});
   return drawn;
 }

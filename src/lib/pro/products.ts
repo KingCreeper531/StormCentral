@@ -17,8 +17,7 @@
  */
 import { FAMILIES, type ProductFamily } from "../radar/products";
 import type { NoaaLayer } from "../radar/noaa";
-import type { IntlRadarId } from "../radar/intl";
-import { PRO_RADARS } from "../radar/intl-pro";
+import { PRO_RADARS, type ProRadarId } from "../radar/intl-pro";
 import { DEFAULT_LATENCY_MIN, GIBS_WMS, gibsTime, SATELLITE_ATTRIBUTION, SLOT_MS, satelliteSlot, type GoesSat } from "../radar/satellite";
 import type { RadarFrame } from "../radar/frames";
 import { PRO_SERVER } from "./server";
@@ -93,7 +92,7 @@ export type ProProduct =
   /** Rendered by the Pro data server (pro-server/), once one is set in Settings. */
   | (Base & { kind: "server"; serverId: string })
   /** Another country's national radar composite (lib/radar/intl). */
-  | (Base & { kind: "intl"; source: IntlRadarId })
+  | (Base & { kind: "intl"; source: ProRadarId })
   | (Base & { kind: "gibs"; layer: string; maxzoom: number })
   | (Base & { kind: "nowcoast"; layer: string });
 
@@ -119,7 +118,7 @@ const vol = (id: ProProductId, label: string, short: string, moment: Moment, sca
   ...derive,
 });
 
-const intl = (id: ProProductId, source: IntlRadarId, short: string): ProProduct => ({
+const intl = (id: ProProductId, source: ProRadarId, short: string): ProProduct => ({
   id,
   kind: "intl",
   source,

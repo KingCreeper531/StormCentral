@@ -3,10 +3,11 @@ import { promisify } from "node:util";
 import { deflate, deflateRawSync, inflateRawSync } from "node:zlib";
 import { cleaning } from "@/lib/radar/own/clean";
 import { CLEAR, dbzOfLevel, FAR_CLEAR, UNSEEN } from "@/lib/radar/own/levels";
-import { FAR as FAR_ALPHA, OWN_TILE } from "@/lib/radar/own/tiles";
+import { ELSEWHERE, FAR as FAR_ALPHA, OWN_TILE } from "@/lib/radar/own/tiles";
+import { IT_BOX, inItaly } from "@/lib/radar/own/italy";
 import { NOAA_DBZ } from "@/lib/radar/noaa-dbz";
 import { turn } from "./hdf5";
-import type { OwnSource } from "./source";
+import type { OwnSource, Side } from "./source";
 
 /**
  * A picture of radar levels (radar/own/levels.ts), cleaned and packed, and the map's tiles from it. The server has two
@@ -80,7 +81,7 @@ async function sheetOf(px: Uint8Array, width: number, height: number): Promise<S
 }
 
 /** Cleans a picture's levels and packs them for the map. `radars`: where those stand that it's made from. What's in `px` afterwards is of no use. */
-export async function pictureOf(of: Shape, px: Uint8Array, radars: readonly (readonly [number, number])[]): Promise<Picture> {
+export async function pictureOf(of: Shape, px: Uint8Array, radars: readonly (readonly [number, number])[] | null): Promise<Picture> {
   const clean = cleaning(px, of.width, radars);
   while (!clean.next().done) await turn();
   let [w, h] = [of.width, of.height];
@@ -100,7 +101,7 @@ export async function pictureOf(of: Shape, px: Uint8Array, radars: readonly (rea
 const MESH = 16;
 
 /** Gray stripes, the next hour's estimate has the same for what nobody knows (`hatch` in nowcast.ts). How see-through they are tells them from echoes (EU_SOLID). */
-const [NONE, STRIPE, BETWEEN, FAR] = [0, 1, 2, 3];
+const [NONE, STRIPE, BETWEEN, FAR, OTHER] = [0, 1, 2, 3, 4];
 const GRAY = 0x88929c;
 
 /** A byte of the picture is the number of its color: NOAA's, for the same dBZ. */
@@ -112,10 +113,11 @@ const COLORS = (() => {
   alpha[BETWEEN] = 0x28;
   // Nobody can see it; the words read it (stripes.ts).
   alpha[FAR] = FAR_ALPHA;
+  alpha[OTHER] = ELSEWHERE;
   rgb.writeUIntBE(GRAY, STRIPE * 3, 3);
   rgb.writeUIntBE(GRAY, BETWEEN * 3, 3);
   // The cleaning leaves nothing as faint as these would be.
-  for (let level = 4; level < 256; level++) {
+  for (let level = 5; level < 256; level++) {
     const stop = NOAA_DBZ[Math.max(0, Math.min(NOAA_DBZ.length - 1, Math.round(dbzOfLevel(level) - NOAA_DBZ[0]!.value)))]!;
     rgb.writeUIntBE(parseInt(stop.color.slice(1), 16), level * 3, 3);
   }
@@ -146,8 +148,21 @@ const HEAD = (() => {
 })();
 const END = part("IEND", Buffer.alloc(0));
 
+/** Italy's side of the line in squares of a fiftieth of a degree, worked out once: asking for each pixel of a tile would take longer than drawing it. */
+const italian = (() => {
+  const STEP = 50;
+  const [w, s, e, n] = IT_BOX;
+  const [cols, rows] = [Math.ceil((e - w) * STEP), Math.ceil((n - s) * STEP)];
+  let grid: Uint8Array | null = null;
+  return (lat: number, lon: number): boolean => {
+    grid ??= Uint8Array.from({ length: cols * rows }, (_, i) => +inItaly(s + (Math.floor(i / cols) + 0.5) / STEP, w + ((i % cols) + 0.5) / STEP));
+    const [r, c] = [Math.floor((lat - s) * STEP), Math.floor((lon - w) * STEP)];
+    return r >= 0 && c >= 0 && r < rows && c < cols && grid[r * cols + c] === 1;
+  };
+})();
+
 /** A tile of the map (Web Mercator, OWN_TILE pixels) as a PNG, or null when nothing of the picture is on it. */
-export async function tileOf(picture: Picture, z: number, x: number, y: number): Promise<Buffer | null> {
+export async function tileOf(picture: Picture, z: number, x: number, y: number, side?: Side): Promise<Buffer | null> {
   const { width, height, toPicture } = picture.of;
   const n = OWN_TILE * 2 ** z;
   const lonAt = (px: number) => (px / n) * 360 - 180;
@@ -221,6 +236,18 @@ export async function tileOf(picture: Picture, z: number, x: number, y: number):
         raw[row + px] = v === UNSEEN ? stripe(px, py) : v === FAR_CLEAR ? FAR : v;
         any = true;
       }
+    }
+  }
+  if (side) {
+    const lons = Array.from({ length: OWN_TILE }, (_, px) => lonAt(x * OWN_TILE + px + 0.5));
+    for (let py = 0; py < OWN_TILE; py++) {
+      const lat = latAt(y * OWN_TILE + py + 0.5);
+      const row = py * (OWN_TILE + 1) + 1;
+      for (let px = 0; px < OWN_TILE; px++)
+        if (italian(lat, lons[px]!) !== (side === "italy")) {
+          raw[row + px] = OTHER;
+          any = true;
+        }
     }
   }
   if (!any) return null;

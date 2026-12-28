@@ -1,7 +1,7 @@
 import { type IntlTimesResponse, intlTimesFeed } from "@/lib/feeds/radar";
-import { isOwnSource } from "@/lib/radar/own/tiles";
+import { isOwnSource, OWN_SOURCES } from "@/lib/radar/own/tiles";
 import { feedRoute } from "@/lib/server/feed-route";
-import { ownTimes } from "@/lib/server/own-radar/service";
+import { isOn, ownTimes } from "@/lib/server/own-radar/service";
 import { errorResponse, jsonResponse } from "@/lib/server/respond";
 
 const others = feedRoute(intlTimesFeed);
@@ -12,6 +12,8 @@ const ANYONE = { "Access-Control-Allow-Origin": "*" };
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const src = params.get("src");
+  // Which of them this server makes at all (lib/radar/intl-load.ts).
+  if (src === "on") return jsonResponse({ on: OWN_SOURCES.filter(isOn) }, 60, { headers: ANYONE });
   if (!isOwnSource(src)) return others(req);
   try {
     const minutes = Math.min(250, Math.max(10, Number(params.get("minutes")) || 120));

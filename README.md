@@ -106,6 +106,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Mesoscale discussions, watch boxes, precipitation discussions | SPC and WPC via the [Iowa Environmental Mesonet API](https://mesonet.agron.iastate.edu/api/1/docs) |
 | Canadian warnings (map, pages and notifications) and radar | [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/) (GeoMet) |
 | Radar in Europe (some 25 countries, cleaned and recolored by us) | [EUMETNET OPERA](https://www.eumetnet.eu/observations/weather-radar-network/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Radar in Italy (cleaned and recolored by us; not switched on yet) | [Radar-DPC, Dipartimento della Protezione Civile](https://radar.protezionecivile.it/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the pictures we make from it are under the same license |
 | German warnings and radar | [Deutscher Wetterdienst](https://www.dwd.de/opendata) (GeoServer) |
 | Radar in Brazil (twelve radars, joined, cleaned and recolored by us) | [INPE](https://data.inpe.br/), DECEA, Cemaden, SDC/SC and INEA/RJ, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Japanese radar | [JMA](https://www.jma.go.jp/bosai/nowc/) |
