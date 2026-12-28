@@ -25,7 +25,8 @@ function takes() {
     try { return Number(/^Pss:\s+(\d+)/m.exec(readFileSync(`/proc/${pid}/smaps_rollup`, "utf8"))?.[1]) / 1024; } catch { return rss / 1024; }
   };
   const ours = all.filter(([pid]) => mine.has(pid));
-  return `${Math.round(ours.reduce((n, p) => n + mb(p), 0))} MB in ${ours.length} processes`;
+  const kind = (/** @type {number | undefined} */ pid) => (pid === child.pid ? "app" : (/--utility-sub-type=\S*?([A-Za-z]+Service)|--type=([\w-]+)/.exec(spawnSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8" }).stdout)?.slice(1).find(Boolean) ?? "?"));
+  return `${Math.round(ours.reduce((n, p) => n + mb(p), 0))} MB: ${ours.map((p) => `${kind(p[0])} ${Math.round(mb(p))}`).join(", ")}`;
 }
 /** @param {any} page @param {string} expression */
 async function say(page, expression) {
@@ -55,7 +56,10 @@ else if (process.platform === "darwin")
 else spawnSync("wmctrl", ["-c", "Storm"], { stdio: "inherit" });
 check(/page is put away/.test(await until(async () => logged(), (l) => /page is put away/.test(l), 30)) && (await until(pages, (l) => l?.length === 0, 5))?.length === 0, "closed to the tray, the page is put away", await pages());
 check((await until(async () => logged(), (l) => /watch: looked for warnings/.test(l), 60)).includes("watch: looked for warnings"), "the app looks for warnings itself");
-if (process.platform !== "win32") console.log(`## put away: ${takes()}`);
+for (const s of [0, 45]) {
+  await wait(s * 1000);
+  if (process.platform !== "win32") console.log(`## put away, ${s} s later: ${takes()}`);
+}
 /** So long the page stays away, in minutes. */
 const minutes = Number(process.env.MINUTES ?? 0);
 await wait(20_000 + minutes * 60_000);

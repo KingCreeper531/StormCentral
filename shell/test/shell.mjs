@@ -48,7 +48,7 @@ await a.say("(n.close(), 1)");
 check((await until(() => a.say("seen"), (v) => v.includes("close"), 10)).includes("close"), "it goes when the page says so");
 
 console.log("The place");
-const at0 = await a.later("new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude }), (e) => ok({ code: e.code }), { timeout: 8000 }))");
+const at0 = await a.later("new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude }), (e) => ok({ code: e.code, why: e.message }), { timeout: 8000 }))");
 console.log(`  ${JSON.stringify(at0)}`);
 // A test computer mostly doesn't know where it is. Refused (1) would be the shell's doing on Windows; a Mac asks its person.
 check(at0?.v && (process.platform !== "win32" || at0.v.code !== 1), "the page may ask for it", at0);
