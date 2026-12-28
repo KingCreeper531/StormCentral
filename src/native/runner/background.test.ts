@@ -104,7 +104,7 @@ describe("the Android background runner", () => {
     expect(told).toHaveLength(2);
   });
 
-  it("calls nobody out to fly in Canada under a warning of Canada's, nor when nobody can say", async () => {
+  it("calls nobody out to fly in Canada under a warning of Canada's, nor anywhere when nobody can say", async () => {
     const hours = Array.from({ length: 48 }, (_, i) => NOW / 1000 + i * 3600);
     const day = [NOW / 1000 - 16 * 3600, NOW / 1000 + 8 * 3600];
     const calm = Object.fromEntries(["wind_speed_10m", "wind_speed_80m", "wind_speed_120m", "wind_speed_180m", "wind_direction_10m", "wind_direction_80m", "wind_direction_120m", "wind_direction_180m"].map((k) => [k, hours.map(() => 2)]));
@@ -112,12 +112,12 @@ describe("the Android background runner", () => {
     const rule = { id: "calm", placeId: "home", metric: "uavWind", op: "below", value: 6, hours: 6, enabled: true };
     const warning = { id: "c", event: "Tornado Warning", source: "eccc", severity: "Extreme", headline: null, description: "", tags: [], rank: 100, hazards: {}, sent: "2026-05-20T20:50:00Z", expires: "2026-05-20T22:00:00Z", ends: null, geometry: null };
     const asked: string[] = [];
-    const run = async (canada: { status: number; json?: object }, server: string | null = "https://app.example.com/", lat = 50.45) => {
+    const run = async (canada: { status: number; json?: object }, server: string | null = "https://app.example.com/", lat = 50.45, nws?: object[]) => {
       asked.length = 0;
       const told: string[] = [];
       const kv = new Map([["config", JSON.stringify({ ...HOME, server, drone: { altitudeM: 120, profileId: "" }, places: [{ id: "home", name: "Regina", lat, lon: -104.6 }], rules: [rule] })], ["native-last-run", "1"]]);
       await start(kv, () => [], (title) => told.push(title), () => NOW, undefined, forecast, (url) => {
-        if (url.includes("api.weather.gov")) return { status: 400 };
+        if (url.includes("api.weather.gov")) return nws ? { status: 200, json: async () => ({ features: nws }) } : { status: 400 };
         if (!url.includes("/api/canada-alerts")) return undefined;
         asked.push(url);
         return { status: canada.status, json: async () => canada.json };
@@ -135,6 +135,9 @@ describe("the Android background runner", () => {
     // Where neither warns, nobody is asked to wait.
     expect(await run({ status: 400 })).toBe(1);
     expect(await run({ status: 503 }, null, 10)).toBe(1);
+    // The weather service's own list, and one with a message nobody can read.
+    expect(await run({ status: 503 }, null, 40, [])).toBe(1);
+    expect(await run({ status: 503 }, null, 40, [{ geometry: null, properties: { id: "x" } }])).toBe(0);
   });
 
   it("takes an answer without a list as none", async () => {

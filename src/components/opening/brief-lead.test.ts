@@ -80,7 +80,7 @@ describe("a warning over Radar's map, on a phone with very large text", () => {
     const major = { ...alert("Flood Warning", [], 60), description: "Passaic River at Pine Brook affecting Morris County.\n\n* WHAT...Major flooding is occurring and major flooding is forecast.\n\n* WHERE...Passaic River at Pine Brook.\n\n* WHEN...Until further notice." } as WeatherAlert;
     const h = html(major, watch);
     expect(h).toMatch(/<section[^>]*class="[^"]*bg-urgent-2[^"]*"/);
-    expect(words(h)).toMatch(/and 1 more$/);
+    expect(words(h)).toMatch(/ Flood Watch$/);
     expect(html(watch)).toMatch(/<section[^>]*class="[^"]*on-frame/);
   });
   it("keeps every word where the warnings can't be checked", () => {

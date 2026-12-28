@@ -35,8 +35,12 @@ describe("the other warnings in the low bar", () => {
     expect(bar([alert("Tornado Warning", ["OBSERVED"]), emergency, SVR])).toMatchObject({ shown: ["Tornado Warning", "Flash Flood Emergency"], hidden: ["Severe Thunderstorm Warning"], label: "1" });
     expect(bar([SVR, emergency])).toMatchObject({ shown: ["Severe Thunderstorm Warning", "Flash Flood Emergency"], hidden: [], label: undefined });
   });
-  it("leaves the full list on Daily as it was", () => {
-    expect(bar([SVR, FLOOD, WATCH], false)).toMatchObject({ shown: ["Severe Thunderstorm Warning", "Flash Flood Warning"], hidden: ["Tornado Watch"], line: true, label: undefined });
+  it("counts them on a line of their own in the full list on Daily, and names a watch there", () => {
+    const shown = ["Severe Thunderstorm Warning", "Flash Flood Warning"];
+    expect(bar([SVR, FLOOD, alert("Wind Advisory")], false)).toMatchObject({ shown, hidden: ["Wind Advisory"], line: true, label: undefined });
+    expect(bar([SVR, FLOOD, WATCH], false)).toMatchObject({ shown, hidden: ["Tornado Watch"], line: false, label: undefined });
+    const opening = { warning: {}, alerts: [alert("Tornado Warning"), SVR, FLOOD, WATCH] } as unknown as Opening;
+    expect(renderToStaticMarkup(createElement(OtherAlerts, { opening, say, show: 2 }))).toContain("Tornado Watch</button>");
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StormMotion } from "./api/types";
 import { destination, haversineKm } from "./geo";
-import { nearestFirst } from "./path-words";
+import { nearestFirst } from "./path-towns";
 import { BEHIND_KM, coneHalfKm, samePlaces, stormNow, stormPaths, townsInPath, type PathPlace } from "./storm-path";
 import { pathTimed } from "./storm-path-rules";
 

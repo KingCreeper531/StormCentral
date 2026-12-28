@@ -3,7 +3,7 @@ import type { WeatherAlert } from "../api/types";
 import { HttpError, retryOnce } from "../api/http";
 import type { LatLon } from "../geo";
 import { decodePack, PACK_ID_LENGTH, packsUrl, packUrl, touching, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
-import { afterMap } from "../map-first";
+import { afterMap } from "../early";
 import type { HazardsResponse } from "./hazards";
 
 /** The packs of each source that its last list named. Their alerts stay the same objects, so the map sees what's new. */

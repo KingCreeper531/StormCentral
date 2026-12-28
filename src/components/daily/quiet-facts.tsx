@@ -6,7 +6,7 @@ import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { daylight, sunAllDayText } from "@/lib/weather/daylight";
+import { daylight, sunAllDayText } from "@/lib/weather/daylight-panel";
 import { nextSun } from "@/lib/weather/next-sun";
 import { airLine, sunLine, windLine, type FactLine } from "@/lib/weather/facts";
 import { isLittle } from "@/lib/weather/rain-to-come";

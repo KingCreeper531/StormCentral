@@ -2,7 +2,8 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useListOld } from "@/hooks/use-list-old";
-import { NONE_MS, tellsNone } from "@/lib/none";
+import { NONE_MS } from "@/lib/none";
+import { tellsNone } from "@/lib/none-told";
 import { useCallback, useMemo, useState } from "react";
 import { useCanadaWarnings, useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
 import { useChasers, useChaserStreams, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/radar-queries";

@@ -14,7 +14,7 @@ import { tendencyAt } from "../science/pressure";
 import type { Translator } from "../i18n/core";
 import { biteIndex, droneFlyability, type BiteIndex, type DroneProfile, type ScoreResult } from "../science/scores";
 import { windAtHeight, type WindSample } from "../science/wind";
-import { mean } from "../utils";
+import { mean } from "../numbers";
 import { currentHourIndex } from "./view";
 import { hourRange } from "./day-view";
 import { fallsIn } from "./hour-row";
@@ -77,6 +77,7 @@ export function flyabilityAt(f: Forecast, i: number, o: FlyabilityInputs) {
       gustMs: gustAtAlt,
       precipProbPct: f.hourly.precipProb[fallsIn(f, i)] ?? null,
       precipMm: f.hourly.precip[fallsIn(f, i)] ?? 0,
+      weatherCode: f.hourly.code[fallsIn(f, i)] ?? null,
       visibilityM: f.hourly.visibility[i] ?? null,
       ceilingM: ceiling ? ceiling.baseM : "unknown",
       flightAltitudeM: o.altitudeM,

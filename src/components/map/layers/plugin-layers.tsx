@@ -2,7 +2,8 @@
 
 import type { LayerSpecification } from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
-import { expandTileUrl, type PluginLayer } from "@/lib/addons/manifest";
+import type { PluginLayer } from "@/lib/addons/manifest";
+import { expandTileUrl } from "@/lib/addons/tile-url";
 import { useAddonsStore } from "@/store/addons-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 

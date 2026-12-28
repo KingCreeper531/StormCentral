@@ -6,7 +6,7 @@ import { flyabilityAt } from "./hourly-scores";
 /** One early-afternoon hour in Norman, OK, from a model with 10 m wind only. */
 function hour(values: Record<string, number | null>): Forecast {
   const hourly: Record<string, (number | null)[]> = { time: [Date.parse("2026-06-21T18:00:00Z") / 1000] };
-  const all = { wind10: 4, dir10: 180, wind80: null, dir80: null, wind120: null, dir120: null, wind180: null, dir180: null, gust10: 5, precipProb: 0, precip: 0, temp: 22, dewPoint: 8, cloud: 0, cloudLow: 0, cloudMid: 0, cloudHigh: 0, visibility: 20000, ...values };
+  const all = { wind10: 4, dir10: 180, wind80: null, dir80: null, wind120: null, dir120: null, wind180: null, dir180: null, gust10: 5, precipProb: 0, precip: 0, temp: 22, dewPoint: 8, cloud: 0, cloudLow: 0, cloudMid: 0, cloudHigh: 0, visibility: 20000, code: 0, ...values };
   for (const [k, v] of Object.entries(all)) hourly[k] = [v];
   return { hourly } as unknown as Forecast;
 }
@@ -14,6 +14,14 @@ function hour(values: Record<string, number | null>): Forecast {
 const opts = { altitudeM: 120, profile: DRONE_PROFILES[0]!, lat: 35.22, lon: -97.44 };
 
 describe("flyabilityAt", () => {
+  it("is never good to fly in an hour with a thunderstorm, whatever the chance", () => {
+    const wind = { wind80: 5, dir80: 190 };
+    const at = (code: number | null, precipProb: number | null) => flyabilityAt(hour({ ...wind, code, precipProb }), 0, opts).result;
+    expect(at(0, 10).status).toBe("go");
+    expect([at(95, 5), at(96, 29)].map((r) => [r.status, r.factors.find((f) => f.key === "thunder")!.detail])).toEqual([["caution", "Possible this hour"], ["caution", "Possible this hour"]]);
+    expect([at(95, 50), at(95, null)].map((r) => r.factors.find((f) => f.key === "thunder")!.status)).toEqual(["no-go", "no-go"]);
+    expect(at(null, 10).factors.find((f) => f.key === "thunder")).toMatchObject({ status: "caution", unknown: true });
+  });
   it("extrapolates 10 m wind up to flight altitude", () => {
     const r = flyabilityAt(hour({}), 0, opts);
     expect(r.atAlt!.speedMs).toBeCloseTo(4 * 12 ** (1 / 7));
