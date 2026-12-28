@@ -14,27 +14,30 @@ import { HazardSwatch } from "./alert-list";
 
 /** An alert for whole zones by its zones, any other by its outline: a press beside a storm's takes all within a finger's width. */
 function holds(a: WeatherAlert, { lat, lng }: Tapped["at"]): boolean {
-  const at = { lat, lon: lng };
+  // The map counts on past the date line.
+  const at = { lat, lon: ((((lng + 180) % 360) + 360) % 360) - 180 };
   // Null: too near a border to tell.
   return a.area ? thePainter()?.holds(a, at) !== false : !a.geometry || geometryContains(a.geometry, at);
 }
 
-/** What a tapped alert is by now: itself, or what the office has sent in its place. */
-function nowOf(tap: Tapped, id: string): WeatherAlert | undefined {
+/** What a tapped alert is by now: itself, or what the office has sent in its place. `taken`: what stands for another one already. */
+function nowOf(tap: Tapped, id: string, taken: readonly (WeatherAlert | undefined)[]): WeatherAlert | undefined {
   const still = tap.alerts.find((a) => a.id === id);
   const old = tap.was.find((a) => a.id === id);
   if (still || !old) return still;
   return (
     tap.alerts.find((a) => a.references?.includes(id) || sameWarning(a, old)) ??
-    tap.alerts.find((a) => a.event === old.event && a.sender === old.sender && !tap.was.some((b) => b.id === a.id) && holds(a, tap.at))
+    tap.alerts.find((a) => a.event === old.event && a.sender === old.sender && !tap.was.some((b) => b.id === a.id) && !taken.includes(a) && holds(a, tap.at))
   );
 }
 
 /** What else holds where the map was tapped, each in its newest version. Nothing for an alert that wasn't opened there. */
 export function othersHere(tap: Tapped | undefined, alert: WeatherAlert, now: number): WeatherAlert[] {
   if (!tap) return [];
-  const newest = tap.ids.map((id) => nowOf(tap, id));
-  const self = tap.ids.findIndex((id, i) => id === alert.id || newest[i]?.id === alert.id || alert.references?.includes(id));
+  const ids = [...new Set(tap.ids)];
+  const newest: (WeatherAlert | undefined)[] = [];
+  for (const id of ids) newest.push(nowOf(tap, id, newest));
+  const self = ids.findIndex((id, i) => id === alert.id || newest[i]?.id === alert.id || alert.references?.includes(id));
   if (self < 0) return [];
   return [...new Set(newest)].filter((a) => a !== undefined).filter((a) => a.id !== alert.id && a !== newest[self] && !hasEnded(a, now) && holds(a, tap.at));
 }
