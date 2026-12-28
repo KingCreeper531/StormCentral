@@ -6,7 +6,8 @@ import { destination } from "@/lib/geo";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
 import { atStorm } from "@/lib/storm-course";
-import { TVS_MEANING } from "@/lib/tvs-words";
+import { largeInWarning } from "@/lib/tvs-warned";
+import { TVS_KEY_SMALL, TVS_MEANING, TVS_SMALL_MEANING, TVS_WHY_SMALL } from "@/lib/tvs-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { StormCellDetail, StormCellList, StormReportsList } from "./storm-detail";
 
@@ -20,6 +21,38 @@ const words = (html: string) => plain(html).replace(/<[^>]+>/g, " ").replace(/\s
 const common = { now: NOW, timeZone: "America/Chicago", location: CULBERTSON };
 const detail = (cell: StormCell, more: Partial<Parameters<typeof StormCellDetail>[0]> = {}) => words(renderToString(createElement(StormCellDetail, { cell, warned: null, at: "calm", ...common, ...more })));
 const list = (location: typeof CULBERTSON) => plain(renderToString(createElement(StormCellList, { warned: null, cells: [near, far], now: NOW, location, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" })));
+
+describe("a rotation where NOAA's ProbSevere sees nothing", () => {
+  const small = { ...near, small: true as const };
+  const why = "Why it's smaller: NOAA's ProbSevere sees no sign of a tornado at this storm right now. It can be wrong. Warnings come from the National Weather Service.";
+  it("says why its triangle is smaller, and all else as ever", () => {
+    expect(detail(small)).toContain(`${TVS_MEANING.TVS} ${why} If there is a tornado`);
+    expect(detail(near)).not.toContain("ProbSevere");
+    // What calms isn't said twice, and what to do under a warning stays.
+    expect(detail(small).split("Warnings come from the National Weather Service.")).toHaveLength(2);
+    expect(detail(small)).toContain("When a tornado warning covers your place, take cover at once.");
+    // Never an all-clear, a percentage of ours or a proof.
+    for (const lang of ["en", "es"] as const) for (const s of [TVS_WHY_SMALL, TVS_SMALL_MEANING, TVS_KEY_SMALL]) {
+      const text = translator(lang)(s);
+      expect(text).not.toMatch(/\bsafe\b|false alarm|nothing here|%|proven|segur|falsa alarma|comprobado/i);
+      if (lang === "es") expect(text).not.toBe(s);
+    }
+  });
+  it("is in the list of storms as every other", () => {
+    const rows = (c: StormCell) => renderToString(createElement(StormCellList, { warned: null, cells: [c, far], now: NOW, location: CULBERTSON, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" }));
+    expect(rows(small)).toBe(rows(near));
+  });
+  it("is a large one in a Tornado Warning, before our server has said so", () => {
+    const area = { type: "Polygon" as const, coordinates: [[[near.lon - 1, near.lat - 1], [near.lon + 1, near.lat - 1], [near.lon + 1, near.lat + 1], [near.lon - 1, near.lat + 1], [near.lon - 1, near.lat - 1]]] };
+    const under = (event: string, source: "nws" | "spotter" = "nws") => !largeInWarning([small], [{ event, source, geometry: area }])[0]!.small;
+    expect(under("Tornado Warning")).toBe(true);
+    expect(under("Severe Thunderstorm Warning")).toBe(false);
+    expect(under("Tornado Warning", "spotter")).toBe(false);
+    expect(under("Tornado Watch")).toBe(false);
+    const list = [near, far];
+    expect(largeInWarning(list, [])).toBe(list);
+  });
+});
 
 describe("the list of storms", () => {
   // With the time of the scan: storm tracking says where our estimate has the same storm now, which is another distance.

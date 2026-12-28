@@ -9,6 +9,7 @@ import { placeLabel, type StormMark } from "@/lib/map-marks";
 import { calmRotations, type CalmMap } from "@/lib/radar/calm";
 import { FAMILIES } from "@/lib/radar/products";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
+import { largeInWarning } from "@/lib/tvs-warned";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import type { Map as MlMap } from "maplibre-gl";
@@ -37,12 +38,12 @@ export const marksOf = (d: RadarData, opening: OpeningModel | null, broadcasting
 export const arrowsOf = (marks: readonly StormMark[]) => new Set(marks.flatMap((m) => m.cell ?? []));
 
 /** The storms with rotation. On air they're part of the picture's own marks (AirMarks), in the picture's own size. */
-export function useRotations({ layers, cellList }: RadarData, calm: CalmMap | null, arrows: ReadonlySet<string>, broadcasting = false): readonly TvsDetection[] {
+export function useRotations({ layers, cellList, alerts: { all } }: RadarData, calm: CalmMap | null, arrows: ReadonlySet<string>, broadcasting = false): readonly TvsDetection[] {
   return useMemo(() => {
     if (!layers.showTvs || broadcasting) return NO_ROTATIONS;
-    const found = tvsCells(cellList);
+    const found = largeInWarning(tvsCells(cellList), all);
     return calm ? calmRotations(found, calm, arrows) : found;
-  }, [layers.showTvs, broadcasting, cellList, calm, arrows]);
+  }, [layers.showTvs, broadcasting, cellList, all, calm, arrows]);
 }
 
 /**

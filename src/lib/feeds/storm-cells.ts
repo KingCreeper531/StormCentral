@@ -1,3 +1,4 @@
+import { withLook } from "#tvs-look";
 import { HttpError } from "../api/http";
 import { cached } from "./cache";
 import { parseNexradAttr } from "./storm-parse";
@@ -27,6 +28,8 @@ export interface StormCell {
   meso: number | null;
   /** Tornado vortex signature: a tight, fast rotation the radar's own algorithm found. "ETVS" when it's higher up in the storm. */
   tvs: "TVS" | "ETVS" | null;
+  /** Its triangle is drawn smaller and paler (lib/tvs-rule). For the triangle and its words only: nothing else goes by it. */
+  small?: true;
   /** Vertically integrated liquid, kg/m². */
   vil: number | null;
   maxDbz: number | null;
@@ -63,7 +66,7 @@ export const stormCellsFeed: Feed<StormCellsResponse> = {
         if (!(err instanceof HttpError && err.status === 404)) throw err;
         raw = await upstreamJson(`${IEM}/nexrad_attr.py`, REQ);
       }
-      return { cells: parseNexradAttr(raw, { now: trueNow() }), updated: new Date(trueNow()).toISOString() };
+      return { cells: await withLook(parseNexradAttr(raw, { now: trueNow() })), updated: new Date(trueNow()).toISOString() };
     }, { aheadMs: 30_000 });
   },
 };

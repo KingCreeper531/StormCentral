@@ -7,6 +7,7 @@ import { hasTrackedTime } from "@/lib/opening-tracks";
 import { atStorm, warnedAt } from "@/lib/storm-course";
 import { cn } from "@/lib/utils";
 import { cellOnlyRain } from "@/lib/storms-near";
+import { largeInWarning } from "@/lib/tvs-warned";
 import { whereToLook } from "@/lib/where-to-look";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
@@ -79,7 +80,7 @@ export function SelectionBody({
       return (
         <>
           <LoopStands />
-          <StormCellDetail look={look} soft={cellOnlyRain(loc, d.alerts.holding, now, warned)(a.cell)} cell={a.cell} ended={a.ended} cells={d.cellList} warned={warned} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} more={!d.archived && <SeeIn3d cell={a.cell} />} {...common} />
+          <StormCellDetail look={look} soft={cellOnlyRain(loc, d.alerts.holding, now, warned)(a.cell)} cell={largeInWarning([a.cell], d.alerts.all)[0]!} ended={a.ended} cells={largeInWarning(d.cellList, d.alerts.all)} warned={warned} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} more={!d.archived && <SeeIn3d cell={a.cell} />} {...common} />
         </>
       );
     }

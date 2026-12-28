@@ -2,8 +2,10 @@ import type { Map as MlMap } from "maplibre-gl";
 import type { LatLon } from "@/lib/geo";
 import type { Rect } from "@/lib/map-labels";
 import type { StormMark } from "@/lib/map-marks";
+import { groupCount } from "@/lib/map-reports";
 import { tvsSpots, type TvsDetection, type TvsSpot } from "@/lib/tvs-marks";
 import { isSmallMap } from "./mark-dom";
+import type { TvsLook } from "./mark-images";
 
 /** The place marker's disc, its dark edge included. */
 export const placeRadius = (map: MlMap) => (isSmallMap(map) ? 9.25 : 10.25);
@@ -21,6 +23,9 @@ function namesOn(map: MlMap): Rect[] {
   });
 }
 
+/** How the triangle of a spot looks. */
+export const tvsLook = (s: TvsSpot): TvsLook => ({ tvs: s.tvs, count: groupCount(s.ids.length), side: s.badge, small: s.small });
+
 /**
  * Where the rotation triangles stand on the map as it is now. The layer that draws them and the arrows' labels, which
  * keep off them, both ask here, so they always agree.
@@ -34,7 +39,7 @@ export function tvsOnMap(map: MlMap, o: { detections: readonly TvsDetection[]; m
   };
   const debris = (o.debris ?? []).map(project);
   return tvsSpots(
-    o.detections.map((d) => ({ id: d.id, tvs: d.tvs, rangeKm: d.rangeKm, arrow: arrows.has(d.id), at: project(d) })),
+    o.detections.map((d) => ({ ...d, arrow: arrows.has(d.id), at: project(d) })),
     {
       discs: [...(o.place ? [{ at: project(o.place), r: placeRadius(map) }] : []), ...debris.map((at) => ({ at, r: DEBRIS.r }))],
       rects: [...namesOn(map), ...debris.map(({ x, y }) => ({ x: x - DEBRIS.word.w / 2, y: y + DEBRIS.r, ...DEBRIS.word }))],
