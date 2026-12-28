@@ -1,0 +1,19 @@
+{
+ "block": "block 1",
+ "days": 170,
+ "SHA-256 of the list": "025884203f1ba6a093a9d65ddd316dc93c0bc7f3eafe4934245a60a3524c84f6",
+ "versions": [
+  {
+   "version": "version-1",
+   "frozen.json": "8557051497ab7ed2eb243f4b9f3fa6863e551d6444d0614406bf54b72d5fd472",
+   "SHA-256 of its rows": "43bf87781ac945d0397a979fca067a792a92a31e1d0a3a00bd01720728e8ef7e",
+   "written": "2026-12-28 15:21 UTC"
+  },
+  {
+   "version": "version-2",
+   "frozen.json": "ce794689260de01c43a58e500f8b455e61d37de448c0c73b3558dd8c58c18bc1",
+   "SHA-256 of its rows": "dd42fb73e36b1288bc5e1b1ef364b99fe3e93bf788f274c00186ced0263b28dd",
+   "written": "2026-12-28 20:13 UTC"
+  }
+ ]
+}
