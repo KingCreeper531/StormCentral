@@ -86,6 +86,8 @@ export function StandIn({ on, map, dressed, data, marks, rotations, onEnd, onLan
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `painter`: see above
   const warnings = useMemo(() => (!alerts.drawn ? "none" : known ? warningFeatures(alerts.map) : null), [alerts.drawn, alerts.map, known, painter]);
   useEffect(() => picture.current?.setWarnings(warnings), [on, warnings]);
+  // Close up zones have finer borders. Once there's a map it gets them itself.
+  useEffect(() => (map ? undefined : painter?.watch(on as MlMap, alerts.map)), [map, on, painter, alerts.map]);
   const colors = useMarkColors();
   useEffect(() => picture.current?.setRotations({ detections: rotations, marks, place: loc, colors }), [on, rotations, marks, loc, colors]);
   // On the map itself: a phone's sheet covers the time bar, and a gap under a warning would read as dry weather.

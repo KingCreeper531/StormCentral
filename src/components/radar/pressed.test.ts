@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
 import { FlatCamera } from "@/lib/map/flat-camera";
 import type { TvsDetection } from "@/lib/tvs-marks";
+import { outlineOf, type Shapes } from "@/lib/zones/format";
+import { setParts } from "@/lib/zones/parts";
 import { pressedRotation, pressedWarning } from "./pressed";
 
 const el = { clientWidth: 390, clientHeight: 541, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0 }) } as unknown as HTMLElement;
@@ -37,5 +39,19 @@ describe("a press on the picture before the map", () => {
     const o = { detections: [{ id: "K1", tvs: "TVS", lat: 35.6, lon: -97.3, rangeKm: 40 } as unknown as TvsDetection], marks: [], place: { lat: 35.2, lon: -98 } };
     expect(pressedRotation(o, camera, at(-97.3, 35.6, 6))).toBe("K1");
     expect(pressedRotation(o, camera, at(-97.3, 35.6, 40))).toBeNull();
+  });
+
+  it("means the alert itself where its zones are drawn in parts, also on their border", async () => {
+    await import("@/lib/zones/draw");
+    const shapes: Shapes = { scale: 1, lines: [[[-98, 35], [-98, 36], [-97, 36], [-97, 35], [-98, 35]]], cells: [{ ids: [1], edge: [0] }], zones: new Map([[1, [0]]]) };
+    const zoned = (id: string, event: string, rank: number) => {
+      const a = square(id, -97.5, 35.5, 0.5, { event, rank, area: true, geometry: outlineOf(shapes, [0])! });
+      setParts(a, { build: "x", zones: [1], rest: null }, { shapes, files: new Map([[1, "/zones/x/1.bin"]]) });
+      return a;
+    };
+    const both = [zoned("wind", "Wind Advisory", 14), zoned("winter", "Winter Storm Warning", 50)];
+    for (const spot of [at(-97.5, 35.5), at(-97.001, 35.5)]) expect(pressedWarning(both, camera, spot)).toBe("winter");
+    expect(pressedWarning(both, camera, at(-96.9, 35.5))).toBeNull();
+    expect(pressedWarning([...both, storm], camera, at(-97.5, 35.5))).toBe("storm");
   });
 });

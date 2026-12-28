@@ -66,7 +66,7 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
     };
   }, [map]);
 
-  // The first time the country's warnings are on their way (hooks/queries: useHazards), a slow line is theirs.
+  // The first time the country's warnings are on their way (hooks/radar-queries: useHazards), a slow line is theirs.
   const waiting = useFirstAnswerComing(["hazards", "nws"]);
   useEffect(() => mgr.current?.setWaiting(waiting), [waiting, map]);
 

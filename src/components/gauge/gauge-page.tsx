@@ -6,6 +6,7 @@ import { useGaugePost } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { GUESSED_M } from "@/lib/gauge-post/houses";
 import { postAt, type GaugeFacts, type GaugePost } from "@/lib/gauge-post/post";
 import { ago, height, LEVEL_WORDS, say, type How } from "@/lib/gauge-post/say";
 import { useT } from "@/lib/i18n/use-t";
@@ -21,7 +22,7 @@ const SMALL = "max-w-[62ch] text-[0.8125rem] leading-[1.1875rem] text-ink-2";
 const OVER = "rounded-[var(--radius-control)] border border-line bg-surface-1 font-semibold text-ink";
 /** The plates as the picture has them, and how wide: gauge-map's own, which only comes with the map. */
 const MARK = { action: ["#ffe04d", 3.2], minor: ["#ff9900", 4], moderate: ["#e0301e", 4.8], major: ["#c23bd6", 5.6] } as const;
-const GUESSED_FT = 5 / 0.3048;
+const GUESSED_FT = GUESSED_M / 0.3048;
 
 /** One river gauge: its numbers in words, and on a map that tilts the same as a post among the houses. */
 export function GaugePage() {

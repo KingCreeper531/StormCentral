@@ -68,17 +68,21 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     const until = (minutes: number) => page(dry(), [airport("-SN", { minutes })]).current.reported?.until;
     expect([until(18), until(60), until(76)]).toEqual([NOW + 57 * 60_000, NOW + 15 * 60_000, undefined]);
   });
-  it("names rain and snow from under 10 km, thunder from 10 miles, ice from as far as Radar, and says dry beside none", () => {
+  it("names rain and snow from under 10 km, thunder and ice from 10 miles, and says dry beside none", () => {
     const quiet = (temp: number, ...airports: AirportNow[]) => quietHeading(page(dry(temp), airports), { ...say(), noDry: true })?.replace(/\s/g, " ") ?? "";
     expect(quiet(-1, airport("-SN", { miles: 6.1 }))).toMatch(/^Light snow at/);
     expect(quiet(8, airport("TSRA", { miles: 9.9 }))).toMatch(/^Thunderstorm at/);
-    expect(quiet(-1, airport("-FZRA", { miles: 24 }))).toMatch(/^Freezing rain at/);
-    for (const a of [airport("-SN", { miles: 6.3 }), airport("-SN", { miles: 24 }), airport("TS", { miles: 10.1 })]) {
+    for (const ice of ["-FZRA", "-FZDZ"]) expect(quiet(-1, airport(ice, { miles: 9.9, minutes: 74 }))).toMatch(/^Freezing (rain|drizzle) at/);
+    for (const a of [airport("-SN", { miles: 6.3 }), airport("-SN", { miles: 24 }), airport("TS", { miles: 10.1 }), airport("-FZRA", { miles: 10.1 }), airport("-FZDZ", { miles: 24 })]) {
       expect(quiet(-1, a)).not.toMatch(/ at |dry|sunny/i);
       expect(page(dry(-1), [a]).current).toMatchObject({ code: 2, reported: { until: NOW + 63 * 60_000 } });
     }
-    // Ice from the fourth station on isn't in Radar's sentence either.
-    expect(quiet(-1, ...[7, 8, 9].map((miles) => airport("", { miles })), airport("-FZRA", { miles: 15 }))).not.toMatch(/ at /);
+    // Also from behind nearer ones without it, and before a nearer one's snow.
+    expect(quiet(-1, ...[2, 3, 4].map((miles) => airport("", { miles })), airport("-SN", { miles: 5 }), airport("-FZRA", { miles: 9 }))).toMatch(/^Freezing rain at .* 9 mi away/);
+  });
+  it("hears freezing rain 8 miles off under a dry forecast, by any age that counts", () => {
+    // Indianapolis, February 5, 2025, 5 and 5:45 PM: light freezing rain at the airport and at Eagle Creek, 33 °F, none by HRRR.
+    for (const minutes of [6, 22]) expect(heading(dry(0.6, { cloud: 100, code: () => 3 }), [airport("-FZRA", { miles: 8, minutes, town: "Indianapolis" })])).toMatch(new RegExp(`^Freezing rain at Indianapolis airport, 8 mi away, ${minutes} min ago\\.`));
   });
   it("one that is named goes before a nearer one that isn't", () => {
     expect(heading(dry(), [airport("-SN", { miles: 3, minutes: 50, town: "Capital City" }), airport("SN", { miles: 5 })])).toMatch(/^Snow at Harrisburg airport, 5 mi away/);

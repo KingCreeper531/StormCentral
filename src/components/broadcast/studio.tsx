@@ -95,7 +95,10 @@ function LoopSession({ exporting, asleep }: { exporting: boolean; asleep: boolea
 export function AirStudio({ asleep = false, children }: { /** Nobody sees the map: its loop stands still. */ asleep?: boolean; children: React.ReactNode }) {
   const [map, setMap] = useState<MlMap | null>(null);
   const [exporting, setExporting] = useState(false);
-  const data = useRadarData({ map, chasersOpen: false, onAir: true });
+  const signs = useBroadcastStore((s) => s.signs);
+  const setSigns = useBroadcastStore((s) => s.setSigns);
+  const ownSigns = useMemo(() => ({ signs, setSigns }), [signs, setSigns]);
+  const data = useRadarData({ map, chasersOpen: false, onAir: true, signs: ownSigns });
   const overlay = useRef<Overlay | null>(null);
   const out = useRef(0);
   const mirrors = useMirrors();
@@ -152,6 +155,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   const drawing = useDrawStore((s) => s.open);
   const news = usePicture((s) => s.news);
   const tall = useBroadcastStore((s) => s.format === "tall");
+  const drawings = useBroadcastStore((s) => s.parts.drawing);
   const [selection, setSelection] = useState<Selection | null>(null);
 
   // A smaller map shows as much as the picture by being further out.
@@ -213,7 +217,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   }, []);
   return (
     <>
-      <RadarMap data={d} opening={null} selection={selection} onSelect={select} onReady={setMap} padding={NO_PADDING} measuring={false} onStopMeasuring={nothing} broadcasting zoom={zoom} />
+      <RadarMap data={d} opening={null} selection={selection} onSelect={select} onReady={setMap} padding={NO_PADDING} measuring={false} onStopMeasuring={nothing} broadcasting drawings={drawings} zoom={zoom} />
       {drawing && <DrawCanvas map={map} />}
       <AirPicture layout={layout} held={still ? map : null} moved={moved} />
     </>

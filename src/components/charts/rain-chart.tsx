@@ -4,22 +4,13 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { rainSlots } from "@/lib/rain-slots";
 import { snowIn } from "@/lib/snow";
 import { SLOT_MS, WET_MM } from "@/lib/weather/rain-outlook";
 import { fmtIn } from "@/lib/weather/view";
 
-/** Three hours. */
-const SLOTS = 12;
 /** Two: enough when the rain is over within the first, with wider bars and room for the words beside them. */
 const FEWER = 8;
-
-/** The 15-minute figures from now on: when each one starts, and how much falls in it. Each value is for the 15 minutes before its time. */
-export function rainSlots(f: Forecast, now: number): { from: number; mm: number | null }[] {
-  const m = f.minutely15;
-  const start = m ? m.time.findIndex((s) => s * 1000 > now) : -1;
-  if (!m || start < 0) return [];
-  return m.time.slice(start, start + SLOTS).map((s, i) => ({ from: s * 1000 - SLOT_MS, mm: m.precip[start + i] ?? null }));
-}
 
 /** Which bars get their figure: the largest first, and none that would touch one already there. */
 function figures(bars: readonly number[], room: number): Set<number> {

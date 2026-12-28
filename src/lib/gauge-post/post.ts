@@ -2,6 +2,8 @@
  * A river gauge as a post: what NOAA's river service says about one gauge, and nothing about any other place. Picture and words are
  * both made from this. (NOAA's flood outlines around it are not good enough to show: branch flood-water-research, RESULT.md.)
  */
+import { gaugeName } from "../gauge-name";
+
 export const LEVELS = ["action", "minor", "moderate", "major"] as const;
 export type Level = (typeof LEVELS)[number];
 
@@ -119,7 +121,7 @@ export function gaugeFacts(g: RawGauge, flow: RawFlow, today: number): GaugeFact
   const [seenAs, seenAt] = [levelOf(g.status?.observed?.floodCategory), at(g.status?.observed?.validTime)];
   return {
     lid: g.lid,
-    name: g.name?.trim() || g.lid,
+    name: gaugeName(g.name ?? "") || g.lid,
     lat: g.latitude,
     lon: g.longitude,
     timeZone: zoneOf(g.timeZone),

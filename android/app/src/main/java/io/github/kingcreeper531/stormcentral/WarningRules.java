@@ -211,6 +211,16 @@ final class WarningRules {
         return str(props, "event").matches("(?i)(tornado|severe thunderstorm) watch");
     }
 
+    /** WET_WARNING in src/lib/warning-advice.ts. */
+    private static final Pattern WET_WARNING = Pattern.compile("(?i)(winter storm|ice storm|tropical storm|snowstorm|blizzard|squall|snow|snowfall|rain|rainfall) warning$");
+
+    /** Whether the briefing promises no dry weather under it: one that leads the page, a storm watch, or one of rain or snow that begins before the end of the place's day, or within 18 hours (noDry in src/lib/alerting/extras.ts). Asked of those in effect. {@code offsetMs}: how far the place's clocks are ahead of UTC. */
+    static boolean noDry(JSONObject props, long now, long offsetMs) {
+        if (leads(props) || watches(props)) return true;
+        long onset = IsoTime.parse(str(props, "onset"));
+        return WET_WARNING.matcher(str(props, "event")).find() && (onset == IsoTime.NONE || onset <= now + Math.max(18 * 3_600_000L, 86_400_000L - (now + offsetMs) % 86_400_000L));
+    }
+
     /** Called a "particularly dangerous situation". */
     static boolean dangerousSituation(JSONObject props) {
         return is(props, "tornadoDamageThreat", "CONSIDERABLE") || text(props).contains("PARTICULARLY DANGEROUS SITUATION");

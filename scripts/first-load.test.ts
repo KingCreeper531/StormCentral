@@ -22,11 +22,11 @@ const PAGES = {
   // 0.7 KB on every page keep the last warnings of the places somebody opened, for when there's no connection (dead-zone),
   // and ask less while our server is away (lib/until-there). Neither can be loaded when it's needed: then there's no line.
   // 0.1 KB let the live sky's and the bars' files come late without taking the page down (ui/later, lib/until-there).
-  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 88 },
-  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 113.1 },
+  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 77.5 },
+  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 83.2 },
   // 2 KB of it say what is overhead, or was when its radar went silent, and whether a storm's minutes hold (lib/opening, lib/only-rain): the first words, so not later.
   // 0.1 KB says the day of a danger past midnight: "heavy snow from 4 AM" was read as over at 6 AM.
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 162.3 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 158.2 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
@@ -34,9 +34,9 @@ const PAGES = {
   // Whatever a new layer needs, this limit doesn't go up for it: its code comes with its switch, or room is made first. It
   // went up once, by 2.3 KB, for the warnings of a page without a connection and the clock of a place (lib/us-clocks).
   // The page itself, up to its first picture of land, rain and warnings: without the map library.
-  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 253.5 },
+  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 245.6 },
   // The same with its map, which comes right behind it (radar/map-stage). Cut in two it packs some KB worse.
-  radarMap: { files: [...HOME, "src/components/modes/severe-mode.tsx", "src/components/radar/radar-map.tsx"], limit: 511.9 },
+  radarMap: { files: [...HOME, "src/components/modes/severe-mode.tsx", "src/components/radar/radar-map.tsx"], limit: 501.1 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -98,15 +98,23 @@ const NOWHERE_AT_FIRST = [
   /lib\/webcam-sources/,
   /lib\/radar\/(intl|noaa)-times/,
   /record\/record-(line|text)/,
+  /opening\/storm-tracking/,
+  /daily\/(forecast-source|ten-days)\.tsx/,
+  /charts\/(rain-chart|hour-marks)/,
+  /lib\/forecast-(sources|chosen)/,
 ];
 /** Themes and plugins from elsewhere come for who has one (store/late). The settings list them. */
 const ADDONS = [/store\/addons-store/, /addons\/manifest/, /layers\/plugin-layers/, /lib\/sync\/status/];
+/** What gets the forecast (lib/forecast-code). */
+const FORECAST = [/lib\/(forecast-load|own-forecast|nws-point|border-forecast)/, /lib\/api\/(open-meteo|forecast-shape)\.ts/];
 /** And out of these pages'. */
 const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   news: [
     ...NOWHERE_AT_FIRST,
+    ...FORECAST,
     ...ADDONS,
     /hooks\/radar-queries/,
+    /lib\/join-hazards/,
     /lib\/map\/(style|preset)/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map\/switch/,
@@ -117,7 +125,13 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   ],
   settings: [
     ...NOWHERE_AT_FIRST,
+    ...FORECAST,
+    /lib\/(map\/(style|preset)|settings-search|fresh-position)/,
+    /store\/(map-style|broadcast)-store/,
+    /settings\/(general-rest|find-setting)/,
+    /map\/map-style-controls/,
     /hooks\/radar-queries/,
+    /lib\/join-hazards/,
     /account-panel/,
     /addons-panel/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
@@ -132,6 +146,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /lib\/rotation-told/,
     /lib\/take-view/,
     /hooks\/radar-queries/,
+    /lib\/join-hazards/,
     /lib\/fresh-position/,
     /ui\/toggle/,
     /layers\/sign-key/,
@@ -156,6 +171,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
     ...NOWHERE_AT_FIRST,
+    ...FORECAST,
     ...ADDONS,
     /lib\/(daily-page|weather\/day-view)/,
     /lib\/fresh-position/,
@@ -181,7 +197,10 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/(storms|reports)-tab/,
     /radar\/three-d/,
     /lib\/map\/(ground|relief|three-d|frame-budget|buildings-3d)/,
-    /layers\/(terrain|tilt|buildings-3d)/,
+    /layers\/(terrain|tilt|buildings-3d|flood-layer|outlook-layer|snow-layer|waves-layer)/,
+    /draw\/drawing-layer/,
+    /store\/broadcast-store/,
+    /open-meteo-marine/,
     /signs-(layer|style)/,
     /lib\/pro\/scales/,
     /radar\/tropical-list/,

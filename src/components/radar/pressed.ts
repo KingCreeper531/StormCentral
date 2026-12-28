@@ -25,9 +25,11 @@ export function pressedWarning(alerts: WeatherAlert[], on: Seen, at: Spot): stri
   let [inside, order] = [null as string | null, -Infinity];
   let [beside, least] = [null as string | null, reach];
   for (const { geometry, properties } of warningFeatures(alerts).features) {
+    const { id, look, order: rank } = properties as { id: string; look: string; order: number };
+    // An area's other parts, with names of their own (lib/zones/draw): its outline takes the taps, as on the map.
+    if (look === "wash" || look === "edge") continue;
     const g = geometry as PolygonalGeometry;
     if (!mayBeWithin(g, p, reach)) continue;
-    const { id, look, order: rank } = properties as { id: string; look: string; order: number };
     if (geometryContains(g, p)) {
       if (rank >= order) [inside, order] = [id, rank];
     } else if (look === "storm") {

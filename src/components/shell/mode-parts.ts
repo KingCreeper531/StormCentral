@@ -6,6 +6,7 @@ import { isLoaded, preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
 import type { Connection } from "@/lib/connection";
 import { askRest, mapFirst } from "@/lib/early";
+import { awaitForecastCode } from "@/lib/forecast-code";
 import { savedLang } from "@/lib/i18n/lang";
 import { loadWords } from "@/lib/i18n/words";
 import { modesAhead, openingMode } from "@/modes/ahead";
@@ -89,7 +90,9 @@ export function loadOpeningCode() {
     file.catch(() => {}); // the page asks again
     if (performance.now() >= SLOW_START_MS) mapFirst(file);
   }
-  void preloadPart(MODE_CODE[mode]).then(askRest);
+  const code = preloadPart(MODE_CODE[mode]);
+  void code.then(askRest);
+  if (mode === "daily") awaitForecastCode(code);
   if (window.__ownMap) {
     void warningsFirst.then(loadOwnMap).catch(() => {}); // the map asks again
     // Its map comes a moment later on these pages too. The radar has its own time for it (radarMapFile).

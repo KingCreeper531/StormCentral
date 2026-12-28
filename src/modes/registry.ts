@@ -72,6 +72,7 @@ export type Feed =
   | "radar"
   | "kp"
   | "rivers"
+  | "waterAlerts"
   | "gnss"
   | "outlook"
   | "stormReports"
@@ -94,6 +95,8 @@ export const POLLING: Record<Feed, Partial<Record<ModeId, number | false>> & { d
   radar: { default: false, daily: 2 * MIN, severe: MIN, professional: MIN },
   kp: { default: false, drone: 15 * MIN },
   rivers: { default: false, angler: 10 * MIN },
+  /** A gale off the beach is the wind a drone meets there. */
+  waterAlerts: { default: false, angler: 5 * MIN, drone: 5 * MIN },
   gnss: { default: false, drone: 10 * MIN },
   outlook: { default: false, daily: 30 * MIN, severe: 10 * MIN, professional: 10 * MIN },
   stormReports: { default: false, severe: 2 * MIN, professional: 2 * MIN },

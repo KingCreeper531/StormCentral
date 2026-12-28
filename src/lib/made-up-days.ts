@@ -60,7 +60,7 @@ export function madeUpDays(count: number, seed: number, make: { withDayChances: 
         lat, lon, elevation: 80, timezone: "America/New_York", utcOffsetSeconds: -18_000, fetchedAt: now * 1000, us: source !== "world",
         minutely15: source === "mix" ? { time: quarters.map((q) => q.t), precip: quarters.map((q) => q.mm) } : null,
         current: { time: now, temp: 5, feelsLike: 5, rh: 80, code: 3, cloud: 90, isDay: 1, precip: 0, windSpeed: 3, windDir: 180, windGust: 5 },
-        hourly: { time, code: holed(codes), precipProb: chance, precip: mm, snowfall: cm, temp, feelsLike: temp, dewPoint: temp, rh: all(90), cloud: all(90), wind10: all(3), gust10: all(5), wind80: all(5), wind120: all(5), wind180: all(5), dir10: all(180) },
+        hourly: { time, code: holed(codes), precipProb: chance, precip: mm, snowfall: cm, temp, feelsLike: temp, dewPoint: temp, rh: all(90), cloud: codes.map((c) => [5, 30, 50, 95, 75][c] ?? 95), wind10: all(3), gust10: all(5), wind80: all(5), wind120: all(5), wind180: all(5), dir10: all(180) },
         daily: { time: days, code: top(codes), tMax: days.map(() => 12), tMin: days.map(() => -1), precipSum: days.map(() => 5), precipProbMax: days.map((_, d) => Math.max(...chance.slice(d * 24 + 1, d * 24 + 25))), windMax: days.map(() => 5), gustMax: days.map(() => 8), uvMax: days.map(() => 1) },
         ...(source === "nws" && { source: "nws" }),
       }) as unknown as Forecast;
