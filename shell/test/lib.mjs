@@ -1,7 +1,7 @@
 // @ts-check
 /** Starts the shell built with `--features tests` and talks to it (app/src/system/tests.rs). */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -13,6 +13,8 @@ let failed = 0;
 export function check(is, what, seen) {
   if (is) return console.log(`  ok: ${what}`);
   failed++;
+  // The run itself ends green (.github/workflows/off-electron*.yml), so it's said where somebody looks.
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- FAILED: ${what}\n`);
   console.log(`  FAILED: ${what}${seen === undefined ? "" : ` (${JSON.stringify(seen)})`}`);
 }
 export const failures = () => failed;
