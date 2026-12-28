@@ -449,8 +449,8 @@ pub fn uninstall(quiet: bool) {
     let _ = fs::remove_dir_all(local().join("stormcentral-desktop-updater"));
     let _ = fs::remove_dir_all(local().join(r"StormCentral\Update"));
     let _ = fs::remove_dir_all(local().join(r"StormCentral\Outside"));
-    // The program itself, once it has ended.
-    let _ = Command::new("cmd.exe").raw_arg(format!(r#"/d /c ping -n 3 127.0.0.1 > nul & rmdir /s /q "{}""#, f.dir.display())).current_dir(std::env::temp_dir()).creation_flags(NO_WINDOW).spawn();
+    // The program itself, once it has ended. Something that looks into new files, as virus scanners do, can hold it a while.
+    let _ = Command::new("cmd.exe").raw_arg(format!(r#"/d /c for /l %i in (1,1,60) do if exist "{0}" (ping -n 2 127.0.0.1 > nul & rmdir /s /q "{0}")"#, f.dir.display())).current_dir(std::env::temp_dir()).creation_flags(NO_WINDOW).spawn();
 }
 
 pub fn language() -> String {

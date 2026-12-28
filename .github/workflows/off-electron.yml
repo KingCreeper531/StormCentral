@@ -4,7 +4,7 @@ name: Off Electron
 on:
   push:
     branches: [off-electron]
-    paths-ignore: ["tools/shell-contest/**", "shell/trial/**", ".github/workflows/off-electron-trial.yml", "**.md"]
+    paths-ignore: ["shell-cpp/**", ".github/workflows/off-electron-cpp.yml", "tools/shell-contest/**", "shell/trial/**", ".github/workflows/off-electron-trial.yml", "**.md"]
 permissions:
   contents: read
 concurrency:
