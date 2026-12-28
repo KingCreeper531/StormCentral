@@ -1,0 +1,41 @@
+{
+ "2024-02-18": {
+  "rows_said": 77,
+  "fields_rows": 16572,
+  "pictures": 3553,
+  "table_rows": 16572,
+  "table_columns": 163,
+  "ready_sum": 28310074167909,
+  "lls_max3_sum": 56977.8,
+  "seen_sum": 28310074665069,
+  "stp_sum": 967.49,
+  "blend_sum": 2.3471886625853053,
+  "highest": 0.18126409208565827
+ },
+ "2025-04-17": {
+  "rows_said": 254,
+  "fields_rows": 26209,
+  "pictures": 7484,
+  "table_rows": 26209,
+  "table_columns": 163,
+  "ready_sum": 45733117722359,
+  "lls_max3_sum": 99447.6,
+  "seen_sum": 45733118508629,
+  "stp_sum": 651.48,
+  "blend_sum": 33.677844305313016,
+  "highest": 0.94948022831947
+ },
+ "2024-05-26": {
+  "rows_said": 3133,
+  "fields_rows": 73714,
+  "pictures": 21512,
+  "table_rows": 73714,
+  "table_columns": 163,
+  "ready_sum": 126549989556581,
+  "lls_max3_sum": 276950.16,
+  "seen_sum": 126549991768001,
+  "stp_sum": 26918.71,
+  "blend_sum": 210.43959461570597,
+  "highest": 0.9689056560428825
+ }
+}
