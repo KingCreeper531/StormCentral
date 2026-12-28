@@ -25,7 +25,7 @@ import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, layerGroup, namesAbove
  *   warnings, then names                                         SLOTS.warnings
  *   what falls in front of it all (rain, snow)                   SLOTS.tracks: over the names, under every sign one can tap
  * Each is a component of its own (components/map/layers) that is only mounted while its setting is on and takes its
- * layers and sources with it when it goes. Its code comes through next/dynamic, so that who has it off loads nothing:
+ * layers and sources with it when it goes. Its code comes through later() (ui/later), so that who has it off loads nothing:
  * components/map/layers/buildings-3d-layer.tsx, mounted by basemap-style.tsx, is the example.
  * On 3D terrain, fills and lines are laid onto the ground, and whatever stands there and was drawn before them hides them.
  * What stands up has to go over the last of them there, whatever slot that is in, and be thin enough to show it (buildings3dBefore).

@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { qk } from "@/hooks/queries";
@@ -27,6 +26,7 @@ import { FAMILIES } from "@/lib/radar/products";
 import { calmPosts, calmReports, calmRotations, calmSigns, type CalmMap } from "@/lib/radar/calm";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { satelliteTimes } from "@/lib/radar/satellite";
+import { untilThere } from "@/lib/until-there";
 import type { RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
@@ -39,6 +39,7 @@ import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
 import { LayerPart, OnceThere } from "../map/layers/layer-part";
+import { later } from "../ui/later";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
@@ -256,7 +257,7 @@ function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps &
   );
 }
 
-const AirMarks = dynamic(() => import("../broadcast/air-marks").then((m) => m.AirMarks), { ssr: false });
+const AirMarks = later(untilThere(() => import("../broadcast/air-marks").then((m) => m.AirMarks), true));
 /** What the on-air marks draw themselves. */
 const ON_AIR: ReadonlySet<string> = new Set(BROADCAST_EVENTS);
 

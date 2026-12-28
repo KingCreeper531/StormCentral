@@ -1,4 +1,5 @@
 import { isNativeApp } from "@/lib/platform";
+import { untilThere } from "@/lib/until-there";
 
 /** What the user picked in Settings. */
 export type ThemePref = "system" | "light" | "dark";
@@ -86,17 +87,24 @@ function tokenColors(...tokens: string[]): (string | null)[] {
   return colors;
 }
 
+const loadBars = untilThere(() => import("@/lib/native/system-bars"));
+let barsCode: ReturnType<typeof loadBars> | undefined;
+/** What lies behind the Android app's two bars right now. */
+let behind: (string | null | undefined)[] = [];
+
 /** The browser's bar and, in the Android app, the clock and navigation icons take the colour that is really there. */
 function syncBars() {
   if (typeof document === "undefined") return;
   const [top, bottom] = tokenColors(EDGE_TOKEN[edges.top], EDGE_TOKEN[edges.bottom]);
   if (top) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", top));
   if (!isNativeApp()) return;
-  // Only the Android app has these bars, and the code for them with it. One that doesn't come leaves the icons as they are until the next change.
-  void import("@/lib/native/system-bars").then((bars) => {
-    if (top && bottom) bars.setSystemBars(top, bottom);
+  // Only the Android app has these bars. It loads the website, so their code can be late: the icons then take the colours of that moment.
+  behind = [top, bottom];
+  void (barsCode ??= loadBars()).then((bars) => {
+    const [above, below] = behind;
+    if (above && below) bars.setSystemBars(above, below);
     bars.watchSystemBarInsets(syncBars);
-  }, () => {});
+  });
 }
 
 const customProps = new Set<string>();
