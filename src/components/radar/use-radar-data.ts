@@ -40,7 +40,7 @@ import { noRadarSees } from "@/lib/radar/unseen";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
 import { tvsCells } from "@/lib/tvs-marks";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
-import { useBroadcastStore } from "@/store/broadcast-store";
+import type { BroadcastSigns } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { useSickNow } from "@/store/sick-radar-store";
 import { mapAlive } from "../map/map-view";
@@ -74,22 +74,27 @@ const NOT_ARCHIVED = {
   modelField: "off",
 } as const;
 
-/** The radar's settings and their setter. On air, the switches Broadcast mode has of its own stand in for the radar page's. */
-function useRadarSettings(onAir: boolean): { radar: RadarSettings; setRadar: (patch: Partial<RadarSettings>) => void } {
+/** The switches Broadcast mode has of its own for the map's small signs: it hands them in, so that Radar starts without its settings. */
+export interface AirSigns {
+  signs: BroadcastSigns;
+  setSigns: (patch: Partial<BroadcastSigns>) => void;
+}
+
+/** The radar's settings and their setter. On air, Broadcast mode's own switches stand in for the radar page's. */
+function useRadarSettings(air: AirSigns | undefined): { radar: RadarSettings; setRadar: (patch: Partial<RadarSettings>) => void } {
   const own = useAppStore((s) => s.radar);
   const setOwn = useAppStore((s) => s.setRadar);
-  const signs = useBroadcastStore((s) => s.signs);
-  const setSigns = useBroadcastStore((s) => s.setSigns);
-  const radar = useMemo(() => (onAir ? { ...own, ...signs } : own), [onAir, own, signs]);
+  const { signs, setSigns } = air ?? {};
+  const radar = useMemo(() => (signs ? { ...own, ...signs } : own), [own, signs]);
   const setRadar = useCallback(
     (patch: Partial<RadarSettings>) => {
-      if (!onAir) return setOwn(patch);
+      if (!signs || !setSigns) return setOwn(patch);
       const mine = Object.entries(patch).filter(([k]) => k in signs);
       if (mine.length) setSigns(Object.fromEntries(mine));
       const rest = Object.entries(patch).filter(([k]) => !(k in signs));
       if (rest.length) setOwn(Object.fromEntries(rest), true);
     },
-    [onAir, setOwn, setSigns, signs],
+    [setOwn, setSigns, signs],
   );
   return { radar, setRadar };
 }
@@ -164,10 +169,10 @@ function useProduct(archived: boolean) {
  * Everything the radar page shows except the loop itself: the settings as they apply right now, the product, the
  * warnings, and each overlay's data. Nothing here changes from one radar frame to the next.
  */
-export function useRadarData({ map, chasersOpen, onAir = false, later = true }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean; /** The model's hours have a place on the time bar. */ later?: boolean }) {
+export function useRadarData({ map, chasersOpen, onAir = false, signs, later = true }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode. */ onAir?: boolean; signs?: AirSigns; /** The model's hours have a place on the time bar. */ later?: boolean }) {
   const t = useT();
   const loc = useAppStore((s) => s.location);
-  const { radar, setRadar } = useRadarSettings(onAir);
+  const { radar, setRadar } = useRadarSettings(signs);
   const radiusKm = useAppStore((s) => s.radiusKm);
   const placeName = loc.name === "My location" ? t(loc.name) : loc.name;
   // Looking back at the archive: that moment stands in for now everywhere on this page.
