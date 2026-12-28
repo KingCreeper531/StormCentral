@@ -90,6 +90,8 @@ export interface DressedStyle {
   font: string[];
   /** With `clear`: the ground, which the map leaves out, and how it is in the end. */
   background: { id: string; opacity: number } | null;
+  /** It's for the dark basemap. */
+  dark: boolean;
 }
 
 const set = (to: Record<string, unknown> | undefined, values: Record<string, unknown>) => {
@@ -124,6 +126,7 @@ export function dressStyle(raw: StyleSpecification, look: { style: MapStyle; dar
     style: { ...raw, layers: [...below, ...slots, ...([...(own?.layers ?? []), ...streetNames] as unknown as BaseLayer[]), ...above, ...ABOVE_LABELS.map(marker)] as unknown as StyleSpecification["layers"] },
     baseLayers,
     font,
+    dark: look.dark,
     background: ground ? { id: ground.id, opacity: typeof opacity === "number" ? opacity : 1 } : null,
   };
 }
