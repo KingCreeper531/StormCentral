@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import type { WorldSourceNow } from "@/lib/world/answers";
 import type { WorldWarning } from "@/lib/world/types";
-import { areaOf, asksOf, bestLang, issuedOf, levelOf, titleOf, whenOf } from "@/lib/world/words";
+import { aboutOf, areaOf, asksOf, bestLang, issuedOf, leadsWith, levelOf, titleOf, whenOf } from "@/lib/world/words";
 import { NO_LEVEL } from "../map/layers/world-warnings-style";
 
 /** "Deutsch", "English": a language by its own name. */
@@ -31,26 +31,32 @@ export function WorldWarningItem({ warning: w, source, now }: { warning: WorldWa
   const langs = Object.keys(w.names);
   const lang = picked ?? bestLang(langs, t);
   const text = words.data?.words.find((x) => x.lang === lang);
-  const level = levelOf(w, t);
-  const name = lang ? w.names[lang] : undefined;
-  const asks = asksOf(w, t);
+  const level = levelOf(w, source.issuer, t);
+  const { lang: nameLang, name, own } = leadsWith(w, source, t);
+  const asks = asksOf(w, now, t);
   return (
     <article className="py-2">
       <div className="flex items-start gap-2.5">
         <span aria-hidden className="mt-1 size-3 shrink-0 rounded-[3px] border border-black/40" style={{ background: w.level?.color ?? NO_LEVEL }} />
         <div className="min-w-0 flex-1 text-[0.875rem] leading-[1.1875rem] text-ink-2">
-          <h3 className="font-semibold break-words text-ink">
-            {source.ownTitle && name ? <span lang={lang}>{name}</span> : titleOf(w, t)}
-            {level && ` · ${level}`}
+          <h3 lang={own ? nameLang : undefined} dir="auto" className="font-semibold break-words text-ink">
+            {own ? name : titleOf(w, t)}
           </h3>
-          {name && !source.ownTitle && (
-            <p lang={lang} dir="auto" className="break-words">
-              {name}
-            </p>
+          {level && <p className="font-medium text-ink">{level}</p>}
+          {own ? (
+            <p>{source.ownTitle ? source.issuer : aboutOf(w, source.issuer, t)}</p>
+          ) : (
+            name && (
+              <p lang={nameLang} dir="auto" className="break-words">
+                {name}
+              </p>
+            )
           )}
           <p className="tabular">{whenOf(w, source.zone, now, t)}</p>
-          {w.maybeWithdrawn && <p className="font-semibold text-ink">{t("It may have been withdrawn. Check with {issuer}.", { issuer: source.issuer })}</p>}
+          <p className="tabular text-ink-3">{issuedOf(w, source.issuer, source.zone, now, t)}</p>
+          {w.maybeWithdrawn && <p className="font-semibold text-ink">{t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer: source.issuer })}</p>}
           {w.above != null && <p className="font-semibold text-ink">{t("Only above {height}.", { height: fmt.height(w.above) })}</p>}
+          {w.area?.lacking && <p className="font-semibold text-ink">{t("It also holds for places outside the shape.")}</p>}
           {asks && <p>{asks}</p>}
           <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="-ml-1 inline-flex min-h-8 items-center gap-1 rounded px-1 font-medium text-accent hover:underline pointer-coarse:min-h-11">
             {t("The issuer's own text")}
@@ -80,8 +86,7 @@ export function WorldWarningItem({ warning: w, source, now }: { warning: WorldWa
           )}
           {langs.length === 1 && lang && lang !== "und" && <p lang={lang}>{languageName(lang)}</p>}
           <p>
-            {issuedOf(w, source.issuer, source.zone, now, t)} {areaOf(w, source.issuer, t)}
-            {w.area?.lacking && ` ${t("It also holds for places outside the shape.")}`}
+            {areaOf(w, source.issuer, t)}
           </p>
           <SourceCredit source={source} />
         </div>
@@ -106,7 +111,7 @@ export function SourceCredit({ source }: { source: WorldSourceNow }) {
       )}
       {". "}
       <a href={source.page} target="_blank" rel="noopener noreferrer" className={LINK}>
-        {t("Its own page")}
+        {t("{issuer}'s page", { issuer: source.issuer })}
       </a>
     </p>
   );

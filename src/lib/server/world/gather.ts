@@ -106,11 +106,12 @@ export async function gather(source: WorldSource, memory: Memory, now: number, h
       const all = [...kids(channel, "item"), ...kids(channel, "entry")];
       for (const item of all) newest = Math.max(newest, dateOf(item) || 0);
       const items = source.lists === "in-effect" ? all : all.filter((item) => !(now - dateOf(item) > OLD_MS));
+      // One entry for each region, and the same file behind many of them (MeteoAlarm): each counts once.
+      const links = [...new Set(items.map(linkOf))];
       // Of those that are left out nobody knows what they say.
-      unread += Math.max(0, items.length - FILES_MOST);
-      for (const item of items.slice(0, FILES_MOST)) {
-        const link = linkOf(item);
-        // Jamaica's says so by an entry that is the list itself.
+      unread += Math.max(0, links.length - FILES_MOST);
+      for (const link of links.slice(0, FILES_MOST)) {
+        // Jamaica's says that there's nothing by an entry that is the list itself.
         if (link === url) continue;
         // Nowhere but where the list itself is.
         if (URL.canParse(link) && new URL(link).origin === new URL(url).origin) named.add(link);

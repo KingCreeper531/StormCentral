@@ -7,7 +7,7 @@ import type { PolygonalGeometry } from "../geo";
 
 /** What it warns of, from the issuer's codes. "other": none of these, or not known; then the issuer's own name for it stands alone. */
 export const DANGERS = [
-  "wind", "thunderstorm", "tornado", "hail", "rain", "flood", "flash-flood", "coast", "waves", "snow", "ice", "avalanche", "cold", "heat",
+  "wind", "thunderstorm", "tornado", "hail", "rain", "flood", "flash-flood", "rain-flood", "coast", "storm-surge", "waves", "snow", "snow-ice", "ice", "ship-ice", "avalanche", "cold", "heat",
   "fog", "dust", "fire", "cyclone", "tsunami", "landslide", "drought", "air", "other",
 ] as const;
 export type Danger = (typeof DANGERS)[number];

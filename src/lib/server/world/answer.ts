@@ -3,7 +3,7 @@ import { distanceToGeometryKm, geometryContains, type LatLon, type PolygonalGeom
 import { decodePack } from "../../hazard-packs";
 import { trueNow } from "../../feeds/true-time";
 import type { WorldMapNow, WorldPlaceNow, WorldSourceNow } from "../../world/answers";
-import type { WorldSource } from "../../world/sources";
+import { SOURCES, type WorldSource } from "../../world/sources";
 import { mayCallEmpty, tellsOf } from "../../world/tells";
 import type { WorldWarning } from "../../world/types";
 import { countriesNear, countryAt } from "./country-at";
@@ -30,10 +30,12 @@ function sourceNow(source: WorldSource, now: number): WorldSourceNow {
 }
 
 export async function mapNow(): Promise<WorldMapNow> {
+  if (!kept()) return { off: true, waiting: [], sources: [] };
   want();
   await soon(shown().map((x) => x.id), 4_000);
   const now = trueNow();
   return {
+    waiting: SOURCES.filter((x) => !x.compared && !x.waitsFor).flatMap((x) => x.countries),
     sources: shown().map((source) => {
       const known = knownOf(source.id);
       return { ...sourceNow(source, now), box: known?.box ?? null, pack: known?.pack ?? null, warnings: (known?.warnings ?? []).filter(current(now)) };

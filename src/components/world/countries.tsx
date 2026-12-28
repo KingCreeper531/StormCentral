@@ -20,7 +20,8 @@ export function WorldCountries() {
         {t("Besides the US and Canada, Storm Central shows the official warnings of these countries. From all others we don't get any: nothing shown there doesn't mean there are no warnings.")}
       </PageHead>
       {!data && <p role="status">{isError ? t("The list couldn't be loaded.") : t("Loading")}</p>}
-      {data && <p className="mb-2 font-semibold text-ink">{t("Countries besides the US and Canada: {n}", { n: rows.length })}</p>}
+      {data?.off && <p className="font-semibold text-ink">{t("We can't get other countries' warnings right now. That doesn't mean there are none.")}</p>}
+      {data && !data.off && <p className="mb-2 font-semibold text-ink">{t("Countries besides the US and Canada: {n}", { n: rows.length })}</p>}
       <ul className="divide-y divide-line border-t border-line">
         {rows.map(({ s, name }) => (
           <li key={s.id} className="space-y-1 py-3 text-sm text-ink-2">
@@ -33,8 +34,14 @@ export function WorldCountries() {
           </li>
         ))}
       </ul>
+      {!!data?.waiting.length && (
+        <section className="border-t border-line py-3 text-sm text-ink-2">
+          <h2 className="font-semibold text-ink">{t("Read, not shown yet")}</h2>
+          <p>{t("We wait for a first warning of theirs to compare: {countries}.", { countries: data.waiting.map((c) => names.of(c) ?? c).sort((a, b) => a.localeCompare(b, t.locale)).join(", ") })}</p>
+        </section>
+      )}
       <p className="mt-3 text-sm text-ink-2">
-        {t("Can be some minutes late. In danger, follow the local authorities.")} {t("No notifications come for these warnings.")}
+        {t("These warnings can be some minutes late. In danger, follow the local authorities.")} {t("No notifications come for these warnings.")}
       </p>
     </>
   );

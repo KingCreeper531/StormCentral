@@ -47,7 +47,7 @@ const s: State = (g.__stormcentralWorld ??= { known: new Map(), packs: new Map()
 /** Those that are shown: compared with the issuer's own page. */
 export const shown = (): readonly WorldSource[] => SOURCES.filter((x) => x.compared);
 /** On our server only: elsewhere (Vercel, a computer at home) every copy would ask the sources for itself. */
-export const kept = () => !process.env.VERCEL && !process.env.ON_DEMAND && process.env.BUILD_TARGET !== "desktop" && existsSync(FILE);
+export const kept = () => !process.env.VERCEL && !process.env.ON_DEMAND && process.env.BUILD_TARGET !== "desktop";
 
 /** Said once each, or a source that is down for a week would fill the log. */
 function tell(what: string) {
@@ -88,6 +88,8 @@ function next(): void {
 async function one(source: WorldSource): Promise<void> {
   s.first.delete(source.id);
   s.busy = true;
+  // Built by postinstall. Without it every country counts as one we can't get, and the log says why.
+  if (!existsSync(FILE)) tell(`no ${FILE}: run scripts/build-world-worker.mjs`);
   const got = await s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow() }).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
   s.busy = false;
   if ("failed" in got) {

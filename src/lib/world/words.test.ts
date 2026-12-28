@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import "../i18n/all";
+import { translator } from "../i18n/core";
+import type { WorldWarning } from "./types";
+import { asksOf, DANGER_WARNING, leadsWith, levelOf, tellsText, titleOf, whenOf } from "./words";
+
+const [en, es] = [translator("en"), translator("es")];
+const NOW = Date.parse("2026-12-28T20:00:00Z");
+const rain = { danger: "rain", names: { es: "lluvia tormenta eléctrica" }, level: null, severity: "Extreme", asks: ["Evacuate", "Shelter", "Monitor"], begins: null, ends: null } as unknown as WorldWarning;
+
+describe("words for other countries' warnings", () => {
+  it("every danger has its Spanish", () => {
+    for (const danger of Object.keys(DANGER_WARNING) as (keyof typeof DANGER_WARNING)[]) expect([danger, titleOf({ danger }, es)]).not.toEqual([danger, titleOf({ danger }, en)]);
+  });
+  it("nobody is sent anywhere before it begins", () => {
+    expect(asksOf(rain, NOW, en)).toBe("Some people have to leave: read who in the text. Get to a safe place. Keep checking for updates.");
+    expect(asksOf({ ...rain, begins: "2026-12-29T00:00:00Z" }, NOW, en)).toBe("Get ready. Keep checking for updates.");
+    expect(asksOf({ ...rain, begins: "2026-12-29T00:00:00Z" }, NOW, es)).toBe("Prepárate. Sigue pendiente de las actualizaciones.");
+  });
+  it("a Spanish issuer's own name leads in Spanish, and anybody's where ours says nothing", () => {
+    expect(leadsWith(rain, {}, es)).toMatchObject({ own: true, name: "lluvia tormenta eléctrica" });
+    expect(leadsWith(rain, {}, en).own).toBe(false);
+    expect(leadsWith({ ...rain, danger: "other" }, {}, en).own).toBe(true);
+    expect(leadsWith({ ...rain, names: { en: "Severe Thunderstorm Watch" } }, { ownTitle: true }, en).own).toBe(true);
+  });
+  it("a severity is always said to be the issuer's, and no end is never endless", () => {
+    expect(levelOf(rain, "INAMHI", en)).toBe("Severity by INAMHI: extreme");
+    expect(whenOf(rain, "America/Guayaquil", NOW, es)).toBe("No indica hora de fin");
+    expect(whenOf({ ...rain, endUnclear: true }, "America/Guayaquil", NOW, en)).toBe("The end isn't clear. It may still be on.");
+  });
+  it("what isn't known never reads as none", () => {
+    const say = (tells: Parameters<typeof tellsText>[0]["tells"]) => tellsText({ tells, issuer: "X" }, NOW, en);
+    expect(say({ is: "quiet", asOf: NOW, newestAt: null })).toContain("doesn't mean there are no warnings");
+    expect(say({ is: "old", asOf: NOW - 3_600_000 })).toContain("There may be newer ones");
+    expect(say({ is: "silent" })).toBe("We can't get the warnings of X right now.");
+  });
+});

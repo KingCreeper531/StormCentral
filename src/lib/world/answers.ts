@@ -21,6 +21,10 @@ export interface WorldSourceNow {
   undrawn: string[];
 }
 export interface WorldMapNow {
+  /** This copy of the app gets none: no country is "in", and none is said to be out. */
+  off?: true;
+  /** Countries whose list is read, and not shown before a warning of theirs could be compared. */
+  waiting: string[];
   sources: (WorldSourceNow & { box: readonly [number, number, number, number] | null; pack: string | null; warnings: WorldWarning[] })[];
 }
 export interface WorldPlaceNow {

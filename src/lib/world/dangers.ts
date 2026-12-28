@@ -7,14 +7,14 @@ import type { Danger } from "./types";
 
 /** "1; Wind" (MeteoAlarm). */
 const AWARENESS: Record<string, Danger> = {
-  "1": "wind", "2": "ice", "3": "thunderstorm", "4": "fog", "5": "heat", "6": "cold", "7": "coast", "8": "fire", "9": "avalanche", "10": "rain", "12": "flood", "13": "rain",
+  "1": "wind", "2": "snow-ice", "3": "thunderstorm", "4": "fog", "5": "heat", "6": "cold", "7": "coast", "8": "fire", "9": "avalanche", "10": "rain", "12": "flood", "13": "rain-flood",
 };
 /** OASIS Event Terms, those that real files here had, by what these files said beside them. */
 const TERMS: Record<string, Danger> = {
-  "OET-051": "cyclone", "OET-066": "dust", "OET-081": "flood", "OET-098": "heat", "OET-100": "waves", "OET-122": "thunderstorm", "OET-159": "rain", "OET-194": "thunderstorm", "OET-218": "wind", "OET-221": "wind",
+  "OET-051": "cyclone", "OET-066": "dust", "OET-098": "heat", "OET-100": "waves", "OET-122": "thunderstorm", "OET-159": "rain", "OET-194": "thunderstorm", "OET-218": "wind", "OET-221": "wind",
 };
 /** What Norway calls those that its awareness type puts under another roof: icing on ships isn't a coast's danger, nor is blowing snow rain. */
-const NORWAY: Record<string, Danger> = { blowingSnow: "snow", snow: "snow", icing: "ice", ice: "ice", gale: "wind", wind: "wind", rain: "rain", rainFlood: "flood", stormSurge: "coast", lightning: "thunderstorm", forestFire: "fire", polarLow: "wind" };
+const NORWAY: Record<string, Danger> = { blowingSnow: "snow", snow: "snow", icing: "ship-ice", ice: "ice", gale: "wind", wind: "wind", rain: "rain", rainFlood: "flood", stormSurge: "storm-surge", lightning: "thunderstorm", forestFire: "fire", polarLow: "wind" };
 /** Finland's event codes, Iceland's types, Algeria's and New Zealand's fixed names: each only as its real files write it. */
 const NAMED: Record<string, Danger> = { seaWind: "wind", "Snow storm": "snow", PLUIE: "rain", thunderstorm: "thunderstorm" };
 const GERMANY: readonly [RegExp, Danger][] = [
@@ -39,6 +39,8 @@ export function dangerOf(codes: readonly (readonly [name: string, value: string]
 }
 /** Only to catch a code that its own words speak against. */
 const SAYS: readonly [RegExp, Danger][] = [
-  [/\b(wind|vientos?|vent|ventos\w*)\b/i, "wind"], [/\b(rain|lluvias?|pluies?)\b/i, "rain"], [/\b(thunderstorms?|tormentas?|orages?)\b/i, "thunderstorm"], [/\b(sea|seas|swells?|waves?|oleajes?|marea)\b/i, "waves"],
+  [/\b(wind|vientos?|vent|ventos\w*)\b/i, "wind"], [/\b(rain|lluvias?|pluies?)\b/i, "rain"], [/\b(thunderstorms?|tormentas?|orages?)\b/i, "thunderstorm"], [/\b(sea|seas|swells?|waves?|oleajes?)\b/i, "waves"],
+  // Panama's and the Turks and Caicos' high tides come with the code for waves: the danger is water over the shore.
+  [/\bmareas?\b/i, "coast"],
   [/\b(heat|calor|temperaturas m[aá]ximas)\b/i, "heat"], [/\b(dust|sand|haze|polvo|poussi[eè]re)\b/i, "dust"], [/\b(floods?|inundaci[oó]n\w*)\b/i, "flood"], [/\b(cyclone|hurricane|huracán|typhoon)\b/i, "cyclone"],
 ];

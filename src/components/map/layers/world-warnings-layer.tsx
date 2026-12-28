@@ -9,7 +9,7 @@ import { isPast, trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { tellsText } from "@/lib/world/words";
 import { WorldWarningItem } from "../../world/warning-item";
-import { SLOTS } from "../map-view";
+import { SLOTS, useMapContext } from "../map-view";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useLayerClick } from "./use-layer-click";
 import { useViewFrom } from "./use-water-marks";
@@ -23,6 +23,7 @@ const FROM_ZOOM = 2.5;
 /** Other countries' official warnings on the map. Nothing is loaded while only the US and Canada are in view. */
 export function WorldWarningsLayer() {
   const t = useT();
+  const { dark } = useMapContext();
   const now = useNow(60_000);
   const view = useViewFrom(FROM_ZOOM);
   const { data, dataUpdatedAt } = useWorldMap(!!view && (view.east > -50 || view.west < -170 || view.south < 23));
@@ -36,7 +37,7 @@ export function WorldWarningsLayer() {
     combine: (all) => all.map((q) => q.data ?? NONE),
   });
   const warnings = useMemo(() => sources.flatMap((s) => s.warnings).filter((w) => !w.ends || !isPast(Date.parse(w.ends), now)), [sources, now]);
-  const features = useMemo(() => worldFeatures(warnings, new Map(shapes.flatMap((m) => [...m])), now), [warnings, shapes, now]);
+  const features = useMemo(() => worldFeatures(warnings, new Map(shapes.flatMap((m) => [...m])), now, dark), [warnings, shapes, now, dark]);
   useGeoJsonLayers(WORLD_SRC, features, worldLayers, SLOTS.warnings);
   const [open, setOpen] = useState<readonly string[]>([]);
   useLayerClick(["world-fill"], (e) => {

@@ -16,10 +16,14 @@ export const DANGER_WARNING: Record<Danger, string> = {
   rain: "Rain warning",
   flood: "Flood warning",
   "flash-flood": "Flash flood warning",
-  coast: "Coastal warning",
+  "rain-flood": "Rain and flood warning",
+  coast: "Coast: high sea or flooding",
+  "storm-surge": "Storm surge warning",
   waves: "High waves warning",
   snow: "Snow warning",
+  "snow-ice": "Snow or ice warning",
   ice: "Ice warning",
+  "ship-ice": "Icing on ships",
   avalanche: "Avalanche warning",
   cold: "Cold warning",
   heat: "Heat warning",
@@ -33,17 +37,23 @@ export const DANGER_WARNING: Record<Danger, string> = {
   air: "Air quality warning",
   other: "Official warning",
 };
+/** The danger alone, to go after "Danger:". */
+const DANGER: Record<Exclude<Danger, "other">, string> = {
+  wind: "wind", thunderstorm: "thunderstorms", tornado: "a tornado", hail: "hail", rain: "rain", flood: "flooding", "flash-flood": "flash floods", "rain-flood": "rain and flooding", coast: "high sea or flooding on the coast",
+  "storm-surge": "storm surge", waves: "high waves", snow: "snow", "snow-ice": "snow or ice", ice: "ice", "ship-ice": "icing on ships", avalanche: "avalanches", cold: "cold", heat: "heat", fog: "fog", dust: "dust or sand", fire: "fire",
+  cyclone: "a tropical cyclone", tsunami: "a tsunami", landslide: "landslides", drought: "drought", air: "bad air",
+};
 /** The country's own word for its level. */
-const LEVEL: Record<string, string> = { Yellow: "Level yellow", Orange: "Level orange", Red: "Level red", Violet: "Level violet" };
-/** CAP's word, where the issuer has no level of its own: said to be the message's, for it's no level to compare. */
-const SEVERITY: Record<Severity, string | null> = { Extreme: "Marked “extreme” in the message", Severe: "Marked “severe” in the message", Moderate: "Marked “moderate” in the message", Minor: "Marked “minor” in the message", Unknown: null };
+const LEVEL: Record<string, string> = { Yellow: "Yellow level", Orange: "Orange level", Red: "Red level", Violet: "Violet level" };
+/** CAP's word, where the issuer has no level of its own: always with whose it is, for some call every rain extreme. */
+const SEVERITY: Record<Severity, string | null> = { Extreme: "Severity by {issuer}: extreme", Severe: "Severity by {issuer}: severe", Moderate: "Severity by {issuer}: moderate", Minor: "Severity by {issuer}: minor", Unknown: null };
 const ASKS: Partial<Record<ResponseType, string>> = {
-  Shelter: "Take shelter.",
-  Evacuate: "Leave the area.",
+  Shelter: "Get to a safe place.",
+  Evacuate: "Some people have to leave: read who in the text.",
   Prepare: "Get ready.",
   Avoid: "Stay away from the danger.",
   Execute: "Follow the instructions in the text.",
-  Monitor: "Watch for further news.",
+  Monitor: "Keep checking for updates.",
 };
 
 /** The issuer's words in the reader's language when it has them, else its first. */
@@ -52,11 +62,23 @@ export function bestLang(langs: readonly string[], t: Pick<Translator, "lang">):
   return langs.find((l) => base(l) === t.lang) ?? langs[0];
 }
 export const titleOf = (w: Pick<WorldWarning, "danger">, t: Translator) => t(DANGER_WARNING[w.danger]);
-export const levelOf = (w: Pick<WorldWarning, "level" | "severity">, t: Translator): string | null => {
+/** What a line begins with: ours, but the issuer's own name where ours would say nothing, or where its language has another word for "warning" than this app (Ecuador's "advertencia" is a warning, here it's the mildest of three). */
+export function leadsWith(w: Pick<WorldWarning, "danger" | "names">, source: Pick<WorldSourceNow, "ownTitle">, t: Translator): { lang: string | undefined; name: string | undefined; own: boolean } {
+  const lang = bestLang(Object.keys(w.names), t);
+  const name = lang ? w.names[lang] : undefined;
+  return { lang, name, own: !!name && (!!source.ownTitle || w.danger === "other" || (t.lang === "es" && /^es\b/i.test(lang!))) };
+}
+/** Under the issuer's own name: what it's about, without a second word for "warning". */
+export const aboutOf = (w: Pick<WorldWarning, "danger">, issuer: string, t: Translator) => (w.danger === "other" ? t("Official warning of {issuer}", { issuer }) : t("Danger: {what}", { what: t(DANGER[w.danger]) }));
+export const levelOf = (w: Pick<WorldWarning, "level" | "severity">, issuer: string, t: Translator): string | null => {
   const word = w.level ? LEVEL[w.level.word] : SEVERITY[w.severity];
-  return word ? t(word) : null;
+  return word ? t(word, { issuer }) : null;
 };
-export const asksOf = (w: Pick<WorldWarning, "asks">, t: Translator): string => w.asks.flatMap((a) => (ASKS[a] ? t(ASKS[a]) : [])).join(" ");
+/** Before it begins, nobody is sent anywhere: "Get ready." */
+export const asksOf = (w: Pick<WorldWarning, "asks" | "begins">, now: number, t: Translator): string => {
+  const early = Date.parse(w.begins ?? "") > now;
+  return [...new Set(w.asks.map((a) => (early && (a === "Shelter" || a === "Evacuate") ? "Prepare" : a)))].flatMap((a) => (ASKS[a] ? t(ASKS[a]) : [])).join(" ");
+};
 
 /** "Until Wed 5:00 PM", "From 9:00 PM until midnight Friday", "No end time given". By the clocks of the country it's for. */
 export function whenOf(w: Pick<WorldWarning, "begins" | "ends" | "endUnclear">, zone: string, now: number, t: Translator): string {
@@ -66,18 +88,18 @@ export function whenOf(w: Pick<WorldWarning, "begins" | "ends" | "endUnclear">, 
     const when = endIn(zone, w.ends, now, t, begins ?? now);
     return start ? t("From {start} until {when}", { start, when }) : t("Until {when}", { when });
   }
-  const end = w.endUnclear ? t("End time unclear") : t("No end time given");
+  const end = w.endUnclear ? t("The end isn't clear. It may still be on.") : t("No end time given");
   return start ? `${t("From {start}", { start })}. ${end}` : end;
 }
 export const issuedOf = (w: Pick<WorldWarning, "sent">, issuer: string, zone: string, now: number, t: Translator) => t("Issued {when} by {issuer}", { issuer, when: issuedIn(zone, w.sent, now, t) });
 export const areaOf = (w: Pick<WorldWarning, "area" | "where">, issuer: string, t: Translator): string =>
-  !w.area ? t("It came without a shape we can draw.") : w.area.by === "drawn" ? t("Warned area drawn by {issuer}.", { issuer }) : t("For the whole region: {name}.", { name: w.where.join(", ") });
+  !w.area ? t("We can't show its area on the map.") : w.area.by === "drawn" ? t("Warned area drawn by {issuer}.", { issuer }) : t("For the whole region: {name}.", { name: w.where.join(", ") });
 
 /** What can be said of a source's list as it is now, in a sentence. */
 export function tellsText({ tells, issuer }: Pick<WorldSourceNow, "tells" | "issuer">, now: number, t: Translator): string {
   switch (tells.is) {
     case "without":
-      return t("We don't get official warnings from here.");
+      return t("We don't get this country's official warnings. There may be some.");
     case "silent":
       return t("We can't get the warnings of {issuer} right now.", { issuer });
     case "old":

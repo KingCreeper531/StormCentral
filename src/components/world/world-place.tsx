@@ -8,7 +8,7 @@ import { nobodyWarns } from "@/lib/abroad-words";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { bestLang, issuedOf, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
+import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
 import { useAppStore } from "@/store/app-store";
 import { NO_LEVEL } from "../map/layers/world-warnings-style";
 import { SourceCredit, WorldWarningItem } from "./warning-item";
@@ -32,13 +32,22 @@ export function WorldPlace({ className, unanswered = false, otherwise }: { class
   const Icon = here.length ? TriangleAlert : Globe;
   // Not at home in any of these countries (Basel, beside Germany): then the first word is that its own aren't here.
   const home = data.country != null && own.countries.includes(data.country);
-  const say = !home ? t("We don't get official warnings from here.") : own.tells.is === "whole" || own.tells.is === "partial" ? t("No warning of {issuer} holds here", { issuer: own.issuer }) : null;
+  const country = home ? new Intl.DisplayNames([t.locale], { type: "region" }).of(data.country!)! : "";
+  const say = !home
+    ? t("We don't get this country's official warnings. There may be some.")
+    : own.tells.is === "partial"
+      ? t("Some warnings of {issuer} can't be placed. There may be one here.", { issuer: own.issuer })
+      : own.tells.is === "whole"
+        ? t("No warning from the weather service of {country} here right now", { country })
+        : null;
   return (
     <section aria-label={t("Official warnings here")} className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem]", className)}>
       <Icon className="mt-0.5 size-[1.3125rem] shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <h2 className="font-semibold">{here.length ? t("Official warnings here") : (say ?? tellsText(own, now, t))}</h2>
-        {here.length > 0 && !home && <p>{t("We don't get official warnings from here.")}</p>}
+        {here.length > 0 && !home && <p>{t("We don't get this country's official warnings. There may be some.")}</p>}
+        {/* Right under it: what that country's list never has. */}
+        {home && own.leavesOut && <p className="text-ink-2">{t(own.leavesOut)}</p>}
         <div className="divide-y divide-line">
           {here.map((w) => (
             <WorldWarningItem key={w.id} warning={w} source={of(w.source)} now={now} />
@@ -58,14 +67,14 @@ export function WorldPlace({ className, unanswered = false, otherwise }: { class
           {data.sources.map((s) => (
             <div key={s.id}>
               <p>
-                {(here.length > 0 || say != null || s !== own) && tellsText(s, now, t)} {s.undrawn.length > 0 && t("Their places: {places}.", { places: s.undrawn.slice(0, 12).join(", ") })} {s.leavesOut && t(s.leavesOut)}
+                {(here.length > 0 || say != null || s !== own) && tellsText(s, now, t)} {s.undrawn.length > 0 && t("Their places: {places}.", { places: s.undrawn.slice(0, 12).join(", ") })} {s.leavesOut && !(home && s === own) && t(s.leavesOut)}
               </p>
               <SourceCredit source={s} />
             </div>
           ))}
           {data.without && home && <p>{t("Part of what's nearby is in a country whose warnings we don't have.")}</p>}
           <p>
-            {t("Can be some minutes late. In danger, follow the local authorities.")} {t("No notifications come for these warnings.")}
+            {t("These warnings can be some minutes late. In danger, follow the local authorities.")} {t("No notifications come for these warnings.")}
           </p>
         </div>
       </div>
@@ -98,12 +107,12 @@ export function WorldLead({ unanswered = false }: { unanswered?: boolean }) {
   const text = words?.find((w) => w.lang === lang);
   return (
     <section aria-label={text?.headline ?? lead.names[lang]} className="border-b border-line px-4 py-4 md:px-6" style={{ borderLeft: `10px solid ${lead.level!.color}` }}>
-      <p className="font-semibold">{[titleOf(lead, t), levelOf(lead, t)].filter(Boolean).join(" · ")}</p>
+      <p className="font-semibold">{[titleOf(lead, t), levelOf(lead, source.issuer, t)].filter(Boolean).join(" · ")}</p>
       <h1 lang={lang} dir="auto" className="my-1 text-[1.625rem] leading-[1.15] font-bold tracking-[-0.02em] break-words">
         {text?.headline ?? lead.names[lang]}
       </h1>
       <p className="font-semibold tabular">{whenOf(lead, source.zone, now, t)}</p>
-      {lead.maybeWithdrawn && <p>{t("It may have been withdrawn. Check with {issuer}.", { issuer: source.issuer })}</p>}
+      {lead.maybeWithdrawn && <p>{t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer: source.issuer })}</p>}
       {text && (
         <div lang={lang} dir="auto" className="mt-1.5 space-y-1.5 text-[0.90625rem] leading-[1.3125rem] break-words whitespace-pre-line">
           <p>{text.description}</p>
@@ -122,14 +131,15 @@ export function WorldPeek({ unanswered = false, onPress, otherwise }: { unanswer
   const top = here[0];
   if (!top) return otherwise;
   const source = sources.find((s) => s.id === top.source)!;
-  const lang = bestLang(Object.keys(top.names), t);
+  const { lang, name, own } = leadsWith(top, source, t);
+  const level = levelOf(top, source.issuer, t);
   return (
     <button type="button" onClick={onPress} className="flex min-h-14 min-w-0 flex-1 items-center gap-x-2.5 pl-4 text-left">
       <span aria-hidden className="mt-4 size-3 shrink-0 self-start rounded-[3px] border border-black/40" style={{ background: top.level?.color ?? NO_LEVEL }} />
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">
-          {source.ownTitle && lang ? <span lang={lang}>{top.names[lang]}</span> : titleOf(top, t)}
-          {levelOf(top, t) && ` · ${levelOf(top, t)}`}
+          {own ? <span lang={lang}>{name}</span> : titleOf(top, t)}
+          {level && ` · ${level}`}
         </span>
         <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>
       </span>

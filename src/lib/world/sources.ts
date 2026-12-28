@@ -53,6 +53,8 @@ export interface WorldSource {
   leadsFrom?: number;
   /** The day it was held against the issuer's own page (docs/WORLD-WARNINGS.md has what was found). Without one it isn't shown. */
   compared: string | null;
+  /** Off for another reason than that: its terms aren't settled. */
+  waitsFor?: "terms";
   /** What it doesn't have, in English, a key for `t`. */
   leavesOut?: string;
 }
@@ -119,6 +121,22 @@ const list = (country: string, url: string, zone: string, issuer: string, page: 
   ...more,
 });
 
+/**
+ * The countries that publish through MeteoAlarm (EUMETNET). Its terms want the time of issue, a link, a disclaimer in its
+ * own words, the unchanged original beside anything of ours, and no more than five minutes' delay on average. Off until
+ * that page has been read whole and each country compared (docs/WORLD-WARNINGS.md). Most name their regions by code only,
+ * whose outlines aren't free to use as far as we know: those are listed by name and never drawn.
+ */
+const meteoalarm = (country: string, slug: string, zone: string, issuer: string, page: string, within: Bounds, compared: string | null = null): WorldSource =>
+  list(country, `https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-${slug}`, zone, issuer, page, within, compared, {
+    credit: `${issuer}, through MeteoAlarm`,
+    lists: "in-effect",
+    quietDays: null,
+    everyMs: 4 * MIN,
+    lateMs: 15 * MIN,
+    ...(!compared && { waitsFor: "terms" }),
+  });
+
 export const SOURCES: readonly WorldSource[] = [
   {
     id: "de",
@@ -141,7 +159,7 @@ export const SOURCES: readonly WorldSource[] = [
     level: german,
     leadsFrom: 3,
     compared: "2026-12-28",
-    leavesOut: "Floods are warned of by the states, not here.",
+    leavesOut: "Flood warnings come from Germany's states. We don't have them.",
   },
   {
     id: "no",
@@ -159,7 +177,7 @@ export const SOURCES: readonly WorldSource[] = [
     within: [-15, 54, 45, 83],
     level: awareness,
     compared: "2026-12-28",
-    leavesOut: "Floods, landslides and avalanches come from varsom.no, not from here.",
+    leavesOut: "Flood, landslide and avalanche warnings come from varsom.no. We don't have them.",
   },
   hub("PY", ["py-dmh-es"], "America/Asuncion", "Dirección de Meteorología e Hidrología", "https://www.meteorologia.gov.py/", [-63.5, -28.5, -53.5, -18.5], null, { emptyNames: /^mapa \d+/i }),
   // It says "en" and writes Spanish.
@@ -182,9 +200,44 @@ export const SOURCES: readonly WorldSource[] = [
   list("UY", "https://www.inumet.gub.uy/reportes/riesgo/rss.xml", "America/Montevideo", "INUMET", "https://www.inumet.gub.uy/", [-60, -37, -52, -29], null, { license: PUBLIC }),
   list("JM", "https://alert.metservice.gov.jm/capfeed.php", "America/Jamaica", "Meteorological Service of Jamaica", "https://metservice.gov.jm/", [-80, 16, -74.5, 19.5], null),
   list("DZ", "https://ametvigilance.meteo.dz/rss/rss_meteo_dz.xml", "Africa/Algiers", "Office National de la Météorologie", "https://ametvigilance.meteo.dz/", [-9.5, 18, 13, 38.5], "2026-12-28"),
-  list("NZ", "https://alerts.metservice.com/cap/atom", "Pacific/Auckland", "MetService", "https://www.metservice.com/warnings/home", [165, -48.5, 180, -33], "2026-12-28", { level: colorWord, ownTitle: true, leavesOut: "Warnings for the sea aren't in its list." }),
+  list("NZ", "https://alerts.metservice.com/cap/atom", "Pacific/Auckland", "MetService", "https://www.metservice.com/warnings/home", [165, -48.5, 180, -33], "2026-12-28", { level: colorWord, ownTitle: true, leavesOut: "Warnings for the sea aren't in its list. We don't have them." }),
   list("FI", "https://alerts.fmi.fi/cap/feed/rss_en-GB.rss", "Europe/Helsinki", "Finnish Meteorological Institute", "https://en.ilmatieteenlaitos.fi/warnings", [16, 57.5, 33, 71], "2026-12-28", { lists: "in-effect", quietDays: null, level: colorWord }),
   list("IS", "https://api.vedur.is/cap/v1/capbroker/active/feed/met", "Atlantic/Reykjavik", "Icelandic Meteorological Office", "https://en.vedur.is/alerts", [-40, 58, 0, 71], "2026-12-28", { level: colorWord, clearsFalsely: true }),
+  meteoalarm("AD", "andorra", "Europe/Andorra", "Servei Meteorològic Nacional d'Andorra", "https://www.meteo.ad/alertes", [1, 42, 2.2, 43]),
+  meteoalarm("AT", "austria", "Europe/Vienna", "GeoSphere Austria", "https://www.geosphere.at/", [9, 46, 17.6, 49.5]),
+  meteoalarm("BE", "belgium", "Europe/Brussels", "Institut Royal Météorologique / Koninklijk Meteorologisch Instituut", "https://www.meteo.be/", [1.5, 49, 7, 52.5]),
+  meteoalarm("BA", "bosnia-herzegovina", "Europe/Sarajevo", "Hydrometeorological services of Bosnia and Herzegovina", "https://rhmzrs.com/", [15, 42, 20.2, 45.8]),
+  meteoalarm("BG", "bulgaria", "Europe/Sofia", "National Institute of Meteorology and Hydrology", "https://www.meteo.bg/en", [21.5, 40.5, 32, 44.8]),
+  meteoalarm("HR", "croatia", "Europe/Zagreb", "DHMZ", "https://meteo.hr/", [12.5, 41.5, 20, 47]),
+  meteoalarm("CY", "cyprus", "Asia/Nicosia", "Department of Meteorology, Cyprus", "https://www.dom.org.cy/", [31, 33.5, 35.5, 36.5]),
+  meteoalarm("CZ", "czechia", "Europe/Prague", "ČHMÚ", "https://vystrahy-cr.chmi.cz/", [11.5, 48, 19.4, 51.6]),
+  meteoalarm("DK", "denmark", "Europe/Copenhagen", "Danish Meteorological Institute", "https://www.dmi.dk/", [3, 53.5, 17, 59]),
+  meteoalarm("EE", "estonia", "Europe/Tallinn", "Estonian Environment Agency", "https://www.ilmateenistus.ee/ilm/prognoosid/hoiatused/", [19.5, 56.5, 29, 61]),
+  meteoalarm("FR", "france", "Europe/Paris", "Météo-France", "https://vigilance.meteofrance.fr/", [-10, 41, 10.5, 52.5]),
+  meteoalarm("GR", "greece", "Europe/Athens", "Hellenic National Meteorological Service", "https://www.emy.gr/", [18, 33, 31, 42.5]),
+  meteoalarm("HU", "hungary", "Europe/Budapest", "HungaroMet", "https://www.met.hu/idojaras/veszelyjelzes/", [15.5, 45.2, 23.5, 49.2]),
+  meteoalarm("IE", "ireland", "Europe/Dublin", "Met Éireann", "https://www.met.ie/warnings", [-16, 49, -4, 57]),
+  meteoalarm("IL", "israel", "Asia/Jerusalem", "Israel Meteorological Service", "https://ims.gov.il/en/IMSWarnings", [32, 28.5, 37, 34.5]),
+  meteoalarm("IT", "italy", "Europe/Rome", "Servizio Meteorologico dell'Aeronautica Militare", "https://www.meteoam.it/", [5.5, 34, 21, 48]),
+  meteoalarm("LV", "latvia", "Europe/Riga", "Latvian Environment, Geology and Meteorology Centre", "https://bridinajumi.meteo.lv/", [17.5, 55, 29, 59.5]),
+  meteoalarm("LT", "lithuania", "Europe/Vilnius", "Lithuanian Hydrometeorological Service", "https://www.meteo.lt/", [17.5, 53.3, 27.5, 57]),
+  meteoalarm("LU", "luxembourg", "Europe/Luxembourg", "MeteoLux", "https://www.meteolux.lu/", [5.2, 49, 7, 50.7]),
+  meteoalarm("MT", "malta", "Europe/Malta", "Meteorological Office, Malta", "https://www.maltairport.com/weather/", [12, 34, 17, 37.5]),
+  meteoalarm("MD", "moldova", "Europe/Chisinau", "Autoritatea de Meteorologie și Monitoring de Mediu", "https://www.meteo.md/index.php/en/weather/current-warnings", [26, 45, 31, 49]),
+  meteoalarm("ME", "montenegro", "Europe/Podgorica", "Institute of Hydrometeorology and Seismology of Montenegro", "https://www.meteo.co.me/", [17, 41, 21, 44]),
+  meteoalarm("NL", "netherlands", "Europe/Amsterdam", "KNMI", "https://www.knmi.nl/nederland-nu/weer/waarschuwingen", [1.5, 50, 8, 56.5]),
+  meteoalarm("PL", "poland", "Europe/Warsaw", "IMGW-PIB", "https://meteo.imgw.pl/dyn/?osmet=true", [13, 48.5, 25, 57]),
+  meteoalarm("PT", "portugal", "Europe/Lisbon", "Instituto Português do Mar e da Atmosfera", "https://www.ipma.pt/en/otempo/prev-sam/", [-36, 28, -5, 43.5]),
+  meteoalarm("MK", "republic-of-north-macedonia", "Europe/Skopje", "Hydrometeorological Service of North Macedonia", "https://www.meteo.gov.mk/", [20, 40.3, 23.5, 42.9]),
+  meteoalarm("RO", "romania", "Europe/Bucharest", "Administrația Națională de Meteorologie", "https://www.meteoromania.ro/", [19.5, 43, 33, 49]),
+  meteoalarm("RS", "serbia", "Europe/Belgrade", "RHMZ", "https://www.meteoalarm.rs/eng/meteo_alarm.php", [18, 41.5, 23.7, 46.8]),
+  meteoalarm("SK", "slovakia", "Europe/Bratislava", "Slovenský hydrometeorologický ústav", "https://www.shmu.sk/?page=987", [16.2, 47.2, 23.2, 50.2]),
+  meteoalarm("SI", "slovenia", "Europe/Ljubljana", "ARSO", "https://meteo.arso.gov.si/", [12.8, 45, 17.2, 47.4]),
+  meteoalarm("ES", "spain", "Europe/Madrid", "AEMET", "https://www.aemet.es/es/eltiempo/prediccion/avisos", [-22, 25, 7, 46]),
+  meteoalarm("SE", "sweden", "Europe/Stockholm", "SMHI", "https://www.smhi.se/en/weather/warnings-and-forecasts/warnings-and-advisories/warnings", [7, 53.5, 27, 70]),
+  meteoalarm("CH", "switzerland", "Europe/Zurich", "MeteoSwiss", "https://www.meteoswiss.admin.ch/", [5.4, 45.3, 11, 48.3]),
+  meteoalarm("UA", "ukraine", "Europe/Kyiv", "Ukrainian Hydrometeorological Center", "https://www.meteo.gov.ua/en/", [21, 43, 41, 53]),
+  meteoalarm("GB", "united-kingdom", "Europe/London", "Met Office and the flood services of the United Kingdom", "https://www.metoffice.gov.uk/weather/warnings-and-advice/uk-warnings", [-16, 47, 6, 64]),
 ];
 
 export const sourceOf = (id: string) => SOURCES.find((s) => s.id === id);

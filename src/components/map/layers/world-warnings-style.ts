@@ -5,16 +5,18 @@ import type { WorldWarning } from "@/lib/world/types";
 
 export const WORLD_SRC = "world-warnings";
 /** For a warning whose issuer gives no level: a gray that is nobody's level. */
-export const NO_LEVEL = "#90a4ae";
+export const NO_LEVEL = "#5b6b75";
+/** The same on a dark map, where that one would be lost. */
+const NO_LEVEL_DARK = "#b0bec5";
 
 /** Under each other as in the country's own order. Between two countries nothing is weighed: the order they came in. */
-export function worldFeatures(warnings: readonly WorldWarning[], shapes: ReadonlyMap<string, PolygonalGeometry>, now: number): FeatureCollection {
+export function worldFeatures(warnings: readonly WorldWarning[], shapes: ReadonlyMap<string, PolygonalGeometry>, now: number, dark = false): FeatureCollection {
   return {
     type: "FeatureCollection",
     features: warnings.flatMap((w): Feature[] => {
       const geometry = shapes.get(w.id);
       if (!geometry || !w.area) return [];
-      return [{ type: "Feature", geometry, properties: { id: w.id, color: w.level?.color ?? NO_LEVEL, by: w.area.by, later: w.begins && Date.parse(w.begins) > now ? 1 : 0, order: w.level?.step ?? 0 } }];
+      return [{ type: "Feature", geometry, properties: { id: w.id, color: w.level?.color ?? (dark ? NO_LEVEL_DARK : NO_LEVEL), by: w.area.by, later: w.begins && Date.parse(w.begins) > now ? 1 : 0, order: w.level?.step ?? 0 } }];
     }),
   };
 }
