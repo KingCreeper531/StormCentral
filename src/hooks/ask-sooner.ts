@@ -9,7 +9,7 @@ import type { LatLon } from "@/lib/geo";
 import type { StormEtaResponse } from "@/lib/storm-eta";
 import { OLD_MS } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
-import { askLocalAlerts, keepLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
+import { askLocalAlerts, putLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
 
 /*
  * The page asks for the place's warnings once a minute. Where a storm may be near, a new one mustn't wait that long: under
@@ -102,8 +102,7 @@ export function askSooner(client: QueryClient): () => void {
     else second.add(spot(loc));
     asking = true;
     const began = performance.now();
-    // With another place meanwhile, this isn't the last answer any more.
-    const put = (data: AlertsResponse) => void client.setQueryData(key, here() === loc ? keepLocal(client, loc)(data) : data);
+    const put = putLocal(client, loc);
     try {
       if (usual) {
         put(await askLocalAlerts(client, loc, { anew: true, late: put }));

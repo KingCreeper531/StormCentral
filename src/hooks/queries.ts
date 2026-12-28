@@ -175,12 +175,16 @@ export const keepLocal = (client: QueryClient, loc: LatLon) => (data: AlertsResp
   return data;
 };
 
+/** Puts an answer there that isn't the page's own question's. Of a place left meanwhile, it isn't noted over one of the place that's open now. */
+export const putLocal = (client: QueryClient, loc: LatLon) => (data: AlertsResponse) => {
+  client.setQueryData(qk.localAlerts(loc), data);
+  const [own, open] = [loc, useAppStore.getState().location].map((p) => client.getQueryData(qk.localAlerts(p)));
+  if (!open || open === own) keepLocal(client, loc)(data);
+};
+
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
-  queryFn: async ({ signal }: { signal: AbortSignal }) => {
-    const keep = keepLocal(client, loc);
-    return keep(await askLocalAlerts(client, loc, { signal, late: (data) => void client.setQueryData(qk.localAlerts(loc), keep(data)) }));
-  },
+  queryFn: async ({ signal }: { signal: AbortSignal }) => keepLocal(client, loc)(await askLocalAlerts(client, loc, { signal, late: putLocal(client, loc) })),
   // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
   staleTime: ({ state }: { state: { data?: AlertsResponse; dataUpdatedAt: number } }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
 });
