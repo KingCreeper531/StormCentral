@@ -244,12 +244,18 @@ describe("the sea's warnings", () => {
     expect(sea([])).not.toMatch(/\|(Good|Excellent)\|/);
     near.canada = true;
     expect(sea([], 20)).toContain(missing);
+    // UAV says so too, on either side of the line.
+    expect(page(DroneModePage, [], 0, {}, [], [], 20)).toContain(missing);
     near.canada = null;
+    expect(page(DroneModePage, [], 0, {}, [], [])).toContain(missing);
     expect(sea([])).toContain(missing);
-    expect(sea([])).toMatch(/\|(Good|Excellent)\|/);
+    expect(sea([])).not.toMatch(/for the water right now|\|(Fair|Good|Excellent)\|/);
+    // Not while it's still being asked for.
+    for (const part of [AnglerModePage, DroneModePage]) expect(page(part, [])).not.toContain(missing);
     // Over the line a town has its own country's.
     Object.assign(near, { zone: "America/Chicago", canada: false });
     expect(sea([])).not.toMatch(/Environment|right now/);
+    expect(page(DroneModePage, [], 0, {}, [], [], 20)).toContain("We can't check the warnings for the water right now.");
   });
   it("isn't called good while the answer about the water is still to come, and says that it's being asked for", () => {
     const good = /\|(Fair|Good|Excellent)\|/;

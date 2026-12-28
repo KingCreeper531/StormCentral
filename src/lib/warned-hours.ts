@@ -70,7 +70,7 @@ export function warnedBetween(alerts: readonly WeatherAlert[], from: number, to:
 }
 
 /** Of what is out at sea, the storms' own wind: it's what a drone meets off the beach. The rest is about the water. */
-export const isGaleAtSea = ({ event }: WeatherAlert) => /^(gale|storm|hurricane|typhoon|tropical storm|special marine)\b.* warning$/i.test(event);
+export const isGaleAtSea = ({ event }: WeatherAlert) => /^(gale|storm|hurricane|typhoon|tropical storm|special marine|squall|waterspout)\b.* warning$/i.test(event);
 
 /** What stands against that time on a page: a warning to act on, else that nobody knows of the warnings (`known`), else a watch. */
 export function standsAgainst(alerts: readonly WeatherAlert[], known: boolean, from: number, to: number, now: number, water = false): { level: Against; alert: WeatherAlert } | { level: "unknown"; alert: null } | null {

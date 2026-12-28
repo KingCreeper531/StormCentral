@@ -11,6 +11,7 @@ import { fmtIn } from "@/lib/weather/view";
 import { hourRange } from "@/lib/weather/day-view";
 import { compassPoint } from "@/lib/geo";
 import { warnedByCanada } from "@/lib/canada";
+import { seaNear } from "@/lib/sea-near";
 import { useT } from "@/lib/i18n/use-t";
 import { useForecast } from "@/hooks/queries";
 import { useGnss, useSpaceWeather, useWaterAlerts } from "@/hooks/later-queries";
@@ -25,6 +26,7 @@ import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { ForecastNotice } from "../daily/forecast-notice";
 import { NobodyWarns } from "./nobody-warns";
+import { NoSeaWarnings } from "./no-sea-warnings";
 import { WaterCredit } from "./water-credit";
 import { lasting, ofWater } from "./water-words";
 import { FlightWindows, VERDICT } from "../drone/flight-windows";
@@ -201,6 +203,8 @@ function DroneMode() {
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       {/* A good hour here knows of no warnings: nobody's are in our lists. In Canada its own list is asked. */}
       {!warnedByCanada(loc, f.timezone) && <NobodyWarns opening={opening} />}
+      {/* A gale off the beach would count here: silence isn't none. */}
+      {warnedByCanada(loc, f.timezone) && seaNear(loc) && !sea.asking && (sea.unknown || !sea.canada) ? <NoSeaWarnings /> : sea.unknown && <p className="mb-5 border-l-[3px] border-caution py-1 pl-3 text-sm text-ink">{t("We can't check the warnings for the water right now.")}</p>}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Section title={t("Flight conditions")} subtitle={t("{profile} at {height} AGL", { profile: profileName, height: fmt.height(altitudeM) })} className="flex flex-col">
           <div className="@container flex flex-1 flex-col">

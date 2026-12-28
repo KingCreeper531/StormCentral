@@ -77,6 +77,11 @@ describe("the answer for a place by such water", () => {
     cache.kept = parseCanadaWater(all(ONTARIO), NOW - 16 * 60_000);
     expect((await ask()).canada).toBe(false);
   });
+  it("reaches farther for Canada's areas, whose edge lies farther off: Vancouver", async () => {
+    upstream.answer = () => all(area("m0000028", "Strait of Georgia", box(-124, 49, -123.2375, 49.5), [["Strait of Georgia - north of Nanaimo", [["Gale warning", "IN EFFECT"]]]]));
+    const got = await ask({ lat: 49.26, lon: -123.12 });
+    expect([got.alerts.map((a) => a.event), got.canada]).toEqual([["Gale Warning"], true]);
+  });
   it("doesn't ask Canada where its waters aren't near", async () => {
     upstream.answer = () => { throw new Error("asked"); };
     expect(await ask({ lat: 41.68, lon: -69.96 })).toEqual({ alerts: [], farther: [] });

@@ -31,6 +31,7 @@ import { Rivers } from "../angler/rivers-panel";
 import { Hatch, TimeSeriesChart } from "../charts/time-series";
 import { ForecastNotice } from "../daily/forecast-notice";
 import { NobodyWarns } from "./nobody-warns";
+import { NoSeaWarnings } from "./no-sea-warnings";
 import { WaterCredit } from "./water-credit";
 import { lasting, ofWater } from "./water-words";
 import { MoonDisc } from "../ui/dials";
@@ -96,7 +97,9 @@ function AnglerMode() {
   // A harbor town's own list never has what is out for the sea beside it: that is said too, and whose it is.
   const sea = useWaterAlerts(now);
   const canadian = !!f && warnedByCanada(loc, f.timezone) && seaNear(loc);
-  const blind = sea.unknown || (canadian && sea.canada === false);
+  // Nor where nobody looks after the water now: no silence there means calm.
+  const missing = canadian && !sea.asking && (sea.unknown || !sea.canada);
+  const blind = sea.unknown || missing;
   const atSea = useMemo(() => sea.alerts.filter((a) => !opening.alerts.some((b) => b.id === a.id)), [sea.alerts, opening.alerts]);
   const until = now + 24 * 3_600_000;
   const on = onWater(opening.alerts, !doubt, now, until);
@@ -123,7 +126,7 @@ function AnglerMode() {
     // An order to stay off the water before a word of care, whosever it is.
     ...(off.main?.level === "stop" && on.main?.level !== "stop" ? [off, on] : [on, off]).flatMap(words),
     sea.asking && t("Checking the water's warnings."),
-    blind && t("We can't check the warnings for the water right now."),
+    (sea.unknown || (missing && sea.canada === false)) && t("We can't check the warnings for the water right now."),
   ].filter((x): x is string => !!x);
 
   const sites = rivers.data?.sites ?? NO_SITES;
@@ -176,7 +179,7 @@ function AnglerMode() {
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       {/* A good hour here knows of no warnings: nobody's are in our lists. In Canada its own list is asked. */}
       {!warnedByCanada(loc, f.timezone) && <NobodyWarns opening={opening} />}
-      {canadian && (blind || sea.canada === null) && <NoSeaWarnings />}
+      {missing && <NoSeaWarnings />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <BiteNow bite={cur.bite} sea={atSea} danger={danger} grave={grave} gray={gray} only={stop} />
 
@@ -246,22 +249,6 @@ function AnglerMode() {
         <Rivers sites={sites} selected={site} onSelect={setRiverGauge} error={rivers.error} loading={rivers.isPending} timeZone={tz} />
       </Sections>
     </>
-  );
-}
-
-/** Environment Canada's list of warnings for its coasts and lakes didn't come or is old, or it doesn't look after this water now: silence would read as none. */
-function NoSeaWarnings() {
-  const t = useT();
-  return (
-    <div className="mb-5 flex items-start gap-2 border-l-[3px] border-caution py-1 pl-3 text-sm text-ink">
-      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-caution" aria-hidden />
-      <p className="min-w-0">
-        {t("We don't have Environment Canada's warnings for the water. Look there before you go out:")}{" "}
-        <a href="https://weather.gc.ca/marine/" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
-          weather.gc.ca/marine
-        </a>
-      </p>
-    </div>
   );
 }
 

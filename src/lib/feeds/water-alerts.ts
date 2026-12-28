@@ -31,6 +31,8 @@ const SAME_KM = 0.5;
 const OLD_MS = 10 * 60_000;
 /** Theirs is asked for every five. */
 const CANADA_OLD_MS = 15 * 60_000;
+/** Its areas end farther from the towns: Vancouver's point lies 8.5 km from the Strait of Georgia's, Windsor's 10.4 from Lake St. Clair's. As far as the coast map (sea-near.ts) reaches. */
+const CANADA_KM = 13;
 /** Where its waters may be within five miles: the Great Lakes, and either coast from Maine and Puget Sound on. */
 const byCanada = ({ lat, lon }: LatLon) => lat > 43.2 || (lat > 41.3 && lon > -84 && lon < -76);
 
@@ -86,9 +88,9 @@ export function waterAlertsNear(all: readonly WeatherAlert[], p: LatLon, canadas
 async function withCanada(all: readonly WeatherAlert[], p: LatLon): Promise<WaterAlertsResponse> {
   if (!seaNear(p) || !byCanada(p)) return waterAlertsNear(all, p);
   const { canadaWater, canadaNear } = await import("./canada-water");
-  const list = await canadaWater(p, NEAR_KM).catch(() => null);
+  const list = await canadaWater(p, CANADA_KM).catch(() => null);
   if (!list || trueNow() - list.at > CANADA_OLD_MS) return { ...waterAlertsNear(all, p), canada: false };
-  const { near, known } = canadaNear(list, p, NEAR_KM);
+  const { near, known } = canadaNear(list, p, CANADA_KM);
   return { ...waterAlertsNear(all, p, near), canada: known };
 }
 
