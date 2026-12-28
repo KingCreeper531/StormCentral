@@ -2,7 +2,7 @@
 
 *Mark: Measured once. December 2026.*
 
-## Ten minutes into a tornado, 1 place in its way out of 4 had less than 5 minutes of warning or none
+## Ten minutes in, 1 in 4 longer-lasting tornadoes had given the place where they were less than 5 minutes of warning or none
 
 A tornado that stays on the ground gives people farther along more time to be warned. How many still got hardly any? We looked at where each longer-lasting tornado was after ten minutes, and at when a tornado warning had reached that place.
 
@@ -17,7 +17,7 @@ The times in the official record aren't exact. If all of them were 5 minutes too
 | | of 100 | 95% range |
 |---|---|---|
 | **Where it was after ten minutes** | **25** | 23 to 27 |
-| Where it began | 44 | 41 to 47 |
+| Where it began | 44 | 42 to 47 |
 
 ### How we tested it
 
