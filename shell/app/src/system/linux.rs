@@ -71,6 +71,7 @@ pub fn build_main(b: WebViewBuilder, w: &Window) -> Made { Ok(b.build_gtk(at(w))
 pub fn build_popout(b: WebViewBuilder, w: &Window, o: NewWindowOpener) -> Made { Ok(b.with_related_view(o.webview).build_gtk(at(w))?) }
 pub fn build_child(b: WebViewBuilder, w: &Window) -> Made { Ok(b.build_gtk(at(w))?) }
 pub fn build_outside(b: WebViewBuilder, w: &Window) -> Made { Ok(b.build_gtk(at(w))?) }
+pub fn rest(_: &WebView, _: bool) {}
 pub fn popout_answer(v: &WebView) -> NewWindowResponse { NewWindowResponse::Create { webview: v.webview() } }
 
 pub fn dress(v: &WebView, _: &Home, say: Rc<dyn Fn(Seen)>) {

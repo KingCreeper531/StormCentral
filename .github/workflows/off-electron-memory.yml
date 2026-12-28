@@ -1,0 +1,53 @@
+# What each desktop app takes of the memory: open, minimized, in the tray (shell/test/memory.mjs). Only on this branch.
+name: Off Electron, memory
+on:
+  push:
+    branches: [off-electron]
+    paths: [".github/workflows/off-electron-memory.yml", "shell/test/memory.mjs"]
+permissions:
+  contents: read
+concurrency:
+  group: off-electron-memory-${{ github.sha }}
+env:
+  OLD: https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0
+jobs:
+  memory:
+    name: ${{ matrix.app }}
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        include:
+          - { app: electron, more: "" }
+          - { app: rust, more: "" }
+          - { app: rust-low, more: "", low: "1" }
+          # Each switch alone, open on Radar.
+          - { app: electron-one-renderer, more: "--only open --minutes 4 -- --renderer-process-limit=1" }
+          - { app: electron-no-spare, more: "--only open --minutes 4 -- --disable-features=SpareRendererForSitePerProcess" }
+          - { app: electron-no-sites, more: "--only open --minutes 4 -- --disable-site-isolation-trials" }
+          - { app: electron-small-js, more: "--only open --minutes 4 -- --js-flags=--optimize-for-size" }
+          - { app: electron-gpu-inside, more: "--only open --minutes 4 -- --in-process-gpu" }
+          - { app: electron-plain-4, more: "--only open --minutes 4" }
+          - { app: rust-plain-4, more: "--only open --minutes 4" }
+          - { app: rust-no-sites, more: "--only open --minutes 4 -- --disable-site-isolation-trials" }
+          - { app: rust-small-js, more: "--only open --minutes 4 -- --js-flags=--optimize-for-size" }
+    runs-on: windows-2022
+    timeout-minutes: 70
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Electron 0.10.0
+        if: startsWith(matrix.app, 'electron')
+        run: |
+          curl -sfL -o "$RUNNER_TEMP/old.exe" "$OLD/StormCentral-Setup-0.10.0.exe"
+          powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
+          node shell/test/memory.mjs ${{ matrix.app }} "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" --electron ${{ matrix.more }}
+      - name: Rust
+        if: startsWith(matrix.app, 'rust')
+        env:
+          STORM_LOW: ${{ matrix.low }}
+        run: |
+          SKIP_MSIX=1 node scripts/shell-build.mjs --probe
+          node shell/test/memory.mjs ${{ matrix.app }} dist/shell/StormCentral.exe ${{ matrix.more }}

@@ -395,6 +395,7 @@ pub fn build_outside(b: WebViewBuilder, w: &Window) -> Made {
     RULES.with(|r| if let Some(r) = &*r.borrow() { unsafe { v.manager().addContentRuleList(r) } });
     Ok(v)
 }
+pub fn rest(_: &WebView, _: bool) {}
 pub fn popout_answer(v: &WebView) -> NewWindowResponse {
     let web = v.webview();
     NewWindowResponse::Create { webview: web.into_super() }

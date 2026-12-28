@@ -444,6 +444,14 @@ fn outside_env() -> Result<ICoreWebView2Environment, Box<dyn std::error::Error>>
     ENV.with(|e| *e.borrow_mut() = Some(env.clone()));
     Ok(env)
 }
+/// Nobody sees it: WebView2 gives back what it can, and the page goes on.
+pub fn rest(v: &WebView, on: bool) {
+    #[cfg(feature = "probe")]
+    if std::env::var("STORM_LOW").as_deref() != Ok("1") {
+        return;
+    }
+    let _ = v.set_memory_usage_level(if on { wry::MemoryUsageLevel::Low } else { wry::MemoryUsageLevel::Normal });
+}
 pub fn popout_answer(v: &WebView) -> NewWindowResponse {
     NewWindowResponse::Create { webview: v.webview() }
 }

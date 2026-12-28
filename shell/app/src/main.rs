@@ -398,6 +398,7 @@ impl App {
         let Some(m) = &self.main else { return };
         // The first time after a start out of sight.
         let first = !m.window.is_visible() && m.place.read().is_some_and(|s| s.maximized) && !m.window.is_maximized();
+        system::rest(&m.view, false);
         m.window.set_visible(true);
         if first {
             m.window.set_maximized(true);
@@ -413,6 +414,7 @@ impl App {
         if let Some(m) = &self.main {
             m.place.write(&m.window);
             m.window.set_visible(false);
+            system::rest(&m.view, true);
             self.panes.show_panels(false);
         }
     }
@@ -484,6 +486,9 @@ impl App {
             WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
                 if main {
                     let m = self.main.as_ref().unwrap();
+                    if m.window.is_visible() {
+                        system::rest(&m.view, m.window.is_minimized());
+                    }
                     m.place.note(&m.window);
                     self.panes.main_at.set(rect_of(&m.window));
                 } else if outside {
