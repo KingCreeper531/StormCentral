@@ -15,6 +15,8 @@ const [KEYS, SITE, SERVER = "http://127.0.0.1:3000", PORT = "8899"] = [process.e
 const NWS = "api.weather.gov";
 
 let on = [];
+/** Each warning set is a new one, with a number of its own: one that was over and comes again under its old number isn't news. */
+let number = 0;
 /** As the service writes them, by the place's own clock: "2026-12-25T08:57:00-06:00". Notifications go by the offset written there. */
 const at = (min) => {
   const t = Math.floor(Date.now() / 60_000 + min) * 60_000;
@@ -49,14 +51,14 @@ const ALERTS = {
 };
 function feature(kind) {
   const { geometry, code, area, parameters, ...p } = ALERTS[kind]();
-  const id = `urn:oid:2.49.0.1.840.0.0000000000000000000000000000000000000000.${kind === "tornado" ? 1 : 2}.1`;
+  const id = `urn:oid:2.49.0.1.840.0.0000000000000000000000000000000000000000.${String(number).padStart(3, "0")}${kind === "tornado" ? 1 : 2}.1`;
   const stamp = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").slice(2, 13) + "Z";
   return {
     id: `https://${NWS}/alerts/${id}`, type: "Feature", geometry,
     properties: {
       "@id": `https://${NWS}/alerts/${id}`, "@type": "wx:Alert", id, areaDesc: area, geocode: { SAME: ["040027"], UGC: ["OKC027"] }, affectedZones: [`https://${NWS}/zones/county/OKC027`], references: [],
       effective: p.sent, onset: p.sent, expires: p.ends, status: "Actual", messageType: "Alert", category: "Met", sender: "w-nws.webmaster@noaa.gov", senderName: "NWS Norman OK", response: "Shelter",
-      headline: `${p.event} issued ${said(p.sent)} until ${said(p.ends)} by NWS Norman OK`, ...p, parameters: { VTEC: [`/O.NEW.KOUN.${code}.0001.${stamp(p.sent)}-${stamp(p.ends)}/`], ...parameters },
+      headline: `${p.event} issued ${said(p.sent)} until ${said(p.ends)} by NWS Norman OK`, ...p, parameters: { VTEC: [`/O.NEW.KOUN.${code}.${String(number).padStart(4, "0")}.${stamp(p.sent)}-${stamp(p.ends)}/`], ...parameters },
     },
   };
 }
@@ -100,6 +102,7 @@ const proxy = http.createServer((req, res) => {
   const { pathname, searchParams } = new URL(req.url, "http://localhost");
   if (pathname === "/set") {
     on = (searchParams.get("on") ?? "").split(",").filter((k) => k in ALERTS || k === "down" || k === "native");
+    number++;
     return res.end(on.join() || "nothing");
   }
   // This version's own server asks for the same list (server-fetch.cjs).

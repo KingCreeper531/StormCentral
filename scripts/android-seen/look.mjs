@@ -129,6 +129,8 @@ async function ownCheck(min) {
     await wait(12);
   }
   say(`What ran:\n\`\`\`\n${log().join("\n")}\n\`\`\``);
+  const wrong = adb(["logcat", "-d"]).toString().split("\n").filter((l) => /RUNNER WORKER|JS exception/.test(l)).map((l) => l.slice(0, 260));
+  say(wrong.length ? `**The background runner failed:**\n\`\`\`\n${[...new Set(wrong)].slice(0, 5).join("\n")}\n\`\`\`` : "The background runner had nothing to complain of.");
 }
 /** The widget by itself: a warning that only Android's own check can have brought, a list nobody has read for long, and none at all. */
 async function widgetAlone(lang, [first, second]) {
@@ -330,8 +332,14 @@ async function addWidgets() {
   tap(app);
   await wait(4);
   await shot("widget-choice", "The app's widgets, as the phone offers them.");
-  const all = nodes("widget-choice");
-  const first = all.find((x) => /widget_preview|WidgetCell|widget_cell/i.test(x.id + x.cls) && x.r - x.l > 150);
+  // Opened at the foot of the list, the app's widgets are below the screen.
+  const preview = () => nodes("widget-choice").find((x) => /widget_preview|WidgetCell|widget_cell/i.test(x.id + x.cls) && x.r - x.l > 150 && x.b - x.t > 200);
+  let first = preview();
+  for (let i = 0; !first && i < 6; i++) {
+    sh("input swipe 540 1900 540 1200 500");
+    await wait(2);
+    first = preview();
+  }
   if (!first) throw new Error("no preview to pull");
   sh(`input draganddrop ${first.x} ${first.y} 540 700 3000`);
   await wait(6);
