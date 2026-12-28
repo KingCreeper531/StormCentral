@@ -1,0 +1,205 @@
+diff --git a/src/app/api/storm-eta/route.ts b/src/app/api/storm-eta/route.ts
+index 4d39bac21..6c45fc473 100644
+--- a/src/app/api/storm-eta/route.ts
++++ b/src/app/api/storm-eta/route.ts
+@@ -65,8 +65,9 @@ async function onlyEchoes(at: LatLon, overAt: readonly LatLon[], now: number, {
+ async function howSure(s: IncomingStorm, cells: readonly StormCell[], at: LatLon, now: number): Promise<Pick<IncomingStorm, "quiet" | "echo">> {
+   const entries = cells.filter((c) => c.id === s.id || s.also?.includes(c.id));
+   const low = lowLiquid(entries);
+-  if (!low || (await Promise.all(entries.map((c) => flashNear(placeNow(c, now), STORM_FLASH_KM)))).some((flash) => flash !== false)) return {};
+-  const air = await airF(at.lat, at.lon, now);
++  if (!low) return {};
++  const [air, ...flashes] = await Promise.all([airF(at.lat, at.lon, now), ...entries.map((c) => flashNear(placeNow(c, now), STORM_FLASH_KM))]);
++  if (flashes.some((flash) => flash !== false)) return {};
+   // In the cold too many real ones would be lost: the phone tells of all of them.
+   return air == null ? {} : air >= ECHO_F ? { quiet: true } : low === "least" ? { echo: true } : {};
+ }
+@@ -101,12 +102,14 @@ export async function GET(req: Request) {
+     // The notifications read `storms` alone, and call such a storm by its rain or hail: they say that it turns too.
+     const onlyRain = onlyRainAt(at, alerts, now, () => known);
+     const first = new Set(incomingStorms(cells, at, now, warned, TOLD).map((s) => s.id));
++    const onlyRainOver = low ? onlyEchoes(at, over.overAt ?? [], now, { alerts, known }) : false;
+     const more = await Promise.all(
+-      incomingStorms(cells, at, now, warned, 2 * TOLD).map(async (s): Promise<IncomingStorm> => (turning.some((x) => x.id === s.id) ? { ...s, turns: true } : onlyRain(s) ? { ...s, onlyRain: true, ...(await howSure(s, cells, at, now)) } : s)),
++      incomingStorms(cells, at, now, warned, Infinity).map(async (s): Promise<IncomingStorm> => (turning.some((x) => x.id === s.id) ? { ...s, turns: true } : onlyRain(s) ? { ...s, onlyRain: true, ...(await howSure(s, cells, at, now)) } : s)),
+     );
+     const quiet = more.some((s) => first.has(s.id) && s.quiet);
+-    const storms = more.filter((s) => first.has(s.id) || (quiet && !s.quiet));
+-    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(low && (await onlyEchoes(at, over.overAt ?? [], now, { alerts, known })) && { overRain: true as const }), lost: lostStorm(cells, at, now), updated };
++    const loud = new Set(more.filter((s) => !s.quiet).slice(0, TOLD).map((s) => s.id));
++    const storms = more.filter((s) => first.has(s.id) || (quiet && loud.has(s.id)));
++    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...((await onlyRainOver) && { overRain: true as const }), lost: lostStorm(cells, at, now), updated };
+     // One made without the warnings is only for now.
+     return jsonResponse(body, ask && !known ? 15 : 120);
+   } catch (err) {
+diff --git a/src/components/opening/brief-lead.tsx b/src/components/opening/brief-lead.tsx
+index 99a4cdbcf..3db872f1f 100644
+--- a/src/components/opening/brief-lead.tsx
++++ b/src/components/opening/brief-lead.tsx
+@@ -100,7 +100,7 @@ export function PhoneLead({ model: m, mapped }: { model: OpeningModel; mapped: M
+   const turns = storm && m.tracks.find((l) => l.asRain && l.storm.id === storm.storm?.id)?.plain.risk;
+   return (
+     <>
+-      <section {...WARNING_LINE} aria-label={w ? t("Official warning: {name}", { name: w.name }) : t("Storm on its way")} className={cn("relative px-[16px] py-[8px]", surface)}>
++      <section {...WARNING_LINE} aria-label={w ? t("Official warning: {name}", { name: w.name }) : storm!.storm?.echo ? storm!.title : t("Storm on its way")} className={cn("relative px-[16px] py-[8px]", surface)}>
+         <div className="flex items-center gap-[8px]">
+           <div className="@container min-w-0 flex-1">
+             <PlainHeading
+diff --git a/src/components/radar/radar-phone.tsx b/src/components/radar/radar-phone.tsx
+index 7e9942045..a689e33b0 100644
+--- a/src/components/radar/radar-phone.tsx
++++ b/src/components/radar/radar-phone.tsx
+@@ -213,7 +213,7 @@ function firstStorm({ opening, tracks, soon, trackNote, trackNoteBrief }: Openin
+   const l = soonest("arriving") ?? soonest("passing");
+   if (!l) return { title: trackNoteBrief ?? soon ?? t("Storm tracking"), sub: trackNote ?? undefined };
+   const n = l.minutes;
+-  const title = l.vague ? (maybeSoon(n) ? t("Storm within the hour, maybe soon") : t("Storm within the hour")) : l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
++  const title = l.from === "arriving" && l.storm.echo ? (l.vague ? t(maybeSoon(n) ? "Rain or snow near you within the hour, maybe soon" : "Rain or snow near you within the hour") : t("Rain or snow near you")) : l.vague ? (maybeSoon(n) ? t("Storm within the hour, maybe soon") : t("Storm within the hour")) : l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
+   // The number stays with its unit.
+   const time = title.replace(/ (?=min$)/, "\u00a0");
+   const whose = t("Our estimate. Follow official warnings.");
+diff --git a/src/hooks/use-opening.ts b/src/hooks/use-opening.ts
+index bb53a408c..afc75c42d 100644
+--- a/src/hooks/use-opening.ts
++++ b/src/hooks/use-opening.ts
+@@ -13,6 +13,7 @@ import type { StormMark } from "@/lib/map-marks";
+ import { FRESH_MS, dueLine, isAnswered, isRecent, isWarned, lostDueLine, lostLine, noArrivalLine, openingState, overheadLine, overheadNow, trackingRows, warningArrival, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
+ import { onlyRainAt, rainKind } from "@/lib/only-rain";
+ import { ownTracks } from "@/lib/own-tracks";
++import { lowLiquid } from "@/lib/storm-word";
+ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
+ import { stormWarned, withCanada } from "@/lib/rotation-rule";
+ import type { IncomingStorm, PassingStorm, StormEtaResponse } from "@/lib/storm-eta";
+@@ -146,7 +147,12 @@ function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canad
+   const status: TrackStatus = from === "none" ? "off" : answer && !old ? "ready" : q.isError || q.fetchStatus === "paused" || old ? "failed" : "loading";
+   const asOf = status === "ready" ? Date.parse(q.data?.updated ?? "") || trueTime(q.dataUpdatedAt) : 0;
+   const fresh = Math.abs(q.dataUpdatedAt - eta.dataUpdatedAt) <= TRACK_FRESH_MS;
+-  const echoes = useMemo(() => (fresh ? eta.data?.storms?.filter((s) => s.echo).flatMap((s) => [s.id, ...(s.also ?? [])]) : undefined), [fresh, eta.data]);
++  const echoes = useMemo(() => {
++    const names = (s: IncomingStorm) => [s.id, ...(s.also ?? [])];
++    const said = fresh ? eta.data?.storms?.filter((s) => s.echo).flatMap(names) : undefined;
++    // Radar's own list is newer: one that has grown since, or that a second radar has as a storm, is one.
++    return from !== "cells" ? said : said && own?.storms.map(names).filter((of) => of.some((id) => said.includes(id)) && lowLiquid(cells.data!.cells.filter((c) => of.includes(c.id))) === "least").flat();
++  }, [fresh, eta.data, from, own, cells.data]);
+   const refetch = eta.refetch;
+   const retry = useCallback(() => {
+     if (from === "server") void refetch();
+@@ -264,16 +270,19 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
+   // One that is over the place has no arrival any more, wherever its middle is; by an old answer it has no place here at all.
+   const usKnown = usList.known && country.whole;
+   const canadaKnown = canadasList.known && !canadaList.data?.unsure;
++  const hours = forecast.data?.hourly;
+   const storms = useMemo(() => {
++    // The forecast has thunderstorms for the hour it comes in, or the one before or after.
++    const stormy = (at: number) => !!hours?.time?.some((h, i) => Math.abs(h * 1000 + 30 * 60_000 - at) <= 90 * 60_000 && (hours.code?.[i] ?? 0) >= 95);
+     const onlyRain = onlyRainAt(place, [...here, ...elsewhere], now, (at) => usKnown && (canadaKnown || !(ownTracks.nearCanada?.(at) ?? warnedByCanada(at, null))));
+     const spins = (s: IncomingStorm) => !!turning?.some((x) => x.id === s.id);
+     return arriving?.flatMap((told): IncomingStorm[] => {
+       const s = { ...told, onlyRain: undefined, echo: undefined };
+-      if (!s.over) return [onlyRain(told) && !spins(s) ? { ...s, onlyRain: true, ...([s.id, ...(s.also ?? [])].some((id) => tame.includes(id)) && { echo: true }) } : s];
++      if (!s.over) return [onlyRain(told) && !spins(s) ? { ...s, onlyRain: true, ...([s.id, ...(s.also ?? [])].some((id) => tame.includes(id)) && !stormy(told.arrivesAt) && { echo: true }) } : s];
+       const overhead = overheadNow({ tracksAt, failing, over: s.over }, now) === "surely";
+       return overhead && !rain ? [{ ...s, ...(spins(s) && { turns: true }) }] : [];
+     });
+-  }, [arriving, turning, tracksAt, failing, now, place, here, elsewhere, usKnown, canadaKnown, rain, tame]);
++  }, [arriving, turning, tracksAt, failing, now, place, here, elsewhere, usKnown, canadaKnown, rain, tame, hours]);
+   const canadaUnsure = inCanada && !!canadaList.data?.unsure;
+   const opening = useMemo(
+     () =>
+diff --git a/src/hooks/use-overhead.ts b/src/hooks/use-overhead.ts
+index 3cf0a9857..00dd6797f 100644
+--- a/src/hooks/use-overhead.ts
++++ b/src/hooks/use-overhead.ts
+@@ -102,7 +102,7 @@ export const lookAtStorms = (place: LatLon, coming: readonly { at: number; from:
+     // A list from the future was dated by a wrong clock.
+     const older = made < asOf && asOf - now < SOON_MS;
+     const known = !older && now - made <= NONE_MS.cells;
+-    return { asOf: older ? asOf : made, wet: [...wet, ...coming.filter((s) => s.storm?.echo).map((s) => s.at)].filter((at) => !gone(at + HOUR_MS)), times: [...new Set([...coming.filter((s) => !older || s.from === "warning").map((s) => s.at), ...times.filter((at) => !known || at - now < SOON_MS)])] };
++    return { asOf: older ? asOf : made, wet: [...wet.filter((at) => !coming.some((s) => s.at === at && !s.storm?.echo)), ...coming.filter((s) => s.storm?.echo).map((s) => s.at)].filter((at) => !gone(at + HOUR_MS)), times: [...new Set([...coming.filter((s) => !older || s.from === "warning").map((s) => s.at), ...times.filter((at) => !known || at - now < SOON_MS)])] };
+   });
+ };
+ 
+diff --git a/src/lib/server/freezing-level.ts b/src/lib/server/freezing-level.ts
+index 1f5e138bd..6b7c70e5d 100644
+--- a/src/lib/server/freezing-level.ts
++++ b/src/lib/server/freezing-level.ts
+@@ -52,7 +52,10 @@ let failedAt = -Infinity;
+ async function read(now: number): Promise<void> {
+   const newest = Math.floor((now - OUT_MS) / HOUR) * HOUR;
+   for (const began of [newest, newest - HOUR]) {
+-    if (have && have.began >= began) return;
++    if (have && have.began >= began) {
++      if (began !== newest) failedAt = now;
++      return;
++    }
+     try {
+       const url = fileOf(began);
+       const index = readIndex(new TextDecoder().decode(await part(`${url}.idx`)));
+@@ -73,14 +76,17 @@ async function read(now: number): Promise<void> {
+ async function valueAt(of: "heights" | "warm", lat: number, lon: number, now: number): Promise<number | null> {
+   const [x, y] = toHrrr(lat, lon);
+   const [i, j] = [Math.round(x), Math.round(y)];
++  const most = of === "warm" ? 2.5 * HOUR : OLD_MS;
+   if (!(i >= 0 && j >= 0 && i < HRRR_NX && j < HRRR_NY)) return null;
+   if ((!have || now - have.began > OUT_MS + HOUR) && now - failedAt >= AGAIN_MS) {
+     reading ??= read(now).finally(() => (reading = null));
+-    let timer: ReturnType<typeof setTimeout> | undefined;
+-    await Promise.race([reading, new Promise<void>((done) => (timer = setTimeout(done, WAIT_MS)))]);
+-    clearTimeout(timer);
++    if (!have || now - have.began > most) {
++      let timer: ReturnType<typeof setTimeout> | undefined;
++      await Promise.race([reading, new Promise<void>((done) => (timer = setTimeout(done, WAIT_MS)))]);
++      clearTimeout(timer);
++    }
+   }
+-  if (!have || now - have.began > OLD_MS) return null;
++  if (!have || now - have.began > most) return null;
+   const v = have[of][j * HRRR_NX + i]!;
+   return Number.isFinite(v) ? v : null;
+ }
+diff --git a/src/lib/storm-word.ts b/src/lib/storm-word.ts
+index dda5e22c8..b18e7c0b0 100644
+--- a/src/lib/storm-word.ts
++++ b/src/lib/storm-word.ts
+@@ -50,6 +50,6 @@ export const STORM_FLASH_KM = 32.2;
+ 
+ /** What may be done with a storm on its way, by all radars' entries of it alone. Lightning and the temperature are still to be asked. */
+ export function lowLiquid(entries: readonly (Seen & Pick<StormCell, "vil">)[]): "least" | "little" | null {
+-  if (!entries.length || !entries.every((c) => plain(c) && c.vil != null && c.vil < QUIET_LIQUID)) return null;
++  if (!entries.length || !entries.every((c) => plain(c) && c.maxHailIn != null && c.severeHailProb != null && c.vil != null && c.vil < QUIET_LIQUID)) return null;
+   return entries.every((c) => c.vil! < ECHO_LIQUID) ? "least" : "little";
+ }
+diff --git a/src/lib/storms-near.test.ts b/src/lib/storms-near.test.ts
+index 4a19bc4bb..63b0e6649 100644
+--- a/src/lib/storms-near.test.ts
++++ b/src/lib/storms-near.test.ts
+@@ -47,7 +47,7 @@ describe("whether any storm comes", () => {
+     expect(stormsNearWords(is(far), translator("en"), null, true)!.line).toBe("A storm is coming toward you, near you within the hour, maybe soon.");
+     expect(stormsNearWords(is({ ...rain, ...destination(HOME, 225, 80) }), translator("en"), null, true)!.line).toBe("A storm is coming toward you, near you within the hour.");
+     // One that is no storm, by our server: rain or snow, while nothing else comes.
+-    const none = stormsNear([far], HOME, NOW, soft(), [far.id]);
++    const none = stormsNear([{ ...far, vil: 3, maxHailIn: 0, severeHailProb: 0 }], HOME, NOW, soft(), [far.id]);
+     expect(stormsNearWords(none, translator("en"), null, true)!.line).toBe("Rain or snow is coming toward you, by the radar, near you within the hour, maybe soon.");
+     expect(stormsNear([far, storm(270, 40, 270, 60)], HOME, NOW, soft(), [far.id])).not.toHaveProperty("echo");
+     expect(stormsNear([far], HOME, NOW, soft([], "unknown"), [far.id])).not.toHaveProperty("echo");
+diff --git a/src/lib/storms-near.ts b/src/lib/storms-near.ts
+index df7d061f9..9210fcd19 100644
+--- a/src/lib/storms-near.ts
++++ b/src/lib/storms-near.ts
+@@ -15,6 +15,7 @@ import { placeNow } from "./rotation-told";
+ import { surelyMisses } from "./opening-tracks";
+ import { stormCourse, type Warned } from "./storm-course";
+ import { isNotableCell } from "./storm-eta";
++import { lowLiquid } from "./storm-word";
+ 
+ /** From farther than this (100 miles) no storm is here within the hour, however it moves: at 85 knots. */
+ const HOUR_KM = 160;
+@@ -50,7 +51,7 @@ export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number,
+     if (some((x) => x.course!.kind === "over")) over = true;
+     else if (some((x) => x.eta != null)) {
+       const eta = Math.min(...seen.map((x) => x.eta ?? Infinity));
+-      etas.push({ eta, vague: Math.round(eta) > MINUTES_HOLD && group.every(onlyRain), echo: group.every(onlyRain) && group.some((c) => echoes.includes(c.id)) });
++      etas.push({ eta, vague: Math.round(eta) > MINUTES_HOLD && group.every(onlyRain), echo: group.every(onlyRain) && group.some((c) => echoes.includes(c.id)) && lowLiquid(group) === "least" });
+     }
+     else if (some((x) => (x.course!.kind === "unknown" || x.course!.kind === "old") && x.km <= HOUR_KM) || some((x) => x.course!.kind === "slow" && x.km <= SLOW_HOUR_KM)) unsure++;
+     else if (some((x) => x.course!.kind === "toward-late")) later = true;
