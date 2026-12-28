@@ -497,6 +497,11 @@ it("says when a storm was due here, until it's dry again, and not of one that tu
   expect(await look(20)).toBe(16);
   setOverhead(HERE, 0);
   expect(await look(20)).toBe(0);
+  // What was only rain or snow was no storm that was due.
+  vi.setSystemTime(NOW + 20 * MIN);
+  lookAtStorms(HERE, [{ at: NOW + 21 * MIN, from: "arriving", storm: { echo: true } }], NOW + 20 * MIN, NOW + 20 * MIN);
+  expect(await look(22)).toBe(0);
+  setOverhead(HERE, 0);
   // Gone from a fresh list long before its time: it turned away.
   list(21, 60);
   list(30);
@@ -626,8 +631,16 @@ it("an ordinary storm keeps its time while the country's warnings aren't here, u
   expect(await title({})).toMatch(/^Strong storm about \d/);
   expect(await title({ onlyRain: true })).toBe("Storm with rain near you within the hour");
   expect(await title({}, [])).toBe("Storm with rain near you within the hour");
+  // No storm at all, by our server: rain or snow. Not where an airport nearby reports thunder.
+  const echo = { onlyRain: true, quiet: true, echo: true };
+  expect(await title(echo)).toBe("Rain or snow near you within the hour");
+  expect(m.tracks.map((l) => [l.title, l.tag, l.plain.head])).toEqual([["Rain or snow", "Rain or snow", "Rain or snow near you"]]);
+  expect(await title({ ...echo, arrivesAt: NOW + 10 * MIN })).toMatch(/^Rain or snow near you about \d/);
+  client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { thunder: { town: "Altoona", km: 12, deg: 90 } } });
+  expect(await title(echo)).toBe("Storm with rain near you within the hour");
+  client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { code: 71 } });
   // The page's own warnings know better than an answer from before.
-  expect(await title({ onlyRain: true }, [warning])).toMatch(/^Strong storm about \d/);
+  expect(await title(echo, [warning])).toMatch(/^Strong storm about \d/);
   await act(async () => root.unmount());
   client.clear();
 });

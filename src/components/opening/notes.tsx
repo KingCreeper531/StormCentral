@@ -146,7 +146,7 @@ export function StormLead({
   const title = press ? (
     <button type="button" onClick={press} className={cn("text-left", COVER)}>
       <StormTitle storm={s} model={m} />
-      <span className="sr-only">. {cell ? t("Show this storm") : pressLabel}</span>
+      <span className="sr-only">. {cell ? t("Show it on the map") : pressLabel}</span>
     </button>
   ) : (
     <StormTitle storm={s} model={m} />
@@ -164,7 +164,7 @@ export function StormLead({
   );
   if (size === "bar")
     return (
-      <section {...WARNING_LINE} aria-label={s.here ? s.title : t("Storm on its way")} className={cn("on-frame relative flex flex-wrap items-center gap-x-6 gap-y-2.5 py-2.5", PAD, className)}>
+      <section {...WARNING_LINE} aria-label={s.here || s.storm?.echo ? s.title : t("Storm on its way")} className={cn("on-frame relative flex flex-wrap items-center gap-x-6 gap-y-2.5 py-2.5", PAD, className)}>
         <div className="flex min-w-0 grow basis-64 items-start gap-3">
           {warned ? <Siren className="mt-0.5 size-5 shrink-0 text-est" aria-hidden /> : <StormMarkIcon kind={own?.kind ?? ((cell?.level ?? 0) >= 3 ? "rotation" : (cell?.maxHailIn ?? 0) >= HAIL_IN ? "hail" : "rain")} size={24} className="shrink-0" />}
           <div className="min-w-0">
@@ -185,7 +185,7 @@ export function StormLead({
       </section>
     );
   return (
-    <section {...WARNING_LINE} aria-label={s.here ? s.title : t("Storm on its way")} className={cn("relative pt-3 pb-4 md:pt-1.5", PAD, className)}>
+    <section {...WARNING_LINE} aria-label={s.here || s.storm?.echo ? s.title : t("Storm on its way")} className={cn("relative pt-3 pb-4 md:pt-1.5", PAD, className)}>
       <div className="@container">
         <h1 className={cn(TITLE, "mb-2 md:mt-2")} style={{ fontSize: fitWords(s.title, TITLE_REM, hourIn(m.say.timeZone, s.at, m.say.t)) }}>
           {title}
@@ -201,7 +201,7 @@ export function StormLead({
       )}
       {!listed && (mapped || !official) && (
         <p className="mt-3.5 flex items-center gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2">
-          {!mapped || warned || s.here ? <span>{s.note}</span> : official ? <ArrowWords>{t("The storm's path is dashed on the map.")}</ArrowWords> : <ArrowWords without={t("Follow official warnings.")}>{t("Dashed on the map. Follow official warnings.")}</ArrowWords>}
+          {!mapped || warned || s.here ? <span>{s.note}</span> : official ? <ArrowWords>{t("Its path is dashed on the map.")}</ArrowWords> : <ArrowWords without={t("Follow official warnings.")}>{t("Dashed on the map. Follow official warnings.")}</ArrowWords>}
         </p>
       )}
       {!listed && <RotationKey marks={m.marks} mapped={mapped} className="mt-1.5 gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2" />}

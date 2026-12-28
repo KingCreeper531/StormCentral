@@ -18,6 +18,8 @@ interface Seen {
   until: number;
   /** When the storms arrive that Daily saw on their way, also once they have: each counts until an hour after. */
   times: number[];
+  /** Those of them that are no storms, only rain or snow (lib/storm-word). */
+  wet?: number[];
   /** When a strong storm was last known to be over it; 0 once a newer answer has none there. */
   over?: number;
   /** The same, whatever a newer answer said. */
@@ -93,14 +95,14 @@ export const setOverhead = (place: LatLon, until: number) => change(place, ({ ti
  * One that a fresh list doesn't have any more has turned away. Where another tab went by a newer list, only the storms
  * of official warnings count from this one's look.
  */
-export const lookAtStorms = (place: LatLon, coming: readonly { at: number; from: string }[], clock: number, made: number) => {
+export const lookAtStorms = (place: LatLon, coming: readonly { at: number; from: string; storm?: { echo?: true } }[], clock: number, made: number) => {
   // A slow clock would take one that has arrived for one that has turned away.
   const now = Math.max(clock, made);
-  change(place, ({ times, asOf }) => {
+  change(place, ({ times, asOf, wet = [] }) => {
     // A list from the future was dated by a wrong clock.
     const older = made < asOf && asOf - now < SOON_MS;
     const known = !older && now - made <= NONE_MS.cells;
-    return { asOf: older ? asOf : made, times: [...new Set([...coming.filter((s) => !older || s.from === "warning").map((s) => s.at), ...times.filter((at) => !known || at - now < SOON_MS)])] };
+    return { asOf: older ? asOf : made, wet: [...wet, ...coming.filter((s) => s.storm?.echo).map((s) => s.at)].filter((at) => !gone(at + HOUR_MS)), times: [...new Set([...coming.filter((s) => !older || s.from === "warning").map((s) => s.at), ...times.filter((at) => !known || at - now < SOON_MS)])] };
   });
 };
 
@@ -129,7 +131,7 @@ export function useStormsSeen({ tracks, unshown, opening: { storm }, place, say:
 }
 
 /** When a storm that Daily or Radar saw on its way was due here, the last one whose time has passed; 0 for none (lib/opening `noArrivalLine`). */
-export const useCame = (place: LatLon, now: number) => useStore(({ seen }) => Math.max(0, ...seen.filter((s) => same(s.place, place)).flatMap((s) => s.times).filter((at) => at <= now)));
+export const useCame = (place: LatLon, now: number) => useStore(({ seen }) => Math.max(0, ...seen.filter((s) => same(s.place, place)).flatMap((s) => s.times.filter((at) => !s.wet?.includes(at))).filter((at) => at <= now)));
 
 /** When a strong storm was last known to be over the place, within the last hour and with no answer since that has none there; 0 for none. */
 export const useWasOver = (place: LatLon, now: number) => useStore(({ seen }) => Math.max(0, ...seen.filter((s) => same(s.place, place)).map((s) => s.over ?? 0).filter((at) => now - at < HOUR_MS)));

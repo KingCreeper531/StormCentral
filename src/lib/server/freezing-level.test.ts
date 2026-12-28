@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HRRR_NX, HRRR_NY } from "../../../forecast-server/grid";
 import { MISSING, type Packed } from "../../../forecast-server/grib2";
-import { aboveGround, freezingLevelM } from "./freezing-level";
+import { aboveGround, fahrenheit, freezingLevelM } from "./freezing-level";
 
 const field = (value: number, step = 1): Packed => ({ nx: HRRR_NX, ny: HRRR_NY, numbers: new Int32Array(HRRR_NX * HRRR_NY).fill(value), base: 0, step, scale: 1 });
 
@@ -15,6 +15,14 @@ describe("the freezing level", () => {
     const m = aboveGround(zero, field(300));
     expect([m[0], m[1], m[2]]).toEqual([1200, 0, NaN]);
     expect(() => aboveGround({ ...zero, nx: 3 }, field(300))).toThrow(/grid/);
+  });
+
+  it("has the temperature beside it in °F", () => {
+    const air = field(27315, 1);
+    air.scale = 0.01;
+    air.numbers[1] = MISSING;
+    expect(fahrenheit(air)[0]).toBeCloseTo(32, 3);
+    expect(fahrenheit(air)[1]).toBeNaN();
   });
 
   it("is unknown outside the 48 states and when the HRRR can't be had, and then isn't asked for at every turn", async () => {

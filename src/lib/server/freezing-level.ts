@@ -5,8 +5,9 @@ import { readIndex } from "../../../forecast-server/index-file";
 import { trueNow } from "../feeds/true-time";
 
 /**
- * How high above the ground it's freezing, from NOAA's HRRR (lib/storm-word). Asked for only where it decides something:
- * then two fields of the newest run (some 3 MB) are read by byte range, once an hour for everybody.
+ * How high above the ground it's freezing, and how warm it is near the ground, from NOAA's HRRR (lib/storm-word). Asked
+ * for only where it decides something: then three fields of the newest run (some 4 MB) are read by byte range, once an
+ * hour for everybody.
  */
 const BUCKET = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com";
 const HOUR = 3_600_000;
@@ -32,13 +33,19 @@ export function aboveGround(zero: Packed, ground: Packed): Float32Array {
   return Float32Array.from(zero.numbers, (_, i) => Math.max(0, of(zero, i) - of(ground, i)));
 }
 
+/** °F, NaN where the file has none. */
+export function fahrenheit(k: Packed): Float32Array {
+  if (k.nx !== HRRR_NX || k.ny !== HRRR_NY) throw new Error("the HRRR on another grid");
+  return Float32Array.from(k.numbers, (n) => (n === MISSING ? NaN : ((k.base + n * k.step) * k.scale - 273.15) * 1.8 + 32));
+}
+
 async function part(url: string, range?: readonly [number, number]): Promise<Uint8Array> {
   const res = await fetch(url, { headers: range ? { Range: `bytes=${range[0]}-${range[1]}` } : {}, signal: AbortSignal.timeout(20_000), cache: "no-store" });
   if (res.status !== (range ? 206 : 200)) throw new Error(`${res.status} for ${url}`);
   return new Uint8Array(await res.arrayBuffer());
 }
 
-let have: { began: number; heights: Float32Array } | null = null;
+let have: { began: number; heights: Float32Array; warm: Float32Array } | null = null;
 let reading: Promise<void> | null = null;
 let failedAt = -Infinity;
 
@@ -49,10 +56,10 @@ async function read(now: number): Promise<void> {
     try {
       const url = fileOf(began);
       const index = readIndex(new TextDecoder().decode(await part(`${url}.idx`)));
-      const [zero, ground] = ["HGT:0C isotherm:1 hour fcst:", "HGT:surface:1 hour fcst:"].map((line) => index.get(line));
-      if (!zero || !ground) throw new Error("no freezing level in the HRRR");
-      const [a, b] = await Promise.all([part(url, zero), part(url, ground)]);
-      have = { began, heights: aboveGround(readGrib2(a), readGrib2(b)) };
+      const [zero, ground, air] = ["HGT:0C isotherm:1 hour fcst:", "HGT:surface:1 hour fcst:", "TMP:2 m above ground:1 hour fcst:"].map((line) => index.get(line));
+      if (!zero || !ground || !air) throw new Error("no freezing level or temperature in the HRRR");
+      const [a, b, c] = await Promise.all([part(url, zero), part(url, ground), part(url, air)]);
+      have = { began, heights: aboveGround(readGrib2(a), readGrib2(b)), warm: fahrenheit(readGrib2(c)) };
       return;
     } catch (err) {
       if (began !== newest) {
@@ -63,8 +70,7 @@ async function read(now: number): Promise<void> {
   }
 }
 
-/** Meters above the ground at a place, or null when nobody knows: outside the 48 states, or the HRRR can't be had. */
-export async function freezingLevelM(lat: number, lon: number, now = trueNow()): Promise<number | null> {
+async function valueAt(of: "heights" | "warm", lat: number, lon: number, now: number): Promise<number | null> {
   const [x, y] = toHrrr(lat, lon);
   const [i, j] = [Math.round(x), Math.round(y)];
   if (!(i >= 0 && j >= 0 && i < HRRR_NX && j < HRRR_NY)) return null;
@@ -75,6 +81,11 @@ export async function freezingLevelM(lat: number, lon: number, now = trueNow()):
     clearTimeout(timer);
   }
   if (!have || now - have.began > OLD_MS) return null;
-  const m = have.heights[j * HRRR_NX + i]!;
-  return Number.isFinite(m) ? m : null;
+  const v = have[of][j * HRRR_NX + i]!;
+  return Number.isFinite(v) ? v : null;
 }
+
+/** Meters above the ground at a place, or null when nobody knows: outside the 48 states, or the HRRR can't be had. */
+export const freezingLevelM = (lat: number, lon: number, now = trueNow()) => valueAt("heights", lat, lon, now);
+/** °F near the ground there, or null when nobody knows. */
+export const airF = (lat: number, lon: number, now = trueNow()) => valueAt("warm", lat, lon, now);

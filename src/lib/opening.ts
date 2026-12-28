@@ -395,9 +395,11 @@ export function arrivingWords(s: IncomingStorm, place: LatLon, say: Speaking): S
     : (s.maxHailIn ?? 0) >= HAIL_IN
       ? t("Rain and hail about {time}", { time })
       : vague
-        ? maybeSoon(n) ? t("Storm with rain near you within the hour, maybe soon") : t("Storm with rain near you within the hour")
+        ? maybeSoon(n)
+          ? t(s.echo ? "Rain or snow near you within the hour, maybe soon" : "Storm with rain near you within the hour, maybe soon")
+          : t(s.echo ? "Rain or snow near you within the hour" : "Storm with rain near you within the hour")
         : s.onlyRain
-          ? t("Storm with rain near you about {time}", { time })
+          ? t(s.echo ? "Rain or snow near you about {time}" : "Storm with rain near you about {time}", { time })
           : t("Strong storm about {time}", { time });
   const where = whereNow(s, place, say);
   const detail = vague ? t("{distance} {side} now. Our estimate from radar.", where) : s.onlyRain && n >= 1 ? t("{distance} {side} now, near you in about {n} min. Our estimate from radar.", { n, ...where }) : n >= 1 ? t("{distance} {side} now, arrives in {n} min. Our estimate from radar.", { n, ...where }) : t("Arriving now. Our estimate from radar.");
@@ -472,7 +474,7 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
     ...[...storms.filter((s) => !lines.some((x) => x.id === s.id)), ...lines].filter((s) => !s.over).filter(stillComing(now)).map((s) => {
       const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
       const asRain = isRotating(s) && lead?.kind === "storm" && lead.storm?.storm?.id === s.id && !isRotating(lead.storm.storm);
-      const title = isRotating(s) && !asRain ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : s.onlyRain ? t("Storm with rain") : t("Heaviest rain");
+      const title = isRotating(s) && !asRain ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : s.echo ? t("Rain or snow") : s.onlyRain ? t("Storm with rain") : t("Heaviest rain");
       const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
       if (s.tvs) detail.push(t("Radar-detected rotation."));
       if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));

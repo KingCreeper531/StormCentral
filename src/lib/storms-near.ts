@@ -33,15 +33,15 @@ export function cellOnlyRain(place: LatLon, warnings: Parameters<typeof unwarned
 export type StormsNear =
   | { is: "over" | "later" | "close" | "near" | "none" }
   /** `n` storms arrive within the hour, the first in so many minutes. */
-  | { is: "comes"; n: number; eta: number; /** The first one's minutes don't hold (lib/only-rain). */ vague?: true }
+  | { is: "comes"; n: number; eta: number; /** The first one's minutes don't hold (lib/only-rain). */ vague?: true; /** None of them is a storm (lib/storm-word). */ echo?: true }
   /** Nobody can say of `n` near enough. */
   | { is: "unsure"; n: number };
 
-export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number, onlyRain: (c: StormCell) => boolean = () => false): StormsNear {
+export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number, onlyRain: (c: StormCell) => boolean = () => false, echoes: readonly string[] = []): StormsNear {
   // Every storm the list has a row for (lib/storm-list), also an ordinary one on its way here, and the strong ones it leaves out.
   const counts = (c: StormCell) => isNotableCell(c) || cellSeverity(c) >= 1 || cellDanger(c) >= 2 || cellEta(c, at, { now }) != null;
   const storms = oneEach(cells.filter((c) => Math.abs(c.lat - at.lat) < 3 && counts(c)), now);
-  const etas: { eta: number; vague: boolean }[] = [];
+  const etas: { eta: number; vague: boolean; echo: boolean }[] = [];
   let [over, later, close, near] = [false, false, false, false];
   let unsure = 0;
   for (const group of storms) {
@@ -50,7 +50,7 @@ export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number,
     if (some((x) => x.course!.kind === "over")) over = true;
     else if (some((x) => x.eta != null)) {
       const eta = Math.min(...seen.map((x) => x.eta ?? Infinity));
-      etas.push({ eta, vague: Math.round(eta) > MINUTES_HOLD && group.every(onlyRain) });
+      etas.push({ eta, vague: Math.round(eta) > MINUTES_HOLD && group.every(onlyRain), echo: group.every(onlyRain) && group.some((c) => echoes.includes(c.id)) });
     }
     else if (some((x) => (x.course!.kind === "unknown" || x.course!.kind === "old") && x.km <= HOUR_KM) || some((x) => x.course!.kind === "slow" && x.km <= SLOW_HOUR_KM)) unsure++;
     else if (some((x) => x.course!.kind === "toward-late")) later = true;
@@ -61,7 +61,7 @@ export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number,
   if (over) return { is: "over" };
   if (etas.length) {
     const first = etas.reduce((a, b) => (b.eta < a.eta ? b : a));
-    return { is: "comes", n: etas.length, eta: Math.max(1, Math.round(first.eta)), ...(first.vague && { vague: true }) };
+    return { is: "comes", n: etas.length, eta: Math.max(1, Math.round(first.eta)), ...(first.vague && { vague: true }), ...(etas.every((x) => x.echo) && { echo: true }) };
   }
   if (unsure) return { is: "unsure", n: unsure };
   return { is: later ? "later" : close ? "close" : near ? "near" : "none" };
@@ -90,6 +90,7 @@ export function stormsNearWords(s: StormsNear, t: Translator, warned: Warned, wh
     case "over":
       return { line: rain ? t("Rain or snow may be over you now, by the radar.") : t("A storm is over you or right beside you now."), note: null };
     case "comes":
+      if (s.echo) return { line: s.vague ? t(maybeSoon(s.eta) ? "Rain or snow is coming toward you, by the radar, near you within the hour, maybe soon." : "Rain or snow is coming toward you, by the radar, near you within the hour.") : t("Rain or snow is coming toward you, by the radar, in about {n} min.", { n: s.eta }), note: t("Our estimate. Follow official warnings.") };
       if (s.vague && maybeSoon(s.eta)) return { line: s.n === 1 ? t("A storm is coming toward you, near you within the hour, maybe soon.") : t("{n} storms are coming toward you, the first within the hour, maybe soon.", { n: s.n }), note: t("Our estimate. Follow official warnings.") };
       if (s.vague) return { line: s.n === 1 ? t("A storm is coming toward you, near you within the hour.") : t("{n} storms are coming toward you, the first within the hour.", { n: s.n }), note: t("Our estimate. Follow official warnings.") };
       return { line: s.n === 1 ? t("A storm is coming toward you, in about {n} min.", { n: s.eta }) : t("{n} storms are coming toward you, the first in about {m} min.", { n: s.n, m: s.eta }), note: t("Our estimate. Follow official warnings.") };
