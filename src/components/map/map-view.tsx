@@ -8,7 +8,7 @@ import { haversineKm, type BBox } from "@/lib/geo";
 import { PageMode } from "@/hooks/poll-as";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
-import { useCanDraw } from "@/lib/map/can-draw";
+import { askGraphics, useGraphics } from "@/lib/map/can-draw";
 import { GraphicsWatch, type Graphics } from "@/lib/map/graphics";
 import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
@@ -140,7 +140,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const [satellite, setSatellite] = useState(false);
   const [countiesOver, setCountiesOver] = useState(() => !!streets?.includes("county"));
   const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite, countiesOver, setCountiesOver }), [loaded, satellite, countiesOver]);
-  const supported = useCanDraw();
+  const has = useGraphics();
+  const supported = has !== false;
   /** What stands in the map's place is the page's map too, by name and for the keyboard. */
   const inPlace = interactive && ({ role: "region", "aria-label": t("Map"), tabIndex: -1, "data-no-map": "" } as const);
   // Building a map takes a phone half a second or more: the page around it, with any warning, is seen before, and can be tapped.
@@ -193,7 +194,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const followed = useRef(center);
 
   useEffect(() => {
-    if (!container.current || !supported || !drawn || graphics !== "fine") return;
+    if (!container.current || !drawn || graphics !== "fine") return;
+    if (!has) return askGraphics();
     if (!workerConfigured) {
       setWorkerUrl(mapWorkerUrl(getVersion()));
       workerConfigured = true;
@@ -439,7 +441,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     // The map is created once per style; centre changes are applied imperatively below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive, supported, drawn, basemapId, attempt, ownLang, graphics, losses]);
+  }, [interactive, has, drawn, basemapId, attempt, ownLang, graphics, losses]);
 
   // After the effects of everything on the map: its layers are there.
   useEffect(() => {
@@ -474,7 +476,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       {/* MapLibre forces `position: relative` on its container, so size it via a wrapper. */}
       <div className={cn("absolute inset-0", className)}>
         <div ref={container} className="h-full w-full" style={{ background: ground }} />
-        {graphics !== "fine" && supported && (
+        {(!has || graphics !== "fine") && supported && (
           // Clear of what a phone's radar has along the map's top.
           <div className="absolute inset-0 grid place-content-center justify-items-center p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px] text-ink-2">
             {graphics === "gone" ? (
