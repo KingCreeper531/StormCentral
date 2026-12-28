@@ -332,7 +332,7 @@ addEventListener("sync", (resolve, reject, args) => {
     if (widget) {
       // The page may have no answer about the warnings yet, or none at all: then the last one stands, with its age.
       const known = !!widget.warnings?.at || widget.warnings === null;
-      CapacitorKV.set("widget", JSON.stringify(keepLastGood(widget, storedWidget(), { forecast: true, alerts: known }, Date.now())));
+      CapacitorKV.set("widget", JSON.stringify(keepLastGood(widget, storedWidget(), { forecast: true, alerts: known, page: true }, Date.now())));
     }
     resolve();
   } catch (err) {

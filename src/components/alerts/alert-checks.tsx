@@ -36,6 +36,7 @@ import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import { widgetNote } from "@/lib/widget-note";
+import type { wordNear } from "@/hooks/word-near";
 import { forecastSource } from "@/lib/forecast-sources";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
@@ -105,6 +106,15 @@ export function useWatchConfig(): WatchConfig | null {
   }, [hydrated, places, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
 }
 
+/** The forecast as Daily has it, with the word and the temperature of an airport nearby once one has answered (hooks/use-now-word), and until when that's good; null where it changes neither. */
+function withWord(qc: QueryClient, loc: AppLocation, f: Forecast, now: number): { f: Forecast; until: number | null } {
+  const word = qc.getQueryData<Awaited<ReturnType<typeof wordNear>>>(["aviation", "word", loc.lat, loc.lon]);
+  if (!word) return { f, until: null };
+  const said = word.onto(f, now);
+  const changed = said.current.temp !== f.current.temp || said.current.code !== f.current.code;
+  return { f: said, until: changed && word.until > now && word.until < Infinity ? word.until : null };
+}
+
 /** The widget snapshot for the selected location from whatever the app has loaded, with today's highlight. */
 export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", lang: Lang = "en") {
   const now = trueNow();
@@ -114,7 +124,8 @@ export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", 
   const climate = qc.getQueryData<ClimateResponse>(qk.climate(loc)) ?? null;
   const notes = qc.getQueryData<ForecasterNotesResponse>(qk.forecasterNotes(loc)) ?? null;
   const note = widgetNote(f, climate, notes, unit, now, translator(lang));
-  const widget = widgetSnapshot({ id: CURRENT_PLACE_ID, name: loc.name, lat: loc.lat, lon: loc.lon }, unit, f, local, now, note, lang);
+  const page = f && withWord(qc, loc, f, now);
+  const widget = widgetSnapshot({ id: CURRENT_PLACE_ID, name: loc.name, lat: loc.lat, lon: loc.lon }, unit, page?.f ?? null, local, now, note, lang, page?.until);
   return { ...forPhoneClock(widget, now, ownTime(now)), warnings: widgetWarnings(qc, loc, f?.timezone ?? null) };
 }
 
@@ -131,7 +142,7 @@ function widgetWarnings(qc: QueryClient, loc: AppLocation, zone: string | null):
 /** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */
 function loadedForecast(qc: QueryClient, loc: AppLocation) {
   const f = qc.getQueryData<Forecast>(qk.forecast(loc));
-  return f ? storedForecast(loc, withDaysNow(f), trueNow()) : null;
+  return f ? storedForecast(loc, withWord(qc, loc, withDaysNow(f), trueNow()).f, trueNow()) : null;
 }
 
 /** What the checks ask, as both the page and the desktop app's watcher do (lib/alerting/asks). */
@@ -308,7 +319,7 @@ export function AlertChecks() {
     return qc.getQueryCache().subscribe((e) => {
       const kind = e.query.queryKey[0];
       if (e.type !== "updated" || e.action.type !== "success" || !cfgRef.current) return;
-      if (kind !== "forecast" && kind !== "climate" && kind !== "forecasterNotes" && !(kind === "alerts" && e.query.queryKey[1] === "local")) return;
+      if (kind !== "forecast" && kind !== "climate" && kind !== "forecasterNotes" && !(kind === "alerts" && e.query.queryKey[1] === "local") && !(kind === "aviation" && e.query.queryKey[1] === "word")) return;
       const loc = useAppStore.getState().location;
       if (!qc.getQueryData<Forecast>(qk.forecast(loc))) return;
       void syncRunner(cfgRef.current, buildWidget(qc, loc, useAppStore.getState().units.temp, cfgRef.current.lang ?? "en"), loadedForecast(qc, loc)).catch(() => {});
