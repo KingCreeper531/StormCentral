@@ -38,3 +38,39 @@ less: many airports can't tell freezing rain.
 5. The first five winters decide. If the other five say otherwise, the stricter of the two holds.
 
 Told along with it, but without a say: of all times with ice at B, how many had such a report from another airport.
+
+## What came out (counted once, on December 28, 2026, on all 80 days)
+
+How many reports of one airport were right about another, up to an hour before (light snow on the snow days alone):
+
+| | 0–10 km | 10–25 | 25–40 | 40–60 |
+|---|---|---|---|---|
+| Ice, 2012/13–2016/17 (these decide) | 44 % | 43 % | 41 % | 35 % |
+| Ice, 2017/18–2021/22 | 38 % | 40 % | 40 % | 32 % |
+| Snow that isn't light, the first five | 37 % | 32 % | 30 % | 28 % |
+| Snow that isn't light, the others | 35 % | 35 % | 34 % | 30 % |
+| Light snow, the first five | 5 % | 6 % | 6 % | 5 % |
+| Light snow, the others | 12 % | 4 % | 4 % | 4 % |
+
+And by the minutes since the report, ice up to 40 km and snow up to 10:
+
+| | 0–20 min | 20–40 | 40–60 | 60–90 | 90–120 |
+|---|---|---|---|---|---|
+| Ice, the first five | 44 % | 43 % | 39 % | 36 % | 32.9 % |
+| Ice, the others | 41 % | 40 % | 38 % | 36 % | 33.1 % |
+| Snow that isn't light, the first five | 43 % | 38 % | 29 % | 23 % | 16 % |
+| Snow that isn't light, the others | 39 % | 35 % | 32 % | 24 % | 22 % |
+
+By the rule:
+
+1. Ice counts up to **40 km**: the first five winters would allow 60, the others stop at 40.
+2. For **90 minutes**, in both.
+3. Snow that isn't light counts up to **10 km** and for **40 minutes**: the first five stop at 10 km, the others at 40.
+4. Light snow isn't told.
+
+Of all times with ice at an airport, 22 % had such a report from another one up to 40 km away within the hour before
+(11 % up to 25 km): most ice on the way is in no airport's report, and the page can't say that there's none.
+
+*What it doesn't show.* These were days with ice about; on others a report is right less often. An airport stands for the
+road, and a road can be salted, shaded or a bridge. "Ice" at the second airport is also rain at 32 °F or less, by its own
+thermometer. Thunder wasn't counted.

@@ -83,7 +83,7 @@ export interface Trip {
   now: TripWarning[];
   /** The others out right now on the way that should have ended by the time they're there: a watch can be extended, and a flooded road stays flooded. */
   over: TripWarning[];
-  /** What airports beside the way report right now, for the part they reach within the hour (reported.ts). */
+  /** What airports beside the way report right now, for the part they reach soon (reported.ts). */
   reported: Reported[];
   /** Roads that go under water, where a flash flood warning is out on the way (flooding.ts); null without one. */
   flooding: Flooding | null;
@@ -230,7 +230,7 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
   const later = new Set(there.map((x) => x.alert));
   const over = byName(out.filter((x) => !isAct(x.alert) && !later.has(x.alert)), zoneAt);
   const abroad = abroadOn(whole);
-  const reported = reportedAlong(places.map(({ at, zone }) => ({ lat: line[at]![0], lon: line[at]![1], seconds: line[at]![2], km: line[at]![3], zone })), leave, nowAt + (warnings.age ?? 0), warnings.airports ?? []);
+  const reported = reportedAlong(road, zoneAt, leave, nowAt + (warnings.age ?? 0), warnings.airports ?? []);
 
   // Now or then: water stays on a road, and a warning is mostly followed by another.
   const floods = [...new Set([...out, ...there].map((x) => x.alert))].filter(isFlashFlood);
