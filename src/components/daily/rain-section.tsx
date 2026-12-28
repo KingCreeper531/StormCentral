@@ -1,6 +1,5 @@
 "use client";
 
-import { useContext } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
@@ -10,7 +9,6 @@ import { oneStop } from "@/lib/weather/say-time";
 import { lastHour, rainHeading } from "@/lib/weather/sentences";
 import { RainChart, rainSlots } from "../charts/rain-chart";
 import { SECTION_TITLE } from "../ui/section-title";
-import { Doubt } from "./doubt";
 import { useSay } from "./now";
 import { RainTotalLine } from "./outside-when-needed";
 
@@ -59,13 +57,11 @@ export function RainSection({ f, now, warned, className }: { f: Forecast; now: n
   const ahead = rainAhead(f, now, say.noDry);
   if (!ahead.known) return null;
   const h = rainHeading(f, say);
-  // Where the only doubt is an airport's report, the forecast missed when it begins, not how much comes.
-  const missed = useContext(Doubt) === f.current.reported?.until;
   const m = f.minutely15!;
   return (
     <section aria-label={t("Next 3 hours")} className={cn("flex min-w-0 flex-col", className)}>
       <h2 className={SECTION_TITLE}>{h?.title ?? (say.noDry ? t("Next 3 hours") : sentence(rainOutlook(m.time, m.precip, now), f.current.temp, t))}</h2>
-      {ahead.wet && <RainTotalLine f={f} say={say} end={lastHour(f, now)} warned={!!warned || (!!say.noDry && !missed)} missed={missed} className="mt-1" />}
+      {ahead.wet && <RainTotalLine f={f} say={say} end={lastHour(f, now)} warned={warned} className="mt-1" />}
       <RainChart f={f} now={now} aside={oneStop([h?.starts, h?.over].filter(Boolean).join(". ")) || null} over={h?.over != null} className={ahead.wet ? "mt-3 h-[9.5rem] md:mt-[1.375rem] md:h-[12.125rem]" : "mt-1 h-20"} />
     </section>
   );
