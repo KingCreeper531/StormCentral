@@ -37,10 +37,10 @@ import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { archiveLabel } from "./archive-strip";
-import { closeStorm3d, sameTime, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
+import { closeStorm3d, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
 import { ON_GROUND, Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
 import { BESIDE_M, Heights, scaleTop, stepOf } from "./storm-3d-heights";
-import { AGE_MS, antennaOf, endsBy, inPicture, lineTimes, lowGround, movedSince, nearestScan, newestOf, placeAt, shareSeen, tooNear, viewBack, WARNINGS, wider, type Around } from "./storm-3d-rules";
+import { AGE_MS, antennaOf, endsBy, inPicture, lineTimes, lowGround, movedSince, nearestScan, newestOf, paleBeside, placeAt, sameTime, shareSeen, tooNear, viewBack, WARNINGS, wider, type Around } from "./storm-3d-rules";
 import { SHORT_QUERY } from "./column-size";
 import { useLoop } from "./loop-context";
 import type { OpeningModel } from "@/hooks/use-opening";
@@ -62,6 +62,8 @@ const PITCH = 76;
 /** What a storm is taken for until its scan is in, meters: how far it reaches, and how high. */
 const UNKNOWN = { reachM: 18_000, topM: 14_000 };
 const HIGHEST_PITCH = 82;
+/** From no further away than this it opens. */
+const LEAST_ZOOM = 7.8;
 /** From this height over the ground on it's worth a word how high the lowest beam passes. */
 const BLIND_KM = 0.6;
 /** Someone this near looks at it from where they are. */
@@ -124,13 +126,28 @@ function warningsOver(map: MlMap) {
   const times = lineTimes(map.getPitch());
   for (const l of map.getStyle().layers) {
     if (l.type !== "line" || l.source !== WARNINGS || l.id.endsWith(OVER) || !map.getLayer(LAYER)) continue;
-    const width = wider(l.paint?.["line-width"], times) as number;
-    if (!map.getLayer(l.id + OVER)) map.addLayer({ ...l, id: l.id + OVER, paint: { ...l.paint, "line-width": width } }, SLOTS.tracks);
-    else if (JSON.stringify(map.getPaintProperty(l.id + OVER, "line-width")) !== JSON.stringify(width)) map.setPaintProperty(l.id + OVER, "line-width", width);
+    // All of a line grows alike, so that a double one stays two.
+    const wide = Object.fromEntries((["line-width", "line-gap-width", "line-offset"] as const).flatMap((k) => (k === "line-width" || l.paint?.[k] != null ? [[k, wider(l.paint?.[k], times)]] : []))) as Partial<Record<"line-width" | "line-gap-width" | "line-offset", number>>;
+    if (!map.getLayer(l.id + OVER)) map.addLayer({ ...l, id: l.id + OVER, paint: { ...l.paint, ...wide } }, SLOTS.tracks);
+    else for (const [k, v] of Object.entries(wide)) if (JSON.stringify(map.getPaintProperty(l.id + OVER, k as "line-width")) !== JSON.stringify(v)) map.setPaintProperty(l.id + OVER, k as "line-width", v);
   }
 }
 function withoutWarningsOver(map: MlMap) {
   for (const l of map.getStyle().layers) if (l.id.endsWith(OVER)) map.removeLayer(l.id);
+}
+
+/** The way back to the view from before. What comes back with the flat map (its ground, its room beside the cards) can cut a movement short, and nobody could turn the map back then: so it's looked at once more at the end, unless somebody moves it or a storm is open again. */
+function backTo(map: MlMap, before: NonNullable<ReturnType<typeof useStorm3d.getState>["before"]>, ms: number, again = 2) {
+  const to = viewBack(before, map.dragRotate.isEnabled());
+  let taken = false;
+  const theirs = (e: { originalEvent?: unknown }) => void (taken ||= !!e.originalEvent);
+  map.on("movestart", theirs);
+  map.easeTo({ ...to, duration: ms });
+  setTimeout(() => {
+    map.off("movestart", theirs);
+    if (!again || taken || !mapAlive(map) || useStorm3d.getState().cell) return;
+    if (Math.abs(map.getBearing() - to.bearing) > 1 || Math.abs(map.getPitch() - to.pitch) > 1) backTo(map, before, ms, again - 1);
+  }, ms + 350);
 }
 
 /** About how far a name of so many letters reaches from its middle, in pixels: what it hides under may be a little more. */
@@ -344,8 +361,10 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       if (near) spots.push([0, -haversineKm(place, spot) * 1000, 0]);
       // Room for the scale's words on its left.
       const { perM, away } = standBack(spots, { width, height, padding: { ...padding, left: padding.left + 58 } }, PITCH);
-      const middle = destination(spot, away >= 0 ? bearing : (bearing + 180) % 360, Math.abs(away) / 1000);
-      const zoom = Math.log2(perM / (mercator(spot).perM * 512));
+      // On a very low map (a phone held sideways) all of it would be a speck: then its edges may reach out of the picture.
+      const fits = Math.log2(perM / (mercator(spot).perM * 512));
+      const zoom = Math.max(fits, LEAST_ZOOM);
+      const middle = destination(spot, away >= 0 ? bearing : (bearing + 180) % 360, (Math.abs(away) * 2 ** (fits - zoom)) / 1000);
       whole.current = zoom;
       map.easeTo({ center: [middle.lon, middle.lat], bearing, pitch: PITCH, zoom, padding: { ...padding, left: padding.left + 58 }, duration: reduced ? 0 : ms });
     };
@@ -376,7 +395,7 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
       // The map lays itself flat when 3D goes off, and would cut this short: so it comes right after that. Under a red
       // warning at once: its bar moves the map's edges a moment later, and the way back would end there, far from the place.
       setTimeout(() => {
-        if (mapAlive(map)) map.easeTo({ ...viewBack(before, map.dragRotate.isEnabled()), duration: reduced || atOnce.current ? 0 : 700 });
+        if (mapAlive(map)) backTo(map, before, reduced || atOnce.current ? 0 : 700);
       }, 60);
     };
     // The place as it was when the storm was opened: a GPS fix shouldn't turn the map.
@@ -476,10 +495,13 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
     if (!about) return { is: "none" };
     return { is: scan.data === null ? "empty" : file ? "loading" : "asking", mb: cost(about, toward(radarSite(cell.icao), spot)), time: about.time };
   }, [broken, cell.icao, groundKm, overSea, storm, spot, movedKm, old, scan.data, scan.isError, list.isError, list.isLoading, file, newest, replay]);
-  const says = state.is === "shown" ? (replay ? `${t("Replay")}: ` : "") + t("{source}. Scan from {time}", { source: t("{site} radar alone", { site: cell.icao }), time: timeOf(state.time, replay, timeZone, t) }) : "";
+  const says = alone && state.is === "shown" ? (replay ? `${t("Replay")}: ` : "") + t("{source}. Scan from {time}", { source: t("{site} radar alone", { site: cell.icao }), time: timeOf(state.time, replay, timeZone, t) }) : "";
   useEffect(() => useStorm3d.setState({ state, says }), [state, says]);
+  const flat = loop.frames[loop.index]?.time;
+  const pale = alone && state.is === "shown" ? paleBeside(state.time, flat) : 1;
+  useEffect(() => useStorm3d.setState({ pale }), [pale]);
   // Put away (a red warning leads, the archive is open), it no longer stands in for the flat radar.
-  useEffect(() => () => useStorm3d.setState({ state: { is: "looking" } }), []);
+  useEffect(() => () => useStorm3d.setState({ state: { is: "looking" }, pale: 1, says: "" }), []);
   // The offer of other colours stands right over the notes: on a small map there isn't room for both.
   useEffect(() => {
     const offer = document.querySelector("[data-map-notes]")?.previousElementSibling;

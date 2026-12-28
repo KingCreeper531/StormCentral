@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { closeStorm3d, sameTime, showStorm3d, standsAlone, useStorm3d } from "@/store/storm-3d-store";
+import { closeStorm3d, showStorm3d, standsAlone, useStorm3d } from "@/store/storm-3d-store";
 import { ARCHIVE_EVENTS } from "@/lib/radar/archive-events";
 import { WARNINGS_SRC } from "../map/layers/warnings-style";
 import { destination, haversineKm } from "@/lib/geo";
-import { AGE_MS, antennaOf, endsBy, inPicture, lineTimes, lowGround, movedSince, nearestScan, newestOf, placeAt, shareSeen, tooNear, viewBack, WARNINGS, wider, type Around } from "./storm-3d-rules";
+import { AGE_MS, antennaOf, endsBy, inPicture, lineTimes, lowGround, movedSince, nearestScan, newestOf, paleBeside, sameTime, placeAt, shareSeen, tooNear, viewBack, WARNINGS, wider, type Around } from "./storm-3d-rules";
 
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
 const TULSA = { lat: 36.154, lon: -95.9928 };
@@ -171,4 +171,10 @@ it("draws a warning's outline as wide in the low view as from above", () => {
   expect(wider(3, 2)).toBe(6);
   expect(wider(["interpolate", ["linear"], ["zoom"], 4, 1.5, 8, ["case", ["get", "a"], 3, 2]], 2)).toEqual(["interpolate", ["linear"], ["zoom"], 4, 3, 8, ["*", 2, ["case", ["get", "a"], 3, 2]]]);
   expect(wider(["step", ["zoom"], 1, 6, 2], 2)).toEqual(["step", ["zoom"], 2, 6, 4]);
+});
+
+it("lays the flat radar under it pale, and not at all from another time", () => {
+  expect(paleBeside(0, 9 * 60_000)).toBeGreaterThan(0);
+  expect(paleBeside(0, 11 * 60_000)).toBe(0);
+  expect(paleBeside(0, undefined)).toBe(0);
 });

@@ -138,3 +138,9 @@ export function wider(width: unknown, times: number): unknown {
   const from = width[0] === "interpolate" ? 4 : width[0] === "step" ? 2 : 0;
   return from ? width.map((v: unknown, i) => (i >= from && (i - from) % 2 === 0 ? wider(v, times) : v)) : ["*", times, width];
 }
+
+/** A flat picture further than this from the storm's scan isn't laid under it, however pale: rain moves on. */
+const SAME_MS = 10 * 60_000;
+export const sameTime = (a: number, b: number) => Math.abs(a - b) <= SAME_MS;
+/** So much of its strength the flat radar keeps around the storm: what else falls there belongs in the picture, but the storm is what's looked at. None, if it's of another time. */
+export const paleBeside = (storm: number, flat: number | undefined) => (flat != null && sameTime(flat, storm) ? 0.26 : 0);

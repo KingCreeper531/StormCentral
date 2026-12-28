@@ -30,13 +30,15 @@ export type Storm3dState =
   | { is: "shown"; time: number; /** Over the ground under it: its top, and how high its heaviest rain goes (null: none that heavy), and whether they may go on above that. */ height: Top; heavy: Top | null; /** No: nothing is where the storm should be, and `height` is of all that's shown. */ own: boolean; /** The ground's height isn't known: all of them are over the sea. */ overSea: boolean; /** The middle of what's shown, where the storm was at the scan's time. */ at: LatLon; /** So far it has likely gone since, km; null while that's not worth a word, NaN when nobody knows. */ movedKm: number | null; awayKm: number; blindKm: number; newer: Level2Volume | null };
 
 /** A map's view. */
-interface View {
+export interface View {
   center: { lng: number; lat: number };
   zoom: number;
   bearing: number;
   pitch: number;
   padding: PaddingOptions;
 }
+
+const CLOSED = { cell: null, state: { is: "looking" } as Storm3dState, wanted: null, broken: false, inView: false, near: null, pale: 1, says: "" };
 
 export const useStorm3d = create<{
   cell: Storm3dCell | null;
@@ -51,6 +53,8 @@ export const useStorm3d = create<{
   inView: boolean;
   /** Too near to see it as a whole: right under it or in it, or it's far larger than the picture. Then only its outline stays, and the flat radar is back. */
   near: "under" | "close" | null;
+  /** So much of its strength the flat radar keeps while the storm stands alone. */
+  pale: number;
   /** Back to where all of it is in the picture. */
   moveBack?: () => void;
   /** The map it stands on, while it's drawn or on its way: that one tilts, without 3D terrain, whose ground can be drawn higher than it is. */
@@ -59,19 +63,15 @@ export const useStorm3d = create<{
   opened?: { place: LatLon; red: string | null; archiveAt: number | null };
   /** The view from before it was opened. Kept through a change of the map's look or lost graphics, which build the map anew. */
   before?: View;
-  /** Whose scan it is and when, for the legend, in the page's language. */
+  /** Whose scan it is and when, for the legend, in the page's language. Only while the storm stands alone (`standsAlone`), so that Radar's own parts know that by it. */
   says: string;
-}>(() => ({ cell: null, state: { is: "looking" }, wanted: null, filled: true, broken: false, inView: false, near: null, says: "" }));
+}>(() => ({ ...CLOSED, filled: true }));
 
 /** The storm stands in for the flat radar: that's put away, and the loop waits. */
 export const standsAlone = (s: { state: Storm3dState; inView: boolean; near: unknown }) => s.state.is === "shown" && s.inView && !s.near;
 
-export const showStorm3d = (cell: Storm3dCell) => useStorm3d.setState((s) => ({ before: s.cell ? s.before : undefined, opened: undefined, cell, state: { is: "looking" }, wanted: null, broken: false, inView: false, near: null }));
-export const closeStorm3d = () => useStorm3d.setState({ cell: null, state: { is: "looking" }, wanted: null, inView: false, near: null });
-
-/** A flat picture further than this from the storm's scan isn't laid under it, however pale: rain moves on. */
-const SAME_MS = 10 * 60_000;
-export const sameTime = (a: number, b: number) => Math.abs(a - b) <= SAME_MS;
+export const showStorm3d = (cell: Storm3dCell) => useStorm3d.setState((s) => ({ before: s.cell ? s.before : undefined, opened: undefined, ...CLOSED, cell }));
+export const closeStorm3d = () => useStorm3d.setState(CLOSED);
 
 /** The view to come back to: the storm's own is no view of the radar, and a map that can't tilt or turn couldn't leave it. */
 export const viewToKeep = (map: { getCenter: () => { lng: number; lat: number }; getZoom: () => number; getBearing: () => number; getPitch: () => number; getPadding: () => View["padding"] }): View =>

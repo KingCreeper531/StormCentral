@@ -2,7 +2,7 @@
 const MARK = "closes";
 /** How many such things lie over the page at this step of the history: each has its own number, from 1. */
 const depth = () => {
-  const n = (window.history.state as Record<string, unknown> | null)?.[MARK];
+  const n = (window.history?.state as Record<string, unknown> | null)?.[MARK];
   return typeof n === "number" ? n : 0;
 };
 

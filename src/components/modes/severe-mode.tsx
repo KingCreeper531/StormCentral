@@ -15,7 +15,7 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
-import { closeStorm3d, standsAlone, useStorm3d, viewToKeep } from "@/store/storm-3d-store";
+import { closeStorm3d, useStorm3d, viewToKeep, type View } from "@/store/storm-3d-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
@@ -64,7 +64,7 @@ function Page(props: React.ComponentProps<"div">) {
 function LoopKeys() {
   const { loop } = useLoop();
   // A storm in 3D is one scan: the loop waits.
-  const still = useStorm3d(standsAlone);
+  const still = useStorm3d((s) => s.says);
   useHotkeys(still ? {} : {
     " ": (e) => {
       e.preventDefault();
@@ -88,14 +88,14 @@ interface RadarView {
   open: boolean;
   tab: PanelTab | null;
   detent: Detent;
-  map: { center: [number, number]; zoom: number; bearing: number; pitch: number } | null;
+  map: Pick<View, "center" | "zoom" | "bearing" | "pitch"> | null;
 }
 
 /** Where the map was moved to, or null while it's as it opened: then it opens like that again, and still goes to a warning by itself. */
 function movedView(map: MlMap, place: { lat: number; lon: number }, zoom: number): RadarView["map"] {
-  const { center: c, zoom: now, bearing, pitch } = viewToKeep(map);
-  if (Math.abs(c.lat - place.lat) < 0.01 && Math.abs(c.lng - place.lon) < 0.01 && Math.abs(now - zoom) < 0.05) return null;
-  return { center: [c.lng, c.lat], zoom: now, bearing, pitch };
+  const view = viewToKeep(map);
+  const { center: c } = view;
+  return Math.abs(c.lat - place.lat) < 0.01 && Math.abs(c.lng - place.lon) < 0.01 && Math.abs(view.zoom - zoom) < 0.05 ? null : view;
 }
 
 const loadMove = () => import("../map/move-buttons").then((m) => m.MoveButtons);
@@ -189,11 +189,7 @@ export function SevereMode() {
   // A phone's sheet makes room for the storm in 3D.
   const on3d = useStorm3d((s) => s.cell?.id);
   // It belongs to this page: whatever happens on another one (a warning, another place), nobody comes back to an old scan.
-  useEffect(() => {
-    // Its step in the history is still there after the page was loaded again.
-    if (window.history.state?.closes && !useStorm3d.getState().cell) void import("@/lib/back-closes").then((m) => m.dropOldStep()).catch(() => {});
-    return closeStorm3d;
-  }, []);
+  useEffect(() => closeStorm3d, []);
   const [had3d, setHad3d] = useState(on3d);
   if (had3d !== on3d) {
     setHad3d(on3d);

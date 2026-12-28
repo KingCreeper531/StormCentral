@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
 import { isStriped } from "@/lib/radar/frames";
 import { useOwnMap } from "@/store/own-map-store";
-import { standsAlone, useStorm3d } from "@/store/storm-3d-store";
+import { useStorm3d } from "@/store/storm-3d-store";
 import { EstimateArrowIcon, TvsIcon } from "../map/layers/mark-icons";
 import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
@@ -179,7 +179,7 @@ function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZ
   const { loop } = useLoop();
   const f = loop.frames[loop.index];
   // A storm in 3D is one radar's, and hides the flat map.
-  const storm = useStorm3d((s) => standsAlone(s) && s.says);
+  const storm = useStorm3d((s) => s.says);
   if (storm) return storm;
   const from = radarSource(product, loop, t);
   if (!f) return from;
@@ -190,7 +190,7 @@ function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZ
 
 function Caption({ data }: { data: RadarData }) {
   const text = useCaption(data.product, data.now, data.timeZone);
-  const storm = useStorm3d(standsAlone);
+  const storm = useStorm3d((s) => s.says);
   const own = useOwnMap((s) => s.state === "shown" && s.times.length > 0) && !storm;
   return (
     // Always two lines high (of 1.3 em): a scan's words take two and an estimate's one, and a card that grew and shrank with every round

@@ -4,7 +4,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import { scanAge, SCAN_NOTE_ZOOM, spotWords, spotWordsBrief } from "@/lib/radar/scan-words";
 import { useOwnMap } from "@/store/own-map-store";
-import { standsAlone, useStorm3d } from "@/store/storm-3d-store";
+import { useStorm3d } from "@/store/storm-3d-store";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
@@ -23,7 +23,7 @@ function Note({ data, brief }: { data: RadarData; brief: boolean }) {
   const { loop } = useLoop();
   // Our own radar map and a storm in 3D say their ages themselves, and there it's one radar's scan everywhere.
   const map = useOwnMap((s) => s.state === "shown");
-  const own = useStorm3d(standsAlone) || map;
+  const own = !!useStorm3d((s) => s.says) || map;
   const frame = loop.frames[loop.index];
   // Over another country's radar the loop is NOAA's only for its times: neither its age nor its size is that picture's.
   if (!frame || loop.foreign) return null;
