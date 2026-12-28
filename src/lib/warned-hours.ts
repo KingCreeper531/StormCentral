@@ -86,7 +86,7 @@ export function onWater(alerts: readonly WeatherAlert[], known: boolean, now: nu
 }
 
 interface Doubted {
-  opening: { notice: { about: string; title: string } | null; alerts: readonly WeatherAlert[] };
+  opening: { notice: { about: string; title: string; link?: unknown } | null; alerts: readonly WeatherAlert[] };
   known: boolean;
   asking: boolean;
   around: readonly WeatherAlert[];
@@ -95,4 +95,7 @@ interface Doubted {
 /** Why `known` isn't so on a page, or that a warning is right beside the place, in a few words without a dot; null when all is known. */
 export const doubtWords = ({ opening, known, asking, around, place }: Doubted, now: number, t: Translator): string | null =>
   // A river's flood beside the place says nothing of flying or fishing here, as one that holds the place doesn't.
-  known || (opening.notice?.about === "beside" && !hasBeside(around, opening.alerts, place, now)) ? null : (opening.notice?.title ?? t(asking ? "Checking warnings" : "We can't check warnings right now"));
+  known || (opening.notice?.about === "beside" && !hasBeside(around, opening.alerts, place, now)) ? null : opening.notice?.about === "partial" && !opening.notice.link
+    ? // "Tornado, thunderstorm and flash flood warnings only" would read as if one were on.
+      t("Some county-wide alerts may be missing")
+    : (opening.notice?.title ?? t(asking ? "Checking warnings" : "We can't check warnings right now"));

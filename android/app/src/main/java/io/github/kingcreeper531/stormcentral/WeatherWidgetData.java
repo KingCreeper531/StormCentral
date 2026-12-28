@@ -772,7 +772,8 @@ final class WeatherWidgetData {
         boolean one = time.matches("0?1\\D.*");
         String at = context.getString(one ? R.string.widget_at_one : R.string.widget_at, time);
         String day = dayUnlessToday(context, millis, nowMs, clock.zone);
-        return day == null ? at : context.getString(R.string.widget_day_at, day, at);
+        // "Hasta el mar" is as far as the sea (WarningText).
+        return day == null ? at : context.getString(R.string.widget_day_at, day.replaceFirst("^mar\\.?$", "martes"), at);
     }
 
     /** "3:12 PM" in the device's zone and the app's 12/24-hour setting. */
