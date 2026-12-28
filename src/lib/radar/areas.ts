@@ -120,17 +120,26 @@ export function areaAt(p: LatLon, withinKm = SEES_KM): MosaicAreaId | null {
 /** The area a loop runs on: it stays while any of it is in view, so that a map with two of them doesn't go back and forth. */
 export const areaForLoop = (current: MosaicAreaId | null, inView: readonly MosaicAreaId[]): MosaicAreaId | null => (current && inView.includes(current) ? current : (inView[0] ?? null));
 
+type Box = readonly [number, number, number, number];
 /**
- * West of Newfoundland NOAA's mosaic of the lower 48 is empty though its box goes on to 60° west: Canada's radar at
- * Marble Mountain isn't in it, and none of the radars it has sees that far. [west, south, east, north].
+ * Where NOAA's mosaic of the lower 48 misses what Canada's own picture shows, though its box goes on: two of Canada's
+ * radars aren't in it (the height of its lowest beam at each of them on eleven days of 2026; the others are only missing
+ * while they are down). [west, south, east, north]
+ *  - Marble Mountain: west of Newfoundland the mosaic is empty.
+ *  - Spirit River: around Grande Prairie in Alberta the mosaic looks 1.5 to 3 miles above the ground, over most of the
+ *    snow. What it does see there is drawn from both pictures.
  */
-export const NOAA_BLIND = [-61.2, 47.3, -60, 50.6] as const;
-
-const [W, S, E, N] = MOSAIC_AREAS.conus.bounds;
-/** Where NOAA's mosaics of the lower 48 and Alaska lead and Canada's picture is left out: boxes that overlap, so that there's no seam between them. */
-export const NOAA_LEADS: readonly (readonly [number, number, number, number])[] = [
-  [W, S, NOAA_BLIND[0], N],
-  [W, S, E, NOAA_BLIND[1]],
-  [W, NOAA_BLIND[3], E, N],
-  MOSAIC_AREAS.alaska.bounds,
+export const NOAA_BLIND: readonly Box[] = [
+  [-61.2, 47.3, -60, 50.6],
+  [-119.8, 54.4, -117, 55],
 ];
+
+/** The boxes without the hole: up to four for each it lies in, which overlap, so that there's no seam between them. */
+const without = (boxes: readonly Box[], [w, s, e, n]: Box): Box[] =>
+  boxes.flatMap((b): Box[] => {
+    const [bw, bs, be, bn] = b;
+    if (w >= be || e <= bw || s >= bn || n <= bs) return [b];
+    return ([[bw, bs, w, bn], [e, bs, be, bn], [bw, bs, be, s], [bw, n, be, bn]] as Box[]).filter(([x0, y0, x1, y1]) => x0 < x1 && y0 < y1);
+  });
+/** Where NOAA's mosaics of the lower 48 and Alaska lead and Canada's picture is left out. */
+export const NOAA_LEADS: readonly Box[] = [...NOAA_BLIND.reduce(without, [MOSAIC_AREAS.conus.bounds] as readonly Box[]), MOSAIC_AREAS.alaska.bounds];

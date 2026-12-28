@@ -75,7 +75,7 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
     short: "ECCC",
     bounds: [-141, 41.5, -50, 70],
     // NOAA's mosaic of the lower 48 has the same radars up to 55° north and 60° west, finer and more often, all but
-    // Marble Mountain's (NOAA_BLIND).
+    // Marble Mountain's and Spirit River's (NOAA_BLIND).
     beyondNoaa: {
       reachKm: 240,
       // Near Spirit River, Fort McMurray, Prince George, Jimmy Lake, Carvel, Marble Mountain and Holyrood: where the
@@ -187,10 +187,9 @@ function adds(r: IntlRadar, view: readonly number[]): boolean {
   if (!r.beyondNoaa) return true;
   const [w, s, e, n] = view as [number, number, number, number];
   const [, , noaaE, noaaN] = MOSAIC_AREAS.conus.bounds;
-  // North of the picture, east of it, and the corner of it that is empty.
-  const [bw, bs, be, bn] = NOAA_BLIND;
-  const blind = [Math.max(w, bw), Math.max(s, bs), Math.min(e, be), Math.min(n, bn)] as const;
-  const parts = [...(n > noaaN ? [[w, Math.max(s, noaaN), e, n]] : []), ...(e > noaaE ? [[Math.max(w, noaaE), s, e, n]] : []), ...(blind[0] < blind[2] && blind[1] < blind[3] ? [blind] : [])] as [number, number, number, number][];
+  // North of the picture, east of it, and the parts of it where it misses one of Canada's radars.
+  const blind = NOAA_BLIND.map(([bw, bs, be, bn]) => [Math.max(w, bw), Math.max(s, bs), Math.min(e, be), Math.min(n, bn)] as const).filter(([x0, y0, x1, y1]) => x0 < x1 && y0 < y1);
+  const parts = [...(n > noaaN ? [[w, Math.max(s, noaaN), e, n]] : []), ...(e > noaaE ? [[Math.max(w, noaaE), s, e, n]] : []), ...blind] as [number, number, number, number][];
   return parts.some(([pw, ps, pe, pn]) => r.beyondNoaa!.radars.some((x) => haversineKm(x, { lat: clamp(x.lat, ps, pn), lon: clamp(x.lon, pw, pe) }) <= r.beyondNoaa!.reachKm));
 }
 

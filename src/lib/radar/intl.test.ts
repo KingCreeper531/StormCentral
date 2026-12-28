@@ -54,6 +54,8 @@ describe("international radar", () => {
     for (const [lat, lon] of [[56.7, -111.4], [56.2, -120.8], [47.6, -52.7]] as const) expect(at(lat, lon)).toEqual(["eccc"]);
     // Off Corner Brook, inside NOAA's box where nothing is in it; the Gulf further west, which no radar sees.
     expect([at(49, -60.7, 0.2), at(49, -62.5, 0.2)]).toEqual([["eccc"], []]);
+    // South of Grande Prairie, which NOAA's mosaic only sees from far above; Edmonton, whose radar it has.
+    expect([at(54.7, -118.5, 0.2), at(53.5, -113.5, 0.2)]).toEqual([["eccc"], []]);
     // Yellowknife and Iqaluit: inside the composite's box, but no radar sees them.
     for (const [lat, lon] of [[62.5, -114.4], [63.7, -68.5]] as const) expect(at(lat, lon)).toEqual([]);
   });
