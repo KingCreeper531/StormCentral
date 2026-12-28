@@ -77,7 +77,7 @@ export function DailyMode() {
   // Our own storm tracking leads only where it's part of the opening; moved down the page, it's shown there.
   const model = useOpening({ estimate: !editing && page.top.has("storms") });
   const storm = leads(model);
-  const unsure = useDoubt(model);
+  const unsure = useDoubt(model, f);
   useFrameTone(editing ? "frame" : model.tone);
 
   // Offline, the request waits for the connection instead of failing.
