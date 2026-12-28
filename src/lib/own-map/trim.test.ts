@@ -26,7 +26,7 @@ const EVERYTHING: Record<string, Feature[]> = {
   places: [["country", "country"], ["region", "state"], ["locality", "city"], ["locality", "town"], ["locality", "village"], ["neighbourhood", "suburb"], ["macrohood", "quarter"]].flatMap(([kind, kind_detail]) =>
     [2, 5, 7, 8, 10].flatMap((min_zoom) => [1, 4, 6, 9, 12].flatMap((population_rank) => ([{}, { capital: "6" }] as Props[]).map((more) => feature(1, { kind: kind!, kind_detail: kind_detail!, min_zoom, population_rank, population: 5, wikidata: "Q1", ...NAMES, ...more })))),
   ),
-  pois: ["park", "hospital", "university", "aerodrome", "peak", "restaurant", "bench"].flatMap((kind) => ([{}, { iata: "OKC" }] as Props[]).map((more) => feature(1, { kind, min_zoom: 14, ...NAMES, ...more }))),
+  pois: ["park", "hospital", "university", "aerodrome", "peak", "restaurant", "bench"].flatMap((kind) => ([{}, { iata: "OKC" }] as Props[]).map((more) => feature(1, { kind, min_zoom: 14, ...NAMES, ...more }))).concat(["national_park", "military", "camp_site"].map((kind, i) => feature(1, { kind, min_zoom: 8 + 2 * i, ...NAMES }))),
   earth: [feature(3, { kind: "earth" })],
 };
 const raw = writeTile(Object.entries(EVERYTHING).map(([name, features]) => ({ name, extent: 4096, features })));
@@ -171,5 +171,19 @@ describe("a road's number", () => {
   it("comes with the US highways from zoom 8 and with the states' from zoom 10", () => {
     const at = (z: number, network: string) => readTile(trimTile(writeTile([{ name: "roads", extent: 4096, features: [{ type: 2, shape: Uint8Array.of(9, 50, 34, 10, 2, 2), props: { kind: "major_road", kind_detail: "trunk", shield_text: "7", network } }] }]), z))[0]!.features[0]!.props.shield_text;
     expect([at(7, "US:US"), at(8, "US:US"), at(9, "US:KS"), at(10, "US:KS")]).toEqual([undefined, "7", undefined, "7"]);
+  });
+});
+
+describe("open country and towns", () => {
+  const pois = (z: number) => readTile(trimTile(writeTile([{ name: "pois", extent: 4096, features: [["nature_reserve", 8], ["military", 10], ["park", 12], ["camp_site", 13], ["golf_course", 11]].map(([kind, min_zoom]) => feature(1, { kind: kind!, min_zoom: min_zoom!, name: "Somewhere" })) }]), z)).flatMap((l) => l.features.map((f) => f.props.kind));
+  it("names parks, bases and camp sites from zoom 10, the big ones first", () => {
+    expect([pois(9), pois(10), pois(12), pois(13)]).toEqual([[], ["nature_reserve", "military"], ["nature_reserve", "military", "park"], ["nature_reserve", "military", "park", "camp_site"]]);
+    expect(pois(14)).toContain("golf_course");
+  });
+  it("leaves a spot's old name out of a town, and keeps it in the country", () => {
+    const spots = (houses: number, z = 14) => readTile(trimTile(writeTile([{ name: "places", extent: 4096, features: [feature(1, { kind: "locality", kind_detail: "locality", name: "Harold Interlocking" }), feature(1, { kind: "neighbourhood", kind_detail: "neighbourhood", name: "Sunnyside" })] }, { name: "buildings", extent: 4096, features: Array.from({ length: houses }, () => feature(3, { kind: "building" })) }]), z)).flatMap((l) => l.features.map((f) => f.props.name));
+    expect(spots(10)).toEqual(["Harold Interlocking", "Sunnyside"]);
+    expect(spots(300)).toEqual(["Sunnyside"]);
+    expect([spots(60, 15), spots(10, 15).length, spots(0, 13)]).toEqual([["Sunnyside"], 2, ["Sunnyside"]]);
   });
 });

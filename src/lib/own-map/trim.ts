@@ -4,12 +4,13 @@
  * CARTO's tiles, which stand in for ours, have all of it, so the same style draws both.
  */
 import { pointAt, pointOf, readTile, writeTile, type Feature, type Layer, type Props } from "./mvt";
-import { BIG_GREENS, GREENS, TOWNS } from "./style";
+import { BIG_GREENS, GREENS, OPEN, SIGHTS, TOWNS } from "./style";
 
 const greens = new Set(GREENS);
 const bigGreens = new Set(BIG_GREENS);
 const towns = new Set(TOWNS);
-const POIS = new Set(["park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"]);
+const open = new Set(OPEN);
+const sights = new Set([...OPEN, ...SIGHTS]);
 const MAIN = new Set(["primary", "trunk", "secondary", "tertiary"]);
 
 /**
@@ -65,12 +66,15 @@ const RULES: Record<string, Rule> = {
   },
   // Our own houses come from Overture, from zoom 14.
   buildings: () => null,
-  places: (p, z) => ["kind", "kind_detail", "min_zoom", "population_rank", ...(p.kind === "locality" && z >= 4 ? ["population", "capital"] : []), ...NAMES],
+  // A spot with a name (kind_detail "locality") is only drawn close in.
+  places: (p, z) => p.kind === "locality" && p.kind_detail === "locality" && z < 14 ? null : ["kind", "kind_detail", "min_zoom", "population_rank", ...(p.kind === "locality" && z >= 4 ? ["population", "capital"] : []), ...NAMES],
   pois: (p, z) => {
     if (!p.name) return null;
     if (p.kind === "aerodrome") return z >= 10 && (p.iata || z >= 12) ? ["kind", "iata", ...NAMES] : null;
     if (p.kind === "peak") return z >= 11 ? ["kind", ...NAMES] : null;
-    return z >= 14 && POIS.has(String(p.kind)) ? ["kind", "min_zoom", ...NAMES] : null;
+    // Farther in than the closest tile there is nothing to wait for.
+    if (z < 14) return z >= 10 && open.has(String(p.kind)) && Number(p.min_zoom ?? 0) <= z ? ["kind", "min_zoom", ...NAMES] : null;
+    return sights.has(String(p.kind)) ? ["kind", "min_zoom", ...NAMES] : null;
   },
 };
 
@@ -114,10 +118,22 @@ function addBigTowns(layers: Layer[], below: readonly { dx: number; dy: number; 
       }
 }
 
+/** So many houses in a tile of zoom 14, and it's a town: an old farm's or a rail yard's name there is no place people know. */
+const BUILT_UP = 200;
+
+function dropSpots(layers: Layer[], tile: Uint8Array, z: number) {
+  const places = layers.find((l) => l.name === "places");
+  const spot = (f: Feature) => f.props.kind === "locality" && f.props.kind_detail === "locality";
+  if (!places?.features.some(spot)) return;
+  const houses = readTile(tile, (l) => l === "buildings").reduce((n, l) => n + l.features.length, 0);
+  if (houses * 4 ** (z - 14) >= BUILT_UP) places.features = places.features.filter((f) => !spot(f));
+}
+
 /** An unpacked tile with only what is needed at its zoom. `below`: the four of the next zoom, for FILLED_ZOOM. `creeks` puts in some it doesn't have (scripts/own-map/creeks.ts), in steps of 1/4096. */
 export function trimTile(tile: Uint8Array, z: number, below: readonly { dx: number; dy: number; tile: Uint8Array }[] = [], creeks?: (water: Feature[]) => Feature[]): Uint8Array {
   const all = readTile(tile, (l) => l in RULES && l !== "buildings");
   addBigTowns(all, below);
+  if (z >= 14) dropSpots(all, tile, z);
   const layers: Layer[] = all.map((l) => {
     const rule = RULES[l.name]!;
     const features: Feature[] = [];

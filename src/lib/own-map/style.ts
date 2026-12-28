@@ -25,6 +25,9 @@ const FAR_CITIES: Record<string, [lon: number, lat: number]> = {
   Denver: [-104.99, 39.74], Minneapolis: [-93.27, 44.98], Detroit: [-83.05, 42.33], "Saint Louis": [-90.2, 38.63], "Salt Lake City": [-111.89, 40.76], Boston: [-71.06, 42.36],
   "Kansas City": [-94.58, 39.1], Nashville: [-86.78, 36.16], Billings: [-108.5, 45.78], Anchorage: [-149.9, 61.22], Honolulu: [-157.86, 21.31], "San Juan": [-66.11, 18.47], Dallas: [-96.8, 32.78],
 };
+/** New York's boroughs, each as big as a large city: the tiles only have them from zoom 12. */
+const BOROUGHS: typeof FAR_CITIES = { Manhattan: [-73.97, 40.776], Brooklyn: [-73.95, 40.65], Queens: [-73.8, 40.72], "The Bronx": [-73.87, 40.85], "Staten Island": [-74.15, 40.58] };
+const BOROUGH_ZOOM = 12;
 /** From here on the tiles have them. */
 const FAR_ZOOM = 4;
 export const MAP_MAX_ZOOM = 15;
@@ -134,6 +137,10 @@ export const GREENS = ["park", "national_park", "nature_reserve", "forest", "woo
 /** Those big enough to be on the map of a whole region. */
 export const BIG_GREENS = ["park", "national_park", "nature_reserve", "forest"];
 export const TOWNS = ["residential"];
+/** Open country people are out in, named farther out the bigger it is (min_zoom). */
+export const OPEN = ["park", "national_park", "nature_reserve", "protected_area", "forest", "recreation_ground", "military", "camp_site", "caravan_site"];
+/** What else is named close in. */
+export const SIGHTS = ["stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"];
 
 /** Roads from the smallest to the widest: id, what it is, from which zoom its edge and its fill are drawn, and how wide the edge is. The fill is narrower by `inset`. */
 interface Road {
@@ -222,8 +229,13 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   const biggest = { "symbol-sort-key": ["*", ["coalesce", get("population"), num("population_rank", 0)], ["case", ["has", "capital"], -1.25, -1]] };
   const dotted = { "icon-image": "dot", "icon-size": 0.7, "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.5, "text-justify": "auto" };
   const dot = { "icon-color": c.dot, "icon-halo-color": c.halo, "icon-halo-width": 1 };
+  const boroughs: Layer = {
+    id: "place_borough", type: "symbol", source: CITIES_SOURCE, minzoom: 9, maxzoom: BOROUGH_ZOOM, filter: is("kind", "borough"),
+    layout: { "text-field": get("name"), "text-font": MEDIUM, "text-size": zoom(9, 10, 12, 12.5), "text-letter-spacing": 0.05, "text-transform": "uppercase", "text-max-width": 8, "text-padding": 4 },
+    paint: { "text-color": c.suburb, "text-halo-color": c.halo, ...overRain },
+  };
   const farCities: Layer = {
-    id: "place_city_far", type: "symbol", source: CITIES_SOURCE, minzoom: 3, maxzoom: FAR_ZOOM,
+    id: "place_city_far", type: "symbol", source: CITIES_SOURCE, minzoom: 3, maxzoom: FAR_ZOOM, filter: is("kind", "locality"),
     layout: { ...dotted, "text-field": get("name"), "text-font": BOLD, "text-max-width": 8, "text-size": 11 },
     paint: { "text-color": c.city, "text-halo-color": c.halo, "text-halo-width": 1.2, ...dot },
   };
@@ -235,7 +247,8 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     text("roadname_mot", "roads", 13, undefined, all(["has", "name"], legible, is("kind", "highway"), not(link)), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
     text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, ...winding, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
     text("watername_lake", "water", 7, undefined, all(isPoint, ["has", "name"], not(is("kind", "ocean", "sea", "swimming_pool", "fountain"))), { ...water, "text-size": zoom(7, 10, 14, 12, 17, 14) }, c.waterName, wet),
-    text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", "park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place),
+    text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", ...OPEN, ...SIGHTS), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place),
+    text("poi_open", "pois", 10, 14, all(["has", "name"], is("kind", ...OPEN), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(10, 9.5, 14, 10.5), "text-padding": 12, "symbol-sort-key": num("min_zoom", 0) }, c.place),
     { ...text("road_number", "roads", 7.5, 16, all(["has", "shield_text"], ["any", is("kind", "highway"), is("kind_detail", "trunk", "primary")], not(link), STATEWIDE, ["any", is("network", "US:I"), all(is("network", "US:US"), [">=", ["zoom"], 8]), all(is("kind", "highway"), [">=", ["zoom"], 9]), [">=", ["zoom"], 10]]), {
       "symbol-placement": "line", "symbol-spacing": 200, "text-rotation-alignment": "viewport", "icon-rotation-alignment": "viewport", "text-padding": 12, "icon-padding": 12,
       "text-field": get("shield_text"), "symbol-sort-key": ["match", get("network"), "US:I", 0, "US:US", 1, 2],
@@ -247,6 +260,7 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     text("place_town", "places", 8, 15, locality("town"), { "text-font": BOLD, "text-size": zoom(8, 10.5, 11, 12.5, 14, 16), ...biggest }, c.town_, overRain),
     text("place_city_dot", "places", 3, 8, all(is("kind", "locality"), ["<=", num("min_zoom", 0), ["step", ["zoom"], 4, 5, 5, 5.5, 6, 6, 7, 6.4, 8]], ["any", [">=", ["zoom"], FAR_ZOOM], not(is("name", ...Object.keys(FAR_CITIES)))], ["any", [">=", num("population_rank", 0), ["step", ["zoom"], 11, 5, 10, 6, 7, 6.4, 6, 7, 5, 7.4, 3]], all(["has", "capital"], [">=", ["zoom"], 7])]), { ...dotted, ...biggest, "text-font": BOLD, "text-size": zoom(4, 11, 7, 12) }, c.city, dot),
     farCities,
+    boroughs,
     text("place_city", "places", 8, 15, locality("city"), { "text-font": BOLD, "text-size": ["interpolate", ["linear"], ["zoom"], 8, ["step", num("population_rank", 0), 11.5, 9, 13, 11, 15], 14, ["step", num("population_rank", 0), 18, 9, 20, 11, 22]], ...biggest }, c.city),
     text("place_state", "places", 4.5, 9, is("kind", "region"), { "text-font": BOLD, "text-size": zoom(4.5, 10, 7, 13.5), "text-transform": "uppercase", "text-letter-spacing": 0.08, "text-max-width": 9 }, c.stateName, overRain),
     text("watername_ocean", "water", 0, undefined, all(isPoint, ["has", "name"], is("kind", "ocean", "sea")), { ...water, "text-size": zoom(0, 12, 4, 15), "text-letter-spacing": 0.1, "text-max-width": 6 }, c.waterName, wet),
@@ -271,7 +285,7 @@ export function ownStyle({ look, lang, origin }: OwnStyle): StyleSpecification {
     "font-faces": Object.fromEntries(Object.entries(FONT_FILES).map(([name, font]) => [name, Object.entries(LETTERS).map(([letters, range]) => ({ url: file(font, letters), "unicode-range": range }))])),
     sources: {
       [MAP_SOURCE]: { type: "vector", tiles: ["own-map://map/{z}/{x}/{y}"], minzoom: 0, maxzoom: MAP_MAX_ZOOM, attribution: OSM_CREDIT },
-      [CITIES_SOURCE]: { type: "geojson", data: { type: "FeatureCollection", features: Object.entries(FAR_CITIES).map(([name, coordinates]) => ({ type: "Feature", properties: { kind: "locality", name }, geometry: { type: "Point", coordinates } })) } },
+      [CITIES_SOURCE]: { type: "geojson", data: { type: "FeatureCollection", features: ([["locality", FAR_CITIES], ["borough", BOROUGHS]] as const).flatMap(([kind, all]) => Object.entries(all).map(([name, coordinates]) => ({ type: "Feature", properties: { kind, name }, geometry: { type: "Point", coordinates } }))) } },
       [HOUSES_SOURCE]: { type: "vector", tiles: ["own-map://houses/{z}/{x}/{y}"], minzoom: HOUSES_ZOOM, maxzoom: HOUSES_ZOOM, attribution: OVERTURE_CREDIT },
       [NUMBERS_SOURCE]: { type: "vector", tiles: ["own-map://numbers/{z}/{x}/{y}"], minzoom: HOUSES_ZOOM, maxzoom: HOUSES_ZOOM, attribution: OVERTURE_CREDIT },
     },
