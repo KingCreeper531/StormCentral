@@ -1,11 +1,11 @@
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { cellPath, readCurrent, tilePath, type Cell } from "../../src/lib/own-map/cells";
+import { cellPath, packPath, readCurrent, tilePath, type Cell } from "../../src/lib/own-map/cells";
 import { readTile, writeTile, type Kind, type Props } from "../../src/lib/own-map/mvt";
 import { idsUnder, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { build, check, clean, goBack, KEEP_OLD_MS, readJson, steps, storedTile, type Known, type Order, type Progress, type Tools } from "./build";
 import { isTimeToTell, isWaiting, KNOWN, monthAhead, monthFor, monthOfRun, notAMonth } from "./main";
-import { pack } from "./pack";
+import { pack, packFar } from "./pack";
 import { squaresOf, usSquares } from "./squares";
 import { inFolder, r2Store, signed, type Store } from "./store";
 
@@ -139,7 +139,13 @@ describe("building a month", () => {
     expect(readTile((await storedTile(store, "2026-12", "houses", ...first(14)))!).map((l) => l.name)).toEqual(["buildings"]);
     expect(readTile((await storedTile(store, "2026-12", "numbers", ...first(14)))!).map((l) => l.name)).toEqual(["housenumber"]);
     // Only the squares with streets have tiles of zoom 10.
-    expect(store.files.has(tilePath("2026-12", 10, 235, 403))).toBe(false);
+    expect(await storedTile(store, "2026-12", "map", 10, 235, 403)).toBeNull();
+    // To zoom 6 each tile is a file, and the four zooms after it are two for each square of zoom 6.
+    expect(current.packs).toBe(true);
+    expect([packPath("2026-12", 9, 116, 201), packPath("2026-12", 8, 58, 100)]).toEqual(["2026-12/n/14-25.bin", "2026-12/w/14-25.bin"]);
+    expect([...store.files.keys()].filter((p) => p.includes("/n/")).sort()).toEqual(["2026-12/n/14-25.bin", "2026-12/n/18-23.bin"]);
+    expect([...store.files.keys()].filter((p) => p.includes("/t/")).every((p) => Number(p.split("/")[2]) <= 6)).toBe(true);
+    expect(store.files.has(tilePath("2026-12", 0, 0, 0))).toBe(true);
     const total = Object.values((await progress(store))!.done).reduce((n, c) => n + c.files, 0);
     expect([...store.files.keys()].filter((p) => p.startsWith("2026-12/") && !p.endsWith(".json"))).toHaveLength(total);
   });
@@ -205,7 +211,7 @@ describe("what isn't put in use", () => {
       const tile = (k: Known, l: ReturnType<typeof layer>) => ({ id: tileId(k.z, k.x, k.y), data: new Uint8Array(gzipSync(writeTile([l]))) });
       const cell: Cell = [house.x >> 4, house.y >> 4];
       const put = async (path: string, data: Uint8Array) => store.put({ path, type: "tile", data });
-      await put(tilePath("2027-02", river.z, river.x, river.y), pack({ kind: "tiles", tiles: [tile(river, layer("water", 2, water))] }).files[0]!.data);
+      await put(packPath("2027-02", river.z, river.x, river.y), packFar(pack({ kind: "tiles", tiles: [tile(river, layer("water", 2, water))] }).files));
       await put(cellPath("2027-02", "h", cell), pack({ kind: "houses", cell, tiles: [tile(house, layer("building", 3, building))], addresses: [] }).files[0]!.data);
       const bytes = [...store.files.values()].reduce((n, f) => n + f.length, 0);
       const done = { all: { files: 2, bytes, tiles: 2, houses: 1, numbers: 0, left: 0 } };
