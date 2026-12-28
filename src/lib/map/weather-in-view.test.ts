@@ -2,14 +2,18 @@ import type { Map as MlMap } from "maplibre-gl";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { PATH_SRC } from "@/components/map/layers/storm-path-style";
+import { STORM_MARKS_SRC } from "@/components/map/layers/storm-marks-style";
+import { TVS_SRC } from "@/components/map/layers/tvs-style";
+import { WARNINGS_SRC } from "@/components/map/layers/warnings-style";
 import { SLOTS } from "./dress";
-import { rainInView, weatherLayers, wetIn, wetSquares, type WorldBox } from "./weather-in-view";
+import { rainInView, weatherInView, weatherLayers, wetIn, wetSquares, type WorldBox } from "./weather-in-view";
 
 describe("weather in the picture", () => {
   it("is everything of ours over the basemap, but not the map's own lines, signs and names", () => {
-    const ids = ["satellite-map", "roads", SLOTS.base, "radar-lyr-1", "street-small-line", "sign-hospitals", "warn-line", "own-peaks", "place_town", "lsr-dot", "storm-path"];
-    const layers = ids.map((id) => ({ id, type: id.startsWith("slot-") ? "background" : "line" }));
-    expect(weatherLayers(layers, new Set(["roads", "place_town"])).map((l) => l.id)).toEqual(["radar-lyr-1", "warn-line", "lsr-dot", "storm-path"]);
+    const ids = ["satellite-map", "roads", SLOTS.base, "radar-lyr-1", "street-small-line", "sign-hospitals", "warn-line", "own-peaks", "place_town", "storm-path"];
+    const layers = [...ids.map((id) => ({ id, type: id.startsWith("slot-") ? "background" : "line", source: undefined as string | undefined })), { id: "lsr-dot", type: "symbol", source: "storm-reports" }, { id: "webcam-icon", type: "symbol", source: "webcams" }, { id: "airport", type: "circle", source: "aviation-airports" }];
+    expect(weatherLayers(layers, new Set(["roads", "place_town"])).map((l) => l.id)).toEqual(["radar-lyr-1", "warn-line", "storm-path", "lsr-dot"]);
   });
   it("is found where it is in a tile, and only there", () => {
     const w = 256;
@@ -73,6 +77,34 @@ describe("rain in the picture", () => {
     expect(reads()).toBe(0);
     expect(rainInView(on, rain, 1)).toBe("over");
     expect(rainInView(on, rain, 0)).toBe("over");
+  });
+});
+
+describe("a warning, a watch or a storm's outline in view", () => {
+  const drawn = [
+    { id: "warn-fill", type: "fill", source: WARNINGS_SRC },
+    { id: "warn-line", type: "line", source: WARNINGS_SRC },
+    { id: "storm-path-cone", type: "fill", source: PATH_SRC },
+    { id: "auto-outlook-fill", type: "fill", source: "auto-outlook" },
+    { id: "tropical-cone", type: "fill", source: "tropical" },
+    { id: "tvs-mark", type: "symbol", source: TVS_SRC },
+    { id: "storm-marks-dot", type: "circle", source: STORM_MARKS_SRC },
+    { id: "lsr-dot", type: "symbol", source: "storm-reports" },
+  ];
+  /** Dry by its radar, and `shown` is all that's in the picture. */
+  const dry = (shown: string | null) => {
+    const { on } = map({ wet: false });
+    return Object.assign(on, { queryRenderedFeatures: ({ layers }: { layers: string[] }) => (shown && layers.includes(shown) ? [{}] : []) }) as MlMap;
+  };
+  const all = weatherLayers([{ id: SLOTS.base, type: "background" }, ...rain, ...drawn], new Set());
+
+  it("makes the city on terrain glass whatever the radar says, while the map moves too", () => {
+    expect(all.map((l) => l.id)).toEqual([...rain, ...drawn].map((l) => l.id));
+    for (const { id } of drawn) for (const moves of [false, true]) expect(weatherInView(dry(id), all, true, moves), id).toEqual({ any: true, weather: true });
+    expect(weatherInView(dry(null), all, true, false)).toEqual({ any: false, weather: false });
+  });
+  it("puts the windows out on flat ground, where it's drawn over solid buildings", () => {
+    for (const { id } of drawn) expect(weatherInView(dry(id), all, false, false), id).toEqual({ any: true, weather: false });
   });
 });
 

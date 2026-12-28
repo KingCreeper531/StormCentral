@@ -7,8 +7,11 @@ import type { Map as MlMap } from "maplibre-gl";
 import { SLOTS } from "./dress";
 
 /** Thin lines and signs of the map itself, which come after the basemap too. */
-const NOT_WEATHER = /^(slot-|street-|sign-|own-|early-|place-name-room|buildings-3d|satellite-map|sharp-ground|terrain-|county-lines)/;
+const NOT_WEATHER = /^(slot-|street-|sign-|own-|early-|place-name-room|buildings-3d|satmap|terrain-|county-lines)/;
 const DRAWN = new Set(["fill", "line", "circle", "symbol", "heatmap"]);
+/** Signs stand over the buildings and are never hidden. Only these say that there is weather: a webcam or an airport doesn't. */
+const SIGNS = new Set(["circle", "symbol"]);
+const WEATHER_SIGNS = /^(warnings|storm-(?!chasers)|spotter-reports|tvs|tropical|lightning|pro-tds|air-)/;
 /** A tile of the radar is as wide as a state, and the picture shows a few streets of it: it's kept as so many squares a side, wet or dry. */
 const SQUARES = 64;
 
@@ -20,7 +23,7 @@ interface Layer {
 
 /** What could be weather, of all the map has from the ground up: everything of ours over the basemap. */
 export function weatherLayers(layers: readonly Layer[], basemap: ReadonlySet<string>): Layer[] {
-  return layers.slice(layers.findIndex((l) => l.id === SLOTS.base) + 1).filter((l) => !basemap.has(l.id) && !NOT_WEATHER.test(l.id) && l.type !== "background");
+  return layers.slice(layers.findIndex((l) => l.id === SLOTS.base) + 1).filter((l) => !basemap.has(l.id) && !NOT_WEATHER.test(l.id) && l.type !== "background" && (!SIGNS.has(l.type) || WEATHER_SIGNS.test(l.source ?? "")));
 }
 
 /**
@@ -114,6 +117,8 @@ export function drawnInView(map: MlMap, layers: readonly Layer[]): boolean {
 }
 
 export type Rain = "none" | "some" | "over";
+/** So many new pictures of rain are looked at each time while the map moves: each makes the graphics chip wait. */
+const MOVING_READS = 2;
 /** Rain lies over the place from this share of it on. */
 const OVER = 0.5;
 
@@ -166,4 +171,18 @@ export function rainInView(map: MlMap, layers: readonly Layer[], reads = Infinit
     if (near.wet && near.wet >= near.all * OVER) return "over";
   }
   return found;
+}
+
+export interface InView {
+  /** Rain, a warning, a watch, a storm's outline or a report: nothing else lights up beside it. */
+  any: boolean;
+  /** The buildings give way to it: on terrain to all of that, on flat ground only to rain over the place itself. */
+  weather: boolean;
+}
+/** `moves`: only quick looks, and what they don't find may be there all the same. */
+export function weatherInView(map: MlMap, layers: readonly Layer[], terrain: boolean, moves: boolean): InView {
+  // Before any rain: whatever the radar has, nobody's warning is hidden behind a house.
+  if (drawnInView(map, layers)) return { any: true, weather: terrain || (!moves && rainInView(map, layers) === "over") };
+  const rain = rainInView(map, layers, moves ? MOVING_READS : Infinity);
+  return { any: rain !== "none", weather: terrain ? rain !== "none" : rain === "over" };
 }

@@ -7,7 +7,7 @@ import { SLOTS } from "@/lib/map/dress";
 import { frameBudget, type FrameLevel } from "@/lib/map/frame-budget";
 import { LIT_FROM, LIT_ROOFS, LIT_WALLS, litLayers, windowPictures } from "@/lib/map/lit-windows";
 import { mapSun } from "@/lib/map/sun";
-import { drawnInView, rainInView, weatherLayers } from "@/lib/map/weather-in-view";
+import { weatherInView, weatherLayers } from "@/lib/map/weather-in-view";
 import { HOUSES_SOURCE } from "@/lib/own-map/style";
 import { useAppStore } from "@/store/app-store";
 import { mapAlive, useMapContext } from "../map-view";
@@ -16,8 +16,6 @@ import { loadOwnMap } from "../own-map-code";
 /** How often weather in the picture is looked for. */
 const MOVING_MS = 250;
 const RESTING_MS = 1000;
-/** So many new pictures of rain are looked at each time while it moves: each makes the graphics chip wait. */
-const MOVING_READS = 2;
 /** The sun goes on: a degree in four minutes. */
 const SUN_MS = 5 * 60_000;
 
@@ -122,17 +120,11 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
     const layers = () => weatherLayers(layersOf(map), basemap);
     const look = () => {
       last = performance.now();
-      const all = layers();
-      if (map.isMoving()) {
-        if (!drawnInView(map, all) && rainInView(map, all, MOVING_READS) === "none") return;
-        setWarned(true);
-        if (terrain) setWeather(true);
-      } else {
-        const rain = rainInView(map, all);
-        const drawn = drawnInView(map, all);
-        setWarned(drawn || rain !== "none");
-        setWeather(terrain ? rain !== "none" || drawn : rain === "over");
-      }
+      const moves = map.isMoving();
+      const found = weatherInView(map, layers(), terrain, moves);
+      // While it moves it only goes to glass, and back to solid when it rests.
+      if (!moves || found.any) setWarned(found.any);
+      if (!moves || (terrain && found.weather)) setWeather(found.weather);
     };
     const drawn = () => {
       const moves = map.isMoving();
