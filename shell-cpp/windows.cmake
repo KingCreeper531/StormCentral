@@ -26,7 +26,7 @@ target_include_directories(webview2 SYSTEM INTERFACE ${webview2_SOURCE_DIR}/buil
 target_link_libraries(webview2 INTERFACE ${webview2_SOURCE_DIR}/build/native/x64/WebView2LoaderStatic.lib version)
 
 add_executable(StormCentral app/app.cpp app/dialog.cpp app/instance.cpp app/login.cpp app/loop.cpp app/main.cpp app/notes.cpp app/outside.cpp app/panes.cpp app/picture.cpp app/rest.cpp app/tray_icon.cpp app/updates.cpp app/view.cpp app/window.cpp app/words.cpp)
-target_link_libraries(StormCentral PRIVATE installing watch webview2 comctl32 dwmapi windowscodecs gdi32 runtimeobject)
+target_link_libraries(StormCentral PRIVATE installing watch webview2 comctl32 dwmapi shcore windowscodecs gdi32 runtimeobject)
 target_compile_definitions(StormCentral PRIVATE STORM_VERSION="${STORM_VERSION}" STORM_REPO="${STORM_REPO}" STORM_URL="${STORM_URL}" STORM_BACKUP_URL="${STORM_BACKUP_URL}")
 if(STORM_KIND STREQUAL "tests")
   target_sources(StormCentral PRIVATE app/tests.cpp)
