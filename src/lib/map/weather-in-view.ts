@@ -6,8 +6,8 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { SLOTS } from "./dress";
 
-/** Thin lines and signs of the map itself, which come after the basemap too. */
-const NOT_WEATHER = /^(slot-|street-|sign-|own-|early-|place-name-room|buildings-3d|satmap|terrain-|county-lines)/;
+/** Thin lines and signs of the map itself, which come after the basemap too, and what the living map lays around the radar. */
+const NOT_WEATHER = /^(slot-|street-|sign-|own-|early-|place-name-room|buildings-3d|living-|satmap|terrain-|county-lines)/;
 const DRAWN = new Set(["fill", "line", "circle", "symbol", "heatmap"]);
 /** Signs stand over the buildings and are never hidden. Only these say that there is weather: a webcam or an airport doesn't. */
 const SIGNS = new Set(["circle", "symbol"]);

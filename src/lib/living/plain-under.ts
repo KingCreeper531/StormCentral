@@ -9,13 +9,18 @@
  *    through from the ground as it is to plain ground. The rest of the map isn't touched.
  *
  * On 3D terrain the same happens in each tile of the ground.
+ *
+ * Buildings in 3D on flat ground lie under the radar too, and they are no ground: a third layer right over the living
+ * ground keeps a copy without them, and what was drawn since stays as it is.
  */
 import type { CustomLayerInterface, Map as MlMap } from "maplibre-gl";
+import { BUILDINGS_3D_ID, BUILDINGS_FROM } from "../map/buildings-3d";
 import { UNDER_ALL } from "../radar/joined-basics";
 import { compiled, free, FULL, sized, type Copy, type Program } from "./gl";
 import type { Rgb } from "./looks";
 
 export const OVER_ALL = "living-over-radar";
+export const UNDER_HOUSES = "living-under-houses";
 /** So far around an echo the ground is plain, in points of the screen: without it the last pixel of a small one is lost against snow. */
 const RIM = 2.5;
 /** MapLibre draws these into the tiles of 3D terrain. Any other kind between the two layers would part them. */
@@ -57,6 +62,8 @@ export const CHANGE = `#version 300 es
 precision highp float;
 uniform sampler2D u_ground;
 uniform sampler2D u_there;
+uniform sampler2D u_bare;
+uniform bool u_houses;
 uniform vec3 u_plain;
 uniform float u_way;
 out vec4 color;
@@ -64,6 +71,8 @@ void main() {
   float there = textureLod(u_there, gl_FragCoord.xy / vec2(textureSize(u_ground, 0)), 0.0).a;
   if (there <= 0.0) discard;
   vec4 ground = texelFetch(u_ground, ivec2(gl_FragCoord.xy), 0);
+  // A house, or a street's name beneath one: not the living ground.
+  if (u_houses && ground.rgb != texelFetch(u_bare, ivec2(gl_FragCoord.xy), 0).rgb) discard;
   color = vec4(max(vec3(0.0), (u_plain * ground.a - ground.rgb) * u_way) * there, 0.0);
 }`;
 /** The map's own alpha again. */
@@ -79,6 +88,9 @@ export class PlainUnder {
   private programs: { around: Program; change: Program; again: Program } | null = null;
   /** The map without radar. */
   private ground: Copy | null = null;
+  /** And without buildings in 3D. */
+  private bare: Copy | null = null;
+  private houses = false;
   /** The radar at half the size and at a quarter, and what is around it. */
   private drawn: Copy | null = null;
   private less: Copy | null = null;
@@ -111,8 +123,14 @@ export class PlainUnder {
     terrainTileRevision: 1,
   };
 
-  /** Right after the layer `from` and right after the layer `to`: whatever comes later before `to` lies between them. */
-  attach(map: MlMap, from: string, to: string) {
+  private readonly without: CustomLayerInterface = {
+    id: UNDER_HOUSES,
+    type: "custom",
+    render: (gl) => this.safely(() => this.keep(gl as WebGL2RenderingContext, gl.drawingBufferWidth, gl.drawingBufferHeight)),
+  };
+
+  /** Right after the layer `from` and right after the layer `to`: whatever comes later before `to` lies between them. `ground`: the top of the living ground. */
+  attach(map: MlMap, from: string, to: string, ground?: string) {
     this.map = map;
     map.on("webglcontextlost", this.forget);
     const after = (id: string) => {
@@ -122,6 +140,7 @@ export class PlainUnder {
     // The upper one first: without it the lower one does nothing.
     map.addLayer(this.above, after(to));
     map.addLayer(this.below, after(from));
+    if (ground && map.getLayer(ground)) map.addLayer(this.without, after(ground));
   }
 
   detach(alive: boolean) {
@@ -129,9 +148,9 @@ export class PlainUnder {
     if (!map) return;
     map.off("webglcontextlost", this.forget);
     if (alive) {
-      for (const id of [UNDER_ALL, OVER_ALL]) if (map.getLayer(id)) map.removeLayer(id);
+      for (const id of [UNDER_ALL, OVER_ALL, UNDER_HOUSES]) if (map.getLayer(id)) map.removeLayer(id);
       if (gl) {
-        for (const c of [this.ground, this.drawn, this.less, this.there]) if (c) free(gl, c);
+        for (const c of [this.ground, this.bare, this.drawn, this.less, this.there]) if (c) free(gl, c);
         if (this.programs) for (const p of Object.values(this.programs)) gl.deleteProgram(p.program);
       }
     }
@@ -158,7 +177,7 @@ export class PlainUnder {
   }
 
   private readonly forget = () => {
-    this.programs = this.ground = this.drawn = this.less = this.there = null;
+    this.programs = this.ground = this.bare = this.drawn = this.less = this.there = null;
     this.open = false;
   };
 
@@ -177,7 +196,7 @@ export class PlainUnder {
   /** Everything that may fail is tried before the picture is changed. */
   private prepare(gl: WebGL2RenderingContext) {
     this.gl = gl;
-    this.open = false;
+    this.open = this.houses = false;
     if (!this.programs) {
       // Half the size can't be taken of a picture with smoothed edges: MapLibre has none unless it's asked for.
       if (gl.getContextAttributes()?.antialias) throw new Error("The map's edges are smoothed");
@@ -201,12 +220,25 @@ export class PlainUnder {
     return !!map.getTerrain() && order.slice(from, to).some((id) => !FLAT.has(map.getLayer(id)!.type) && map.getLayoutProperty(id, "visibility") !== "none");
   }
 
+  /** Only where buildings stand up: a copy takes time. */
+  private keep(gl: WebGL2RenderingContext, width: number, height: number) {
+    const map = this.map;
+    if (!this.on || !this.programs || this.parted || !map?.getLayer(BUILDINGS_3D_ID) || map.getZoom() < BUILDINGS_FROM || map.getTerrain()) return;
+    this.bare = this.copied(gl, this.bare, width, height);
+    this.houses = true;
+  }
+
+  private copied(gl: WebGL2RenderingContext, old: Copy | null, width: number, height: number): Copy {
+    const copy = sized(gl, old, width, height, false);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, copy.texture);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+    return copy;
+  }
+
   private begin(gl: WebGL2RenderingContext, width: number, height: number) {
     if (!this.on || !this.programs || this.parted || !this.map?.getLayer(OVER_ALL)) return;
-    this.ground = sized(gl, this.ground, width, height, false);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.ground.texture);
-    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+    this.ground = this.copied(gl, this.ground, width, height);
     gl.disable(gl.SCISSOR_TEST);
     gl.colorMask(false, false, false, true);
     gl.clearColor(0, 0, 0, 0);
@@ -257,6 +289,10 @@ export class PlainUnder {
     gl.bindTexture(gl.TEXTURE_2D, this.ground.texture);
     gl.uniform1i(change.loc("u_there"), 0);
     gl.uniform1i(change.loc("u_ground"), 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, (this.houses ? this.bare! : this.ground).texture);
+    gl.uniform1i(change.loc("u_bare"), 2);
+    gl.uniform1i(change.loc("u_houses"), this.houses ? 1 : 0);
     gl.uniform3f(change.loc("u_plain"), ...this.plain);
     // About as large as half a cell.
     gl.uniform1f(change.loc("u_level"), Math.max(0, Math.floor(Math.log2(Math.min(there.width / ACROSS, there.height / DOWN) / 2))));

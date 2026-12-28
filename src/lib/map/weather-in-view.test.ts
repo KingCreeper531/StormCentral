@@ -6,12 +6,14 @@ import { PATH_SRC } from "@/components/map/layers/storm-path-style";
 import { STORM_MARKS_SRC } from "@/components/map/layers/storm-marks-style";
 import { TVS_SRC } from "@/components/map/layers/tvs-style";
 import { WARNINGS_SRC } from "@/components/map/layers/warnings-style";
+import { OVER_ALL } from "@/lib/living/plain-under";
+import { UNDER_ALL } from "@/lib/radar/joined-basics";
 import { SLOTS } from "./dress";
 import { rainInView, weatherInView, weatherLayers, wetIn, wetSquares, type WorldBox } from "./weather-in-view";
 
 describe("weather in the picture", () => {
   it("is everything of ours over the basemap, but not the map's own lines, signs and names", () => {
-    const ids = ["satellite-map", "roads", SLOTS.base, "radar-lyr-1", "street-small-line", "sign-hospitals", "warn-line", "own-peaks", "place_town", "storm-path"];
+    const ids = ["satellite-map", "roads", SLOTS.base, "radar-lyr-1", "street-small-line", "sign-hospitals", "warn-line", UNDER_ALL, OVER_ALL, "own-peaks", "place_town", "storm-path"];
     const layers = [...ids.map((id) => ({ id, type: id.startsWith("slot-") ? "background" : "line", source: undefined as string | undefined })), { id: "lsr-dot", type: "symbol", source: "storm-reports" }, { id: "webcam-icon", type: "symbol", source: "webcams" }, { id: "airport", type: "circle", source: "aviation-airports" }];
     expect(weatherLayers(layers, new Set(["roads", "place_town"])).map((l) => l.id)).toEqual(["radar-lyr-1", "warn-line", "storm-path", "lsr-dot"]);
   });
