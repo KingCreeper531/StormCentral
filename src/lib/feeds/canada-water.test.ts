@@ -81,6 +81,9 @@ describe("the answer for a place by such water", () => {
     upstream.answer = () => all(area("m0000028", "Strait of Georgia", box(-124, 49, -123.2375, 49.5), [["Strait of Georgia - north of Nanaimo", [["Gale warning", "IN EFFECT"]]]]));
     const got = await ask({ lat: 49.26, lon: -123.12 });
     expect([got.alerts.map((a) => a.event), got.canada]).toEqual([["Gale Warning"], true]);
+    // Not over the line: a village in New York miles from the river hears nothing of it.
+    upstream.answer = () => all(area("a", "St. Lawrence", box(-75.8, 44.7, -75.52, 44.8), [["St. Lawrence", [["Gale warning", "IN EFFECT"]]]]));
+    expect((await ask({ lat: 44.62, lon: -75.4 })).alerts).toEqual([]);
   });
   it("doesn't ask Canada where its waters aren't near", async () => {
     upstream.answer = () => { throw new Error("asked"); };

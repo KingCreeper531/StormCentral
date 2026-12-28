@@ -1,11 +1,10 @@
 import type { LatLon } from "./geo";
 import { SEA_GRID } from "./sea-grid-data";
 
-const [SOUTH, WEST, PER_DEGREE] = [-15, 140, 16];
+const [SOUTH, WEST, PER_DEGREE] = [-15, 130, 16];
 
 /**
- * Whether the sea or a Great Lake may be within five miles of a place in the US or Canada (some farther off are in too,
- * up to 13): where warnings for the water are looked for, and missed when nobody can say. By a grid (scripts/place-search/build-sea.ts).
+ * Whether the sea or a Great Lake may be within five miles of a place in the US or Canada (some farther off are in too): where warnings for the water are looked for, and missed when nobody can say. By a grid (scripts/place-search/build-sea.ts).
  */
 export function seaNear({ lat, lon }: LatLon): boolean {
   const row = SEA_GRID[Math.floor((lat - SOUTH) * PER_DEGREE)] ?? "";
