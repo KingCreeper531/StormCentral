@@ -12,13 +12,23 @@ export interface WxGroup {
   descriptor: string | null;
   /** RA, SN, BR, FG… in the order given. */
   phenomena: string[];
+  /** Thunder beside what the rest says, at the airport or up to 10 miles off: "TSFZRA", and "-VCTSRA" (light rain here, thunder nearby). */
+  thunder?: "here" | "nearby";
 }
 
 const DESCRIPTORS = ["MI", "PR", "BC", "DR", "BL", "SH", "TS", "FZ"];
 const PHENOMENA = ["DZ", "RA", "SN", "SG", "IC", "PL", "GR", "GS", "UP", "BR", "FG", "FU", "VA", "DU", "SA", "HZ", "PY", "PO", "SQ", "FC", "SS", "DS"];
-const WX = new RegExp(`^(\\+|-|VC)?(${DESCRIPTORS.join("|")})?((?:${PHENOMENA.join("|")})*)$`);
+const [ONE, SOME] = [DESCRIPTORS.join("|"), `(?:${PHENOMENA.join("|")})`];
+const WX = new RegExp(`^(\\+|-|VC)?(${ONE})?(${SOME}*)$`);
+/** Two in one, against the rules, but stations send them: "VCTSRA" or "-VCTSRA" 113 times in five states in one week of July 2026. */
+const WITH_THUNDER = new RegExp(`^(\\+|-)?(?:(TS)(FZ)|VCTS)(${SOME}+)$`);
 
 export function parseWeather(token: string): WxGroup | null {
+  const both = token.match(WITH_THUNDER);
+  if (both) {
+    const [, sign = "", here, descriptor = "", rest] = both;
+    return { ...parseWeather(sign + descriptor + rest)!, code: token, thunder: here ? "here" : "nearby" };
+  }
   const m = token.match(WX);
   if (!m) return null;
   const [, sign, descriptor, rest] = m;
@@ -77,7 +87,11 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "-TSRA" → "Thunderstorm with light rain", "+FC" → "Tornado or waterspout", "VCSH" → "Showers nearby". */
-export function weatherText(w: WxGroup, t: Translator = translator("en"), wxNames = WX_NAMES): string {
+export function weatherText({ thunder, ...w }: WxGroup, t: Translator = translator("en"), wxNames = WX_NAMES): string {
+  if (thunder) {
+    const wx = lowerFirst(weatherText(w, t, wxNames));
+    return thunder === "here" ? upperFirst(t(DESCRIPTOR_TEMPLATE.TS!, { wx })) : t("{a} and {b}", { a: upperFirst(wx), b: lowerFirst(t(INTENSITY_TEMPLATE.vicinity, { wx: t(DESCRIPTOR_ALONE.TS!) })) });
+  }
   if (w.intensity === "heavy" && w.phenomena.length === 1 && w.phenomena[0] === "FC" && !w.descriptor) return t("Tornado or waterspout");
   const names = w.phenomena.map((p) => t(wxNames[p] ?? p));
   let wx = names.length ? names.reduce((a, b) => t("{a} and {b}", { a, b: lowerFirst(b) })) : "";

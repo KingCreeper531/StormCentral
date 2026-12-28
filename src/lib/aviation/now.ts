@@ -12,7 +12,7 @@ export interface AirportNow extends LatLon {
   town: string | null;
   /** When it reported, epoch ms. */
   at: number;
-  /** What falls, as reported: "-SN", "FZRA"; empty when nothing does. */
+  /** What falls, as reported: "-SN", "FZRA", and "TS" where it only thunders; empty when nothing does. */
   falls: string;
   /** Its height, in metres, when that's known. */
   elevM?: number;
@@ -43,11 +43,11 @@ export const AGED_MIN = 30;
 /** So many airports are asked for freezing rain: the nearest alone told of it at 59 of 185 places that had some, three at 78. */
 const ICE_OF = 3;
 
-/** What falls, not what blows about or falls somewhere near. */
+/** What falls, and thunder without rain (over half of all reports of thunder); not what blows about, or what's somewhere near. */
 const FALLING = /^(DZ|RA|SN|SG|IC|PL|GR|GS|UP)$/;
 export function fallingIn(token: string): WxGroup | null {
   const w = parseWeather(token);
-  return w && w.intensity !== "vicinity" && w.descriptor !== "DR" && w.descriptor !== "BL" && w.phenomena.some((p) => FALLING.test(p)) ? w : null;
+  return w && w.intensity !== "vicinity" && w.descriptor !== "DR" && w.descriptor !== "BL" && (w.phenomena.some((p) => FALLING.test(p)) || isThunder(w)) ? w : null;
 }
 
 /** "Oklahoma City/Will Rogers Wld, OK, US" → "Oklahoma City", "Duluth Intl, MN, US" → "Duluth". "Orange County" stays: Orange is another place. */
@@ -76,18 +76,20 @@ export interface NearestReport {
 export interface ReportsNear {
   /** The nearest airport with a report that counts. */
   nearest: NearestReport | null;
-  /** The nearest with freezing rain or drizzle, of the three nearest. */
+  /** The nearest with freezing rain or drizzle, of the three nearest, or the one that speaks for the place. */
   ice: NearestReport | null;
 }
 
 export const isIce = (falls: WxGroup | null | undefined) => falls?.descriptor === "FZ";
+/** Thunder at the airport itself. */
+export const isThunder = (falls: WxGroup | null | undefined) => falls?.descriptor === "TS" || falls?.thunder === "here";
 
 /** What the airports nearest to a place report. `elevM`: the place's height; 0 or nothing where the forecast doesn't know it, then the lowest airport's stands for it. */
 export function reportsNear(airports: readonly AirportNow[] | undefined, p: LatLon & { elevM?: number | null }, now: number): ReportsNear {
   const near = (airports ?? [])
     .map((airport): NearestReport => {
       const groups = airport.falls.split(" ").flatMap((token) => fallingIn(token) ?? []);
-      return { airport, km: haversineKm(p, airport), deg: bearingDeg(p, airport), minutes: Math.max(0, (now - airport.at) / 60_000), falls: groups.find(isIce) ?? groups[0] ?? null };
+      return { airport, km: haversineKm(p, airport), deg: bearingDeg(p, airport), minutes: Math.max(0, (now - airport.at) / 60_000), falls: groups.find(isIce) ?? groups.find(isThunder) ?? groups[0] ?? null };
     })
     .filter(({ airport, km }) => km <= NEAR_KM && now - airport.at <= OLDEST_ICE_MS && airport.at - now <= AHEAD_MS)
     .sort((a, b) => a.km - b.km);
@@ -98,5 +100,8 @@ export function reportsNear(airports: readonly AirportNow[] | undefined, p: LatL
   // the place 71 times in 100. With one of them, or a dry one among them, only 40 to 46 times (1,527 places, winters 2022 to 2026).
   const fresh = nearest && !nearest.falls && nearest.minutes > AGED_MIN ? here.filter((r) => r.minutes <= AGED_MIN) : [];
   const wetter = fresh.length > 1 && fresh.every((r) => r.falls) ? fresh[0] : null;
-  return { nearest: wetter ?? nearest, ice: here.slice(0, ICE_OF).find((r) => isIce(r.falls)) ?? null };
+  // Thunder needs no second one: within 25 miles of a fresh report of it, it thundered at the place or within 10 miles 40
+  // times in 100, against 3 beside an old dry report alone (five states, first week of July 2026).
+  const speaks = fresh.find((r) => isThunder(r.falls)) ?? wetter ?? nearest;
+  return { nearest: speaks, ice: here.slice(0, ICE_OF).find((r) => isIce(r.falls)) ?? (isIce(speaks?.falls) ? speaks : null) };
 }
