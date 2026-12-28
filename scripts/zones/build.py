@@ -14,7 +14,7 @@ to a neighbor.
 Writes src/lib/zones/data/zones.gz (for the server) and public/zones/<build>/*.bin (close up, by region). Needs numpy,
 shapely 2.1 or later and pyshp.
 """
-import collections, gzip, hashlib, io, json, pathlib, shutil, struct, subprocess, sys, time, zipfile
+import collections, gzip, hashlib, io, json, math, pathlib, shutil, struct, subprocess, sys, time, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA, CLOSE = ROOT / "src/lib/zones/data", ROOT / "public/zones"
@@ -24,7 +24,7 @@ FILES = "https://www.weather.gov/source/gis/Shapefiles"
 LAYERS = {8: ("Z", "WSOM", "STATE_ZONE"), 2: ("C", "County", "FIPS"), 9: ("F", "WSOM", "STATE_ZONE"), 5: ("M", "WSOM", "ID"), 6: ("M", "WSOM", "ID")}
 # As the hazard map's shapes are asked for (feeds/hazards.ts): what comes back is known by its corners.
 CUT = "returnGeometry=true&maxAllowableOffset=0.01&geometryPrecision=2&outSR=4326&f=geojson"
-FAR = dict(tolerance=0.03, scale=250, islands=0.5)
+FAR = dict(tolerance=0.05, scale=250, islands=0.5, off=1.4)  # `off`: no border is farther from the real one (km)
 NEAR = dict(tolerance=0.0007, scale=10000, islands=0.02)
 KM2 = 111.2**2
 LATELY = 60  # as in lib/zones/format.ts
@@ -154,8 +154,12 @@ def main():
     for level in (FAR, NEAR):
         n, o, g = without_islands(number, of, cells, level["islands"])
         # All one way around, so that the two cells of a line go along it in opposite directions.
-        g = shapely.orient_polygons(shapely.coverage_simplify(np.array(g, object), level["tolerance"]))
-        arcs, rings = shared_arcs(g, level["scale"])
+        g = shapely.orient_polygons(shapely.coverage_simplify(np.array(g, object), NEAR["tolerance"]))
+        arcs, rings = shared_arcs(g, NEAR["scale"])
+        if level is FAR:
+            left = shapely.get_coordinates(shapely.coverage_simplify(g, FAR["tolerance"]))
+            left = set(map(tuple, np.round(left * NEAR["scale"]).astype(np.int64).tolist()))
+            arcs, rings = fewer(arcs, rings, left)
         levels.append((n, o, arcs, rings))
         say(level, len(n), "cells", len(arcs), "lines", sum(map(len, arcs)), "corners")
 
@@ -407,6 +411,42 @@ def shared_arcs(cells, scale):
             continue
         out[i].append([arc([c[(a + k) % len(c)] for k in range(((b - a) % len(c) or len(c)) + 1)]) for a, b in zip(at, at[1:] + at[:1])])
     return arcs, out
+
+
+def fewer(arcs, rings, left):
+    """Each line with only the corners in `left`, and as many more as it takes to stay within FAR["off"] of all it had; and the rings without lines that came down to nothing."""
+    out, gone = [], set()
+    for k, line in enumerate(arcs):
+        squeeze = math.cos(math.radians(line[0][1] / NEAR["scale"])) if line else 1
+        p = [(x / NEAR["scale"] * squeeze * 111.2, y / NEAR["scale"] * 111.2) for x, y in line]
+        keep = [i for i, c in enumerate(line) if c in left or i in (0, len(line) - 1)]
+        if line[0] == line[-1] and len(keep) < 4:
+            # A ring: the corner farthest from its first, and the one farthest from the line between.
+            far = max(range(len(p)), key=lambda i: math.dist(p[0], p[i]))
+            keep = sorted({*keep, far, max(range(len(p)), key=lambda i: away(p[i], p[0], p[far]))})
+        todo, sure = list(zip(keep, keep[1:])), set(keep)
+        while todo:
+            a, b = todo.pop()
+            if b - a < 2:
+                continue
+            i = max(range(a + 1, b), key=lambda i: away(p[i], p[a], p[b]))
+            if away(p[i], p[a], p[b]) > FAR["off"]:
+                sure.add(i)
+                todo += [(a, i), (i, b)]
+        q = [tuple(round(v / NEAR["scale"] * FAR["scale"]) for v in line[i]) for i in sorted(sure)]
+        q = [c for i, c in enumerate(q) if not i or c != q[i - 1]]
+        if len(q) < 2:
+            gone.add(k)
+        out.append(tuple(q))
+    return out, [[r for r in ([a for a in ring if a >> 1 not in gone] for ring in cell) if r] for cell in rings]
+
+
+def away(p, a, b):
+    """How far a corner is from the straight stretch between two others."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    long = dx * dx + dy * dy
+    f = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / long)) if long else 0
+    return math.hypot(p[0] - a[0] - f * dx, p[1] - a[1] - f * dy)
 
 
 def shapes(names, wanted, number, of, arcs, rings, scale):

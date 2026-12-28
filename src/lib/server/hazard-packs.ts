@@ -50,7 +50,7 @@ interface Kind {
   decode(bytes: Uint8Array): WeatherAlert[];
 }
 const FULLY: Kind = { encode: encodePack, decode: decodePack };
-const BY_ZONE: Kind = { encode: (alerts, out) => encodeZonePack(alerts, partsOf, zoneBook()!, new Set(out.flatMap((a) => partsOf(a)?.zones ?? []))), decode: decodeZonePack };
+export const BY_ZONE: Kind = { encode: (alerts, out) => encodeZonePack(alerts, partsOf, zoneBook()!, new Set(out.flatMap((a) => partsOf(a)?.zones ?? []))), decode: decodeZonePack };
 /** What a source's packs by zone go by in the file and here. */
 const zoned = (source: string) => `${source}+zones`;
 const kindOf = (name: string) => (name.endsWith("+zones") ? BY_ZONE : FULLY);

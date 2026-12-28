@@ -22,6 +22,22 @@ export interface Shapes {
   zones: ReadonlyMap<number, readonly number[]>;
 }
 
+/** How the numbers are read and written: plainly here, or by `packer` (lib/zones/coder.ts), which goes by what kind each is. */
+export interface Reading {
+  /** From 0 on. */
+  count(kind?: number): number;
+  step(kind?: number): number;
+}
+export interface Writing {
+  count(n: number, kind?: number): void;
+  step(n: number, kind?: number): void;
+}
+/** Kinds of numbers, below 100; above it are the steps from corner to corner, by how long the one before was. */
+const [SIZE, ID, RUN, LATE, SIDE, ZONE, CELLS, CELL] = [1, 2, 3, 4, 5, 6, 7, 8];
+const size = (n: number) => Math.min(6, 32 - Math.clz32(Math.abs(n)));
+const acrossKind = (before: number) => 100 + size(before);
+const upKind = (across: number, before: number) => 110 + size(across) * 7 + size(before);
+
 /** Whole numbers, seven bits to a byte. */
 export function reader(bytes: Uint8Array, at = 0) {
   const count = () => {
@@ -53,12 +69,15 @@ const LATELY = 60;
 
 const many = <T>(n: number, make: () => T): T[] => Array.from({ length: n }, make);
 
-export function readShapes({ count, step }: Pick<ReturnType<typeof reader>, "count" | "step">): Shapes {
+export function readShapes({ count, step }: Reading): Shapes {
   const scale = count();
   // How many corners each line has, and whether it begins where the one before ended; then all steps across, then all up.
-  const sizes = many(count(), count);
+  const sizes = many(count(), () => count(SIZE));
   const steps = sizes.reduce((sum, n) => sum + (n >> 1) - (n & 1), 0);
-  const [across, up] = [many(steps, step), many(steps, step)];
+  let last = 0;
+  const across = many(steps, () => (last = step(acrossKind(last))));
+  last = 0;
+  const up = across.map((x) => (last = step(upKind(x, last))));
   let [x, y, i] = [0, 0, 0];
   const lines = sizes.map((n) => {
     const line: [number, number][] = n & 1 ? [[x, y]] : [];
@@ -72,9 +91,9 @@ export function readShapes({ count, step }: Pick<ReturnType<typeof reader>, "cou
   let [id, cell, zone] = [0, 0, 0];
   const cells = many(count(), () => {
     const ids: number[] = [];
-    for (let runs = count(); runs > 0; runs--) {
-      id += step();
-      for (let n = count(); n > 0; n--) ids.push(id++);
+    for (let runs = count(RUN); runs > 0; runs--) {
+      id += step(ID);
+      for (let n = count(RUN); n > 0; n--) ids.push(id++);
       id--;
     }
     return { ids, edge: [] as number[] };
@@ -82,8 +101,8 @@ export function readShapes({ count, step }: Pick<ReturnType<typeof reader>, "cou
   // Which cell goes along each line forward, and which backward (0: none), by how lately each was named.
   const lately: number[] = [];
   for (let side = 0; side < lines.length * 2; side++) {
-    const n = count();
-    const c = n ? lately.splice(n - 1, 1)[0]! : (lately[0] ?? 0) + step();
+    const n = count(LATE + (side & 1) * 10);
+    const c = n ? lately.splice(n - 1, 1)[0]! : (lately[0] ?? 0) + step(SIDE);
     lately.unshift(c);
     lately.length = Math.min(lately.length, LATELY);
     if (c) cells[c - 1]!.edge.push(side);
@@ -92,26 +111,26 @@ export function readShapes({ count, step }: Pick<ReturnType<typeof reader>, "cou
     const side = count();
     cells[count() - 1]!.edge.push(side);
   }
-  const zones = new Map(many(count(), () => [(zone += count()), many(count(), () => (cell += step()))] as const));
+  const zones = new Map(many(count(), () => [(zone += count(ZONE)), many(count(CELLS), () => (cell += step(CELL)))] as const));
   return { scale, lines, cells, zones };
 }
 
-export function writeShapes({ count, step }: Pick<ReturnType<typeof writer>, "count" | "step">, s: Shapes): void {
+export function writeShapes({ count, step }: Writing, s: Shapes): void {
   count(s.scale);
   count(s.lines.length);
   let [x, y] = [0, 0];
   const [across, up]: [number[], number[]] = [[], []];
   for (const line of s.lines) {
     const on = line[0]![0] === x && line[0]![1] === y;
-    count(line.length * 2 + (on ? 1 : 0));
+    count(line.length * 2 + (on ? 1 : 0), SIZE);
     for (const [a, b] of on ? line.slice(1) : line) {
       across.push(a - x);
       up.push(b - y);
       [x, y] = [a, b];
     }
   }
-  across.forEach(step);
-  up.forEach(step);
+  across.forEach((n, i) => step(n, acrossKind(i ? across[i - 1]! : 0)));
+  up.forEach((n, i) => step(n, upKind(across[i]!, i ? up[i - 1]! : 0)));
   let [id, cell, zone] = [0, 0, 0];
   count(s.cells.length);
   for (const c of s.cells) {
@@ -121,10 +140,10 @@ export function writeShapes({ count, step }: Pick<ReturnType<typeof writer>, "co
       if (run && run[0] + run[1] === n) run[1]++;
       else runs.push([n, 1]);
     }
-    count(runs.length);
+    count(runs.length, RUN);
     for (const [from, n] of runs) {
-      step(from - id);
-      count(n);
+      step(from - id, ID);
+      count(n, RUN);
       id = from + n - 1;
     }
   }
@@ -133,27 +152,23 @@ export function writeShapes({ count, step }: Pick<ReturnType<typeof writer>, "co
   const more: number[] = [];
   s.cells.forEach((c, i) => c.edge.forEach((l) => (sides[l] ? more.push(l, i + 1) : (sides[l] = i + 1))));
   const lately: number[] = [];
-  for (const c of sides) {
+  for (const [side, c] of sides.entries()) {
     const at = lately.indexOf(c);
-    if (at >= 0) {
-      count(at + 1);
-      lately.splice(at, 1);
-    } else {
-      count(0);
-      step(c - (lately[0] ?? 0));
-    }
+    count(at + 1, LATE + (side & 1) * 10);
+    if (at >= 0) lately.splice(at, 1);
+    else step(c - (lately[0] ?? 0), SIDE);
     lately.unshift(c);
     lately.length = Math.min(lately.length, LATELY);
   }
   count(more.length / 2);
-  more.forEach(count);
+  for (const n of more) count(n);
   count(s.zones.size);
   for (const [z, cells] of s.zones) {
-    count(z - zone);
+    count(z - zone, ZONE);
     zone = z;
-    count(cells.length);
+    count(cells.length, CELLS);
     for (const c of cells) {
-      step(c - cell);
+      step(c - cell, CELL);
       cell = c;
     }
   }

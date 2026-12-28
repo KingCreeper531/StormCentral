@@ -49,7 +49,7 @@ export function warningFeatures(alerts: WeatherAlert[], elsewhere?: ReadonlySet<
     .sort((x, y) => LAYER_ORDER[x.look] - LAYER_ORDER[y.look] || byDanger(y.a, x.a));
   // One wash where areas overlap, and their borders once: drawn by zone as soon as the code for that is here.
   const painter = thePainter();
-  const areas = painter ? painter.paint(all.filter((x) => x.look === "area").map((x) => x.a).reverse(), (a) => feature(a, "area")).reverse() : [];
+  const areas = painter ? painter.paint(all.filter((x) => x.look === "area").map((x) => x.a), (a) => feature(a, "area")).reverse() : [];
   return { type: "FeatureCollection", features: [...areas, ...all.filter((x) => !painter || x.look !== "area").map(({ a, look }) => feature(a, look))] };
 }
 
@@ -81,6 +81,7 @@ export const warningLayers = (font: string[]): LayerSpecification[] => [
     type: "fill",
     source: WARNINGS_SRC,
     filter: ["match", ["get", "look"], ["wash", "area"], true, false],
+    layout: { "fill-sort-key": ORDER },
     // Neighbors' washes meet in one line: smoothed on its own, each would leave a pale seam there.
     paint: { "fill-color": ["get", "color"], "fill-opacity": WASH, "fill-antialias": false },
   },

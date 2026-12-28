@@ -273,7 +273,7 @@ export function withoutSpecks(g: { type: string; coordinates: unknown }): { type
 const OWN_POLYGON = /^(?:Tornado|Severe Thunderstorm|Flash Flood|Extreme Wind|Snow Squall|Dust Storm|Special Marine) Warning$/;
 
 /** Notes which zones each alert's rows are, where our server knows them (zones/parts.ts); what is none it knows stays as it was drawn. */
-function noteZones(alerts: readonly WeatherAlert[], rows: readonly GeoFeature<WwaProps>[]): void {
+export function noteZones(alerts: readonly WeatherAlert[], rows: readonly GeoFeature<WwaProps>[]): void {
   const finder = zoneFinder();
   if (!finder) return;
   const of = new Map<string, { zones: Set<number>; rest: GeoFeature<WwaProps>[] }>();

@@ -6,8 +6,10 @@
  */
 import type { Feature, MultiLineString, Position } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
+import { HAZARD_COLORS } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
+import { byDanger } from "../warning-advice";
 import { around, degreesOf, outlineOf, reader, readShapes, type Shapes } from "./format";
 import { packZonesOf, partsOf, together } from "./parts";
 import { painted, type Painter } from "./painter";
@@ -50,11 +52,16 @@ const ringsOf = (g: PolygonalGeometry | null): Position[][] => (!g ? [] : g.type
 const polygonsOf = (g: PolygonalGeometry | null): Position[][][] => (!g ? [] : g.type === "Polygon" ? [g.coordinates as Position[][]] : (g.coordinates as Position[][][]));
 const pieceKey = (p: Position[][]) => p.map((r) => r.join(" ")).join("|");
 
+/** The weather service's own order, for two of one rank: a storm warning comes before a gale warning. */
+const PRIORITY = new Map(Object.keys(HAZARD_COLORS).map((event, i) => [event, i]));
+const before = (a: WeatherAlert) => PRIORITY.get(a.event) ?? PRIORITY.size;
+
 /**
  * An alert becomes three things on the map: its outline as before, which only takes taps and the band of the selected one
  * (`held`), its borders (`edge`) and its wash (`wash`).
  */
-function paint(alerts: readonly WeatherAlert[], plain: (a: WeatherAlert) => Feature): Feature[] {
+function paint(given: readonly WeatherAlert[], plain: (a: WeatherAlert) => Feature): Feature[] {
+  const alerts = [...given].sort((a, b) => byDanger(a, b) || before(a) - before(b));
   const taken = new Set<number | string>();
   const still = new Set<string>();
   const out = alerts.map((a) => {
@@ -78,10 +85,10 @@ function paint(alerts: readonly WeatherAlert[], plain: (a: WeatherAlert) => Feat
       return !taken.has(key) && taken.add(key);
     });
     const key = `${of.map(([zone, s]) => `${zone}/${nameOf(s)}`).join()}:${[...cells].map(([s, c]) => `${nameOf(s)}/${c.join()}`).join(";")}:${pieces.length}`;
-    const before = made.get(a.id);
+    const last = made.get(a.id);
     const base = plain(a);
-    const properties = base.properties!;
-    if (before?.key === key) return before.features.map((f, i): Feature => ({ ...f, properties: { ...properties, ...LOOKS[i], id: `${KINDS[i]}${a.id}` } })).filter(hasShape);
+    const properties = { ...base.properties!, order: Number(base.properties!.order) - before(a) / 1_000 };
+    if (last?.key === key) return last.features.map((f, i): Feature => ({ ...f, properties: { ...properties, ...LOOKS[i], id: `${KINDS[i]}${a.id}` } })).filter(hasShape);
 
     const held = of.length ? together([...of.map(([zone, s]) => outline(s, zone)), rest]) : a.geometry;
     const wash = together([...[...cells].map(([s, c]) => outlineOf(s, c)), { type: "MultiPolygon", coordinates: pieces } as PolygonalGeometry]);

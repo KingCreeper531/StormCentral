@@ -6,7 +6,8 @@
 import type { WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
 import { decodePack, encodePack } from "../hazard-packs";
-import { outlineOf, reader, readShapes, type Shapes, shapesOf, writer, writeShapes } from "./format";
+import { packer, unpacker } from "./coder";
+import { outlineOf, readShapes, type Shapes, shapesOf, writeShapes } from "./format";
 import { type PackZones, type Parts, setParts, together } from "./parts";
 
 export interface ZoneBook {
@@ -48,15 +49,16 @@ export function encodeZonePack(alerts: readonly WeatherAlert[], parts: (a: Weath
   });
   const zones = [...wanted].sort((a, b) => a - b);
   const body = encodePack([...texts, ...rests.map((geometry) => ({ geometry }) as WeatherAlert)]);
-  const shapes = writer();
+  const shapes = packer();
   writeShapes(shapes, shapesOf(book.shapes, zones, new Set([...apart, ...zones])));
   const head: Head = { build: book.build, alerts: body.length, rests: rests.length, files: zones.map((z, i) => book.fileOf(z) - (i ? book.fileOf(zones[i - 1]!) : 0)) };
+  const numbers = shapes.bytes();
   const text = new TextEncoder().encode(JSON.stringify(head));
-  const out = new Uint8Array(4 + text.length + body.length + shapes.bytes.length);
+  const out = new Uint8Array(4 + text.length + body.length + numbers.length);
   new DataView(out.buffer).setUint32(0, text.length);
   out.set(text, 4);
   out.set(body, 4 + text.length);
-  out.set(shapes.bytes, 4 + text.length + body.length);
+  out.set(numbers, 4 + text.length + body.length);
   return out;
 }
 
@@ -68,7 +70,7 @@ export function decodeZonePack(pack: Uint8Array): WeatherAlert[] {
   const from = 4 + length;
   const all = decodePack(pack.subarray(from, from + head.alerts));
   const alerts = all.slice(0, all.length - head.rests);
-  const shapes = readShapes(reader(pack.subarray(from + head.alerts)));
+  const shapes = readShapes(unpacker(pack.subarray(from + head.alerts)));
   let file = 0;
   const zones: PackZones = { shapes, files: new Map([...shapes.zones.keys()].map((z, i) => [z, `/zones/${head.build}/${(file += head.files[i]!)}.bin`])) };
   /** Zones have the same outline in each alert that names them. */

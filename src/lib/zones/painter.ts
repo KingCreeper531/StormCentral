@@ -7,7 +7,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import type { WeatherAlert } from "../api/types";
 
 export interface Painter {
-  /** Area alerts, the most serious first, as the map draws them; `plain` is one as it is without this. */
+  /** Area alerts as the map draws them, the most serious first; `plain` is one as it is without this. */
   paint(alerts: readonly WeatherAlert[], plain: (a: WeatherAlert) => Feature): Feature[];
   /** Gets the finer shapes of what's in view of a map, once it's near enough. */
   watch(map: MlMap, alerts: readonly WeatherAlert[]): () => void;
