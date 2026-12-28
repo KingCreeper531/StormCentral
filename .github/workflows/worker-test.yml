@@ -1,0 +1,176 @@
+# vps/worker.sh, the installer for the second server, on real Ubuntu 24.04 machines: a bare one (a container with systemd
+# and SSH, as a hoster hands it over) and a whole virtual machine. Broken off, finished, run twice, started anew, and
+# looked at from outside: who gets in, and who doesn't.
+name: Worker test
+on:
+  workflow_dispatch:
+  push:
+    paths: ["vps/worker.sh", ".github/workflows/worker-test.yml"]
+  pull_request:
+    paths: ["vps/worker.sh", ".github/workflows/worker-test.yml"]
+concurrency:
+  group: worker-test-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  bare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Only for the container on this machine, which is gone in a few minutes.
+      PASSWORD: just-for-this-test
+    steps:
+      - uses: actions/checkout@v5
+      - name: A bare server that speaks German, without curl, logged in to as root with a password
+        run: |
+          sudo apt-get install -y -q sshpass > /dev/null
+          mkdir box
+          cat > box/Dockerfile <<EOF
+          FROM ubuntu:24.04
+          RUN apt-get update -q && apt-get install -y -q systemd systemd-sysv dbus openssh-server iproute2 netcat-openbsd locales language-pack-de tzdata > /dev/null
+          RUN locale-gen de_DE.UTF-8 && update-locale LANG=de_DE.UTF-8 LANGUAGE=de:en && ln -sfn /usr/share/zoneinfo/Europe/Berlin /etc/localtime && echo Europe/Berlin > /etc/timezone
+          ENV LANG=de_DE.UTF-8 LANGUAGE=de:en
+          RUN echo "root:$PASSWORD" | chpasswd && printf 'PermitRootLogin yes\nPasswordAuthentication yes\n' > /etc/ssh/sshd_config.d/50-hoster.conf
+          CMD ["/sbin/init"]
+          EOF
+          docker build -q -t box box
+          docker run -d --name box --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock -v "$PWD/vps/worker.sh:/worker.sh:ro" box
+          sleep 5
+          cat > login.sh <<'EOF'
+          # login.sh PASSWORD [KEY]: as somebody from outside. (Its address may be another one after a restart.)
+          ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' box)
+          opts=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=8)
+          if [ -n "${2:-}" ]; then exec ssh "${opts[@]}" -i "$2" -o PasswordAuthentication=no "root@$ip" id -un; fi
+          exec sshpass -p "$1" ssh "${opts[@]}" -o PubkeyAuthentication=no -o NumberOfPasswordPrompts=1 "root@$ip" id -un
+          EOF
+          test "$(bash login.sh "$PASSWORD")" = root
+      - name: The command as it's pasted, on a server where nothing ran yet
+        env:
+          COMMAND: apt-get update; apt-get install -y curl ca-certificates; curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/vps/worker.sh | bash
+        run: |
+          docker run -d --name first --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock box
+          sleep 5
+          if docker exec first bash -c 'command -v curl || command -v ufw'; then exit 1; fi
+          docker exec first bash -c "$COMMAND" | tee first.txt
+          grep -q "==> Done" first.txt
+          if grep -q "  NO   \|!!" first.txt; then exit 1; fi
+          docker exec first date | tee date.txt
+          grep -q UTC date.txt
+          docker rm -f first > /dev/null
+      - name: The first run is broken off while packages are being installed
+        run: |
+          docker exec -d box bash -c 'setsid bash /worker.sh > /tmp/broken.txt 2>&1'
+          for _ in $(seq 600); do if docker exec box pgrep -x dpkg > /dev/null; then break; fi; sleep 0.1; done
+          sleep 1
+          docker exec box bash -c 'pkill -9 -f "[/]worker.sh"; pkill -9 apt-get; pkill -9 dpkg; sleep 1; cat /tmp/broken.txt; echo "What is left half done:"; dpkg --audit | head -20; ls /var/lib/dpkg/updates | head -3'
+          if docker exec box pgrep -x "apt-get|dpkg"; then exit 1; fi
+          if docker exec box grep -q "==> Done" /tmp/broken.txt; then echo "::error::It wasn't broken off"; exit 1; fi
+          test "$(bash login.sh "$PASSWORD")" = root
+      - name: The second one finishes it, with a private key pasted by mistake and then the right one
+        run: |
+          ssh-keygen -q -t ed25519 -N "" -C "somebody at home" -f key
+          cat > typed.py <<'EOF'
+          import os, pty, re, sys
+          answers = [open("key").read(), "hello\n", "  " + open("key.pub").read()]
+          seen, pid = b"", None
+          pid, fd = pty.fork()
+          if pid == 0: os.execvp("docker", ["docker", "exec", "-it", "box", "bash", "-c", "cat /worker.sh | bash"])
+          asked = 0
+          while True:
+              try: b = os.read(fd, 4096)
+              except OSError: break
+              if not b: break
+              seen += b; sys.stdout.buffer.write(b); sys.stdout.flush()
+              while seen.count(b"Enter for none): ") > asked and asked < len(answers):
+                  os.write(fd, answers[asked].encode()); asked += 1
+          code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+          assert asked == 3, asked
+          assert b"That is a private key" in seen and b"isn't a public SSH key" in seen
+          sys.exit(code)
+          EOF
+          python3 typed.py | tee second.txt
+          grep -q "==> Done" second.txt
+          if grep -q "  NO   " second.txt; then exit 1; fi
+          docker exec box cat /root/.ssh/authorized_keys | diff - key.pub
+          test "$(bash login.sh - key)" = root
+          test "$(bash login.sh "$PASSWORD")" = root
+      - name: A third one, by the command as it's pasted, changes nothing
+        env:
+          COMMAND: apt-get update; apt-get install -y curl ca-certificates; curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/vps/worker.sh | bash
+        run: |
+          state() { docker exec box bash -c 'cat /root/.ssh/authorized_keys /etc/fail2ban/jail.d/zz-stormcentral.local /etc/apt/apt.conf.d/90stormcentral /etc/fstab /etc/passwd; ufw status verbose; dpkg -l | md5sum; swapon --show --noheadings | cut -d" " -f1'; }
+          state > before.txt
+          docker exec box bash -c "$COMMAND" | tee third.txt
+          grep -q "==> Done" third.txt
+          state | diff before.txt -
+      - name: From outside, only SSH answers, also after a restart
+        run: |
+          docker restart box > /dev/null
+          for _ in $(seq 30); do if [ "$(bash login.sh "$PASSWORD" 2> /dev/null)" = root ]; then break; fi; sleep 2; done
+          test "$(bash login.sh "$PASSWORD")" = root
+          ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' box)
+          docker exec -d box nc -lk 8080
+          sleep 1
+          docker exec box nc -z -w 3 127.0.0.1 8080
+          if nc -z -w 5 "$ip" 8080; then echo "::error::Port 8080 is open"; exit 1; fi
+          docker exec box bash -c 'ufw status | grep -q "Status: active"; date +%Z | grep -qx UTC; systemctl is-active fail2ban'
+      - name: Ten wrong passwords, and the door stays shut for that address only
+        run: |
+          ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' box)
+          for _ in 1 2 3; do bash login.sh wrong || true; done
+          test "$(bash login.sh "$PASSWORD")" = root
+          for _ in $(seq 8); do bash login.sh wrong || true; done
+          sleep 5
+          docker exec box fail2ban-client status sshd
+          if nc -z -w 5 "$ip" 22; then echo "::error::It still answers"; exit 1; fi
+          # From somewhere else it does.
+          docker run --rm --entrypoint nc box -z -w 5 "$ip" 22
+          docker exec box fail2ban-client set sshd unbanip "$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')"
+          test "$(bash login.sh "$PASSWORD")" = root
+      - name: The app's own server is left alone
+        run: |
+          docker exec box touch /etc/stormcentral/app.env
+          if docker exec box bash /worker.sh > refused.txt 2>&1; then exit 1; fi
+          grep -q "Nothing was changed" refused.txt
+      - name: SSH on another port stays reachable, and it waits while Ubuntu installs something
+        run: |
+          docker exec -d box python3 -c 'import fcntl, time; f = open("/var/lib/dpkg/lock-frontend", "w"); fcntl.lockf(f, fcntl.LOCK_EX); time.sleep(25)'
+          sleep 1
+          docker exec box bash -c 'rm /etc/stormcentral/app.env; echo "Port 2222" > /etc/ssh/sshd_config.d/10-port.conf; bash /worker.sh > /tmp/port.txt 2>&1; cat /tmp/port.txt; grep -q "waiting for it" /tmp/port.txt; if grep -q "from before could" /tmp/port.txt; then exit 1; fi; ufw status | grep -E "^2222/tcp +ALLOW"'
+  machine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Without swap, and with half a swap file of a run that was broken off
+        run: |
+          swapon --show
+          sudo swapoff -a
+          sudo rm -f /swapfile && sudo fallocate -l 10M /swapfile
+          sudo timedatectl set-timezone Europe/Berlin
+      - name: Twice
+        run: |
+          set -o pipefail
+          for n in 1 2; do
+            sudo bash vps/worker.sh < /dev/null | tee "$n.txt"
+            grep -q "==> Done" "$n.txt"
+          done
+          grep -q "swap file" 1.txt
+          if grep -q "==> A 4 GB swap file" 2.txt; then exit 1; fi
+          test "$(swapon --show=NAME --noheadings)" = /swapfile
+          test "$(stat -c '%a %s' /swapfile)" = "600 4294967296"
+          test "$(grep -c '^/swapfile ' /etc/fstab)" = 1
+          sudo swapoff -a && sudo swapon -a && swapon --show | grep -q /swapfile
+          test "$(date +%Z)" = UTC
+      - name: Ubuntu installs its security updates and nothing else
+        # The first round starts at once, by itself: that one is waited for.
+        run: |
+          for _ in $(seq 60); do if ! systemctl is-active -q apt-daily.service apt-daily-upgrade.service && ! pgrep -f unattended-upgrade$ > /dev/null; then break; fi; sleep 5; done
+          sudo unattended-upgrade --dry-run -v > updates.txt 2>&1 || true
+          head -5 updates.txt | cut -c1-300
+          grep 'Allowed origins' updates.txt | grep -q 'a=noble-security'
+          if grep 'Allowed origins' updates.txt | grep -E 'noble-updates'; then echo "::error::More than security updates"; exit 1; fi
+          # A restart that is due comes also on a day without updates.
+          grep -n "reboot_if_requested_and_needed" -B12 /usr/bin/unattended-upgrade
+          grep -h "Reboot\|reboot" /var/log/unattended-upgrades/*.log || true
