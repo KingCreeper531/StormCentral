@@ -44,6 +44,8 @@ describe("what airports beside the way report", () => {
     // Copper Mountain and Leadville, Colorado; then Glenwood Springs and Sunlight Peak.
     expect(at([airport("Copper", 30, 3, "SN", { elevM: 3680 }), airport("Leadville", 34, 25, "", { elevM: 3026 })])).toEqual([["snow", "Copper"]]);
     expect(at([airport("Peak", 30, 9, "SN", { elevM: 3229 }), airport("Glenwood", 30, 2, "RA", { elevM: 1757 })])).toEqual([]);
+    // At the sea too, where the height is 0.
+    expect(at([airport("Peak", 30, 9, "SN", { elevM: 900 }), airport("Shore", 30, 2, "RA", { elevM: 0 })])).toEqual([]);
     // Thunder is heard at any height.
     expect(at([airport("Peak", 30, 9, "TS", { elevM: 3229 }), airport("Glenwood", 30, 2, "", { elevM: 1757 })])).toEqual([["thunder", "Peak"]]);
   });

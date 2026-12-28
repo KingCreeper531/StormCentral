@@ -95,5 +95,6 @@ The app leaves out reports of snow that don't say how far one sees, or come with
 
 Two things `count.py` does that the rule doesn't say: each band of minutes is tried at its middle (10, 30, 50, 75 and 105
 minutes after the report), and airports less than 0.5 km apart, which are one place, aren't held against each other. A
-second count, written from this page alone, came within 1 point for ice on three of the days. Ice after 90 to 120 minutes
+second count, written from this page alone, came within 1 point for ice on three days, two
+of them among these. Ice after 90 to 120 minutes
 is so close to a third that other choices could tip it; the shorter time holds.

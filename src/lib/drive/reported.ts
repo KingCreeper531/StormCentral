@@ -79,7 +79,8 @@ export function reportedAlong(way: readonly DrivePoint[], zoneAt: (km: number) =
     // Radar, the snow on Vail Pass would be gone for a dry valley beyond.
     const beside = airports.filter((a) => a.elevM != null && near(a)).map((a) => ({ a, km: haversineKm({ lat, lon }, a) }));
     const ground = beside.reduce<(typeof beside)[number] | null>((least, x) => (least && least.km <= x.km ? least : x), null)?.a.elevM;
-    const level = new Set(atItsHeight(some.map((b) => b.airport), ground));
+    // To `atItsHeight` 0 is a height nobody knows: at the sea it's a metre.
+    const level = new Set(atItsHeight(some.map((b) => b.airport), ground === 0 ? 1 : ground));
     for (const { airport, kinds } of some) {
       const away = haversineKm({ lat, lon }, airport);
       for (const kind of kinds) {
