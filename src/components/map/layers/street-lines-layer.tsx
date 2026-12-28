@@ -4,6 +4,7 @@ import type { AddLayerObject } from "maplibre-gl";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { airMapStyle } from "@/lib/broadcast/map-style";
 import { inkOf, streetKinds, streetLines, type StreetKind } from "@/lib/map/street-lines";
+import { untilThere } from "@/lib/until-there";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 
@@ -25,6 +26,9 @@ export function useStreetKinds(onAir: boolean): StreetKind[] {
   return useMemo(() => streetKinds({ on, onAir, saveData, counties }), [on, onAir, saveData, counties]);
 }
 
+/** Comes after the map: the main roads are drawn where there's no freeway. */
+const farRoads = untilThere(() => import("./far-roads").then((m) => m.mainRoadsWhereNoFreeway));
+
 /** Streets and houses as thin lines over the radar when zoomed in (lib/map/street-lines.ts). On air only the larger roads. */
 export function StreetLinesLayer({ onAir = false }: { onAir?: boolean }) {
   const { map, baseLayers, dark, satellite, setCountiesOver } = useMapContext();
@@ -45,10 +49,16 @@ export function StreetLinesLayer({ onAir = false }: { onAir?: boolean }) {
     if (!mapAlive(map)) return;
     // When the map opens they're in its style already (lib/map/dress).
     for (const l of layers) if (!map.getLayer(l.id)) map.addLayer(l as unknown as AddLayerObject, SLOTS.streets);
+    const far = layers.find((l) => l.id === "street-far-line");
+    let gone = false;
+    let stop: (() => void) | undefined;
+    if (far) void farRoads().then((start) => void (gone || (stop = start(map, far.source, ink))));
     return () => {
+      gone = true;
+      stop?.();
       if (mapAlive(map)) for (const l of layers) if (map.getLayer(l.id)) map.removeLayer(l.id);
     };
-  }, [map, layers]);
+  }, [map, layers, ink]);
 
   return null;
 }

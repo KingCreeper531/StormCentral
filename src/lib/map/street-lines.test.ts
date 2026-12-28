@@ -20,13 +20,13 @@ const OPENMAPTILES: BaseLayer[] = [
   { id: "Road", type: "line", source: "maptiler_planet", "source-layer": "transportation" },
   { id: "Building", type: "fill", source: "maptiler_planet", "source-layer": "building" },
 ];
-const ALL: StreetKind[] = ["shore", "county", "house", "small", "main", "state", "highway"];
+const ALL: StreetKind[] = ["shore", "county", "house", "small", "main", "far", "state", "highway"];
 const shows = { on: true, onAir: false, saveData: false };
 
 /** Which kinds draw a feature at a zoom. */
 function drawnAs(base: BaseLayer[], sourceLayer: string, type: 2 | 3, properties: Record<string, string | number | boolean>, zoom: number): string[] {
   return streetLines(base, ALL, "dark")
-    .filter((l) => l.id.endsWith("-line") && l["source-layer"] === sourceLayer && l.minzoom <= zoom)
+    .filter((l) => l.id.endsWith("-line") && l["source-layer"] === sourceLayer && l.minzoom <= zoom && zoom < (l.maxzoom ?? 99))
     .filter((l) => featureFilter(l.filter as never, "filter").filter({ zoom } as never, { type, properties } as never))
     .map((l) => l.id.split("-")[1]!);
 }
@@ -57,7 +57,7 @@ describe("streetLines", () => {
     const source = base[2]!.source!;
     for (const look of ["dark", "light", "streets", "photo"] as const) {
       const layers = streetLines(base, ALL, look);
-      expect(layers).toHaveLength(look === "dark" || look === "photo" ? 13 : 12);
+      expect(layers).toHaveLength(look === "dark" || look === "photo" ? 15 : 14);
       expect(new Set(layers.map((l) => l.source))).toEqual(new Set([source]));
       const style = { version: 8, sources: { [source]: { type: "vector", tiles: ["https://example.com/{z}/{x}/{y}"] } }, layers };
       expect(validateStyleMin(style as never)).toEqual([]);
@@ -66,14 +66,14 @@ describe("streetLines", () => {
 
   it("starts with the coast and the states, then highways, and ends with houses", () => {
     const from = Object.fromEntries(streetLines(PROTOMAPS, ALL, "dark").map((l) => [l.id.split("-")[1], l.minzoom]));
-    expect(from).toEqual({ shore: 3, county: 8, state: 3, highway: 5, main: 10.5, small: 12.6, house: 15.5 });
+    expect(from).toEqual({ shore: 3, county: 8, state: 3, highway: 5, far: 8, main: 10.5, small: 12.6, house: 15.5 });
   });
 
   it("puts every edge under every line, and houses under streets", () => {
     expect(streetLines(PROTOMAPS, ALL, "dark").map((l) => l.id)).toEqual([
       "street-shore-line", "street-county-edge", "street-county-line",
-      "street-house-edge", "street-small-edge", "street-main-edge", "street-state-edge", "street-highway-edge",
-      "street-house-line", "street-small-line", "street-main-line", "street-state-line", "street-highway-line",
+      "street-house-edge", "street-small-edge", "street-main-edge", "street-far-edge", "street-state-edge", "street-highway-edge",
+      "street-house-line", "street-small-line", "street-main-line", "street-far-line", "street-state-line", "street-highway-line",
     ]);
   });
 
@@ -158,6 +158,14 @@ describe("streetLines", () => {
       return w0 + ((w1 - w0) * (zoom - z0)) / (z1 - z0);
     };
     for (const zoom of [11, 12, 13]) expect(at("highway", zoom) / at("main", zoom), `zoom ${zoom}`).toBeGreaterThan(2);
+  });
+
+  it("has the main roads ready from zoom 8, unseen until the map finds no freeway in view", () => {
+    const far = streetLines(PROTOMAPS, ALL, "dark").filter((l) => l.id.startsWith("street-far"));
+    expect(far.map((l) => l.paint["line-opacity"])).toEqual([0, 0]);
+    expect(drawnAs(PROTOMAPS, "roads", 2, { kind: "major_road", kind_detail: "primary" }, 9)).toEqual(["far"]);
+    expect(drawnAs(PROTOMAPS, "roads", 2, { kind: "major_road", kind_detail: "secondary" }, 9)).toEqual([]);
+    expect(streetKinds({ ...shows, onAir: true })).not.toContain("far");
   });
 
   it("draws nothing on the plain map that stands in for the basemap", () => {
