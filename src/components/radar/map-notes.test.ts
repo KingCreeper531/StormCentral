@@ -17,7 +17,7 @@ vi.mock("./ground-note", () => ({ GroundNote: () => null }));
 vi.mock("./scan-note", () => ({ ScanNote: () => null }));
 
 const loc = { lat: 35.2, lon: -97.4 };
-const data = { loc, bbox: { west: -99, east: -96, south: 34, north: 37 }, placeName: "Norman", layers: { satellite: "off", modelField: "off" }, radar: { snow: "off" }, product: {}, alerts: {}, now: frame.time };
+const data = { loc, bbox: { west: -99, east: -96, south: 34, north: 37 }, placeName: "Norman", layers: { satellite: "off", modelField: "off" }, radar: { snow: "off" }, product: {}, alerts: { all: [] }, now: frame.time };
 const notes = (led: boolean) => renderToStaticMarkup(createElement(MapNotes, { data, legends: false, led, onPickDate: () => {} } as unknown as React.ComponentProps<typeof MapNotes>));
 beforeEach(() => void Object.assign(page, { lang: "en", index: 0, frames: [frame], loop: {}, told: [] }));
 

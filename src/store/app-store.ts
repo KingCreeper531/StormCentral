@@ -18,6 +18,7 @@ import { choseTheirPlace } from "@/lib/first-visit";
 import type { PlaceKind } from "@/lib/places/places";
 import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { PhotoLook } from "@/lib/radar/satellite-map";
+import type { SurgeMap } from "@/lib/surge/when";
 import type { ThemePref } from "@/lib/theme";
 import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId, MODES_WITH_ARCHIVE } from "@/modes/registry";
@@ -126,6 +127,8 @@ export interface RadarSettings {
   placeSigns: PlaceKind[];
   /** FEMA's flood zones over the radar, close in (lib/flood-zones). Off unless turned on. */
   showFlood: boolean;
+  /** How high the sea may stand: the forecast while a storm surge watch or warning is open, or one category's risk map. Left out until chosen, and checked where it's used (lib/surge/when `surgeChoice`): every page starts with this file. */
+  surge?: SurgeMap;
   /** Model map under the radar (Open-Meteo forecast field with a time slider, lib/model-fields). Off unless turned on. */
   modelField: ModelFieldSetting;
   /** Wind particles flowing over the model map. */

@@ -22,7 +22,7 @@ import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-car
 import { namesRiver } from "@/lib/flood-part";
 import { LoopProvider, useLater, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
-import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
+import { FloodZonesKey, LayerLegends, MapNotes, RoadsNote, SurgeMapKey } from "../radar/map-notes";
 import { Archive, ColorHint, Drawing, FloatingDetail, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
@@ -446,7 +446,7 @@ export function SevereMode() {
                 phone={!desktop || short}
                 calm={!!calm && !wanted}
                 onClose={closeKey}
-                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodZonesKey data={data} variant="key" /></div>}
+                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><SurgeMapKey data={data} variant="key" /><RoadsNote data={data} variant="key" /><FloodZonesKey data={data} variant="key" /></div>}
                 className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
                 style={desktop && !short ? { top: legendH + 24 } : undefined}
               />

@@ -30,6 +30,7 @@ import { nearestFirst, townTime } from "@/lib/path-towns";
 import { type PathTown } from "@/lib/storm-path";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
+import { isFlood, isSurge } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
 import { withArticle } from "@/lib/weather/say-time";
@@ -37,6 +38,7 @@ import { clockIn, issuedIn } from "@/lib/weather/view";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
+import { LayerPart } from "../map/layers/layer-part";
 import { IconButton } from "../ui/button";
 import Link from "../ui/link";
 import { AlertTag, HazardSwatch } from "./alert-list";
@@ -50,6 +52,9 @@ import { useNow } from "@/hooks/use-now";
 import { usePart } from "@/hooks/use-part";
 import { keyOfAlert, type WarningKey } from "@/lib/what-came-key";
 import { timeAgo } from "@/lib/time";
+
+const damLine = () => import("./few-parts").then((m) => m.DamLine);
+const surgeHere = () => import("./few-parts").then((m) => m.SurgeHere);
 
 /** Whether the warning holds for the person's place, and what its outline is: some took it for the storm. */
 function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Place; own: boolean; past: boolean }) {
@@ -270,6 +275,10 @@ export function AlertDetail({
       )}
 
       {!whole && <Covers alert={a} place={loc} own={own} past={over} />}
+
+      {own && !over && !replaced && isSurge(a.event) && <LayerPart load={surgeHere} urgent props={{ place: loc, text: `${a.headline ?? ""} ${a.description}`, now, timeZone }} />}
+
+      {!over && !replaced && isFlood(a) && <LayerPart load={damLine} urgent props={{ alert: a }} />}
 
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
