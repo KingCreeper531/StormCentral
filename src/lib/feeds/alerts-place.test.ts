@@ -2,10 +2,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { HttpError } from "../api/http-error";
 import type { AlertsResponse } from "../api/types";
 import { alertsFeed } from "./alerts";
-import { loadNws } from "./hazards";
+import { loadNws, wwaSays } from "./hazards";
 import { setUpstreamTransport } from "./upstream";
 
-vi.mock("./hazards", () => ({ loadNws: vi.fn(async () => ({ alerts: [], missing: [] })) }));
+vi.mock("./hazards", () => ({ loadNws: vi.fn(async () => ({ alerts: [], missing: [] })), wwaSays: vi.fn(() => ({ made: 0, vtec: new Map() })) }));
 
 const MIN = 60_000;
 const feature = (id: string, event: string, at?: [lat: number, lon: number]) => ({
@@ -251,6 +251,60 @@ describe("a place the weather service gives no answer for", () => {
       const got = await after(5_000, load());
       expect([ids(got), got.partial]).toEqual([["hurricane", "tornado"], true]);
       expect(got.alerts.find((a) => a.id === "hurricane")!.event).toBe("Hurricane Warning");
+    });
+  });
+
+  describe("and nobody any list, but its map still has them (Boston, December 28, 2026)", () => {
+    const box = (west: number) => ({ type: "Polygon", coordinates: [[[west, lat - 1], [west + 2, lat - 1], [west + 2, lat + 1], [west, lat + 1], [west, lat - 1]]] });
+    const drawn = (id: string, event: string, west: number, more = {}) => ({ id, event, geometry: box(west), rank: 10, expires: new Date(Date.now() + 60 * MIN).toISOString(), ends: null, ...more });
+    let made = 0;
+    beforeEach(() => {
+      // Past what the feed kept from the test before, and not out of the United States.
+      vi.setSystemTime(Date.now() + 30 * MIN);
+      lat -= 0.9;
+      made = Date.now() - 10 * MIN;
+      place = () => 502;
+      all = () => [feature("tornado", "Tornado Warning", [lat, -97])];
+      vi.mocked(wwaSays).mockImplementation(() => ({ made, vtec: new Map([["wind", "/O.CON.KBOX.HW.W.0009.000000T0000Z-000000T0000Z/"]]) }));
+    });
+    afterEach(() => {
+      vi.mocked(loadNws).mockResolvedValue({ alerts: [], missing: [] });
+      vi.mocked(wwaSays).mockImplementation(() => ({ made: 0, vtec: new Map() }));
+    });
+
+    it("gets the warnings for its county from there, hears since when they're known, and that some may be missing", async () => {
+      vi.mocked(loadNws).mockResolvedValue({
+        alerts: [
+          drawn("wind", "High Wind Warning", -98),
+          drawn("flood", "Coastal Flood Warning", -98),
+          drawn("beyond", "Blizzard Warning", -96.9),
+          // Its storms' warnings are told by the list that's kept for those.
+          drawn("old tornado", "Tornado Warning", -98),
+          // Its message had run out when the map got its newest: the flood warning took its place.
+          drawn("replaced", "Coastal Flood Watch", -98, { expires: new Date(made - MIN).toISOString(), ends: new Date(Date.now() + 300 * MIN).toISOString() }),
+          drawn("later", "Winter Storm Watch", -98, { expires: "" }),
+        ],
+        missing: [],
+      } as never);
+      const got = await after(5_000, load());
+      expect(got.partial).toBe(true);
+      expect(got.othersUpdated).toBe(new Date(made).toISOString());
+      expect(got.alerts.map((a) => a.id).sort()).toEqual(["flood", "later", "tornado", "wind"]);
+      // By its number it's known as the one that was told before the weather service went quiet.
+      expect(got.alerts.find((a) => a.id === "wind")).toMatchObject({ geometry: null, vtec: "/O.CON.KBOX.HW.W.0009.000000T0000Z-000000T0000Z/" });
+    });
+
+    it("counts in a place at a rough line, on either side of it, and none 2 km away", async () => {
+      const km = 1 / (111.32 * Math.cos((lat * Math.PI) / 180));
+      vi.mocked(loadNws).mockResolvedValue({ alerts: [drawn("inside", "High Wind Warning", -97 - 0.3 * km), drawn("outside", "Blizzard Warning", -97 + 0.3 * km), drawn("off", "Flood Watch", -97 + 2 * km)], missing: [] } as never);
+      expect((await after(5_000, load())).alerts.map((a) => a.id).sort()).toEqual(["inside", "outside", "tornado"]);
+    });
+
+    it("says nothing of a map that never came", async () => {
+      made = 0;
+      vi.mocked(loadNws).mockResolvedValue({ alerts: [drawn("wind", "High Wind Warning", -98)], missing: [] } as never);
+      const got = await after(5_000, load());
+      expect([got.alerts.map((a) => a.id), got.partial, got.othersUpdated]).toEqual([["tornado"], true, undefined]);
     });
   });
 

@@ -102,6 +102,30 @@ async function surelyHere(alerts: readonly WeatherAlert[], p: LatLon): Promise<W
   return alerts.filter((a) => !a.geometry && here.has(a.id));
 }
 
+/** Beside the simplified line of an alert, by no more than it can be off, a place counts in: this list is for when nobody can be asked. */
+const BESIDE_KM = 0.5;
+/** That, and more, in degrees: which outlines are worth measuring. */
+const BESIDE_DEG = 0.02;
+/**
+ * The alerts for whole counties and zones by the weather service's map, a service of its own, while its lists can't be
+ * had: on December 28, 2026, in a storm over New England, those answered only with errors, and the map still had every
+ * warning. `at`: when the map got its newest one. One whose message had run out by then was over or replaced.
+ */
+async function byTheMap(p: LatLon): Promise<{ alerts: WeatherAlert[]; at: number } | null> {
+  const { loadNws, wwaSays } = await import("./hazards");
+  const [{ alerts }, all] = await Promise.all([loadNws(), shapes()]);
+  const { made: at, vtec } = wwaSays();
+  if (!at) return null;
+  const here = new Set(
+    all
+      .filter((s) => p.lon > s.west - BESIDE_DEG && p.lon < s.east + BESIDE_DEG && p.lat > s.south - BESIDE_DEG && p.lat < s.north + BESIDE_DEG && (geometryContains(s.geometry, p) || distanceToEdgeKm(s.geometry, p) <= BESIDE_KM))
+      .map((s) => s.id),
+  );
+  // Without its outline, as the weather service gives them: a rough one mustn't tell a place at the line that it's outside.
+  const out = alerts.filter((a) => here.has(a.id) && !inNationalList(a) && !(Date.parse(a.expires) <= at));
+  return { alerts: out.map((a) => ({ ...a, geometry: null, ...(vtec.has(a.id) && { vtec: vtec.get(a.id) }) })), at };
+}
+
 /** One that failed isn't asked again for the same place for a minute. When each was asked last. */
 const AGAIN_MS = 60_000;
 const asked = new Map<string, number>();
@@ -159,7 +183,8 @@ export const warnsAt = async (p: LatLon) => NWS_AREA.some(([s, n, w, e]) => p.la
  * may refuse some of the questions. Then the national list, which we have anyway, says which storm-based warnings hold
  * the place. Those for whole counties and zones are in the list of everything, which names the zones, as the weather
  * service matches them itself: with the place's zones known, that makes its own list, all of it. Without them, only what
- * our map surely has over the place comes along, and the answer is `partial`. An own list that is old stands in only
+ * our map surely has over the place comes along, and the answer is `partial`. Without that list, too, they come from the
+ * weather service's map (`byTheMap`), and the answer says when that was made. An own list that is old stands in only
  * while the others aren't newer.
  */
 export async function placeList(p: LatLon): Promise<AlertsResponse> {
@@ -190,6 +215,8 @@ export async function placeList(p: LatLon): Promise<AlertsResponse> {
   if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;
   const { alerts, updated, listChanged, old, from } = all;
   const storm: AlertsResponse = { alerts: alerts.filter((a) => outlineHolds(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), ...(from && { from }), partial: true };
-  const more = mine ? mine.alerts.filter((a) => !inNationalList(a)) : ((whole && !whole.old && (await within(restMs, surelyHere(whole.alerts, p)))) || []);
-  return more.length ? { ...storm, alerts: [...storm.alerts, ...more].sort((a, b) => b.rank - a.rank) } : storm;
+  const map = mine || (whole && !whole.old) ? null : await within(restMs, byTheMap(p));
+  const more = mine ? mine.alerts.filter((a) => !inNationalList(a)) : map ? map.alerts : ((whole && !whole.old && (await within(restMs, surelyHere(whole.alerts, p)))) || []);
+  const said = map ? { ...storm, othersUpdated: new Date(map.at).toISOString() } : storm;
+  return more.length ? { ...said, alerts: [...said.alerts, ...more].sort((a, b) => b.rank - a.rank) } : said;
 }
