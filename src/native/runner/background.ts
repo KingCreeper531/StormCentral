@@ -83,10 +83,19 @@ let off = 0;
 const answers = new Map<string, Promise<WarnedList>>();
 function askNws(lat: number, lon: number): Promise<WarnedList> {
   const key = `${lat},${lon}`;
-  const answer = answers.get(key) ?? loadNws(lat, lon);
+  const answer = answers.get(key) ?? loadNws(lat, lon).catch((err) => askOurs(lat, lon, err));
   answers.set(key, answer);
   answer.catch((err) => /^Error: HTTP 400 /.test(String(err)) || answers.delete(key));
   return answer;
+}
+
+/** The weather service doesn't answer: our server may still know of some warnings, and says itself whether that's all (AlertsWorker.askOurs). If not, it's as it was. */
+async function askOurs(lat: number, lon: number, err: unknown): Promise<WarnedList> {
+  const server = readConfig()?.server?.replace(/\/+$/, "");
+  if (/^Error: HTTP 400 /.test(String(err)) || !server || /^https?:\/\/localhost\b/.test(server)) throw err;
+  const list = (await getJson(`${server}/api/alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`).catch(() => null)) as AlertsResponse | null;
+  if (!Array.isArray(list?.alerts) || list.covered === false) throw err;
+  return list;
 }
 
 /** The weather service's list for a place. */
@@ -124,7 +133,7 @@ const io: EngineIO = {
     const server = readConfig()?.server?.replace(/\/+$/, "");
     // The bundled app has none of its own to ask: then only the page, which asks the weather service's map, knows of it.
     if (!server || /^https?:\/\/localhost\b/.test(server)) return { alerts: [] };
-    const sea = (await getJson(`${server}/api/water-alerts?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`)) as WaterAlertsResponse;
+    const sea = (await getJson(`${server}/api/water-alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`)) as WaterAlertsResponse;
     if (!Array.isArray(sea?.alerts)) throw new Error("no list of alerts at sea");
     return sea;
   },

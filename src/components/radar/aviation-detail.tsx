@@ -4,7 +4,8 @@ import type { PlaceZone } from "@/lib/clock";
 import { ExternalLink, X } from "lucide-react";
 import { useAirport } from "@/hooks/use-aviation";
 import { useFormat } from "@/hooks/use-format";
-import { CATEGORY_COLORS, HAZARD_COLORS, HAZARD_LABELS, UNKNOWN_CATEGORY_COLOR, type AviationAdvisory } from "@/lib/aviation";
+import { HAZARD_LABELS, type AviationAdvisory } from "@/lib/aviation";
+import { CATEGORY_COLORS, HAZARD_COLORS, UNKNOWN_CATEGORY_COLOR } from "@/lib/aviation/colors";
 import {
   COVER_NAMES,
   decodeMetar,

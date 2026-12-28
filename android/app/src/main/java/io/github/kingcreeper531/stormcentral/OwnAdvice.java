@@ -18,7 +18,7 @@ final class OwnAdvice {
             {"(snow squall|dust storm) warning", "No salgas a conducir ahora"},
             {"tsunami warning", "Aléjate de la costa ahora"},
             {"tsunami advisory", "No entres al agua y aléjate de las playas, los ríos y los canales."},
-            {"(storm surge|hurricane|typhoon) warning", "Evacúa ahora si te lo indican"},
+            {"(storm surge|hurricane|typhoon) warning", "Haz lo que digan las autoridades"},
             {"evacuation|shelter in place|civil|nuclear|radiological|hazardous materials|law enforcement|^fire warning", "Haz ya lo que digan las autoridades"},
             {"small craft|gale|^storm w|hurricane force|hazardous seas|freezing spray|brisk wind|lake wind", "Quédate en el puerto o ve a uno, y ponte el chaleco salvavidas."},
             {" watch$", "Mantente al tanto y prepárate para actuar si se emite un aviso."},

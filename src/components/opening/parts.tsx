@@ -56,7 +56,7 @@ export function PlainHeading({ level = 2, ...props }: { level?: 1 | 2 | 3 } & Re
 }
 
 /** How wide a letter of the headline is on average, as a part of its size. */
-const LETTER = 0.53;
+export const LETTER = 0.53;
 /** The size at which the longest word fills the line; wide letters (and the dot themes' ones) included. */
 export const wordFits = (text: string) => `calc(100cqi / ${(Math.max(...text.split(/\s+/).map((w) => w.length)) * 0.62).toFixed(2)})`;
 

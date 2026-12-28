@@ -4,12 +4,13 @@ import { FlatCamera } from "@/lib/map/flat-camera";
 import type { TvsDetection } from "@/lib/tvs-marks";
 import { outlineOf, type Shapes } from "@/lib/zones/format";
 import { setParts } from "@/lib/zones/parts";
-import { pressedRotation, pressedWarning } from "./pressed";
+import { pressedRotation, pressedWarnings } from "./pressed";
 
 const el = { clientWidth: 390, clientHeight: 541, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0 }) } as unknown as HTMLElement;
 const camera = new FlatCamera(el, { center: [-97.5, 35.5], zoom: 7, padding: { top: 0, right: 0, bottom: 0, left: 0 } });
 const square = (id: string, lon: number, lat: number, d: number, more: Partial<WeatherAlert> = {}) =>
   ({ id, event: "Severe Thunderstorm Warning", source: "nws", category: "convective", color: "#ffa500", tags: [], rank: 80, geometry: { type: "Polygon", coordinates: [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]] }, ...more }) as unknown as WeatherAlert;
+const pressedWarning = (...of: Parameters<typeof pressedWarnings>) => pressedWarnings(...of)[0] ?? null;
 const at = (lon: number, lat: number, dx = 0) => {
   const { x, y } = camera.project([lon, lat]);
   return { x: x + dx, y };
@@ -26,6 +27,8 @@ describe("a press on the picture before the map", () => {
     expect(pressedWarning(all, camera, at(-97.7, 35.5))).toBe("storm");
     expect(pressedWarning(all, camera, at(-98.2, 35.5))).toBe("watch");
     expect(pressedWarning([...all].reverse(), camera, at(-97.4, 35.5))).toBe("tornado");
+    // The opened one names the others there.
+    expect(pressedWarnings(all, camera, at(-97.4, 35.5))).toEqual(["tornado", "storm", "watch"]);
   });
 
   it("means a storm's warning beside whose line it lies, no farther than a finger is wide, and never a watch's", () => {

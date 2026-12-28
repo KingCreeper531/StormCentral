@@ -91,7 +91,7 @@ describe("a message with a field missing, empty or of another kind", () => {
   });
 
   it("shows no test that came with a question that couldn't leave it out", () => {
-    expect(readAlerts([message({ status: "Test" }), message({ status: "Exercise" })], NOW)).toEqual({ alerts: [], unread: [] });
+    expect(readAlerts([message({ status: "Test" }), message({ status: "Exercise" })], NOW)).toEqual({ alerts: [], unread: [], gone: [] });
     expect(normalizeAlerts([message({ status: "(gone)" })], NOW)).toHaveLength(1);
   });
 });

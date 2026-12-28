@@ -47,8 +47,8 @@ function useWords({ alert, place, others = [] }: RealWarning) {
   const kind = warningKind(alert);
   if (kind === "other" && !slabLevel(alert)) return { lead: warning, where: null, about: name ? t("In effect for {place}", { place: name }) : t("In effect where you are") };
   return {
-    lead: actionFor(alert, t),
-    where: bothAdvice(alert, others, t)?.text ?? creditLine(shortInstruction(alert, t), t),
+    lead: actionFor(alert, t, others),
+    where: bothAdvice(alert, others, t)?.text ?? creditLine(shortInstruction(alert, t, others), t),
     about: name ? t("In effect for {place}: {warning}", { place: name, warning }) : t("In effect where you are: {warning}", { warning }),
   };
 }

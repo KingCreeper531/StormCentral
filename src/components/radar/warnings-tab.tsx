@@ -6,7 +6,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useQuiet } from "@/hooks/use-soon";
 import type { WeatherAlert } from "@/lib/api/types";
 import { byDangerThenEnd, isEvent } from "@/lib/broadcast/warnings";
-import { firstPlace } from "@/lib/first-place";
+import { placeLine, type Where } from "@/lib/first-place";
 import { isExample } from "@/lib/first-visit";
 import { alertName } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
@@ -97,11 +97,22 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
     !none && !mapLacks && !warningsFailed && missing,
     !none && archive,
   ];
+  // Which of a storm's counties is the nearest: only asked for where one is near and has several.
+  const { data: nearest } = useQuery({
+    queryKey: ["nearest-county"],
+    queryFn: () => import("@/lib/map/nearest-county").then((m) => m.loadNearestCounty()),
+    enabled: ranked.some((r) => !r.inside && /, [A-Z]{2};/.test(r.alert.areaDesc)),
+    staleTime: Infinity,
+  });
+  const lies: Where = (a) => {
+    const at = ranked.find((r) => r.alert.id === a.id);
+    return [placeLine(a, d.loc, at, nearest, t), at && !at.inside && (nearest?.(a.areaDesc, d.loc) || !a.areaDesc.includes(";")) && t("{distance} away", { distance: fmt.distanceKm(at.distanceKm) })];
+  };
   const { page, held, hold } = useHeld<{ d: RadarData; items: WeatherAlert[]; every: typeof every }>();
   const here = held ?? { d, items, every };
   // Its square waits for the finger. That there is one doesn't.
   const fresh = held && !none && warnings.find((a) => !held.items.some(({ id }) => id === a.id));
-  const sentence = whole && (none ? !pending && noneInAll : fresh && `${alertName(t.lang, fresh)}: ${firstPlace(fresh, d.loc, t)}`);
+  const sentence = whole && (none ? !pending && noneInAll : fresh && `${alertName(t.lang, fresh)}: ${lies(fresh)[0]}`);
   return (
     <div ref={page} onPointerDown={(e) => !held && (e.target as Element).closest("li") && hold(here)}>
       <div data-words>
@@ -155,8 +166,8 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
       </div>
       <div className="md:px-2">
         {!squares
-          ? (held || !pending) && <AlertList items={here.d.alerts.ranked} selectedId={selectedId} onSelect={onFocus} now={here.d.now} timeZone={warningZone} emptyTitle={words} />
-          : (whole ? here.items.length > 0 : held || !pending) && <WarningSquares items={here.items} reportsFor={here.d.alerts.reportsFor} selectedId={selectedId} onSelect={onFocus} now={here.d.now} timeZone={warningZone} emptyTitle={words} />}
+          ? (held || !pending) && <AlertList items={here.d.alerts.ranked} selectedId={selectedId} onSelect={onFocus} now={here.d.now} timeZone={warningZone} emptyTitle={words} where={lies} />
+          : (whole ? here.items.length > 0 : held || !pending) && <WarningSquares items={here.items} reportsFor={here.d.alerts.reportsFor} selectedId={selectedId} onSelect={onFocus} now={here.d.now} timeZone={warningZone} emptyTitle={words} where={lies} />}
       </div>
       {whole &&
         (code && every ? (

@@ -65,7 +65,7 @@ describe("area alerts on the map", () => {
       return top("wash");
     };
     const weather = ["Hurricane Warning", "Blizzard Warning", "High Wind Warning", "Red Flag Warning", "Tornado Watch", "Wind Advisory"].map((e) => real(e));
-    for (const e of ["Evacuation Immediate", "Shelter In Place Warning", "Civil Emergency Message", "Civil Danger Warning", "Nuclear Power Plant Warning", "Radiological Hazard Warning", "Hazardous Materials Warning", "Law Enforcement Warning", "Fire Warning", "Local Area Emergency", "Dam Break Emergency"])
+    for (const e of ["Evacuation Immediate", "Shelter In Place Warning", "Civil Emergency Message", "Civil Danger Warning", "Nuclear Power Plant Warning", "Radiological Hazard Warning", "Hazardous Materials Warning", "Law Enforcement Warning", "Fire Warning", "Local Area Emergency", "911 Telephone Outage", "Dam Break Emergency"])
       expect(first(...weather, real(e)), e).toBe(e);
     expect(first(...weather, real("Flash Flood Statement", { tags: ["FLASH FLOOD EMERGENCY"] }))).toBe("Flash Flood Statement");
     expect(first(real("Storm Watch"), real("Hazardous Seas Warning"))).toBe("Hazardous Seas Warning");

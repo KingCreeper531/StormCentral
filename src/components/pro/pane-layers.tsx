@@ -8,7 +8,7 @@ import { frameAt, sameCamera, syncTime } from "@/lib/pro/sync";
 import { toaFan, type Motion } from "@/lib/pro/storm-tools";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "@/lib/radar/layer-manager";
-import { circleRing } from "@/lib/draw/shapes";
+import { circleRing } from "@/lib/draw/features";
 import { destination, type LatLon } from "@/lib/geo";
 import type { ProTool } from "@/store/pro-store";
 import { mapAlive, SLOTS, useMapContext } from "../map/map-context";

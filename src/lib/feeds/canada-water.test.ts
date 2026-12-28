@@ -42,7 +42,8 @@ describe("Environment Canada's warnings for the water", () => {
   });
   it("takes no warning from an area that nobody looks after now, nor its silence for calm", () => {
     expect(near(area("a", "Lake", box(-77, 44, -76, 45), [["Lake", [["Squall warning", "IN EFFECT"]]]], "2026-08-19T23:48:47Z"))).toEqual({ near: [], known: null });
-    expect(near()).toEqual({ near: [], known: null });
+    // No area near: nothing is missed there.
+    expect(near()).toEqual({ near: [], known: true });
   });
   it("gets over an area without an outline or a name, and not over half a list", () => {
     expect(near(area("a", "Lake", null), { id: "b", geometry: box(-77, 44, -76, 45), properties: {} }, ONTARIO).near).toHaveLength(1);
@@ -84,6 +85,14 @@ describe("the answer for a place by such water", () => {
     // Not over the line: a village in New York miles from the river hears nothing of it.
     upstream.answer = () => all(area("a", "St. Lawrence", box(-75.8, 44.7, -75.52, 44.8), [["St. Lawrence", [["Gale warning", "IN EFFECT"]]]]));
     expect((await ask({ lat: 44.62, lon: -75.4 })).alerts).toEqual([]);
+  });
+  it("asks a second time when the first goes unanswered", async () => {
+    let asked = 0;
+    upstream.answer = () => {
+      if (!asked++) throw new Error("timeout");
+      return all(ONTARIO);
+    };
+    expect([(await ask()).canada, asked]).toEqual([true, 2]);
   });
   it("doesn't ask Canada where its waters aren't near", async () => {
     upstream.answer = () => { throw new Error("asked"); };

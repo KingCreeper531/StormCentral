@@ -16,13 +16,13 @@ const NEAR_PX = 14;
 const TRIANGLE_PX = 16;
 
 /**
- * The warning a press on the picture before the map means, as the map itself would answer (layers/use-layer-click,
- * warnings-layer): the topmost one it lies in, or else the storm warning whose line is nearest.
+ * The warnings a press on the picture before the map means, as the map itself would answer (layers/use-layer-click,
+ * warnings-layer): all it lies in, the topmost first, or else the storm warning whose line is nearest.
  */
-export function pressedWarning(alerts: WeatherAlert[], on: Seen, at: Spot): string | null {
+export function pressedWarnings(alerts: WeatherAlert[], on: Seen, at: Spot): string[] {
   const p = placeAt(on, at);
   const reach = (NEAR_PX * AROUND_KM * Math.cos((p.lat * Math.PI) / 180)) / (512 * 2 ** on.getZoom());
-  let [inside, order] = [null as string | null, -Infinity];
+  const inside: { id: string; rank: number }[] = [];
   let [beside, least] = [null as string | null, reach];
   for (const { geometry, properties } of warningFeatures(alerts).features) {
     const { id, look, order: rank } = properties as { id: string; look: string; order: number };
@@ -31,13 +31,14 @@ export function pressedWarning(alerts: WeatherAlert[], on: Seen, at: Spot): stri
     const g = geometry as PolygonalGeometry;
     if (!mayBeWithin(g, p, reach)) continue;
     if (geometryContains(g, p)) {
-      if (rank >= order) [inside, order] = [id, rank];
+      inside.unshift({ id, rank }); // drawn last lies on top
     } else if (look === "storm") {
       const km = distanceToEdgeKm(g, p);
       if (km <= least) [beside, least] = [id, km];
     }
   }
-  return inside ?? beside;
+  if (inside.length) return inside.sort((a, b) => b.rank - a.rank).map((a) => a.id);
+  return beside ? [beside] : [];
 }
 
 /** The storm whose rotation triangle is pressed: they lie over the warnings. */
