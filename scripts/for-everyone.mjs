@@ -202,6 +202,10 @@ async function warningAndRain(browser, warned) {
 
   // Will it rain today?
   if (warned) {
+    // Only the block's buttons are left: they don't say of what warning they are.
+    const todo = page.getByRole("button", { name: "What to do now" });
+    await page.evaluate((y) => scrollTo(0, y - 70), await todo.first().evaluate((e) => e.getBoundingClientRect().top + scrollY));
+    await comes("with only the buttons in sight the bar names the warning", page.locator("[data-warning-bar]"));
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
     const bar = page.locator("[data-warning-bar]").getByRole("button", { name: /^Take cover now Tornado Warning until / });
     await comes("scrolled away, the warning stays in sight", bar);

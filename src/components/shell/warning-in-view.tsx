@@ -66,7 +66,7 @@ export function barOf(m: OpeningModel): (BarWords & { alert: WeatherAlert; name:
   return { id: near.id, alert: near, level: null, name, title: place ? t("{event} right beside {place}", { event: name, place }) : t("{event} right beside your area", { event: name }), words: untilText(near, m.say) ?? "" };
 }
 
-/** This much of the block has to be in sight for it to count as seen, px. */
+/** This much of a block without a heading has to be in sight for it to count as seen, px. */
 const ENOUGH = 48;
 const DIALOG = "dialog[open],[aria-modal=true]:not([data-leaving] *)";
 const OWN = "[data-warning-bar]";
@@ -75,25 +75,25 @@ const OWN = "[data-warning-bar]";
 const front = () => [...document.querySelectorAll<HTMLElement>(DIALOG)].at(-1) ?? null;
 
 /**
- * Whether somebody sees the warning's own block now: not scrolled away, and under no sheet or dialog. This bar itself
- * doesn't count as in its way, and while it's there more of the block has to show (`over`, its height), or it would come
- * and go forever: a sheet makes way for it, and lets a bit of the block be seen.
+ * Whether somebody sees the warning's own block now: what to do, its largest words. Not scrolled away but for its
+ * buttons, which don't say of what warning they are, and under no sheet or dialog. This bar itself doesn't count as in
+ * its way, but while it's there (`barred`) all of the words have to show, or it would come and go forever: a sheet makes
+ * way for it, and lets a bit of the block be seen.
  */
-export function blockSeen(blocks: Iterable<Element>, over = 0): boolean {
-  const enough = ENOUGH + over;
+export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
   const { innerHeight: h, innerWidth: w } = window;
   for (const block of blocks) {
-    const r = block.getBoundingClientRect();
-    const top = Math.max(0, r.top);
-    const bottom = Math.min(h, r.bottom);
-    if (bottom - top < Math.min(enough, r.height - 12) || !r.width) continue;
-    const x = Math.min(w - 1, Math.max(0, r.left + r.width / 2));
+    const words = block.querySelector("[role=heading]");
+    const r = (words ?? block).getBoundingClientRect();
+    if (!r.width) continue;
+    const enough = Math.min(words ? Infinity : ENOUGH, r.height - (barred ? 4 : 12));
+    const x = Math.min(w - 1, Math.max(0, r.left + Math.min(r.width / 2, 40)));
     let seen = 0;
-    for (let y = top + 4; y < bottom; y += 8) {
+    for (let y = Math.max(0, r.top) + 1; y < Math.min(h, r.bottom); y += 4) {
       const at = document.elementsFromPoint(x, y).find((e) => !e.closest(OWN));
-      if (at && block.contains(at)) seen += 8;
+      if (at && block.contains(at)) seen += 4;
     }
-    if (seen >= Math.min(enough, r.height - 12)) return true;
+    if (seen >= enough) return true;
   }
   return false;
 }
@@ -127,7 +127,7 @@ function useSpot(blocks: string | null, names: string | null, sheetId: string | 
         return setSpot(Date.now() - missing > COMING_MS ? "page" : null);
       }
       missing = 0;
-      setSpot(blockSeen(found, document.querySelector<HTMLElement>(OWN)?.offsetHeight) ? null : "page");
+      setSpot(blockSeen(found, !!document.querySelector(OWN)) ? null : "page");
     };
     const soon = () => (frame ||= requestAnimationFrame(look));
     soon();

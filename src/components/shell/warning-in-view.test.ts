@@ -38,32 +38,44 @@ describe("what the slim bar tells of", () => {
 describe("whether the warning's own block is in sight", () => {
   afterEach(() => vi.unstubAllGlobals());
   type Box = { top: number; bottom: number };
-  /** A screen 800 px high, a block, and what lies over it. */
-  const seen = (box: Box, cover: Box | null = null, over = 0) => {
-    const block = { getBoundingClientRect: () => ({ ...box, left: 0, width: 400, height: box.bottom - box.top }), contains: (e: unknown) => e === block, closest: () => null };
-    const top = { closest: () => null };
+  const rect = (box: Box) => ({ ...box, left: 0, width: 400, height: box.bottom - box.top });
+  /** A screen 800 px high, a slab of 238 px whose largest words are 30 to 70 px down in it, and what lies over it. */
+  const seen = (top: number, cover: Box | null = null, barred = false, heading = true) => {
+    const box = { top, bottom: top + 238 };
+    const words = { getBoundingClientRect: () => rect({ top: top + 30, bottom: top + 70 }) };
+    const block = { getBoundingClientRect: () => rect(box), querySelector: (which: string) => (heading && which === "[role=heading]" ? words : null), contains: (e: unknown) => e === block, closest: () => null };
+    const over = { closest: () => null };
     vi.stubGlobal("window", { innerHeight: 800, innerWidth: 400 });
-    vi.stubGlobal("document", { elementsFromPoint: (_: number, y: number) => [...(cover && y >= cover.top && y < cover.bottom ? [top] : []), ...(y >= box.top && y < box.bottom ? [block] : [])] });
-    return blockSeen([block] as unknown as Element[], over);
+    vi.stubGlobal("document", { elementsFromPoint: (_: number, y: number) => [...(cover && y >= cover.top && y < cover.bottom ? [over] : []), ...(y >= box.top && y < box.bottom ? [block] : [])] });
+    return blockSeen([block] as unknown as Element[], barred);
   };
+  /** The phone's top bar. */
+  const topBar = { top: 0, bottom: 52 };
 
-  it("on top of the page, and partly scrolled away", () => {
-    expect(seen({ top: 52, bottom: 290 })).toBe(true);
-    expect(seen({ top: -150, bottom: 88 })).toBe(true);
+  it("where its largest words are", () => {
+    expect(seen(52, topBar)).toBe(true);
+    expect(seen(30, topBar)).toBe(true);
   });
 
-  it("not when it's scrolled away, but for a rest", () => {
-    expect(seen({ top: -300, bottom: -62 })).toBe(false);
-    expect(seen({ top: -218, bottom: 20 })).toBe(false);
+  it("not once only its buttons are left, which don't say of what", () => {
+    expect(seen(-20, topBar)).toBe(false);
+    expect(seen(-150, topBar)).toBe(false);
+    expect(seen(-300, topBar)).toBe(false);
   });
 
-  it("not under a sheet or behind a bar at the top", () => {
-    expect(seen({ top: 52, bottom: 150 }, { top: 64, bottom: 800 })).toBe(false);
-    expect(seen({ top: -180, bottom: 58 }, { top: 0, bottom: 52 })).toBe(false);
+  it("not under a sheet or a dialog, nor below the screen", () => {
+    expect(seen(52, { top: 64, bottom: 800 })).toBe(false);
+    expect(seen(52, { top: 0, bottom: 800 })).toBe(false);
+    expect(seen(900)).toBe(false);
   });
 
   it("not again by the bit that a sheet lets be seen as it makes way for the bar", () => {
-    expect(seen({ top: 52, bottom: 160 }, { top: 108, bottom: 800 }, 44)).toBe(false);
-    expect(seen({ top: 52, bottom: 160 }, null, 44)).toBe(true);
+    expect(seen(52, { top: 108, bottom: 800 }, true)).toBe(false);
+    expect(seen(52, null, true)).toBe(true);
+  });
+
+  it("without such words, by a good part of it", () => {
+    expect(seen(52, topBar, false, false)).toBe(true);
+    expect(seen(-200, topBar, false, false)).toBe(false);
   });
 });
