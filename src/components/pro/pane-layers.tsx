@@ -51,7 +51,7 @@ export function ProFrames({ frames, opacity, crisp, onStatus }: { frames: readon
     });
     mgr.current = m;
     return () => {
-      if (mapAlive(map)) m.destroy();
+      m.destroy(mapAlive(map));
       mgr.current = null;
       lastStatus.current = null;
     };
