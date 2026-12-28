@@ -8,25 +8,36 @@ import json
 import os
 import re
 import sys
+import threading
 import time
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pandas as pd
+import requests
 
 SEED = 20261228
 IEM = "https://mesonet.agron.iastate.edu"
 NAMED = dict(choose=["2021-02-15", "2022-01-03", "2022-01-16", "2022-02-03", "2022-11-18", "2022-12-23"], test=["2026-01-24", "2026-01-25", "2026-01-26"])
 
 
+OPEN = threading.local()  # each thread keeps its connection to a host
+
+
 def ask(url, tries=4, head=None):
+    if not hasattr(OPEN, "s"):
+        OPEN.s = requests.Session()
     for k in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=head or {}), timeout=200) as r:
-                return r.read()
-        except Exception as e:
-            if getattr(e, "code", 0) == 404 or k == tries - 1:
+            r = OPEN.s.get(url, headers=head or {}, timeout=200)
+            if r.status_code == 404:
+                raise FileNotFoundError(url)
+            r.raise_for_status()
+            return r.content
+        except FileNotFoundError:
+            raise
+        except Exception:
+            if k == tries - 1:
                 raise
             time.sleep(3 * 2 ** k)
 
