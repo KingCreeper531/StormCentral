@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { GLYPHS } from "@/lib/map-glyphs";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 
 /** The small marks of what water can do here: white on a blue tile, unlike any warning's color and any storm's sign. */
 const DRAWING = {

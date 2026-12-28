@@ -4,7 +4,7 @@ import type { FeatureCollection } from "geojson";
 import { useEffect, useMemo, useState } from "react";
 import type { BBox } from "@/lib/geo";
 import { askAgain } from "@/lib/until-there";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useLayerClick } from "./use-layer-click";
 import { useWaterSign, type WaterSign } from "./water-sign";

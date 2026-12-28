@@ -5,7 +5,8 @@
 import { alertCategory, alertMatchesLevel } from "../alerting/engine";
 import { clockFromIso, clockOf, endBy, formatTemp, untilBy } from "../alerting/format";
 import { hasEnded } from "../alerts";
-import { begunFirst, openEnded, startsAt } from "../alert-when";
+import { openEnded, startsAt } from "../alert-when";
+import { begunFirst } from "../alert-when-line";
 import type { WeatherAlert } from "../api/types";
 import type { Translator } from "../i18n/core";
 import { nameAlone } from "../i18n/name-alone";

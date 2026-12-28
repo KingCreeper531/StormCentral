@@ -62,14 +62,24 @@ function useToolList(tools: RadarTools, map: MlMap | null) {
   ] as const;
 }
 
+/** What the zoom buttons move, and those that move the map: the map, or the camera before there's one (./map-stage). */
+export interface Zooms {
+  getContainer(): HTMLElement;
+  panBy(by: [number, number], o?: object, e?: { originalEvent?: unknown }): unknown;
+  zoomIn(o?: object, e?: { originalEvent?: unknown }): unknown;
+  zoomOut(o?: object, e?: { originalEvent?: unknown }): unknown;
+}
+
 /** Zooms like the map's own buttons, and tells the page the person has the map now. */
-function useZoom(map: MlMap | null, onTouch: () => void) {
+function useZoom(map: Zooms | null, onTouch: () => void) {
   const disabled = !useCanDraw();
   return (by: 1 | -1) => ({
     disabled,
     onClick: (e: React.MouseEvent) => {
+      // Nothing to move: then it isn't the person's map yet either, and still goes to a warning.
+      if (!map) return;
       onTouch();
-      map?.[by > 0 ? "zoomIn" : "zoomOut"]({}, { originalEvent: e.nativeEvent });
+      map[by > 0 ? "zoomIn" : "zoomOut"]({}, { originalEvent: e.nativeEvent });
     },
   });
 }
@@ -91,9 +101,9 @@ const STRIP_BUTTON =
   "flex min-h-[50px] w-full flex-col items-center justify-center gap-[3px] px-1 text-[min(0.75rem,16px)] leading-[1.17] font-medium text-ink transition-colors hover:bg-surface-3 disabled:opacity-45 aria-pressed:bg-surface-3 aria-pressed:text-accent [--focus-offset:-3px]";
 
 /** Desktop: zoom, 3D and tools down the right edge of the map, each with its name. */
-export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, line, className }: { map: MlMap | null; tools: RadarTools; onTouch: () => void; /** Where the 3D button says something. */ line: HTMLElement | null; className?: string }) {
+export const ToolStrip = memo(function ToolStrip({ map, early, tools, onTouch, line, className }: { map: MlMap | null; /** Zoomed until the map is there. */ early: Zooms | null; tools: RadarTools; onTouch: () => void; /** Where the 3D button says something. */ line: HTMLElement | null; className?: string }) {
   const t = useT();
-  const zoom = useZoom(map, onTouch);
+  const zoom = useZoom(map ?? early, onTouch);
   const list = useToolList(tools, map);
   return (
     <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Map tools")} className={cn("on-frame map-card flex w-[max(74px,min(4.625rem,108px))] flex-col overflow-hidden py-1", className)}>
@@ -121,9 +131,9 @@ export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, line, cl
 export const ZOOM_BUTTON = "grid size-[min(2.75rem,54px)] place-items-center text-ink transition-colors hover:bg-surface-3 disabled:opacity-45 [--focus-offset:-3px]";
 
 /** Phones: the two zoom buttons, after the way out of the warning's view (`before`) while the map shows it. The tools are behind "Tools". */
-export const ZoomPair = memo(function ZoomPair({ map, onTouch, before, hidden = false, className }: { map: MlMap | null; onTouch: () => void; before?: React.ReactNode; /** Two fingers do it: seen only with the keyboard on it, or with large text. */ hidden?: boolean; className?: string }) {
+export const ZoomPair = memo(function ZoomPair({ map, early, onTouch, before, hidden = false, className }: { map: MlMap | null; /** Zoomed until the map is there. */ early: Zooms | null; onTouch: () => void; before?: React.ReactNode; /** Two fingers do it: seen only with the keyboard on it, or with large text. */ hidden?: boolean; className?: string }) {
   const t = useT();
-  const zoom = useZoom(map, onTouch);
+  const zoom = useZoom(map ?? early, onTouch);
   return (
     <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Zoom")} className={cn("on-frame map-card flex shrink-0 divide-x divide-line overflow-hidden", hidden && "min-[20rem]:not-focus-within:sr-only", className)}>
       {before}

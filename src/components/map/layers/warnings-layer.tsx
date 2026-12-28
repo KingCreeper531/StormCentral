@@ -4,7 +4,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import { setTapped, tapped } from "@/lib/tapped";
 import { onPaint, thePainter } from "@/lib/zones/painter";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { SELECTED, warningFeatures, WARNINGS_SRC, warningLayers } from "./warnings-style";

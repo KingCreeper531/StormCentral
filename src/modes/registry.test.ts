@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isTransient, retryDelay, HttpError } from "@/lib/api/http";
-import { isModeId, pollAgain } from "./registry";
+import { isModeId } from "./registry";
+import { pollAgain } from "./poll-again";
 
 const MIN = 60_000;
 

@@ -2,7 +2,8 @@
 
 import { Radio } from "lucide-react";
 import { canadaColor } from "@/lib/canada";
-import { openEnded, startsAt, whenLine, whenText } from "@/lib/alert-when";
+import { openEnded, startsAt, whenText } from "@/lib/alert-when";
+import { whenLine } from "@/lib/alert-when-line";
 import { lacksOutline, tagLabel } from "@/lib/alerts";
 import type { Where } from "@/lib/first-place";
 import type { WeatherAlert } from "@/lib/api/types";

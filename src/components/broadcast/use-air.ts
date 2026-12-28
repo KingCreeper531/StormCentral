@@ -31,7 +31,7 @@ import { useAirCamera, useBoxSide } from "./use-air-camera";
 import { useAirMeasure } from "./use-air-measure";
 import { useAirWarnings } from "./use-air-warnings";
 import { useCredits } from "./use-credits";
-import { mapAlive } from "../map/map-view";
+import { mapAlive } from "../map/map-context";
 
 const airFrame = (f: Pick<RadarFrame, "time" | "forecast" | "nowcast" | "unknown" | "approximate">): AirFrame => ({
   time: f.time,

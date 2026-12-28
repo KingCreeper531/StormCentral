@@ -7,7 +7,7 @@ import type { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { GLOSSARY } from "@/lib/pro/guide";
 import { createProSync } from "@/lib/pro/sync";
 import { useProStore } from "@/store/pro-store";
-import { SLOTS } from "../map/map-view";
+import { SLOTS } from "../map/map-context";
 import { Pane } from "./pane";
 import { ProProvider, type ProContext } from "./pro-context";
 

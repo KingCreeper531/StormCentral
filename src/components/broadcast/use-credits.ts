@@ -3,7 +3,7 @@
 import { AttributionControl, type Map as MlMap } from "maplibre-gl";
 import { useEffect, useState } from "react";
 import { splitCredits } from "@/lib/map/credits";
-import { mapAlive } from "../map/map-view";
+import { mapAlive } from "../map/map-context";
 
 const NONE: readonly string[] = [];
 

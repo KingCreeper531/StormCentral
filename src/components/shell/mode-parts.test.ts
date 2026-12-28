@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MODE_CODE, onceOpen } from "./mode-parts";
 
+const mapCode = vi.hoisted(() => {
+  let came = () => {};
+  return { asked: 0, promise: new Promise<void>((ok) => (came = ok)), came: () => came() };
+});
+vi.mock("../radar/radar-map-came", () => ({ radarMapCame: mapCode.promise }));
+vi.mock("../modes/severe-mode-file", () => ({ start: () => null, radarMap: () => (mapCode.asked++, Promise.resolve(null)), radarMapFile: () => (mapCode.asked++, Promise.resolve(null)) }));
+
 describe("the other modes' code", () => {
   afterEach(() => void vi.restoreAllMocks());
   const tick = () => new Promise((r) => setTimeout(r));
@@ -12,7 +19,13 @@ describe("the other modes' code", () => {
     onceOpen("severe", begin);
     await tick();
     expect(begin).not.toHaveBeenCalled();
+    // The radar's map is a file of its own, and the largest: others would share the line with it.
     come(() => null);
+    await tick();
+    // Nor does this ask for it: the page does, once its first picture is seen.
+    expect(mapCode.asked).toBe(0);
+    expect(begin).not.toHaveBeenCalled();
+    mapCode.came();
     await tick();
     expect(begin).toHaveBeenCalledOnce();
   });
@@ -57,5 +70,59 @@ describe("the code of our own map", () => {
     expect(await opens(true)).toBe(true);
     expect(await opens(false)).toBe(false);
     expect(await opens()).toBe(false);
+  });
+});
+
+describe("the radar's page when the app opens", () => {
+  /** The page as it opens at this address, with a clock that stands still, and whether its code has been handed over. */
+  async function opens(search: string) {
+    vi.resetModules();
+    const page = () => null;
+    const start = vi.fn(() => page);
+    vi.doMock("../modes/severe-mode-file", () => ({ start, radarMapFile: () => Promise.resolve(null) }));
+    vi.stubGlobal("window", { location: { search }, localStorage: { getItem: () => null }, addEventListener: () => {} });
+    vi.stubGlobal("navigator", { language: "en", languages: ["en"] });
+    vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
+    vi.stubGlobal("document", {});
+    const m = await import("./mode-parts");
+    await import("../modes/severe-mode-file");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    if (search) m.loadOpeningCode();
+    const there = vi.fn();
+    void m.MODE_CODE.severe().then(there);
+    return { m, there, page, start };
+  }
+  afterEach(() => (vi.useRealTimers(), void vi.unstubAllGlobals()));
+  /** Whatever else is on its way has long come by then. */
+  const aWhile = () => new Promise<void>((r) => {
+    const id = setInterval(() => (clearInterval(id), r()), 300);
+  });
+
+  it("waits until the loading screen has shown the warning", async () => {
+    const { m, there, page, start } = await opens("?mode=severe");
+    await aWhile();
+    expect(there).not.toHaveBeenCalled();
+    // Its code hasn't even run.
+    expect(start).not.toHaveBeenCalled();
+    m.warningSaid();
+    await aWhile();
+    expect(there).toHaveBeenCalledWith(page);
+  });
+
+  it("comes after a moment all the same", async () => {
+    const { there } = await opens("?mode=severe");
+    await aWhile();
+    vi.advanceTimersByTime(350);
+    await aWhile();
+    expect(there).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    await aWhile();
+    expect(there).toHaveBeenCalledOnce();
+  });
+
+  it("doesn't wait when somebody comes from another page", async () => {
+    const { there } = await opens("");
+    await aWhile();
+    expect(there).toHaveBeenCalledOnce();
   });
 });

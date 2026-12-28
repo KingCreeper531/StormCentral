@@ -16,7 +16,7 @@ import { nameKey } from "@/lib/place-search/text";
 import { boxAround, type NamedAnswer, namedTowns, type Shown, townsOnMap, WIDEST } from "@/lib/warned-towns";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { useStormPathStore } from "@/store/storm-path-store";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
 import { townFeatures, townLayers, WARNED_TOWNS_SRC } from "./warned-names-style";

@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { createProSync } from "@/lib/pro/sync";
-import { SLOTS } from "../map/map-view";
+import { SLOTS } from "../map/map-context";
 import { ProProvider, type ProContext } from "./pro-context";
 import { TdsLayer } from "./tds-layer";
 

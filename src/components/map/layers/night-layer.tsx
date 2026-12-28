@@ -10,7 +10,7 @@ import { useMapStyleStore } from "@/store/map-style-store";
 import type { RadarData } from "../../radar/use-radar-data";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { PanelBoundary } from "../../ui/panel-boundary";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 
 /** The first radar, its loop and the warnings come before this: it's asked so often whether they're all there and the map rests. */
 const ASK_MS = 1_000;

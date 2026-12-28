@@ -2,7 +2,8 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useListOld } from "@/hooks/use-list-old";
-import { NONE_MS, tellsNone } from "@/lib/none";
+import { NONE_MS } from "@/lib/none";
+import { tellsNone } from "@/lib/none-told";
 import { useCallback, useMemo, useState } from "react";
 import { useCanadaWarnings, useLocalAlerts } from "@/hooks/queries";
 import { useOutlook } from "@/hooks/use-outlook";
@@ -12,6 +13,7 @@ import type { NextHourState } from "@/hooks/use-next-hour";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useHere, useMapAlerts } from "@/hooks/use-map-alerts";
+import type { NowcastMap } from "@/hooks/use-nowcast";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
@@ -20,7 +22,8 @@ import { usePlaceZone } from "@/hooks/use-place-zone";
 import { useOutlineHere } from "@/hooks/use-in48";
 import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
 import { useWebcams } from "@/hooks/use-webcams";
-import { allAsked, nearAlerts, neighboursInReach } from "@/lib/abroad";
+import { allAsked, neighboursInReach } from "@/lib/abroad";
+import { nearAlerts } from "@/lib/near-alerts";
 import { warnedByCanada } from "@/lib/canada";
 import { inEffect } from "@/lib/alerts";
 import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
@@ -43,7 +46,7 @@ import { useAppStore, type RadarSettings } from "@/store/app-store";
 import type { BroadcastSigns } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { useSickNow } from "@/store/sick-radar-store";
-import { mapAlive } from "../map/map-view";
+import { mapAlive } from "../map/map-context";
 import { trueTime } from "@/lib/feeds/true-time";
 import { advisoryStands } from "@/lib/feeds/typhoons-parse";
 import { inTyphoonWaters } from "@/lib/radar/beyond";
@@ -169,7 +172,7 @@ function useProduct(archived: boolean) {
  * Everything the radar page shows except the loop itself: the settings as they apply right now, the product, the
  * warnings, and each overlay's data. Nothing here changes from one radar frame to the next.
  */
-export function useRadarData({ map, chasersOpen, onAir = false, signs, later = true }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode. */ onAir?: boolean; signs?: AirSigns; /** The model's hours have a place on the time bar. */ later?: boolean }) {
+export function useRadarData({ map, early = null, chasersOpen, onAir = false, signs, later = true }: { map: MlMap | null; /** What says what's in view before the map is ready. */ early?: NowcastMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode. */ onAir?: boolean; signs?: AirSigns; /** The model's hours have a place on the time bar. */ later?: boolean }) {
   const t = useT();
   const loc = useAppStore((s) => s.location);
   const { radar, setRadar } = useRadarSettings(signs);
@@ -197,7 +200,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, signs, later = t
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
     product: product.productCode,
-    over: { map, place: loc, intl: layers.intlRadar },
+    over: { map: map ?? early, place: loc, intl: layers.intlRadar },
     frameCount: radar.frames,
     speed: radar.speed,
     // In 3D every step of a fade paints the whole ground anew: there one scan takes the other's place at once.

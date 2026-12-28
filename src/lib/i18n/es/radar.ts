@@ -930,6 +930,7 @@ export const RADAR: Record<string, string> = {
   Zoom: "Zoom",
   "No US tornado, severe thunderstorm or flash flood warnings within {distance}": "Sin avisos de EE. UU. de tornado, de tormenta eléctrica severa ni de inundaciones repentinas a menos de {distance}",
   "This couldn't be loaded. Check your connection.": "No se pudo cargar. Revisa tu conexión.",
+  "The map couldn't be loaded, this is only a picture of it. Check your connection.": "No se pudo cargar el mapa, esto es solo una imagen de él. Revisa tu conexión.",
   "Atlantic waters": "Aguas del Atlántico",
   "Gulf waters": "Aguas del Golfo",
   "Pacific waters": "Aguas del Pacífico",

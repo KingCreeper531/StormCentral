@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type { ValueGrid } from "@/lib/api/open-meteo";
 import { aqiColorRgb, pm25ToAqi } from "@/lib/science/pollen";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 
 
 /**

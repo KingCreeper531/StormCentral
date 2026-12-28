@@ -19,7 +19,7 @@ import { IconButton } from "../ui/button";
 import { Told } from "../ui/told";
 import { claimClicks } from "./layers/use-layer-click";
 import { useGeoJsonLayers } from "./layers/use-geojson-source";
-import { mapAlive, SLOTS, useMapContext } from "./map-view";
+import { mapAlive, SLOTS, useMapContext } from "./map-context";
 
 const SRC = "measure";
 /** A start this close to a radar storm cell measures from that storm: its speed gives the time to cover the distance. */
