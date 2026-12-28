@@ -38,3 +38,11 @@ describe("Radar with one finger", () => {
     expect(read("radar/chaser-streams.tsx")).toContain("py-1.5 pointer-coarse:min-h-11");
   });
 });
+
+it("keeps Daily clear of a phone's camera too, held sideways", () => {
+  expect(read("shell/app-shell.tsx")).toContain('"safe-sides relative w-full pt-[var(--topbar-h)] pb-[var(--tabbar-h)]"');
+  const css = read("../app/globals.css");
+  expect(css).toMatch(/@utility safe-sides \{\s*border: 0 solid var\(--color-frame\);\s*border-right-width: env\(safe-area-inset-right\);\s*border-left-width: var\(--safe-l\);/);
+  // With forced colors a border has the text's color: 44 px of it.
+  expect(css).toMatch(/@media \(forced-colors: active\) \{\s*border-color: Canvas;/);
+});
