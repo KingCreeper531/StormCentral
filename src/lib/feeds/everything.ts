@@ -136,7 +136,7 @@ async function byTheMap(p: LatLon): Promise<{ alerts: WeatherAlert[]; at?: numbe
     if (geometryContains(s.geometry, p)) inside.add(s.id);
     else if (distanceToEdgeKm(s.geometry, p) <= BESIDE_KM) beside.add(s.id);
   }
-  const here = (a: WeatherAlert) => inside.has(a.id) || (beside.has(a.id) && alertCategory(a.event) !== "marine");
+  const here = (a: WeatherAlert) => inside.has(a.id) || (beside.has(a.id) && !a.atSea && alertCategory(a.event) !== "marine");
   const out = alerts.filter((a) => here(a) && !inNationalList(a) && !passed(a, at));
   // Without its outline, as the weather service gives them: a rough one mustn't tell a place at the line that it's outside.
   return { alerts: out.map((a) => ({ ...a, geometry: null, ...(vtec.has(a.id) && { vtec: vtec.get(a.id) }) })), ...(!missing.length && { at }) };

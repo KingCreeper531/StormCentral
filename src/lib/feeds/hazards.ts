@@ -186,7 +186,6 @@ interface WwaProps {
   ends?: string | null;
   url?: string | null;
   /** Asked for by our server only (`wwaSays`): the code of the danger, the event's number, its significance, and when the service got the row (epoch ms). */
-  phenom?: string;
   event?: string;
   sig?: string;
   idp_ingestdate?: number;
