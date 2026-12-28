@@ -6,8 +6,8 @@ export const SITES_SRC = "radar-sites";
 export const SELECTED_SITE_ICON = "site-selected-ring";
 
 /**
- * Every site as a small ring; the one in use larger and in bold colours. Over the whole country the rings are only specks,
- * and their names come where a region fills the map (zoom 7): lying above the map's own names they are placed first, and
+ * Every site as a small ring from zoom 5; the one in use larger and in bold colours, on every zoom. Over a few states the
+ * rings are only specks, and their names come where a region fills the map (zoom 7): lying above the map's own names they are placed first, and
  * from zoom 5 on they had kept Nashville, Memphis, Detroit and Pittsburgh off it.
  */
 export const siteLayers = (font: string[]): LayerSpecification[] => [
@@ -15,8 +15,9 @@ export const siteLayers = (font: string[]): LayerSpecification[] => [
     id: "site-dot",
     type: "circle",
     source: SITES_SRC,
+    minzoom: 5,
     paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 1.2, 5, 1.8, 7, 3, 8, 3.8],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 1.8, 7, 3, 8, 3.8],
       "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 5, 0.9, 7, 1.6],
       "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.55, 7, 1],
     },

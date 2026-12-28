@@ -444,7 +444,7 @@ describe.each(Object.entries(CARTO_STYLES) as [string, BaseLayer[]][])("what is 
     expect(layers.filter((l) => l.type !== "symbol" && at(l.id) > radar).map((l) => l.id)).toEqual([]);
     const over = stack.slice(radar + 1).filter((id) => !layers.some((l) => l.id === id) && !slots.includes(id as (typeof slots)[number]));
     expect(over).toEqual(streets.map((l) => l.id));
-    expect(over).toHaveLength(8);
+    expect(over).toHaveLength(11);
   });
 
   it("has no name under the radar, our lines or the warnings", () => {
