@@ -159,7 +159,7 @@ describe.each([["Tornado Warning", "TO"], ["Severe Thunderstorm Warning", "SV"],
     const [inside, left, close] = [await browser("inside", [{ id: "i", name: "Inside", lat: 34.02, lon: -83.72 }]), await browser("left", [{ id: "l", name: "Left", lat: 34.02, lon: -84.27 }]), await browser("close", [{ id: "c", name: "Close", lat: 34.02, lon: -84.415 }])];
     issue(event, MINUTE, [-84.4, -83.6], `NEW.${V}`);
     await until(START + 3 * MINUTE);
-    expect((await inside.hears())[0]).toMatch(new RegExp(`^!${event}: Inside \\| ${event === "Tornado Warning" ? "Take cover now\\. " : ""}Until 2 PM EST\\.`));
+    expect((await inside.hears())[0]).toMatch(new RegExp(`^!${event}: Inside \\| ${{ "Tornado Warning": "Take cover now\\. ", "Flash Flood Warning": "Move to higher ground now\\. " }[event] ?? ""}Until 2 PM EST\\.`));
     await Promise.all([left.hears(), close.hears()]);
     issue(event, LATER, [-84.4, -84.01], `CAN.${V}`, { out: LATER + cancel * SECOND });
     issue(event, LATER, [-84.01, -83.6], `CON.${V}`, { out: LATER + goesOn * SECOND });
@@ -168,7 +168,7 @@ describe.each([["Tornado Warning", "TO"], ["Severe Thunderstorm Warning", "SV"],
     // It goes on for longer: said in the note that is there, without a sound.
     issue(event, LATER + 6 * MINUTE, [-84.01, -83.6], `EXT.${V}`, { lasts: 100 * MINUTE });
     await until(START + LATER + 8 * MINUTE);
-    expect(await inside.hears()).toEqual([expect.stringMatching(new RegExp(`^${event}: Inside \\| ${event === "Tornado Warning" ? "Take cover now\\. " : ""}Until 2:40 PM EST\\.`))]);
+    expect(await inside.hears()).toEqual([expect.stringMatching(new RegExp(`^${event}: Inside \\| ${{ "Tornado Warning": "Take cover now\\. ", "Flash Flood Warning": "Move to higher ground now\\. " }[event] ?? ""}Until 2:40 PM EST\\.`))]);
     for (const line of [...(await left.hears()), ...(await close.hears())]) expect(line).not.toMatch(ALL_CLEAR);
     // And with a sound when it gets worse.
     issue(event, LATER + 10 * MINUTE, [-84.01, -83.6], `CON.${V}`, { lasts: 100 * MINUTE, description: "THIS IS A PARTICULARLY DANGEROUS SITUATION." });

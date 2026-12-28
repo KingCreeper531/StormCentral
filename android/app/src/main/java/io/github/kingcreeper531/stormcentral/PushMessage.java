@@ -154,6 +154,8 @@ final class PushMessage {
 
         // Another line of the bulletin: where a tornado will be when, or that this takes the place of a worse one (Said.java).
         if (o.has("l")) says.append("\n\n").append(string(o, "l", 700));
+        // What a hurricane's bulletin tells people to do.
+        if (o.has("q")) says.append("\n\n").append(Said.TOLD_TO[(int) whole(o, "q", 0, Said.TOLD_TO.length - 1)]);
 
         JSONObject props = new JSONObject()
                 .put("id", id)

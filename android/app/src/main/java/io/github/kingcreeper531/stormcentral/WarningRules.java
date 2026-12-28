@@ -374,6 +374,11 @@ final class WarningRules {
      * has been shown.
      */
     static Collection<News> newsFor(JSONObject told, JSONObject levels, List<JSONObject> alerts, String place, long now) throws JSONException {
+        return newsFor(told, levels, new JSONObject(), alerts, place, now);
+    }
+
+    /** {@code rang}: with it a storm surge that is much higher now is news again ({@link Surges}). */
+    static Collection<News> newsFor(JSONObject told, JSONObject levels, JSONObject rang, List<JSONObject> alerts, String place, long now) throws JSONException {
         Map<String, News> news = new LinkedHashMap<>();
         for (JSONObject props : alerts) {
             if (!inEffect(props, now)) continue;
@@ -383,15 +388,20 @@ final class WarningRules {
             List<String> names = namesOf(props, told, place);
             String event = names.get(0);
             double was = -1;
+            List<String> known = new ArrayList<>();
             for (String name : names) {
                 String key = name + "@" + place;
                 if (!told.has(key)) continue;
+                known.add(key);
                 was = Math.max(was, levels.optDouble(key, 0));
                 ends = Math.max(ends, told.optLong(key, 0));
             }
             News item = new News(props, idOf(props), event, place, ends, dangerLevel(props));
             if (was >= 0) remember(told, levels, new News(props, item.id, event, place, ends, was));
-            if (item.level <= was) continue;
+            if (item.level <= was) {
+                if (known.isEmpty() || !Surges.hasRisen(rang, props, known, now)) continue;
+                item = new News(props, item.id, event, place, ends, was);
+            }
             News other = news.get(event);
             if (other == null || above(props, other.props)) news.put(event, item);
         }

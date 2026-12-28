@@ -58,13 +58,14 @@ final class Said {
     }
 
     /** How high the sea comes, in feet above the ground: in the bulletin, or as {@link #whatIn} has said it (a push message carries only that). */
-    private static final Pattern SURGE = Pattern.compile("Peak Storm Surge Inundation: The potential for (\\d+)-(\\d+) feet above ground|^Water (\\d+) to (\\d+) feet above ground");
+    private static final Pattern SURGE = Pattern.compile("Peak Storm Surge Inundation: The potential for (?:(\\d+)-|up to )(\\d+) feet above ground|^Water (?:(\\d+) to|up to) (\\d+) feet above ground");
 
     private static String surge(String text, boolean es) {
         Matcher m = SURGE.matcher(oneLine(text));
         if (!m.find()) return "";
         String low = m.group(1) == null ? m.group(3) : m.group(1), high = m.group(2) == null ? m.group(4) : m.group(2);
-        return es ? "Cerca de la costa el agua puede subir de " + low + " a " + high + " pies sobre el suelo." : "Water " + low + " to " + high + " feet above ground possible near the coast.";
+        if (low == null) return es ? "Posible agua de hasta " + high + " pies sobre el suelo cerca de la costa." : "Water up to " + high + " feet above ground possible near the coast.";
+        return es ? "Posible agua de " + low + " a " + high + " pies sobre el suelo cerca de la costa." : "Water " + low + " to " + high + " feet above ground possible near the coast.";
     }
 
     /** What a storm surge warning says of the water, or "" (surgeIn in said.ts). */
@@ -72,6 +73,38 @@ final class Said {
         if (!WarningRules.surge(props)) return "";
         String said = surge(WarningRules.str(props, "description"), es);
         return said.isEmpty() ? surge(WarningRules.str(props, "headline"), es) : said;
+    }
+
+    /** The most that a storm surge warning says the water may be above the ground, in feet; 0 where it doesn't say. */
+    static int feet(JSONObject props) {
+        Matcher m = Pattern.compile("(\\d+) feet").matcher(surge(props, false));
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
+    }
+
+    /** What a hurricane's bulletin tells people to do, by its own sentences, the first that is in it: to leave counts for as long as it's said at all. */
+    private static final Pattern[] TELLS = {
+        Pattern.compile("(?i)\\b(?:leave|evacuate)(?: immediately)? if (?:an )?evacuation orders? (?:are|is|have been|has been) (?:given|issued)"),
+        Pattern.compile("(?i)(?:^|[.,;:*-] ?)it(?:'s| is)(?: now)? too late to (?:leave|evacuate)"),
+        Pattern.compile("(?i)\\bmove to (?:an )?upper floors?\\b"),
+        Pattern.compile("(?i)\\bdo not venture outside|\\bremain sheltered|\\bevacuations should be complete|\\bnow is the time to shelter from [^.]*wind"),
+    };
+
+    /** Which of these a hurricane's or a storm surge's bulletin has, from 1; 0 for none, and for any other alert. A push message has only this number ("q"). */
+    static int tells(JSONObject props) {
+        if (!WarningRules.surge(props) && !WarningRules.hurricane(props)) return 0;
+        String text = oneLine(WarningRules.str(props, "description"));
+        for (int i = 0; i < TELLS.length; i++) if (TELLS[i].matcher(text).find()) return i + 1;
+        return 0;
+    }
+
+    /** By that number, a sentence it is read from again. */
+    static final String[] TOLD_TO = {"", "Leave if evacuation orders are given.", "It is too late to leave.", "Move to upper floors.", "Remain sheltered."};
+
+    /** By that number, what a notification says. Where the bulletin says neither, or its text isn't here, neither do we. */
+    static String doSo(int tells, boolean es) {
+        return es
+                ? new String[] {"Haz lo que digan las autoridades.", "Evacúa ahora si te lo indican.", "Refúgiate ahora: ya es tarde para evacuar.", "Quédate adentro, lejos de ventanas. Si entra agua, sube a otro piso.", "Refúgiate adentro, lejos de ventanas y del agua."}[tells]
+                : new String[] {"Do what officials tell you.", "Leave now if you are told to.", "Shelter now: it's too late to leave.", "Stay inside, away from windows. If water comes in, go to a higher floor.", "Shelter inside, away from windows and water."}[tells];
     }
 
     private static final Pattern[] WHAT = {

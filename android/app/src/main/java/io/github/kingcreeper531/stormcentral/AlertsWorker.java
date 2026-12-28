@@ -76,7 +76,7 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERT_RUNS = "native-seen-alert-runs";
     /** Which were taken down because a list lacked them ({@link WarningRules#wasTakenDown}). */
     private static final String SEEN_ALERT_DOWN = "native-seen-alert-down";
-    /** Which floods made a sound ({@link Floods}). */
+    /** Which floods and storm surges made a sound ({@link Floods}, {@link Surges}). */
     private static final String SEEN_ALERT_RANG = "native-seen-alert-rang";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
     private static final Object RUN_LOCK = new Object();
@@ -478,7 +478,8 @@ public final class AlertsWorker extends Worker {
             Map<String, double[]> watched = watchedAt(cfg);
             List<WarningRules.News> news = new ArrayList<>();
             List<WarningRules.News> floods = new ArrayList<>();
-            for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) (Floods.is(n.props) ? floods : news).add(n);
+            JSONObject rang = readJson(ctx, SEEN_ALERT_RANG);
+            for (WarningRules.News n : WarningRules.newsFor(told, levels, rang, alerts, p.id, now)) (Floods.is(n.props) ? floods : news).add(n);
             // Of several floods the worst first, with a sound: the others may come without.
             floods.sort((a, b) -> Double.compare(b.level, a.level));
             news.addAll(floods);
@@ -486,7 +487,6 @@ public final class AlertsWorker extends Worker {
             news.removeIf(n -> WarningRules.wasTakenDown(down, n.event, spot(p), listAt));
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
-            JSONObject rang = readJson(ctx, SEEN_ALERT_RANG);
             Floods.seen(rang, told, all == null ? alerts : all, all != null, p.id, now);
             for (WarningRules.News n : news) {
                 boolean quiet = Floods.isQuiet(rang, told, n, now) || Said.isMilder(n.props, told, p.id);
@@ -494,7 +494,10 @@ public final class AlertsWorker extends Worker {
                 if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), quiet)) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
-                if (!quiet) Floods.rang(rang, n, now);
+                if (!quiet) {
+                    Floods.rang(rang, n, now);
+                    Surges.rang(rang, n, now);
+                }
                 spots.put(n.event + "@" + p.id, spot);
                 writeTold(ctx, told, levels, spots);
                 writeJson(ctx, SEEN_ALERT_RANG, rang);

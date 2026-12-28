@@ -6,6 +6,7 @@
  */
 import { normalizeAlert } from "../alerts";
 import type { WeatherAlert } from "../api/types";
+import { TOLD_TO } from "../alerting/said";
 import { haversineKm, ON_LINE_KM } from "../geo";
 import { within, type Rings } from "../server/push/squares";
 
@@ -89,7 +90,7 @@ function alertOf(o: Packed): WeatherAlert {
       expires: ends ?? iso(sent),
       // It goes on until further notice, and this is only when the message runs out.
       ends: f & 8 ? null : ends,
-      description: [says.filter(Boolean).join(" "), typeof o.l === "string" ? o.l : ""].filter(Boolean).join("\n\n"),
+      description: [says.filter(Boolean).join(" "), typeof o.l === "string" ? o.l : "", TOLD_TO[Number(o.q ?? 0)]].filter(Boolean).join("\n\n"),
       references: refs,
       parameters,
     },
