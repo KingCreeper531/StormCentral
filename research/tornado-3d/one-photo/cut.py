@@ -9,15 +9,15 @@ from develop import develop, meter
 S = json.load(open(sys.argv[1])); W, H = 1280, 720; files = sorted(glob("r/*.raw")); raw = lambda k: np.fromfile(files[k], np.float32).reshape(H, W, 3)
 font = lambda s, b="": ImageFont.truetype(matplotlib.get_data_path() + f"/fonts/ttf/DejaVuSans{b}.ttf", s)
 def label(im, big, small, ours=True): # across the whole top, so that nobody takes ours for a photo
-    d = ImageDraw.Draw(im, "RGBA"); d.rectangle((0, 0, im.width, 84), fill=(0, 0, 0, 185)); d.text((im.width / 2, 28), big, font=font(32, "-Bold"), fill=(255, 214, 92) if ours else (250, 250, 250), anchor="mm"); d.text((im.width / 2, 63), small, font=font(19), fill=(240, 240, 240), anchor="mm"); return im
-OURS = ("Computer picture made from one photo", "The photo shows one side only. Everything else is a guess, made round.")
+    d = ImageDraw.Draw(im, "RGBA"); d.rectangle((0, 0, im.width, 108), fill=(0, 0, 0, 185)); d.text((im.width / 2, 34), big, font=font(42, "-Bold"), fill=(255, 214, 92) if ours else (250, 250, 250), anchor="mm"); d.text((im.width / 2, 80), small, font=font(29), fill=(240, 240, 240), anchor="mm"); return im
+OURS = ("Computer picture made from one photo", "The photo shows one side only. The back is a guess.")
 if sys.argv[2] == "beside":
     k = int(sys.argv[4]) if len(sys.argv) > 4 else 0; x = raw(k); a = label(Image.fromarray(develop(x, meter(x), k)), *OURS); p = cv2.cvtColor(cv2.imread(S["photo"]), cv2.COLOR_BGR2RGB); h = round(p.shape[0] * W / p.shape[1])
     p = label(Image.fromarray(cv2.resize(p, (W, h), interpolation=cv2.INTER_CUBIC)[(h - H) // 2:][:H]), "The photo", S.get("credit", S["about"].split(";")[0]), False); s = Image.new("RGB", (W, 2 * H + 10), (20, 20, 20)); s.paste(p, (0, 0)); s.paste(a, (0, H + 10)); s.save(sys.argv[3], quality=92); sys.exit()
 if sys.argv[2] == "turn": # one page, all in it, to be turned with a finger, the mouse or the arrow keys
     import base64, io
     n = len(files); e = np.log([meter(raw(k)) for k in range(n)]); q = np.exp(-.5 * (np.arange(-n // 2, n // 2) / (n / 26)) ** 2); e = np.exp(np.array([(np.roll(e, n // 2 - k) * q).sum() / q.sum() for k in range(n)])); P = []
-    for k in range(n): b = io.BytesIO(); label(Image.fromarray(develop(raw(k), e[k], 7)), *OURS).save(b, "JPEG", quality=80); P.append("data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode())
+    for k in range(0, n, 2): b = io.BytesIO(); label(Image.fromarray(develop(raw(k), e[k], 7, .012)), *OURS).resize((960, 540), Image.LANCZOS).save(b, "JPEG", quality=72, optimize=True); P.append("data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode())
     page = open("turn.html").read().replace("PICTURES", json.dumps(P)).replace("CREDIT", S.get("credit", S["about"])).replace("WRONG", S.get("how_wrong", "")); open(sys.argv[3], "w").write(page); sys.exit()
 with ThreadPoolExecutor(4) as pool:
     e = np.log(list(pool.map(lambda k: meter(raw(k)), range(len(files))))); q = np.exp(-.5 * (np.arange(-36, 37) / 14) ** 2); e = np.exp(np.convolve(np.pad(e, 36, mode="edge"), q / q.sum(), "valid")) # the camera opens and closes slowly
