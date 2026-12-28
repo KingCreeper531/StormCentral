@@ -118,7 +118,7 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   }, [map, shade, ground]);
   useEffect(() => {
     if (!mapAlive(map) || !shading) return;
-    map.addSource(DEM_SHADE, elevationSource());
+    map.addSource(DEM_SHADE, elevationSource(map, DEM_SHADE));
     const before = points.hillshade && map.getLayer(points.hillshade) ? points.hillshade : SLOTS.base;
     map.addLayer({ id: HILLSHADE, type: "hillshade", source: DEM_SHADE, paint: paint.current as never }, map.getLayer(before) ? before : undefined);
     return () => {
@@ -175,7 +175,7 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   const terrain = allow3d && style.terrain3d;
   useEffect(() => {
     if (!mapAlive(map) || !terrain) return;
-    map.addSource(DEM_3D, elevationSource());
+    map.addSource(DEM_3D, elevationSource(map, DEM_3D));
     map.setTerrain({ source: DEM_3D, exaggeration: latest.current.exaggeration });
     // In 3D, MapLibre keeps the ground as pictures. It paints them anew when a value is set but not while the value
     // fades, so they would stay as they were when the fade began: another radar scan, or the old colors.

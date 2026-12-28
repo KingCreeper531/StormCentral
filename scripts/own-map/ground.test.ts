@@ -1,8 +1,9 @@
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { OwnGround, quarter, readGround } from "../../src/lib/map/own-ground";
+import { part } from "../../src/lib/map/ground-first";
+import { OwnGround, readGround, together } from "../../src/lib/map/own-ground";
 import { tileId, tileOf } from "../../src/lib/own-map/pmtiles";
-import type { Cell } from "../../src/lib/own-map/cells";
+import { coverOf, type Cell } from "../../src/lib/own-map/cells";
 import { buildGround, finishGround, groundShare, groundSteps, isFlat, rounded, type GroundTools } from "./ground";
 import type { Store } from "./store";
 
@@ -110,7 +111,7 @@ describe("the build of our own ground", () => {
     const parent = ground((x) => 100 + (x * 2 + 0.5) * 0.5);
     expect([isFlat(slope(0.5), parent, 0, 0), isFlat(slope(0.5, 1), parent, 1, 1)]).toEqual([true, true]);
     expect(isFlat(ground((x) => 100 + x * 0.5 + (x % 8 < 4 ? 0 : 3)), parent, 0, 0)).toBe(false);
-    expect(at(quarter(parent, N, 0, 0), 255, 9)).toBeCloseTo(at(quarter(parent, N, 1, 0), 0, 9) - 0.5, 1);
+    expect(at(part(parent, N, 1, 0, 0), 255, 9)).toBeCloseTo(at(part(parent, N, 1, 1, 0), 0, 9) - 0.5, 1);
   });
 });
 
@@ -147,5 +148,56 @@ describe("our own ground in the app", () => {
     for (let burst = 0; burst < 3; burst++, now += 3000) expect(await dozen()).toEqual(Array(12).fill(null));
     expect(asked).toBe(1);
     expect((own as unknown as { failures: number }).failures).toBe(3);
+  });
+  it("asks once for the lists of a view, and once for tiles that lie side by side", async () => {
+    const { files, tools } = setup();
+    await buildGround("ground-1", CELLS, 0, 1, 1, tools);
+    await finishGround("ground-1", CELLS, tools);
+    const { own, asked } = reader(files);
+    const get = (z: number, x: number, y: number) => own.tile(z, x, y, new AbortController().signal);
+    const four = await Promise.all([get(12, 952, 1604), get(12, 953, 1604), get(11, 478, 802), get(9, 119, 200)]);
+    expect(four.every((t) => t instanceof Uint8Array)).toBe(true);
+    // Two squares and what lies farther out: three files, and none is asked for its own list.
+    expect(asked.map((u) => u.replace("ground-1/", ""))).toEqual(["ground.json", "i/29-50.bin", "c/238-401.bin", "c/239-401.bin", "f/29-50.bin"]);
+    // Without lists of all files each is asked for its own, as before.
+    files.delete("ground-1/i/29-50.bin");
+    const before = reader(files);
+    expect(await before.get(12, 952, 1604)).toBe("h400");
+    expect(before.asked.filter((u) => u.endsWith("238-401.bin"))).toHaveLength(2);
+  });
+  it("puts what's close together in one request, and not what's far apart or too much", () => {
+    const at = (from: number, length = 1000) => ({ from, length });
+    expect(together([at(5000), at(0), at(400_000), at(401_000)]).map((l) => l.map((a) => a.from))).toEqual([[0, 5000], [400_000, 401_000]]);
+    expect(together(Array.from({ length: 20 }, (_, i) => at(i * 50_000, 50_000))).every((l) => l.length * 50_000 <= 512 * 1024)).toBe(true);
+  });
+  it("doesn't take a thin line for a silent one", async () => {
+    // Something comes in every time it looks, but the tile only after many of them.
+    let turns = 0;
+    let write: (b: Uint8Array) => void = () => {};
+    let close = () => {};
+    const wait = async () => {
+      write(Uint8Array.of(32));
+      if (++turns === 40) close();
+      await new Promise((r) => setTimeout(r, 2));
+    };
+    const slow = () => new Response(new ReadableStream({ start: (c) => { write = (b) => c.enqueue(b); close = () => { write(new TextEncoder().encode("null")); write = () => {}; c.close(); }; } }));
+    const own = new OwnGround({ base: "", unzip: async (b) => b, wait, fetch: async (u) => (u.endsWith("ground.json") ? new Response(JSON.stringify({ version: 1, folder: "ground-1", cover: coverOf([[212, 387]]) })) : slow()) });
+    await own.tile(12, 850, 1550, new AbortController().signal);
+    expect(turns).toBeGreaterThanOrEqual(40);
+  });
+  it("starts with the note of the last visit", async () => {
+    const { files, tools } = setup();
+    await buildGround("ground-1", CELLS, 0, 1, 1, tools);
+    await finishGround("ground-1", CELLS, tools);
+    let text: string | null = null;
+    const kept = { read: () => text, write: (t: string) => void (text = t) };
+    const visit = (silent: boolean) => new OwnGround({ base: "", kept, unzip: async (b) => new Uint8Array(gunzipSync(b)), fetch: async (url, init) => {
+      if (silent && url.endsWith("ground.json")) return new Promise(() => {});
+      const f = files.get(url.slice(1))!;
+      const r = /(\d+)-(\d+)/.exec(new Headers(init?.headers).get("range") ?? "");
+      return new Response((r ? f.slice(Number(r[1]), Number(r[2]) + 1) : f) as BodyInit, { status: r ? 206 : 200 });
+    } }).tile(12, 952, 1604, new AbortController().signal);
+    expect(await visit(false)).toBeInstanceOf(Uint8Array);
+    expect(await visit(true)).toBeInstanceOf(Uint8Array);
   });
 });

@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { ElevationTiles, type Pixels } from "./elevation-tiles";
+import { GroundFirst, part } from "./ground-first";
+
+const N = 256;
+const ground = (height: (x: number, y: number) => number): Pixels => {
+  const px = new Uint8ClampedArray(N * N * 4) as Pixels;
+  for (let i = 0; i < N * N; i++) {
+    const v = Math.round((height(i % N, Math.floor(i / N)) + 32768) * 256);
+    px.set([v >> 16, (v >> 8) & 255, v & 255, 255], i * 4);
+  }
+  return px;
+};
+const at = (px: Uint8ClampedArray, x: number, y: number) => ((px[(y * N + x) * 4]! << 16) | (px[(y * N + x) * 4 + 1]! << 8) | px[(y * N + x) * 4 + 2]!) / 256 - 32768;
+const never = new AbortController().signal;
+const soon = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+
+/** Tiles that come when they're told to: coarse ones (zoom 9 and less) are a mountain, fine ones 3000 m. */
+function setup(fails = false) {
+  const come = new Map<string, () => void>();
+  const stopped: string[] = [];
+  const again: [string, string[]][] = [];
+  const tiles = new ElevationTiles((key, signal) => {
+    if (Number(key.split("/")[0]) <= 9) return Promise.resolve(ground((x) => 2000 + x * 8));
+    return new Promise((yes, no) => {
+      signal.addEventListener("abort", () => (stopped.push(key), no(new Error("stopped"))));
+      come.set(key, () => (fails ? no(new Error("503")) : yes(ground(() => 3000))));
+    });
+  }, 50);
+  const first = new GroundFirst({ tiles, again: (source, keys) => again.push([source, keys]), wait: () => soon(1) as Promise<void> });
+  return { come, stopped, again, first };
+}
+
+describe("ground that is still on its way", () => {
+  it("is drawn from a coarser tile, never flat, and asked for again when it's here", async () => {
+    const { come, again, first } = setup();
+    const px = await first.get("shade", "12/776/1504", never);
+    // A slope in the coarse one, and a slope in its part.
+    expect(at(px, 255, 9)).toBeGreaterThan(at(px, 0, 9) + 100);
+    expect(again).toEqual([]);
+    come.get("12/776/1504")!();
+    await soon(20);
+    expect(again[0]).toEqual(["shade", ["12/776/1504"]]);
+    expect(at(await first.get("shade", "12/776/1504", never), 7, 7)).toBe(3000);
+    // Drawn now: nothing more is asked.
+    const asked = again.length;
+    await soon(30);
+    expect(again.length).toBeLessThanOrEqual(asked + 1);
+    first.rest("shade", () => true);
+    expect(again.length).toBeLessThanOrEqual(asked + 1);
+  });
+
+  it("keeps the coarse heights when the fine ones never come, and tries once more when the map has moved", async () => {
+    const { come, again, first } = setup(true);
+    const px = await first.get("3d", "12/776/1504", never);
+    come.get("12/776/1504")!();
+    await soon(20);
+    expect(at(px, 100, 100)).toBeGreaterThan(2000);
+    expect(again).toEqual([]);
+    first.rest("3d", () => true);
+    expect(again).toEqual([["3d", ["12/776/1504"]]]);
+  });
+
+  it("doesn't wait for what has left the view, and gets it when it's back", async () => {
+    const { stopped, again, first } = setup();
+    await first.get("shade", "12/776/1504", never);
+    first.rest("shade", () => false);
+    await soon();
+    expect(stopped).toEqual(["12/776/1504"]);
+    first.rest("shade", () => true);
+    expect(again).toEqual([["shade", ["12/776/1504"]]]);
+  });
+
+  it("stops both when nobody wants the tile before anything came", async () => {
+    const stop = new AbortController();
+    const tiles = new ElevationTiles((_, signal) => new Promise((__, no) => signal.addEventListener("abort", () => no(new Error("stopped")))), 9);
+    const got = new GroundFirst({ tiles, again: () => {} }).get("shade", "12/776/1504", stop.signal);
+    stop.abort();
+    await expect(got).rejects.toThrow("stopped");
+  });
+
+  it("fails only when neither comes", async () => {
+    const tiles = { get: () => Promise.reject(new Error("offline")) };
+    await expect(new GroundFirst({ tiles, again: () => {} }).get("shade", "12/1/1", never)).rejects.toThrow("offline");
+  });
+
+  it("fits its neighbors at the edges", () => {
+    const px = ground((x, y) => x * 10 + y);
+    const [west, east] = [part(px, N, 3, 2, 5), part(px, N, 3, 3, 5)];
+    expect(at(east, 0, 40) - at(west, 255, 40)).toBeCloseTo(10 / 8, 1);
+  });
+});

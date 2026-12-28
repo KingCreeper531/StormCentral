@@ -1,0 +1,138 @@
+/**
+ * Something of the ground at once, and the fine heights when they come. MapLibre draws a tile when it's there and
+ * nothing before: mountains stood in the map as cliffs beside flat squares until the last tile had come. So a tile that
+ * takes its time is first answered with its part of a tile AHEAD zooms farther out, one of which lies under dozens, and
+ * is asked for again (`again`) once its own heights are here. When they never come, the coarse ones stay.
+ * Pure; components/map/own-ground-code.ts gives it to MapLibre.
+ */
+import type { ElevationTiles, Pixels } from "./elevation-tiles";
+
+const AHEAD = 3;
+/** The farthest zoom that is answered this way: before it, a tile AHEAD is as big as a continent. */
+const FROM_ZOOM = 7;
+/** A tile this close behind the coarse one isn't worth drawing twice (ms). */
+const GRACE_MS = 80;
+/** Fine ones that come together are asked for together (ms). */
+const TOGETHER_MS = 120;
+
+const height = (px: Uint8ClampedArray, i: number) => (px[i]! << 16) | (px[i + 1]! << 8) | px[i + 2]!;
+
+/** The part of a tile that is tile `x`, `y` of so many zooms closer in, as large as the whole: smooth between its heights. */
+export function part(px: Uint8ClampedArray, size: number, zooms: number, x: number, y: number): Pixels {
+  const n = 2 ** zooms;
+  const out = new Uint8ClampedArray(px.length) as Pixels;
+  const last = size - 1;
+  const at = (o: number, i: number) => Math.min(last, Math.max(0, ((o % n) * size + i + 0.5) / n - 0.5));
+  for (let j = 0, p = 0; j < size; j++) {
+    const v = at(y, j);
+    const y0 = Math.floor(v);
+    const a = y0 * size;
+    const b = Math.min(last, y0 + 1) * size;
+    const f = v - y0;
+    for (let i = 0; i < size; i++, p += 4) {
+      const u = at(x, i);
+      const x0 = Math.floor(u);
+      const x1 = Math.min(last, x0 + 1);
+      const g = u - x0;
+      const h = Math.round((height(px, (a + x0) * 4) * (1 - g) + height(px, (a + x1) * 4) * g) * (1 - f) + (height(px, (b + x0) * 4) * (1 - g) + height(px, (b + x1) * 4) * g) * f);
+      out[p] = h >> 16;
+      out[p + 1] = (h >> 8) & 255;
+      out[p + 2] = h & 255;
+      out[p + 3] = 255;
+    }
+  }
+  return out;
+}
+
+interface Setup {
+  tiles: Pick<ElevationTiles, "get">;
+  /** Asks for these tiles ("z/x/y") of a source once more; what is drawn of them stays until then. */
+  again: (source: string, keys: string[]) => void;
+  wait?: (ms: number) => Promise<void>;
+}
+
+/** A tile shown coarsely: its fine one is on the way, here, or didn't come. */
+interface Owed {
+  state: "coming" | "here" | "gone";
+  stop: AbortController;
+}
+/** So many are remembered for each source. */
+const MOST = 400;
+
+export class GroundFirst {
+  private readonly owed = new Map<string, Map<string, Owed>>();
+  private readonly telling = new Set<string>();
+  private readonly wait: (ms: number) => Promise<void>;
+  constructor(private readonly setup: Setup) {
+    this.wait = setup.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  }
+
+  /** The heights of a tile for a source, the best there are soon. `signal`: it isn't wanted any more. */
+  async get(source: string, key: string, signal: AbortSignal): Promise<Pixels> {
+    const [z, x, y] = key.split("/").map(Number) as [number, number, number];
+    const { tiles } = this.setup;
+    if (z < FROM_ZOOM) return tiles.get(key, signal);
+    const [fine, coarse] = [new AbortController(), new AbortController()];
+    const leave = () => [fine, coarse].forEach((c) => c.abort());
+    if (signal.aborted) leave();
+    signal.addEventListener("abort", leave, { once: true });
+    const mine = tiles.get(key, fine.signal);
+    const soon = tiles.get(`${z - AHEAD}/${x >> AHEAD}/${y >> AHEAD}`, coarse.signal).then(async (px) => {
+      await this.wait(GRACE_MS);
+      return px;
+    });
+    soon.catch(() => {});
+    try {
+      const first = await Promise.any([mine.then((px) => ({ px, fine: true })), soon.then((px) => ({ px, fine: false }))]).catch((err: AggregateError) => {
+        throw err.errors[0];
+      });
+      if (first.fine) {
+        coarse.abort();
+        this.owed.get(source)?.delete(key);
+        return first.px;
+      }
+    } finally {
+      // From here on the fine one is wanted for itself.
+      signal.removeEventListener("abort", leave);
+    }
+    const owed = this.owed.get(source) ?? new Map<string, Owed>();
+    this.owed.set(source, owed);
+    const one: Owed = { state: "coming", stop: fine };
+    owed.delete(key);
+    owed.set(key, one);
+    if (owed.size > MOST) owed.delete(owed.keys().next().value!);
+    mine.then(
+      () => {
+        one.state = "here";
+        void this.tell(source);
+      },
+      () => void (one.state = "gone"),
+    );
+    const px = await soon;
+    return part(px, Math.sqrt(px.length / 4), AHEAD, x, y);
+  }
+
+  /** Asks again for what has come. A tile that wasn't drawn yet doesn't listen, so a few times, and when the map has moved (`rest`). */
+  private async tell(source: string) {
+    if (this.telling.has(source)) return;
+    this.telling.add(source);
+    for (let k = 0; k < 6; k++) {
+      await this.wait(TOGETHER_MS * 2 ** k);
+      const keys = this.keys(source, (o) => o.state === "here");
+      if (!keys.length) break;
+      this.setup.again(source, keys);
+    }
+    this.telling.delete(source);
+  }
+  private keys = (source: string, which: (o: Owed, key: string) => boolean) => [...(this.owed.get(source) ?? [])].filter(([key, o]) => which(o, key)).map(([key]) => key);
+
+  /** The map has come to rest. Tiles back in view with their coarse heights get the fine ones, and those that left it aren't waited for. */
+  rest(source: string, inView: (key: string) => boolean) {
+    for (const [key, o] of this.owed.get(source) ?? []) if (o.state === "coming" && !inView(key)) o.stop.abort();
+    const keys = this.keys(source, (o, key) => o.state !== "coming" && inView(key));
+    if (keys.length) this.setup.again(source, keys);
+  }
+  drop(source: string) {
+    this.owed.delete(source);
+  }
+}
