@@ -82,31 +82,43 @@ def tornado_day(a):
 def surroundings(x, need):
     """Freezing level and lightning before for the rows that need them: fetched for their times, at most 4 files at once."""
     import get
-    ts = sorted(set(x.t[need]))
     os.makedirs(f"{R.F}/glm", exist_ok=True)
-    m = [dict(t=pd.Timestamp(t).strftime("%Y-%m-%dT%H:%M")) for t in ts]
-    hours = {pd.Timestamp(q["t"]).round("h"): q for q in m}
     bad = []
 
-    def go(a):
-        try:
-            a[0](R.F, a[1])
-        except Exception as e:
-            bad.append((a[1]["t"], repr(e)[:80]))
-    with ThreadPoolExecutor(4) as p:
-        list(p.map(go, [(get.hrrr, q) for q in hours.values()] + [(get.flashes, q) for q in m]))
-    print("fetched for", len(m), "times; failed", bad)
-    fail = {b[0] for b in bad}
-    zero, before = np.full(len(x), np.nan), np.zeros(len(x), bool)
-    for t in ts:
-        t = pd.Timestamp(t)
+    def fetch(f, todo):
+        def go(q):
+            try:
+                f(R.F, dict(t=q))
+            except Exception as e:
+                bad.append((q, repr(e)[:80]))
+        with ThreadPoolExecutor(4) as p:
+            list(p.map(go, todo))
+        print(f"{f.__name__}: {len(todo)} times", flush=True)
+    text = lambda t: pd.Timestamp(t).strftime("%Y-%m-%dT%H:%M")
+    zero, before, need = np.full(len(x), np.nan), np.zeros(len(x), bool), need & at_most(x.top, 15)  # with a high top it's decided
+    fetch(get.hrrr, sorted({text(pd.Timestamp(t).round("h")) for t in x.t[need]}))
+    la, lo = x.lat.to_numpy(float), x.lon.to_numpy(float)
+    for t in sorted(set(x.t[need])):
         i = np.flatnonzero(need & (x.t == t).to_numpy())
-        if t.strftime("%Y-%m-%dT%H:%M") in fail:
-            continue
-        la, lo = x.lat.to_numpy(float)[i], x.lon.to_numpy(float)[i]
-        zero[i] = R.ground(t, la, lo)[1]
-        before[i] = R.lightning(t, la, lo, np.full(len(i), 15.0))[1]
+        if os.path.exists(f"{R.F}/hrrr/{pd.Timestamp(t).round('h'):%Y%m%d%H}.grib2"):
+            zero[i] = R.ground(pd.Timestamp(t), la[i], lo[i])[1]
+    # and lightning only where neither the top nor the freezing level keeps the word
+    ask = need & (zero < 8)
+    fetch(get.flashes, sorted({text(t) for t in x.t[ask]}))
+    for t in sorted(set(x.t[ask])):
+        i = np.flatnonzero(ask & (x.t == t).to_numpy())
+        p = f"{R.F}/glm/{pd.Timestamp(t):%Y%m%d%H%M}.npz"
+        if os.path.exists(p) and int(np.load(p)["files"]) >= 200:
+            before[i] = R.lightning(pd.Timestamp(t), la[i], lo[i], np.full(len(i), 15.0))[1]
+        else:
+            zero[i] = np.nan  # not known: the word stays
+            print("no lightning data", t)
+    print("failed", bad)
     return x.assign(zero=zero, before=before)
+
+
+def at_most(v, x):
+    return (np.asarray(v, float) < x)
 
 
 if __name__ == "__main__":
