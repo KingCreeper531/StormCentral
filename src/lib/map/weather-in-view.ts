@@ -23,8 +23,14 @@ export function weatherLayers(layers: readonly Layer[], basemap: ReadonlySet<str
   return layers.slice(layers.findIndex((l) => l.id === SLOTS.base) + 1).filter((l) => !basemap.has(l.id) && !NOT_WEATHER.test(l.id) && l.type !== "background");
 }
 
-/** The few parts of a tile this reads. */
+/**
+ * The few inner parts of MapLibre this reads. Where an update has renamed one (the test beside this says so), nobody can
+ * tell what's on a picture, and it counts as rain.
+ */
 interface PictureTile {
+  state: string;
+  /** When it was loaded, the last time. */
+  timeAdded?: number;
   texture?: { texture: WebGLTexture; size: [number, number] } | null;
   tileID: { wrap: number; canonical: { x: number; y: number; z: number } };
 }
@@ -32,8 +38,12 @@ interface PictureTiles {
   getRenderableIds: () => string[];
   getTileByID: (id: string) => PictureTile | undefined;
 }
-/** Each tile is looked at one time. Not by its texture: MapLibre uses those again for other tiles. */
-const wetTiles = new WeakMap<PictureTile, Uint8Array>();
+/** Each tile is looked at one time after it was loaded. Not by its texture: MapLibre uses those again for other tiles. */
+const wetTiles = new WeakMap<PictureTile, { squares: Uint8Array; loaded: number | undefined }>();
+const knownOf = (tile: PictureTile): Uint8Array | null => {
+  const known = wetTiles.get(tile);
+  return known && known.loaded === tile.timeAdded ? known.squares : null;
+};
 
 /** Which of a tile's squares have anything painted on them, from the northwest on. */
 export function wetSquares(px: Uint8Array, w: number, h: number): Uint8Array {
@@ -60,7 +70,7 @@ export function wetIn(squares: Uint8Array, { wrap, canonical: { x, y, z } }: Pic
 
 /** Null: it can't be read. */
 function squaresOf(gl: WebGL2RenderingContext, tile: PictureTile): Uint8Array | null {
-  const known = wetTiles.get(tile);
+  const known = knownOf(tile);
   if (known) return known;
   const { texture, size: [w, h] } = tile.texture!;
   const before = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
@@ -72,7 +82,7 @@ function squaresOf(gl: WebGL2RenderingContext, tile: PictureTile): Uint8Array | 
     const px = new Uint8Array(w * h * 4);
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
     squares = wetSquares(px, w, h);
-    wetTiles.set(tile, squares);
+    wetTiles.set(tile, { squares, loaded: tile.timeAdded });
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, before);
   gl.deleteFramebuffer(frame);
@@ -88,36 +98,50 @@ export function drawnInView(map: MlMap, layers: readonly Layer[]): boolean {
 export type Rain = "none" | "some" | "over";
 /** Rain lies over the place from this share of it on. */
 const OVER = 0.5;
-/** The place is as much around the middle of the picture as fits on the screen without a tilt; toward the horizon it goes on for this many times as much. */
-const FAR = 3;
+
+/** Whether a tile's picture is there to be read: not while it loads, nor where there was none. Null: the parts have other names now. */
+function readable(tile: PictureTile): boolean | null {
+  if (typeof tile.state !== "string" || !tile.tileID?.canonical) return null;
+  if (tile.texture) return !!tile.texture.texture && Array.isArray(tile.texture.size) ? true : null;
+  // Loaded, and no picture under that name.
+  return tile.state === "loaded" ? null : false;
+}
 
 /**
  * Rain on any of the loop's pictures, also on those between two looks at the bar: or it would change with every scan.
- * "some": in sight. "over": over most of the place itself. A shower at the horizon is neither.
+ * "some": in sight. "over": over most of the place itself, as much around the middle of the picture as fits on the
+ * screen without a tilt. `reads`: so many new pictures may be looked at now, each takes a moment; the others wait for the next time.
  */
-export function rainInView(map: MlMap, layers: readonly Layer[]): Rain {
+export function rainInView(map: MlMap, layers: readonly Layer[], reads = Infinity): Rain {
   const gl = map.getCanvas().getContext("webgl2");
   const { lng, lat } = map.getCenter();
   const { clientWidth, clientHeight } = map.getContainer();
   // MapLibre's world is 512 pixels wide at zoom 0.
   const half = Math.max(clientWidth, clientHeight) / 2 / (512 * 2 ** map.getZoom());
-  const around = (r: number): WorldBox => [lonPart(lng) - r, latPart(lat) - r, lonPart(lng) + r, latPart(lat) + r];
+  const place: WorldBox = [lonPart(lng) - half, latPart(lat) - half, lonPart(lng) + half, latPart(lat) + half];
+  const b = map.getBounds();
+  const sight: WorldBox = [lonPart(b.getWest()), latPart(b.getNorth()), lonPart(b.getEast()), latPart(b.getSouth())];
+  let left = reads;
   let found: Rain = "none";
   for (const l of layers) {
     if (DRAWN.has(l.type) || map.getLayoutProperty(l.id, "visibility") === "none") continue;
-    const tiles = l.type === "raster" && l.source ? (map.style.tileManagers[l.source] as unknown as PictureTiles | undefined) : undefined;
-    if (!gl || !tiles) {
+    const tiles = l.type === "raster" && l.source ? (map.style.tileManagers?.[l.source] as unknown as PictureTiles | undefined) : undefined;
+    if (!gl || typeof tiles?.getRenderableIds !== "function" || typeof tiles.getTileByID !== "function") {
       found = "some";
       continue;
     }
     const near = { wet: 0, all: 0 };
     for (const id of tiles.getRenderableIds()) {
       const tile = tiles.getTileByID(id);
-      if (!tile?.texture) continue;
-      const squares = squaresOf(gl, tile);
-      if (!squares || wetIn(squares, tile.tileID, around(half * FAR)).wet) found = "some";
-      if (!squares) continue;
-      const here = wetIn(squares, tile.tileID, around(half));
+      const there = tile ? readable(tile) : null;
+      if (there === false || (there && !knownOf(tile!) && left-- <= 0)) continue;
+      const squares = there ? squaresOf(gl, tile!) : null;
+      if (!squares) {
+        found = "some";
+        continue;
+      }
+      if (wetIn(squares, tile!.tileID, sight).wet) found = "some";
+      const here = wetIn(squares, tile!.tileID, place);
       near.wet += here.wet;
       near.all += here.all;
     }

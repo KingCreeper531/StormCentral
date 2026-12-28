@@ -16,6 +16,8 @@ import { loadOwnMap } from "../own-map-code";
 /** How often weather in the picture is looked for. */
 const MOVING_MS = 250;
 const RESTING_MS = 1000;
+/** So many new pictures of rain are looked at each time while it moves: each makes the graphics chip wait. */
+const MOVING_READS = 2;
 /** The sun goes on: a degree in four minutes. */
 const SUN_MS = 5 * 60_000;
 
@@ -112,8 +114,8 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
     return () => void map.off("styledata", look);
   }, [map, baseLayers, terrain, weather]);
 
-  // On terrain a warning has to show through at once, and lit windows go out for it, so it's looked for while the map moves too; rain when it rests, also
-  // while the loop plays.
+  // On terrain rain and warnings have to show through at once, and lit windows go out for them: so they're looked for while
+  // the map moves too. It only goes back to solid when it rests.
   useEffect(() => {
     if (!mapAlive(map)) return;
     let last = 0;
@@ -122,7 +124,7 @@ export function Buildings3dLayer({ terrain }: { terrain: boolean }) {
       last = performance.now();
       const all = layers();
       if (map.isMoving()) {
-        if (!drawnInView(map, all)) return;
+        if (!drawnInView(map, all) && rainInView(map, all, MOVING_READS) === "none") return;
         setWarned(true);
         if (terrain) setWeather(true);
       } else {

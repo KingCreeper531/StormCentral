@@ -1,6 +1,9 @@
+import type { Map as MlMap } from "maplibre-gl";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SLOTS } from "./dress";
-import { weatherLayers, wetIn, wetSquares, type WorldBox } from "./weather-in-view";
+import { rainInView, weatherLayers, wetIn, wetSquares, type WorldBox } from "./weather-in-view";
 
 describe("weather in the picture", () => {
   it("is everything of ours over the basemap, but not the map's own lines, signs and names", () => {
@@ -22,5 +25,66 @@ describe("weather in the picture", () => {
     expect(wetIn(squares, tileID, box(2, 0, 1)).all).toBe(0);
     // The same place in the next world to the east.
     expect(wetIn(squares, { ...tileID, wrap: 1 }, box(4.74, 0.24, 0.02)).wet).toBe(1);
+  });
+});
+
+/** A map over Oklahoma City at zoom 15 with one picture of rain, a tile of zoom 8. */
+function map({ wet = true, ...parts }: { wet?: boolean; state?: string; texture?: unknown; tileManagers?: unknown } = {}) {
+  const [lng, lat, z] = [-97.5, 35.5, 8];
+  const x = Math.floor(((lng + 180) / 360) * 2 ** z);
+  const y = Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z);
+  const tile = { state: "loaded", timeAdded: 1, tileID: { wrap: 0, canonical: { x, y, z } }, texture: { texture: {}, size: [64, 64] }, ...parts };
+  let reads = 0;
+  const gl = new Proxy({}, { get: (_, name) => (name === "FRAMEBUFFER_COMPLETE" ? 1 : name === "checkFramebufferStatus" ? () => 1 : name === "readPixels" ? (...a: unknown[]) => (reads++, wet && (a[6] as Uint8Array).fill(255)) : () => null) });
+  const near = { getWest: () => lng - 0.02, getEast: () => lng + 0.02, getNorth: () => lat + 0.02, getSouth: () => lat - 0.02 };
+  const m = {
+    getCanvas: () => ({ getContext: () => gl }),
+    getCenter: () => ({ lng, lat }),
+    getContainer: () => ({ clientWidth: 1000, clientHeight: 800 }),
+    getZoom: () => 15,
+    getBounds: () => near,
+    getLayoutProperty: () => "visible",
+    style: { tileManagers: "tileManagers" in parts ? parts.tileManagers : { rain: { getRenderableIds: () => ["1"], getTileByID: () => tile } } },
+  };
+  return { on: m as unknown as MlMap, tile, reads: () => reads };
+}
+const rain = [{ id: "radar-lyr-1", type: "raster", source: "rain" }];
+
+describe("rain in the picture", () => {
+  it("is told from a dry one, and each picture is read once until it's loaded anew", () => {
+    const { on, tile, reads } = map();
+    expect(rainInView(on, rain)).toBe("over");
+    expect(rainInView(on, rain)).toBe("over");
+    expect(reads()).toBe(1);
+    tile.timeAdded = 2;
+    rainInView(on, rain);
+    expect(reads()).toBe(2);
+    expect(rainInView(map({ wet: false }).on, rain)).toBe("none");
+  });
+  it("counts where nobody can tell, as when an update of MapLibre has renamed a part: solid buildings would hide it for good", () => {
+    const lost = { nothing: map({ wet: false, tileManagers: undefined }), source: map({ wet: false, tileManagers: {} }), ways: map({ wet: false, tileManagers: { rain: {} } }), picture: map({ wet: false, texture: undefined }), size: map({ wet: false, texture: { texture: {} } }), state: map({ wet: false, state: undefined }) };
+    for (const [part, { on }] of Object.entries(lost)) expect(rainInView(on, rain), part).toBe("some");
+  });
+  it("isn't there while its picture loads, and new ones wait where only so many may be looked at", () => {
+    expect(rainInView(map({ state: "loading", texture: undefined }).on, rain)).toBe("none");
+    const { on, reads } = map();
+    expect(rainInView(on, rain, 0)).toBe("none");
+    expect(reads()).toBe(0);
+    expect(rainInView(on, rain, 1)).toBe("over");
+    expect(rainInView(on, rain, 0)).toBe("over");
+  });
+});
+
+describe("the inner parts of MapLibre that are read for it", () => {
+  const source = (f: string) => readFileSync(path.join(import.meta.dirname, "../../../node_modules/maplibre-gl/src", f), "utf8");
+  it.each([
+    ["style/style.ts", ["tileManagers: Record<string, TileManager>"]],
+    ["tile/tile_manager.ts", ["getRenderableIds(", "getTileByID(id: string): Tile | undefined"]],
+    ["tile/tile.ts", ["tileID: OverscaledTileID", "state: TileState", "timeAdded", "texture: any"]],
+    ["webgl/texture.ts", ["size: [number, number]", "texture: WebGLTexture"]],
+    ["source/raster_tile_source.ts", ["tile.texture = context.createTexture(", "tile.state = 'loaded'"]],
+  ])("are still in %s", (file, parts) => {
+    const text = source(file);
+    for (const part of parts) expect(text, `${part}: see weather-in-view.ts`).toContain(part);
   });
 });
