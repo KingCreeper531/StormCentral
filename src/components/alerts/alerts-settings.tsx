@@ -517,7 +517,7 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
           label={t("Storms heading your way")}
           hint={
             <>
-              {t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time")}
+              {t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time. In mild weather, one that looks like only rain isn't told, so a storm can be missed.")}
               {noRadar.length > 0 && <span className="block text-ink">{t("None come for {places}: no US radar reaches there.", { places: namesOf(noRadar, t.locale) })}</span>}
             </>
           }

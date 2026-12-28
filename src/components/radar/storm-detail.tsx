@@ -467,6 +467,7 @@ export function StormCellList({
   location,
   rotationsOnly = false,
   rain = false,
+  echoes,
   abroad = false,
   selectedId,
   waits,
@@ -492,6 +493,8 @@ export function StormCellList({
   rotationsOnly?: boolean;
   /** What is over the place is no storm (lib/storm-word). */
   rain?: boolean;
+  /** Nor are these, on their way. */
+  echoes?: readonly string[];
   /** The place is outside the lower 48 states, or the National Weather Service doesn't cover it: storms a continent away wait behind a button. */
   abroad?: boolean;
   selectedId: string | null;
@@ -507,7 +510,7 @@ export function StormCellList({
   const top = useMemo(() => listedCells(cells, location, now, order), [cells, location, now, order]);
   const onlyRain = useMemo(() => cellOnlyRain(location, warnings, now, warned), [location, warnings, now, warned]);
   // Also those not drawn because nobody has seen them lately: where they are isn't known.
-  const coming = useMemo(() => stormsNear(known ?? cells, location, now, onlyRain), [known, cells, location, now, onlyRain]);
+  const coming = useMemo(() => stormsNear(known ?? cells, location, now, onlyRain, echoes), [known, cells, location, now, onlyRain, echoes]);
   // Of those the list has: a weak storm nearby is on the map only.
   const far = abroad && top.every((x) => x.km > NEAR_CELL_KM);
   const weak = far && !rotationsOnly && cells.some((c) => haversineKm(location, c) <= NEAR_CELL_KM);

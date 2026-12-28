@@ -213,7 +213,7 @@ function firstStorm({ opening, tracks, soon, trackNote, trackNoteBrief }: Openin
   const l = soonest("arriving") ?? soonest("passing");
   if (!l) return { title: trackNoteBrief ?? soon ?? t("Storm tracking"), sub: trackNote ?? undefined };
   const n = l.minutes;
-  const title = l.vague ? (maybeSoon(n) ? t("Storm within the hour, maybe soon") : t("Storm within the hour")) : l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
+  const title = l.storm.echo ? `${l.title}: ${l.time}` : l.vague ? (maybeSoon(n) ? t("Storm within the hour, maybe soon") : t("Storm within the hour")) : l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
   // The number stays with its unit.
   const time = title.replace(/ (?=min$)/, "\u00a0");
   const whose = t("Our estimate. Follow official warnings.");

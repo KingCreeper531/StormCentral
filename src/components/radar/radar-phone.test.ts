@@ -69,6 +69,10 @@ it("with large text and a warning keeps the next storm's time in sight, and says
   expect(html).toMatch(/text-est[^>]*>Storm in 24\u00a0min/);
   expect(html).toContain("Our estimate. Follow official warnings.");
   expect(seen(line(storm("a", "passing", 9)))).toContain("Storm close by in 9 min");
+  // What is no storm isn't called one here.
+  const echo = seen(line({ ...storm("e", "arriving", 14), storm: { id: "e", echo: true }, title: "Rain or snow", time: "4:41 PM" }));
+  expect(echo).toContain("Rain or snow: 4:41 PM");
+  expect(echo).not.toContain("Storm in");
   expect(seen(line(storm("c", "arriving", 0)))).toContain("Storm here now");
   // An ordinary one whose minutes don't hold has none here either.
   expect(seen(line({ ...storm("c", "arriving", 24), vague: true }))).toContain("Storm within the hour, maybe soon");
