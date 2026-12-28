@@ -1,15 +1,16 @@
-"""The hours of RULE.md by lot, and the National Blend at the places for them: `nbm.py <folder of get.py>` writes nbm.json. Keeps nothing of the fields."""
+"""The hours of RULE.md by lot, and the National Blend at the places for them: `nbm.py <folder of get.py>` writes nbm.json; a winter behind it is asked for alone and gets a file of its own. Keeps nothing of the fields."""
 import json, os, random, sys, tempfile, time, urllib.request as U, datetime as D, collections as C
 from concurrent.futures import ThreadPoolExecutor
 import eccodes as E
 import count
 P = json.load(open("places.json")); at = {p["place"][0]: (p["place"][1], p["place"][2]) for p in P}
-hours = {2023: set(), 2024: set()}
+hours = {w: set() for w in count.WINTERS}
 for l in count.looks():
     if l[6] == "snow" and l[8] > -2: hours[l[0]].add(l[13])
+FILE = "nbm.json" if len(hours) > 1 else f"nbm-{count.WINTERS[0]}.json"
 r = random.Random(28); H = []
 for w in hours: q = sorted(hours[w]); print(w, len(q), "hours to draw from"); r.sample(q, min(400, len(q))); H += q  # the first 400 were by lot
-done = json.load(open("nbm.json")) if os.path.exists("nbm.json") else {}
+done = json.load(open(FILE)) if os.path.exists(FILE) else {}
 base = "https://noaa-nbm-grib2-pds.s3.amazonaws.com/"
 def ask(url, part=None):
     for wait in (2, 10, 30, 0):
@@ -45,5 +46,5 @@ with ThreadPoolExecutor(10) as pool:
         if isinstance(got, str): bad += 1; print(h, got, flush=True); continue
         t, p = values(got["TMP"]), values(got["APCP"])
         done[str(h)] = {s: [round(t[s] - 273.15, 2), round(p[s], 2)] for s in at if t[s] < 400 and p[s] < 900}
-        if n % 50 == 0: json.dump(done, open("nbm.json", "w")); print(n, flush=True)
-json.dump(done, open("nbm.json", "w")); print("DONE", len(done), "hours,", bad, "missing")
+        if n % 50 == 0: json.dump(done, open(FILE, "w")); print(n, flush=True)
+json.dump(done, open(FILE, "w")); print("DONE", len(done), "hours,", bad, "missing")

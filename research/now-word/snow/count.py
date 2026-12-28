@@ -1,6 +1,7 @@
 """RULE.md, counted: `count.py <folder of get.py>`."""
 import csv, re, json, glob, os, bisect, collections as C, datetime as D, random, sys, statistics as st
 raw = sys.argv[1]
+WINTERS = tuple(int(a) for a in sys.argv[2:]) or (2023, 2024)
 P = json.load(open("places.json")); U = D.timezone.utc
 W = "DZ|RA|SN|SG|PL|GR|GS|UP|IC"
 EV = re.compile(rf"((?:FZ|SH|TS)?(?:{W})+)((?:[BE]\d{{2}}(?:\d{{2}})?)+)")
@@ -59,7 +60,7 @@ KM = [(0, 10), (10, 20), (20, 30), (30, 41)]; DH = [(0, 100), (100, 250), (250, 
 def looks(blend=None):
     """All looks, or with `blend` (nbm.json: hour > place > °C, mm) those with a forecast, and what it said."""
     out = []
-    for winter in (2023, 2024):
+    for winter in WINTERS:
         R = load(winter)
         for p in P:
             x = p["place"][0]
@@ -96,7 +97,7 @@ def ci(q, yes):
     return 100 * sum(a for a, _ in v) / sum(b for _, b in v), 100 * o[25], 100 * o[974], len(q), len(v)
 def line(name, q, yes):
     s = []
-    for winter in (2023, 2024):
+    for winter in WINTERS:
         c = ci([l for l in q if l[0] == winter], yes)
         s.append("-" if not c else f"{c[0]:.0f} ({c[1]:.0f}-{c[2]:.0f}) of {c[3]} looks, {c[4]} days")
     print(f"  {name}: " + " | ".join(s))

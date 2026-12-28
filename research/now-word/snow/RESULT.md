@@ -68,3 +68,23 @@ Snow at the place, of 100, forecast rain and above 1 °C, 2023/24 | 2024/25:
 
 By the rule: "snow" up to 1 °C to 40 km, and from 1 to 2 °C under 20 km; "rain or snow" from 1 to 2 °C beyond. **By caution, not by the count:** a report over 20 minutes old gets
 no more than "rain or snow", and from 2 to 3 °C under 20 km it says that too instead of plain rain.
+
+# The fresh winter, November 2022 to March 2023 (RULE-2022.md, `fresh.txt`)
+
+2,425 hours, by a rule written before anything of it was loaded. Snow at the place, of 100, forecast rain and above 1 °C:
+
+| Airport at the place's height | Report | under 20 km | 20 to 40 km |
+|---|---|---|---|
+| up to 1 °C | new (to 20 min) | 88 (81-93): **snow** | 81 (73-89): **snow** |
+| up to 1 °C | older (20 to 60) | 84 (72-91): **snow** | 84 (74-92): **snow** |
+| 1 to 2 °C | new | 80 (69-88): **rain or wet snow**, the lower end misses 70 by one | 66 (56-74, any age): **rain or wet snow** |
+| 1 to 2 °C | older | 70 (52-85): **rain or wet snow** | |
+| 2 to 3 °C | any | 45 (27-64): **rain or wet snow** | 42 (28-55): **rain or wet snow** |
+| above 3 °C (shown) | any | 19 (11-29) of both together: the forecast's word | |
+
+What the page says since `snow-by-the-airport` is as careful as this or more so. It could say "snow" for an older report too, up to 1 °C.
+
+**Found after looking, by a reader:** from 20 km on, a forecast above 3 °C. In the first two winters 62 and 42 of 100 were snow there at 3 to 4 °C and 13 and 42 above, though the airport had up to
+1 °C. The page goes by it (nothing from the airport's own air there). What 2022/23 says of it stands at the end of `fresh.txt`. The first count's 86 and 79 come mostly from forecasts of 1 to 3 °C.
+
+Not shown, though the rule promised it: whether two reports of snow in a row are right more often.

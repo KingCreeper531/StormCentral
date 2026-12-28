@@ -1,0 +1,28 @@
+  0-20 km, 1 to 2, new: snow: 80 (69-88) of 858 looks, 58 days
+       rain alone: 20 (12-31) of 858 looks, 58 days
+  0-20 km, 1 to 2, older: snow: 70 (52-85) of 375 looks, 42 days
+       rain alone: 30 (15-48) of 375 looks, 42 days
+  20-41 km, 1 to 2: snow: 66 (56-74) of 939 looks, 64 days
+       rain alone: 34 (26-44) of 939 looks, 64 days
+  0-20 km, 2 to 3: snow: 45 (27-64) of 273 looks, 39 days
+       rain alone: 55 (36-73) of 273 looks, 39 days
+  20-41 km, 2 to 3: snow: 42 (28-55) of 1079 looks, 64 days
+       rain alone: 58 (45-72) of 1079 looks, 64 days
+  0-20 km, up to 1, older: snow: 84 (72-91) of 276 looks, 36 days
+       rain alone: 15 (8-25) of 276 looks, 36 days
+  20-41 km, up to 1, older: snow: 84 (74-92) of 214 looks, 34 days
+       rain alone: 16 (8-26) of 214 looks, 34 days
+  0-20 km, up to 1, new: snow: 88 (81-93) of 951 looks, 65 days
+       rain alone: 12 (7-19) of 951 looks, 65 days
+  20-41 km, up to 1, new: snow: 81 (73-89) of 932 looks, 59 days
+       rain alone: 17 (11-26) of 932 looks, 59 days
+  0-41 km, above 3: snow: 19 (11-29) of 352 looks, 50 days
+       rain alone: 81 (71-89) of 352 looks, 50 days
+  0-20 km, forecast 3 to 99, airport -99 to 1: snow: 85 (73-95) of 226 looks, 23 days
+  0-20 km, forecast 3 to 99, airport 1 to 2: snow: 66 (51-80) of 369 looks, 32 days
+  20-41 km, forecast 1 to 3, airport -99 to 1: snow: 85 (78-91) of 1067 looks, 57 days
+  20-41 km, forecast 1 to 3, airport 1 to 2: snow: 70 (61-79) of 766 looks, 59 days
+  20-41 km, forecast 3 to 4, airport -99 to 1: snow: 38 (17-72) of 74 looks, 16 days
+  20-41 km, forecast 3 to 4, airport 1 to 2: snow: 37 (19-57) of 139 looks, 23 days
+  20-41 km, forecast 4 to 99, airport -99 to 1: snow: 80 (0-100) of 5 looks, 3 days
+  20-41 km, forecast 4 to 99, airport 1 to 2: snow: 85 (53-100) of 34 looks, 8 days

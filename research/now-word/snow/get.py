@@ -10,10 +10,10 @@ def get(url, name, least):
             assert b.count(b"\n") > least, b[:100]
             open(f, "wb").write(b); print(name, len(b), flush=True); break
         except Exception as e: print(name, repr(e)[:90], flush=True); time.sleep(wait)
-    time.sleep(40)
+    time.sleep(90)
 base = "https://mesonet.agron.iastate.edu/cgi-bin/request/"
 ids = sorted({x for p in P for x in [p["place"][0], *(n[0] for n in p["near"])]})
-for y in (2023, 2024):
+for y in [int(a) for a in sys.argv[2:]] or (2023, 2024):
     for m in (11, 12, 1, 2, 3):
         yy = y + (m < 11); nx = (yy + (m == 12), m % 12 + 1)
         for k in range(0, len(ids), 110):
