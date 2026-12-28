@@ -5,13 +5,13 @@ Written 2026-12-28 11:41 UTC. Nothing of 2022 to 2024 has been loaded: no level,
 **PLAN.md stands as it is.** No limit, no band and no question was changed after the open years were seen. Fixed from here on: `numbers.csv` (every gauge's number), `closed.py`, `fetch.py`, `lags.py`, `count.py`.
 
 ## What the open years gave (2018 to 2021)
-- 700 gauges were drawn. 58 fall out: more than 3 of 10 of their high waters came without 10 mm of rain. **642 stay**, with 7,632 to 7,817 high waters (with rain, all).
+- 700 gauges were drawn. 58 fall out: more than 3 of 10 of their high waters came without 10 mm of rain. **642 stay**, with 7,817 high waters, 7,634 of them with 10 mm or more.
 - **Own number, judged by the gauge's other high waters: right 62 in 100 times.** The size's number: 34 in 100. One number for all: 26.
 - At one gauge the hours vary a lot: the middle 8 of 10 lie between 0.7 and 1.75 times its number.
 - 182 of 642 gauges (28%) are picked for question 3.
 - What tells it best without a record: area, slope and built-up land together, 37 in 100, hardly more than size alone. With the storm (above all how long it rained) 41. No rule comes near a gauge's own record.
 - **Flood stage comes well before the crest:** 6.5 hours after the heaviest rain (middle), up to 50 km² only 1.5. One flood in 25 was over the bank before the middle of the heaviest rain, one in 11 within an hour after it.
-- Fake test, the rain of ten days before: only 24 in 100 crests have 10 mm at all, against 93. At those, "right" comes 32 in 100 times. **So about a third is what chance gives, and the size's number is no better than that.**
+- Fake test, the rain of ten days before: only 23 in 100 crests have 10 mm at all, against 98. Only 58 gauges have six or more such crests; there a gauge's number from the wrong rain is right 33 in 100 times, its number from the right rain 55. **So up to a third of "right" can come without any tie between rain and crest.** The size's number (34 over all gauges) is hardly more than that.
 - A circle in place of the outline is as good: 63 in 100, the same crest within an hour 97 in 100 times.
 
 Rehearsal, numbers from 2018 to 2020 judged on the 415 floods of 2021: question 1: 63 (56 to 70), question 2: +28 (+20 to +38), question 3: 76 (64 to 86). Numbers dealt out within a size: 6 points worse than the size's number, as it should be. **So question 1 may well end undecided; its limits stay all the same.**
