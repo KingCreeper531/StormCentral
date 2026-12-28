@@ -82,8 +82,13 @@ describe("buildings in 3D", () => {
   });
   it("cut no sign and no name in two when they're solid on terrain, and leave what lies flat together", () => {
     const layers = layersWith({ id: "sign-hospitals", type: "symbol", before: SLOTS.signs }, { id: "radar", type: "raster", before: SLOTS.radar });
-    expect(buildings3dBefore(layers, true, false)).toBe("sign-hospitals");
-    expect(layers.findIndex((l) => l.id === "radar")).toBeLessThan(layers.findIndex((l) => l.id === "sign-hospitals"));
+    const at = layers.findIndex((l) => l.id === buildings3dBefore(layers, true, false));
+    const base = layers.findIndex((l) => l.id === SLOTS.base);
+    // The first of all signs and names over the basemap: nothing of that kind lies under them, and no break is added.
+    expect(layers[at]!.type).toBe("symbol");
+    expect(at).toBeGreaterThan(base);
+    expect(layers.slice(base, at).filter((l) => l.type === "symbol")).toEqual([]);
+    expect(at).toBeLessThanOrEqual(layers.findIndex((l) => l.id === "sign-hospitals"));
   });
   it("leave signs alone that no area or line lies over", () => {
     const layers = layersWith({ id: "warning", type: "fill", before: SLOTS.warnings }, { id: "path", type: "line", before: SLOTS.tracks }, { id: "tornado", type: "symbol", before: SLOTS.debris });
