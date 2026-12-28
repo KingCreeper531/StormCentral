@@ -24,6 +24,7 @@ describe("blocked site storage", () => {
     expect(() => restoreAll()).not.toThrow();
     // As it arrives in a browser.
     restore(useChaserStore);
+    restore(useAddonsStore);
     for (const store of [useAppStore, useAlertsStore, useAddonsStore, useChaserStore]) expect(store.getState().hydrated).toBe(true);
   });
 

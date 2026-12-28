@@ -3,7 +3,7 @@ import "./i18n/all";
 import { impactTags } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { translate, translator } from "./i18n/core";
-import { actionFor, ADVICE, agencyOf, BOTH_ADVICE, creditLine, inEnglish, officialText, shortInstruction, slabLevel, stepsFor, warningKind, wordsOf } from "./warning-advice";
+import { actionFor, ADVICE, agencyOf, BOTH_ADVICE, creditLine, inEnglish, langOf, officialText, shortInstruction, slabLevel, stepsFor, warningKind, wordsOf } from "./warning-advice";
 
 const en = translator("en");
 const es = translator("es");
@@ -293,5 +293,7 @@ describe("whose words they are, in Spanish", () => {
     expect(wordsOf("Servicio Nacional de Meteorología", es)).toBe("En palabras del Servicio Nacional de Meteorología");
     expect(wordsOf("Environment Canada", es, "Aviso de tornado")).toBe("Aviso de tornado, en palabras de Environment Canada");
     expect([inEnglish({ source: "nws" }, es), inEnglish({ source: "dwd" }, es), inEnglish({ source: "nws" }, translator("en"))]).toEqual([true, false, false]);
+    // And to a screen reader, which else reads it with the page's voice.
+    expect([langOf({ source: "nws" }, es), langOf({ source: "dwd" }, es), langOf({ source: "nws" }, translator("en"))]).toEqual(["en", "de", undefined]);
   });
 });

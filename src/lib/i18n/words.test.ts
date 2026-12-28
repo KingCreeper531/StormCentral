@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { savedLang } from "./lang";
 
 /** A page that has just been opened: no words, nothing asked for. */
-async function page(es?: () => { ES: Record<string, string> }) {
+async function page(es?: () => object) {
   vi.resetModules();
   if (es) vi.doMock("./es", es);
   else vi.doUnmock("./es");
@@ -53,7 +53,7 @@ describe("a page's words", () => {
     let offline = true;
     const { hasWords, loadWords } = await page(() => {
       if (offline) throw new Error("no connection");
-      return { ES: { Settings: "Configuración" } };
+      return { ES: { Settings: "Configuración" }, fillEs: undefined };
     });
     vi.useFakeTimers();
     await loadWords("es");

@@ -175,7 +175,7 @@ const keepShell = (cache, name, response) => {
 const SHELL = "app-shell-v1";
 const SHELL_MAX = 400;
 /** The files kept with it. */
-const APP_FILE = /^\/(_next\/static|icons|vendor|fonts\/map)\//;
+const APP_FILE = /^\/(_next\/static|icons|vendor|fonts\/map|water)\//;
 const FALLBACK = "fallback-v1";
 /** The app's icon, on every page and on the "server isn't answering" page. */
 const ICON = "/icon.svg";

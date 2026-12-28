@@ -23,6 +23,7 @@ import { stormCellsFeed } from "./storm-cells";
 import { pastWarningsFeed } from "./past-warnings";
 import { stormHistoryFeed } from "./storm-history";
 import { stormReportsFeed } from "./storm-reports";
+import { surgeFeed } from "./surge";
 import { tropicalFeed } from "./tropical";
 import { typhoonsFeed } from "./typhoons";
 import type { Feed } from "./types";
@@ -50,6 +51,7 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     stormReportsFeed,
     stormCellsFeed,
     tropicalFeed,
+    surgeFeed,
     typhoonsFeed,
     floodGaugesFeed,
     forecasterNotesFeed,

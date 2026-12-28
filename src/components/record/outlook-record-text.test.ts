@@ -2,10 +2,10 @@ import { expect, it } from "vitest";
 import type { OutlookRecord, Share, Shares, Tally } from "@/lib/auto-outlook/record-file";
 import { parseRecord, UNREADABLE } from "@/lib/feeds/outlook-record";
 import { addWords, translator } from "@/lib/i18n/core";
-import { ES } from "@/lib/i18n/es";
+import { ES, fillEs } from "@/lib/i18n/es";
 import { byHours, byPlace, bySize, compared, earlierText, gapsText, missed, oldText, rest, restsOn, shareText, soFar, uncountedText, type Version } from "./outlook-record-text";
 
-addWords("es", ES);
+addWords("es", ES, fillEs);
 const [en, es] = [translator("en"), translator("es")];
 const share = (is: number, from: number, to: number): Share => ({ is, from, to });
 const tally: Tally = {

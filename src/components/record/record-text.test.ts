@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 import { noLeads, type AirportRecord, type ForecastRecord } from "@/lib/forecast-record";
 import { addWords, translator } from "@/lib/i18n/core";
-import { ES } from "@/lib/i18n/es";
+import { ES, fillEs } from "@/lib/i18n/es";
 import { recordLine } from "./record-text";
 import { about30Text, closerText, rowText } from "./record-text-more";
 
-addWords("es", ES);
+addWords("es", ES, fillEs);
 const [en, es] = [translator("en"), translator("es")];
 const leads = (n: number, high: number) => noLeads().map((l, i) => (i ? l : { ...l, n, ours: { high, low: 0, rain: 0 }, nws: { high: 0, low: 0, rain: 0 } }));
 const airport = (id: string, n: number, high: number): AirportRecord & { distanceKm: number } => ({ id, name: id, state: "NY", lat: 0, lon: 0, distanceKm: 9, worst: null, leads: leads(n, high) });

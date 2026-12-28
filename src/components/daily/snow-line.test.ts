@@ -64,11 +64,11 @@ it("the likeliest amount first, in both languages and units", () => {
   const snow = (amount: number, from: number, to: number) => ({ day: 1, ahead: 1 as const, amount: amount * 2.54, from: from * 2.54, to: to * 2.54 });
   const say = (...of: Parameters<typeof snowText>) => snowText(...of).replaceAll("\u00a0", " ");
   expect(say(snow(7, 2.05, 10.2), en, imperial, "tomorrow")).toBe("About 7 in of snow tomorrow (2 to 10)");
-  expect(say(snow(7, 2.05, 10.2), es, imperial, "mañana")).toBe("Unas 7 in de nieve mañana (de 2 a 10)");
-  expect(say({ ...snow(7, 2.05, 10.2), named: true }, es, imperial, "mañana")).toBe("Unas 7 in de nieve mañana");
+  expect(say(snow(7, 2.05, 10.2), es, imperial, "mañana")).toBe("Unas 7 pulgadas de nieve mañana (de 2 a 10)");
+  expect(say({ ...snow(7, 2.05, 10.2), named: true }, es, imperial, "mañana")).toBe("Unas 7 pulgadas de nieve mañana");
   expect(say({ ...snow(7, 2.05, 10.2), named: true }, en, imperial)).toBe("About 7 in of snow");
   expect(say(snow(2, 0.4, 3.9), en, imperial)).toBe("About 2 in of snow (up to 4)");
-  expect(say(snow(1, 0.1, 2.7), es, imperial, "el viernes")).toBe("Alrededor de 1 in de nieve el viernes (hasta 3)");
+  expect(say(snow(1, 0.1, 2.7), es, imperial, "el viernes")).toBe("Alrededor de 1 pulgada de nieve el viernes (hasta 3)");
   expect(say(snow(7, 2.05, 10.2), en, metric)).toBe("About 18 cm of snow (5 to 26)");
   expect(say(snow(7, 2.05, 10.2), es, metric)).toBe("Unos 18 cm de nieve (de 5 a 26)");
 });

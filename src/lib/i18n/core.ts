@@ -16,8 +16,12 @@ export type Vars = Record<string, string | number>;
 
 const DICTS: Partial<Record<Lang, Readonly<Record<string, string>>>> = {};
 
-export function addWords(lang: Lang, words: Readonly<Record<string, string>>) {
+const FILLS: Partial<Record<Lang, typeof fill>> = {};
+
+/** `how`: that language's own way to put a value into its text (es/fill.ts). */
+export function addWords(lang: Lang, words: Readonly<Record<string, string>>, how?: typeof fill) {
   DICTS[lang] = words;
+  FILLS[lang] = how;
 }
 
 /** Whether `lang` can be shown: until its words are here, everything would be in English. */
@@ -31,7 +35,7 @@ export function fill(template: string, vars?: Vars): string {
 
 /** The text in `lang`, with placeholders filled. */
 export function translate(lang: Lang, en: string, vars?: Vars): string {
-  return fill(DICTS[lang]?.[en] ?? en, vars);
+  return (FILLS[lang] ?? fill)(DICTS[lang]?.[en] ?? en, vars);
 }
 
 /** Singular or plural English form by `n` (`{n}` is filled), then translated. */

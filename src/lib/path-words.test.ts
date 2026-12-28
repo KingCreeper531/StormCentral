@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import "./i18n/all";
 import { translator } from "./i18n/core";
 import { everywhere, townsIntro } from "./path-list-words";
-import { anyMinute, isSoon, townTime } from "./path-words";
+import { anyMinute, isSoon } from "./path-words";
+import { townTime } from "./path-towns";
 
 const en = translator("en");
 const es = translator("es");

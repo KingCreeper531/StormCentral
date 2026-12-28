@@ -9,7 +9,7 @@ import { withoutCodes } from "@/lib/alert-text";
 import { whatOf } from "@/lib/alert-what";
 import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
-import { inEnglish } from "@/lib/warning-advice";
+import { inEnglish, langOf } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
 import { getJson } from "@/lib/api/http";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -25,10 +25,12 @@ import { compassPoint, distanceToGeometryKm, haversineKm, type LatLon } from "@/
 import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
 import { EDGE_KM } from "@/lib/storm-course";
 import { everywhere, townsIntro } from "@/lib/path-list-words";
-import { anyMinute, isSoon, nearestFirst, townTime } from "@/lib/path-words";
+import { anyMinute, isSoon } from "@/lib/path-words";
+import { nearestFirst, townTime } from "@/lib/path-towns";
 import { type PathTown } from "@/lib/storm-path";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { PATH_EVENTS, PATH_MINUTES, pathTimed } from "@/lib/storm-path-rules";
+import { isFlood, isSurge } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
 import { withArticle } from "@/lib/weather/say-time";
@@ -36,6 +38,7 @@ import { clockIn, issuedIn } from "@/lib/weather/view";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
+import { LayerPart } from "../map/layers/layer-part";
 import { IconButton } from "../ui/button";
 import Link from "../ui/link";
 import { AlertTag, HazardSwatch } from "./alert-list";
@@ -49,6 +52,9 @@ import { useNow } from "@/hooks/use-now";
 import { usePart } from "@/hooks/use-part";
 import { keyOfAlert, type WarningKey } from "@/lib/what-came-key";
 import { timeAgo } from "@/lib/time";
+
+const damLine = () => import("./few-parts").then((m) => m.DamLine);
+const surgeHere = () => import("./few-parts").then((m) => m.SurgeHere);
 
 /** Whether the warning holds for the person's place, and what its outline is: some took it for the storm. */
 function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Place; own: boolean; past: boolean }) {
@@ -196,8 +202,8 @@ export function AlertDetail({
   // The archive's bulletins come with their lines for machines; the link under the text leads to the original.
   const { french, english } = useCanadasFrench(a);
   const text = french?.text ?? a.description;
-  /** So that a screen reader says it as French. */
-  const lang = french ? "fr" : undefined;
+  /** So that a screen reader says it as French, or in Spanish as English. */
+  const lang = french ? "fr" : langOf(a, t);
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
   const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
@@ -270,6 +276,10 @@ export function AlertDetail({
 
       {!whole && <Covers alert={a} place={loc} own={own} past={over} />}
 
+      {own && !over && !replaced && isSurge(a.event) && <LayerPart load={surgeHere} urgent props={{ place: loc, text: `${a.headline ?? ""} ${a.description}`, now, timeZone }} />}
+
+      {!over && !replaced && isFlood(a) && <LayerPart load={damLine} urgent props={{ alert: a }} />}
+
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
       {flood && !over && !replaced && <p className="mt-2 text-sm leading-[1.375rem] font-medium text-ink">{flood}</p>}
@@ -330,7 +340,7 @@ export function AlertDetail({
         )}
         {/* Once, before the first words that are; again where some of ours stand between. */}
         {!french && !(what && !between) && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
-        {a.headline && a.source !== "spotter" && !(whole && ONLY_UNTIL.test(a.headline)) && <p className="text-sm font-medium text-ink">{a.headline}</p>}
+        {a.headline && a.source !== "spotter" && !(whole && ONLY_UNTIL.test(a.headline)) && <p lang={langOf(a, t)} className="text-sm font-medium text-ink">{a.headline}</p>}
         {french && (
           <p lang="fr" className="text-sm font-medium text-ink">
             {french.name}
@@ -359,7 +369,7 @@ export function AlertDetail({
             <div className="mt-3">
               <p className="label">{t("Safety instructions")}</p>
               {inEnglish(a, t) && <p className="mt-1 text-xs text-ink-2">{t("In English:")}</p>}
-              <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{flowing(a.instruction)}</p>
+              <p lang={langOf(a, t)} className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{flowing(a.instruction)}</p>
             </div>
           )}
         </div>
@@ -386,7 +396,7 @@ export function AlertDetail({
       {/* After what the warning says and what to do: an estimate never pushes that down. */}
       {(eta != null || soon) && (
         <div className="mt-3 border-t border-line pt-3">
-          <h4 className="label">{loc.name}</h4>
+          <h3 className="label">{loc.name}</h3>
           <p className="mt-0.5 text-sm font-medium text-ink">{anyMinute(eta != null ? clock(now + eta * 60_000) : null, t, eta == null || isSoon(coverageOf(a, loc, own) !== "outside", eta))}</p>
           {eta != null && <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>}
         </div>

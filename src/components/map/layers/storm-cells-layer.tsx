@@ -149,7 +149,7 @@ export function StormCellsLayer({ cells, selectedId, onSelect, arrows, triangles
         paint: { "text-color": ink, "text-halo-color": halo, "text-halo-width": 1.4 },
       },
     ],
-    SLOTS.warnings,
+    SLOTS.words,
   );
   useLayersShown(TRACK_LAYERS, !later);
   useLayersFaint(DOTS, later);

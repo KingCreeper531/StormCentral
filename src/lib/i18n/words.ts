@@ -19,8 +19,8 @@ export function onWords(fn: () => void) {
 export function loadWords(lang: Lang): Promise<void> | undefined {
   if (hasWords(lang)) return undefined;
   return (coming ??= import("./es").then(
-    ({ ES }) => {
-      addWords("es", ES);
+    ({ ES, fillEs }) => {
+      addWords("es", ES, fillEs);
       told.forEach((fn) => fn());
     },
     () => {

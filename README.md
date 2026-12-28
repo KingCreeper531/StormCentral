@@ -21,6 +21,7 @@ npm run dev                  # http://localhost:3000
 | Command | What it does |
 |---|---|
 | `npm run check` | Typecheck, lint and tests (CI runs it on every pull request) |
+| `npm run check:everyone` | After a build: goes the five most important ways with the keyboard alone and by what a screen reader gets, with and without a tornado warning (no internet needed) |
 | `npm run check:sentence` | Holds Radar's sentence against what 24 airports reported within the last hour or so (no key; asks NOAA and Iowa State University once in five minutes) |
 | `npm run build` / `npm start` | Production build of the web app |
 | `npm run desktop:build`, `desktop:dist` | Windows app (Electron) |
@@ -125,6 +126,9 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Satellite map (cloud-free imagery of the ground) | [Sentinel-2 cloudless 2016](https://s2maps.eu) by EOX IT Services (contains modified Copernicus Sentinel data 2016, CC BY 4.0) |
 | Satellite map close in, over the US | [USGS The National Map: Orthoimagery](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) (USDA, USGS; pictures from 2012 to 2021). Map services and data available from U.S. Geological Survey, National Geospatial Program |
 | Flood zones | [FEMA National Flood Hazard Layer](https://www.fema.gov/flood-maps/national-flood-hazard-layer). FEMA does not endorse Storm Central |
+| Storm surge: forecast, and risk maps by hurricane category | [NOAA National Hurricane Center](https://www.nhc.noaa.gov/surge/) through [NOAA's map services](https://mapservices.weather.noaa.gov/tropical/rest/services/tropical) |
+| Roads that flood | [National Bridge Inventory](https://geodata.bts.gov/datasets/bd1b6ee967134ea68fac351cef461b5e), Federal Highway Administration and Bureau of Transportation Statistics, by way of [Portolan's mirror](https://source.coop/portolan-mirrors/us-ntad) (August 2025) |
+| Dams a flood warning names | [National Inventory of Dams](https://nid.sec.usace.army.mil/), US Army Corps of Engineers, from the [HIFLD archive by SeerAI, Inc.](https://source.coop/seerai/hifld) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), August 2025), shortened to dams whose failure would cost lives, names changed |
 | People inside a warning | [2020 Census](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/) redistricting data, U.S. Census Bureau |
 | Schools inside a warning | [National Center for Education Statistics](https://nces.ed.gov/programs/edge/Geographic/SchoolLocations) (EDGE, Common Core of Data, Private School Universe Survey) |
 | Nursing homes, hospitals, and rural emergency hospitals | [Centers for Medicare & Medicaid Services](https://data.cms.gov/provider-data/), some positions from [Overture Maps](https://docs.overturemaps.org/attribution/) (CDLA Permissive 2.0, Apache 2.0, CC0) |

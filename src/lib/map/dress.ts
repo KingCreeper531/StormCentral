@@ -47,6 +47,10 @@ export const SLOTS = {
   signs: "slot-signs",
   tropical: "slot-tropical",
   warnings: "slot-warnings",
+  /** Names that give way to every other word (counties, exits): over the warnings' color, but whatever stands higher gets its room first. */
+  quiet: "slot-quiet",
+  /** Our own words on the map, after its towns' names: "Rotating" beside a storm, a spotter's warning. */
+  words: "slot-words",
   tracks: "slot-tracks",
   sites: "slot-sites",
   cells: "slot-cells",
@@ -59,7 +63,7 @@ export const SLOTS = {
   /** Tornado debris (Pro): the more serious sign, over the detected rotation it comes with. */
   debris: "slot-debris",
 } as const;
-const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.buildings, SLOTS.storm, SLOTS.signs, SLOTS.tropical, SLOTS.warnings];
+const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.buildings, SLOTS.storm, SLOTS.signs, SLOTS.tropical, SLOTS.warnings, SLOTS.quiet, SLOTS.words];
 const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris];
 const marker = (id: string): BaseLayer => ({ id, type: "background", layout: { visibility: "none" }, paint: { "background-opacity": 0 } });
 
