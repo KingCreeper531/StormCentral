@@ -116,7 +116,7 @@ describe("the build of our own ground", () => {
 });
 
 describe("our own ground in the app", () => {
-  it("leaves everything to the free source when it isn't there, and after three failures", async () => {
+  it("leaves everything to the free source when it isn't there, and what a missing file has", async () => {
     const none = reader(new Map());
     expect([await none.get(12, 952, 1604), await none.get(12, 953, 1604)]).toEqual([null, null]);
     expect(none.asked).toEqual(["ground.json"]);
@@ -126,7 +126,8 @@ describe("our own ground in the app", () => {
     files.delete("ground-1/c/238-401.bin");
     const broken = reader(files);
     for (let i = 0; i < 5; i++) expect(await broken.get(12, 952 + (i % 4), 1604)).toBeNull();
-    expect(broken.asked.filter((u) => u.endsWith("238-401.bin"))).toHaveLength(3);
+    // Once: a file that fails rests.
+    expect(broken.asked.filter((u) => u.endsWith("238-401.bin"))).toHaveLength(1);
   });
   it("doesn't take a browser that was busy for a slow answer", async () => {
     // The answer is there once the browser has had two turns, however long the first of them took.
@@ -177,7 +178,7 @@ describe("our own ground in the app", () => {
     let close = () => {};
     const wait = async () => {
       write(Uint8Array.of(32));
-      if (++turns === 40) close();
+      if (++turns >= 40) close();
       await new Promise((r) => setTimeout(r, 2));
     };
     const slow = () => new Response(new ReadableStream({ start: (c) => { write = (b) => c.enqueue(b); close = () => { write(new TextEncoder().encode("null")); write = () => {}; c.close(); }; } }));
@@ -199,5 +200,30 @@ describe("our own ground in the app", () => {
     } }).tile(12, 952, 1604, new AbortController().signal);
     expect(await visit(false)).toBeInstanceOf(Uint8Array);
     expect(await visit(true)).toBeInstanceOf(Uint8Array);
+  });
+  it("lets a file rest that fails, and does without a broken index", async () => {
+    const { files, tools } = setup();
+    await buildGround("ground-1", CELLS, 0, 1, 1, tools);
+    await finishGround("ground-1", CELLS, tools);
+    files.set("ground-1/i/29-50.bin", new TextEncoder().encode("<html>no"));
+    const own = files.get("ground-1/c/238-401.bin")!;
+    files.delete("ground-1/c/238-401.bin");
+    let now = 0;
+    const asked: string[] = [];
+    const ground = new OwnGround({ base: "", now: () => now, unzip: async (b) => new Uint8Array(gunzipSync(b)), fetch: async (url, init) => {
+      asked.push(url);
+      const f = files.get(url.slice(1));
+      const r = /(\d+)-(\d+)/.exec(new Headers(init?.headers).get("range") ?? "");
+      return f ? new Response((r ? f.slice(Number(r[1]), Number(r[2]) + 1) : f) as BodyInit, { status: r ? 206 : 200 }) : new Response(null, { status: 500 });
+    } });
+    const get = (x: number) => ground.tile(12, x, 1604, new AbortController().signal);
+    for (let k = 0; k < 6; k++, now += 5000) expect(await get(952 + (k % 4))).toBeNull();
+    // The one beside it comes by its own list.
+    expect(await get(956)).toBeInstanceOf(Uint8Array);
+    expect(asked.filter((u) => u.endsWith("238-401.bin"))).toHaveLength(1);
+    expect(asked.filter((u) => u.includes("/i/"))).toHaveLength(1);
+    files.set("ground-1/c/238-401.bin", own);
+    now += 60_000;
+    expect(await get(952)).toBeInstanceOf(Uint8Array);
   });
 });

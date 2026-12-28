@@ -87,6 +87,16 @@ describe("ground that is still on its way", () => {
     expect(again).toEqual([["shade", ["12/776/1504"]]]);
   });
 
+  it("stops what is still coming when the source is gone, and leaves what another one waits for", async () => {
+    const { stopped, first } = setup();
+    await first.get("shade", "12/776/1504", never);
+    await first.get("shade", "12/777/1504", never);
+    await first.get("3d", "12/777/1504", never);
+    first.drop("shade");
+    await soon();
+    expect(stopped).toEqual(["12/776/1504"]);
+  });
+
   it("stops both when nobody wants the tile before anything came", async () => {
     const stop = new AbortController();
     const asked: string[] = [];

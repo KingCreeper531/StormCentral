@@ -56,6 +56,8 @@ const PIECES = 6;
 /** So many failures one after another, and ours isn't asked any more until the page is opened again. */
 const FAILURES = 3;
 const LISTS = 60;
+/** A file that fails isn't asked for again this long (ms): its tiles come from the free source meanwhile. */
+const REST_MS = 60_000;
 /** Tiles asked for within this time (ms) and lying this close in a file come as one piece, up to so many bytes. */
 const TOGETHER_MS = 8;
 const GAP = 24 * 1024;
@@ -112,6 +114,8 @@ export class OwnGround {
   private readonly files = new Map<string, Promise<File>>();
   private readonly lists = new Map<string, Promise<Lists | null>>();
   private readonly waiting = new Map<string, Asked[]>();
+  /** Files that failed, and when. */
+  private readonly broken = new Map<string, number>();
   private failures = 0;
   private failedAt = -Infinity;
   /** Counts what comes in from our storage. */
@@ -129,6 +133,7 @@ export class OwnGround {
     },
   ) {}
 
+  private now = () => (this.setup.now ?? Date.now)();
   private wait = (ms: number) => (this.setup.wait ?? ((n: number) => new Promise<void>((r) => setTimeout(r, n))))(ms);
 
   private async silence(): Promise<"slow"> {
@@ -151,7 +156,7 @@ export class OwnGround {
     } catch (err) {
       if (signal.aborted) throw err;
       // A map asks for a dozen at once: a busy moment that holds them all up is one failure, not a dozen.
-      const now = (this.setup.now ?? Date.now)();
+      const now = this.now();
       if (now - this.failedAt >= SILENT_MS) {
         this.failures++;
         this.failedAt = now;
@@ -172,11 +177,17 @@ export class OwnGround {
     }
     if (!hasGround(note.cover, z, x, y)) return null;
     const name = groundFile(z, x, y);
-    const file = await this.file(note.folder, name, listsFile(z, x, y));
-    if (signal.aborted) throw new DOMException("Not needed anymore", "AbortError");
-    const e = findEntry(file.entries, tileId(z, x, y));
-    if (!e) return z === GROUND_MAX_ZOOM ? "flat" : null;
-    return this.piece(`${note.folder}/${name}`, file.dataOffset + e.offset, e.length, signal);
+    if (this.now() - (this.broken.get(name) ?? -Infinity) < REST_MS) return null;
+    try {
+      const file = await this.file(note.folder, name, listsFile(z, x, y));
+      if (signal.aborted) throw new DOMException("Not needed anymore", "AbortError");
+      const e = findEntry(file.entries, tileId(z, x, y));
+      if (!e) return z === GROUND_MAX_ZOOM ? "flat" : null;
+      return await this.piece(`${note.folder}/${name}`, file.dataOffset + e.offset, e.length, signal);
+    } catch (err) {
+      if (!signal.aborted) this.broken.set(name, this.now());
+      throw err;
+    }
   }
 
   /** The note of the last visit does at once, and today's is fetched beside it for the next. */
@@ -218,17 +229,16 @@ export class OwnGround {
     };
     return this.keep(this.files, path, read());
   }
-  /** Null where there are none: then each file is asked for its own. */
+  /** Null where there are none or they can't be read: then each file is asked for its own, until the page is opened again. */
   private listsOf(path: string): Promise<Lists | null> {
     const read = async () => {
       const res = await this.setup.fetch(`${this.setup.base}/${path}`);
       this.heard++;
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error(`${res.status} for ${path}`);
+      if (!res.ok) return null;
       const data = await this.body(res);
       return readLists(data[0] === 0x1f && data[1] === 0x8b ? await this.setup.unzip(data) : data);
     };
-    return this.lists.get(path) ?? this.keep(this.lists, path, read());
+    return this.lists.get(path) ?? this.keep(this.lists, path, read().catch(() => null));
   }
   private keep<T>(all: Map<string, Promise<T>>, path: string, asked: Promise<T>): Promise<T> {
     all.set(path, asked);

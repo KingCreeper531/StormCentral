@@ -13,8 +13,8 @@ export const coarseZoom = (z: number) => (z >= 12 ? 9 : z >= 10 ? 7 : z - 3);
 const FROM_ZOOM = 7;
 /** On a thin line all share it, so the few coarse ones go first: the fine ones wait for them, but not longer than this (ms). */
 const HEAD_START_MS = 1500;
-/** A tile this close behind the coarse one isn't worth drawing twice (ms). */
-const GRACE_MS = 80;
+/** A tile this close behind the coarse one isn't worth drawing twice (ms): on a fast line most are. */
+const GRACE_MS = 200;
 /** Fine ones that come together are asked for together (ms). */
 const TOGETHER_MS = 120;
 
@@ -149,7 +149,9 @@ export class GroundFirst {
     const keys = this.keys(source, (o, key) => o.state !== "coming" && inView(key));
     if (keys.length) this.setup.again(source, keys);
   }
+  /** The source is gone, and what was still coming for it isn't wanted. */
   drop(source: string) {
+    for (const o of this.owed.get(source)?.values() ?? []) if (o.state === "coming") o.stop.abort();
     this.owed.delete(source);
   }
 }

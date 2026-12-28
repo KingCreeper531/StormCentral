@@ -55,6 +55,9 @@ export function elevationSource(map: MlMap, source: string) {
     return { data: await (ready ? ready.picture(places, tag, key, signal, canvas!) : fetch(freeTile(key), { signal }).then(async (r) => createImageBitmap(await r.blob(), EXACT))) };
   });
   const tag = `${++tags}`;
-  if (ownGroundOn()) places.set(tag, { map, source });
+  if (ownGroundOn()) {
+    places.set(tag, { map, source });
+    map.once("remove", () => places.delete(tag));
+  }
   return { ...spec, tiles: [`${SCHEME}://${tag}/{z}/{x}/{y}`], ...(ownGroundOn() && { maxzoom: TERRAIN_SOURCE.maxzoom + 1 }) };
 }
