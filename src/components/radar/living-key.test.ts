@@ -39,7 +39,7 @@ describe("the key while something hides the ground", () => {
   it("says why there's no snow on the velocity picture, and not that it can't be had", () => {
     have({ drawn, view: { ...view, grays: true } });
     for (const said of [key(), settings()]) {
-      expect(said).toContain(GRAYS);
+      expect(said).toContain(GRAYS.replaceAll("'", "&#x27;"));
       expect(said).not.toContain("available right now");
     }
   });

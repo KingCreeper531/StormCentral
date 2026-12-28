@@ -2,8 +2,9 @@ import { createExpression, featureFilter, latest } from "@maplibre/maplibre-gl-s
 import { describe, expect, it } from "vitest";
 import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, placeNamesOfOurOwn, type BaseLayer } from "../map/style";
 import { pointAt, pointOf, readTile, writeTile, type Feature, type Kind, type Props } from "./mvt";
-import { GREENS, OWN_LOOKS, ownStyle } from "./style";
-import { isFree, trimHouses, trimTile } from "./trim";
+import { shapeOf } from "./shapes";
+import { GREENS, OWN_LOOKS, ownStyle, PLATES } from "./style";
+import { isFree, numberOf, trimHouses, trimTile } from "./trim";
 
 const shape = Uint8Array.of(9, 50, 34);
 const feature = (type: Kind, props: Props): Feature => ({ type, props, shape });
@@ -26,7 +27,7 @@ const EVERYTHING: Record<string, Feature[]> = {
   places: [["country", "country"], ["region", "state"], ["locality", "city"], ["locality", "town"], ["locality", "village"], ["neighbourhood", "suburb"], ["macrohood", "quarter"]].flatMap(([kind, kind_detail]) =>
     [2, 5, 7, 8, 10].flatMap((min_zoom) => [1, 4, 6, 9, 12].flatMap((population_rank) => ([{}, { capital: "6" }] as Props[]).map((more) => feature(1, { kind: kind!, kind_detail: kind_detail!, min_zoom, population_rank, population: 5, wikidata: "Q1", ...NAMES, ...more })))),
   ),
-  pois: ["park", "hospital", "university", "aerodrome", "peak", "restaurant", "bench"].flatMap((kind) => ([{}, { iata: "OKC" }] as Props[]).map((more) => feature(1, { kind, min_zoom: 14, ...NAMES, ...more }))),
+  pois: ["park", "hospital", "university", "aerodrome", "peak", "restaurant", "bench"].flatMap((kind) => ([{}, { iata: "OKC" }] as Props[]).map((more) => feature(1, { kind, min_zoom: 14, ...NAMES, ...more }))).concat(["national_park", "military", "camp_site"].map((kind, i) => feature(1, { kind, min_zoom: 8 + 2 * i, ...NAMES }))),
   earth: [feature(3, { kind: "earth" })],
 };
 const raw = writeTile(Object.entries(EVERYTHING).map(([name, features]) => ({ name, extent: 4096, features })));
@@ -73,7 +74,8 @@ describe("trimming a tile", () => {
   });
 
   it("draws every layer of the style somewhere, so none asks for what no tile has", () => {
-    for (const l of drawn("en")) {
+    // The far plates are the build's own (scripts/own-map/plates.ts).
+    for (const l of drawn("en").filter((l) => l["source-layer"] !== PLATES)) {
       const zooms = Array.from({ length: 60 }, (_, i) => i / 3).filter((z) => z >= (l.minzoom ?? 0) && z < (l.maxzoom ?? 99));
       expect(zooms.some((z) => picture(l, raw, z).length > 0), l.id).toBe(true);
     }
@@ -153,5 +155,53 @@ describe("the style", () => {
     expect(kinds.lastIndexOf(false)).toBeLessThan(kinds.indexOf(true));
     // The person's settings know every layer.
     expect(basemapOps(s.layers as unknown as BaseLayer[], DEFAULT_MAP_STYLE, { dark: false, satellite: false })).toHaveLength(s.layers.length);
+  });
+});
+
+describe("a road's number", () => {
+  const number = (props: Props) => Object.values(numberOf(props) ?? {}).reverse().join(" ");
+  it("is the first US highway's where several share the road, and there where only the reference has it", () => {
+    expect(number({ shield_text: "160", network: "US:US", ref: "US 54;US 160" })).toBe("US:US 54");
+    expect(number({ ref: "US 54" })).toBe("US:US 54");
+    expect(number({ shield_text: "231", network: "US:US:Business", ref: "US 31W;US 231 Business" })).toBe("US:US 31W");
+    expect(number({ shield_text: "70", network: "US:I", ref: "I 70;US 40" })).toBe("US:I 70");
+    expect(number({ shield_text: "96", network: "US:KS", ref: "K 96" })).toBe("US:KS 96");
+    expect(number({ ref: "I 35;US 77" })).toBe("US:I 35");
+  });
+  it("is none for a business loop, a county's road and a road without one", () => {
+    expect(([{ shield_text: "68", network: "US:US:Business", ref: "US 68 Business" }, { shield_text: "611", network: "US:FL:Pinellas", ref: "CR 611" }, { name: "Main Street" }, { shield_text: "54", network: "US:US", ref: "US 54 Business" }, { ref: "I 35 Business" }] as Props[]).map(numberOf)).toEqual([null, null, null, null, null]);
+  });
+  it("comes with the US highways from zoom 8 and with the states' from zoom 10", () => {
+    const at = (z: number, network: string) => readTile(trimTile(writeTile([{ name: "roads", extent: 4096, features: [{ type: 2, shape: Uint8Array.of(9, 50, 34, 10, 2, 2), props: { kind: "major_road", kind_detail: "trunk", shield_text: "7", network } }] }]), z))[0]!.features[0]!.props.shield_text;
+    expect([at(7, "US:US"), at(8, "US:US"), at(9, "US:KS"), at(10, "US:KS")]).toEqual([undefined, "7", undefined, "7"]);
+  });
+});
+
+describe("open country and towns", () => {
+  const pois = (z: number) => readTile(trimTile(writeTile([{ name: "pois", extent: 4096, features: [["nature_reserve", 8], ["military", 10], ["park", 12], ["camp_site", 13], ["golf_course", 11]].map(([kind, min_zoom]) => feature(1, { kind: kind!, min_zoom: min_zoom!, name: "Somewhere" })) }]), z)).flatMap((l) => l.features.map((f) => f.props.kind));
+  it("names parks, bases and camp sites from zoom 10, the big ones first", () => {
+    expect([pois(9), pois(10), pois(12), pois(13)]).toEqual([[], ["nature_reserve", "military"], ["nature_reserve", "military", "park"], ["nature_reserve", "military", "park", "camp_site"]]);
+    expect(pois(14)).toContain("golf_course");
+  });
+  it("leaves a spot's old name out of a town, and keeps it in the country", () => {
+    const spots = (houses: number, z = 14) => readTile(trimTile(writeTile([{ name: "places", extent: 4096, features: [feature(1, { kind: "locality", kind_detail: "locality", name: "Harold Interlocking" }), feature(1, { kind: "neighbourhood", kind_detail: "neighbourhood", name: "Sunnyside" })] }, { name: "buildings", extent: 4096, features: Array.from({ length: houses }, () => feature(3, { kind: "building" })) }]), z)).flatMap((l) => l.features.map((f) => f.props.name));
+    expect(spots(10)).toEqual(["Harold Interlocking", "Sunnyside"]);
+    expect(spots(300)).toEqual(["Sunnyside"]);
+    expect([spots(60, 15), spots(10, 15).length, spots(0, 13)]).toEqual([["Sunnyside"], 2, ["Sunnyside"]]);
+  });
+});
+
+describe("heights nobody knows", () => {
+  /** A square house of `size` steps, a meter each. */
+  const house = (x: number, size: number, height?: number): Feature => ({ type: 3, props: { ...(height && { height }) }, shape: shapeOf([[[x, 0], [x + size, 0], [x + size, size], [x, size]]]) });
+  const heights = (features: Feature[], side?: number) => readTile(trimHouses(writeTile([{ name: "building", extent: 4096, features }]), null, side).tile)[0]!.features.map((f) => `${f.props.h ?? "none"}${f.props.g ? " guessed" : ""}`);
+  it("are those of houses like it nearby, else the usual for its size, and marked", () => {
+    const street = [house(0, 12, 8), house(20, 12, 9), house(40, 12, 9)];
+    expect(heights([...street, house(60, 12)], 4096)).toEqual(["8", "9", "9", "9 guessed"]);
+    // A shed among them isn't as high, nor a house of the same size on the other side of town.
+    expect(heights([...street, house(60, 5), house(900, 12), house(1500, 70)], 4096).slice(3)).toEqual(["3.5 guessed", "5 guessed", "7 guessed"]);
+  });
+  it("stay unknown where nobody says how big a tile is", () => {
+    expect(heights([house(0, 12)])).toEqual(["none"]);
   });
 });

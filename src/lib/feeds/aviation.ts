@@ -12,7 +12,7 @@ import {
   type AviationMetarsResponse,
 } from "../aviation";
 import { decodeMetar, FLIGHT_CATEGORIES, type FlightCategory } from "../aviation/decode";
-import { AHEAD_MS, fallingIn, NOW_KM, stationOf, townOf, type AirportNow, type AirportsNowResponse } from "../aviation/now";
+import { AHEAD_MS, fallingIn, NOW_KM, skyIn, stationOf, townOf, type AirportNow, type AirportsNowResponse } from "../aviation/now";
 import { haversineKm } from "../geo";
 import { cached } from "./cache";
 import type { Feed } from "./types";
@@ -131,7 +131,7 @@ export function parseAirportsNow(raw: unknown, nowMs = trueNow()): AirportNow[] 
     // No airport either, those sites.
     const station = MISSILE_SITE.test(id) ? "" : stationOf(m.name);
     const place = { town: MISSILE_SITE.test(id) ? null : townOf(m.name), ...(station != null && { station }) };
-    newest.set(id, { id, ...place, lat: round3(lat), lon: round3(lon), at, falls, ...(elevM != null && { elevM: Math.round(elevM) }), doubtful: isDoubtful(body, falls) });
+    newest.set(id, { id, ...place, lat: round3(lat), lon: round3(lon), at, falls, ...skyIn(body), ...(elevM != null && { elevM: Math.round(elevM) }), doubtful: isDoubtful(body, falls) });
   }
   return [...newest.values()].flatMap(({ doubtful, ...a }) => (doubtful ? [] : [a]));
 }

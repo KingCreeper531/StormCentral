@@ -267,6 +267,7 @@ final class BriefingText {
             case 1: return "Mayormente despejado";
             case 2: return "Parcialmente nublado";
             case 3: return "Nublado";
+            case StoredForecast.MOSTLY_CLOUDY: return "Mayormente nublado";
             case 36: return "Nieve arrastrada por el viento";
             case 45: return "Niebla";
             case 48: return "Niebla helada";
@@ -304,6 +305,7 @@ final class BriefingText {
             case 1: return "Mostly clear";
             case 2: return "Partly cloudy";
             case 3: return "Overcast";
+            case StoredForecast.MOSTLY_CLOUDY: return "Mostly cloudy";
             case 36: return "Drifting snow";
             case 45: return "Fog";
             case 48: return "Freezing fog";

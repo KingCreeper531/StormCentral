@@ -54,6 +54,10 @@ describe("paintLayer", () => {
     ]);
     expect(paint([warning("storm", 1)]).at(-1)!.width).toBe(4.8);
     expect(paint([warning("storm")], 5).at(-1)!.width).toBe(2);
+    // A tornado's double line, from where the map has it.
+    const tornado = shape({ id: "1", color: "#ff0000", casing: "#ffffff", look: "storm", emergency: 0, quiet: 0, double: 1 });
+    expect(paint([tornado]).filter((d) => d.how === "line").map((d) => [d.color, Number(d.width!.toFixed(1))])).toEqual([["#ffffff", 10.2], ["#ff0000", 7.2], ["#ffffff", 1.6]]);
+    expect(paint([tornado], 6.5)).toEqual(paint([warning("storm")], 6.5));
     // Watches and advisories: a light wash with a thin edge. Discussions: an outline, nothing inside.
     expect(paint([warning("area")]).map((d) => [d.how, d.width])).toEqual([["fill", undefined], ["line", 1.2]]);
     expect(paint([warning("outline")]).map((d) => [d.how, d.width])).toEqual([["line", 2]]);

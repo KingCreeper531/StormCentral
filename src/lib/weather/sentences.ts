@@ -14,6 +14,7 @@ import { isHeavySnow } from "../day-code";
 import type { Translator } from "../i18n/core";
 import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
 import { atHour, oneStop } from "./say-time";
+import { CLOUDY, MOSTLY_CLOUDY } from "./sky";
 import { hourSpan } from "./say-hours";
 import { convertTemp, formatters, type UnitPrefs } from "./units";
 import { worse } from "./now-word";
@@ -27,6 +28,8 @@ export interface Say {
   now: number;
   /** The page shows a warning or a storm that the forecast may have missed: no sentence says that it's dry or will be. */
   noDry?: boolean;
+  /** The same of the days ahead: a warning of rain or snow is listed, for whenever. */
+  noAhead?: boolean;
 }
 
 const MIN = 60_000;
@@ -294,16 +297,19 @@ function peakOrLow(f: Forecast, say: Say, end: number, night: boolean): string |
 
 /* ---------- Quiet day ---------- */
 
-type Sky = "sunny" | "mostly" | "partly" | "cloudy" | null;
+type Sky = "sunny" | "mostly" | "partly" | "gray" | "cloudy" | null;
 
 /** The sky over these slots in one word, or null when it changes too much, or a code is missing. */
 function skyOf(f: Forecast, list: readonly number[]): Sky {
   const codes = list.map((i) => f.hourly.code[i]);
   if (codes.length < 3 || !codes.every(finite)) return null;
-  if (codes.every((c) => c === 3)) return "cloudy";
-  if (!codes.every((c) => c <= 2)) return null;
-  const clear = codes.filter((c) => c <= 1).length / codes.length;
-  return clear === 1 ? "sunny" : clear >= 0.6 ? "mostly" : "partly";
+  const share = (is: (c: number) => boolean) => codes.filter(is).length / codes.length;
+  const over = share((c) => c === CLOUDY);
+  const gray = share((c) => c === MOSTLY_CLOUDY) + over;
+  if (gray === 1) return over >= 0.6 ? "cloudy" : "gray";
+  if (over || !codes.every((c) => c <= MOSTLY_CLOUDY)) return null;
+  const clear = share((c) => c <= 1);
+  return clear === 1 ? "sunny" : clear >= 0.6 ? "mostly" : gray >= 0.6 ? "gray" : "partly";
 }
 
 /** The part of the day a sentence speaks for: to midnight, or from the evening on to 6 AM. */
@@ -315,7 +321,15 @@ function period(f: Forecast, now: number): { night: boolean; morning: boolean; e
   return { night: false, morning: h < 11, end: midnight };
 }
 
-const SKY: Record<Exclude<Sky, null>, readonly [day: string, night: string]> = { sunny: ["Sunny", "Clear"], mostly: ["Mostly sunny", "Mostly clear"], partly: ["Partly sunny", "Partly cloudy"], cloudy: ["Cloudy", "Cloudy"] };
+const SKY: Record<Exclude<Sky, null>, readonly [day: string, night: string]> = { sunny: ["Sunny", "Clear"], mostly: ["Mostly sunny", "Mostly clear"], partly: ["Partly sunny", "Partly cloudy"], gray: ["Mostly cloudy", "Mostly cloudy"], cloudy: ["Cloudy", "Cloudy"] };
+/** All day, for the rest of it, and tonight. */
+const DRY: Record<Exclude<Sky, null>, readonly [day: string, rest: string, night: string]> = {
+  sunny: ["Dry and sunny all day.", "Dry and sunny for the rest of the day.", "Dry and clear tonight."],
+  mostly: ["Dry and mostly sunny all day.", "Dry and mostly sunny for the rest of the day.", "Dry and mostly clear tonight."],
+  partly: ["Dry and partly sunny all day.", "Dry and partly sunny for the rest of the day.", "Dry tonight."],
+  gray: ["Dry and mostly cloudy all day.", "Dry and mostly cloudy for the rest of the day.", "Dry and mostly cloudy tonight."],
+  cloudy: ["Dry and cloudy all day.", "Dry and cloudy for the rest of the day.", "Dry and cloudy tonight."],
+};
 /** "Mostly sunny, little chance of rain today.": where "dry" would be more than the forecast says. */
 function littleSentence(f: Forecast, { t, now, noDry }: Say, night: boolean, morning: boolean, end: number, list: readonly Hour[]): string {
   // Thunder keeps its name at a small chance (lib/day-chance).
@@ -334,10 +348,7 @@ function drySentence(f: Forecast, say: Say, night: boolean, morning: boolean, en
   const from = at(f, hourNow(f, now));
   if (night) {
     const sky = skyOf(f, slots(f, from, end) ?? []);
-    if (sky === "sunny") return t("Dry and clear tonight.");
-    if (sky === "mostly") return t("Dry and mostly clear tonight.");
-    if (sky === "cloudy") return t("Dry and cloudy tonight.");
-    return t("Dry tonight.");
+    return t(sky ? DRY[sky][2] : "Dry tonight.");
   }
   const light = (since: number): Sky => {
     const list = slots(f, since, end);
@@ -346,18 +357,11 @@ function drySentence(f: Forecast, say: Say, night: boolean, morning: boolean, en
   const midnight = lastMidnight(f, now);
   if (morning && allDry(f, now, hours(f, midnight, end), end)) {
     const sky = light(midnight);
-    if (sky === "sunny") return t("Dry and sunny all day.");
-    if (sky === "mostly") return t("Dry and mostly sunny all day.");
-    if (sky === "partly") return t("Dry and partly sunny all day.");
-    if (sky === "cloudy") return t("Dry and cloudy all day.");
+    if (sky) return t(DRY[sky][0]);
     if (!light(from)) return t("Dry all day.");
   }
   const sky = light(from);
-  if (sky === "sunny") return t("Dry and sunny for the rest of the day.");
-  if (sky === "mostly") return t("Dry and mostly sunny for the rest of the day.");
-  if (sky === "partly") return t("Dry and partly sunny for the rest of the day.");
-  if (sky === "cloudy") return t("Dry and cloudy for the rest of the day.");
-  return t("Dry for the rest of the day.");
+  return t(sky ? DRY[sky][1] : "Dry for the rest of the day.");
 }
 
 function chanceSentence(p: number, what: string, night: boolean, morning: boolean, t: Translator): string {
@@ -704,8 +708,8 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const force = intensityOf(q[peak]!.mm);
   const own = first != null && !turns && !heavy(q[peak]!.mm) && (force === "light" || !/^Light|drizzle/i.test(describeCode(word).label));
   const what = t(own ? describeCode(word!).label : FORCE[falls][force]);
-  // Its beginning is in doubt, not how hard it comes.
-  if (a > 0 && !ice && falls !== "freezing" && mayFallNow(f)) return { title: what, starts: null, over: null, overSentence: null };
+  // Its beginning is in doubt, not how hard it comes; or, where an airport nearby has nothing of it, whether it falls at all.
+  if (!ice && falls !== "freezing" && (a > 0 ? mayFallNow(f) : f.current.reported?.instead)) return { title: what, starts: null, over: null, overSentence: null };
   const time = (ms: number) => atHour(tz, ms, t);
   // A pause of a quarter or two isn't an end either. The heavy part's end is its own.
   const toEnd = b === q.length - 1 || (!isHeavy && goesOn(f, to));
@@ -783,7 +787,7 @@ function skyAt(f: Forecast, i: number): Morning {
   if (h.state !== "dry") return null;
   const code = f.hourly.code[i];
   if (!finite(code)) return null;
-  return code <= 1 ? "clear" : code === 3 ? "cloudy" : sceneOf(code) === "fog" ? "fog" : null;
+  return code <= 1 ? "clear" : code === CLOUDY || code === MOSTLY_CLOUDY ? "cloudy" : sceneOf(code) === "fog" ? "fog" : null;
 }
 
 /** ", clear by morning": how it is at 6 and 7 AM, or all the way there. */
@@ -918,8 +922,8 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
     }
   }
 
-  // All that follows says that today is dry, or most likely is.
-  if (say.noDry) return null;
+  // All that follows says that today is dry, or most likely is, and days after it.
+  if (say.noDry || say.noAhead) return null;
   const none = flat(f, now, rest);
   const cold = (from: number, to: number) => f.hourly.time.some((x, i) => x * 1000 >= from && x * 1000 <= to && (f.hourly.temp[i] ?? 99) <= 2);
   const midnight = lastMidnight(f, now);

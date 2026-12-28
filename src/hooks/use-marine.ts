@@ -2,7 +2,6 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { getJson } from "@/lib/api/http";
-import { fetchWaveGrid } from "@/lib/api/open-meteo-marine";
 import type { BuoysResponse } from "@/lib/feeds/buoys";
 import type { BBox } from "@/lib/geo";
 
@@ -34,7 +33,7 @@ export function useWaveGrid(view: BBox | null) {
   };
   return useQuery({
     queryKey: bbox ? ["waveGrid", bbox.west, bbox.south, bbox.east, bbox.north] : ["waveGrid", "none"],
-    queryFn: ({ signal }) => fetchWaveGrid(bbox!, 12, 10, signal),
+    queryFn: async ({ signal }) => (await import("@/lib/api/open-meteo-marine")).fetchWaveGrid(bbox!, 12, 10, signal),
     enabled: !!bbox,
     staleTime: 60 * 60_000,
     refetchInterval: 60 * 60_000,

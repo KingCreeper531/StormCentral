@@ -4,6 +4,7 @@
  * little notice, and a partial result beats a blank panel.
  */
 import type { GnssElements, KpPoint, OutlookFeature, RiverParam, RiverSite } from "../api/types";
+import { gaugeName } from "../gauge-name";
 import { haversineKm, type LatLon, type PolygonalGeometry } from "../geo";
 import { trueNow } from "./true-time";
 
@@ -112,7 +113,7 @@ export function parseUsgsIv(raw: unknown, origin: LatLon, limit = 8): RiverSite[
     if (!sites.has(id)) {
       sites.set(id, {
         id,
-        name: titleCase(s.sourceInfo?.siteName ?? id),
+        name: gaugeName(titleCase(s.sourceInfo?.siteName ?? id)),
         lat: geo.latitude,
         lon: geo.longitude,
         distanceKm: haversineKm(origin, { lat: geo.latitude, lon: geo.longitude }),
@@ -195,7 +196,7 @@ export function addUsgsHistory(sites: RiverSite[], history: unknown, names: unkn
   const nameOf = new Map((Array.isArray(places) ? places : []).map((f) => [f.id, f.properties?.monitoring_location_name]));
   return sites.map((s) => {
     const name = nameOf.get(waterDataId(s.id));
-    return { ...s, ...readings.get(s.id), name: name ? titleCase(name) : s.name };
+    return { ...s, ...readings.get(s.id), name: name ? gaugeName(titleCase(name)) : s.name };
   });
 }
 

@@ -37,6 +37,7 @@ import { atSide } from "@/lib/weather/say-time";
 import { clockIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { archiveLabel } from "./archive-strip";
+import { useVisit3d } from "@/store/visit-3d-store";
 import { closeStorm3d, standsAlone, useStorm3d, type Storm3dCell, type Storm3dState } from "@/store/storm-3d-store";
 import { ON_GROUND, Storm3dLayer, UNDER_NAMES } from "../map/layers/storm-3d-layer";
 import { BESIDE_M, Heights, scaleTop, stepOf } from "./storm-3d-heights";
@@ -249,6 +250,12 @@ export function Storm3dOnMap({ cell, data, opening }: { cell: Storm3dCell; data:
   const groundKm = ground.data ?? 0;
   const storm = old || !(ground.data != null || overSea) ? undefined : scan.data;
   useEffect(closeByBack, []);
+  // The city under it stands up too, for as long: close in, flat houses under a tall storm would say nothing of its size.
+  useEffect(() => {
+    if (useVisit3d.getState().on) return;
+    useVisit3d.setState({ on: true });
+    return () => useVisit3d.setState({ on: false });
+  }, []);
   // Something came up that ends it (storm-3d-rules).
   const [opened] = useState(() => useStorm3d.getState().opened ?? now);
   useEffect(() => useStorm3d.setState({ opened }), [opened, cell.id]);

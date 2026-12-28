@@ -14,6 +14,8 @@ const tornado = (id: string, sent: number, lon: number) =>
 
 let country: { alerts: WeatherAlert[]; listChanged: string };
 let here: WeatherAlert[];
+/** What only our server's copy of the country's list has for the place. */
+let early: WeatherAlert[] | undefined;
 let map: { alerts: WeatherAlert[]; failed: string[]; kept?: object } | undefined;
 /** When the place's list was asked for, in minutes from now; the country's was asked for now. */
 let asked: number | null = null;
@@ -22,9 +24,9 @@ vi.mock("./queries", () => ({
   useNationalAlerts: () => ({ ...nothing, data: country, dataUpdatedAt: NOW }),
   useKnownAlerts: () => ({ here, latest: asked == null ? undefined : { at: NOW + asked * 60_000 } }),
   useLocalAlerts: () => nothing,
-  useHazards: () => ({ ...nothing, sources: [], data: map }),
+  useEarlyWarnings: () => early,
 }));
-vi.mock("./radar-queries", () => ({ useArchivedAlerts: () => nothing, useSpotterWarnings: () => nothing }));
+vi.mock("./radar-queries", () => ({ useArchivedAlerts: () => nothing, useSpotterWarnings: () => nothing, useHazards: () => ({ ...nothing, sources: [], data: map }) }));
 vi.mock("./use-now", () => ({ useNow: () => NOW }));
 
 function drawn(): string[] {
@@ -48,6 +50,16 @@ describe("the warnings on the map, when the place's own list has one the country
     country = { alerts: [tornado("iem-1", -10, -98)], listChanged: at(-5) };
     here = [tornado("urn:1", -2, -98)];
     expect(drawn()).toEqual(["urn:1"]);
+  });
+
+  it("has the one that leads the page while only our server knows of it, and once when the place's own list has it too", () => {
+    country = { alerts: [], listChanged: at(-5) };
+    here = [];
+    early = [tornado("urn:1", -1, -98)];
+    expect(drawn()).toEqual(["urn:1"]);
+    here = [tornado("urn:1", -1, -98)];
+    expect(drawn()).toEqual(["urn:1"]);
+    early = undefined;
   });
 
   it("has last year's and this year's of the same number beside each other", () => {

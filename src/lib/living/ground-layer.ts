@@ -11,12 +11,13 @@
  * that isn't there leaves its part out. On 3D terrain the same is drawn into each tile of the ground.
  */
 import type { CustomLayerInterface, CustomRenderMethodInput, CustomTerrainRenderInput, Map as MlMap } from "maplibre-gl";
+import { LIVING_LAND } from "../map/relief";
 import { BOTTOM, COLUMNS, LEFT, PAD, PIECE, RIGHT, ROWS, TOP } from "./area";
 import { compiled, free, FULL, sized, type Copy, type Program } from "./gl";
 import type { Look } from "./looks";
 import { DARK, DUSK, sunOverhead } from "./sun";
 
-export const LAND_LAYER = "living-land";
+export const LAND_LAYER = LIVING_LAND;
 export const LIGHT_LAYER = "living-light";
 
 /** The pictures. */
@@ -415,7 +416,7 @@ export class GroundLayers {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, kept.made!.texture);
     gl.uniform1i(program.loc("u_made"), 0);
-    this.blend(gl, land);
+    this.blend(gl, land, true);
     gl.bindVertexArray(null);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -432,7 +433,7 @@ export class GroundLayers {
     gl.uniformMatrix4fv(program.loc("u_projection_fallback_matrix"), false, d.fallbackMatrix);
     const b = this.map!.getBounds();
     const y = (lat: number) => (1 - Math.asinh(Math.tan((Math.min(85, Math.max(-85, lat)) * Math.PI) / 180)) / Math.PI) / 2;
-    this.cells(gl, program, land, alone, [(b.getWest() + 180) / 360, y(b.getNorth()), (b.getEast() + 180) / 360, y(b.getSouth())]);
+    this.cells(gl, program, land, true, alone, [(b.getWest() + 180) / 360, y(b.getNorth()), (b.getEast() + 180) / 360, y(b.getSouth())]);
   }
 
   private drawTile(gl: WebGL2RenderingContext, land: boolean, { tileID: { canonical } }: CustomTerrainRenderInput) {
@@ -440,10 +441,10 @@ export class GroundLayers {
     const n = 2 ** canonical.z;
     gl.useProgram(program.program);
     gl.uniform3f(program.loc("u_tile"), canonical.x, canonical.y, n);
-    this.cells(gl, program, land, false, [canonical.x / n, canonical.y / n, (canonical.x + 1) / n, (canonical.y + 1) / n]);
+    this.cells(gl, program, land, false, false, [canonical.x / n, canonical.y / n, (canonical.x + 1) / n, (canonical.y + 1) / n]);
   }
 
-  private cells(gl: WebGL2RenderingContext, program: Program, land: boolean, alone: boolean, [x0, y0, x1, y1]: readonly [number, number, number, number]) {
+  private cells(gl: WebGL2RenderingContext, program: Program, land: boolean, flat: boolean, alone: boolean, [x0, y0, x1, y1]: readonly [number, number, number, number]) {
     const at = this.grid(gl);
     const sun = sunOverhead(this.time);
     gl.uniform4f(program.loc("u_sun"), sun.lon, Math.sin(sun.lat), Math.cos(sun.lat), 0);
@@ -466,7 +467,7 @@ export class GroundLayers {
       gl.activeTexture(gl.TEXTURE0 + DETAILS.length + i);
       gl.bindTexture(gl.TEXTURE_2D, this.baked![name]);
     });
-    this.blend(gl, land);
+    this.blend(gl, land, flat);
     if (alone) gl.disable(gl.BLEND);
     gl.bindVertexArray(at.vao);
     CELLS.forEach(({ rect: [x, y, w, h], piece }, i) => {
@@ -482,8 +483,11 @@ export class GroundLayers {
     gl.activeTexture(gl.TEXTURE0);
   }
 
-  private blend(gl: WebGL2RenderingContext, land: boolean) {
-    for (const test of [gl.DEPTH_TEST, gl.STENCIL_TEST, gl.CULL_FACE]) gl.disable(test);
+  private blend(gl: WebGL2RenderingContext, land: boolean, flat: boolean) {
+    for (const test of [gl.STENCIL_TEST, gl.CULL_FACE]) gl.disable(test);
+    // A flat map draws its water first, and depth keeps it over the land, as MapLibre has set it for this layer. A tile of
+    // 3D terrain is drawn from the ground up.
+    if (!land || !flat) gl.disable(gl.DEPTH_TEST);
     gl.colorMask(true, true, true, true);
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);

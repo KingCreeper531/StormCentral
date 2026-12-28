@@ -2,6 +2,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
 import { GroundLayers, LAND_LAYER, LIGHT_LAYER } from "@/lib/living/ground-layer";
 import { LOOKS } from "@/lib/living/looks";
+import { overRelief } from "@/lib/map/relief";
 import { OVER_ALL, PlainUnder } from "@/lib/living/plain-under";
 import { UNDER_ALL } from "@/lib/radar/joined-basics";
 import { SLOTS } from "../map-view";
@@ -49,6 +50,19 @@ describe("the order on the living map", () => {
     ground.setLook(LOOKS.dark);
     expect(map.ids).toEqual(order);
   });
+});
+
+it("has its snow over the colors of the 3D ground, whichever was switched on first", () => {
+  const SHADE = "terrain-shade";
+  for (const livingFirst of [true, false]) {
+    const map = layered("water", SHADE, SLOTS.base);
+    const living = () => new GroundLayers(LOOKS.dark, 0).attach(map as unknown as MlMap, SHADE, () => SLOTS.base);
+    const relief = () => map.addLayer({ id: "relief" }, overRelief(map, SHADE));
+    if (livingFirst) living();
+    relief();
+    if (!livingFirst) living();
+    expect(map.ids.slice(0, 4)).toEqual(["water", "relief", LAND_LAYER, SHADE]);
+  }
 });
 
 describe("a plugin's picture below the radar", () => {
@@ -99,5 +113,43 @@ describe("plain ground under the radar", () => {
     for (const l of layers) l.prerender?.(gl);
     for (const l of layers) l.render?.(gl);
     expect(told).toEqual([false]);
+  });
+});
+
+describe("water on a flat map", () => {
+  it("stays over the living land: the depth MapLibre has set for the layer is left on, for the kept picture too", () => {
+    const calls: string[] = [];
+    // A graphics card that takes everything, and says what was drawn with which test switched off.
+    const off = new Set<string>();
+    const gl = new Proxy({} as Record<string, unknown>, {
+      get: (_, name: string) => {
+        if (name === "drawingBufferWidth" || name === "drawingBufferHeight") return 100;
+        if (/^[A-Z][A-Z0-9_]+$/.test(name)) return name;
+        return (...a: unknown[]) => {
+          if (name === "disable") off.add(a[0] as string);
+          if (name === "enable") off.delete(a[0] as string);
+          if (name === "drawArrays") calls.push(off.has("DEPTH_TEST") ? "over everything" : "by depth");
+          if (name === "isContextLost") return false;
+          return {};
+        };
+      },
+    });
+    type Layer = { id: string; prerender?: (gl: unknown) => void; render?: (gl: unknown, args: unknown) => void };
+    const layers: Layer[] = [];
+    const map = Object.assign(layered("water", SLOTS.base), { getZoom: () => 6, getBounds: () => ({ getWest: () => -100, getEast: () => -90, getNorth: () => 45, getSouth: () => 40 }) });
+    const add = map.addLayer;
+    map.addLayer = (l, before) => (layers.push(l as Layer), add(l, before));
+    new GroundLayers(LOOKS.dark, 0).attach(map as unknown as MlMap, "water", () => SLOTS.base);
+    const land = layers.find((l) => l.id === LAND_LAYER)!;
+    const args = { defaultProjectionData: { mainMatrix: [], fallbackMatrix: [], tileMercatorCoords: [0, 0, 1, 1], clippingPlane: [0, 0, 0, 0], projectionTransition: 0 }, shaderData: { variantName: "", vertexShaderPrelude: "", define: "" } };
+    land.prerender!(gl);
+    // As it comes, made to be kept, and as kept.
+    for (let i = 0; i < 3; i++) {
+      off.clear();
+      calls.length = 0;
+      land.render!(gl, args);
+      expect(calls.length).toBeGreaterThan(0);
+      expect(new Set(calls)).toEqual(new Set(["by depth"]));
+    }
   });
 });

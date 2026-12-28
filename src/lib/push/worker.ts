@@ -5,20 +5,17 @@
  */
 import type { SavedPlace } from "../alerting/types";
 import { addWords } from "../i18n/core";
-import { EVENTS } from "../i18n/es/events";
 import { fillEs } from "../i18n/es/fill";
-import { LIB } from "../i18n/es/lib";
-import { NOTIFY } from "../i18n/es/notify";
-import { PUSH } from "../i18n/es/push";
 import { sayTold } from "../warning-told";
 import { register, registrationOf } from "./registration";
 import { closeOld, showingIn, showNote } from "./show";
 import { inTurn, pushStore, type PushState } from "./store";
 import { listedIn, notesFor, type Note, type NoteData, type TellIO } from "./tell";
+import { WORDS } from "./words";
 
 declare const self: ServiceWorkerGlobalScope;
 
-addWords("es", { ...LIB, ...EVENTS, ...NOTIFY, ...PUSH }, fillEs);
+addWords("es", WORDS, fillEs);
 
 /** So long after the last contact our server is told that this browser is still here. */
 const RENEW_MS = 5 * 86_400_000;

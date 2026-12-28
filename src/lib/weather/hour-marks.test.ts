@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { rainSlots } from "@/components/charts/rain-chart";
+import { rainSlots } from "@/lib/rain-slots";
 import type { Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
 import { translator } from "../i18n/core";

@@ -21,8 +21,8 @@ import { PAD, wordFits } from "../opening/parts";
 import { LiveHere } from "../shell/live-here";
 import { NeedsPlacePart } from "../shell/needs-place-part";
 import { useExampleTitle } from "../shell/place-header";
-import { Doubt } from "./doubt";
-import { ForecastSource } from "./forecast-source";
+import { Doubt, LATER } from "./doubt";
+import { ForecastSource } from "./source-part";
 import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
 import { OutsideLine, RiskLine } from "./outside-when-needed";
@@ -36,7 +36,8 @@ interface Props {
 
 /** The time, language and units a sentence is made with. */
 export function useSay(now: number): Say {
-  return { t: useT(), units: useFormat().units, now, noDry: useContext(Doubt) != null };
+  const doubt = useContext(Doubt);
+  return { t: useT(), units: useFormat().units, now, noDry: doubt != null && doubt !== LATER, noAhead: doubt != null };
 }
 
 /** No signal (a lake, a basement), or a forecast that can't be reached: what's shown is the one saved on this device, and when. */
@@ -54,6 +55,9 @@ export function SavedNote({ f, now, className }: Props) {
     </p>
   );
 }
+
+/** The word for now where nothing beside it says that an airport nearby has nothing of it: then it's the forecast's, above all under a warning. */
+const wordAlone = ({ code, reported }: Forecast["current"]) => describeCode(reported?.instead ?? code).label;
 
 const B = ({ children }: { children: React.ReactNode }) => <b className="font-semibold text-ink tabular">{children}</b>;
 
@@ -74,7 +78,7 @@ export function NowBlock({ f, now, className }: Props) {
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <p className="display-num -ml-[0.3125rem] text-[5rem] leading-[4.125rem] font-semibold tracking-[-0.055em] whitespace-nowrap text-ink tabular">{fmt.temp(c.temp)}</p>
         <div className="min-w-0 pb-px">
-          <p className="text-lg leading-[1.4375rem] font-[650] tracking-[-0.01em] text-ink">{t(describeCode(c.code).label)}</p>
+          <p className="text-lg leading-[1.4375rem] font-[650] tracking-[-0.01em] text-ink">{t(wordAlone(c))}</p>
           {c.feelsLike != null && <p className="leading-5">{rich(t("Feels like {temp}"), { temp: <B>{fmt.temp(c.feelsLike)}</B> })}</p>}
         </div>
       </div>
@@ -104,7 +108,7 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
   const say = useSay(now);
   const c = f.current;
   const d = todayIndex(f, now);
-  const sky = t(describeCode(c.code).label);
+  const sky = t(wordAlone(c));
   const feels = c.feelsLike == null ? null : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) });
   const low = fmt.temp(f.daily.tMin[d]);
   const line = rainAndTonight(f, say) ?? tonightLow(f, say);

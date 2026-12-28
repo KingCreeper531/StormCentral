@@ -13,5 +13,7 @@ export function onNewAlert(client: QueryClient, tell: () => void): () => void {
     if (e.action.type === "fetch") before.set(e.query, data);
     const had = before.get(e.query);
     if (e.action.type === "success" && had && data?.alerts.some((a) => !had.alerts.some((b) => b.id === a.id))) tell();
+    // One that was put there without the query's own question (ask-sooner) is what the next is held against.
+    if (e.action.type === "success") before.set(e.query, data);
   });
 }

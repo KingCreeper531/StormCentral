@@ -44,6 +44,10 @@ describe("Google Weather", () => {
     expect(f.source).toBe("google");
     expect(f.fetchedAt).toBe(123);
     expect(f.current).toMatchObject({ temp: 24.5, feelsLike: 25.1, rh: 40, code: 0, windSpeed: 5, windGust: 10, windDir: 200, isDay: 1, pressureMsl: 1015 });
+    // Its "clear" isn't overruled by Open-Meteo's 80 % of cloud; with an amount of its own it goes by that.
+    expect(f.current.cloud).toBeNull();
+    expect(applyGoogle(base(), { ...current, cloudCover: 70 }, [], [], 123).current.code).toBe(4);
+    expect(googleTypeToWmo("MOSTLY_CLOUDY")).toBe(4);
     expect(f.hourly.temp).toEqual([10, 22, 10]);
     // What falls in the hour from its time on is at the hour's end, as in every forecast.
     expect(f.hourly.precipProb[2]).toBe(70);

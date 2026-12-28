@@ -21,7 +21,7 @@ import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
 import { dayFalls, maybeWet, noticeWords } from "../weather/day-rain";
 import { fallsIn } from "../weather/hour-row";
-import { isStormWatch, slabLevel } from "../warning-advice";
+import { dayAhead, isStormWatch, slabLevel, warnsOfWet } from "../warning-advice";
 import { withArticle } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
 import { clockAt, clockAround, clockBy, formatTemp, formatWind, hashId } from "./format";
@@ -40,6 +40,7 @@ export interface ExtrasIO {
   fetchAlerts?(lat: number, lon: number): Promise<WeatherAlert[]>;
   /** The same with whether it may lack one. */
   fetchWarned?(lat: number, lon: number): Promise<WarnedList>;
+  country?(): readonly WeatherAlert[];
   /** Distance (km) to the nearest lightning in the last 15 minutes within `radiusKm`, or null. */
   fetchLightningKm(lat: number, lon: number, radiusKm: number): Promise<number | null>;
   fetchNearbyReports(lat: number, lon: number, radiusKm: number): Promise<PostDto[]>;
@@ -213,7 +214,7 @@ export function parseBriefingTime(t: string | undefined): number {
   return Number.isFinite(minutes) && minutes >= 0 && minutes < 1440 ? minutes : 420;
 }
 
-/** Today's summary: conditions, high/low, rain chance and when, notable gusts and UV. `warned`: a warning leads the page, or a storm watch is in effect, and nothing here promises dry weather. */
+/** Today's summary: conditions, high/low, rain chance and when, notable gusts and UV. `warned` (`noDry`): a warning leads the page or is of rain or snow, or a storm watch is in effect, and nothing here promises dry weather. */
 export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned = false): string {
   const d = f.daily;
   const off = f.utcOffsetSeconds;
@@ -265,6 +266,9 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   return parts.map((p) => p.replace(/\.\.$/, ".")).join(" ");
 }
 
+/** Whether an alert keeps the briefing from promising dry weather: one that leads the page, a storm watch, or one of rain or snow for today. */
+export const noDry = (a: WeatherAlert, now: number, offset: number): boolean => (!!slabLevel(a) || isStormWatch(a) || warnsOfWet(a, dayAhead(now, offset))) && !isOver(a, now);
+
 /** The day before "2026-10-13". */
 const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
@@ -284,7 +288,7 @@ export async function checkBriefing(cfg: WatchConfig, io: ExtrasIO): Promise<App
   // A list that can't be had, or may lack one, isn't "none". Where the weather service doesn't warn at all it says so, and the day is told as on the page.
   const alerts = await knownList(place, io);
   io.kvSet(BRIEFING_KEY, day);
-  const n: AppNotification = { id: hashId(`briefing:${day}`), title: tr(cfg, "Today in {place}", { place: place.name }), body: briefingText(f, cfg, io.now(), !alerts || alerts.some((a) => (slabLevel(a) || isStormWatch(a)) && !isOver(a, io.now()))), kind: "briefing" };
+  const n: AppNotification = { id: hashId(`briefing:${day}`), title: tr(cfg, "Today in {place}", { place: place.name }), body: briefingText(f, cfg, io.now(), !alerts || alerts.some((a) => noDry(a, io.now(), f.utcOffsetSeconds))), kind: "briefing" };
   await io.notify(n);
   return n;
 }

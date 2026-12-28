@@ -1,7 +1,7 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
-import { useOutlook } from "@/hooks/radar-queries";
+import { useOutlook } from "@/hooks/use-outlook";
 import { useT } from "@/lib/i18n/use-t";
 import { outlookDay, riskAt } from "@/lib/storm-risk";
 import { cn } from "@/lib/utils";

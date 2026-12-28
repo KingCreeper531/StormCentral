@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { setClock } from "./feeds/true-time";
-import { AGAIN_MS, BLEND_WAIT_MS, firstAnswer, keyTag, loadForecast, OTHER_MS } from "./forecast-load";
+import { keyTag, OTHER_MS } from "./forecast-code";
+import { AGAIN_MS, BLEND_WAIT_MS, firstAnswer, loadForecast } from "./forecast-load";
 
 /** An Open-Meteo forecast body with 48 hourly temperatures (or nulls). */
 function body(withTemps: boolean) {

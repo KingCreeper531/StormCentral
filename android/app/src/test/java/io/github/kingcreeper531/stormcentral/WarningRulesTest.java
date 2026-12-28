@@ -59,6 +59,18 @@ public class WarningRulesTest {
         return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/" + name).toPath()), StandardCharsets.UTF_8));
     }
 
+    /** The page's briefing answers to the same list: src/lib/alerting/no-dry.test.ts. */
+    @Test
+    public void promisesNoDryDayUnderAWarningOfRainOrSnow() throws Exception {
+        JSONObject file = checks("no-dry-checks.json");
+        JSONArray alerts = file.getJSONArray("alerts");
+        for (int i = 0; i < alerts.length(); i++) {
+            JSONObject a = alerts.getJSONObject(i);
+            JSONObject props = new JSONObject().put("event", a.getString("event")).put("onset", a.get("onset")).put("ends", file.getString("ends"));
+            assertEquals(a.toString(), a.getBoolean("noDry"), WarningRules.noDry(props, IsoTime.parse(a.optString("now", file.getString("now"))), a.optLong("offset", -18_000) * 1000));
+        }
+    }
+
     @Test
     public void readsFromTheWordsWhetherItsAnEmergency() throws Exception {
         JSONArray texts = checks("emergency-checks.json").getJSONArray("texts");

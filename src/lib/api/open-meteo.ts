@@ -7,10 +7,10 @@
  * mode reads the same normalised forecast, so switching modes never refetches.
  */
 import { trueNow } from "../feeds/true-time";
+import { withDayChances } from "../day-chance";
 import type { BBox } from "../geo";
 import { BLEND_RUN_URL, blendUrl, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
 import { getJson, HttpError, isTimeout, qs } from "./http";
-import { inTime } from "../in-time";
 import { in48, knownIn48 } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
 
@@ -20,15 +20,9 @@ export const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 /** Our own place search and names. Only who searches or shares a position needs them. */
 export const ours = () => import("../place-search/client");
 
-/** Shorter than the wait before another source is asked (forecast-load, `OTHER_MS`): the forecast is here by then. */
-const DAY_CODE_MS = 1_500;
-/** Works the days out from their hours. Only Daily shows them, and does it anew itself: Radar opens without waiting for that code. */
-const dayCode = inTime(() => import("../day-chance"), DAY_CODE_MS);
-
 /** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. `cache`: as in fetch(). */
 export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null, cache?: RequestCache): Promise<Forecast> {
   let raw: RawForecast;
-  const days = dayCode();
   in48(lat, lon); // gets the outline on its way beside the forecast, where it takes that
   try {
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "full", model), { signal, cache });
@@ -39,7 +33,7 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal, cache });
   }
   const f = { ...parseForecast(raw), us: await knownIn48(lat, lon) };
-  return (await days)?.withDayChances(f, model) ?? f;
+  return withDayChances(f, model);
 }
 
 /** The National Blend's answer as it comes, for `parseBlend`. `land`: see `blendUrl`. */

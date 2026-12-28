@@ -239,8 +239,11 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     wasOnline.current = online;
   }, [online, unlisted, listAgain]);
   const useIem = lower48 && (!noaaLayer || noaaFailed || (longLoop && !(scansFailed || (scans.isSuccess && !scans.data?.scans.length))));
+  // Their format is only known once NOAA has answered. Without that it's the one they were kept in, also where the list
+  // itself came out of the browser's cache: in the other one none of them would be found.
+  const small = noaaOk ? undefined : (kept ?? last?.keptLoop([noaaId]))?.small;
   /** NOAA's pictures may be asked for: they can be had, or these were. */
-  const pictured = noaaOk || !!kept || gone;
+  const pictured = noaaOk || !!kept || (gone && !!last);
   const noaaPending = !!noaaLayer && !useIem && !noaaFailed && (!pictured || !noaaList?.length);
   const spanMs = (historyMinutes > 0 ? historyMinutes : count * (isMosaic ? 5 : 6)) * 60_000;
 
@@ -260,13 +263,13 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const iemShown = scans.data?.product ?? kept?.product ?? iemProduct;
   const loopNow = useMemo(() => {
     // The check also settles which pictures to ask for, so there are no frames before it.
-    if (!useIem && pictured && noaaLayer && noaaList?.length) return noaaFrames(noaaLayer, noaaList, count, spanMs, kept?.small);
+    if (!useIem && pictured && noaaLayer && noaaList?.length) return noaaFrames(noaaLayer, noaaList, count, spanMs, small);
     // The feed may answer with a related code (N0U for N0G) when the preferred one has no scans.
     if (scanList?.length) return framesFromScans(scanList, iemSite, iemShown, count, historyMinutes * 60_000);
     // Rolling-offset mosaic needs no index — a fallback for as long as there's a connection.
     if (usingFallback) return mosaicOffsetFrames(new Date(trueNow() - (rolled ? trueNow() % 300_000 : 0)), Math.min(count, 12));
     return [];
-  }, [useIem, pictured, noaaLayer, noaaList, spanMs, scanList, iemSite, iemShown, count, usingFallback, rolled, historyMinutes, kept?.small]);
+  }, [useIem, pictured, noaaLayer, noaaList, spanMs, scanList, iemSite, iemShown, count, usingFallback, rolled, historyMinutes, small]);
   const lastScan = loopNow.at(-1)?.time;
   const look = onLast && last && lastScan ? last.oldLook(lastScan, now) : null;
   const live = look === "gone" ? NO_FRAMES : loopNow;
@@ -311,7 +314,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
 
   const [wanted, setPlaying] = useState(autoplay && !saves);
   // Without a map there is nothing to play on. The steps stay: the time, and the archive's warnings, go by them.
-  const playing = useCanDraw() && wanted;
+  const draws = useCanDraw();
+  const playing = draws && wanted;
   // Once asked for they stay: paused again, the loop is there to step through.
   const [asked, setAsked] = useState(false);
   if (playing && !asked) setAsked(true);
@@ -496,7 +500,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     drawn,
     offline,
     old: shade && last && oldAt ? { at: oldAt, look: shade, words: (now, t) => last.oldWords(oldAt, now, gone, t) } : null,
-    busy: weak && bare,
+    // Without a map no picture ever comes: nothing waits for one.
+    busy: weak && bare && draws,
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,

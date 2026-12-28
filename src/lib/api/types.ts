@@ -55,6 +55,8 @@ export interface WeatherAlert {
   area?: boolean;
   /** Only the summary was sent: fetch the full text with `/api/alerts?id=` when it's opened. */
   lean?: boolean;
+  /** Of the map: fog or smoke over the sea or a Great Lake, which has the same name as on land. */
+  atSea?: true;
   /** A spotter's warning whose text can't be put together (lib/warngen/on-map): the code for it didn't load, or this version's is gone. */
   noText?: "failed" | "gone";
   /** A spotter's warning in three letters, for its label on the map. */
