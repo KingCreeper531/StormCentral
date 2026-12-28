@@ -52,3 +52,29 @@ Written 2026-12-25, 11:36 UTC, before a chance of any real voice was seen, so th
 **What is looked at until version 2 is counted:** no warnings, reports or radar of 2023 to 2025 outside the 232 days, for no purpose, work on the app included. An example of a past storm comes from before 2023.
 
 **The place is no longer version 2's** (the parent session, 2026-12-28, 11:14 UTC; written here 11:15 UTC, before any chance of the voice was seen here). Version 2 is the line without the voice, whatever this count says. The rule and the bar above stay as they are, and the voice is still counted once: if it reaches the bar, it becomes part of version 3.
+
+## Counted once: the TORP rebuild, 2026-12-28, 13:15 UTC
+
+**Not a lead.** With the voice the join finds 333 tornadoes with a right mark before touchdown, without it 338: -5, 90% range -19 to +10, 95% range -22 to +13. It doesn't become a part of version 3, and it isn't tried in another form on these days. (Counted here; the keeper counts again.)
+
+The voice: `third-voice.parquet` on torp-rebuild-data (9b46989e), SHA-256 822a780f..., all 259,455 places, each once. It has a scan at 247,199 of them, an object within 10 km at 176,522, and is silent at 12,256. The forest learned from no day after 2018, so no day was left out. It is a rebuild of TORP's published recipe, not NOAA's TORP.
+
+| 232 days, 2.7 marks a day | right marks | right of 100 | before touchdown | 10 min or more | found in all |
+|---|---|---|---|---|---|
+| without the voice | 544 | 44.5 | 338 | 190 | 539 |
+| with the voice | 552 | 45.3 | 333 | 173 | 549 |
+| the voice alone (shown) | 470 | 38.0 | 258 | 141 | 482 |
+
+| What a lead asked for | |
+|---|---|
+| 90% range above zero | no |
+| above zero in each half | even +1, odd -6: no |
+| above zero without the three biggest days | -2: no |
+| right marks at least 95 of 100 of the opponent's | 552 to 544: yes |
+| the voice's weight above zero in both halves | 0.10 and 0.15: yes |
+
+- **What moved:** a few more right marks (+8, 90% range -6 to +22) and fewer tornadoes known 10 minutes ahead (-17, 90% range -35 to -3). Both are shown only and decide nothing. The loss is on the odd half alone, and without the three biggest days its range reaches zero.
+- **It does know something else, but not enough to help here:** of 912 tornadoes that the join misses although it had a place there in time, 601 stand higher among all places by the voice. Only 26 of them come among the highest 1 of 100.
+- **A weakness told before the count:** 1,876 places near New Orleans are silent because the rule asks the nearest radar even on days when it wasn't running. That is under 1 of 100 places, and it wasn't changed.
+
+All numbers: `counted/third-torp/result.txt`, both lists beside it.

@@ -1,0 +1,42 @@
+259455 places on 200 of 232 days; the voice is silent at 4.7 of 100: under 60 km 2, 60 to 100 2, 100 to 150 1, beyond 68
+without the voice, looked at on half 0, learned on 85 days: {'one': np.float64(0.656), 'one there': np.float64(1.691), 'two': np.float64(0.517), 'two there': np.float64(1.554)}
+without the voice, looked at on half 1, learned on 79 days: {'one': np.float64(0.504), 'one there': np.float64(1.822), 'two': np.float64(0.541), 'two there': np.float64(2.008)}
+with the voice, looked at on half 0, learned on 85 days: {'one': np.float64(0.609), 'one there': np.float64(1.478), 'two': np.float64(0.479), 'two there': np.float64(1.341), 'voice': np.float64(0.101), 'voice there': np.float64(0.152)}
+with the voice, looked at on half 1, learned on 79 days: {'one': np.float64(0.44), 'one there': np.float64(1.524), 'two': np.float64(0.497), 'two there': np.float64(1.749), 'voice': np.float64(0.148), 'voice there': np.float64(0.327)}
+level of without the voice, half 0: 0.317
+level of with the voice, half 0: 0.318
+level of the finished join (shown), half 0: 0.338
+level of the voice alone (shown), half 0: 0.958
+level of without the voice, half 1: 0.336
+level of with the voice, half 1: 0.355
+level of the finished join (shown), half 1: 0.354
+level of the voice alone (shown), half 1: 0.963
+
+232 days, 1743 tornadoes
+
+| | marks a day, weighted | right marks | right of 100, weighted | wrong a day, weighted | before touchdown | 5 min or more | 10 | 15 | EF2+: before, 10 | found in all | begun within 20 km of another |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| without the voice | 2.69 | 544 | 44.5 | 1.50 | 338 | 249 | 190 | 130 | 87, 46 | 539 | 298 of 1181 |
+| with the voice | 2.69 | 552 | 45.3 | 1.47 | 333 | 232 | 173 | 114 | 84, 44 | 549 | 303 of 1177 |
+| the finished join (shown) | 2.69 | 544 | 44.1 | 1.50 | 332 | 243 | 181 | 127 | 82, 45 | 544 | 293 of 1181 |
+| the voice alone (shown) | 2.69 | 470 | 38.0 | 1.67 | 258 | 186 | 141 | 86 | 63, 30 | 482 | 237 of 1109 |
+| first tornado warning (not held to a number) | | | | | 929 | 742 | 570 | 433 | | | |
+
+**With the voice minus without**
+
+| | all | 90% | 95% | 99% | without the three biggest days, 90% | even blocks | odd blocks |
+|---|---|---|---|---|---|---|---|
+| before touchdown | -5 | [-19 to +10] | [-22 to +13] | [-27 to +18] | -2 [-16 to +12] | +1 | -6 |
+| 10 minutes or more | -17 | [-35 to -3] | [-39 to -1] | [-47 to +3] | -9 [-19 to +0] | +0 | -17 |
+| right marks | +8 | [-6 to +22] | [-9 to +25] | [-15 to +31] | +4 [-9 to +16] | +8 | +0 |
+| wrong marks | -12 | [-47 to +20] | [-54 to +25] | [-70 to +35] | +2 [-27 to +29] | -9 | -3 |
+| found | +10 | [+0 to +20] | [-2 to +22] | [-6 to +27] | +9 [-1 to +19] | +8 | +2 |
+
+90% range above zero: no; above zero in the even blocks: yes; and in the odd: no; without the three biggest days: no; right marks at least 95 of 100: yes; the voice's weight above zero in both halves: yes
+By THIRD.md: not a lead
+
+| By the list without the voice | with a right place in time | higher by the voice | among the highest 1 of 100 by the voice, not by the list |
+|---|---|---|---|
+| late | 200 | 108 | 11 |
+| not found | 912 | 601 | 26 |
+| before | 338 | 151 | 50 |
