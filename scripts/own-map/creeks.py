@@ -2,11 +2,13 @@
 Dataset (public domain), for where OpenStreetMap has none. One in three flash flood warnings names a creek. The dataset
 is finished and doesn't change anymore, so this runs once; ./creeks.ts puts them into each month's tiles.
 
-    python3 -I scripts/own-map/creeks.py --out DIR Kentucky Kansas        (--work DIR keeps the downloads)
+    python3 -I scripts/own-map/creeks.py --out DIR Kentucky Kansas        (--keep: the downloads stay in --work)
+
+One state after the other, with what's found so far on disk, so all of them fit. It stops above --most MB.
 
 Writes DIR/creeks-1/{x}-{y}.json.gz for each square of zoom 6: by square of zoom 10 a list of [name, km, x, y, dx, dy, ...]
 (km: how long the whole creek is), in steps of 1/32768 of that square (about a meter), a line cut where it leaves the square."""
-import argparse, gzip, json, math, os, struct, urllib.request, zipfile
+import argparse, gzip, json, math, os, shutil, struct, time, urllib.request, zipfile
 from collections import defaultdict
 
 URL = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/State/Shape/NHD_H_%s_State_Shape.zip"
@@ -117,52 +119,92 @@ def cut(line):
     return pieces
 
 
+def add(folder, lines):
+    """Adds lines of JSON to the files they belong in."""
+    os.makedirs(folder, exist_ok=True)
+    for name, rows in lines.items():
+        with open(f"{folder}/{name}", "a", encoding="utf8") as f:
+            f.writelines(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in rows)
+
+
+def rows(path):
+    with open(path, encoding="utf8") as f:
+        yield from map(json.loads, f)
+
+
+def download(state, path):
+    for k in range(4):
+        try:
+            urllib.request.urlretrieve(URL % state, path + ".part")
+            return os.rename(path + ".part", path)
+        except OSError:
+            if k == 3:
+                raise
+            time.sleep(20 * 2**k)
+
+
 def main():
     ask = argparse.ArgumentParser()
     ask.add_argument("--out", required=True)
     ask.add_argument("--work", default="creeks-work")
+    ask.add_argument("--keep", action="store_true")
+    ask.add_argument("--most", type=float, default=300)
     ask.add_argument("states", nargs="+")
     a = ask.parse_args()
-    os.makedirs(a.work, exist_ok=True)
-    os.makedirs(f"{a.out}/{FOLDER}", exist_ok=True)
-    seen, by = set(), defaultdict(lambda: defaultdict(list))
+    found, pieces, out = f"{a.work}/found", f"{a.work}/pieces", f"{a.out}/{FOLDER}"
+    for folder in (found, pieces, out):
+        shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(folder)
     for state in a.states:
         path = f"{a.work}/{state}.zip"
         if not os.path.exists(path):
-            urllib.request.urlretrieve(URL % state, path + ".part")
-            os.rename(path + ".part", path)
-        new = 0
-        # Neighbours have each other's rivers along the border.
+            download(state, path)
+        count, by = 0, defaultdict(list)
         for id, name, line in reaches(path):
-            if id in seen or len(line) < 2:
+            if len(line) < 2:
                 continue
-            seen.add(id)
-            new += 1
-            # Joined where the ends are the same to the step; the rest is rounded later.
-            line[0], line[-1] = tuple(map(round, line[0])), tuple(map(round, line[-1]))
-            by[(int(line[0][0]) >> BITS + 4, int(line[0][1]) >> BITS + 4)][name].append(line)
-        print(f"{state}: {new} reaches", flush=True)
-    squares = defaultdict(lambda: defaultdict(list))
-    for names in by.values():
+            count += 1
+            # Ends that meet are the same to the step, and stay where they are.
+            line = [tuple(map(round, p)) for p in simpler(line)]
+            by[f"{line[0][0] >> BITS + 4}-{line[0][1] >> BITS + 4}"].append([id, name, [v for p in line for v in p]])
+        add(found, by)
+        if not a.keep:
+            os.remove(path)
+        print(f"{state}: {count} reaches", flush=True)
+    for file in sorted(os.listdir(found)):
+        names, seen, by = defaultdict(list), set(), defaultdict(list)
+        for id, name, v in rows(f"{found}/{file}"):
+            # Neighbours have each other's rivers along the border.
+            if id not in seen:
+                seen.add(id)
+                names[name].append(list(zip(v[::2], v[1::2])))
         for name, lines in names.items():
             for line in joined(lines):
                 middle = line[len(line) // 2][1] / WORLD
-                km = round(sum(math.dist(a, b) for a, b in zip(line, line[1:])) * 40075 / WORLD / math.cosh(math.pi * (1 - 2 * middle)), 1)
-                for square, piece in cut(simpler(line)):
+                km = round(sum(math.dist(p, q) for p, q in zip(line, line[1:])) * 40075 / WORLD / math.cosh(math.pi * (1 - 2 * middle)), 1)
+                for square, piece in cut(line):
                     points = [(min(ONE, max(0, round(x - square[0] * ONE))), min(ONE, max(0, round(y - square[1] * ONE)))) for x, y in piece]
                     flat = [name, km, *points[0]]
                     for (x0, y0), (x1, y1) in zip(points, points[1:]):
                         if (x0, y0) != (x1, y1):
                             flat += [x1 - x0, y1 - y0]
                     if len(flat) > 4:
-                        squares[(square[0] >> 4, square[1] >> 4)][f"{square[0]}-{square[1]}"].append(flat)
-    total = 0
-    for (x, y), cells in squares.items():
+                        by[f"{square[0] >> 4}-{square[1] >> 4}"].append([f"{square[0]}-{square[1]}", flat])
+        add(pieces, by)
+    total = squares = lines = 0
+    for file in sorted(os.listdir(pieces)):
+        cells = defaultdict(list)
+        for square, flat in rows(f"{pieces}/{file}"):
+            cells[square].append(flat)
+            lines += 1
         data = gzip.compress(json.dumps(cells, ensure_ascii=False, separators=(",", ":")).encode(), 9, mtime=0)
         total += len(data)
-        with open(f"{a.out}/{FOLDER}/{x}-{y}.json.gz", "wb") as f:
+        squares += len(cells)
+        if total > a.most * 1e6:
+            raise SystemExit(f"More than {a.most:.0f} MB")
+        with open(f"{out}/{file}.json.gz", "wb") as f:
             f.write(data)
-    print(f"{len(squares)} files, {sum(map(len, squares.values()))} squares, {sum(len(l) for c in squares.values() for l in c.values())} lines, {total / 1e6:.1f} MB")
+    print(f"{len(os.listdir(out))} files, {squares} squares, {lines} lines, {total / 1e6:.1f} MB")
 
 
 main()
