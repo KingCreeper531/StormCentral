@@ -52,7 +52,7 @@ function warnAt(lat: number, lon: number) {
   const xml = readFileSync(path.join(import.meta.dirname, "../../world/fixtures/no-blowing-snow.xml"), "utf8").replace(/<polygon>[^<]*/g, `<polygon>${box}`).replaceAll("2026-12-29T15:00:00", "2099-12-29T15:00:00");
   const [{ warning, exact, words }] = readCap(xml, sourceOf("no")!).warnings as [ReturnType<typeof readCap>["warnings"][number]];
   const now = Date.now();
-  put("no", { source: "no", read: { readAt: now, madeAt: null, unread: 0, undrawn: 0, newestAt: now }, warnings: [warning], box: [lon - 0.5, lat - 0.5, lon + 0.5, lat + 0.5], pack: new Uint8Array(1), exact: { [warning.id]: exact }, words: { [warning.id]: words } });
+  put("no", { source: "no", read: { readAt: now, madeAt: null, unread: 0, undrawn: 0, newestAt: now }, warnings: [warning], box: [lon - 0.5, lat - 0.5, lon + 0.5, lat + 0.5], pack: new Uint8Array(1), exact: { [warning.id]: exact }, boxes: { [warning.id]: [lon - 0.5, lat - 0.5, lon + 0.5, lat + 0.5] }, words: { [warning.id]: words } });
 }
 
 it("whoever warns for a place is heard, whatever our outlines say of it, and never beside 'we don't get this country's'", async () => {
@@ -81,7 +81,7 @@ it.each([["hk", 22.3, 114.17, "here"], ["my", 3.14, 101.69, "somewhere"], ["my",
   source.compared = "2026-12-28";
   try {
     const of = async (warnings: typeof out[number]["warning"][]) => {
-      put(id, { source: id, read: { readAt: now, madeAt: null, unread: 0, undrawn: warnings.length, newestAt: now }, warnings, box: null, pack: new Uint8Array(), exact: {}, words: {} });
+      put(id, { source: id, read: { readAt: now, madeAt: null, unread: 0, undrawn: warnings.length, newestAt: now }, warnings, box: null, pack: new Uint8Array(), exact: {}, boxes: {}, words: {} });
       return placeNow({ lat, lon });
     };
     const got = await of(warnings);

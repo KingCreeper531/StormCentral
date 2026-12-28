@@ -29,9 +29,22 @@ function sourceNow(source: WorldSource, now: number): WorldSourceNow {
   };
 }
 
-export async function mapNow(): Promise<WorldMapNow> {
-  if (!kept()) return { off: true, waiting: [], sources: [] };
+/** One answer for everybody who asks within a few seconds: written and packed once (server/respond). */
+const SAME_MS = 5_000;
+let last: { at: number; answer: Promise<WorldMapNow> } | null = null;
+export function mapNow(): Promise<WorldMapNow> {
+  if (!kept()) return Promise.resolve({ off: true, waiting: [], sources: [] });
   want();
+  if (last && Date.now() - last.at < SAME_MS) return last.answer;
+  const answer = readNow();
+  const mine = (last = { at: Date.now(), answer });
+  answer.catch(() => {
+    if (last === mine) last = null;
+  });
+  return answer;
+}
+
+async function readNow(): Promise<WorldMapNow> {
   await soon(shown().map((x) => x.id), 4_000);
   const now = trueNow();
   return {
@@ -52,12 +65,13 @@ const OURS = new Set(["US", "CA", "PR", "VI", "GU", "MP", "AS"]);
 function holding(source: WorldSource, p: LatLon, now: number): WorldPlaceNow["warnings"] {
   const known = knownOf(source.id);
   if (!known?.box) return [];
-  const [w, s, e, n] = known.box;
   const y = NEAR_KM / 111;
   const x = y / Math.max(0.05, Math.cos((p.lat * Math.PI) / 180));
-  if (p.lon < w - x || p.lon > e + x || p.lat < s - y || p.lat > n + y) return [];
+  const far = ([w, s, e, n]: readonly [number, number, number, number]) => p.lon < w - x || p.lon > e + x || p.lat < s - y || p.lat > n + y;
+  if (far(known.box)) return [];
   return known.warnings.filter(current(now)).flatMap((one): WorldPlaceNow["warnings"] => {
-    const at = known.exact[one.id] && placeIn(known.exact[one.id]!, p, NEAR_KM);
+    // Its corners are only gone through where it's near: everybody's questions are answered in the app itself.
+    const at = known.exact[one.id] && !far(known.boxes[one.id]!) && placeIn(known.exact[one.id]!, p, NEAR_KM);
     return !at ? [] : at === "inside" ? [one] : [{ ...one, near: true }];
   });
 }

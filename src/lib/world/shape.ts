@@ -11,6 +11,8 @@ export type Bounds = readonly [number, number, number, number];
 
 /** The most corners one warning's shapes may have as they come. Colombia's 301 polygons have some 60,000. */
 const CORNERS_MOST = 120_000;
+/** Polygons times holes. */
+const HOLES_MOST = 50_000;
 /** Some 100 m, for the map alone. Whether a place lies in a warning goes by the shape as the issuer drew it (`Exact`). */
 const TOLERANCE = 0.0009;
 /** A circle, as a ring of so many corners. */
@@ -57,7 +59,7 @@ function simpler(ring: Ring, tolerance: number): Ring {
   keep[0] = keep[far] = keep[ring.length - 1] = 1;
   const todo: [number, number][] = [[0, far], [far, ring.length - 1]];
   /** Real ones are done after some twenty for each corner; one made to be slow ends here, as it is. */
-  let steps = ring.length * 400;
+  let steps = ring.length * 100;
   while (todo.length) {
     const [from, to] = todo.pop()!;
     if ((steps -= to - from) < 0) return ring;
@@ -118,7 +120,10 @@ export function shapeOf(polygons: readonly string[], circles: readonly string[],
     return [ring];
   };
   const outer = [...polygons.flatMap((t) => read(t, ringOf)), ...circles.flatMap((t) => read(t, circleOf))];
-  const inner = holes.flatMap((t) => {
+  // Each hole is looked for in each polygon. Real ones have a few; with more than that they're left out, and it counts as not drawn right.
+  const many = outer.length * holes.length > HOLES_MOST;
+  if (many) bad++;
+  const inner = (many ? [] : holes).flatMap((t) => {
     const ring = ringOf(t);
     return ring ? [ring] : [];
   });

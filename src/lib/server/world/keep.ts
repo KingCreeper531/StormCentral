@@ -105,7 +105,7 @@ async function one(source: WorldSource): Promise<void> {
   s.timer.unref?.();
 }
 
-export function put(id: string, { pack, words, read, warnings, box, exact }: Read): void {
+export function put(id: string, { pack, words, read, warnings, box, exact, boxes }: Read): void {
   const drawn = box !== null;
   const name = drawn ? createHash("sha1").update(pack).digest("base64url").slice(0, 16) : null;
   const now = Date.now();
@@ -114,7 +114,7 @@ export function put(id: string, { pack, words, read, warnings, box, exact }: Rea
   if (before && before !== name) s.packs.get(before)!.until = now + 10 * 60_000;
   if (name) s.packs.set(name, { bytes: s.packs.get(name)?.bytes ?? new Uint8Array(pack), until: Infinity });
   for (const [k, p] of s.packs) if (p.until < now) s.packs.delete(k);
-  s.known.set(id, { read, warnings, box, exact, pack: name, words: new Map(Object.entries(words)) });
+  s.known.set(id, { read, warnings, box, exact, boxes, pack: name, words: new Map(Object.entries(words)) });
 }
 
 /** Waits a moment for sources nobody has asked for yet: the first look at a place after a quiet night. */

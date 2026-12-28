@@ -11,6 +11,7 @@ import { isPast, trueTime } from "@/lib/feeds/true-time";
 import type { WeatherAlert } from "@/lib/api/types";
 import { nameInFull } from "@/lib/i18n/alert-name";
 import { warningArrival } from "@/lib/opening";
+import { MIN_PATH_KT } from "@/lib/storm-path-rules";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
@@ -143,9 +144,9 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
 }
 
 type NwsNearby = { alert: WeatherAlert; distanceKm: number };
-/** A tornado's or a flash flood's of the NWS's this near that moves here stays before all else. */
+/** A tornado's or a flash flood's of the NWS's this near stays before all else, unless it says itself that it moves elsewhere. */
 const COMES_KM = 8;
-const comes = (a: WeatherAlert, km: number, { place, say }: OpeningModel) => km <= COMES_KM && /^(Tornado|Flash Flood) Warning$/.test(a.event) && warningArrival(a, place, say.now) != null;
+const comes = (a: WeatherAlert, km: number, { place, say }: OpeningModel) => km <= COMES_KM && /^(Tornado|Flash Flood) Warning$/.test(a.event) && (!a.motion || a.motion.speedKt < MIN_PATH_KT || warningArrival(a, place, say.now) != null);
 
 /** The one line of the phone's closed sheet: that there is a warning, and which. `otherwise`: with none here, or none known. */
 function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /** The NWS's nearby, that would stand here without one of the country's own. */ also?: NwsNearby; onPress: () => void; otherwise: React.ReactNode }) {
