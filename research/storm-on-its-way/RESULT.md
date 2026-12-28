@@ -31,11 +31,11 @@ Official warnings, rotation and hail always keep both.
 | by airports and reports alone | | 0.1 | 2.9 | 4.2 [2.8 to 6.3] |
 | false ones taken away below 50 °F | 89 | 75 [63 to 90] | 97 | 95 [91 to 97] |
 | false ones taken away at all temperatures | 26 | 16 | 73 | 72 [66 to 78] |
-| real among those that remain | | 55 | 78 | 77 [72 to 80] |
+| real among those that remain | 57 | 55 | 78 | 77 [72 to 80] |
 
 **Both hold** by the bounds set before (page: at most 3 lost, 10 below 50 °F, at least 50 taken away; notification: 7, 20 and 70).
 
-**The notification's holds only just in the cold.** It lost 18 of 100 where 20 were allowed, from 66 real ones on 12 days, and the range goes up to 38. In 2021 and 2022 it was 4. The 5 of 100 aimed at when it was chosen is just missed too. The page's number below 50 °F comes from 15 real ones and says little.
+**The notification's holds only just in the cold.** It lost 18 of 100 where 20 were allowed, from 66 real ones on 12 days, and the range goes up to 38. In 2021 and 2022 it was 4. The 5 of 100 aimed at when it was chosen is just missed too. For the page, what is lost below 50 °F **can't be judged** on 2026: the plan asked for 50 real ones and there were 15.
 
 ## Named winter storm days
 
@@ -68,5 +68,5 @@ Still being counted (`months.py`).
 - **The satellites are a judge and part of the limit.** That flatters it: a storm with a flash seen is kept and is most likely real by the same eyes. By airports and reports alone the losses are about the same.
 - **Satellites miss lightning,** more of it in the cold and in the north. A "false" one can have had a storm nobody saw.
 - **"Real" is lightning, not harm.** A strong shower without lightning can still bring gusts or a lot of rain. Below the limit the page says that rain or snow comes, with its time; the phone says nothing.
-- **Few cold cases:** 66 for the notification, 15 for the page.
-- **The places** are drawn at random over the land of the 48 states, not by where people live.
+- **Few cold cases:** 66 for the notification on 12 days, 15 for the page.
+- **The places** are drawn by where people live. So open country counts little.
