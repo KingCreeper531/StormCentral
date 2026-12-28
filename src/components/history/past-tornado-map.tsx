@@ -12,7 +12,7 @@ import type { PastTornado } from "@/lib/past-tornadoes/format";
 import { shapes } from "@/lib/past-tornadoes/houses";
 import { EF_DARK, EF_LIGHT, UNRATED } from "@/lib/past-tornadoes/colors";
 import { beside, ratingPlaces, ribbon, ribbonSteps, sideView, timeAnchor, wholeZoom, yearPlaces, zoneOf, type Moment } from "@/lib/past-tornadoes/view";
-import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { useMapDark } from "@/hooks/use-map-dark";
 import { OwnHouseColors } from "../map/layers/buildings-3d-layer";
 import { useGeoJsonLayers } from "../map/layers/use-geojson-source";
 import { MapView, SLOTS, useMapContext } from "../map/map-view";
@@ -171,9 +171,9 @@ const TILT = 55;
  * The map of one past tornado. Nothing on it moves by itself; every change of the view is there at once. In 3D (`three`)
  * today's houses stand along the path in the color of the ground they're on, and the view goes along with the time.
  */
-export default function PastTornadoMap({ x, moment, time, blocks, onBlocks, three, onThree, children }: { x: PastTornado; moment: Moment | null; time: string; blocks: boolean; onBlocks: (on: boolean) => void; three: boolean; onThree: (on: boolean) => void; /** The slider, right under the map. */ children?: React.ReactNode }) {
+export default function PastTornadoMap({ x, moment, time, blocks, onBlocks, three, onThree, note, children }: { x: PastTornado; moment: Moment | null; time: string; blocks: boolean; onBlocks: (on: boolean) => void; three: boolean; onThree: (on: boolean) => void; /** What the colors on the map in 3D mean here, in its frame. */ note: string | null; /** The slider, right under the map. */ children?: React.ReactNode }) {
   const t = useT();
-  const dark = useResolvedTheme() === "dark";
+  const dark = useMapDark();
   const colors = useMemo<HouseColors | null>(() => (three ? { has: ["has", "e"], color: efColor(dark, "e"), opacity: 0.95 } : null), [three, dark]);
   const shown = useMemo(() => shapes(x, blocks, 0), [x, blocks]);
   const [map, setMap] = useState<MlMap | null>(null);
@@ -220,6 +220,7 @@ export default function PastTornadoMap({ x, moment, time, blocks, onBlocks, thre
           </MapView>
         </OwnHouseColors>
         </div>
+        {note && <p className="on-frame px-3 py-1.5" style={{ fontSize: "min(0.875rem, 18px)", lineHeight: 1.3 }}>{note}</p>}
       </div>
       {children}
       <div className="mt-2 flex flex-wrap gap-2 print:hidden">

@@ -85,6 +85,8 @@ export async function tornadoesIn(b: BBox): Promise<Omit<NearTornado, "km">[]> {
   return [...out.values()].sort((a, c) => c.tornado.r - a.tornado.r || c.tornado.d[0] - a.tornado.d[0]);
 }
 
+export const nearestFirst = (list: readonly Omit<NearTornado, "km">[], place: LatLon): NearTornado[] => list.map((n) => ({ ...n, km: howNear(n.tornado, place) })).sort((a, b) => a.km - b.km);
+
 /** Whether a line has any part of it in a box (Liang and Barsky). */
 export function crosses(line: readonly LatLon[], b: BBox): boolean {
   return line.some((p, i) => {

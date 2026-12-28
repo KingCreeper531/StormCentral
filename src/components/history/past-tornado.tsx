@@ -5,12 +5,12 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { usePart } from "@/hooks/use-part";
 import { useRealWarnings } from "@/hooks/use-real-warnings";
-import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { useMapDark } from "@/hooks/use-map-dark";
 import { useT } from "@/lib/i18n/use-t";
 import { EF_DARK, EF_LIGHT, EF_MPH, UNRATED } from "@/lib/past-tornadoes/colors";
 import type { PastTornado } from "@/lib/past-tornadoes/format";
 import { oneTornado } from "@/lib/past-tornadoes/load";
-import { manyBlocks, minuteOfMost } from "@/lib/past-tornadoes/houses";
+import { manyBlocks, minuteOfMost, stretchAt } from "@/lib/past-tornadoes/houses";
 import { firstWarned, momentAt, ribbon, strongest } from "@/lib/past-tornadoes/view";
 import { GO_ON_MS, type RealWarning } from "@/lib/real-warnings";
 import { slabLevel } from "@/lib/warning-advice";
@@ -79,7 +79,7 @@ function Closed({ real, back, onOpen }: { real: RealWarning | null; back: { href
 function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: string } }) {
   const t = useT();
   const units = useAppStore((s) => s.units);
-  const dark = useResolvedTheme() === "dark";
+  const dark = useMapDark();
   const w = tornadoWords(x, t, units);
   const [minute, setMinute] = useState(() => Math.round((x.d[0] + x.d[1]) / 2));
   const [blocks, setBlocks] = useState(false);
@@ -102,12 +102,15 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
   const parts = x.outlines.length ? null : pieces.some((p) => p.rating >= 0);
   const hidden = x.outlines.length > 0 && x.r > Math.max(...x.outlines.map((o) => o.rating));
 
-  const here = moment && x.s ? x.s[Math.min(x.s.length - 1, Math.floor(moment.share * x.s.length))] : undefined;
+  const here = moment && stretchAt(x, moment.share);
+  // In 3D it stands on the map itself, or one would take every house there for destroyed.
+  const rated = !here ? null : here.rating < 0 ? t("Fewer than three ratings on this stretch") : t("Strongest damage on this stretch: EF{n}.", { n: here.rating });
+  const onMap = !three ? null : blocks ? t("Each block has the color of its strongest damage. Not every house had it.") : x.outlines.length ? t("Not every house in an outline had its damage.") : !here ? null : here.rating < 0 ? rated : `${rated} ${here.less ? t("Single blocks were less.") : t("Not every house had it.")}`;
   const ways = moment && x.d[1] > x.d[0] && (
     <div className="mt-3 print:hidden">
       <output className="block text-lg font-[650] text-ink tabular">{time}</output>
       <input type="range" min={x.d[0]} max={x.d[1]} step={1} value={minute} onChange={(e) => { setChosen(true); setMinute(Number(e.target.value)); }} aria-label={t("Where it was at a time")} aria-valuetext={time} className="h-8 w-full accent-[var(--color-accent)] pointer-coarse:h-11" />
-      {here && <p className="text-sm text-ink-2">{here === "." ? t("Fewer than three ratings on this stretch") : t("Strongest rating on this stretch: {rating}", { rating: `EF${here}` })}</p>}
+      {!three && rated && <p className="text-sm text-ink-2">{rated}</p>}
     </div>
   );
 
@@ -142,7 +145,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
           ) : (
             <div id="tornado-map" tabIndex={-1} className="mt-4 scroll-mt-24 outline-none">
               {Map ? (
-                <Map x={x} moment={moment} time={time} blocks={blocks} onBlocks={setBlocks} three={three} onThree={stand}>
+                <Map x={x} moment={moment} time={time} blocks={blocks} onBlocks={setBlocks} three={three} onThree={stand} note={onMap}>
                   {ways}
                 </Map>
               ) : failed ? (

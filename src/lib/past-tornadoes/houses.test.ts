@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readTile, writeTile, type Kind } from "../own-map/mvt";
 import { packLine, unpack } from "./format";
-import { middleOf, minuteOfMost, rateHouses, shapes } from "./houses";
+import { middleOf, minuteOfMost, rateHouses, shapes, stretchAt } from "./houses";
 import { plane } from "./line";
 import { ribbon, ribbonSteps, sideView } from "./view";
 
@@ -60,4 +60,11 @@ it("the map in 3D begins where the strongest damage lies together", () => {
   // One EF4 near the start, three side by side farther on.
   expect(minuteOfMost({ ...x, path: [start, geo.from([10_000, 0])], t: [[0, 0], [10_000, 10]], s: "14......444." })).toBe(8);
   expect(minuteOfMost({ ...x, s: undefined })).toBeNull();
+});
+
+it("a stretch's color is said to be the strongest there, and whether blocks in it were less", () => {
+  expect(stretchAt(x, 0.5)).toEqual({ rating: 4, less: true });
+  expect(stretchAt({ ...x, b: [[0, 0, 0, 0, 0, 0, 3]] }, 0.5)).toEqual({ rating: 4, less: false });
+  expect(stretchAt({ ...x, s: "4." }, 0.9)).toEqual({ rating: -1, less: false });
+  expect(stretchAt({ ...x, s: undefined }, 0.5)).toBeNull();
 });

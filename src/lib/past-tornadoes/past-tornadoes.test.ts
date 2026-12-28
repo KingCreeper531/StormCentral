@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FEW, packLine, squaresNear, unpack, unpackLine, type Packed } from "./format";
 import { KNOWN } from "./known";
 import { warnedNow } from "@/hooks/use-past-in-view";
-import { crosses, howNear, tornadoesIn, tornadoesNear } from "./load";
+import { crosses, howNear, nearestFirst, tornadoesIn, tornadoesNear } from "./load";
 import { fits, joinParts, matchAll, otherWidth, type Part, type Survey } from "./match";
 import { beside, firstWarned, momentAt, ratingPlaces, ribbon, strongest, timeAnchor, wholeZoom, yearPlaces, zoneOf } from "./view";
 
@@ -135,6 +135,8 @@ describe("the files in public/tornadoes", () => {
     const seen = await tornadoesIn(box);
     expect(seen[0]!.tornado.i).toBe(451537);
     expect(seen.length).toBeLessThan(near.length);
+    const from = nearestFirst(seen, { lat: 35.34, lon: -97.49 }).map((n) => n.km);
+    expect(from).toEqual([...from].sort((a, b) => a - b));
     // Far out on the ocean: a real "none".
     expect(await tornadoesNear({ lat: 30, lon: -50 })).toEqual([]);
     vi.unstubAllGlobals();

@@ -6,7 +6,7 @@
 import type { LatLon } from "../geo";
 import { readTile, writeTile } from "../own-map/mvt";
 import { BLOCK_M, type PastTornado } from "./format";
-import { plane } from "./line";
+import { lengths, nearestOn, plane } from "./line";
 import { momentAt, ribbon, strongest } from "./view";
 
 export interface Shape {
@@ -37,6 +37,21 @@ export function minuteOfMost(x: PastTornado): number | null {
   const share = (most.i + 0.5) / s.length;
   const off = (m: number) => Math.abs((momentAt(x, m)?.share ?? Infinity) - share);
   return Array.from({ length: x.d[1] - x.d[0] + 1 }, (_, i) => x.d[0] + i).reduce((a, m) => (off(m) < off(a) ? m : a));
+}
+
+/**
+ * What the ground at a place on the path says: its stretch's strongest rating (-1: too few), and whether single blocks
+ * beside that stretch were rated lower. The houses there all have the stretch's color.
+ */
+export function stretchAt(x: PastTornado, share: number): { rating: number; less: boolean } | null {
+  if (!x.path || !x.s) return null;
+  const n = x.s.length;
+  const i = Math.min(n - 1, Math.floor(share * n));
+  const rating = x.s[i] === "." ? -1 : Number(x.s[i]);
+  const line = x.path.map(plane(x.path[0]!).to);
+  const along = lengths(line);
+  const less = (x.b ?? []).some(([a, b, ...counts]) => counts.length - 1 < rating && Math.min(n - 1, Math.floor((nearestOn(line, along, [(a! + 0.5) * BLOCK_M, (b! + 0.5) * BLOCK_M]).s / along.at(-1)!) * n)) === i);
+  return { rating, less };
 }
 
 /** Whether the blocks show more than the stretches: only where the survey rated much, as in Moore. Elsewhere they're single islands. */
