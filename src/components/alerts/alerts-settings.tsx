@@ -356,7 +356,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
         <Bell className="size-4" aria-hidden />
         {tested === "sent" ? t("Sent") : t("Send a test notification")}
       </Button>
-      {tested === "failed" && <p className="mt-2 text-[0.84375rem] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
+      <div role="status">{tested === "failed" && <p className="mt-2 text-[0.84375rem] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}</div>
       <p className="mt-3 note">
         <span className="font-medium text-ink">{t("Sound")}</span>{" "}
         {native ? t("is set in your phone's notification settings, for each kind of Storm Central's notifications.") : t("is up to your browser and your device: look for it in their notification settings.")}

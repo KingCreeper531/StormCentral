@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,6 +10,10 @@ import { cn } from "@/lib/utils";
  * something else is there; the track is drawn hollow, with what it waits for
  * under it. `blocked`: it can't work here at all; greyed out, with why under it.
  * `noteId`: the row writes that itself, in the element with this id.
+ *
+ * The note comes and goes in a place of its own, so the switch stays the same element: made anew, the keyboard's focus
+ * would fall to the top of the page. Once the switch was pressed the note is read out: a refused permission turns up
+ * seconds later. The notes of the others that change with it aren't.
  */
 export function Toggle({
   checked,
@@ -29,6 +33,7 @@ export function Toggle({
   noteId?: string;
 }) {
   const own = useId();
+  const [pressed, setPressed] = useState(false);
   const id = noteId ?? own;
   const note = blocked || (checked ? waiting : null);
   const hollow = checked && !!note;
@@ -47,7 +52,10 @@ export function Toggle({
         aria-checked={checked}
         aria-describedby={note ? id : undefined}
         disabled={!!blocked}
-        onClick={() => onChange(!checked)}
+        onClick={() => {
+          setPressed(true);
+          onChange(!checked);
+        }}
         className={cn(
           "relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 pointer-coarse:h-6 pointer-coarse:w-11 forced-colors:border",
           hollow ? "bg-transparent shadow-[inset_0_0_0_2px_var(--color-line-strong)]" : checked ? "bg-accent" : "bg-surface-3",
@@ -65,11 +73,11 @@ export function Toggle({
       </button>
     </label>
   );
-  if (!note || noteId) return row;
+  if (noteId) return row;
   return (
     <div>
       {row}
-      <div id={id} className="label -mt-1 pb-2">
+      <div id={id} aria-live={pressed ? "polite" : "off"} className={note ? "label -mt-1 pb-2" : undefined}>
         {note}
       </div>
     </div>
