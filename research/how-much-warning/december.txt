@@ -1,0 +1,11 @@
+2008 to 2011, first half, day: 1326 tornadoes, 51.5, December 52.0
+2008 to 2011, second half, day: 1498 tornadoes, 53.1, December 53.2
+2008 to 2011, first half, night: 468 tornadoes, 53.8, December 53.9
+2008 to 2011, second half, night: 497 tornadoes, 53.1, December 54.0
+2012 to 2018, first half, day: 1360 tornadoes, 35.0, December 35.3
+2012 to 2018, second half, day: 2283 tornadoes, 39.0, December 38.9
+2012 to 2018, first half, night: 471 tornadoes, 35.9, December 35.9
+2012 to 2018, second half, night: 849 tornadoes, 40.8, December 40.6
+2008 to 2011 together: 52.7, December 53.0
+2012 to 2018 together: 37.9, December 37.9
+PASSED
