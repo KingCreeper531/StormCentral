@@ -201,8 +201,9 @@ describe("our server's copy of the country's warnings, before the weather servic
   it("never say that there's none", () => {
     for (const early of [null, [], [warning({ geometry: box(-98) })]]) expect(says(early)).toBe("none, doesn't say none");
   });
-  it("count for nothing once the place's own list is here, whatever that says", () => {
-    expect(says([warning({ geometry: box(-97) })], [])).toBe("none, says none");
-    expect(says([warning({ geometry: box(-97) })], [warning({ id: "own", event: "Flash Flood Warning" })])).toMatch(/^Flash Flood Warning/);
+  it("stand beside the place's own list while they're kept (early-warnings.test.ts has when), and it says nothing of none then", () => {
+    const early = warning({ geometry: box(-97), early: true });
+    expect(says([early], [])).toBe("Tornado Warning, doesn't say none");
+    expect(says([], [])).toBe("none, says none");
   });
 });

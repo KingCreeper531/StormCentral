@@ -256,24 +256,17 @@ export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | u
   return lastKnown(last ? [...answers, last] : answers, loc, own?.data && { ...own.data, asked: loc, at: knownAt(own) });
 }
 
-/** The weather service has this long to answer for the place itself; most of the time it does. */
-const EARLY_MS = 400;
-/**
- * Our server's own copy of the country's storm-based warnings, which it always has ready, while the weather service is
- * slow to answer for the place. It can only say that there's a warning: that this list has none for the place says
- * nothing (an old one, or one of the archive's, isn't used at all), and once the place's own answer is here, that alone
- * counts. The country's list above comes from the weather service too, and is slow in the same moments.
- */
+/** Storm-based warnings from our server's copy of the country's list, while the weather service is slow to answer for the place (./early-warnings). */
 export const useEarlyWarnings = (loc: LatLon, enabled: boolean) =>
   useQuery({
-    // Another key once it isn't needed: that forgets the answer, and breaks off a question still waiting its turn.
-    queryKey: ["early", enabled && loc.lat, loc.lon],
-    queryFn: async ({ signal }) => {
-      await new Promise((r) => setTimeout(r, EARLY_MS));
-      const list: AlertsResponse = await (await fetch("/api/alerts?scope=national", { signal })).json();
-      return !list.old && !list.from && list.alerts.map((a) => ({ ...a, early: true }));
+    queryKey: ["early", loc.lat, loc.lon],
+    queryFn: async ({ client }) => {
+      // It has this long; most of the time that's enough.
+      await new Promise((r) => setTimeout(r, 400));
+      return client.getQueryData(qk.localAlerts(loc)) ? null : (await import("./early-warnings")).earlyWarnings(client, loc);
     },
     enabled: enabled && !IS_STATIC_BUNDLE,
+    staleTime: Infinity,
   }).data;
 
 /** An answer for the whole country, as the newest that is known of it. */

@@ -179,7 +179,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const example = isExample(loc);
   const national = useNationalAlerts(mode === "daily" && estimate && !example && !!(coming?.storms.length || coming?.passing?.length));
   // (Until the saved settings are read the place is the example.)
-  const early = useEarlyWarnings(loc, !local.data && !example);
+  const early = useEarlyWarnings(loc, !example);
   const lookingBack = useAppStore((s) => s.archiveAt != null);
   // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
   const hazards = useHazards(false);
