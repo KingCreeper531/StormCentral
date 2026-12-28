@@ -35,3 +35,6 @@ Alerts for whole counties name zones, and a place's zones come from the weather 
 
 ## Scripts
 `places.cjs` makes the places, `run.py` asks, `cmp.py` compares, `edge.py` and `why.py` are about the lines, `fresh.py` about the age, `gain.py` about the seconds.
+
+## On a day with tornado or severe thunderstorm warnings
+`python3 research/server-list/storm_day.py` compares our server's list with the weather service's answers for up to 400 places inside, on and beside the outlines, in about a minute (`--any`: a trial on a calm day, 20 seconds). It needs Python alone, not this repository's packages. Tried on December 28 with 84 flood outlines only: nothing differed but places exactly on a line.
