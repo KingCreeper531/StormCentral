@@ -908,8 +908,13 @@ describe("widget snapshot", () => {
     // The list is newer, or a clock that was wrong said when: what the list says.
     expect(says(saying(), put(tor, before), after)).toBeUndefined();
     expect(says(saying(svr), put(tor, NOW + 3_600_000), before)).toBe("Severe Thunderstorm Warning");
-    // One that may lack some takes none away; what the page or the runner wrote itself has no time.
-    expect(says(saying(svr), put(tor, before), NaN)).toBe("Tornado Warning");
+    // One that may lack some takes none away, whoever put it there, and shows a graver one, or the same one lowered.
+    const some = (next: WidgetSnapshot, prev: WidgetSnapshot) => keepLastGood(next, prev, { forecast: true, alerts: false, listAt: after }, NOW).alert;
+    expect(some(saying(svr), put(tor, before))?.event).toBe("Tornado Warning");
+    expect(some(saying(svr), saying(tor))?.event).toBe("Tornado Warning");
+    expect(some(saying(tor), saying(svr))?.event).toBe("Tornado Warning");
+    expect(some(saying(tor), saying({ ...tor, rank: 130 }))?.rank).toBe(120);
+    // What the page or the runner wrote itself has no time.
     expect(says(saying(), saying(tor), before)).toBeUndefined();
     // Over by now.
     expect(says(saying(), put({ ...tor, ends: null, expires: new Date(NOW + 1).toISOString() }, after), before)).toBe("Tornado Warning");

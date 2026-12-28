@@ -560,9 +560,12 @@ export function keepLastGood(
   let out = next;
   if (!got.forecast && prev.now) out = { ...out, now: prev.now, days: prev.days, hours: prev.hours, updated: prev.updated };
   const { at = NaN, rank = -1 } = prev.alert ?? {};
-  // A list that may lack some (no time) is newer than none; and of a time still to come, the clock was wrong then.
-  const newer = at <= own && !(at <= (got.listAt ?? Date.parse(next.warnings?.at ?? ""))) && rank >= (next.alert?.rank ?? -1);
-  if ((newer || (!got.alerts && !next.alert)) && prev.alert && Date.parse(prev.alert.open ?? prev.alert.until ?? "") > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
+  const lead = rank - (next.alert?.rank ?? -1);
+  // Of a time still to come, the clock was wrong then.
+  const newer = at <= own && at > (got.listAt ?? Date.parse(next.warnings?.at ?? "")) && lead >= 0;
+  // A list that may lack some takes none away, unless it has the same one, lowered.
+  const missing = !got.alerts && (!next.alert || (lead > 0 && next.alert.id !== prev.alert?.id));
+  if ((newer || missing) && prev.alert && Date.parse(prev.alert.open ?? prev.alert.until ?? "") > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
   // How long ago it was known, the new one can't say itself; without an answer yet it says nothing.
   if (prev.warnings !== undefined && (next.warnings === undefined || (next.warnings && !next.warnings.at))) out = { ...out, warnings: prev.warnings && { ...next.warnings, ...prev.warnings, ...(next.warnings?.unsure && { unsure: true }) } };
   return out;

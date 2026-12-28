@@ -282,7 +282,7 @@ async function check() {
   const warnings = says === "nobody" ? null : says === "all" ? { at: new Date(own - (list!.old ?? 0) * 1000).toISOString() } : { at: null, unsure: true as const };
   // One of the weather service's servers can be behind the others: its list is as old as it says, and none is newer than the question.
   const changed = Date.parse(list?.listChanged ?? "") - (now - own);
-  const got = { alerts: says !== "some", listAt: says === "some" ? NaN : changed < began ? changed : began };
+  const got = { alerts: says !== "some", listAt: changed < began ? changed : began };
   // Android's own check and our server's messages may have put a warning there since this check began.
   const put = (s: WidgetSnapshot, forecast: boolean) => CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(s, now, own), storedWidget(), { forecast, ...got }, Date.now())));
 
