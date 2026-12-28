@@ -14,6 +14,9 @@ it.each(file.cases)("the widget says $name", ({ listed, says, es }) => {
   if (!says) return;
   const ms = (time: string | undefined) => (time ? Date.parse(time) : null);
   expect(alert).toMatchObject({ event: says.event, zone: says.zone });
+  expect(!!alert!.vague).toBe("vague" in says);
+  // Ranked and numbered as Android does, or neither could tell whose is the graver.
+  expect([alert!.rank, alert!.id]).toEqual([says.rank, says.id]);
   const times = (a: { until?: string; open?: string; from?: string }) => [ms(a.until), ms(a.open), ms(a.from)];
   expect(times(alert!)).toEqual(times(says));
 });

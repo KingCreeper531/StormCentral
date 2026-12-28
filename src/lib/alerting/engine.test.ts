@@ -106,9 +106,9 @@ describe("checkWarnings", () => {
     expect((await checkWarnings(cfg(), fakeIO({ "35.22": [flood] }).io)).sent[0]!.body).toMatch(/^From Fri 11 AM\. /);
     const place = cfg().places[0]!;
     const today = { ...wind, id: "today", onset: undefined, ends: "2026-05-20T23:00:00-05:00" };
-    expect(widgetSnapshot(place, "F", null, [wind, today], NOW).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", until: today.ends });
-    expect(widgetSnapshot(place, "F", null, [wind], NOW).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", from: wind.onset, until: wind.ends });
-    expect(widgetSnapshot(place, "F", null, [wind], Date.parse(wind.onset!) + 1).alert).toEqual({ event: "High Wind Warning", zone: "America/Chicago", until: wind.ends });
+    expect(widgetSnapshot(place, "F", null, [wind, today], NOW).alert).toMatchObject({ event: "High Wind Warning", zone: "America/Chicago", until: today.ends });
+    expect(widgetSnapshot(place, "F", null, [wind], NOW).alert).toMatchObject({ event: "High Wind Warning", zone: "America/Chicago", from: wind.onset, until: wind.ends });
+    expect(widgetSnapshot(place, "F", null, [wind], Date.parse(wind.onset!) + 1).alert).toMatchObject({ event: "High Wind Warning", zone: "America/Chicago", until: wind.ends });
   });
 
   it("stays quiet when disabled but still reports alerts, and skips expired ones", async () => {
@@ -893,6 +893,29 @@ describe("widget snapshot", () => {
     expect(keepLastGood(none, s, { forecast: true, alerts: false }, until + 2 * H).alert).toBeNull();
     // Right, or behind: nothing to say.
     for (const off of [0, -2 * H]) expect(forPhoneClock({ ...s, alert: { event: "x", until: s.alert!.until } }, NOW, NOW + off).alert).not.toHaveProperty("fast");
+  });
+
+  it("leaves what Android put there while it asked, unless its own list has a graver one", () => {
+    const at = { id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 };
+    const [tor, svr] = [alert("tor", "Tornado Warning", { rank: 120 }), alert("svr", "Severe Thunderstorm Warning", { rank: 85 })];
+    const saying = (...list: WeatherAlert[]) => widgetSnapshot(at, "F", null, list, NOW);
+    const put = (a: WeatherAlert, ms: number) => ({ ...saying(a), alert: { ...saying(a).alert!, at: ms } });
+    const says = (next: WidgetSnapshot, prev: WidgetSnapshot, listAt: number) => keepLastGood(next, prev, { forecast: true, alerts: true, listAt }, NOW).alert?.event;
+    const [before, after] = [NOW - 60_000, NOW - 1_000];
+    expect(says(saying(), put(svr, after), before)).toBe("Severe Thunderstorm Warning");
+    expect(says(saying(svr), put(tor, after), before)).toBe("Tornado Warning");
+    expect(says(saying(tor), put(svr, after), before)).toBe("Tornado Warning");
+    // The list is newer, or a clock that was wrong said when: what the list says.
+    expect(says(saying(), put(tor, before), after)).toBeUndefined();
+    expect(says(saying(svr), put(tor, NOW + 3_600_000), before)).toBe("Severe Thunderstorm Warning");
+    // One that may lack some takes none away; what the page or the runner wrote itself has no time.
+    expect(says(saying(svr), put(tor, before), NaN)).toBe("Tornado Warning");
+    expect(says(saying(), saying(tor), before)).toBeUndefined();
+    // Over by now.
+    expect(says(saying(), put({ ...tor, ends: null, expires: new Date(NOW + 1).toISOString() }, after), before)).toBe("Tornado Warning");
+    expect(keepLastGood(saying(), put({ ...tor, ends: null, expires: new Date(NOW + 1).toISOString() }, after), { forecast: true, alerts: true, listAt: before }, NOW + 1).alert).toBeNull();
+    // The page has only the time it asked.
+    expect(keepLastGood({ ...saying(), warnings: { at: new Date(before).toISOString() } }, put(tor, after), { forecast: true, alerts: true }, NOW).alert?.event).toBe("Tornado Warning");
   });
 
   it("names a tornado that is there before a flash flood emergency, whatever their ranks", () => {

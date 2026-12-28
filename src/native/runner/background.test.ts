@@ -170,6 +170,23 @@ describe("the Android background runner", () => {
     expect(await run({ status: 503 }, null, 40, [{ geometry: null, properties: { id: "x" } }])).toBe(0);
   });
 
+  it("doesn't take away what Android put on the widget while it asked", async () => {
+    const widget = (alert: object | null) => JSON.stringify({ place: { name: "Home", lat: 40.1, lon: -96.1 }, unit: "F", now: null, alert });
+    const put = { event: "Tornado Warning", until: "2026-05-20T21:45:00Z", rank: 120, id: "KOAX.TO.W.0029", at: NOW + 2_000 };
+    for (const meanwhile of [true, false]) {
+      let now = NOW;
+      const kv = new Map([["config", JSON.stringify(HOME)], ["widget", widget(meanwhile ? null : { ...put, at: NOW - 600_000 })]]);
+      // The list is from before the warning, and the answer takes five seconds.
+      const answer = async () => {
+        if (meanwhile) kv.set("widget", widget(put));
+        now = NOW + 5_000;
+        return { features: [], updated: new Date(NOW - 60_000).toISOString() };
+      };
+      await start(kv, () => [], () => {}, () => now, undefined, undefined, (url) => (url.includes("api.weather.gov/alerts") ? { status: 200, json: answer } : undefined))();
+      expect(JSON.parse(kv.get("widget")!).alert).toEqual(meanwhile ? put : null);
+    }
+  });
+
   it("takes an answer without a list as none", async () => {
     const alert = { event: "Tornado Warning", until: "2026-05-20T21:45:00Z" };
     for (const answer of [undefined, []]) {

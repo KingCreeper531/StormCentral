@@ -101,7 +101,7 @@ async function loadNws(lat: number, lon: number): Promise<WarnedList> {
   // Forecasts are read by the right time too: what is now, and which day is today.
   setClock(off, true);
   const { alerts, unread } = readAlerts(raw.features, io.now());
-  return { alerts, unread: unread.length };
+  return { alerts, unread: unread.length, listChanged: raw.updated };
 }
 
 const io: EngineIO = {
@@ -262,6 +262,7 @@ async function check() {
   const cfg = readConfig();
   if (!cfg) return;
   answers.clear();
+  const began = Date.now();
   // App 0.4.3+ notifies about warnings natively (AlertsWorker.java); then this only gathers them for the widget.
   const native = kvGet("native-last-run") != null || kvGet("nativeAlerts") === "1";
   const { alerts } = await checkWarnings(native ? { ...cfg, settings: { ...cfg.settings, enabled: false } } : cfg, io);
@@ -279,7 +280,11 @@ async function check() {
   const now = io.now();
   const note = carryNote(prev, place, now);
   const warnings = says === "nobody" ? null : says === "all" ? { at: new Date(own - (list!.old ?? 0) * 1000).toISOString() } : { at: null, unsure: true as const };
-  const got = { alerts: says !== "some" };
+  // One of the weather service's servers can be behind the others: its list is as old as it says, and none is newer than the question.
+  const changed = Date.parse(list?.listChanged ?? "") - (now - own);
+  const got = { alerts: says !== "some", listAt: says === "some" ? NaN : changed < began ? changed : began };
+  // Android's own check and our server's messages may have put a warning there since this check began.
+  const put = (s: WidgetSnapshot, forecast: boolean) => CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(s, now, own), storedWidget(), { forecast, ...got }, Date.now())));
 
   // Google chosen: its forecast over the model one, hourly at most; in between, keep the last forecast and refresh only the warning.
   const key = kvGet("forecastSource") === "google" ? kvGet("googleKey") : null;
@@ -287,7 +292,7 @@ async function check() {
     const last = Number(kvGet("widgetGoogleAt") ?? 0);
     if (prev?.now && samePlace(prev.place, place) && own - last < GOOGLE_EVERY_MS) {
       const fresh = { ...widgetSnapshot(place, prev.unit, null, placeAlerts, now, note, cfg.lang ?? "en"), warnings };
-      CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(fresh, now, own), prev, { forecast: false, ...got }, own)));
+      put(fresh, false);
       await storeHome(cfg, place, cache.forecasts);
       return;
     }
@@ -304,7 +309,7 @@ async function check() {
   if (f) store(STORED_KEY, place, f);
   const snapshot = { ...widgetSnapshot(place, prev?.unit ?? cfg.units.temp, f, placeAlerts, now, note, cfg.lang ?? "en"), warnings };
   // A failed download (no network while the phone dozes) keeps the last forecast and warning rather than blanking the widget.
-  CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(snapshot, now, own), prev, { forecast: f != null, ...got }, own)));
+  put(snapshot, f != null);
   await storeHome(cfg, place, cache.forecasts);
 }
 

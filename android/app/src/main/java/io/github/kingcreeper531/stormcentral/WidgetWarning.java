@@ -53,6 +53,8 @@ final class WidgetWarning {
     }
     /** Any other warning's: the most that one without its own can have. */
     private static final int OTHER = 32;
+    /** An emergency's at least, or a tornado's that is there; no other warning's comes near. */
+    private static final int WORST = 150;
 
     private WidgetWarning() {}
 
@@ -87,10 +89,53 @@ final class WidgetWarning {
         String zone = PlaceClock.zoneAt(lat, lon);
         if (zone != null) alert.put("zone", zone);
         if (begins(top, now) > 0) alert.put("from", WarningRules.str(top, "onset"));
-        if (WarningRules.openEnded(top)) alert.put("open", iso(now + OPEN_SHOWN_MS));
+        boolean open = WarningRules.openEnded(top), vague = !open && WarningRules.endOf(top) == IsoTime.NONE;
+        if (open || vague) alert.put("open", iso(now + OPEN_SHOWN_MS));
         else alert.put("until", WarningRules.endText(top));
+        if (vague) alert.put("vague", true);
+        alert.put("rank", rank(top)).put("id", number(WarningRules.namesOf(top, new JSONObject(), "").get(0)));
         // With a phone's clock that is ahead, one in effect would be gone (WarningRules.widgetNow).
         return own - now > 60_000 ? alert.put("fast", own - now) : alert;
+    }
+
+    /** The warning's number without its year, which two of a widget's never differ by; the message's id where it has none. */
+    static String number(String event) {
+        return event.replaceFirst("^\\d{4}\\.(?=[A-Z]{4}\\.)", "");
+    }
+
+    /** Whether the widget still shows this one: {@code own}, the phone's clock. One without an end that can be read stays. */
+    private static boolean shows(JSONObject alert, long own) {
+        long end = IsoTime.parse(WarningRules.str(alert, alert.has("open") ? "open" : "until"));
+        return end == IsoTime.NONE || end > WarningRules.widgetNow(alert, own);
+    }
+
+    /**
+     * Whether the one on the widget gives way to the next. {@code alone}: a message told of that one and says nothing of the
+     * others, so a graver one stays until it's over. After a whole list only one stays that is newer than the list and as
+     * grave: one of the weather service's servers can be behind the others (keepLastGood in engine.ts does the same).
+     */
+    static boolean givesWay(JSONObject shown, JSONObject next, boolean alone, long own) {
+        if (shown == null || !shows(shown, own)) return true;
+        int rank = next.optInt("rank");
+        if (!alone) return !(newer(shown, next.optLong("at", own), own) && shown.optInt("rank", -1) >= rank);
+        // The same one, lowered.
+        if (shown.has("id") && shown.optString("id").equals(next.optString("id"))) return true;
+        // From before the ranks were noted.
+        if (!shown.has("rank")) return rank >= WORST;
+        if (rank != shown.optInt("rank")) return rank > shown.optInt("rank");
+        return !next.has("from") || shown.has("from");
+    }
+
+    /** Whether Android put it there later than {@code at}. Of a time still to come, the clock was wrong then. */
+    private static boolean newer(JSONObject alert, long at, long own) {
+        long put = alert.optLong("at", Long.MIN_VALUE);
+        return put > at && put <= own;
+    }
+
+    /** Whether both say the same on the widget: when it was put there, and until when it may stay, isn't seen. */
+    static boolean looksLike(JSONObject a, JSONObject b) {
+        for (String key : new String[] {"event", "zone", "from", "until", "vague"}) if (!a.optString(key).equals(b.optString(key))) return false;
+        return a.has("open") == b.has("open");
     }
 
     /** The graver, then the one that has begun, then the newer: a thunderstorm warning often weighs what the tornado watch it's in does. */

@@ -16,7 +16,7 @@ import { hasEnded, tagLabel } from "../alerts";
 import { alertName, tagsBeside } from "../i18n/alert-name";
 import { nameAlone } from "../i18n/name-alone";
 import { eventName } from "../i18n/nws-events";
-import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
+import { BOTH_ADVICE, bothDangers, byDanger, dangerRank, isTornadoNow, warningKind } from "../warning-advice";
 import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
 import { describeCode } from "../weather/wmo";
 import { fallsIn } from "../weather/hour-row";
@@ -37,7 +37,7 @@ import { isQuietFlood, noteRang } from "./quiet-floods";
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { LISTED_TO_THE_END, dangerLevel, floodLevel, isOver, LEVELS, newsFor, remember, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
+import { LISTED_TO_THE_END, dangerLevel, eventOf, floodLevel, isOver, LEVELS, newsFor, remember, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
 import { forgetDown, wasTakenDown } from "./told-down";
 import { forget, goneForGood, sinceTold, spotTold, noteRuns, stillListed } from "./told-more";
 import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
@@ -448,8 +448,8 @@ export interface WidgetSnapshot {
   place: { name: string; lat: number; lon: number };
   unit: "F" | "C";
   now: { tempC: number; code: number | null; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
-  /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. `open`: until further notice, in place of `until`, and shown until then: a day after the list was last read, for a phone without a network. `zone`: the place's, by where it lies; without one the phone's clock. */
-  alert: { event: string; zone?: string; from?: string; until?: string; open?: string; fast?: number } | null;
+  /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. `open`: until further notice, in place of `until`, and shown until then: a day after the list was last read, for a phone without a network. `vague`: `open` only because nobody can read its end, so none is said. `zone`: the place's, by where it lies; without one the phone's clock. `rank` and `id` (`numberOf`) tell it from another; `at`: when Android put it there, or the time of the list it's from, in ms by the phone's clock (WidgetWarning.java). */
+  alert: { event: string; zone?: string; from?: string; until?: string; open?: string; vague?: true; fast?: number; rank?: number; id?: string; at?: number } | null;
   /** When the place's list was last known in full (`at`, by the phone's clock; null for never), and whether the last answer wasn't (`unsure`): a widget without a warning says how old that is (WidgetDoubt.java). Null where nobody warns; left out while there's no answer yet. */
   warnings?: { at: string | null; unsure?: true } | null;
   /** Next days for the 5-day widget: the place's local date ("2026-10-07"). */
@@ -486,6 +486,16 @@ function widgetForecast(f: Forecast, now: number): Pick<WidgetSnapshot, "days" |
 /** How long a widget goes on showing a warning without an end once nobody answers any more. */
 const OPEN_SHOWN_MS = 24 * 3_600_000;
 
+/** A warning's number without its year, or its message's id where it has none (WidgetWarning.number). */
+const numberOf = (a: WeatherAlert) => eventOf(a, () => undefined).replace(/^\d{4}\.(?=[A-Z]{4}\.)/, "");
+
+/** Until when the widget may show it. */
+function widgetEnd(a: WeatherAlert, now: number) {
+  const open = openEnded(a);
+  if (!open && Number.isFinite(Date.parse(a.ends ?? a.expires))) return { until: a.ends ?? a.expires };
+  return { open: new Date(now + OPEN_SHOWN_MS).toISOString(), ...(!open && { vague: true as const }) };
+}
+
 export function widgetSnapshot(
   place: SavedPlace,
   unit: "F" | "C",
@@ -517,7 +527,7 @@ export function widgetSnapshot(
     place: { name: place.name, lat: place.lat, lon: place.lon },
     unit,
     now: current,
-    alert: top ? { event: nameAlone(top, translator(lang)), ...(zone && { zone }), ...(startsAt(top, now) != null && { from: top.onset }), ...(openEnded(top) ? { open: new Date(now + OPEN_SHOWN_MS).toISOString() } : { until: top.ends ?? top.expires }) } : null,
+    alert: top ? { event: nameAlone(top, translator(lang)), ...(zone && { zone }), ...(startsAt(top, now) != null && { from: top.onset }), ...widgetEnd(top, now), rank: dangerRank(top), id: numberOf(top) } : null,
     ...(f ? widgetForecast(f, now) : {}),
     note: note && Date.parse(note.until) > now ? note : null,
     updated: new Date(now).toISOString(),
@@ -537,18 +547,22 @@ export function forPhoneClock(s: WidgetSnapshot, now: number, own: number): Widg
  * A background refresh whose forecast or warnings download failed keeps the
  * last ones it had for the same place, instead of blanking the widget ("No
  * data yet" until the app is opened). An expired warning is still dropped, by the phone's clock (`own`) as far as it's
- * known to be right.
+ * known to be right. One that Android put there after this list was made (`listAt`, by the phone's clock; without it when
+ * the list was last known) stays too, unless the list has a graver one: a message of our server can be quicker.
  */
 export function keepLastGood(
   next: WidgetSnapshot,
   prev: WidgetSnapshot | null,
-  got: { forecast: boolean; alerts: boolean },
+  got: { forecast: boolean; alerts: boolean; listAt?: number },
   own: number,
 ): WidgetSnapshot {
   if (!prev || Math.abs(prev.place.lat - next.place.lat) > 1e-4 || Math.abs(prev.place.lon - next.place.lon) > 1e-4) return next;
   let out = next;
   if (!got.forecast && prev.now) out = { ...out, now: prev.now, days: prev.days, hours: prev.hours, updated: prev.updated };
-  if (!got.alerts && !next.alert && prev.alert && Date.parse(prev.alert.open ?? prev.alert.until ?? "") > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
+  const { at = NaN, rank = -1 } = prev.alert ?? {};
+  // A list that may lack some (no time) is newer than none; and of a time still to come, the clock was wrong then.
+  const newer = at <= own && !(at <= (got.listAt ?? Date.parse(next.warnings?.at ?? ""))) && rank >= (next.alert?.rank ?? -1);
+  if ((newer || (!got.alerts && !next.alert)) && prev.alert && Date.parse(prev.alert.open ?? prev.alert.until ?? "") > own - (prev.alert.fast ?? 0)) out = { ...out, alert: prev.alert };
   // How long ago it was known, the new one can't say itself; without an answer yet it says nothing.
   if (prev.warnings !== undefined && (next.warnings === undefined || (next.warnings && !next.warnings.at))) out = { ...out, warnings: prev.warnings && { ...next.warnings, ...prev.warnings, ...(next.warnings?.unsure && { unsure: true }) } };
   return out;
