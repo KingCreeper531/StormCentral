@@ -46,3 +46,31 @@ jobs:
           key: android-test-${{ hashFiles('scripts/test-android-java.sh') }}
       - run: bash scripts/test-android-java.sh
       - run: for f in vps/*.sh scripts/*.sh; do bash -n "$f"; done
+  # The five most important ways through the built app, by keyboard and by what a screen reader gets. Nothing is asked of
+  # the internet, so it's the same every time.
+  everyone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Go the ways
+        run: |
+          set -o pipefail
+          mkdir -p everyone
+          npm run -s check:everyone 2>&1 | tee everyone/log.txt
+        env:
+          CHROME: /usr/bin/google-chrome
+          PICTURES: everyone
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: everyone
+          path: everyone
+          retention-days: 7
+          if-no-files-found: ignore

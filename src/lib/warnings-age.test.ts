@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "./api/http-error";
 import { addWords, translator } from "./i18n/core";
-import { ES } from "./i18n/es";
+import { ES, fillEs } from "./i18n/es";
 import { knownAt, newest, oldestSince, oldSince, serviceSilent } from "./warnings-age";
 
 const HERE = Date.UTC(2026, 11, 24, 2, 45);
@@ -68,7 +68,7 @@ describe("how old the warnings are", () => {
   });
 
   it("is said in both languages", () => {
-    addWords("es", ES);
+    addWords("es", ES, fillEs);
     const text = "Warnings as of {time}, the weather service isn't answering";
     expect(translator("en")(text, { time: "8:41 PM" })).toBe("Warnings as of 8:41 PM, the weather service isn't answering");
     expect(translator("es")(text, { time: "a las 8:41 p. m." })).toBe("Avisos actualizados a las 8:41 p. m.; el servicio meteorológico no responde");

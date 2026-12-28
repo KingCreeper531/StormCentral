@@ -1,9 +1,7 @@
-import { clsx, type ClassValue } from "clsx";
 import { mergeClasses } from "./class-merge";
 
-export function cn(...inputs: ClassValue[]) {
-  return mergeClasses(clsx(inputs));
-}
+/** One list of classes, without those that don't hold now (`on && "…"`) and those a later one takes the place of. */
+export const cn = (...classes: (string | false | null | undefined | 0 | 0n | "")[]): string => mergeClasses(classes.filter(Boolean).join(" "));
 
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 

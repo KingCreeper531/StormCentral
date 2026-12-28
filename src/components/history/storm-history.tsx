@@ -20,6 +20,7 @@ import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";
 import { useLang, useT } from "@/lib/i18n/use-t";
 import { getSite } from "@/lib/radar/site-utils";
+import { isSameFix, NAMELESS } from "@/lib/place-name";
 import { isSameSpot } from "@/lib/same-spot";
 import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS } from "@/lib/weather/units";
@@ -92,12 +93,13 @@ export function StormHistoryReport() {
     if (query && !isSameSpot(next, query)) router.push(pathname, { scroll: false });
   };
   // The search at the top selects a place for the whole app: then this page is about that one too. Not while the saved
-  // settings come in, and moving along with My location doesn't take away what somebody looks up.
-  const follow = useEffectEvent((next: AppLocation, chosen: boolean) => {
-    if (chosen && next.source !== "gps") choose(hereOf(next));
+  // settings come in, and moving along with My location doesn't take away what somebody looks up; nor does the town's name
+  // that a place gets later (shell/names-later).
+  const follow = useEffectEvent((next: AppLocation, was: AppLocation, chosen: boolean) => {
+    if (chosen && next.source !== "gps" && !(was.name === NAMELESS && isSameFix(was, next))) choose(hereOf(next));
     else if (place.key === "here") setPlace(hereOf(next));
   });
-  useEffect(() => useAppStore.subscribe((s, was) => s.location !== was.location && follow(s.location, was.hydrated)), []);
+  useEffect(() => useAppStore.subscribe((s, was) => s.location !== was.location && follow(s.location, was.location, was.hydrated)), []);
   const address = (day: string) => `${pathname}?${new URLSearchParams({ lat: place.lat.toFixed(4), lon: place.lon.toFixed(4), name: place.label, date: day })}`;
   // The list moves below the report it opened, and the pressed day with it: the keyboard goes on at the report, unless it's somewhere else by then.
   const box = useRef<HTMLDivElement>(null);

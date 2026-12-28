@@ -362,7 +362,7 @@ body {
 
 /* What the page scrolls to (a link to a part of it, the next field with Tab) stops clear of the fixed bars. */
 html {
-  scroll-padding: calc(var(--topbar-h) + var(--red-h, 0px) + 16px) 0 calc(var(--tabbar-h) + 16px);
+  scroll-padding: calc(var(--topbar-h) + var(--red-h, 0px) + var(--over-h, 0px) + 16px) 0 calc(var(--tabbar-h) + 16px);
 }
 
 body {
@@ -401,6 +401,41 @@ select option {
   outline: 2px solid var(--color-accent);
   /* A scrolling box sets --focus-offset: -2px, or it would cut its items' rings off. */
   outline-offset: var(--focus-offset, 2px);
+}
+
+/* The page as a whole takes the focus where a press took its own button along: no ring around everything. */
+#main:focus {
+  outline: none;
+}
+/* The way past the menu (app/layout): there for the Tab key and a screen reader, seen only while it has the focus. */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-frame);
+  color: var(--color-frame-ink);
+  font-weight: 600;
+  --focus-offset: -4px;
+}
+.skip-link:focus {
+  outline-color: var(--color-frame-mark);
+}
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+html:not([lang="es"]) .skip-link [lang="es"],
+html[lang="es"] .skip-link [lang="en"],
+body:not(:has(#main)) .skip-link {
+  display: none;
+}
+@media print {
+  .skip-link {
+    display: none;
+  }
 }
 
 /*
@@ -1034,6 +1069,16 @@ html[data-opening] [data-place-name="header"]::before {
 @media print {
   [data-makes-room] {
     margin-top: 0;
+  }
+}
+/* The slim bar of a warning whose block is out of sight (shell/warning-in-view) lies over the page; a dialog begins below it. */
+html[data-over] .fixed.inset-0:has(> [aria-modal="true"]),
+html[data-over] dialog[open]:not([data-practice], [data-real-warning]) {
+  top: var(--over-h, 0px);
+}
+@media (max-width: 47.99rem) {
+  html[data-over] .fixed.inset-0 > [aria-modal="true"] {
+    max-height: 100%;
   }
 }
 /* Professional Mode's button isn't in the markup yet: its room is. */

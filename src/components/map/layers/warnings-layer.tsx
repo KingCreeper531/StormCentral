@@ -28,6 +28,9 @@ export function WarningsLayer({
 
   const { map } = useMapContext();
   useEffect(() => {
+    if (mapAlive(map) && map.getLayer("warn-spotter-label")) map.moveLayer("warn-spotter-label", SLOTS.words);
+  }, [map]);
+  useEffect(() => {
     if (!mapAlive(map)) return;
     for (const id of ["warn-selected-edge", "warn-selected"]) if (map.getLayer(id)) map.setFilter(id, ["==", ["get", "id"], selectedId ?? ""]);
   }, [map, selectedId]);

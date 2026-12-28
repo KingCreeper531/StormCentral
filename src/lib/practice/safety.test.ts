@@ -155,7 +155,10 @@ describe("4. it starts by a tap and leaves nothing", () => {
   });
   it("ends when the page is left, and is only loaded when it's opened", () => {
     expect(code(HOST)).toContain('addEventListener("pagehide", leave)');
-    expect(settings).toMatch(/dynamic\(\(\) => import\("\.\/practice-host"\), \{ ssr: false \}\)/);
+    // Not next/dynamic: a file that doesn't come would take the page and its warnings down (ui/later.test.ts).
+    expect(settings.match(/practice-host"/g)).toHaveLength(1);
+    expect(settings).toContain('const practiceHost = () => import("./practice-host")');
+    expect(settings).toContain('<LayerPart load={practiceHost} on={state !== "closed"}');
   });
 });
 

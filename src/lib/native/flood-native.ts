@@ -15,7 +15,8 @@ async function get(url: string, responseType: "blob" | "json") {
   return res.data as unknown;
 }
 
-async function pixels(url: string) {
+/** One of a map server's pictures. */
+export async function pixels(url: string) {
   // Binary answers come base64-encoded.
   const data = await get(url, "blob");
   if (typeof data !== "string") throw new Error("FEMA sent no picture");

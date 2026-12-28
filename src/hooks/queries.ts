@@ -287,7 +287,7 @@ const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
 const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
 
 /** One source's list of hazards. */
-const hazardsOf = (source: AlertSource) => ({
+export const hazardsOf = (source: AlertSource) => ({
   queryKey: ["hazards", source] as const,
   queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
     // A slow phone may need most of a minute for the US map.

@@ -92,13 +92,14 @@ describe("every airport's report from one file", () => {
   };
   const place = (i: number) => aviationNowFeed.load(new URLSearchParams(`lat=${(30 + i / 5).toFixed(1)}&lon=-95`));
 
-  it("leaves a file that failed alone for a minute, and asks for thirty places a minute without it", async () => {
+  it("leaves a file that failed alone for a minute, and asks for twenty places a minute without it: the others have the map's airports", async () => {
     const csv = anotherDay(100);
     answers(() => new Response(null, { status: 503 }), packed(NAMES));
     const got = await Promise.allSettled(Array.from({ length: 90 }, (_, i) => place(i)));
     expect(asked.filter((u) => u.includes("metars.cache"))).toHaveLength(1);
-    expect(asked.filter((u) => u.includes("bbox="))).toHaveLength(30);
-    expect(got.filter((r) => r.status === "fulfilled")).toHaveLength(30);
+    // Ninety places from 30 to 48° north lie in two tiles.
+    expect(asked.filter((u) => u.includes("bbox="))).toHaveLength(22);
+    expect(got.filter((r) => r.status === "fulfilled")).toHaveLength(90);
     vi.setSystemTime(Date.now() + 61_000);
     answers(packed(csv), packed(NAMES));
     expect((await aviationNowFeed.load(new URLSearchParams("lat=41.122&lon=-75.365"))).airports[0]).toMatchObject({ id: "KMPO", town: "Mount Pocono", elevM: 32 });
@@ -117,6 +118,34 @@ describe("every airport's report from one file", () => {
       vi.setSystemTime(Date.now() + 60_000);
     }
     expect(asked).toHaveLength(3);
+  });
+
+  it("asks for no tile of the map either while the API refuses, and for a tile that failed once a minute", async () => {
+    anotherDay(250);
+    const country = () => aviationMetarsFeed.load(new URLSearchParams("bbox=-130,20,-60,50"));
+    let status = 503;
+    setUpstreamTransport(async (url) => {
+      asked.push(url);
+      throw new HttpError(`Upstream ${status} for aviationweather.gov`, status, url);
+    });
+    for (let i = 0; i < 5; i++) await expect(country()).rejects.toBeTruthy();
+    const tiles = new Set(asked);
+    expect(tiles.size).toBe(21);
+    // Each is tried twice by feeds/upstream, and not again by the next looks.
+    expect(asked.length).toBeLessThanOrEqual(42);
+    vi.setSystemTime(Date.now() + 61_000);
+    status = 403;
+    await expect(country()).rejects.toBeTruthy();
+    asked = [];
+    for (let i = 0; i < 9; i++) {
+      vi.setSystemTime(Date.now() + 60_000);
+      await expect(country()).rejects.toBeTruthy();
+    }
+    expect(asked).toEqual([]);
+    // A clock set back by an hour doesn't leave it alone for an hour more.
+    vi.setSystemTime(Date.now() - 60 * 60_000);
+    await expect(country()).rejects.toBeTruthy();
+    expect(asked.length).toBeGreaterThan(0);
   });
 
   it("doesn't wait for names that hang", async () => {

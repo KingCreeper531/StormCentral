@@ -51,6 +51,28 @@ it("moves on when no name can be had", async () => {
   expect(place()).toEqual({ ...DALLAS, name: "My location", source: "gps" });
 });
 
+it("doesn't carry the old town's name along on a drive without names", async () => {
+  naming.answer = () => Promise.reject(new Error("no names"));
+  // Hops of 3.2 km to the south, one a minute.
+  for (let i = 1; i <= 4; i++) {
+    await vi.advanceTimersByTimeAsync(61_000);
+    arrive({ lat: OKLAHOMA_CITY.lat - i * 0.029, lon: OKLAHOMA_CITY.lon });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(place().lat).toBeCloseTo(OKLAHOMA_CITY.lat - i * 0.029, 4);
+    expect(place().name).toBe(i < 4 ? "Oklahoma City, OK" : "My location");
+  }
+  // The next name counts from where it was given.
+  naming.answer = () => Promise.resolve("Norman, OK");
+  await vi.advanceTimersByTimeAsync(61_000);
+  arrive({ lat: 35.22, lon: -97.44 });
+  await vi.advanceTimersByTimeAsync(100);
+  naming.answer = () => Promise.reject(new Error("no names"));
+  await vi.advanceTimersByTimeAsync(61_000);
+  arrive({ lat: 35.18, lon: -97.44 });
+  await vi.advanceTimersByTimeAsync(100);
+  expect(place().name).toBe("Norman, OK");
+});
+
 it("leaves a place alone that was picked before the name came", async () => {
   nameAfter(10_000);
   arrive(DALLAS);

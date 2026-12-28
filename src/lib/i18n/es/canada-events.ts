@@ -30,7 +30,7 @@ export const CANADA_EVENTS: Record<string, string> = {
   "of: Snow Squall": "turbonada de nieve",
   "of: Snowfall": "nevada",
   "of: Squall": "turbonada",
-  "of: Storm": "tormenta",
+  "of: Storm": "vientos de tormenta",
   "of: Storm Surge": "marejada ciclónica",
   "of: Strong Wind": "viento fuerte",
   "of: Tornado": "tornado",
