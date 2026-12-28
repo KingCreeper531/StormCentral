@@ -10,7 +10,7 @@ import { AlertRow, ApproachingRow, OtherAlerts } from "./alert-rows";
 import { CheckLine, StormLead, UnknownNote } from "./notes";
 import { PAD } from "./parts";
 import type { Mapped } from "./rotation-key";
-import { StormTracking } from "./storm-tracking";
+import { StormTracking } from "./tracking-part";
 import { WarningsAge } from "./warnings-age";
 import { WarningSlab } from "./warning-slab";
 
