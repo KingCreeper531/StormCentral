@@ -129,13 +129,23 @@ export function parseAirportsNow(raw: unknown, nowMs = trueNow()): AirportNow[] 
   return [...newest.values()].flatMap(({ doubtful, ...a }) => (doubtful ? [] : [a]));
 }
 
-/** One tile's airports as the Data API picks them. */
+/** Our server asks the API for all its visitors, so it holds itself back (./every-airport); a phone asks for its own. */
+const onServer = async () => (typeof window === "undefined" ? await import("./every-airport") : null);
+
+/** One tile's airports as the Data API picks them: for the map, and what falls there. */
 const tile = (lat: number, lon: number) =>
-  // The Data API's bbox is lat0,lon0,lat1,lon1.
-  cached(`aviation:metars:${lat},${lon}`, 5 * MIN, async () => parseMetarRows(await awcJson(`metar?format=json&bbox=${lat},${lon},${lat + AVIATION_TILE_DEG},${lon + AVIATION_TILE_DEG}`)));
+  cached(`aviation:metars:${lat},${lon}`, 5 * MIN, async () => {
+    // The Data API's bbox is lat0,lon0,lat1,lon1.
+    const ask = async () => {
+      const raw = await awcJson(`metar?format=json&bbox=${lat},${lon},${lat + AVIATION_TILE_DEG},${lon + AVIATION_TILE_DEG}`);
+      return { rows: parseMetarRows(raw), now: parseAirportsNow(raw) };
+    };
+    const server = await onServer();
+    return server ? server.askForTile(`${lat},${lon}`, ask) : ask();
+  });
 
 /** Every airport, on our own server; null in an app without one, and while the file can't be had. */
-const everyone = async () => (typeof window === "undefined" ? (await import("./every-airport")).everyAirport({ now: parseAirportsNow, rows: parseMetarRows }).catch(() => null) : null);
+const everyone = async () => (await onServer())?.everyAirport({ now: parseAirportsNow, rows: parseMetarRows }).catch(() => null) ?? null;
 
 /** A view of so many tiles or fewer shows every airport: from about zoom 6 on. */
 const ALL_WITHIN = 4;
@@ -152,11 +162,11 @@ export const aviationMetarsFeed: Feed<AviationMetarsResponse> = {
     const all = tiles.length <= ALL_WITHIN ? await everyone() : null;
     if (all) return { airports: all.rows().filter(([, lat, lon]) => lon >= box[0] && lat >= box[1] && lon <= box[2] && lat <= box[3]), updated: new Date(trueNow()).toISOString() };
     const results = await Promise.allSettled(tiles.map(([lat, lon]) => tile(lat, lon)));
-    const ok = results.filter((r): r is PromiseFulfilledResult<AirportRow[]> => r.status === "fulfilled");
+    const ok = results.filter((r) => r.status === "fulfilled");
     if (!ok.length) throw (results[0] as PromiseRejectedResult).reason;
     // An airport on a tile edge comes back from both tiles.
     const airports = new Map<string, AirportRow>();
-    for (const r of ok) for (const row of r.value) airports.set(row[0], row);
+    for (const r of ok) for (const row of r.value.rows) airports.set(row[0], row);
     return { airports: [...airports.values()], updated: new Date(trueNow()).toISOString() };
   },
 };
@@ -173,9 +183,15 @@ export const aviationNowFeed: Feed<AirportsNowResponse> = {
     const p = { lat: Math.round(at.lat * 10) / 10, lon: Math.round(at.lon * 10) / 10 };
     const [dLat, dLon] = [NOW_KM / 111, NOW_KM / (111 * Math.max(0.2, Math.cos((p.lat * Math.PI) / 180)))];
     const box = [p.lat - dLat, p.lon - dLon, p.lat + dLat, p.lon + dLon] as const;
-    // Without the file, these few alone: so small a box the API gives whole. Our server asks for so many a minute, a phone for its own.
+    // Without the file, these few alone: so small a box the API gives whole.
     const few = async () => parseAirportsNow(await awcJson(`metar?format=json&bbox=${box.map((v) => v.toFixed(2)).join(",")}`));
-    const airports = (await everyone())?.now ?? (await cached(`aviation:now:${p.lat},${p.lon}`, 5 * MIN, typeof window === "undefined" ? async () => (await import("./every-airport")).askForBox(few) : few));
+    const corner = (v: number) => Math.floor(v / AVIATION_TILE_DEG) * AVIATION_TILE_DEG;
+    const alone = async () => {
+      const server = await onServer();
+      // Our server asks for so many places a minute. The others get those the API picks for the map: fewer, but better than none.
+      return server ? server.askForPlace(`${p.lat},${p.lon}`, few).catch(async () => (await tile(corner(p.lat), corner(p.lon))).now) : few();
+    };
+    const airports = (await everyone())?.now ?? (await cached(`aviation:now:${p.lat},${p.lon}`, 5 * MIN, alone));
     return {
       airports: airports
         .filter((a) => Math.abs(a.lat - p.lat) <= dLat)

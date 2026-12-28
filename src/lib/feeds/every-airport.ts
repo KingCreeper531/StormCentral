@@ -25,37 +25,45 @@ const NAMES_MS = 1_000;
 
 /**
  * The service blocks who asks more than 100 times a minute, and the file and the API are one host. So whatever failed
- * rests a minute, and ten after a refusal; and without the file only so many places are asked for.
+ * rests a minute, and the whole API ten after a refusal. Of its boxes only so many are asked for in a minute (each is
+ * tried twice), and places without the file leave room for the map's tiles, which serve everybody in them.
  */
 const REST_MS = MIN;
 const REFUSED_MS = 10 * MIN;
-const BOXES_A_MINUTE = 30;
-const resting = { reports: 0, names: 0, boxes: 0 };
+const BOXES_A_MINUTE = 45;
+const PLACES_A_MINUTE = 20;
+/** Until when what failed is left alone: "reports", "names", "api", and a map tile by its corner. */
+const resting = new Map<string, number>();
+/** A clock that was set back would have it rest for hours. */
+const rests = (what: string) => {
+  const left = (resting.get(what) ?? 0) - Date.now();
+  return left > 0 && left <= REFUSED_MS;
+};
 let boxes: number[] = [];
 const leftAlone = () => new HttpError("aviationweather.gov is left alone for a while", 503, FILES);
 
 /** Asks unless that has just failed, and remembers when it does. */
-async function gently<T>(what: keyof typeof resting, ask: () => Promise<T>): Promise<T> {
-  if (Date.now() < resting[what]) throw leftAlone();
+async function gently<T>(what: string, ask: () => Promise<T>, whole = what): Promise<T> {
+  if (rests(what) || rests(whole)) throw leftAlone();
   try {
     return await ask();
   } catch (err) {
     const refused = err instanceof HttpError && (err.status === 403 || err.status === 429);
-    // One place that fails says nothing about the next one.
-    if (refused || what !== "boxes") resting[what] = Date.now() + (refused ? REFUSED_MS : REST_MS);
+    resting.set(refused ? whole : what, Date.now() + (refused ? REFUSED_MS : REST_MS));
     throw err;
   }
 }
 
+function box<T>(what: string, most: number, ask: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  boxes = boxes.filter((t) => Math.abs(now - t) < MIN);
+  if (boxes.length >= most) return Promise.reject(leftAlone());
+  return gently(what, () => (boxes.push(now), ask()), "api");
+}
 /** The airports around one place from the API, when the file can't be had. */
-export const askForBox = <T>(ask: () => Promise<T>): Promise<T> =>
-  gently("boxes", () => {
-    const now = Date.now();
-    boxes = boxes.filter((t) => now - t < MIN);
-    if (boxes.length >= BOXES_A_MINUTE) throw leftAlone();
-    boxes.push(now);
-    return ask();
-  });
+export const askForPlace = <T>(place: string, ask: () => Promise<T>): Promise<T> => box(`place ${place}`, PLACES_A_MINUTE, ask);
+/** One tile of the map from the API. */
+export const askForTile = <T>(corner: string, ask: () => Promise<T>): Promise<T> => box(`tile ${corner}`, BOXES_A_MINUTE, ask);
 
 const file = (name: string, timeoutMs: number): Promise<string> => {
   const url = `${FILES}/${name}`;
