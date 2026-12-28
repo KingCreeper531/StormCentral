@@ -26,6 +26,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useOpening } from "@/hooks/use-opening";
 import { useWaterHere } from "@/hooks/use-water-here";
+import { COLD_WATER_URL, isColdWater } from "@/lib/cold-water";
 import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
 import { Hatch, TimeSeriesChart } from "../charts/time-series";
@@ -237,6 +238,17 @@ function AnglerMode() {
                   asked && t("No gauge nearby reports the water's temperature."),
                 ].filter(Boolean).join(" ")}
           </p>
+          {isColdWater(model.waterTemp, model.waterTempIsEstimate) && (
+            <div className="mt-3 flex items-start gap-2 border-l-[3px] border-caution py-1 pl-3 text-sm text-ink">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-caution" aria-hidden />
+              <p className="min-w-0">
+                {t("Water this cold takes your breath away. The first minutes are the most dangerous. Wear a life jacket.")}{" "}
+                <a href={COLD_WATER_URL} target="_blank" rel="noopener" className="underline underline-offset-2">
+                  {t("Cold water, by the National Weather Service")}
+                </a>
+              </p>
+            </div>
+          )}
           <div className="mt-3 divide-y divide-line border-t border-line">
             <Row label={t("Air temperature")} value={fmt.temp(f.current.temp, true)} />
             <Row label={t("Wind")} value={fmt.wind(f.current.windSpeed)} />
