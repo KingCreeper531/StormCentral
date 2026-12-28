@@ -1,0 +1,25 @@
+['feb5', 'feb'] FZRA 0-8 dry fc: anything 100 (100-100) n2 d1 ice 100 (100-100) n2 d1 | all:   82 (74-89) n65 d6 ice  65 (40-74) n65 d6
+['feb5', 'feb'] FZRA 8-16 dry fc: anything  61 (51-73) n28 d6 ice  54 (38-67) n28 d6 | all:   84 (75-90) n203 d11 ice  67 (55-75) n203 d11
+['feb5', 'feb'] FZRA 0-16 dry fc: anything  63 (51-78) n30 d6 ice  57 (42-69) n30 d6 | all:   83 (78-88) n268 d11 ice  66 (56-73) n268 d11
+['feb5', 'feb'] FZRA 16-25 dry fc: anything  27 (10-67) n148 d13 ice  17 (7-39) n148 d13 | all:   75 (62-88) n765 d15 ice  50 (40-59) n765 d15
+['feb5', 'feb'] FZRA 25-40 dry fc: anything  40 (28-49) n402 d15 ice  27 (18-33) n402 d15 | all:   76 (68-81) n2351 d16 ice  48 (43-52) n2351 d16
+['feb5', 'feb'] FZDZ 0-8 dry fc: anything 100 (100-100) n2 d1 ice 100 (100-100) n2 d1 | all:   70 (70-70) n10 d1 ice  70 (70-70) n10 d1
+['feb5', 'feb'] FZDZ 8-16 dry fc: anything  22 (9-42) n72 d7 ice  15 (4-27) n72 d7 | all:   36 (19-66) n112 d8 ice  26 (11-49) n112 d8
+['feb5', 'feb'] FZDZ 0-16 dry fc: anything  24 (9-50) n74 d7 ice  18 (4-35) n74 d7 | all:   39 (21-67) n122 d8 ice  30 (15-53) n122 d8
+['feb5', 'feb'] FZDZ 16-25 dry fc: anything  21 (15-48) n159 d9 ice  18 (13-43) n159 d9 | all:   31 (23-56) n222 d9 ice  23 (17-44) n222 d9
+['feb5', 'feb'] FZDZ 25-40 dry fc: anything  18 (11-26) n315 d10 ice   8 (3-11) n315 d10 | all:   31 (26-38) n504 d12 ice  17 (9-24) n504 d12
+['feb5', 'feb', 'dec'] FZRA 0-8 dry fc: anything  67 (33-100) n12 d3 ice  67 (33-100) n12 d3 | all:   79 (68-89) n97 d9 ice  67 (53-78) n97 d9
+['feb5', 'feb', 'dec'] FZRA 8-16 dry fc: anything  58 (45-69) n36 d10 ice  53 (35-65) n36 d10 | all:   83 (75-89) n235 d18 ice  68 (56-76) n235 d18
+['feb5', 'feb', 'dec'] FZRA 0-16 dry fc: anything  60 (48-73) n48 d11 ice  56 (44-68) n48 d11 | all:   82 (76-87) n332 d18 ice  67 (58-74) n332 d18
+['feb5', 'feb', 'dec'] FZRA 16-25 dry fc: anything  29 (13-61) n172 d20 ice  19 (8-37) n172 d20 | all:   77 (65-88) n923 d25 ice  48 (39-56) n923 d25
+['feb5', 'feb', 'dec'] FZRA 25-40 dry fc: anything  38 (29-46) n584 d30 ice  23 (17-28) n584 d30 | all:   74 (66-79) n2890 d34 ice  45 (38-49) n2890 d34
+['feb5', 'feb', 'dec'] FZDZ 0-8 dry fc: anything 100 (100-100) n2 d1 ice 100 (100-100) n2 d1 | all:   64 (0-70) n11 d2 ice  64 (0-70) n11 d2
+['feb5', 'feb', 'dec'] FZDZ 8-16 dry fc: anything  20 (9-37) n109 d15 ice  14 (5-24) n109 d15 | all:   31 (17-50) n149 d16 ice  22 (11-38) n149 d16
+['feb5', 'feb', 'dec'] FZDZ 0-16 dry fc: anything  22 (9-40) n111 d15 ice  15 (6-28) n111 d15 | all:   33 (17-53) n160 d17 ice  25 (12-41) n160 d17
+['feb5', 'feb', 'dec'] FZDZ 16-25 dry fc: anything  23 (16-38) n323 d20 ice  14 (8-21) n323 d20 | all:   39 (25-58) n479 d20 ice  16 (9-25) n479 d20
+['feb5', 'feb', 'dec'] FZDZ 25-40 dry fc: anything  19 (14-24) n550 d22 ice   9 (6-11) n550 d22 | all:   28 (23-34) n771 d25 ice  14 (10-19) n771 d25
+thunder <=16 km, age 0 15  56 (43-67) n241 d10
+thunder <=16 km, age 15 30  50 (38-65) n48 d10
+thunder <=16 km, age 30 60  56 (37-74) n57 d9
+thunder <=16 km, age 60 76    -      0
+all  55 (44-64) n346 d10
