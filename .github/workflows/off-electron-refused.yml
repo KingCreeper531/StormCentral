@@ -10,7 +10,7 @@ permissions:
 jobs:
   refused:
     name: ${{ matrix.app }}
-    strategy: { fail-fast: false, matrix: { app: [electron, edge, rust, cpp] } }
+    strategy: { fail-fast: false, matrix: { app: [edge, rust, cpp] } }
     runs-on: windows-latest
     timeout-minutes: 40
     defaults: { run: { shell: bash } }

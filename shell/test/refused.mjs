@@ -36,7 +36,12 @@ async function one_() {
     ws.close();
     return got?.result?.result?.value ?? JSON.stringify(got);
   };
-  if (edge) await send(browser.webSocketDebuggerUrl, "Browser.grantPermissions", { origin: SITE, permissions: ["notifications"] });
+  if (edge) {
+    // Held open: what's granted ends with the one who granted it.
+    const ws = new WebSocket(browser.webSocketDebuggerUrl);
+    await new Promise((ok) => (ws.onopen = ok));
+    ws.send(JSON.stringify({ id: 1, method: "Browser.grantPermissions", params: { origin: SITE, permissions: ["notifications"] } }));
+  }
   await wait(4000);
   const js = `new Promise((ok) => { const at = performance.now(), heard = [], say = (w) => heard.push(w + " " + Math.round(performance.now() - at) + " ms"); try { const n = new Notification("Try", { body: "x", tag: "try", requireInteraction: true }); for (const w of ["show", "error", "close"]) n.addEventListener(w, () => say(w)); say("made"); } catch (e) { say("thrown: " + e); } setTimeout(() => ok("permission " + Notification.permission + ": " + heard.join(", ")), 12000); })`;
   console.log(`## ${name} | ${state} | page: ${await send(t.webSocketDebuggerUrl, "Runtime.evaluate", { expression: js, awaitPromise: true, returnByValue: true })}`);
@@ -51,7 +56,7 @@ async function one_() {
     await wait(25_000);
     const file = [path.join(process.env.APPDATA ?? "", "StormCentral", "told.json"), ...["WebView", "EBWebView"].map((d) => path.join(process.env.LOCALAPPDATA ?? "", "StormCentral", d, "told.json"))].find(existsSync);
     const told = file ? JSON.parse(readFileSync(file, "utf8"))["stormcentral:alerts:kv:fired-rules"] : "no file";
-    console.log(`## ${name} | ${state} | watcher: noted as told: ${told}; log: ${said().slice(from).split("\n").filter((l) => /notif|tells|failed/.test(l)).map((l) => l.slice(25, 160)).join(" / ") || "nothing"}`);
+    console.log(`## ${name} | ${state} | watcher: noted as told: ${told}; log: ${said().slice(from).split("\n").filter((l) => /notif|tells|failed|looked/.test(l)).map((l) => l.slice(25, 160)).join(" / ") || "nothing"}`);
   }
   spawnSync("taskkill", ["/F", "/T", "/PID", String(child.pid)], { stdio: "ignore" });
   spawnSync("taskkill", ["/F", "/T", "/IM", path.basename(program)], { stdio: "ignore" });
