@@ -119,11 +119,11 @@ export function zonesFrom(bytes: Uint8Array, close: (file: string) => Uint8Array
     const all = ringsOf(g);
     const rings = large(all);
     if (!rings.length) return null;
-    const box = boxOf(rings);
+    const box = boxOf(all);
     const squeeze = Math.cos((((box[1] + box[3]) / 2) * Math.PI) / 180);
     const mine = areaOf(all);
     let best: { zone: number; off: number } | null = null;
-    // The box may be off by as much as a border, and once more by the islets.
+    // The box may be off by as much as a border, and once more by an islet.
     const [dy, dx] = [OFF_KM / 111.2 + ISLET, OFF_KM / 111.2 / squeeze + ISLET];
     head.boxes.forEach((b, zone) => {
       if (Math.abs(b[0] - box[0]) > dx || Math.abs(b[2] - box[2]) > dx || Math.abs(b[1] - box[1]) > dy || Math.abs(b[3] - box[3]) > dy || changed.includes(head.names[zone]![0]!)) return;
