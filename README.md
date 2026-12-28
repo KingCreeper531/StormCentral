@@ -10,3 +10,5 @@ Pictures for branch buildings-look-3 (4d54b4217), today on the left, new on the 
 Trial, branch horizon-70-grays: [the map tilted to 70 degrees, haze at the horizon](horizon-70.jpg)
 
 Finished, branch horizon-computers: [haze when dry, none in a storm](horizon-70-finished.jpg)
+
+On 3D terrain, buildings-look-3 with terrain-lighter: [Chicago and Dallas, dry and with rain in view](terrain-glass.jpg)
