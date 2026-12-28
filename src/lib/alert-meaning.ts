@@ -5,7 +5,7 @@
  */
 import type { WeatherAlert } from "./api/types";
 import { startsAt } from "./alert-when";
-import { floodMeaning } from "./flood-part";
+import { floodMeaning, statementMeaning } from "./flood-part";
 import type { Translator } from "./i18n/core";
 
 /**
@@ -52,12 +52,13 @@ const AHEAD = /^(hurricane|typhoon|tropical storm|storm surge|avalanche) warning
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** "Flooding is possible"; null for statements, outlooks, other countries' warnings (named by other rules; Canada's come with theirs, by its colors) and names that don't say what they're about. */
-export function alertMeaning(a: Pick<WeatherAlert, "event" | "onset" | "source" | "advice"> & Partial<Pick<WeatherAlert, "description" | "sent">>, now: number, t: Translator): string | null {
+/** "Flooding is possible"; of a Special Weather Statement its own headline. Null for other statements, outlooks, other countries' warnings (named by other rules; Canada's come with theirs, by its colors) and names that don't say what they're about. */
+export function alertMeaning(a: Pick<WeatherAlert, "event" | "onset" | "source" | "advice"> & Partial<Pick<WeatherAlert, "description" | "sent" | "headline" | "areaDesc">>, now: number, t: Translator): string | null {
   if (a.advice?.meaning) return t(a.advice.meaning);
   if (a.source === "eccc" || a.source === "dwd" || a.source === "spotter") return null;
   const flood = floodMeaning(a, now, t);
   if (flood) return flood;
+  if (/^special weather statement$/i.test(a.event)) return statementMeaning(a, t);
   const kind = /(warning|watch|advisory)$/i.exec(a.event)?.[1]!.toLowerCase();
   if (!kind) return null;
   const later = startsAt(a, now) != null;

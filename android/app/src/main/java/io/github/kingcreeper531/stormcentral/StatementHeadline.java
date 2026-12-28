@@ -28,6 +28,9 @@ final class StatementHeadline {
     private static final Pattern FIRST = Pattern.compile("(^| )[a-z]");
     private static final Pattern START = Pattern.compile("^[^a-zA-Z0-9]*[a-z]");
 
+    private static final int MOST = 120;
+    private static final Pattern STORM = Pattern.compile("^(.{4,70}?) will (?:impact|affect) ", Pattern.CASE_INSENSITIVE);
+
     private StatementHeadline() {}
 
     static boolean isStatement(String event) {
@@ -36,14 +39,31 @@ final class StatementHeadline {
 
     static String of(String nws, String text, String areas) {
         String line = nws.replaceAll("\\s+", " ").replaceAll("^[. ]+|[. ]+$", "");
-        if (line.matches(".*[a-z].*")) return line;
+        if (line.matches(".*[a-z].*")) return shortened(line);
         Map<String, String> names = namesIn(text.replaceAll("\\s+", " "), areas);
         StringBuilder calm = new StringBuilder(small(line));
         for (Matcher m = WORD.matcher(calm.toString()); m.find(); ) {
             String name = names.get(m.group());
             if (name != null) calm.replace(m.start(), m.end(), name);
         }
-        return raise(START, raise(CAPITALS, raise(NAMES, calm.toString(), FIRST), null), null);
+        return shortened(raise(START, raise(CAPITALS, raise(NAMES, calm.toString(), FIRST), null), null));
+    }
+
+    /**
+     * Never cut within a sentence: of several those that fit; of a storm's, which goes on with up to a dozen counties, what
+     * it is ("A line of strong thunderstorms"). Any other long one stays whole.
+     */
+    private static String shortened(String line) {
+        String out = "";
+        for (String part : line.split("\\.{2,} +\\.{2,}")) {
+            String s = part.trim();
+            if (s.matches("[a-z].*")) s = s.substring(0, 1).toUpperCase(Locale.US) + s.substring(1);
+            if (out.isEmpty()) out = s;
+            else if (out.length() + 2 + s.length() > MOST) break;
+            else out += ". " + s;
+        }
+        Matcher m = STORM.matcher(out);
+        return out.length() > MOST && m.find() ? m.group(1) : out;
     }
 
     /** What the pattern finds, in capitals: all of it, or only what {@code within} finds there. */
