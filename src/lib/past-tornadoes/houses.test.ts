@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readTile, writeTile, type Kind } from "../own-map/mvt";
-import { packLine, unpack } from "./format";
+import { packLine, unpack, type PastTornado } from "./format";
 import { middleOf, minuteOfMost, rateHouses, shapes, stretchAt } from "./houses";
 import { plane } from "./line";
 import { ribbon, ribbonSteps, sideView } from "./view";
@@ -67,4 +67,12 @@ it("a stretch's color is said to be the strongest there, and whether blocks in i
   expect(stretchAt({ ...x, b: [[0, 0, 0, 0, 0, 0, 3]] }, 0.5)).toEqual({ rating: 4, less: false });
   expect(stretchAt({ ...x, s: "4." }, 0.9)).toEqual({ rating: -1, less: false });
   expect(stretchAt({ ...x, s: undefined }, 0.5)).toBeNull();
+});
+
+it("a stretch is only as wide as the survey's ratings lie there, not as the tornado at its widest", () => {
+  const wide = { ...x, w: 2600, s: "4", q: [2, 1] };
+  const color = (p: PastTornado, ...at: [number, number][]) => readTile(rateHouses(writeTile([{ name: "buildings", extent: 4096, features: at.map((q) => house(q)) }]), TILE, shapes(p, false)))[0]!.features.map((f) => f.props.e);
+  // The path runs east: north of it is its left.
+  expect(color(wide, [500, 70], [500, 130], [500, -30], [500, -80])).toEqual([4, undefined, 4, undefined]);
+  expect(color({ ...wide, q: undefined }, [500, 900])).toEqual([4]);
 });

@@ -5,9 +5,9 @@
  * It says what came out; look at `sample` (30 to compare by hand) before the files go anywhere.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { BLOCK_M, FEW, packLine, SQUARE, type Packed } from "../../src/lib/past-tornadoes/format";
+import { BLOCK_M, FEW, packLine, SQUARE, STEP_M, type Packed } from "../../src/lib/past-tornadoes/format";
 import { lengths, nearestOn, placeAt, plane, type XY } from "../../src/lib/past-tornadoes/line";
-import { joinParts, matchAll, otherWidth, type Official, type Survey } from "../../src/lib/past-tornadoes/match";
+import { joinParts, matchAll, otherWidth, sameLine, type Official, type Survey } from "../../src/lib/past-tornadoes/match";
 import { KNOWN } from "../../src/lib/past-tornadoes/known";
 import type { LatLon } from "../../src/lib/geo";
 import { STATE_ABBR } from "./states";
@@ -64,13 +64,14 @@ function warnedSince(p: LatLon, t: number, all: readonly Warned[]): { since: num
 
 const report: string[] = [];
 const say = (s: string) => (report.push(s), console.log(s));
-const surveys = await surveyPaths();
-const points = await surveyPoints();
+const surveys = await surveyPaths(LAST);
+const points = await surveyPoints(LAST);
 const files = new Map<string, Packed[]>();
 const sample: { o: Official & { e: Entry }; s: Survey; x: Packed }[] = [];
 const total = { all: 0, path: 0, strong: 0, strongPath: 0, unusable: 0, other: 0 };
 
 const known: Packed[] = [];
+const looked: string[] = [];
 for (let year = BEFORE; year <= LAST; year++) {
   const { parts, unusable } = await officialYear(year);
   const entries = new Map(parts.map((p) => [p.id, p]));
@@ -84,6 +85,11 @@ for (let year = BEFORE; year <= LAST; year++) {
   const byDay = new Map<number, Warned[]>();
   for (const w of warned) for (let d = Math.floor(w.from / 86_400_000); d <= Math.floor(w.to / 86_400_000); d++) byDay.set(d, [...(byDay.get(d) ?? []), w]);
 
+  // To look at by hand (SAME in match.ts): parts that may be one tornado, where the number of dead or hurt hangs on it.
+  for (const a of whole)
+    for (const b of whole)
+      if (a !== b && (a.killed || a.hurt || b.killed || b.hurt) && Math.abs(b.from - a.to) <= 15 * 60_000 && b.from >= a.from && Math.hypot(...plane(a.end).to(b.start)) <= 6000 && a.parts.at(-1)!.county !== b.parts[0]!.county)
+        looked.push(`${year}: ${a.parts.at(-1)!.id} and ${b.id}`);
   for (const o of whole) {
     const e = entries.get(o.id)!;
     const hand = BY_HAND.find((h) => h.official === o.id);
@@ -96,7 +102,7 @@ for (let year = BEFORE; year <= LAST; year++) {
       d: [min(o.from), min(o.to)],
       r: o.rating,
       l: o.miles < 0.1 ? o.miles : Math.round(o.miles * 10) / 10,
-      w: o.yards,
+      w: Math.round(o.yards),
       a: [o.start.lat, o.start.lon, o.end.lat, o.end.lon].map((v) => Math.round(v * 1e5)) as Packed["a"],
       k: [],
     };
@@ -141,18 +147,38 @@ for (let year = BEFORE; year <= LAST; year++) {
 
       const day = Math.floor(o.from / 86_400_000);
       const reach = Math.max((o.yards * 0.9144) / 2, 60) + 150;
+      // Other tornadoes of those days that came by here: a point nearer to one of their paths is theirs.
+      const others = surveys
+        .filter((l) => l.id !== s.id && l.rating > -2 && l.line.length > 1 && Math.abs(l.from - o.from) < 86_400_000 && Math.abs(l.line[0]!.lat - o.start.lat) < 3 && !sameLine(l, s))
+        .map((l) => ({ line: l.line.map(geo.to) }))
+        .filter((l) => l.line.some((p) => nearestOn(line, along, p).off < 20_000))
+        .map((l) => ({ ...l, along: lengths(l.line) }));
       const near = [-1, 0, 1]
         .flatMap((d) => points.get(day + d) ?? [])
-        .filter((q) => Math.abs(q.at.lat - o.start.lat) < 3)
+        // One rated above the whole tornado belongs to another.
+        .filter((q) => Math.abs(q.at.lat - o.start.lat) < 3 && q.rating <= o.rating)
         .map((q) => ({ rating: q.rating, xy: geo.to(q.at) }))
         .map((q) => ({ ...q, ...nearestOn(line, along, q.xy) }))
-        .filter((q) => q.off <= reach);
+        .filter((q) => q.off <= reach)
+        .filter((q) => !others.some((l) => nearestOn(l.line, l.along, q.xy).off < q.off));
       const n = Math.min(400, Math.max(1, Math.round(long / 1000)));
       x.s = Array.from({ length: n }, (_, i) => {
         const here = near.filter((q) => Math.min(n - 1, Math.floor((q.s / long) * n)) === i);
         return here.length < FEW ? "." : String(Math.max(...here.map((q) => q.rating)));
       }).join("");
       if (!/\d/.test(x.s)) delete x.s;
+      else
+        x.q = Array.from({ length: n }, (_, i) => {
+          const here = near.filter((q) => Math.min(n - 1, Math.floor((q.s / long) * n)) === i);
+          if (here.length < FEW) return [0, 0];
+          const sides: [number, number] = [0, 0];
+          for (const q of here) {
+            const [a, b] = [placeAt(line, along, Math.max(0, q.s - 5)), placeAt(line, along, Math.min(long, q.s + 5))];
+            const left = (b[0] - a[0]) * (q.xy[1] - a[1]) - (b[1] - a[1]) * (q.xy[0] - a[0]) > 0;
+            sides[left ? 0 : 1] = Math.max(sides[left ? 0 : 1], q.off);
+          }
+          return sides.map((v) => Math.max(1, Math.ceil(v / STEP_M)));
+        }).flat();
       const blocks = new Map<string, number[]>();
       for (const q of near) {
         const key = `${Math.floor(q.xy[0] / BLOCK_M)},${Math.floor(q.xy[1] / BLOCK_M)}`;
@@ -167,6 +193,9 @@ for (let year = BEFORE; year <= LAST; year++) {
         x.o = (await surveyOutlines(hand.outlines)).filter((q) => area(q.ring) >= SMALL_M2).sort((a, c) => a.rating - c.rating).map((q) => [q.rating, packLine(thin(q.ring.map(geo.to), 8).map(geo.from))]);
       }
     }
+    // The page would contradict itself.
+    const above = Math.max(-1, ...[...(x.s ?? "")].filter((c) => c !== ".").map(Number), ...(x.b ?? []).map((b) => b.length - 3), ...(x.o ?? []).map(([r]) => r));
+    if (above > x.r) throw new Error(`${x.i}: EF${above} along the path of a tornado rated ${x.r}`);
     // How long each place had been warned.
     const live = [-1, 0, 1].flatMap((d) => byDay.get(Math.floor(o.from / 86_400_000) + d) ?? []).filter((w, i, all) => all.indexOf(w) === i);
     const used = new Set<string>();
@@ -212,6 +241,7 @@ for (const [square, list] of files) {
   writeFileSync(`${OUT}/${square}.json`, text);
 }
 writeFileSync(`${OUT}/squares.json`, JSON.stringify([...files.keys()].sort()));
+say(`${looked.length} pairs not joined that may be one tornado: ${looked.join("; ")}`);
 say(`all: ${JSON.stringify(total)}; ${files.size} files, ${(bytes / 1e6).toFixed(1)} MB, the largest ${most[0]} with ${Math.round(most[1] / 1000)} KB`);
 
 // Thirty to compare by hand, always the same ones for the same data.

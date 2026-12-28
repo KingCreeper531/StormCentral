@@ -5,7 +5,7 @@ import { FEW, packLine, squaresNear, unpack, unpackLine, type Packed } from "./f
 import { KNOWN } from "./known";
 import { warnedNow } from "@/hooks/use-past-in-view";
 import { crosses, howNear, nearestFirst, tornadoesIn, tornadoesNear } from "./load";
-import { fits, joinParts, matchAll, otherWidth, type Part, type Survey } from "./match";
+import { APART, fits, joinParts, matchAll, otherWidth, SAME, type Part, type Survey } from "./match";
 import { beside, firstWarned, momentAt, ratingPlaces, ribbon, strongest, timeAnchor, wholeZoom, yearPlaces, zoneOf } from "./view";
 
 const MIN = 60_000;
@@ -25,6 +25,26 @@ describe("the official record's tornadoes", () => {
   it("doesn't join another tornado that began elsewhere or later", () => {
     expect(joinParts([part(1, 0, 10, 0, 10), part(2, 10, 20, 13, 20)])).toHaveLength(2);
     expect(joinParts([part(1, 0, 10, 0, 10), part(2, 14, 20, 10, 20)])).toHaveLength(2);
+  });
+});
+
+describe("one county, one county line, one month", () => {
+  const at = (id: number, county: string, from: number, a: number, over: Partial<Part> = {}) => part(id, from, from + 10, a, a + 10, { county, month: "202405", ...over });
+  it("two entries of one county are two tornadoes, unless a month ends between them", () => {
+    expect(joinParts([at(1, "KS-1", 0, 0), at(2, "KS-1", 10, 10)])).toHaveLength(2);
+    expect(joinParts([at(1, "KS-1", 0, 0), at(2, "KS-1", 10, 10, { month: "202406" })])).toHaveLength(1);
+    expect(joinParts([at(1, "KS-1", 0, 0), at(2, "KS-3", 10, 10)])).toHaveLength(1);
+  });
+  it("one that comes back into a county is still one", () => expect(joinParts([at(1, "KS-1", 0, 0), at(2, "KS-3", 10, 10), at(3, "KS-1", 20, 20)])).toHaveLength(1));
+  it("the nearest end goes on, not the first in the list", () => {
+    const [a, b] = joinParts([at(1, "IL-1", 0, 0), at(2, "IL-1", 1, 1.2), at(3, "IN-1", 11, 11.2)]);
+    expect([a!.parts.map((p) => p.id), b!.parts.map((p) => p.id)]).toEqual([[1], [2, 3]]);
+  });
+  it("pairs looked at by hand are joined, or kept apart, whatever the rule says", () => {
+    const [[x, y], [v, w]] = [SAME[0]!, APART[0]!];
+    expect(joinParts([at(x, "AL-1", 0, 0, { killed: 1 }), at(y, "GA-1", 12, 13, { killed: 2 })])[0]).toMatchObject({ killed: 3 });
+    expect(joinParts([at(v, "OK-1", 0, 0), at(w, "OK-3", 10, 10)])).toHaveLength(2);
+    for (const list of [SAME, APART]) expect(new Set(list.map(String)).size).toBe(list.length);
   });
 });
 
@@ -109,11 +129,20 @@ describe("the files in public/tornadoes", () => {
     expect([at(451537).c, at(296616).c, at(1016768).c]).toEqual([[24, 212], [161, 1150], [0, 6]]);
     for (const f of readdirSync(dir).filter((n) => n !== "squares.json")) for (const x of read(f)) if (x.c) expect(x.h, `${f} ${x.i}`).toBe(x.c[0] > 1 ? 3 : x.c[0] ? 2 : 1);
   });
+  it("count the dead of a tornado that crossed a county line on one page, and keep two of one county apart", () => {
+    const one = (file: string, id: number) => read(`${file}.json`).find((x) => x.i === id);
+    expect([one("34_-86", 87295)?.c, one("34_-86", 300459)?.c]).toEqual([[2, 2], [4, 12]]);
+    expect(one("34_-86", 87298)).toBeUndefined();
+    expect(one("36_-100", 110644)?.l).toBe(21.9);
+  });
+  it("never rate a stretch or block above the whole tornado", () => {
+    for (const f of readdirSync(dir).filter((n) => n !== "squares.json")) for (const x of read(f)) expect(Math.max(-1, ...[...(x.s ?? "")].filter((c) => c !== ".").map(Number), ...(x.b ?? []).map((b) => b.length - 3)), `${f} ${x.i}`).toBeLessThanOrEqual(x.r);
+  });
   it("single out no home, and hold nothing but numbers and the nearest town", () => {
     for (const f of readdirSync(dir).filter((n) => n !== "squares.json")) {
       for (const x of read(f)) {
         for (const [, , ...counts] of x.b ?? []) expect(counts.reduce((a, b) => a + b, 0), `${f} ${x.i}`).toBeGreaterThanOrEqual(FEW);
-        const extra = Object.keys(x).filter((k) => !"i n g z d r l w a h c p t s b o v u k".split(" ").includes(k));
+        const extra = Object.keys(x).filter((k) => !"i n g z d r l w a h c p t s q b o v u k".split(" ").includes(k));
         expect(extra, f).toEqual([]);
       }
     }

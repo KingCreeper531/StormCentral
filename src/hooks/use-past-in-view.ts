@@ -31,5 +31,7 @@ export function usePastInView(bbox: BBox | null, alerts: readonly WeatherAlert[]
   if (why) return { list: NONE, strong, why };
   if (q.isError) return { list: NONE, strong, why: "failed" };
   if (!q.data) return { list: NONE, strong, why: "loading" };
-  return { list: q.data.filter(({ tornado: x }) => (!strong || x.r >= 2) && crosses(x.path ?? [x.start, x.end], bbox!)), strong, why: null };
+  const list = q.data.filter(({ tornado: x }) => (!strong || x.r >= 2) && crosses(x.path ?? [x.start, x.end], bbox!));
+  // Until the new view's are here these are the last one's: the map may keep them, but nobody may read "none" from it.
+  return { list, strong, why: q.isPlaceholderData ? "loading" : null };
 }

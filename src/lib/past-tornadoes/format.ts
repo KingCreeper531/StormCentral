@@ -10,6 +10,8 @@ export const SQUARE = 2;
 export const FEW = 3;
 /** A block's side, metres (about 220 yards). */
 export const BLOCK_M = 200;
+/** What the widths of a stretch are counted in, metres: coarse, so that its edge points at no home. */
+export const STEP_M = 50;
 export const M_PER_MI = 1609.344;
 
 /** What a file has for one tornado. Short names: there are some 20,000. */
@@ -40,6 +42,11 @@ export interface Packed {
   t?: [number, number][];
   /** The strongest rating on each of as many equal stretches, "." with fewer than FEW. */
   s?: string;
+  /**
+   * How far the survey's ratings lie from the path on each of those stretches, to its left and right, in steps of STEP_M:
+   * [left, right, left, ...]. A tornado is as wide as `w` at one place only.
+   */
+  q?: number[];
   /** Blocks: east and north of the path's start in blocks, then how many ratings of EF0, EF1, ... */
   b?: number[][];
   /** The survey team's outlines: rating and ring. */

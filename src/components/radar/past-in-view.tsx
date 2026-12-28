@@ -18,7 +18,7 @@ const LINK = "text-left text-[0.8125rem] leading-5 text-accent hover:underline p
 export function PastInView({ data: d }: { data: RadarData }) {
   const t = useT();
   const units = useAppStore((s) => s.units);
-  const { list, strong, why } = usePastInView(d.bbox, d.alerts.map);
+  const { list, strong, why } = usePastInView(d.bbox, d.alerts.all);
   const near = !!d.bbox && crosses([d.loc], d.bbox);
   const listed = near ? nearestFirst(list, d.loc) : list.map((n) => ({ ...n, km: null }));
   const said =

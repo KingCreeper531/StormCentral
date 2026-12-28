@@ -1,6 +1,6 @@
 /** What the page says and draws of one past tornado, worked out from its file. The map and the sentences use the same numbers. */
 import type { LatLon } from "../geo";
-import type { PastTornado } from "./format";
+import { STEP_M, type PastTornado } from "./format";
 import { lengths, placeAt, plane } from "./line";
 
 const ZONES: Record<number, string> = { 4: "America/Puerto_Rico", 5: "America/New_York", 6: "America/Chicago", 7: "America/Denver", 8: "America/Los_Angeles", 9: "America/Anchorage", 10: "Pacific/Honolulu" };
@@ -47,8 +47,8 @@ export function strongest(x: PastTornado): { rating: number; from: number; to: n
 }
 
 /**
- * The path as wide as the tornado at its widest, in stretches with their strongest rating (-1: fewer than three ratings,
- * or none). `join`: so many of the survey's stretches in one.
+ * The path in stretches with their strongest rating (-1: fewer than three ratings, or none), each as wide as the survey's
+ * ratings lie there; where that isn't in the file, as wide as the tornado at its widest. `join`: so many of the survey's stretches in one.
  */
 export function ribbon(x: PastTornado, join = 1): { rating: number; ring: LatLon[] }[] {
   if (!x.path) return [];
@@ -59,16 +59,22 @@ export function ribbon(x: PastTornado, join = 1): { rating: number; ring: LatLon
   const single = [...(x.s ?? ".")].map((c) => (c === "." ? -1 : Number(c)));
   const ratings = single.map((_, i) => Math.max(...single.slice(Math.floor(i / join) * join, (Math.floor(i / join) + 1) * join)));
   // Neighbours with the same rating are one piece.
-  const pieces: { rating: number; from: number; to: number }[] = [];
+  // At least 30 m, or a narrow one couldn't be seen.
+  const most = Math.max(30, x.w * 0.9144) / 2;
+  const widths = (i: number): [number, number] => {
+    const [a, b] = [Math.floor(i / join) * join, Math.min(single.length, (Math.floor(i / join) + 1) * join)];
+    const side = (k: number) => Math.max(0, ...x.q!.slice(2 * a, 2 * b).filter((_, j) => j % 2 === k)) * STEP_M;
+    return x.q && ratings[i]! >= 0 ? [side(0), side(1)] : [most, most];
+  };
+  const pieces: { rating: number; from: number; to: number; wide: [number, number] }[] = [];
   ratings.forEach((rating, i) => {
     const last = pieces.at(-1);
     const [from, to] = [(long * i) / ratings.length, (long * (i + 1)) / ratings.length];
-    if (last?.rating === rating) last.to = to;
-    else pieces.push({ rating, from, to });
+    const wide = widths(i);
+    if (last?.rating === rating && last.wide.join() === wide.join()) last.to = to;
+    else pieces.push({ rating, from, to, wide });
   });
-  // At least 30 m, or a narrow one couldn't be seen.
-  const half = Math.max(30, x.w * 0.9144) / 2;
-  return pieces.map(({ rating, from, to }) => {
+  return pieces.map(({ rating, from, to, wide }) => {
     const mid = [placeAt(line, along, from), ...line.filter((_, i) => along[i]! > from + 1 && along[i]! < to - 1), placeAt(line, along, to)];
     const side = (k: number) =>
       mid.map((p, i) => {
@@ -76,7 +82,7 @@ export function ribbon(x: PastTornado, join = 1): { rating: number; ring: LatLon
         const l = Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), 1e-6);
         return geo.from([p[0] - ((b[1] - a[1]) / l) * k, p[1] + ((b[0] - a[0]) / l) * k]);
       });
-    const ring = [...side(half), ...side(-half).reverse()];
+    const ring = [...side(wide[0]), ...side(-wide[1]).reverse()];
     return { rating, ring: [...ring, ring[0]!] };
   });
 }

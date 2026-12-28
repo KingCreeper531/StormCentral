@@ -171,7 +171,8 @@ const TILT = 55;
  * The map of one past tornado. Nothing on it moves by itself; every change of the view is there at once. In 3D (`three`)
  * today's houses stand along the path in the color of the ground they're on, and the view goes along with the time.
  */
-export default function PastTornadoMap({ x, moment, time, blocks, onBlocks, three, onThree, note, children }: { x: PastTornado; moment: Moment | null; time: string; blocks: boolean; onBlocks: (on: boolean) => void; three: boolean; onThree: (on: boolean) => void; /** What the colors on the map in 3D mean here, in its frame. */ note: string | null; /** The slider, right under the map. */ children?: React.ReactNode }) {
+export default function PastTornadoMap({ x, moment, time, blocks, onBlocks, three, onThree, note, children }: { x: PastTornado; moment: Moment | null; time: string; blocks: boolean; onBlocks: (on: boolean) => void; three: boolean; /** Null: where its damage lay isn't known well enough to color a house by. */
+  onThree: ((on: boolean) => void) | null; /** What the colors on the map in 3D mean here, in its frame. */ note: string | null; /** The slider, right under the map. */ children?: React.ReactNode }) {
   const t = useT();
   const dark = useMapDark();
   const colors = useMemo<HouseColors | null>(() => (three ? { has: ["has", "e"], color: efColor(dark, "e"), opacity: 0.95 } : null), [three, dark]);
@@ -224,8 +225,8 @@ export default function PastTornadoMap({ x, moment, time, blocks, onBlocks, thre
       </div>
       {children}
       <div className="mt-2 flex flex-wrap gap-2 print:hidden">
-        <Button size={small} disabled={!map} aria-pressed={three} className={three ? "border-accent" : undefined} onClick={() => onThree(!three)}>{t("Houses in 3D")}</Button>
-        <Button size={small} disabled={!map} onClick={() => (three ? onThree(false) : map && whole(map))}>{t("Whole path")}</Button>
+        {onThree && <Button size={small} disabled={!map} aria-pressed={three} className={three ? "border-accent" : undefined} onClick={() => onThree(!three)}>{t("Houses in 3D")}</Button>}
+        <Button size={small} disabled={!map} onClick={() => (three ? onThree?.(false) : map && whole(map))}>{t("Whole path")}</Button>
         {moment && <Button size={small} disabled={!map} onClick={() => map?.jumpTo({ center: at(moment.at), zoom: Math.max(13.5, map.getZoom()) })}>{t("Show this place")}</Button>}
         <Button size={small} disabled={!map} onClick={() => map?.zoomIn({ animate: false })}>{t("Zoom in")}</Button>
         <Button size={small} disabled={!map} onClick={() => map?.zoomOut({ animate: false })}>{t("Zoom out")}</Button>

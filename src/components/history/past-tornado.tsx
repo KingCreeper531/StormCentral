@@ -96,6 +96,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
   const moment = momentAt(x, minute);
   const time = moment ? (moment.known ? w.clock(moment.minute) : t("about {time}", { time: w.clock(moment.minute) })) : "";
   const top = strongest(x);
+  const lone = !!top && !!x.s && Math.round((top.to - top.from) * x.s.length) === 1;
   const known = measured(x);
   const km = formatters(units).distanceKm;
   const pieces = x.path ? ribbon(x) : [];
@@ -137,7 +138,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
                 ? t("Its path was {length} long. The record has no width for it.", { length: w.length })
                 : t("The record has no length for its path.")}{" "}
             {x.r < 0 ? t("It met nothing it could be rated by.") : t("The strongest damage was rated {rating}.", { rating: ratingName(x, t) })}{" "}
-            {top && x.path && top.rating > 0 && (top.from * x.l < 0.1 ? t("{rating} damage was found from its start to {to} along its path.", { rating: `EF${top.rating}`, to: km(top.to * x.l * 1.609344) }) : t("{rating} damage was found between {from} and {to} from its start.", { rating: `EF${top.rating}`, from: km(top.from * x.l * 1.609344), to: km(top.to * x.l * 1.609344) }))}
+            {top && x.path && top.rating > 0 && (lone ? t("{rating} damage was found on one stretch, about {from} from its start.", { rating: `EF${top.rating}`, from: km(((top.from + top.to) / 2) * x.l * 1.609344) }) : t("The first {rating} damage was found {from} from its start, the last {to}.", { rating: `EF${top.rating}`, from: km(top.from * x.l * 1.609344), to: km(top.to * x.l * 1.609344) }))}
           </p>
           <Warned x={x} w={w} />
           {!x.path ? (
@@ -145,7 +146,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
           ) : (
             <div id="tornado-map" tabIndex={-1} className="mt-4 scroll-mt-24 outline-none">
               {Map ? (
-                <Map x={x} moment={moment} time={time} blocks={blocks} onBlocks={setBlocks} three={three} onThree={stand} note={onMap}>
+                <Map x={x} moment={moment} time={time} blocks={blocks} onBlocks={setBlocks} three={three} onThree={x.q || x.outlines.length || !x.s ? stand : null} note={onMap}>
                   {ways}
                 </Map>
               ) : failed ? (
@@ -198,7 +199,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
                 : x.outlines.length
                   ? t("Outlines drawn by the survey team. Inside each one, damage of that rating or stronger was found, not at every building.")
                   : parts
-                    ? t("Each stretch shows the strongest rating found along it, drawn as wide as the tornado was at its widest. Closer in, the stretches get shorter.")
+                    ? (x.q ? t("Each stretch shows the strongest rating found along it, and is as wide as the survey's ratings lie there. Closer in, the stretches get shorter.") : t("Each stretch shows the strongest rating found along it, drawn as wide as the tornado was at its widest. Closer in, the stretches get shorter."))
                     : t("The archive has too few single ratings along this path to show where the damage was stronger or weaker.")}
             </p>
             {(blocks || parts || x.outlines.length > 0) && (
@@ -228,7 +229,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
             )}
             <p className="mt-3 note max-w-[68ch]">
               {t("Winds are estimated from the damage, not measured.")} {hidden && t("The survey also has a few very small outlines. They aren't drawn, so that no home is singled out.")}{" "}
-              {x.v != null && t("The survey's own width is {survey}; the official record says {official}, and that is drawn.", { survey: w.width(x.v), official: w.width(x.w) })}
+              {x.v != null && t("The survey's own width is {survey}; the official record says {official}, and that is the one given here.", { survey: w.width(x.v), official: w.width(x.w) })}
             </p>
           </Section>
         )}
@@ -239,6 +240,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
         <Section title={t("Sources")}>
           <p className="note max-w-[68ch]">
             {t("Path and ratings along it: the National Weather Service's Damage Assessment Toolkit, which is preliminary. Times, length, width and strongest rating: NOAA's Storm Events Database. Warnings: Iowa Environmental Mesonet.")}{" "}
+            {x.c && t("The numbers of people are the official entries', with deaths they call indirect.")}{" "}
             <OutsideLink href={`https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=${x.i}`} className={LINK}>
               {t("The official entry")}
             </OutsideLink>

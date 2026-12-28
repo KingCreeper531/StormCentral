@@ -99,6 +99,8 @@ export async function officialYear(year: number): Promise<{ parts: Entry[]; unus
       town: v("BEGIN_LOCATION"),
       state: v("STATE"),
       zone: behindUtc(zone),
+      county: `${v("STATE")}-${v("CZ_FIPS")}`,
+      month: v("BEGIN_YEARMONTH"),
     };
     if ([p.id, p.from, p.to, p.start.lat, p.start.lon, p.end.lat, p.end.lon, p.miles, p.yards].every(Number.isFinite) && p.to >= p.from) parts.push(p);
     else unusable++;
@@ -116,12 +118,15 @@ async function ask(layer: number, q: Record<string, string>) {
   return d;
 }
 
+/** The end of the last year asked for, as the survey's server writes it. */
+const before = (last: number) => `timestamp '${last + 1}-01-02 00:00:00'`;
+
 /** The survey's paths. Rating -1: couldn't be rated; -2: not said to be a tornado's. */
-export async function surveyPaths(): Promise<Survey[]> {
+export async function surveyPaths(last: number): Promise<Survey[]> {
   const file = await kept("lines.json", async () => {
     const out: Survey[] = [];
     for (let o = 0; ; ) {
-      const d = await ask(1, { where: "stormdate is not null", outFields: "objectid,stormdate,starttime,efscale,width,last_edited_date", returnGeometry: "true", maxAllowableOffset: "0.0001", geometryPrecision: "5", resultOffset: String(o), resultRecordCount: "1000" });
+      const d = await ask(1, { where: `stormdate<${before(last)}`, outFields: "objectid,stormdate,starttime,efscale,width,last_edited_date", returnGeometry: "true", maxAllowableOffset: "0.0001", geometryPrecision: "5", resultOffset: String(o), resultRecordCount: "1000" });
       for (const { attributes: a, geometry } of d.features) {
         // One in several pieces could be several tornadoes: their order isn't known.
         const pieces = geometry?.paths ?? [];
@@ -142,11 +147,11 @@ export async function surveyPaths(): Promise<Survey[]> {
 }
 
 /** The survey's rated points: day, place and rating. What was damaged, comments and photos aren't even asked for. */
-export async function surveyPoints(): Promise<Map<number, { at: LatLon; rating: number }[]>> {
+export async function surveyPoints(last: number): Promise<Map<number, { at: LatLon; rating: number }[]>> {
   const file = await kept("points.json", async () => {
-    const ids = (JSON.parse((await get(`${DAT}0/query?where=1%3D1&returnIdsOnly=true&f=json`)).toString()) as { objectIds: number[] }).objectIds.sort((a, b) => a - b);
+    const ids = (JSON.parse((await get(`${DAT}0/query?where=${encodeURIComponent(`stormdate<${before(last)}`)}&returnIdsOnly=true&f=json`)).toString()) as { objectIds: number[] }).objectIds.sort((a, b) => a - b);
     const parts: string[][] = [];
-    for (let i = 0; i < ids.length; i += 2000) parts.push([`objectid>=${ids[i]} and objectid<=${ids[Math.min(i + 1999, ids.length - 1)]}`]);
+    for (let i = 0; i < ids.length; i += 2000) parts.push([`objectid>=${ids[i]} and objectid<=${ids[Math.min(i + 1999, ids.length - 1)]} and stormdate<${before(last)}`]);
     const out: [number, number, number, number][] = [];
     await Promise.all(
       [0, 1, 2].map(async () => {
