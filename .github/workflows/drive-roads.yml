@@ -12,7 +12,7 @@ on:
   schedule:
     - cron: "17 9 24 * *"
   push:
-    branches: [drive-roads-trial]
+    branches: [drive-roads-trial, drive-roads-trial-2]
   workflow_dispatch:
     inputs:
       publish:
@@ -51,6 +51,7 @@ jobs:
           "$RUNNER_TEMP/py/bin/python" scripts/drive-roads/build.py "$RUNNER_TEMP/roads"
           cp scripts/drive-roads/pack.mjs "$RUNNER_TEMP/roads"
           cd "$RUNNER_TEMP/roads" && node --max-old-space-size=11000 pack.mjs roads.bin
+          sha256sum roads.bin
       - name: Check
         run: |
           npx esbuild scripts/drive-roads/check.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/check.mjs"
