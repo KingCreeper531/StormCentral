@@ -6,6 +6,7 @@ import { alertsFeed } from "@/lib/feeds/alerts";
 import { trueNow } from "@/lib/feeds/true-time";
 import { isExample } from "@/lib/first-visit";
 import type { StormEtaResponse } from "@/lib/storm-eta";
+import { OLD_MS } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { keepLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
 
@@ -62,8 +63,9 @@ export function askSooner(client: QueryClient): () => void {
     const key = qk.localAlerts(loc);
     const state = client.getQueryState<AlertsResponse>(key);
     const own = state?.data;
-    // Not where the weather service doesn't warn, nor when it doesn't answer: an old list, or the archive's.
-    if (!own || state.status === "error" || own.covered === false || own.old || own.from) return;
+    // Not where the weather service doesn't warn, nor when it doesn't answer: an old list, or the archive's. (The page's own
+    // list is some seconds old where an older one came after it.)
+    if (!own || state.status === "error" || own.covered === false || (own.old ?? 0) * 1000 >= OLD_MS || own.from) return;
     const place = `${q4(loc.lat)},${q4(loc.lon)}`;
     const near = stormNear(own, client.getQueryState<StormEtaResponse>(["stormEta", r2(loc.lat), r2(loc.lon)]), trueNow());
     const gap = !second.has(place) || back ? FIRST_MS : near ? SOON_MS : 0;
