@@ -1,0 +1,34 @@
+exact copies left out: 0
+1. days 1 and 2 against what came
+  BOS hi day 1: [6.111, 2.386, 5.865] of 207 right
+  BOS hi day 2: [5.956, 2.723, 5.971] of 206 right
+  BOS lo day 2: [3.485, 1.869, 4.078] of 206 right
+  MSY hi day 1: [2.266, 1.517, 2.594] of 207 right
+  MSY hi day 2: [2.238, 1.709, 2.549] of 206 right
+  MSY lo day 2: [2.049, 1.806, 2.558] of 206 right
+  SEA hi day 1: [4.019, 2.005, 4.643] of 207 right
+  SEA hi day 2: [4.034, 2.199, 4.597] of 206 right
+  SEA lo day 2: [1.947, 1.495, 2.82] of 206 right
+  FAR hi day 1: [5.498, 2.42, 5.638] of 207 right
+  FAR hi day 2: [5.495, 2.816, 5.748] of 206 right
+  FAR lo day 2: [4.655, 3.18, 6.51] of 206 right
+  ICT hi day 1: [4.213, 2.145, 4.957] of 207 right
+  ICT hi day 2: [4.019, 2.398, 5.044] of 206 right
+  ICT lo day 2: [3.626, 2.84, 4.597] of 206 right
+  DEN hi day 1: [5.232, 1.681, 5.565] of 207 right
+  DEN hi day 2: [5.058, 2.01, 5.456] of 206 right
+  DEN lo day 2: [3.432, 2.733, 4.413] of 206 right
+  SLC hi day 1: [4.246, 1.377, 4.449] of 207 right
+  SLC hi day 2: [4.252, 1.621, 4.471] of 206 right
+  SLC lo day 2: [3.277, 2.16, 4.354] of 206 right
+  IND hi day 1: [4.377, 1.981, 4.092] of 207 right
+  IND hi day 2: [4.388, 2.248, 4.204] of 206 right
+  IND lo day 2: [3.277, 1.903, 4.369] of 206 right
+2. day 7 against day 2, the 8 airports
+  May 6 to June 17 hi: [4.436, 4.247, 5.404] of 344 right
+  May 6 to June 17 lo: [2.927, 2.637, 3.828] of 344 right
+  June 18 to July 28 hi: [3.488, 3.162, 3.869] of 328 right
+  June 18 to July 28 lo: [2.5, 2.107, 2.832] of 328 right
+  from July 29 hi: [3.94, 3.671, 4.299] of 912 right
+  from July 29 lo: [3.413, 2.92, 3.658] of 912 right
+ALL RIGHT

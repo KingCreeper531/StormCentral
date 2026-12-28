@@ -22,3 +22,20 @@ So it isn't proven yet that the days are right in the new version. A forecast fo
 
 **Proposed, not done:** the bulletins of days 1 and 2 (highs and lows alone) for 8 airports, May 6 to November 30, for this check only: the right day has to be the best one at each of them. If it is, `width.py second` runs once,
 unchanged. If not, the mistake is found first.
+
+# The days checked in another way (December 28, 2026, asked for by the keeper; `checkdays.py`). The test is still unopened.
+- **From forecast to forecast on 2021 to 2025, whole years:** the right day wins in all five, highs and lows, days 8, 9 and 10. So the check was let onto 2026.
+- **Days 1 and 2 against what came, 8 airports, 2026:** the right day is the best one 24 times of 24, by a wide margin (Boston's high tomorrow 6.1, **2.4**, 5.9 °F). Run and calendar fit.
+- **Day 7 against day 2, 2026:** right in all three parts, highs and lows.
+- **Days 8, 9, 10 against day 7, 2026, in three parts:** 12 of 17 right, day 8 everywhere. **Five aren't, each by 0.05 °F or less:**
+
+| | 2026: day before minus right day | the same part of 2021 to 2025, where the days are right |
+|---|---|---|
+| highs day 10, May 6 to June 17 | -0.02 | -0.01, 0.05, 0.14, -0.02, -0.04 |
+| lows day 10, May 6 to June 17 | -0.00 | 0.12, 0.02, 0.10, -0.08, -0.13 |
+| highs day 10, June 18 to July 28 | -0.01 | -0.15, -0.03, -0.12, -0.07, -0.04 |
+| highs day 10, from July 29 | -0.05 | 0.01, -0.05, -0.07, -0.04, -0.04 |
+| **highs day 9, from July 29** | **-0.04** | 0.14, 0.11, 0.04, 0.13, 0.04 |
+
+Cut into parts of a year, this check can't tell on day 10 either: good years miss it just as often. Only the highs of day 9 from July 29 on stand apart from all five years, by a little. A column that slipped by a day would
+look different: the day before would be ahead by about as much as the day after is behind now (0.4 to 0.7 °F), not by 0.04. Also, 182 exact copies of rows (of 1.1 million) were found in the files of 2021 to 2025; without them the widths come out the same.

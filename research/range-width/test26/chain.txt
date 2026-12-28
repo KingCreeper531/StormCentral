@@ -1,0 +1,23 @@
+exact copies left out: 0
+runs of May 6 to June 17
+  hi day 8: none in the bulletin
+  hi day 9: [2.672, 2.574, 3.242] of 4472 right
+  hi day 10: [3.143, 3.16, 3.577] of 4472 WRONG
+  lo day 8: [1.76, 1.295, 2.341] of 4472 right
+  lo day 9: [2.131, 2.069, 2.689] of 4472 right
+  lo day 10: [2.465, 2.468, 2.869] of 4472 WRONG
+runs of June 18 to July 28
+  hi day 8: [1.416, 1.148, 1.844] of 3744 right
+  hi day 9: [1.918, 1.871, 2.304] of 4264 right
+  hi day 10: [2.386, 2.396, 2.614] of 4264 WRONG
+  lo day 8: [1.227, 0.869, 1.552] of 4264 right
+  lo day 9: [1.443, 1.311, 1.705] of 4264 right
+  lo day 10: [1.851, 1.784, 2.004] of 4264 right
+runs of from July 29
+  hi day 8: [1.826, 1.594, 2.711] of 11856 right
+  hi day 9: [2.358, 2.402, 3.061] of 11648 WRONG
+  hi day 10: [2.942, 2.994, 3.434] of 11544 WRONG
+  lo day 8: [1.741, 1.322, 2.401] of 11856 right
+  lo day 9: [2.13, 2.034, 2.715] of 11648 right
+  lo day 10: [2.631, 2.573, 3.007] of 11544 right
+NOT ALL RIGHT: 5 of 18 wrong
