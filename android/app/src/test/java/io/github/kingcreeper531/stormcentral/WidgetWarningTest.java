@@ -40,12 +40,67 @@ public class WidgetWarningTest {
             assertNotNull(c.getString("name"), alert);
             JSONObject says = c.getJSONObject("says");
             assertEquals(c.getString("name"), says.getString("event"), alert.getString("event"));
+            assertEquals(c.getString("name"), says.optBoolean("vague"), alert.optBoolean("vague"));
+            assertEquals(c.getString("name"), says.getInt("rank"), alert.getInt("rank"));
+            assertEquals(c.getString("name"), says.getString("id"), alert.getString("id"));
             for (String key : new String[] {"zone", "until", "open", "from"}) {
                 String at = c.getString("name") + ", " + key;
                 if (key.equals("zone")) assertEquals(at, says.optString(key), alert.optString(key));
                 else assertEquals(at, IsoTime.parse(says.optString(key)), IsoTime.parse(alert.optString(key)));
             }
         }
+    }
+
+    private static JSONObject shown(String event, int rank, String id) throws JSONException {
+        return new JSONObject().put("event", event).put("rank", rank).put("id", id).put("until", "2026-05-20T21:45:00Z");
+    }
+
+    @Test
+    public void aMessageAboutOneLeavesAGraverOne() throws Exception {
+        JSONObject tornado = shown("Tornado Warning", 120, "KOUN.TO.W.0029"), storm = shown("Severe Thunderstorm Warning", 85, "KOUN.SV.W.0101");
+        assertEquals(false, WidgetWarning.givesWay(tornado, storm, true, NOW));
+        assertEquals(true, WidgetWarning.givesWay(storm, tornado, true, NOW));
+        assertEquals(true, WidgetWarning.givesWay(null, storm, true, NOW));
+        // Once it's over, by a clock that is ahead too.
+        long over = IsoTime.parse("2026-05-20T21:45:00Z");
+        assertEquals(true, WidgetWarning.givesWay(tornado, storm, true, over));
+        JSONObject fast = shown("Tornado Warning", 120, "KOUN.TO.W.0029").put("fast", 7_200_000);
+        assertEquals(false, WidgetWarning.givesWay(fast, storm, true, over));
+        assertEquals(true, WidgetWarning.givesWay(fast, storm, true, over + 7_200_000));
+        // The same one, lowered; as grave, the newer, but not one still to begin.
+        assertEquals(true, WidgetWarning.givesWay(shown("Tornado Warning", 1130, "KOUN.TO.W.0029"), tornado, true, NOW));
+        assertEquals(true, WidgetWarning.givesWay(storm, shown("Tornado Watch", 85, "KWNS.TO.A.0200"), true, NOW));
+        assertEquals(false, WidgetWarning.givesWay(storm, shown("Tornado Watch", 85, "KWNS.TO.A.0200").put("from", "2026-05-20T22:00:00Z"), true, NOW));
+        // Without a rank nobody knows what stands there: only for the worst.
+        JSONObject old = new JSONObject().put("event", "Aviso de tornado").put("until", "2026-05-20T21:45:00Z");
+        assertEquals(false, WidgetWarning.givesWay(old, tornado, true, NOW));
+        assertEquals(true, WidgetWarning.givesWay(old, shown("Tornado Warning", 1130, "KOUN.TO.W.0030"), true, NOW));
+        assertEquals(true, WidgetWarning.givesWay(old, shown("Flash Flood Emergency", 160, "KOUN.FF.W.0030"), true, NOW));
+    }
+
+    @Test
+    public void aListFromBeforeItTakesNoneAway() throws Exception {
+        JSONObject tornado = shown("Tornado Warning", 120, "KOUN.TO.W.0029").put("at", NOW - 30_000);
+        JSONObject storm = shown("Severe Thunderstorm Warning", 85, "KOUN.SV.W.0101");
+        assertEquals(false, WidgetWarning.givesWay(tornado, storm.put("at", NOW - 60_000), false, NOW));
+        assertEquals(true, WidgetWarning.givesWay(tornado, storm.put("at", NOW - 1_000), false, NOW));
+        // The clock was wrong when that was written.
+        assertEquals(true, WidgetWarning.givesWay(tornado.put("at", NOW + 3_600_000), storm.put("at", NOW - 60_000), false, NOW));
+    }
+
+    @Test
+    public void drawsNothingAnewForATimeNobodySees() throws Exception {
+        JSONObject a = new JSONObject().put("event", "Hurricane Warning").put("open", "2026-05-21T21:00:00Z").put("at", 1);
+        JSONObject b = new JSONObject().put("event", "Hurricane Warning").put("open", "2026-05-21T21:15:00Z").put("at", 2).put("fast", 90_000);
+        assertEquals(true, WidgetWarning.looksLike(a, b));
+        assertEquals(false, WidgetWarning.looksLike(a, new JSONObject(b.toString()).put("vague", true)));
+        assertEquals(false, WidgetWarning.looksLike(a, shown("Hurricane Warning", 110, "x")));
+    }
+
+    @Test
+    public void numbersThemWithoutTheYear() {
+        assertEquals("KOUN.TO.W.0029", WidgetWarning.number("2026.KOUN.TO.W.0029"));
+        assertEquals("urn:oid:2.49.0.1.840.0.1", WidgetWarning.number("urn:oid:2.49.0.1.840.0.1"));
     }
 
     @Test
