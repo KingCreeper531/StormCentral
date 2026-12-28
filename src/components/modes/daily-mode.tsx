@@ -9,7 +9,6 @@ import { useNow } from "@/hooks/use-now";
 import { useNowWord } from "@/hooks/use-now-word";
 import { useOpening } from "@/hooks/use-opening";
 import { meanwhile, useKeptPart } from "@/hooks/use-kept-part";
-import { usePart } from "@/hooks/use-part";
 import { useSoon } from "@/hooks/use-soon";
 import type { DailyItem } from "@/lib/daily-layout";
 import { dailyPage } from "@/lib/daily-page";
@@ -108,7 +107,7 @@ export function DailyMode() {
   const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm, warned: unsure != null || wary(model), wary: wary(model) };
   const phone = width === "phone";
   // A phone shows none of it at first: the temperature and the hours come before its code.
-  const { Part: Below, failed: belowFailed, gone: belowGone, retry: retryBelow } = usePart(loadBelow, !phone || !page.designed || !!f || failed);
+  const { Part: Below, failed: belowFailed, gone: belowGone, retry: retryBelow } = useKeptPart(loadBelow, !phone || !page.designed || !!f || failed);
 
   const outlook = page.top.has("outlook");
   const { Part: TenDays, ...daysComing } = useKeptPart(loadDays, !phone && outlook);

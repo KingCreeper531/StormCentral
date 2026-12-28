@@ -25,7 +25,7 @@ export function useKeptPart<P>(load: Load<P>, on: boolean, urgent = false) {
     if (failed && !gone) return askAgain(retry, urgent);
   }, [failed, gone, retry, urgent]);
   const late = useLasting(on && !Part && !failed, WORDS_AFTER_MS);
-  return { Part, failed: missing || failed, gone, late };
+  return { Part, failed: missing || failed, gone, late, retry };
 }
 
 /** What stands in the place of such a part, or null while it's only a moment: an empty place would read as "nothing here". `what`: its name, translated. */
