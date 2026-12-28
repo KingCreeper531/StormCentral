@@ -19,7 +19,7 @@ const WANTED_MS = 30 * 60_000;
 /** One source, with all its files. */
 const PATIENCE_MS = 90_000;
 /** After one that failed. Each time twice as long, up to its usual interval four times over. */
-const AGAIN_MS = 60_000;
+const AGAIN_MS = 15_000;
 /** Its memory, in MB. What's over it ends that process, not the app. */
 const ROOM = 256;
 
