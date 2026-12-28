@@ -6,7 +6,7 @@
  * to 15 miles, within 5 at 20 to 30 and within 2 at 45 to 60. The list has the top of the strong echo, and the cloud
  * reaches higher: so "or higher".
  */
-import type { NearAlert } from "./abroad";
+import type { NearAlert } from "./near-alerts";
 import { sunPosition } from "./astro/sun";
 import { CELL_OLD_MS } from "./feeds/cell-track";
 import { cellSeverity } from "./feeds/cell-path";

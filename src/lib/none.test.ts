@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { setClock } from "./feeds/true-time";
-import { NONE_MS, tellsNone } from "./none";
+import { NONE_MS } from "./none";
+import { tellsNone } from "./none-told";
 import { searchState } from "./search-state";
 
 const NOW = Date.UTC(2026, 11, 25, 4);

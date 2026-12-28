@@ -13,7 +13,7 @@ import type { FeedResponse } from "@/lib/community";
 import { bearingDeg, type BBox, type LatLon } from "@/lib/geo";
 import { measuredFrom } from "@/lib/measured-from";
 import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
-import { pollAgain } from "@/modes/registry";
+import { pollAgain } from "@/modes/poll-again";
 import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import type { OutlookRecord } from "@/lib/auto-outlook/record-file";

@@ -2,10 +2,12 @@ import { VectorTile, type VectorTileFeature } from "@mapbox/vector-tile";
 import type { FeatureCollection, Position } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
 import { PbfReader } from "pbf";
+import { measure } from "@/lib/geo-box";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { scaleOf } from "@/lib/radar/picture-colors";
 import type { DressedStyle } from "@/lib/map/dress";
+import { FlatCamera } from "@/lib/map/flat-camera";
 import { landZoom, partGoes, pictureLayers, scanTiles, shift, tilesOn, TILE_FADE_MS as FADE_MS, SETTLE_MS, type FlatView, type Tile } from "@/lib/map/opening-picture";
 import { paintLayer, type Shape } from "@/lib/map/paint2d";
 import type { BaseLayer } from "@/lib/map/style";
@@ -48,7 +50,8 @@ const nothing = <T>(): Loaded<T> => ({ asked: 0, data: new Map(), failed: new Se
 type Rotations = Parameters<typeof tvsOnMap>[1] & { colors: MarkColors };
 /** A shape of the warnings, with the box it lies in (in parts of the world, as its points). */
 interface Area extends Omit<Shape, "trace"> {
-  lines: { points: Float64Array; ring: boolean }[];
+  /** Its points, worked out when it's first in view: for the whole country they take a phone a third of a second. */
+  lines: () => { points: Float64Array; ring: boolean }[];
   box: [number, number, number, number];
 }
 
@@ -60,25 +63,21 @@ function areasOf(data: FeatureCollection): Area[] {
     const lines = g?.type === "Polygon" ? g.coordinates : g?.type === "MultiPolygon" ? g.coordinates.flat() : g?.type === "LineString" ? [g.coordinates] : [];
     if (!lines.length) return [];
     const ring = g!.type !== "LineString";
-    const box: Area["box"] = [1, 1, 0, 0];
+    const [w, s, e, n] = measure(g!).box;
+    const [x0, y0] = mercator([w, n]);
+    const [x1, y1] = mercator([e, s]);
+    let done: ReturnType<Area["lines"]> | null = null;
     return [
       {
         type: ring ? "Polygon" : "LineString",
         props: f.properties ?? {},
-        lines: lines.map((l) => {
-          const points = new Float64Array(l.length * 2);
-          l.forEach((p, i) => {
-            const [x, y] = mercator(p);
-            points[i * 2] = x;
-            points[i * 2 + 1] = y;
-            box[0] = Math.min(box[0], x);
-            box[1] = Math.min(box[1], y);
-            box[2] = Math.max(box[2], x);
-            box[3] = Math.max(box[3], y);
-          });
-          return { points, ring };
-        }),
-        box,
+        lines: () =>
+          (done ??= lines.map((l) => {
+            const points = new Float64Array(l.length * 2);
+            l.forEach((p, i) => points.set(mercator(p), i * 2));
+            return { points, ring };
+          })),
+        box: [x0, y0, x1, y1],
       } satisfies Area,
     ];
   });
@@ -88,6 +87,9 @@ function areasOf(data: FeatureCollection): Area[] {
  * Stands in for a radar map that's still being set up (lib/map/opening-picture): land on a canvas under the map's own,
  * which is clear until it has land itself (lib/map/dress: `clear`), the scan and the warnings on two over it, under its
  * markers. They follow the camera, take no touches, and each goes when the map has drawn the same.
+ *
+ * On the page's first map it's there before the map: it hangs on a camera of its own (lib/map/flat-camera) in an
+ * element of the page, and the map takes it over as it is (`takeOver`), at the same place to the pixel.
  */
 export class OpeningPicture {
   private readonly canvas = {} as Record<LayerOf, HTMLCanvasElement>;
@@ -113,24 +115,59 @@ export class OpeningPicture {
    * one by one all the same. `onWait` when some of it is missing on the map, and when it no longer is. `onGone` once the scan is the map's: the loop may run. `onEnd` once everything is.
    */
   constructor(
-    private readonly map: MlMap,
-    private readonly o: { reduced: boolean; onScan: () => void; onWait: (missing: boolean) => void; onGone: () => void; onEnd: () => void },
+    on: MlMap | FlatCamera,
+    private readonly o: { reduced: boolean; /** The land is seen, and the warnings with it. */ onLand?: () => void; onScan: () => void; onWait: (missing: boolean) => void; onGone: () => void; onEnd: () => void },
   ) {
     for (const part of ["land", "scan", "warnings"] as const) {
       const c = (this.canvas[part] = document.createElement("canvas"));
       c.dataset.openingPicture = part;
       c.style.cssText = `position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;pointer-events:none;opacity:0;${o.reduced ? "" : `transition:opacity ${FADE_MS}ms ease-out`}`;
     }
-    map.getCanvas().before(this.canvas.land);
-    map.getCanvas().after(this.canvas.scan, this.canvas.warnings);
-    map.on("move", this.follow);
-    map.on("moveend", this.load);
-    map.on("resize", this.resized);
-    map.on("render", this.painted);
+    // As long as there's no map, only what a flat camera has too is asked of it (`look` waits for its style).
+    this.camera = on instanceof FlatCamera ? on : null;
+    this.map = on as MlMap;
+    this.hang();
     const id = setInterval(() => this.look(false), 250);
     this.stop.signal.addEventListener("abort", () => clearInterval(id));
     this.turned();
     this.wait();
+  }
+
+  private map: MlMap;
+  /** As long as there's no map: `map` is this then. */
+  private camera: FlatCamera | null;
+  private box = (): HTMLElement => this.camera?.getContainer() ?? this.map.getCanvas();
+
+  /** On the map, or what stands in for it: in its element, and along with its camera. */
+  private hang() {
+    const { map } = this;
+    const { land, scan, warnings } = this.canvas;
+    if (this.camera) this.box().append(land, scan, warnings);
+    else {
+      map.getCanvas().before(land);
+      map.getCanvas().after(scan, warnings);
+    }
+    map.on("move", this.follow);
+    map.on("moveend", this.load);
+    map.on("resize", this.resized);
+    map.on("render", this.painted);
+  }
+  private letGo() {
+    this.map.off("move", this.follow);
+    this.map.off("moveend", this.load);
+    this.map.off("resize", this.resized);
+    this.map.off("render", this.painted);
+  }
+
+  /** The map is made, where the camera stood: from here on the picture is on it, with everything it has. */
+  takeOver(map: MlMap) {
+    if (this.stop.signal.aborted || map === this.map) return;
+    this.letGo();
+    this.camera = null;
+    this.map = map;
+    this.hang();
+    this.follow();
+    this.load();
   }
 
   private landFrom = 0;
@@ -141,16 +178,20 @@ export class OpeningPicture {
     else this.load();
   }
 
+  /** The land's look. The map's own, once that is here: only then is there anything to hand over to. */
   setStyle({ style, baseLayers, background }: DressedStyle) {
-    this.background = background;
+    const early = !!this.camera;
+    if (!early) this.background = background;
     const all = style.layers as unknown as BaseLayer[];
     const layers = pictureLayers(all).filter((l) => l.source);
     const source = layers[0]?.source;
     const from = source ? (style.sources[source] as { tiles?: string[]; maxzoom?: number }) : undefined;
     const ground = all.find((l) => l.type === "background" && baseLayers.some((b) => b.id === l.id))?.paint?.["background-color"];
-    if (source && from?.tiles?.[0]) this.style = { layers, source, url: from.tiles[0], maxzoom: from.maxzoom ?? 15, ground: typeof ground === "string" ? ground : "transparent" };
+    const next = source && from?.tiles?.[0] ? { layers, source, url: from.tiles[0], maxzoom: from.maxzoom ?? 15, ground: typeof ground === "string" ? ground : "transparent" } : null;
+    // The same as before the map: what's drawn stays as it is.
+    if (next && JSON.stringify(next) !== JSON.stringify(this.style)) this.style = next;
     // Only its address, or no land at all (the plain map): the map draws that by itself in no time.
-    this.so.styled = performance.now();
+    if (!early) this.so.styled = performance.now();
     this.load();
   }
 
@@ -203,10 +244,7 @@ export class OpeningPicture {
     this.stop.abort();
     for (const tiles of Object.values(this.tiles)) this.dropOthers(tiles, new Set());
     for (const t of this.timers.values()) clearTimeout(t);
-    this.map.off("move", this.follow);
-    this.map.off("moveend", this.load);
-    this.map.off("resize", this.resized);
-    this.map.off("render", this.painted);
+    this.letGo();
     for (const c of Object.values(this.canvas)) c.remove();
     this.wait();
     this.fill();
@@ -222,7 +260,7 @@ export class OpeningPicture {
     const c = m.getCenter();
     const p = m.project(c);
     const [x, y] = mercator([c.lng, c.lat]);
-    const el = m.getCanvas();
+    const el = this.box();
     return { zoom: m.getZoom(), scale, x: p.x - x * scale, y: p.y - y * scale, width: el.clientWidth, height: el.clientHeight };
   }
 
@@ -456,7 +494,7 @@ export class OpeningPicture {
   };
   /** The rotations' triangles on the view. */
   private triangles() {
-    const el = this.map.getCanvas();
+    const el = this.box();
     return this.rotations ? tvsOnMap(this.map, this.rotations).filter(({ at }) => at.x > 0 && at.y > 0 && at.x < el.clientWidth && at.y < el.clientHeight) : [];
   }
 
@@ -499,6 +537,7 @@ export class OpeningPicture {
     if (part === "warnings") c.style.transition = "none";
     c.style.opacity = String(opacity);
     if (part === "scan") this.o.onScan();
+    if (part === "land") this.o.onLand?.();
   }
 
   // ── Handing over ──────────────────────────────────────────────────────────
@@ -663,7 +702,7 @@ function shapeOf(f: VectorTileFeature): Shape {
 }
 
 function traceArea(c: Pen, a: Area, v: FlatView) {
-  for (const { points: p, ring } of a.lines) {
+  for (const { points: p, ring } of a.lines()) {
     for (let i = 0; i < p.length; i += 2) {
       const [x, y] = [v.x + p[i]! * v.scale, v.y + p[i + 1]! * v.scale];
       if (i) c.lineTo(x, y);

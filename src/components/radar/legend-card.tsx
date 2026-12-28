@@ -1,7 +1,7 @@
 "use client";
 
 import type { PlaceZone } from "@/lib/clock";
-import { AttributionControl, type Map as MlMap } from "maplibre-gl";
+import type { Map as MlMap } from "maplibre-gl";
 import { Info, X } from "lucide-react";
 import { memo, useEffect, useRef } from "react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
@@ -21,7 +21,7 @@ import { useOwnMap } from "@/store/own-map-store";
 import { EstimateArrowIcon, TvsIcon } from "../map/layers/mark-icons";
 import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
-import { mapAlive } from "../map/map-view";
+import { mapAlive } from "../map/map-context";
 import { IconButton } from "../ui/button";
 import { onRovingKey } from "../ui/roving";
 import { calmSigns } from "@/lib/radar/calm";
@@ -230,13 +230,24 @@ function Credits({ map }: { map: MlMap | null }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!map || !host.current) return;
-    const control = new AttributionControl({ compact: false });
-    const credits = control.onAdd(map);
-    host.current.append(credits);
+    const el = host.current;
+    let gone = false;
+    let leave = () => {};
+    // There's a map, so its library is here already.
+    void import("maplibre-gl").then(({ AttributionControl }) => {
+      if (gone || !mapAlive(map)) return;
+      const control = new AttributionControl({ compact: false });
+      const credits = control.onAdd(map);
+      el.append(credits);
+      leave = () => {
+        // The map may be gone already (a theme switch builds a new one): then its line still has to go.
+        if (mapAlive(map)) control.onRemove();
+        credits.remove();
+      };
+    });
     return () => {
-      // The map may be gone already (a theme switch builds a new one): then its line still has to go.
-      if (mapAlive(map)) control.onRemove();
-      credits.remove();
+      gone = true;
+      leave();
     };
   }, [map]);
   return (

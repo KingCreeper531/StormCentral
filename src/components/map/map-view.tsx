@@ -1,8 +1,8 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type PaddingOptions, type StyleSpecification } from "maplibre-gl";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { addProtocol, AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type PaddingOptions, type StyleSpecification } from "maplibre-gl";
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { haversineKm, type BBox } from "@/lib/geo";
 import { PageMode } from "@/hooks/poll-as";
@@ -11,12 +11,13 @@ import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { GraphicsWatch, type Graphics } from "@/lib/map/graphics";
 import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
-import { takeEarly } from "@/lib/early";
-import { dressStyle, SLOTS, type DressedStyle, type NamedPlace } from "@/lib/map/dress";
+import { dressStyle, type DressedStyle, type NamedPlace } from "@/lib/map/dress";
 import { withBasemapKey } from "@/lib/map/basemap-key";
+import { loadStyle } from "@/lib/map/load-style";
 import type { StreetKind } from "@/lib/map/street-lines";
+import type { FlatCameraState } from "@/lib/map/flat-camera";
 import { clampPadding, type Padding } from "@/lib/map/padding";
-import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, tilts, type BaseLayer, type MapStyle } from "@/lib/map/style";
+import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, tilts, type MapStyle } from "@/lib/map/style";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -27,9 +28,10 @@ import { useFrom, useLate } from "@/store/late-store";
 import { usePart } from "@/hooks/use-part";
 import { untilThere } from "@/lib/until-there";
 import { dropStill, endStill, layStill, stillOf } from "./map-still";
+import { MapContext as Ctx, UNLOADED, type LoadedMap, type MapCtx } from "./map-context";
 import { loadOwnMap } from "./own-map-code";
 
-export { SLOTS };
+export { mapAlive, SLOTS, useMapContext } from "./map-context";
 
 // Asked for until it's there: nothing on the map would say that somebody's layers are missing.
 const loadPluginLayers = untilThere(() => import("./layers/plugin-layers").then((m) => m.PluginLayers));
@@ -43,51 +45,16 @@ function Plugins() {
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
 const BASEMAP_KEY = process.env.NEXT_PUBLIC_CARTO_KEY;
 
-interface MapCtx {
-  map: MlMap | null;
-  /** A text-font stack that exists on the basemap's glyph server. */
-  font: string[];
-  /** The basemap style's own layers (everything that was there before ours). */
-  basemap: ReadonlySet<string>;
-  /** Those layers as the style was loaded, before any restyling (lib/map/style). */
-  baseLayers: readonly BaseLayer[];
-  /** The dark basemap is on screen. */
-  dark: boolean;
-  /** The satellite map stands in for the basemap's area fills (set by SatelliteMapLayer). */
-  satellite: boolean;
-  setSatellite: (on: boolean) => void;
-}
-
-type LoadedMap = Pick<MapCtx, "map" | "font" | "basemap" | "baseLayers" | "dark">;
-const NO_LAYERS: ReadonlySet<string> = new Set();
-const UNLOADED: LoadedMap = { map: null, font: [], basemap: NO_LAYERS, baseLayers: [], dark: true };
-const Ctx = createContext<MapCtx>({ ...UNLOADED, satellite: false, setSatellite: () => {} });
-
-/**
- * True while the map still has a style. React may run the MapView's cleanup
- * (map.remove()) before its children's, so layer cleanups must check this.
- */
-export const mapAlive = (map: MlMap | null): map is MlMap => !!map && !!(map as unknown as { style?: unknown }).style;
-export const useMapContext = () => useContext(Ctx);
-
 let workerConfigured = false;
+
+/** Our own map's tiles for MapLibre. */
+function startOwn(m: Awaited<ReturnType<typeof loadOwnMap>>) {
+  m.startOwnMap();
+  addProtocol(m.SCHEME, m.ownProtocol);
+}
 
 /** The map glides to a new centre up to this far away, and goes straight to one farther off. */
 const GLIDE_KM = 150;
-
-/** The basemaps' styles as they came, by address: the next map of that look has it at once. */
-const styles = new Map<string, StyleSpecification>();
-async function loadStyle(url: string, signal: AbortSignal): Promise<StyleSpecification> {
-  const kept = styles.get(url);
-  if (kept) return kept;
-  const address = withBasemapKey(url, BASEMAP_KEY);
-  const res = (await takeEarly(address, signal)) ?? (await fetch(address, { signal }));
-  if (!res.ok) throw new Error(`${res.status} for ${url}`);
-  const style = (await res.json()) as StyleSpecification;
-  if (!Array.isArray(style?.layers) || !style.sources) throw new Error(`No map style at ${url}`);
-  styles.set(url, style);
-  return style;
-}
 
 /** The basemap gets this long before the map goes on without it, so that a warning is drawn. It's still taken when it comes later. */
 const PLAIN_AFTER_MS = 3_000;
@@ -143,11 +110,15 @@ interface Props {
   streets?: readonly StreetKind[];
   /** What covers the map's edges, for the time before `onReady`: the first thing drawn is in the right place. */
   padding?: Padding;
+  /** Where the first map opens, when a picture of it is there already: just there. The page shows through until the map has something. */
+  start?: () => FlatCameraState;
+  /** There won't be a map here, or it has gone. */
+  onNoMap?: () => void;
   /** Stands in for the map until that has drawn something (opening-picture), and fills in its background then. `dressed` comes a moment later. */
   opening?: (map: MlMap, dressed: DressedStyle | null) => React.ReactNode;
 }
 
-export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, onMap, controls = true, restyle, town = null, streets, padding, opening }: Props) {
+export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, onMap, controls = true, restyle, town = null, streets, padding, opening, start, onNoMap }: Props) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
@@ -155,7 +126,9 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite }), [loaded, satellite]);
   const supported = useSyncExternalStore(noSubscribe, hasWebGL2, () => true);
   // Building a map takes a phone half a second or more: the page around it, with any warning, is seen before, and can be tapped.
-  const drawn = useDrawn();
+  // Where a picture of it stands already (`start`), that has been seen.
+  const [seen] = useState(!!start);
+  const drawn = useDrawn() || seen;
   // Taken away, the map goes at once and a new one takes its place: nobody sees one that came back wrong (lib/map/graphics).
   const [graphics, setGraphics] = useState<Graphics>("fine");
   /** Counts the maps let go: the next word may come before React has drawn this one, and the old map would stay. */
@@ -168,6 +141,10 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     }));
     return w.stop;
   }, []);
+  const noMap = !supported || graphics !== "fine";
+  useEffect(() => {
+    if (noMap) onNoMap?.();
+  }, [noMap, onNoMap]);
   // A theme or basemap switch rebuilds the map on the new style, keeping the view; layers re-add themselves.
   const theme = useResolvedTheme();
   // The app's own map (lib/own-map), or the basemap company's. A key of one's own for MapTiler comes first.
@@ -210,7 +187,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       workerConfigured = true;
     }
     const tilted = allow3d && interactive && tilts(useMapStyleStore.getState().style);
-    const view = lastView.current;
+    const begins = lastView.current ? undefined : start?.();
+    const view = lastView.current ?? (begins ? { ...begins, bearing: 0, pitch: 0, tiltable: false } : null);
     const styleUrl = basemapUrl(basemapId, MAPTILER_KEY);
     const noTiles = !!ownLang && ownGone.current;
     let map: MlMap;
@@ -332,7 +310,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       const ctl = (probe = new AbortController());
       const tooLong = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
       const there = ownLang
-        ? await loadOwnMap().then((m) => (m.startOwnMap(), m.ownMapThere(ctl.signal)), () => false)
+        ? await loadOwnMap().then((m) => (startOwn(m), m.ownMapThere(ctl.signal)), () => false)
         : await loadStyle(styleUrl, ctl.signal).then(
             () => true,
             () => false,
@@ -376,7 +354,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     const ownLook = async (lang: NonNullable<typeof ownLang>) => {
       const m = await loadOwnMap();
       if (!styled) {
-        m.startOwnMap();
+        startOwn(m);
         // Another map has found out already: this one isn't begun with it only to be thrown away.
         if (m.ownMapGone()) throw new Error("none of its tiles come");
         unwatch = m.watchOwnMap(map, () => {
@@ -479,7 +457,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     <Ctx.Provider value={ctx}>
       {/* MapLibre forces `position: relative` on its container, so size it via a wrapper. */}
       <div className={cn("absolute inset-0", className)}>
-        <div ref={container} className="h-full w-full" style={{ background: ground }} />
+        <div ref={container} data-map className="h-full w-full" style={start ? { touchAction: "none" } : { background: ground }} />
         {graphics !== "fine" && supported && (
           // Clear of what a phone's radar has along the map's top.
           <div className="absolute inset-0 grid place-content-center justify-items-center p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px] text-ink-2">
