@@ -345,6 +345,22 @@ async function comesAndGoes(browser) {
 }
 
 /** What somebody reads further down on Daily, while the opening above it changes for a warning, and back. */
+/** In the page: writes down every frame that differs from the last one. When something moves only once in a while, that says what it was. */
+function record() {
+  const lines = (window.record = []);
+  const name = (e) => (e.getAttribute("data-block") ?? e.getAttribute("aria-label") ?? e.getAttribute("aria-labelledby") ?? e.querySelector("h2, h3, [role=heading]")?.textContent ?? "").slice(0, 12);
+  let last = "";
+  const frame = () => {
+    if (window.record !== lines) return;
+    const { minHeight, overflowAnchor } = document.documentElement.style;
+    const parts = [...document.querySelectorAll("main section, main [data-block]")].filter((e) => !e.querySelector("section, [data-block]") && e.getClientRects().length).map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.bottom > 0 && r.top < innerHeight);
+    const now = `y ${Math.round(scrollY)} of ${document.documentElement.scrollHeight}${overflowAnchor === "none" ? ` held ${minHeight}` : ""}: ${parts.map(([e, r]) => `${name(e)} ${Math.round(r.top)}+${Math.round(r.height)}`).join(", ")}`;
+    if (now !== last) lines.push(`${Math.round(performance.now())} ${(last = now)}`);
+    requestAnimationFrame(frame);
+  };
+  frame();
+}
+
 async function reading(browser) {
   const sky = { warned: false };
   const p = await open(browser, "Reading while a warning comes", { sky, clock: true });
@@ -352,6 +368,13 @@ async function reading(browser) {
   const slab = page.getByRole("region", { name: "Official warning: Tornado Warning" });
   await comes("the page", page.getByText(/^No warnings for Wichita/));
   await comes("its lower part", page.getByRole("heading", { name: "More detail" }));
+  // What this check's server refuses has said so: the first time that moves the page, and after that no new try does.
+  const refused = page.getByText(/^Couldn't load the NWS storm reports/);
+  for (let i = 0; i < 40 && !(await refused.count()); i++) {
+    await page.clock.fastForward(2000);
+    await page.waitForTimeout(100);
+  }
+  check("what couldn't be loaded says so", (await refused.count()) === 1);
   await page.waitForTimeout(1500);
   // A small screen, where the parts lie closest; and the made-up page is short, at whose end nothing can be held.
   await page.setViewportSize({ width: 320, height: 568 });
@@ -377,6 +400,7 @@ async function reading(browser) {
           return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: Math.max(0, Math.min(r.bottom, to) - Math.max(r.top, from)) }]));
         });
       let before = await at();
+      await page.evaluate(record);
       sky.warned = warned;
       for (let i = 0; i < 30 && (await slab.count()) > 0 !== warned; i++) {
         await page.clock.fastForward(5000);
@@ -393,7 +417,8 @@ async function reading(browser) {
         const by = Math.round((after[name].top - top) / 5) * 5;
         kept[by ? by : "stays"] = (kept[by ? by : "stays"] ?? 0) + Math.round(sight);
       }
-      check(`scrolled to ${y}, as it ${warned ? "comes" : "goes"}, most of the page stays where it is`, kept.stays > 0 && kept.stays === Math.max(...Object.values(kept)), kept);
+      const right = kept.stays > 0 && kept.stays === Math.max(...Object.values(kept));
+      check(`scrolled to ${y}, as it ${warned ? "comes" : "goes"}, most of the page stays where it is`, right, right ? "" : `${JSON.stringify(kept)}\n    ${(await page.evaluate(() => window.record)).slice(-30).join("\n    ")}`);
     }
   // Whoever scrolls on meanwhile isn't pulled back.
   sky.warned = true;
