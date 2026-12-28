@@ -381,9 +381,9 @@ void App::ask_pane(WindowId id) {
 
 void App::moved(WindowId id) {
     if (main_ && main_->id == id) {
-        if (const bool small = main_->window.is_minimized(); main_->window.is_visible()) {
-            main_->view->rest(small);
-            if (std::exchange(main_->minimized, small) != small) tell_seen(!small);
+        if (const bool is = main_->window.is_minimized(); main_->window.is_visible()) {
+            main_->view->rest(is);
+            if (std::exchange(main_->minimized, is) != is) tell_seen(!is);
         }
         main_->place.note(main_->window);
         main_at_ = main_->window.rect();
