@@ -309,6 +309,8 @@ function skyOf(f: Forecast, list: readonly number[]): Sky {
   if (gray === 1) return over >= 0.6 ? "cloudy" : "gray";
   if (over || !codes.every((c) => c <= MOSTLY_CLOUDY)) return null;
   const clear = share((c) => c <= 1);
+  // "Mostly cloudy" now, by an airport nearby, and "mostly sunny" for the rest of the day read as two skies.
+  if (clear >= 0.6 && f.current.code === MOSTLY_CLOUDY) return null;
   return clear === 1 ? "sunny" : clear >= 0.6 ? "mostly" : gray >= 0.6 ? "gray" : "partly";
 }
 

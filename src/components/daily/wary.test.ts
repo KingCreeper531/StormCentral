@@ -14,7 +14,7 @@ import type { IncomingStorm } from "@/lib/storm-eta";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { Doubt, LATER, UNANSWERED } from "./doubt";
-import { NowBlock, NowLine, QuietHero, QuietWords, useSay } from "./now";
+import { NowBlock, NowLine, QuietHero, QuietWords, useLongest, useSay } from "./now";
 import { QuietFacts } from "./quiet-facts";
 import { loadChart, rainAhead, RainSection } from "./rain-section";
 import { doubt, wary } from "./stage";
@@ -152,10 +152,36 @@ describe("the next three hours under a warning the forecast missed", () => {
     expect(show(report, until)).toMatch(/<h2[^>]*>Heavy rain<\/h2>/);
     expect(show(report, until)).not.toMatch(/Starts about|Dry|Over by/);
     // What the section hands to the line with the amount.
-    const line = (doubt: number | null, warned = false) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: doubt }, createElement(RainTotalLine, { f: report, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW }, end: NOW + 8 * 3_600_000, warned })))).replace(/\s/g, " ");
+    const line = (doubt: number | null, warned = false) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: doubt }, createElement(RainTotalLine, { f: report, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW, noDry: doubt != null }, end: NOW + 8 * 3_600_000, warned })))).replace(/\s/g, " ");
     expect(line(until)).toMatch(/Heavy at times\. About 5 in more by 10 PM CST\./);
     // Another doubt, or an alert about rain or a storm: the amount stays unsaid.
     for (const other of [line(until, true), line(until + 1), line(0)]) expect(other).toMatch(/Heavy at times\.<\/p>/);
+  });
+
+  it("keeps the amount under a warning for a later day, of which today's rain knows nothing", async () => {
+    const { RainTotalLine } = await import("./rain-total-line");
+    const f = { ...forecast([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]) };
+    f.hourly = { ...f.hourly, precip: f.hourly.time.map((x) => (x > T && x <= T + 6 * 3600 ? 4 : 0)) };
+    const Line = () => createElement(RainTotalLine, { f, say: useSay(NOW), end: NOW + 8 * 3_600_000 });
+    const line = (value: number | null) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value }, createElement(Line))));
+    expect(line(LATER)).toMatch(/About/);
+    expect(line(UNANSWERED)).not.toMatch(/About/);
+  });
+
+  it("keeps the room of the longest sentence of the hour, so that nothing moves when an airport's report shortens it", async () => {
+    const { barePage } = await import("@/hooks/test-page");
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const root = createRoot(barePage());
+    let room = "";
+    const Text = ({ of, text }: { of: string; text: string }) => ((room = useLongest(of, text)), null);
+    const show = async (text: string, of = "3 PM") => (await act(async () => root.render(createElement(Text, { of, text }))), room);
+    const [long, short] = ["Rain now, over by 10 PM. 61° by 3 PM.", "Rain now. 61° by 3 PM."];
+    expect([await show(long), await show(short), await show(`${long} Then dry.`), await show(short)]).toEqual([long, long, `${long} Then dry.`, `${long} Then dry.`]);
+    // With the next hour, or at another place, it goes.
+    expect([await show(short, "4 PM"), await show(short, "4 PM")]).toEqual([short, short]);
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
   });
 
   it("names no amount beside an airport's thunderstorm or freezing rain: of that the forecast missed more", async () => {
@@ -164,7 +190,7 @@ describe("the next three hours under a warning the forecast missed", () => {
     const f = forecast([0, 0, 0, 0, 6, 6, 6, 6, 6, 6, 6, 6]);
     const line = (grave: boolean | undefined) => {
       const beside = { ...f, hourly: { ...f.hourly, precip: f.hourly.time.map((x) => (x > T + 3600 && x <= T + 6 * 3600 ? 24 : 0)) }, current: { ...f.current, reported: { until, near: true, grave } } } as unknown as Forecast;
-      return renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: until }, createElement(RainTotalLine, { f: beside, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW }, end: NOW + 8 * 3_600_000 }))));
+      return renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: until }, createElement(RainTotalLine, { f: beside, say: { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW, noDry: true }, end: NOW + 8 * 3_600_000 }))));
     };
     expect(line(undefined)).toMatch(/Heavy at times\..*About/);
     expect(line(true)).toMatch(/Heavy at times\.<\/p>/);

@@ -16,7 +16,7 @@ export interface RainTotalProps {
   say: Say;
   /** Up to when it counts (ms). */
   end: number | null;
-  /** Nothing about how hard it rains may be said (stage.tsx, `wary`). Nor under `Doubt`, which it asks itself. */
+  /** Nothing about how hard it rains may be said (stage.tsx, `wary`). Nor where `say` promises no dry weather, but for an airport's report (`Doubt`). */
   warned?: boolean;
   className?: string;
 }
@@ -29,7 +29,7 @@ export function RainTotalLine({ f, say, end, warned, className }: RainTotalProps
   const { reported } = f.current;
   const missed = doubt != null && doubt === reported?.until && !reported.grave;
   // A warning before a watch or an advisory.
-  const said = rainTotal(f, say, end, { flood: (flood.find((a) => /warning/i.test(a.event)) ?? flood[0])?.event ?? null, wary: !!warned || (doubt != null && !missed), missed });
+  const said = rainTotal(f, say, end, { flood: (flood.find((a) => /warning/i.test(a.event)) ?? flood[0])?.event ?? null, wary: !!warned || (!!say.noDry && !missed), missed });
   if (!said) return null;
   const text = [said.force, said.total].filter(Boolean).join(" ");
   if (!text && !said.flood) return null;
