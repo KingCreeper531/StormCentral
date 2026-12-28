@@ -23,7 +23,6 @@ import { Doubt } from "../daily/doubt";
 import type { PanelContext } from "../daily/panels";
 import { rainAhead } from "../daily/rain-section";
 import { leads, Stage, useDoubt, useStageWidth, wary } from "../daily/stage";
-import { TenDays } from "../daily/ten-days";
 import { useFrameTone } from "../shell/frame-tone";
 import { FORECAST_PATIENCE_MS, useNeverLoaded } from "../ui/load-failed";
 import { DialogWaits } from "../ui/dialog-waits";
@@ -37,6 +36,8 @@ const COLORS = "[--curve:color-mix(in_srgb,var(--color-series-1)_26%,var(--color
 let stayPut: (typeof import("../daily/below"))["stayPut"] | undefined;
 const loadBelow = () =>
   import("../daily/below").then((m) => ((stayPut = m.stayPut), m.Below));
+/** On a phone they come with the lower part; on a wide screen they're under the first screen as well. */
+const loadDays = () => import("../daily/ten-days").then((m) => m.TenDays);
 const loadEditor = () => import("../daily/editor").then((m) => m.Editor);
 
 /** What somebody reads further down stays where it is when a warning comes or goes (`storm`) and the page changes around it (lib/stay-put). A class: only that can look right before the page changes. */
@@ -104,6 +105,9 @@ export function DailyMode() {
   // A phone shows none of it at first: the temperature and the hours come before its code.
   const { Part: Below, failed: belowFailed, gone: belowGone, retry: retryBelow } = usePart(loadBelow, !phone || !page.designed || !!f || failed);
 
+  const outlook = page.top.has("outlook");
+  const { Part: TenDays } = usePart(loadDays, !phone && outlook);
+
   // The page as it is stays until the tools are there.
   if (editing)
     return (
@@ -115,7 +119,6 @@ export function DailyMode() {
       </Doubt>
     );
 
-  const outlook = page.top.has("outlook");
   /** Where the forecast's source is said and chosen: with the current conditions, on a phone under the rain or the ten days, and at the foot of the page when none of them is there. */
   const underRain = phone && storm && !!f && page.top.has("nowcast") && rainAhead(f, now, unsure != null).known;
   const underDays = phone && !underRain && outlook;
@@ -143,7 +146,7 @@ export function DailyMode() {
               <h2 id="ten-days" className="sr-only">
                 {t("10-day forecast")}
               </h2>
-              <div className="mx-6 border-t border-line">{f ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
+              <div className="mx-6 border-t border-line">{f && TenDays ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
             </section>
           )}
           {Below ? (
