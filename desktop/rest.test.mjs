@@ -70,6 +70,18 @@ it("puts the page away, tells of a warning, and hands on what was told", async (
   expect(existsSync(a.file)).toBe(false);
 });
 
+it("a notification stays in hand when the page is back: it can be pressed, and the next watcher knows of it", async () => {
+  answer.mockImplementation(async (url) => (String(url).startsWith("https://api.weather.gov/alerts") ? list(tornado()) : new Response("{}", { status: 404 })));
+  const a = app({ [KEY]: JSON.stringify(note()) });
+  a.rest.hidden();
+  await wait(() => told.length);
+  a.rest.shown();
+  expect(a.rest.showing()).toHaveLength(1);
+  told[0]?.on.click?.();
+  expect(a.did).toContain("open");
+  expect(a.rest.showing()).toHaveLength(0);
+});
+
 it("from the moment its storage is read a page can't tell of anything, until it's to stay", () => {
   class Notification { static permission = "granted"; }
   const window = /** @type {any} */ ({ Notification });

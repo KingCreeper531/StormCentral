@@ -63,6 +63,11 @@ export function createRest(around) {
   let failed = false;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let soon;
+  /**
+   * Those on the screen, by tag. Kept when the page is back: one that nobody holds can't be pressed any more, and the next
+   * watcher takes them down or changes their words. @type {Map<string, { note: Notification, title: string, body: string, at: number }>}
+   */
+  const showing = new Map();
   /** For the page's storage. @type {Record<string, string | null>} */
   let kept = {};
   try {
@@ -109,8 +114,6 @@ export function createRest(around) {
 
   /** @param {string} saved */
   function watch(saved) {
-    /** @type {Map<string, { note: Notification, title: string, body: string, at: number }>} */
-    const showing = new Map();
     /** @type {Map<number, AbortController>} */
     const asked = new Map();
     /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -223,6 +226,8 @@ export function createRest(around) {
     /** It's shown, or about to be made anew: from here on the page watches. */
     shown: stop,
     isResting: () => watching !== null,
+    /** Tags of the notifications on the screen. */
+    showing: () => [...showing.keys()],
     /** What the page's storage lacks. It's the page's from now on. */
     take() {
       const all = kept;
