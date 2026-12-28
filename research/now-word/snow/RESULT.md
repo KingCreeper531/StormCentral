@@ -53,3 +53,18 @@ The number could follow an airport under 10 km away, and up to 20 km while it ra
 - The places are airports. Only 8 have an airport 150 m or more above them as the nearest.
 - Looks ten minutes apart are of one storm: the ranges go by whole days for that.
 - The other way around (rain at the airport, frost in the forecast) hardly came up: 32 looks on 5 days.
+
+# Age and heat together (RULE-AGE.md, `age.txt`)
+
+Snow at the place, of 100, forecast rain and above 1 °C, 2023/24 | 2024/25:
+
+| Airport at the place's height | Report's age | under 20 km | 20 to 40 km |
+|---|---|---|---|
+| up to 1 °C | 0-20 min | 94 (90-98), 84 (75-90) | 78 (70-85), 75 (63-84) |
+| | 30-60 | 89 (74-99), 75 (60-87) | 82 (61-95), 74 (59-92) |
+| 1 to 2 °C | 0-20 | 81 (72-88), 74 (64-82) | 65 (54-73), 55 (37-67) |
+| | 30-60 | 84 (69-95), 67 (44-87) | 60 (42-81), 56 (32-72) |
+| 2 to 3 °C (shown, not in the rule) | all | 46 (32-60), 42 (27-56) | 40 (31-50), 21 (9-36) |
+
+By the rule: "snow" up to 1 °C to 40 km, and from 1 to 2 °C under 20 km; "rain or snow" from 1 to 2 °C beyond. **By caution, not by the count:** a report over 20 minutes old gets
+no more than "rain or snow", and from 2 to 3 °C under 20 km it says that too instead of plain rain.
