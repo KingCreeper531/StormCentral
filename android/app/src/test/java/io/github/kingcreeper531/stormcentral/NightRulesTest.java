@@ -472,7 +472,7 @@ public class NightRulesTest {
         assertEquals("Tornado Warning, Flash Flood Emergency: Home", night.title(NOW));
         // One line that fits both, and no basement. It comes before the second warning.
         assertEquals("Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.", parts.get(0).advice);
-        assertEquals("Tornado Warning, Home: Until 2:45 AM.\n" + parts.get(0).advice + "\nFlash Flood Emergency, Home: Until 4:00 AM.", night.text(NOW));
+        assertEquals("Tornado Warning, Home: Until 2:45 AM.\n" + parts.get(0).advice + "\nFlash Flood Emergency, Home: Until 4 AM.", night.text(NOW));
 
         // Another one at another place: its own advice, and the title names one with its own place only.
         night.places.add(place(CABIN, "Cabin", 35.5, -92.5));
@@ -499,7 +499,7 @@ public class NightRulesTest {
         // Our server's message has only the tornado warning, and says nothing about floods.
         Night night = new Night();
         night.message(HOME, NOW, tornado("NEW", ends));
-        assertEquals("Until 4:00 AM. Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.", night.text(NOW));
+        assertEquals("Until 4 AM. Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.", night.text(NOW));
         // An older list doesn't settle it. A newer one does.
         night.check(NOW + MINUTE, NOW - MINUTE, tornado("NEW", ends));
         assertFalse(night.text(NOW).contains(basement));

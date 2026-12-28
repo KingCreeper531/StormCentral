@@ -207,6 +207,7 @@ export const OPENING: Record<string, string> = {
 
   // ─── opening.ts: no warning, or no answer ──────────────────────────────────
   "{n} more": "{n} más",
+  "{place} and {n} more": "{place} y {n} más",
   "{n} more warning here: {names}": "{n} aviso más aquí: {names}",
   "{n} more warnings here: {names}": "{n} avisos más aquí: {names}",
   "{n} more alert here: {names}": "{n} alerta más aquí: {names}",

@@ -3,7 +3,9 @@
  * places. An event is told once wherever it reaches, again where it gets more dangerous, and where it grows. Ended,
  * replaced and extended ones wake nobody.
  */
-import { headlineOf, isStatement } from "../../statement-headline";
+import { detailOf, milderIn, nearIn } from "../../alerting/said";
+import { tellsIn } from "../../hurricane-says";
+import { feetIn, isMuchHigher } from "../../alerting/surge-again";
 import { asAlert, readable, type RawAlertFeature } from "../../alerts";
 import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
 import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS, NAMED_ONLY } from "../../alerting/told";
@@ -19,7 +21,7 @@ export interface Message {
   a: WeatherAlert;
   /** What it says, on one line and in capitals. */
   text: string;
-  /** As on the phone: the NWS's sentence, else the places it names. Of a Special Weather Statement what it's about. */
+  /** As on the phone (alerting/said.ts): the bulletin's headline, or what it says is coming where that only repeats the name. */
   headline: string;
   /** Its shape, or without one the zones and counties it is for: "forecast/SCZ027", "county/SCC063", "fire/SCZ027". */
   rings: Rings | null;
@@ -38,7 +40,7 @@ export function readMessage(raw: NwsMessage, now: number): Message {
   return {
     a,
     text: a.description.toUpperCase().replace(/\s+/g, " "),
-    headline: ((isStatement(a) ? headlineOf(a) : p.headline) || p.areaDesc || "").replace(/\s+/g, " ").trim(),
+    headline: detailOf(a),
     rings: a.geometry && ringsOf(a.geometry),
     codes: (p.affectedZones ?? []).map((url) => url.split("/zones/")[1] ?? "").filter((code) => /^\w+\/[A-Z]{3}\d{3}$/.test(code)),
     over: p.messageType === "Cancel" || !!p.replacedBy || isOver(a, now),
@@ -74,6 +76,8 @@ interface Part {
   level: number;
   rings?: Rings;
   codes?: string[];
+  /** Of a storm surge: how many feet at most, and when it was sent (surge-again.ts). */
+  rang?: [feet: number, at: number];
 }
 /** What was told about, by event (told.ts), and when that ends. */
 export type ToldAreas = Record<string, { ends: number; parts: Part[] }>;
@@ -92,6 +96,21 @@ export interface News {
   codes?: string[];
 }
 
+/** Phones note it when they show it, a moment later than this: six hours on, theirs aren't over yet. */
+const SHOWN_MS = 10 * 60_000;
+
+/** The zones where the water told of is much higher now than when it was last sent there. */
+function risenIn(m: Message, there: readonly Part[], now: number): string[] {
+  const feet = feetIn(m.a);
+  if (!feet) return [];
+  // Sent before this was noted: from here on.
+  for (const p of there) p.rang ??= [feet, 0];
+  return m.codes.filter((c) => {
+    const rang = there.filter((p) => p.codes?.includes(c)).map((p) => p.rang!);
+    return rang.length && isMuchHigher(feet, [Math.max(...rang.map((r) => r[0])), Math.max(...rang.map((r) => r[1]))], now - SHOWN_MS);
+  });
+}
+
 /** Notes this message, and says where it's news: null when nowhere. The end known is brought up to date either way. */
 export function noteNews(told: ToldAreas, m: Message, now: number, browsers = false): News | null {
   const event = eventOf(m.a, (name) => told[name]?.ends);
@@ -100,13 +119,14 @@ export function noteNews(told: ToldAreas, m: Message, now: number, browsers = fa
   const ends = endOf(m.a, now);
   const parts = [...new Set(known.flatMap((k) => k.parts))];
   const there = parts.filter((p) => p.level >= level);
+  const risen = risenIn(m, there, now);
   told[event] = { ends: Math.max(ends, ...known.map((k) => k.ends)), parts };
 
   const before = there.flatMap((p) => (p.rings ? [p.rings] : []));
-  const area: Pick<News, "squares" | "small" | "codes"> = m.rings ? { squares: [...grownIn(m.rings, before)], ...(browsers && { small: [...smallGrownIn(m.rings, before)] }) } : { codes: m.codes.filter((c) => !there.some((p) => p.codes?.includes(c))) };
+  const area: Pick<News, "squares" | "small" | "codes"> = m.rings ? { squares: [...grownIn(m.rings, before)], ...(browsers && { small: [...smallGrownIn(m.rings, before)] }) } : { codes: m.codes.filter((c) => risen.includes(c) || !there.some((p) => p.codes?.includes(c))) };
   if (!(area.squares ?? area.codes)!.length) return null;
-  parts.push(m.rings ? { level, rings: m.rings } : { level, codes: area.codes });
-  return { m, event, level, ends, why: !known.length ? "new" : there.length ? "wider" : "worse", ...area };
+  parts.push(m.rings ? { level, rings: m.rings } : { level, codes: area.codes, ...(m.a.event === "Storm Surge Warning" && { rang: [feetIn(m.a), now] as [number, number] }) });
+  return { m, event, level, ends, why: !known.length ? "new" : risen.length ? "worse" : there.length ? "wider" : "worse", ...area };
 }
 
 /** Drops what ended long enough ago. */
@@ -161,7 +181,7 @@ function bulletinLines(a: WeatherAlert): string {
  * b a flood's own lines: what, where, and the forecast (lib/rivers.ts), as far as they are short ·
  * m which of its emergencies are by its words only, as in f: a declared one is news after it (n, which it was, kept older
  * phones from ringing at night) · h headline · g rings [lat, lon, lat, lon…], inside being inside an odd number of them, or else z zones and counties,
- * y fire weather zones · at when we sent it (ms)
+ * l another line of the bulletin (alerting/said.ts), as far as it fits: where a tornado will be when, or that this takes the place of a worse one · q what a hurricane's bulletin tells people to do (lib/hurricane-says) · y fire weather zones · at when we sent it (ms)
  *
  * One too long for that comes without its area and with p 1: the phone looks for itself.
  *
@@ -190,6 +210,7 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
     f: FLAGS.reduce((f, says, i) => f | (says(m) ? 1 << i : 0), 0),
     ...(m.named && { m: m.named }),
     ...(change && { c: 1 }),
+    ...(tellsIn(a) && { q: tellsIn(a) }),
     ...(bulletinLines(a) && { b: bulletinLines(a) }),
     h: headline.length > 160 ? `${headline.slice(0, 157)}…` : headline,
     at,
@@ -197,8 +218,10 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
   const zones = codes.filter((c) => !c.startsWith("fire/")).map((c) => c.split("/")[1]);
   const fire = codes.filter((c) => c.startsWith("fire/")).map((c) => c.split("/")[1]);
   const short = (n = 0) => Math.round(n * 1000) / 1000;
-  const whole = JSON.stringify({ ...about, ...(rings ? { g: rings.map((ring) => ring.flatMap(([lon, lat]) => [short(lat), short(lon)])) } : { z: zones, ...(fire.length && { y: fire }) }) });
-  return Buffer.byteLength(whole) <= MAX_BYTES ? whole : JSON.stringify({ ...about, p: 1 });
+  const area = rings ? { g: rings.map((ring) => ring.flatMap(([lon, lat]) => [short(lat), short(lon)])) } : { z: zones, ...(fire.length && { y: fire }) };
+  const line = nearIn(a.description) || milderIn(a);
+  const fits = (all: object) => ((json) => (Buffer.byteLength(json) <= MAX_BYTES ? json : null))(JSON.stringify(all));
+  return (line && line.length <= 700 ? fits({ ...about, l: line, ...area }) : null) ?? fits({ ...about, ...area }) ?? JSON.stringify({ ...about, p: 1 });
 }
 
 /** Whether phones that want warnings only want this one. */

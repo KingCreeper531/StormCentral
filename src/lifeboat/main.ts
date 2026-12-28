@@ -88,11 +88,11 @@ const official = (a: WeatherAlert) =>
   el("details", {}, el("summary", {}, t("The official text")), el("div", { class: "text", ...english(a) }, [a.headline, a.areaDesc, a.description, a.instruction].filter(Boolean).join("\n\n")));
 
 /** `both`: a tornado and a flash flood warning are out together. Then the advice for one can be deadly for the other, so all of it is the app's own for the two. */
-function slab(a: WeatherAlert, level: string, flooding: boolean, both: boolean): HTMLElement {
+function slab(a: WeatherAlert, level: string, flooding: boolean, both: boolean, alerts: WeatherAlert[]): HTMLElement {
   const kind = warningKind(a);
   const two = both && (kind === "tornado" || kind === "flashFlood");
-  const short = two ? { text: t(kind === "tornado" ? BOTH_ADVICE.tornadoLeads : BOTH_ADVICE.floodLeads), credit: null } : shortInstruction(a, t);
-  const steps = two ? (kind === "tornado" ? BOTH_ADVICE.steps.map((s) => ({ title: t(s.title), text: t(s.text), credit: null })) : []) : stepsFor(a, t, flooding);
+  const short = two ? { text: t(kind === "tornado" ? BOTH_ADVICE.tornadoLeads : BOTH_ADVICE.floodLeads), credit: null } : shortInstruction(a, t, alerts);
+  const steps = two ? (kind === "tornado" ? BOTH_ADVICE.steps.map((s) => ({ title: t(s.title), text: t(s.text), credit: null })) : []) : stepsFor(a, t, flooding, alerts);
   // The first step often has the same sentence.
   const said = steps.some((s) => s.text === short.text);
   const list = el("dl");
@@ -100,7 +100,7 @@ function slab(a: WeatherAlert, level: string, flooding: boolean, both: boolean):
     list.appendChild(el("dt", {}, s.title));
     list.appendChild(el("dd", {}, creditLine(s, t)));
   }
-  return el("article", { class: `slab ${level}` }, el("h2", {}, nameOf(a, t)), el("p", { class: "until" }, until(a)), el("p", { class: "action" }, actionFor(a, t)), !said && el("p", {}, creditLine(short, t)), list, official(a));
+  return el("article", { class: `slab ${level}` }, el("h2", {}, nameOf(a, t)), el("p", { class: "until" }, until(a)), el("p", { class: "action" }, actionFor(a, t, alerts)), !said && el("p", {}, creditLine(short, t)), list, official(a));
 }
 const row = (a: WeatherAlert) => el("article", { class: "row" }, el("h3", {}, nameOf(a, t)), el("p", {}, until(a)), means(a) ? el("p", {}, means(a)) : a.headline && el("p", english(a), headlineOf(a)), official(a));
 
@@ -128,7 +128,7 @@ function show() {
   if (now !== drawn) {
     drawn = now;
     const both = !!bothDangers(alerts);
-    put("alerts", ...slabs.map((a) => slab(a, slabLevel(a)!, flooding, both)), warnings.length > 0 && el("h2", { class: slabs[0] ? "also" : "" }, t(slabs[0] ? "More warnings in effect: {n}" : "Warnings in effect: {n}", { n: warnings.length })), ...warnings.map(row), others.length > 0 && el("h2", { class: "also" }, t("Also out")), ...others.map(row));
+    put("alerts", ...slabs.map((a) => slab(a, slabLevel(a)!, flooding, both, alerts)), warnings.length > 0 && el("h2", { class: slabs[0] ? "also" : "" }, t(slabs[0] ? "More warnings in effect: {n}" : "Warnings in effect: {n}", { n: warnings.length })), ...warnings.map(row), others.length > 0 && el("h2", { class: "also" }, t("Also out")), ...others.map(row));
   }
   put(
     "more",

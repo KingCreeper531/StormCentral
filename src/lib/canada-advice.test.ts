@@ -90,7 +90,7 @@ describe("Canada's colors", () => {
   it("of a watch, an advisory or a statement never lead, and an alert without a color stays as it was", () => {
     for (const type of ["watch", "advisory"]) expect(shown(`snow squall ${type}`, "red", type)[0], type).toBeNull();
     expect(parsed("special weather statement", null, "statement").advice).toBeUndefined();
-    expect(shown("storm surge warning", null)).toEqual(["orange", "Leave now if you are told to"]);
+    expect(shown("storm surge warning", null)).toEqual(["orange", "Do what officials tell you"]);
   });
   it("have every word in Spanish too", () => {
     const words = { ...EVENTS, ...NOTIFY, ...OPENING } as Record<string, string>;

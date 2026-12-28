@@ -101,7 +101,7 @@ final class WarningRules {
     }
 
     /** The first value of a CAP parameter, or "". */
-    private static String param(JSONObject props, String key) {
+    static String param(JSONObject props, String key) {
         JSONObject params = props.optJSONObject("parameters");
         JSONArray v = params == null ? null : params.optJSONArray(key);
         return v == null ? "" : v.optString(0, "");
@@ -191,6 +191,15 @@ final class WarningRules {
     /** Whether it's a storm surge warning: the sea comes in, and what's low is no shelter (isFlooding in src/lib/warning-advice.ts). */
     static boolean surge(JSONObject props) {
         return "Storm Surge Warning".equals(str(props, "event"));
+    }
+
+    /** Whether it's for the core of a hurricane: to take cover as in a tornado (warningKind "wind" on the page). */
+    static boolean extremeWind(JSONObject props) {
+        return "Extreme Wind Warning".equals(str(props, "event"));
+    }
+
+    static boolean hurricane(JSONObject props) {
+        return str(props, "event").matches("(Hurricane|Typhoon) Warning");
     }
 
     private static final Pattern ACT_NOW = Pattern.compile("(?i)tornado|extreme wind|special marine|thunderstorm|flash flood|snow ?squall|dust storm|tsunami|storm surge|^(hurricane|typhoon) warning|evacuation|shelter in place|civil (danger|emergency)|nuclear|radiological|hazardous materials|law enforcement|^fire warning");
@@ -365,6 +374,11 @@ final class WarningRules {
      * has been shown.
      */
     static Collection<News> newsFor(JSONObject told, JSONObject levels, List<JSONObject> alerts, String place, long now) throws JSONException {
+        return newsFor(told, levels, new JSONObject(), alerts, place, now);
+    }
+
+    /** {@code rang}: with it a storm surge that is much higher now is news again ({@link Surges}). */
+    static Collection<News> newsFor(JSONObject told, JSONObject levels, JSONObject rang, List<JSONObject> alerts, String place, long now) throws JSONException {
         Map<String, News> news = new LinkedHashMap<>();
         for (JSONObject props : alerts) {
             if (!inEffect(props, now)) continue;
@@ -374,15 +388,20 @@ final class WarningRules {
             List<String> names = namesOf(props, told, place);
             String event = names.get(0);
             double was = -1;
+            List<String> known = new ArrayList<>();
             for (String name : names) {
                 String key = name + "@" + place;
                 if (!told.has(key)) continue;
+                known.add(key);
                 was = Math.max(was, levels.optDouble(key, 0));
                 ends = Math.max(ends, told.optLong(key, 0));
             }
             News item = new News(props, idOf(props), event, place, ends, dangerLevel(props));
             if (was >= 0) remember(told, levels, new News(props, item.id, event, place, ends, was));
-            if (item.level <= was) continue;
+            if (item.level <= was) {
+                if (known.isEmpty() || !Surges.hasRisen(rang, props, known, now)) continue;
+                item = new News(props, item.id, event, place, ends, was);
+            }
             News other = news.get(event);
             if (other == null || above(props, other.props)) news.put(event, item);
         }
