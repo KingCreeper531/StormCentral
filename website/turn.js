@@ -1,11 +1,11 @@
 // One photo, turned into 3D: pictures from all the way round, shown one at a time under a finger, the mouse or the slider.
-// They are one file (how many, how long each one is, then the pictures), loaded only when somebody asks for them.
-const box = document.getElementById("turn");
-if (box) {
+// Each tornado's pictures are one file (how many, how long each one is, then the pictures), loaded only when somebody asks for it.
+for (const box of document.querySelectorAll(".turn")) {
+  const figure = box.closest("figure");
   const [canvas, first, button] = ["canvas", "img", "button"].map((x) => box.querySelector(x));
-  const side = document.querySelector(".turn-side");
-  const slide = document.querySelector(".turn-slide");
-  const help = document.querySelector(".turn-help");
+  const side = figure.querySelector(".turn-side");
+  const slide = figure.querySelector(".turn-slide");
+  const help = figure.querySelector(".turn-help");
   const how = help.textContent;
   const label = button.innerHTML;
   help.textContent = "";
