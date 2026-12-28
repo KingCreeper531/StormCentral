@@ -135,7 +135,7 @@ describe("warnings", () => {
       const { noWarnings, notice } = useOpening().opening;
       return noWarnings?.title ?? notice?.title;
     };
-    const pages = { daily: Lead, severe: phone } as const;
+    const pages = { daily: Lead, drone: Lead, angler: Lead, severe: phone } as const;
     for (const [mode, page] of Object.entries(pages) as [ModeId, () => React.ReactNode][]) {
       const after = async (min: number, warnings: object[] = []) => {
         const client = new QueryClient();
