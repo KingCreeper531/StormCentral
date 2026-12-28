@@ -585,7 +585,8 @@ export function placeNamesOfOurOwn(layers: readonly BaseLayer[], s: MapStyle, ct
 
 /** A main street's names: not the highways', which are named farther out already, nor the small streets'. */
 function namesMainStreets(layer: BaseLayer): boolean {
-  if (layer.type !== "symbol" || layerGroup(layer) !== "roadLabels") return false;
+  // What stands on a plate is a number.
+  if (layer.type !== "symbol" || layerGroup(layer) !== "roadLabels" || layer.layout?.["icon-text-fit"]) return false;
   const kinds = [...filterValues(layer.filter, "kind_detail"), ...filterValues(layer.filter, "class")];
   return (kinds.includes("primary") || kinds.includes("secondary")) && !kinds.includes("residential") && !kinds.includes("minor");
 }

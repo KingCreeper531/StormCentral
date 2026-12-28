@@ -6,13 +6,14 @@ import { CELL_ZOOM, HOUSE_ZOOM, numbersId, SINGLE_ZOOM, type Cell } from "../../
 import { tileId, tileOf, writeFile } from "../../src/lib/own-map/pmtiles";
 import { OSM_CREDIT, OVERTURE_CREDIT } from "../../src/lib/own-map/style";
 import { trimHouses, trimTile } from "../../src/lib/own-map/trim";
+import { unnamed, withCreeks, type Creek } from "./creeks";
 import type { SourceTile } from "./source";
 
 export type Job =
   /** Tiles by themselves; `below` has those of the next zoom inside them, where their big towns are needed. */
   | { kind: "tiles"; tiles: SourceTile[]; below?: SourceTile[] }
   /** One square's streets (`last`: tiles that stand in for the closer zoom too, with all it draws), or for the world outside the US the tiles farther out in a square of `zoom`. */
-  | { kind: "streets"; cell: Cell; zoom?: number; tiles: SourceTile[]; last?: number[] }
+  | { kind: "streets"; cell: Cell; zoom?: number; tiles: SourceTile[]; last?: number[]; creeks?: Creek[] }
   /** One square's houses and numbers. */
   | { kind: "houses"; cell: Cell; tiles: SourceTile[]; addresses: SourceTile[] };
 
@@ -28,6 +29,12 @@ export interface Packed {
 }
 
 export const TOWN_HOUSES = 100;
+
+/** How wide a tile is on the ground, m. */
+function sideOf(id: number): number {
+  const [z, , y] = tileOf(id);
+  return 40_075_017 / 2 ** z / Math.cosh(Math.PI * (1 - (2 * (y + 0.5)) / 2 ** z));
+}
 
 const zip = (b: Uint8Array) => gzipSync(b, { level: 9 });
 const same = (b: Uint8Array) => createHash("sha1").update(b).digest("base64");
@@ -57,6 +64,7 @@ export function pack(job: Job): Packed {
   if (job.kind !== "houses") {
     const under = new Map((job.kind === "tiles" ? job.below : undefined)?.map((t) => [t.id, t.data]));
     const last = new Set(job.kind === "streets" ? job.last : undefined);
+    const creeks = job.kind === "streets" && job.creeks?.length ? unnamed(job.creeks, job.tiles, job.cell) : [];
     const trimmed = job.tiles.map(({ id, data }) => {
       const [z, x, y] = tileOf(id);
       const below = [0, 1, 2, 3].flatMap((i) => {
@@ -64,7 +72,7 @@ export function pack(job: Job): Packed {
         const tile = under.size ? under.get(tileId(z + 1, x * 2 + dx, y * 2 + dy)) : undefined;
         return tile ? [{ dx, dy, tile: gunzipSync(tile) }] : [];
       });
-      return { id, data: zip(trimTile(gunzipSync(data), last.has(id) ? z + 1 : z, below)) };
+      return { id, data: zip(trimTile(gunzipSync(data), last.has(id) ? z + 1 : z, below, creeks.length ? (water) => withCreeks(water, creeks, (job as { cell: Cell }).cell, z, x, y) : undefined)) };
     });
     out.tiles = trimmed.length;
     if (job.kind === "tiles") out.files = trimmed;
@@ -77,7 +85,7 @@ export function pack(job: Job): Packed {
   const apart: SourceTile[] = [];
   for (const id of [...new Set([...buildings.keys(), ...addresses.keys()])].sort((a, b) => a - b)) {
     const [b, a] = [buildings.get(id), addresses.get(id)];
-    const { tile, numberTile, houses, numbers, left } = trimHouses(b ? gunzipSync(b) : null, a ? gunzipSync(a) : null);
+    const { tile, numberTile, houses, numbers, left } = trimHouses(b ? gunzipSync(b) : null, a ? gunzipSync(a) : null, sideOf(id));
     if (houses >= TOWN_HOUSES) (out.towns ??= []).push(id);
     out.houses += houses;
     out.numbers += numbers;

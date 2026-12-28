@@ -117,10 +117,12 @@ export const KNOWN: Known[] = [
   { name: "Oklahoma", ...at(5, 35.4, -97.5), layer: "places", has: named("Oklahoma") },
   { name: "Oklahoma City", ...at(12, 35.468, -97.521), layer: "places", has: named("Oklahoma City") },
   { name: "I-35 in Moore", ...at(12, 35.33, -97.49), layer: "roads", has: (p) => p.shield_text === "35" && p.network === "US:I" },
+  // Where it shares the road with US 160, whose number is the one the world's map gives.
+  { name: "US 54's number in Kansas", ...at(10, 37.4, -100.4), layer: "roads", has: (p) => p.shield_text === "54" && p.network === "US:US" },
   // Nobody sees these two missing on the flat map, and a build comes only once a month: a warning's river is found by its
   // name from zoom 9, and buildings in 3D stand as high as is written here.
   { name: "the Mississippi's name at zoom 9", ...at(9, 35.13, -90.08), layer: "water", has: (p) => p.kind === "river" && p.name === "Mississippi River" },
-  { name: "a house in Moore with its height", ...at(14, 35.337, -97.487), layer: "buildings", has: (p) => Number(p.h) > 0 },
+  { name: "a house in Moore with its height", ...at(14, 35.337, -97.487), layer: "buildings", has: (p) => Number(p.h) > 0 && !p.g },
   { name: "a house number in Moore", ...at(14, 35.337, -97.487), layer: "housenumber", has: (p) => /^\d+/.test(String(p.n)) },
   { name: "Chicago", ...at(10, 41.88, -87.63), layer: "places", has: named("Chicago") },
   { name: "Chicago's river", ...at(14, 41.888, -87.63), layer: "water", has: (p) => p.kind === "river" || p.kind === "water" },

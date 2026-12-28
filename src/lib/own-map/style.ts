@@ -166,6 +166,10 @@ export const GREENS = ["park", "national_park", "nature_reserve", "forest", "woo
 /** Those big enough to be on the map of a whole region. */
 export const BIG_GREENS = ["park", "national_park", "nature_reserve", "forest"];
 export const TOWNS = ["residential"];
+/** Open country people are out in, named farther out the bigger it is (min_zoom). */
+export const OPEN = ["park", "national_park", "nature_reserve", "protected_area", "forest", "recreation_ground", "military", "camp_site", "caravan_site"];
+/** What else is named close in. */
+export const SIGHTS = ["stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"];
 
 /** Roads from the smallest to the widest: id, what it is, from which zoom its edge and its fill are drawn, and how wide the edge is. The fill is narrower by `inset`. */
 interface Road {
@@ -250,6 +254,8 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   const street: Json = ["string", get("name"), ""];
   const legible: Json = ["any", ["has", "sort_rank"], [">=", ["zoom"], 17], ["<", street, "\u0370"], all([">=", street, "\u1e00"], ["<", street, "\u1f00"]), all([">=", street, "\u2010"], ["<", street, "\u2020"])];
   const water = { "text-font": ITALIC };
+  // Creeks wind more than roads: held to a road's bends, none of eighteen in four views of Kentucky had its name.
+  const winding = { "text-max-angle": 80, "symbol-spacing": 100 };
   // As clear as a street's name (NAME_ON_LINE in ../map/style): what is what shows in size, spacing and slant, not in being pale, or it sinks in the rain.
   const clear = { "text-halo-width": 2 };
   const wet = { "text-halo-color": c.waterHalo, ...clear };
@@ -292,14 +298,15 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     text("roadname_sec", "roads", 14, undefined, all(["has", "name"], legible, is("kind_detail", "secondary", "tertiary")), { ...often, "text-field": get("name"), "text-size": zoom(14, 9.5, 18, 12.5) }, c.roadName),
     text("roadname_pri", "roads", 13, undefined, all(["has", "name"], legible, is("kind_detail", "primary", "trunk")), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
     text("roadname_mot", "roads", 13, undefined, all(["has", "name"], legible, is("kind", "highway"), not(link)), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
-    text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
+    text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, ...winding, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
     text("watername_lake", "water", 7, undefined, all(isPoint, ["has", "name"], not(is("kind", "ocean", "sea", "swimming_pool", "fountain"))), { ...water, "text-size": zoom(7, 10, 14, 12, 17, 14) }, c.waterName, wetAfar),
-    text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", "park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"), ["<=", num("min_zoom", 0), ["zoom"]], ["any", not(is("kind", "attraction")), [">=", ["zoom"], 15]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place, clear),
-    { ...text("road_number", "roads", 7.5, 16, all(["has", "shield_text"], is("kind", "highway"), not(link), STATEWIDE, ["any", is("network", "US:I"), [">=", ["zoom"], 9]]), {
-      "symbol-placement": "line", "symbol-spacing": 420, "text-rotation-alignment": "viewport", "icon-rotation-alignment": "viewport", "text-padding": 24, "icon-padding": 24,
-      "text-field": ["case", is("network", "US:I"), ["concat", "I-", get("shield_text")], is("network", "US:US"), ["concat", "US ", get("shield_text")], get("shield_text")],
-      "text-font": BOLD, "text-size": zoom(7.5, 9, 14, 10), "icon-image": "plate", "icon-text-fit": "both", "icon-text-fit-padding": [1, 3, 1, 3],
-    }, c.plateName, { "text-halo-width": 0, "icon-color": c.plate }) },
+    text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", ...OPEN, ...SIGHTS), ["<=", num("min_zoom", 0), ["zoom"]], ["any", not(is("kind", "attraction")), [">=", ["zoom"], 15]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place, clear),
+    text("poi_open", "pois", 10, 14, all(["has", "name"], is("kind", ...OPEN), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(10, 9.5, 14, 10.5), "text-padding": 12, "symbol-sort-key": num("min_zoom", 0) }, c.place, clear),
+    { ...text("road_number", "roads", 7.5, 16, all(["has", "shield_text"], ["any", is("kind", "highway"), is("kind_detail", "trunk", "primary")], not(link), STATEWIDE, ["any", is("network", "US:I"), all(is("network", "US:US"), [">=", ["zoom"], 8]), all(is("kind", "highway"), [">=", ["zoom"], 9]), [">=", ["zoom"], 10]]), {
+      "symbol-placement": "line", "symbol-spacing": 200, "text-rotation-alignment": "viewport", "icon-rotation-alignment": "viewport", "text-padding": 12, "icon-padding": 12,
+      "text-field": get("shield_text"), "symbol-sort-key": ["match", get("network"), "US:I", 0, "US:US", 1, 2],
+      "text-font": BOLD, "text-size": zoom(7.5, 9, 14, 10), "icon-image": ["match", get("network"), "US:I", "interstate", "US:US", "us", "plate"], "icon-text-fit": "both", "icon-text-fit-padding": [1, 3, 1, 3],
+    }, c.plateName, { "text-halo-width": 0, "icon-color": c.plate, "icon-halo-color": c.plateName, "icon-halo-width": 0.8 }) },
     // The districts with the most people first, and a whole quarter before one neighborhood of it.
     text("place_suburb", "places", 12, 17, all(is("kind", "neighbourhood", "macrohood"), not(isBorough)), { "symbol-sort-key": ["-", ["case", is("kind", "macrohood"), 0, 0.5], num("population_rank", 0)], "text-size": zoom(12, 9.5, 16, 12.5), "text-letter-spacing": 0.05, "text-transform": "uppercase", "text-padding": 6 }, c.suburb, clear),
     // Single farms and named spots only close in: Norway has dozens to a valley, and in a city they're a plaza or a junction.
@@ -336,7 +343,7 @@ export function ownStyle({ look, lang, origin }: OwnStyle): StyleSpecification {
   return {
     version: 8,
     name: `Storm Central ${look}`,
-    sprite: `${origin}${FONT_FOLDER}/marks`,
+    sprite: `${origin}${FONT_FOLDER}/marks-2`,
     "font-faces": Object.fromEntries(Object.entries(FONT_FILES).map(([name, font]) => [name, Object.entries(LETTERS).map(([letters, range]) => ({ url: file(font, letters), "unicode-range": range }))])),
     sources: {
       [MAP_SOURCE]: { type: "vector", tiles: ["own-map://map/{z}/{x}/{y}"], minzoom: 0, maxzoom: MAP_MAX_ZOOM, attribution: OSM_CREDIT },
