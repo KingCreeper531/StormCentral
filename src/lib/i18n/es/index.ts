@@ -47,6 +47,7 @@ import { LAYERS } from "./layers";
 import { LIB } from "./lib";
 import { MAP } from "./map";
 import { MAP_DETAIL } from "./map-detail";
+import { SURGE } from "./surge";
 import { MARINE } from "./marine";
 import { MODES } from "./modes";
 import { NEXT_HOUR } from "./next-hour";
@@ -76,6 +77,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...RADAR,
   ...MAP,
   ...MAP_DETAIL,
+  ...SURGE,
   ...MARINE,
   ...COMMUNITY,
   ...SETTINGS,

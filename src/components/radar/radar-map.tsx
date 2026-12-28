@@ -40,12 +40,10 @@ import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
 import { LayerPart, OnceThere } from "../map/layers/layer-part";
 import { PanelBoundary } from "../ui/panel-boundary";
-import { AutoOutlookLayer } from "../map/layers/auto-outlook-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
-import { SatelliteLayer } from "../map/layers/satellite-layer";
 import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
 import { Signs } from "../map/layers/signs";
 import { SitesLayer } from "../map/layers/sites-layer";
@@ -71,6 +69,7 @@ import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
+import { surgeShown } from "@/lib/surge/when";
 import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import type { RadarData } from "./use-radar-data";
 
@@ -83,7 +82,7 @@ function LoopSatellite({ data }: { data: RadarData }) {
   const band = data.layers.satellite;
   // There's no imagery of the future: it holds the newest scan's image while forecast frames play.
   const sat = satelliteTimes(loop.drawn.frames, loop.drawn.index, data.now);
-  return band === "off" ? null : <SatelliteLayer band={band} times={loop.newestOnly ? [sat.current] : sat.times} current={sat.current} onImage={setSatImage} />;
+  return band === "off" ? null : <LayerPart load={satelliteLayer} props={{ band, times: loop.newestOnly ? [sat.current] : sat.times, current: sat.current, onImage: setSatImage }} />;
 }
 
 /** Tropical storms: on most days there are none, anywhere. */
@@ -125,6 +124,9 @@ function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nex
 }
 
 /** The river an open flood warning names. */
+const autoOutlook = () => import("../map/layers/auto-outlook-layer").then((m) => m.AutoOutlookLayer);
+const satelliteLayer = () => import("../map/layers/satellite-layer").then((m) => m.SatelliteLayer);
+const surgeLayer = () => import("../map/layers/surge-layer").then((m) => m.SurgeLayer);
 const riverLayer = () => import("../map/layers/river-layer").then((m) => m.RiverLayer);
 
 const webcams = () => import("../map/layers/webcams-layer").then((m) => m.WebcamsLayer);
@@ -255,7 +257,7 @@ const NO_MARKS: readonly StormMark[] = [];
 const NO_ROTATIONS: readonly TvsDetection[] = [];
 const NO_REPORTS: StormReport[] = [];
 /** What a red warning puts away until "Show all" (RadarMapProps.calm). */
-const PUT_AWAY = { showFlood: false, satellite: "off", modelField: "off", showOutlook: false, showNextHour: false, showTropical: false, showWaves: false, showLightning: false, showSites: false, showCells: false, showCams: false, showBuoys: false, showAviation: false, showChasers: false } as const satisfies Partial<RadarSettings>;
+const PUT_AWAY = { showFlood: false, surge: "off", satellite: "off", modelField: "off", showOutlook: false, showNextHour: false, showTropical: false, showWaves: false, showLightning: false, showSites: false, showCells: false, showCams: false, showBuoys: false, showAviation: false, showChasers: false } as const satisfies Partial<RadarSettings>;
 
 export interface RadarMapProps {
   data: RadarData;
@@ -286,6 +288,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const { loc, layers: chosen, radar, now, archived, product, warningZone, model } = d;
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
+  const surge = archived ? "off" : surgeShown(layers.surge, d.alerts.all);
   const flood = d.alerts.all.find((a) => a.id === picked("alert") && a.event === "Flood Warning");
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const drawings = useBroadcastStore((s) => !broadcasting || s.parts.drawing);
@@ -338,6 +341,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {radar.satelliteMap && <SatelliteMapLayer />}
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
+      <LayerPart load={surgeLayer} on={!broadcasting && surge !== "off"} urgent props={{ kind: surge }} />
       {!broadcasting && layers.showFlood && (
         <OnceThere load={floodKey}>
           <FloodLayer />
@@ -352,7 +356,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {!calm && d.autoOutlook.areas.length > 0 && (
         // An experiment never takes the map or a warning with it.
         <PanelBoundary name="auto-outlook-layer" resetKey={d.autoOutlook.outlook?.run}>
-          <AutoOutlookLayer areas={d.autoOutlook.areas} selectedId={picked("auto-outlook")} onSelect={(id) => onSelect("auto-outlook", id)} />
+          <LayerPart load={autoOutlook} props={{ areas: d.autoOutlook.areas, selectedId: picked("auto-outlook"), onSelect: (id: string) => onSelect("auto-outlook", id) }} />
         </PanelBoundary>
       )}
       {chosen.showNextHour && !broadcasting && (

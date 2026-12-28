@@ -12,6 +12,7 @@ import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
+import { surgeShown } from "@/lib/surge/when";
 import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
 import { LayerPart } from "../map/layers/layer-part";
@@ -47,6 +48,16 @@ export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line
   const t = useT();
   const says = { loading: t("Loading flood zones"), failed: t("Flood zones didn't load. Trying again."), card: props.variant === "line" ? undefined : "overlay px-2.5 py-2" };
   return <LayerPart load={floodKey} on={props.data.layers.showFlood} props={props} says={says} />;
+}
+
+const surgeKey = () => import("./surge-key").then((m) => m.SurgeKey);
+
+/** What the storm surge map's colors mean (surge-key), while there is one. */
+export function SurgeMapKey({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) {
+  const t = useT();
+  const kind = d.archived ? "off" : surgeShown(d.layers.surge, d.alerts.all);
+  const says = { loading: t("Loading the map key"), failed: t("The map key couldn't load. Trying again."), card: variant === "line" ? undefined : "overlay px-2.5 py-2" };
+  return <LayerPart load={surgeKey} on={kind !== "off"} urgent props={{ data: d, kind, variant }} says={says} />;
 }
 
 /** The outlook's and the snow map's own legends, while those layers are on: few have them on. */
@@ -210,6 +221,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
       {legends && <LayerLegends data={d} />}
       {legends ? (
         <>
+          <SurgeMapKey data={d} />
           <FloodZonesKey data={d} />
           <GroundNote data={d} />
           <ScanNote data={d} />
@@ -217,6 +229,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
       ) : (
         // A phone's map is small: one box, a line each, and with large text the flood zones' words stay on top.
         <div className="overlay max-h-[24svh] overflow-y-auto px-2 py-1 text-[0.6875rem] leading-[1.35] text-ink-2 tabular empty:hidden">
+          {!calm && <SurgeMapKey data={d} variant="line" />}
           {!calm && <FloodZonesKey data={d} variant="line" />}
           <ScanNote data={d} brief />
           <GroundNote data={d} brief />
