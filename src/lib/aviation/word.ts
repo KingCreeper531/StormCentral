@@ -33,8 +33,8 @@ export interface Reported {
   what: string;
   /** When it was reported, epoch ms. */
   at: number;
-  /** The other way around: something falls by the forecast, and nothing there. Then this stands in place of "now". */
-  instead?: true;
+  /** The other way around: something falls by the forecast (this code), and nothing there. Then this stands in place of "now"; what has no room to say why keeps the forecast's word. */
+  instead?: number;
   /** So long it counts: nothing says that it's dry here. */
   until: number;
   /** So long the sentence names it; 0 when it never does, and only keeps the page from saying "dry". */
@@ -44,6 +44,8 @@ export interface Reported {
   /** Where a station stands that is no airport; "" when it has no name to give. */
   station?: string;
   km: number;
+  /** Thunder, hail or freezing rain: beside it no amount of the forecast's is named. */
+  grave?: boolean;
   /** From so near that no sentence says when the rain to come begins: before that would be a promise of dry hours. */
   near?: boolean;
   /** All of it as a sentence. It comes with the report, so that nobody loads the words without one. */
@@ -63,6 +65,7 @@ const told = (r: Omit<Reported, "say" | "until" | "named">, grave?: "ice" | "sto
   ...r,
   until: r.at + REPORT_MS,
   near: r.km < NAMED_KM,
+  ...(grave && { grave: true }),
   named: grave === "ice" || (grave && r.km <= HEARD_KM) ? r.at + REPORT_MS : !grave && r.km < NAMED_KM ? r.at + NAMED_MS : 0,
   say(say) {
     const { t } = say;
@@ -87,7 +90,7 @@ export function stationNear(s: StationNow | null | undefined, now: number, temp:
 
 const STORM = describeCode(95).label;
 /** So near an airport with nothing falling counts against the forecast's rain. */
-const DRY_KM = 30;
+export const DRY_KM = 30;
 /**
  * The nearest airport's report, when nothing falls there nor at any other as near, for a forecast that has something
  * falling: then it was dry at the place in 54 to 77 of 100 hours, from 30 km on in 35 (research/now-word), and just as
@@ -103,7 +106,8 @@ function notThere({ airport: { town, station, at }, km }: NearestReport, code: n
   const what = describeCode(code).label;
   return {
     ...told({ what, at, town, station, km }, "ice"),
-    instead: true,
+    instead: code,
+    grave: false,
     near: false,
     say(say) {
       const v = facts({ what, at, town, station, km }, say);
@@ -181,8 +185,8 @@ export function nowWord(airports: AirportsNowResponse["airports"] | undefined, p
  */
 export function withReported(named: Forecast, f: Forecast, now: number, reported: Reported | null | undefined, dry?: NearestReport | null): Forecast {
   const word = named.current.code;
-  // Thunder and freezing rain are never talked away.
-  if (dry && now - dry.airport.at <= OLDEST_MS && named.current.falls && word != null && word >= 51 && !isStorm(word) && !isIceCode(word)) return { ...named, current: { ...named.current, code: 3, falls: false, reported: notThere(dry, word) } };
+  // Thunder and freezing rain are never talked away, nor the word of Environment Canada's own forecast, which is a station's.
+  if (dry && f.source !== "eccc" && now - dry.airport.at <= OLDEST_MS && named.current.falls && word != null && word >= 51 && !isStorm(word) && !isIceCode(word)) return { ...named, current: { ...named.current, code: 3, falls: false, reported: notThere(dry, word) } };
   // The word of Environment Canada's own forecast is that station's: it's said whose.
   if (!reported || now > reported.until || (named.current.falls && f.source !== "eccc") || (named === f && fallsNow(f, now))) return named;
   const at = f.hourly.time.findIndex((t) => t * 1000 > now);

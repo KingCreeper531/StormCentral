@@ -311,7 +311,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
 
   const [wanted, setPlaying] = useState(autoplay && !saves);
   // Without a map there is nothing to play on. The steps stay: the time, and the archive's warnings, go by them.
-  const playing = useCanDraw() && wanted;
+  const draws = useCanDraw();
+  const playing = draws && wanted;
   // Once asked for they stay: paused again, the loop is there to step through.
   const [asked, setAsked] = useState(false);
   if (playing && !asked) setAsked(true);
@@ -496,7 +497,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     drawn,
     offline,
     old: shade && last && oldAt ? { at: oldAt, look: shade, words: (now, t) => last.oldWords(oldAt, now, gone, t) } : null,
-    busy: weak && bare,
+    // Without a map no picture ever comes: nothing waits for one.
+    busy: weak && bare && draws,
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,
