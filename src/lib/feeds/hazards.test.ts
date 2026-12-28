@@ -302,7 +302,7 @@ describe("the US map", () => {
     vi.useFakeTimers({ now: NOW });
     vi.resetModules();
     const state = { rows, empty, urls: [] as string[], past, down: false };
-    const properties = (r: { id: string; event?: string; wfo?: string }) => ({ cap_id: r.id, prod_type: r.event ?? "Wind Advisory", wfo: r.wfo ?? "KOUN", issuance: "2026-10-19T12:00:00Z", onset: "2026-10-19T12:00:00Z", expiration: "2026-10-20T00:00:00Z", ends: " ", url: "" });
+    const properties = (r: { id: string; event?: string; wfo?: string }) => ({ cap_id: r.id, prod_type: r.event ?? "Wind Advisory", wfo: r.wfo ?? "KOUN", issuance: "2026-10-19T12:00:00Z", onset: "2026-10-19T12:00:00Z", expiration: "2026-10-20T00:00:00Z", ends: " ", url: "", idp_ingestdate: 1 });
     (await import("./upstream")).setUpstreamTransport(async (url) => {
       state.urls.push(url);
       const q = new URL(url).searchParams;
@@ -353,6 +353,40 @@ describe("the US map", () => {
   it("leaves out nothing when it can't be asked what is past, or a message there can't be read", async () => {
     const { load } = await usMap([{ id: "urn:a", event: "Gale Watch" }], { past: [{ nonsense: true }] });
     expect((await load()).alerts).toHaveLength(1);
+  });
+
+  it("is one for all copies of this file on our server, with what its list says besides", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      const { state, load } = await usMap([{ id: "urn:a" }]);
+      await load();
+      const asked = state.urls.length;
+      vi.resetModules();
+      const other = await import("./hazards");
+      expect((await other.loadNws()).alerts).toHaveLength(1);
+      expect(state.urls).toHaveLength(asked);
+      expect(other.wwaSays().made).toBe(1);
+      // The water's address, in a copy of its own.
+      vi.resetModules();
+      const { waterAlertsFeed } = await import("./water-alerts");
+      await waterAlertsFeed.load(new URLSearchParams({ lat: "36.6", lon: "-121.894" }));
+      expect(state.urls).toHaveLength(asked);
+    } finally {
+      vi.unstubAllEnvs();
+      delete (globalThis as { __stormcentralUsMap?: unknown }).__stormcentralUsMap;
+    }
+  });
+  it("is each copy's own in tests and while developing", async () => {
+    for (const mode of ["test", "development"]) {
+      vi.stubEnv("NODE_ENV", mode);
+      vi.resetModules();
+      const one = await import("./hazards");
+      vi.resetModules();
+      const other = await import("./hazards");
+      expect(other.loadNws, mode).not.toBe(one.loadNws);
+      expect(globalThis, mode).not.toHaveProperty("__stormcentralUsMap");
+    }
+    vi.unstubAllEnvs();
   });
 
   it("knows the kind and the office of one whose outline is missing", async () => {

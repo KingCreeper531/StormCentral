@@ -240,8 +240,20 @@ const STORM_EVENTS = [...POLYGON_EVENTS, "Flood Warning", "Flood Advisory"];
  * (feeds/everything.ts): when the map service got its newest row, and each alert's number as its text has it, by which
  * it's known as the same whoever tells of it.
  */
-let says: { made: number; vtec: Map<string, string> } = { made: 0, vtec: new Map() };
-export const wwaSays = () => says;
+interface Says {
+  made: number;
+  vtec: Map<string, string>;
+}
+interface UsMap {
+  says: Says;
+  load?: ReturnType<typeof makeNws>;
+}
+// One for the whole server: each of its addresses has a copy of this file of its own, and each would load the country's
+// map again. Not in tests or while developing, where this file is loaded anew to begin with nothing.
+const g = globalThis as typeof globalThis & { __stormcentralUsMap?: UsMap };
+const fresh = (): UsMap => ({ says: { made: 0, vtec: new Map() } });
+const usMap = typeof window === "undefined" && process.env.NODE_ENV === "production" ? (g.__stormcentralUsMap ??= fresh()) : fresh();
+export const wwaSays = () => usMap.says;
 const MORE_FIELDS = typeof window === "undefined" ? ",event,sig,idp_ingestdate" : "";
 
 /** Every alert on the NWS map, without its shape (one row per zone). */
@@ -275,7 +287,7 @@ async function listWwa(): Promise<ListedAlert[]> {
     }
     more = !!page.exceededTransferLimit;
   }
-  says = { made, vtec };
+  usMap.says = { made, vtec };
   return [...out.values()].filter((a) => !isPast(a.end, trueNow()));
 }
 
@@ -673,17 +685,19 @@ async function gone(): Promise<ReadonlySet<string>> {
   return new Set(read.gone);
 }
 
+const makeNws = () =>
+  heldShapes(
+    {
+      list: listWwa,
+      shapes: wwaShapes,
+      storms,
+      // A phone without our server spares itself the question.
+      ...(typeof window === "undefined" && { gone }),
+    },
+    { ahead: typeof window === "undefined" },
+  );
 /** The US map alone: what is out, as drawn. */
-export const loadNws = heldShapes(
-  {
-    list: listWwa,
-    shapes: wwaShapes,
-    storms,
-    // A phone without our server spares itself the question.
-    ...(typeof window === "undefined" && { gone }),
-  },
-  { ahead: typeof window === "undefined" },
-);
+export const loadNws = (usMap.load ??= makeNws());
 
 /**
  * The US map's shapes from before our server was started anew (server/hazard-packs-file.ts). What's ours about an alert
