@@ -57,7 +57,7 @@ async function work(req: DecodeRequest): Promise<boolean> {
     try {
       // Pieces of a live volume may wait for other downloads; the archive's whole files go the usual way.
       const later = (url: string) => fetchBytes(url, { priority: "low" });
-      const r = req.toward && req.live ? await sectorOf(req.urls, later, req.moment, req.toward) : await (req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!)).all(req.moment, req.site);
+      const r = req.toward && req.live ? await sectorOf(req.urls, later, req.moment, req.toward) : await (req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!)).all(req.moment, req.site, req.also);
       const buffers = r.sweeps.flatMap(buffersOf);
       self.postMessage({ id: req.id, ok: true, sweeps: r.sweeps, complete: r.complete } satisfies VolumeResponse, buffers as Transferable[]);
     } catch (err) {
@@ -67,6 +67,7 @@ async function work(req: DecodeRequest): Promise<boolean> {
   }
   if (req.kind === "l2parts") {
     const volume = req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!);
+    if (!req.patient) shelf.look(volume);
     const parts = async (): Promise<PartsResponse> => {
       try {
         const { cut, cuts, complete } = await cutParts(volume, req.angle, req.parts, req.site);
@@ -150,7 +151,11 @@ type Nothing = { id: number; ok: false; error: string; later: true; unchecked: b
 type PictureRequest = Extract<DecodeRequest, { kind: "l3" | "l2" | "l2chunks" }>;
 type VolumeRequest = Exclude<PictureRequest, { kind: "l3" }>;
 
-const volumeOf = (req: VolumeRequest) => (req.kind === "l2chunks" ? shelf.live(req.urls) : shelf.file(req.url));
+function volumeOf(req: VolumeRequest): RadarVolume {
+  const volume = req.kind === "l2chunks" ? shelf.live(req.urls) : shelf.file(req.url);
+  if (!req.patient) shelf.look(volume);
+  return volume;
+}
 const siteOf = (req: VolumeRequest) => (req.kind === "l2" ? req.site : undefined);
 
 /** A picture that nobody looks at yet, or one that needs its guide, waits this long (ms) for it once the scan is there, so that it doesn't change later. */
