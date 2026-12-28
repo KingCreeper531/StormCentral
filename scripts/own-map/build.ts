@@ -8,7 +8,7 @@
  * it is deleted two days later.
  */
 import { gunzipSync } from "node:zlib";
-import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, MONTH, readCurrent, STREET_ZOOMS, tilePath, WORLD_ZOOM, type Cell, type Current } from "../../src/lib/own-map/cells";
+import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, MONTH, readCurrent, STREET_ZOOMS, tilePath, WORLD_ZOOM, type Cell, type Current, numbersId } from "../../src/lib/own-map/cells";
 import { readTile } from "../../src/lib/own-map/mvt";
 import { findEntry, idsUnder, readEntries, readHeader, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { FILLED_ZOOM } from "../../src/lib/own-map/trim";
@@ -32,7 +32,7 @@ export interface Sources {
   addresses: string;
 }
 
-interface Count {
+export interface Count {
   files: number;
   bytes: number;
   tiles: number;
@@ -41,8 +41,8 @@ interface Count {
   /** House numbers left out for their license. */
   left: number;
 }
-const NOTHING: Count = { files: 0, bytes: 0, tiles: 0, houses: 0, numbers: 0, left: 0 };
-const plus = (a: Count, b: Count): Count => Object.fromEntries(Object.keys(NOTHING).map((k) => [k, a[k as keyof Count] + b[k as keyof Count]])) as unknown as Count;
+export const NOTHING: Count = { files: 0, bytes: 0, tiles: 0, houses: 0, numbers: 0, left: 0 };
+export const plus = (a: Count, b: Count): Count => Object.fromEntries(Object.keys(NOTHING).map((k) => [k, a[k as keyof Count] + b[k as keyof Count]])) as unknown as Count;
 
 /** The month's build.json. */
 export interface Progress {
@@ -64,7 +64,7 @@ export interface Progress {
 /** What a month's current.json was, kept in its folder. */
 const OWN_NOTE = "current.json";
 
-const NOTICE = `The background map of Storm Central, https://app.stormcentralwx.com
+export const NOTICE = `The background map of Storm Central, https://app.stormcentralwx.com
 
 Contains information from OpenStreetMap, © OpenStreetMap contributors, https://www.openstreetmap.org/copyright,
 which is made available here under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
@@ -80,7 +80,7 @@ const monthOf = (path: string) => path.split("/")[0]!;
 /** Months no longer in use and since when, in retired.json. */
 type Retired = Record<string, number>;
 
-const json = (path: string, value: unknown): Put => ({ path, type: "json", data: new TextEncoder().encode(JSON.stringify(value)) });
+export const json = (path: string, value: unknown): Put => ({ path, type: "json", data: new TextEncoder().encode(JSON.stringify(value)) });
 export async function readJson<T>(store: Pick<Store, "get">, path: string): Promise<T | null> {
   const bytes = await store.get(path);
   return bytes ? (JSON.parse(new TextDecoder().decode(bytes)) as T) : null;
@@ -141,13 +141,13 @@ export interface Tools {
 }
 
 /** At most `n` at a time. */
-async function each<T>(list: readonly T[], n: number, what: (item: T) => Promise<void>) {
+export async function each<T>(list: readonly T[], n: number, what: (item: T) => Promise<void>) {
   const left = [...list];
   await Promise.all(Array.from({ length: Math.min(n, left.length) }, async () => { for (let item = left.shift(); item !== undefined; item = left.shift()) await what(item); }));
 }
 
-const inside = (tiles: readonly SourceTile[], z: number, cell: Cell) => {
-  const [from, to] = idsUnder(z, [CELL_ZOOM, ...cell]);
+export const inside = (tiles: readonly SourceTile[], z: number, cell: Cell, zoom: number = CELL_ZOOM) => {
+  const [from, to] = idsUnder(z, [zoom, ...cell]);
   return tiles.filter((t) => t.id >= from && t.id < to);
 };
 
@@ -217,7 +217,7 @@ export interface Known {
 }
 
 /** A tile as the app would get it from what is stored, unpacked. */
-export async function storedTile(store: Store, month: string, what: "map" | "houses", z: number, x: number, y: number): Promise<Uint8Array | null> {
+export async function storedTile(store: Store, month: string, what: "map" | "houses" | "numbers", z: number, x: number, y: number): Promise<Uint8Array | null> {
   if (what === "map" && z <= CELL_ZOOM) {
     const t = await store.get(tilePath(month, z, x, y));
     // Over the network a tile by itself comes unpacked already.
@@ -227,7 +227,8 @@ export async function storedTile(store: Store, month: string, what: "map" | "hou
   const file = await store.get(cellPath(month, what === "map" ? "m" : "h", [Math.floor(x / f), Math.floor(y / f)]));
   if (!file) return null;
   const h = readHeader(file);
-  const e = findEntry(readEntries(gunzipSync(file.subarray(h.rootOffset, h.rootOffset + h.rootLength))), tileId(z, x, y));
+  const id = tileId(z, x, y);
+  const e = findEntry(readEntries(gunzipSync(file.subarray(h.rootOffset, h.rootOffset + h.rootLength))), what === "numbers" ? numbersId(id) : id);
   return e && gunzipSync(file.subarray(h.dataOffset + e.offset, h.dataOffset + e.offset + e.length));
 }
 
@@ -248,7 +249,7 @@ export async function check(progress: Progress, all: readonly Step[], known: rea
     }
   }
   for (const k of known) {
-    const tile = await storedTile(store, progress.month, k.layer === "buildings" || k.layer === "housenumber" ? "houses" : "map", k.z, k.x, k.y).catch(() => null);
+    const tile = await storedTile(store, progress.month, k.layer === "buildings" ? "houses" : k.layer === "housenumber" ? "numbers" : "map", k.z, k.x, k.y).catch(() => null);
     if (!tile || !readTile(tile).some((l) => l.name === k.layer && l.features.some((f) => k.has(f.props)))) wrong.push(`${k.name} isn't on it`);
   }
   return wrong;

@@ -42,6 +42,8 @@ export interface MapStyle {
   terrain3d: boolean;
   /** How much taller than life the 3D terrain is drawn. */
   exaggeration: number;
+  /** Every building as high as it is, close in (./buildings-3d). */
+  buildings3d: boolean;
   countries: LineStyle;
   states: LineStyle;
   counties: CountyStyle;
@@ -71,6 +73,7 @@ export const DEFAULT_MAP_STYLE: MapStyle = {
   hillshade: 0,
   terrain3d: false,
   exaggeration: 1.5,
+  buildings3d: false,
   countries: { ...LINE },
   states: { ...LINE },
   counties: { show: "near", color: null, width: 1 },
@@ -125,6 +128,7 @@ export function normalizeMapStyle(raw: unknown): MapStyle {
     hillshade: terrain3d && hillshade < LEAST_SHADE_IN_3D ? SHADE_WITH_3D : hillshade,
     terrain3d,
     exaggeration: clamp(s.exaggeration, LIMITS.exaggeration, d.exaggeration),
+    buildings3d: bool(s.buildings3d, d.buildings3d),
     countries: line(s.countries, d.countries),
     states: line(s.states, d.states),
     counties: { show: oneOf(c.show, ["off", "near", "always"] as const, d.counties.show), color: color(c.color), width: clamp(c.width, LIMITS.width, d.counties.width) },
@@ -189,9 +193,11 @@ export const TERRAIN_SOURCE = {
   attribution: "Terrain: Mapzen Terrain Tiles on AWS (SRTM, USGS 3DEP, GMTED, ETOPO1)",
 } as const;
 
+/** The map can be tilted and turned: there is something standing on it. */
+export const tilts = (s: Pick<MapStyle, "terrain3d" | "buildings3d">) => s.terrain3d || s.buildings3d;
 /** How far the map tilts in 3D. More shows the horizon and asks every feed for a far bigger area. */
 export const MAX_PITCH = 60;
-/** The tilt 3D terrain starts at, so turning it on shows something. */
+/** The tilt 3D starts at, so turning it on shows something. */
 export const START_PITCH = 50;
 /** The tilt a map made in 3D starts with: that of the map it takes the place of, also a flat one, if that one was in 3D too. */
 export const startPitch = (before: { pitch: number; tiltable: boolean } | null): number => (before?.tiltable ? before.pitch : START_PITCH);

@@ -17,6 +17,8 @@ export const OWN_LOOKS: readonly OwnLook[] = ["dark", "light", "streets"];
 /** The houses and house numbers have a source of their own: they come after the map and never hold it up. */
 export const MAP_SOURCE = "protomaps";
 export const HOUSES_SOURCE = "houses";
+/** Their numbers are a third of what the houses weigh and only drawn close in: nobody loads them before. */
+export const NUMBERS_SOURCE = "housenumbers";
 export const MAP_MAX_ZOOM = 15;
 export const HOUSES_ZOOM = 14;
 
@@ -195,6 +197,11 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   // A road cut by a tile's edge gets its first name half of this from there. With MapLibre's own 250, many of a downtown's
   // main roads had none for lack of room; 140 names the most of them, closer together none are won and names get in each other's way.
   const often = { ...along, "symbol-spacing": 140 };
+  // Our own tiles only have a street's local name, and most who look can't read Arabic or Japanese: those come close in.
+  // CARTO's tiles, told by their sort_rank, are drawn as ever. The letter before U+0370 counts, as in Honolulu's ʻOlohana
+  // Street, the longer Latin ones of Vietnam's names, and what a name may begin with: ’ “.
+  const street: Json = ["string", get("name"), ""];
+  const legible: Json = ["any", ["has", "sort_rank"], [">=", ["zoom"], 17], ["<", street, "\u0370"], all([">=", street, "\u1e00"], ["<", street, "\u1f00"]), all([">=", street, "\u2010"], ["<", street, "\u2020"])];
   const water = { "text-font": ITALIC };
   const wet = { "text-halo-color": c.waterHalo, "text-halo-width": 1 };
   const locality = (...detail: string[]) => all(is("kind", "locality"), is("kind_detail", ...detail));
@@ -203,11 +210,11 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   const dotted = { "icon-image": "dot", "icon-size": 0.7, "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.5, "text-justify": "auto" };
   const dot = { "icon-color": c.dot, "icon-halo-color": c.halo, "icon-halo-width": 1 };
   return [
-    { id: "housenumber", type: "symbol", source: HOUSES_SOURCE, "source-layer": "housenumber", minzoom: 16.5, layout: { "text-field": get("n"), "text-font": MEDIUM, "text-size": zoom(16.5, 9, 19, 12), "text-padding": 3 }, paint: { "text-color": c.number, "text-halo-color": c.halo, "text-halo-width": 1 } },
-    text("roadname_minor", "roads", 15.5, undefined, all(["has", "name"], is("kind", "minor_road")), { ...along, "text-field": get("name"), "text-size": zoom(15.5, 9.5, 18, 12) }, c.roadName),
-    text("roadname_sec", "roads", 14, undefined, all(["has", "name"], is("kind_detail", "secondary", "tertiary")), { ...often, "text-field": get("name"), "text-size": zoom(14, 9.5, 18, 12.5) }, c.roadName),
-    text("roadname_pri", "roads", 13, undefined, all(["has", "name"], is("kind_detail", "primary", "trunk")), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
-    text("roadname_mot", "roads", 13, undefined, all(["has", "name"], is("kind", "highway"), not(link)), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
+    { id: "housenumber", type: "symbol", source: NUMBERS_SOURCE, "source-layer": "housenumber", minzoom: 16.5, layout: { "text-field": get("n"), "text-font": MEDIUM, "text-size": zoom(16.5, 9, 19, 12), "text-padding": 3 }, paint: { "text-color": c.number, "text-halo-color": c.halo, "text-halo-width": 1 } },
+    text("roadname_minor", "roads", 15.5, undefined, all(["has", "name"], legible, is("kind", "minor_road")), { ...along, "text-field": get("name"), "text-size": zoom(15.5, 9.5, 18, 12) }, c.roadName),
+    text("roadname_sec", "roads", 14, undefined, all(["has", "name"], legible, is("kind_detail", "secondary", "tertiary")), { ...often, "text-field": get("name"), "text-size": zoom(14, 9.5, 18, 12.5) }, c.roadName),
+    text("roadname_pri", "roads", 13, undefined, all(["has", "name"], legible, is("kind_detail", "primary", "trunk")), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
+    text("roadname_mot", "roads", 13, undefined, all(["has", "name"], legible, is("kind", "highway"), not(link)), { ...often, "text-field": get("name"), "text-size": zoom(13, 10, 18, 13) }, c.roadName),
     text("waterway_label", "water", 11, undefined, all(isLine, ["has", "name"], is("kind", "river", "canal", "stream")), { ...water, ...along, "text-size": zoom(11, 10, 16, 12.5) }, c.waterName, wet),
     text("watername_lake", "water", 7, undefined, all(isPoint, ["has", "name"], not(is("kind", "ocean", "sea", "swimming_pool", "fountain"))), { ...water, "text-size": zoom(7, 10, 14, 12, 17, 14) }, c.waterName, wet),
     text("poi_place", "pois", 14, undefined, all(["has", "name"], is("kind", "park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"), ["<=", num("min_zoom", 0), ["zoom"]]), { "text-size": zoom(14, 9.5, 18, 11.5), "text-padding": 8 }, c.place),
@@ -217,7 +224,8 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
       "text-font": BOLD, "text-size": zoom(7.5, 9, 14, 10), "icon-image": "plate", "icon-text-fit": "both", "icon-text-fit-padding": [1, 3, 1, 3],
     }, c.plateName, { "text-halo-width": 0, "icon-color": c.plate }) },
     text("place_suburb", "places", 12, 17, is("kind", "neighbourhood", "macrohood"), { "text-size": zoom(12, 9.5, 16, 12.5), "text-letter-spacing": 0.05, "text-transform": "uppercase", "text-padding": 6 }, c.suburb),
-    text("place_village", "places", 10, 16, locality("village", "hamlet", "isolated_dwelling", "locality"), { "text-size": zoom(10, 9.5, 13, 11.5, 16, 14), ...biggest }, c.village),
+    // Single farms and named spots only close in: Norway has dozens to a valley.
+    text("place_village", "places", 10, 16, all(locality("village", "hamlet", "isolated_dwelling", "locality"), ["any", is("kind_detail", "village", "hamlet"), [">=", ["zoom"], 14.5]]), { "text-size": zoom(10, 9.5, 13, 11.5, 16, 14), ...biggest }, c.village),
     text("place_town", "places", 8, 15, locality("town"), { "text-font": BOLD, "text-size": zoom(8, 10, 11, 12, 14, 16), ...biggest }, c.town_),
     text("place_city_dot", "places", 4, 8, all(is("kind", "locality"), ["<=", num("min_zoom", 0), ["step", ["zoom"], 3, 5, 5, 6, 7, 6.4, 8]], ["any", [">=", num("population_rank", 0), ["step", ["zoom"], 11, 5, 10, 6, 7, 6.4, 6, 7, 5, 7.4, 3]], all(["has", "capital"], [">=", ["zoom"], 7])]), { ...dotted, ...biggest, "text-font": BOLD, "text-size": zoom(4, 11, 7, 12) }, c.city, dot),
     text("place_city", "places", 8, 15, locality("city"), { "text-font": BOLD, "text-size": ["interpolate", ["linear"], ["zoom"], 8, ["step", num("population_rank", 0), 11.5, 9, 13, 11, 15], 14, ["step", num("population_rank", 0), 18, 9, 20, 11, 22]], ...biggest }, c.city),
@@ -245,6 +253,7 @@ export function ownStyle({ look, lang, origin }: OwnStyle): StyleSpecification {
     sources: {
       [MAP_SOURCE]: { type: "vector", tiles: ["own-map://map/{z}/{x}/{y}"], minzoom: 0, maxzoom: MAP_MAX_ZOOM, attribution: OSM_CREDIT },
       [HOUSES_SOURCE]: { type: "vector", tiles: ["own-map://houses/{z}/{x}/{y}"], minzoom: HOUSES_ZOOM, maxzoom: HOUSES_ZOOM, attribution: OVERTURE_CREDIT },
+      [NUMBERS_SOURCE]: { type: "vector", tiles: ["own-map://numbers/{z}/{x}/{y}"], minzoom: HOUSES_ZOOM, maxzoom: HOUSES_ZOOM, attribution: OVERTURE_CREDIT },
     },
     layers: [...ground(c), ...names(c, lang)],
   } as unknown as StyleSpecification;

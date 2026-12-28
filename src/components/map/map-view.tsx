@@ -16,7 +16,7 @@ import { dressStyle, SLOTS, type DressedStyle, type NamedPlace } from "@/lib/map
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { StreetKind } from "@/lib/map/street-lines";
 import { clampPadding, type Padding } from "@/lib/map/padding";
-import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
+import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, tilts, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -112,7 +112,7 @@ interface Props {
   interactive?: boolean;
   /** Re-centre when `center` changes (otherwise only the initial centre is used). */
   follow?: boolean;
-  /** The map may tilt for 3D terrain when the map style asks for it. */
+  /** The map may tilt for 3D terrain and buildings when the map style asks for them. */
   allow3d?: boolean;
   className?: string;
   children?: React.ReactNode;
@@ -196,7 +196,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       setWorkerUrl(mapWorkerUrl(getVersion()));
       workerConfigured = true;
     }
-    const tilted = allow3d && interactive && useMapStyleStore.getState().style.terrain3d;
+    const tilted = allow3d && interactive && tilts(useMapStyleStore.getState().style);
     const view = lastView.current;
     const styleUrl = basemapUrl(basemapId, MAPTILER_KEY);
     const noTiles = !!ownLang && ownGone.current;
@@ -223,7 +223,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         },
         dragRotate: false,
         touchPitch: false,
-        // Flat unless 3D terrain is on (BasemapStyle unlocks tilting); starting tilted means
+        // Flat unless something is in 3D (BasemapStyle unlocks tilting); starting tilted means
         // the first fly to the location keeps the tilt instead of cutting it short.
         ...(tilted ? { pitch: startPitch(view), maxPitch: MAX_PITCH } : { maxPitch: 0 }),
         // Bounded per-source cache of tiles off screen: with one source per radar

@@ -234,3 +234,48 @@ export function writeTile(layers: readonly Layer[]): Uint8Array {
   }
   return tile.done();
 }
+
+/** The shape twice as large, seen from the quarter (`dx`, `dy`) of its tile; null when nothing of it is near that quarter. */
+function larger(shape: Uint8Array, dx: number, dy: number, extent: number): Uint8Array | null {
+  const out = new Writer();
+  let [i, x, y] = [0, 0, 0];
+  let [west, east, north, south] = [Infinity, -Infinity, Infinity, -Infinity];
+  const int = () => {
+    let [v, k] = [0, 1];
+    for (;;) {
+      const b = shape[i++]!;
+      v += (b & 127) * k;
+      if (b < 128) return v;
+      k *= 128;
+    }
+  };
+  const step = () => {
+    const n = int();
+    return n % 2 ? -(n + 1) / 2 : n / 2;
+  };
+  const zigzag = (n: number) => out.int(n < 0 ? -n * 2 - 1 : n * 2);
+  // Only the first point is told from the corner, all others from the one before.
+  let first = true;
+  while (i < shape.length) {
+    const command = int();
+    out.int(command);
+    if ((command & 7) === 7) continue;
+    for (let n = command >> 3; n > 0; n--) {
+      const [a, b] = [step(), step()];
+      x += a;
+      y += b;
+      zigzag(a * 2 - (first ? dx * extent : 0));
+      zigzag(b * 2 - (first ? dy * extent : 0));
+      first = false;
+      [west, east, north, south] = [Math.min(west, x), Math.max(east, x), Math.min(north, y), Math.max(south, y)];
+    }
+  }
+  const near = extent / 32;
+  const [left, top] = [(dx * extent) / 2, (dy * extent) / 2];
+  return east < left - near || west > left + extent / 2 + near || south < top - near || north > top + extent / 2 + near ? null : out.done();
+}
+
+/** A quarter of a tile as a tile of the next zoom, for where that zoom isn't stored. */
+export function closer(tile: Uint8Array, dx: 0 | 1, dy: 0 | 1): Uint8Array {
+  return writeTile(readTile(tile).map((l) => ({ ...l, features: l.features.flatMap((f) => { const shape = larger(f.shape, dx, dy, l.extent); return shape ? [{ ...f, shape }] : []; }) })));
+}

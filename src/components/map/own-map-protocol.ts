@@ -1,9 +1,10 @@
-import { addProtocol, type Map as MlMap, type StyleSpecification } from "maplibre-gl";
+import { addProtocol, type Map as MlMap, type StyleSpecification, type VectorTileSource } from "maplibre-gl";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl } from "@/lib/map/style";
-import { MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
-import { MONTH_KEY, OWN_MAP_URL } from "@/lib/own-map/switch";
+import { HOUSES_SOURCE, MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
+import { MONTH_KEY, OWN_MAP_URL, ownMapAsked } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
+import { useMapStyleStore } from "@/store/map-style-store";
 
 export { ownStyle } from "@/lib/own-map/style";
 
@@ -70,7 +71,7 @@ function ask(own: OwnTiles, url: string): Asked {
   const [what, z, x, y] = url.slice(`${SCHEME}://`.length).split("/");
   const stop = new AbortController();
   const drop = () => asked.get(url) === tile && asked.delete(url);
-  const answer = own.get(what as What, Number(z), Number(x), Number(y), stop.signal).then(
+  const answer = own.get(what!.split("-")[0] as What, Number(z), Number(x), Number(y), stop.signal).then(
     ({ data, from }) => {
       someCame = true;
       if (from === "carto" && !cartoUsed) {
@@ -132,6 +133,8 @@ export function startOwnMap() {
       return kept;
     },
     shelf: shelf(),
+    // Its houses have heights where CARTO's mostly don't. Without them CARTO's comes quicker abroad.
+    abroad: () => useMapStyleStore.getState().style.buildings3d || ownMapAsked(),
     note: {
       read: () => localStorage.getItem(MONTH_KEY),
       write: (text) => {
@@ -145,6 +148,16 @@ export function startOwnMap() {
   });
   void tiles.month();
   addProtocol(SCHEME, async ({ url }, abort) => ({ data: await ownTile(url, abort.signal) }));
+}
+
+/** How often houses were given a new address. */
+let addresses = 0;
+/**
+ * 3D buildings were switched on: where the houses on the map were left to CARTO, ours take their place. Under an address
+ * they never had, because MapLibre keeps what it cut out of a tile by its address and would show CARTO's again.
+ */
+export function ownHousesAbroad(map: MlMap) {
+  if (tiles?.leftToCarto) map.getSource<VectorTileSource>(HOUSES_SOURCE)?.setTiles([`${SCHEME}://houses-${++addresses}/{z}/{x}/{y}`]);
 }
 
 /** One tile of the whole world: true when there's a map to be had again. */

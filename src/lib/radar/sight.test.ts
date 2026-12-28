@@ -10,4 +10,9 @@ it("doesn't count what's taken out of Canada's picture as seen: NOAA's picture l
   expect(both({ lat: 53, lon: -113.5 })).toBeGreaterThan(0);
   // Newfoundland lies east of that picture.
   expect(canada({ lat: 47.56, lon: -52.71 })).toBeGreaterThan(0);
+  // West of it NOAA's box goes on, but only Canada's radar sees something there, and not the Gulf beyond.
+  const noaa = sightOf([{ area: "conus" }]);
+  expect(noaa({ lat: 49, lon: -60.6 })).toBeLessThan(0);
+  expect(canada({ lat: 49, lon: -60.6 })).toBeGreaterThan(0);
+  expect(canada({ lat: 49, lon: -62.5 })).toBeLessThan(0);
 });
