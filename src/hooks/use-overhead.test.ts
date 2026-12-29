@@ -775,3 +775,42 @@ it("a report of rain that the forecast doesn't have counts also under a warning 
   expect([await doubt(later), await doubt(later, rain), await doubt(NO_STORM, rain), await doubt(NO_STORM)]).toEqual([LATER, until, until, null]);
   await act(async () => root.unmount());
 });
+
+describe("a storm that was lost with its radar", () => {
+  const ring = [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4], [-0.4, -0.4]].map(([x, y]) => [HERE.lon + x!, HERE.lat + y!]);
+  const warning = (event: string, description = "") => ({ id: event, event, source: "nws", severity: "Severe", urgency: "Immediate", certainty: "Likely", headline: null, description, instruction: null, areaDesc: "", sender: "NWS", hazards: {}, tags: [], color: "#f00", rank: 100, sent: new Date(NOW).toISOString(), effective: new Date(NOW).toISOString(), expires: new Date(NOW + 90 * MIN).toISOString(), ends: new Date(NOW + 90 * MIN).toISOString(), motion: null, geometry: { type: "Polygon", coordinates: [ring] } });
+  async function look(alerts: object[], o: object): Promise<OpeningModel> {
+    useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+    const client = new QueryClient();
+    const root = createRoot(barePage());
+    let m!: OpeningModel;
+    const Page = () => ((m = useOpening()), null);
+    client.setQueryData(qk.localAlerts(HERE), { alerts, updated: new Date(NOW).toISOString() });
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [], passing: [], turning: [], updated: new Date(NOW).toISOString(), ...o });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+    await act(async () => (root.unmount(), client.clear()));
+    return m;
+  }
+  const lost = { due: NOW + 8 * MIN };
+
+  it.each([
+    ["Flash Flood Warning", ""],
+    ["Storm Surge Warning", ""],
+    ["Evacuation Immediate", ""],
+    ["Fire Warning", "Residents of Oak Creek must evacuate now."],
+    ["Flood Warning", "The levee on the Black River has failed."],
+    ["Flood Warning", "Water is rising after the failure of\nMiller Dam."],
+    ["Dam Break Emergency", ""],
+  ])("doesn't say to stay indoors under a %s, which tells people to move", async (event, text) => {
+    for (const o of [{ lost }, { lost: { over: NOW - 12 * MIN } }, { over: NOW - 4 * MIN }]) {
+      const { trackNote } = await look([warning(event, text)], o);
+      expect(trackNote).toMatch(/^A storm /);
+      expect(trackNote).not.toContain(THUNDER);
+    }
+  });
+  it("still says it where nothing tells people to move", async () => {
+    expect((await look([], { lost })).trackNote).toContain(THUNDER);
+    expect((await look([warning("Flood Warning", "* WHERE...Black River below Miller Dam.")], { lost })).trackNote).toContain(THUNDER);
+    expect((await look([warning("Shelter In Place Warning", "Do not evacuate.")], { lost })).trackNote).toContain(THUNDER);
+  });
+});
