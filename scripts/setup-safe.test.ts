@@ -45,6 +45,12 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     }
   });
 
+  it("mends what was broken off the same way on both servers", () => {
+    const [app, second] = ["setup.sh", "worker.sh"].map((script) => /^half_unpacked\(\) .*?^}$/ms.exec(readFileSync(path.resolve(import.meta.dirname, "../vps", script), "utf8"))?.[0]);
+    expect(app).toContain("--reinstall");
+    expect(app).toBe(second);
+  });
+
   it("gives nothing a name that bash uses itself: in a window it writes the window's height into LINES", () => {
     const own = /(^|[\s;&(])(local |read (-\S+ )*)?(LINES|COLUMNS|SECONDS|RANDOM|SRANDOM|UID|EUID|PPID|GROUPS|DIRSTACK|LINENO|REPLY|PIPESTATUS|FUNCNAME|HOSTNAME|HOSTTYPE|OSTYPE|MACHTYPE|OPTIND|OPTARG|OPTERR|COMP_\w+|BASH\w*|EPOCH\w+)\+?=/;
     for (const script of ["setup.sh", "worker.sh", "worker-update.sh", "forecast.sh", "line.sh", "app-deploy.sh", "trouble.sh", "trouble-tells.sh", "failover.sh"]) {
