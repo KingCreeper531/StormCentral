@@ -22,7 +22,7 @@ export const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 
  * pages) and gets a "Read it" button for the text. `more` is a button at its
  * end for the alerts that have no row yet.
  */
-export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressLabel, more, className }: { row: Row; /** What can't wait for a press, above `meaning`. */ urgent?: string | null; /** "Flooding is possible", under the name and time (lib/alert-meaning). */ meaning?: string | null; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
+export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressLabel, more, className }: { row: Row; /** What can't wait for a press, above `meaning`. */ urgent?: string | null; /** "Flooding is possible", under the name and time (lib/alert-meaning). */ meaning?: string | null | false; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
   const t = useT();
   const read = () => openWarningText(row.alert);
   return (
@@ -111,7 +111,7 @@ export function OtherAlerts({
   const rows = (o.warning ? o.alerts.slice(1) : o.alerts).map((a) => alertRow(a, say, o.example));
   if (!rows.length) return null;
   const inRow = inline && !!o.warning;
-  const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : show;
+  const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : inline ? show : (o.show ?? 2);
   const rest = rows.slice(shown);
   // Under a red warning every line counts, in the low bar there's only one, and one to act on says enough by its color.
   const meaning = (r: Row) => (inline || slabLevel(r.alert) || o.warning?.level === "red" ? null : alertMeaning(r.alert, say.now, t));
@@ -138,7 +138,7 @@ export function OtherAlerts({
     </button>
   );
   const line = (r: Row, i = -1) => (
-    <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} more={i === shown - 1 && plus} {...(onPress && !i && !o.warning && { onPress, pressLabel })} {...act(r)} />
+    <AlertRow key={r.alert.id} row={r} meaning={i < show && meaning(r)} inline={inline || i >= show} more={i === shown - 1 && plus} {...(onPress && !i && !o.warning && { onPress, pressLabel })} {...act(r)} />
   );
   return (
     <div className="[--focus-offset:-3px]">

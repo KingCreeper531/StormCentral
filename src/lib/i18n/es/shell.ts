@@ -33,7 +33,7 @@ export const SHELL: Record<string, string> = {
   "{event} approaching": "{event} se aproxima",
   "Storm Central app": "La app de Storm Central",
   "{app} adds warning notifications and a widget.": "{app} agrega notificaciones de avisos y un widget.",
-  "{app} adds warning notifications and a tray icon.": "{app} agrega notificaciones de avisos y un ícono en la bandeja del sistema.",
+  "{app} for Windows, Mac and Linux adds warning notifications and a tray icon.": "{app} para Windows, Mac y Linux agrega notificaciones de avisos y un ícono en la bandeja del sistema.",
   "Get it": "Obtenerla",
   "{event} until {time}": "{event} hasta {time}",
   "{event} until further notice": "{event} hasta nuevo aviso",

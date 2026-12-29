@@ -278,7 +278,7 @@ export const TOOL_GUIDE: Record<ProTool, ToolTopic> = {
     what: "A model sounding for any spot: the atmosphere's temperature, moisture and wind from the ground up.",
     steps: ["Pick Sounding, then click a spot on any panel. Click again anywhere to move it.", "Choose the parcel to lift: surface, mixed layer or most unstable."],
     read: "Skew-T: the red line is temperature, green is dew point and the dashed line is the rising parcel, with its cloud base (LCL) and level of free convection (LFC) marked on the right. The gap between the parcel and the red line is CAPE. Hodograph: the wind at each height, colored 0–1 km pink, 1–3 km red, 3–6 km green, 6–9 km yellow and 9–12 km cyan. RM and LM are the expected right- and left-moving supercell motions, MW the mean wind and OBS the motion from your storm vector. A long, curved hodograph means strong, turning wind shear, which favors supercells. The numbers under it are explained in the glossary.",
-    look: ["It's a model forecast for this hour (Open-Meteo's HRRR/NAM/GFS blend), not a weather balloon."],
+    look: ["It's a model forecast for this hour (Open-Meteo's best models for the place), not a weather balloon."],
   },
   meteogram: {
     what: "Every model's forecast for one spot over the coming days, side by side, or one ensemble's spread as a plume.",
@@ -291,7 +291,7 @@ export const TOOL_GUIDE: Record<ProTool, ToolTopic> = {
     look: [
       "Before a severe weather day, compare CAPE and dew points: models that bring the moisture back sooner mean an earlier, bigger threat.",
       "For rain totals, the top of the plume is a realistic worst case, not the forecast.",
-      "Short-range models (HRRR, NAM 3 km) only run two or three days ahead.",
+      "The short-range model (HRRR) only runs two days ahead.",
     ],
   },
   xsect: {

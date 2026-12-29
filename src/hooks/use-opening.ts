@@ -19,7 +19,7 @@ import type { IncomingStorm, PassingStorm, StormEtaResponse } from "@/lib/storm-
 import { stormPosition } from "@/lib/storm-position";
 import { anyMinute } from "@/lib/path-words";
 import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
-import { slabLevel, toCover } from "@/lib/warning-advice";
+import { slabLevel, tellsToMove, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { usePageMode } from "./poll-as";
@@ -316,8 +316,13 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
         : tracks.length
           ? null
           : dueLine(came, { tracksAt, failing, over, near }, say);
-    return [line && !aboutStorm && !rain ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || (wasOver && (!aboutStorm || same)) ? overheadLine(overhead || "maybe", another, say, rain) : tracks.length ? null : lostDue && line ? lostDueLine(lostDue, say, true) : line && overheadLine("maybe", false, say)];
-  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, another, example, opening.storm, overhead, rain]);
+    // "Stay indoors" never stands beside a warning that tells people to move.
+    const thunder = !aboutStorm && !rain && !tellsToMove(opening.alerts);
+    // One lost from sight is named first, unless another, which the page doesn't lead with, is here before it.
+    const lead = opening.kind === "storm" ? opening.storm?.storm?.id : undefined;
+    const lostFirst = !!lostDue && !aboutStorm && !tracks.some((l) => l.from === "arriving" && l.storm.id !== lead && l.at < lostDue);
+    return [line && thunder ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || (wasOver && (!aboutStorm || same)) ? overheadLine(overhead || "maybe", another, say, rain) : tracks.length && !lostFirst ? null : lostDue && line ? lostDueLine(lostDue, say, true) : line && overheadLine("maybe", false, say)];
+  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, another, example, opening.storm, opening.kind, opening.alerts, overhead, rain]);
 
   // A storm that's here now is more than that: its own line says so.
   const arrived = tracks.some((l) => l.from === "arriving" && l.minutes < 1);

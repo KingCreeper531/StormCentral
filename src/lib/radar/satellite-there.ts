@@ -7,9 +7,10 @@
  */
 import { satelliteSlot, SLOT_MS, tileUrlFor } from "./satellite";
 
-/** One that isn't there yet is asked for again after this long; after an error sooner. */
+/** One that isn't there yet is asked for again after this long. */
 export const THERE_AGAIN_MS = 3 * 60_000;
-export const THERE_RETRY_MS = 30_000;
+/** After an error sooner, and each time later: with NASA down every open page asks for a dozen pictures. */
+export const THERE_RETRY_MS = [30_000, 60_000, 120_000, 300_000] as const;
 /** A new picture's first tile is there up to two minutes before its last: so long it waits. */
 export const WHOLE_MS = 2 * 60_000;
 /** One this old has long been whole: it doesn't wait. */
@@ -30,8 +31,8 @@ export function seen(slot: number, found: boolean, now: number, before?: There):
   return { slot, since, there: since !== null && (now - slot >= OLD_MS || now - since >= WHOLE_MS) };
 }
 
-/** When to ask again; never once it may go on the map. */
-export const askNext = (t: There | undefined, failed: boolean): number | false => (t?.there ? false : failed ? THERE_RETRY_MS : t?.since ? WHOLE_MS + 1_000 : THERE_AGAIN_MS);
+/** When to ask again; never once it may go on the map. `errors`: how many there were, when the last answer was one. */
+export const askNext = (t: There | undefined, errors: number): number | false => (t?.there ? false : errors ? THERE_RETRY_MS[Math.min(errors, THERE_RETRY_MS.length) - 1]! : t?.since ? WHOLE_MS + 1_000 : THERE_AGAIN_MS);
 
 /** The address of its one tile of the whole Earth. */
 export const firstTile = (layer: string, slot: number) => tileUrlFor(layer, slot).replace("{z}/{y}/{x}", "0/0/0");

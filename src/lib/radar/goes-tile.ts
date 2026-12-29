@@ -24,6 +24,12 @@ export function inSight(url: string): boolean {
   return steps.every((dx) => steps.every((dy) => satelliteSees(t.sat, lon(t.x + dx), lat(t.y + dy))));
 }
 
+/**
+ * The layers that are whole wherever the satellite sees. Air Mass has large see-through parts by nature and Fire Temperature
+ * in the dark: of those only a tile that isn't there at all (404) has failed.
+ */
+const WITHOUT_HOLES = /_ABI_(Band13|Band2|GeoColor|Dust)/;
+
 /** What a tile's pixels tell where all of it is in sight: GIBS writes a picture piece by piece, some of it all black at first. */
 export function isWhole(rgba: Uint8ClampedArray): boolean {
   let holes = 0;
@@ -57,8 +63,10 @@ export async function drawTile(url: string, gray: boolean, on: (w: number, h: nu
   canvas.clearRect(0, 0, width, height);
   canvas.drawImage(picture, 0, 0);
   picture.close();
+  const check = all && WITHOUT_HOLES.test(url);
+  if (!check && !gray) return;
   const pixels = canvas.getImageData(0, 0, width, height);
-  if (all && !isWhole(pixels.data)) throw new TileError(503);
+  if (check && !isWhole(pixels.data)) throw new TileError(503);
   if (!gray) return;
   grayClouds(pixels.data, width);
   canvas.putImageData(pixels, 0, 0);

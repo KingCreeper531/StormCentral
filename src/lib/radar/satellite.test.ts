@@ -24,15 +24,17 @@ describe("the pictures there are", () => {
     const min = 60_000;
     const first = seen(slot, true, slot + 24 * min);
     expect(first).toMatchObject({ there: false, since: slot + 24 * min });
-    expect(askNext(first, false)).toBeGreaterThan(2 * min);
+    expect(askNext(first, 0)).toBeGreaterThan(2 * min);
     expect(seen(slot, true, slot + 25 * min, first).there).toBe(false);
     const then = seen(slot, true, slot + 26 * min, first);
     expect(then.there).toBe(true);
-    expect(askNext(then, false)).toBe(false);
+    expect(askNext(then, 0)).toBe(false);
     // Gone again in between: it starts anew. One from an hour ago is whole.
     expect(seen(slot, false, slot + 25 * min, first).since).toBeNull();
     expect(seen(slot, true, slot + 60 * min).there).toBe(true);
-    expect(askNext(undefined, true)).toBeLessThan(askNext(seen(slot, false, slot), false) as number);
+    expect(askNext(undefined, 1)).toBeLessThan(askNext(seen(slot, false, slot), 0) as number);
+    // With NASA down, later each time.
+    expect([1, 2, 3, 4, 9].map((n) => askNext(undefined, n))).toEqual([30_000, 60_000, 120_000, 300_000, 300_000]);
   });
 
   it("shows the last one before a hole, and none where there is none", () => {

@@ -704,6 +704,8 @@ export interface Opening {
   stale: string | null;
   /** All of the place's alerts, most urgent first. */
   alerts: WeatherAlert[];
+  /** So many of the others stand there before "2 more", when that isn't two: one line more for snow or ice that falls here now (lib/ice-there). */
+  show?: number;
   /** The place's name when nobody chose it ("Norman, OK"): then nothing leads, and there's no word of warnings but rows that name it. */
   example: string | null;
   /** With `example`, which has no notice: whether its warnings aren't known in full. */
