@@ -4,7 +4,8 @@
  * where they are. It works while somebody looks at one of these countries, and nothing is written to the disk.
  *
  *   GET /status                             how it's doing; `run`: the time of the newest picture somebody asked about;
- *                                           `resting`: it makes none for now, by order of the server (REST_FILE)
+ *                                           `resting`: it makes none for now, by order of the server (REST_FILE);
+ *                                           `cannot`: why it can make none
  *   GET /times?src=opera&minutes=60&now=…   when there are pictures, in ms; `now`: the app's time, which is the right one
  *   GET /try                                for vps/: whether it can make a picture here (`made`), and has one of Europe's (`real`)
  *   GET /tile/opera/20261228T1940/6/32/22.png   200 with a PNG, 204 nothing on it, 404 no such picture, 503 not now
@@ -12,7 +13,7 @@
 import { existsSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { madeTile, readTile } from "../src/lib/server/own-radar/answer";
-import { isOn, ownPicture, ownRadarHealth, ownTimes, tryOut } from "../src/lib/server/own-radar/service";
+import { cannotMake, isOn, ownPicture, ownRadarHealth, ownTimes, tryOut } from "../src/lib/server/own-radar/service";
 import { setClock } from "../src/lib/feeds/true-time";
 import { isOwnSource, OWN_SOURCES } from "../src/lib/radar/own/tiles";
 
@@ -47,7 +48,8 @@ export function radarServer(): Server {
       if (pathname === "/status") {
         const radar = ownRadarHealth();
         const run = Object.values(radar ?? {}).flatMap((r) => r.newest ?? []).sort().at(-1) ?? null;
-        return say(200, { ok: true, run, on: OWN_SOURCES.filter(isOn), radar, memoryMb: Math.round(process.memoryUsage().rss / 2 ** 20) });
+        const cannot = cannotMake();
+        return say(200, { ok: !cannot, ...(cannot && { cannot }), run, on: OWN_SOURCES.filter(isOn), radar, memoryMb: Math.round(process.memoryUsage().rss / 2 ** 20) });
       }
       if (pathname === "/try") {
         const wrong = await tryOut();

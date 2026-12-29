@@ -128,6 +128,6 @@ describe.skipIf(process.platform !== "linux")("an update of the second server", 
     tool("install", "exit 1");
     release("four");
     expect(update().status).toBe(1);
-    expect([read("running"), read("fc/update-fails").includes("put in its place")]).toEqual(["two", true]);
+    expect([read("running"), read("fc/update-fails").includes("put in its place")]).toEqual(["one", true]);
   });
 });

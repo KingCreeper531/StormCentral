@@ -8,6 +8,9 @@
 # which countries there are is the app's to say (ABROAD_RADAR in its app.env); here it makes whatever it's asked for.
 EU=/usr/local/lib/stormcentral-europe
 EU_USER=stormcentral-europe
+# What it may have of the memory, in MB. The one place for this number: the service's limit is set with it, and the program
+# told, which keeps as many pictures as fit and says in /status when it's too little.
+EU_MEMORY_MB=500
 
 europe_install() {
   id "$EU_USER" >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$EU_USER"
@@ -25,15 +28,15 @@ Wants=network-online.target
 User=$EU_USER
 ExecStart=$(command -v node) --max-old-space-size=128 $EU/radar.mjs
 # On this machine only (127.0.0.1): the app's server comes in by the line (line.sh).
-Environment=NODE_ENV=production RADAR_HOST=127.0.0.1 RADAR_PORT=8092 RADAR_KEEP_MB=96 ABROAD_RADAR=opera,brazil,italy
+Environment=NODE_ENV=production RADAR_HOST=127.0.0.1 RADAR_PORT=8092 RADAR_MEMORY_MB=$EU_MEMORY_MB ABROAD_RADAR=opera,brazil,italy
 Restart=always
 RestartSec=10
 Nice=5
 CPUWeight=50
-# 0.26 GB at most in a try with the whole loops of all three countries. From MemoryHigh on it's slowed down, over MemoryMax it's
-# started anew: then the loops are made again as they're asked for.
-MemoryHigh=400M
-MemoryMax=500M
+# 0.2 to 0.26 GB at most in tries with the whole loops of all three countries. From MemoryHigh on it's slowed down, over
+# MemoryMax it's started anew: then the loops are made again as they're asked for.
+MemoryHigh=$((EU_MEMORY_MB * 4 / 5))M
+MemoryMax=${EU_MEMORY_MB}M
 # Before the forecast's answers: a map without Europe is less of a loss.
 OOMScoreAdjust=700
 NoNewPrivileges=true

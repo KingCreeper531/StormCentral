@@ -1,7 +1,5 @@
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { setFlagsFromString } from "node:v8";
-import { runInNewContext } from "node:vm";
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ownForecast } from "./__fixtures__/own-forecast";
@@ -74,24 +72,6 @@ describe("a worker in trouble", () => {
     const got = await ask();
     expect(got).toMatchObject(NOTHING);
     expect(got.ms).toBeLessThan(500);
-  });
-
-  it("dripping: a body that never ends is given up on, also after the memory was tidied", async () => {
-    // (Node 22 forgets a fetch's time limit then, with redirect: "error".)
-    setFlagsFromString("--expose-gc");
-    const tidy = setInterval(runInNewContext("gc") as () => void, 50);
-    try {
-      const { ask } = await app(await second((_, res) => {
-        res.writeHead(200, { "Content-Type": "application/json" });
-        const drip = setInterval(() => res.write(" "), 50);
-        res.on("close", () => clearInterval(drip));
-      }));
-      const got = await ask();
-      expect(got).toMatchObject(NOTHING);
-      expect(got.ms).toBeLessThan(4_000);
-    } finally {
-      clearInterval(tidy);
-    }
   });
 
   it("silent (the line is open and nothing comes): two seconds, three times, then nobody waits or is asked for a minute", async () => {

@@ -93,13 +93,29 @@ describe("the radar pictures of the second server", () => {
 describe("on a server of its own", () => {
   it("counts the machine's memory and not its own small limit, by which it would never make a picture", async () => {
     vi.spyOn(process, "availableMemory").mockReturnValue(340 << 20);
-    vi.stubEnv("RADAR_KEEP_MB", "96");
+    vi.stubEnv("RADAR_MEMORY_MB", "100000");
     await open(radarServer());
     expect(await (await net(`${process.env.ABROAD_RADAR_SERVER}/try`)).json()).toEqual({ made: true, real: true });
     expect((await tile()).status).toBe(200);
     // In the app its limit counts, and /try says so to whoever installs.
-    vi.stubEnv("RADAR_KEEP_MB", undefined);
+    vi.stubEnv("RADAR_MEMORY_MB", undefined);
     expect(await (await net(`${process.env.ABROAD_RADAR_SERVER}/try`)).json()).toMatchObject({ made: false });
+    const status = async () => (await net(`${process.env.ABROAD_RADAR_SERVER}/status`)).json();
+    expect(await status()).toMatchObject({ ok: false, cannot: "the server is short of memory" });
+    // Nor with a limit of its own that is too small for the work.
+    vi.stubEnv("RADAR_MEMORY_MB", "100");
+    expect(await status()).toMatchObject({ ok: false, cannot: "the program has too little memory of its own" });
+  });
+
+  it("says so when picture after picture fails", async () => {
+    await open(radarServer());
+    const get = async (at: string) => (await net(process.env.ABROAD_RADAR_SERVER + at)).json() as Promise<{ ok: boolean; cannot?: string }>;
+    await get("/times?src=opera&minutes=60");
+    const was = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (url.includes(".h5") ? Promise.resolve(new Response("not a radar file")) : was(url, init)));
+    for (const t of ["0025", "0020", "0010"]) await net(`${process.env.ABROAD_RADAR_SERVER}/tile/opera/20261228T${t}/7/64/44.png`);
+    const { ok, cannot } = await get("/status");
+    expect([ok, typeof cannot]).toEqual([false, "string"]);
   });
 
   it("goes by the app's clock", async () => {
@@ -174,9 +190,9 @@ describe("the second server away", () => {
 
   it("names times there can't be, or answers for a picture there can't be", async () => {
     const good = Date.UTC(2026, 11, 28, 0, 20);
-    const times_ = [-1e15, NOW - 2 * 86_400_000, good - 1, good, NOW + 5 * 3_600_000, "x", null, 1.5];
+    const times_ = [-1e15, NOW - 2 * 86_400_000, good - 1, good, good, good - 600_000, NOW + 5 * 3_600_000, "x", null, 1.5];
     await broken((req, res) => (req.url === "/status" ? res.end("{}") : req.url!.startsWith("/times") ? res.end(JSON.stringify({ times: times_ })) : res.writeHead(204).end()));
-    expect(((await (await times()).json()) as { times: string[] }).times).toEqual(["2026-12-28T00:20:00Z"]);
+    expect(((await (await times()).json()) as { times: string[] }).times).toEqual(["2026-12-28T00:10:00Z", "2026-12-28T00:20:00Z"]);
     asked.length = 0;
     expect((await tile("19990101T0000")).status).toBe(404);
     expect(asked).toEqual([]);

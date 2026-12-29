@@ -242,10 +242,7 @@ say "Our own forecast, and the weather along a drive"
 [ "$(df --output=avail -BG /var/lib | tail -n 1 | tr -dc 0-9)" -ge 8 ] || warn "Less than 8 GB of disk is free; the forecast takes up to 5."
 forecast_install 9>&- 8>&-
 drive_install 9>&- 8>&-
-say "The radar pictures of other countries"
-europe_install 9>&- 8>&-
 git -C "$SRC" rev-parse HEAD >"$FC/updated"
-cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" "$SRC/vps/europe.sh" | sha256sum >"$FC/installed"
 rm -f "$FC/failed" "$FC/update-fails" "$FC/newer" "$FC/swapping" /etc/fail2ban/jail.d/zz-stormcentral-line.local
 
 say "Its updates, by themselves"
@@ -276,13 +273,18 @@ WantedBy=timers.target
 EOF
 systemctl daemon-reload
 systemctl enable --now stormcentral-worker-update.timer >/dev/null 2>&1
-exec 8>&-
 
 # The line to the app's server: what is there stays, and is brought up to date.
 [ -s /etc/ssh/ssh_host_ed25519_key.pub ] || ssh-keygen -q -t ed25519 -N "" -f /etc/ssh/ssh_host_ed25519_key
 install -m 755 "$SRC/vps/line.sh" /usr/local/bin/stormcentral-line
 line_load
 if [ -n "$OTHER" ] && read_code A "$OTHER"; then line_answer "$CODE_IP" "$CODE_KEY" || true; fi
+
+# Last: people miss it the least, and if it can't be installed, all the rest is there.
+say "The radar pictures of other countries"
+europe_install 9>&- 8>&-
+cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" "$SRC/vps/europe.sh" | sha256sum >"$FC/installed"
+exec 8>&-
 
 # ── Is it all as it should be? ──────────────────────────────────────────────
 say "Looking whether everything is as it should be"

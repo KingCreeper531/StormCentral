@@ -79,7 +79,8 @@ export async function radarTimes(src: OwnSourceId, minutes: number): Promise<num
     if (status !== 200 || !Array.isArray(times)) throw new Error(`Own radar: no list, ${status}`);
     // By this server's clock, which knows better: what a loop can have, no more of them, and each on its step.
     const now = trueNow();
-    return times.filter((t): t is number => Number.isInteger(t) && t % STEP_MS === 0 && t >= now - BACK_MS - HOUR && t <= now + 60_000).slice(-60);
+    const real = times.filter((t): t is number => Number.isInteger(t) && t % STEP_MS === 0 && t >= now - BACK_MS - HOUR && t <= now + 60_000);
+    return [...new Set(real)].sort((a, b) => a - b).slice(-60);
   });
 }
 

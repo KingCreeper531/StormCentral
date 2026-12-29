@@ -36,7 +36,10 @@ const MAX_FILE = 12 << 20;
 /** The longest loop has 26 pictures; and never more than this in all, for all countries together. */
 const KEEP = 40;
 /** On a server of its own (radar-server/) there's room for every country's whole loop. */
-const KEEP_MB = Number(process.env.RADAR_KEEP_MB) || 48;
+/** What the system lets such a program have, in MB: from vps/europe.sh, which sets the limit with the same number. 0: beside the app. */
+const allowed = () => Number(process.env.RADAR_MEMORY_MB) || 0;
+/** A fifth of it: half is for the program and the picture it works on (0.2 GB in a try with all countries' loops), and there's room for a bad day. */
+const KEEP_MB = allowed() ? Math.max(48, Math.floor(allowed() / 5)) : 48;
 const KEEP_BYTES = KEEP_MB << 20;
 const KEEP_MOST = Math.max(KEEP, KEEP * Math.floor(KEEP_MB / 48));
 /** After this long without anybody looking at a country, everything of it goes. */
@@ -47,11 +50,17 @@ const FAILED_MS = 20_000;
 const TILE_WAIT_MS = 25_000;
 /** Working on a picture takes some 100 MB for a second. With less than this left on the machine (a build of the app is running) it's put off. */
 const ROOM_LEFT = 400 << 20;
+/** And so much of its own limit has to be left on a server of its own. */
+const WORK_MB = 130;
 /**
- * In the app its own limit counts too (`availableMemory` knows it): the warnings live there. On a server of its own
- * (radar-server/) that limit is smaller than this, made for these pictures alone and kept by the system; the machine's is asked.
+ * In the app its limit counts as the machine's does (`availableMemory` knows both): the warnings live there. On a server of
+ * its own (radar-server/) that limit is made for these pictures alone, and close to what they need: each is asked for itself.
  */
-const hasRoom = () => (process.env.RADAR_KEEP_MB ? freemem() : process.availableMemory()) >= ROOM_LEFT;
+function shortOf(): string | null {
+  if (!allowed()) return process.availableMemory() < ROOM_LEFT ? "the server is short of memory" : null;
+  if (freemem() < ROOM_LEFT) return "the server is short of memory";
+  return process.memoryUsage.rss() / 2 ** 20 + WORK_MB > allowed() ? "the program has too little memory of its own" : null;
+}
 
 /**
  * The warnings, the next-hour map and a build of the app go first: with the processors busier than this (the load of the
@@ -107,6 +116,8 @@ interface State {
   making: boolean;
   /** How much of a processor the last pictures took, ms. The least counts: the rest was others' work. */
   cpu: number[];
+  /** Why the last pictures failed, since one came out well. */
+  bad: string[];
   /** The country whose picture failed last. */
   trouble: OwnSourceId | null;
   /** The room pictures are worked on in, used again for the next one. Given back once nobody looks. */
@@ -116,7 +127,7 @@ interface State {
 }
 /** One per process: Next.js has this module more than once. */
 const g = globalThis as typeof globalThis & { __stormcentralOwnRadar?: State };
-const s: State = (g.__stormcentralOwnRadar ??= { watched: {}, pictures: new Map(), failed: new Map(), wanted: new Map(), making: false, cpu: [], trouble: null, room: null, line: Promise.resolve() });
+const s: State = (g.__stormcentralOwnRadar ??= { watched: {}, pictures: new Map(), failed: new Map(), wanted: new Map(), making: false, cpu: [], bad: [], trouble: null, room: null, line: Promise.resolve() });
 
 const fail = (what: string) => new Error(`Own radar: ${what}`);
 const keyOf = (src: OwnSourceId, time: number) => `${src} ${time}`;
@@ -225,7 +236,8 @@ async function make() {
         await new Promise((r) => setTimeout(r, PUT_OFF_MS));
       }
       const before = process.cpuUsage();
-      if (!hasRoom()) throw fail("the server is short of memory");
+      const short = shortOf();
+      if (short) throw fail(short);
       const size = width * height;
       if (!s.room || s.room.length < size) s.room = new Uint8Array(size);
       const px = s.room.subarray(0, size).fill(UNSEEN);
@@ -238,12 +250,14 @@ async function make() {
       const entry = s.pictures.get(key);
       if (entry) entry.size = picture.size;
       s.failed.delete(key);
+      s.bad = [];
       if (s.trouble === one.src) s.trouble = null;
       one.done(picture);
     } catch (err) {
       s.pictures.delete(key);
       s.failed.set(key, Date.now());
       s.trouble = one.src;
+      s.bad = [...s.bad.slice(-2), err instanceof Error ? err.message : String(err)];
       if (s.failed.size > 100) s.failed.delete(s.failed.keys().next().value!);
       one.fail(err);
     }
@@ -267,12 +281,16 @@ function letGo() {
   }
 }
 
+/** Why no picture can be made now, or null: there's no room, or three in a row have failed. */
+export const cannotMake = (): string | null => shortOf() ?? (s.bad.length >= 3 ? s.bad.at(-1)! : null);
+
 /**
  * For whoever installs or updates the program (vps/): whether it can make a picture here, with this memory. A made-up one of
  * Europe's size, a storm over Paris, and its tile; nobody outside is asked. Says what's wrong, or null.
  */
 export async function tryOut(): Promise<string | null> {
-  if (!hasRoom()) return "too little memory is free";
+  const short = shortOf();
+  if (short) return short;
   const px = new Uint8Array(EUROPE.width * EUROPE.height).fill(CLEAR);
   const [x, y] = EUROPE.toPicture(48.85, 2.35, [0, 0]);
   for (let r = -20; r < 20; r++) px.fill(levelOf(40), (Math.round(y!) + r) * EUROPE.width + Math.round(x!) - 20, (Math.round(y!) + r) * EUROPE.width + Math.round(x!) + 20);
@@ -318,5 +336,6 @@ export function forgetOwnRadar() {
   s.failed.clear();
   s.wanted.clear();
   s.cpu = [];
+  s.bad = [];
   s.trouble = null;
 }

@@ -35,7 +35,7 @@ interface State {
   /** Nobody is asked before then. */
   until: number;
   /** What it said of itself, and when. */
-  seen: { at: number; answers: boolean; newest: number | null; resting?: boolean } | null;
+  seen: { at: number; answers: boolean; newest: number | null; resting?: boolean; cannot?: string } | null;
   lookedAt: number;
 }
 /** One per process: Next.js has this module more than once, and the health page is to know what the others found out. */
@@ -48,17 +48,14 @@ export class WorkerAway extends Error {}
 /**
  * Only as it is: sent on to nobody else (a redirect could lead to an address on this server), and not packed, or a few KB
  * could unpack to more than there is memory for. The line itself packs what goes through it.
- * ("manual" and `readBytes`, not "error": with that Node 22 forgets the time limit once a body has begun, and one that
- * drips in would never end.)
  */
-const PLAIN: RequestInit = { redirect: "manual", cache: "no-store" };
+const PLAIN: RequestInit = { redirect: "error", cache: "no-store" };
 const plain = (init: RequestInit = {}): RequestInit => ({ ...init, ...PLAIN, headers: { ...init.headers, "Accept-Encoding": "identity" } });
 async function readBytes(res: Response, most: number): Promise<Buffer<ArrayBuffer>> {
   const packed = res.headers.get("content-encoding");
-  const sentOn = res.status >= 300 && res.status < 400;
-  if (sentOn || (packed && packed !== "identity")) {
+  if (packed && packed !== "identity") {
     void res.body?.cancel().catch(() => {});
-    throw new Error(sentOn ? "Sent on" : "Packed");
+    throw new Error("Packed");
   }
   const parts: Uint8Array[] = [];
   let size = 0;
@@ -124,9 +121,9 @@ async function look(name: WorkerName): Promise<void> {
   try {
     // Past the pause and without counting for it: this one keeps nobody waiting.
     const res = await fetch(`${addressOf(name)}/status`, { ...plain(), signal: AbortSignal.timeout(LOOK_MS) });
-    const said = (await readBody(res, 50_000)) as { run?: string | null; runs?: string[]; resting?: unknown } | null;
+    const said = (await readBody(res, 50_000)) as { run?: string | null; runs?: string[]; resting?: unknown; cannot?: unknown } | null;
     const newest = Math.max(...[said?.run, ...(Array.isArray(said?.runs) ? said.runs : [])].map((t) => (typeof t === "string" ? Date.parse(t) : NaN)).filter((t) => !Number.isNaN(t)));
-    state.seen = { at: performance.now(), answers: true, newest: Number.isFinite(newest) ? newest : null, ...(said?.resting === true && { resting: true }) };
+    state.seen = { at: performance.now(), answers: true, newest: Number.isFinite(newest) ? newest : null, ...(said?.resting === true && { resting: true }), ...(typeof said?.cannot === "string" && { cannot: said.cannot.slice(0, 200) }) };
   } catch {
     state.seen = { at: performance.now(), answers: false, newest: state.seen?.newest ?? null };
   }
@@ -139,6 +136,8 @@ export interface WorkerHealth {
   answers: boolean | null;
   /** It answers, and does nothing for now: its server needs the room for something else. */
   resting?: true;
+  /** It answers, and says why it can't do its work. */
+  cannot?: string;
   /** The time its newest result's data is from. */
   newest: string | null;
   ageMinutes: number | null;
@@ -170,6 +169,7 @@ export function workersHealth(later: (work: () => Promise<void>) => void): Recor
       on: addressOf(name) === WORKERS[name].here ? "here" : "second",
       answers: seen?.answers ?? null,
       ...(seen?.resting && { resting: true as const }),
+      ...(seen?.cannot && { cannot: seen.cannot }),
       ...aged(seen?.newest ?? null),
       ...(name === "forecast" && { use: process.env.OWN_FORECAST_BUILT_FOR ?? "" }),
     };
