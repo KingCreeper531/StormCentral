@@ -238,11 +238,11 @@ describe("signing in with a device", () => {
     const [key] = await keysOf(name);
     expect(key).toMatchObject({ name: "Safari, iPhone", transports: '["internal"]' });
     expect(key!.usedAt).toBeGreaterThanOrEqual(key!.createdAt);
-    await vi.waitFor(() => expect(mails.map((m) => m.subject)).toEqual(["A device now opens your Storm Central account"]));
+    await vi.waitFor(() => expect(mails.map((m) => m.subject)).toEqual(["A device was added to your Storm Central account"]));
     // In the language of the page. (An address that isn't confirmed gets one of a kind in a day.)
     await (await getDb()).delete(sentMails);
     expect((await owner.add(new Device(), PW, {}, { lang: "es" })).status).toBe(200);
-    await vi.waitFor(() => expect(mails.at(-1)!.subject).toBe("Un dispositivo ahora abre tu cuenta de Storm Central"));
+    await vi.waitFor(() => expect(mails.at(-1)!.subject).toBe("Se agregó un dispositivo a tu cuenta de Storm Central"));
   });
 
   it.each([
@@ -353,7 +353,7 @@ describe("a device and an account in Settings", () => {
     expect((await owner.send(own.DELETE, { id: id(a) })).status).toBe(400);
     expect((await owner.send(own.DELETE, { id: id(a), password: PW })).status).toBe(200);
     expect((await visit().open(a)).status).toBe(404);
-    await vi.waitFor(() => expect(mails.at(-1)!.text).toMatch(/taken off .* The device: Safari, iPhone, on .* UTC\./));
+    await vi.waitFor(() => expect(mails.at(-1)!.text).toMatch(/One device can no longer .* The device: Safari, iPhone, on .* UTC\./));
 
     const v = visit();
     const alone = `${name}_c`;
@@ -407,7 +407,7 @@ describe("a device and an account in Settings", () => {
     expect((await visit().open(d)).status).toBe(200);
     expect((await owner.send(password.POST, { current: "the second one", password: "the third one", alone: true })).status).toBe(200);
     expect((await visit().open(d)).status).toBe(404);
-    await vi.waitFor(() => expect(mails.at(-1)!.text).toContain("the other ways to sign in to it (Google, devices) were removed"));
+    await vi.waitFor(() => expect(mails.at(-1)!.text).toContain("the other ways to sign in (Google, devices) were removed"));
     expect(await waysIn(id)).toMatchObject({ password: true, google: null, passkeys: [] });
     expect(await owner.who()).toBe(name);
   });

@@ -42,7 +42,7 @@ it("keeps a note that finds no room, and sends it once when there is some, with 
   await settled();
   expect(mails).toHaveLength(1);
   expect(mails[0]).toMatchObject({ to: "kim@example.com" });
-  expect(mails[0]!.text).toMatch(/Signing in with Google was just added to your account\. This happened on .* UTC\./);
+  expect(mails[0]!.text).toMatch(/Your account can now also be signed in to with Google\. This happened on .* UTC\./);
   // Where the address isn't confirmed the account shows it.
   expect([await notesOf("kim"), (await notesOf("lee")).length]).toEqual([[], 1]);
 });
@@ -53,14 +53,16 @@ it("is written in the language of the page, also when it's sent later", async ()
   tellOwner("kim", "password", "es");
   tellOwner("kim", "passkey", "es", "Safari, iPhone");
   await vi.waitFor(() => expect(mails).toHaveLength(2));
-  expect(mails.map((m) => m.subject).sort()).toEqual(["Se cambió tu contraseña de Storm Central", "Un dispositivo ahora abre tu cuenta de Storm Central"]);
+  expect(mails.map((m) => m.subject).sort()).toEqual(["Se agregó un dispositivo a tu cuenta de Storm Central", "Se cambió tu contraseña de Storm Central"]);
   const about = mails.find((m) => m.text.includes("Safari"))!.text;
-  expect(about).toMatch(/^Hola, kim:\n\n.* El dispositivo: Safari, iPhone, .* UTC\. Para quitarlo: Configuración, Cuenta\.\n\nSi fuiste tú/);
+  expect(about).toMatch(/^Hola, kim:\n\n.* Dispositivo: Safari, iPhone\. Fecha y hora: .* UTC\. Para quitarlo: Configuración, Cuenta\.\n\nSi fuiste tú/);
+  // What to do is there in the other language too: whoever did it may read another one than the owner.
+  expect(about).toMatch(/Si no fuiste tú, elige [\s\S]*\n---\n\nA device was added to your Storm Central account\.\n\nIf this was you[\s\S]*If it wasn't you, set a new password right away/);
   // Kept from before the language was: in English.
   mails.length = 0;
   await db.insert(keptNotes).values([{ userId: "kim", kind: "google", at: Date.now(), lang: "es" }, { userId: "kim", kind: "no google", at: Date.now() }]);
   sendKept(Date.now() + 60 * 60_000);
   await vi.waitFor(() => expect(mails).toHaveLength(2));
-  expect(mails.map((m) => m.subject).sort()).toEqual(["Google ahora abre tu cuenta de Storm Central", "Google no longer opens your Storm Central account"]);
+  expect(mails.map((m) => m.subject).sort()).toEqual(["Google was removed from your Storm Central account", "Se agregó Google a tu cuenta de Storm Central"]);
   expect(mails.find((m) => m.text.startsWith("Hola"))!.text).toMatch(/ Fecha y hora: .* UTC\./);
 });

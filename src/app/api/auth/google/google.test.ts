@@ -343,7 +343,7 @@ describe("Google and an account in Settings", () => {
     await vi.waitFor(() => expect(mails).toHaveLength(3));
     expect(mails.map((m) => m.to)).toEqual(Array(3).fill("norman@example.com"));
     expect(mails.map((m) => m.text).join()).not.toContain("jamie");
-    expect(mails[0]!.text).toMatch(/Google was just added[\s\S]*https:\/\/storm\.test\/forgot-password/);
+    expect(mails[0]!.text).toMatch(/also be signed in to with Google\.[\s\S]*:\nhttps:\/\/storm\.test\/forgot-password\n/);
   });
 
   it("tells it in the language of the page it was done on", async () => {
@@ -365,10 +365,10 @@ describe("Google and an account in Settings", () => {
     await reset.POST(ask({ token: await mailedLink(), password: "one more of them", lang }));
     await told(6);
     expect(mails.map((m) => m.subject)).toEqual([
-      "Google ahora abre tu cuenta de Storm Central",
-      "Google ya no abre tu cuenta de Storm Central",
+      "Se agregó Google a tu cuenta de Storm Central",
+      "Se quitó Google de tu cuenta de Storm Central",
       "Se cambió tu contraseña de Storm Central",
-      "Google ahora abre tu cuenta de Storm Central",
+      "Se agregó Google a tu cuenta de Storm Central",
       "Elige una contraseña nueva para Storm Central",
       "Se cambió tu contraseña de Storm Central",
     ]);

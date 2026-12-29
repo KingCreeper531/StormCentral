@@ -508,7 +508,7 @@ describe("the first code, and the password from before", () => {
     await owner.as(() => setPending({ provider: "google", ...mine, next: "/community" }));
     const said = await owner.send(check, { code: await mailed(owner, name), lang: "es" });
     expect(said).toMatchObject({ status: 200, next: "/community", joined: true, waits: true });
-    await vi.waitFor(() => expect(mails.at(-1)!.subject).toBe("Google ahora abre tu cuenta de Storm Central"));
+    await vi.waitFor(() => expect(mails.at(-1)!.subject).toBe("Se agregó Google a tu cuenta de Storm Central"));
     const comes = () => visit().as(() => createSession(id, stillOpens("google", mine.subject)));
     expect(await comes()).toBe(true);
     expect((await owner.send(keep, { password: "the owner's own" })).status).toBe(200);
