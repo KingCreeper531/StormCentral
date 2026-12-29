@@ -6,7 +6,7 @@
  *   node shell/test/memory.mjs <name> <program> [--electron] [--minutes n] [--only open] [--note] [-- switches for the browser]
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { until, wait } from "./lib.mjs";
@@ -68,7 +68,7 @@ await new Promise((ok) => (ws.onopen = ok));
 const say = (/** @type {string} */ expression) => new Promise((ok) => { ws.onmessage = (e) => ok(JSON.parse(String(e.data)).result?.result?.value); ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, returnByValue: true } })); setTimeout(() => ok(null), 10_000); });
 await until(() => say(`!!localStorage.getItem("stormcentral:v1")`), (t) => t, 40);
 await wait(5000);
-console.log(`${name}: set ${await say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.mode = "severe"; s.state.location = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" }; s.state.placeAsked = true; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); ${leaves ? `localStorage.setItem("stormcentral:alerts:watching", ${JSON.stringify(JSON.stringify(note()))});` : ""} return s.state.mode; })()`)}`);
+console.log(`${name}: set ${await say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.mode = "severe"; s.state.location = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" }; s.state.placeAsked = true; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); ${leaves ? `localStorage.setItem("stormcentral:alerts:watching", ${JSON.stringify(JSON.stringify(note()))});` : ""} const a = JSON.parse(localStorage.getItem("stormcentral:alerts:v1") ?? "null"); if (a) { a.state.settings.enabled = true; a.state.places = [{ id: "p1", name: "Moore, OK", lat: 35.34, lon: -97.49, country: "US" }]; a.state.rules = [{ id: "r1", placeId: "p1", metric: "temp", op: "above", value: -90, hours: 24, enabled: true }]; localStorage.setItem("stormcentral:alerts:v1", JSON.stringify(a)); } return s.state.mode + ", alerts " + (a ? "on" : "missing"); })()`)}`);
 if (electron) ws.send(JSON.stringify({ id: 2, method: "Browser.close" })); else spawnSync(exe, ["--quit"], { stdio: "ignore" });
 await until(async () => child.exitCode, (c) => c !== null, 30);
 await wait(3000);
@@ -107,6 +107,10 @@ if (!onlyOpen) {
   // Until the page is put away.
   if (only === "tray") await wait(75_000);
   await phase("tray");
+  const told = path.join(process.env.APPDATA ?? "", "StormCentral", "told.json");
+  console.log(`## ${name} | kept for the page: ${existsSync(told) ? Object.entries(JSON.parse(readFileSync(told, "utf8"))).map(([k, v]) => `${k.replace("stormcentral:alerts:", "")} ${String(v).slice(0, 60)}`).join("; ") : "nothing"}`);
+  const seen = readFileSync(path.join(process.env.APPDATA ?? "", "StormCentral", "logs", "main.log"), "utf8").split("\n").filter((l) => /watch: looked/.test(l)).map((l) => Date.parse(l.split(" ")[0] ?? ""));
+  console.log(`## ${name} | looked for warnings ${seen.length} times, at most ${Math.round(Math.max(0, ...seen.slice(1).map((t, i) => t - (seen[i] ?? 0))) / 1000)} s apart`);
   // From the tray, as a second start opens it.
   const began = Date.now();
   spawnSync(exe, [], { stdio: "ignore", timeout: 20_000 });
