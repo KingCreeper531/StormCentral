@@ -9,9 +9,9 @@ const airport = (falls: string, { km = 5, min = 10, ...o }: { km?: number; min?:
 const wet = (...airports: AirportNow[]) => fallsAlready(airports, HERE, 60, NOW);
 
 it("rain or snow falls at a place already by the nearest airport's report", () => {
-  for (const falls of ["-RA", "SN", "+RASN", "FZDZ", "-RA BR", "TSRA", "PL", "UP"]) expect(wet(airport(falls)), falls).toBe(true);
-  // Thunder alone doesn't wet anybody, and hail is more than that.
-  for (const falls of ["", "TS", "GS", "-RAGS", "TSGRRA", "GR -RA"]) expect(wet(airport(falls)), falls).toBe(false);
+  for (const falls of ["-RA", "SN", "+RASN", "FZDZ", "-RA BR", "PL", "UP"]) expect(wet(airport(falls)), falls).toBe(true);
+  // Thunder and hail are more than that.
+  for (const falls of ["", "TS", "TSRA", "+TSSN", "TS -RA", "GS", "-RAGS", "TSGRRA", "GR -RA"]) expect(wet(airport(falls)), falls).toBe(false);
   // The nearest speaks, in whatever order they come.
   expect(wet(airport("-RA", { km: 12 }), airport("", { km: 4 }))).toBe(false);
   expect(wet(airport("", { km: 12 }), airport("-RA", { km: 4 }))).toBe(true);

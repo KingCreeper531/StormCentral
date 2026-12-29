@@ -93,6 +93,6 @@ export function fallsAlready(airports: readonly AirportNow[] | undefined, place:
   const near = reporting(airports, place, now, 20)
     .filter((a) => !(elevM && a.elevM != null && Math.abs(a.elevM - elevM) > 500))
     .sort((a, b) => km(a) - km(b))[0];
-  // Thunder alone says nothing about rain, and hail is never "only raining".
-  return near && /(DZ|RA|SN|SG|IC|PL|UP)( |$)/.test(near.falls) && !/GR|GS/.test(near.falls);
+  // With thunder or hail it's never "only raining", also from further off than thunder is heard.
+  return near && /(DZ|RA|SN|SG|IC|PL|UP)( |$)/.test(near.falls) && !/GR|GS|TS/.test(near.falls);
 }
