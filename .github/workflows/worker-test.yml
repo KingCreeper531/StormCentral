@@ -5,14 +5,17 @@ name: Worker test
 on:
   workflow_dispatch:
   push:
-    paths: ["vps/worker.sh", ".github/workflows/worker-test.yml"]
+    paths: ["vps/worker.sh", "vps/worker-update.sh", "vps/line.sh", "vps/forecast.sh", "forecast-server/**", "drive-server/**", ".github/workflows/worker-test.yml"]
   pull_request:
-    paths: ["vps/worker.sh", ".github/workflows/worker-test.yml"]
+    paths: ["vps/worker.sh", "vps/worker-update.sh", "vps/line.sh", "vps/forecast.sh", "forecast-server/**", "drive-server/**", ".github/workflows/worker-test.yml"]
 concurrency:
   group: worker-test-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
+env:
+  # The scripts download the code they install: the branch under test.
+  STORMCENTRAL_BRANCH: ${{ github.head_ref || github.ref_name }}
 jobs:
   bare:
     runs-on: ubuntu-24.04
@@ -35,7 +38,7 @@ jobs:
           CMD ["/sbin/init"]
           EOF
           docker build -q -t box box
-          docker run -d --name box --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock -v "$PWD/vps/worker.sh:/worker.sh:ro" box
+          docker run -d --name box -e STORMCENTRAL_BRANCH --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock -v "$PWD/vps/worker.sh:/worker.sh:ro" box
           sleep 5
           cat > login.sh <<'EOF'
           # login.sh PASSWORD [KEY]: as somebody from outside. (Its address may be another one after a restart.)
@@ -49,12 +52,13 @@ jobs:
         env:
           COMMAND: apt-get update; apt-get install -y curl ca-certificates; curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/vps/worker.sh | bash
         run: |
-          docker run -d --name first --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock box
+          docker run -d --name first -e STORMCENTRAL_BRANCH --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock box
           sleep 5
           if docker exec first bash -c 'command -v curl || command -v ufw'; then exit 1; fi
           docker exec first bash -c "$COMMAND" | tee first.txt
           grep -q "==> Done" first.txt
-          if grep -q "  NO   \|!!" first.txt; then exit 1; fi
+          # (The roads may not be published yet.)
+          if grep "  NO   \|!!" first.txt | grep -v "The roads couldn't be fetched"; then exit 1; fi
           docker exec first date | tee date.txt
           grep -q UTC date.txt
           docker rm -f first > /dev/null
@@ -153,7 +157,7 @@ jobs:
         run: |
           set -o pipefail
           for n in 1 2; do
-            sudo bash vps/worker.sh < /dev/null | tee "$n.txt"
+            sudo STORMCENTRAL_BRANCH="$STORMCENTRAL_BRANCH" bash vps/worker.sh < /dev/null | tee "$n.txt"
             grep -q "==> Done" "$n.txt"
           done
           grep -q "swap file" 1.txt
@@ -167,10 +171,149 @@ jobs:
         # The first round starts at once, by itself: that one is waited for.
         run: |
           for _ in $(seq 60); do if ! systemctl is-active -q apt-daily.service apt-daily-upgrade.service && ! pgrep -f unattended-upgrade$ > /dev/null; then break; fi; sleep 5; done
-          sudo unattended-upgrade --dry-run -v > updates.txt 2>&1 || true
+          for _ in $(seq 30); do sudo unattended-upgrade --dry-run -v > updates.txt 2>&1 || true; if ! grep -q "Lock could not be acquired" updates.txt; then break; fi; sleep 10; done
           head -5 updates.txt | cut -c1-300
           grep 'Allowed origins' updates.txt | grep -q 'a=noble-security'
           if grep 'Allowed origins' updates.txt | grep -E 'noble-updates'; then echo "::error::More than security updates"; exit 1; fi
           # A restart that is due comes also on a day without updates.
           grep -n "reboot_if_requested_and_needed" -B12 /usr/bin/unattended-upgrade
           grep -h "Reboot\|reboot" /var/log/unattended-upgrades/*.log || true
+  line:
+    # The second server is a bare one again, and this machine plays the app's server, with the same lines that setup.sh runs.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: The second server, set up before anybody knows of it
+        run: |
+          mkdir box
+          cat > box/Dockerfile <<EOF
+          FROM ubuntu:24.04
+          RUN apt-get update -q && apt-get install -y -q systemd systemd-sysv dbus openssh-server iproute2 > /dev/null
+          CMD ["/sbin/init"]
+          EOF
+          docker build -q -t box box
+          # Made-up roads, handed out by this machine: the real ones take an hour to make.
+          npx --yes esbuild@0.28.2 scripts/drive-roads/made.ts --bundle --platform=node --format=esm --outfile=made.mjs --log-level=warning
+          mkdir roads && node made.mjs roads/roads.bin && (cd roads && sha256sum roads.bin > roads.bin.sha256 && gzip -k roads.bin && ls -l)
+          (cd roads && exec python3 -m http.server 8000 --bind 172.17.0.1 > /dev/null 2>&1) &
+          docker run -d --name second -e STORMCENTRAL_BRANCH -e DRIVE_ROADS_FROM=http://172.17.0.1:8000 --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock -v "$PWD/vps/worker.sh:/worker.sh:ro" box
+          sleep 5
+          docker exec second bash /worker.sh < /dev/null | tee second.txt
+          grep -q "==> Done" second.txt
+          grep -oE '^SCW[A-Z2-7]{69}$' second.txt > second.code
+          grep -A3 "Now on the app's server" second.txt
+      - name: The app's server takes the code, isn't let in yet, and goes on trying
+        run: |
+          # What makes it the app's server for the script; there's no app.
+          sudo mkdir -p /etc/stormcentral && echo NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in | sudo tee /etc/stormcentral/app.env
+          if sudo bash vps/line.sh "$(cut -c1-60 second.code)" > broken.txt; then exit 1; fi
+          grep "72 are needed" broken.txt
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/vps/line.sh" | sudo STORMCENTRAL_BRANCH="$GITHUB_SHA" bash -s -- "$(cat second.code)" | tee app.txt
+          grep "For the app nothing has changed" app.txt; grep "Now on the second server" app.txt
+          grep -oE '^SCA[A-Z2-7]{69}$' app.txt > app.code
+          sleep 90
+          test "$(sudo journalctl -u stormcentral-line --no-pager | grep -c 'Permission denied')" -gt 5
+          sudo stormcentral-line < /dev/null | tee status.txt; grep "Not connected" status.txt
+          if sudo stormcentral-line on; then exit 1; fi
+      - name: The second server gets the app's code, pasted in two pieces, and the line is up
+        run: |
+          cat > typed.py <<'EOF'
+          import os, pty, sys
+          code = open("app.code").read().strip()
+          asks = [(b"leave it as it is): ", "SCAWRONG\n"), (b"72 are needed", code[:50] + "\n" + code[50:] + "\n")]
+          pid, fd = pty.fork()
+          if pid == 0: os.execvp("docker", ["docker", "exec", "-it", "second", "stormcentral-line"])
+          seen = b""
+          while True:
+              try: b = os.read(fd, 4096)
+              except OSError: break
+              if not b: break
+              seen += b; sys.stdout.buffer.write(b); sys.stdout.flush()
+              while asks and asks[0][0] in seen:
+                  os.write(fd, asks.pop(0)[1].encode())
+          assert not asks, asks
+          sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
+          EOF
+          python3 typed.py | tee connected.txt
+          grep "^Connected. That was the last step" connected.txt
+          curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'
+          curl -s -m 3 http://127.0.0.1:8191/status | jq -e .roads
+          sudo stormcentral-line < /dev/null | tee status.txt; grep "Connected to the second server" status.txt
+      - name: The key opens nothing else
+        run: |
+          sudo cp /etc/stormcentral-line/key k && sudo chown "$USER" k && chmod 600 k
+          ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' second)
+          o=(-i k -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes -o ConnectTimeout=8)
+          for what in "id" "cat /etc/passwd" ""; do if timeout 15 ssh "${o[@]}" "stormcentral-line@$ip" "$what" < /dev/null | grep -v "^This account is currently not available.$" | grep .; then echo "::error::It ran something"; exit 1; fi; done
+          echo x | timeout 15 sftp "${o[@]}" "stormcentral-line@$ip" < /dev/null && exit 1
+          # Another port there, a port of its own there, and the way on to somewhere else.
+          docker exec second systemctl is-active ssh
+          ssh "${o[@]}" -N -L 9022:127.0.0.1:22 -L 9080:example.com:80 -L 9024:/run/dbus/system_bus_socket "stormcentral-line@$ip" & sleep 4
+          if timeout 5 bash -c 'exec 3<>/dev/tcp/127.0.0.1/9022; head -c 4 <&3' | grep SSH; then echo "::error::Reached port 22 through it"; exit 1; fi
+          if curl -s -m 5 -H "Host: example.com" http://127.0.0.1:9080/ | grep .; then echo "::error::Reached the internet through it"; exit 1; fi
+          if { printf '\0AUTH\r\n'; sleep 3; } | timeout 5 nc 127.0.0.1 9024 | grep -a REJECTED; then echo "::error::Reached a socket of the system through it"; exit 1; fi
+          kill %1
+          if timeout 10 ssh "${o[@]}" -N -o ExitOnForwardFailure=yes -R 9023:127.0.0.1:22 "stormcentral-line@$ip"; then exit 1; elif [ $? = 124 ]; then echo "::error::It may listen there"; exit 1; fi
+          # And from another address it isn't taken at all.
+          if docker run --rm -v "$PWD/k:/k0:ro" --entrypoint bash box -c "cp /k0 /k; chown root /k; chmod 600 /k; timeout 10 ssh -i /k -o StrictHostKeyChecking=no -o BatchMode=yes -N stormcentral-line@$ip" 2> refused.txt; then exit 1; fi
+          grep "Permission denied" refused.txt
+          rm k
+      - name: Running both again leaves the line that works alone
+        run: |
+          before=$(systemctl show -p MainPID --value stormcentral-line)
+          sudo stormcentral-line "$(cat second.code)" | grep "^Connected"
+          docker exec second bash /worker.sh < /dev/null | tee again.txt; grep "==> Done" again.txt; grep "is on the line" again.txt
+          docker exec second stormcentral-line "$(cat app.code)"
+          test "$(systemctl show -p MainPID --value stormcentral-line)" = "$before"
+          curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'
+      - name: A silent line is noticed within seconds, and a restarted server is back by itself
+        run: |
+          up() { curl -s -m 2 http://127.0.0.1:8191/status | jq -e .roads > /dev/null 2>&1; }
+          back() { local t; for t in $(seq "$1"); do if up; then echo "back after $t s"; return 0; fi; sleep 1; done; return 1; }
+          up
+          ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' second)
+          pid=$(systemctl show -p MainPID --value stormcentral-line)
+          sudo iptables -I OUTPUT -d "$ip" -j DROP; sudo iptables -I INPUT -s "$ip" -j DROP
+          for t in $(seq 20); do if [ "$(systemctl show -p MainPID --value stormcentral-line)" != "$pid" ]; then break; fi; sleep 1; done
+          echo "noticed after $t s"; test "$t" -le 12
+          sleep 45
+          sudo iptables -D OUTPUT -d "$ip" -j DROP; sudo iptables -D INPUT -s "$ip" -j DROP
+          back 30
+          docker restart -t 5 second > /dev/null
+          back 90
+      - name: The first forecast is there within a quarter of an hour, and through the line
+        run: |
+          for _ in $(seq 90); do if curl -s -m 3 http://127.0.0.1:8190/status | jq -e '.ok == true' > /dev/null; then break; fi; sleep 10; done
+          curl -s -m 3 http://127.0.0.1:8190/status | jq .
+          curl -sf -m 5 "http://127.0.0.1:8190/forecast?lat=39.74&lon=-104.99" | jq -e '.source == "own" and (.hourly.time | length) > 100'
+          docker exec second bash -c 'for u in stormcentral-forecast-loader stormcentral-forecast stormcentral-drive; do echo "$u $(systemctl show -p MemoryPeak --value $u)"; done; cat /var/lib/stormcentral-forecast/log/loads.jsonl; du -sm /var/lib/stormcentral-forecast'
+      - name: How fast, near and across an ocean that loses every hundredth packet
+        run: |
+          veth=$(ip -o link | sed -n "s/^$(docker exec second cat /sys/class/net/eth0/iflink): \([^@:]*\).*/\1/p")
+          cat > ask.py <<'EOF'
+          import json, random, sys, time, urllib.request
+          from concurrent.futures import ThreadPoolExecutor
+          random.seed(1); cities = [(39.74, -104.99), (32.78, -96.8), (40.6, -89.6), (38.6, -98.2), (44.98, -95.27), (36.1, -87.8)]
+          def one(kind):
+              (a, b), (c, d) = random.sample(cities, 2); t = time.time(); ms = int(t * 1000) + 600000
+              r = urllib.request.Request(f"http://127.0.0.1:8190/forecast?lat={a + random.random():.3f}&lon={b + random.random():.3f}", headers={"Accept-Encoding": "gzip"}) if kind == "forecast" else urllib.request.Request("http://127.0.0.1:8191/drive", json.dumps({"from": {"lat": a, "lon": b}, "to": {"lat": a - 2, "lon": b + 3}, "leave": ms}).encode())
+              try: n = len(urllib.request.urlopen(r, timeout=20).read())
+              except Exception as e: n = -getattr(e, "code", 1)
+              return time.time() - t, n
+          for kind, n, at_once in (("forecast", 60, 1), ("forecast", 200, 20), ("drive", 20, 1), ("drive", 24, 8)):
+              with ThreadPoolExecutor(at_once) as p: got = list(p.map(lambda _: one(kind), range(n)))
+              t = sorted(x[0] for x in got); size = sorted(x[1] for x in got)
+              print(f"{sys.argv[1]:34} {kind:9} {at_once:2} at once: middle {t[n // 2]:.2f} s, slowest 5 % {t[int(n * .95)]:.2f} s, longest {t[-1]:.2f} s; over 2 s: {sum(x > 2 for x in t)}; {size[n // 2]} bytes, failed {sum(x < 0 for x in size)}")
+          EOF
+          sudo modprobe sch_netem || { sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" > /dev/null; sudo modprobe sch_netem; }
+          python3 ask.py "near"
+          slow() { sudo tc qdisc replace dev "$veth" root netem delay 50ms loss "$1"; docker exec second tc qdisc replace dev eth0 root netem delay 50ms loss "$1"; }
+          slow 0%; python3 ask.py "100 ms"
+          slow 1%; python3 ask.py "100 ms, 1 % lost each way"
+          systemctl show -p NRestarts --value stormcentral-line
+      - name: A new version comes by itself, and one that doesn't start is left out
+        run: |
+          docker exec second bash -c 'echo "// older" >> /usr/local/lib/stormcentral-forecast/serve.mjs; rm /usr/local/lib/stormcentral-forecast/updated; stormcentral-worker-update; tail -c 9 /usr/local/lib/stormcentral-forecast/serve.mjs' | tee new.txt
+          grep "now running" new.txt; if grep "// older" new.txt; then exit 1; fi
+          docker exec second bash -c 'cd /usr/local/lib/stormcentral-code; rm -rf /tmp/bad; git clone -q . /tmp/bad; cd /tmp/bad; git checkout -q -B "$STORMCENTRAL_BRANCH"; echo "process.exit(1);" > drive-server/roads.ts; echo "export class Roads { static async open() { process.exit(1); } }; " >> drive-server/roads.ts; git -c user.name=t -c user.email=t@example.test commit -qam bad; git -C /usr/local/lib/stormcentral-code remote set-url origin /tmp/bad; git config --system --add safe.directory "*"; if stormcentral-worker-update; then exit 1; fi; curl -s http://127.0.0.1:8091/status | jq -e .roads; stormcentral-worker-update; echo "not tried again"'

@@ -88,6 +88,15 @@ describe("/api/drive", () => {
     expect((await ask(q)).status).toBe(200);
   });
 
+  it("keeps the way and leaves out the weather when that is from an old run", async () => {
+    loadNws.mockResolvedValue({ alerts: [], missing: [] });
+    const weather = (hours: number) => ({ run: Date.now() - hours * 3_600_000, kinds: Array.from({ length: 13 }, () => [0, 0]), temp: [1, 1] });
+    vi.stubGlobal("fetch", async () => Response.json({ ...ANSWER, weather: weather(3) }));
+    expect((await (await ask(q)).json()).run).toBeGreaterThan(0);
+    vi.stubGlobal("fetch", async () => Response.json({ ...ANSWER, weather: weather(15) }));
+    expect(await (await ask(q)).json()).toMatchObject({ km: 16, run: null, stretches: null });
+  });
+
   it("says what's wrong", async () => {
     loadNws.mockResolvedValue({ alerts: [], missing: [] });
     vi.stubGlobal("fetch", async () => Response.json({ error: "no way" }, { status: 404 }));

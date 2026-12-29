@@ -38,8 +38,8 @@ words() {
     memory) echo "The app server is short of memory: less than a tenth is left." ;;
     disk) echo "A disk on the app server is over 90 % full. With less than 2 GB left, updates stop." ;;
     build) echo "The newest version of the app wouldn't build or start. The one before goes on running. Why: journalctl -u stormcentral-app-deploy" ;;
-    forecast-old) echo "Our own forecast has no data from the last 9 hours. From 14 hours on the Weather Service's stands in instead. Why: journalctl -u stormcentral-forecast-loader" ;;
-    forecast-load) echo "Loading our own forecast has failed for over half an hour. The last good one goes on. Why: journalctl -u stormcentral-forecast-loader" ;;
+    forecast-old) echo "Our own forecast has no data from the last 9 hours. From 14 hours on the Weather Service's stands in instead. Why: journalctl -u stormcentral-forecast-loader (on the second server, if it runs there; the line to that one: journalctl -u stormcentral-line)" ;;
+    forecast-load) echo "Loading our own forecast has failed for over half an hour. The last good one goes on. Why: journalctl -u stormcentral-forecast-loader (on the second server, if it runs there)" ;;
   esac
 }
 over() {

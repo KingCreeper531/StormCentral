@@ -13,6 +13,7 @@ set -uo pipefail
 APP=${APP:-/opt/stormcentral/app}
 OUT=${TROUBLE_DIR:-/var/lib/stormcentral/trouble}
 MEMINFO=${MEMINFO:-/proc/meminfo}
+WORKERS=${WORKERS:-/etc/stormcentral/workers.env}
 FORECAST_UNIT=${FORECAST_UNIT:-/etc/systemd/system/stormcentral-forecast.service}
 mkdir -p "$OUT"
 chmod 755 "$OUT"
@@ -30,10 +31,12 @@ says=$(
   esac
   if [ -n "$(find "$fails" -mmin +30 2>/dev/null)" ]; then stuck=yes; fi
   if [ -f "$APP/failed" ] || [ -n "$stuck" ]; then echo build; fi
-  if [ -f "$FORECAST_UNIT" ]; then
+  # On the second server (vps/line.sh) it's asked through the line: then this also tells of a line that is down.
+  if [ -f "$FORECAST_UNIT" ] || [ -f "$WORKERS" ]; then
     echo forecast
+    if [ -f "$WORKERS" ]; then at=8190; else at=8090; fi
     # (Without -f: while it has nothing recent it answers with a 503 that says so.)
-    own=$(curl -s -m 5 http://127.0.0.1:8090/status) || own=""
+    own=$(curl -s -m 5 "http://127.0.0.1:$at/status") || own=""
     jq -e '.ageHours != null and .ageHours <= 9' <<<"${own:-null}" >/dev/null 2>&1 || echo forecast-old
     if jq -e '.trouble != null' <<<"${own:-null}" >/dev/null 2>&1; then echo forecast-load; fi
   fi

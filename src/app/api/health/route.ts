@@ -6,6 +6,7 @@ import { clockState } from "@/lib/feeds/true-time";
 import { joinedHealth } from "@/lib/server/joined";
 import { nextHourHealth } from "@/lib/server/next-hour";
 import { ownRadarHealth } from "@/lib/server/own-radar/service";
+import { workersHealth } from "@/lib/server/workers";
 import { questionRefused, weatherServiceState } from "@/lib/feeds/weather-service";
 
 /**
@@ -27,6 +28,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * installed): without it the app shows NOAA's. `nextHour`, the chance for the next hour, is the same. `ownRadar`: the
  * radar pictures it makes of other countries' data, only while somebody looks there.
  *
+ * `workers`: where each program that works for the app runs, whether it answers and how old its newest result is
+ * (lib/server/workers.ts). Without one, too, all is well with this server.
  * `clock`: whether this server's own is right, or by how many seconds it isn't (lib/feeds/true-time.ts).
  * `weather`: whether the weather service answers it (lib/feeds/weather-service.ts). vps/trouble-tells.sh tells the owner.
  * `load`: how busy the machine is, all its processors together, over the last minute, five and fifteen: whoever adds
@@ -46,6 +49,7 @@ export function GET() {
       joined: joinedHealth(),
       nextHour: nextHourHealth(),
       ownRadar: ownRadarHealth(),
+      workers: workersHealth(later),
       clock: clockState(),
       weather: weatherServiceState(),
       ...(!process.env.VERCEL && { load: loadavg().map((n) => Math.round(n * 100) / 100) }),
