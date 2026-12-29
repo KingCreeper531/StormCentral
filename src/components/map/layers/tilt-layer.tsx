@@ -11,7 +11,7 @@ import { untilThere } from "@/lib/until-there";
 import { useStorm3d } from "@/store/storm-3d-store";
 import { later } from "../../ui/later";
 import { mapAlive, useMapContext } from "../map-context";
-import { GROUND_OUTLINE, drawOutlines } from "./ground-outline-layer";
+import { drawOutlines } from "./ground-outline-layer";
 import { tapsInLowView } from "./low-view";
 import { skyline } from "./use-layer-click";
 
@@ -78,16 +78,20 @@ export function TiltLayer({ style, horizon }: { style: MapStyle; horizon: boolea
     map.setTransformCameraUpdate(({ zoom, pitch }) => (pitch > maxPitchAt(zoom) ? { pitch: maxPitchAt(zoom) } : {}));
     tapsInLowView(map);
     const allTiles = fewerFarTiles(map);
-    const noOutlines = drawOutlines(map);
     return () => {
       if (!mapAlive(map)) return;
       map.setTransformCameraUpdate(null);
       allTiles();
-      noOutlines();
-      if (map.getLayer(GROUND_OUTLINE)) map.removeLayer(GROUND_OUTLINE);
     };
     // `horizon` also says that a storm in 3D has gone: 3D terrain may have been switched on meanwhile.
   }, [map, far, horizon]);
+  // A storm in 3D has the warnings' lines over it by itself (./warnings-over-storm).
+  const storm = useStorm3d((s) => s.map === map);
+  useEffect(() => {
+    if (!mapAlive(map) || storm) return;
+    const noOutlines = drawOutlines(map);
+    return () => void (mapAlive(map) && noOutlines());
+  }, [map, storm]);
   // Also for a storm in 3D, which is looked at from lower down (radar/storm-3d).
   useEffect(() => {
     if (!mapAlive(map)) return;
