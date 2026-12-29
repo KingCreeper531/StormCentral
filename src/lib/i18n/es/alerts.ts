@@ -132,7 +132,8 @@ export const ALERTS: Record<string, string> = {
   "{place} wasn't set as your place: in this version of the app, notifications come only for warnings of the US.": "No se cambió tu lugar a {place}: en esta versión de la app solo llegan notificaciones por los avisos de EE. UU.",
   "But the warnings for {place} can't be checked right now, so one may be missing. Look at your weather service's website too.":
     "Pero en este momento no se pueden comprobar los avisos para {place}, así que puede faltar alguno. Consulta también la página de tu servicio meteorológico.",
-  "But the National Weather Service says that it doesn't warn for {place}.": "Pero el Servicio Nacional de Meteorología dice que no emite avisos para {place}.",
+  "But none come for {place}: the National Weather Service says that it doesn't warn there.": "Pero para {place} no llega ninguno: el Servicio Nacional de Meteorología dice que no los emite allí.",
+  "No warnings come for {place}: the National Weather Service says that it doesn't warn there.": "Para {place} no llegan avisos: el Servicio Nacional de Meteorología dice que no los emite allí.",
   "Notifications are on for {place}. Settings": "Las notificaciones para {place} están activadas. Configuración",
   "Notifications are on": "Notificaciones activadas",
   "We'll notify you": "Te avisamos",
