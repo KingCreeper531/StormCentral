@@ -3,8 +3,7 @@
  * for the current hour on pressure levels plus the surface, turned into a
  * Sounding for the Skew-T, the cursor readout and the cross-section.
  *
- * Open-Meteo blends the best regional models for each location (HRRR and
- * NAM in the US, GFS elsewhere) and serves them already decoded from GRIB2,
+ * Open-Meteo picks the best models for each location and serves them already decoded from GRIB2,
  * so the browser never touches a GRIB file. Called straight from the browser
  * like the rest of the app's Open-Meteo traffic.
  */

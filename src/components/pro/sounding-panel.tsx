@@ -98,7 +98,7 @@ export function SoundingPanel({ point, motion }: { point: LatLon; motion: Motion
       <div className="mx-auto max-w-[280px]">
         <Hodograph sounding={m.sounding} rm={a.storm?.rm} lm={a.storm?.lm} mean={a.storm?.mean} observed={obs} />
       </div>
-      <p className="text-[10px] leading-snug text-ink-2">{rich(t("Model profile from {name}, {licence} (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover."), links)}</p>
+      <p className="text-[10px] leading-snug text-ink-2">{rich(t("Model profile from {name}, {licence} (the best models for this place) for the current hour, not an observed sounding. SRH uses the Bunkers right mover."), links)}</p>
     </div>
   );
 }
