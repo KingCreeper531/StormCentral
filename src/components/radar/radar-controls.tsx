@@ -170,7 +170,7 @@ export function RadarControls({
     <Found is="Color-blind safe colors">
       <div>
         <Toggle label={t("Color-blind safe colors")} blocked={!canRecolor && t("This browser doesn't let the app change the colors.")} waiting={onAir ? t("Viewers see the usual colors.") : activeFamily !== "reflectivity" && t("Shown with reflectivity only.")} checked={settings.safeColors} onChange={(safeColors) => onChange({ safeColors })} />
-        <p className="label">{t("Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Radar from Germany, Finland, the Netherlands and Japan keeps its own colors.")} {t("On the map, flash flood warnings get ticks along the inside of their edge.")}</p>
+        <p className="label">{t("Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Radar from Germany, the Netherlands and Japan keeps its own colors.")} {t("On the map, flash flood warnings get ticks along the inside of their edge.")}</p>
       </div>
     </Found>
   );
@@ -231,7 +231,7 @@ export function RadarControls({
       <Found is="Other countries' radar">
         <div>
           <Toggle label={t("Other countries' radar")} waiting={past} checked={settings.intlRadar} onChange={(intlRadar) => onChange({ intlRadar })} />
-          <p className="label">{t("National weather services' composites (Canada, Germany, Finland, Netherlands, Japan), matched to the loop's times.")}</p>
+          <p className="label">{t("National weather services' composites (Canada, Germany, Netherlands, Japan), matched to the loop's times.")}</p>
         </div>
       </Found>
     </>

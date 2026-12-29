@@ -4,6 +4,7 @@ import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/radar-queries";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
+import { useFarRadars } from "@/hooks/use-far-radars";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
@@ -94,6 +95,9 @@ export function LayerLegends({ data: d }: { data: RadarData }) {
   );
 }
 
+/** Other countries' radar on the part of the map in view. */
+const abroadIn = (b: RadarData["bbox"]) => intlRadarsInView(b && [b.west, b.south, b.east, b.north]);
+
 /** Where the map has no radar, or not all of it: an empty map mustn't pass for dry weather. */
 function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a warning: the map there is has to show it. */ brief: boolean }) {
   const t = useT();
@@ -104,7 +108,8 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   const { inView, eye } = lookedAt(loc, bbox);
   const unseen = noRadarSees(eye, d.layers.intlRadar);
   const { site } = d.product;
-  const nowhere = loop.unavailable === "nowhere" || (!loop.unavailable && !loop.isLoading && !!bbox && unseen);
+  const known = useFarRadars(d.layers.intlRadar && bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null);
+  const nowhere = known === "here" && (loop.unavailable === "nowhere" || (!loop.unavailable && !loop.isLoading && !!bbox && unseen));
   // One radar was picked, and what is looked at lies past its picture.
   const past = !nowhere && !loop.unavailable && !!site && !!bbox && haversineKm(site, eye) > REACH_KM;
   const blind = nowhere || past;
@@ -112,12 +117,12 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   const list = (names: string[]) => new Intl.ListFormat(t.locale).format(names.map((n) => t(n)));
   const names = (ids: readonly (keyof typeof MOSAIC_AREAS)[]) => list(ids.map((id) => MOSAIC_AREAS[id].name));
   // Only other countries' radar here, and none of it is in.
-  const abroad = loop.foreign && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]) : [];
+  const abroad = loop.foreign ? abroadIn(bbox) : [];
   const lists = useIntlTimes(abroad.map((r) => r.id), intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
   const abroadFailed = abroad.length > 0 && lists.every((q) => q.isError || (q.isSuccess && !q.data.times.length));
   // Where the browser can't repaint pictures, the layer leaves Canada's out (intl-radar-layer).
   const canRecolor = useCanRecolor();
-  const unpainted = !canRecolor && d.layers.intlRadar && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]).filter((r) => r.beyondNoaa) : [];
+  const unpainted = !canRecolor && d.layers.intlRadar ? abroadIn(bbox).filter((r) => r.beyondNoaa) : [];
   /** What one picture of the loop can't show. `about`: which of these it is, whatever its words. `ear`: for who can't see the stripes. */
   const lacks = (f: (typeof loop.frames)[number] | undefined): (OnceNote & { ear?: string }) | null => {
     // The model ends near the border; our estimate goes as far as NOAA's radar.
@@ -131,6 +136,9 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   };
   const short = t("No radar here. It may rain.");
   const text =
+    known !== "here"
+      ? known === "failed" ? t("The radar here can't be shown right now.") : t("Loading radar")
+      :
     // What isn't in the archive says nothing of the weather then.
     loop.unavailable === "no-archive" || (blind && d.archived)
         ? t("The radar archive has the lower 48 states only.")
@@ -169,6 +177,9 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   );
 }
 
+/** Comes in one file with the other countries' pictures: when that can't be had, this says so. */
+const abroadNote = () => import("../map/layers/intl-radar-part").then((m) => m.OwnRadarNote);
+
 const HOUR_MS = 3_600_000;
 /** What the loop can't show, which satellite picture is on, and what of the clouds and the lightning didn't come. These follow the loop. */
 function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolean; led: boolean }) {
@@ -184,6 +195,12 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
       {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} brief={!legends && led} />
+      <LayerPart
+        load={abroadNote}
+        on={layers.intlRadar && !d.archived && abroadIn(d.bbox).length > 0}
+        props={{ data: d }}
+        says={{ loading: t("Loading radar"), failed: t("The radar picture couldn't be loaded."), card: NOTE }}
+      />
       {d.cellsOld != null && (
         <p role="status" className={NOTE}>
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
