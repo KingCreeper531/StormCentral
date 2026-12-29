@@ -50,7 +50,13 @@ const before = await until(has, (v) => v, 60);
 check(before === WANT, `${old} has somebody's places`, before);
 const ready = await until(() => say(`stormcentralDesktop.checkForUpdates().then((s) => s.state + " " + s.latest)`), (v) => /^ready/.test(String(v)), 300);
 check(ready === `ready ${next}`, "it found the new version on GitHub and has it", [ready, logged().slice(from).split("\n").slice(-8)]);
-console.log(`installs: ${await say(`stormcentralDesktop.installUpdate()`)}`);
+// As a person does it: "Restart now" is the button chosen in the box that came by itself.
+if (process.env.BY_BOX) {
+  await wait(5000);
+  const names = spawnSync("sh", ["-c", "for w in $(xdotool search --onlyvisible --name .); do xdotool getwindowname $w; done"], { encoding: "utf8" }).stdout.trim().split("\n").join(" / ");
+  console.log(`## windows: ${names}; in front: ${spawnSync("xdotool", ["getactivewindow", "getwindowname"], { encoding: "utf8" }).stdout.trim()}`);
+  spawnSync("xdotool", ["key", "Return"]);
+} else console.log(`installs: ${await say(`stormcentralDesktop.installUpdate()`)}`);
 first = false;
 check(await until(async () => logged().slice(from).includes(`Storm Central ${next} starting`), (v) => v, 120), "the new version has started by itself", logged().slice(from).split("\n").slice(-12));
 console.log(`## files now: ${readdirSync(dir).join(", ")}`);
@@ -62,6 +68,15 @@ start();
 await wait(8000);
 const after = await until(has, (v) => v, 60);
 check(after === WANT, "everything is there", after);
+if (process.env.BY_BOX) {
+  await say(`stormcentralDesktop.setSettings({ closeToTray: true }).then(JSON.stringify)`);
+  const at = logged().length;
+  spawnSync("wmctrl", ["-c", "Storm"]);
+  await wait(130_000);
+  const lines = logged().slice(at).split("\n").filter((l) => /rest:|watch:/.test(l)).map((l) => l.slice(25)).join(" / ");
+  check(/page is put away/.test(lines) && /looked for warnings/.test(lines), "closed to the tray, the watcher looks", logged().split("\n").slice(-8));
+  console.log(`## closed to the tray: ${lines}`);
+}
 console.log(failures() ? `${failures()} failed` : "all passed");
 spawnSync("pkill", ["-f", "storm-central"]);
 process.exit(0);

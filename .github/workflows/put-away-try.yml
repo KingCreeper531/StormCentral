@@ -102,6 +102,34 @@ jobs:
               xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash -c "openbox & sleep 1; node shell/test/deb.mjs $old 0.11.1 StormCentral-0.11.1-linux-$2.deb" || true
             fi
           done
+  restart:
+    name: Restart ${{ matrix.on }}
+    if: contains(github.event.head_commit.message, '[restart]')
+    strategy: { fail-fast: false, matrix: { on: [windows-latest, ubuntu-24.04] } }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: From GitHub itself, by the box
+        continue-on-error: true
+        run: |
+          old=0.11.1 new=0.11.2
+          if [ $RUNNER_OS = Windows ]; then
+            curl -sfL -o "$RUNNER_TEMP/$old.exe" "$GIVEN/v$old/StormCentral-Setup-$old.exe"
+            powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/$old.exe") -ArgumentList '/S'"
+            node shell/test/update.mjs github $new $old box
+            powershell -Command "'## file version: ' + (Get-Item \"$(cygpath -w "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe")\").VersionInfo.ProductVersion"
+          else
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            sudo apt-get update -q > /dev/null; sudo apt-get install -y -q xvfb openbox xdotool wmctrl > /dev/null
+            mkdir -p "$HOME/Apps" "$HOME/stand-in"; printf '#!/bin/sh\necho "(<true>,)"\n' > "$HOME/stand-in/gdbus"; chmod +x "$HOME/stand-in/gdbus"; export PATH="$HOME/stand-in:$PATH" BY_BOX=1
+            curl -sfL -o "$HOME/Apps/StormCentral-$old-linux-x86_64.AppImage" "$GIVEN/v$old/StormCentral-$old-linux-x86_64.AppImage"; chmod +x "$HOME/Apps/"*.AppImage
+            xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash -c "openbox & sleep 1; node shell/test/update-linux.mjs $HOME/Apps $old $new"
+          fi
   mac:
     name: Mac ${{ matrix.on }}
     if: contains(github.event.head_commit.message, '[mac]')

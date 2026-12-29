@@ -56,7 +56,20 @@ await wait(35_000);
 console.log(`set: ${brief(await has())}`);
 const ready = await until(() => say(`stormcentralDesktop.checkForUpdates().then((s) => s.state + " " + s.latest)`), (v) => /^ready/.test(String(v)), 240);
 check(ready === `ready ${version}`, "it has got the new version", ready);
-console.log(`installs: ${await say(`stormcentralDesktop.installUpdate()`)}`);
+// As a person does it: "Restart now" in the box that came by itself.
+if (process.argv[5] === "box") {
+  await wait(5000);
+  let said = "";
+  for (const pid of spawnSync("powershell", ["-NoProfile", "-Command", "Get-Process StormCentral | ? { $_.MainWindowHandle -ne 0 } | % { $_.Id }"], { encoding: "utf8" }).stdout.split(/\s+/).filter(Boolean)) {
+    said = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", `Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes; $A=[System.Windows.Automation.AutomationElement]; $p=New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty,${pid}); $all=[System.Windows.Automation.Condition]::TrueCondition
+Add-Type 'using System; using System.Runtime.InteropServices; public class M { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e); }'
+[void][M]::SetProcessDPIAware(); $walk=[System.Windows.Automation.TreeWalker]::RawViewWalker
+foreach($w in $A::RootElement.FindAll('Descendants',$p)) { if($w.Current.Name -eq 'Restart now' -and $w.Current.ClassName -match '^CC') { $up=$w; while($up -and $up.Current.ClassName -ne '#32770') { $up=$walk.GetParent($up) }; if($up) { [void][M]::SetForegroundWindow([IntPtr]$up.Current.NativeWindowHandle) }; Start-Sleep -Milliseconds 400; $r=$w.Current.BoundingRectangle; [void][M]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2)); Start-Sleep -Milliseconds 300; [M]::mouse_event(2,0,0,0,0); Start-Sleep -Milliseconds 80; [M]::mouse_event(4,0,0,0,0); 'pressed'; exit } }
+'none: ' + (($A::RootElement.FindAll('Descendants',$p) | % { $_.Current.ClassName + ':' + $_.Current.Name } | select -First 40) -join ', ')`], { encoding: "utf8", timeout: 60_000 }).stdout.trim();
+    if (/^pressed/.test(said)) break;
+  }
+  check(/^pressed/.test(said), "Restart now is pressed in its box", said.slice(0, 600));
+} else console.log(`installs: ${await say(`stormcentralDesktop.installUpdate()`)}`);
 const began = Date.now();
 check(await until(async () => logged().slice(from).includes(`Storm Central ${version} starting`), (v) => v, 240), "the new version is installed and has started by itself", logged().slice(from).split("\n").slice(-12));
 console.log(`## after ${Math.round((Date.now() - began) / 1000)} s; ${Math.round(size())} MB installed`);
