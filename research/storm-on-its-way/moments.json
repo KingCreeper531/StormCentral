@@ -1,0 +1,3002 @@
+[
+{
+"half": "choose",
+"named": false,
+"day": "2021-01-07",
+"t": "2021-01-07T05:09"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-01-07",
+"t": "2021-01-07T16:19"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-01-21",
+"t": "2021-01-21T03:08"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-01-21",
+"t": "2021-01-21T14:42"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-01-27",
+"t": "2021-01-27T08:03"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-01-27",
+"t": "2021-01-27T12:26"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-01-28",
+"t": "2021-01-28T04:08"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-01-28",
+"t": "2021-01-28T19:14"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-01-31",
+"t": "2021-01-31T05:36"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-01-31",
+"t": "2021-01-31T18:51"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-06",
+"t": "2022-01-06T02:11"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-06",
+"t": "2022-01-06T20:41"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-09",
+"t": "2022-01-09T05:41"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-09",
+"t": "2022-01-09T17:15"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-13",
+"t": "2022-01-13T11:24"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-13",
+"t": "2022-01-13T15:57"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-20",
+"t": "2022-01-20T04:36"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-20",
+"t": "2022-01-20T17:24"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-25",
+"t": "2022-01-25T09:13"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-25",
+"t": "2022-01-25T19:26"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-27",
+"t": "2022-01-27T03:01"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-27",
+"t": "2022-01-27T22:16"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-29",
+"t": "2022-01-29T04:40"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-01-29",
+"t": "2022-01-29T12:16"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-02-02",
+"t": "2021-02-02T11:27"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-02-02",
+"t": "2021-02-02T18:44"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-02-07",
+"t": "2021-02-07T11:49"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-02-07",
+"t": "2021-02-07T17:43"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-02-09",
+"t": "2021-02-09T02:09"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-02-09",
+"t": "2021-02-09T14:14"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-02-11",
+"t": "2021-02-11T06:33"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-02-11",
+"t": "2021-02-11T16:59"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-02-26",
+"t": "2021-02-26T04:25"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-02-26",
+"t": "2021-02-26T13:11"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-08",
+"t": "2022-02-08T03:28"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-08",
+"t": "2022-02-08T16:15"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-15",
+"t": "2022-02-15T01:03"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-15",
+"t": "2022-02-15T17:51"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-16",
+"t": "2022-02-16T08:46"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-16",
+"t": "2022-02-16T13:05"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-18",
+"t": "2022-02-18T03:37"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-18",
+"t": "2022-02-18T21:01"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-19",
+"t": "2022-02-19T01:04"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-19",
+"t": "2022-02-19T12:05"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-21",
+"t": "2022-02-21T11:09"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-21",
+"t": "2022-02-21T14:59"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-22",
+"t": "2022-02-22T09:19"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-02-22",
+"t": "2022-02-22T20:08"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-01",
+"t": "2021-03-01T04:46"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-01",
+"t": "2021-03-01T13:24"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-05",
+"t": "2021-03-05T03:28"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-05",
+"t": "2021-03-05T13:34"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-11",
+"t": "2021-03-11T01:16"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-11",
+"t": "2021-03-11T17:54"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-12",
+"t": "2021-03-12T02:11"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-12",
+"t": "2021-03-12T20:07"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-15",
+"t": "2021-03-15T02:32"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-15",
+"t": "2021-03-15T15:16"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-20",
+"t": "2021-03-20T08:43"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-03-20",
+"t": "2021-03-20T21:53"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-04",
+"t": "2022-03-04T08:21"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-04",
+"t": "2022-03-04T13:16"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-16",
+"t": "2022-03-16T01:29"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-16",
+"t": "2022-03-16T23:30"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-18",
+"t": "2022-03-18T07:19"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-18",
+"t": "2022-03-18T21:42"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-20",
+"t": "2022-03-20T09:41"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-20",
+"t": "2022-03-20T19:38"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-21",
+"t": "2022-03-21T04:57"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-21",
+"t": "2022-03-21T21:31"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-28",
+"t": "2022-03-28T00:06"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-03-28",
+"t": "2022-03-28T12:00"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-04-13",
+"t": "2021-04-13T08:30"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-04-13",
+"t": "2021-04-13T20:38"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-04-21",
+"t": "2021-04-21T04:07"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-04-21",
+"t": "2021-04-21T19:11"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-04-25",
+"t": "2021-04-25T11:40"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-04-25",
+"t": "2021-04-25T20:57"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-04-28",
+"t": "2021-04-28T05:29"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-04-28",
+"t": "2021-04-28T17:48"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-04-04",
+"t": "2022-04-04T07:29"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-04-04",
+"t": "2022-04-04T18:24"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-04-13",
+"t": "2022-04-13T09:38"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-04-13",
+"t": "2022-04-13T20:01"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-04-25",
+"t": "2022-04-25T11:45"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-04-25",
+"t": "2022-04-25T23:27"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-04-30",
+"t": "2022-04-30T03:55"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-04-30",
+"t": "2022-04-30T21:46"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-02",
+"t": "2021-05-02T00:40"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-02",
+"t": "2021-05-02T17:36"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-05",
+"t": "2021-05-05T08:42"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-05",
+"t": "2021-05-05T17:06"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-07",
+"t": "2021-05-07T07:32"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-07",
+"t": "2021-05-07T21:43"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-10",
+"t": "2021-05-10T09:04"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-10",
+"t": "2021-05-10T13:58"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-14",
+"t": "2021-05-14T05:40"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-14",
+"t": "2021-05-14T18:56"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-27",
+"t": "2021-05-27T10:48"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-05-27",
+"t": "2021-05-27T18:50"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-05-05",
+"t": "2022-05-05T01:40"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-05-05",
+"t": "2022-05-05T13:58"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-05-15",
+"t": "2022-05-15T08:07"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-05-15",
+"t": "2022-05-15T20:56"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-06-06",
+"t": "2021-06-06T00:16"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-06-06",
+"t": "2021-06-06T18:13"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-06-21",
+"t": "2021-06-21T02:57"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-06-21",
+"t": "2021-06-21T21:39"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-06-22",
+"t": "2021-06-22T04:06"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-06-22",
+"t": "2021-06-22T13:27"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-06-30",
+"t": "2021-06-30T04:24"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-06-30",
+"t": "2021-06-30T23:42"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-06-13",
+"t": "2022-06-13T05:32"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-06-13",
+"t": "2022-06-13T22:22"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-06-14",
+"t": "2022-06-14T02:58"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-06-14",
+"t": "2022-06-14T12:25"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-06-24",
+"t": "2022-06-24T10:39"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-06-24",
+"t": "2022-06-24T22:29"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-06-27",
+"t": "2022-06-27T10:18"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-06-27",
+"t": "2022-06-27T16:13"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-07-02",
+"t": "2021-07-02T11:44"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-07-02",
+"t": "2021-07-02T19:40"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-07-06",
+"t": "2021-07-06T11:41"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-07-06",
+"t": "2021-07-06T21:28"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-07-15",
+"t": "2021-07-15T01:45"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-07-15",
+"t": "2021-07-15T22:12"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-07-25",
+"t": "2021-07-25T05:00"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-07-25",
+"t": "2021-07-25T16:10"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-07-31",
+"t": "2021-07-31T00:37"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-07-31",
+"t": "2021-07-31T16:54"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-07-14",
+"t": "2022-07-14T08:32"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-07-14",
+"t": "2022-07-14T18:55"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-07-22",
+"t": "2022-07-22T03:47"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-07-22",
+"t": "2022-07-22T22:59"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-07-23",
+"t": "2022-07-23T04:56"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-07-23",
+"t": "2022-07-23T19:08"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-03",
+"t": "2021-08-03T05:34"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-03",
+"t": "2021-08-03T18:31"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-06",
+"t": "2021-08-06T00:13"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-06",
+"t": "2021-08-06T19:11"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-09",
+"t": "2021-08-09T10:07"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-09",
+"t": "2021-08-09T12:50"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-17",
+"t": "2021-08-17T03:25"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-17",
+"t": "2021-08-17T16:55"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-25",
+"t": "2021-08-25T03:26"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-25",
+"t": "2021-08-25T12:37"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-27",
+"t": "2021-08-27T10:26"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-27",
+"t": "2021-08-27T13:54"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-30",
+"t": "2021-08-30T00:33"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-08-30",
+"t": "2021-08-30T16:03"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-08-04",
+"t": "2022-08-04T04:49"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-08-04",
+"t": "2022-08-04T22:45"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-09-01",
+"t": "2021-09-01T07:56"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-09-01",
+"t": "2021-09-01T22:51"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-09-07",
+"t": "2021-09-07T02:40"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-09-07",
+"t": "2021-09-07T22:20"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-09-08",
+"t": "2021-09-08T00:15"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-09-08",
+"t": "2021-09-08T20:29"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-09-22",
+"t": "2021-09-22T04:22"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-09-22",
+"t": "2021-09-22T19:57"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-09-26",
+"t": "2021-09-26T02:45"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-09-26",
+"t": "2021-09-26T21:02"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-09-06",
+"t": "2022-09-06T02:31"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-09-06",
+"t": "2022-09-06T14:38"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-09-09",
+"t": "2022-09-09T07:00"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-09-09",
+"t": "2022-09-09T17:15"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-09-25",
+"t": "2022-09-25T05:07"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-09-25",
+"t": "2022-09-25T12:08"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-10-12",
+"t": "2021-10-12T09:30"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-10-12",
+"t": "2021-10-12T20:58"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-10-27",
+"t": "2021-10-27T04:50"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-10-27",
+"t": "2021-10-27T23:14"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-02",
+"t": "2022-10-02T10:41"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-02",
+"t": "2022-10-02T21:24"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-09",
+"t": "2022-10-09T10:28"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-09",
+"t": "2022-10-09T18:23"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-13",
+"t": "2022-10-13T10:34"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-13",
+"t": "2022-10-13T17:51"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-22",
+"t": "2022-10-22T02:26"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-22",
+"t": "2022-10-22T20:14"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-28",
+"t": "2022-10-28T01:15"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-28",
+"t": "2022-10-28T15:42"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-30",
+"t": "2022-10-30T04:11"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-10-30",
+"t": "2022-10-30T19:39"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-02",
+"t": "2021-11-02T00:51"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-02",
+"t": "2021-11-02T12:07"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-09",
+"t": "2021-11-09T05:40"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-09",
+"t": "2021-11-09T19:28"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-12",
+"t": "2021-11-12T06:32"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-12",
+"t": "2021-11-12T18:21"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-19",
+"t": "2021-11-19T11:37"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-19",
+"t": "2021-11-19T14:29"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-23",
+"t": "2021-11-23T09:13"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-23",
+"t": "2021-11-23T18:52"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-24",
+"t": "2021-11-24T07:18"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-24",
+"t": "2021-11-24T14:47"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-29",
+"t": "2021-11-29T10:57"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-11-29",
+"t": "2021-11-29T20:43"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-11-07",
+"t": "2022-11-07T09:12"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-11-07",
+"t": "2022-11-07T22:43"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-11-08",
+"t": "2022-11-08T07:42"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-11-08",
+"t": "2022-11-08T14:25"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-11-15",
+"t": "2022-11-15T06:16"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-11-15",
+"t": "2022-11-15T12:20"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-11-17",
+"t": "2022-11-17T08:02"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-11-17",
+"t": "2022-11-17T23:43"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-11-29",
+"t": "2022-11-29T11:45"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-11-29",
+"t": "2022-11-29T19:36"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-01",
+"t": "2021-12-01T02:35"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-01",
+"t": "2021-12-01T12:34"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-08",
+"t": "2021-12-08T05:35"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-08",
+"t": "2021-12-08T14:41"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-13",
+"t": "2021-12-13T11:15"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-13",
+"t": "2021-12-13T13:43"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-19",
+"t": "2021-12-19T07:54"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-19",
+"t": "2021-12-19T15:47"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-26",
+"t": "2021-12-26T10:10"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-26",
+"t": "2021-12-26T23:49"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-30",
+"t": "2021-12-30T01:55"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2021-12-30",
+"t": "2021-12-30T16:03"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-02",
+"t": "2022-12-02T01:49"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-02",
+"t": "2022-12-02T23:02"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-04",
+"t": "2022-12-04T00:35"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-04",
+"t": "2022-12-04T22:27"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-12",
+"t": "2022-12-12T09:05"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-12",
+"t": "2022-12-12T22:53"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-25",
+"t": "2022-12-25T11:27"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-25",
+"t": "2022-12-25T18:22"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-26",
+"t": "2022-12-26T07:54"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-26",
+"t": "2022-12-26T19:32"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-28",
+"t": "2022-12-28T11:50"
+},
+{
+"half": "choose",
+"named": false,
+"day": "2022-12-28",
+"t": "2022-12-28T15:43"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2021-02-15",
+"t": "2021-02-15T00:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2021-02-15",
+"t": "2021-02-15T06:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2021-02-15",
+"t": "2021-02-15T12:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2021-02-15",
+"t": "2021-02-15T18:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-01-03",
+"t": "2022-01-03T00:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-01-03",
+"t": "2022-01-03T06:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-01-03",
+"t": "2022-01-03T12:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-01-03",
+"t": "2022-01-03T18:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-01-16",
+"t": "2022-01-16T00:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-01-16",
+"t": "2022-01-16T06:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-01-16",
+"t": "2022-01-16T12:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-01-16",
+"t": "2022-01-16T18:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-02-03",
+"t": "2022-02-03T00:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-02-03",
+"t": "2022-02-03T06:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-02-03",
+"t": "2022-02-03T12:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-02-03",
+"t": "2022-02-03T18:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-11-18",
+"t": "2022-11-18T00:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-11-18",
+"t": "2022-11-18T06:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-11-18",
+"t": "2022-11-18T12:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-11-18",
+"t": "2022-11-18T18:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-12-23",
+"t": "2022-12-23T00:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-12-23",
+"t": "2022-12-23T06:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-12-23",
+"t": "2022-12-23T12:00"
+},
+{
+"half": "choose",
+"named": true,
+"day": "2022-12-23",
+"t": "2022-12-23T18:00"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-01",
+"t": "2026-01-01T08:35"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-01",
+"t": "2026-01-01T16:45"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-02",
+"t": "2026-01-02T07:09"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-02",
+"t": "2026-01-02T17:30"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-04",
+"t": "2026-01-04T04:07"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-04",
+"t": "2026-01-04T14:59"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-06",
+"t": "2026-01-06T08:54"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-06",
+"t": "2026-01-06T12:47"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-07",
+"t": "2026-01-07T02:53"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-07",
+"t": "2026-01-07T14:24"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-08",
+"t": "2026-01-08T07:49"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-08",
+"t": "2026-01-08T14:52"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-19",
+"t": "2026-01-19T10:59"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-19",
+"t": "2026-01-19T22:23"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-20",
+"t": "2026-01-20T11:57"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-20",
+"t": "2026-01-20T20:44"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-22",
+"t": "2026-01-22T08:52"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-22",
+"t": "2026-01-22T15:15"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-27",
+"t": "2026-01-27T01:40"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-27",
+"t": "2026-01-27T20:05"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-30",
+"t": "2026-01-30T04:31"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-30",
+"t": "2026-01-30T20:49"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-31",
+"t": "2026-01-31T03:46"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-01-31",
+"t": "2026-01-31T20:27"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-01",
+"t": "2026-02-01T06:51"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-01",
+"t": "2026-02-01T18:20"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-05",
+"t": "2026-02-05T10:26"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-05",
+"t": "2026-02-05T18:12"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-06",
+"t": "2026-02-06T09:23"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-06",
+"t": "2026-02-06T12:03"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-11",
+"t": "2026-02-11T10:24"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-11",
+"t": "2026-02-11T22:38"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-15",
+"t": "2026-02-15T00:28"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-15",
+"t": "2026-02-15T17:23"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-17",
+"t": "2026-02-17T10:50"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-17",
+"t": "2026-02-17T21:48"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-18",
+"t": "2026-02-18T02:36"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-18",
+"t": "2026-02-18T18:46"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-19",
+"t": "2026-02-19T06:34"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-19",
+"t": "2026-02-19T12:29"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-22",
+"t": "2026-02-22T00:12"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-22",
+"t": "2026-02-22T15:03"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-25",
+"t": "2026-02-25T03:25"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-25",
+"t": "2026-02-25T16:09"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-27",
+"t": "2026-02-27T06:01"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-27",
+"t": "2026-02-27T13:27"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-28",
+"t": "2026-02-28T02:46"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-02-28",
+"t": "2026-02-28T13:26"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-01",
+"t": "2026-03-01T11:29"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-01",
+"t": "2026-03-01T19:27"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-03",
+"t": "2026-03-03T10:21"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-03",
+"t": "2026-03-03T19:25"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-10",
+"t": "2026-03-10T01:14"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-10",
+"t": "2026-03-10T17:10"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-12",
+"t": "2026-03-12T04:29"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-12",
+"t": "2026-03-12T16:24"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-14",
+"t": "2026-03-14T05:43"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-14",
+"t": "2026-03-14T17:08"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-18",
+"t": "2026-03-18T02:23"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-18",
+"t": "2026-03-18T20:50"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-20",
+"t": "2026-03-20T00:16"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-20",
+"t": "2026-03-20T12:17"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-23",
+"t": "2026-03-23T06:12"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-23",
+"t": "2026-03-23T16:58"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-25",
+"t": "2026-03-25T00:52"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-25",
+"t": "2026-03-25T17:34"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-27",
+"t": "2026-03-27T08:57"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-27",
+"t": "2026-03-27T23:37"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-28",
+"t": "2026-03-28T01:40"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-28",
+"t": "2026-03-28T19:59"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-29",
+"t": "2026-03-29T10:54"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-03-29",
+"t": "2026-03-29T16:54"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-02",
+"t": "2026-04-02T04:21"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-02",
+"t": "2026-04-02T23:10"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-04",
+"t": "2026-04-04T07:44"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-04",
+"t": "2026-04-04T16:19"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-06",
+"t": "2026-04-06T08:02"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-06",
+"t": "2026-04-06T17:55"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-08",
+"t": "2026-04-08T09:03"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-08",
+"t": "2026-04-08T18:27"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-16",
+"t": "2026-04-16T08:46"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-16",
+"t": "2026-04-16T21:55"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-25",
+"t": "2026-04-25T05:32"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-25",
+"t": "2026-04-25T19:57"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-28",
+"t": "2026-04-28T05:51"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-28",
+"t": "2026-04-28T18:06"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-30",
+"t": "2026-04-30T09:41"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-04-30",
+"t": "2026-04-30T12:23"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-02",
+"t": "2026-05-02T06:01"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-02",
+"t": "2026-05-02T19:16"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-04",
+"t": "2026-05-04T01:09"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-04",
+"t": "2026-05-04T14:27"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-15",
+"t": "2026-05-15T11:16"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-15",
+"t": "2026-05-15T15:33"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-21",
+"t": "2026-05-21T00:53"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-21",
+"t": "2026-05-21T20:28"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-24",
+"t": "2026-05-24T10:38"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-24",
+"t": "2026-05-24T13:07"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-25",
+"t": "2026-05-25T02:51"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-25",
+"t": "2026-05-25T18:45"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-28",
+"t": "2026-05-28T03:09"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-28",
+"t": "2026-05-28T14:14"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-31",
+"t": "2026-05-31T04:39"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-05-31",
+"t": "2026-05-31T15:09"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-01",
+"t": "2026-06-01T02:43"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-01",
+"t": "2026-06-01T16:55"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-04",
+"t": "2026-06-04T11:07"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-04",
+"t": "2026-06-04T18:28"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-06",
+"t": "2026-06-06T05:04"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-06",
+"t": "2026-06-06T21:48"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-09",
+"t": "2026-06-09T10:42"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-09",
+"t": "2026-06-09T19:26"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-10",
+"t": "2026-06-10T09:42"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-10",
+"t": "2026-06-10T15:29"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-16",
+"t": "2026-06-16T06:45"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-16",
+"t": "2026-06-16T17:16"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-18",
+"t": "2026-06-18T07:42"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-18",
+"t": "2026-06-18T13:07"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-25",
+"t": "2026-06-25T10:56"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-06-25",
+"t": "2026-06-25T12:56"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-02",
+"t": "2026-07-02T07:34"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-02",
+"t": "2026-07-02T13:10"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-03",
+"t": "2026-07-03T04:39"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-03",
+"t": "2026-07-03T22:34"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-05",
+"t": "2026-07-05T00:49"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-05",
+"t": "2026-07-05T16:36"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-08",
+"t": "2026-07-08T05:27"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-08",
+"t": "2026-07-08T23:24"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-09",
+"t": "2026-07-09T02:29"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-09",
+"t": "2026-07-09T14:56"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-20",
+"t": "2026-07-20T10:00"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-20",
+"t": "2026-07-20T16:06"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-24",
+"t": "2026-07-24T00:52"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-24",
+"t": "2026-07-24T23:49"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-26",
+"t": "2026-07-26T11:29"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-07-26",
+"t": "2026-07-26T16:16"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-03",
+"t": "2026-08-03T07:40"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-03",
+"t": "2026-08-03T18:04"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-09",
+"t": "2026-08-09T00:05"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-09",
+"t": "2026-08-09T15:22"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-12",
+"t": "2026-08-12T07:02"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-12",
+"t": "2026-08-12T19:29"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-17",
+"t": "2026-08-17T06:32"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-17",
+"t": "2026-08-17T17:39"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-27",
+"t": "2026-08-27T04:43"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-27",
+"t": "2026-08-27T13:59"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-29",
+"t": "2026-08-29T10:02"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-29",
+"t": "2026-08-29T12:12"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-30",
+"t": "2026-08-30T10:39"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-30",
+"t": "2026-08-30T12:00"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-31",
+"t": "2026-08-31T06:03"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-08-31",
+"t": "2026-08-31T23:47"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-04",
+"t": "2026-09-04T10:59"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-04",
+"t": "2026-09-04T22:57"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-12",
+"t": "2026-09-12T02:10"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-12",
+"t": "2026-09-12T16:52"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-13",
+"t": "2026-09-13T03:32"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-13",
+"t": "2026-09-13T16:05"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-15",
+"t": "2026-09-15T04:34"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-15",
+"t": "2026-09-15T19:57"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-19",
+"t": "2026-09-19T06:31"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-19",
+"t": "2026-09-19T21:01"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-20",
+"t": "2026-09-20T00:15"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-20",
+"t": "2026-09-20T18:23"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-27",
+"t": "2026-09-27T11:16"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-27",
+"t": "2026-09-27T15:33"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-28",
+"t": "2026-09-28T10:19"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-09-28",
+"t": "2026-09-28T14:42"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-02",
+"t": "2026-10-02T08:06"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-02",
+"t": "2026-10-02T21:16"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-06",
+"t": "2026-10-06T01:42"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-06",
+"t": "2026-10-06T14:14"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-08",
+"t": "2026-10-08T09:17"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-08",
+"t": "2026-10-08T14:54"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-09",
+"t": "2026-10-09T08:40"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-09",
+"t": "2026-10-09T16:05"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-18",
+"t": "2026-10-18T00:37"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-18",
+"t": "2026-10-18T22:31"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-23",
+"t": "2026-10-23T04:27"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-23",
+"t": "2026-10-23T22:35"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-24",
+"t": "2026-10-24T02:52"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-24",
+"t": "2026-10-24T19:43"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-30",
+"t": "2026-10-30T08:27"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-10-30",
+"t": "2026-10-30T22:15"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-02",
+"t": "2026-11-02T09:29"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-02",
+"t": "2026-11-02T19:46"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-08",
+"t": "2026-11-08T04:30"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-08",
+"t": "2026-11-08T17:21"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-11",
+"t": "2026-11-11T02:24"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-11",
+"t": "2026-11-11T16:46"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-13",
+"t": "2026-11-13T09:22"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-13",
+"t": "2026-11-13T12:32"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-14",
+"t": "2026-11-14T09:17"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-14",
+"t": "2026-11-14T19:37"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-16",
+"t": "2026-11-16T00:09"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-16",
+"t": "2026-11-16T16:24"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-17",
+"t": "2026-11-17T01:03"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-17",
+"t": "2026-11-17T20:18"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-18",
+"t": "2026-11-18T06:12"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-18",
+"t": "2026-11-18T21:58"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-19",
+"t": "2026-11-19T00:37"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-19",
+"t": "2026-11-19T14:23"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-24",
+"t": "2026-11-24T04:02"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-24",
+"t": "2026-11-24T13:51"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-25",
+"t": "2026-11-25T11:58"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-25",
+"t": "2026-11-25T13:31"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-28",
+"t": "2026-11-28T01:37"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-11-28",
+"t": "2026-11-28T18:05"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-01",
+"t": "2026-12-01T03:27"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-01",
+"t": "2026-12-01T20:33"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-06",
+"t": "2026-12-06T11:20"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-06",
+"t": "2026-12-06T14:34"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-07",
+"t": "2026-12-07T05:39"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-07",
+"t": "2026-12-07T17:20"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-09",
+"t": "2026-12-09T10:07"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-09",
+"t": "2026-12-09T21:27"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-13",
+"t": "2026-12-13T07:39"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-13",
+"t": "2026-12-13T18:32"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-14",
+"t": "2026-12-14T08:12"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-14",
+"t": "2026-12-14T16:14"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-15",
+"t": "2026-12-15T09:14"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-15",
+"t": "2026-12-15T19:42"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-16",
+"t": "2026-12-16T03:35"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-16",
+"t": "2026-12-16T23:39"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-17",
+"t": "2026-12-17T06:30"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-17",
+"t": "2026-12-17T17:06"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-18",
+"t": "2026-12-18T01:32"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-18",
+"t": "2026-12-18T20:03"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-19",
+"t": "2026-12-19T01:46"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-19",
+"t": "2026-12-19T16:47"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-21",
+"t": "2026-12-21T03:08"
+},
+{
+"half": "test",
+"named": false,
+"day": "2026-12-21",
+"t": "2026-12-21T13:16"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-24",
+"t": "2026-01-24T00:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-24",
+"t": "2026-01-24T06:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-24",
+"t": "2026-01-24T12:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-24",
+"t": "2026-01-24T18:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-25",
+"t": "2026-01-25T00:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-25",
+"t": "2026-01-25T06:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-25",
+"t": "2026-01-25T12:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-25",
+"t": "2026-01-25T18:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-26",
+"t": "2026-01-26T00:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-26",
+"t": "2026-01-26T06:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-26",
+"t": "2026-01-26T12:00"
+},
+{
+"half": "test",
+"named": true,
+"day": "2026-01-26",
+"t": "2026-01-26T18:00"
+}
+]
