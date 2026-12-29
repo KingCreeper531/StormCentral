@@ -44,13 +44,14 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const [open, setOpen] = useState(false);
   const line = useRef<HTMLButtonElement>(null);
   // Whether ours can be offered is asked before the list opens: a row that comes in later would move the one under a finger.
-  const [own, setOwn] = useState<{ lat: number; lon: number } | null>(null);
+  const [own, setOwn] = useState(false);
   useEffect(() => {
     if (open) return;
     const stop = new AbortController();
-    void ownThere(place.lat, place.lon, stop.signal).then((there) => !stop.signal.aborted && setOwn(there ? place : null));
+    void ownThere(place.lat, place.lon, stop.signal).then((there) => !stop.signal.aborted && setOwn(there));
     return () => stop.abort();
   }, [place, open, f.fetchedAt]);
+  // What held when it opened holds until it closes, also when a phone's place moves a little meanwhile.
   const { Part: Picker, failed: noPicker } = useDialogPart(loadPicker, open);
   // While another source or key loads, the page keeps the last forecast. What that one had to say isn't about this one.
   const loading = useForecast().isPlaceholderData;
@@ -73,6 +74,9 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
           aria-expanded={open}
           aria-controls={open ? "forecast-sources" : undefined}
           onClick={() => setOpen((v) => !v)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && open) setOpen(false);
+          }}
           className="-mx-1.5 inline-flex min-h-[1.875rem] min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] px-1.5 text-left text-[0.84375rem] leading-[1.125rem] text-ink-2 hover:text-ink pointer-coarse:min-h-11"
         >
           <span className="sr-only">{t("Forecast from")}: </span>
@@ -95,7 +99,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
           lat={place.lat}
           lon={place.lon}
           chosen={source}
-          own={own?.lat === place.lat && own.lon === place.lon}
+          own={own}
           onClose={() => {
             setOpen(false);
             line.current?.focus();
