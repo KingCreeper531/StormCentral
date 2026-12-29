@@ -76,7 +76,7 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERT_RUNS = "native-seen-alert-runs";
     /** Which were taken down because a list lacked them ({@link WarningRules#wasTakenDown}). */
     private static final String SEEN_ALERT_DOWN = "native-seen-alert-down";
-    /** Which floods and storm surges made a sound ({@link Floods}, {@link Surges}). */
+    /** Which floods and storm surges made a sound ({@link Floods}, {@link Surges}, {@link Dams}). */
     private static final String SEEN_ALERT_RANG = "native-seen-alert-rang";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
     private static final Object RUN_LOCK = new Object();
@@ -538,6 +538,7 @@ public final class AlertsWorker extends Worker {
                 if (!quiet) {
                     Floods.rang(rang, n, now);
                     Surges.rang(rang, n, now);
+                    Dams.rang(rang, n, now);
                 }
                 spots.put(n.event + "@" + p.id, spot);
                 writeTold(ctx, told, levels, spots);

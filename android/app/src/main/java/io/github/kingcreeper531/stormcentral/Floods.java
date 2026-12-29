@@ -72,7 +72,7 @@ final class Floods {
         for (Iterator<String> it = rang.keys(); it.hasNext(); ) {
             String key = it.next();
             JSONObject flood = rang.optJSONObject(key);
-            if (flood == null || flood.has("h") || !key.endsWith("@" + n.place) || key.equals(n.event + "@" + n.place)) continue;
+            if (flood == null || flood.has("h") || flood.has("b") || !key.endsWith("@" + n.place) || key.equals(n.event + "@" + n.place)) continue;
             if (told.optLong(key, 0) <= now || now - flood.optLong("s", 0) > SEEN_MS) continue;
             boolean its = !river.isEmpty() && river.equals(flood.optString("r"));
             any = true;

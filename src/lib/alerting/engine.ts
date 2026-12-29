@@ -33,7 +33,8 @@ import { knownList, type WarnedList } from "./known-list";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import { ownLine } from "../own-advice";
 import { zoneInUS } from "../us-clocks";
-import { cutTo, detailOf, isMilder, nearAt, surgeIn, surgeSays } from "./said";
+import { floodSays, withCause } from "./flood-cause";
+import { cutTo, detailOf, floodLine, isMilder, nearAt, surgeIn, surgeSays } from "./said";
 import { DO_SO, newestTells } from "../hurricane-says";
 import { hasRisen, noteSurge } from "./surge-again";
 import { isQuietFlood, noteRang } from "./quiet-floods";
@@ -195,12 +196,20 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
       ? translate(lang, "From {start}.", { start: from })
       : translate(lang, "From {start} until {time}.", { start: from, time: endBy(clock, Date.parse(end), now, lang, h24, start!) });
   // What the title says already isn't said again.
-  const tags = tagsBeside(a).filter((t) => t !== "PDS").map((t) => (t === "CONSIDERABLE" && /flood/i.test(a.event) ? "Considerable flash flooding" : tagLabel(t)));
+  // A flash flood called considerable, said once: in English with the bulletin's own line, unless that has the stronger word.
+  const line = detailOf(a);
+  const flash = /flood/i.test(a.event) && a.tags.includes("CONSIDERABLE");
+  const said = line;
+  // Put before it once it's cut, or the tag would count as a whole sentence and the place be cut off.
+  const tagged = (s: string) => (flash && lang === "en" && !/life.threatening[^.]*flash flooding/i.test(line) ? s.replace(/^(flash flooding)?/i, (same) => (same ? "Considerable flash flooding" : "Considerable flash flooding. ")).trim() : s);
+  const tags = tagsBeside(a).filter((t) => t !== "PDS" && !(flash && t === "CONSIDERABLE")).map(tagLabel);
   const flood = floodLead(a, now, translator(lang));
   const level = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
   if (level && !floodOf(a)) tags.push(level);
   const lead = [
     a.tags.includes("PDS") ? translate(lang, "Particularly dangerous situation.") : "",
+    // English readers have the bulletin's own line for that.
+    lang !== "en" && !flood && /flood/i.test(a.event) ? floodSays(floodLine(a), a.event, flash, lang) : "",
     tags.length ? `${tags.map((t) => translate(lang, t)).join(", ")}.` : "",
     flood,
   ].filter(Boolean).join(" ");
@@ -213,11 +222,10 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const passes = near ? translate(lang, near.tornado ? "Tornado around {time} near {place}." : "Storm around {time} near {place}.", { place: place.name.split(",")[0]!.trim(), time: untilBy(clock, near.at, near.at, lang, h24) }) : "";
   // The bulletin's own words are English: to others, what to do in theirs, and only what we have none for with a word before it.
   const own = both || action || act ? " " : lang !== "en" && HURRICANE.has(warningKind(a)) && !a.advice ? whatToDo(a, listed, now, lang) : ownLine(a, translator(lang));
-  const said = detailOf(a);
   const surge = surgeIn(a);
   const water = surge ? translate(lang, surgeSays(surge), surge) : "";
   const detail = (flood ? translate(lang, NOT_THROUGH) : water ? (act ? "" : `${own} ${water}`) : lang === "en" ? said : own || (said && said !== a.areaDesc ? `${translate(lang, "In English:")} ${said}` : said)).replace(/\s+/g, " ").trim();
-  const words = own.trim() && lang !== "en" ? detail : cutTo(detail, DETAIL);
+  const words = own.trim() && lang !== "en" ? detail : flood || water ? cutTo(detail, DETAIL) : tagged(lang === "en" && /flood/i.test(a.event) ? withCause(detail, floodLine(a), a.event, DETAIL) : cutTo(detail, DETAIL));
   return {
     id: hashId(idOf(news, spot)),
     title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: alertName(lang, a), place: place.name }),

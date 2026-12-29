@@ -2,18 +2,15 @@
 
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
+import { knownAlerts, qk, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
-import { waterTempsQuery } from "@/hooks/water-queries";
 import { isExample } from "@/lib/first-visit";
-import { measuredFrom } from "@/lib/measured-from";
 import { knownAt } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
 import { checkAsks, withDaysNow } from "@/lib/alerting/asks";
 import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO, type WidgetSnapshot } from "@/lib/alerting/engine";
-import { waterHere } from "@/lib/water-here";
 import { saysAll } from "@/lib/alerting/known-list";
 import { warnedByCanada } from "@/lib/canada";
 import { canadaLangOf } from "@/lib/canada-details";
@@ -162,25 +159,6 @@ export const pageIO: EngineIO = {
   replace: (id, n, place) => replaceWebNotification(id, n, place ? ownTime((n ? changedAt : listAt)(place)) : Infinity),
   listAt,
 };
-
-/** The checks run every 30 minutes, and USGS answers our whole server only 50 times an hour: what the page or the check before has is new enough. */
-const WATER_FRESH_MS = 25 * 60_000;
-/** What the Angler page would say of the water at a place, from the same answers. */
-export async function waterFor(qc: QueryClient, place: { lat: number; lon: number; name: string }) {
-  const { radiusKm, riverGauges } = useAppStore.getState();
-  const [temps, rivers] = await Promise.allSettled([
-    qc.fetchQuery({ ...waterTempsQuery(place), staleTime: WATER_FRESH_MS }),
-    qc.fetchQuery({ ...riversQuery(place, radiusKm), staleTime: WATER_FRESH_MS }),
-  ]);
-  const { water, flowChange24h } = waterHere({
-    place,
-    temps: temps.status === "fulfilled" ? temps.value : undefined,
-    sites: rivers.status === "fulfilled" ? measuredFrom(rivers.value.sites, place) : [],
-    picks: riverGauges,
-    now: trueNow(),
-  });
-  return { tempC: water?.tempC ?? null, flowChange24h };
-}
 
 /** The newer checks in the page: the same storage and notifier as the engine, plus lightning and reports. */
 function extrasIO(io: EngineIO): ExtrasIO {
@@ -414,7 +392,7 @@ export function AlertChecks() {
       });
       const rules = oneAtATime(async () => {
         const c = cfgRef.current;
-        if (c && !stopped && active() && c.rules.some((r) => r.enabled) && c.settings.custom !== false) await run((io) => checkRules(c, { ...io, country, fetchWater: (place) => waterFor(qc, place) }));
+        if (c && !stopped && active() && c.rules.some((r) => r.enabled) && c.settings.custom !== false) await run((io) => checkRules(c, { ...io, country, fetchWater: async (place) => (await import("./water-for")).waterFor(qc, place) }));
       });
       rounds.current = { run: { warnings, extras, rules }, by: cfgRef.current && roundKeys(cfgRef.current) };
       warnings();
