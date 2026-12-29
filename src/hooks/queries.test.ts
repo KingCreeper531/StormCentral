@@ -587,6 +587,32 @@ describe("what the notifications hear of the page's own check", () => {
   });
 });
 
+describe("what the notifications hear, too:", () => {
+  const list = (...alerts: WeatherAlert[]) => ({ alerts, updated: "" });
+  it("a new one that is put there before the page has asked a second time (ask-sooner)", () => {
+    const client = new QueryClient();
+    const tell = vi.fn();
+    client.setQueryData(qk.localAlerts(EDGE), list());
+    const stop = onNewAlert(client, tell);
+    client.setQueryData(qk.localAlerts(EDGE), list(alert({})));
+    client.setQueryData(qk.localAlerts(EDGE), list(alert({})));
+    expect(tell).toHaveBeenCalledOnce();
+    stop();
+  });
+  it("one for one's own town while another is on the screen, once", async () => {
+    const client = new QueryClient();
+    const tell = vi.fn();
+    const stop = onNewAlert(client, tell);
+    const answer = (...alerts: WeatherAlert[]) => client.fetchQuery({ queryKey: ["own-warning", 35, -97], queryFn: () => list(...alerts), staleTime: 0 });
+    await answer();
+    expect(tell).not.toHaveBeenCalled();
+    await answer(alert({}));
+    await answer(alert({}));
+    expect(tell).toHaveBeenCalledOnce();
+    stop();
+  });
+});
+
 describe("what the page asks for again by itself", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
