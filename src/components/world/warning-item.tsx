@@ -53,8 +53,8 @@ export function WorldWarningItem({ warning: w, near, source, now }: { warning: W
     <article className="py-2">
       <div className="flex items-start gap-2.5">
         <span aria-hidden className="mt-1 size-3 shrink-0 rounded-[3px] border border-ink/60" style={{ background: w.level?.color ?? NO_LEVEL }} />
-        <div className="min-w-0 flex-1 text-[0.875rem] leading-[1.1875rem] text-ink-2">
-          <h3 lang={own ? nameLang : undefined} dir="auto" className="font-semibold break-words text-ink">
+        <div className="min-w-0 flex-1 text-[0.875rem] leading-[1.1875rem] break-words text-ink-2">
+          <h3 lang={own ? nameLang : undefined} dir="auto" className="font-semibold text-ink">
             {own ? name : titleOf(w, t)}
           </h3>
           {level && <p className="font-medium text-ink">{level}</p>}
@@ -63,22 +63,24 @@ export function WorldWarningItem({ warning: w, near, source, now }: { warning: W
             !source.ownTitle && w.danger !== "other" && <p>{aboutOf(w, t)}</p>
           ) : (
             name && (
-              <p lang={nameLang} dir="auto" className="break-words">
+              <p lang={nameLang} dir="auto">
                 {name}
               </p>
             )
           )}
           {/* Beside the place, not in it: then where. Never a town's hundred neighbors. */}
-          {near && w.where.length > 0 && w.where.length <= 3 && <p className="break-words">{w.where.join(", ")}</p>}
+          {near && w.where.length > 0 && w.where.length <= 3 && <p>{w.where.join(", ")}</p>}
           <p className="tabular">{whenOf(w, source.zone, now, t)}</p>
           <p className="tabular text-ink-3">{issuedOf(w, source.issuer, source.zone, now, t)}</p>
           {w.maybeWithdrawn && <p className="font-semibold text-ink">{t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer: source.issuer })}</p>}
           {w.above != null && <p className="font-semibold text-ink">{t("Only above {height}.", { height: fmt.height(w.above) })}</p>}
           {w.area?.lacking && <p className="font-semibold text-ink">{t("It also holds for places outside the shape.")}</p>}
           {asks && <p>{asks}</p>}
-          <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="-ml-1 inline-flex min-h-8 items-center gap-1 rounded px-1 font-medium text-accent hover:underline pointer-coarse:min-h-11">
-            {t("The issuer's own text")}
-            <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
+          <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="-ml-1 inline-flex min-h-8 items-center rounded px-1 text-left font-medium text-accent hover:underline pointer-coarse:min-h-11">
+            {/* The arrow goes along with the last word: in the largest letters there's no room beside them all. */}
+            <span className="min-w-0">
+              {t("The issuer's own text")} <ChevronDown className={cn("inline size-4 align-[-0.1875rem] transition-transform", open && "rotate-180")} aria-hidden />
+            </span>
           </button>
         </div>
       </div>
