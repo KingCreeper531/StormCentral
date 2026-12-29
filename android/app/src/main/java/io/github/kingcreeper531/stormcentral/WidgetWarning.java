@@ -105,7 +105,7 @@ final class WidgetWarning {
 
     /**
      * What the widget is to say of these, all that are listed for its place, in the snapshot's shape; null to leave it as it is:
-     * nothing grave is on, or the first is one that only the page can rank. {@code now}: the right time, {@code own} the phone's.
+     * the first is nothing grave, or Canada's are among them. {@code now}: the right time, {@code own} the phone's.
      */
     static JSONObject of(List<JSONObject> listed, boolean es, double lat, double lon, long now, long own) throws JSONException {
         JSONObject top = null;
@@ -114,7 +114,7 @@ final class WidgetWarning {
             if (CanadaText.is(props)) return null;
             if (WarningRules.inEffect(props, now) && (top == null || before(props, top, now))) top = props;
         }
-        if (top == null || !WarningRules.leads(top) || !RANKS.containsKey(WarningRules.str(top, "event"))) return null;
+        if (top == null || !WarningRules.leads(top)) return null;
         JSONObject alert = new JSONObject().put("event", Lang.event(es, WarningText.event(top)));
         String zone = PlaceClock.zoneAt(lat, lon);
         if (zone != null) alert.put("zone", zone);

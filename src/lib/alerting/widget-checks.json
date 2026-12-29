@@ -509,6 +509,65 @@
     "rank": 120,
     "id": "Tornado Warning"
    }
+  },
+  {
+   "name": "an order to take shelter",
+   "listed": [
+    {
+     "id": "Shelter In Place Warning",
+     "references": [],
+     "sent": "2026-05-20T20:55:00Z",
+     "effective": "2026-05-20T20:55:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Shelter In Place Warning",
+     "headline": "Shelter In Place Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "parameters": {}
+    }
+   ],
+   "says": {
+    "event": "Shelter In Place Warning",
+    "zone": "America/Chicago",
+    "until": "2026-05-20T21:45:00Z",
+    "rank": 52,
+    "id": "Shelter In Place Warning"
+   }
+  },
+  {
+   "name": "in Spanish an order to leave",
+   "es": true,
+   "listed": [
+    {
+     "id": "Evacuation Immediate",
+     "references": [],
+     "sent": "2026-05-20T20:55:00Z",
+     "effective": "2026-05-20T20:55:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "severity": "Extreme",
+     "event": "Evacuation Immediate",
+     "headline": "Evacuation Immediate",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "parameters": {}
+    }
+   ],
+   "says": {
+    "event": "Evacuación inmediata",
+    "zone": "America/Chicago",
+    "until": "2026-05-20T21:45:00Z",
+    "rank": 62,
+    "id": "Evacuation Immediate"
+   }
   }
  ]
 }
