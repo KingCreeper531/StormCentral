@@ -2,7 +2,7 @@ import type { Forecast } from "./api/forecast-shape";
 import { chanceIn, isStorm, someChance, SOME_CHANCE, withDayChances } from "./day-chance";
 import { dayCourse, type DayCourse, type DayRun } from "./day-course";
 import { dayFalls, maybeWet, type Falls } from "./weather/day-rain";
-import { fallsIn } from "./weather/hour-row";
+import { fallsIn, hourCode } from "./weather/hour-row";
 import { currentHourIndex } from "./weather/view";
 import { todayIndex } from "./weather/day-view";
 
@@ -93,7 +93,7 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   const hours: StoredForecast["hours"] = [];
   const whole = new Map<number, string>();
   for (let i = currentHourIndex(f, now); i < h.time.length && hours.length < HOURS; i++) {
-    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[fallsIn(f, i)] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[fallsIn(f, i)] ?? null, rest: restOfDay(f, i), ...leftOfDay(f, i, now, whole) });
+    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: hourCode(f, i, now) ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[fallsIn(f, i)] ?? null, rest: restOfDay(f, i), ...leftOfDay(f, i, now, whole) });
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);

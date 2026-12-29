@@ -88,30 +88,33 @@ export function spellOf(f: Pick<Forecast, "fetchedAt" | "hourly">, now: number, 
   const hours = f.hourly.time.length;
   let i = 0;
   while (i < hours && at(i) + HOUR <= now) i++;
-  while (i < hours && at(i) <= now + AHEAD && level(i) === null) i++;
-  const first = i < hours && at(i) <= now + AHEAD ? level(i) : null;
-  if (first === null) return null;
-  const from = at(i);
-  let last = i;
-  let worst = first;
-  let even = true;
-  for (let k = i + 1; k < hours && k <= last + 2 && at(k) - at(k - 1) === HOUR; k++) {
-    const v = level(k);
-    if (v === null) continue;
-    last = k;
-    if (v !== worst) even = false;
-    worst = Math.max(worst, v);
+  for (;;) {
+    while (i < hours && at(i) <= now + AHEAD && level(i) === null) i++;
+    const first = i < hours && at(i) <= now + AHEAD ? level(i) : null;
+    if (first === null) return null;
+    const from = at(i);
+    let last = i;
+    let worst = first;
+    let even = true;
+    for (let k = i + 1; k < hours && k <= last + 2 && at(k) - at(k - 1) === HOUR; k++) {
+      const v = level(k);
+      if (v === null) continue;
+      last = k;
+      if (v !== worst) even = false;
+      worst = Math.max(worst, v);
+    }
+    // One hour to come only touches it: on 13 of 16 such mornings it didn't come true. What comes behind it may be more.
+    if (last > i || from <= now) return { from, to: at(last) + HOUR, worst, even };
+    i++;
   }
-  // One hour to come only touches it: on 13 of 16 such mornings it didn't come true.
-  if (last === i && from > now) return null;
-  return { from, to: at(last) + HOUR, worst, even };
 }
 
 /** When bare skin can freeze today or tonight, and how fast at the worst. */
 export function frostbiteSpell(f: Forecast, now: number): Spell<Minutes> | null {
   const { temp, wind10 } = f.hourly;
   const spell = spellOf(f, now, (i) => {
-    const minutes = temp[i] == null || wind10[i] == null ? null : frostbiteMinutes(temp[i]!, wind10[i]!);
+    // In Canada the colder of the two forecasts: with the mix there, wind chill hasn't been measured.
+    const minutes = temp[i] == null || wind10[i] == null ? null : frostbiteMinutes(Math.min(temp[i]!, f.bare?.[i] ?? Infinity), wind10[i]!);
     return minutes && -minutes;
   });
   return spell && { ...spell, worst: -spell.worst as Minutes };

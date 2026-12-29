@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { inEffect } from "@/lib/alerts";
+import { HttpError } from "@/lib/api/http-error";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { placeAlertsPath } from "@/lib/early";
 import { alertsFeed } from "@/lib/feeds/alerts";
@@ -7,9 +8,10 @@ import { trueNow } from "@/lib/feeds/true-time";
 import { isExample } from "@/lib/first-visit";
 import type { LatLon } from "@/lib/geo";
 import type { StormEtaResponse } from "@/lib/storm-eta";
-import { OLD_MS } from "@/lib/warnings-age";
+import { keepWarnings, keptAlerts, keptKey } from "@/lib/kept-warnings";
+import { knownAt, OLD_MS } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
-import { askLocalAlerts, keepLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
+import { askLocalAlerts, hasAnswered, knownAlerts, putLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
 
 /*
  * The page asks for the place's warnings once a minute. Where a storm may be near, a new one mustn't wait that long: under
@@ -18,8 +20,9 @@ import { askLocalAlerts, keepLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from
  * seconds after the first answer: somebody may have opened the page in the very minute a warning comes out.
  *
  * Only while the page is in sight, and only the weather service itself: our server is never asked for the quicker ones. When the
- * service refuses, fails or is slow, the page is back to its minute for a while. Each answer from here starts that minute
- * anew, so the question that would have come in it is asked from here too, as the page asks it: nobody waits longer.
+ * service refuses, fails or is slow, the page is back to its minute for a while; a moment without a signal costs less.
+ * Each answer from here starts that minute anew, so the question that would have come in it is asked from here too, as
+ * the page asks it: nobody waits longer.
  */
 
 /** Never sooner than this after the last answer; up to a quarter later, or thousands of phones would ask in the same second. */
@@ -31,6 +34,8 @@ export const SLOW_MS = 3_000;
 /** After it refused or failed nothing is asked for sooner for so long; after a slow answer, which may be the line's doing, for less. */
 export const REST_MS = 5 * 60_000;
 export const SLOW_REST_MS = 2 * 60_000;
+/** After no answer at all, which may be a road without a signal; when the next one gets none either, for as long as after a refusal, from the first on. */
+const UNHEARD_REST_MS = 60_000;
 /** The page's own rhythm (modes/registry: localAlerts). */
 const MINUTE_MS = 60_000;
 /** A list of storms on their way older than this says nothing of now. */
@@ -48,10 +53,37 @@ export function stormNear(own: AlertsResponse, storms: { data?: Pick<StormEtaRes
   return !!data && Date.now() - dataUpdatedAt < STORMS_MS && (data.storms.length > 0 || !!data.over);
 }
 
+const idsOf = (alerts: readonly WeatherAlert[]) => `${alerts.map((a) => a.id).sort()}`;
+
+/**
+ * The device keeps what the page knows of the open place. Back at one that has an answer, it does so at once, with the age
+ * of that answer: without a signal no other comes. And another place's newer list may have a warning that holds this one
+ * too, or say that one is over.
+ */
+function keepShown(client: QueryClient, loc: LatLon) {
+  const key = qk.localAlerts(loc);
+  const own = client.getQueryState<AlertsResponse>(key);
+  // Opened without a signal, the page has only the part of another place's list that holds here: the whole one stays, until an answer takes its place.
+  if (!own?.data || (own.data.elsewhere && !hasAnswered(client))) return;
+  const { here } = knownAlerts(client, loc);
+  if (keptKey === `${key}` && idsOf(keptAlerts) === idsOf(here)) return;
+  // As new as the newest of them: a list from before that one mustn't take it away.
+  const { listChanged } = own.data;
+  const changed = listChanged && here.reduce((last, { sent }) => (Date.parse(sent) > Date.parse(last) ? sent : last), listChanged);
+  // A list from after now, by a clock put right since, would never be read again.
+  keepWarnings(key, Math.min(knownAt(own), Date.now()), { ...own.data, alerts: here, ...(changed && { listChanged: changed }) });
+}
+
 export function askSooner(client: QueryClient): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** Until then (performance.now(), which no clock that is set moves) nothing is asked for sooner. */
   let rest = 0;
+  /** How many in a row got no answer at all, when that's why it rests. */
+  let unheard = 0;
+  /** When the first of them failed. */
+  let firstUnheard = 0;
+  /** When a quicker one was sent last. */
+  let sent = -Infinity;
   let asking = false;
   /** When the page's own question was answered last. */
   let minute = 0;
@@ -63,6 +95,14 @@ export function askSooner(client: QueryClient): () => void {
   const here = () => {
     const { location, hydrated } = useAppStore.getState();
     return hydrated && !isExample(location) ? location : null;
+  };
+  /**
+   * It was the line, not the service: that needs no rest. Still not sooner than the next would be: a page can't read a
+   * refusal at the service's outer edge either, and a device may say every other second that it's back.
+   */
+  const lineWas = () => {
+    if (unheard) rest = Math.min(rest, sent + SOON_MS);
+    unheard = 0;
   };
   const inSight = () => document.visibilityState === "visible" && navigator.onLine;
 
@@ -102,8 +142,8 @@ export function askSooner(client: QueryClient): () => void {
     else second.add(spot(loc));
     asking = true;
     const began = performance.now();
-    // With another place meanwhile, this isn't the last answer any more.
-    const put = (data: AlertsResponse) => void client.setQueryData(key, here() === loc ? keepLocal(client, loc)(data) : data);
+    if (!usual) sent = began;
+    const put = putLocal(client, loc);
     try {
       if (usual) {
         put(await askLocalAlerts(client, loc, { anew: true, late: put }));
@@ -112,18 +152,31 @@ export function askSooner(client: QueryClient): () => void {
       } else {
         const { searchParams } = new URL(`${placeAlertsPath(loc)}&now=1`, "https://localhost");
         const answer = (await alertsFeed.load(searchParams)) as AlertsResponse;
+        unheard = 0;
         if (performance.now() - began > SLOW_MS) rest = performance.now() + SLOW_REST_MS;
         put(takeLocal(client, loc)(answer));
       }
-    } catch {
-      // Without a connection it's not the service that failed.
-      if (!usual && navigator.onLine) rest = performance.now() + REST_MS;
+    } catch (err) {
+      const heard = err instanceof HttpError;
+      // Where our server can't be reached either, or without a connection, it's not the service that failed.
+      if (usual) {
+        if (!heard) lineWas();
+      } else if (navigator.onLine) {
+        unheard = heard ? 0 : unheard + 1;
+        const failed = performance.now();
+        if (unheard === 1) firstUnheard = failed;
+        rest = unheard === 1 ? failed + UNHEARD_REST_MS : (unheard === 2 ? firstUnheard : failed) + REST_MS;
+      }
     }
     asking = false;
     plan();
   };
 
   const seen = () => plan(true);
+  const online = () => {
+    lineWas();
+    seen();
+  };
   const cache = client.getQueryCache().subscribe((e) => {
     if (e.type !== "updated" || !/^(success|error)$/.test(e.action.type)) return;
     const [name, scope] = e.query.queryKey;
@@ -133,15 +186,20 @@ export function askSooner(client: QueryClient): () => void {
       if (e.action.manual) owed ??= minute + MINUTE_MS > Date.now() ? minute + MINUTE_MS : null;
       else [minute, owed] = [Date.now(), null];
     }
+    // Once the answer itself is noted; also another place's.
+    if (loc && e.action.type === "success" && name === "alerts" && scope === "local") queueMicrotask(() => here() === loc && keepShown(client, loc));
+    if (name === "alerts" && scope === "local" && e.action.type === "error" && !(e.action.error instanceof HttpError)) lineWas();
     if (name === "stormEta" || (name === "alerts" && scope === "local")) plan();
   });
   const place = useAppStore.subscribe((s, was) => {
     if (s.location === was.location && s.hydrated === was.hydrated) return;
     [minute, owed] = [0, null];
+    const loc = here();
+    if (loc && s.location !== was.location) keepShown(client, loc);
     plan();
   });
   document.addEventListener("visibilitychange", seen);
-  window.addEventListener("online", seen);
+  window.addEventListener("online", online);
   const loc = here();
   if (loc) minute = client.getQueryState(qk.localAlerts(loc))?.dataUpdatedAt ?? 0;
   plan();
@@ -150,6 +208,6 @@ export function askSooner(client: QueryClient): () => void {
     cache();
     place();
     document.removeEventListener("visibilitychange", seen);
-    window.removeEventListener("online", seen);
+    window.removeEventListener("online", online);
   };
 }

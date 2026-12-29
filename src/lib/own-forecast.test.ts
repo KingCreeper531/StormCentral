@@ -99,6 +99,8 @@ describe("the page", () => {
       return Promise.resolve(Response.json({ reason: "Daily API request limit exceeded." }, { status: 429 }));
     });
     const { loadForecast } = await import("./forecast-load");
+    // Loaded beforehand: with the clock held, nobody waits for it.
+    await import("./nws-stand-in");
     const f = loadForecast(40, -90, "auto", "").then((v) => v, (err: Error) => err);
     await vi.advanceTimersByTimeAsync(15_000);
     const result = await f;

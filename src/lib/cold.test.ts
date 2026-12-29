@@ -62,6 +62,11 @@ describe("the cold of the coming hours", () => {
     expect(frostbiteSpell(forecast(-5, -5, 10, -5, 5, -25, -5, 10, 10, 10), NOW)).toEqual({ from: NOW + hour, to: NOW + 5 * hour, worst: 10, even: false });
     expect(frostbiteSpell(forecast(...Array(16).fill(20), -20, -20), NOW)).toBeNull();
     expect(frostbiteSpell(forecast(-20, -20, 20, 20), NOW)).toBeNull();
+    // A cold hour by itself doesn't hide the cold behind it.
+    const [alone, behind] = [forecast(20, 20, 20, -5, 20, 20, 20, -5, -5, -5, -5, 20, 20, 20), forecast(20, 20, 20, 20, 20, 20, 20, -5, -5, -5, -5, 20, 20, 20)];
+    expect(frostbiteSpell(behind, NOW)).toMatchObject({ worst: 30 });
+    expect(frostbiteSpell(alone, NOW)).toEqual(frostbiteSpell(behind, NOW));
+    expect(frostbiteSpell(forecast(20, 20, 20, -5, 20, 20, 20, 20, -5, 20, 20, 20, 20), NOW)).toBeNull();
   });
   it("nothing from an old forecast, or without the numbers", () => {
     expect(frostbiteSpell({ ...forecast(-20, -20, -20, -20), fetchedAt: NOW - 25 * hour }, NOW)).toBeNull();

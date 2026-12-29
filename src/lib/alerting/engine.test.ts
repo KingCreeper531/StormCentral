@@ -689,6 +689,22 @@ describe("checkRules", () => {
     expect((await checkRules(c, io)).sent).toHaveLength(0);
   });
 
+  it("one the device refused comes with the next check", async () => {
+    const time = Array.from({ length: 24 }, (_, i) => Math.floor(NOW / 3_600_000) * 3600 + i * 3600);
+    const { io } = fakeIO({});
+    io.fetchForecast = async () => ({ utcOffsetSeconds: -18_000, hourly: { time, temp: time.map(() => 30) }, daily: { time: [time[0]!] } }) as unknown as Forecast;
+    const c: WatchConfig = { ...cfg(), rules: [{ id: "r", placeId: "a", metric: "temp", op: "above", value: 20, hours: 12, enabled: true }] };
+    const told = async () => (await checkRules(c, io)).sent.length;
+    const show = io.notify;
+    for (const refuse of [() => false, async () => false, () => Promise.reject(new Error("no permission"))]) {
+      io.notify = refuse;
+      expect(await told()).toBe(0);
+    }
+    io.notify = show;
+    expect(await told()).toBe(1);
+    expect(await told()).toBe(0);
+  });
+
   it("doesn't take the Weather Service's chance for a block of hours for an hour's", async () => {
     const time = Array.from({ length: 24 }, (_, i) => Math.floor(NOW / 3_600_000) * 3600 + i * 3600);
     const f = { utcOffsetSeconds: -18_000, hourly: { time, temp: time.map(() => 30), precipProb: time.map(() => 70) }, daily: { time: [time[0]!] } } as unknown as Forecast;
@@ -969,7 +985,8 @@ describe("widget snapshot", () => {
     const s = widgetSnapshot({ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 }, "F", f, null, NOW);
     expect(s.days?.map((d) => d.date)).toEqual(["2026-05-20", "2026-05-21", "2026-05-22", "2026-05-23", "2026-05-24", "2026-05-25", "2026-05-26"]);
     expect(s.days?.[0]).toMatchObject({ code: 1, hiC: 30, loC: 10 });
-    expect(s.hours?.[0]).toEqual({ time: "2026-05-20T21:00:00.000Z", code: 3, tempC: 21 });
+    // The hour we're in, "Now", has the number above it, the next ones the hours'.
+    expect(s.hours?.slice(0, 2)).toEqual([{ time: "2026-05-20T21:00:00.000Z", code: 3, tempC: 25 }, { time: "2026-05-20T22:00:00.000Z", code: 3, tempC: 22 }]);
     // Every remaining hour from the current one (up to 24), so a late refresh doesn't run the widget dry.
     expect(s.hours).toHaveLength(9);
   });

@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# Sets up a second server beside the one with the web app (setup.sh): one that only does heavy work for it. There is no
+# app here, no database and none of the app's settings or keys. It's for a bare Ubuntu 24.04, logged in as root.
+#
+# So far it makes the server safe to leave alone: a firewall that lets only SSH in, Ubuntu's security updates by
+# themselves, a pause for whoever guesses passwords, a swap file, the clock on UTC, and a user without rights or a
+# password for the work itself. How one logs in stays as it was: a key can be added, but the password goes on working, so
+# nobody is locked out by it.
+#
+# Running it again changes nothing that is right already, and finishes a run that was broken off:
+#   curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/main/vps/worker.sh | sudo bash
+set -euo pipefail
+
+# Everything is in main(), so bash has read the whole script before running any of it (setup.sh says why).
+main() {
+
+SVC_USER=stormcentral
+STEP="" PROBLEMS=()
+say() { STEP=$*; printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
+[ "$(id -u)" = 0 ] || { echo "Run it as root: curl -fsSL … | sudo bash" >&2; exit 1; }
+. /etc/os-release
+[ "${ID:-}" = ubuntu ] || { echo "This is made for Ubuntu 24.04, and here is ${PRETTY_NAME:-something else}. Nothing was changed." >&2; exit 1; }
+[ "${VERSION_ID:-}" = 24.04 ] || warn "Made for Ubuntu 24.04; this is ${PRETTY_NAME:-another one}. Carrying on."
+# The app's server has rules of its own (web traffic, no restarts by itself): it isn't to get these.
+if [ -e /etc/stormcentral/app.env ] || [ -e /etc/stormcentral/setup.env ]; then
+  echo "This server was set up with vps/setup.sh (the web app or one of its parts). This script is for another, empty one. Nothing was changed." >&2
+  exit 1
+fi
+exec 9>/run/stormcentral-worker-setup.lock
+flock -n 9 || { echo "It's running already, in another window. Nothing was changed." >&2; exit 1; }
+# What is installed below may start services, which would hold the lock for good.
+apt-get() { command apt-get -o DPkg::Lock::Timeout=600 "$@" 9>&-; }
+
+stopped() {
+  local code=$?
+  rm -f "${LOG:-}"
+  if [ "$code" = 0 ] || [ -z "$STEP" ]; then return; fi
+  printf '\n\033[1;31mIt stopped before it was through, at: %s\033[0m\nRun the same command again to finish it.\n' "$STEP" >&2
+}
+trap stopped EXIT
+
+# (A server can speak German: the answers read below have to be the ones they're compared with.)
+unset LANGUAGE
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a LC_ALL=C.UTF-8
+SSHD=$(command -v sshd || echo /usr/sbin/sshd)
+
+# ── A key for logging in ────────────────────────────────────────────────────
+# Asked first, so that nobody has to wait for a question. No terminal: no key, and nothing else is different.
+KEYS_OF=root
+if [ -n "${SUDO_USER:-}" ] && id "$SUDO_USER" >/dev/null 2>&1; then KEYS_OF=$SUDO_USER; fi
+KEYS_HOME=$(getent passwd "$KEYS_OF" | cut -d: -f6)
+KEYS=$KEYS_HOME/.ssh/authorized_keys
+# One public key as OpenSSH reads it, on one line and without options in front.
+is_key() { [[ $1 =~ ^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)\ [A-Za-z0-9+/=]+(\ .*)?$ ]] && ssh-keygen -l -f /dev/stdin <<<"$1" >/dev/null 2>&1; }
+NEW_KEY=""
+if { : </dev/tty; } 2>/dev/null && ! grep -qsE '^[^#]*(ssh-|ecdsa-|sk-)' "$KEYS"; then
+  echo "Your password goes on working for logging in, whatever you answer here."
+  while :; do
+    read -r -p "Your public SSH key, if you have one (one line that starts with ssh-; Enter for none): " NEW_KEY </dev/tty || NEW_KEY=""
+    NEW_KEY=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' <<<"$NEW_KEY")
+    [ -n "$NEW_KEY" ] || break
+    ! is_key "$NEW_KEY" || break
+    # What else was pasted is thrown away: left lying, it would be typed into the terminal when this ends.
+    while IFS= read -r -s -t 0.5 _ </dev/tty; do :; done
+    case $NEW_KEY in
+      *PRIVATE*) echo "That is a private key, which never leaves your computer. The public one is in the file whose name ends with .pub." ;;
+      *) echo "That isn't a public SSH key." ;;
+    esac
+  done
+fi
+
+# ── Packages ────────────────────────────────────────────────────────────────
+say "Ubuntu's packages (a few minutes)"
+# A new server is still busy with itself for a moment.
+if command -v cloud-init >/dev/null; then timeout 300 cloud-init status --wait >/dev/null 2>&1 || true; fi
+# Ubuntu's own updates may be at it, and hold what a try needs: tried again for ten minutes. What a run that was broken
+# off left half installed is finished first.
+LOG=$(mktemp)
+dpkg_configure() { command dpkg --force-confdef --force-confold --configure -a 9>&-; }
+again() {
+  local n
+  for n in $(seq 40); do
+    if "$@" >"$LOG" 2>&1; then return 0; fi
+    # (A run broken off in the middle of this very one: dpkg wants to finish that first.)
+    if grep -q 'dpkg was interrupted' "$LOG"; then dpkg_configure >/dev/null 2>&1 || true; continue; fi
+    if ! grep -qiE "could not get lock|locked by another|unable to (acquire|lock)" "$LOG"; then break; fi
+    [ "$n" != 1 ] || echo "Ubuntu is installing something itself; waiting for it."
+    sleep 15
+  done
+  tail -n 5 "$LOG" >&2
+  return 1
+}
+again dpkg_configure || warn "Something from before couldn't be finished; going on."
+again apt-get update -q || warn "Not every source of packages could be read. Going on with what is known from before."
+again apt-get install -y -q --fix-broken || true
+again apt-get upgrade -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold ||
+  warn "Not everything could be brought up to date. The security updates below go on trying."
+again apt-get install -y -q ca-certificates curl git gnupg jq tzdata ufw openssh-server unattended-upgrades fail2ban python3-systemd
+
+# ── Logging in ──────────────────────────────────────────────────────────────
+if [ -n "$NEW_KEY" ]; then
+  say "Your key"
+  group=$(id -gn "$KEYS_OF")
+  # As that user: its folder is its own, and root follows no link there.
+  runuser -u "$KEYS_OF" -- sh -c 'umask 077; mkdir -p "$(dirname "$1")"; [ -z "$(tail -c 1 "$1" 2>/dev/null)" ] || echo >>"$1"; grep -qxF -- "$2" "$1" 2>/dev/null || printf "%s\n" "$2" >>"$1"; chmod 700 "$(dirname "$1")"; chmod 600 "$1"' sh "$KEYS" "$NEW_KEY"
+  echo "It's in $KEYS (user $KEYS_OF, group $group). The password works as before."
+fi
+# The ports SSH is reached by here: the ones it's set to, and the one this very login came through.
+mkdir -p /run/sshd
+PORTS=$({ "$SSHD" -T 2>/dev/null | awk '$1 == "port" { print $2 }'; awk '{ print $4 }' <<<"${SSH_CONNECTION:-}"; } | grep -xE '[0-9]{1,5}' | sort -un) || PORTS=""
+[ -n "$PORTS" ] || PORTS=22
+
+say "Firewall: only SSH comes in (port $(paste -sd ' ' <<<"$PORTS"))"
+# First the way in, then the door: nobody who is logged in is cut off.
+for p in $PORTS; do ufw allow "$p/tcp" comment "SSH" >/dev/null; done
+ufw default deny incoming >/dev/null
+ufw default allow outgoing >/dev/null
+for p in $PORTS; do ufw show added | grep -qE "^ufw allow $p/tcp( |$)" || { echo "The firewall didn't take the rule for SSH, so it stays as it was." >&2; exit 1; }; done
+ufw --force enable >/dev/null
+systemctl enable ufw >/dev/null 2>&1 || true
+
+say "Whoever guesses passwords has to wait"
+# Ten wrong ones within ten minutes, from one address: ten minutes without an answer, twice as long the next time, a day
+# at most. For somebody who mistyped it that's over soon; a machine that tries thousands gets nowhere.
+cat >/etc/fail2ban/jail.d/zz-stormcentral.local <<EOF
+[sshd]
+enabled = true
+backend = systemd
+port = $(paste -sd , <<<"$PORTS")
+maxretry = 10
+findtime = 10m
+bantime = 10m
+bantime.increment = true
+bantime.maxtime = 1d
+EOF
+systemctl enable fail2ban >/dev/null 2>&1 || true
+systemctl restart fail2ban 9>&- || true
+
+# ── Updates ─────────────────────────────────────────────────────────────────
+say "Ubuntu's security updates, by themselves"
+# Written again each time, as in setup.sh. Unlike there, the server also restarts itself when an update needs it, in the
+# early morning: the app goes on without it (that's how it's built), and nobody has to remember it.
+cat >/etc/apt/apt.conf.d/90stormcentral <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+#clear Unattended-Upgrade::Allowed-Origins;
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Allowed-Origins {
+  "${distro_id}:${distro_codename}";
+  "${distro_id}:${distro_codename}-security";
+  "${distro_id}ESMApps:${distro_codename}-apps-security";
+  "${distro_id}ESM:${distro_codename}-infra-security";
+};
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "09:30";
+EOF
+systemctl unmask apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service >/dev/null 2>&1 || true
+systemctl enable --now apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
+
+# ── Clock, memory, user ─────────────────────────────────────────────────────
+say "Clock on UTC"
+timedatectl set-timezone UTC 2>/dev/null || { ln -sfn /usr/share/zoneinfo/Etc/UTC /etc/localtime; echo Etc/UTC >/etc/timezone; }
+# A small image may have nothing that keeps the clock right, and an estimate is only as new as the clock says.
+keeps_time() { local u; for u in systemd-timesyncd chrony ntpsec; do if systemctl is-enabled "$u" >/dev/null 2>&1; then return 0; fi; done; return 1; }
+keeps_time || again apt-get install -y -q systemd-timesyncd || true
+timedatectl set-ntp true 2>/dev/null || true
+
+if [ -z "$(swapon --show --noheadings)" ]; then
+  say "A 4 GB swap file"
+  # One that isn't in use is from a run that was broken off, and may be half of one.
+  rm -f /swapfile
+  if [ "$(df --output=avail -BM / | tail -n 1 | tr -dc 0-9)" -lt 8000 ]; then
+    warn "Less than 8 GB of disk is free, so there's no swap file."
+  elif (umask 077 && { fallocate -l 4G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=4096 status=none; }) && mkswap /swapfile >/dev/null && swapon /swapfile; then
+    grep -q '^/swapfile ' /etc/fstab || { [ -z "$(tail -c 1 /etc/fstab)" ] || echo >>/etc/fstab; echo '/swapfile none swap sw 0 0' >>/etc/fstab; }
+  else
+    rm -f /swapfile
+    warn "The swap file couldn't be made. The server works without it, with less room for memory."
+  fi
+fi
+
+say "A user for the work"
+id "$SVC_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir /opt/stormcentral --shell /usr/sbin/nologin "$SVC_USER"
+mkdir -p /etc/stormcentral
+chmod 755 /etc/stormcentral
+echo "$SVC_USER: no password, no login, no rights of root's"
+
+# ── Is it all as it should be? ──────────────────────────────────────────────
+say "Looking whether everything is as it should be"
+check() { # check "What is so" command...
+  local what=$1
+  shift
+  if "$@" >/dev/null 2>&1; then echo "  ok   $what"; else
+    echo "  NO   $what"
+    PROBLEMS+=("$what")
+  fi
+}
+firewall_is_right() {
+  local p
+  ufw status | grep -q '^Status: active' || return 1
+  ufw status verbose | grep -q 'deny (incoming)' || return 1
+  for p in $PORTS; do ufw status | grep -qE "^$p/tcp +ALLOW" || return 1; done
+}
+guard_is_up() { for _ in $(seq 20); do if fail2ban-client status sshd; then return 0; fi; sleep 1; done; return 1; }
+updates_are_on() { systemctl is-enabled apt-daily.timer apt-daily-upgrade.timer && [ "$(apt-config dump | sed -n 's/^APT::Periodic::Unattended-Upgrade "\(.*\)";/\1/p')" = 1 ]; }
+check "The firewall is on, and only SSH comes in" firewall_is_right
+check "SSH takes logins" "$SSHD" -t
+check "Guessing passwords is slowed down" guard_is_up
+check "Security updates come by themselves" updates_are_on
+check "The clock is on UTC" test "$(date +%Z)" = UTC
+check "The clock is kept right" keeps_time
+check "There is swap" grep -q '^/' <(swapon --show --noheadings)
+check "The user for the work can't log in" test "$(getent passwd "$SVC_USER" | cut -d: -f7)" = /usr/sbin/nologin
+echo "  This server: $(nproc) processor cores, $(awk '/^MemTotal/ { printf "%.1f", $2 / 1048576 }' /proc/meminfo) GB of memory, $(df --output=avail -BG / | tail -n 1 | tr -dc 0-9) GB of disk free"
+if [ -e /run/reboot-required ]; then
+  echo "  Ubuntu wants a restart to finish its updates. The server does that by itself at 09:30 UTC, or now with: reboot"
+fi
+
+if [ "${#PROBLEMS[@]}" -gt 0 ]; then
+  say "NOT DONE: ${#PROBLEMS[@]} of these isn't as it should be"
+  echo "Run the same command again. If the same line still says NO, send the lines above."
+  STEP=""
+  exit 1
+fi
+say "Done. The server is ready for its work"
+STEP=""
+}
+
+main "$@"

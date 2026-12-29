@@ -74,6 +74,26 @@ describe("saved settings this version can't read", () => {
     return useAppStore.getState();
   };
 
+  it("gives whoever had picked a source that's gone the best match, and says so until they've seen it", async () => {
+    useAppStore.setState({ forecastSource: "auto", sourceGone: null });
+    expect(await load({ forecastSource: "jma" })).toMatchObject({ forecastSource: "auto", sourceGone: "JMA" });
+    // The next visit, before they've tapped OK.
+    expect(await load({ forecastSource: "auto", sourceGone: "JMA" })).toMatchObject({ forecastSource: "auto", sourceGone: "JMA" });
+    await load({ forecastSource: "jma" });
+    useAppStore.getState().forgetSourceGone();
+    expect(useAppStore.getState().sourceGone).toBeNull();
+    // Gone from what's saved too, or the next visit would say it again.
+    expect(JSON.parse(saved.get("stormcentral:v1")!).state).toMatchObject({ forecastSource: "auto", sourceGone: null });
+    expect(await load({ forecastSource: "ecmwf" })).toMatchObject({ forecastSource: "ecmwf", sourceGone: null });
+    // One that an older app on the same account still has comes in while another is picked: at once as on the next visit.
+    useAppStore.setState({ forecastSource: "icon", sourceGone: null });
+    expect(await load({ forecastSource: "jma" })).toMatchObject({ forecastSource: "auto", sourceGone: "JMA" });
+    // Picking another one answers it too.
+    await load({ forecastSource: "noaa_ai" });
+    useAppStore.getState().setForecastSource("icon");
+    expect(useAppStore.getState()).toMatchObject({ forecastSource: "icon", sourceGone: null });
+  });
+
   it("opens on the last good place when the saved one isn't a place", async () => {
     useAppStore.setState({ location: DEFAULT_LOCATION });
     for (const location of [null, "Tulsa", { lat: null, lon: "x", name: 5 }, { lat: 36.1, lon: -95.9 }, { lat: 999, lon: 0, name: "Nowhere" }]) {

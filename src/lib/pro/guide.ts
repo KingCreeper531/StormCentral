@@ -46,8 +46,8 @@ const CC_READ =
 const ZDR_READ = "In dB. Near 0: round or tumbling targets (small drops, hail, dry snow). 1–4 dB: big, flattened raindrops. Very high values in weak echo: insects or birds.";
 
 const INTL: GuideTopic = {
-  what: "Another country's national radar composite, from its weather service: Canada (ECCC), Germany (DWD), Finland (FMI), the Netherlands (KNMI) and Japan (JMA), matched to the loop's times.",
-  read: "In that service's own colors and units: reflectivity for Germany and Finland, precipitation rate for the others. The panel's color bar shows the scale.",
+  what: "Another country's national radar composite, from its weather service: Canada (ECCC), Germany (DWD), the Netherlands (KNMI) and Japan (JMA), matched to the loop's times.",
+  read: "In that service's own colors and units: reflectivity for Germany, precipitation rate for the others. The panel's color bar shows the scale.",
 };
 
 const VOLUME_LOOK = [
@@ -208,8 +208,9 @@ export const PRODUCT_GUIDE: Record<ProProductId, GuideTopic> = {
     look: ["Compare storms across states at once."],
   },
   "intl-eccc": INTL,
+  "intl-opera": INTL,
+  "intl-brazil": INTL,
   "intl-dwd": INTL,
-  "intl-fmi": INTL,
   "intl-knmi": INTL,
   "intl-jma": INTL,
   "sat-vis": {
@@ -278,7 +279,7 @@ export const TOOL_GUIDE: Record<ProTool, ToolTopic> = {
     what: "A model sounding for any spot: the atmosphere's temperature, moisture and wind from the ground up.",
     steps: ["Pick Sounding, then click a spot on any panel. Click again anywhere to move it.", "Choose the parcel to lift: surface, mixed layer or most unstable."],
     read: "Skew-T: the red line is temperature, green is dew point and the dashed line is the rising parcel, with its cloud base (LCL) and level of free convection (LFC) marked on the right. The gap between the parcel and the red line is CAPE. Hodograph: the wind at each height, colored 0–1 km pink, 1–3 km red, 3–6 km green, 6–9 km yellow and 9–12 km cyan. RM and LM are the expected right- and left-moving supercell motions, MW the mean wind and OBS the motion from your storm vector. A long, curved hodograph means strong, turning wind shear, which favors supercells. The numbers under it are explained in the glossary.",
-    look: ["It's a model forecast for this hour (Open-Meteo's HRRR/NAM/GFS blend), not a weather balloon."],
+    look: ["It's a model forecast for this hour (Open-Meteo's best models for the place), not a weather balloon."],
   },
   meteogram: {
     what: "Every model's forecast for one spot over the coming days, side by side, or one ensemble's spread as a plume.",
@@ -287,11 +288,11 @@ export const TOOL_GUIDE: Record<ProTool, ToolTopic> = {
       "Choose what to plot: temperature, dew point, total rain and snow, gusts, CAPE or pressure, and how many days to show.",
       "Models: tap a model's name to show or hide its line. Ensemble: pick an ensemble to see all of its runs.",
     ],
-    read: "Models: one line per model. Where the lines agree the forecast is more certain; where they split, it isn't. AI marks the machine-learning models (ECMWF's AIFS and NOAA's AI GFS). Ensemble: each faint line is one run of the same model started from slightly different conditions, the band holds the middle 80% of runs and the bold line is their average. A narrow plume is a confident forecast; a wide one means anything inside it can happen.",
+    read: "Models: one line per model. Where the lines agree the forecast is more certain; where they split, it isn't. AI marks the machine-learning models (ECMWF's AIFS). Ensemble: each faint line is one run of the same model started from slightly different conditions, the band holds the middle 80% of runs and the bold line is their average. A narrow plume is a confident forecast; a wide one means anything inside it can happen.",
     look: [
       "Before a severe weather day, compare CAPE and dew points: models that bring the moisture back sooner mean an earlier, bigger threat.",
       "For rain totals, the top of the plume is a realistic worst case, not the forecast.",
-      "Short-range models (HRRR, NAM 3 km) only run two or three days ahead.",
+      "The short-range models (HRRR, RRFS) only run two or three days ahead.",
     ],
   },
   xsect: {

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/tc-gov-en/alert-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.796.0.2026.12.21.18.28.12</cap:identifier>
+  <cap:sender>forecaster@example.org</cap:sender>
+  <cap:sent>2026-12-21T13:28:12-05:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Alert</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:info>
+    <cap:language>en</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>high seas</cap:event>
+    <cap:responseType>Avoid</cap:responseType>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:eventCode>
+      <cap:valueName>OET:v1.2</cap:valueName>
+      <cap:value>OET-100</cap:value>
+    </cap:eventCode>
+    <cap:onset>2026-12-21T12:00:00-05:00</cap:onset>
+    <cap:expires>2026-12-23T12:00:00-05:00</cap:expires>
+    <cap:senderName>Private Name</cap:senderName>
+    <cap:headline>Small Craft Advisory for TCI [December 21, 2026]</cap:headline>
+    <cap:description>A Small Craft Advisory is in effect for Atlantic waters until 12 PM Wednesday, December 23rd * WHAT...Moderate to rough seas with wave heights of 3 to 5 feet nearshore and in sheltered waters, building up to 6 to 9 feet offshore. Seas will gradually subside by Wednesday. * WHERE...Atlantic waters, especially along northern and eastern coastlines * IMPACTS...Conditions will be hazardous to small craft; disruption to marine activities.
+
+INFO...The passage of a frontal boundary is causing breezy conditions and moderate to rough seas. Strong winds will cause hazardous marine conditions across Atlantic-exposed waters.</cap:description>
+    <cap:instruction>Inexperienced mariners, especially those operating smaller vessels, should avoid navigating in hazardous conditions. Remain near or in port until conditions improves, stay aware of the prevailing weather conditions, and implement safety measures. You should reconsider your boating plans altogether.</cap:instruction>
+    <cap:contact>Turks and Caicos Islands National Weather Service  +1 649-338-5422</cap:contact>
+    <cap:area>
+      <cap:areaDesc>Turks and Caicos Islands</cap:areaDesc>
+      <cap:polygon>21.8819,-72.5427 21.9023,-72.5592 21.7646,-72.4933 21.8156,-72.5153 21.7340,-72.5098 21.6983,-72.4603 21.8156,-72.1857 21.9481,-72.0703 21.8870,-71.9055 21.7850,-71.7133 21.6370,-71.4880 21.4786,-71.3562 21.4531,-71.1969 21.2484,-70.9497 21.1819,-70.9003 21.2279,-70.8124 21.2689,-70.7190 21.5093,-70.7080 21.6676,-70.8234 21.7748,-71.0376 21.9329,-71.3068 22.0907,-71.5375 22.1874,-71.7792 22.2332,-71.9989 22.2078,-72.2845 22.0398,-72.4933 21.8819,-72.5427</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>
+

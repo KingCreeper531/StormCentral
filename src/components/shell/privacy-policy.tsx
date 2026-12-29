@@ -5,7 +5,7 @@ import { GITHUB_REPO, PUSH_OFFERED } from "@/lib/platform";
 import { PAGE_TITLE } from "../ui/section";
 import { SECTION_TITLE } from "../ui/section-title";
 
-const EFFECTIVE = Date.UTC(2026, 11, 24);
+const EFFECTIVE = Date.UTC(2026, 11, 29);
 /** Where privacy questions and requests go (GitHub issues are public, so not for personal requests). */
 const CONTACT_EMAIL = "stormcentralwxofficial@gmail.com";
 
@@ -49,7 +49,7 @@ export function PrivacyPolicy() {
         <p className={P}>{t("Most of what you do in Storm Central never leaves your device, including:")}</p>
         <ul className={UL}>
           <li>{t("Your settings and preferences, such as theme, units, layout, widget style and chosen forecast source.")}</li>
-          <li>{t("Your saved places and custom alerts.")}</li>
+          <li>{t("Your saved places, the last places you looked up, and custom alerts.")}</li>
           <li>{t("Your Google Weather API key, if you add one. It is stored only on your device and sent only to Google.")}</li>
           <li>
             {t(

@@ -18,7 +18,7 @@ export const WATER_MARKS: Record<string, string> = {
   "Only some roads that flood are marked. Turn around when there is water on the road.": "Solo están marcadas algunas de las carreteras que se inundan. Da la vuelta si hay agua en la carretera.",
   "No road is marked here, but roads here can flood too. Turn around when there is water on the road.": "Aquí no hay ninguna calle marcada, pero las de aquí también pueden inundarse. Da la vuelta si hay agua en la calle.",
   "Roads that flood can't be shown right now. Turn around when there is water on the road.": "Ahora no se pueden mostrar las carreteras que se inundan. Da la vuelta si hay agua en la carretera.",
-  "The warning speaks of an ice jam: the level can change fast.": "El aviso habla de un atasco de hielo: el nivel puede cambiar rápido.",
+  "The warning speaks of an ice jam: the level can change fast.": "El aviso habla de hielo acumulado en el río: el nivel puede cambiar rápido.",
   "This warning says:": "Este aviso dice:",
   "This warning speaks of a dam or levee:": "Este aviso habla de una presa o un dique:",
   "A crossing without a mark can flood too. Turn around when there is water on the road.": "Un cruce sin marca también puede inundarse. Da la vuelta si hay agua en la carretera.",

@@ -20,6 +20,7 @@ next-env.d.ts
 # generated at install time (copied from node_modules/maplibre-gl)
 /public/vendor/
 /public/sw-push.js
+/src/lib/server/data/world-worker.mjs
 
 # env files
 .env*

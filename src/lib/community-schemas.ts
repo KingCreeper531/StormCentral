@@ -13,9 +13,10 @@ const username = z
   .max(24, "Username must be at most 24 characters")
   .regex(/^[a-zA-Z0-9_]+$/, "Letters, numbers and underscores only");
 
+/** In the order of the page's fields: the first that's wrong is the one it says. */
 export const registerSchema = z.object({
-  username,
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")).pipe(z.string().max(254)),
+  username,
   password: z.string().min(10, "Use at least 10 characters").max(200, "Password is too long"),
   displayName: z.string().trim().max(40).optional(),
 });
@@ -108,4 +109,10 @@ export type RoleChange = z.infer<typeof roleChangeSchema>;
 
 export function firstIssue(err: z.ZodError) {
   return err.issues[0]?.message ?? "Invalid input";
+}
+
+/** The same, with the field it's about: the page says it beside that one. */
+export function wrongField(err: z.ZodError): { error: string; field?: string } {
+  const field = err.issues[0]?.path[0];
+  return { error: firstIssue(err), ...(typeof field === "string" && { field }) };
 }

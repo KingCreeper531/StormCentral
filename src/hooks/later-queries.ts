@@ -32,6 +32,13 @@ import { r2, r1, q4, qk, keepSameArea, usePoll, riversQuery } from "./queries";
 import { useNews } from "./use-news";
 import { waterTempsQuery } from "./water-queries";
 
+/** The keys (queries: qk) that nothing else needs. */
+const laterKeys = {
+  airGrid: (b: BBox, v: GridVariable) => ["airGrid", v, b.west.toFixed(1), b.south.toFixed(1), b.east.toFixed(1), b.north.toFixed(1)] as const,
+  pastWarnings: (lat: number, lon: number) => ["past-warnings", lat.toFixed(2), lon.toFixed(2)] as const,
+  stormHistory: (lat: number, lon: number, date: string) => ["storm-history", lat.toFixed(2), lon.toFixed(2), date] as const,
+};
+
 /**
  * Open-Meteo counts every grid point as one API call (free limit about 600 a
  * minute per IP), so the grid is small and snapped outward to whole degrees:
@@ -48,7 +55,7 @@ export function useAirGrid(view: BBox | null, variable: GridVariable, { pad = 0 
     north: Math.ceil(view.north + h),
   };
   return useQuery({
-    queryKey: bbox ? qk.airGrid(bbox, variable) : ["airGrid", "none"],
+    queryKey: bbox ? laterKeys.airGrid(bbox, variable) : ["airGrid", "none"],
     queryFn: ({ signal }) => fetchAirGrid(bbox!, variable, 10, 8, signal),
     enabled: !!bbox,
     staleTime: 20 * 60_000,
@@ -101,7 +108,7 @@ export function useNewsStory(id: string | null | undefined) {
 /** One place's storm history on one storm day (/history). Past days don't change, so it's kept for the session. */
 export function useStormHistory(q: { lat: number; lon: number; date: string } | null) {
   return useQuery({
-    queryKey: q ? qk.stormHistory(q.lat, q.lon, q.date) : ["storm-history", "none"],
+    queryKey: q ? laterKeys.stormHistory(q.lat, q.lon, q.date) : ["storm-history", "none"],
     queryFn: ({ signal }) => getJson<StormHistory>(`/api/storm-history?lat=${q!.lat.toFixed(4)}&lon=${q!.lon.toFixed(4)}&date=${q!.date}`, { signal, timeoutMs: 45_000 }),
     enabled: q != null,
     staleTime: 10 * 60_000,
@@ -132,7 +139,7 @@ export function useWhatCame({ wfo, year, kind, number }: WarningKey) {
 /** The days since 2008 with a storm warning that covered the place (/history). */
 export function usePastWarnings(place: { lat: number; lon: number } | null) {
   return useQuery({
-    queryKey: place ? qk.pastWarnings(place.lat, place.lon) : ["past-warnings", "none"],
+    queryKey: place ? laterKeys.pastWarnings(place.lat, place.lon) : ["past-warnings", "none"],
     queryFn: ({ signal }) => getJson<PastWarnings>(`/api/past-warnings?lat=${place!.lat.toFixed(4)}&lon=${place!.lon.toFixed(4)}`, { signal, timeoutMs: 45_000 }),
     enabled: place != null,
     staleTime: 60 * 60_000,

@@ -53,11 +53,15 @@ export function getFreshPosition(geo: Geolocation, opts: FreshPositionOptions = 
       if (pos) resolve(pos);
       else reject(err ?? new PositionError("Couldn't get a current location fix. Try again with a clear view of the sky."));
     };
+    let soonAt = Infinity;
     const settle = () => finish(best && isUsableFix(best, now()) ? best : null);
     // Quick: the browser's own limit (below) starts once it's allowed; this one only ends a question left open.
     const timer = setTimeout(settle, quick ? Math.max(timeoutMs, 120_000) : timeoutMs);
     const settleIn = (ms: number) => {
-      soon ??= setTimeout(settle, ms);
+      if (now() + ms >= soonAt) return;
+      clearTimeout(soon);
+      soonAt = now() + ms;
+      soon = setTimeout(settle, ms);
     };
 
     watchId = geo.watchPosition(
@@ -65,6 +69,9 @@ export function getFreshPosition(geo: Geolocation, opts: FreshPositionOptions = 
         best = betterFix(best, pos, now());
         if (isUsableFix(pos, now()) && fixQuality(pos, now()).accuracyM <= goodAccuracyM) finish(pos);
         else if (quick && isUsableFix(pos, now())) settleIn(QUICK_SETTLE_MS);
+        // Only roughly the county, or the internet provider's town: the browser counts it as an answer and sets no limit
+        // any more. A better one gets as long as a first one, then the town is typed. Many computers never get further.
+        else if (quick) settleIn(QUICK_FIX_MS);
       },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) finish(null, new PositionError("Location permission denied", true));

@@ -10,6 +10,7 @@ import { boltsFromFile, flashesBbox, flashesHold, flashesUrl, LIGHTNING_ATTRIBUT
 import type { MarkColors } from "@/lib/map-mark-colors";
 import { useT } from "@/lib/i18n/use-t";
 import type { LayerSaid } from "@/components/radar/loop-context";
+import { saidNote } from "./said-note";
 import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
@@ -140,7 +141,7 @@ export function LightningLayer({ opacity = 1, onSay }: { opacity?: number; /** T
   const useDensity = glm.isError || over;
   const text = useDensity && !squares ? t("The lightning couldn't be loaded. Trying again.") : null;
   useEffect(() => {
-    onSay?.(text ? { text, failed: true } : null);
+    onSay?.(text ? saidNote({ text, failed: true }) : null);
     return () => onSay?.(null);
   }, [onSay, text]);
 

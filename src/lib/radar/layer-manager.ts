@@ -105,6 +105,10 @@ export interface BufferStatus {
   ready: boolean[];
   /** Per frame: only errors came back. It's empty until its pictures are asked for again. */
   failed: boolean[];
+  /** Per frame: some of its tiles came back as errors. There it's empty. */
+  holed: boolean[];
+  /** Per frame: a tile of it really came. Our own server has one for every place, so a frame of its that is loaded without any is empty, not dry. (Others answer 404 for a dry one.) */
+  pictured: boolean[];
   loaded: number;
   total: number;
   /** Whether any scan's picture is in: false once those that finished only failed, null while there's no telling (or nothing to load here). */
@@ -127,6 +131,9 @@ export interface LayerManagerOptions {
   /** Injected for tests; defaults to requestAnimationFrame. */
   schedule?: (fn: () => void) => void;
 }
+
+/** Comes after the page. The loop's frames load one after the other, so it's there for nearly all of them. */
+const emptyTiles = () => import("./empty-tiles");
 
 const SOURCE_PREFIX = "radar-src-";
 const LAYER_PREFIX = "radar-lyr-";
@@ -367,6 +374,7 @@ export class RadarLayerManager {
           },
     );
     if (f.fixedFrom != null) keepTiles(this.map.getSource(sourceId), f.fixedFrom);
+    if (!f.image) void emptyTiles().then((m) => this.destroyed || m.leaveEmpty(this.map.getSource(sourceId))).catch(() => {});
     const beforeId = this.opts.beforeId?.();
     this.map.addLayer(
       {
@@ -683,12 +691,14 @@ export class RadarLayerManager {
     if (this.destroyed) return;
     const loaded = this.frames.map((f) => this.settled(f));
     const failed = this.frames.map((f, i) => loaded[i]! && this.onlyFailed(f.id));
+    const holed = this.frames.map((f) => this.failed.has(f.id));
+    const pictured = this.frames.map((f) => this.pictured.has(f.id));
     const ready = loaded.map((l, i) => l && !failed[i]);
     this.buffer();
     const pictures = this.hasPictures(loaded);
-    const key = `${pictures}${ready.map((r, i) => (r ? 1 : failed[i] ? "x" : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
+    const key = `${pictures}${ready.map((r, i) => +r + (failed[i] ? 2 : 0) + (holed[i] ? 4 : 0) + (pictured[i] ? 8 : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
     if (key === this.lastStatusKey) return;
     this.lastStatusKey = key;
-    this.opts.onStatus?.({ ready, failed, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
+    this.opts.onStatus?.({ ready, failed, holed, pictured, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
   }
 }

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useT } from "@/lib/i18n/use-t";
 import { useIntlTimes, useNoaaTimes, useRadarProducts } from "@/hooks/radar-queries";
 import { useRadarLayer, type LayerLoop } from "@/hooks/use-radar-layer";
 import { useRadarLoop } from "@/hooks/use-radar-loop";
@@ -20,9 +21,12 @@ import { fetchServerIndex, PRO_SERVER, serverFrames } from "@/lib/pro/server";
 import type { ResolvedSrvMotion } from "@/lib/pro/storm-tools";
 import { firstFrame, useProSync } from "@/lib/pro/sync";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
-import { INTL_RADARS, intlFrame } from "@/lib/radar/intl";
+import { intlFrame } from "@/lib/radar/intl";
+import { credited } from "@/lib/radar/own/credits";
+import { PRO_RADARS } from "@/lib/radar/intl-pro";
 import { noaaFrames, noaaTilesUsable } from "@/lib/radar/noaa";
 import { FAMILIES, resolveTilts, TILTS, type ProductFamily, type ResolvedTilt, type TiltPrefix } from "@/lib/radar/products";
+import { throughGoes } from "@/lib/radar/goes-client";
 import { useSatelliteThere } from "@/hooks/use-satellite-there";
 import { pickSatellite } from "@/lib/radar/satellite";
 import { getSite } from "@/lib/radar/site-utils";
@@ -459,10 +463,11 @@ function MrmsSource({ product, frameCount, onFeed }: SourceProps) {
 /** Another country's radar composite: its newest scans (the loop clock time-matches them to the other panes). */
 function IntlSource({ product, frameCount, onFeed }: SourceProps) {
   const def = PRO_PRODUCTS[product];
-  const r = INTL_RADARS[def.kind === "intl" ? def.source : "eccc"];
+  const r = PRO_RADARS[def.kind === "intl" ? def.source : "eccc"];
   const [q] = useIntlTimes([r.id], Math.min(250, frameCount * r.stepMin + 20));
   const list = q?.data?.times;
-  const frames = useMemo(() => (list ?? []).slice(-frameCount).map((t) => intlFrame(r, t)), [list, frameCount, r]);
+  const tr = useT();
+  const frames = useMemo(() => credited(r.id, (list ?? []).slice(-frameCount).map((t) => intlFrame(r, t)), tr), [list, frameCount, r, tr]);
   useReport(onFeed, {
     frames,
     family: null,
@@ -493,7 +498,9 @@ function SatelliteSource({ product, frameCount, basis, onFeed }: SourceProps) {
   }, []);
   const ask = satelliteAsk(product, sat, timeline, frameCount, tick);
   const { have, known } = useSatelliteThere(ask?.layer ?? null, ask?.slots ?? NO_TIMES);
-  const frames = useMemo(() => satelliteFrames(product, sat, timeline, frameCount, tick, have), [product, sat, timeline, frameCount, tick, have]);
+  const gibs = !!ask;
+  // Through our check (lib/radar/goes-tile): a tile that isn't there yet fails and is asked for again.
+  const frames = useMemo(() => satelliteFrames(product, sat, timeline, frameCount, tick, have).map((f) => (gibs && f.tileUrl ? { ...f, tileUrl: throughGoes(f.tileUrl, false) } : f)), [gibs, product, sat, timeline, frameCount, tick, have]);
   const def = PRO_PRODUCTS[product];
   const waits = !!ask && !frames.length && !known;
   useReport(onFeed, {

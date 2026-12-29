@@ -48,6 +48,8 @@ export interface MapStyle {
   exaggeration: number;
   /** Every building as high as it is, close in (./buildings-3d). */
   buildings3d: boolean;
+  /** Their shadows on the light map (./city-shadows). On with them, and nothing without. */
+  shadows: boolean;
   countries: LineStyle;
   states: LineStyle;
   counties: CountyStyle;
@@ -79,6 +81,7 @@ export const DEFAULT_MAP_STYLE: MapStyle = {
   terrain3d: false,
   exaggeration: 1.5,
   buildings3d: false,
+  shadows: true,
   countries: { ...LINE },
   states: { ...LINE },
   counties: { show: "near", color: null, width: 1 },
@@ -135,6 +138,7 @@ export function normalizeMapStyle(raw: unknown): MapStyle {
     terrain3d,
     exaggeration: clamp(s.exaggeration, LIMITS.exaggeration, d.exaggeration),
     buildings3d: bool(s.buildings3d, d.buildings3d),
+    shadows: bool(s.shadows, d.shadows),
     countries: line(s.countries, d.countries),
     states: line(s.states, d.states),
     counties: { show: oneOf(c.show, ["off", "near", "always"] as const, d.counties.show), color: color(c.color), width: clamp(c.width, LIMITS.width, d.counties.width) },

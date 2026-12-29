@@ -119,7 +119,8 @@ const reaches = (r: Reading, heat: number | null | undefined, how: How, kind: Pr
 const LEAST_SURE = ["maybe", "probably", "here"] as const;
 
 /** Light rain: less sure where the nearest airport reports nothing, and at the edge of an echo where none tells. Counted on the mainland, up to 200 km from a radar, and for rain alone: too little snow of 20 dBZ was beside a dry airport to tell. */
-function lightRain({ here, broad }: Reading, { temp, island, far, falls, airports }: How, kind: PrecipKind): Sure {
+function lightRain({ here, broad }: Reading, { temp, island, far, falls, airports, highest }: How, kind: PrecipKind): Sure {
+  if (highest && here === 1 && kind === "rain") return falls ? "here" : "probably";
   if (here !== 1 || kind !== "rain" || temp == null || island || far) return "here";
   const nearest = airports?.nearest;
   return nearest ? (isWetThere(nearest.falls) ? "here" : "probably") : broad || falls ? "here" : "probably";
@@ -175,6 +176,10 @@ interface How extends Around {
   silent?: { icao: string; minutes: number | null } | null;
   /** No radar is nearer than 200 km (`farFromRadar` in areas.ts). */
   far?: boolean;
+  /** No radar at all sees part of what's within `AROUND_KM`: so "nothing" is only for the rest. */
+  part?: boolean;
+  /** The picture has the strongest echo at any height (Europe's): light rain in it may not reach the ground. */
+  highest?: boolean;
   /** In the moist air of these islands (the last two are Puerto Rico with the Virgin Islands, and Guam) faint echo is rain in the heat as well, and on Guam all of it. */
   island?: "hawaii" | "carib" | "guam" | null;
   falls?: "rain" | "snow" | "ice" | null;
@@ -370,7 +375,7 @@ function near(e: Echo & { going: Going }, how: Pick<How, "km" | "t">, kind: Prec
   return { text, meaning: `near-${e.strength}-${e.going}` };
 }
 
-function first(r: Reading, { ageMin, km, silent, far, more, t }: How, kind: PrecipKind, names: typeof WHAT, timed: boolean, sure: Sure): Part {
+function first(r: Reading, { ageMin, km, silent, far, part, more, t }: How, kind: PrecipKind, names: typeof WHAT, timed: boolean, sure: Sure): Part {
   const what = (s: Strength) => t(names[kind][s - 1]!);
   const where = (e: Echo) => placed(e, { km, t }, kind, names);
   const left = (minutes: number) => minutes - ageMin;
@@ -402,6 +407,7 @@ function first(r: Reading, { ageMin, km, silent, far, more, t }: How, kind: Prec
     return r.faint
       ? { text: t("Radar shows only faint echoes within {distance}, but the nearest radar is far away: rain and snow can be missing.", around), meaning: "faint-far" }
       : { text: t("Radar shows nothing within {distance}, but the nearest radar is far away: rain and snow can be missing.", around), meaning: "nothing-far" };
+  if (part) return { text: `${r.faint ? t("Radar shows only faint echoes within {distance}.", around) : t("Radar shows nothing within {distance}.", around)} ${t("No radar sees part of that area.")}`, meaning: r.faint ? "faint-part" : "nothing-part" };
   return r.faint
     ? { text: t("Radar shows only faint echoes within {distance}. They may not reach the ground.", around), meaning: "faint" }
     : { text: t("Radar shows nothing within {distance}.", around), meaning: "nothing" };

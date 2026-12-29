@@ -8,7 +8,7 @@ export function barePage() {
     const add = <T>(child: T) => child;
     return { ...events, nodeType: 1, nodeName: name, tagName: name, namespaceURI: "http://www.w3.org/1999/xhtml", ownerDocument: document, firstChild: null, textContent: "", style: {}, setAttribute() {}, removeAttribute() {}, querySelector: () => null, appendChild: add, insertBefore: add, removeChild: add };
   }
-  vi.stubGlobal("window", { ...events, document, HTMLIFrameElement: class {} });
+  vi.stubGlobal("window", { ...events, document, HTMLIFrameElement: class {}, matchMedia: () => ({ ...events, matches: false }) });
   vi.stubGlobal("document", document);
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   return element("DIV") as Element;
