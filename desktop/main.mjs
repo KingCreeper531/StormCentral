@@ -32,7 +32,8 @@ import { createNotes, isTag, parseNote } from "./notes.mjs";
 import { createRest, OURS_IS_THERE, seenScript } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
 import { appIcon, createTray, parseTrayStatus, windowIcon } from "./tray.mjs";
-import { checkForUpdatesFromMenu, checkForUpdatesFromPage, initAutoUpdates, installUpdateFromPage } from "./updater.mjs";
+import { checkForUpdatesFromMenu, checkForUpdatesFromPage, initAutoUpdates, installsOnQuit, installUpdateFromPage } from "./updater.mjs";
+import { closesForUpdate, startsLater } from "./updating.mjs";
 import { askWhere } from "./where.mjs";
 import { loadWindowState, trackWindowState } from "./window-state.mjs";
 
@@ -792,6 +793,17 @@ if (!app.requestSingleInstanceLock()) {
       else openedFromLink = true;
     });
   }
-  app.on("will-quit", () => tray?.destroy());
-  void app.whenReady().then(start);
+  app.on("will-quit", () => {
+    tray?.destroy();
+    const next = process.platform === "win32" && !process.windowsStore && installsOnQuit();
+    if (next) closesForUpdate(app.getPath("userData"), next);
+  });
+  void app.whenReady().then(() => {
+    if (process.platform !== "win32" || !startsLater(app.getPath("userData"), app.getVersion())) return start();
+    log("updating: the installer is at work and starts the app when it's done");
+    const es = /^es\b/i.test(app.getPreferredSystemLanguages()[0] ?? "");
+    if (Notification.isSupported() && !START_HIDDEN) new Notification({ title: "Storm Central", body: es ? "Se está actualizando. Se abrirá en un momento." : "Updating, one moment. It opens by itself.", icon: appIcon(), silent: true }).show();
+    // Soon: until it's gone the installer can't replace its files.
+    setTimeout(() => app.exit(0), 1_000);
+  });
 }

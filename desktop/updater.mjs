@@ -108,6 +108,9 @@ export function initAutoUpdates(opts) {
   setInterval(() => void check(), CHECK_EVERY_MS);
 }
 
+/** The version that is installed when the app closes. */
+export const installsOnQuit = () => (state.ready ? state.latest : null);
+
 /** Help → Check for updates… */
 export function checkForUpdatesFromMenu() {
   if (!app.isPackaged) {
