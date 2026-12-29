@@ -23,7 +23,6 @@ import { floodKey } from "./flood-code";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { ToldOnce, type OnceNote } from "../ui/told-once";
 import { useLoop } from "./loop-context";
-import { groundInView } from "./ground-note";
 import { NextHour } from "./next-hour-parts";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
@@ -240,7 +239,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
   const fewComing = (card?: string) => <LayerPart load={fewThere} on={few} props={{}} says={{ loading: t("Loading map layers"), failed: t("Some layers of the map didn't load. Trying again."), card }} />;
   // Asked again with every move of the map, which changes `d`.
   const streets = (brief = false) => <LayerPart load={scanNote} on={(d.zoom() ?? 0) >= SCAN_NOTE_ZOOM} props={{ data: d, brief }} />;
-  const ground = (brief = false) => <LayerPart load={groundNote} on={groundInView(d)} props={{ brief }} />;
+  const ground = (brief = false) => <LayerPart load={groundNote} on={d.radar.satelliteMap} props={{ data: d, brief }} />;
   const photos = (card?: string) => <LayerPart load={photosThere} on={d.radar.satelliteMap} props={{}} says={{ loading: t("Loading satellite photos"), failed: t("Satellite photos didn't load. Trying again."), card }} />;
   return (
     <div
