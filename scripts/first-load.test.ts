@@ -112,6 +112,9 @@ const NOWHERE_AT_FIRST = [
   /charts\/(rain-chart|hour-marks)/,
   /lib\/forecast-(sources|chosen)/,
   /lib\/nws-(point|forecast)/,
+  /radar\/(loop-export|ground-note|scan-note)/,
+  /(radar|flood-zones)\/clip-note/,
+  /hooks\/use-(model-field|auto-outlook)/,
 ];
 /** Themes and plugins from elsewhere come for who has one (store/late). The settings list them. */
 const ADDONS = [/store\/addons-store/, /addons\/manifest/, /layers\/plugin-layers/, /lib\/sync\/status/];

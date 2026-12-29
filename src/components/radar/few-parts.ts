@@ -3,6 +3,7 @@
  * and words inside flood warnings, their ticks, and the flood zones), what is said when pictures or scans are missing or no radar sees, the satellite's clouds, the outlooks, aviation weather, waves, snow and drawings. Each more that loads by itself cuts
  * what every page starts with into smaller pieces, which pack worse: five files made the Daily page 0.1 KB heavier.
  */
+export { AutoOutlookFeed } from "@/hooks/use-auto-outlook";
 export { AutoOutlookLayer } from "../map/layers/auto-outlook-layer";
 export { AviationLayer } from "../map/layers/aviation-layer";
 export { CrossingsLayer } from "../map/layers/crossings-layer";
