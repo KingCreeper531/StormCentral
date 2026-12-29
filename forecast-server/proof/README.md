@@ -83,3 +83,17 @@ Every update costs half a gigabyte, so on the 41 choice days, with the server's 
 | Wind 0 to 6, 6 to 24, 24 to 48 hours ahead, mph | 0.016, 0.005, 0.000 |
 
 No row's win, tie or loss against the app's mix changes on those days. The second proof wasn't run again with it: its days are used up. Not loaded any more, because no page shows it or nothing is changed by it: CAPE, the 12-hour chance of rain, and direction, visibility and the wind at 80 m after two days.
+
+## Before it becomes everybody's first choice: the condition
+
+Written on 29 December 2026, before the server that will carry it gave its first number. It doesn't move from here on.
+
+The proofs above were against a mix whose best match was made from the HRRR and the GFS. Since 3 November 2026 Open-Meteo takes the RRFS instead of the HRRR in the US, so ours has to beat, or be level with, the mix people get today, and on the machine that will really give it.
+
+1. **28 days in a row on that server**, against the app's mix as it is shown on the same days, at the same airports, judged as in the second proof (`scripts/verdict.py`: a loss is a whole 90 % range on the wrong side and at least 0.05 °F, 0.1 mph, 0.1 °F for hot and cold days, or 0.002 of the Brier score). One loss in a row that counts, and it stays a choice in the list.
+2. **Fresh:** in 95 of 100 hours of those days the run in use is at most 5.5 hours old, the oldest the proof tested. The server notes it every hour (`log/hours.jsonl`).
+3. **When the server is off, silent, slow, cut off halfway or has an old file:** the app's mix, said once, no later than it comes today. The limits stay: 7 hours old as the first choice, 14 as a stand-in.
+4. **The same words from the same numbers** as with the mix: snow, wet snow, valleys, warnings, and no promise of a dry day.
+5. **Outside the 48 states nothing changes.**
+
+Until then it can stand in the list as a choice of its own. When all five hold it becomes the first choice for whoever never picked a source; a source somebody picked stays.
