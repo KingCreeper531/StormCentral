@@ -39,3 +39,9 @@ A day ahead whose own range isn't above 0, or whose "15 % or more" is outside 0.
 
 **SPC beside it,** shown and never a reason to pass. Since 2020 it gives day 2 only by kind of storm, not as one chance, so only days 3 to 7 can be compared. Its new intensity groups of March 2026 are for days 1 to 3 and change nothing in the steps used here (5, 15, 30, 45, 60 on day 3; 15 and 30 after it).
 For change 17 "draws nothing" means on day 2: no area, not even "marginal". Changes 15 to 17 stay in force whatever comes out. Change 15 (a day clearly worse than SPC) is judged on 2026 from now on, for days 3 to 7.
+
+## Added on December 29, 2026, 09:11 UTC, after the repair was counted and frozen, before anything of 2026 was read (from the reader)
+
+- **Are the reports of 2026 complete?** The file is of November 19, and late months may still be filling up. Before any run is scored the reports of tornadoes, hail and wind are counted by month, March to August, beside those of 2021 to 2025 (`months.py`). If a month has less than half of the lowest of the five years, it stops there and the reader is told. Otherwise it goes on, and the six numbers are told with the result.
+- The range beside "15 % or more" on days 3 to 5 together is made with blocks of 8 days in 2026 as well. It decides nothing.
+- Runs that NOAA's archive doesn't have stand in `results/final-not-there.txt`, pushed before the count.

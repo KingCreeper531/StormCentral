@@ -28,6 +28,7 @@ for f, s in repair.F["models"].items():
 YEAR = 2026 if COUNT else 2025
 DAYS = CLOSED if COUNT else [d for d in REPAIR if dt.date(2025, 3, 1) <= d <= dt.date(2025, 8, 24)]
 BLOCK, MAIN = 8 if COUNT else 4, [3, 4, 5]
+repair.BLOCK = BLOCK  # for the range beside "15 % or more" on days 3 to 5
 
 
 def complete(leads):
