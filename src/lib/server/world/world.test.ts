@@ -145,6 +145,14 @@ describe("one source", () => {
     const sea = (await of("501000002")).exact;
     expect([[54.18, 7.89], [54.2, 7.7]].map(([lat, lon]) => placeIn(sea, { lat: lat!, lon: lon! }, 10))).toEqual(["near", "inside"]);
     expect(placeIn((await of("208438000")).exact, { lat: 47.6, lon: 9.35 }, 10)).toBe("inside");
+    // Beside drawn ones too, where the towns' numbers say nothing more.
+    const mixed = async (number: string) => {
+      const file = fixture("de-gusts-with-hole-above-800m").toString().replaceAll("</info>", `<area><areaDesc>x</areaDesc><geocode><valueName>WARNCELLID</valueName><value>${number}</value></geocode></area></info>`);
+      const { out, read } = await gather(de, newMemory(), NOW, from({ [url]: zip([Buffer.from(file)]) }).how);
+      return [read.undrawn, out[0]!.warning.area?.by, placeIn(out[0]!.exact, { lat: 54.2, lon: 7.7 }, 10)];
+    };
+    expect([await mixed("501000002"), await mixed("501999999"), await mixed("808111000")]).toEqual([[0, "drawn", "inside"], [1, "drawn", null], [0, "drawn", null]]);
+    expect(await of("constructor")).toMatchObject({ undrawn: 1, warning: { area: null } });
     expect(await of("501999999")).toMatchObject({ undrawn: 1, warning: { area: null } });
     expect(await of("501000007", "501999999")).toMatchObject({ undrawn: 1, warning: { area: { by: "regions", lacking: true } } });
   });

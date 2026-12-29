@@ -92,7 +92,7 @@ function WorldPlace({ className, unanswered, otherwise }: { className?: string; 
             <h2 className="mt-2 font-semibold">{title}</h2>
             <div className="divide-y divide-line">
               {all.map((w) => (
-                <WorldWarningItem key={w.id} warning={w} source={of(w.source)} now={now} />
+                <WorldWarningItem key={w.id} warning={w} near source={of(w.source)} now={now} />
               ))}
             </div>
           </Fragment>
