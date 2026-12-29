@@ -17,6 +17,7 @@ import { warningArrival } from "@/lib/opening";
 import { MIN_PATH_KT } from "@/lib/storm-path-rules";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { leading } from "@/lib/world/order";
 import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
 import { useAppStore } from "@/store/app-store";
 import { warningsBeside } from "../opening/near-warning";
@@ -133,12 +134,14 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
   const t = useT();
   const { now, here, sources } = useHere(unanswered);
   // The gravest, as our server has them in order: also before a milder one that has begun, as everywhere in the app. It says when it begins.
-  const lead = here.find((w) => w.leads);
+  // One that holds already isn't lost behind it: it has a line, in the bar too.
+  const { lead, holds } = leading(here, now);
   const words = useWorldWords(lead?.id ?? null).data?.words;
   if (!lead) return null;
   const source = sources.find((s) => s.id === lead.source)!;
   const lang = bestLang(Object.keys(lead.names), t)!;
   const text = words?.find((w) => w.lang === lang);
+  const from = sources.find((s) => s.id === holds?.source);
   return (
     <section aria-label={text?.headline ?? lead.names[lang]} className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4")} style={{ borderLeft: `10px solid ${lead.level!.color}`, boxShadow: "inset 2px 0 0 rgb(255 255 255 / 0.8)" }}>
       <p className="text-[0.90625rem] font-semibold">{[titleOf(lead, t), levelOf(lead, source.issuer, t)].filter(Boolean).join(" · ")}</p>
@@ -146,6 +149,12 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
         {text?.headline ?? lead.names[lang]}
       </h1>
       <p className="text-[0.90625rem] font-semibold tabular">{whenOf(lead, source.zone, now, t)}</p>
+      {holds && from && (
+        <p data-holds className={cn("flex items-baseline gap-2 text-[0.90625rem] font-semibold break-words tabular", !bar && "mt-1")}>
+          <span aria-hidden className="size-3 shrink-0 rounded-[3px] border border-ink/60" style={{ background: holds.level!.color }} />
+          <span className="min-w-0">{`${t("Already in effect: {warning}", { warning: [titleOf(holds, t), levelOf(holds, from.issuer, t)].filter(Boolean).join(" · ") })}. ${whenOf(holds, from.zone, now, t)}`}</span>
+        </p>
+      )}
       {lead.maybeWithdrawn && <p>{t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer: source.issuer })}</p>}
       {!bar && text && (
         <div lang={lang} dir="auto" className="mt-1.5 space-y-1.5 text-[0.90625rem] leading-[1.3125rem] break-words whitespace-pre-line">
