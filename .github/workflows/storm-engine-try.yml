@@ -23,6 +23,10 @@ jobs:
         run: |
           npx next start -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
-          node shell/test/covered.mjs Chrome "C:/Program Files/Google/Chrome/Application/chrome.exe" http://localhost:3000 "--user-data-dir=$(cygpath -w "$RUNNER_TEMP/chrome")" --no-first-run --no-default-browser-check --enable-unsafe-swiftshader http://localhost:3000/ || true
-          node shell/test/covered.mjs Edge "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" http://localhost:3000 "--user-data-dir=$(cygpath -w "$RUNNER_TEMP/edge")" --no-first-run --enable-unsafe-swiftshader http://localhost:3000/ || true
+          git fetch -q --depth=1 origin put-away-app-2 && git worktree add -q ../app FETCH_HEAD
+          curl -sfL -o "$RUNNER_TEMP/old.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0/StormCentral-Setup-0.10.0.exe"
+          powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
+          cp -r node_modules ../app/node_modules
+          (cd ../app && node scripts/build-watcher.mjs desktop/watch.js && node "$GITHUB_WORKSPACE/shell/test/with-ours.mjs" "$LOCALAPPDATA/Programs/stormcentral-desktop")
+          node shell/test/streamed.mjs "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" 3000 10 || true
           tail -5 "$RUNNER_TEMP/next.log"
