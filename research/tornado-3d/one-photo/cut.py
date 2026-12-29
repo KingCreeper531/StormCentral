@@ -14,8 +14,8 @@ def label(im, big, small, ours=True): # across the whole top, so that nobody tak
     d.text((im.width / 2, 99), small, font=font(f), fill=(245, 245, 245), anchor="mm"); return im
 OURS = (f"Computer picture made from one {S.get('source', 'photo')}.", S.get("only", "The photo shows one side only; the back is a guess."))
 if sys.argv[2] == "beside":
-    k = int(sys.argv[4]) if len(sys.argv) > 4 else 0; x = raw(k); a = label(Image.fromarray(develop(x, meter(x), k)), *OURS); p = cv2.cvtColor(cv2.imread(S["photo"]), cv2.COLOR_BGR2RGB); h = round(p.shape[0] * W / p.shape[1])
-    p = label(Image.fromarray(cv2.resize(p, (W, h), interpolation=cv2.INTER_CUBIC)[(h - H) // 2:][:H]), "The photo", S.get("credit", S["about"].split(";")[0]), False); s = Image.new("RGB", (W, 2 * H + 10), (20, 20, 20)); s.paste(p, (0, 0)); s.paste(a, (0, H + 10)); s.save(sys.argv[3], quality=92); sys.exit()
+    k = int(sys.argv[4]) if len(sys.argv) > 4 else 0; x = raw(k); a = label(Image.fromarray(develop(x, meter(x), k)), *OURS); p = cv2.cvtColor(cv2.imread(S["photo"]), cv2.COLOR_BGR2RGB); k_ = max(W / p.shape[1], H / p.shape[0]); w_, h = round(p.shape[1] * k_), round(p.shape[0] * k_)
+    p = label(Image.fromarray(cv2.resize(p, (w_, h), interpolation=cv2.INTER_CUBIC)[(h - H) // 2:][:H, (w_ - W) // 2:][:, :W]), "The " + S.get("source", "photo"), S.get("credit", S["about"].split(";")[0]), False); s = Image.new("RGB", (W, 2 * H + 10), (20, 20, 20)); s.paste(p, (0, 0)); s.paste(a, (0, H + 10)); s.save(sys.argv[3], quality=92); sys.exit()
 if sys.argv[2] == "web": # for our website: all the pictures in one file (how many, how long each is, then the pictures), the front, the back and the photo
     import io, os, struct
     out = sys.argv[3]; os.makedirs(out, exist_ok=True); n = len(files); e = np.log([meter(raw(k)) for k in range(n)]); q = np.exp(-.5 * (np.arange(-n // 2, n // 2) / (n / 26)) ** 2); e = np.exp(np.array([(np.roll(e, n // 2 - k) * q).sum() / q.sum() for k in range(n)]))

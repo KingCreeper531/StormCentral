@@ -56,6 +56,9 @@ wide layer of cloud of our own covers the rest.
 height in metres where the funnel ends and only dust goes on; `dust_light`: how light the dust is (red, green, blue); `dust_fades`: from which height to
 which the dust fades into the cloud. Drawn dust thins out toward its edge: compare its width and darkness with the photo's, row by row. `sky_change` (cosines, for a film
 `[0.955, 0.9998]`): our own sky and cloud take over slowly instead of at once, and away from the photo's side the dust reaches higher, up to the funnel.
+`fill_slope` (for a film, how steeply the cloud's lower edge runs behind the tornado): without it the dust taken out of the sky leaves a smear, which looks like a
+second tornado as soon as the camera moves. In the Andover film (`fill_slope` .07, `sky_change` .955 and .9998) the first and last second, with the camera still, keep the
+old sky, because the dust was matched to the video with it; `blend.py` then goes over to the clean sky in a third of a second.
 `gap_dark`: 0 when
 the filled-in sky behind the funnel comes out too dark. `source` and `only` change the
 label's words when it wasn't a photo.

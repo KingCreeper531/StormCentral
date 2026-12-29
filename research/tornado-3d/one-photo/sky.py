@@ -25,6 +25,13 @@ def fill(x, k): # from coarse to fine: what's masked takes the mean of what's ro
         out += n / np.maximum(d, 1e-4)[..., None] * ok[..., None]; have += ok
     return x * k[..., None] + (1 - k[..., None]) * out / np.maximum(have, 1e-3)[..., None]
 gap = 1 - keep; filled = np.exp(fill(np.log(np.maximum(lin, .003)), keep) - S.get("gap_dark", .22) * cv2.GaussianBlur(gap, (0, 0), 12)[..., None] * gap[..., None]); KEEP0 = keep.copy() # in steps of brightness, as the eye sees it, else the fill gets too bright
+if "fill_slope" in S: # behind the tornado the cloud's lower edge goes straight on from one side to the other (so steep), else its dust stays in the sky as a second, smeared tornado
+    m0 = np.zeros((h, w), np.uint8); cv2.fillPoly(m0, [np.array(S["not_sky"][0], np.int32)], 255); m0 = cv2.dilate(m0, np.ones((9, 9))); X_, Y_ = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)); sh = S["fill_slope"] * (X_ - np.where(m0)[1].mean()).astype(np.float32)
+    turn = lambda x, k: cv2.remap(x, X_, Y_ + k * sh, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); a_ = turn(np.log(np.maximum(filled, .003)).astype(np.float32), 1); b_ = turn(m0.astype(np.float32), 1) > 20; c_ = a_.copy()
+    for r_ in range(h):
+        on = np.where(b_[r_])[0]
+        if len(on): l_, e_ = on[0], on[-1]; t_ = np.linspace(0, 1, e_ - l_ + 1)[:, None]; t_ = t_ * t_ * (3 - 2 * t_); c_[r_, l_:e_ + 1] = a_[r_, max(l_ - 9, 0):max(l_, 1)].mean(0) * (1 - t_) + a_[r_, e_ + 1:e_ + 10].mean(0) * t_
+    c_ = np.where(b_[..., None], cv2.GaussianBlur(c_, (0, 0), 2), c_); s_ = cv2.GaussianBlur(m0.astype(np.float32) / 255, (0, 0), 3)[..., None]; filled = np.exp(np.log(np.maximum(filled, .003)) * (1 - s_) + turn(c_, -1) * s_).astype(np.float32)
 big = np.zeros((h, w), np.uint8) # small things (poles, a flying board) are simply filled in; only behind the funnel our own clouds take over
 for i, poly in enumerate(S["not_sky"]):
     if i not in S.get("small", []): cv2.fillPoly(big, [np.array(poly, np.int32)], 255)
