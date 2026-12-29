@@ -29,8 +29,10 @@ describe("the pages somebody signs in on", () => {
 
   it("get to the form before the picture, which isn't fetched with the page", () => {
     const html = page(SignIn);
-    expect(html.indexOf("<form")).toBeLessThan(html.indexOf("Culbertson"));
-    expect(html).not.toContain("data-on=");
+    expect(html.indexOf("<form")).toBeLessThan(html.indexOf('class="sign-in-picture'));
+    // Nor its line without it, nor before it's known that the place has no warning.
+    expect(html).toContain('data-storm="wait"');
+    expect(html).not.toContain("Culbertson");
     expect(html).not.toMatch(/<img[^>]*storm/);
   });
 });

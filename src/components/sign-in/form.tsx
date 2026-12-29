@@ -140,11 +140,12 @@ export function TextField({ name, label, hint, wrong, first, beside, className, 
   }, [first]);
   const bad = wrong?.field === name ? wrong.error : null;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3">
-      <label htmlFor={id} className="mb-1.5 text-sm font-medium text-ink">
+    // Above the field, but after it for a keyboard: from the name on to the password. With large letters it takes a line of its own.
+    <div className="flex flex-wrap justify-between gap-x-3">
+      <label htmlFor={id} className="order-1 mb-1.5 text-sm font-medium text-ink">
         {label}
       </label>
-      <div className="relative col-span-2 row-start-2">
+      <div className="relative order-3 w-full">
         <input
           ref={input}
           id={id}
@@ -156,16 +157,15 @@ export function TextField({ name, label, hint, wrong, first, beside, className, 
         />
         {children}
       </div>
-      {/* Above the field, but after it for a keyboard: from the name on to the password. */}
-      {beside && <div className="col-start-2 row-start-1 mb-1.5 max-w-[60vw] text-right leading-5">{beside}</div>}
+      {beside && <div className="order-2 mb-1.5 leading-5">{beside}</div>}
       {bad ? (
-        <p id={`${id}-note`} role="alert" className="col-span-2 mt-1.5 flex items-start gap-1.5 text-sm leading-5 text-ink">
+        <p id={`${id}-note`} role="alert" className="order-4 mt-1.5 w-full flex items-start gap-1.5 text-sm leading-5 text-ink">
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-nogo" aria-hidden />
           {errorText(t, bad)}
         </p>
       ) : (
         hint && (
-          <p id={`${id}-note`} className="note col-span-2 mt-1.5">
+          <p id={`${id}-note`} className="note order-4 mt-1.5 w-full">
             {hint}
           </p>
         )
