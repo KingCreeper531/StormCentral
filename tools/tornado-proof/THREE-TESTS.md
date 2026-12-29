@@ -69,5 +69,17 @@ tornado-together e4ff1babe, `EYE.md`, 2026-12-29 17:25 UTC; limits 1 and 3 count
 - **What it can say:** a no ends it. A yes says that these marks hold what the used days said. It doesn't say that they are worth showing: what the level adds is about 1 of 100 tornadoes, and that is known already. Nothing is shown before October's count and the owner's yes.
 - **What it can't change:** version 1, version 2, their levels, October's number and its conditions.
 
+### Result on block 1: no (2026-12-29 17:30 UTC, one count)
+| Version 2 at 0.214, marks without a warning | block 1, 170 days | the limit | |
+|---|---|---|---|
+| right of 100 | 19 [15 to 24], 36 of 190 | 15, low end 10 | met |
+| more right than ProbTor at listed storms, of 100 | 9.9 [99%: 1.8 to 22.1] | above zero | met |
+| **of 100 tornadoes, only such a mark before touchdown** | **2.2 [1.2 to 3.3],** 15 of 693 | 3 | **missed** |
+
+- **What the low level adds to the strong one:** 10 of 693 tornadoes, 1.4 of 100, 2 of them EF2 or stronger. The price: 1.7 more marks a day, about 20 without a tornado for each tornado added [11 to 47].
+- Without the three biggest days: 17 of 100 right, 2.5 of 100 tornadoes, the same verdict. The keeper's own second count gives the same numbers. 7 tornadoes and 24 warnings lay at the days' edges and are left out, as on the used days.
+- **It ends here.** No other level is tried, and nothing of it is shown. The limit isn't moved because it was missed by little: it was already generous, because it counts tornadoes that strong marks have too.
+- Seen beside it, and it decides nothing: strong marks without a warning were right at 25 of 100 [19 to 32]; at 35 of 100 of them a warning followed within 30 minutes.
+
 ## For all three
 Rule first, each look in a list of its own with the time by the clock, a no written down like a yes, no page of past tornadoes, no live page, and block 2 stays shut until version 3 or whoever takes its place has passed its gate.
