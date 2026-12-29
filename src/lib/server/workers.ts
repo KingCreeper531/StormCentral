@@ -1,5 +1,6 @@
 import "server-only";
 import { trueNow } from "@/lib/feeds/true-time";
+import { fetchStraight } from "./fetch-straight";
 import { nextHourHealth } from "./next-hour";
 
 /**
@@ -47,8 +48,7 @@ export class WorkerAway extends Error {}
  * Only as it is: sent on to nobody else (a redirect could lead to an address on this server), and not packed, or a few KB
  * could unpack to more than there is memory for. The line itself packs what goes through it.
  */
-const PLAIN: RequestInit = { redirect: "error", cache: "no-store" };
-const plain = (init: RequestInit = {}): RequestInit => ({ ...init, ...PLAIN, headers: { ...init.headers, "Accept-Encoding": "identity" } });
+const plain = (init: RequestInit = {}): RequestInit => ({ ...init, cache: "no-store", headers: { ...init.headers, "Accept-Encoding": "identity" } });
 async function readBody(res: Response, most: number): Promise<unknown> {
   const packed = res.headers.get("content-encoding");
   if (packed && packed !== "identity") {
@@ -79,7 +79,7 @@ export async function askWorker(name: WorkerName, path: string, { ms, most, init
   }
   try {
     // The limit counts for the body too: a line can be cut in the middle of an answer.
-    const res = await fetch(`${addressOf(name)}${path}`, { ...plain(init), signal: AbortSignal.timeout(ms) });
+    const res = await fetchStraight(`${addressOf(name)}${path}`, { ...plain(init), signal: AbortSignal.timeout(ms) });
     const body = await readBody(res, most);
     if (state.failures >= FAILURES) console.log(`[workers] ${name} answers again`);
     state.failures = 0;
@@ -107,7 +107,7 @@ async function look(name: WorkerName): Promise<void> {
   const state = stateOf(name);
   try {
     // Past the pause and without counting for it: this one keeps nobody waiting.
-    const res = await fetch(`${addressOf(name)}/status`, { ...plain(), signal: AbortSignal.timeout(LOOK_MS) });
+    const res = await fetchStraight(`${addressOf(name)}/status`, { ...plain(), signal: AbortSignal.timeout(LOOK_MS) });
     const said = (await readBody(res, 50_000)) as { run?: string | null; runs?: string[] } | null;
     const newest = Math.max(...[said?.run, ...(Array.isArray(said?.runs) ? said.runs : [])].map((t) => (typeof t === "string" ? Date.parse(t) : NaN)).filter((t) => !Number.isNaN(t)));
     state.seen = { at: performance.now(), answers: true, newest: Number.isFinite(newest) ? newest : null };

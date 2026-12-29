@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.1.578.0.20261228074805.024</identifier>
+  <sender>meteorologi@met.no</sender>
+  <sent>2026-12-28T07:52:28+00:00</sent>
+  <status>Actual</status>
+  <msgType>Update</msgType>
+  <scope>Public</scope>
+  <code>profile:cap:https://git.smhi.se/metcoop/metcoop-cap-profile/blob/version-1.0/metcoop-cap-profile.md</code>
+  <references>meteorologi@met.no,2.49.0.1.578.0.20261227102025.081,2026-12-27T10:25:14+00:00</references>
+  <info>
+    <language>no</language>
+    <category>Met</category>
+    <event>Kuling</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+        <valueName>OET:v1.0</valueName>
+        <value>OET-221</value>
+    </eventCode>
+    <eventCode>
+        <valueName>eventType</valueName>
+        <value>gale</value>
+    </eventCode>
+    <onset>2026-12-27T10:00:00+00:00</onset>
+    <expires>2026-12-29T09:00:00+00:00</expires>
+    <senderName>Meteorologisk Institutt</senderName>
+    <headline>Storm, gult nivå, Slettnes fyr - Vardø, 2026-12-27T10:00:00+00:00, 2026-12-29T09:00:00+00:00</headline>
+    <description>I dag, mandag, sørvestlig sterk kuling 20 m/s, i ettermiddag økning til liten storm 22 og periodevis full storm 25. Tirsdag morgen minking til  sørvestlig stiv kuling 15.</description>
+    <instruction>Ikke dra ut i småbåt: Det er farlig å være ute i småbåt. </instruction>
+    <web>https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/kuling-stormvarsel-for-kyst-og-naere-fiskebanker</web>
+    <contact>https://www.met.no/kontakt-oss</contact>
+    <parameter>
+        <valueName>consequences</valueName>
+        <value>Sjøen bygger seg opp: Det er farlig å være ute i småbåt. Høye bølger: Sjøen begynner å rulle. Sjørokket kan minske synsvidden. </value>
+    </parameter>
+    <parameter>
+        <valueName>eventAwarenessName</valueName>
+        <value>Storm</value>
+    </parameter>
+    <parameter>        
+        <valueName>awareness_level</valueName>
+        <value>2; yellow; Moderate</value>
+    </parameter>
+    <parameter>
+    <valueName>riskMatrixColor</valueName>
+    <value>Yellow</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessSeriousness</valueName>
+        <value>Utfordrende situasjon</value>
+    </parameter>
+    <parameter>
+        <valueName>awareness_type</valueName>
+        <value>1; Wind</value>
+    </parameter>
+    <parameter>
+        <valueName>triggerLevel</valueName>
+        <value>20.8m/s</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessResponse</valueName>
+        <value>Følg med</value>
+    </parameter>
+    <parameter>
+        <valueName>geographicDomain</valueName>
+        <value>marine</value>
+    </parameter>
+    <area>
+      <areaDesc>Slettnes fyr - Vardø</areaDesc>
+      
+          <polygon>70.3497,30.0332 70.4225,31.1445 70.711167,30.158167 71.105667,28.237667 71.105668,28.237646 70.7442,27.6212 70.7332,28.1832 70.6832,28.7167 70.55,29.4667 70.3497,30.0332 70.3497,30.0332</polygon>
+    <altitude>0</altitude>
+    <ceiling>900</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <event>Gale</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+        <valueName>OET:v1.0</valueName>
+        <value>OET-221</value>
+    </eventCode>
+    <eventCode>
+        <valueName>eventType</valueName>
+        <value>gale</value>
+    </eventCode>
+    <onset>2026-12-27T10:00:00+00:00</onset>
+    <expires>2026-12-29T09:00:00+00:00</expires>
+    <senderName>MET Norway</senderName>
+    <headline>Gale, yellow level, Slettnes lighthouse - Vardoe, 2026-12-27T10:00:00+00:00, 2026-12-29T09:00:00+00:00</headline>
+    <description>Monday southwesterly gale force 8, Monday afternoon increasing severe gale force 9 and occasional storm force 10. Tuesday morning decreasing southwest near gale froce 7.</description>
+    <instruction>Do not go out in a small boat: High risk of dangerous situations when in a small boat at sea. </instruction>
+    <web>https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/kuling-stormvarsel-for-kyst-og-naere-fiskebanker</web>
+    <contact>https://www.met.no/en/contact-us</contact>
+    <parameter>
+        <valueName>consequences</valueName>
+        <value>Moderate waves: Risk of dangerous situations when in a small boat at sea. High waves: Waves whose crests sometimes roll over. Airborne spray may reduce visibility. </value>
+    </parameter>
+    <parameter>
+        <valueName>eventAwarenessName</valueName>
+        <value>Gale</value>
+    </parameter>
+    <parameter>        
+        <valueName>awareness_level</valueName>
+        <value>2; yellow; Moderate</value>
+    </parameter>
+    <parameter>
+    <valueName>riskMatrixColor</valueName>
+    <value>Yellow</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessSeriousness</valueName>
+        <value>Challenging situation</value>
+    </parameter>
+    <parameter>
+        <valueName>awareness_type</valueName>
+        <value>1; Wind</value>
+    </parameter>
+    <parameter>
+        <valueName>triggerLevel</valueName>
+        <value>20.8m/s</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessResponse</valueName>
+        <value>Be aware</value>
+    </parameter>
+    <parameter>
+        <valueName>geographicDomain</valueName>
+        <value>marine</value>
+    </parameter>
+    <area>
+      <areaDesc>Slettnes lighthouse - Vardoe</areaDesc>
+      
+          <polygon>70.3497,30.0332 70.4225,31.1445 70.711167,30.158167 71.105667,28.237667 71.105668,28.237646 70.7442,27.6212 70.7332,28.1832 70.6832,28.7167 70.55,29.4667 70.3497,30.0332 70.3497,30.0332</polygon>
+    <altitude>0</altitude>
+    <ceiling>900</ceiling>
+    </area>
+  </info>
+</alert>

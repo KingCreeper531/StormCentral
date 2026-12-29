@@ -7,7 +7,8 @@ import { useId, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { Button, TEXT_LINK } from "../ui/button";
 import { Section } from "../ui/section";
-import { AgainWithGoogle, StillOpens, type Ways } from "../settings/google-panel";
+import { Again } from "../settings/again";
+import { StillOpens, type Ways } from "../settings/google-panel";
 import { Field, INPUT } from "./field";
 import { errorText } from "./moderation";
 
@@ -64,16 +65,27 @@ function Done({ children }: { children: React.ReactNode }) {
 }
 
 /** Settings → Account: change password while signed in, or set the first one. */
-export function ChangePasswordPanel({ hasPassword, google }: { hasPassword: boolean; google: Ways["google"] }) {
+export function ChangePasswordPanel({ ways }: { ways: Ways }) {
+  const { password: hasPassword, google, passkeys, paused } = ways;
+  /** What else opens the account. */
+  const others = [...(google ? [`Google (${google.email})`] : []), ...passkeys.map((k) => k.name)];
   const t = useT();
   const uid = useId();
   const qc = useQueryClient();
   const { error, setError, again, pending, run } = useSubmit();
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"changed" | "alone" | null>(null);
   /** The one just changed to, as long as this stays open: for what's offered right after it. */
   const [changed, setChanged] = useState<string | null>(null);
   return (
     <Section title={t("Password")} subtitle={hasPassword ? t("Changing it signs you out on your other devices") : t("This account has none yet")}>
+      {paused && (
+        <p className="mb-4 rounded-[var(--radius-control)] border border-line bg-surface-2 p-3 text-sm text-ink-2">
+          {t("Your password doesn't work yet: we still need to know if you chose it.")}{" "}
+          <Link href="/login?step=keep&next=/settings%23account" className={TEXT_LINK}>
+            {t("Answer now")}
+          </Link>
+        </p>
+      )}
       <form
         className="space-y-4"
         noValidate
@@ -83,14 +95,15 @@ export function ChangePasswordPanel({ hasPassword, google }: { hasPassword: bool
           const f = new FormData(form);
           const password = String(f.get("password") ?? "");
           if (password !== String(f.get("confirm") ?? "")) return setError("The two new passwords don't match");
-          setDone(false);
+          setDone(null);
           setChanged(null);
           void run(async () => {
-            await post("/api/auth/password", hasPassword ? { current: String(f.get("current") ?? ""), password } : { password });
+            const alone = f.get("alone") === "on";
+            await post("/api/auth/password", { ...(hasPassword && { current: String(f.get("current") ?? "") }), password, alone });
             form.reset();
-            setDone(true);
-            if (hasPassword) setChanged(password);
-            if (!hasPassword) await qc.invalidateQueries({ queryKey: ["account"] });
+            setDone(alone ? "alone" : "changed");
+            if (hasPassword && !alone) setChanged(password);
+            if (!hasPassword || alone) await qc.invalidateQueries({ queryKey: ["account"] });
           });
         }}
       >
@@ -107,10 +120,24 @@ export function ChangePasswordPanel({ hasPassword, google }: { hasPassword: bool
             <input id={`${uid}-confirm`} name="confirm" type="password" required minLength={10} autoComplete="new-password" className={INPUT} />
           </Field>
         </div>
+        {others.length > 0 && (
+          <label className="flex items-start gap-2.5 text-sm text-ink pointer-coarse:py-2">
+            <input type="checkbox" name="alone" className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" />
+            <span>
+              {t("Somebody else may have been in my account")}
+              <span className="mt-0.5 block note">{t("Tick this, and only the new password or a code by email opens your account from then on. These other ways in are removed: {ways}. Afterwards you can add your own again.", { ways: others.join("; ") })}</span>
+            </span>
+          </label>
+        )}
         <ErrorText error={error} />
-        {again && <AgainWithGoogle />}
-        {done && <Done>{t("Password changed.")}</Done>}
+        {again && <Again ways={ways} />}
+        {done && <Done>{done === "alone" ? t("Password changed. Everybody else is signed out, and the other ways in are removed.") : t("Password changed.")}</Done>}
         {changed !== null && google && <StillOpens google={google} password={changed} />}
+        {changed !== null && passkeys.length > 0 && (
+          <p role="status" className="rounded-[var(--radius-control)] border border-line bg-surface-2 p-3 text-sm text-ink-2">
+            {t("These devices can still sign in here: {devices}. If one isn't yours, remove it above.", { devices: passkeys.map((k) => k.name).join("; ") })}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={pending}>
             {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}

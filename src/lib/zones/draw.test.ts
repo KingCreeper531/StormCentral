@@ -5,6 +5,7 @@ import { warningFeatures } from "@/components/map/layers/warnings-style";
 import { alertCategory, baseRank, HAZARD_COLORS } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { geometryContains, type PolygonalGeometry } from "../geo";
+import { canadaRank } from "../canada-advice";
 import { coverageOf } from "../opening";
 import { type Shapes, writer, writeShapes } from "./format";
 import { onPaint, thePainter } from "./painter";
@@ -118,6 +119,20 @@ describe("area alerts on the map", () => {
     expect(washedBy(features, 7.6, 5.4)).toEqual(["two"]);
     expect(washedBy(features, 9.6, 5.4)).toEqual(["Flood Watch"]);
     expect(of(features, "edge")).toHaveLength(3);
+  });
+
+  it("show the more dangerous of Canada's on the same ground, though its everyday names are in no list of the US", () => {
+    const real = (event: string, severity: "Moderate" | "Severe" | "Extreme", x = 7) =>
+      ({ ...base, id: event, event, rank: canadaRank(event, "warning", severity, baseRank(event)), category: "warning", source: "eccc", geometry: square(x) }) as unknown as WeatherAlert;
+    for (const [worse, milder] of [["Tornado Warning", "Rainfall Warning"], ["Tornado Warning", "Wind Warning"], ["Severe Thunderstorm Warning", "Wind Warning"], ["Blizzard Warning", "Snowfall Warning"]] as const)
+      for (const list of [[real(worse, "Severe"), real(milder, "Moderate")], [real(milder, "Moderate"), real(worse, "Severe")]]) {
+        const { features } = warningFeatures(list);
+        expect(washedBy(features, 7.6, 5.4), `${worse} over ${milder}`).toEqual([worse]);
+        const order = Object.fromEntries(of(features, "edge").map((f) => [f.properties!.id, f.properties!.order as number]));
+        expect(order[`e:${worse}`]).toBeGreaterThan(order[`e:${milder}`]!);
+      }
+    // In the US a name nobody knows still comes first.
+    expect(washedBy(warningFeatures([alert("Dam Break Emergency", [1], 5), alert("Winter Storm Warning", [1], 50)]).features, 0.5)).toEqual(["Dam Break Emergency"]);
   });
 
   it("leave a storm's outline, and every other look, exactly as it was", () => {

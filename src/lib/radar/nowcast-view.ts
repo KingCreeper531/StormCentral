@@ -157,6 +157,8 @@ export type SeenLayer = Omit<NowcastLayer, "sees"> & { sees: Sight };
 
 /** Older than this, in minutes, the picture doesn't say what's here now, nor that nothing is coming. */
 export const OLD_MIN = 20;
+/** With no connection for a newer one, "rain here now" stands no longer than a picture is old on an ordinary day. */
+export const OFFLINE_OLD_MIN = 6;
 
 /**
  * Why there's no estimate: `dry`, the radar sees no echoes here; `few`, too few or too unclear to follow;
@@ -183,9 +185,10 @@ export interface ReadingJob {
   id: number;
   lat: number;
   lon: number;
-  older: NowcastSource;
+  /** With `gapMin`, how much older: for the motion. Without one only what's here is asked, and nothing is said of what comes or goes. */
+  older?: NowcastSource;
   newer: NowcastSource;
-  gapMin: number;
+  gapMin?: number;
 }
 
 export type NowcastRequest = NowcastJob | ReadingJob | { type: "cancel"; id: number };

@@ -59,8 +59,8 @@ describe("database backup", () => {
     await src.execute("INSERT INTO users (id, username, email, password_hash, display_name, avatar_hue, created_at) VALUES ('u1', 'kim', 'k@example.com', 'h', 'Kim', 1, 1)");
     const { tables, indexes } = await readTables(src);
     const sql = dumpSql(tables, indexes);
-    for (const word of ["pending_sign_ins", "on-the-way", "push_registrations", "secret-address", "135:-325"]) expect(sql).not.toContain(word);
-    const all = await src.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('push_registrations', 'pending_sign_ins') AND name NOT LIKE 'sqlite_%'");
+    for (const word of ["pending_sign_ins", "sign_in_codes", "passkey_challenges", "sent_mails", "on-the-way", "push_registrations", "secret-address", "135:-325"]) expect(sql).not.toContain(word);
+    const all = await src.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('push_registrations', 'pending_sign_ins', 'sign_in_codes', 'passkey_challenges', 'sent_mails') AND name NOT LIKE 'sqlite_%'");
     expect(tables.map((t) => t.name).sort()).toEqual(all.rows.map((r) => r.name).sort());
     expect(tables.find((t) => t.name === "users")?.rows).toHaveLength(1);
     const dst = createClient({ url: ":memory:" });

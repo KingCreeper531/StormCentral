@@ -92,6 +92,8 @@ export interface Reading {
   faint: boolean;
   /** Such a one over the place, when nothing stronger is: from how many dBZ (reading-words.ts has how often something falls from it). */
   over: Faint | null;
+  /** Not a spot of 5 dBZ or more within `HERE_KM`, however small. */
+  clear?: true;
   /** Whether there was enough to measure motion by. */
   moving: boolean;
   /** Where no radar looks, for a picture that says so (own/, `unseenAround`). */
@@ -260,7 +262,12 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
   }
   const faint = echoes(dbz, w, MIN_ECHO_KM2, (v) => v >= FAINT_DBZ);
   let most = -Infinity;
-  around(cx, cy, HERE_KM, (i) => faint[i] && (most = Math.max(most, dbz[i]!)));
+  let any = false;
+  around(cx, cy, HERE_KM, (i) => {
+    if (dbz[i]! >= FAINT_DBZ) any = true;
+    if (faint[i]) most = Math.max(most, dbz[i]!);
+  });
+  if (!any) out.clear = true;
   // (A speck of 20 dBZ and more that's too small for rain counts as the step below.)
   if (most >= FAINT_DBZ) out.over = most >= 15 ? 15 : most >= 10 ? 10 : 5;
   /** Whether rain `i` minutes away is wide enough to get here even when it goes a little off its track. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { geometryContains } from "../geo";
-import { outlineOf, reader, readShapes, type Shapes, shapesOf, writer, writeShapes } from "./format";
+import { degreesOf, outlineOf, reader, readShapes, type Shapes, shapesOf, writer, writeShapes } from "./format";
 
 /**
  *  Three squares side by side, the middle one with an island in it, and a zone that is the first two together:
@@ -75,5 +75,16 @@ describe("shapes of zones", () => {
     // Another alert somewhere names the middle one alone: then it stays by itself.
     expect(shapesOf(shapes, [7, 9], new Set([5])).cells.map((c) => c.ids)).toEqual([[0], [1], [3]]);
     expect(plain(through(all))).toEqual(plain(all));
+  });
+
+  it("hold each point once, however many outlines it's in", () => {
+    // Of an alert for one zone, of another for the zone beside it, of both together, and the border between them.
+    const outlines = [[0], [1], [0, 1], [0]].map((cells) => outlineOf(shapes, cells)!.coordinates.flat() as number[][]);
+    const all = [...outlines.flat(), ...degreesOf(shapes, 1)];
+    const objects = new Set(all);
+    expect(all.length).toBeGreaterThan(20);
+    // A line's own ends are the only ones that are there again: each of the seven lines has its points once.
+    expect(objects.size).toBeLessThanOrEqual(shapes.lines.reduce((n, l) => n + l.length, 0));
+    expect(outlines[3]!.every((p, i) => p === outlines[0]![i])).toBe(true);
   });
 });

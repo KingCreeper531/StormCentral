@@ -53,6 +53,7 @@ One question to our server, with the place. **Who is asked:** the sources of all
 | some have no shape | Some warnings of {issuer} can't be placed. There may be one here |
 | still on its way (the server has just started) | Getting the warnings of {issuer}. There may be some. "We can't get them" is only said after a refusal, or when three minutes brought nothing; the page asks again every 8 seconds until then |
 | old, silent, quiet for 30 days | how old, or that we can't get them |
+| an empty list | that it's empty, and that this doesn't mean there are none. Not "none": Iceland's was empty for a while on Dec 29, 2026, while a snowstorm warning sent the day before was out. Only a list known to be made anew each time may say so (`quietDays: null`) |
 | one country of two is none of ours | We can't tell which country's warnings count here |
 | none of ours | We don't get this country's official warnings. There may be some |
 
@@ -66,7 +67,7 @@ The danger, the level, how sure, how soon and what to do come from codes, in our
 
 ## Levels
 
-Each country's own color and word. Only where its entry has a rule (`leadsFrom`: Germany's red and violet, Japan's danger and emergency warnings) does a warning stand first on a place's page, in the issuer's words. New Zealand's and Japan's keep their own names as titles (`ownTitle`), for they send watches and advisories too. Within a country its own order sorts; between countries at a border, the time does. No danger from abroad leads a page as "take cover now" by our own judgment.
+Each country's own color and word. Only where its entry has a rule (`leadsFrom`: Germany's red and violet, Japan's danger and emergency warnings) does a warning stand first on a place's page, in the issuer's words. New Zealand's and Japan's keep their own names as titles (`ownTitle`), for they send watches and advisories too. Under our title, Norway's show the more exact name of the same message (`exactName`: "Storm" where the event is "Kuling"), each language its own; danger and level go by the event. Within a country its own order sorts; between countries at a border, the time does. No danger from abroad leads a page as "take cover now" by our own judgment.
 
 ## Notifications
 

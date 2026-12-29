@@ -17,7 +17,7 @@ interface Pending {
 }
 
 /** Back from Google for the first time: a name for the new account, or the password of the one that has this address. */
-export function AfterGoogle() {
+export function AfterGoogle({ byCode }: { /** Asks for a sign-in code for an address, where the server can send one. */ byCode?: (email: string) => void }) {
   const t = useT();
   const signedIn = useSignedIn();
   const [who, setWho] = useState<Pending | null>(null);
@@ -55,7 +55,7 @@ export function AfterGoogle() {
 
   const done = (mine: In & { next?: string }) => {
     rememberWay("google");
-    signedIn(mine.next ?? who.next, mine);
+    return signedIn(mine.next ?? who.next, mine);
   };
   const another = (
     <p className={FOOT}>
@@ -97,6 +97,13 @@ export function AfterGoogle() {
             />
           )}
         </SignInForm>
+        {byCode && (
+          <p className="mt-3 text-center text-sm leading-5">
+            <button type="button" className={LINK} onClick={() => byCode(who.email)}>
+              {t("Email me a sign-in code instead")}
+            </button>
+          </p>
+        )}
         {another}
       </>
     );

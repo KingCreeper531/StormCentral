@@ -2,7 +2,7 @@
 import { cellHeading } from "@/lib/feeds/cell-path";
 import { destination, haversineKm, type LatLon } from "@/lib/geo";
 import { radarSite } from "@/lib/radar/site-utils";
-import { NEXRAD_SITES } from "@/lib/radar/sites";
+import { SITES_WITH_HEIGHT } from "@/lib/radar/site-heights";
 import type { Storm3dCell } from "@/store/storm-3d-store";
 
 /** What's going on around the storm. */
@@ -123,7 +123,7 @@ export function lowGround(rgba: Uint8ClampedArray): number {
 /** Where a radar's antenna stands. Its own files say so only since 2008: the reader of a file takes this for the older ones. */
 export function antennaOf(id: string) {
   const site = radarSite(id);
-  return site && { lat: site.lat, lon: site.lon, heightM: NEXRAD_SITES.find((s) => s[0] === site.icao)?.[5] };
+  return site && { lat: site.lat, lon: site.lon, heightM: SITES_WITH_HEIGHT.find((s) => s[0] === site.icao)?.[5] };
 }
 
 /** Lines lie flat on the ground: on a tilted map one that runs across the view keeps only the cosine of its width. So many times wider they're drawn, in half steps; not more, or those that run away from the eye would be bands. */

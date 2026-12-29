@@ -13,7 +13,7 @@ import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { INTL_RADARS, intlFrame, intlRadarsInView } from "@/lib/radar/intl";
 import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 import { nowcastSupported, runReading } from "@/lib/radar/nowcast-client";
-import { motionPair, OLD_MIN, type NowcastSource } from "@/lib/radar/nowcast-view";
+import { motionPair, OFFLINE_OLD_MIN, OLD_MIN, type NowcastSource } from "@/lib/radar/nowcast-view";
 import type { Reading } from "@/lib/radar/reading";
 import { iceAlone, radarToMiss, readingWords, SILENT_MIN, tellsOfRain, withIce, type ReadingSaid } from "@/lib/radar/reading-words";
 import { measuredNow } from "@/lib/weather/day-view";
@@ -32,8 +32,6 @@ import type { RadarLoop } from "./use-radar-loop";
 const source = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSize: f.tileSize ?? 256, minzoom: f.minzoom ?? 0, maxzoom: f.maxzoom });
 /** So long the sentence waits for the place's time zone. */
 const ZONE_MS = 4_000;
-/** With no connection for a newer one, "rain here now" stands no longer than a picture is old on an ordinary day. */
-const OFFLINE_OLD_MIN = 6;
 const NONE = [] as const;
 const AGAIN_MS = 25_000;
 /** The pictures it's read from reach back this far. */

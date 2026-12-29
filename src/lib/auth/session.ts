@@ -1,10 +1,11 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, lt, ne, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db/client";
 import { avatarUrl } from "../community";
 import { sessions, users } from "../db/schema";
+import { deviceOf, MARK_COOKIE, MARK_MINUTES, newDeviceKey, newMark } from "./known-device";
 
 /**
  * Opaque bearer-token sessions (the approach Lucia's authors now recommend
@@ -92,7 +93,8 @@ async function setCookie(token: string, expiresAt: number) {
 /**
  * Signs somebody in, if what lets them in still does. Checking it takes a while, longer in a line, and meanwhile the
  * account may have been taken back: so it's asked for in the statement that writes. False then. `still`: the password
- * hash that was checked, or a condition on the row of `users`; left out for an account that was made just now.
+ * hash that was checked, which doesn't let anybody in while it's paused (lib/auth/codes.ts), or a condition on the row of
+ * `users`; left out for an account that was made just now.
  */
 export async function createSession(userId: string, still?: string | SQL): Promise<boolean> {
   const token = randomBytes(32).toString("base64url");
@@ -102,15 +104,27 @@ export async function createSession(userId: string, still?: string | SQL): Promi
   const id = hashToken(token);
   if (still === undefined) await db.insert(sessions).values({ id, userId, expiresAt, createdAt: now });
   else {
-    const lets = and(eq(users.id, userId), typeof still === "string" ? eq(users.passwordHash, still) : still);
+    const lets = and(eq(users.id, userId), ...(typeof still === "string" ? [eq(users.passwordHash, still), isNull(users.pausedAt)] : [still]));
     const row = { id: sql<string>`${id}`.as("id"), userId: users.id, expiresAt: sql<number>`${expiresAt}`.as("expires_at"), createdAt: sql<number>`${now}`.as("created_at") };
     const made = await db.insert(sessions).select(db.select(row).from(users).where(lets)).returning({ id: sessions.id });
     if (!made.length) return false;
   }
   await setCookie(token, expiresAt);
+  await markDevice(userId);
   // Opportunistic cleanup of this user's expired sessions.
   await db.delete(sessions).where(and(eq(sessions.userId, userId), lt(sessions.expiresAt, now)));
   return true;
+}
+
+/** This browser was in this account: remembered for asking for mails, see known-device.ts. */
+async function markDevice(userId: string) {
+  const [user] = await (await getDb())
+    .update(users)
+    .set({ deviceKey: sql`COALESCE(${users.deviceKey}, ${newDeviceKey()})` })
+    .where(eq(users.id, userId))
+    .returning({ key: users.deviceKey });
+  const mark = await readBriefCookie(MARK_COOKIE);
+  if (user?.key) await setBriefCookie(MARK_COOKIE, deviceOf(mark, user.key) ? mark! : newMark(user.key), MARK_MINUTES);
 }
 
 /**
@@ -149,6 +163,8 @@ export async function getSessionUser(opts: { refresh?: boolean } = {}): Promise<
     await db.update(sessions).set({ expiresAt }).where(eq(sessions.id, id));
     await setCookie(token, expiresAt);
   }
+  // Signed in since before browsers were marked.
+  if (opts.refresh && !(await readBriefCookie(MARK_COOKIE))) await markDevice(row.id);
   const suspendedUntil = row.suspendedUntil != null && row.suspendedUntil > now ? row.suspendedUntil : null;
   return {
     id: row.id,
@@ -177,7 +193,7 @@ export async function signedInJustNow(): Promise<boolean> {
   return !!row && Date.now() - row.createdAt < JUST_NOW_MS;
 }
 
-/** Signs the account out everywhere but in this browser: when a way in is taken away, whoever came by it goes too. */
+/** Signs the account out everywhere but in this browser. */
 export async function endOtherSessions(userId: string) {
   const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
   await (await getDb()).delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, hashToken(token))));

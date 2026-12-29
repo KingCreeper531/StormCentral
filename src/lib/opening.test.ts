@@ -885,10 +885,13 @@ describe("winter rain or snow on its way", () => {
 
   it("is as before beside a storm over the place, one that turns nearby or a watch for storms, which weren't counted", () => {
     const can = /^An official warning can come any minute\./;
-    for (const o of [{ overhead: true }, { turning: rotating }, { local: [alert("Tornado Watch")] }, { local: [alert("Severe Thunderstorm Watch")] }] as const) {
+    for (const o of [{ overhead: true, stormHere: true }, { turning: rotating }, { local: [alert("Tornado Watch")] }, { local: [alert("Severe Thunderstorm Watch")] }] as const) {
       expect(said(o), Object.keys(o)[0]).toMatch(can);
       expect(open({ storms: [echo], ...o, wet: true }).storm, Object.keys(o)[0]).toMatchObject({ storm: echo });
     }
+    // One that is only near, or rain over the place, was counted: the page isn't calm, but the milder words stand.
+    expect(said({ overhead: true })).toBe("No warning is out for Norman right now.");
+    expect(open({ storms: [echo], overhead: true, wet: true })).toMatchObject({ storm: null, calm: false });
     // Another alert takes nothing back.
     expect(said({ local: [alert("Winter Weather Advisory")] })).toBe("No warning is out for Norman right now.");
   });

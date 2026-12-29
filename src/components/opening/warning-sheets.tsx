@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import type { OpeningModel } from "@/hooks/use-opening";
-import { useQuiet } from "@/hooks/use-soon";
+import { useRest } from "@/hooks/use-soon";
 import { withoutCodes } from "@/lib/alert-text";
 import { inEffect } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -158,7 +158,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
   const body = useRef<HTMLDivElement>(null);
   const client = useSyncExternalStore(never, () => true, () => false);
   const open = !!view;
-  const quiet = useQuiet();
+  const quiet = useRest();
   const { Part: AlertDetail } = useDialogPart(loadDetail, view?.kind === "read", quiet || m.opening.alerts.length > 0);
   const { Part: InSpanish } = useDialogPart(loadInSpanish, open, quiet || m.opening.alerts.length > 0);
   useDialogFocus(box, open);

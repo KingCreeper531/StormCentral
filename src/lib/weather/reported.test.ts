@@ -43,6 +43,20 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
       expect([quietHeading(p, say()), hoursHeading(p, quiet), rainHeading(p, quiet)?.title, nextRain(p, quiet)?.line].join(" ")).not.toMatch(/dry|no rain|little chance|sunny|clear/i);
     }
   });
+  it("the word alone isn't a dry one beside it, as long as the report is named, or the hour called Now has rain", () => {
+    const alone = (f: Forecast, lang: "en" | "es" = "en", now = NOW) => f.current.reported?.alone?.({ t: translator(lang), now }) ?? null;
+    const p = page(dry(8), [airport("-RA")]);
+    expect([alone(p), alone(p, "es")]).toEqual(["Probably light rain", "Probablemente lluvia ligera"]);
+    expect(alone(p, "en", NOW + 20 * 60_000)).toBeNull();
+    // An older report, and rain in the hour we're in: Boston, December 29, 2026, "47° Overcast" beside "Now: Rain".
+    const old = airport("-RA", { minutes: 53 });
+    expect(alone(page(dry(8), [old]))).toBeNull();
+    const wet = page(dry(8, { code: (i) => (i >= 8 ? 63 : 2) }), [old]);
+    expect([alone(wet), alone(wet, "es")]).toEqual(["Maybe rain", "Quizás lluvia"]);
+    expect(alone(page(dry(8, { code: () => 63 }), [airport("TSRA")]))).toBe("Maybe rain");
+    // Thunder and freezing rain have their sentence.
+    for (const falls of ["TSRA", "-FZRA"]) expect(alone(page(dry(-1), [airport(falls)])), falls).toBeNull();
+  });
   it("the hour we're in has a cloud then, however much cloud the forecast had", () => {
     for (const code of [0, 1, 2, 3, 4]) {
       const f = dry(-1, { now: code });
@@ -252,7 +266,7 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     };
     const none = airport("", { minutes: 36, miles: 3, town: "Reno" });
     expect(said(snows(), [none])).toEqual({ text: expect.stringMatching(/^Light snow possible now\. Nothing was falling at Reno airport, 3 mi away, 36 min ago\./), code: 3 });
-    expect(said(snows(), [none], "es").text).toMatch(/^Nieve ligera posible ahora\. En el aeropuerto de Reno, a 5 km, no caía nada hace 36 min\./);
+    expect(said(snows(), [none], "es").text).toMatch(/^Nieve ligera, quizás ahora\. En el aeropuerto de Reno, a 5 km, no caía nada hace 36 min\./);
     expect(said(snows(), [none]).text).not.toMatch(/snow now/i);
     expect(said(snows(), [{ ...none, station: "Central Park, New York" }]).text).toMatch(/^Light snow possible now\. Nothing was falling at the weather station at Central Park, New York, 3 mi away/);
     // Not when it's old, far or alone in it, nor against thunder and ice, now or to come.

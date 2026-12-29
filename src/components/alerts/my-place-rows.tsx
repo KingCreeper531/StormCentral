@@ -40,7 +40,7 @@ export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | nul
   const box = useRef<HTMLDivElement>(null);
   // From Daily's "Change" the choice is open at once.
   useArrival(box, "#my-place", true, () => setChoosing(true));
-  const { text } = useWarned();
+  const { text, lacks } = useWarned();
   const usOnly = useUsOnly((s) => s.usOnly);
   /** The place that wasn't taken: nobody warns there. */
   const [refused, setRefused] = useState<string | null>(null);
@@ -89,7 +89,7 @@ export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | nul
       {settings.watchCurrent && (
         <Toggle label={t("Also for the town I'm looking at")} checked={alsoShown(settings, mine)} onChange={(follow) => useMyPlaceStore.setState({ follow })} />
       )}
-      {settings.enabled && text && <p className="note pt-1 pb-2.5 text-ink">{text}</p>}
+      {settings.enabled && lacks !== "unknown" && text && <p className="note pt-1 pb-2.5 text-ink">{text}</p>}
     </div>
   );
 }

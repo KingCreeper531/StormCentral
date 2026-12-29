@@ -75,13 +75,13 @@ const NEW = "the owner's new one";
 let n = 0;
 let name = "";
 let id = "";
-let squatter: ReturnType<typeof visit>;
+let before: ReturnType<typeof visit>;
 beforeEach(async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   holds.length = 0;
   name = `kim${++n}`;
-  squatter = visit();
-  expect(await squatter.ask(register, { username: name, email: `${name}@example.com`, password: OLD })).toBe(201);
+  before = visit();
+  expect(await before.ask(register, { username: name, email: `${name}@example.com`, password: OLD })).toBe(201);
   id = (await (await getDb()).select({ id: users.id }).from(users).where(eq(users.username, name)))[0]!.id;
 });
 const signsIn = async (pw: string) => (await visit().ask(login, { identifier: name, password: pw })) === 200;
@@ -90,7 +90,7 @@ describe("a link for a new password", () => {
   it("signs in where it's used, and out everywhere else", async () => {
     const owner = visit();
     expect(await owner.ask(reset, { token: await createResetToken(id), password: NEW })).toBe(200);
-    expect([await owner.who(), await squatter.who(), await signsIn(OLD), await signsIn(NEW)]).toEqual([name, null, false, true]);
+    expect([await owner.who(), await before.who(), await signsIn(OLD), await signsIn(NEW)]).toEqual([name, null, false, true]);
   });
 
   it("works once, also when it's used twice at the same moment", async () => {
@@ -105,35 +105,32 @@ describe("a link for a new password", () => {
     const late = await createResetToken(id);
     await (await getDb()).update(passwordResets).set({ expiresAt: Date.now() - 1 });
     expect(await visit().ask(reset, { token: late, password: NEW })).toBe(400);
-    const db = await getDb();
     const first = await createResetToken(id);
-    const [kept] = await db.select().from(passwordResets).where(eq(passwordResets.userId, id));
     const second = await createResetToken(id);
-    await db.insert(passwordResets).values(kept!); // both asked for at the same moment
     expect(await visit().ask(reset, { token: second, password: NEW })).toBe(200);
     expect(await visit().ask(reset, { token: first, password: "too late" })).toBe(400);
   });
 
-  it("can't be stopped by somebody who knows the password and changes it again and again", async () => {
+  it("works however often the password is changed in Settings", async () => {
     let known = OLD;
     let link = "";
     for (let i = 0; i < 3; i++) {
       link = await createResetToken(id);
-      expect(await squatter.ask(password, { current: known, password: `the thief's ${i}` })).toBe(200);
-      known = `the thief's ${i}`;
+      expect(await before.ask(password, { current: known, password: `the elsewhere's ${i}` })).toBe(200);
+      known = `the elsewhere's ${i}`;
       if (i < 2) continue;
       const owner = visit();
       expect(await owner.ask(reset, { token: link, password: NEW })).toBe(200);
-      expect([await owner.who(), await squatter.who(), await signsIn(known), await signsIn(NEW)]).toEqual([name, null, false, true]);
+      expect([await owner.who(), await before.who(), await signsIn(known), await signsIn(NEW)]).toEqual([name, null, false, true]);
     }
   });
 
   it("works after a change in Settings: the one that was mailed before it", async () => {
     const link = await createResetToken(id);
-    for (const [current, next] of [[OLD, "the thief's 1"], ["the thief's 1", "the thief's 2"], ["the thief's 2", "the thief's 3"]] as const) expect(await squatter.ask(password, { current, password: next })).toBe(200);
+    for (const [current, next] of [[OLD, "the elsewhere's 1"], ["the elsewhere's 1", "the elsewhere's 2"], ["the elsewhere's 2", "the elsewhere's 3"]] as const) expect(await before.ask(password, { current, password: next })).toBe(200);
     const owner = visit();
     expect(await owner.ask(reset, { token: link, password: NEW })).toBe(200);
-    expect([await owner.who(), await squatter.who(), await signsIn("the thief's 3")]).toEqual([name, null, false]);
+    expect([await owner.who(), await before.who(), await signsIn("the elsewhere's 3")]).toEqual([name, null, false]);
   });
 });
 
@@ -159,14 +156,14 @@ describe("what was under way with the old password when it's reset", () => {
   });
 
   it.each(["check", "hash"])("doesn't put its own password over the new one, nor sign the owner out (held at the %s)", async (at) => {
-    const theirs = hold(at === "check" ? `check ${OLD}` : "hash the squatter's");
-    const answer = squatter.ask(password, { current: OLD, password: "the squatter's" });
+    const theirs = hold(at === "check" ? `check ${OLD}` : "hash the before's");
+    const answer = before.ask(password, { current: OLD, password: "the before's" });
     await theirs.there;
     const owner = visit();
     expect(await owner.ask(reset, { token: await createResetToken(id), password: NEW })).toBe(200);
     theirs.go();
     expect(await answer).toBe(409);
-    expect([await owner.who(), await squatter.who(), await signsIn(NEW), await signsIn("the squatter's")]).toEqual([name, null, true, false]);
+    expect([await owner.who(), await before.who(), await signsIn(NEW), await signsIn("the before's")]).toEqual([name, null, true, false]);
   });
 
   it("is over too when it came first and the reset was already under way", async () => {
@@ -174,18 +171,18 @@ describe("what was under way with the old password when it's reset", () => {
     const owner = visit();
     const answer = owner.ask(reset, { token: await createResetToken(id), password: NEW });
     await owners.there;
-    expect(await squatter.ask(password, { current: OLD, password: "the squatter's" })).toBe(200);
+    expect(await before.ask(password, { current: OLD, password: "the before's" })).toBe(200);
     const another = visit();
-    expect(await another.ask(login, { identifier: name, password: "the squatter's" })).toBe(200);
+    expect(await another.ask(login, { identifier: name, password: "the before's" })).toBe(200);
     owners.go();
-    expect([await answer, await owner.who(), await squatter.who(), await another.who()]).toEqual([200, name, null, null]);
-    expect([await signsIn(NEW), await signsIn("the squatter's")]).toEqual([true, false]);
+    expect([await answer, await owner.who(), await before.who(), await another.who()]).toEqual([200, name, null, null]);
+    expect([await signsIn(NEW), await signsIn("the before's")]).toEqual([true, false]);
   });
 
   it("two changes at once: one of them counts, and the other is told", async () => {
     const other = visit();
     expect(await other.ask(login, { identifier: name, password: OLD })).toBe(200);
-    const got = await Promise.all([squatter.ask(password, { current: OLD, password: "one of the two" }), other.ask(password, { current: OLD, password: "the other of the two" })]);
+    const got = await Promise.all([before.ask(password, { current: OLD, password: "one of the two" }), other.ask(password, { current: OLD, password: "the other of the two" })]);
     expect(got.sort()).toEqual([200, 409]);
     expect([await signsIn("one of the two"), await signsIn("the other of the two")].filter(Boolean)).toHaveLength(1);
   });

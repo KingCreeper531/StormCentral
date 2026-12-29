@@ -649,6 +649,8 @@ export interface OpeningInput {
   turning?: readonly (IncomingStorm | PassingStorm)[];
   /** A strong storm is or may be over the place or near it, or was when it was last seen: no calm sky, whatever else is known. */
   overhead?: boolean;
+  /** Of that, more than winter rain is or may be over the place itself: one near it, or rain over it (`overRain`), isn't that. */
+  stormHere?: boolean;
   /** The map looks back at an old storm, with that day's warnings beside this, which is always about now. */
   lookingBack?: boolean;
   /** Nobody chose the place (lib/first-visit): nothing here may read as the reader's own answer. */
@@ -696,7 +698,7 @@ export interface Opening {
   moreText: string | null;
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
-  /** That one is only winter rain or snow (`echo`, lib/storm-word), no official warning's, and as it was counted (`officialNow`): nothing is over the place, none turns nearby, and no watch for storms is out. */
+  /** That one is only winter rain or snow (`echo`, lib/storm-word), no official warning's, and as it was counted (`officialNow`): nothing but such rain is over the place, none turns nearby, and no watch for storms is out. */
   tame: boolean;
   /** Why there's no "No warnings": they can't be checked, haven't been yet or not since one ended, one is right beside the place, or nobody we ask covers it. Under a storm that leads too. */
   notice: { about: "unknown" | "checking" | "uncovered" | "partial" | "beside" | "ended"; title: string; detail: string; /** Where to look instead. */ link?: { label: string; href: string } } | null;
@@ -747,7 +749,9 @@ function ranLines({ alert, until, at }: Extract<NoneOut, { is: "ran" }>, name: s
  * one were out. What may be said decides `noneOut` alone. `detail`: whose word it is, where there's room.
  * That one can come any minute isn't said of winter rain or snow: within the hour one for a tornado, a thunderstorm or a
  * flash flood came at 0.02 of 100 places (0 to 0.05), one for a snow squall at 0.05 (0 to 0.18), against 2.5 beside other
- * storms (401 days of the winters 2019/20 to 2021/22; branch cold-rain-lead-count, research/cold-rain-lead).
+ * storms (401 days of the winters 2019/20 to 2021/22; branch cold-rain-lead-count, research/cold-rain-lead). With such
+ * rain over the place too none came (0 to 1.9), and thunder or hail at 1.1 of 100, against 0.9 with nothing more on its way
+ * (160 days; branch cold-rain-over-count). Storms near the place that don't come to it were in both counts.
  */
 export function officialNow({ official, noWarnings, alerts, tame }: Pick<Opening, "official" | "noWarnings" | "alerts" | "tame">, place: Place, say: Speaking): { now: string; more: string; detail?: string } | null {
   if (!official) return null;
@@ -873,7 +877,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const fresh = !input.unknown && answered && !input.old && checkedAt > 0 && !isOldList(checkedAt, now);
   const coming = leadingStorm(input, alerts, say);
   // Winter rain or snow isn't news where it's falling already. It keeps its row and its line on the map, and the page isn't calm.
-  const tame = coming?.from === "arriving" && !!coming.storm?.echo && !input.overhead && !input.turning?.length && !alerts.some(isStormWatch);
+  const tame = coming?.from === "arriving" && !!coming.storm?.echo && !input.stormHere && !input.turning?.length && !alerts.some(isStormWatch);
   const storm = example || (input.wet && tame) ? null : coming;
   const name = placeInSentence(place.name);
 
