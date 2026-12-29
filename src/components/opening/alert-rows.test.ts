@@ -69,8 +69,8 @@ describe("a winter alert while it snows here", () => {
     expect(list([FLOODS, WIND, alert("Winter Storm Watch")])[1]).toEqual(["Winter Storm Watch"]);
     expect(list([FLOODS, WIND, ADVISORY], { inline: true, show: 1 })[1]).toEqual(["Wind Advisory", "Winter Weather Advisory"]);
   });
-  it("never pushes a warning, nor a tornado, thunderstorm or flash flood watch further down", () => {
-    for (const event of ["Flood Warning", "Tornado Watch", "Severe Thunderstorm Watch", "Flash Flood Watch"]) expect(list([FLOODS, WIND, ADVISORY, alert(event)])[0], event).toEqual(["Flood Watch", "Wind Advisory"]);
+  it("never pushes a warning, an order, nor a tornado, thunderstorm or flash flood watch further down", () => {
+    for (const event of ["Flood Warning", "Tornado Watch", "Severe Thunderstorm Watch", "Flash Flood Watch", "Civil Emergency Message", "Local Area Emergency", "Evacuation Immediate"]) expect(list([FLOODS, WIND, ADVISORY, alert(event)])[0], event).toEqual(["Flood Watch", "Wind Advisory"]);
     expect(list([SVR, FLOOD, WIND, ADVISORY], {}, {})).toEqual([["Flash Flood Warning", "Wind Advisory", "Winter Weather Advisory"], []]);
   });
 });

@@ -1,4 +1,5 @@
 import { startsAt } from "./alert-when";
+import { isOrder } from "./alerts";
 import type { Forecast } from "./api/forecast-shape";
 import type { WeatherAlert } from "./api/types";
 import { isIce } from "./day-chance";
@@ -7,7 +8,7 @@ import { snowsNow } from "./snow";
 
 /** Of snow or ice. A watch says that it may come. */
 const OF_ICE = /\b(?:winter|snow|snowfall|blizzard|ice storm|freezing (?:rain|drizzle))\b.* (?:warning|advisory)$/i;
-/** What no line may push further down. */
+/** What no line may push further down, beside orders and civil emergencies (`isOrder`). */
 const KEEPS = /Warning$|^(?:Tornado|Severe Thunderstorm|Flash Flood) Watch$/;
 
 /**
@@ -18,7 +19,7 @@ const KEEPS = /Warning$|^(?:Tornado|Severe Thunderstorm|Flash Flood) Watch$/;
 function iceThere({ warning, alerts }: Pick<Opening, "warning" | "alerts">, now: number): WeatherAlert | null {
   const hidden = alerts.slice(warning ? 3 : 2);
   const ice = hidden.find((a) => OF_ICE.test(a.event) && startsAt(a, now) == null);
-  return ice && !hidden.some((a) => a !== ice && KEEPS.test(a.event)) ? ice : null;
+  return ice && !hidden.some((a) => a !== ice && (isOrder(a.event) || KEEPS.test(a.event))) ? ice : null;
 }
 
 const led = <M extends { opening: Opening }>(m: M, now: number): M => {
