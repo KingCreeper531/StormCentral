@@ -250,7 +250,7 @@ jobs:
           sudo cp /etc/stormcentral-line/key k && sudo chown "$USER" k && chmod 600 k
           ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' second)
           o=(-i k -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes -o ConnectTimeout=8)
-          for what in "id" "cat /etc/passwd" ""; do if timeout 15 ssh "${o[@]}" "stormcentral-line@$ip" "$what" < /dev/null | tee got | grep .; then echo "::error::It ran something"; exit 1; fi; done
+          for what in "id" "cat /etc/passwd" ""; do if timeout 15 ssh "${o[@]}" "stormcentral-line@$ip" "$what" < /dev/null | grep -v "^This account is currently not available.$" | grep .; then echo "::error::It ran something"; exit 1; fi; done
           echo x | timeout 15 sftp "${o[@]}" "stormcentral-line@$ip" < /dev/null && exit 1
           # Another port there, a port of its own there, and the way on to somewhere else.
           docker exec second systemctl is-active ssh
