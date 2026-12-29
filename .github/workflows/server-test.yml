@@ -76,6 +76,8 @@ jobs:
       - name: Our own forecast comes from the second server once that lets this one in, and the app says so
         run: |
           app() { curl -sk -m 10 --resolve app.test:443:127.0.0.1 "https://app.test$1"; }
+          # (Or it would bring main's version in between.)
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
           # Not let in yet: the app's answer is the one without a forecast, at once.
           grep "Nothing answers there yet" /tmp/first.txt
           test ! -e /etc/systemd/system/stormcentral-forecast.service
@@ -99,6 +101,7 @@ jobs:
           app() { curl -sk -m 10 --resolve app.test:443:127.0.0.1 "https://app.test$1"; }
           sudo sed -i 's/^FORECAST_ON=.*/FORECAST_ON=here/' /etc/stormcentral/setup.env
           sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/here.txt | tail -30
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
           test ! -e /etc/stormcentral/workers.env
           for _ in $(seq 30); do if curl -s -m 2 http://127.0.0.1:8090/status | jq -e 'has("ok")'; then break; fi; sleep 1; done
           app /api/health > /dev/null; sleep 4
@@ -107,12 +110,14 @@ jobs:
           sudo rm /var/lib/stormcentral-line/.ssh/authorized_keys; sudo systemctl restart stormcentral-line
           sudo sed -i 's/^FORECAST_ON=.*/FORECAST_ON=second/' /etc/stormcentral/setup.env
           sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/there.txt | tail -30
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
           grep "stays on this server for now" /tmp/there.txt
           systemctl is-active stormcentral-forecast
           # Without a second server at all, nothing of the line is left.
           sudo sed -i 's/^FORECAST_ON=.*/FORECAST_ON=here/; s/^SECOND_CODE=.*/SECOND_CODE=/' /etc/stormcentral/setup.env
           sudo sed -i '/^NEXT_PUBLIC_OWN_FORECAST_FOR=/d' /etc/stormcentral/app.env
           sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/without.txt | tail -5
+          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
           test ! -e /etc/systemd/system/stormcentral-line.service && test ! -e /etc/systemd/system/stormcentral-forecast.service && test ! -d /var/lib/stormcentral-forecast
       - name: Ubuntu installs its security updates and nothing else, and everything of ours starts with the server
         run: |
