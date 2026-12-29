@@ -58,7 +58,7 @@ function placeSays(data: WorldPlaceNow, t: Translator): { home: boolean; say: st
  * At a place abroad: that country's own warnings, or what can be said without any. `otherwise`: the line that stands there
  * for every country whose warnings we don't have, and while nothing is known.
  */
-function WorldPlace({ className, unanswered, otherwise }: { className?: string; /** The NWS hasn't said whether it warns here: then only where it surely doesn't. */ unanswered: boolean; otherwise: React.ReactNode }) {
+function WorldPlace({ className, unanswered, onlyOut = false, otherwise }: { className?: string; /** Not a word where nothing is out. */ onlyOut?: boolean; /** The NWS hasn't said whether it warns here: then only where it surely doesn't. */ unanswered: boolean; otherwise: React.ReactNode }) {
   const t = useT();
   const now = useNow(60_000);
   const loc = useAppStore((s) => s.location);
@@ -67,6 +67,7 @@ function WorldPlace({ className, unanswered, otherwise }: { className?: string; 
   if (!data?.sources.length || now - trueTime(dataUpdatedAt) > TOO_OLD_MS) return otherwise;
   const out = data.warnings.filter((w) => !w.ends || !isPast(Date.parse(w.ends), now));
   const here = out.filter((w) => !w.near && !w.somewhere);
+  if (onlyOut && !out.length) return otherwise;
   const more = [
     { title: t("Official warnings nearby"), all: out.filter((w) => w.near) },
     { title: t("Somewhere in the country: read in the text where"), all: out.filter((w) => w.somewhere) },
@@ -296,6 +297,14 @@ function WorldFoot({ model, bar, className, otherwise }: { model: OpeningModel; 
   const before = useBefore(model);
   const unanswered = model.opening.kind === "unknown";
   if (before && !bar && !unanswered) return null;
+  // Near the US, before the NWS has answered: what is out stands under "Checking warnings", and nothing else does.
+  if (model.opening.notice?.about === "checking")
+    return (
+      <>
+        {otherwise}
+        <WorldPlace className={className} unanswered={false} onlyOut otherwise={null} />
+      </>
+    );
   return (
     <>
       {unanswered && <WorldLead bar={bar} unanswered />}

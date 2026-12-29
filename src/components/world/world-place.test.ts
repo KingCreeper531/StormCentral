@@ -95,3 +95,12 @@ it("an old list says so wherever its warnings lead, but not for the seconds afte
     for (const text of everywhere()) expect([minutes, looking, /There may be newer ones/.test(text)]).toEqual([minutes, looking, tells]);
   }
 });
+
+it("while the NWS hasn't answered near its border, what is out stands under \"Checking\", and nothing else is said", () => {
+  const checking = { ...model, opening: { ...model.opening, world: true, notice: { about: "checking", title: "Checking warnings", detail: "" } } } as unknown as OpeningModel;
+  const foot = () => renderToStaticMarkup(createElement(WorldPart, { is: "place", model: checking, otherwise: "Checking warnings" })).replace(/<[^>]+>/g, "|");
+  say([]);
+  expect(foot()).toBe("Checking warnings");
+  say([yellow]);
+  expect(foot()).toMatch(/^Checking warnings.*Official warnings here.*Yellow level/);
+});

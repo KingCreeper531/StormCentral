@@ -45,6 +45,8 @@ A region is never made into something that looks like a storm's shape. A shape t
 
 ## What a place says
 
+**They don't wait for the National Weather Service.** On a day it takes our question and says nothing, that would be 20 seconds. Where it surely doesn't warn (`farFromUS` in `feeds/alerts.ts`, by the place alone, held against its own answers) it isn't asked at all. In Mexico, Central America and Ecuador, off whose coasts it warns ships, it's asked as well, and what the country has out already stands under "Checking warnings"; that nothing is out waits for it. Canada's list is asked for at once by the place's time zone, on the same terms. A place in the US asks nobody abroad.
+
 One question to our server, with the place. **Who is asked:** the sources of all countries within 10 km (off every coast the nearest land's, up to 200 km), and besides them whoever has a warning that holds there. The issuer's shapes decide, not our outlines, which lack small islands and are some hundred meters off. A place within 3 km of a border can be in either country (`home`). **Who is inside:** by the shape as it was drawn, which only our server has; the map's is thinned by up to 100 m. 200 m outside still count as inside.
 
 | the lists that count | with nothing for the place |
