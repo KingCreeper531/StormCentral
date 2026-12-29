@@ -11,7 +11,7 @@ import { isAnswered } from "@/lib/opening";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { knownAlerts, qk, useAlertsHere, useLocalAlerts, useNationalAlerts } from "./queries";
+import { keepLocal, knownAlerts, qk, useAlertsHere, useLocalAlerts, useNationalAlerts } from "./queries";
 import { onNewAlert } from "./new-alerts";
 import { useAlertText } from "./later-queries";
 import { useOpening, type OpeningModel } from "./use-opening";
@@ -275,6 +275,7 @@ describe("an older list from our server", () => {
     renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
     const [query] = client.getQueryCache().findAll({ queryKey: ["alerts", scope] });
     return {
+      client,
       ask: () => client.fetchQuery({ ...(query!.options as Parameters<typeof client.fetchQuery>[0]), staleTime: 0 }) as Promise<AlertsResponse>,
       has: () => (query!.state.data as AlertsResponse).alerts.map((a) => a.id),
     };
@@ -326,6 +327,31 @@ describe("an older list from our server", () => {
     expect(await both(warned, { alerts: [], listChanged: at(1) })).toEqual([["flood"], []]);
     // The weather service's servers don't always agree: an older one of its own.
     expect(await both(warned, none)).toEqual([["flood"], ["flood"]]);
+  });
+
+  it.each([true, false])("of a place left meanwhile, coming late, isn't kept over the warnings of the one that's open now (which has some: %s)", async (answered) => {
+    const TULSA = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" as const };
+    let handOver = () => {};
+    const { ask, has, client } = page("local");
+    vi.mocked(getJson).mockImplementationOnce((async (_: string, { helpings }: { helpings: { part: (a: object) => void } }) => {
+      handOver = () => helpings.part({ updated: "", ...warned });
+      return { updated: "", ...none };
+    }) as never);
+    await ask();
+    const localStorage: Record<string, string> = {};
+    vi.stubGlobal("window", { localStorage });
+    try {
+      useAppStore.setState({ location: TULSA, hydrated: true });
+      if (answered) keepLocal(client, TULSA)(client.setQueryData<AlertsResponse>(qk.localAlerts(TULSA), { updated: "", ...warned })!);
+      handOver();
+      // The place itself has it, should somebody go back.
+      expect(has()).toEqual(["flood"]);
+      // Until the open one has an answer, the last that came is all there is.
+      expect((JSON.parse(localStorage["stormcentral:warnings"]!) as { key: string }).key).toBe(`${qk.localAlerts(answered ? TULSA : EDGE)}`);
+    } finally {
+      vi.unstubAllGlobals();
+      useAppStore.setState(useAppStore.getInitialState());
+    }
   });
 
   it.each([undefined, "", "yesterday"])("can't be told when a list doesn't say when it changed (%s): the last answer counts", async (listChanged) => {
