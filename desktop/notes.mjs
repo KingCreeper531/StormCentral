@@ -27,6 +27,12 @@ export const isTag = (v) => typeof v === "string" && /^stormcentral-\d{1,20}$/.t
 export function createNotes({ open, refused, log }) {
   /** Those on the screen. One that nobody holds can't be pressed any more. @type {Map<string, { note: Notification, title: string, body: string, at: number }>} */
   const showing = new Map();
+  /** Windows doesn't say "closed" of one that the app takes down itself. @param {string} tag */
+  function close(tag) {
+    const up = showing.get(tag);
+    showing.delete(tag);
+    up?.note.close();
+  }
   return {
     /** False when this system has none. `no`: it wasn't shown after all. @param {Note} n @param {() => void} no */
     show({ tag, title, body, silent, stays }, no) {
@@ -35,7 +41,7 @@ export function createNotes({ open, refused, log }) {
       const before = showing.get(tag);
       showing.set(tag, { note, title, body, at: Date.now() });
       before?.note.close();
-      note.on("click", () => (open(), note.close()));
+      note.on("click", () => (open(), showing.get(tag)?.note === note ? close(tag) : note.close()));
       note.on("close", () => showing.get(tag)?.note === note && showing.delete(tag));
       note.on("failed", (_e, error) => {
         log(`notification failed: ${error}`);
@@ -46,7 +52,7 @@ export function createNotes({ open, refused, log }) {
       note.show();
       return true;
     },
-    close: (/** @type {string} */ tag) => showing.get(tag)?.note.close(),
+    close,
     list: () => [...showing].map(([tag, { title, body, at }]) => ({ tag, title, body, at })),
   };
 }

@@ -25,6 +25,8 @@ export interface Host {
   offset?(ms: number): number;
   /** It looks where the computer is every few minutes and says so (`moved`). Without that a page whose place moves with it stays. */
   follows?: boolean;
+  /** JSON of the place it's at now (AppLocation), for the page when it's back. */
+  place?(here: string): void;
   /** Something here doesn't work: the app brings its page back, which does. */
   broken(why: string): void;
 }

@@ -262,10 +262,18 @@ function showWindow() {
   mainWindow.focus();
 }
 
+/** The page's address (use-url-sync) but for its place: that is in its settings. @param {string} url */
+function withoutPlace(url) {
+  if (!url) return url;
+  const u = new URL(url);
+  for (const k of ["lat", "lon", "name"]) u.searchParams.delete(k);
+  return u.href;
+}
+
 /** A new window with the page where it was. @param {{ hidden: boolean }} opts */
 function openAgain(opts) {
   mainWindow = openMainWindow(opts);
-  if (appUrl) loadApp(mainWindow, lastUrl || appUrl);
+  if (appUrl) loadApp(mainWindow, (rest.moved() ? withoutPlace(lastUrl) : lastUrl) || appUrl);
   if (opts.hidden) rest.hidden();
   else rest.shown();
 }
