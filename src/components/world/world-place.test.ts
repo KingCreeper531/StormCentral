@@ -108,3 +108,8 @@ it("while the NWS hasn't answered near its border, what is out stands under \"Ch
   say([yellow]);
   expect(foot()).toMatch(/^Checking warnings.*Official warnings here.*Yellow level/);
 });
+
+it("an issuer's own name keeps its language, also behind 'maybe withdrawn'", () => {
+  say([{ ...yellow, danger: "other", maybeWithdrawn: true }]);
+  expect(renderToStaticMarkup(createElement(WorldPart, { is: "line", model, onPress: () => {}, otherwise: null }))).toContain('Maybe withdrawn: <span lang="de">NAME-yellow</span> · Yellow level');
+});

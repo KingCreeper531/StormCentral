@@ -27,6 +27,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useNowWord } from "@/hooks/use-now-word";
 import { useOpening } from "@/hooks/use-opening";
+import { useOutdoorAlerts } from "@/hooks/use-abroad-outdoors";
 import { useWaterHere } from "@/hooks/use-water-here";
 import { COLD_WATER_URL, isColdWater } from "@/lib/cold-water";
 import { useAppStore } from "@/store/app-store";
@@ -95,7 +96,8 @@ function AnglerMode() {
 
   // The index is about the fish. Whether to be out there, the warnings above this page say.
   const warned = useOpening({ estimate: false });
-  const { opening, asking, unanswered, say } = warned;
+  const { asking, unanswered, say } = warned;
+  const alerts = useOutdoorAlerts(warned);
   const doubt = doubtWords(warned, now, t);
   const checked = lastChecked(warned.checkedAt, say);
   // A harbor town's own list never has what is out for the sea beside it: that is said too, and whose it is.
@@ -105,20 +107,20 @@ function AnglerMode() {
   const missing = canadian && !sea.asking && (sea.unknown || !sea.canada);
   const blind = sea.unknown || missing || !!sea.partial;
   // Nor twice: the water's list is some minutes behind, and may still have what the place's own already has an update of.
-  const atSea = useMemo(() => sea.alerts.filter((a) => !opening.alerts.some((b) => b.id === a.id || (b.event === a.event && b.references?.includes(a.id)))), [sea.alerts, opening.alerts]);
+  const atSea = useMemo(() => sea.alerts.filter((a) => !alerts.some((b) => b.id === a.id || (b.event === a.event && b.references?.includes(a.id)))), [sea.alerts, alerts]);
   const until = now + 24 * 3_600_000;
-  const on = onWater(opening.alerts, !doubt, now, until);
+  const on = onWater(alerts, !doubt, now, until);
   const off = onWater(atSea, true, now, until);
   // "52, Good" under a wind advisory with gusts to 50 mph: a boat tips over on a small pond too. One still to come leaves this hour its word.
-  const advised = [opening.alerts, atSea].some((list) => advisedBetween(list, "water", now, now + 1, now));
+  const advised = [alerts, atSea].some((list) => advisedBetween(list, "water", now, now + 1, now));
   const gray = on.gray || off.gray || blind || sea.asking || advised;
-  const stop = warnedBetween([...opening.alerts, ...atSea], now, now + 1, now, true)?.level === "stop";
+  const stop = warnedBetween([...alerts, ...atSea], now, now + 1, now, true)?.level === "stop";
   // Of a warning, also one right beside the place.
   const grave = [on, off].some(({ main }) => main?.level === "stop") || (!!doubt && !asking && !unanswered);
   /** With whose it is, when it's the water's. */
   const named = (a: WeatherAlert) => {
     const own = !atSea.includes(a);
-    const warning = lasting(a, own ? opening.alerts : atSea, say);
+    const warning = lasting(a, own ? alerts : atSea, say);
     return { warning: own ? warning : ofWater(warning, loc.name, sea.farther.includes(a.id), t) };
   };
   const words = ({ main, also }: typeof on): (string | null)[] => [
@@ -164,7 +166,7 @@ function AnglerMode() {
   const cur = model.hours[0]!;
   const tz = f.timezone;
   // Hour by hour what stands against being at the water, for the chart: gray under a warning or an advisory, its name under anything.
-  const all = [...opening.alerts, ...atSea];
+  const all = [...alerts, ...atSea];
   const marks = model.hours.map(({ t: at }) => {
     const [from, to] = [Math.max(at, now), at + 3_600_000];
     // One right beside the place counts for now.

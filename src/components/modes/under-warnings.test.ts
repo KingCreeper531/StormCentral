@@ -15,7 +15,7 @@ import { AnglerModePage } from "./angler-mode";
 import { DroneModePage } from "./drone-mode";
 
 const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
-const near = vi.hoisted(() => ({ sea: false, zone: "America/Chicago", canada: undefined as boolean | null | undefined, partial: undefined as true | undefined }));
+const near = vi.hoisted(() => ({ sea: false, zone: "America/Chicago", canada: undefined as boolean | null | undefined, partial: undefined as true | undefined, world: undefined as object | undefined }));
 vi.mock("@/lib/sea-near", () => ({ seaNear: () => near.sea }));
 vi.mock("@/lib/i18n/use-t", async (real) => ({ ...(await real<object>()), useLang: () => shown.lang, useT: () => translator(shown.lang) }));
 vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => false }));
@@ -47,6 +47,7 @@ function page(part: typeof DroneModePage, alerts: WeatherAlert[], min = 0, list:
   client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: new Date(NOW - min * 60_000).toISOString(), ...list }, { updatedAt: NOW - min * 60_000 });
   if (country.length) client.setQueryData(qk.nationalAlerts, { alerts: country, updated: new Date(NOW).toISOString() }, { updatedAt: NOW });
   if (sea) client.setQueryData(["waterAlerts", DEFAULT_LOCATION.lat.toFixed(3), DEFAULT_LOCATION.lon.toFixed(3)], { alerts: sea, farther: sea.filter((a) => a.id.startsWith("far ")).map((a) => a.id), canada: near.canada, partial: near.partial }, { updatedAt: NOW - seaMin * 60_000 });
+  if (near.world) client.setQueryData(["world", "place", DEFAULT_LOCATION.lat.toFixed(3), DEFAULT_LOCATION.lon.toFixed(3)], near.world, { updatedAt: NOW });
   // What the satellites and the sun do is known, and quiet.
   client.setQueryData(qk.kp, { series: Array.from({ length: 20 }, (_, i) => ({ time: iso(3 * i - 30), kp: 1, source: "observed" })), maxNext24h: 1 });
   client.setQueryData(qk.gnss(DEFAULT_LOCATION), { elementsFetched: iso(-1), time: NOW, count: 24, byConstellation: {}, sats: [], dop: null, timeline: Array.from({ length: 30 }, (_, i) => ({ time: NOW + i * H, count: 24, pdop: 1 })) });
@@ -61,7 +62,7 @@ afterEach(() => {
   vi.useRealTimers();
   setClock(0, false);
   shown.lang = "en";
-  Object.assign(near, { sea: false, zone: "America/Chicago", canada: undefined, partial: undefined });
+  Object.assign(near, { sea: false, zone: "America/Chicago", canada: undefined, partial: undefined, world: undefined });
 });
 
 describe("what stands against an hour outdoors", () => {
@@ -428,5 +429,37 @@ describe("Angler", () => {
     expect(page(AnglerModePage, [], 15)).toMatch(/Safety: \|Checking warnings\. Last checked 11:45 AM, 15 min ago\./);
     shown.lang = "es";
     expect(page(AnglerModePage, [alert("Tornado Warning", -0.2, 0.75)])).toContain("no salgas al agua.");
+  });
+});
+
+describe("a warning of another country's", () => {
+  const good = /\|(Good|Excellent|Buena|Excelente)\|/;
+  const w = (o: object) => ({ id: "de:1", source: "de", danger: "wind", severity: "Severe", level: { word: "Red", step: 3, color: "#e53935" }, asks: [], sent: iso(-2), begins: iso(-1), ends: iso(3), where: [], area: null, names: { de: "ORKANBÖEN" }, url: null, ...o });
+  const abroad = (part: typeof DroneModePage, warnings: object[]) => {
+    near.world = { warnings, sources: [{ id: "de", countries: ["DE"], issuer: "DWD", zone: "Europe/Berlin", tells: { is: "whole", asOf: NOW }, undrawn: [], credit: "DWD", license: { name: "x", url: null }, page: "" }], home: "ours" };
+    return page(part, [], 0, { covered: false });
+  };
+  const NO_LEVEL = { level: null, severity: "Extreme" };
+
+  it("calls no hour under it good at the water, says why, and leaves those after it", () => {
+    expect(abroad(AnglerModePage, [])).toMatch(good);
+    for (const one of [w({}), w({ level: { word: "Orange", step: 2, color: "#fb8c00" } }), w(NO_LEVEL), w({ maybeWithdrawn: true }), w({ danger: "snow-ice" }), w({ danger: "other" }), w({ begins: iso(4), ends: iso(9) })]) expect(abroad(AnglerModePage, [one])).not.toMatch(good);
+    expect(abroad(AnglerModePage, [w({})])).toMatch(/Wind warning · Red level until 3:00 PM: stay off the water\./);
+    // Tomorrow evening's leaves today alone, and so does what isn't about being out there, is milder, for the next town, or over.
+    for (const one of [w({ begins: iso(30), ends: iso(40) }), w({ danger: "heat" }), w({ level: { word: "Yellow", step: 1, color: "#ffeb3b" } }), w({ level: null, severity: "Moderate" }), w({ near: true }), w({ somewhere: true }), w({ ends: iso(-0.5) })]) expect(abroad(AnglerModePage, [one])).toMatch(good);
+  });
+  it("grounds the hours it covers, and with an open end the rest of them", () => {
+    const s = abroad(DroneModePage, [w({})]);
+    expect(s).toContain("12 PM: Grounded");
+    expect(s).toContain("2 PM: Grounded");
+    expect(s).toContain("3 PM: Good to fly");
+    expect(s).toContain("Official warnings|Wind warning · Red level until 3:00 PM");
+    const open = abroad(DroneModePage, [w({ ends: null })]);
+    expect(open).not.toContain("Good to fly");
+    expect(abroad(DroneModePage, [])).toContain("12 PM: Good to fly");
+  });
+  it("then the next, in Spanish as well", () => {
+    shown.lang = "es";
+    expect(abroad(AnglerModePage, [w({ id: "de:2", level: { word: "Violet", step: 4, color: "#880e4f" }, begins: iso(3), ends: iso(9) }), w({})])).toMatch(/Aviso de viento · Nivel rojo hasta .*Aviso de viento · Nivel violeta/);
   });
 });

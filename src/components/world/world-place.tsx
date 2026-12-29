@@ -225,6 +225,7 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
   const source = sources.find((s) => s.id === top.source)!;
   const { lang, name, own } = leadsWith(top, source, t);
   const level = levelOf(top, source.issuer, t);
+  const [before, after] = top.maybeWithdrawn ? t("Maybe withdrawn: {warning}", { warning: "\n" }).split("\n") : [];
   // At a border the second one can be another country's.
   const lists = [...new Set([source, sources.find((s) => s.id === second?.source) ?? source])];
   const ages = lists.flatMap(({ tells }) => (isOld(tells, now) ? [tells.asOf] : []));
@@ -234,15 +235,11 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
       {/* With larger text the count goes under the names: beside them it would leave them a few letters a line. 22 px: the color's and the gap. */}
       <span className={cn("min-w-0 flex-1", large ? "basis-[calc(100%-22px)]" : "basis-[min(8rem,calc(100%-22px))]")}>
         <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">
-          {/* The open page has the whole sentence. */}
-          {top.maybeWithdrawn ? (
-            t("Maybe withdrawn: {warning}", { warning: [own ? name : titleOf(top, t), level].filter(Boolean).join(" · ") })
-          ) : (
-            <>
-              {own ? <span lang={lang}>{name}</span> : titleOf(top, t)}
-              {level && ` · ${level}`}
-            </>
-          )}
+          {/* The open page has the whole sentence. The issuer's own name keeps its language, for a screen reader. */}
+          {before}
+          {own ? <span lang={lang}>{name}</span> : titleOf(top, t)}
+          {level && ` · ${level}`}
+          {after}
         </span>
         {!inBar && !(large && second) && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>}
         {second && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{alreadyOn(second, sources.find((s) => s.id === second.source)!, large ? null : now, t)}</span>}

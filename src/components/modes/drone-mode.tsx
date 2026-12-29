@@ -19,6 +19,7 @@ import { useWaterAlerts } from "@/hooks/use-water-alerts";
 import { lastChecked } from "@/lib/opening";
 import { advisedBetween, doubtWords, isGaleAtSea, standsAgainst, warnedBetween } from "@/lib/warned-hours";
 import { useOpening } from "@/hooks/use-opening";
+import { useOutdoorAlerts } from "@/hooks/use-abroad-outdoors";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -82,10 +83,10 @@ function DroneMode() {
   const f = forecast.data;
   // The warnings that stand above this page.
   const warned = useOpening({ estimate: false });
-  const { opening, asking, unanswered, say } = warned;
+  const { asking, unanswered, say } = warned;
   const doubt = doubtWords(warned, now, t);
   const checked = lastChecked(warned.checkedAt, say);
-  const { alerts } = opening;
+  const alerts = useOutdoorAlerts(warned);
   const known = !asking && !unanswered;
   // A gale off the beach is the wind a drone meets there, and the town's own list never has it.
   const sea = useWaterAlerts(now);
