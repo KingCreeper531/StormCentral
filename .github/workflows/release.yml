@@ -475,14 +475,15 @@ jobs:
           fi
       # The Releases page keeps the newest release (the apps update from it)
       # and the one before, whose Store download link must keep working until
-      # the Microsoft Store listing moves to the new version.
+      # the Microsoft Store listing moves to the new version. Only the app's own:
+      # the roads for the weather along a drive are a release too (drive-roads.yml).
       - name: Remove older releases
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.check.outputs.version }}
         run: |
           gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' \
-            | grep -vx "v$VERSION" | tail -n +2 | while read -r old; do
+            | { grep -E '^v[0-9]' || true; } | { grep -vx "v$VERSION" || true; } | tail -n +2 | while read -r old; do
             if [ -n "$old" ]; then
               echo "Deleting release $old"
               gh release delete "$old" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
@@ -516,7 +517,7 @@ jobs:
         run: |
           mkdir -p site/download
           items=""
-          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 10 --json tagName --jq '.[].tagName'); do
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 10 --json tagName --jq '.[].tagName | select(test("^v[0-9]"))'); do
             v="${tag#v}"
             mkdir -p "site/download/$v"
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "StormCentral-Setup-$v.exe" --pattern "StormCentral-$v.apk" --dir "site/download/$v" || true
