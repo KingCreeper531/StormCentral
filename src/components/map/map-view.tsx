@@ -15,6 +15,7 @@ import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
 import { dressStyle, type DressedStyle, type NamedPlace } from "@/lib/map/dress";
 import { withBasemapKey } from "@/lib/map/basemap-key";
+import { endDragsAnywhere } from "@/lib/map/let-go";
 import { loadStyle } from "@/lib/map/load-style";
 import type { StreetKind } from "@/lib/map/street-lines";
 import type { FlatCameraState } from "@/lib/map/flat-camera";
@@ -243,6 +244,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     });
     if (still.current) layStill(map, still.current);
     takeFocus(map.getContainer());
+    if (interactive) endDragsAnywhere(map);
     // The same padding as before keeps that centre at the same place on screen.
     if (view) map.setPadding(view.padding);
     // Attribution is always the compact (i) button. A non-interactive preview
