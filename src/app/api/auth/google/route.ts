@@ -5,6 +5,7 @@ import { itsYou } from "@/lib/auth/its-you";
 import { endOtherSessions, getSessionUser } from "@/lib/auth/session";
 import { passkeyMode } from "@/lib/auth/passkeys";
 import { keepTrip } from "@/lib/auth/trip";
+import { langOf } from "@/lib/community-schemas";
 import { safeNext } from "@/lib/safe-next";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
@@ -41,7 +42,7 @@ export const POST = unlessBusy(async (req) => {
       if ("no" in proof) return Response.json(proof.no, { status: 400, headers: NO_STORE });
     }
   }
-  const { trip, url } = startTrip(config, { next: safeNext(parsed.data.next), why, user });
+  const { trip, url } = startTrip(config, { next: safeNext(parsed.data.next), why, user, lang: langOf(body) });
   await keepTrip(config, trip);
   return Response.json({ url }, { headers: NO_STORE });
 });
@@ -64,7 +65,7 @@ export const DELETE = unlessBusy(async (req) => {
   if ("no" in proof) return Response.json(proof.no, { status: 400, headers: NO_STORE });
   if (await leaveProvider("google", me.id)) {
     await endOtherSessions(me.id);
-    tellOwner(me.id, "no google");
+    tellOwner(me.id, "no google", langOf(body));
   } else if ((await waysIn(me.id)).google) return only;
   return Response.json({ ok: true }, { headers: NO_STORE });
 });

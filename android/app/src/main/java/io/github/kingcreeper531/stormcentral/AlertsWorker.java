@@ -518,13 +518,8 @@ public final class AlertsWorker extends Worker {
             JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
             int sent = 0;
             Map<String, double[]> watched = watchedAt(cfg);
-            List<WarningRules.News> news = new ArrayList<>();
-            List<WarningRules.News> floods = new ArrayList<>();
             JSONObject rang = readJson(ctx, SEEN_ALERT_RANG);
-            for (WarningRules.News n : WarningRules.newsFor(told, levels, rang, alerts, p.id, now)) (Floods.is(n.props) ? floods : news).add(n);
-            // Of several floods the worst first, with a sound: the others may come without.
-            floods.sort((a, b) -> Double.compare(b.level, a.level));
-            news.addAll(floods);
+            List<WarningRules.News> news = WarningRules.gravestFirst(WarningRules.newsFor(told, levels, rang, alerts, p.id, now), now);
             JSONObject down = readJson(ctx, SEEN_ALERT_DOWN);
             news.removeIf(n -> WarningRules.wasTakenDown(down, n.event, spot(p), listAt));
             // The town on the screen comes last, so what the others were told a moment ago counts too.

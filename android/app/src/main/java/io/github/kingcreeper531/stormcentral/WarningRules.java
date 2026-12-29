@@ -7,7 +7,9 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -406,6 +408,35 @@ final class WarningRules {
             if (other == null || above(props, other.props)) news.put(event, item);
         }
         return news.values();
+    }
+
+    /**
+     * News in the order it's told: the gravest first, as the page has it (byDanger in src/lib/warning-advice.ts), then the
+     * newest; a phone may end the check at any moment, and of two sounds within a second Android plays only one. After them
+     * the rivers' floods, the worst first, with a sound: the others may come without. Every one that came in is in what
+     * comes out: one that can't be ranked goes last.
+     */
+    static List<News> gravestFirst(Collection<News> news, long now) {
+        Map<News, Double> ranks = new IdentityHashMap<>();
+        List<News> others = new ArrayList<>();
+        List<News> floods = new ArrayList<>();
+        for (News n : news) {
+            (Floods.is(n.props) ? floods : others).add(n);
+            double rank = -1;
+            try {
+                rank = WidgetWarning.rank(n.props, now);
+            } catch (RuntimeException e) {
+                // It's told all the same.
+            }
+            ranks.put(n, rank);
+        }
+        Collections.sort(others, (a, b) -> {
+            int graver = Double.compare(ranks.get(b), ranks.get(a));
+            return graver != 0 ? graver : Long.compare(IsoTime.parse(str(b.props, "sent")), IsoTime.parse(str(a.props, "sent")));
+        });
+        Collections.sort(floods, (a, b) -> Double.compare(b.level, a.level));
+        others.addAll(floods);
+        return others;
     }
 
     /**

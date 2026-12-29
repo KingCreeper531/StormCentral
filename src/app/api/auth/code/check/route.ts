@@ -3,6 +3,7 @@ import { checkCode, confirmed, whatWaits } from "@/lib/auth/codes";
 import { joinAccount } from "@/lib/auth/identities";
 import { createSession, getSessionUser } from "@/lib/auth/session";
 import { clearPending, whoIsPending } from "@/lib/auth/trip";
+import { langOf } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
   const person = await whoIsPending();
   const mine = person?.email === user.email.toLowerCase();
   const joined = mine && (await joinAccount(person.provider, person, userId, confirmed));
-  if (joined) tellOwner(userId, "google");
+  if (joined) tellOwner(userId, "google", langOf(body));
   const waits = (await whatWaits(userId)) !== null;
   // Another Google account is in its place, but waits: theirs may follow with the answer (../keep).
   if (joined || (mine && !waits)) await clearPending();

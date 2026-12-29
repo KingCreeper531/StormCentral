@@ -11,6 +11,8 @@ export const SETTINGS: Record<string, string> = {
   "\"{name}\" sets its own light mode while it's on.": '"{name}" usa su propio modo claro mientras está activo.',
   "\"{name}\" sets its own dark mode while it's on.": '"{name}" usa su propio modo oscuro mientras está activo.',
   "System follows your device's light or dark setting.": "Sistema sigue la configuración de modo claro u oscuro de tu dispositivo.",
+  "Text size": "Tamaño del texto",
+  "Larger": "Más grande",
   "Color theme": "Tema de color",
 
   // ─── settings-search.tsx ─────────────────────────────────────────

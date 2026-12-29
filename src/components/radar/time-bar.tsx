@@ -440,7 +440,8 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arc
     <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 border-t border-line", BAR_UNIT)}>
       {/* "20.6em" is 330 px at the usual text size, and grows with everything in here. Four speeds for a finger need 358 px. */}
       <div className={cn("@container shrink-0 text-[calc(16*var(--u))]", !columnWidth && "w-[calc(340*var(--u))]")} style={columnWidth ? { width: columnWidth } : undefined}>
-        <div className="flex h-full items-center gap-[calc(6*var(--u))] pl-[18px]">
+        {/* With larger letters in the narrowest column the time and what it is need the step buttons' room; the bar beside it steps too. */}
+        <div className="flex h-full items-center gap-[calc(6*var(--u))] pl-[18px] @max-[18em]:[&>button:not(:nth-child(2))]:hidden">
           <StepButton loop={loop} by={-1} />
           <PlayButton loop={loop} className="size-[calc(52*var(--u))]" />
           <StepButton loop={loop} by={1} />

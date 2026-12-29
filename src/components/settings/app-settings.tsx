@@ -45,6 +45,7 @@ function AppearancePanel({ onBrowse }: { onBrowse: () => void }) {
           options={LANGS.map((l) => ({ value: l.id, label: l.id === "auto" ? t("Automatic") : l.label }))}
         />
       </Row>
+      <LatePart load={loadTextSize} className="h-[5.5rem] sm:h-14" />
       <Row label={t("Mode")}>
         <Segmented<ThemePref>
           ariaLabel={t("Theme")}
@@ -100,6 +101,7 @@ function AppearancePanel({ onBrowse }: { onBrowse: () => void }) {
 }
 
 const noSubscribe = () => () => {};
+const loadTextSize = () => import("./text-size-row").then((m) => m.TextSizeRow);
 
 type Tab = SettingsTab;
 const SECTIONS: Tab[] = ["general", "alerts", "account", "addons", "app"];

@@ -13,13 +13,16 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 const TIMES = /^(?:[^a-z]|(?:in|effect|remains?|is|now|issued|until|from|to|through|at|on|and|has|been|extended|this|today|tonight|tomorrow|early|late|evening|morning|afternoon|night|midnight|noon|further|notice|am|pm|[aecmph][sd]t|ak[sd]t|chst|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december)\b)*$/;
 
 /** One line for several products, as those for hurricanes have it: "HURRICANE WARNING IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT". */
-const LISTED = /^[a-z][a-z ]*? (?:warning|watch|advisory)\b(.*)$/;
+const LISTED = /^[a-z][a-z ]*? (?:warning|watch|advisory|statement)\b(.*)$/;
 const onlyLists = (h: string) => {
   const parts = h.split(/\.{2,}/).map((s) => s.trim()).filter(Boolean);
   return parts.length > 1 && parts.every((p) => TIMES.test((LISTED.exec(p)?.[1] ?? "more").replace(/ is cancelled$/, "")));
 };
 
-/** Whether a headline only repeats the name and the times: "TROPICAL STORM WARNING IN EFFECT", "Tornado Warning issued May 20 at 3:00PM CDT until 3:45PM CDT by NWS Norman OK". "place": it also says where. */
+/** The name of an alert, as a headline has it. */
+const NAMES = /\b(?:tornado|severe thunderstorm|flash flood|flood|coastal flood|lakeshore flood|storm surge|high surf|rip current|beach hazards|high wind|extreme wind|lake wind|wind|wind chill|extreme cold|cold weather|extreme heat|excessive heat|heat|winter storm|winter weather|ice storm|blizzard|snow squall|lake effect snow|freeze|frost|freezing fog|dense fog|dense smoke|dust storm|blowing dust|red flag|fire weather|air quality|hurricane|tropical storm|gale|storm|small craft|avalanche|tsunami) (?:warning|watch|advisory|statement)\b/;
+
+/** Whether a headline only repeats the name and the times: "TROPICAL STORM WARNING IN EFFECT", "Tornado Warning issued May 20 at 3:00PM CDT until 3:45PM CDT by NWS Norman OK". "place": it also says where. A bulletin for several alerts has one headline for all: where that names others and not this one, it says nothing of this one ("all"). */
 export function repeats(headline: string, a: Pick<WeatherAlert, "event" | "tags">): "all" | "place" | null {
   const h = oneLine(headline).toLowerCase().replace(/^[. ]+|[. ]+$/g, "").replace(/^(?:this is )?(?:the|an?) /, "").replace(/ by nws .*$/, "");
   for (const name of new Set([calledEvent(a), a.event].map((n) => n.toLowerCase()))) {
@@ -30,6 +33,8 @@ export function repeats(headline: string, a: Pick<WeatherAlert, "event" | "tags"
     const at = rest.indexOf(" for ");
     if (name === a.event.toLowerCase() && at >= 0 && TIMES.test(rest.slice(0, at))) return "place";
   }
+  // Only of one whose headlines have its name: an evacuation order's say what to do, and no name.
+  if (NAMES.test(h) && NAMES.test(a.event.toLowerCase()) && ![calledEvent(a), a.event].some((n) => h.includes(n.toLowerCase()))) return "all";
   return onlyLists(h) ? "place" : null;
 }
 

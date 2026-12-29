@@ -40,7 +40,7 @@ final class NightRules {
     /** The outline of a warning (GeoJSON), noted with its properties where they're read. One that goes by zones has none. */
     static final String AREA = "storm-central:area";
     /** It came without that: it's for the place's county, and nobody knows more. */
-    private static final String BARE = "storm-central:bare";
+    static final String BARE = "storm-central:bare";
 
     /** One's own place among the settings' places (CURRENT_PLACE_ID in src/lib/alerting/types.ts). Up to app 0.10 it was the one on the screen. */
     private static final String SELECTED = "current";

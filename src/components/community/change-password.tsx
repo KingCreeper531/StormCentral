@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useId, useState } from "react";
-import { useT } from "@/lib/i18n/use-t";
+import { currentLang, useT } from "@/lib/i18n/use-t";
 import { Button, TEXT_LINK } from "../ui/button";
 import { Section } from "../ui/section";
 import { Again } from "../settings/again";
@@ -19,8 +19,8 @@ class Refused extends Error {
   }
 }
 
-async function post(url: string, body: unknown): Promise<void> {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function post(url: string, body: object): Promise<void> {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, lang: currentLang() }) });
   const data = (await res.json().catch(() => ({}))) as { error?: string; again?: boolean };
   if (!res.ok) throw new Refused(data.error ?? "Something went wrong. Try again.", data.again);
 }

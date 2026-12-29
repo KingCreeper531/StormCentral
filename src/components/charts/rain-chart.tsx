@@ -47,9 +47,12 @@ export function RainChart({ f, now, aside, over, className }: { f: Forecast; now
   // A drizzle stays low: the tallest bar only fills the chart from 1 mm in 15 minutes on.
   const top = Math.max(1, ...slots.map((s) => s.mm ?? 0));
   const heights = slots.map((s, i) => (wet[i] ? Math.max(0.03, s.mm! / top) : 0));
-  const label = figures(heights, 0.13);
+  /** So little that its figure would be "0.00": a bar has none then. */
+  const tiny = slots.map((s, i) => wet[i]! && !/[1-9]/.test(fmt.precip(s.mm, false)));
+  const shown = heights.map((h, i) => (tiny[i] ? 0 : h));
+  const label = figures(shown, 0.13);
   /** With very large text only every second one has room. */
-  const big = figures(heights, 0.34);
+  const big = figures(shown, 0.34);
   /** Bars narrower than their figures: one stands only where no taller bar beside it is in its way, and the clock names every hour. */
   const tight = slots.length > FEWER ? "@max-[25em]:hidden" : "@max-[17em]:hidden";
   const clear = (i: number) => Math.max(heights[i - 1] ?? 0, heights[i + 1] ?? 0) <= heights[i]!;
@@ -75,7 +78,7 @@ export function RainChart({ f, now, aside, over, className }: { f: Forecast; now
       <div className="relative min-h-0 grow border-b border-ink-2">
         <ol className="flex h-full items-end pt-5" aria-label={t("Precipitation over the next three hours")}>
           {slots.map((s, i) => {
-            const text = `${clock.format(s.from)}: ${fmt.precip(s.mm)}`;
+            const text = `${clock.format(s.from)}: ${tiny[i] ? `<${fmt.precip(0.254)}` : fmt.precip(s.mm)}`;
             return (
               <li key={s.from} title={text} className="relative h-full min-w-0 flex-1 px-[1.5px]">
                 <span className="sr-only">{text}</span>

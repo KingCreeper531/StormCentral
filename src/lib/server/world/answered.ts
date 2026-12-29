@@ -5,7 +5,8 @@ import type { Exact } from "../../world/shape";
 import type { CountryRead, IssuerWords, WorldWarning } from "../../world/types";
 import type { Got } from "./gather";
 
-export type Asked = { source: string; now: number };
+/** `dir`: where the last good lists are kept over a restart, null for nowhere. `kept`: not the source is asked, but what is kept of it. */
+export type Asked = { source: string; now: number; dir: string | null; kept?: true };
 export type Answered =
   | { source: string; failed: string }
   | {
@@ -22,6 +23,8 @@ export type Answered =
       boxes: Record<string, readonly [number, number, number, number]>;
       /** By the warning's id. */
       words: Record<string, IssuerWords[]>;
+      /** Why it couldn't be kept for the next start. */
+      unkept?: string;
     };
 
 /** More than a continent's worst day so far. What's beyond is counted as unread, never silently left out. */

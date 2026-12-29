@@ -235,7 +235,7 @@ function ExportPanel({ map, loop: live, playsTo = null, shows: showsFrame, subti
   const fail = (err: unknown) => setStatus({ kind: "error", message: err instanceof Error ? t(err.message) : t("Couldn't save the file.") });
 
   const header = (
-    <header className="grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line px-3 max-[17rem]:h-auto max-[17rem]:grid-cols-2 max-[17rem]:gap-y-0 max-[17rem]:pt-[8px] md:flex md:h-auto md:justify-between md:py-3 md:pr-3 md:pl-5">
+    <header className="grid h-14 shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 border-b border-line px-3 max-[17rem]:h-auto max-[17rem]:grid-cols-2 max-[17rem]:gap-y-0 max-[17rem]:pt-[8px] md:flex md:h-auto md:justify-between md:py-3 md:pr-3 md:pl-5">
       <div className="md:hidden">
         <Button variant="ghost" onClick={close} className="text-accent hover:text-accent">
           {status.kind === "done" ? t("Done") : t("Cancel")}
