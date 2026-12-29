@@ -36,7 +36,7 @@ export async function sendMail(msg: { to: string; subject: string; text: string;
 }
 
 const HOUR = 60 * 60_000;
-/** One is an accident; after more than these in an hour the owner hears of it (vps/trouble-tells.sh). */
+/** One is an accident; after more than these in an hour whoever runs the server hears of it (vps/trouble-tells.sh). */
 const REFUSALS = 3;
 let refusals: number[] = [];
 let wentOut = true;
