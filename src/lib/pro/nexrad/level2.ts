@@ -494,11 +494,14 @@ const LAST_FRAMED = 18;
 function unknownBytes(dv: DataView, p: number, own: number, day: number): number {
   if (headerAt(dv, p + FRAME, day)) return FRAME;
   if (own <= FRAME) return headerAt(dv, p + own, day) ? own : FRAME;
-  // More than a frame holds, so it can't be in one. Cut off or damaged when it's more than there is: go on where the next frame begins.
-  if (p + own <= dv.byteLength) return own;
+  // More than a frame holds, so it can't be in one, if its size is right: then a message begins behind it, or the record ends there.
+  const left = dv.byteLength - p;
+  const fits = own <= left;
+  if (fits && (own + CTM + 16 > left || headerAt(dv, p + own, day))) return own;
+  // Cut off or damaged. On at the next frame that has a message: an old unpacked file has no records to begin afresh.
   let next = 2 * FRAME;
-  while (p + next < dv.byteLength && !headerAt(dv, p + next, day)) next += FRAME;
-  return next;
+  while (next < left && !headerAt(dv, p + next, day)) next += FRAME;
+  return next >= left && fits ? own : next;
 }
 
 /** Whether a message seems to begin at `p`. Those at a volume's start can be from days or months before it. */
