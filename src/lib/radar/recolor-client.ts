@@ -4,6 +4,7 @@
  * (recolor.worker.ts). The map's layers don't know the difference.
  */
 import { addProtocol } from "maplibre-gl";
+import { restWorker } from "../worker-rest";
 import type { RadarFrame } from "./frames";
 import type { Paint } from "./recolor";
 import { SAFE_SCHEME } from "./safe-id";
@@ -20,7 +21,15 @@ const waiting = new Map<number, (a: RecolorAnswer) => void>();
 function start(): Worker {
   if (worker) return worker;
   const w = new Worker(new URL("./recolor.worker.ts", import.meta.url));
+  const rest = restWorker(
+    () => {
+      w.terminate();
+      if (worker === w) worker = null;
+    },
+    () => waiting.size > 0,
+  );
   w.onmessage = ({ data }: MessageEvent<RecolorAnswer>) => {
+    rest.used();
     waiting.get(data.id)?.(data);
     waiting.delete(data.id);
   };
@@ -29,6 +38,7 @@ function start(): Worker {
     // Those pictures count as failed, and are asked for again with the next scan.
     for (const [id, done] of waiting) done({ id, ok: false, status: 0 });
     waiting.clear();
+    rest.stop();
     w.terminate();
     worker = null;
   };
