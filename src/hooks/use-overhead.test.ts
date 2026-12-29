@@ -685,9 +685,9 @@ it("an ordinary storm keeps its time while the country's warnings aren't here, u
   expect(await quietly()).toBe("quiet");
   expect(await title(echo, [warning])).toMatch(/^Strong storm/);
   await title({ onlyRain: true }, []);
-  // A report that is over an hour old, or none, changes nothing.
+  // A report that is too old (over 75 minutes), or none, changes nothing.
   expect(await quietly()).toBe("quiet");
-  report("-RA", 61);
+  report("-RA", 76);
   expect(await title(echo)).toMatch(/^Rain or snow/);
   report("-RA");
   expect(await quietly()).toBe("quiet");

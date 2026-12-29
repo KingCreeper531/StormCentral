@@ -66,8 +66,12 @@ export const maybeSoon = (minutes: number): boolean => minutes <= 30;
 /** Its minutes don't hold: "within the hour". */
 export const isVague = (s: { onlyRain?: true }, minutes: number): boolean => !!s.onlyRain && minutes > MINUTES_HOLD;
 
-/** So long an airport's report says what goes on there. */
-const REPORT_MS = 60 * 60_000;
+/**
+ * So long an airport's report says what goes on there: until the next one is here, which is made every hour and comes some
+ * minutes late. Otherwise the page would change its lead for these minutes, every hour. Where rain or snow fell in cold
+ * weather, it did an hour later too in 74 of 100 reports (71 to 77; 7,926 on 81 of the days of cold-rain-lead-count).
+ */
+const REPORT_MS = 75 * 60_000;
 /** The airports with such a report, this near a place. */
 const reporting = (airports: readonly AirportNow[] | undefined, place: LatLon, now: number, km: number) => (airports ?? []).filter((a) => haversineKm(place, a) <= km && Math.abs(now - a.at) <= REPORT_MS);
 
@@ -79,7 +83,7 @@ export const thundery = (f: Forecast | undefined, airports: readonly AirportNow[
   reporting(airports, place, now, 16.1).some((a) => a.falls.includes("TS")) || isStorm(f?.current?.code) || !!f?.hourly?.time.some((s, i) => Math.abs(s * 1000 - now - 3_600_000) <= 2 * 3_600_000 && isStorm(f.hourly.code[i]));
 
 /**
- * Whether rain or snow falls at a place already, by the nearest airport's report: within 20 km, up to an hour old and at
+ * Whether rain or snow falls at a place already, by the nearest airport's report: within 20 km, up to 75 minutes old and at
  * about its height (`elevM`). Undefined without one: then nothing is known. Where winter rain or snow was told to be on
  * its way, it fell already at 72 of 100 places by radar and at 77 by the airports, against 4 and 19 without that
  * sentence, and a warning came there within the hour no more often than elsewhere (`officialNow` in lib/opening).

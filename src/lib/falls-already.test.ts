@@ -21,8 +21,10 @@ it("isn't known without a report that is near, new and from about its height", (
   expect(fallsAlready(undefined, HERE, 60, NOW)).toBeUndefined();
   expect(wet()).toBeUndefined();
   expect(wet(airport("-RA", { km: 21 }))).toBeUndefined();
-  expect(wet(airport("-RA", { min: 61 }))).toBeUndefined();
+  expect(wet(airport("-RA", { min: 76 }))).toBeUndefined();
   expect(wet(airport("-SN", { elevM: 1200 }))).toBeUndefined();
+  // Until the next one is here, a report of the last hour counts.
+  expect(wet(airport("-RA", { min: 74 }))).toBe(true);
   // Whose height nobody knows isn't left out.
   expect(fallsAlready([airport("-SN", { elevM: 1200 })], HERE, undefined, NOW)).toBe(true);
 });
