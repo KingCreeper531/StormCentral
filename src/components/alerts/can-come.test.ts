@@ -124,6 +124,18 @@ it("on a trip abroad with the phone's own place: the town on the screen is added
   expect(page({ shown: MIAMI, home: BERLIN }).line).toContain("Get warnings for Miami, FL");
 });
 
+it("with a place that goes along and ten saved, \"Turn on\" promises nothing for the town on the screen", () => {
+  device.perm = "default";
+  const home = { ...MIAMI, name: "My location", source: "gps" as const };
+  const ten = Array.from({ length: 10 }, (_, i) => town(`Town ${i}`, 33 + i, -90));
+  const { line } = page({ home, saved: ten });
+  expect(line).toMatch(/^Warnings on this device .*Turn on/);
+  expect(line).not.toContain("Dallas");
+  // With room, or where it's one of the ten, it's offered by its name.
+  expect(page({ home, saved: ten.slice(1) }).line).toMatch(/^Get warnings for Dallas, TX/);
+  expect(page({ home, saved: [DALLAS, ...ten.slice(1)] }).line).toMatch(/^Get warnings for Dallas, TX/);
+});
+
 it("in the Android app nothing is offered that the phone won't ask about any more, nor said before it has answered", () => {
   device.native = true;
   for (const perm of ["denied", "unknown"]) {

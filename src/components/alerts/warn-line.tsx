@@ -19,7 +19,7 @@ import { FOCUS_MS, toPlace } from "../shell/to-place";
 import { Button, buttonClass, IconButton } from "../ui/button";
 import Link from "../ui/link";
 import { useCanCome } from "./can-come";
-import { warnHere } from "./notify-me";
+import { goesAlong, warnHere } from "./notify-me";
 import { OWN_LINE, OwnWarning } from "./own-warning";
 import { useWarned } from "./use-warned";
 
@@ -175,7 +175,9 @@ function Offers({ below }: { below: boolean }) {
   // On, but not allowed: nothing comes, so it's offered as if it were off, and the button asks.
   const off = lacks === "off" || lacks === "permission" || lacks === "blocked";
   // One's own place that goes along with the phone, now where none come, stays that: back home it's warned for again. So the town on the screen is added, and doesn't take its place.
-  const along = mine.home?.source === "gps";
+  const along = goesAlong(mine.home);
+  /** "Turn on" would save this town, and there's no room: nothing may be said of warnings for it. */
+  const noRoom = along && saved.length >= MAX_PLACES && ![mine.home!, ...saved].some((p) => isSameSpot(p, shown));
   const offer = said ?? (nothing && !along ? (noneClosed ? null : "none") : off ? (closed.on || card || device === "update" || device === "safari" ? null : "on") : (watched.length || nothing) && !watched.some((p) => isSameSpot(p, shown)) && !closed.towns?.includes(here) ? "too" : null);
   if (!offer) return null;
 
@@ -199,7 +201,7 @@ function Offers({ below }: { below: boolean }) {
       <Bell className={SIGN} aria-hidden />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         {offer === "on" ? (
-          <On name={name} step={step} pressed={said === "on"} push={device === "can" && !outsideUs(shown)} was={done?.was} onPress={() => setDone({ at: here, what: "on", was: mine.home && !isSameSpot(mine.home, shown) ? mine.home.name : undefined })} onRefused={() => setDone(null)} />
+          <On noRoom={noRoom} name={name} step={step} pressed={said === "on"} push={device === "can" && !outsideUs(shown)} was={done?.was} onPress={() => setDone({ at: here, what: "on", was: mine.home && !along && !isSameSpot(mine.home, shown) ? mine.home.name : undefined })} onRefused={() => setDone(null)} />
         ) : offer === "none" ? (
           <>
             <p role="status" className={WORDS}>
@@ -247,12 +249,12 @@ const PRESS = "h-auto min-h-8 max-w-full py-1 text-left whitespace-normal pointe
 const WORDS = "min-w-0 flex-1 basis-[min(11rem,100%)] break-words";
 const thisDevice = () => (phone() ? "Get warnings for {place} on this phone" : computer() ? "Get warnings for {place} on this computer" : "Get warnings for {place} on this device");
 
-function On({ name, step, pressed, was, push, onPress, onRefused }: { name: string; step: boolean; pressed: boolean; was?: string; /** Our server can wake this browser for this place, if it offers that. */ push: boolean; onPress: () => void; onRefused: () => void }) {
+function On({ noRoom, name, step, pressed, was, push, onPress, onRefused }: { noRoom: boolean; name: string; step: boolean; pressed: boolean; was?: string; /** Our server can wake this browser for this place, if it offers that. */ push: boolean; onPress: () => void; onRefused: () => void }) {
   const t = useT();
   const { Part: TurnOn } = usePart(loadTurnOn, !step);
   /** Pressed before the button's code was here. */
   const [early, setEarly] = useState(false);
-  const title = <b className="block font-semibold">{t(thisDevice(), { place: name })}</b>;
+  const title = <b className="block font-semibold">{noRoom ? t("Warnings on this device") : t(thisDevice(), { place: name })}</b>;
   if (step)
     return (
       <>
@@ -265,7 +267,7 @@ function On({ name, step, pressed, was, push, onPress, onRefused }: { name: stri
         </Link>
       </>
     );
-  if (TurnOn) return <TurnOn name={name} title={title} words={WORDS} press={PRESS} browser={computer()} push={push} pressed={pressed} was={was} early={early} onPress={onPress} onRefused={onRefused} />;
+  if (TurnOn) return <TurnOn noRoom={noRoom} name={name} title={title} words={WORDS} press={PRESS} browser={computer()} push={push} pressed={pressed} was={was} early={early} onPress={onPress} onRefused={onRefused} />;
   return (
     <>
       <p className={WORDS}>
