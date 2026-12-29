@@ -109,8 +109,8 @@ export const RADAR: Record<string, string> = {
   "Viewers see the usual colors.": "La audiencia ve los colores habituales.",
   "This browser doesn't let the app change the colors.": "Este navegador no permite que la app cambie los colores.",
   "On the map, flash flood warnings get ticks along the inside of their edge.": "En el mapa, los avisos de inundación repentina llevan rayitas por dentro de su borde.",
-  "Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Radar from Germany, the Netherlands and Japan keeps its own colors.":
-    "Reflectividad de azul oscuro a amarillo claro, para distinguir la lluvia y los avisos sin el rojo y el verde. El radar de Alemania, los Países Bajos y Japón mantiene sus propios colores.",
+  "Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Radar from Japan keeps its own colors.":
+    "Reflectividad de azul oscuro a amarillo claro, para distinguir la lluvia y los avisos sin el rojo y el verde. El radar de Japón mantiene sus propios colores.",
   "Blends pixels when zoomed in for a cleaner picture. Velocity and dual-pol stay sharp.":
     "Mezcla los píxeles al acercar el mapa para una imagen más limpia. La velocidad y la polarización dual se mantienen nítidas.",
   "Smooth cross-fade": "Transición suave",
@@ -626,8 +626,8 @@ export const RADAR: Record<string, string> = {
   "The radar is {distance} away and its lowest beam passes about {height} {above} there.": "El radar está a {distance} y su haz más bajo pasa ahí a cerca de {height} {above}.",
   "Other countries' radar": "Radar de otros países",
   "This radar has the other country's own colors. Our scale doesn't fit them.": "Este radar tiene los colores propios del otro país. Nuestra escala no corresponde a ellos.",
-  "National weather services' composites (Canada, Germany, Netherlands, Japan), matched to the loop's times.":
-    "Compuestos de los servicios meteorológicos nacionales (Canadá, Alemania, Países Bajos, Japón), sincronizados con las horas del bucle.",
+  "Weather services' own radar (Canada, Europe, Brazil, Japan), matched to the loop's times.":
+    "Radar de los propios servicios meteorológicos (Canadá, Europa, Brasil, Japón), sincronizado con las horas del bucle.",
   "For {n} counties or areas": "Para {n} condados o zonas",
   "Loading the full text…": "Cargando el texto completo…",
   "Couldn't load the full text right now.": "No se pudo cargar el texto completo ahora.",

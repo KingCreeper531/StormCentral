@@ -34,7 +34,7 @@ export const LAYERS_INDEX: readonly LayerEntry[] = [
   { ...SHOW, label: "Smoothed radar", words: "smooth blur pixels blocky sharp suave píxeles nítido" },
   { ...SHOW, label: "Color-blind safe colors", words: "colorblind daltonism deuteranopia palette accessibility daltónico daltonismo paleta" },
   { ...SHOW, label: "Smooth cross-fade", words: "blend animation loop fade transición animación bucle" },
-  { ...SHOW, label: "Other countries' radar", words: "canada germany netherlands japan world international canadá alemania países bajos japón mundo internacional" },
+  { ...SHOW, label: "Other countries' radar", words: "canada europe germany france uk spain italy finland netherlands brazil japan world international canadá europa alemania francia españa italia finlandia países bajos brasil japón mundo internacional" },
   { ...SHOW, label: "Future radar (next hour)", words: "forecast nowcast minutes ahead prediction rain rainfall futuro pronóstico predicción minutos lluvia" },
   { ...SHOW, label: "Chance of rain in the next hour (Experiment)", words: "ai probability percent future forecast storms ia probabilidad lluvia tormentas pronóstico", only: "next-hour" },
   { ...SHOW, label: "Future radar (next 6 hours)", words: "hrrr model forecast ahead prediction rain rainfall modelo futuro pronóstico predicción lluvia" },
