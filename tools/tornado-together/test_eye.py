@@ -134,6 +134,17 @@ def test_probtor():
     assert abs(float(b["right of 100 more than ProbTor, all its storms"].split()[0])) < 0.2, b
 
 
+def test_as_many():
+    """The same as the judge's own way, on numbers that don't only fall."""
+    r = np.random.default_rng(5)
+    for _ in range(300):
+        n = np.maximum(np.linspace(40, 0, 12) + r.normal(0, 3, 12), 0)
+        p = np.stack([n, n * r.uniform(0, 0.5, 12)])
+        goal = r.uniform(1, n.max())
+        assert abs(eye.at_as_many(p, goal) - J.same_marks(p[:, :, None], goal)[1][0]) < 1e-9
+    assert np.isnan(eye.at_as_many(p, 1000))
+
+
 def test_real_shape():
     """The whole of `report` on a few made-up days, and that days not named are dropped at their edge."""
     assert eye.clean(DAY, B + 1800, {DAY, "2024-05-19"}) and not eye.clean(DAY, B + 1800, {DAY}) and not eye.clean(DAY, B + 86400 - 60, {DAY}) and eye.clean(DAY, B + 86400 - 60, {DAY, "2024-05-21"})

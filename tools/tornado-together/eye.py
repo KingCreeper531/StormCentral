@@ -216,6 +216,16 @@ def part_a(S, key):
     return out
 
 
+def at_as_many(p, goal):
+    """Right marks at `goal` marks: from the last threshold that still makes enough towards the next one, as judge.same_marks."""
+    k = np.flatnonzero(p[0] >= goal)
+    if not len(k) or not goal > 0:
+        return np.nan
+    a, b = k[-1], min(k[-1] + 1, p.shape[1] - 1)
+    f = 0 if p[0, a] == p[0, b] else (p[0, a] - goal) / (p[0, a] - p[0, b])
+    return p[1, a] * (1 - f) + p[1, b] * f
+
+
 def limits(S, key):
     """The keeper's three, for marks without a warning."""
     f = lambda r: [m for m in r["lists"][key]["marks"] if not m[1]]
@@ -230,17 +240,10 @@ def limits(S, key):
     mine = day(lambda r: (len(f(r)), sum(m[3] for m in f(r)))) @ W
     for s in ("probtor", "probtor_listed"):
         p = np.stack([r["probtor"][s] for r in S.res], 2) @ W  # marks and right ones x threshold x draw
-        other = np.full(W.shape[1], np.nan)
-        for j in range(W.shape[1]):
-            if p[0, 0, j] >= mine[0, j] > 0:  # its lowest threshold makes enough marks
-                k = np.interp(-mine[0, j], -p[0, :, j], np.arange(p.shape[1]))
-                z = int(k)
-                y = min(z + 1, p.shape[1] - 1)
-                other[j] = p[1, z, j] * (1 - k + z) + p[1, y, j] * (k - z)
+        other = np.array([at_as_many(p[..., j], mine[0, j]) for j in range(W.shape[1])])
         d = ratio(mine[1] - other, mine[0])
         out[f"right of 100 more than {J.NAMES[s]}"] = say(d, 1, 0.5) + " (99%)"
-        if s == "probtor_listed":  # the keeper's; the other one is shown
-            wins.append(bool(np.isfinite(d[0]) and np.isfinite(d[1:]).mean() > 0.99 and pct(d[1:], 0.5)[0] > 0))
+        wins.append(bool(np.isfinite(d[0]) and np.isfinite(d[1:]).mean() > 0.99 and pct(d[1:], 0.5)[0] > 0))
     out |= {"2": all(wins), "of 100 tornadoes only such a mark before touchdown": say(new, 1), "their number": S.plain(lambda r: sum(t[2] and not w for t, (_, w) in zip(r["lists"][key]["tornadoes"], r["tornadoes"]))), "3": bool(new[0] >= 3)}
     out["all three"] = out["1"] and out["2"] and out["3"]
     return out, float(new[0])
