@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# The radar pictures of other countries (radar-server/) as a service on the second server. Read by worker.sh. Beside the app
+# there's no need for it: without an address for it the app makes them itself.
+#
+# From whoever reads it: SRC (the code) and FC (forecast.sh), whose esbuild it uses. jsfive reads the
+# files of OPERA and INPE. It has no settings, no key and no data:
+# which countries there are is the app's to say (ABROAD_RADAR in its app.env); here it makes whatever it's asked for.
+EU=/usr/local/lib/stormcentral-europe
+EU_USER=stormcentral-europe
+
+europe_install() {
+  id "$EU_USER" >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$EU_USER"
+  mkdir -p "$EU"
+  npm install --prefix "$EU" --no-audit --no-fund --silent jsfive@0.4.2
+  # (server-only is for Next's build and does nothing here; the package isn't installed on this server.)
+  (cd "$SRC" && NODE_PATH=$EU/node_modules "$FC/node_modules/.bin/esbuild" radar-server/serve.ts --bundle --platform=node --format=esm --target=node22 --alias:server-only=node:path --outfile="$EU/radar.mjs" --log-level=warning)
+  cat >/etc/systemd/system/stormcentral-europe.service <<EOF
+[Unit]
+Description=Storm Central's radar pictures of other countries
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=$EU_USER
+ExecStart=$(command -v node) --max-old-space-size=128 $EU/radar.mjs
+# On this machine only (127.0.0.1): the app's server comes in by the line (line.sh).
+Environment=NODE_ENV=production RADAR_HOST=127.0.0.1 RADAR_PORT=8092 RADAR_KEEP_MB=96 ABROAD_RADAR=opera,brazil,italy
+Restart=always
+RestartSec=10
+Nice=5
+CPUWeight=50
+# 0.26 GB at most in a try with the whole loops of all three countries. From MemoryHigh on it's slowed down, over MemoryMax it's
+# started anew: then the loops are made again as they're asked for.
+MemoryHigh=400M
+MemoryMax=500M
+# Before the forecast's answers: a map without Europe is less of a loss.
+OOMScoreAdjust=700
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  systemctl daemon-reload
+  systemctl enable stormcentral-europe >/dev/null 2>&1
+  systemctl restart stormcentral-europe
+}

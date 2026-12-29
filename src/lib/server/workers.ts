@@ -3,8 +3,8 @@ import { trueNow } from "@/lib/feeds/true-time";
 import { nextHourHealth } from "./next-hour";
 
 /**
- * The programs that do heavy work for the app and are asked for their answers: our own forecast (forecast-server/) and
- * the weather along a drive (drive-server/). They run beside the app, or on a second server (vps/worker.sh), which the app's server reaches
+ * The programs that do heavy work for the app and are asked for their answers: our own forecast (forecast-server/),
+ * the weather along a drive (drive-server/) and the radar pictures of other countries (radar-server/). They run beside the app, or on a second server (vps/worker.sh), which the app's server reaches
  * over an encrypted line as if it were here (vps/line.sh): then vps/setup.sh sets the addresses below.
  *
  * A line can be cut, silent or slow at any moment. Then nobody waits for it twice: a question has a short limit, and
@@ -14,6 +14,8 @@ import { nextHourHealth } from "./next-hour";
 const WORKERS = {
   forecast: { here: "http://127.0.0.1:8090", address: process.env.OWN_FORECAST_SERVER, on: () => !!process.env.NEXT_PUBLIC_OWN_FORECAST_FOR },
   drive: { here: "http://127.0.0.1:8091", address: process.env.DRIVE_SERVER, on: () => process.env.NEXT_PUBLIC_DRIVES === "on" && !!process.env.NEXT_PUBLIC_OWN_FORECAST_FOR },
+  // Without an address the app makes these itself (own-radar/from.ts).
+  radar: { here: "http://127.0.0.1:8092", address: process.env.ABROAD_RADAR_SERVER, on: () => !!process.env.ABROAD_RADAR_SERVER && !!process.env.ABROAD_RADAR && process.env.ABROAD_RADAR !== "off" },
 };
 export type WorkerName = keyof typeof WORKERS;
 const addressOf = (name: WorkerName) => WORKERS[name].address || WORKERS[name].here;
@@ -49,7 +51,7 @@ export class WorkerAway extends Error {}
  */
 const PLAIN: RequestInit = { redirect: "error", cache: "no-store" };
 const plain = (init: RequestInit = {}): RequestInit => ({ ...init, ...PLAIN, headers: { ...init.headers, "Accept-Encoding": "identity" } });
-async function readBody(res: Response, most: number): Promise<unknown> {
+async function readBytes(res: Response, most: number): Promise<Buffer<ArrayBuffer>> {
   const packed = res.headers.get("content-encoding");
   if (packed && packed !== "identity") {
     void res.body?.cancel().catch(() => {});
@@ -63,14 +65,25 @@ async function readBody(res: Response, most: number): Promise<unknown> {
     if (size > most) throw new Error("Too long");
     parts.push(part);
   }
-  return JSON.parse(Buffer.concat(parts).toString("utf8")) as unknown;
+  return Buffer.concat(parts);
 }
+const readBody = async (res: Response, most: number) => JSON.parse((await readBytes(res, most)).toString("utf8")) as unknown;
 
+export interface Limits {
+  ms: number;
+  /** Bytes. */
+  most: number;
+  init?: RequestInit;
+}
 /**
  * Its answer, whatever its status, whole, within `ms` and not longer than `most` bytes; or `WorkerAway`. (`performance.now`:
  * no clock that is set changes a pause.)
  */
-export async function askWorker(name: WorkerName, path: string, { ms, most, init }: { ms: number; most: number; init?: RequestInit }): Promise<{ status: number; body: unknown }> {
+export const askWorker = (name: WorkerName, path: string, limits: Limits) => ask(name, path, limits, readBody);
+/** The same for a picture. */
+export const askWorkerForBytes = (name: WorkerName, path: string, limits: Limits) => ask(name, path, limits, readBytes);
+
+async function ask<T>(name: WorkerName, path: string, { ms, most, init }: Limits, read: (res: Response, most: number) => Promise<T>): Promise<{ status: number; body: T }> {
   const state = stateOf(name);
   const now = performance.now();
   if (state.failures >= FAILURES) {
@@ -80,7 +93,7 @@ export async function askWorker(name: WorkerName, path: string, { ms, most, init
   try {
     // The limit counts for the body too: a line can be cut in the middle of an answer.
     const res = await fetch(`${addressOf(name)}${path}`, { ...plain(init), signal: AbortSignal.timeout(ms) });
-    const body = await readBody(res, most);
+    const body = await read(res, most);
     if (state.failures >= FAILURES) console.log(`[workers] ${name} answers again`);
     state.failures = 0;
     state.answeredAt = performance.now();

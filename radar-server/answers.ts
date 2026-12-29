@@ -1,0 +1,55 @@
+/**
+ * The radar pictures of other countries, made on the second server: what src/lib/server/own-radar/ does inside the app, for
+ * an app that has this one's address (own-radar/from.ts). Only the app's server asks, and tells nothing of who looks or
+ * where they are. It works while somebody looks at one of these countries, and nothing is written to the disk.
+ *
+ *   GET /status                             how it's doing; `run`: the time of the newest picture somebody asked about
+ *   GET /times?src=opera&minutes=60         when there are pictures, in ms
+ *   GET /tile/opera/20261228T1940/6/32/22.png   200 with a PNG, 204 nothing on it, 404 no such picture, 503 not now
+ */
+import { createServer, type Server } from "node:http";
+import { madeTile, readTile } from "../src/lib/server/own-radar/answer";
+import { isOn, ownRadarHealth, ownTimes } from "../src/lib/server/own-radar/service";
+import { isOwnSource, OWN_SOURCES } from "../src/lib/radar/own/tiles";
+
+/** Always an answer: silence would count as this server being away (src/lib/server/workers.ts). The list comes meanwhile, for the next one. */
+const TIMES_MS = 10_000;
+
+export function radarServer(): Server {
+  const server = createServer((req, res) => {
+    const say = (status: number, body?: object | Uint8Array) => {
+      if (res.destroyed) return;
+      const bytes = body instanceof Uint8Array;
+      res.writeHead(status, { "Cache-Control": "no-store", ...(body && { "Content-Type": bytes ? "image/png" : "application/json" }) });
+      res.end(bytes ? body : body && JSON.stringify(body));
+    };
+    const answer = async () => {
+      if (req.method !== "GET") return say(405);
+      const { pathname, searchParams } = new URL(req.url ?? "/", "http://radar");
+      if (pathname === "/status") {
+        const radar = ownRadarHealth();
+        const run = Object.values(radar ?? {}).flatMap((r) => r.newest ?? []).sort().at(-1) ?? null;
+        return say(200, { ok: true, run, on: OWN_SOURCES.filter(isOn), radar, memoryMb: Math.round(process.memoryUsage().rss / 2 ** 20) });
+      }
+      if (pathname === "/times") {
+        const src = searchParams.get("src");
+        const minutes = Number(searchParams.get("minutes"));
+        if (!isOwnSource(src) || !isOn(src) || !(minutes >= 10 && minutes <= 250)) return say(404);
+        const late = new Promise<never>((_, no) => setTimeout(() => no(new Error(`${src}: no list in time`)), TIMES_MS).unref());
+        return say(200, { times: await Promise.race([ownTimes(src, minutes), late]) });
+      }
+      const [, what, src, time, z, x, y, more] = pathname.split("/");
+      const q = what === "tile" && src && time && z && x && y && more === undefined ? readTile({ src, time, z, x, y }) : null;
+      if (!q) return say(404);
+      const png = await madeTile(q);
+      return png === "none" ? say(404) : png ? say(200, png) : say(204);
+    };
+    answer().catch((err: unknown) => {
+      console.error(err instanceof Error ? err.message : String(err));
+      say(503);
+    });
+  });
+  // The app keeps its connections open between tiles; longer than it does, or one would be closed under a question.
+  server.keepAliveTimeout = 65_000;
+  return server;
+}

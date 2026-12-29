@@ -1,5 +1,5 @@
 import "server-only";
-import { retryOnce } from "@/lib/api/http";
+import { retryOnce } from "@/lib/api/retry-once";
 import { BR_HEIGHT, BR_NORTH, BR_PER_DEGREE, BR_WEST, BR_WIDTH, BRAZIL_RADARS, toBrazil } from "@/lib/radar/own/brazil";
 import { CLEAR, levelOf, UNSEEN } from "@/lib/radar/own/levels";
 import { OWN_BOXES } from "@/lib/radar/own/tiles";
