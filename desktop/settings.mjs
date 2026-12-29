@@ -9,7 +9,7 @@ import path from "node:path";
  */
 
 /** @typedef {{ closeToTray: boolean, launchAtLogin: boolean }} PublicSettings What the page may read and change. */
-/** @typedef {PublicSettings & { trayHintShown: boolean }} Settings */
+/** @typedef {PublicSettings & { trayHintShown: boolean, putAway: boolean }} Settings */
 
 /** @type {readonly (keyof PublicSettings)[]} */
 const PUBLIC_KEYS = ["closeToTray", "launchAtLogin"];
@@ -22,6 +22,8 @@ function defaults() {
     closeToTray: true,
     launchAtLogin: false,
     trayHintShown: false,
+    // The page put away in the tray (rest.mjs). Only in this file: set to false, the page stays as it did before.
+    putAway: true,
   };
 }
 
