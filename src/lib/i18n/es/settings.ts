@@ -20,6 +20,7 @@ export const SETTINGS: Record<string, string> = {
   "{n} settings found": "{n} opciones encontradas",
   "{tab}, {section}": "{tab}, {section}",
   "No setting matches “{term}”.": "Ninguna opción coincide con “{term}”.",
+  "To stream or record Radar, keep part of its window in sight, or use the desktop app: in a browser, a window that's covered completely stands still.": "Para transmitir o grabar el Radar, deja a la vista una parte de su ventana o usa la app de escritorio: en un navegador, una ventana tapada por completo se queda detenida.",
   "What the radar map shows is chosen on the Radar page, under Layers.": "Lo que muestra el mapa del radar se elige en la página Radar, en Capas.",
 
   // ─── app-settings.tsx: units ───────────────────────────────────────────────
