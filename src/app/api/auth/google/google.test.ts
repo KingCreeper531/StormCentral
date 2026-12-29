@@ -293,7 +293,7 @@ describe("Google and an account in Settings", () => {
     signOut();
     await signUp("tulsa", "tulsa@example.com");
     expect((await google(jamie, { to: { why: "join", password: "their password", next: "/settings" } })).to).toBe("/settings?google=taken");
-    expect(await ways()).toEqual({ password: true, google: null });
+    expect(await ways()).toEqual({ password: true, google: null, paused: false });
   });
 
   it("isn't joined by whoever only finds it signed in, whatever they write into their own cookie", async () => {
@@ -312,7 +312,7 @@ describe("Google and an account in Settings", () => {
       expect(out.headers.get("location")).toBe("/login?problem=late");
     }
     vi.unstubAllGlobals();
-    expect(await ways()).toEqual({ password: true, google: null });
+    expect(await ways()).toEqual({ password: true, google: null, paused: false });
   });
 
   it("isn't joined any more once the account was taken back in between", async () => {
@@ -384,7 +384,7 @@ describe("Google and an account in Settings", () => {
     const out = await callback.GET(new Request(`https://storm.test/api/auth/google/callback?state=${state}&code=x`));
     vi.unstubAllGlobals();
     expect(out.headers.get("location")).toBe("/settings?google=late");
-    expect(await ways()).toEqual({ password: true, google: null });
+    expect(await ways()).toEqual({ password: true, google: null, paused: false });
   });
 
   it("can't be taken away while it's the only way in; with a password it can, and the account without one can get one", async () => {
@@ -395,7 +395,7 @@ describe("Google and an account in Settings", () => {
     for (const guess of [{}, { password: "a guess" }]) expect((await start.DELETE(ask(guess, "DELETE"))).status).toBe(400);
     expect(await ways()).toMatchObject({ google: { email: "jamie@example.com" } });
     expect((await start.DELETE(ask({ password: "my first password" }, "DELETE"))).status).toBe(200);
-    expect(await ways()).toEqual({ password: true, google: null });
+    expect(await ways()).toEqual({ password: true, google: null, paused: false });
     expect((await password.POST(ask({ password: "without the old one" }))).status).toBe(400);
   });
 

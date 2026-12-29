@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, MailCheck, type LucideIcon } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/hooks/queries";
@@ -11,8 +11,10 @@ import { rememberWay } from "@/lib/sign-in-way";
 import { Button } from "../ui/button";
 import Link from "../ui/link";
 import { AfterGoogle } from "./after-google";
-import { FOOT, LEAD, LINK, PasswordField, post, Refusal, ServerNote, SignInForm, TextField, TITLE, useQueryString, useRuns, useSignedIn, WhatFor, type In } from "./form";
-import { Steps } from "./steps";
+import { KeepOld, WithCode } from "./code";
+import { FOOT, goStep, LEAD, LINK, PasswordField, post, Refusal, ServerNote, SignInForm, TextField, TITLE, useQueryString, useRuns, useSignedIn, WhatFor, type In } from "./form";
+import { Instead } from "./instead";
+import { Steps, useWays } from "./steps";
 
 /** For who opens the page signed in already: on to where they wanted to go, or who they are, with a way out. */
 function AlreadyIn({ next, children }: { next: string | null; children: React.ReactNode }) {
@@ -58,46 +60,68 @@ export function SignIn() {
   const t = useT();
   const query = useQueryString();
   const signedIn = useSignedIn();
-  if (new URLSearchParams(query).get("step") === "google") return <AfterGoogle />;
+  const { code } = useWays();
+  /** Typed here already when somebody asks for a code instead. */
+  const [who, setWho] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const step = new URLSearchParams(query).get("step");
+  const away = code && (step === "code" || step === "digits") ? step : null;
+  const byCode = (typed: string) => {
+    setWho(typed.trim());
+    goStep("code");
+  };
+  if (step === "google") return <AfterGoogle byCode={code ? byCode : undefined} />;
+  if (step === "keep") return <KeepOld next={nextOf(query)} />;
   return (
     <AlreadyIn next={nextOf(query)}>
-      <h1 className={TITLE}>{t("Sign in")}</h1>
-      <WhatFor />
-      <Steps plain={t("Use username or email")}>
-        <SignInForm
-          go={t("Sign in")}
-          send={async ({ identifier, password }) => {
-            const mine = await post<In>("/api/auth/login", { identifier, password });
-            rememberWay("password");
-            signedIn(nextOf(query), mine);
-          }}
-        >
-          {(wrong) => (
-            <>
-              <TextField first name="identifier" label={t("Username or email")} wrong={wrong} required autoComplete="username" {...NAME} />
-              <PasswordField
-                name="password"
-                label={t("Password")}
-                wrong={wrong}
-                required
-                autoComplete="current-password"
-                beside={
-                  <Link href="/forgot-password" className="text-sm font-semibold text-accent hover:underline pointer-coarse:-my-3 pointer-coarse:py-3">
-                    {t("Forgot your password?")}
-                  </Link>
-                }
-              />
-            </>
+      {away && <WithCode step={away} who={who} next={nextOf(query)} />}
+      {/* Stays on the page behind the code, with what was typed. */}
+      <div ref={box} data-step="all" hidden={!!away}>
+        <h1 className={TITLE}>{t("Sign in")}</h1>
+        <WhatFor />
+        <Steps plain={t("Use username or email")} away={!!away}>
+          <SignInForm
+            go={t("Sign in")}
+            send={async ({ identifier, password }) => {
+              const mine = await post<In>("/api/auth/login", { identifier, password });
+              rememberWay("password");
+              signedIn(nextOf(query), mine);
+            }}
+          >
+            {(wrong) => (
+              <>
+                <TextField first name="identifier" label={t("Username or email")} wrong={wrong} required autoComplete="username" {...NAME} />
+                <PasswordField
+                  name="password"
+                  label={t("Password")}
+                  wrong={wrong}
+                  required
+                  autoComplete="current-password"
+                  beside={
+                    <Link href="/forgot-password" className="text-sm font-semibold text-accent hover:underline pointer-coarse:-my-3 pointer-coarse:py-3">
+                      {t("Forgot your password?")}
+                    </Link>
+                  }
+                />
+              </>
+            )}
+          </SignInForm>
+          {code && (
+            <p className="mt-3 text-center text-sm leading-5">
+              <button type="button" className={LINK} onClick={() => byCode(box.current?.querySelector<HTMLInputElement>("[name=identifier]")?.value ?? "")}>
+                {t("Email me a sign-in code instead")}
+              </button>
+            </p>
           )}
-        </SignInForm>
-      </Steps>
-      <p className={FOOT}>
-        {t("No account yet?")}{" "}
-        <Link href={withNext("/register", query)} className={LINK}>
-          {t("Create an account")}
-        </Link>
-      </p>
-      <ServerNote />
+        </Steps>
+        <p className={FOOT}>
+          {t("No account yet?")}{" "}
+          <Link href={withNext("/register", query)} className={LINK}>
+            {t("Create an account")}
+          </Link>
+        </p>
+        <ServerNote />
+      </div>
     </AlreadyIn>
   );
 }
@@ -140,29 +164,25 @@ export function CreateAccount() {
   );
 }
 
-/** What took the form's place, read out and where the keyboard goes on. */
-function Instead({ title, Icon = MailCheck, children }: { title: string; Icon?: LucideIcon; children: React.ReactNode }) {
-  const head = useRef<HTMLHeadingElement>(null);
-  useEffect(() => head.current?.focus(), []);
-  return (
-    <>
-      <Icon className="mb-3 size-6 text-ink-2" strokeWidth={1.75} aria-hidden />
-      <h1 ref={head} tabIndex={-1} className={`${TITLE} outline-none`}>
-        {title}
-      </h1>
-      {children}
-    </>
-  );
-}
-
 /** /forgot-password: a link by mail that works once. */
 export function ForgotPassword() {
   const t = useT();
+  const { code } = useWays();
   const [sent, setSent] = useState<string | null>(null);
   if (sent)
     return (
       <Instead title={t("Check your email")}>
-        <p className={LEAD}>{t("If an account uses {email}, a link is on its way. It works once, for 30 minutes. Look in your spam folder too.", { email: sent })}</p>
+        <p className={LEAD}>{t("If an account uses {email}, we've sent a link there. Open it to choose a new password. It works once, for 30 minutes.", { email: sent })}</p>
+        {code ? (
+          <p className={LEAD}>
+            {t("No email after a few minutes? Look in your spam or junk folder. You can also sign in with a code by email.")}{" "}
+            <Link href="/login?step=code" className={LINK}>
+              {t("Email me a code")}
+            </Link>
+          </p>
+        ) : (
+          <p className={LEAD}>{t("No email after a few minutes? Look in your spam or junk folder. If it isn't there, try again later.")}</p>
+        )}
         <p className={FOOT}>
           <button type="button" onClick={() => setSent(null)} className={LINK}>
             {t("Use another email")}
@@ -177,7 +197,7 @@ export function ForgotPassword() {
       <SignInForm
         go={t("Send reset link")}
         send={async ({ email }) => {
-          await post("/api/auth/forgot", { email });
+          await post("/api/auth/forgot", { email, lang: t.locale.slice(0, 2) });
           setSent(email!.trim());
         }}
       >

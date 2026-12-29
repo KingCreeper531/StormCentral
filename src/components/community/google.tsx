@@ -49,6 +49,8 @@ export function googleWord(t: Translator, word: string): string | null {
       return t("That Google account already opens another account here.");
     case "other":
       return t("That isn't the Google account that opens this one.");
+    case "paused":
+      return t("This Google account can't sign in here yet. Sign in with a code by email, and we'll ask if it's yours.");
     case "busy":
       return t("Too many tries from this connection. Try again in a few minutes.");
     default:

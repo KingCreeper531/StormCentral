@@ -25,17 +25,19 @@ const onUrl = (changed: () => void) => {
 /** Empty on the server, so that the form is in the page as it's sent: on a slow line it's there long before our code. */
 export const useQueryString = () => useSyncExternalStore(onUrl, () => window.location.search, () => "");
 /**
- * Another part of the same page, without loading anything. The browser's way back undoes it. Null: the buttons.
- * `late`: what somebody came back with from Google is over, which isn't a place to go back to.
+ * Another part of the same page, without loading anything. The browser's way back undoes it, unless it takes this part's
+ * place (`instead`). Null: the buttons. `late`: what somebody came back with from Google is over. `next`: where to
+ * afterwards, if that's new.
  */
-export function goStep(step: "password" | "late" | null) {
+export function goStep(step: "password" | "code" | "digits" | "keep" | "late" | null, instead = step === "late", next?: string) {
   const url = new URL(window.location.href);
   url.searchParams.delete("problem");
+  if (next) url.searchParams.set("next", next);
   if (step === "late") {
     url.searchParams.delete("step");
     url.searchParams.set("problem", "late");
   } else url.searchParams.set("step", step ?? "ways");
-  if (step === "late") window.history.replaceState(null, "", url);
+  if (instead) window.history.replaceState(null, "", url);
   else window.history.pushState(null, "", url);
   watching.forEach((f) => f());
 }
@@ -69,6 +71,8 @@ export interface Wrong {
   field?: string;
   /** An account has that address already (api/auth/google/finish). */
   known?: boolean;
+  /** Answered already (api/auth/code/keep). */
+  over?: boolean;
 }
 export class Refusal extends Error {
   constructor(readonly wrong: Wrong) {
@@ -87,7 +91,7 @@ export async function post<T = unknown>(url: string, body: unknown): Promise<T> 
     throw navigator.onLine === false ? new Error("No connection. Sign in when you're online again.") : err;
   });
   const data = (await res.json().catch(() => ({}))) as T & Partial<Wrong>;
-  if (!res.ok) throw new Refusal({ error: data.error ?? "Something went wrong. Try again.", field: data.field, known: data.known });
+  if (!res.ok) throw new Refusal({ error: data.error ?? "Something went wrong. Try again.", field: data.field, known: data.known, over: data.over });
   return data;
 }
 

@@ -166,3 +166,15 @@ export function clientIp(req: Request): string {
   }
   return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
 }
+
+/**
+ * The same for what uses up something everybody shares (our mails of a day): of an IPv6 address the first 56 bits, as a home
+ * often gets 256 of the halves above.
+ */
+export function clientHome(req: Request): string {
+  const ip = clientIp(req);
+  const groups = /^([0-9a-f:]+)::\/64$/.exec(ip)?.[1]?.split(":");
+  if (groups?.length !== 4) return ip;
+  groups[3] = (parseInt(groups[3]!, 16) & 0xff00).toString(16);
+  return `${groups.join(":")}::/56`;
+}

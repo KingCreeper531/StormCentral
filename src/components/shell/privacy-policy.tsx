@@ -140,6 +140,9 @@ export function PrivacyPolicy({ google }: { /** This server signs people in with
             </li>
           )}
           <li>{t("A sign-in cookie that keeps you signed in. It is used for nothing else.")}</li>
+          <li>{t("A cookie for up to 10 minutes while you sign in with a code by email, so that the code works only in your browser.")}</li>
+          <li>{t("A cookie for up to a year, also after you sign out, that marks this browser as one that was signed in here. We use it only so that you still get a code or a link for a new password by email when others have asked for too many. It can't sign anybody in, and it doesn't say whose account it was.")}</li>
+          {google && <li>{t("Cookies for up to an hour while you sign in with Google, so that the answer from Google works only in your browser.")}</li>}
         </ul>
         <p className={P}>
           {seenBy}
@@ -194,7 +197,7 @@ export function PrivacyPolicy({ google }: { /** This server signs people in with
       <Section title={t("Service providers")}>
         <p className={P}>
           {t(
-            "The Storm Central web app runs on a server we operate, rented from a hosting company, behind Cloudflare, which also hosts the stormcentralwx.com website; Vercel may stand in for the web app if that server is down. The database is hosted by Turso. They store and process data only to run the service. Password reset emails are sent through Google's Gmail. Like most web hosts, these providers may keep basic technical logs, such as IP addresses and request times, for security and reliability.",
+            "The Storm Central web app runs on a server we operate, rented from a hosting company, behind Cloudflare, which also hosts the stormcentralwx.com website; Vercel may stand in for the web app if that server is down. The database is hosted by Turso. They store and process data only to run the service. Password reset emails and sign-in codes are sent through Google's Gmail. Like most web hosts, these providers may keep basic technical logs, such as IP addresses and request times, for security and reliability.",
           )}
         </p>
       </Section>

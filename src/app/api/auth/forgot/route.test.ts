@@ -15,8 +15,10 @@ vi.mock("@/lib/server/mailer", async (orig) => ({
     });
   },
 }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 const db = vi.hoisted(() => ({ slow: null as Promise<never> | null }));
 vi.mock("@/lib/db/client", () => ({ getDb: async () => (await db.slow, { select: () => ({ from: () => ({ where: () => ({ limit: async () => [{ id: "u1", username: "bob" }] }) }) }) }) }));
+vi.mock("@/lib/server/mail-share", () => ({ mayMail: async () => true }));
 vi.mock("@/lib/auth/reset", () => ({ createResetToken: async () => "t".repeat(32), RESET_MINUTES: 30 }));
 
 const { POST } = await import("./route");

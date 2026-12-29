@@ -64,7 +64,7 @@ function Done({ children }: { children: React.ReactNode }) {
 }
 
 /** Settings → Account: change password while signed in, or set the first one. */
-export function ChangePasswordPanel({ hasPassword, google }: { hasPassword: boolean; google: Ways["google"] }) {
+export function ChangePasswordPanel({ hasPassword, google, paused }: { hasPassword: boolean; google: Ways["google"]; paused: boolean }) {
   const t = useT();
   const uid = useId();
   const qc = useQueryClient();
@@ -74,6 +74,14 @@ export function ChangePasswordPanel({ hasPassword, google }: { hasPassword: bool
   const [changed, setChanged] = useState<string | null>(null);
   return (
     <Section title={t("Password")} subtitle={hasPassword ? t("Changing it signs you out on your other devices") : t("This account has none yet")}>
+      {paused && (
+        <p className="mb-4 rounded-[var(--radius-control)] border border-line bg-surface-2 p-3 text-sm text-ink-2">
+          {t("Your password doesn't work yet: we still need to know if you chose it.")}{" "}
+          <Link href="/login?step=keep&next=/settings%23account" className={TEXT_LINK}>
+            {t("Answer now")}
+          </Link>
+        </p>
+      )}
       <form
         className="space-y-4"
         noValidate
