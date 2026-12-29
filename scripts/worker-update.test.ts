@@ -19,7 +19,7 @@ const release = (version: string) => {
   git("commit", "-qam", version);
 };
 const update = () => {
-  const env = { ...process.env, PATH: `${at("tools")}:${process.env.PATH}`, T: dir, CONF: at("none"), SRC: at("src"), FC: at("fc"), FC_DATA: dir, FC_USER: "nobody", BIN: at("bin"), LOCK: at("lock") };
+  const env = { ...process.env, PATH: `${at("tools")}:${process.env.PATH}`, T: dir, CONF: at("none"), SRC: at("src"), FC: at("fc"), EU: at("eu"), EU_USER: "nobody", FC_DATA: dir, FC_USER: "nobody", BIN: at("bin"), LOCK: at("lock") };
   return spawnSync("bash", [SCRIPT], { encoding: "utf8", env });
 };
 
@@ -27,7 +27,7 @@ describe.skipIf(process.platform !== "linux")("an update of the second server", 
   beforeEach(() => {
     dir = mkdtempSync(path.join(tmpdir(), "worker-update-"));
     for (const d of ["main/forecast-server", "main/vps", "tools", "fc/node_modules/.bin", "bin"]) mkdirSync(at(d), { recursive: true });
-    for (const f of ["line", "worker-update", "worker", "forecast"]) writeFileSync(at(`main/vps/${f}.sh`), "true\n");
+    for (const f of ["line", "worker-update", "worker", "forecast", "europe"]) writeFileSync(at(`main/vps/${f}.sh`), "true\n");
     writeFileSync(at("main/forecast-server/serve.ts"), "one");
     git("init", "-q", "-b", "main");
     git("add", ".");
@@ -68,6 +68,34 @@ describe.skipIf(process.platform !== "linux")("an update of the second server", 
     execFileSync("git", ["-C", at("src"), "remote", "set-url", "origin", at("main")]);
     expect(update().status).toBe(1);
     expect(read("running")).toBe("one");
+  });
+
+  it("does the same with the radar pictures, which have a folder of their own", () => {
+    mkdirSync(at("eu"));
+    writeFileSync(at("eu/radar.mjs"), "one\n");
+    writeFileSync(at("radar-runs"), "one\n");
+    mkdirSync(at("main/radar-server"));
+    const radar = (version: string) => {
+      writeFileSync(at("main/radar-server/serve.ts"), version);
+      git("add", ".");
+      git("commit", "-qm", `radar ${version}`);
+    };
+    const kill = 'if [ -e "$T/kill" ]; then rm "$T/kill"; kill -9 "$PPID"; fi';
+    tool("systemctl", `if [ "$2" = stormcentral-europe ]; then cp "$EU/radar.mjs" "$T/radar-runs"; ${kill}; fi`);
+    tool("curl", 'case "$*" in *:8092/*) if grep -q bad "$T/radar-runs"; then exit 7; fi ;; esac; echo "{}"');
+    radar("two");
+    expect(update().stdout).toContain("radar-server: now running");
+    expect([read("radar-runs"), read("fc/serve.mjs"), existsSync(at("fc/radar.mjs"))]).toEqual(["two", "one", false]);
+    radar("bad");
+    expect([update().status, read("radar-runs"), read("eu/radar.mjs"), existsSync(at("fc/swapping"))]).toEqual([1, "two", "two", false]);
+    // Killed before it had answered: the one before comes back from that folder.
+    radar("bad again");
+    writeFileSync(at("kill"), "");
+    expect(update().signal).toBe("SIGKILL");
+    expect([read("radar-runs"), read("fc/swapping")]).toEqual(["bad again", "radar stormcentral-europe"]);
+    execFileSync("git", ["-C", at("src"), "remote", "set-url", "origin", at("nowhere")]);
+    update();
+    expect([read("radar-runs"), read("eu/radar.mjs"), read("fc/serve.mjs"), existsSync(at("fc/swapping"))]).toEqual(["two", "two", "one", false]);
   });
 
   it("tells what went wrong last, and since when something does", () => {

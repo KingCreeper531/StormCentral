@@ -129,6 +129,26 @@ describe("the second server away", () => {
     expect((await tile()).status).toBe(200);
   });
 
+  it("hands on nothing but a tile: no other picture, page or packed answer, and nothing large", async () => {
+    let send: RequestListener = () => {};
+    await broken((req, res) => (req.url === "/status" ? res.end("{}") : send(req, res)));
+    const head = Buffer.from("89504e470d0a1a0a0000000d494844520000020000000200080300000000000000", "hex");
+    const wrong: [string, RequestListener][] = [
+      ["a page", (_, res) => res.writeHead(200, { "Content-Type": "text/html" }).end(`<script>${"x".repeat(100)}</script>`)],
+      ["another picture", (_, res) => res.end(Buffer.concat([head.subarray(0, 16), Buffer.from("00000400", "hex"), head.subarray(20), Buffer.alloc(100)]))],
+      ["packed", (_, res) => res.writeHead(200, { "Content-Encoding": "gzip" }).end(Buffer.concat([head, Buffer.alloc(100)]))],
+      ["too large", (_, res) => res.end(Buffer.concat([head, Buffer.alloc(300_000)]))],
+      ["sent on", (_, res) => res.writeHead(302, { Location: "http://127.0.0.1:1/" }).end()],
+    ];
+    for (const [what, how] of wrong) {
+      send = how;
+      expect((await tile()).status, what).toBe(503);
+      delete (globalThis as Record<string, unknown>).__stormcentralWorkers;
+    }
+    send = (_, res) => res.writeHead(200, { "Content-Type": "text/html" }).end(Buffer.concat([head, Buffer.alloc(100)]));
+    expect([(await tile()).status, (await tile()).headers.get("content-type")]).toEqual([200, "image/png"]);
+  });
+
   it("answers with an error or with something else", async () => {
     await broken((_, res) => res.writeHead(500).end("{}"));
     await nothing();
