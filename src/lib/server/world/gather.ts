@@ -8,6 +8,7 @@ import type { WorldSource } from "../../world/sources";
 import { readHongKong, readMalaysia } from "../../world/plain";
 import type { CountryRead } from "../../world/types";
 import { kids, readXml, textOf, unescape, type Node } from "../../world/xml";
+import { fetchStraight } from "../fetch-straight";
 import { germanAreas } from "./german-areas";
 import { gatherJapan, newJapan, type JapanMemory } from "./japan";
 import { unzip } from "./zip";
@@ -55,7 +56,7 @@ export type Ask = (url: string, most: number, since: string | null) => Promise<{
 export const ask: Ask = (url, most, since) => load(url, most, since, PATIENCE_MS);
 export async function load(url: string, most: number, since: string | null, patienceMs: number): ReturnType<Ask> {
   const until = Date.now() + patienceMs;
-  const res = await fetch(url, { headers: { "User-Agent": NAME, ...(since && { "If-Modified-Since": since }) }, redirect: "error", signal: AbortSignal.timeout(patienceMs) });
+  const res = await fetchStraight(url, { headers: { "User-Agent": NAME, ...(since && { "If-Modified-Since": since }) }, signal: AbortSignal.timeout(patienceMs) });
   if (res.status === 304 && since) return "same";
   if (res.status !== 200 || !res.body) {
     await res.body?.cancel();
@@ -63,7 +64,7 @@ export async function load(url: string, most: number, since: string | null, pati
   }
   const parts: Uint8Array[] = [];
   let size = 0;
-  // Once a body is coming, Node's fetch no longer hears its signal: one that comes byte by byte would never end.
+  // A second limit beside the signal, which Node doesn't always hear once a body is coming (fetch-straight.ts).
   const reader = res.body.getReader();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {

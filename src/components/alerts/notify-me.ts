@@ -4,6 +4,7 @@ import type { AlertSettings } from "@/lib/alerting/types";
 import { choseTheirPlace, isExample } from "@/lib/first-visit";
 import { useUsOnly } from "@/lib/native/us-only";
 import { outsideUs } from "@/lib/outside-us";
+import { isSameSpot } from "@/lib/same-spot";
 import { useAlertsStore } from "@/store/alerts-store";
 import { cleanLocation, useAppStore, type AppLocation } from "@/store/app-store";
 import { useMyPlaceStore } from "@/store/my-place-store";
@@ -34,15 +35,35 @@ export function keepMyPlace(asked?: boolean) {
   if (home) useMyPlaceStore.setState({ home });
 }
 
+/** One's own place goes along with the phone: nothing but a choice of their own ("Change") puts another in its stead, or back home nobody would be warned. */
+export const goesAlong = (home: { source: string } | undefined) => home?.source === "gps";
+
 /**
- * "Get warnings for Miami, FL": pressed there, that town is one's own from now on, whichever was before. Gives back the way
- * back, for when the browser's question is refused.
+ * "Get warnings for Miami, FL": pressed there, that town is one's own from now on, whichever was before; beside a place
+ * that goes along with the phone it's saved instead, if there's room. Gives back the way back, for when the browser's
+ * question is refused.
  */
 export function warnHere(): () => void {
   const { home } = useMyPlaceStore.getState();
+  const { places, settings, setSettings, addPlace, removePlace } = useAlertsStore.getState();
+  const { watchCurrent } = settings;
+  /** Whether one's own place counts, as it was. */
+  const back = () => void (!watchCurrent && setSettings({ watchCurrent }));
+  if (goesAlong(home)) {
+    const { location: at } = useAppStore.getState();
+    if (isSameSpot(home!, at)) {
+      if (!watchCurrent) changeAlerts({ watchCurrent: true });
+      return back;
+    }
+    const added = places.some((p) => isSameSpot(p, at)) ? null : addPlace({ name: at.name, lat: at.lat, lon: at.lon, country: at.country });
+    return () => void (added && removePlace(added.id));
+  }
   useMyPlaceStore.setState({ home: { ...placeOf(useAppStore.getState().location), at: Date.now() } });
-  if (!useAlertsStore.getState().settings.watchCurrent) changeAlerts({ watchCurrent: true });
-  return () => useMyPlaceStore.setState({ home });
+  if (!watchCurrent) changeAlerts({ watchCurrent: true });
+  return () => {
+    useMyPlaceStore.setState({ home });
+    back();
+  };
 }
 
 /** The places as the checks get them, right now: a page draws its own list only a moment after a press. */

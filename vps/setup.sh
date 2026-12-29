@@ -317,6 +317,29 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get() { command apt-get -o DPkg::Lock::Timeout=600 "$@"; }
 # (One source that's gone or has a new key isn't to stop everything: what was read from it before still counts.)
 apt-get update -qq || warn "Not every source of packages could be read. Going on with what is known from before."
+# What was broken off while it was being unpacked (the power gone, a restart) can't be finished: Ubuntu wants it fetched
+# again, and does nothing else before. dpkg may call all well meanwhile, so its own list is what counts. From this server's own sources.
+half_unpacked() { dpkg-query -W -f '${db:Status-Abbrev}|${binary:Package}\n' 2>/dev/null | sed -n 's/^..R|//p'; }
+mend() {
+  local packages dir
+  mapfile -t packages < <(half_unpacked)
+  if [ "${#packages[@]}" = 0 ]; then return 0; fi
+  echo "Something was broken off here while it was being installed. Fetching it again: ${packages[*]}"
+  dpkg --force-confdef --force-confold --configure -a >/dev/null 2>&1 || true
+  apt-get install -y -q --reinstall -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "${packages[@]}" >/dev/null 2>&1 || true
+  mapfile -t packages < <(half_unpacked)
+  if [ "${#packages[@]}" = 0 ]; then return 0; fi
+  # apt wants everything around it to be right first. dpkg doesn't.
+  dir=$(mktemp -d)
+  (cd "$dir" && apt-get -o APT::Sandbox::User=root download "${packages[@]}" && dpkg --force-depends --force-confdef --force-confold -i ./*.deb) >/dev/null 2>&1 || true
+  rm -rf "$dir"
+  if [ -z "$(half_unpacked)" ]; then return 0; fi
+  STEP=""
+  echo "Parts of Ubuntu itself were broken off while they were being installed, and can't be fetched again: $(half_unpacked | paste -sd ' '). Is this server on the internet? Then run the same command again. If it says this once more, send this line." >&2
+  exit 1
+}
+mend
+dpkg --force-confdef --force-confold --configure -a >/dev/null 2>&1 || true
 apt-get install -y -qq ca-certificates curl git jq ufw gnupg >/dev/null
 # Only what this server's parts need (Docker isn't installed over one that's already there).
 if [ -n "$DOMAIN" ] && ! command -v docker >/dev/null; then apt-get install -y -qq docker.io docker-compose-v2 >/dev/null; fi
