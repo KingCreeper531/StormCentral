@@ -152,6 +152,11 @@ describe("a dam that fails under a flash flood warning", () => {
     const dam = "Life threatening flash flooding from the failure of Edenville Dam.";
     expect([why("Flash flooding caused by heavy rain."), why("Flash flooding from the possible failure of Edenville Dam."), why(dam), why(dam)]).toEqual(["new", undefined, "worse", undefined]);
   });
+  it("is news too where a warning has no outline", () => {
+    const told: ToldAreas = {};
+    const why = (line: string) => news(told, { ...at(line), geometry: null, properties: { ...at(line).properties, affectedZones: [zone("MIZ047")] } })?.why;
+    expect([why("Flash flooding caused by heavy rain."), why("Flash flooding from the failure of Miller Dam."), why("Flash flooding from the failure of Miller Dam.")]).toEqual(["new", "worse", undefined]);
+  });
   it("isn't to those who were told before this was noted", () => {
     const told: ToldAreas = {};
     news(told, at("Flash flooding from a dam failure."));

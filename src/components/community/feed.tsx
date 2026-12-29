@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useFeed } from "@/hooks/later-queries";
+import { useFailure } from "@/hooks/use-failure";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { useT } from "@/lib/i18n/use-t";
@@ -57,6 +58,8 @@ export function Feed({ user }: { user?: string }) {
         ? { sort: "top", hours: "24" }
         : { sort: "latest" };
   const feed = useFeed(params);
+  // Held while it's asked again, or the page would say "loading" and "couldn't load" in turns.
+  const failed = useFailure(`feed ${JSON.stringify(params)}`, feed);
   const posts = feed.data?.pages.flatMap((p) => p.posts) ?? [];
   const empty = user ? { title: "No reports yet", body: "This spotter hasn't posted any reports." } : EMPTY[tab];
 
@@ -84,19 +87,19 @@ export function Feed({ user }: { user?: string }) {
       )}
 
       <div role={user ? undefined : "tabpanel"} aria-label={user ? undefined : t("Reports")}>
-        {feed.isPending && (
+        {feed.isPending && !failed && (
           <div className="divide-y divide-line">
             <PostSkeleton />
             <PostSkeleton />
             <PostSkeleton />
           </div>
         )}
-        {feed.error && (
+        {failed && (
           <div className="py-4">
-            <ErrorNote error={feed.error} what="reports" />
+            <ErrorNote error={failed} what="reports" />
           </div>
         )}
-        {!feed.isPending && !posts.length && !feed.error && (
+        {!feed.isPending && !posts.length && !failed && (
           <EmptyState title={t(empty.title)}>
             <p>{t(empty.body, { radius })}</p>
             {!user && (

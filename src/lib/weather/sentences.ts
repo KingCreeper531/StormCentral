@@ -561,7 +561,8 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     // Both at once count from the second such hour on: "snow from 8 AM" was one mixed hour in a day of rain.
     const other = kind === "snow" ? "rain" : "snow";
     const turned = (h?: Hour) => h?.state === "wet" && [other, "mix"].includes(kindOf(f, [h]));
-    const turns = dangers.length || isStormCode(word) || isIce(word ?? 0) || kindOf(f, here) !== kind || (kind !== "snow" && kind !== "rain") ? undefined : later.find((h, k) => turned(h) && (kindOf(f, [h]) === other || turned(later[k + 1])));
+    // Nor by the clock where an airport's snow goes on for some hours and the forecast has rain after them: it was snow then still in 6 or 7 of 10.
+    const turns = f.current.snowsOn || dangers.length || isStormCode(word) || isIce(word ?? 0) || kindOf(f, here) !== kind || (kind !== "snow" && kind !== "rain") ? undefined : later.find((h, k) => turned(h) && (kindOf(f, [h]) === other || turned(later[k + 1])));
     if (dangers.length || turns) first = withDangers(t("{what} now.", { what }), f, now, turns ? [turns] : dangers, t, !!turns || (kind === "snow" && dangerOf(f, dangers[0]!) === "heavy") || isStormCode(word) || isIce(word ?? 0) || isDangerKind(kindOf(f, here)));
     else first = over == null || (stop != null && stop !== over) ? t("{what} now.", { what }) : t("{what} now, over by {time}.", { what, time: atHour(f.timezone, over, t) });
   } else if (allDry(f, now, list, end)) {
@@ -723,11 +724,13 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
 
   // The heavy part when there is one, else the whole spell: the one we're in, or the wettest. ("Rain 9 to 10 PM" while a lighter rain falls now would read as dry now.)
   const heavy = (mm: number) => intensityOf(mm) === "heavy";
+  // Hours the headline calls heavy snow: by their quarters often only one is, and this would say 15 minutes.
+  const heavyHours = f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.from > now && dangerOf(f, h) === "heavy");
   const wettest = (from: number, to: number) => q.reduce((best, x, k) => (k >= from && k < to && x.mm > q[best]!.mm ? k : best), from);
   let peak = wettest(0, q.length);
   const isHeavy = heavy(q[peak]!.mm);
   if (!isHeavy && wet[0]) peak = wettest(0, wet.includes(false) ? wet.indexOf(false) : q.length);
-  const same = (k: number) => !!wet[k] && (!isHeavy || heavy(q[k]!.mm));
+  const same = (k: number) => !!wet[k] && (!isHeavy || heavy(q[k]!.mm) || heavyHours.some((h) => h.from < q[k]!.to && h.to > q[k]!.from));
   let [a, b] = [peak, peak];
   while (same(a - 1)) a--;
   while (same(b + 1)) b++;

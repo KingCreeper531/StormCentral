@@ -49,7 +49,8 @@ export function UserMarker({
   const look = mapLook({ dark, satellite });
 
   useEffect(() => {
-    if (!map) return;
+    // A change of theme gets here with the map that has just gone: anything added to it would keep it in memory.
+    if (!mapAlive(map)) return;
     const { el, put } = placeMark({ small: isSmallMap(map), colors, label, look: storm ? "light" : look, says: t("Selected location") });
     const marker = new Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
     if (!label) {

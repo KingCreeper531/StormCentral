@@ -11,7 +11,7 @@ import { distanceToGeometryKm, geometryContains, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
 import { FRESH_MS, dueLine, isAnswered, isRecent, isWarned, lostDueLine, lostLine, noArrivalLine, openingState, overheadLine, overheadNow, trackingRows, warningArrival, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
-import { onlyRainAt, thundery } from "@/lib/only-rain";
+import { fallsAlready, onlyRainAt, thundery } from "@/lib/only-rain";
 import { ownTracks } from "@/lib/own-tracks";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
@@ -23,6 +23,7 @@ import { slabLevel, tellsToMove, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { usePageMode } from "./poll-as";
+import { useAirportsHeard } from "./use-airports-now";
 import { useCanadaWarnings, useEarlyWarnings, useForecast, useForeignHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useListOld } from "./use-list-old";
 import { useNow } from "./use-now";
@@ -249,7 +250,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const known = useWasOver(place, now);
   // What is over the place is no storm: said only where none is warned, while the server's answer is new, and not where an
   // airport nearby reports thunder: near freezing the satellites miss some of the lightning (lib/storm-word).
-  const silent = !thundery(forecast.data, now) && !here.some((a) => PATH_EVENTS.has(a.event));
+  const airports = useAirportsHeard(place);
+  const silent = !thundery(forecast.data, airports, place, now) && !here.some((a) => PATH_EVENTS.has(a.event));
   const rain = !!only && silent;
   // The same for those on their way.
   const tame = silent && now - tracksAt <= TRACK_FRESH_MS && echoes;
@@ -274,13 +276,14 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     });
   }, [arriving, turning, tracksAt, failing, now, place, here, elsewhere, usKnown, canadaKnown, rain, tame]);
   const canadaUnsure = inCanada && !!canadaList.data?.unsure;
+  const wet = fallsAlready(airports, place, forecast.data?.elevation, now);
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, nearby, unread, othersAt, canada, theirAt, canadaUnsure, mexico, storms, passing, turning, overhead: danger, lookingBack, example },
+        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, nearby, unread, othersAt, canada, theirAt, canadaUnsure, mexico, storms, passing, turning, overhead: danger, lookingBack, example, wet },
         say,
       ),
-    [place, here, answered, uncovered, partial, nearby, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, danger, lookingBack, example, say],
+    [place, here, answered, uncovered, partial, nearby, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, danger, lookingBack, example, wet, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));

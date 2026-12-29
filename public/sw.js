@@ -91,6 +91,8 @@ self.addEventListener("fetch", (event) => {
   }
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Somebody comes back from signing in elsewhere (/api/auth/google/callback): that only the server can answer.
+  if (request.mode === "navigate" && url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") event.respondWith(shellPage(request, event));
   else if (url.pathname + url.search === ICON) event.respondWith(appIcon(event));
   else if (APP_FILE.test(url.pathname)) {

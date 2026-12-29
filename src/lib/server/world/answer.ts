@@ -15,9 +15,22 @@ const NEVER = { readAt: 0, madeAt: null, unread: 0, undrawn: 0, newestAt: null }
 /** Ended since it was read: gone at its minute, not at the next look. */
 const current = (now: number) => (w: WorldWarning) => w.ends === null || Date.parse(w.ends) > now;
 
-function sourceNow(source: WorldSource, now: number): WorldSourceNow {
+/** What a source has now, gone through once a second for everybody: Germany has 900 on a bad day. */
+const lately = new WeakMap<object, { second: number; out: readonly WorldWarning[]; says?: WorldSourceNow }>();
+function has(source: WorldSource, now: number) {
   const known = knownOf(source.id);
-  const out = (known?.warnings ?? []).filter(current(now));
+  const second = Math.floor(now / 1_000);
+  const before = known && lately.get(known);
+  if (before?.second === second) return before;
+  const fresh: { second: number; out: readonly WorldWarning[]; says?: WorldSourceNow } = { second, out: (known?.warnings ?? []).filter(current(now)) };
+  if (known) lately.set(known, fresh);
+  return fresh;
+}
+
+const sourceNow = (source: WorldSource, now: number): WorldSourceNow => (has(source, now).says ??= sayNow(source, now));
+function sayNow(source: WorldSource, now: number): WorldSourceNow {
+  const known = knownOf(source.id);
+  const { out } = has(source, now);
   const { id, countries, zone, issuer, page, credit, license, leavesOut, ownTitle } = source;
   return {
     id, countries, zone, issuer, page, credit, license,
@@ -51,7 +64,7 @@ async function readNow(): Promise<WorldMapNow> {
     waiting: SOURCES.filter((x) => !x.compared && !x.waitsFor).flatMap((x) => x.countries),
     sources: shown().map((source) => {
       const known = knownOf(source.id);
-      return { ...sourceNow(source, now), box: known?.box ?? null, pack: known?.pack ?? null, warnings: (known?.warnings ?? []).filter(current(now)) };
+      return { ...sourceNow(source, now), box: known?.box ?? null, pack: known?.pack ?? null, warnings: [...has(source, now).out] };
     }),
   };
 }
@@ -69,7 +82,7 @@ function holding(source: WorldSource, p: LatLon, now: number): WorldPlaceNow["wa
   const x = y / Math.max(0.05, Math.cos((p.lat * Math.PI) / 180));
   const far = ([w, s, e, n]: readonly [number, number, number, number]) => p.lon < w - x || p.lon > e + x || p.lat < s - y || p.lat > n + y;
   if (far(known.box)) return [];
-  return known.warnings.filter(current(now)).flatMap((one): WorldPlaceNow["warnings"] => {
+  return has(source, now).out.flatMap((one): WorldPlaceNow["warnings"] => {
     // Its corners are only gone through where it's near: everybody's questions are answered in the app itself.
     const at = known.exact[one.id] && !far(known.boxes[one.id]!) && placeIn(known.exact[one.id]!, p, NEAR_KM);
     return !at ? [] : at === "inside" ? [one] : [{ ...one, near: true }];
@@ -122,7 +135,7 @@ function answerFor(p: LatLon, home: string[], near: string[], asked: readonly Wo
   const warnings = shown().flatMap((x) => {
     if (!x.shapeless) return holding(x, p, now);
     if (!x.countries.some((c) => mine.includes(c))) return [];
-    return (knownOf(x.id)?.warnings ?? []).filter(current(now)).map((w): WorldPlaceNow["warnings"][number] => (x.shapeless === "everywhere" ? w : { ...w, somewhere: true }));
+    return has(x, now).out.map((w): WorldPlaceNow["warnings"][number] => (x.shapeless === "everywhere" ? w : { ...w, somewhere: true }));
   });
   // Whoever warns for the place has a say about it, near or not by our outlines.
   const sources = shown().filter((x) => asked.includes(x) || warnings.some((w) => w.source === x.id));

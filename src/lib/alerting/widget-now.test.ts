@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { forPhoneClock, keepAirport, keepLastGood, type WidgetSnapshot } from "./engine";
+import { forPhoneClock, keepAirport, keepLastGood, type WidgetSnapshot } from "./widget";
 import file from "./widget-now.json";
 
 type Now = WidgetSnapshot["now"];

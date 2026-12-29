@@ -1,43 +1,55 @@
 "use client";
 
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { knownAlerts, qk, useSession } from "@/hooks/queries";
+import { qk, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
+import { usePart } from "@/hooks/use-part";
 import { isExample } from "@/lib/first-visit";
-import { knownAt } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
-import type { Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
-import { checkAsks, withDaysNow } from "@/lib/alerting/asks";
-import { ALARM_KEY, checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO, type WidgetSnapshot } from "@/lib/alerting/engine";
-import { saysAll } from "@/lib/alerting/known-list";
-import { warnedByCanada } from "@/lib/canada";
+import { checkAsks } from "@/lib/alerting/asks";
+import { ALARM_KEY, checkWarnings, TOLD_KEYS, type EngineIO } from "@/lib/alerting/engine";
 import { canadaLangOf } from "@/lib/canada-details";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
-import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
 import type { BlockedUserDto } from "@/lib/community";
-import { translator, type Lang } from "@/lib/i18n/core";
 import { useLang } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
 import { nativeAlerts, nativeAlertsAvailable } from "@/lib/native/storm-alerts";
 import { askIfNeverAsked, nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { announcePermission, PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
-import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
+import { type WatchConfig } from "@/lib/alerting/types";
+import { placesFor } from "@/lib/alerting/my-place";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
 import { toldHere } from "@/lib/push/told-here";
-import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
-import { storedForecast } from "@/lib/stored-forecast";
+import { readShared, writeShared } from "@/lib/native/runner-bridge";
+import { untilThere } from "@/lib/until-there";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
-import type { ClimateResponse } from "@/lib/feeds/climate";
-import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
-import { widgetNote } from "@/lib/widget-note";
-import type { wordNear } from "@/hooks/word-near";
-import { forecastSource } from "@/lib/forecast-sources";
-import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
-import { useAppStore, type AppLocation } from "@/store/app-store";
+import { useAppStore } from "@/store/app-store";
+import { useMyPlaceStore } from "@/store/my-place-store";
+
+const loadKeeping = untilThere(() => import("./keep-my-place").then((m) => m.KeepMyPlace));
+/** Android's background checks go by what this hands them: asked for with the page, for that app alone. */
+const loadWidget = untilThere(() => import("./keep-widget").then((m) => m.KeepWidget), true);
+
+type MoreChecks = typeof import("./more-checks");
+let more: MoreChecks | undefined;
+let coming: Promise<MoreChecks> | undefined;
+/** The checks beside the warnings' (custom alerts, lightning, rain, the briefing), which only some have on: their code comes when one is, or once the page is quiet (./alert-watcher). A warning never waits for it. */
+export const moreChecks = () => (coming ??= untilThere(() => import("./more-checks"), true)().then((m) => (more = m)));
+const waits = new Set<() => void>();
+/** A round whose turn came before the code did: once, as soon as it's there. */
+function onceThere(round: () => void) {
+  if (!waits.size)
+    void moreChecks().then(() => {
+      const all = [...waits];
+      waits.clear();
+      for (const run of all) run();
+    });
+  waits.add(round);
+}
 
 const WARNING_EVERY_MS = 2 * 60_000;
 /** In the desktop apps, where a minimized window's page rests: its own question every minute, which told of a new warning at once, rests with it. An answer is kept for a minute from when it came (lib/feeds/alerts), and it can take a few seconds to come: a round sooner than that would get the old one again. */
@@ -54,7 +66,7 @@ const SHARED_KV_KEYS = [...TOLD_KEYS, ALARM_KEY, "fired-rules", "lightning-at", 
 type NativeFeature = "canada" | "warnings" | "lightning" | "spotter" | "briefing" | "rain" | "storms" | "activity";
 const LEGACY_NATIVE: NativeFeature[] = ["warnings", "lightning", "spotter", "briefing"];
 
-/** The engine's view of the stores: saved places plus (optionally) the selected location. */
+/** The engine's view of the stores: one's own place, the saved ones and, for whom that is watched, the town on the screen. */
 export function useWatchConfig(): WatchConfig | null {
   const alertsHydrated = useAlertsStore((s) => s.hydrated);
   const appHydrated = useAppStore((s) => s.hydrated);
@@ -62,6 +74,7 @@ export function useWatchConfig(): WatchConfig | null {
   const places = useAlertsStore((s) => s.places);
   const settings = useAlertsStore((s) => s.settings);
   const rules = useAlertsStore((s) => s.rules);
+  const mine = useMyPlaceStore();
   const location = useAppStore((s) => s.location);
   const exampleWatched = useAppStore((s) => s.exampleWatched);
   const units = useAppStore((s) => s.units);
@@ -81,14 +94,9 @@ export function useWatchConfig(): WatchConfig | null {
   return useMemo(() => {
     if (!hydrated) return null;
     // Of the example's place (lib/first-visit) only those are told who were before: by the page, the phone and our server, which all go by this.
-    const example = isExample(location);
-    const usesCurrent = (!example || exampleWatched) && (settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID));
-    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon, ...(location.country && { country: location.country }), ...(example && { example }) }, ...places] : places;
     return {
       settings,
-      // The selected location is watched only when asked (lib/alerting/watch); custom alerts may still use it.
-      places: known,
-      rules,
+      ...placesFor({ shown: location, example: isExample(location), exampleWatched, settings, mine, saved: places, rules }),
       units: { temp: units.temp, wind: units.wind, distance: units.distance, precip: units.precip },
       clock,
       drone: { altitudeM: drone.altitudeM, profileId: drone.profileId },
@@ -100,46 +108,7 @@ export function useWatchConfig(): WatchConfig | null {
       server: typeof window !== "undefined" && /^https?:$/.test(window.location.protocol) ? window.location.origin : null,
       lang,
     };
-  }, [hydrated, places, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
-}
-
-/** The forecast as Daily has it, with the word and the temperature of an airport nearby once one has answered (hooks/use-now-word), and until when that's good; null where it changes neither. */
-function withWord(qc: QueryClient, loc: AppLocation, f: Forecast, now: number): { f: Forecast; until: number | null } {
-  const word = qc.getQueryData<Awaited<ReturnType<typeof wordNear>>>(["aviation", "word", loc.lat, loc.lon]);
-  if (!word) return { f, until: null };
-  const said = word.onto(f, now);
-  const changed = said.current.temp !== f.current.temp || said.current.code !== f.current.code;
-  return { f: said, until: changed && word.until > now && word.until < Infinity ? word.until : null };
-}
-
-/** The widget snapshot for the selected location from whatever the app has loaded, with today's highlight. */
-export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", lang: Lang = "en") {
-  const now = trueNow();
-  const loaded = qc.getQueryData<Forecast>(qk.forecast(loc));
-  const f = loaded ? withDaysNow(loaded) : null;
-  const local = knownAlerts(qc, loc).here;
-  const climate = qc.getQueryData<ClimateResponse>(qk.climate(loc)) ?? null;
-  const notes = qc.getQueryData<ForecasterNotesResponse>(qk.forecasterNotes(loc)) ?? null;
-  const note = widgetNote(f, climate, notes, unit, now, translator(lang));
-  const page = f && withWord(qc, loc, f, now);
-  const widget = widgetSnapshot({ id: CURRENT_PLACE_ID, name: loc.name, lat: loc.lat, lon: loc.lon }, unit, page?.f ?? null, local, now, note, lang, page?.until);
-  return { ...forPhoneClock(widget, now, ownTime(now)), warnings: widgetWarnings(qc, loc, f?.timezone ?? null) };
-}
-
-/** Whether the widget's silence about warnings means none, and since when: undefined while nobody has answered yet. */
-function widgetWarnings(qc: QueryClient, loc: AppLocation, zone: string | null): WidgetSnapshot["warnings"] {
-  const own = qc.getQueryState<AlertsResponse>(qk.localAlerts(loc));
-  const unsure = { at: null, unsure: true } as const;
-  if (!own?.data) return own?.error ? unsure : undefined;
-  // Canada's are put there by the background check: this page's list isn't on the widget.
-  if (own.data.covered === false) return warnedByCanada(loc, zone) ? undefined : null;
-  return saysAll(own.data) ? { at: new Date(knownAt(own)).toISOString() } : unsure;
-}
-
-/** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */
-function loadedForecast(qc: QueryClient, loc: AppLocation) {
-  const f = qc.getQueryData<Forecast>(qk.forecast(loc));
-  return f ? storedForecast(loc, withWord(qc, loc, withDaysNow(f), trueNow()).f, trueNow()) : null;
+  }, [hydrated, places, mine, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
 }
 
 /** What the checks ask, as both the page and the desktop app's watcher do (lib/alerting/asks). */
@@ -170,19 +139,6 @@ export const pageIO: EngineIO = {
   replace: (id, n, place) => replaceWebNotification(id, n, place ? ownTime((n ? changedAt : listAt)(place)) : Infinity),
   listAt,
 };
-
-/** The newer checks in the page: the same storage and notifier as the engine, plus lightning and reports. */
-function extrasIO(io: EngineIO): ExtrasIO {
-  return {
-    now: io.now,
-    fetchForecast: io.fetchForecast,
-    fetchWarned: io.fetchWarned,
-    ...asks.extras,
-    kvGet: io.kvGet,
-    kvSet: io.kvSet,
-    notify: io.notify,
-  };
-}
 
 /**
  * Android, app open: run the engine in the page and notify through Local
@@ -246,70 +202,18 @@ export function AlertChecks() {
   const cfg = useWatchConfig();
   const qc = useQueryClient();
   const cfgRef = useRef(cfg);
-  useEffect(() => {
-    cfgRef.current = cfg;
-  });
-
-  // ── Android: keep the runner's copy (and the widget's seed data) current ──
-  const location = useAppStore((s) => s.location);
-  const unit = useAppStore((s) => s.units.temp);
-  useEffect(() => {
-    if (!isNativeApp() || !cfg) return;
-    const t = setTimeout(() => {
-      // Android's own checks can't tell which languages the page goes by.
-      const settings = { ...cfg.settings, canadaLang: canadaLangOf(cfg.settings.canadaLang, deviceLangs()) };
-      void syncRunner({ ...cfg, settings }, buildWidget(qc, location, unit, cfg.lang ?? "en"), loadedForecast(qc, location))
-        .catch(() => {})
-        // Native notifications (0.4.3+): reschedule and check with the new settings.
-        .then(() => (nativeAlertsAvailable() ? nativeAlerts.sync() : undefined))
-        .catch(() => {});
-    }, 800);
-    return () => clearTimeout(t);
-  }, [cfg, qc, location, unit]);
-
-  // The widgets match the app's light/dark/system setting (a custom theme's base wins), clock and background choice.
-  const themePref = useAppStore((s) => s.theme);
-  const customBase = useAddonsStore((s) => selectActiveTheme(s)?.base);
-  const widgetTheme = customBase ?? themePref;
-  const clock = useAppStore((s) => s.clock);
-  const widgetBg = useAppStore((s) => s.widgetBackground);
-  const source = useAppStore((s) => s.forecastSource);
-  const googleKey = useAppStore((s) => s.googleKey.trim());
-  const hydrated = useAppStore((s) => s.hydrated);
-  useEffect(() => {
-    // After rehydration, so the saved choice isn't overwritten by the default.
-    if (!isNativeApp() || !hydrated) return;
-    void writeShared({
-      theme: widgetTheme,
-      clock,
-      widgetBg,
-      // The forecast source, so the widgets and the background runner use it while the app is closed.
-      forecastSource: source,
-      forecastModel: forecastSource(source).model ?? "",
-      // Only while Google is chosen: otherwise the key has no business outside the app.
-      googleKey: source === "google" ? googleKey : "",
-    }).catch(() => {});
-  }, [widgetTheme, clock, widgetBg, source, googleKey, hydrated]);
-
-  // Refresh the widget whenever new warnings, a new forecast, climate table or forecaster discussion land for the selected location.
-  useEffect(() => {
-    if (!isNativeApp()) return;
-    return qc.getQueryCache().subscribe((e) => {
-      const kind = e.query.queryKey[0];
-      if (e.type !== "updated" || e.action.type !== "success" || !cfgRef.current) return;
-      if (kind !== "forecast" && kind !== "climate" && kind !== "forecasterNotes" && !(kind === "alerts" && e.query.queryKey[1] === "local") && !(kind === "aviation" && e.query.queryKey[1] === "word")) return;
-      const loc = useAppStore.getState().location;
-      if (!qc.getQueryData<Forecast>(qk.forecast(loc))) return;
-      void syncRunner(cfgRef.current, buildWidget(qc, loc, useAppStore.getState().units.temp, cfgRef.current.lang ?? "en"), loadedForecast(qc, loc)).catch(() => {});
-    });
-  }, [qc]);
-
-  const enabled = !!cfg?.settings.enabled;
   const native = useSyncExternalStore(
     () => () => {},
     isNativeApp,
     () => false,
   );
+  const { Part: KeepMyPlace } = usePart(loadKeeping, !!cfg);
+  const { Part: KeepWidget } = usePart(loadWidget, native && !!cfg);
+  useEffect(() => {
+    cfgRef.current = cfg;
+  });
+
+  const enabled = !!cfg?.settings.enabled;
   const allowed = useNotificationsAllowed(native);
   // Only by how the switch stood when the app opened: whoever turns it on now is asked by the settings.
   const opened = useRef(false);
@@ -391,19 +295,16 @@ export function AlertChecks() {
           activity: !!(s.activity?.enabled && c.community?.username) && mine("activity"),
         };
         if (!Object.values(want).some(Boolean)) return;
-        await run(async (io) => {
-          const x = { ...extrasIO(io), country };
-          if (want.lightning) await checkLightning(c, x).catch(() => {});
-          if (want.spotter) await checkSpotterReports(c, x).catch(() => {});
-          if (want.briefing) await checkBriefing(c, x).catch(() => {});
-          if (want.rain) await checkRainSoon(c, x).catch(() => {});
-          if (want.storms) await checkStorms(c, x).catch(() => {});
-          if (want.activity) await checkActivity(c, x).catch(() => {});
-        });
+        if (!more) return onceThere(extras);
+        const { checkExtras } = more;
+        await run((io) => checkExtras(c, { ...io, country }, asks.extras, want));
       });
       const rules = oneAtATime(async () => {
         const c = cfgRef.current;
-        if (c && !stopped && active() && c.rules.some((r) => r.enabled) && c.settings.custom !== false) await run((io) => checkRules(c, { ...io, country, fetchWater: async (place) => (await import("./water-for")).waterFor(qc, place) }));
+        if (!c || stopped || !active() || !c.rules.some((r) => r.enabled) || c.settings.custom === false) return;
+        if (!more) return onceThere(rules);
+        const { checkRules } = more;
+        await run((io) => checkRules(c, { ...io, country, fetchWater: async (place) => (await import("./water-for")).waterFor(qc, place) }));
       });
       rounds.current = { run: { warnings, extras, rules }, by: cfgRef.current && roundKeys(cfgRef.current) };
       warnings();
@@ -449,5 +350,12 @@ export function AlertChecks() {
     };
   }, [enabled, allowed, native, nativeKey, qc]);
 
-  return null;
+  return (
+    cfg && (
+      <>
+        {KeepMyPlace && <KeepMyPlace />}
+        {KeepWidget && <KeepWidget cfg={cfg} />}
+      </>
+    )
+  );
 }

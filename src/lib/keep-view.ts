@@ -15,10 +15,19 @@ export function keepView(f: () => object | null): () => void {
 }
 
 const held = new Set<object>();
+const hears = new Set<() => void>();
+/** For native/unsent.ts, which has to know at once. */
+export const isHeld = () => held.size > 0;
+export function onHeld(f: () => void): () => void {
+  hears.add(f);
+  return () => void hears.delete(f);
+}
+
 /** While something would be lost that nobody sees at the moment (a report that was begun and put away), the page stays. */
 export function holdPage(): () => void {
   const it = {};
   held.add(it);
+  for (const f of hears) f();
   return () => void held.delete(it);
 }
 

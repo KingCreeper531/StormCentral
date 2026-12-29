@@ -30,7 +30,6 @@ import { useDrawStore } from "@/store/draw-store";
 import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
 import { inVisit, useVisit3d } from "@/store/visit-3d-store";
 import { AddedLayers } from "../map/layers/added-layers";
-import { LightningLayer } from "../map/layers/lightning-layer";
 import { useFarRadars } from "@/hooks/use-far-radars";
 import { intlRadarsInView } from "@/lib/radar/intl";
 import { LayerPart, OnceThere } from "../map/layers/layer-part";
@@ -38,12 +37,10 @@ import { later } from "../ui/later";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
-import { ReportsLayer } from "../map/layers/reports-layer";
 import { Signs } from "../map/layers/signs";
 import { SitesLayer } from "../map/layers/sites-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { StormMarksLayer } from "../map/layers/storm-marks-layer";
-import { StormReportsLayer } from "../map/layers/storm-reports-layer";
 import { StreetLinesLayer } from "../map/layers/street-lines-layer";
 import { TvsLayer } from "../map/layers/tvs-layer";
 import { UserMarker } from "../map/layers/user-marker";
@@ -82,11 +79,17 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <LayerPart load={satelliteLayer} props={{ band, times: loop.newestOnly ? [sat.current] : sat.times, current: sat.current, timeZone: data.timeZone, onSay }} />;
 }
 
-/** It's on for everybody at first, so its code is here. */
+/**
+ * Lightning and what people report, which most have on. What they draw comes from feeds of their own after the warnings and
+ * the radar, so the map doesn't wait for their code either. (./map-notes says when it's late.)
+ */
+const lightningLayer = () => import("./feed-marks").then((m) => m.LightningLayer);
+const stormReportsLayer = () => import("./feed-marks").then((m) => m.StormReportsLayer);
+const reportsLayer = () => import("./feed-marks").then((m) => m.ReportsLayer);
 function Lightning() {
   const { say } = useLoop();
   const onSay = useCallback((s: LayerSaid | null) => say("lightning", s), [say]);
-  return <LightningLayer onSay={onSay} />;
+  return <LayerPart load={lightningLayer} props={{ onSay }} />;
 }
 
 /** Tropical storms: on most days there are none, anywhere. */
@@ -397,9 +400,9 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {!broadcasting && flood && <LayerPart load={riverLayer} props={{ alert: flood }} />}
       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
       {layers.showCells && <CellsNow arrows={arrows} triangles={layers.showTvs} cells={cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
-      {radar.showStormReports && <StormReportsLayer reports={reports} now={now} hours={LSR_HOURS} selectedId={picked("lsr")} onSelect={(id) => onSelect("lsr", id)} storms={marks} rotations={rotations} />}
+      <LayerPart load={stormReportsLayer} on={radar.showStormReports} props={{ reports, now, hours: LSR_HOURS, selectedId: picked("lsr"), onSelect: (id: string) => onSelect("lsr", id), storms: marks, rotations }} />
       {posts && (
-        <ReportsLayer posts={posts} now={now} official={reports} selectedId={picked("post")} onSelect={(id) => onSelect("post", id)} storms={marks} rotations={rotations} />
+        <LayerPart load={reportsLayer} props={{ posts, now, official: reports, selectedId: picked("post"), onSelect: (id: string) => onSelect("post", id), storms: marks, rotations }} />
       )}
       <LayerPart load={webcams} on={layers.showCams} props={{ cams: d.camList, selectedId: picked("cam"), onSelect: (id: string) => onSelect("cam", id) }} />
       <LayerPart load={buoys} on={layers.showBuoys} props={{ buoys: d.buoyList, selectedId: picked("buoy"), onSelect: (id: string) => onSelect("buoy", id) }} />

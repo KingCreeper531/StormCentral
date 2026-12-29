@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { getJson } from "@/lib/api/http";
 import type { AirportsNowResponse } from "@/lib/aviation/now";
 import type { LatLon } from "@/lib/geo";
@@ -14,3 +14,6 @@ export const airportsNow = ({ lat, lon }: LatLon) => {
     staleTime: 4 * 60_000,
   });
 };
+
+/** The answer to that, without asking: Daily and Radar do for their own words. */
+export const useAirportsHeard = (place: LatLon) => useQuery({ ...airportsNow(place), enabled: false }).data?.airports;

@@ -30,4 +30,18 @@ describe("/api/own-forecast", () => {
     const none = await ask("?lat=40&lon=-90");
     expect([none.status, none.headers.get("cache-control")]).toEqual([503, "no-store"]);
   });
+  it("says when the run in use began, without a forecast", async () => {
+    expect((await ask("?run")).status).toBe(404); // off
+    vi.stubEnv("NEXT_PUBLIC_OWN_FORECAST_FOR", "stand-in");
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (url: string) => (asked.push(url), Promise.resolve(Response.json({ ok: true, run: "2026-12-28T18:00:00.000Z", trouble: null }))));
+    const res = await ask("?run");
+    expect(await res.json()).toEqual({ run: "2026-12-28T18:00:00.000Z" });
+    expect(res.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(asked).toEqual(["http://127.0.0.1:8090/status"]);
+    vi.stubGlobal("fetch", () => Promise.resolve(Response.json({ ok: false, run: null }, { status: 503 })));
+    expect((await ask("?run")).status).toBe(503);
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("refused")));
+    expect((await ask("?run")).status).toBe(503);
+  });
 });

@@ -40,7 +40,7 @@ export function AlertWatcher() {
   // server still has this version's files.
   const soon = useQuiet();
   useEffect(() => {
-    if (soon) void preloadPart(loadChecks);
+    if (soon) void preloadPart(loadChecks).then(async () => (await import("./alert-checks")).moreChecks()).catch(() => {});
   }, [soon]);
   const { Part: Checks } = usePart(loadChecks, wanted);
   return wanted && Checks ? <Checks /> : null;

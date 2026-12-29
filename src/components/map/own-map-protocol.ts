@@ -1,5 +1,6 @@
 import type { AddProtocolAction, Map as MlMap, StyleSpecification, VectorTileSource } from "maplibre-gl";
 import { basemapUrl, withBasemapKey } from "@/lib/map/basemap-key";
+import { forgetOnceRemoved } from "@/lib/map/forget-map";
 import { HOUSES_SOURCE, MAP_SOURCE, NUMBERS_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
 import { MONTH_KEY, OWN_MAP_URL, ownMapAsked } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
@@ -257,6 +258,7 @@ export function watchOwnMap(map: MlMap, none: () => void): () => void {
   watching.add(look);
   map.on("style.load", look);
   const enough = askAgain(map);
+  forgetOnceRemoved(map);
   return () => {
     enough();
     if (document.hidden) keepLand(map);

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useMyPlaceStore } from "@/store/my-place-store";
 import { DEFAULT_LOCATION, useAppStore, type AppLocation } from "@/store/app-store";
 import { followPhone } from "./follow-phone";
 
@@ -81,4 +82,27 @@ it("leaves a place alone that was picked before the name came", async () => {
   useAppStore.setState({ location: tulsa });
   await vi.advanceTimersByTimeAsync(10_000);
   expect(place()).toEqual(tulsa);
+});
+
+it("moves one's own place while another town is on the screen, and leaves that alone", async () => {
+  const tulsa: AppLocation = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" };
+  useAppStore.setState({ location: tulsa });
+  const own = () => useMyPlaceStore.getState().home;
+  useMyPlaceStore.setState({ home: { ...OKLAHOMA_CITY, at: Date.now() } });
+  nameAfter(100);
+  arrive(DALLAS);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(own()).toEqual({ ...DALLAS, name: "Dallas, TX", source: "gps", at: Date.now() - 100 });
+  // Lying still, it's noted that it is still there.
+  const before = own()!.at;
+  await vi.advanceTimersByTimeAsync(2 * 3_600_000);
+  arrive(DALLAS);
+  expect(own()!.at).toBeGreaterThan(before + 3_600_000);
+  // A town isn't moved.
+  useMyPlaceStore.setState({ home: { ...tulsa, at: 1 } });
+  arrive(OKLAHOMA_CITY);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(own()).toEqual({ ...tulsa, at: 1 });
+  expect(place()).toEqual(tulsa);
+  useMyPlaceStore.setState({ home: undefined });
 });

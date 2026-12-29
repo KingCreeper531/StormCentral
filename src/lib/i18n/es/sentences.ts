@@ -21,6 +21,7 @@ export const SENTENCES: Record<string, string> = {
   "{temp} at {town} airport, {distance} away.": "{temp} en el aeropuerto de {town}, a {distance}.",
   "{temp} at the weather station at {station}, {distance} away.": "{temp} en la estación meteorológica de {station}, a {distance}.",
   "{temp} at a weather station {distance} away.": "{temp} en una estación meteorológica a {distance}.",
+  "Cold enough for ice on the roads.": "Hace suficiente frío para que haya hielo en las carreteras.",
   "Temperature by {town} airport, {distance} away.": "Temperatura según el aeropuerto de {town}, a {distance}.",
   "Temperature by the weather station at {station}, {distance} away.": "Temperatura según la estación meteorológica de {station}, a {distance}.",
   "Temperature by a weather station {distance} away.": "Temperatura según una estación meteorológica a {distance}.",

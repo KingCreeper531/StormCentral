@@ -203,7 +203,8 @@ public final class AlertsWorker extends Worker {
         if (arr == null) return out;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject p = arr.optJSONObject(i);
-            if (p == null || !p.has("lat") || !p.has("lon")) continue;
+            // One that's only there for a custom alert isn't warned for (rulesOnly in src/lib/alerting/types.ts).
+            if (p == null || !p.has("lat") || !p.has("lon") || p.optBoolean("rulesOnly")) continue;
             out.add(new Place(p.optString("id", "p" + i), p.optString("name", "Your location"), p.optDouble("lat"), p.optDouble("lon"), p.optBoolean("example"), p.optString("country", "")));
         }
         return out;
@@ -526,6 +527,14 @@ public final class AlertsWorker extends Worker {
             news.addAll(floods);
             JSONObject down = readJson(ctx, SEEN_ALERT_DOWN);
             news.removeIf(n -> WarningRules.wasTakenDown(down, n.event, spot(p), listAt));
+            // The town on the screen comes last, so what the others were told a moment ago counts too.
+            for (Iterator<WarningRules.News> it = news.iterator(); it.hasNext(); ) {
+                WarningRules.News n = it.next();
+                if (!WarningRules.heardAlready(told, levels, n, watched.keySet(), now)) continue;
+                it.remove();
+                // Without a spot: saved now, the town is told for itself (takeOver goes by the spot).
+                WarningRules.remember(told, levels, n);
+            }
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
             Floods.seen(rang, told, all == null ? alerts : all, all != null, p.id, now);

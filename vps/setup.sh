@@ -288,6 +288,24 @@ if [ -n "$APP_DOMAIN" ]; then
   [ -z "$(tail -c 1 "$APP_ENV")" ] || echo >>"$APP_ENV"
   # Links in emails (password reset) always point here, whatever headers a request carries.
   grep -q '^PUBLIC_SITE_URL=' "$APP_ENV" || echo "PUBLIC_SITE_URL=https://$APP_DOMAIN" >>"$APP_ENV"
+  # Signing in with Google: only where somebody wants it. Enter leaves it as it is, "none" switches it off.
+  google_keys() {
+    local google_id="" google_secret="" was
+    { : </dev/tty; } 2>/dev/null || return 0
+    was=$(setting GOOGLE_CLIENT_ID "$APP_ENV")
+    if [ -n "$was" ]; then ask google_id 'Sign in with Google is on. A new client ID (Enter keeps it, "none" switches it off)'; else ask google_id "Sign in with Google? Its client ID (Enter: off)"; fi
+    google_id=$(bare "$google_id")
+    [ -n "$google_id" ] || return 0
+    if [ "${google_id,,}" != none ]; then
+      [[ $google_id == *.apps.googleusercontent.com ]] || { warn "That isn't a Google client ID (they end in .apps.googleusercontent.com). Nothing changed."; return 0; }
+      ask google_secret "Its client secret" secret
+      google_secret=$(bare "$google_secret")
+      [[ $google_secret =~ ^[A-Za-z0-9_-]+$ ]] || { warn "Without its secret Google's client ID is no use. Nothing changed."; return 0; }
+    fi
+    sed -i '/^GOOGLE_CLIENT_\(ID\|SECRET\)=/d' "$APP_ENV"
+    [ "${google_id,,}" = none ] || printf 'GOOGLE_CLIENT_ID=%s\nGOOGLE_CLIENT_SECRET=%s\n' "$google_id" "$google_secret" >>"$APP_ENV"
+  }
+  google_keys
   # The Pro data server on this server: Professional mode's products and the radar's lightning bolts (GOES flashes).
   [ -n "$DOMAIN" ] && ! grep -q '^NEXT_PUBLIC_PRO_SERVER=' "$APP_ENV" && echo "NEXT_PUBLIC_PRO_SERVER=https://$DOMAIN" >>"$APP_ENV"
 fi
@@ -602,7 +620,7 @@ https://$APP_DOMAIN {
 	# ones holds up only this. More than that line is long (MAX_WAITING).
 	@signin {
 		method POST DELETE
-		path /api/auth/login /api/auth/register /api/auth/reset /api/auth/password /api/account
+		path /api/auth/login /api/auth/register /api/auth/reset /api/auth/password /api/auth/google /api/auth/google/join /api/account
 	}
 	# 6. What asks our database.
 	@own path /api/push/* /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*

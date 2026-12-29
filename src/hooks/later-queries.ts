@@ -29,6 +29,7 @@ import type { WhatCame } from "@/lib/what-came";
 import type { WarningKey } from "@/lib/what-came-key";
 import type { WeatherAlert } from "@/lib/api/types";
 import { r2, r1, q4, qk, keepSameArea, usePoll, riversQuery } from "./queries";
+import { feedAgain } from "./feed-again";
 import { useNews } from "./use-news";
 import { waterTempsQuery } from "./water-queries";
 
@@ -318,5 +319,6 @@ export function useFeed(params: Record<string, string>, enabled = true) {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled: COMMUNITY_ENABLED && enabled,
     staleTime: 30_000,
+    refetchInterval: feedAgain,
   });
 }

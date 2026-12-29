@@ -10,30 +10,12 @@
  * Pure, and runs in the Android background runner too.
  */
 import type { Forecast } from "./api/forecast-shape";
-import { isIce } from "./day-chance";
+import { heldTo } from "./held-to";
 import { baseShare, BEND, type Blend, COLD_DAYS, type HighMix, humidity, inCold, LAPSE, type Mix, stepFor, TODAY, toHeight } from "./us-mix";
 
 const HOUR = 3600;
 const isNum = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 
-/** °C from which snow isn't believed any more, and up to which rain freezes (33 °F). */
-const SNOWS_TO = 3;
-const FREEZES_TO = 0.5;
-/** The temperatures a word goes with: rain, freezing rain, snow. Thunder and a dry sky go with any. */
-function holds(code: number | null | undefined): [least: number, most: number] {
-  if (code == null || code < 51 || code >= 95) return [-Infinity, Infinity];
-  if (isIce(code)) return [-Infinity, FREEZES_TO];
-  return (code >= 71 && code <= 77) || code === 85 || code === 86 ? [-Infinity, SNOWS_TO] : [FREEZES_TO, Infinity];
-}
-/**
- * How far an hour may be moved beside its words, which stay the best match's: what fell up to it, and what falls from it
- * on, as the page shows it. Snow at 38° or freezing rain at 43° would deny itself. Where the best match is past that line
- * already, no further.
- */
-function heldTo(was: number, by: number, codes: readonly (number | null | undefined)[]): number {
-  for (const [least, most] of codes.map(holds)) by = by < 0 ? Math.max(by, Math.min(0, least - was)) : Math.min(by, Math.max(0, most - was));
-  return by;
-}
 /** The Blend has no height for open water: 0, on a lake far below its own. A town on the shore can lie at 0 too, but not so far above it. */
 const LAKES_FROM_M = 70;
 const onWater = (ground: number | null | undefined, height: number | null | undefined) => ground === 0 && isNum(height) && (height <= 0 || height > LAKES_FROM_M);
@@ -115,8 +97,9 @@ export function mixCanada(base: Forecast, nbm: Blend, share: number, now = base.
     }
   const part = (from: number, to: number) => from + share * (to - from);
   const hourly = { ...h, temp: moved.map((v, i) => (has[i] && isNum(v) ? part(h.temp[i]!, v) : (h.temp[i] ?? null))) };
+  // An hour's words stay the best match's: what fell up to it, and what falls from it on, as the page shows it.
   const free = hourly.temp;
-  hourly.temp = free.map((v, i) => (isNum(v) && isNum(h.temp[i]) ? h.temp[i]! + heldTo(h.temp[i]!, v - h.temp[i]!, [h.code[i], h.code[i + 1]]) : v));
+  hourly.temp = free.map((v, i) => (isNum(v) && isNum(h.temp[i]) ? h.temp[i]! + heldTo([h.code[i], h.code[i + 1]], h.temp[i]!, v - h.temp[i]!) : v));
   const held = hourly.temp.map((v, i) => isNum(v) && Math.abs(v - free[i]!) > 1e-9);
   const by = hourly.temp.map((v, i) => (isNum(v) && isNum(h.temp[i]) ? v - h.temp[i]! : 0));
   hourly.feelsLike = h.feelsLike.map((v, i) => (isNum(v) ? v + by[i]! : v));

@@ -7,6 +7,7 @@ import type { PictureCorners } from "./nowcast-view";
 import { crossfadeFor, frameDelayMs, newestIsIn, nextIndexTo, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopPlace } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
 import { getSite, nearestSites, radarTown } from "./site-utils";
+import { SweepLayer } from "@/lib/pro/nexrad/sweep-layer";
 import type { Sweep } from "../pro/nexrad/sweep";
 
 describe("frames", () => {
@@ -559,7 +560,7 @@ describe("RadarLayerManager", () => {
   it("sends decoded frames to one GPU layer, always ready, and the rest to raster sources", () => {
     const map = mockMap();
     const statuses: boolean[][] = [];
-    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn(), onStatus: (s) => statuses.push(s.ready) });
+    const mgr = new RadarLayerManager(map, { sweepLayer: (id) => new SweepLayer(id), schedule: (fn) => fn(), onStatus: (s) => statuses.push(s.ready) });
     const sweep = { sweep: { lat: 35.33, lon: -97.28 } as Sweep, colors: new Uint8Array(4) };
     const decoded = (m: number) => ({ ...frame(m), tileUrl: "", sweep });
     mgr.sync([decoded(0), decoded(5), frame(10)]);
@@ -576,7 +577,7 @@ describe("RadarLayerManager", () => {
 
   it("puts the decoded frames' layer back when the map has lost it (a GPU reset)", () => {
     const map = mockMap();
-    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn(), onStatus: () => {} });
+    const mgr = new RadarLayerManager(map, { sweepLayer: (id) => new SweepLayer(id), schedule: (fn) => fn(), onStatus: () => {} });
     const sweep = { sweep: { lat: 35.33, lon: -97.28 } as Sweep, colors: new Uint8Array(4) };
     mgr.sync([0, 5].map((m) => ({ ...frame(m), tileUrl: "", sweep })));
     mgr.show(1);

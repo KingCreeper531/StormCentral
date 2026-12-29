@@ -47,6 +47,8 @@ export const PRIVACY: Record<string, string> = {
     "Tu nombre de usuario, tu nombre visible, tu correo electrónico y, si quieres, tu biografía y tu foto de perfil.",
   "Your password as a secure one-way hash. We never store or see your actual password.":
     "Tu contraseña, cifrada de forma segura e irreversible. Nunca guardamos ni vemos tu contraseña real.",
+  "If you sign in with Google, Google tells us the number of your Google account and its email address, and we keep both so that it opens your account here. We don't get your name, photo, contacts or anything else, and Google learns that you signed in to Storm Central. You can stop using it in Settings → Account.":
+    "Si inicias sesión con Google, Google nos dice el número de tu cuenta de Google y su correo electrónico, y guardamos los dos para que abra tu cuenta aquí. No recibimos tu nombre, tu foto, tus contactos ni nada más, y Google sabe que iniciaste sesión en Storm Central. Puedes dejar de usarlo en Configuración → Cuenta.",
   "A sign-in cookie that keeps you signed in. It is used for nothing else.": "Una cookie que mantiene tu sesión iniciada. No se usa para nada más.",
   "When you post to the Spotter Network, the following is {public} and visible to anyone using Storm Central:":
     "Cuando publicas en la Red de observadores, lo siguiente es {public} y lo puede ver cualquiera que use Storm Central:",

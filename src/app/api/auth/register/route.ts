@@ -7,15 +7,9 @@ import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
-import { forbidden, sameOrigin, tooMany, unlessBusy } from "@/lib/server/guard";
+import { forbidden, sameOrigin, unlessBusy } from "@/lib/server/guard";
 import { clientIp, rateLimit, uncount } from "@/lib/server/rate-limit";
-
-const HOUR = 60 * 60_000;
-/** From one address, which can be a whole school or a phone network's. */
-const ACCOUNTS_PER_HOUR = 10;
-const TRIES_PER_HOUR = 100;
-
-const tryLater = (sec: number) => tooMany(sec, `Too many tries from this connection. Try again in ${Math.max(1, Math.ceil(sec / 60))} min.`);
+import { accountMade, FAILED_PER_ACCOUNT, LOGIN_WINDOW_MS, registerTry } from "@/lib/server/sign-in-limits";
 
 /** The line broke after the account was made, and the page sends the same again. */
 const AGAIN_MS = 10 * 60_000;
@@ -29,7 +23,7 @@ async function justMade(found: Awaited<ReturnType<typeof withEither>>, username:
   const [account] = found;
   if (found.length !== 1 || !account || account.username.toLowerCase() !== username.toLowerCase() || account.email.toLowerCase() !== email || Date.now() - account.createdAt > AGAIN_MS) return false;
   const guesses = `login-acct:${email}`;
-  if (!(await rateLimit(guesses, 8, 15 * 60_000)).ok || !(await verifyPassword(password, account.passwordHash, { tries }))) return false;
+  if (!(await rateLimit(guesses, FAILED_PER_ACCOUNT, LOGIN_WINDOW_MS)).ok || !(await verifyPassword(password, account.passwordHash, { tries }))) return false;
   await uncount(guesses);
   // Not when it was reset while this was being checked.
   return createSession(account.id, account.passwordHash);
@@ -45,9 +39,8 @@ const withEither = async (username: string, email: string) =>
 export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   const ip = clientIp(req);
-  // Room for typing mistakes, but not for trying out which names and emails are taken.
-  const tries = await rateLimit(`register-try:${ip}`, TRIES_PER_HOUR, HOUR);
-  if (!tries.ok) return tryLater(tries.retryAfterSec);
+  const tries = await registerTry(ip);
+  if (tries instanceof Response) return tries;
 
   const body = await readJson(req);
   if (body instanceof Response) return body;
@@ -59,17 +52,15 @@ export const POST = unlessBusy(async (req) => {
   const checked = await reviewProfile({ names: displayName ? [username, displayName] : [username] });
   if (checked.refused) return Response.json({ error: checked.refused, reason: checked.reason, field: "username" }, { status: 400 });
 
-  const turn = TRIES_PER_HOUR - tries.remaining;
   const clash = await withEither(username, email);
   if (clash.length) {
-    if (await justMade(clash, username, email, password, turn)) return Response.json({ user: await getSessionUser() }, { status: 201 });
+    if (await justMade(clash, username, email, password, tries)) return Response.json({ user: await getSessionUser() }, { status: 201 });
     const field = clash[0]!.username.toLowerCase() === username.toLowerCase() ? "username" : "email";
     return Response.json({ error: `That ${field} is already registered`, field }, { status: 409 });
   }
 
-  // Only what would make an account counts as one.
-  const made = await rateLimit(`register:${ip}`, ACCOUNTS_PER_HOUR, HOUR);
-  if (!made.ok) return tryLater(made.retryAfterSec);
+  const full = await accountMade(ip);
+  if (full) return full;
 
   const id = randomUUID();
   try {
@@ -77,7 +68,7 @@ export const POST = unlessBusy(async (req) => {
       id,
       username,
       email,
-      passwordHash: await hashPassword(password, { tries: turn }),
+      passwordHash: await hashPassword(password, { tries }),
       displayName: displayName || username,
       avatarHue: Math.floor(Math.random() * 360),
       createdAt: Date.now(),
@@ -86,7 +77,7 @@ export const POST = unlessBusy(async (req) => {
     // A unique-constraint race with a concurrent registration; anything else is a real failure.
     if (!/unique/i.test(`${err} ${(err as { cause?: unknown })?.cause}`)) throw err;
     // Or the same once more, while the first was still in the line.
-    if (await justMade(await withEither(username, email), username, email, password, turn)) return Response.json({ user: await getSessionUser() }, { status: 201 });
+    if (await justMade(await withEither(username, email), username, email, password, tries)) return Response.json({ user: await getSessionUser() }, { status: 201 });
     return Response.json({ error: "That username or email is already registered" }, { status: 409 });
   }
   if (checked.holds.length) await replaceProfileHolds(id, checked.holds);

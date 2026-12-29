@@ -16,10 +16,20 @@ let told = 0;
 
 const refuse = (status: number, error: string) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 
-/** GET /api/own-forecast?lat=&lon= — our own US forecast (lib/own-forecast), where NEXT_PUBLIC_OWN_FORECAST_FOR turns it on. */
+/** When the run in use began, and nothing else: the list of sources asks before it offers ours. The same for every place, so it can be kept. */
+async function lastRun() {
+  const { body } = await askWorker("forecast", "/status", { ms: WAIT_MS, most: 100_000 });
+  const run = (body as { run?: unknown } | null)?.run;
+  const began = new Date(typeof run === "string" ? run : NaN);
+  if (Number.isNaN(began.getTime())) return refuse(503, "No recent run.");
+  return Response.json({ run: began.toISOString() }, { headers: { "Cache-Control": "public, max-age=300" } });
+}
+
+/** GET /api/own-forecast?lat=&lon= — our own US forecast (lib/own-forecast), where NEXT_PUBLIC_OWN_FORECAST_FOR turns it on. With ?run alone: when its run began. */
 export async function GET(req: Request) {
   if (!process.env.NEXT_PUBLIC_OWN_FORECAST_FOR) return refuse(404, "This server has no forecast of its own.");
   const params = new URL(req.url).searchParams;
+  if (params.has("run")) return lastRun().catch(() => refuse(503, "Our own forecast isn't answering."));
   const [lat, lon] = ["lat", "lon"].map((k) => Number(params.get(k) || NaN)) as [number, number];
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return refuse(400, "lat and lon are needed.");
   if (waiting >= AT_ONCE) return refuse(503, "Too many at once.");
