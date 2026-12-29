@@ -41,10 +41,14 @@ final class WarningText {
         // A flash flood called considerable, said once: in English with the bulletin's own line, unless that has the stronger word.
         String said = Said.detail(props);
         String tag = considerable(es);
-        if (lead.contains(tag + ".")) {
-            boolean grave = Said.graveFlood(said);
-            if (!es || grave) lead = lead.replace(tag + ".", es ? "Inundaciones repentinas que ponen en peligro la vida." : "").trim();
-            if (!es && !grave) said = said.toLowerCase(Locale.US).startsWith("flash flooding") ? tag + said.substring(14) : (tag + ". " + said).trim();
+        boolean flash = lead.contains(tag);
+        if (flash) lead = lead.replace(tag + ", ", "").replace(tag + ".", "").replaceAll(" {2,}", " ").trim();
+        if (flash && !es && !Said.graveFlood(said)) said = said.toLowerCase(Locale.US).startsWith("flash flooding") ? tag + said.substring(14) : (tag + ". " + said).trim();
+        if (es && river.isEmpty() && event(props).toLowerCase(Locale.US).contains("flood")) {
+            String flood = FloodCause.says(said, WarningRules.str(props, "event"), flash);
+            // Behind that it's a particularly dangerous situation.
+            int at = lead.startsWith(DANGEROUS) ? DANGEROUS.length() : 0;
+            lead = (lead.substring(0, at) + " " + flood + " " + lead.substring(at).trim()).replaceAll(" {2,}", " ").trim();
         }
         String[] also = also(props, all, now, es);
         String danger = WarningRules.danger(props);
@@ -85,6 +89,8 @@ final class WarningText {
         for (String part : parts) if (!part.isEmpty()) body.append(body.length() > 0 ? " " : "").append(part);
         return body.toString();
     }
+
+    private static final String DANGEROUS = "Situación particularmente peligrosa.";
 
     private static String considerable(boolean es) {
         return es ? "Inundaciones repentinas considerables" : "Considerable flash flooding";
@@ -211,7 +217,7 @@ final class WarningText {
     static String says(JSONObject props, boolean es) {
         StringBuilder s = new StringBuilder();
         boolean emergency = WarningRules.tornadoEmergency(props);
-        if (!emergency && WarningRules.dangerousSituation(props)) s.append(es ? "Situación particularmente peligrosa." : "Particularly dangerous situation.");
+        if (!emergency && WarningRules.dangerousSituation(props)) s.append(es ? DANGEROUS : "Particularly dangerous situation.");
         StringBuilder tags = new StringBuilder();
         if (WarningRules.floodEmergency(props)) {
             if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundaciones repentinas" : "Flash flood emergency");

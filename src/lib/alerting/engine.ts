@@ -33,6 +33,7 @@ import { knownList, type WarnedList } from "./known-list";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import { ownLine } from "../own-advice";
 import { zoneInUS } from "../us-clocks";
+import { floodSays } from "./flood-cause";
 import { cutTo, detailOf, isMilder, nearAt, surgeIn, surgeSays } from "./said";
 import { DO_SO, newestTells } from "../hurricane-says";
 import { hasRisen, noteSurge } from "./surge-again";
@@ -201,12 +202,13 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const grave = /life.threatening/i.test(line);
   const said = flash && !grave && lang === "en" ? line.replace(/^(flash flooding)?/i, (same) => (same ? "Considerable flash flooding" : "Considerable flash flooding. ")) : line;
   const tags = tagsBeside(a).filter((t) => t !== "PDS" && !(flash && t === "CONSIDERABLE")).map(tagLabel);
-  if (flash && lang !== "en") tags.push(grave ? "Life-threatening flash flooding" : "Considerable flash flooding");
   const flood = floodLead(a, now, translator(lang));
   const level = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
   if (level && !floodOf(a)) tags.push(level);
   const lead = [
     a.tags.includes("PDS") ? translate(lang, "Particularly dangerous situation.") : "",
+    // English readers have the bulletin's own line for that.
+    lang !== "en" && !flood && /flood/i.test(a.event) ? floodSays(line, a.event, flash, lang) : "",
     tags.length ? `${tags.map((t) => translate(lang, t)).join(", ")}.` : "",
     flood,
   ].filter(Boolean).join(" ");
