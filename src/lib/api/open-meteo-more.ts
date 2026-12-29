@@ -85,25 +85,31 @@ export async function fetchAirGrid(
 
 /**
  * Places by name: from our own list (lib/place-search), those near `near` first. When that doesn't answer or knows
- * nothing by the name (a postcode abroad), Open-Meteo's search is asked, which only gets the words.
+ * nothing by the name (a postcode abroad), Open-Meteo's search is asked, which only gets the words. It knows fewer
+ * ("Moore OK" only with a comma), so while ours hasn't answered, nothing found there isn't "no such place": it fails.
  */
 export async function searchPlaces(query: string, signal?: AbortSignal, near?: LatLon): Promise<Place[]> {
   const q = query.trim();
   if (q.length < 2) return [];
   let own: Place[] | null = null;
+  let why: unknown;
   try {
     own = await (await ours()).ownPlaces(q, near, signal);
     if (own.length) return own;
-  } catch {
+  } catch (err) {
     signal?.throwIfAborted();
+    why = err;
   }
+  let theirs: Place[];
   try {
-    return await searchOpenMeteo(q, signal);
+    theirs = await searchOpenMeteo(q, signal);
   } catch (err) {
     // Our own answer stands: there is no such place.
     if (own && !signal?.aborted) return own;
     throw err;
   }
+  if (!theirs.length && !own) throw why;
+  return theirs;
 }
 
 async function searchOpenMeteo(q: string, signal?: AbortSignal): Promise<Place[]> {

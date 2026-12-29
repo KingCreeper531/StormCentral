@@ -305,6 +305,9 @@ describe("readingWords", () => {
     expect(at(5, "mix", { code: 71 })).toBe("Light snow here now.");
     expect(at(15, "mix", { code: 61 })).toBe("Light rain is probably falling here.");
     // Just above freezing a report says which of the two where it fits the place's own heat.
+    // The forecast's snow over a mountain nearby isn't what falls at 10 °C.
+    expect(at(15, "rain", { code: 73, temp: 10.5 })).toBe(at(15, "rain", { code: 63, temp: 10.5 }));
+    expect(at(15, "rain", { code: 73, temp: 3 })).toMatch(/rain or snow/i);
     expect(at(15, "mix", { code: 71, reports: "-RA", temp: 1.5 })).toBe("Light rain is probably falling here.");
     expect([at(15, "mix", { reports: "-SN", temp: 1.5 }), at(15, "mix", { reports: "-RA", temp: 0.5 })]).toEqual([expect.stringMatching(/^Light rain or snow /), expect.stringMatching(/^Light rain or snow /)]);
     expect(at(15, "mix", { reports: "-SN", minutes: 53, temp: 0.5 })).toMatch(/^Light snow /);

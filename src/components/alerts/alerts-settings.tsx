@@ -678,6 +678,11 @@ function PlacesPanel() {
                 </li>
               )}
               {results.data?.length === 0 && <li className="px-3 py-2 note">{t("No places match “{term}”.", { term })}</li>}
+              {results.isError && !results.data && (
+                <li role="status" className="px-3 py-2 note">
+                  {t("The search didn't work just now. Check your connection and try again.")}
+                </li>
+              )}
               {results.data?.map((r) => {
                 const name = [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", ");
                 return (
