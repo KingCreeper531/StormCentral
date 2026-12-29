@@ -9,6 +9,8 @@ import { TYPE_ON_LINUX, useGeolocate } from "@/hooks/use-geolocate";
 import { deviceZone, type ClockPref, type ZonePref } from "@/lib/clock";
 import { MIN_MOVE_KM } from "@/lib/device-position";
 import { useT } from "@/lib/i18n/use-t";
+import { desktopBridge } from "@/lib/native/desktop";
+import { isNativeApp } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { convertDistanceKm, presetOf, type DistanceUnit, type HeightUnit, type PrecipUnit, type PressureUnit, type TempUnit, type UnitPrefs, type WindUnit } from "@/lib/weather/units";
 import { MAX_GAUGE_RADIUS_KM, RADIUS_KM, RADIUS_MI, useAppStore } from "@/store/app-store";
@@ -276,6 +278,13 @@ function RadiusPanel() {
   );
 }
 
+const inComputersBrowser = () => !desktopBridge() && !isNativeApp() && !window.matchMedia("(pointer: coarse)").matches;
+/** Browsers stop a page whose window can't be seen at all, and nothing here can change that. The desktop app stops only out of sight in earnest: minimized, or in the tray. */
+function StreamNote() {
+  const t = useT();
+  return useSyncExternalStore(noSubscribe, inComputersBrowser, () => false) && <p className="note mt-3">{t("To stream or record Radar, keep part of its window in sight, or use the desktop app: in a browser, a window that's covered completely stands still.")}</p>;
+}
+
 /** The general settings under the first screen: its code comes after the page. */
 export function GeneralRest() {
   const t = useT();
@@ -283,6 +292,7 @@ export function GeneralRest() {
     <>
       <Section title={t("Map style")} subtitle={t("Basemap, terrain, borders, roads and labels on every map")}>
         <MapStyleControls />
+        <StreamNote />
       </Section>
       <UnitsPanel />
       <TimePanel />
