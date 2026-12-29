@@ -337,15 +337,19 @@ jobs:
           slow 0%; python3 ask.py "100 ms"
           slow 1%; python3 ask.py "100 ms, 1 % lost each way"
           systemctl show -p NRestarts --value stormcentral-line
+          # Or every download below goes through it as well.
+          sudo tc qdisc del dev "$veth" root; docker exec second tc qdisc del dev eth0 root
       - name: A new version comes by itself, and one that doesn't start is left out
+        timeout-minutes: 6
         run: |
           docker exec second bash -c 'echo "// older" >> /usr/local/lib/stormcentral-forecast/serve.mjs; rm /usr/local/lib/stormcentral-forecast/updated; stormcentral-worker-update; tail -c 9 /usr/local/lib/stormcentral-forecast/serve.mjs' | tee new.txt
           grep "now running" new.txt; if grep "// older" new.txt; then exit 1; fi
           docker exec second bash -c 'cd /usr/local/lib/stormcentral-code; rm -rf /tmp/bad; git clone -q . /tmp/bad; cd /tmp/bad; git checkout -q -B "$STORMCENTRAL_BRANCH"; echo "process.exit(1);" > drive-server/roads.ts; echo "export class Roads { static async open() { process.exit(1); } }; " >> drive-server/roads.ts; git -c user.name=t -c user.email=t@example.test commit -qam bad; git -C /usr/local/lib/stormcentral-code remote set-url origin /tmp/bad; git config --system --add safe.directory "*"; if stormcentral-worker-update; then exit 1; fi; curl -s http://127.0.0.1:8091/status | jq -e .roads; stormcentral-worker-update; echo "not tried again"'
       - name: A git that was killed doesn't stop the updates or the installer for good, and what fails is told
+        timeout-minutes: 8
         run: |
           docker exec second bash -c 'cd /usr/local/lib/stormcentral-code; git remote set-url origin https://github.com/KingCreeper531/StormCentral.git; touch .git/shallow.lock .git/index.lock; F=/usr/local/lib/stormcentral-forecast; rm -f $F/updated $F/failed; stormcentral-worker-update && test -s $F/updated && test ! -e $F/update-fails
-            echo x > .git/HEAD; rm -f $F/updated; stormcentral-worker-update && git log -1 --format=%h
+            echo x > .git/HEAD; rm -f $F/updated; stormcentral-worker-update; cd /usr/local/lib/stormcentral-code; git log -1 --format=%h
             # The scripts come along, and newer services are told of.
             echo "# older" >> /usr/local/bin/stormcentral-line; echo x > $F/installed; rm -f $F/updated; stormcentral-worker-update; cmp vps/line.sh /usr/local/bin/stormcentral-line; stormcentral-line < /dev/null | grep "newer settings since step 1"
             echo "drive-server of 123 does not build" > $F/update-fails; touch -d "2 hours ago" $F/update-fails'
