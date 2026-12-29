@@ -15,6 +15,8 @@ Both, as they are frozen, each judged by itself:
 | 1 | 8557051497ab7ed2eb243f4b9f3fa6863e551d6444d0614406bf54b72d5fd472 | 0.25, 0.189 |
 | 2 | ce794689260de01c43a58e500f8b455e61d37de448c0c73b3558dd8c58c18bc1 | 0.279, 0.214 |
 
+**If the server has room for only one, version 1 runs alone,** and its proof is as good as with two: each is judged by itself, and nothing here compares them. That is decided by January 25, 2027, by the measured memory and nothing else, and said in public before the first day. If memory gets tight later on, version 2 is stopped, not version 1; its hours from then on count as missed.
+
 No third one joins. Both are reported, whatever comes out, each always together with its result from the archives.
 
 ## 2. When it begins and ends
@@ -87,3 +89,4 @@ Every file, stamp, mark and tornado is published with the result, right or wrong
 *Changes:*
 - 2026-12-28 23:51 UTC: part 2 says when a replay passes, and part 6 that late grids are no excuse. Asked for by the joining session, before the keeper had seen a replay of the finished program. Known by then: with an unfinished one 97 (path 1's rows) and 89 of 100 (path 2's) were equal on 2023-03-31, a day with many late grids, and 96 to 100 on two others.
 - 2026-12-28 23:52 UTC: part 5 names two more reasons that count as missed time, the app's right of way on the server and restarts for security updates. Asked for by the parent session.
+- 2026-12-29 00:12 UTC: part 1 says what happens if there is room for one version only.
