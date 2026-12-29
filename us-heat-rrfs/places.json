@@ -1,0 +1,431 @@
+[
+{
+"id": "KFCS",
+"name": "KFCS",
+"lat": 38.67563,
+"lon": -104.75102,
+"elev": 1789,
+"near": [
+{
+"icao": "KCWN",
+"km": 11.6,
+"higher": 251
+},
+{
+"icao": "KCOS",
+"km": 15.8,
+"higher": 97
+}
+]
+},
+{
+"id": "KRNO",
+"name": "KRNO",
+"lat": 39.50768,
+"lon": -119.76828,
+"elev": 1344,
+"near": [
+{
+"icao": "KRTS",
+"km": 19.7,
+"higher": 193
+}
+]
+},
+{
+"id": "KSUW",
+"name": "KSUW",
+"lat": 46.68332,
+"lon": -92.09256,
+"elev": 205,
+"near": [
+{
+"icao": "KDYT",
+"km": 5.8,
+"higher": -20
+},
+{
+"icao": "KDLH",
+"km": 19.2,
+"higher": 229
+}
+]
+},
+{
+"id": "KNYC",
+"name": "KNYC",
+"lat": 40.779,
+"lon": -73.9692,
+"elev": 33,
+"near": [
+{
+"icao": "KLGA",
+"km": 7.5,
+"higher": -24
+},
+{
+"icao": "KJRB",
+"km": 9.3,
+"higher": -31
+},
+{
+"icao": "KTEB",
+"km": 11.5,
+"higher": -30
+}
+]
+},
+{
+"id": "KFEW",
+"name": "KFEW",
+"lat": 41.141,
+"lon": -104.869,
+"elev": 1877,
+"near": [
+{
+"icao": "KCYS",
+"km": 5.4,
+"higher": -9
+}
+]
+},
+{
+"id": "KEWR",
+"name": "KEWR",
+"lat": 40.68277,
+"lon": -74.16924,
+"elev": 2,
+"near": [
+{
+"icao": "KLDJ",
+"km": 9.8,
+"higher": 4
+},
+{
+"icao": "KJRB",
+"km": 13.7,
+"higher": 0
+}
+]
+},
+{
+"id": "KLDJ",
+"name": "KLDJ",
+"lat": 40.61622,
+"lon": -74.24507,
+"elev": 6,
+"near": [
+{
+"icao": "KEWR",
+"km": 9.8,
+"higher": -4
+}
+]
+},
+{
+"id": "KCXY",
+"name": "KCXY",
+"lat": 40.21844,
+"lon": -76.8552,
+"elev": 102,
+"near": [
+{
+"icao": "KMDT",
+"km": 7.4,
+"higher": -11
+}
+]
+},
+{
+"id": "KLGA",
+"name": "KLGA",
+"lat": 40.77945,
+"lon": -73.88027,
+"elev": 9,
+"near": [
+{
+"icao": "KNYC",
+"km": 7.5,
+"higher": 24
+},
+{
+"icao": "KJRB",
+"km": 13.9,
+"higher": -7
+},
+{
+"icao": "KTEB",
+"km": 17.2,
+"higher": -6
+}
+]
+},
+{
+"id": "KCKZ",
+"name": "KCKZ",
+"lat": 40.38641,
+"lon": -75.29527,
+"elev": 160,
+"near": [
+{
+"icao": "KUKT",
+"km": 9.1,
+"higher": -4
+},
+{
+"icao": "KDYL",
+"km": 15.9,
+"higher": -39
+}
+]
+},
+{
+"id": "KMDT",
+"name": "KMDT",
+"lat": 40.1962,
+"lon": -76.7725,
+"elev": 91,
+"near": [
+{
+"icao": "KCXY",
+"km": 7.4,
+"higher": 11
+}
+]
+},
+{
+"id": "KDYT",
+"name": "KDYT",
+"lat": 46.72307,
+"lon": -92.04382,
+"elev": 185,
+"near": [
+{
+"icao": "KSUW",
+"km": 5.8,
+"higher": 20
+},
+{
+"icao": "KDLH",
+"km": 17.2,
+"higher": 249
+}
+]
+},
+{
+"id": "KLOU",
+"name": "KLOU",
+"lat": 38.23021,
+"lon": -85.66294,
+"elev": 165,
+"near": [
+{
+"icao": "KSDF",
+"km": 8.3,
+"higher": -19
+},
+{
+"icao": "KJVY",
+"km": 16.7,
+"higher": -24
+}
+]
+},
+{
+"id": "KPVU",
+"name": "KPVU",
+"lat": 40.22403,
+"lon": -111.72524,
+"elev": 1370,
+"near": [
+{
+"icao": "KSPK",
+"km": 9.2,
+"higher": 11
+}
+]
+},
+{
+"id": "KEYE",
+"name": "KEYE",
+"lat": 39.82484,
+"lon": -86.29583,
+"elev": 248,
+"near": [
+{
+"icao": "KIND",
+"km": 11.2,
+"higher": -6
+}
+]
+},
+{
+"id": "KJVY",
+"name": "KJVY",
+"lat": 38.36922,
+"lon": -85.73661,
+"elev": 141,
+"near": [
+{
+"icao": "KLOU",
+"km": 16.7,
+"higher": 24
+}
+]
+},
+{
+"id": "KGUS",
+"name": "KGUS",
+"lat": 40.6375,
+"lon": -86.1631,
+"elev": 245,
+"near": [
+{
+"icao": "KOKK",
+"km": 15.0,
+"higher": 6
+}
+]
+},
+{
+"id": "KPJC",
+"name": "KPJC",
+"lat": 40.80093,
+"lon": -80.1624,
+"elev": 273,
+"near": [
+{
+"icao": "KBTP",
+"km": 17.5,
+"higher": 102
+},
+{
+"icao": "KBVI",
+"km": 18.8,
+"higher": 114
+}
+]
+},
+{
+"id": "KASH",
+"name": "KASH",
+"lat": 42.77979,
+"lon": -71.51411,
+"elev": 56,
+"near": [
+{
+"icao": "KMHT",
+"km": 17.3,
+"higher": 12
+}
+]
+},
+{
+"id": "KCEF",
+"name": "KCEF",
+"lat": 42.201,
+"lon": -72.525,
+"elev": 72,
+"near": [
+{
+"icao": "KBAF",
+"km": 16.1,
+"higher": 8
+}
+]
+},
+{
+"id": "KMLE",
+"name": "KMLE",
+"lat": 41.1981,
+"lon": -96.11305,
+"elev": 318,
+"near": [
+{
+"icao": "KOFF",
+"km": 19.0,
+"higher": -10
+}
+]
+},
+{
+"id": "KORD",
+"name": "KORD",
+"lat": 41.96017,
+"lon": -87.93161,
+"elev": 202,
+"near": [
+{
+"icao": "KPWK",
+"km": 18.0,
+"higher": -8
+}
+]
+},
+{
+"id": "KDTW",
+"name": "KDTW",
+"lat": 42.23112,
+"lon": -83.33122,
+"elev": 192,
+"near": [
+{
+"icao": "KYIP",
+"km": 15.7,
+"higher": 23
+}
+]
+},
+{
+"id": "KCWN",
+"name": "KCWN",
+"lat": 38.748,
+"lon": -104.847,
+"elev": 2040,
+"near": [
+{
+"icao": "KFCS",
+"km": 11.6,
+"higher": -251
+},
+{
+"icao": "KCOS",
+"km": 15.3,
+"higher": -154
+}
+]
+},
+{
+"id": "KMAN",
+"name": "KMAN",
+"lat": 43.58198,
+"lon": -116.52106,
+"elev": 773,
+"near": [
+{
+"icao": "KEUL",
+"km": 10.9,
+"higher": -32
+}
+]
+},
+{
+"id": "KCGS",
+"name": "KCGS",
+"lat": 38.98057,
+"lon": -76.92514,
+"elev": 15,
+"near": [
+{
+"icao": "KDCA",
+"km": 17.6,
+"higher": -11
+},
+{
+"icao": "KADW",
+"km": 18.4,
+"higher": 72
+}
+]
+}
+]
