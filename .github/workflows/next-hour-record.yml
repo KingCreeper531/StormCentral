@@ -7,8 +7,13 @@ name: Next hour record
 on:
   schedule:
     # GitHub starts these late or leaves some out: what is kept is counted by the next one.
+    # An outside timer starts it every hour as well (shorts/cron-job-org.ts); still only one estimate an hour is kept.
     - cron: "27 * * * *"
   workflow_dispatch:
+    inputs:
+      scheduled:
+        description: Set by the outside timer; makes no difference here
+        default: "false"
 permissions:
   contents: write
 concurrency:

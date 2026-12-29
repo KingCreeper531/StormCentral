@@ -30,6 +30,7 @@ import { knownAt, newest } from "@/lib/warnings-age";
 import { lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { hearAnswer } from "@/lib/device-clock";
+import { desktopBridge } from "@/lib/native/desktop";
 import { trueNow } from "@/lib/feeds/true-time";
 
 // Request URLs use the same rounding as their query keys, so nearby users share the CDN's cached response.
@@ -217,6 +218,8 @@ export function useLocalAlerts() {
     enabled,
     // After a failure, or with something missing (`partial`), it's asked for again sooner.
     refetchInterval: ({ state }) => (refetchInterval && state.error ? FAILED_AGAIN_MS : state.data?.partial && refetchInterval ? PARTIAL_AGAIN_MS : refetchInterval),
+    // The desktop app's icon tells the place's warning while the window is out of sight, too.
+    refetchIntervalInBackground: !!desktopBridge(),
   });
 }
 

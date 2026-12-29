@@ -1,7 +1,8 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Forecast } from "@/lib/api/forecast-shape";
 import { heatNear, withHeat } from "@/lib/aviation/heat";
-import { DRY_KM, dryNear, goodFor, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, stationIce, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
+import { FREEZES_C } from "@/lib/aviation/now";
+import { DRY_KM, dryNear, goodFor, isPast, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, stationIce, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
 import { warnedByCanada } from "@/lib/canada";
 import { danger } from "@/lib/day-chance";
 import { fetchStation } from "@/lib/canada-station";
@@ -36,11 +37,15 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   const dry = station && station.km <= DRY_KM && (heard || (theirs?.snow && theirKm < Infinity)) ? null : dryNear(airports, here, now);
   // The more dangerous word first (thunder, freezing rain), then the nearer one.
   const grave = heard && theirKm < Infinity && danger(theirs?.code ?? null);
-  const word = !ours || (theirs && !danger(ours.code) && (grave || (ours.km ?? 0) > theirKm)) ? theirs : ours;
+  const first = !ours || (theirs && !danger(ours.code) && (grave || (ours.km ?? 0) > theirKm)) ? theirs : ours;
+  const word = !ours || !theirs || !station ? first : isPast(station, ours, now) ? ours : isPast(ours, { ...station, ...((station.tempC ?? 9) <= FREEZES_C && { freezes: true as const }) }, now) ? theirs : first;
+  // Freezing rain at a station too far off to be the place's own is told of with its place, also beside rain here.
+  const far = heard && !theirs && danger(station?.code ?? null) ? { ...heard, named: heard.until } : null;
+  const beside = (f: Forecast, at: number) => (far && at <= far.until && f.current.falls && !f.current.reported && !danger(f.current.code) ? { ...f, current: { ...f.current, reported: far } } : f);
   const sky = skyNear(airports, here, now);
   const heat = heatNear(all, here, now);
   // How long that's good, for who isn't there to ask again (the widget).
   const until = Math.min(word?.code != null ? word.at + goodFor(word.code) : Infinity, heat ? heat.airport.at + 4_500_000 : Infinity);
   // The words go by the forecast's own heat, as they were counted: the airport's comes last.
-  return { until, onto: (f: Forecast, at: number) => withHeat(withIceThere(withSkyNear(withReported(withAirport(f, at, word), f, at, reported, dry), at, sky)), at, heat) };
+  return { until, onto: (f: Forecast, at: number) => withHeat(withIceThere(withSkyNear(beside(withReported(withAirport(f, at, word), f, at, reported, dry), at), at, sky)), at, heat) };
 }
