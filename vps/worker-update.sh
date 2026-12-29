@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Keeps the forecast and the weather along a drive on the second server (worker.sh) on the newest `main`, as app-deploy.sh does
-# with the app: what the app asks and what these answer have to fit together. Every 10 minutes (stormcentral-worker-update.timer).
+# Keeps the forecast, the weather along a drive and the radar pictures of other countries on the second server
+# (worker.sh) on the newest `main`, as app-deploy.sh does with the app: what the app asks and what these answer have to fit together. Every 10 minutes (stormcentral-worker-update.timer).
 #
 # A new version is built beside the running one and tried on ports of its own. Only one that answers there takes the
 # place of the other, and if it doesn't answer in that place either, the one before comes back. Most commits change
-# neither: then nothing is restarted.
+# none of them: then nothing is restarted.
 set -euo pipefail
 CONF=${CONF:-/etc/stormcentral/worker.env}
 SRC=${SRC:-/usr/local/lib/stormcentral-code}
 FC=${FC:-/usr/local/lib/stormcentral-forecast}
 FC_DATA=${FC_DATA:-/var/lib/stormcentral-forecast}
 FC_USER=${FC_USER:-stormcentral-forecast}
+EU=${EU:-/usr/local/lib/stormcentral-europe}
+EU_USER=${EU_USER:-stormcentral-europe}
 BRANCH=main
 # shellcheck disable=SC1090
 if [ -f "$CONF" ]; then . "$CONF"; fi
@@ -34,11 +36,15 @@ trap ended EXIT
 # systemd stops a run that takes too long. (Without this, the end above would see a 0.)
 trap 'WHY="it took too long, or was stopped"; exit 143' TERM INT HUP
 
+# Where a program is, and as whom it runs: sets `at` and `as`.
+place() { if [ "$1" = radar ]; then at=$EU as=$EU_USER; else at=$FC as=$FC_USER; fi; }
+
 # A run that ended by force between putting a version in its place and hearing it answer: nobody knows whether that one
 # works, so the one before comes back, and then the update begins anew.
 if [ -s "$FC/swapping" ]; then
   read -r name unit <"$FC/swapping"
-  if [ -s "$FC/$name.before" ]; then mv -f "$FC/$name.before" "$FC/$name.mjs"; fi
+  place "$name"
+  if [ -s "$at/$name.before" ]; then mv -f "$at/$name.before" "$at/$name.mjs"; fi
   rm -f "$FC/updated"
   systemctl restart "$unit" || true
   rm -f "$FC/swapping"
@@ -69,35 +75,8 @@ answers() { # answers PORT SECONDS
   return 1
 }
 
-for part in serve:forecast-server:8090:8290:stormcentral-forecast drive:drive-server:8091:8291:stormcentral-drive; do
-  IFS=: read -r name from port trial unit <<<"$part"
-  [ -f "$FC/$name.mjs" ] || continue
-  (cd "$SRC" && NODE_PATH=$FC/node_modules "$FC/node_modules/.bin/esbuild" "$from/serve.ts" --bundle --platform=node --format=esm --target=node22 --outfile="$new/$name.mjs" --log-level=warning) 9>&- || fail "$from of $sha doesn't build"
-  if cmp -s "$new/$name.mjs" "$FC/$name.mjs"; then continue; fi
-  # Drives wait for their roads, and don't run without them.
-  if [ "$name" = drive ] && [ ! -s "$FC/roads.bin" ]; then install -m 644 "$new/$name.mjs" "$FC/$name.mjs"; continue; fi
-  runuser -u "$FC_USER" -- env NODE_ENV=production FORECAST_DIR="$FC_DATA" FORECAST_PORT="$trial" DRIVE_PORT="$trial" DRIVE_ROADS="$FC/roads.bin" timeout 60 node "$new/$name.mjs" 9>&- >"$new/said" 2>&1 &
-  pid=$!
-  answers "$trial" 40 || { tail -n 5 "$new/said"; fail "$from of $sha doesn't answer"; }
-  kill "$pid" 2>/dev/null || true
-  wait "$pid" 2>/dev/null || true
-  pid=""
-  cp -p "$FC/$name.mjs" "$FC/$name.before"
-  install -m 644 "$new/$name.mjs" "$FC/$name.mjs.new" || fail "$from of $sha can't be put in its place"
-  echo "$name $unit" >"$FC/swapping"
-  mv -f "$FC/$name.mjs.new" "$FC/$name.mjs"
-  systemctl restart "$unit"
-  if ! answers "$port" 40; then
-    mv -f "$FC/$name.before" "$FC/$name.mjs"
-    systemctl restart "$unit"
-    rm -f "$FC/swapping"
-    fail "$from of $sha didn't come up"
-  fi
-  rm -f "$FC/swapping"
-  if [ "$name" = serve ]; then systemctl restart stormcentral-forecast-loader; fi
-  echo "$from: now running $sha."
-done
-# The line's command and this script itself, whole and only when bash can read them. (This one runs on from the old file.)
+# The line's command and this script itself, whole and only when bash can read them. (This one runs on from the old
+# file.) Before the programs: one that can't be built mustn't keep these back.
 for tool in line:stormcentral-line worker-update:stormcentral-worker-update; do
   if ! cmp -s "$SRC/vps/${tool%:*}.sh" "${BIN:=/usr/local/bin}/${tool#*:}"; then
     bash -n "$SRC/vps/${tool%:*}.sh" || fail "vps/${tool%:*}.sh of $sha can't be read"
@@ -106,7 +85,43 @@ for tool in line:stormcentral-line worker-update:stormcentral-worker-update; do
     echo "vps/${tool%:*}.sh: now that of $sha."
   fi
 done
+
+# A radar program that says it's well may still be unable to make a picture, with the memory it has here. (At rest it isn't asked to.)
+works() { # works NAME PORT
+  answers "$2" 40 || return 1
+  [ "$1" != radar ] || curl -s -m 60 "http://127.0.0.1:$2/try" | jq -e '.made == true or .resting == true' >/dev/null 2>&1
+}
+
+for part in serve:forecast-server:8090:8290:stormcentral-forecast drive:drive-server:8091:8291:stormcentral-drive radar:radar-server:8092:8292:stormcentral-europe; do
+  IFS=: read -r name from port trial unit <<<"$part"
+  place "$name"
+  [ -f "$at/$name.mjs" ] || continue
+  (cd "$SRC" && NODE_PATH=$FC/node_modules:$EU/node_modules "$FC/node_modules/.bin/esbuild" "$from/serve.ts" --bundle --platform=node --format=esm --target=node22 --alias:server-only=node:path --outfile="$new/$name.mjs" --log-level=warning) 9>&- || fail "$from of $sha doesn't build"
+  if cmp -s "$new/$name.mjs" "$at/$name.mjs"; then continue; fi
+  # Drives wait for their roads, and don't run without them.
+  if [ "$name" = drive ] && [ ! -s "$FC/roads.bin" ]; then install -m 644 "$new/$name.mjs" "$FC/$name.mjs"; continue; fi
+  runuser -u "$as" -- env NODE_ENV=production FORECAST_DIR="$FC_DATA" FORECAST_PORT="$trial" DRIVE_PORT="$trial" DRIVE_ROADS="$FC/roads.bin" RADAR_PORT="$trial" ABROAD_RADAR=opera timeout 60 node "$new/$name.mjs" 9>&- >"$new/said" 2>&1 &
+  pid=$!
+  answers "$trial" 40 || { tail -n 5 "$new/said"; fail "$from of $sha doesn't answer"; }
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  pid=""
+  cp -p "$at/$name.mjs" "$at/$name.before"
+  install -m 644 "$new/$name.mjs" "$at/$name.mjs.new" || fail "$from of $sha can't be put in its place"
+  echo "$name $unit" >"$FC/swapping"
+  mv -f "$at/$name.mjs.new" "$at/$name.mjs"
+  systemctl restart "$unit"
+  if ! works "$name" "$port"; then
+    mv -f "$at/$name.before" "$at/$name.mjs"
+    systemctl restart "$unit"
+    rm -f "$FC/swapping"
+    fail "$from of $sha didn't come up"
+  fi
+  rm -f "$FC/swapping"
+  if [ "$name" = serve ]; then systemctl restart stormcentral-forecast-loader; fi
+  echo "$from: now running $sha."
+done
 # The services and their limits are the installer's: `stormcentral-line` says when it has newer ones.
-if [ "$(cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" | sha256sum)" = "$(cat "$FC/installed" 2>/dev/null)" ]; then rm -f "$FC/newer"; else touch "$FC/newer"; fi
+if [ "$(cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" "$SRC/vps/europe.sh" | sha256sum)" = "$(cat "$FC/installed" 2>/dev/null)" ]; then rm -f "$FC/newer"; else touch "$FC/newer"; fi
 echo "$sha" >"$FC/updated"
 rm -f "$FC/failed" "$FC/update-fails"

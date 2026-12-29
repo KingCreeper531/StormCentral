@@ -4,7 +4,7 @@ import { joinAccount, waysIn } from "@/lib/auth/identities";
 import { consumeResetToken, setPassword } from "@/lib/auth/reset";
 import { createSession, getSessionUser } from "@/lib/auth/session";
 import { clearPending, whoIsPending } from "@/lib/auth/trip";
-import { resetSchema, wrongField } from "@/lib/community-schemas";
+import { langOf, resetSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const joined = person?.email === found.email.toLowerCase() && (await joinAccount(person.provider, person, userId, { passwordHash }));
   if (joined) await clearPending();
   await createSession(userId, passwordHash);
-  tellOwner(userId, joined ? "password and google" : "password");
+  tellOwner(userId, joined ? "password and google" : "password", langOf(body));
   // `left`: what else opened this account until now, and the page says that it doesn't any more.
   return Response.json({ user: await getSessionUser(), ...(joined ? { next: person.next } : had.passkeys.length ? { left: "all" } : had.google && { left: "google" }) });
 }

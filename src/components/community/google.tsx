@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getJson } from "@/lib/api/http";
 import type { Translator } from "@/lib/i18n/core";
-import { useT } from "@/lib/i18n/use-t";
+import { currentLang, useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
 import { isNativeApp } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ export const inOurApp = () => !!desktopBridge() || isNativeApp();
 
 /** Goes to Google. Returns only when that didn't work, with what the server says. */
 export async function goToGoogle(body: { why: "in" | "join" | "again"; next: string; password?: string }): Promise<{ error: string; again?: boolean }> {
-  const res = await fetch("/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch("/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, lang: currentLang() }) });
   const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string; again?: boolean };
   if (!res.ok || !data.url) return { error: data.error ?? "Something went wrong. Try again.", again: data.again };
   window.location.assign(data.url);

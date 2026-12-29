@@ -5,15 +5,16 @@ import { describe, expect, it } from "vitest";
 
 // Several jobs on GitHub bundle a script and run it without installing the app's packages, to start fast. An import that
 // brings a package in works here and in every other test, and then every run of the job fails. vps/forecast.sh does the same
-// with the forecast server, after installing the packages it names itself.
+// with the forecast server, after installing the packages it names itself, and vps/europe.sh with the radar pictures.
 const root = path.resolve(import.meta.dirname, "..");
-const files = [...readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`), "vps/forecast.sh"];
+const files = [...readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`), "vps/forecast.sh", "vps/europe.sh"];
 const jobs = files.flatMap((file) => {
   const text = readFileSync(path.join(root, file), "utf8");
-  const installed = file === "vps/forecast.sh" ? [...text.matchAll(/npm install --prefix [^\n]*/g)].flatMap(([line]) => [...line.matchAll(/ (@?[^\s@]+)@[\d.]+(?=\s|$)/g)].map((m) => m[1]!)) : [];
+  const installed = file.startsWith("vps/") ? [...text.matchAll(/npm install --prefix [^\n]*/g)].flatMap(([line]) => [...line.matchAll(/ (@?[^\s@]+)@[\d.]+(?=\s|$)/g)].map((m) => m[1]!)) : [];
   return [...text.matchAll(/(?:npx --yes esbuild@\S+|\/\.bin\/esbuild") (\S+\.ts) ([^\n]*)/g)].map((m) => ({
     file,
     entry: m[1]!,
+    alias: Object.fromEntries([...m[2]!.matchAll(/--alias:([^\s=]+)=(\S+)/g)].map((e) => [e[1]!, e[2]!])),
     external: [...installed, ...[...m[2]!.matchAll(/--external:(\S+)/g)].map((e) => e[1]!)],
   }));
 });
@@ -33,10 +34,10 @@ const noPackages = (external: readonly string[]): Plugin => ({
 
 describe("jobs that run without the app's packages", () => {
   it("are found in the workflows", () => {
-    expect(jobs.map((j) => j.entry)).toEqual(expect.arrayContaining(["shorts/main.ts", "shorts/breaking-check.ts", "forecast-server/serve.ts"]));
+    expect(jobs.map((j) => j.entry)).toEqual(expect.arrayContaining(["shorts/main.ts", "shorts/breaking-check.ts", "forecast-server/serve.ts", "radar-server/serve.ts"]));
   });
 
-  it.each(jobs)("$entry ($file) bundles without them", async ({ entry, external }) => {
+  it.each(jobs)("$entry ($file) bundles without them", async ({ entry, external, alias }) => {
     const { errors } = await build({
       absWorkingDir: root,
       entryPoints: [entry],
@@ -46,7 +47,8 @@ describe("jobs that run without the app's packages", () => {
       format: "esm",
       target: "node22",
       external,
-      plugins: [noPackages(external)],
+      alias,
+      plugins: [noPackages([...external, ...Object.keys(alias)])],
       logLevel: "silent",
     }).catch((err: { errors: { text: string }[] }) => err);
     expect(errors.map((e) => e.text)).toEqual([]);

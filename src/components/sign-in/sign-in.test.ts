@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { LEAVING, untilLeft } from "./form";
+import { LEAVING, post, untilLeft } from "./form";
 import { SignInLayout } from "./layout";
 import { WaysProvider } from "./steps";
 import { CreateAccount, ForgotPassword, ResetPassword, SignIn } from "./sign-in";
@@ -65,5 +65,13 @@ describe("the pages somebody signs in on", () => {
     vi.advanceTimersByTime(10_000);
     expect(free).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
+  });
+
+  it("say with everything they send which language they're in", async () => {
+    const sent = vi.fn<typeof fetch>(async () => Response.json({}));
+    vi.stubGlobal("fetch", sent);
+    await post("/api/auth/reset", { token: "t" });
+    vi.unstubAllGlobals();
+    expect(JSON.parse(sent.mock.calls[0]![1]!.body as string)).toEqual({ token: "t", lang: "en" });
   });
 });

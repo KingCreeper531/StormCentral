@@ -4,8 +4,8 @@ import { fetchStraight } from "./fetch-straight";
 import { nextHourHealth } from "./next-hour";
 
 /**
- * The programs that do heavy work for the app and are asked for their answers: our own forecast (forecast-server/) and
- * the weather along a drive (drive-server/). They run beside the app, or on a second server (vps/worker.sh), which the app's server reaches
+ * The programs that do heavy work for the app and are asked for their answers: our own forecast (forecast-server/),
+ * the weather along a drive (drive-server/) and the radar pictures of other countries (radar-server/). They run beside the app, or on a second server (vps/worker.sh), which the app's server reaches
  * over an encrypted line as if it were here (vps/line.sh): then vps/setup.sh sets the addresses below.
  *
  * A line can be cut, silent or slow at any moment. Then nobody waits for it twice: a question has a short limit, and
@@ -15,6 +15,8 @@ import { nextHourHealth } from "./next-hour";
 const WORKERS = {
   forecast: { here: "http://127.0.0.1:8090", address: process.env.OWN_FORECAST_SERVER, on: () => !!process.env.NEXT_PUBLIC_OWN_FORECAST_FOR },
   drive: { here: "http://127.0.0.1:8091", address: process.env.DRIVE_SERVER, on: () => process.env.NEXT_PUBLIC_DRIVES === "on" && !!process.env.NEXT_PUBLIC_OWN_FORECAST_FOR },
+  // Without an address the app makes these itself (own-radar/from.ts).
+  radar: { here: "http://127.0.0.1:8092", address: process.env.ABROAD_RADAR_SERVER, on: () => !!process.env.ABROAD_RADAR_SERVER && !!process.env.ABROAD_RADAR && process.env.ABROAD_RADAR !== "off" },
 };
 export type WorkerName = keyof typeof WORKERS;
 const addressOf = (name: WorkerName) => WORKERS[name].address || WORKERS[name].here;
@@ -34,7 +36,7 @@ interface State {
   /** Nobody is asked before then. */
   until: number;
   /** What it said of itself, and when. */
-  seen: { at: number; answers: boolean; newest: number | null } | null;
+  seen: { at: number; answers: boolean; newest: number | null; resting?: boolean; cannot?: string } | null;
   lookedAt: number;
 }
 /** One per process: Next.js has this module more than once, and the health page is to know what the others found out. */
@@ -49,7 +51,7 @@ export class WorkerAway extends Error {}
  * could unpack to more than there is memory for. The line itself packs what goes through it.
  */
 const plain = (init: RequestInit = {}): RequestInit => ({ ...init, cache: "no-store", headers: { ...init.headers, "Accept-Encoding": "identity" } });
-async function readBody(res: Response, most: number): Promise<unknown> {
+async function readBytes(res: Response, most: number): Promise<Buffer<ArrayBuffer>> {
   const packed = res.headers.get("content-encoding");
   if (packed && packed !== "identity") {
     void res.body?.cancel().catch(() => {});
@@ -63,14 +65,25 @@ async function readBody(res: Response, most: number): Promise<unknown> {
     if (size > most) throw new Error("Too long");
     parts.push(part);
   }
-  return JSON.parse(Buffer.concat(parts).toString("utf8")) as unknown;
+  return Buffer.concat(parts);
 }
+const readBody = async (res: Response, most: number) => JSON.parse((await readBytes(res, most)).toString("utf8")) as unknown;
 
+export interface Limits {
+  ms: number;
+  /** Bytes. */
+  most: number;
+  init?: RequestInit;
+}
 /**
  * Its answer, whatever its status, whole, within `ms` and not longer than `most` bytes; or `WorkerAway`. (`performance.now`:
  * no clock that is set changes a pause.)
  */
-export async function askWorker(name: WorkerName, path: string, { ms, most, init }: { ms: number; most: number; init?: RequestInit }): Promise<{ status: number; body: unknown }> {
+export const askWorker = (name: WorkerName, path: string, limits: Limits) => ask(name, path, limits, readBody);
+/** The same for a picture. */
+export const askWorkerForBytes = (name: WorkerName, path: string, limits: Limits) => ask(name, path, limits, readBytes);
+
+async function ask<T>(name: WorkerName, path: string, { ms, most, init }: Limits, read: (res: Response, most: number) => Promise<T>): Promise<{ status: number; body: T }> {
   const state = stateOf(name);
   const now = performance.now();
   if (state.failures >= FAILURES) {
@@ -80,7 +93,7 @@ export async function askWorker(name: WorkerName, path: string, { ms, most, init
   try {
     // The limit counts for the body too: a line can be cut in the middle of an answer.
     const res = await fetchStraight(`${addressOf(name)}${path}`, { ...plain(init), signal: AbortSignal.timeout(ms) });
-    const body = await readBody(res, most);
+    const body = await read(res, most);
     if (state.failures >= FAILURES) console.log(`[workers] ${name} answers again`);
     state.failures = 0;
     state.answeredAt = performance.now();
@@ -108,9 +121,9 @@ async function look(name: WorkerName): Promise<void> {
   try {
     // Past the pause and without counting for it: this one keeps nobody waiting.
     const res = await fetchStraight(`${addressOf(name)}/status`, { ...plain(), signal: AbortSignal.timeout(LOOK_MS) });
-    const said = (await readBody(res, 50_000)) as { run?: string | null; runs?: string[] } | null;
+    const said = (await readBody(res, 50_000)) as { run?: string | null; runs?: string[]; resting?: unknown; cannot?: unknown } | null;
     const newest = Math.max(...[said?.run, ...(Array.isArray(said?.runs) ? said.runs : [])].map((t) => (typeof t === "string" ? Date.parse(t) : NaN)).filter((t) => !Number.isNaN(t)));
-    state.seen = { at: performance.now(), answers: true, newest: Number.isFinite(newest) ? newest : null };
+    state.seen = { at: performance.now(), answers: true, newest: Number.isFinite(newest) ? newest : null, ...(said?.resting === true && { resting: true }), ...(typeof said?.cannot === "string" && { cannot: said.cannot.slice(0, 200) }) };
   } catch {
     state.seen = { at: performance.now(), answers: false, newest: state.seen?.newest ?? null };
   }
@@ -121,6 +134,10 @@ export interface WorkerHealth {
   on: "here" | "second";
   /** null: not known yet. */
   answers: boolean | null;
+  /** It answers, and does nothing for now: its server needs the room for something else. */
+  resting?: true;
+  /** It answers, and says why it can't do its work. */
+  cannot?: string;
   /** The time its newest result's data is from. */
   newest: string | null;
   ageMinutes: number | null;
@@ -148,7 +165,14 @@ export function workersHealth(later: (work: () => Promise<void>) => void): Recor
       later(() => look(name));
     }
     const seen = state.seen && now - state.seen.at < TRUST_MS ? state.seen : null;
-    out[name] = { on: addressOf(name) === WORKERS[name].here ? "here" : "second", answers: seen?.answers ?? null, ...aged(seen?.newest ?? null), ...(name === "forecast" && { use: process.env.OWN_FORECAST_BUILT_FOR ?? "" }) };
+    out[name] = {
+      on: addressOf(name) === WORKERS[name].here ? "here" : "second",
+      answers: seen?.answers ?? null,
+      ...(seen?.resting && { resting: true as const }),
+      ...(seen?.cannot && { cannot: seen.cannot }),
+      ...aged(seen?.newest ?? null),
+      ...(name === "forecast" && { use: process.env.OWN_FORECAST_BUILT_FOR ?? "" }),
+    };
   }
   const nextHour = nextHourHealth();
   if (nextHour) out.nextHour = { on: "here", answers: true, ...aged(Date.parse(nextHour.newest)) };

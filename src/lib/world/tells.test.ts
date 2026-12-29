@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { counts, mayCallEmpty, tellsOf } from "./tells";
+import { counts, mayCallEmpty, onItsWay, tellsOf } from "./tells";
 
 const NOW = Date.UTC(2026, 11, 28, 20);
 const MIN = 60_000;
@@ -22,6 +22,14 @@ describe("what can be said of a country's warnings", () => {
   it("a country that never answered, or not for a day, isn't counted among those we have", () => {
     const old = (hours: number) => ({ is: "old", asOf: NOW - hours * 60 * MIN }) as const;
     expect([{ is: "silent" } as const, old(25), old(23), { is: "looking" } as const].map((c) => counts(c, NOW))).toEqual([false, false, true, true]);
+  });
+
+  it("a list kept from before the server started is an old one, however new, until its source has answered", () => {
+    expect(tellsOf(read(), LIST, NOW, true, true)).toEqual({ is: "old", asOf: NOW - 2 * MIN, looking: true });
+    expect(tellsOf(read(), LIST, NOW, false, true)).toEqual({ is: "old", asOf: NOW - 2 * MIN });
+    // No country may be called empty by it, and pages ask again soon only while an answer is on its way.
+    expect(mayCallEmpty([tellsOf(read(), LIST, NOW, true, true)])).toBe(false);
+    expect([{ is: "old", looking: true as const }, { is: "old" }, { is: "looking" }, { is: "silent" }].map(onItsWay)).toEqual([true, false, true, false]);
   });
 
   it("goes by the older of the two times: a list that stands still is old, however often we get it", () => {

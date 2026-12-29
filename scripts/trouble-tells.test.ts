@@ -37,15 +37,16 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 interface Server {
   weather?: string;
   clock?: unknown;
+  mail?: string;
   notes?: string[] | null;
   down?: boolean;
 }
 /** What was told in these minutes, with the server like this. */
-function told(minutes: number, { weather = "answering", clock = "right", notes = [], down = false }: Server = {}): string[] {
+function told(minutes: number, { weather = "answering", clock = "right", mail, notes = [], down = false }: Server = {}): string[] {
   const out: string[] = [];
   for (let i = 0; i < minutes; i++, minute++) {
     const now = NOW + minute * 60;
-    writeFileSync(path.join(dir, "health"), down ? "" : JSON.stringify({ ok: true, clock, weather }));
+    writeFileSync(path.join(dir, "health"), down ? "" : JSON.stringify({ ok: true, clock, weather, mail }));
     writeFileSync(path.join(dir, "trouble"), down || !notes ? "" : [now - 20, ...notes, ""].join("\n"));
     writeFileSync(path.join(dir, "sent"), "");
     const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, DIR: dir, FAILOVER_ENV: path.join(dir, "env"), TELLS_DIR: path.join(dir, "state"), NOW: String(now) };
@@ -74,6 +75,14 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(more).toEqual([]);
     expect(text).toMatch(/wrong by 7200 seconds[\s\S]*short of memory[\s\S]*over 90 %/);
     expect(told(12)).toEqual([expect.stringMatching(/clock is right again\.\n.*enough memory again\.\n.*has room again\./)]);
+  }, 60_000);
+
+  it("says that our mails are refused, and that they go out again", () => {
+    expect(told(3, { mail: "sending" })).toEqual([]);
+    expect(told(5, { mail: "refused" })).toEqual([expect.stringMatching(/refused more than three mails[\s\S]*passwords still work/)]);
+    // An app from before there was this, or one without a mailbox, says nothing of it.
+    expect(told(12)).toEqual([]);
+    expect(told(12, { mail: "sending" })).toEqual(["Our mails go out again."]);
   }, 60_000);
 
   it("isn't told for a moment's trouble, nor again for one that comes and goes", () => {
