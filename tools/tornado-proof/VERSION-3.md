@@ -80,6 +80,8 @@ It is counted once, on block 2 and the live season together (part 5). What block
 *Changes:*
 - 2026-12-29 03:07 UTC, before anything was loaded: three points of the builder taken in (308 days with a clean chance of version 2, seven measures of the air at the gate, the storm twins' days), and the number of tornadoes on `old`.
 
+- 2026-12-29 16:43 UTC, before try 2 is known: TorNet's samples may be tried for the network, as one more try (`THREE-TESTS.md`, 2). August 2013 to 2014 may teach if the condition there is met; for judging, those two years stay as they were, unused.
+
 ## The keeper's yes to the builder's rule
 `tools/tornado-ai/version-3/RULE.md` on tornado-ai-2, e5293e865 (read 2026-12-29 03:07 UTC): **yes, with these changes.** It binds once they stand in it.
 1. **Try 1 may run now,** on the 232 days, but **without the TORP rebuild:** the third voice is closed in every form on used days, and its numbers beside ours aren't public before TORP's authors have them. So path 1, path 2, networks A and W.

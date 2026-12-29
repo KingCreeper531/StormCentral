@@ -1,7 +1,7 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "c0189cdca2df1a823ad1f09b4b9db6d9fa4e15802d904ba9e48bf0da3fa66331",
+  "RULES.md": "a44ccb504380205595329f99bcaf99548cb58ffc5a55ed1f33ea9a8acd7d5b77",
   "judge.py": "460b0f8779b3183d81e3b8e1f76bd250da0659996fed8dde7e50407d21f487f0",
   "prepare.py": "fbafc2894cee7593995ae8f8f13c287b61836e784907c8dcdba331cd39585ada",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
@@ -57,6 +57,7 @@
   "Still version 5, 2026-12-28 10:47 UTC, before any block: the 309 days set aside are back among the held days, unread. Nothing that counts marks changed.",
   "Still version 5, 2026-12-28 11:17 UTC, before any block: RULES.md closes the app's \"past tornadoes\" page, its layer and its files to everybody who builds, joins or keeps a tornado model. Nothing that counts marks changed.",
   "Still version 5, 2026-12-28 20:41 UTC, after block 1 was counted: RULES.md says since when the app's page of past tornadoes is on main, and that main isn't merged into a research branch. Nothing that counts marks changed.",
-  "Still version 5, 2026-12-29 03:03 UTC: block 2 is version 3's, and the lists of its days are here (VERSION-3.md). Nothing that counts marks changed."
+  "Still version 5, 2026-12-29 03:03 UTC: block 2 is version 3's, and the lists of its days are here (VERSION-3.md). Nothing that counts marks changed.",
+  "Still version 5, 2026-12-29 16:43 UTC: RULES.md points to the question of a lower level with limits of its own (THREE-TESTS.md). Nothing that counts marks changed."
  ]
 }

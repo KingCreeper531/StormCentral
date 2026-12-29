@@ -61,7 +61,7 @@ NOAA Storm Events tornadoes in the 48 states, joined over county lines; reports 
 3. More right marks than ProbTor (both ways) and than TVS at the same number of marks, with the range of each difference above zero.
 4. At least 10% of its right marks before a warning or without one.
 
-They are version 1's. Missing one means: not good enough for a visible setting. What it does better is reported all the same.
+They are version 1's. Missing one means: not good enough for a visible setting. *(Whether a lower level could be shown as something other than a tornado mark, with limits of its own, is asked in `THREE-TESTS.md`, 3.)* What it does better is reported all the same.
 
 ## The second opponent (version 5, 2026-12-25)
 Beside ProbTor stands **a rebuild of the published recipe of NOAA's TORP.** The four limits don't change by it. It gets a sentence of its own, "better than our rebuild of TORP's published recipe", with a bar of its own. `TORP.md` is part of these rules: the days, what makes the rebuild faithful and fair, the order, and the only sentences allowed.

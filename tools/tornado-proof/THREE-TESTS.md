@@ -1,0 +1,49 @@
+# Three small tests before a bigger step
+
+Written 2026-12-29 16:43 UTC by the keeper, asked by the parent session after the owner's word ("do 1, 2, 3"), before any day was opened for them. Versions 1 and 2, the live proof and block 1 aren't touched. Each session pushes its own rule first and waits for the keeper's yes to it; what stands here holds for all of them.
+
+## 1. NOAA's Warn-on-Forecast System as a new input: **yes, if**
+It forecasts storms and their rotation a few hours ahead, many times over, in a region that is moved each day.
+- **An idea of its own, not part of version 3.** Version 3's rule is in force and names what is new in it. If version 3 ends before its gate, its place and block 2 are free, and this idea may ask for them.
+- **Step 1, without any day:** is it free, may it be used live, since when is it kept, how late is it. **Where it ran is already an answer:** people choose the days and the region because they expect storms. So file lists are read by a program that says only how many days each year has, never which, and refuses every shut day (2026, the closed weeks, `october`, `exam`, `gate`).
+- **The delay has to be real.** In the archive the files seem to carry the day they were copied (seen in a search's extracts, not checked). Then the delay comes from watching the live files' times, nothing else of them, and the slow end of it counts.
+- **The region is never an input,** and neither is whether there is a run at all. Both sides of the gate are asked only where and when a run was there.
+- **Its learned chances ("MLPROB") only if it is documented which days they were taught on,** and none of ours is among them. Otherwise only the model's own rotation.
+- **The gate, once:** the 308 days of 2023 to 2025 in `version-3-days/learn.txt` that have a run, where version 2's chance is clean. One number, fixed before. Pairs of nearly the same chance of version 2, from half the level of a mark on, less the old line's own share: **11 more of 100 pairs** (61, not 55, which is worth nothing at the marks), the 99.5% range above zero, in the middle also between storms of the same day and without the three biggest days. **Fewer than 150 tornadoes with a run: too few to judge, and it ends.**
+
+## 2. TorNet's samples for the network: **yes, as part of version 3, if**
+- **Which samples may teach**
+
+| Days | When |
+|---|---|
+| `learn`, October 14, 2020 to 2022 | now. These are the same storms our own pictures show, so they only check that the samples are brought into our form rightly |
+| `old`, 1,132 days of 2015 to October 2020 | once it is released (below) |
+| August 2013 to 2014 | shut. **Released for learning if** the network with all samples of `old` wins 2 pairs of 100 more than the one with half of them. Fixed now, so that nobody decides it afterwards |
+| `gate` and 3 days around it, the 72 compare days, everything else | never |
+
+- **The catalogue is a list of tornadoes.** It holds the outcome of every shut day. So the first program that touches it keeps the allowed lines by their date, unseen, writes them to a new file and deletes the original. Nobody opens it, counts it or prints a line of it before. The same goes for the yearly files: samples of shut days are thrown away on unpacking.
+- **How it is judged:** on our own pictures of `teach`, left-out folds, as in version 3's tries. A sample is left out of learning for every fold it lies in or within 3 days of. TorNet's own split plays no part.
+- **What may go wrong, to be looked at first:** the samples are centred on a tornado, a warning or a random place, ours on the storm list's place. A network may learn the centring.
+- **The bar** is version 3's: 14 more pairs of 100 near the marks, less the old line's share, and 2 more than from our days alone.
+- **How it counts:** one more try of version 3, beside try 2, which stays as written. It runs whatever try 2 says. That makes eight planned at most, of ten. It is written into version 3's rule before try 2 is known.
+- **May it run now?** Try 2 may, on our own days, since the radar-only package is frozen (2026-12-29 05:48 UTC). The samples of `old` wait for the radar-only count: the reading of `first` was to end on the evening of December 29, then comes one count of about an hour. If that decides, `old` is free the same day. If the second step is needed, only the days of `first` are free at once, those of `second` about a day later.
+- **A bigger network** is a new rule. It may take network A's place in version 3 if that rule is pushed before try 5, and the choice between the two is made on `teach` alone. Version 3's date, March 31, stays.
+- **The licence** is to be read on the page of the files themselves and named with the makers. A search didn't confirm CC BY 4.0.
+
+## 3. A second, lower level, "keep an eye on this storm": **yes, a count, if**
+**One rule of mine stands against showing it as it is:** what misses one of the four limits isn't good enough for a visible setting (RULES.md). A lower level misses the first one, 25 of 100 right. That rule isn't bent. If this is ever shown, it is **not a tornado mark** but something else with limits of its own, and those are fixed here, before the count.
+- **Days:** the 232 of the join, weighted to ordinary days as in version 2's count, because they are rich in tornadoes; without the weights the shares are too good. Both are told.
+- **What is counted:** as the parent session named it, for versions 1 and 2, at 0.189, 0.093 and 0.05 of version 1 and at as many marks of version 2. A warning is "there" if its outline holds the mark's place when the mark begins.
+- **It is worth going on only if one level meets all three,** for marks **without** a warning:
+  1. at least 15 of 100 right, the low end of the 90% range at 10 or more;
+  2. more right marks than ProbTor has at the same number of marks without a warning, the 99% range above zero;
+  3. at least 3 of 100 tornadoes that such a mark had before touchdown and no warning did.
+
+  If several do, the one with the most tornadoes in point 3 is taken.
+- **Then the keeper counts that one level once on block 1's 170 days,** the same three limits. Nobody has chosen anything there. Block 1 is used up for both versions, so this is no second proof of theirs, only of the level.
+- **The other way round** (warnings with and without our mark) may be counted and is told with its ranges. It goes nowhere into the app, no sentence says that a warning is weaker for it, and it is no verdict on the Weather Service: what was warned for is also surveyed more.
+- Warnings stay out of every model. They are only laid beside the marks here.
+- **Nothing is shown before the count of October 2027 and the owner's yes.**
+
+## For all three
+Rule first, each look in a list of its own with the time by the clock, a no written down like a yes, no page of past tornadoes, no live page, and block 2 stays shut until version 3 or whoever takes its place has passed its gate.
