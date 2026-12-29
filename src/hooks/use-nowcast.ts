@@ -10,6 +10,7 @@ import { nowcastSupported, runNowcast } from "@/lib/radar/nowcast-client";
 /** The subset of maplibregl.Map future radar needs. */
 export interface NowcastMap {
   getBounds(): { getWest(): number; getSouth(): number; getEast(): number; getNorth(): number };
+  getCenter(): { lng: number; lat: number };
   getZoom(): number;
   getPitch?(): number;
   on(type: "movestart" | "move" | "moveend", listener: () => void): unknown;
@@ -19,6 +20,8 @@ export interface NowcastMap {
 export interface NowcastView {
   /** [west, south, east, north] in degrees. */
   bounds: [number, number, number, number];
+  /** The place looked at, `[lon, lat]`: on a tilted map not the middle of the bounds, which lies far ahead. */
+  at: [number, number];
   zoom: number;
   /** A tilted map: it shows tiles of several zooms, and the bounds go far back. */
   tilted?: boolean;
@@ -27,7 +30,8 @@ export interface NowcastView {
 /** What the map shows. */
 export function viewOf(map: NowcastMap): NowcastView {
   const b = map.getBounds();
-  return { bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], zoom: map.getZoom(), tilted: (map.getPitch?.() ?? 0) > 1 };
+  const { lng, lat } = map.getCenter();
+  return { bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], at: [lng, lat], zoom: map.getZoom(), tilted: (map.getPitch?.() ?? 0) > 1 };
 }
 
 /**
@@ -40,11 +44,10 @@ export const viewMoved = (prev: NowcastView | null, next: NowcastView): boolean 
 /** The middle of a view, as a view of its own. */
 const middleOf = ([w, s, e, n]: NowcastView["bounds"]): NowcastView["bounds"] => [(w + e) / 2, (s + n) / 2, (w + e) / 2, (s + n) / 2];
 
-/** What a missing estimate means for the middle of the map: "no rain" says nothing where no radar looks. */
-export function gapAt(gap: NowcastGap | null, bounds: NowcastView["bounds"]): NowcastGap | null {
+/** What a missing estimate means for the place looked at: "no rain" says nothing where no radar looks. */
+export function gapAt(gap: NowcastGap | null, [lon, lat]: NowcastView["at"]): NowcastGap | null {
   if (gap !== "dry" && gap !== "few") return gap;
-  const middle = middleOf(bounds);
-  return seenWell({ lat: middle[1], lon: middle[0] }) || intlRadarsInView(middle).length ? gap : "blind";
+  return seenWell({ lat, lon }) || intlRadarsInView([lon, lat, lon, lat]).length ? gap : "blind";
 }
 
 const sourceOf = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSize: f.tileSize ?? 256, minzoom: f.minzoom ?? 0, maxzoom: f.maxzoom });
@@ -180,7 +183,7 @@ export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, e
       if (!alive) return;
       if (!res.ok) {
         // Nothing to extrapolate for this scan and view: don't keep asking.
-        setResult({ key, of: scans, by, bounds: view.bounds, frames: [], gap: gapAt(res.gap ?? null, view.bounds), without: [] });
+        setResult({ key, of: scans, by, bounds: view.bounds, frames: [], gap: gapAt(res.gap ?? null, view.at), without: [] });
         return;
       }
       const coordinates = gridCorners(grid);
