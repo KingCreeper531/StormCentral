@@ -141,7 +141,7 @@ function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canad
     [from, cells.data, cellsAt, lat, lon, warned],
   );
   // Whether a strong echo is a storm, only the server can tell.
-  const eta = useIncomingStorms(from === "server" || !!own?.over || !!own?.storms.some((s) => s.echo));
+  const eta = useIncomingStorms(from === "server" || !!own?.over || !!own?.storms.some((s) => s.echo || own.weak));
   const q = from === "cells" ? cells : eta;
   const old = q.dataUpdatedAt > 0 && now - trueTime(q.dataUpdatedAt) > TRACK_MS;
   const answer = from === "cells" ? own : from === "server" ? eta.data : undefined;
@@ -268,7 +268,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const came = useCame(place, now);
   // Hail, rotation or a high top within 10 miles holds the lead, also when it moves away: only such rain there was counted by itself.
   const stormHere = (!!overhead && !rain) || (!!near && !nearRain) || wasOver > 0 || !!lost || stormJustHere || (status !== "off" && !recent && came > 0);
-  const mild = weak && !overhead && !thunder && !passing?.length;
+  // (A list kept for a place nearby may lack one that is out here.)
+  const mild = weak && !nearby && !overhead && !thunder && !passing?.length;
   const danger = stormHere || !!overhead || !!near || justHere;
   // One that is over the place has no arrival any more, wherever its middle is; by an old answer it has no place here at all.
   const usKnown = usList.known && country.whole;
