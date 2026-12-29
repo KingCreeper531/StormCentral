@@ -201,29 +201,22 @@ jobs:
           sleep 5
           docker exec second bash /worker.sh < /dev/null | tee second.txt
           grep -q "==> Done" second.txt
-          grep -oE '^SCW[A-Z2-7]{69}$' second.txt > second.code
-          grep -A3 "Now on the app's server" second.txt
-      - name: The app's server takes the code, isn't let in yet, and goes on trying
-        run: |
-          # What makes it the app's server for the script; there's no app.
-          sudo mkdir -p /etc/stormcentral && echo NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in | sudo tee /etc/stormcentral/app.env
-          if sudo bash vps/line.sh "$(cut -c1-60 second.code)" > broken.txt; then exit 1; fi
-          grep "72 are needed" broken.txt
-          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/vps/line.sh" | sudo STORMCENTRAL_BRANCH="$GITHUB_SHA" bash -s -- "$(cat second.code)" | tee app.txt
-          grep "For the app nothing has changed" app.txt; grep "Now on the second server" app.txt
-          grep -oE '^SCA[A-Z2-7]{69}$' app.txt > app.code
-          sleep 90
-          test "$(sudo journalctl -u stormcentral-line --no-pager | grep -c 'Permission denied')" -gt 5
-          sudo stormcentral-line < /dev/null | tee status.txt; grep "Not connected" status.txt
-          if sudo stormcentral-line on; then exit 1; fi
-      - name: The second server gets the app's code, pasted in two pieces, and the line is up
-        run: |
-          cat > typed.py <<'EOF'
+          # Here both servers have addresses of a private network, which nobody outside could call.
+          grep "can't tell the address" second.txt
+          cat > start.sh <<'EOF'
+          # start.sh: a new second server, set up; its code goes to second.code
+          docker exec second stormcentral-line address "$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' second)" < /dev/null | tee code.txt
+          grep -A3 "On the app's server, paste this line" code.txt
+          grep -oE '^SCW[A-Z2-7]{69}$' code.txt > second.code
+          EOF
+          bash start.sh
+          grep "first forecast is being loaded" code.txt
+          # Talks to a program that asks: talk.py <what it says, then what is typed> ... -- command. Everything has to come up, in this order.
+          cat > talk.py <<'EOF'
           import os, pty, sys
-          code = open("app.code").read().strip()
-          asks = [(b"leave it as it is): ", "SCAWRONG\n"), (b"72 are needed", code[:50] + "\n" + code[50:] + "\n")]
+          cut = sys.argv.index("--"); asks = [(a.encode(), b.encode().decode("unicode_escape").encode()) for a, b in zip(sys.argv[1:cut:2], sys.argv[2:cut:2])]
           pid, fd = pty.fork()
-          if pid == 0: os.execvp("docker", ["docker", "exec", "-it", "second", "stormcentral-line"])
+          if pid == 0: os.execvp(sys.argv[cut + 1], sys.argv[cut + 1:])
           seen = b""
           while True:
               try: b = os.read(fd, 4096)
@@ -231,12 +224,39 @@ jobs:
               if not b: break
               seen += b; sys.stdout.buffer.write(b); sys.stdout.flush()
               while asks and asks[0][0] in seen:
-                  os.write(fd, asks.pop(0)[1].encode())
+                  seen = seen[seen.index(asks[0][0]) + len(asks[0][0]):]; os.write(fd, asks.pop(0)[1])
           assert not asks, asks
           sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
           EOF
-          python3 typed.py | tee connected.txt
-          grep "^Connected. That was the last step" connected.txt
+      - name: The app's server takes the code, isn't let in yet, and goes on trying
+        run: |
+          # What makes it the app's server for the script; there's no app.
+          sudo mkdir -p /etc/stormcentral && echo NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in | sudo tee /etc/stormcentral/app.env
+          if sudo bash vps/line.sh "$(cut -c1-60 second.code)" > broken.txt; then exit 1; fi
+          grep "72 are needed" broken.txt
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/vps/line.sh" > piped.sh
+          # Not as root: the whole line to paste instead.
+          bash piped.sh 2>&1 | tee asked.txt || true; grep "curl -fsSL https://raw" asked.txt
+          # An empty line first and then nothing: nothing happens, and it says so.
+          python3 talk.py "other server showed" "\n" -- sudo bash -c 'cat piped.sh | STORMCENTRAL_BRANCH='"$GITHUB_SHA"' bash' | tee nothing.txt || true
+          grep "aren't connected yet. Start again with" nothing.txt
+          # An empty line, and then the code with the words around it, twice.
+          c=$(cat second.code)
+          python3 talk.py "other server showed" "\n> This server's code: $c\n$c\n" -- sudo stormcentral-line | tee app.txt
+          grep "For the app nothing has changed" app.txt
+          grep "can't tell the address" app.txt
+          sudo stormcentral-line address 172.17.0.1 < /dev/null | tee app.txt
+          grep "Now on the second server" app.txt
+          grep -oE '^SCA[A-Z2-7]{69}$' app.txt > app.code
+          sleep 90
+          test "$(sudo journalctl -u stormcentral-line --no-pager | grep -c 'Permission denied')" -gt 5
+          sudo stormcentral-line < /dev/null | tee status.txt; grep "Not connected" status.txt; grep "doesn't let this server in yet" status.txt
+          if sudo stormcentral-line on; then exit 1; fi
+      - name: The second server gets the app's code, pasted in two pieces, and the line is up
+        run: |
+          c=$(cat app.code)
+          python3 talk.py "other server showed" "SCAWRONG\n" "72 are needed" "${c:0:50}\n${c:50}\n" -- docker exec -it second stormcentral-line | tee connected.txt
+          grep "^Connected. That was the last step" connected.txt; grep "The app doesn't use it yet" connected.txt
           curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'
           curl -s -m 3 http://127.0.0.1:8191/status | jq -e .roads
           sudo stormcentral-line < /dev/null | tee status.txt; grep "Connected to the second server" status.txt
@@ -263,8 +283,10 @@ jobs:
         run: |
           before=$(systemctl show -p MainPID --value stormcentral-line)
           sudo stormcentral-line "$(cat second.code)" | grep "^Connected"
-          docker exec second bash /worker.sh < /dev/null | tee again.txt; grep "==> Done" again.txt; grep "is on the line" again.txt
+          docker exec second bash /worker.sh < /dev/null | tee again.txt; grep "==> Done" again.txt; grep "is on the line" again.txt; grep -xF "$(cat second.code)" again.txt
           docker exec second stormcentral-line "$(cat app.code)"
+          # The second server always shows how it is and its own code, and asks for a new one of the other.
+          python3 talk.py "is on the line" "" "$(cat second.code)" "" "paste it here" "\n" -- docker exec -it second stormcentral-line
           test "$(systemctl show -p MainPID --value stormcentral-line)" = "$before"
           curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'
       - name: A silent line is noticed within seconds, and a restarted server is back by itself
@@ -317,3 +339,43 @@ jobs:
           docker exec second bash -c 'echo "// older" >> /usr/local/lib/stormcentral-forecast/serve.mjs; rm /usr/local/lib/stormcentral-forecast/updated; stormcentral-worker-update; tail -c 9 /usr/local/lib/stormcentral-forecast/serve.mjs' | tee new.txt
           grep "now running" new.txt; if grep "// older" new.txt; then exit 1; fi
           docker exec second bash -c 'cd /usr/local/lib/stormcentral-code; rm -rf /tmp/bad; git clone -q . /tmp/bad; cd /tmp/bad; git checkout -q -B "$STORMCENTRAL_BRANCH"; echo "process.exit(1);" > drive-server/roads.ts; echo "export class Roads { static async open() { process.exit(1); } }; " >> drive-server/roads.ts; git -c user.name=t -c user.email=t@example.test commit -qam bad; git -C /usr/local/lib/stormcentral-code remote set-url origin /tmp/bad; git config --system --add safe.directory "*"; if stormcentral-worker-update; then exit 1; fi; curl -s http://127.0.0.1:8091/status | jq -e .roads; stormcentral-worker-update; echo "not tried again"'
+      - name: A git that was killed doesn't stop the updates or the installer for good, and what fails is told
+        run: |
+          docker exec second bash -c 'cd /usr/local/lib/stormcentral-code; git remote set-url origin https://github.com/KingCreeper531/StormCentral.git; touch .git/shallow.lock .git/index.lock; F=/usr/local/lib/stormcentral-forecast; rm -f $F/updated $F/failed; stormcentral-worker-update && test -s $F/updated && test ! -e $F/update-fails
+            echo x > .git/HEAD; rm -f $F/updated; stormcentral-worker-update && git log -1 --format=%h
+            echo "drive-server of 123 does not build" > $F/update-fails; touch -d "2 hours ago" $F/update-fails'
+          docker exec second stormcentral-line < /dev/null | tee told.txt; grep "New versions don't get through since" told.txt
+          docker exec second bash -c 'touch /usr/local/lib/stormcentral-code/.git/shallow.lock'
+          docker exec second bash /worker.sh < /dev/null | tee again.txt; grep "==> Done" again.txt; if grep "don't get through" again.txt; then exit 1; fi
+      - name: A load that fails is told in plain words on both servers
+        run: |
+          docker exec second bash -c 'systemctl stop stormcentral-forecast-loader; cd /var/lib/stormcentral-forecast; cp -p state.json /tmp/state.json; jq ".trouble = \"Error: Loading ended with 1\"" /tmp/state.json > state.json; stormcentral-line < /dev/null' | tee told.txt
+          grep "The last load failed.*Loading ended with 1" told.txt; grep "send this line" told.txt
+          sudo stormcentral-line < /dev/null | grep "The last load failed"
+          docker exec second bash -c 'cp -p /tmp/state.json /var/lib/stormcentral-forecast/state.json; systemctl start stormcentral-forecast-loader'
+      - name: Broken off right after the code was taken, running it again makes the line
+        run: |
+          sudo systemctl disable --now stormcentral-line; sudo rm /etc/systemd/system/stormcentral-line.service /etc/stormcentral-line/known; sudo systemctl daemon-reload
+          sudo stormcentral-line < /dev/null | tee status.txt; grep "^Connected" status.txt
+      - name: The second server is wiped and set up again, and the printed words lead back
+        run: |
+          docker rm -f second > /dev/null
+          docker run -d --name second -e STORMCENTRAL_BRANCH -e DRIVE_ROADS_FROM=http://172.17.0.1:8000 --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock -v "$PWD/vps/worker.sh:/worker.sh:ro" box
+          sleep 5
+          # Step 3 before step 1: it isn't there yet, and says what comes first.
+          docker cp vps/line.sh second:/tmp/line.sh; docker exec second bash /tmp/line.sh 2>&1 | tee early.txt || true; grep "run step 1 here first" early.txt; grep "vps/worker.sh | sudo" early.txt
+          docker exec second bash /worker.sh < /dev/null > second.txt; grep "==> Done" second.txt
+          bash start.sh
+          sleep 20
+          python3 talk.py "isn't the one whose code was taken" "" "This server's code, for the second server" "" "paste its new code here" "$(cat second.code)\n" -- sudo stormcentral-line | tee app.txt
+          test "$(grep -oE '^SCA[A-Z2-7]{69}' app.txt | tail -1)" = "$(cat app.code)"
+          python3 talk.py "other server showed" "$(cat app.code)\n" -- docker exec -it second stormcentral-line | tee connected.txt
+          grep "^Connected. That was the last step" connected.txt
+          sudo stormcentral-line < /dev/null | grep "^Connected"
+          # Another app server's old connection doesn't pass for the new one's.
+          sudo cp /etc/stormcentral-line/key k && sudo chown "$USER" k; ssh-keygen -q -t ed25519 -N "" -f other
+          other=$(bash -c '. vps/line.sh; make_code A 172.17.0.1 22 "$(cat other.pub)"')
+          sudo systemctl stop stormcentral-line
+          ssh -i k -N -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "stormcentral-line@$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' second)" & sleep 4
+          docker exec second stormcentral-line < /dev/null | grep "is on the line"
+          docker exec second stormcentral-line "$other" | tee other.txt; grep "It hasn't called yet" other.txt

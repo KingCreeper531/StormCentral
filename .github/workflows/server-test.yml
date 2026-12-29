@@ -80,7 +80,8 @@ jobs:
           workers | jq -e '.forecast.on == "here" and .nextHour.on == "here"'
           # Its code is taken: nothing changes for the app.
           started=$(systemctl show -p MainPID --value stormcentral-app)
-          sudo bash vps/line.sh "$(cat /tmp/second/code)" | tee /tmp/line.txt
+          sudo bash vps/line.sh "$(cat /tmp/second/code)"
+          sudo bash vps/line.sh address "$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')" < /dev/null | tee /tmp/line.txt
           if sudo bash vps/line.sh on > /tmp/on.txt; then exit 1; fi
           grep "Nothing was changed" /tmp/on.txt
           # (On two servers the line's user has a home on each. Here it's one and the same.)
