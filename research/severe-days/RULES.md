@@ -189,3 +189,8 @@ the check above. The code, the inputs and the choice of years are our own.
     Change 10 had dropped this, so good days 3 to 5 would have let a bad day 2, 6 or 7 through.
 16. **The highest step that may be shown:** days 5, 6 and 7 only "15 % or more", day 4 nothing above "30 % or more". On 2015 and 2016 higher chances were said too high even after the correction, and
     the pass mark has no part for steps above 15 %. After the count this may only be made stricter.
+
+**December 29, 2026, 06:37 UTC**, AFTER the final count on 2017 to 2019 (`results/final.txt`) and because of it. It only makes stricter, which change 16 allows, and was agreed with the reader of these rules:
+
+17. **Day 2 draws nothing on days for which SPC draws nothing.** On those 403 days "15 % or more" came true in 13.3 of 100 where 20.0 were said, the part of the rules made for this case. It isn't to be repaired with 2017 to 2019:
+    those years are used up.
