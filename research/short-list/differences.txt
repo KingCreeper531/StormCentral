@@ -1,0 +1,42 @@
+cold moments 1203 | looks with more than five on the way 300 | list longer 9 | one missing that was there 0 | other lead 0 | other notification 0
+
+warm moments 360 | looks with more than five on the way 392 | list longer 12 | one missing that was there 0 | other lead 0 | other notification 0
+
+more moments 480 | looks with more than five on the way 418 | list longer 14 | one missing that was there 0 | other lead 0 | other notification 0
+
+Every list that is longer: when, how many on the way there, and what was added (dBZ, hail in inches, level, minutes):
+2020-09-07 19:51 warm 7 [50, 0, 0, 49]
+2020-09-07 19:51 warm 7 [50, 0, 0, 46]
+2020-09-07 19:51 warm 8 [50, 0, 0, 45]
+2020-09-07 19:51 warm 8 [50, 0, 0, 49]
+2020-09-07 19:51 warm 9 [50, 0, 0, 39]
+2020-09-07 19:51 warm 8 [50, 0, 0, 40]
+2021-06-18 10:17 warm 8 [54, 0.5, 0, 35]
+2021-06-18 10:17 warm 6 [61, 0.5, 0, 54]
+2021-07-09 18:18 warm 7 [59, 0.5, 0, 44] [55, 0.01, 0, 48]
+2021-07-09 18:18 warm 6 [55, None, 0, 19]
+2021-07-09 18:18 warm 6 [55, None, 0, 18]
+2021-07-09 18:18 warm 6 [55, None, 0, 22]
+2020-08-29 22:35 more 6 [57, 0, 0, 58]
+2021-06-26 22:15 more 6 [56, 0, 0, 55]
+2021-07-29 22:55 more 6 [58, 0.5, 0, 57]
+2021-09-23 21:53 more 7 [52, 0, 0, 57]
+2021-09-23 21:53 more 7 [52, 0, 0, 59]
+2021-09-23 21:53 more 6 [57, 0.01, 0, 59]
+2021-09-23 21:53 more 7 [52, 0, 0, 58]
+2021-09-23 21:53 more 7 [52, 0, 0, 57]
+2021-09-23 21:53 more 6 [57, 0.01, 0, 58]
+2021-09-23 21:53 more 7 [52, 0, 0, 58]
+2021-09-23 21:53 more 7 [52, 0, 0, 57]
+2021-09-23 21:53 more 7 [52, 0, 0, 53]
+2021-09-23 21:53 more 7 [52, 0, 0, 58]
+2022-05-30 20:43 more 7 [58, 0.5, 0, 25]
+2020-02-06 14:06 cold 6 [50, 0, 0, 58]
+2021-03-27 11:00 cold 6 [52, 0.5, 0, 54]
+2020-01-10 17:15 cold 7 [63, 0.01, 0, 10]
+2020-01-11 19:03 cold 8 [54, 0, 1, 45]
+2020-01-11 19:03 cold 9 [57, 0.01, 0, 50]
+2020-03-29 04:56 cold 6 [55, 0, 0, 49]
+2021-01-25 17:53 cold 7 [52, 0, 0, 26] [52, 0, 1, 58]
+2021-01-25 17:53 cold 6 [54, 0, 0, 53]
+2021-02-06 23:22 cold 6 [55, 0, 0, 48]
