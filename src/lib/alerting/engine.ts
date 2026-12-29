@@ -305,8 +305,8 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
     .sort((x, y) => byDanger(x.news.a, y.news.a));
   const fresh = news.filter(({ news: n, place }) => {
     if (heardAlready(told, n.event, n.level, place, watched, now)) {
+      // Without a spot: saved now, the town is told for itself (./watch `takeOverTold` goes by the spot).
       remember(told, n);
-      spots[`${n.event}@${place.id}`] ??= spotOf(place);
       return false;
     }
     // Told for another in this very check.

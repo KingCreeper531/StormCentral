@@ -532,8 +532,8 @@ public final class AlertsWorker extends Worker {
                 WarningRules.News n = it.next();
                 if (!WarningRules.heardAlready(told, levels, n, watched.keySet(), now)) continue;
                 it.remove();
+                // Without a spot: saved now, the town is told for itself (takeOver goes by the spot).
                 WarningRules.remember(told, levels, n);
-                if (!spots.has(n.event + "@" + p.id)) spots.put(n.event + "@" + p.id, spot(p));
             }
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);

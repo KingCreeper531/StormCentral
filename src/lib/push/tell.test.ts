@@ -130,6 +130,9 @@ describe("what a browser shows", () => {
     // It's on the screen alone, and has been told for one's own: without a sound, and never nothing at all.
     both.kept.config = cfg([{ ...own, lat: 34 }, looking]);
     expect(titles(await both.push(text))).toEqual(["Tornado Warning: Moore, OK"]);
+    // Saved, it's told for itself.
+    both.kept.config = cfg([{ ...own, lat: 34 }, { ...looking, id: "m" }]);
+    for (const first of ["!", ""]) expect(titles(await both.push(text))).toEqual([`${first}Tornado Warning: Moore, OK`]);
 
     const d = device(cfg([own, looking]));
     const [north] = d.from([warning("NEW", 0, 45, NORTH)]);

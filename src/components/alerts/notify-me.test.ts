@@ -1,9 +1,10 @@
 import { beforeEach, expect, it } from "vitest";
 import { watchedPlaces } from "@/lib/alerting/watch";
+import { useUsOnly } from "@/lib/native/us-only";
 import { DEFAULT_ALERT_SETTINGS, useAlertsStore } from "@/store/alerts-store";
 import { useMyPlaceStore } from "@/store/my-place-store";
 import { DEFAULT_LOCATION, useAppStore, type AppLocation } from "@/store/app-store";
-import { adoptPlace, changeAlerts, keepMyPlace, notifyMe, placesNow, warnHere } from "./notify-me";
+import { adoptPlace, changeAlerts, keepMyPlace, noneCome, notifyMe, placesNow, warnHere } from "./notify-me";
 
 const BOSTON: AppLocation = { name: "Boston, MA", lat: 42.3589, lon: -71.0601, country: "US", source: "search" };
 const PEORIA: AppLocation = { name: "Peoria, IL", lat: 40.6938, lon: -89.5894, country: "US", source: "search" };
@@ -105,4 +106,19 @@ it("a place where nobody warns never becomes one's own: not by the update, nor l
   useMyPlaceStore.setState({ home: { ...paris, at: 1 } });
   keepMyPlace();
   expect(settings().home).toMatchObject({ name: "Boston, MA" });
+});
+
+it.each([[true, undefined], [false, "Toronto, ON"], [null, "Toronto, ON"]])("a place in Canada on an app that asks only the US (%s) doesn't become one's own, and any other in the US does", (usOnly, name) => {
+  useUsOnly.setState({ usOnly });
+  const toronto: AppLocation = { name: "Toronto, ON", lat: 43.65, lon: -79.38, country: "CA", source: "search" };
+  open({ enabled: true }, toronto);
+  expect(settings().home?.name).toBe(name);
+  // The screen is watched as before, and what was taken before it was known goes.
+  expect(placesNow().places.map((p) => p.name)).toContain("Toronto, ON");
+  useMyPlaceStore.setState({ home: { ...toronto, at: 1 } });
+  keepMyPlace();
+  expect(settings().home?.name).toBe(name);
+  for (const p of [BOSTON, PEORIA, { lat: 42.331, lon: -83.046 }, { lat: 61.2, lon: -149.9 }, { lat: 18.4, lon: -66.1 }]) expect(noneCome(p), JSON.stringify(p)).toBe(false);
+  expect(noneCome({ lat: 48.85, lon: 2.35 })).toBe(true);
+  useUsOnly.setState({ usOnly: null });
 });

@@ -2,6 +2,8 @@ import { nobodyWarns } from "@/lib/abroad-words";
 import { placesFor, settled } from "@/lib/alerting/my-place";
 import type { AlertSettings } from "@/lib/alerting/types";
 import { choseTheirPlace, isExample } from "@/lib/first-visit";
+import { useUsOnly } from "@/lib/native/us-only";
+import { outsideUs } from "@/lib/outside-us";
 import { useAlertsStore } from "@/store/alerts-store";
 import { cleanLocation, useAppStore, type AppLocation } from "@/store/app-store";
 import { useMyPlaceStore } from "@/store/my-place-store";
@@ -18,8 +20,10 @@ export function adoptPlace() {
 }
 
 const placeOf = ({ name, lat, lon, country, source }: AppLocation) => ({ name, lat, lon, ...(country && { country }), source });
+/** Whether no notifications come for a place on this device: nobody whose warnings we have warns there, or only Canada does and this app's own checks don't ask it. */
+export const noneCome = (p: { lat: number; lon: number }, usOnly = useUsOnly.getState().usOnly) => nobodyWarns(p) || (!!usOnly && outsideUs(p));
 /** No notifications come for it: as one's own place it would leave somebody without any warnings, and unaware of it. The phone's own position comes back from such a trip by itself. */
-export const isSilent = (p: { lat: number; lon: number; source: string }) => p.source !== "gps" && nobodyWarns(p);
+export const isSilent = (p: { lat: number; lon: number; source: string }) => p.source !== "gps" && noneCome(p);
 
 /** One's own place, once warnings are on: the one on the screen, unless there is one, or it's the example, silent or (not `asked`) a link's. A phone's goes on with it. */
 export function keepMyPlace(asked?: boolean) {

@@ -171,13 +171,16 @@ describe("a warning is told once at each place, whatever a town is called in the
     const settings = update(ON, BOSTON);
     for (const shown of [BOSTON, PEORIA, BOSTON, MOORE]) expect(await check(settings, shown)).toEqual([[], 1]);
   });
-  it("a town looked at doesn't ring for what one's own was told, nor the next one, nor once it's saved", async () => {
+  it("a town looked at doesn't ring for what one's own was told, nor the next one; saved, it's told for itself", async () => {
     const check = device([BOSTON, PEORIA, MOORE]);
     const settings = update(ON, BOSTON);
     // Both in it at once: one's own says it.
     expect(await check(settings, PEORIA)).toEqual([["Flash Flood Warning: Boston, MA"], 1]);
     for (const shown of [PEORIA, MOORE, BOSTON, PEORIA]) expect(await check(settings, shown)).toEqual([[], 1]);
-    expect(((await check(settings, PEORIA, [save(PEORIA)])) as [string[], number])[0]).toEqual([]);
+    expect(await check(settings, PEORIA, [save(PEORIA)])).toEqual([["Flash Flood Warning: Peoria, IL"], 2]);
+    expect(await check(settings, PEORIA, [save(PEORIA)])).toEqual([[], 2]);
+    // Changed to, it's as it always was: what one's own was told goes along.
+    expect((await check(change(settings, MOORE), BOSTON, [save(PEORIA)]))[0]).toEqual([]);
   });
   it("one's own rings when the warning comes to it, though a town looked at was told; they change roles, and both stay on the screen", async () => {
     const at = [PEORIA];

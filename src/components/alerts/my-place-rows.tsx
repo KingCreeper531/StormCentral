@@ -9,6 +9,7 @@ import { trueTime } from "@/lib/feeds/true-time";
 import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { NAMELESS } from "@/lib/nameless";
+import { useUsOnly } from "@/lib/native/us-only";
 import { isSameSpot } from "@/lib/same-spot";
 import { agoInText } from "@/lib/time";
 import { useAlertsStore } from "@/store/alerts-store";
@@ -40,6 +41,7 @@ export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | nul
   // From Daily's "Change" the choice is open at once.
   useArrival(box, "#my-place", true, () => setChoosing(true));
   const { text } = useWarned();
+  const usOnly = useUsOnly((s) => s.usOnly);
   /** The place that wasn't taken: nobody warns there. */
   const [refused, setRefused] = useState<string | null>(null);
   const [told, setTold] = useState<string | null>(null);
@@ -82,7 +84,7 @@ export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | nul
       )}
       <div id={list}>{choosing && own && <Choices own={own} onTake={take} />}</div>
       <p role="status" className="note text-ink not-empty:pb-2.5">
-        {refused ? t("No notifications come for {place}: only warnings of the US and Canada bring them.", { place: refused }) : ""}
+        {refused ? (usOnly ? t("{place} wasn't set as your place: in this version of the app, notifications come only for warnings of the US.", { place: refused }) : t("{place} wasn't set as your place: notifications come only for warnings of the US and Canada.", { place: refused })) : ""}
       </p>
       {settings.watchCurrent && (
         <Toggle label={t("Also for the town I'm looking at")} checked={alsoShown(settings, mine)} onChange={(follow) => useMyPlaceStore.setState({ follow })} />
