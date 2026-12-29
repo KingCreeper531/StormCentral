@@ -41,7 +41,7 @@ These are years on which the repair was chosen, so they aren't the last word. Th
 | 6 | +4.1 (2.7 to 5.6) | 19.3, 19.8 | 114 | 17 % |
 | 7 | +2.8 (1.6 to 4.1) | 18.3, 20.2 | 90 | 7 % |
 
-Each day passes both marks by itself. **Even so most places that were hit aren't in it:** three days ahead 58 of 100 points with a report within 25 miles were outside "15 % or more", seven days ahead 93. Under 5 % there were still 24 of 100 three days ahead, and 43 seven days ahead (`told.py`, for telling it only).
+Each day passes both marks by itself. **Even so most places that were hit aren't in it:** on day 3 (the day after tomorrow) 58 of 100 points with a report within 25 miles were outside "15 % or more", on day 7 93. Under 5 % there were still 24 of 100 on day 3, and 43 on day 7 (`told.py`, for telling it only).
 In the places given 15 % or more, 5 to 7 % is usual for the date. A place without a chance on the map isn't a safe place.
 
 **Beside SPC's outlooks of the same morning,** in the same steps, over all days and places our chances were closer to what happened on each of the days 3 to 7 (99 % ranges above 0; no day falls under change 15). SPC draws less, and what it draws is mostly hit more often: on day 4 at "15 % or more" 1.6 % of the area, 31 of 100 came true; ours 4.9 % and 24.
