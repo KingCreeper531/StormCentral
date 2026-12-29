@@ -7,16 +7,12 @@ type Id = [z: number, x: number, y: number];
 const map = (cached: Id[], view = { west: -100, east: -96, north: 37, south: 33 }) => {
   const kept: Record<string, Id[]> = { a: [...cached], b: [...cached] };
   const manager = (id: string) => ({
-    getSource: () => ({ tileSize: 512 }),
-    _maxTileCacheSize: null as number | null,
     _outOfViewCache: {
       filter: (keep: (t: object) => boolean) => void (kept[id] = kept[id]!.filter(([z, x, y]) => keep({ tileID: { canonical: { z, x, y } } }))),
-      setMaxSize: (n: number) => void (kept[id] = kept[id]!.slice(-n)),
     },
   });
   return {
     kept,
-    transform: { width: 412, height: 839 },
     getZoom: () => 6,
     getBounds: () => ({ getWest: () => view.west, getEast: () => view.east, getNorth: () => view.north, getSouth: () => view.south }),
     style: { tileManagers: { a: manager("a"), b: manager("b") } },
@@ -35,16 +31,6 @@ describe("radar tiles that have left the view", () => {
     expect(m.kept.a).toEqual([here, beside, coarse]);
     // The picture on screen finds the town it was in before.
     expect(m.kept.b).toEqual([here, beside, farther, vermont, coarse, fine]);
-  });
-
-  it("are two screens full at most, the last ones, wherever they are", () => {
-    const row = Array.from({ length: 20 }, (_, i): Id => [6, 14, i]);
-    const m = map(row);
-    letGoFar(m, [{ source: "b", anywhere: true }]);
-    expect(m.kept.b).toEqual(row.slice(-12));
-    // MapLibre asks this with each movement.
-    expect(m.style.tileManagers.b._maxTileCacheSize).toBe(12);
-    expect(m.style.tileManagers.a._maxTileCacheSize).toBeNull();
   });
 
   it("don't stay on the graphics card as spare textures either", () => {
@@ -128,10 +114,25 @@ describe("radar tiles that have left the view", () => {
     }
   });
 
+  it("stay when another MapLibre keeps them otherwise, and nothing breaks", () => {
+    vi.useFakeTimers();
+    try {
+      const m = { ...map([]), on: () => {}, off: () => {} };
+      const asked = vi.fn((keep: (t: object) => boolean) => void keep({}));
+      m.style.tileManagers.a._outOfViewCache.filter = asked;
+      watchFar(m, () => [{ id: "a", shown: false }, { id: "b", shown: true }]);
+      expect(() => vi.advanceTimersByTime(2_000)).not.toThrow();
+      expect(asked).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("MapLibre still keeps them where this looks", () => {
     const code = readFileSync("node_modules/maplibre-gl/dist/maplibre-gl-dev.mjs", "utf8");
-    for (const line of ["this._outOfViewCache = new TileCache(", "filter(filterFn) {", "const textures = this._tileTextures[texture.size[0]];", "setMaxSize(max) {", 'typeof this._maxTileCacheSize === "number" ? Math.min(this._maxTileCacheSize, viewDependentMaxSize)', "for (const key in this.data) for (const entry of this.data[key]) if (!filterFn(entry.value)) removed.push(entry);"]) expect(code).toContain(line);
-    // The built one has the name too: it isn't shortened.
-    expect(readFileSync("node_modules/maplibre-gl/dist/maplibre-gl.mjs", "utf8")).toContain("_outOfViewCache");
+    for (const line of ["this._outOfViewCache = new TileCache(", "filter(filterFn) {", "const textures = this._tileTextures[texture.size[0]];", "for (const key in this.data) for (const entry of this.data[key]) if (!filterFn(entry.value)) removed.push(entry);"]) expect(code).toContain(line);
+    // The built one has the names too: they aren't shortened.
+    const built = readFileSync("node_modules/maplibre-gl/dist/maplibre-gl.mjs", "utf8");
+    for (const name of ["_outOfViewCache", "_tileTextures", ".tileManagers"]) expect(built).toContain(name);
   });
 });

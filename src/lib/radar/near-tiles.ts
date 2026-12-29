@@ -3,14 +3,11 @@ interface TileLike {
   tileID: { canonical: { z: number; x: number; y: number } };
 }
 interface TilesLike {
-  getSource?(): { tileSize?: number };
-  _maxTileCacheSize?: number | null;
-  _outOfViewCache?: { filter?(keep: (tile: TileLike) => boolean): void; setMaxSize?(most: number): void };
+  _outOfViewCache?: { filter?(keep: (tile: TileLike) => boolean): void };
 }
 interface MapLike {
   getBounds?(): { getWest(): number; getEast(): number; getNorth(): number; getSouth(): number } | undefined;
   getZoom?(): number;
-  transform?: { width?: number; height?: number };
   style?: { tileManagers?: Record<string, TilesLike> };
   painter?: { _tileTextures?: Record<string, { destroy(): void }[]> };
 }
@@ -22,9 +19,7 @@ const down = (lat: number) => {
   return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
 };
 
-/** So many screens full of tiles a frame keeps of what has left the view. MapLibre alone keeps five. */
-const SCREENS = 2;
-/** And of each size so many empty textures, for the next tiles. MapLibre alone keeps 50: those of the tiles that go here would stay on the graphics card all the same. */
+/** Of each size so many empty textures stay, for the next tiles. MapLibre alone keeps 50: those of the tiles that go here would stay on the graphics card all the same. */
 const SPARE = 6;
 
 /** What a map showed when it was at rest, on that world. */
@@ -68,18 +63,8 @@ export function letGoFar(on: unknown, frames: readonly { source: string; anywher
   if (!places.length) return;
   const map = on as MapLike;
   for (const { source, anywhere } of frames) {
-    const tiles = map.style?.tileManagers?.[source];
-    const left = tiles?._outOfViewCache;
-    if (!tiles || typeof left?.filter !== "function" || typeof left.setMaxSize !== "function") continue;
-    const size = tiles.getSource?.().tileSize ?? 256;
-    const { width, height } = map.transform ?? {};
-    if (width && height) {
-      const most = SCREENS * (Math.ceil(width / size) + 1) * (Math.ceil(height / size) + 1);
-      // The first holds from the next movement on: MapLibre sets the size anew with each.
-      tiles._maxTileCacheSize = most;
-      left.setMaxSize(most);
-    }
-    if (anywhere) continue;
+    const left = map.style?.tileManagers?.[source]?._outOfViewCache;
+    if (anywhere || typeof left?.filter !== "function") continue;
     left.filter(({ tileID: { canonical: { z, x, y } } }) => {
       const n = 2 ** z;
       // Much finer ones than the view's would be many. (A tile of 512 px is a zoom level coarser than one of 256.)
@@ -112,7 +97,12 @@ export function watchFar(map: { on(type: string, f: () => void): unknown; off(ty
       const before = placeBefore(seen, now);
       seen = [...seen.slice(1 - SEEN), now];
       const newest = all.findLast((f) => !f.forecast);
-      if (all.length) letGoFar(map, all.map((f) => ({ source: f.id, anywhere: f.shown || f === newest })), before ? [now, before] : [now]);
+      if (!all.length) return;
+      try {
+        letGoFar(map, all.map((f) => ({ source: f.id, anywhere: f.shown || f === newest })), before ? [now, before] : [now]);
+      } catch {
+        // Another MapLibre that keeps them otherwise: then they stay, as they would without this.
+      }
     }, AFTER_MS);
   };
   map.on("movestart", moves);
