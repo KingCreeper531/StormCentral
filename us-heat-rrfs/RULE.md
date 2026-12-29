@@ -18,3 +18,11 @@ A place needs 67 of the 100 hours. All looks "wet or up to six hours after"; 95 
 **Freezing rain stays in any case**, whatever the count says, since it's for safety: when the airport reports it, its temperature goes on being used.
 
 **Shown, never the reason:** the same against the RRFS alone and against the Blend alone, freezing rain, dry weather, the airport's figure as reported, each place.
+
+## Counted, December 29, 2026, 06:45 UTC (`counted.txt`): it stays as it is
+
+100 of 100 hours, all 26 places, 1,546 looks on 35 days while rain or snow fell or up to six hours after. **0.99 °C off without, 0.73 with the airport: 0.26 less (0.16 to 0.34).** 1 and 2 hold: no loss under 10 km (0.31 less), from 10 to 20 km (0.22), in the East (0.28) or West (0.20), at 0 °C or more (0.26).
+Under 0 °C it isn't clear for itself (0.29 less, -0.04 to 0.61; 14 days only). The hours after: 0.21, 0.14 and 0.09 less after 1, 2 and 3 hours; after 6 not clear (0.03, -0.01 to 0.06).
+Freezing rain was reported in 2 looks only: nothing can be said about it. It is November and December: the cold half of the winter, and summer, aren't in it.
+
+Seen beside it, not asked for: in these hours the RRFS alone was 0.90 °C off, the Blend alone 1.29, the page's half and half 0.99. Whether the page should take more of the RRFS for now is a question of its own, with its own rule, and on all hours, not only the wet ones.

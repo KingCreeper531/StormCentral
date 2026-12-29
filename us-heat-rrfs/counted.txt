@@ -1,0 +1,56 @@
+today: 100 of 100 hours with a forecast, 26 places, 7489 looks. Left out: {}
+  1. all: F 0.99, C 0.73, less by 0.26 (0.16 to 0.34); 1546 looks, 35 days, 26 places
+  2. under 10 km: F 0.95, C 0.64, less by 0.31 (0.14 to 0.51); 694 looks, 31 days, 12 places
+  2. 10 to 20 km: F 1.02, C 0.80, less by 0.22 (0.11 to 0.33); 852 looks, 32 days, 15 places
+  2. forecast under 0 °C: F 1.38, C 1.08, less by 0.29 (-0.04 to 0.61); 116 looks, 14 days, 17 places
+  2. forecast 0 °C or more: F 0.95, C 0.70, less by 0.26 (0.16 to 0.35); 1430 looks, 35 days, 26 places
+  2. East: F 0.93, C 0.66, less by 0.28 (0.17 to 0.38); 1168 looks, 27 days, 17 places
+  2. West: F 1.15, C 0.95, less by 0.20 (0.02 to 0.40); 378 looks, 32 days, 9 places
+  2. +1 h: without 1.05, with 0.6 of it less by 0.21 (0.14 to 0.26)
+  2. +2 h: without 1.10, with 0.5 of it less by 0.14 (0.10 to 0.19)
+  2. +3 h: without 1.17, with 0.4 of it less by 0.09 (0.05 to 0.13)
+  2. +6 h: without 1.28, with 0.3 of it less by 0.03 (-0.01 to 0.06)
+  2. without KASH, which helps most: 0.23 (0.14 to 0.32)
+  1 holds, 2 holds: it stays
+The four fields
+  under 10 km, under 0 °C: F 1.22, C 0.92, less by 0.30 (-0.12 to 0.64); 29 looks, 8 days, 6 places
+  under 10 km, 0 °C or more: F 0.94, C 0.63, less by 0.31 (0.14 to 0.49); 665 looks, 30 days, 12 places
+  10 to 20 km, under 0 °C: F 1.43, C 1.14, less by 0.29 (-0.11 to 0.77); 87 looks, 12 days, 12 places
+  10 to 20 km, 0 °C or more: F 0.97, C 0.76, less by 0.21 (0.09 to 0.34); 765 looks, 32 days, 14 places
+Shown
+  1 °C or more apart: C nearer in 70 (62 to 78) of 100, 444 looks
+  while it falls: F 0.90, C 0.64, less by 0.26 (0.09 to 0.39); 681 looks, 31 days, 26 places
+  up to six hours after: F 1.05, C 0.79, less by 0.26 (0.15 to 0.36); 865 looks, 33 days, 26 places
+  freezing rain at the airport: F 1.70, C 1.83, less by -0.13 (-0.13 to -0.13); 2 looks, 1 days, 1 places
+  the airport's number as reported: F 0.99, C 0.74, less by 0.24 (0.14 to 0.34); 1546 looks, 35 days, 26 places
+  dry, as if moved in full: F 1.33, C 1.29, less by 0.04 (-0.04 to 0.11); 5891 looks, 41 days, 26 places
+  place KASH: F 1.45, C 0.68, less by 0.77 (0.28 to 1.36); 69 looks, 13 days, 1 places
+  place KCEF: F 1.26, C 0.83, less by 0.42 (-0.11 to 0.97); 63 looks, 11 days, 1 places
+  place KCGS: F 1.07, C 0.86, less by 0.20 (-0.12 to 0.64); 63 looks, 12 days, 1 places
+  place KCKZ: F 0.92, C 0.40, less by 0.53 (0.20 to 0.91); 61 looks, 12 days, 1 places
+  place KCWN: F 1.41, C 1.71, less by -0.30 (-0.55 to 0.02); 24 looks, 6 days, 1 places
+  place KCXY: F 1.28, C 0.60, less by 0.68 (0.19 to 1.12); 62 looks, 10 days, 1 places
+  place KDTW: F 0.54, C 0.23, less by 0.31 (0.16 to 0.45); 59 looks, 11 days, 1 places
+  place KDYT: F 1.19, C 0.87, less by 0.32 (-0.20 to 1.02); 28 looks, 9 days, 1 places
+  place KEWR: F 0.68, C 0.31, less by 0.37 (0.18 to 0.59); 75 looks, 14 days, 1 places
+  place KEYE: F 0.63, C 0.51, less by 0.12 (0.01 to 0.21); 81 looks, 17 days, 1 places
+  place KFCS: F 1.93, C 1.27, less by 0.66 (0.02 to 1.28); 40 looks, 9 days, 1 places
+  place KFEW: F 1.33, C 1.31, less by 0.02 (-0.25 to 0.29); 18 looks, 4 days, 1 places
+  place KGUS: F 1.17, C 1.21, less by -0.05 (-0.28 to 0.25); 66 looks, 14 days, 1 places
+  place KJVY: F 0.88, C 0.74, less by 0.14 (-0.05 to 0.35); 72 looks, 13 days, 1 places
+  place KLDJ: F 0.75, C 0.39, less by 0.37 (0.13 to 0.66); 70 looks, 13 days, 1 places
+  place KLGA: F 0.70, C 0.92, less by -0.22 (-0.52 to 0.01); 75 looks, 14 days, 1 places
+  place KLOU: F 0.85, C 0.40, less by 0.45 (0.22 to 0.70); 87 looks, 17 days, 1 places
+  place KMAN: F 0.69, C 0.48, less by 0.21 (0.02 to 0.38); 86 looks, 14 days, 1 places
+  place KMDT: F 1.29, C 0.70, less by 0.59 (0.07 to 1.06); 60 looks, 10 days, 1 places
+  place KMLE: F 0.87, C 0.79, less by 0.08 (-0.24 to 0.36); 52 looks, 10 days, 1 places
+  place KNYC: F 0.82, C 0.80, less by 0.03 (-0.31 to 0.33); 75 looks, 13 days, 1 places
+  place KORD: F 0.52, C 0.27, less by 0.26 (0.11 to 0.46); 32 looks, 8 days, 1 places
+  place KPJC: F 0.99, C 1.00, less by -0.00 (-0.24 to 0.31); 98 looks, 15 days, 1 places
+  place KPVU: F 1.01, C 1.00, less by 0.01 (-0.28 to 0.22); 60 looks, 15 days, 1 places
+  place KRNO: F 1.54, C 1.35, less by 0.20 (-0.41 to 0.77); 42 looks, 7 days, 1 places
+  place KSUW: F 1.29, C 0.71, less by 0.58 (-0.10 to 1.44); 28 looks, 11 days, 1 places
+today: 100 of 100 hours with a forecast, 26 places, 7489 looks. Left out: {}
+  against rrfs alone, all: F 0.90, C 0.74, less by 0.16 (0.06 to 0.25); 1546 looks, 35 days, 26 places
+today: 100 of 100 hours with a forecast, 26 places, 7489 looks. Left out: {}
+  against nbm alone, all: F 1.29, C 0.78, less by 0.51 (0.39 to 0.63); 1546 looks, 35 days, 26 places
