@@ -5,7 +5,8 @@
  *
  *   - the YouTube refresh token, and that a Short went up in the last day
  *   - the Anthropic API key the Shorts' narration uses
- *   - the website and the app answering, the app's database, and its warnings for closed phones
+ *   - the website and the app answering, the app's database, its warnings for closed phones, its mailbox,
+ *     its server's clock and the server itself, and the programs that work for it on the second server
  *   - whether breaking news can load and read the warnings (its own runs, every 10 minutes, never fail for that)
  *   - a backup of the database from the last three days (.github/workflows/backup.yml)
  *   - failed runs of the posting workflows in the last day (one that has worked again for hours is only told)
@@ -145,16 +146,26 @@ interface Health {
   database?: "up" | "down" | "checking" | null;
   /** The watcher that wakes phones for warnings (src/lib/server/push/watch.ts); versions before 2027 don't say. */
   push?: PushState;
+  /** Whether its mails go out (src/lib/server/mailer.ts): left out while it doesn't know, and where there's no mailbox. */
+  mail?: "sending" | "refused";
+  /** (src/lib/feeds/true-time.ts) */
+  clock?: "right" | "checking" | { offBySeconds: number };
+  /** Whether the server itself needs a look (src/lib/server/own-trouble.ts): left out where nothing notes that, and while it may pass by itself. */
+  server?: "well" | "look";
+  /** The programs that work for the app (src/lib/server/workers.ts); `answers`: null until it has looked. */
+  workers?: Record<string, { on: "here" | "second"; answers: boolean | null }>;
+}
+
+async function health(f: Fetch): Promise<Health> {
+  const res = await f(`${APP}/api/health`, { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(`the app's server answered ${res.status}`);
+  return (await res.json()) as Health;
 }
 
 /** The app counts as up without its database (radar and warnings don't need one), so that is a check of its own. */
 async function database(f: Fetch): Promise<Check> {
   const name = "Database (sign-in, spotter posts, profiles)";
-  const ask = async () => {
-    const res = await f(`${APP}/api/health`, { signal: AbortSignal.timeout(20_000) });
-    if (!res.ok) throw new Error(`the app's server answered ${res.status}`);
-    return ((await res.json()) as Health).database;
-  };
+  const ask = async () => (await health(f)).database;
   let state = await ask();
   // The server looks at its database after answering, and gives up on it after 10 seconds.
   for (let i = 0; i < 4 && state === "checking"; i++) {
@@ -166,6 +177,43 @@ async function database(f: Fetch): Promise<Check> {
   }
   if (state === "checking") return { name, level: "warn", detail: "The app's server didn't say whether its database works." };
   return state === "up" ? { name, level: "ok", detail: "Works." } : { name, level: "skip", detail: "The app's server has no database to report on." };
+}
+
+/** What the app's server says of itself, and what to do about it. */
+export function serverChecks({ clock, server, workers = {} }: Health): Check[] {
+  const off = typeof clock === "object" ? clock.offBySeconds : 0;
+  const second = Object.entries(workers).filter(([, w]) => w.on === "second");
+  const silent = second.filter(([, w]) => w.answers === false).map(([name]) => name);
+  const unknown = second.some(([, w]) => w.answers === null);
+  return [
+    off
+      ? { name: "The server's clock", level: "problem", detail: `It's ${Math.abs(off)} seconds ${off > 0 ? "fast" : "slow"}. The app corrects for it; put it right on the app's server with: sudo timedatectl set-ntp true` }
+      : clock === "right"
+        ? { name: "The server's clock", level: "ok", detail: "Right." }
+        : { name: "The server's clock", level: "skip", detail: "The app's server doesn't know yet." },
+    server === "look"
+      ? { name: "The server itself", level: "problem", detail: "It's short of memory or disk space, or updates of the app fail; the app goes on running. Which of them, on the app's server: cat /var/lib/stormcentral/trouble/status" }
+      : server === "well"
+        ? { name: "The server itself", level: "ok", detail: "Memory, disk and updates are fine." }
+        : { name: "The server itself", level: "skip", detail: "Nothing that needs a look is known." },
+    silent.length
+      ? { name: "The second server", level: "problem", detail: `Nothing comes from there (${silent.join(", ")}), so the app does without it; the app itself is well. Look up why on the app's server with: sudo stormcentral-line` }
+      : !second.length
+        ? { name: "The second server", level: "skip", detail: "Nothing runs there." }
+        : unknown
+          ? { name: "The second server", level: "warn", detail: "The app's server didn't say whether it answers." }
+          : { name: "The second server", level: "ok", detail: "It answers." },
+  ];
+}
+
+async function server(f: Fetch): Promise<Check[]> {
+  let says = await health(f);
+  // It looks at them after answering, for 3 seconds at most.
+  for (let i = 0; i < 2 && Object.values(says.workers ?? {}).some((w) => w.on === "second" && w.answers === null); i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    says = await health(f);
+  }
+  return serverChecks(says);
 }
 
 /** The warnings that closed phones are woken for. */
@@ -182,10 +230,11 @@ export function pushCheck(push: PushState | undefined): Check {
   return { name, level: "ok", detail: `${push.state === "recording" ? "Only noted for now, not sent." : now == null ? "Works." : `Works, for ${now} of at most ${most} phones.`}${speed}` };
 }
 
-async function push(f: Fetch): Promise<Check> {
-  const res = await f(`${APP}/api/health`, { signal: AbortSignal.timeout(20_000) });
-  if (!res.ok) throw new Error(`the app's server answered ${res.status}`);
-  return pushCheck(((await res.json()) as Health).push);
+/** Sign-in codes, links for a new password and notes to an account's owner. */
+export function mailCheck(mail: Health["mail"]): Check {
+  const name = "The app's mails";
+  if (mail === "refused") return { name, level: "problem", detail: "The app's mailbox refuses its mails, so sign-in codes and links for a new password may not arrive; passwords still work. Look up why on the app's server with: sudo journalctl -u stormcentral-app -g 'not sent'. If it refuses the login, make a new app password for the mailbox, put it into SMTP_URL in /etc/stormcentral/app.env and run: sudo systemctl restart stormcentral-app" };
+  return mail === "sending" ? { name, level: "ok", detail: "The last one went out." } : { name, level: "skip", detail: "The app's server doesn't know yet: none has gone out since it started, or it has no mailbox." };
 }
 
 /** Nightly, so by then three have failed or didn't run. */
@@ -272,7 +321,9 @@ export async function runChecks(env: Record<string, string | undefined> = proces
       safe("Anthropic API key", anthropicKey(env, f)),
       safe("Sites", sites(f)),
       safe("Database", database(f)),
-      safe("Warnings for closed phones", push(f)),
+      safe("Warnings for closed phones", health(f).then((h) => pushCheck(h.push))),
+      safe("The app's mails", health(f).then((h) => mailCheck(h.mail))),
+      safe("The app's server", server(f)),
       safe("Database backup", backups(env, f, now)),
       safe("Posting workflows", workflows(env, f, now)),
     ])
