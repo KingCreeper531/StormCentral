@@ -58,7 +58,11 @@ function Broken({ again }: { again: () => void }) {
   const client = useQueryClient();
   useEffect(() => {
     client.setQueryData(OLD_GERMANY, "broken");
-    const timer = setTimeout(again, AGAIN_MS);
+    const timer = setTimeout(() => {
+      // By a new answer: the kept one would only break it again, for as long as it's kept.
+      void client.resetQueries({ queryKey: ["world", "map"] });
+      again();
+    }, AGAIN_MS);
     return () => {
       clearTimeout(timer);
       client.setQueryData(OLD_GERMANY, false);

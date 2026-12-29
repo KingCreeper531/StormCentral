@@ -19,7 +19,7 @@ vi.mock("./use-water-marks", () => ({ useViewFrom: () => VIEW }));
 vi.mock("./use-layer-click", () => ({ useLayerClick: () => {} }));
 vi.mock("./use-geojson-source", () => ({
   useGeoJsonLayers: (_: string, data: FeatureCollection) => {
-    if (seen.crash) throw new Error("a crash in the layer");
+    if (seen.crash || data.features.some((f) => f.properties!.color === "broken")) throw new Error("a crash in the layer");
     seen.drawn = data.features.filter((f) => f.geometry.type !== "Point").map((f) => String(f.properties!.id));
   },
 }));
@@ -138,4 +138,19 @@ it("a crash in the layer: the old way, the key says what's missing, and a minute
   seen.crash = false;
   await wait(62);
   expect([seen.drawn, old(), key]).toEqual([["de:1"], false, ""]);
+});
+
+it("one answer that breaks the layer: a minute later it goes by a new one, not by the same again", async () => {
+  let asked = 0;
+  answer = async () => {
+    const next = list();
+    if (asked++ === 0) next.sources[0]!.warnings[0]!.level.color = "broken";
+    return Response.json(next);
+  };
+  // Without the key open, nobody else asks.
+  await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(WorldWarningsLayer))));
+  await wait(3);
+  expect([asked, old()]).toEqual([1, true]);
+  await wait(62);
+  expect([asked, seen.drawn, old()]).toEqual([2, ["de:1"], false]);
 });
