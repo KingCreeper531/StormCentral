@@ -24,6 +24,7 @@ import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from 
 import { isModeId, type ModeId, MODES_WITH_ARCHIVE } from "@/modes/registry";
 import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/fields";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
+import { savedIn } from "./late-store";
 
 export interface AppLocation extends LatLon {
   name: string;
@@ -516,7 +517,7 @@ export const useAppStore = create<AppState>()(
         // Before anything renders with the restored settings.
         setTimePrefs({ clock: state.clock, zone: state.timeZoneMode });
         // First visit: pick units from the browser locale.
-        if (!localStorage.getItem(APP_STORE_KEY)) {
+        if (!savedIn(APP_STORE_KEY)) {
           try {
             const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
             state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
