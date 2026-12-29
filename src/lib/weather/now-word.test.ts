@@ -95,6 +95,10 @@ describe("snow at an airport that is cold enough for it, under a forecast that i
     // And at one so much higher that it freezes there.
     expect([here(at(1.2, 9, { miles: 5, falls: "-FZRA", elevM: 0 })), here(at(1.5, 9, { miles: 5, falls: "-FZRA", elevM: 0 }))]).toEqual([66, 61]);
     expect(reportedNear([ice(2)], { ...BOSTON, elevM: 101 }, NOW, 4)?.what).toBe("Freezing rain");
+    // Until the next report can be there, snow and rain for an hour.
+    const old = (minutes: number, falls = "-FZRA") => here(at(-0.6, minutes, { miles: 6, falls }));
+    expect([old(60), old(61), old(75), old(76), old(61, "FZDZ")]).toEqual([66, 66, 66, 61, 56]);
+    expect([old(60, "-SN"), old(61, "-SN")]).toEqual([71, 61]);
     // Beside a nearer airport's snow too.
     expect(here([at(0), ice(6)])).toBe(66);
     expect(reportedNear([at(0), ice(6)], { ...BOSTON, elevM: 101 }, NOW, 4)?.what).toBe("Freezing rain");

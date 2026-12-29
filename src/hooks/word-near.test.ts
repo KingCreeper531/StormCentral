@@ -47,7 +47,8 @@ it("takes the nearer of a Canadian station's rain and an American airport's snow
   expect([await said("+RA", 12, "eccc"), await said("+RA", 8, "eccc"), await said("+RA", 12)]).toEqual([65, 61, 65]);
   // The station's freezing rain comes first from further off too, but not an old report of it, nor where it's too warm for it.
   const ice = { theirs: 66, temp: 1.5 };
-  expect([await said("+RA", 12, "eccc", ice), await said("+RA", 12, "open-meteo", ice), await said("+RA", 12, "eccc", { ...ice, minutes: 65 }), await said("+RA", 12, "eccc", { theirs: 66 })]).toEqual([66, 66, 65, 65]);
+  expect([await said("+RA", 12, "eccc", ice), await said("+RA", 12, "open-meteo", ice), await said("+RA", 12, "eccc", { ...ice, minutes: 76 }), await said("+RA", 12, "eccc", { theirs: 66 })]).toEqual([66, 66, 65, 65]);
+  expect([await said("+RA", 12, "open-meteo", { ...ice, minutes: 75 }), await said("-SN", 8, "open-meteo", { minutes: 61 })]).toEqual([66, 71]);
   // By its own air it counts however warm the forecast, also with a dry airport nearby and beside a dry forecast (Ottawa's kind of day).
   const own = { theirs: 66, tempC: -0.5 };
   for (const temp of [2.1, 3, 5]) expect([await said("", 5, "open-meteo", { ...own, temp }), await said("-RA", 12, "open-meteo", { ...own, temp }), await said("", 5, "eccc", { ...own, temp })], `${temp}`).toEqual([66, 66, 66]);

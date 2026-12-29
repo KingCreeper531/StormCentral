@@ -147,6 +147,13 @@ function notThere({ airport: { town, station, at }, km }: NearestReport, code: n
   };
 }
 
+/**
+ * So long after its report an airport's word for now counts. Freezing rain as long as the page tells of a report: the next
+ * one comes a little over an hour later, and in between the page took the danger back. It had freezing rain again in 85 of
+ * 100 (81-89; 234 cases, winters 2023/24 and 2024/25), plain rain above freezing in 3.
+ */
+export const goodFor = (code: number | null | undefined) => (code != null && isIceCode(code) ? REPORT_MS : OLDEST_MS);
+
 /** The nearer of two reports, but one that is named before one that isn't. */
 export const nearer = (a: Reported | null, b: Reported | null, now: number): Reported | null => (a && b ? ((now <= a.named) === (now <= b.named) ? b.km < a.km : now <= b.named) ? b : a : (a ?? b));
 
@@ -212,7 +219,7 @@ export function reportedNear(airports: AirportsNowResponse["airports"] | undefin
 export function nowWord(airports: AirportsNowResponse["airports"] | undefined, place: LatLon & { elevM?: number | null }, now: number, temp: number | null): NowWord | null {
   const near = reportsNear(airports, place, now);
   const counts = (r: NearestReport | null) => (r && isIce(r.falls) && r.km > HEARD_KM && !(temp != null && temp <= FREEZES_C) ? null : r);
-  const nearest = (near.ice && near.ice.minutes <= 60 ? counts(near.ice) : null) ?? counts(near.nearest);
+  const nearest = counts(near.ice) ?? counts(near.nearest);
   const falls = nearest?.falls;
   if (!falls) return null;
   const { town, at } = nearest.airport;
@@ -270,7 +277,7 @@ export function withSkyNear(f: Forecast, now: number, airport: AirportNow | null
 const LESS: Record<number, number> = { 55: 53, 57: 56, 65: 63, 67: 66, 75: 73, 82: 81, 86: 85 };
 /** The forecast with the word for now, an airport's in it (`withNowWord`). Its snow, up to 40 km off or up a mountain, isn't the place's where it's warm, nor its rain where it freezes. */
 export function withAirport(f: Forecast, now: number, word: NowWord | null | undefined): Forecast {
-  if (!word || now - word.at > OLDEST_MS) return withNowWord(f, now);
+  if (!word || now - word.at > goodFor(word.code)) return withNowWord(f, now);
   const { code, thunder, snow, ice } = word;
   const { temp, code: own } = f.current;
   // The forecast is too warm for its snow, and the airport cold enough. Where the forecast has snow as well, that's what it is.

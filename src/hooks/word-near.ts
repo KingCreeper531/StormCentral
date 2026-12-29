@@ -1,6 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Forecast } from "@/lib/api/forecast-shape";
-import { DRY_KM, dryNear, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, stationIce, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
+import { DRY_KM, dryNear, goodFor, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, stationIce, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
 import { warnedByCanada } from "@/lib/canada";
 import { danger } from "@/lib/day-chance";
 import { fetchStation } from "@/lib/canada-station";
@@ -23,7 +23,7 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   if (!all && station === undefined) throw new Error("Nobody answered");
   const now = Date.now();
   // A Canadian station tells its own country's weather: an airport further off, across the border, doesn't overrule it.
-  const theirKm = station && now - station.at <= 3_600_000 ? station.km : Infinity;
+  const theirKm = station && now - station.at <= goodFor(station.code) ? station.km : Infinity;
   // Nor does its air the word of Environment Canada's own forecast, which is a station's.
   const closer = source === "eccc" ? 0 : theirKm;
   const here = { ...place, elevM: elevation };
