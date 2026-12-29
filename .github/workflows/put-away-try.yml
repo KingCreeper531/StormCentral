@@ -171,29 +171,6 @@ jobs:
           powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/now.exe") -ArgumentList '/S'"
           sleep 5; taskkill //F //IM StormCentral.exe || true
           node shell/test/inside.mjs "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" 8
-  meanwhile:
-    name: Meanwhile
-    if: contains(github.event.head_commit.message, 'meanwhile')
-    runs-on: windows-latest
-    timeout-minutes: 60
-    defaults: { run: { shell: bash } }
-    env: { STORMCENTRAL_URL: "https://app.stormcentralwx.com", SKIP_MSIX: "1", CSC_IDENTITY_AUTO_DISCOVERY: "false", REL: 150f32419a37bc5b4dd0c7aff3ac5fea347e9b25 }
-    steps:
-      - uses: actions/checkout@v5
-      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
-      - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - name: Build two versions
-        run: |
-          git fetch -q --depth=1 origin $REL && git worktree add -q ../rel $REL && cd ../rel
-          npm ci --ignore-scripts --no-audit --no-fund && npm ci --prefix desktop --no-audit --no-fund
-          for v in 0.11.1 0.11.2; do npx electron-builder --config electron-builder.config.mjs --win --x64 --publish never -c.extraMetadata.version=$v -c.directories.output=dist/$v; done
-      - name: Try it
-        continue-on-error: true
-        run: |
-          curl -sfL -o "$RUNNER_TEMP/now.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.11.0/StormCentral-Setup-0.11.0.exe"
-          new="$(cygpath -w "$(cd ../rel/dist && pwd)")"
-          node shell/test/opened-while-updating.mjs "with the cure" "$new\\0.11.1\\StormCentral-Setup-0.11.1.exe" "$new\\0.11.2" 0.11.2 1 4 6 7
   position:
     name: Position
     if: contains(github.event.head_commit.message, 'position')
