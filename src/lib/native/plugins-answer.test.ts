@@ -55,7 +55,7 @@ describe("on Android", () => {
     expect(asked).toContain("LocalNotifications.schedule");
   });
   it("changed settings reach the phone, and what comes after them runs", async () => {
-    const { syncRunner } = await import("./runner-bridge");
+    const { syncRunner } = await import("./sync-runner");
     expect(await inTime(syncRunner({} as never, null).then(() => "done"))).toBe("done");
     expect(asked).toEqual(expect.arrayContaining(["Preferences.set", "CapacitorBackgroundRunner.dispatchEvent"]));
   });

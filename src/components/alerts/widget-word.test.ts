@@ -9,7 +9,7 @@ import { hoursHeading, quietHeading, rainHeading } from "@/lib/weather/sentences
 import { translator } from "@/lib/i18n/core";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import type { AppLocation } from "@/store/app-store";
-import { buildWidget } from "./alert-checks";
+import { buildWidget } from "./keep-widget";
 
 // Burlington, Vermont, December 28, 2026: rain at 38 °F by the forecast, snow at 33 °F at the airport.
 const NOW = Date.parse("2026-12-28T23:20:00Z");

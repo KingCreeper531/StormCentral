@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  * The warning on the widgets, from Android's own check and from a message of our server. The widgets' snapshot is written by
  * the page and by the background runner, which has its own quarter of an hour: a warning was told about by a notification and
  * the widget beside it said nothing for minutes. Only the grave ones are put there from here; the runner keeps to the same
- * order (widgetSnapshot in src/lib/alerting/engine.ts), and takes away what was cancelled.
+ * order (widgetSnapshot in src/lib/alerting/widget.ts), and takes away what was cancelled.
  */
 final class WidgetWarning {
 
