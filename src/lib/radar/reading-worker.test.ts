@@ -66,6 +66,13 @@ it("reads each scan from one small picture of its own, never from the map's tile
   }
 });
 
+it("reads what's here from one scan alone, without a word of what comes", async () => {
+  asked = [];
+  const { reading } = (await post({ type: "read", id: 3, lat: LAT, lon: LON, newer: source("15") })) as ReadingResponse;
+  expect(reading).toMatchObject({ moving: false, coming: null });
+  expect(asked.map((a) => a.scan)).toEqual(["15"]);
+});
+
 it("doesn't ask again for the scan it had read before", async () => {
   await mapAt();
   await read();

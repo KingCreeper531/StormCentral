@@ -83,7 +83,7 @@ export function DailyMode() {
   const editing = customizing && !!Editor;
   // Today's chance of rain is for the hours still to come: as each one ends, not only when the forecast loads again.
   const hour = now - (now % 3_600_000);
-  const f = useNowWord(useMemo(() => forecast.data && withDayChances(forecast.data, null, hour), [forecast.data, hour]), now);
+  const f = useNowWord(useMemo(() => forecast.data && withDayChances(forecast.data, null, hour), [forecast.data, hour]), now, layout.some((x) => x.id === "radar" && !x.hidden));
 
   // What stands in when Open-Meteo doesn't answer: its code is there before it's needed, or an outage of ours could keep it away.
   const quiet = useSoon() && !!f;

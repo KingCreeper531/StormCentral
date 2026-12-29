@@ -362,12 +362,12 @@ async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promi
 
 async function read(job: ReadingJob, signal: AbortSignal): Promise<ReadingResponse> {
   const g = readingGrid(job.lat, job.lon);
-  const [older, newer] = await Promise.all([readable(job.older, g, signal), readable(job.newer, g, signal)]);
-  if (!older || !newer) return { id: job.id, reading: null };
-  const m = motionField(older.echoes, newer.echoes, g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) });
-  const perMin = m && { ...m, u: m.u.map((x) => x / job.gapMin), v: m.v.map((x) => x / job.gapMin) };
+  const [older, newer] = await Promise.all([job.older && readable(job.older, g, signal), readable(job.newer, g, signal)]);
+  if (older === null || !newer) return { id: job.id, reading: null };
+  const m = older && job.gapMin ? motionField(older.echoes, newer.echoes, g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) }) : null;
+  const perMin = m && { ...m, u: m.u.map((x) => x / job.gapMin!), v: m.v.map((x) => x / job.gapMin!) };
   // Its server has a picture for every tile: one that's missing would read as dry.
-  if (newer.marks && (newer.holed || older.holed)) return { id: job.id, reading: null };
+  if (newer.marks && (newer.holed || older?.holed)) return { id: job.id, reading: null };
   const reading = readPicture(dbzOf(newer.picture.data), g.width, perMin);
   return { id: job.id, reading: newer.marks ? { ...reading, unseen: unseenAround(newer.marks, g.width) } : reading };
 }
