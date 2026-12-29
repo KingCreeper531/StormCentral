@@ -15,7 +15,8 @@ const refuse = (status: number, error: string) => Response.json({ error }, { sta
 
 /** When the run in use began, and nothing else: the list of sources asks before it offers ours. The same for every place, so it can be kept. */
 async function lastRun() {
-  const { run } = (await (await fetch(`${SERVER}/status`, { signal: AbortSignal.timeout(WAIT_MS), cache: "no-store" })).json()) as { run?: unknown };
+  const { body } = await askWorker("forecast", "/status", WAIT_MS);
+  const run = (body as { run?: unknown } | null)?.run;
   if (typeof run !== "string") return refuse(503, "No recent run.");
   return Response.json({ run }, { headers: { "Cache-Control": "public, max-age=300" } });
 }
