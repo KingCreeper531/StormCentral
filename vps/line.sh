@@ -232,10 +232,10 @@ DROP_IN=/etc/systemd/system/stormcentral-app.service.d/workers.conf
 LOCAL_UNITS=(stormcentral-forecast.service stormcentral-forecast-loader.service stormcentral-drive.service stormcentral-drive-roads.timer)
 app_health() { curl -s -m 5 http://127.0.0.1:3000/api/health; }
 # Starts the app anew and waits until it says so itself. Caddy keeps visitors waiting meanwhile.
-app_again() { # app_again here|second
+app_again() { # app_again here|second [started]: it has just been started
   local n
   systemctl daemon-reload
-  systemctl restart stormcentral-app
+  [ -n "${2:-}" ] || systemctl restart stormcentral-app
   for n in $(seq 40); do
     if app_health | jq -e --arg on "$1" '.ok and (($on == "here" and .workers.forecast.on != "second") or (.workers.forecast.on == $on and .workers.forecast.answers))' >/dev/null 2>&1; then return 0; fi
     sleep 1
@@ -275,6 +275,9 @@ rebuild() {
     case $cur in *-before) ;; *)
       as_app_user rm -rf "$cur-before"
       as_app_user cp -al "$cur" "$cur-before" || exit 1
+      # Its files under /_next/static, as app-deploy.sh keeps them for each version.
+      as_app_user rm -rf "$APP/static/${cur##*/}-before"
+      as_app_user cp -al "$APP/static/${cur##*/}" "$APP/static/${cur##*/}-before" || true
       as_app_user ln -sfn "$cur-before" "$APP/current.new" && as_app_user mv -Tf "$APP/current.new" "$APP/current" || exit 1
       systemctl restart stormcentral-app
       as_app_user rm -f "$cur/.built"
@@ -285,7 +288,7 @@ rebuild() {
 }
 
 switch_on() { # switch_on [stand-in|choice|all]
-  local use=${1:-} was added=""
+  local use=${1:-} was started=""
   was=$(app_setting)
   case $was in stand-in | choice | all) ;; *) was="" ;; esac
   use=${use:-${was:-stand-in}}
@@ -320,8 +323,9 @@ switch_on() { # switch_on [stand-in|choice|all]
       switch_off quietly
       return 1
     fi
+    started=yes
   fi
-  if app_again second && [ "$(app_use)" = "$use" ]; then
+  if app_again second "$started" && [ "$(app_use)" = "$use" ]; then
     # Never on both.
     local_units disable
     echo "Done. The app uses the forecast of the second server ($use). Back again: sudo stormcentral-line off"
@@ -352,6 +356,7 @@ switch_apart() {
     : >"$said"
     # With the limits that an update of the app has (setup.sh).
     systemd-run --quiet --collect --unit "$SWITCH" -p StandardOutput="append:$said" -p StandardError="append:$said" -p MemoryMax=2400M -p OOMPolicy=continue -p OOMScoreAdjust=800 -p CPUWeight=10 -p IOWeight=10 \
+      ${STORMCENTRAL_BRANCH:+-E "STORMCENTRAL_BRANCH=$STORMCENTRAL_BRANCH"} \
       /bin/bash -c '"$0" apart "$@"; echo $? >'"$result" /usr/local/bin/stormcentral-line "$@"
   else
     echo "It's under way already, from another window. This is what it says:"

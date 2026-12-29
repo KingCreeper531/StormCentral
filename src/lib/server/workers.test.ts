@@ -15,6 +15,8 @@ async function second(does: RequestListener) {
   await new Promise<void>((ok) => server!.listen(0, "127.0.0.1", ok));
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
+/** One that can be weather (plausible.ts). */
+const ours = (run: unknown = Date.now()) => ({ source: "own", run, lat: 40, lon: -90, hourly: { time: Array.from({ length: 48 }, (_, i) => i), temp: Array.from({ length: 48 }, (_, i) => i / 4) }, daily: { time: [0, 1] } });
 const stop = async () => {
   server?.closeAllConnections();
   await new Promise<void>((ok) => (server ? server.close(() => ok()) : ok()));
@@ -57,7 +59,7 @@ describe("a worker in trouble", () => {
   });
 
   it("hands on what a well one says", async () => {
-    const { ask } = await app(await second(says({ source: "own", run: Date.now() - HOUR })));
+    const { ask } = await app(await second(says(ours(Date.now() - HOUR))));
     expect(await ask()).toMatchObject({ status: 200, body: { source: "own" } });
   });
 
@@ -99,7 +101,7 @@ describe("a worker in trouble", () => {
     const { ask } = await app(
       await second((_, res) => {
         res.writeHead(200, { "Content-Type": "application/json", "Content-Length": "9000" });
-        res.write(JSON.stringify({ source: "own", run: Date.now() }).slice(0, 20));
+        res.write(JSON.stringify(ours()).slice(0, 20));
         setTimeout(() => res.destroy(), 50);
       }),
     );
@@ -119,18 +121,18 @@ describe("a worker in trouble", () => {
     expect(got).toMatchObject(NOTHING);
     expect(got.ms).toBeLessThan(2_600);
     await stop();
-    const slow = await app(await second((req, res) => void setTimeout(() => says({ source: "own", run: Date.now() })(req, res), 3_500)));
+    const slow = await app(await second((req, res) => void setTimeout(() => says(ours())(req, res), 3_500)));
     expect(await slow.ask()).toMatchObject(NOTHING);
   }, 20_000);
 
   it("slow, but in time: used, and never counted as away", async () => {
-    const { ask } = await app(await second((req, res) => void setTimeout(() => says({ source: "own", run: Date.now() })(req, res), 700)));
+    const { ask } = await app(await second((req, res) => void setTimeout(() => says(ours())(req, res), 700)));
     for (let i = 0; i < 4; i++) expect((await ask()).status).toBe(200);
   }, 20_000);
 
   it("stale: an old run is never handed on, whatever the worker's own clock says of it", async () => {
     for (const run of [Date.now() - 15 * HOUR, Date.now() + HOUR, undefined, "today"]) {
-      const { ask } = await app(await second(says({ source: "own", run })));
+      const { ask } = await app(await second(says(ours(run))));
       expect(await ask(), String(run)).toMatchObject(NOTHING);
       await stop();
     }
@@ -139,6 +141,14 @@ describe("a worker in trouble", () => {
     asked = 0;
     for (let i = 0; i < 6; i++) expect(await ask()).toMatchObject(NOTHING);
     expect(asked).toBe(6);
+  });
+
+  it("wrong: numbers that can't be weather aren't handed on, and it goes on being asked", async () => {
+    let temp = 900;
+    const { ask } = await app(await second((req, res) => says({ ...ours(), current: { temp } })(req, res)));
+    for (let i = 0; i < 4; i++) expect(await ask()).toMatchObject(NOTHING);
+    temp = 9;
+    expect((await ask()).status).toBe(200);
   });
 
   it("without an end, or far too long: given up long before it fills the memory", async () => {
@@ -167,7 +177,7 @@ describe("a worker in trouble", () => {
 
   it("back again: used from the first question after the pause on", async () => {
     let well = false;
-    const { ask } = await app(await second((req, res) => (well ? says({ source: "own", run: Date.now() })(req, res) : void res.destroy())));
+    const { ask } = await app(await second((req, res) => (well ? says(ours())(req, res) : void res.destroy())));
     for (let i = 0; i < 4; i++) expect((await ask()).status).toBe(503);
     well = true;
     expect((await ask()).status).toBe(503);

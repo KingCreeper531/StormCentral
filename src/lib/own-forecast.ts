@@ -24,9 +24,8 @@ const FOR = setting(() => process.env.NEXT_PUBLIC_OWN_FORECAST_FOR);
 /** Where a forecast is asked for, without the place. */
 export const OWN_URL = setting(() => process.env.NEXT_PUBLIC_OWN_FORECAST).replace(/\/*$/, "/forecast").replace(/^\/forecast$/, FOR ? "/api/own-forecast" : "");
 export const OWN_FOR_ALL = FOR === "all";
-export const OWN_STANDS_IN = FOR === "all" || FOR === "choice" || FOR === "stand-in";
-/** Whether everybody sees it in the list of forecast sources (own-offered.ts). */
-export const OWN_IS_A_CHOICE = FOR === "all" || FOR === "choice";
+/** With each of the three words. */
+export const OWN_STANDS_IN = FOR !== "";
 
 /** Its answer takes milliseconds; a connection that needs longer than this has Open-Meteo asked as well. */
 export const OWN_WAIT_MS = 1_200;

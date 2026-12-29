@@ -1,4 +1,5 @@
 import { STAND_IN_OLDEST_MS } from "@/lib/own-forecast";
+import { plausibleForecast } from "@/lib/server/plausible";
 import { packedJsonResponse } from "@/lib/server/respond";
 import { askWorker, isRecent } from "@/lib/server/workers";
 
@@ -10,6 +11,8 @@ const WAIT_MS = 2_000;
 /** Answers waited for at a time: the server's own line is long enough for these, and the app's other work goes on. */
 const AT_ONCE = 200;
 let waiting = 0;
+/** When that was last written down. */
+let told = 0;
 
 const refuse = (status: number, error: string) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -26,6 +29,15 @@ export async function GET(req: Request) {
     if (status !== 200) return refuse(status, "No forecast of our own for this place right now.");
     // The server looks itself, by its own clock. This is the app's.
     if (!isRecent((body as { run?: unknown } | null)?.run, STAND_IN_OLDEST_MS)) return refuse(503, "Our own forecast is too old.");
+    if (!plausibleForecast(body, lat, lon)) {
+      // Without the place: where people look is nobody's business.
+      const now = Date.now();
+      if (now - told > 3_600_000) {
+        told = now;
+        console.error("[own-forecast] an answer that can't be weather was left out");
+      }
+      return refuse(503, "Our own forecast isn't right.");
+    }
     return await packedJsonResponse(req, body, 300);
   } catch {
     return refuse(503, "Our own forecast isn't answering.");

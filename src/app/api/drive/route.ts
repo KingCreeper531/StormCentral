@@ -7,6 +7,7 @@ import { STAND_IN_OLDEST_MS } from "@/lib/own-forecast";
 import { readJson } from "@/lib/server/body";
 import { crossings } from "@/lib/server/crossings";
 import { airports, nwsMap, stormList } from "@/lib/server/nws-map";
+import { plausibleDrive } from "@/lib/server/plausible";
 import { clientIp, memoryRateLimit } from "@/lib/server/rate-limit";
 import { townNear } from "@/lib/server/town-near";
 import { askWorker, isRecent } from "@/lib/server/workers";
@@ -70,7 +71,8 @@ async function tripFor(from: { lat: number; lon: number }, to: { lat: number; lo
   if (!answer) return say(503, "away");
   if ("error" in answer.body) return say(answer.status, answer.body.error);
   // The drive server looks itself, by its own clock. This is the app's: the way is still right then, the weather isn't.
-  if (answer.body.weather && !isRecent(answer.body.weather.run, STAND_IN_OLDEST_MS)) answer.body.weather = null;
+  const { weather, places } = answer.body;
+  if (weather && (!isRecent(weather.run, STAND_IN_OLDEST_MS) || !plausibleDrive(weather, places.length))) answer.body.weather = null;
   const now = trueNow();
   const old = map.asOf !== undefined && now - map.asOf > OLD_MS;
   // The map's list has a storm's warning up to ten minutes late while the weather service itself doesn't answer. The
