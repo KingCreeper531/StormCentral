@@ -49,6 +49,7 @@ export const seenScript = (seen) =>
  * @property {() => void} open Shows the window.
  * @property {(status: import("./tray.mjs").TrayStatus) => void} tray
  * @property {(line: string) => void} log
+ * @property {() => void} [refused] The system won't show a notification.
  * @property {string} file Where what was told is kept until the page has it.
  * @property {() => boolean} [on] Switched off in settings.json ("putAway": false) the page stays, as before.
  * @property {number} [after]
@@ -147,7 +148,13 @@ export function createRest(around) {
         before?.note.close();
         note.on("click", () => (around.open(), note.close()));
         note.on("close", () => showing.get(tag)?.note === note && showing.delete(tag));
-        note.on("failed", (_e, error) => log(`notification failed: ${error}`));
+        note.on("failed", (_e, error) => {
+          log(`notification failed: ${error}`);
+          if (showing.get(tag)?.note === note) showing.delete(tag);
+          around.refused?.();
+          // So that it isn't noted as told: it comes when the person allows them again.
+          if (!over) world.refused(tag);
+        });
         note.show();
         return true;
       },
@@ -188,6 +195,12 @@ export function createRest(around) {
     turn();
     return {
       stop() {
+        try {
+          // What was shown a moment ago is noted before the page reads its notes.
+          world.settle();
+        } catch (err) {
+          log(`rest: ${err}`);
+        }
         over = true;
         clearTimeout(timer);
         powerMonitor.off("resume", awake);
