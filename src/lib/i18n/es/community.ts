@@ -308,6 +308,10 @@ export const COMMUNITY: Record<string, string> = {
   "Set a new one": "Elegir una nueva",
   "Join and sign in": "Unir e iniciar sesión",
   "Use a different Google account": "Usar otra cuenta de Google",
+  "Your new password is saved": "Tu contraseña nueva está guardada",
+  "From now on it's the only way into your account: Google doesn't open it any more. If you want it to, add it again in Settings.":
+    "Desde ahora es la única forma de entrar en tu cuenta: Google ya no la abre. Si quieres que la abra, agrégalo otra vez en Configuración.",
+  "Go on": "Continuar",
   "Check your email": "Revisa tu correo",
   "Use another email": "Usar otro correo",
   "Enter your account's email and we'll send you a link to choose a new one.": "Escribe el correo electrónico de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.",
@@ -330,6 +334,8 @@ export const COMMUNITY: Record<string, string> = {
   "New password": "Contraseña nueva",
   "Type it again": "Escríbela otra vez",
   "Save new password": "Guardar contraseña nueva",
+  "The password was changed somewhere else in the meantime. Sign in with that one.":
+    "Mientras tanto se cambió la contraseña en otro lugar. Inicia sesión con esa.",
   "The two new passwords don't match": "Las dos contraseñas nuevas no coinciden",
   "Changing it signs you out on your other devices": "Al cambiarla se cierra la sesión en tus otros dispositivos",
   "Current password": "Contraseña actual",

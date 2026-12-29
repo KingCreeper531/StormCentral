@@ -68,11 +68,11 @@ export function GooglePanel({ ways }: { ways: Ways }) {
   if (!ways.google && !has) return null;
   const said = word === "joined" ? (ways.google ? t("Google opens this account from now on.") : null) : word === "again" ? t("Thank you. You can go on now.") : word && googleWord(t, word);
 
-  const leave = async () => {
+  const leave = async (password: string) => {
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/auth/google", { method: "DELETE" });
+      const res = await fetch("/api/auth/google", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
       await qc.invalidateQueries({ queryKey: ["account"] });
@@ -89,10 +89,23 @@ export function GooglePanel({ ways }: { ways: Ways }) {
         {ways.google ? (
           <>
             {ways.password ? (
-              <Button onClick={() => void leave()} disabled={busy}>
-                {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                {t("Stop using Google")}
-              </Button>
+              <form
+                key="leave"
+                className="space-y-3"
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void leave(String(new FormData(e.currentTarget).get("password") ?? ""));
+                }}
+              >
+                <Field id={`${uid}-leave`} label={t("Current password")}>
+                  <input id={`${uid}-leave`} name="password" type="password" required autoComplete="current-password" className={INPUT} />
+                </Field>
+                <Button type="submit" disabled={busy}>
+                  {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                  {t("Stop using Google")}
+                </Button>
+              </form>
             ) : (
               <p className="note">{t("Google is the only way into this account. Set a password first if you want to stop using it.")}</p>
             )}

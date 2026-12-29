@@ -85,6 +85,8 @@ beforeEach(async () => {
   await db.delete(users);
 });
 const signUp = async (username: string, email: string, pw = "their password") => expect((await register.POST(ask({ username, email, password: pw }))).status).toBe(201);
+/** The link in the last mail; mails go out after the answer. */
+const mailedLink = async () => vi.waitFor(() => /reset-password\?token=([\w-]+)/.exec(mails.map((m) => m.text).join())![1]!);
 const signOut = () => (jar = new Map());
 
 describe("signing in with Google", () => {
@@ -138,6 +140,14 @@ describe("signing in with Google", () => {
     expect((await google(jamie, how)).to).toBe(`/login?problem=${word}`);
     expect(await who()).toBeNull();
     expect(await (await pending.GET()).json()).toEqual({ pending: null });
+  });
+
+  it("isn't stopped by a link from somewhere else while it's under way", async () => {
+    await start.POST(ask({}));
+    const kept = jar.get("sc_google");
+    const foreign = await callback.GET(new Request("https://storm.test/api/auth/google/callback?state=made-up&code=x"));
+    expect(foreign.headers.get("location")).toBe("/login?problem=late");
+    expect(jar.get("sc_google")).toBe(kept);
   });
 
   it("takes an answer once, and only in the browser that asked", async () => {
@@ -210,7 +220,7 @@ describe("an address that has an account already", () => {
     signOut();
     await google(jamie, { to: { next: "/news" } });
     expect((await forgot.POST(ask({ email: "jamie@example.com" }))).status).toBe(200);
-    const link = /token=([\w-]+)/.exec(mails[0]!.text)![1]!;
+    const link = await mailedLink();
     const done = await reset.POST(ask({ token: link, password: "Jamie's own password" }));
     expect(((await done.json()) as { next: string }).next).toBe("/news");
     expect(await who()).toBe("squatter"); // the account's name, now Jamie's
@@ -224,12 +234,37 @@ describe("an address that has an account already", () => {
     expect(await who()).toBe("squatter");
   });
 
+  it("puts out somebody who had the address before, with a Google account of their own", async () => {
+    await google({ sub: "g-before", email: "shared@example.com" });
+    await finish.POST(ask({ username: "before" }));
+    signOut();
+    // The address is somebody else's now, and so is Google's number behind it.
+    await google({ sub: "g-now", email: "shared@example.com" });
+    await forgot.POST(ask({ email: "shared@example.com" }));
+    expect((await reset.POST(ask({ token: await mailedLink(), password: "the new person's" }))).status).toBe(200);
+    signOut();
+    expect((await google({ sub: "g-before", email: "shared@example.com" })).to).toBe("/login?step=google");
+    expect(await who()).toBeNull();
+    signOut();
+    await google({ sub: "g-now", email: "shared@example.com" });
+    expect(await who()).toBe("before");
+  });
+
+  it("says that Google is out after a new password by mail alone", async () => {
+    await google(jamie);
+    await finish.POST(ask({ username: "jamie_ok" }));
+    signOut();
+    await forgot.POST(ask({ email: "jamie@example.com" }));
+    expect(await (await reset.POST(ask({ token: await mailedLink(), password: "my first password" }))).json()).toMatchObject({ left: true });
+    expect((await (await account.GET()).json()) as object).toMatchObject({ ways: { password: true, google: null } });
+  });
+
   it("doesn't join through a new password for an account with another address", async () => {
     await signUp("other", "other@example.com");
     signOut();
     await google(jamie);
     await forgot.POST(ask({ email: "other@example.com" }));
-    await reset.POST(ask({ token: /token=([\w-]+)/.exec(mails[0]!.text)![1], password: "a new password" }));
+    await reset.POST(ask({ token: await mailedLink(), password: "a new password" }));
     signOut();
     expect((await google(jamie)).to).toBe("/login?step=google");
   });
@@ -261,6 +296,56 @@ describe("Google and an account in Settings", () => {
     expect(await ways()).toEqual({ password: true, google: null });
   });
 
+  it("isn't joined by whoever only finds it signed in, whatever they write into their own cookie", async () => {
+    await signUp("norman", "norman@example.com");
+    const { user } = (await (await me.GET()).json()) as { user: { id: string } };
+    const res = await start.POST(ask({ why: "in", next: "/settings" }));
+    const state = new URL(((await res.json()) as { url: string }).url).searchParams.get("state")!;
+    const [body, seal] = jar.get("sc_google")!.split(".") as [string, string];
+    const trip = JSON.parse(Buffer.from(body, "base64url").toString()) as { nonce: string };
+    const written = Buffer.from(JSON.stringify({ ...trip, why: "join", user: user.id })).toString("base64url");
+    const sec = Date.now() / 1000;
+    vi.stubGlobal("fetch", async () => Response.json({ id_token: token({ ...jamie, email_verified: true, iss: "https://accounts.google.com", aud: "us", exp: sec + 60, iat: sec, nonce: trip.nonce }) }));
+    for (const forged of [`${written}.${seal}`, written, `${written}.`, Buffer.from(JSON.stringify({ ...trip, why: "join", user: user.id })).toString("base64")]) {
+      jar.set("sc_google", forged);
+      const out = await callback.GET(new Request(`https://storm.test/api/auth/google/callback?state=${state}&code=x`));
+      expect(out.headers.get("location")).toBe("/login?problem=late");
+    }
+    vi.unstubAllGlobals();
+    expect(await ways()).toEqual({ password: true, google: null });
+  });
+
+  it("isn't joined any more once the account was taken back in between", async () => {
+    await signUp("norman", "norman@example.com");
+    const theirs = jar;
+    const res = await start.POST(ask({ why: "join", password: "their password", next: "/settings" }));
+    const state = new URL(((await res.json()) as { url: string }).url).searchParams.get("state")!;
+    const { nonce } = JSON.parse(Buffer.from(jar.get("sc_google")!.split(".")[0]!, "base64url").toString()) as { nonce: string };
+    signOut();
+    await forgot.POST(ask({ email: "norman@example.com" }));
+    await reset.POST(ask({ token: await mailedLink(), password: "the owner's own" }));
+    jar = theirs;
+    const sec = Date.now() / 1000;
+    vi.stubGlobal("fetch", async () => Response.json({ id_token: token({ ...jamie, email_verified: true, iss: "https://accounts.google.com", aud: "us", exp: sec + 60, iat: sec, nonce }) }));
+    const out = await callback.GET(new Request(`https://storm.test/api/auth/google/callback?state=${state}&code=x`));
+    vi.unstubAllGlobals();
+    expect(out.headers.get("location")).toBe("/settings?google=late");
+    expect(await (await getDb()).select().from(identities)).toEqual([]);
+  });
+
+  it("tells the account's owner by mail when a way in changed, without saying whose Google it was", async () => {
+    await signUp("norman", "norman@example.com");
+    await google(jamie, { to: { why: "join", password: "their password", next: "/settings" } });
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
+    await start.DELETE(ask({ password: "their password" }, "DELETE"));
+    await vi.waitFor(() => expect(mails).toHaveLength(2));
+    await password.POST(ask({ current: "their password", password: "a different one" }));
+    await vi.waitFor(() => expect(mails).toHaveLength(3));
+    expect(mails.map((m) => m.to)).toEqual(Array(3).fill("norman@example.com"));
+    expect(mails.map((m) => m.text).join()).not.toContain("jamie");
+    expect(mails[0]!.text).toMatch(/Google was just added[\s\S]*https:\/\/storm\.test\/forgot-password/);
+  });
+
   it("isn't joined to whoever is signed in by the time they're back", async () => {
     await signUp("norman", "norman@example.com");
     const res = await start.POST(ask({ why: "join", password: "their password", next: "/settings" }));
@@ -269,7 +354,7 @@ describe("Google and an account in Settings", () => {
     signOut();
     await signUp("tulsa", "tulsa@example.com");
     jar.set("sc_google", trip);
-    const nonce = (JSON.parse(Buffer.from(trip, "base64url").toString()) as { nonce: string }).nonce;
+    const nonce = (JSON.parse(Buffer.from(trip.split(".")[0]!, "base64url").toString()) as { nonce: string }).nonce;
     const sec = Date.now() / 1000;
     vi.stubGlobal("fetch", async () => Response.json({ id_token: token({ ...jamie, email_verified: true, iss: "https://accounts.google.com", aud: "us", exp: sec + 60, iat: sec, nonce }) }));
     const out = await callback.GET(new Request(`https://storm.test/api/auth/google/callback?state=${state}&code=x`));
@@ -283,7 +368,9 @@ describe("Google and an account in Settings", () => {
     await finish.POST(ask({ username: "jamie_ok" }));
     expect((await start.DELETE(ask(undefined, "DELETE"))).status).toBe(409);
     expect((await password.POST(ask({ password: "my first password" }))).status).toBe(200);
-    expect((await start.DELETE(ask(undefined, "DELETE"))).status).toBe(200);
+    for (const guess of [{}, { password: "a guess" }]) expect((await start.DELETE(ask(guess, "DELETE"))).status).toBe(400);
+    expect(await ways()).toMatchObject({ google: { email: "jamie@example.com" } });
+    expect((await start.DELETE(ask({ password: "my first password" }, "DELETE"))).status).toBe(200);
     expect(await ways()).toEqual({ password: true, google: null });
     expect((await password.POST(ask({ password: "without the old one" }))).status).toBe(400);
   });

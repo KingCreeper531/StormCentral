@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany, unlessBusy } from "@/lib/server/guard";
+import { tellOwner } from "@/lib/server/owner-mail";
 import { clientIp, rateLimit, uncount } from "@/lib/server/rate-limit";
 import { FAILED_PER_ACCOUNT, FAILED_PER_IP, LOGIN_WINDOW_MS } from "@/lib/server/sign-in-limits";
 
@@ -40,9 +41,10 @@ export const POST = unlessBusy(async (req) => {
   const turn = { tries: FAILED_PER_IP - ip.remaining };
   const ok = user && user.hash !== NO_PASSWORD ? await verifyPassword(parsed.data.password, user.hash, turn) : await verifyAgainstDummy(parsed.data.password, turn);
   if (!user || !ok) return no("That password isn't right", 401, "password");
-  if (!(await joinAccount(person.provider, person, user.id))) return no("Another Google account opens this account already. Use that one, or sign in with your password.", 409);
+  if (!(await joinAccount(person.provider, person, user.id, { passwordHash: user.hash }))) return no("Another Google account opens this account already. Use that one, or sign in with your password.", 409);
+  if (!(await createSession(user.id, user.hash))) return no("That password isn't right", 401, "password");
   await uncount(from);
   await clearPending();
-  await createSession(user.id);
+  tellOwner(user.id, "google");
   return Response.json({ user: { id: user.id, username: user.username, displayName: user.displayName }, next: person.next });
 });

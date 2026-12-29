@@ -1,6 +1,6 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { waysIn } from "@/lib/auth/identities";
-import { notYou } from "@/lib/auth/its-you";
+import { itsYou } from "@/lib/auth/its-you";
 import { destroySession, getSessionUser } from "@/lib/auth/session";
 import { deleteAccountSchema, firstIssue, profileSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
@@ -59,8 +59,8 @@ export const DELETE = unlessBusy(async (req) => {
   if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400, headers: noStore });
 
   const db = await getDb();
-  const no = await notYou(user.id, parsed.data.password, "That password isn't right");
-  if (no) return Response.json(no, { status: 400, headers: noStore });
+  const proof = await itsYou(user.id, parsed.data.password, "That password isn't right");
+  if ("no" in proof) return Response.json(proof.no, { status: 400, headers: noStore });
   // Without a password to type, one press must not be enough.
   if (!(await waysIn(user.id)).password && parsed.data.username?.trim().replace(/^@/, "").toLowerCase() !== user.username.toLowerCase())
     return Response.json({ error: "Type your username to confirm" }, { status: 400, headers: noStore });

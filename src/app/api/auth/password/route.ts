@@ -1,13 +1,11 @@
-import { eq } from "drizzle-orm";
-import { notYou } from "@/lib/auth/its-you";
+import { itsYou } from "@/lib/auth/its-you";
 import { hashPassword } from "@/lib/auth/password";
-import { endAllSessions } from "@/lib/auth/reset";
+import { setPassword } from "@/lib/auth/reset";
 import { createSession, getSessionUser } from "@/lib/auth/session";
 import { changePasswordSchema, firstIssue } from "@/lib/community-schemas";
-import { getDb } from "@/lib/db/client";
-import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
+import { tellOwner } from "@/lib/server/owner-mail";
 import { rateLimit } from "@/lib/server/rate-limit";
 
 /** Change password while signed in, or set the first one of an account without. Other devices are signed out. */
@@ -22,11 +20,12 @@ export const POST = unlessBusy(async (req) => {
   const parsed = changePasswordSchema.safeParse(json);
   if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400 });
 
-  const db = await getDb();
-  const no = await notYou(me.id, parsed.data.current, "Your current password isn't right");
-  if (no) return Response.json(no, { status: 400 });
-  await db.update(users).set({ passwordHash: await hashPassword(parsed.data.password) }).where(eq(users.id, me.id));
-  await endAllSessions(me.id);
-  await createSession(me.id);
+  const proof = await itsYou(me.id, parsed.data.current, "Your current password isn't right");
+  if ("no" in proof) return Response.json(proof.no, { status: 400 });
+  const passwordHash = await hashPassword(parsed.data.password);
+  if (!(await setPassword(me.id, passwordHash, { instead: proof.hash })))
+    return Response.json({ error: "The password was changed somewhere else in the meantime. Sign in with that one." }, { status: 409 });
+  await createSession(me.id, passwordHash);
+  tellOwner(me.id, "password");
   return Response.json({ ok: true });
 });

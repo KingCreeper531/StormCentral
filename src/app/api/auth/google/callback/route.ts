@@ -1,8 +1,9 @@
 import { askGoogle, googleConfig, GoogleFailed, sameText, type GooglePerson } from "@/lib/auth/google";
-import { accountOf, joinAccount, type Person } from "@/lib/auth/identities";
-import { createSession, destroySession, getSessionUser } from "@/lib/auth/session";
-import { clearPending, setPending, takeTrip } from "@/lib/auth/trip";
+import { accountOf, joinAccount, stillOpens, type Person } from "@/lib/auth/identities";
+import { createSession, destroySession, getSessionUser, whileSignedIn } from "@/lib/auth/session";
+import { clearPending, endTrip, readTrip, setPending } from "@/lib/auth/trip";
 import { safeNext } from "@/lib/safe-next";
+import { tellOwner } from "@/lib/server/owner-mail";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 
 /**
@@ -22,16 +23,18 @@ const withWord = (path: string, name: string, word: string) => {
 
 /** Google sends the browser back here. */
 export async function GET(req: Request) {
-  const trip = await takeTrip();
+  const config = googleConfig();
+  const trip = config && (await readTrip(config));
   const problem = (word: Problem) => {
     if (trip && trip.why !== "in") return go(withWord(trip.next, "google", word));
     const next = trip && trip.next !== "/" ? `&next=${encodeURIComponent(trip.next)}` : "";
     return go(`/login?problem=${word}${next}`);
   };
-  const config = googleConfig();
   if (!config) return problem("setup");
   const q = new URL(req.url).searchParams;
+  // Not what this browser asked for: a link from somewhere. What is under way stays under way.
   if (!trip || !sameText(q.get("state") ?? "", trip.state)) return problem("late");
+  await endTrip();
   // Sent by some: which of several providers answered.
   const iss = q.get("iss");
   if (iss && iss !== "https://accounts.google.com") return problem("late");
@@ -52,8 +55,8 @@ export async function GET(req: Request) {
   const opens = await accountOf("google", person.subject);
   if (trip.why === "in") {
     if (opens) {
+      if (!(await createSession(opens, stillOpens("google", person.subject)))) return problem("late");
       await clearPending();
-      await createSession(opens);
       return go(safeNext(trip.next));
     }
     if (!person.email) return problem("unconfirmed");
@@ -69,9 +72,12 @@ export async function GET(req: Request) {
   if (trip.why === "again") {
     if (opens !== me.id) return problem("other");
     await destroySession();
-    await createSession(me.id);
+    if (!(await createSession(me.id, stillOpens("google", person.subject)))) return problem("late");
     return go(withWord(trip.next, "google", "again"));
   }
   if (!person.email) return problem("unconfirmed");
-  return (await joinAccount("google", person as Person, me.id)) ? go(withWord(trip.next, "google", "joined")) : problem("taken");
+  // Reset meanwhile, the account's sessions are over, and with them what was allowed here.
+  if (!(await joinAccount("google", person as Person, me.id, await whileSignedIn(me.id)))) return problem((await getSessionUser()) ? "taken" : "late");
+  tellOwner(me.id, "google");
+  return go(withWord(trip.next, "google", "joined"));
 }

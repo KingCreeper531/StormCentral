@@ -43,7 +43,8 @@ export const POST = unlessBusy(async (req) => {
     return Response.json({ error: "Incorrect username or password", field: "password" }, { status: 401 });
   }
 
+  // Reset or changed while this one was being checked: then it's the old one, and wrong.
+  if (!(await createSession(user.id, user.passwordHash))) return Response.json({ error: "Incorrect username or password" }, { status: 401 });
   await uncount(from);
-  await createSession(user.id);
   return Response.json({ user: { id: user.id, username: user.username, displayName: user.displayName } });
 });

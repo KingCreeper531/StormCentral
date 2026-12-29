@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { googleConfig, startTrip } from "@/lib/auth/google";
 import { leaveProvider, waysIn } from "@/lib/auth/identities";
-import { notYou } from "@/lib/auth/its-you";
+import { itsYou } from "@/lib/auth/its-you";
 import { getSessionUser } from "@/lib/auth/session";
 import { keepTrip } from "@/lib/auth/trip";
 import { safeNext } from "@/lib/safe-next";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
+import { tellOwner } from "@/lib/server/owner-mail";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -35,23 +36,32 @@ export const POST = unlessBusy(async (req) => {
     if (why === "join") {
       const limit = await rateLimit(`password:${me.id}`, 8, 15 * 60_000);
       if (!limit.ok) return tooMany(limit.retryAfterSec);
-      const no = await notYou(me.id, password, "Your current password isn't right");
-      if (no) return Response.json(no, { status: 400, headers: NO_STORE });
+      const proof = await itsYou(me.id, password, "Your current password isn't right");
+      if ("no" in proof) return Response.json(proof.no, { status: 400, headers: NO_STORE });
     }
   }
   const { trip, url } = startTrip(config, { next: safeNext(parsed.data.next), why, user });
-  await keepTrip(trip);
+  await keepTrip(config, trip);
   return Response.json({ url }, { headers: NO_STORE });
 });
 
-/** Google no longer opens this account. */
-export async function DELETE(req: Request) {
+const leaveSchema = z.object({ password: z.string().max(200).optional() });
+
+/** Google no longer opens this account. Takes the password too: whoever finds it signed in mustn't lock its owner out. */
+export const DELETE = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   const me = await getSessionUser();
   if (!me) return unauthorized();
-  const limit = await rateLimit(`google-leave:${me.id}`, 10, 15 * 60_000);
+  const limit = await rateLimit(`password:${me.id}`, 8, 15 * 60_000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
-  if (!(await leaveProvider("google", me.id)) && (await waysIn(me.id)).google)
-    return Response.json({ error: "Google is the only way into this account. Set a password first." }, { status: 409, headers: NO_STORE });
+  const body = await readJson(req);
+  if (body instanceof Response) return body;
+  const only = Response.json({ error: "Google is the only way into this account. Set a password first." }, { status: 409, headers: NO_STORE });
+  const ways = await waysIn(me.id);
+  if (ways.google && !ways.password) return only;
+  const proof = await itsYou(me.id, leaveSchema.safeParse(body).data?.password, "Your current password isn't right");
+  if ("no" in proof) return Response.json(proof.no, { status: 400, headers: NO_STORE });
+  if (await leaveProvider("google", me.id)) tellOwner(me.id, "no google");
+  else if ((await waysIn(me.id)).google) return only;
   return Response.json({ ok: true }, { headers: NO_STORE });
-}
+});

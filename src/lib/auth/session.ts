@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, eq, lt, sql, type SQL } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db/client";
 import { avatarUrl } from "../community";
@@ -89,15 +89,28 @@ async function setCookie(token: string, expiresAt: number) {
   });
 }
 
-export async function createSession(userId: string) {
+/**
+ * Signs somebody in, if what lets them in still does. Checking it takes a while, longer in a line, and meanwhile the
+ * account may have been taken back: so it's asked for in the statement that writes. False then. `still`: the password
+ * hash that was checked, or a condition on the row of `users`; left out for an account that was made just now.
+ */
+export async function createSession(userId: string, still?: string | SQL): Promise<boolean> {
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
   const expiresAt = now + SESSION_DAYS * DAY;
   const db = await getDb();
-  await db.insert(sessions).values({ id: hashToken(token), userId, expiresAt, createdAt: now });
+  const id = hashToken(token);
+  if (still === undefined) await db.insert(sessions).values({ id, userId, expiresAt, createdAt: now });
+  else {
+    const lets = and(eq(users.id, userId), typeof still === "string" ? eq(users.passwordHash, still) : still);
+    const row = { id: sql<string>`${id}`.as("id"), userId: users.id, expiresAt: sql<number>`${expiresAt}`.as("expires_at"), createdAt: sql<number>`${now}`.as("created_at") };
+    const made = await db.insert(sessions).select(db.select(row).from(users).where(lets)).returning({ id: sessions.id });
+    if (!made.length) return false;
+  }
   await setCookie(token, expiresAt);
   // Opportunistic cleanup of this user's expired sessions.
   await db.delete(sessions).where(and(eq(sessions.userId, userId), lt(sessions.expiresAt, now)));
+  return true;
 }
 
 /**
@@ -147,6 +160,12 @@ export async function getSessionUser(opts: { refresh?: boolean } = {}): Promise<
     moderator: (isModerator(row.username) || Number(row.grantedModerator) === 1) && suspendedUntil == null,
     suspendedUntil,
   };
+}
+
+/** This browser's session, as a condition on the account: it's still there, and it's that account's. */
+export async function whileSignedIn(userId: string): Promise<SQL> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+  return sql`EXISTS (SELECT 1 FROM sessions s WHERE s.id = ${hashToken(token)} AND s.user_id = ${userId})`;
 }
 
 /** An account without a password shows that it's still the same person by having signed in just now. */

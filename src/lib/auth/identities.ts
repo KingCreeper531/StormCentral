@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { and, eq, gt, lt, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { identities, pendingSignIns, users } from "../db/schema";
 
@@ -30,14 +30,27 @@ export async function accountOf(provider: Provider, subject: string): Promise<st
 const row = (provider: Provider, { subject, email }: Person, userId: string, now = Date.now()) => ({ provider, subject, email, userId, createdAt: now, usedAt: now });
 export const isClash = (err: unknown) => /unique|primary key/i.test(`${err} ${(err as { cause?: unknown })?.cause}`);
 
-/** Lets a person of a provider's into an account. False when they open another one already, or the account has another of that provider's. */
-export async function joinAccount(provider: Provider, person: Person, userId: string): Promise<boolean> {
+/** That person still opens that account: for createSession. */
+export const stillOpens = (provider: Provider, subject: string) => sql`EXISTS (SELECT 1 FROM identities i WHERE i.provider = ${provider} AND i.subject = ${subject} AND i.user_id = ${users.id})`;
+
+/**
+ * Lets a person of a provider's into an account, if what allowed it still holds when it's written: the password that was
+ * checked, or a condition on the row of `users`. False too when they open another account already, or this one has
+ * another of that provider's.
+ */
+export async function joinAccount(provider: Provider, { subject, email }: Person, userId: string, still: { passwordHash: string } | SQL): Promise<boolean> {
+  const db = await getDb();
+  const now = Date.now();
+  const text = (v: string, as: string) => sql<string>`${v}`.as(as);
+  const time = (as: string) => sql<number>`${now}`.as(as);
+  const lets = and(eq(users.id, userId), "passwordHash" in still ? eq(users.passwordHash, still.passwordHash) : still);
+  const fields = { provider: text(provider, "provider"), subject: text(subject, "subject"), userId: users.id, email: text(email, "email"), createdAt: time("created_at"), usedAt: time("used_at") };
   try {
-    await (await getDb()).insert(identities).values(row(provider, person, userId));
-    return true;
+    const made = await db.insert(identities).select(db.select(fields).from(users).where(lets)).returning({ userId: identities.userId });
+    return made.length > 0;
   } catch (err) {
     if (!isClash(err)) throw err;
-    return (await accountOf(provider, person.subject)) === userId;
+    return (await accountOf(provider, subject)) === userId;
   }
 }
 
@@ -74,14 +87,6 @@ export async function leaveProvider(provider: Provider, userId: string): Promise
     )
     .returning({ userId: identities.userId });
   return gone.length > 0;
-}
-
-/**
- * After somebody showed by our mail that the account's address is theirs: whoever else had got into the account before,
- * with that address but not its owner, is out. A provider's person with the same address (confirmed by them) stays.
- */
-export async function onlyTheOwnersProviders(userId: string, email: string) {
-  await (await getDb()).delete(identities).where(and(eq(identities.userId, userId), ne(sql`lower(${identities.email})`, email.toLowerCase())));
 }
 
 /* ── Known to a provider, but not here yet: chooses a name, or shows that an account with that address is theirs ── */

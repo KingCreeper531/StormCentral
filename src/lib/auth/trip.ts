@@ -1,25 +1,37 @@
 import "server-only";
-import { readBriefCookie, setBriefCookie } from "./session";
+import { createHmac } from "node:crypto";
+import { sameText, tripSchema, type GoogleConfig, type Trip } from "./google";
 import { dropPending, keepPending, PENDING_MINUTES, readPending, type Pending } from "./identities";
-import { tripSchema, type Trip } from "./google";
+import { readBriefCookie, setBriefCookie } from "./session";
 
 const TRIP = "sc_google";
 const PENDING = "sc_pending";
 const TRIP_MINUTES = 10;
 
-export const keepTrip = (trip: Trip) => setBriefCookie(TRIP, Buffer.from(JSON.stringify(trip)).toString("base64url"), TRIP_MINUTES);
+/**
+ * The browser keeps it, so it comes back sealed: what it says was allowed (a password that was typed, for whose account)
+ * must not be for the browser to write. The key is made from Google's secret, which only this server has.
+ */
+const seal = (config: GoogleConfig, body: string) => createHmac("sha256", createHmac("sha256", config.secret).update("storm central: trip to google").digest()).update(body).digest("base64url");
 
-/** Good for one answer: whatever comes of it, the next one needs a new start. */
-export async function takeTrip(): Promise<Trip | null> {
-  const kept = await readBriefCookie(TRIP);
-  if (!kept) return null;
-  await setBriefCookie(TRIP, null);
+export function keepTrip(config: GoogleConfig, trip: Trip) {
+  const body = Buffer.from(JSON.stringify({ ...trip, until: Date.now() + TRIP_MINUTES * 60_000 })).toString("base64url");
+  return setBriefCookie(TRIP, `${body}.${seal(config, body)}`, TRIP_MINUTES);
+}
+
+/** What this browser went to Google with, as this server wrote it and while it lasts. */
+export async function readTrip(config: GoogleConfig): Promise<Trip | null> {
+  const [body, mark] = ((await readBriefCookie(TRIP)) ?? "").split(".");
+  if (!body || !mark || !sameText(mark, seal(config, body))) return null;
   try {
-    return tripSchema.parse(JSON.parse(Buffer.from(kept, "base64url").toString("utf8")));
+    const { until, ...trip } = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as { until: number };
+    return until > Date.now() ? tripSchema.parse(trip) : null;
   } catch {
     return null;
   }
 }
+/** Good for one answer: whatever comes of it, the next one needs a new start. */
+export const endTrip = () => setBriefCookie(TRIP, null);
 
 /** Who a provider said is at this browser, while there's no account to open yet. */
 export const whoIsPending = async () => readPending(await readBriefCookie(PENDING));

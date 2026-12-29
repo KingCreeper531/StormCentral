@@ -1,8 +1,8 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { passwordResets, sessions } from "../db/schema";
+import { identities, passwordResets, sessions, users } from "../db/schema";
 
 /** Reset links work once, for 30 minutes. */
 export const RESET_MINUTES = 30;
@@ -18,23 +18,31 @@ export async function createResetToken(userId: string): Promise<string> {
   return token;
 }
 
-/** The user a valid token belongs to (and uses it up), or null. */
+/** The user a valid token belongs to, or null. Taken away and looked at in one statement: used twice at the same moment, it works once. */
 export async function consumeResetToken(token: string): Promise<string | null> {
   if (!token || token.length > 128) return null;
   const db = await getDb();
   const now = Date.now();
-  const [row] = await db
-    .select({ userId: passwordResets.userId })
-    .from(passwordResets)
-    .where(and(eq(passwordResets.id, hash(token)), gt(passwordResets.expiresAt, now)))
-    .limit(1);
+  const [row] = await db.delete(passwordResets).where(eq(passwordResets.id, hash(token))).returning({ userId: passwordResets.userId, expiresAt: passwordResets.expiresAt });
   await db.delete(passwordResets).where(lt(passwordResets.expiresAt, now));
-  if (!row) return null;
-  await db.delete(passwordResets).where(eq(passwordResets.userId, row.userId));
-  return row.userId;
+  return row && row.expiresAt > now ? row.userId : null;
 }
 
-/** Sign the user out everywhere (after a password change or reset). */
-export async function endAllSessions(userId: string) {
-  await (await getDb()).delete(sessions).where(eq(sessions.userId, userId));
+/**
+ * A new password, and with it nobody is signed in any more and no reset link works. All of it or nothing. `alone`:
+ * it's the only way in from now on, no provider opens the account any more. `instead`: the password that was checked for this, if one was. When that isn't the account's any more, somebody reset or changed it
+ * while this was under way, and theirs stays: false.
+ */
+export async function setPassword(userId: string, passwordHash: string, { instead, alone = false }: { instead?: string; alone?: boolean } = {}): Promise<boolean> {
+  const db = await getDb();
+  const mine = and(eq(users.id, userId), ...(instead === undefined ? [] : [eq(users.passwordHash, instead)]));
+  // Every hash has a salt of its own, so an account with this one has just got it here.
+  const done = sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.password_hash = ${passwordHash})`;
+  const [changed] = await db.batch([
+    db.update(users).set({ passwordHash }).where(mine).returning({ id: users.id }),
+    ...(alone ? [db.delete(identities).where(and(eq(identities.userId, userId), done))] : []),
+    db.delete(sessions).where(and(eq(sessions.userId, userId), done)),
+    db.delete(passwordResets).where(and(eq(passwordResets.userId, userId), done)),
+  ]);
+  return changed.length > 0;
 }

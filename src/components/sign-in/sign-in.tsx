@@ -1,9 +1,10 @@
 "use client";
 
-import { MailCheck } from "lucide-react";
+import { KeyRound, MailCheck, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { rememberWay } from "@/lib/sign-in-way";
+import { Button } from "../ui/button";
 import Link from "../ui/link";
 import { AfterGoogle } from "./after-google";
 import { FOOT, LEAD, LINK, PasswordField, post, ServerNote, SignInForm, TextField, TITLE, useQueryString, useRuns, useSignedIn, WhatFor } from "./form";
@@ -103,12 +104,12 @@ export function CreateAccount() {
 }
 
 /** What took the form's place, read out and where the keyboard goes on. */
-function Instead({ title, children }: { title: string; children: React.ReactNode }) {
+function Instead({ title, Icon = MailCheck, children }: { title: string; Icon?: LucideIcon; children: React.ReactNode }) {
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => head.current?.focus(), []);
   return (
     <>
-      <MailCheck className="mb-3 size-6 text-ink-2" strokeWidth={1.75} aria-hidden />
+      <Icon className="mb-3 size-6 text-ink-2" strokeWidth={1.75} aria-hidden />
       <h1 ref={head} tabIndex={-1} className={`${TITLE} outline-none`}>
         {title}
       </h1>
@@ -161,6 +162,8 @@ export function ResetPassword() {
   const token = new URLSearchParams(useQueryString()).get("token");
   const signedIn = useSignedIn();
   const [late, setLate] = useState(false);
+  /** Google opened the account until now, and doesn't any more. */
+  const [left, setLeft] = useState(false);
   const another = (
     <p className={FOOT}>
       <Link href="/forgot-password" className={LINK}>
@@ -178,6 +181,20 @@ export function ResetPassword() {
         {another}
       </>
     );
+  if (left)
+    return (
+      <Instead title={t("Your new password is saved")} Icon={KeyRound}>
+        <p className={LEAD}>{t("From now on it's the only way into your account: Google doesn't open it any more. If you want it to, add it again in Settings.")}</p>
+        <Button variant="primary" onClick={() => void signedIn(null)} className="mt-5 min-h-11 w-full text-[0.9375rem] font-semibold">
+          {t("Go on")}
+        </Button>
+        <p className={FOOT}>
+          <button type="button" onClick={() => void signedIn("/settings#account")} className={LINK}>
+            {t("Open Settings")}
+          </button>
+        </p>
+      </Instead>
+    );
   return (
     <>
       <h1 className={TITLE}>{t("Choose a new password")}</h1>
@@ -186,12 +203,13 @@ export function ResetPassword() {
         go={t("Save new password")}
         send={async ({ password }) => {
           setLate(false);
-          const { next } = await post<{ next?: string }>("/api/auth/reset", { token, password }).catch((err: Error) => {
+          const saved = await post<{ next?: string; left?: boolean }>("/api/auth/reset", { token, password }).catch((err: Error) => {
             setLate(err.message.includes("expired"));
             throw err;
           });
           rememberWay("password");
-          await signedIn(next ?? null);
+          if (saved.left) setLeft(true);
+          else await signedIn(saved.next ?? null);
         }}
       >
         {(wrong) => <PasswordField first name="password" label={t("New password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />}
