@@ -11,7 +11,7 @@ import { haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
 import { isIce as isIceCode, isSnow, isStorm } from "../day-chance";
 import { todayIndex } from "../weather/day-view";
-import { fallsIn } from "../weather/hour-row";
+import { snowsNow } from "../snow";
 import { convertDistanceKm, formatters, type UnitPrefs } from "../weather/units";
 import { AHEAD_MS, airAt, atItsHeight, EITHER_C, fallingIn, FREEZES_C, isWetThere, type AirportNow } from "./now";
 
@@ -79,6 +79,20 @@ function heldTo(codes: readonly (number | null | undefined)[], was: number, by: 
   return by < 0 ? Math.max(by, Math.min(0, least - was)) : Math.min(by, Math.max(0, most - was));
 }
 
+/** So long after, and up to so warm by what is left of the airport's difference (°C), an hour the forecast has as rain is snow too. */
+const [SNOWS_ON_MS, SNOWS_ON_C] = [3 * HOUR, 1];
+const AS_SNOW: Record<number, number> = { 51: 71, 53: 71, 55: 73, 61: 71, 63: 73, 65: 75, 80: 85, 81: 85, 82: 86 };
+/**
+ * The hours' codes while it snows here by this airport's word. Of such hours in which something fell it was snow in 84, 79
+ * and 77 of 100 after one, two and three hours, rain in 15, 19 and 20 (three winters, 56 places); after six not surely more.
+ */
+function snowsOn(f: Forecast, now: number, { airport }: AirportHeat, moved: (k: number) => number): Forecast["hourly"]["code"] {
+  const { time, code, temp } = f.hourly;
+  if (!snowsNow(f) || !/(?:SN|SG)/.test(airport.falls)) return code;
+  const on = code.map((c, k) => (c != null && AS_SNOW[c] && temp[k] != null && time[k]! * 1000 > now && time[k]! * 1000 <= now + SNOWS_ON_MS && moved(k) <= SNOWS_ON_C ? AS_SNOW[c]! : c));
+  return on.some((c, k) => c !== code[k]) ? on : code;
+}
+
 /** The forecast with the airport's heat in it, for now and the hours after. Only NOAA's mix, which this was counted with. */
 export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Forecast {
   const { temp } = f.current;
@@ -95,8 +109,10 @@ export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Fo
   const off = heldTo([f.current.falls || isIceCode(f.current.code ?? 0) ? f.current.code : null], temp, all);
   if (Math.abs(heat.air - then) > MOST_C || !all) return f;
 
+  const left = (k: number) => (time[k]! * 1000 > now ? all * along(LEFT, (time[k]! * 1000 - now) / HOUR) : 0);
+  const code = snowsOn(f, now, heat, (k) => f.hourly.temp[k]! + left(k));
   // By what falls up to that time and from then on: the sentences read an hour's heat at its end.
-  const by = time.map((s, k) => (s * 1000 > now ? heldTo([f.hourly.code[k], f.hourly.code[fallsIn(f, k)]], f.hourly.temp[k] ?? 0, all * along(LEFT, (s * 1000 - now) / HOUR)) : 0));
+  const by = time.map((_, k) => heldTo([code[k], code[Math.min(k + 1, time.length - 1)]], f.hourly.temp[k] ?? 0, left(k)));
   const moved = (s: Forecast["hourly"]["temp"]) => s.map((v, k) => (v == null ? v : v + by[k]!));
   const hours = moved(f.hourly.temp);
   // The day's figures hold what the number and its hours say.
@@ -107,8 +123,8 @@ export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Fo
   const { feelsLike, rh } = f.current;
   return {
     ...f,
-    current: { ...f.current, temp: temp + off, feelsLike: feelsLike == null ? null : feelsLike + off, rh: rh == null ? null : Math.min(100, Math.round((rh * vapour(temp)) / vapour(temp + off))), heat: says(heat, off !== all) },
-    hourly: { ...f.hourly, temp: hours, feelsLike: moved(f.hourly.feelsLike), dewPoint: f.hourly.dewPoint.map((v, k) => (v == null || hours[k] == null || !by[k] ? v : Math.min(v, hours[k]))) },
+    current: { ...f.current, temp: temp + off, feelsLike: feelsLike == null ? null : feelsLike + off, rh: rh == null ? null : Math.min(100, Math.round((rh * vapour(temp)) / vapour(temp + off))), heat: says(heat, off !== all), ...(code !== f.hourly.code && { snowsOn: true as const }) },
+    hourly: { ...f.hourly, code, temp: hours, feelsLike: moved(f.hourly.feelsLike), dewPoint: f.hourly.dewPoint.map((v, k) => (v == null || hours[k] == null || !by[k] ? v : Math.min(v, hours[k]))) },
     daily: { ...f.daily, tMin: cover(f.daily.tMin, Math.min), tMax: cover(f.daily.tMax, Math.max) },
   };
 }

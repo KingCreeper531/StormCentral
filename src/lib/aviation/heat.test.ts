@@ -104,3 +104,28 @@ describe("the big number while rain or snow falls at an airport nearby", () => {
     expect(said(airport({ falls: "" }))).toBeUndefined();
   });
 });
+
+describe("the hours after an airport's snow, where the forecast has rain", () => {
+  /** 2:33 PM: the codes of the hours that end at 3, 4, 5, 6 and 7 PM. */
+  const codes = (tempC: number, { word = 71, code = 61, was = 3.9, falls = "-SN", at = NOW - 9 * MIN, miles = 3 } = {}) => {
+    const f = forecast({ temp: was });
+    const g = { ...f, current: { ...f.current, code: word, falls: true }, hourly: { ...f.hourly, code: n.map(() => code) } } as Forecast;
+    return page(g, [airport({ tempC, falls, at }, miles)]).hourly.code.slice(15, 20);
+  };
+  it("are snow as long as what's left of its cold is 34 °F or less, three hours at most", () => {
+    // 3.9 °C by the forecast: at -0.5 °C there it is 0.7 after half an hour and 1.4 an hour later.
+    expect(codes(-0.5)).toEqual([71, 61, 61, 61, 61]);
+    expect(codes(0.5, { was: 1.3 })).toEqual([71, 71, 71, 61, 61]);
+    expect(codes(-6, { was: 1.3 })).toEqual([71, 71, 71, 61, 61]);
+    expect(codes(3)).toEqual([61, 61, 61, 61, 61]);
+    expect(codes(0.5, { was: 1.3, code: 65 }).slice(0, 4)).toEqual([75, 75, 75, 65]);
+    // After "rain or wet snow" too.
+    expect(codes(0.5, { was: 1.3, word: 69 })[0]).toBe(71);
+  });
+  it("keep thunder, ice and dry hours, and need the snow to be that airport's", () => {
+    for (const code of [95, 66, 3]) expect(codes(0.5, { was: 1.3, code })[0]).toBe(code);
+    expect(codes(0.5, { was: 1.3, falls: "-RA" })[0]).toBe(61);
+    expect(codes(0.5, { was: 1.3, word: 61 })[0]).toBe(61);
+    expect(codes(0.5, { was: 1.3, miles: 13 })[0]).toBe(61);
+  });
+});
