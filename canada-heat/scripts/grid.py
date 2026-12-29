@@ -19,13 +19,18 @@ def ask(url, a=None, b=None):
         except Exception as e:
             if "404" in repr(e) or not wait: raise
             time.sleep(wait)
-def field(url, what, level):
-    x = [l.split(":") for l in ask(url + ".idx").decode().split("\n") if l]
-    k = next(i for i, r in enumerate(x) if r[3] == what and r[4] == level and not any("std dev" in c or "prob" in c for c in r[5:]))
+def field(url, what, level, ahead=None):
+    try: idx = ask(url + ".idx")
+    except Exception as e:
+        # Between the runs of every third hour the RRFS has only the files with quarters of an hour: the full hour stands in them, too.
+        if "2dfld.3km.f" not in url or "404" not in repr(e): raise
+        url = url.replace("3km.f", "3km.subh.f"); idx = ask(url + ".idx")
+    x = [l.split(":") for l in idx.decode().split("\n") if l]
+    k = next(i for i, r in enumerate(x) if r[3] == what and r[4] == level and (ahead is None or r[5] == f"{ahead} hour fcst") and not any("std dev" in c or "prob" in c for c in r[5:]))
     return ask(url, int(x[k][1]), int(x[k + 1][1]) - 1)
 def get(h):
     run = D.datetime.fromtimestamp(h - 7200, D.timezone.utc)
-    try: return h, {m: [field(w(run, f), "TMP", "2 m above ground") for f in (1, 2, 3, 4, 5, 8)] for m, w in WHERE.items()}
+    try: return h, {m: [field(w(run, f), "TMP", "2 m above ground", f) for f in (1, 2, 3, 4, 5, 8)] for m, w in WHERE.items()}
     except Exception as e: return h, repr(e)[:100]
 def read(blob, m):
     g = E.codes_new_from_message(blob); key = f"{m}-{E.codes_get(g, 'Nx')}x{E.codes_get(g, 'Ny')}"
