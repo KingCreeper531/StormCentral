@@ -28,7 +28,10 @@ final class Said {
 
     private static final Pattern TIMES = Pattern.compile("^(?:[^a-z]|(?:in|effect|remains?|is|now|issued|until|from|to|through|at|on|and|has|been|extended|this|today|tonight|tomorrow|early|late|evening|morning|afternoon|night|midnight|noon|further|notice|am|pm|[aecmph][sd]t|ak[sd]t|chst|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december)\\b)*+$");
 
-    /** Whether a headline only repeats the name and the times ("all"), or says where too ("place"); "" when it says more. */
+    /** The name of an alert, as a headline has it. */
+    private static final Pattern NAMES = Pattern.compile("\\b(?:tornado|severe thunderstorm|flash flood|flood|coastal flood|lakeshore flood|storm surge|high surf|rip current|beach hazards|high wind|extreme wind|lake wind|wind|wind chill|extreme cold|cold weather|extreme heat|excessive heat|heat|winter storm|winter weather|ice storm|blizzard|snow squall|lake effect snow|freeze|frost|freezing fog|dense fog|dense smoke|dust storm|blowing dust|red flag|fire weather|air quality|hurricane|tropical storm|gale|storm|small craft|avalanche|tsunami) (?:warning|watch|advisory|statement)\\b");
+
+    /** Whether a headline only repeats the name and the times ("all"), or says where too ("place"); "" when it says more. One for several alerts that names others and not this one says nothing of it: "all". */
     static String repeats(String headline, JSONObject props) {
         String h = oneLine(headline).toLowerCase(Locale.US).replaceAll("^[. ]+|[. ]+$", "").replaceFirst("^(?:this is )?(?:the|an?) ", "").replaceFirst(" by nws .*$", "");
         String event = WarningRules.str(props, "event").toLowerCase(Locale.US);
@@ -40,6 +43,7 @@ final class Said {
             int at = rest.indexOf(" for ");
             if (name.equals(event) && at >= 0 && TIMES.matcher(rest.substring(0, at)).find()) return "place";
         }
+        if (NAMES.matcher(h).find() && !h.contains(event) && !h.contains(WarningText.event(props).toLowerCase(Locale.US))) return "all";
         return onlyLists(h) ? "place" : "";
     }
 
