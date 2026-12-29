@@ -3,11 +3,9 @@ import type { InHelpings } from "../feeds/browser";
 import { askedAgo, takeEarly } from "../early";
 import { eitherWayWith } from "./either-way";
 import { HttpError, isTransient, usedUp } from "./http-error";
+import { isTimeout, retryOnce } from "./retry-once";
 
-export { HttpError, isTransient };
-
-/** A request that ran out its time (or was cancelled), as opposed to one that failed fast. */
-export const isTimeout = (err: unknown) => err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+export { HttpError, isTransient, isTimeout, retryOnce };
 
 /**
  * Why something couldn't be loaded, in words for the person reading it (English; the caller translates). What browsers and
@@ -23,22 +21,6 @@ export function whyFailed(err: unknown): string {
     if (/^[A-Z].*\.$/.test(err.message) && !/^Upstream\b/.test(err.message)) return err.message;
   }
   return "The service isn't answering right now. Try again in a few minutes.";
-}
-
-/**
- * Runs `run`, and once more after `delayMs` if it failed fast for a reason
- * that may pass (a dropped connection, a 5xx or 429; `mayPass` can be
- * stricter). A timeout isn't tried again: the caller already waited its whole
- * budget, and clients retry later.
- */
-export async function retryOnce<T>(run: () => Promise<T>, delayMs = 750, mayPass: (err: unknown) => boolean = isTransient): Promise<T> {
-  try {
-    return await run();
-  } catch (err) {
-    if (isTimeout(err) || !mayPass(err)) throw err;
-    await new Promise((r) => setTimeout(r, delayMs));
-    return run();
-  }
 }
 
 /** Wait before retry `n` (0-based): 1, 2, 4, 8 … seconds up to 30, with jitter so many tabs don't retry in step. */
