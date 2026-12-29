@@ -29,7 +29,7 @@ export async function sendMail(msg: { to: string; subject: string; text: string;
     await transport.sendMail({ from: sender(), ...msg });
     heard(true);
   } catch (err) {
-    // An address that isn't one says nothing about our mailbox, and anybody can type those.
+    // An address that isn't one says nothing about our mailbox.
     if (!/\b5\.1\.\d/.test(mailError(err))) heard(false);
     throw err;
   }
