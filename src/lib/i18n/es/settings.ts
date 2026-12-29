@@ -140,6 +140,7 @@ export const SETTINGS: Record<string, string> = {
   "This also signs you out on all your other devices.": "También se cierra la sesión en todos tus otros dispositivos.",
   "Changes to your account we couldn't email you about yet": "Cambios en tu cuenta de los que todavía no pudimos avisarte por correo",
   "{when}: your password was changed.": "{when}: se cambió tu contraseña.",
+  "{when}: your password was changed, and Google and all devices were removed.": "{when}: se cambió tu contraseña y se quitaron Google y todos los dispositivos.",
   "{when}: signing in with Google was added.": "{when}: se agregó el inicio de sesión con Google.",
   "{when}: your password was changed, and signing in with Google was added.": "{when}: se cambió tu contraseña y se agregó el inicio de sesión con Google.",
   "{when}: signing in with Google was removed.": "{when}: se quitó el inicio de sesión con Google.",

@@ -29,6 +29,6 @@ export const POST = unlessBusy(async (req) => {
   if (!(await setPassword(me.id, passwordHash, { instead: proof.hash, alone: parsed.data.alone, still: await whileSignedIn(me.id) })))
     return Response.json({ error: "The password was changed somewhere else in the meantime. Sign in with that one." }, { status: 409 });
   await createSession(me.id, passwordHash);
-  tellOwner(me.id, "password");
+  tellOwner(me.id, parsed.data.alone ? "password alone" : "password");
   return Response.json({ ok: true });
 });

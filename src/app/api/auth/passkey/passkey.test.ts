@@ -403,6 +403,7 @@ describe("a device and an account in Settings", () => {
     expect((await visit().open(d)).status).toBe(200);
     expect((await owner.send(password.POST, { current: "the second one", password: "the third one", alone: true })).status).toBe(200);
     expect((await visit().open(d)).status).toBe(404);
+    await vi.waitFor(() => expect(mails.at(-1)!.text).toContain("Google and all devices that could sign in to it were removed"));
     expect(await waysIn(id)).toMatchObject({ password: true, google: null, passkeys: [] });
     expect(await owner.who()).toBe(name);
   });

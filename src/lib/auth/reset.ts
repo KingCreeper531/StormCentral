@@ -53,7 +53,7 @@ export async function setPassword(userId: string, passwordHash: string, { instea
   // Every hash has a salt of its own, so an account with this one has just got it here.
   const done = sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.password_hash = ${passwordHash})`;
   const [changed] = await db.batch([
-    db.update(users).set({ passwordHash, ...(alone && { deviceKey: null }), ...(instead === undefined && { pausedAt: null, emailConfirmedAt: sql`COALESCE(${users.emailConfirmedAt}, ${Date.now()})` }) }).where(mine).returning({ id: users.id }),
+    db.update(users).set({ passwordHash, ...(instead === undefined && { pausedAt: null, deviceKey: null, emailConfirmedAt: sql`COALESCE(${users.emailConfirmedAt}, ${Date.now()})` }) }).where(mine).returning({ id: users.id }),
     ...(alone ? [db.delete(identities).where(and(eq(identities.userId, userId), done, ...(paused ? [sql`lower(${identities.email}) <> (SELECT lower(u.email) FROM users u WHERE u.id = ${userId})`] : [])))] : []),
     ...(alone ? [db.delete(passkeys).where(and(eq(passkeys.userId, userId), done))] : []),
     db.delete(sessions).where(and(eq(sessions.userId, userId), done)),
