@@ -163,7 +163,7 @@ It reaches the bar of 1.5, also without the three biggest days (1.81 [1.64 to 2.
 ## Closed
 **Idea closed on December 29, 2026, by the parent session: it passed its limits, but the gain is too small.** One tornado more of 100 for 2.5 more marks a day, about 45 of them without a tornado for each one gained, isn't worth a second sign on the map. No other level is tried.
 
-**And a no on block 1.** The parent session wanted no count there any more, but the keeper's was already made when that was known. The keeper counted once, version 2 at 0.214 on block 1's 170 days, with `eye.py` (4822c0b3c) and again with code of their own, the same numbers (`../tornado-proof/THREE-TESTS.md`, part 3, branch tornado-look-test). Marks without a warning:
+**And a no on block 1.** The parent session needed no count there any more (17:26 UTC); the keeper's, by the rule, was written down at 17:30 UTC. Counted once, version 2 at 0.214 on block 1's 170 days, every day with the same weight, with `eye.py` (4822c0b3c) and again with code of their own, the same numbers (`../tornado-proof/THREE-TESTS.md`, part 3, branch tornado-look-test). Marks without a warning:
 
 | | block 1 | limit | |
 |---|---|---|---|
