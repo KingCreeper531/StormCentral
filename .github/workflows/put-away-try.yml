@@ -102,6 +102,23 @@ jobs:
               xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash -c "openbox & sleep 1; node shell/test/deb.mjs $old 0.11.1 StormCentral-0.11.1-linux-$2.deb" || true
             fi
           done
+  mac:
+    name: Mac ${{ matrix.on }}
+    if: contains(github.event.head_commit.message, '[mac]')
+    strategy: { fail-fast: false, matrix: { on: [macos-latest, macos-15-intel] } }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: From GitHub itself
+        continue-on-error: true
+        run: |
+          curl -sfL -o /tmp/old.dmg "$GIVEN/v0.11.0/StormCentral-0.11.0.dmg" && hdiutil attach -nobrowse -mountpoint /tmp/old /tmp/old.dmg > /dev/null && cp -R /tmp/old/StormCentral.app /Applications/
+          node shell/test/mac.mjs 0.11.0 0.11.1 StormCentral-0.11.1.dmg
   memory:
     name: Memory ${{ matrix.round }}
     if: contains(github.event.head_commit.message, '[memory]')
