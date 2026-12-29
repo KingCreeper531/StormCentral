@@ -1,7 +1,7 @@
 import { environmentManager, QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { HttpError } from "@/lib/api/http";
-import { feedAgain } from "./later-queries";
+import { feedAgain } from "./feed-again";
 
 // On a server nothing is asked again by the clock.
 beforeAll(() => environmentManager.setIsServer(() => false));

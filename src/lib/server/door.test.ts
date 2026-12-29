@@ -91,5 +91,5 @@ it("takes storms on their way before pages, and still a page now and then", asyn
   for (let i = 0; i < 10; i++) inLine(() => void done.push("storm"), true);
   while (done.length < 20) await new Promise((r) => setImmediate(r));
   expect(done.slice(0, 10).join(" ")).toBe("storm storm storm storm page storm storm storm storm page");
-  expect(["/api/storm-eta?lat=1", "/api/canada-alerts", "/api/water-alerts?x=1", "/", "/api/posts"].map(comesSoon)).toEqual([true, true, true, false, false]);
+  expect(["/api/storm-eta?lat=1", "/api/canada-alerts", "/api/water-alerts?x=1", "/api/world-warnings?lat=1", "/", "/api/posts"].map(comesSoon)).toEqual([true, true, true, true, false, false]);
 });
