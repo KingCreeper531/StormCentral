@@ -23,3 +23,12 @@ Every single day ahead is nearer in highs and lows, in the East and in the West,
 
 **Test D, deep winter:** passes ([winter.txt](winter.txt)). December 2025 to February 2026, 22 days, 110 stations: highs 4.55 → 3.47 °F, nearer by 1.08 (0.87 to 1.30), lows 5.84 → 4.51, nearer by 1.33 (1.05 to 1.65), on every day ahead, East and West.
 Lows forecast under -4 °F: 7.33 → 5.23; the best match is 3.0 °F too cold there, the mix 0.6. Under -22 °F: 7.73 → 5.90 (256 cases on 18 days; the third day by itself isn't clear). So beside a warning of extreme cold the mix shows milder and truer numbers than today. Wind chill wasn't measured.
+
+## What to know about it
+
+- **The opponent in B and D** is the best match as it was before November 2026 (HRRR, then GFS). Against today's, with the RRFS, there are only A and C, in the fall: their cold days gained in lows (5.83 → 4.56 °F), not clearly in highs under 32 °F. Deep cold against the RRFS hasn't been counted by anybody;
+  January 2027 can be.
+- **Days:** the US weights were fitted on 82 days from December 2024 to December 2026 at US airports, so the same weeks can be on both sides. No place in Canada was.
+- **Read again by someone else** with a program of their own, on five other winter days at 708 stations: highs 4.32 → 3.30 °F, lows 6.19 → 4.73, nearer on each of the five days.
+- **On the third day under -22 °F** the mix leaned 2.9 °F too mild (53 cases). As wind chill isn't measured, the page says how soon skin freezes by the colder of the two forecasts.
+- **Counted without the page's own limits:** in the app an hour with snow isn't moved above 37 °F and one with freezing rain not above 33, and open water is left out. That came after the counts and isn't counted again.

@@ -29,13 +29,13 @@ for two days, then the GFS. Places: all, the 39 and the new ones.
 
 Counted once. If one fails it is not built as it is. Shown beside it, never the reason: the same with ECMWF's 9 km model averaged in (half the mix, half ECMWF; only in A), wind isn't measured there.
 
-## Added on December 29, 2026, 01:50 UTC: today's high (before anything of it was loaded)
+## Added on December 29, 2026, 01:38 UTC: today's high (before anything of it was loaded)
 
 Tests A and B judged days seen from the evening before. In the morning the US mix weighs today's high a little differently (`TODAY`, "ahead", from four hours before it on). **Test C:** the 12 UTC runs of the days of test A, at all 110 places, the high of the same day.
 Best match: RRFS, then GFS. The mix: 0.755 of the Blend, 0.249 of the best match, and what `TODAY.high.ahead` adds (its fade in the cold too). **It passes** if today's high is nearer by at least 0.1 °F with the whole 90 % range above 0, and neither the East nor the West has a loss. If not, today
 stays as it is. Highs and lows that are at hand or over stay the best match's in any case.
 
-## Added on December 29, 2026, 01:55 UTC: deep winter (before anything of it was loaded)
+## Added on December 29, 2026, 01:52 UTC: deep winter (before anything of it was loaded)
 
 **Test D:** every 4th day from December 3, 2025, to February 25, 2026 (22 days), at all 110 places, exactly as test B (the Blend of 01 UTC, the HRRR of 00, the GFS of 18 UTC the day before). **It passes** by rules 1, 2, 3 and 5, and on bitter days: where the mean of the two
 forecast lows is under -4 °F (-20 °C), and where it's under -22 °F (-30 °C), lows have no loss, all days ahead together; the same for highs where the mean of the two forecast highs is under 14 °F (-10 °C). Days are picked by what was forecast, not by what came. If the bitter days fail,
