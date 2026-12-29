@@ -12,19 +12,42 @@ interface Waiting {
   args: unknown[];
 }
 let waiting: Waiting[] | null = null;
+/** Whether those who go ahead are let in already. */
+let aheadIn = false;
 /** Whatever goes wrong while starting, nobody is kept out for longer. */
 const AT_MOST_MS = 8_000;
 
 /** Whether this visitor waits: until `open` only. */
 export function keep(server: Server, event: string, args: unknown[]): boolean {
   if (!waiting || event !== "request") return false;
+  const { method, url = "" } = args[0] as IncomingMessage;
+  if (aheadIn && goesAhead(method, url)) return false;
   waiting.push({ server, args });
   return true;
 }
 
-/** Shuts it. What it gives opens it again, those first that `ahead` names; a second time it does nothing. */
-export function shut(ahead: (method: string | undefined, url: string) => boolean = () => false): () => void {
+/** Lets a visitor in who has waited. Whatever goes wrong with one, the others behind come in too. */
+function letIn({ server, args }: Waiting) {
+  try {
+    if (!(args[1] as ServerResponse).destroyed) server.emit("request", ...args);
+  } catch (err) {
+    console.error("[start]", err instanceof Error ? err.message : err);
+  }
+}
+const isAhead = ({ args }: Waiting) => goesAhead((args[0] as IncomingMessage).method, (args[0] as IncomingMessage).url ?? "");
+
+/** Those who ask for warnings needn't wait once somebody is there to answer them (shed.ts): a place's own have nothing to do with the country's. */
+export function letAheadIn() {
+  aheadIn = true;
+  const first = (waiting ?? []).filter(isAhead);
+  if (waiting) waiting = waiting.filter((w) => !isAhead(w));
+  first.forEach(letIn);
+}
+
+/** Shuts it. What it gives opens it again, for those first who go ahead; a second time it does nothing. */
+export function shut(): () => void {
   waiting = [];
+  aheadIn = false;
   const emit = Server.prototype.emit;
   Server.prototype.emit = function (this: Server, event: string, ...args: unknown[]): boolean {
     return keep(this, event, args) || (Reflect.apply(emit, this, [event, ...args]) as boolean);
@@ -33,9 +56,7 @@ export function shut(ahead: (method: string | undefined, url: string) => boolean
     clearTimeout(timer);
     const all = waiting ?? [];
     waiting = null;
-    const first = ({ args }: Waiting) => ahead((args[0] as IncomingMessage).method, (args[0] as IncomingMessage).url ?? "");
-    for (const those of [all.filter(first), all.filter((w) => !first(w))])
-      for (const { server, args } of those) if (!(args[1] as ServerResponse).destroyed) server.emit("request", ...args);
+    for (const w of [...all.filter(isAhead), ...all.filter((x) => !isAhead(x))]) letIn(w);
   };
   const timer = setTimeout(open, AT_MOST_MS);
   timer.unref();

@@ -1,6 +1,6 @@
 import { Server, type IncomingMessage, type ServerResponse } from "node:http";
 import { performance, type EventLoopUtilization } from "node:perf_hooks";
-import { goesAhead, keep } from "./door";
+import { goesAhead, keep, letAheadIn } from "./door";
 import { questionOf, remember, repeat } from "./pages";
 
 /**
@@ -51,29 +51,50 @@ export const forMember = (url: string, cookie?: string) => MEMBERS.test(url) && 
 /** Whether one more has to go, with this many of its kind under way. */
 export const noRoom = (extras: number, busy: number, room = EXTRAS_AT_ONCE) => busy >= FULL && extras >= room;
 
+/** Warnings too, of other lists, and when a storm arrives: before pages and reports. */
+const SOON = /^\/api\/(storm-eta|storm-cells|canada-alerts|water-alerts)(\?|$)/;
+export const comesSoon = (url: string) => SOON.test(url);
+/** So many of those for each of the rest, where both wait: without end nobody would ever see a page. */
+const SOON_FIRST = 4;
+
 /**
  * Runs what it's given in order, one each time round: whatever came in meanwhile is seen in between, and a
- * warning (`goesAhead`) never stands behind what came before it. At once when nobody waits. */
+ * warning (`goesAhead`) never stands behind what came before it. At once when nobody waits. `soon`: before the others.
+ */
 export function oneByOne(next: (run: () => void) => void = setImmediate) {
-  let line: (() => void)[] = [];
-  let at = 0;
+  const lines = { soon: line(), rest: line() };
   let taken = false;
+  let ahead = 0;
   const turn = () => {
-    const run = line[at];
-    if (!run) {
-      [line, at, taken] = [[], 0, false];
-      return;
-    }
-    line[at++] = undefined!;
-    if (at > 1_000) [line, at] = [line.slice(at), 0];
+    const which = lines.soon.length() && (ahead < SOON_FIRST || !lines.rest.length()) ? "soon" : "rest";
+    ahead = which === "soon" ? ahead + 1 : 0;
+    const run = lines[which].take();
+    if (!run) return void (taken = false);
     next(turn);
     run();
   };
-  return (run: () => void) => {
-    if (taken) return void line.push(run);
+  return (run: () => void, soon = false) => {
+    if (taken) return lines[soon ? "soon" : "rest"].add(run);
     taken = true;
     next(turn);
     run();
+  };
+}
+
+/** Taking the first of an array moves all the others, thousands of them. */
+function line() {
+  let all: ((() => void) | undefined)[] = [];
+  let at = 0;
+  return {
+    length: () => all.length - at,
+    add: (run: () => void) => void all.push(run),
+    take() {
+      const run = all[at];
+      if (!run) return undefined;
+      all[at++] = undefined;
+      if (at > 1_000 || at === all.length) [all, at] = [all.slice(at), 0];
+      return run;
+    },
   };
 }
 
@@ -106,7 +127,7 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
     const route = event === "request" ? directRoute(req) : undefined;
     const ahead = event !== "request" || goesAhead(req.method, req.url ?? "");
     // Whoever has gone by their turn isn't answered any more.
-    const later = (run: () => void) => (ahead ? run() : inLine(() => void (res.destroyed || req.socket.destroyed || run())));
+    const later = (run: () => void) => (ahead ? run() : inLine(() => void (res.destroyed || req.socket.destroyed || run()), comesSoon(req.url ?? "")));
     if (route) {
       later(() => void answerDirectly(route, req, res));
       return true;
@@ -133,4 +154,5 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
     later(() => void Reflect.apply(emit, this, [event, ...args]));
     return true;
   } as typeof emit;
+  letAheadIn();
 }

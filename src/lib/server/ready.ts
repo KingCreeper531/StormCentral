@@ -22,12 +22,12 @@ const SHARED: readonly [Feed, string][] = [
 ];
 
 /** The door doesn't stay shut for longer than this: a weather service that doesn't answer mustn't keep everybody out. */
-const DOOR_MS = 4_000;
+const DOOR_MS = 1_500;
 
 /**
  * Nobody waits for the weather service any more: not whoever comes first, and not whoever comes when a copy has run out.
  * What it gives is done once the country's warnings are there, written and packed as they're asked for, or after
- * `DOOR_MS`. Until then nobody is let in (instrumentation.ts): with a crowd at the door the warnings had to be loaded, read
+ * `DOOR_MS`. Until then only those who ask for warnings are let in (door.ts): with a crowd at the door the warnings had to be loaded, read
  * and packed between thousands of other answers, and whoever came first waited seven seconds for them.
  */
 export function keepReady(): Promise<void> {

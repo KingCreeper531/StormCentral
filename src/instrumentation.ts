@@ -2,7 +2,7 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     // First of all, and only where the server is ours: whoever comes from here on waits until it's ready.
-    const open = process.env.VERCEL ? undefined : await import("./lib/server/door").then((door) => door.shut(door.goesAhead));
+    const open = process.env.VERCEL ? undefined : await import("./lib/server/door").then((door) => door.shut());
     try {
       await start();
     } finally {
