@@ -28,7 +28,7 @@ import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
 import { isBlocked, SETTING } from "./blocked.mjs";
-import { box, holdBy, isAsking } from "./holder.mjs";
+import { box, holdBy, isAsking, look } from "./holder.mjs";
 import { createNotes, isTag, parseNote } from "./notes.mjs";
 import { createRest, OURS_IS_THERE, seenScript } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
@@ -208,6 +208,8 @@ function createWindow({ hidden }) {
     win.hide();
     showTrayHintOnce();
   });
+  // A box may be waiting for it.
+  for (const seen of /** @type {any[]} */ (["show", "restore"])) win.on(seen, look);
   // Pop-out panels follow the workspace that drives them: hidden with it, back with it, gone with it. The picture on air doesn't.
   win.on("hide", () => popouts.forEach((w) => !w.isDestroyed() && w.hide()));
   win.on("show", () => popouts.forEach((w) => !w.isDestroyed() && w.showInactive()));
@@ -323,12 +325,14 @@ function showTrayHintOnce() {
   trayHint.show();
 }
 
+let afterAir = () => {};
 /**
  * True when someone is on air: the picture would go with the app, and viewers see it. They're asked, and `then` is done once
- * they've ended the broadcast.
+ * they've ended the broadcast: what was asked for last (Quit, while the box about a restart is up).
  * @param {() => void} then
  */
 function asksOnAir(then) {
+  afterAir = then;
   const on = () => [...pictures].filter((w) => !w.isDestroyed());
   const [picture] = on();
   if (!picture) return false;
@@ -345,7 +349,7 @@ function asksOnAir(then) {
   void box("on air", () => opts, mainWindow?.isVisible() && !mainWindow.isMinimized() ? mainWindow : picture).then((answer) => {
     if (answer !== 1) return;
     on().forEach((w) => w.destroy());
-    then();
+    afterAir();
   });
   return true;
 }
@@ -514,6 +518,9 @@ function popoutPlacement(key, tall) {
   return { file, bounds, maximized: Boolean(other), inner: false };
 }
 
+/** Pictures that are to close (one that's on air is asked for on reloading too), and those that may. @type {WeakSet<BrowserWindow>} */
+const closing = new WeakSet(), mayGo = new WeakSet();
+
 app.on("web-contents-created", (_e, contents) => {
   // Another site's page, and the bar above it: outside.mjs says where those may go.
   if (isOutside(contents)) return;
@@ -550,6 +557,7 @@ app.on("web-contents-created", (_e, contents) => {
     trackWindowState(win, file);
     const group = key === "picture" ? pictures : popouts;
     group.add(win);
+    if (key === "picture") win.on("close", () => closing.add(win));
     win.on("closed", () => group.delete(win));
     log(`pop-out opened: ${key}`);
   });
@@ -563,7 +571,8 @@ app.on("web-contents-created", (_e, contents) => {
   // The picture on air wants to (leave-guard.ts), so that one is asked for.
   contents.on("will-prevent-unload", (event) => {
     const win = BrowserWindow.fromWebContents(contents);
-    if (isQuitting || !win || !pictures.has(win)) return event.preventDefault();
+    if (isQuitting || !win || !pictures.has(win) || mayGo.delete(win)) return event.preventDefault();
+    const closes = closing.delete(win);
     // It stays, and goes when they say so.
     void box(`picture ${win.id}`, () => ({
       type: "warning",
@@ -573,7 +582,13 @@ app.on("web-contents-created", (_e, contents) => {
       noLink: true,
       message: "This picture is on air",
       detail: "Your streaming program has nothing to show without it.",
-    }), win).then((answer) => answer === 1 && !win.isDestroyed() && win.destroy());
+    }), win).then((answer) => {
+      if (answer !== 1 || win.isDestroyed()) return;
+      mayGo.add(win);
+      if (closes) return win.close();
+      contents.once("did-navigate", () => mayGo.delete(win));
+      contents.reload();
+    });
   });
 });
 
@@ -688,6 +703,7 @@ function onServerCrash(code) {
     type: "error",
     buttons: ["Restart Storm Central", "Quit"],
     defaultId: 0,
+    cancelId: 1,
     message: "Storm Central stopped unexpectedly",
     detail: `The local server exited (code ${code}). Details are in ${app.getPath("logs")}.`,
   });

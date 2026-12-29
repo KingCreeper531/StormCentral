@@ -7,7 +7,7 @@ const fetch = vi.hoisted(() => vi.fn());
 const { events } = await vi.hoisted(async () => ({ events: new (await import("node:events")).EventEmitter() }));
 /** The main window. @type {any} */
 let window = null;
-const win = { isDestroyed: () => false, isVisible: () => true, isFocused: () => false, isMinimized: () => false };
+const win = Object.assign(new (await import("node:events")).EventEmitter(), { isDestroyed: () => false, isVisible: () => true, isFocused: () => false, isMinimized: () => false });
 vi.mock("electron", () => ({ app: Object.assign(events, { getVersion: () => "0.11.0", focus() {} }), dialog: { showMessageBox: box }, net: { fetch }, shell: { openExternal: vi.fn() } }));
 vi.mock("./release-info.mjs", async (real) => ({ .../** @type {any} */ (await real()), downloadName: () => ".dmg" }));
 
@@ -40,7 +40,7 @@ it("no box stands without a window that's seen: on a Mac that would stop the who
   vi.resetModules();
   box.mockClear();
   window = null;
-  const { box: ask, holdBy } = await import("./holder.mjs");
+  const { box: ask, holdBy, isAsking, look } = await import("./holder.mjs");
   const { checkReleasesFromMenu, initReleaseChecks } = await import("./release-check.mjs");
   holdBy(() => window);
   let version = "0.11.1";
@@ -56,7 +56,7 @@ it("no box stands without a window that's seen: on a Mac that would stop the who
     await vi.advanceTimersByTimeAsync(9 * 3_600_000);
     expect(news.mock.lastCall?.[0]).toMatchObject({ version: "0.11.2" });
     events.emit("browser-window-focus");
-    window = { ...win, isMinimized: () => true };
+    window = { isDestroyed: () => false, isVisible: () => true, isFocused: () => false, isMinimized: () => true };
     events.emit("browser-window-focus");
     await vi.advanceTimersByTimeAsync(10);
     expect(box).not.toHaveBeenCalled();
@@ -79,6 +79,23 @@ it("no box stands without a window that's seen: on a Mac that would stop the who
     void ask("one", () => ({ message: "One" }));
     await vi.advanceTimersByTimeAsync(10);
     expect(await ask("one", () => ({ message: "One" }))).toBe(null);
+    expect(isAsking()).toBe(true);
+    // Its window goes: it can be asked again. And one that's shown without being chosen will do.
+    win.emit("closed");
+    await vi.advanceTimersByTimeAsync(10);
+    expect(isAsking()).toBe(false);
+    window = null;
+    box.mockResolvedValueOnce({ response: 1 });
+    const again = ask("one", () => ({ message: "One" }));
+    await vi.advanceTimersByTimeAsync(10);
+    window = win;
+    look();
+    expect(await again).toBe(1);
+    expect(win.listenerCount("closed")).toBe(0);
+    // A newer one that has no file yet: the menu's line would lead nowhere.
+    fetch.mockImplementation(async () => new Response(JSON.stringify({ tag_name: "v0.11.3", assets: [] })));
+    await vi.advanceTimersByTimeAsync(4 * 3_600_000);
+    expect(news.mock.lastCall?.[0]).toBe(null);
   } finally {
     vi.useRealTimers();
   }

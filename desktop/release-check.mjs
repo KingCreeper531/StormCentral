@@ -105,7 +105,8 @@ async function autoCheck() {
     return;
   }
   const release = newer();
-  if (!release) return;
+  // The line may name one that has been replaced by one without a file yet.
+  if (!release) return news(null);
   news({ version: release.version, ready: false, click: () => (open(), void announce()) });
   if (announced === release.version) return;
   log(`updates: ${release.version} is available`);

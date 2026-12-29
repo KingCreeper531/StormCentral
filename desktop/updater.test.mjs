@@ -43,7 +43,7 @@ it("asks to restart once the window is seen, says it in the tray's menu until th
   const { checkForUpdatesFromMenu, initAutoUpdates } = await import("./updater.mjs");
   /** @type {any} */
   let window = null;
-  const win = { isDestroyed: () => false, isVisible: () => true, isFocused: () => true, isMinimized: () => false };
+  const win = { once: () => {}, off: () => {}, isDestroyed: () => false, isVisible: () => true, isFocused: () => true, isMinimized: () => false };
   const open = vi.fn(() => void (window = win)), restart = vi.fn(), news = vi.fn();
   holdBy(() => window);
   initAutoUpdates({ log: () => {}, repo: "x/y", open, news, restart });

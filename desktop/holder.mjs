@@ -16,23 +16,20 @@ export const holdBy = (window) => void (main = window);
 
 function seen() {
   const win = main();
-  return win && !win.isDestroyed() && win.isVisible() && (win.isFocused() || !win.isMinimized()) ? win : null;
+  return win && !win.isDestroyed() && (win.isFocused() || (win.isVisible() && !win.isMinimized())) ? win : null;
 }
 
-/** The window that holds a box, as soon as it's seen. @returns {Promise<BrowserWindow>} */
-function holder() {
-  const now = seen();
-  if (now) return Promise.resolve(now);
-  return new Promise((found) => {
-    const look = () => {
-      const win = seen();
-      if (!win) return;
-      app.off("browser-window-focus", look);
-      found(win);
-    };
-    app.on("browser-window-focus", look);
-  });
+/** Those that wait for the window. @type {((win: BrowserWindow) => void)[]} */
+const waiting = [];
+/** The window may be seen now: it was shown, brought back or chosen (one that's shown isn't always chosen too). */
+export function look() {
+  const win = seen();
+  if (win) for (const found of waiting.splice(0)) found(win);
 }
+app.on("browser-window-focus", look);
+
+/** The window that holds a box, as soon as it's seen. @returns {Promise<BrowserWindow>} */
+const holder = () => new Promise((found) => (waiting.push(found), look()));
 
 /** Those waiting or up, by what they're about: none comes twice. @type {Set<string>} */
 const up = new Set();
@@ -41,7 +38,7 @@ let there = 0;
 export const isAsking = () => there > 0;
 
 /**
- * Shows a box once a window is seen, and answers with the button's number; null when one about the same is there already.
+ * Shows a box once a window is seen, and answers with the button's number; null when one about the same is there already, or its window went.
  * `opts` is asked for at that moment (by then there may be something newer to say), and may give null for nothing.
  * @param {string} about @param {() => import("electron").MessageBoxOptions | null} opts @param {BrowserWindow} [on] this one, whatever is seen
  * @returns {Promise<number | null>}
@@ -54,7 +51,14 @@ export async function box(about, opts, on) {
     const what = opts();
     if (!what || win.isDestroyed()) return null;
     there++;
-    return (await dialog.showMessageBox(win, what).finally(() => there--)).response;
+    // A box whose window goes may never be answered.
+    let gone = () => {};
+    const closed = new Promise((/** @type {(none: null) => void} */ ok) => win.once("closed", (gone = () => ok(null))));
+    const answered = dialog.showMessageBox(win, what).then((r) => r.response);
+    return await Promise.race([answered, closed]).finally(() => {
+      there--;
+      if (!win.isDestroyed()) win.off("closed", gone);
+    });
   } finally {
     up.delete(about);
   }
