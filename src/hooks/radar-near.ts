@@ -17,8 +17,8 @@ import { nowcastSupported, runReading } from "@/lib/radar/nowcast-client";
 import { OLD_MIN } from "@/lib/radar/nowcast-view";
 import type { Reading } from "@/lib/radar/reading";
 import { fallsHere, SILENT_MIN } from "@/lib/radar/reading-words";
+import { SITES_WITH_HEIGHT } from "@/lib/radar/site-heights";
 import { nearestSites } from "@/lib/radar/site-utils";
-import { NEXRAD_SITES } from "@/lib/radar/sites";
 import { measuredNow } from "@/lib/weather/day-view";
 import { amountNow, fallsNow } from "@/lib/weather/now-word";
 import { WET_MM } from "@/lib/weather/rain-outlook";
@@ -35,7 +35,7 @@ const LOW_KM = 2;
 const climb = (km: number) => km * Math.sin((0.5 * Math.PI) / 180) + km ** 2 / (2 * (4 / 3) * 6371);
 /** The radar whose lowest beam passes lowest over a place, and how high (km), by its height and the place's (m). */
 export function lowestBeam(place: LatLon, elevM: number): { icao: string; km: number } | null {
-  const over = nearestSites(place, 5).map(({ icao, distanceKm }) => ({ icao, km: climb(distanceKm) + ((NEXRAD_SITES.find(([id]) => id === icao)?.[5] ?? 0) - elevM) / 1000 }));
+  const over = nearestSites(place, 5).map(({ icao, distanceKm }) => ({ icao, km: climb(distanceKm) + ((SITES_WITH_HEIGHT.find(([id]) => id === icao)?.[5] ?? 0) - elevM) / 1000 }));
   return over.sort((a, b) => a.km - b.km)[0] ?? null;
 }
 
