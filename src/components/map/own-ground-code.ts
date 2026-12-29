@@ -2,6 +2,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { cleanElevation } from "@/lib/map/elevation";
 import { ElevationTiles, type Pixels } from "@/lib/map/elevation-tiles";
 import { GroundFirst, part } from "@/lib/map/ground-first";
+import { DEM_3D } from "@/lib/map/ground-source";
 import { GROUND_MAX_ZOOM, OwnGround } from "@/lib/map/own-ground";
 import { TERRAIN_SOURCE } from "@/lib/map/style";
 import { OWN_MAP_URL, ownGroundOn } from "@/lib/own-map/switch";
@@ -63,11 +64,30 @@ async function load(key: string, signal: AbortSignal, tiles: ElevationTiles, can
 const keep = () => (((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4 ? 48 : 96);
 let tiles: ElevationTiles | null = null;
 
+/**
+ * The ground's tiles that are on their way. MapLibre asks for the shading's first, more than twice as many, and a phone
+ * that draws slowly takes in a few a second: the ground stood behind all of them. So the shading's wait, but not longer than this (ms).
+ */
+let bends: Promise<unknown>[] = [];
+const STEP_ASIDE_MS = 1500;
+async function afterGround(px: Pixels): Promise<Pixels> {
+  if (bends.length) await Promise.race([Promise.allSettled(bends), new Promise((r) => setTimeout(r, STEP_ASIDE_MS))]);
+  return px;
+}
+
 /** A tile for a source, ready for MapLibre. A new picture each time: it's handed on to a worker. `canvas`: one that gives back what was drawn, to the last bit. */
 export async function picture(places: Places, tag: string, key: string, signal: AbortSignal, canvas: OffscreenCanvasRenderingContext2D): Promise<ImageBitmap> {
   const all: ElevationTiles = (tiles ??= new ElevationTiles((k, s) => load(k, s, all, canvas), keep()));
-  const px = await (ownGroundOn() ? heightsNow(places, tag, key, signal, all) : all.get(key, signal));
-  return createImageBitmap(new ImageData(px, SIZE, SIZE), EXACT);
+  const px = ownGroundOn() ? heightsNow(places, tag, key, signal, all) : all.get(key, signal);
+  const drawn = (p: Pixels) => createImageBitmap(new ImageData(p, SIZE, SIZE), EXACT);
+  if (places.get(tag)?.source !== DEM_3D) return drawn(await afterGround(await px));
+  const mine = px.then(drawn);
+  bends.push(mine);
+  try {
+    return await mine;
+  } finally {
+    bends = bends.filter((b) => b !== mine);
+  }
 }
 
 /** Which source of which map asks. */

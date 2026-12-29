@@ -5,6 +5,7 @@ import path from "node:path";
 import { trueNow } from "../../feeds/true-time";
 import { SOURCES, type WorldSource } from "../../world/sources";
 import type { IssuerWords } from "../../world/types";
+import { keepDir } from "../hazard-packs-file";
 import { keptHelper } from "./helper";
 import type { Answered, Asked } from "./answered";
 
@@ -26,7 +27,9 @@ const AGAIN_MS = 15_000;
 const ROOM = 256;
 
 type Read = Exclude<Answered, { failed: string }>;
-export interface Known extends Omit<Read, "pack" | "source" | "words"> {
+export interface Known extends Omit<Read, "pack" | "source" | "words" | "unkept"> {
+  /** From before this server started, and its source hasn't answered since: told as an old list however new it is. */
+  kept?: true;
   pack: string | null;
   words: Map<string, IssuerWords[]>;
 }
@@ -39,6 +42,8 @@ interface State {
   busy: boolean;
   /** When the asking began, at the start or after a time without anybody. */
   since?: number;
+  /** What was kept from before the start has been looked for. */
+  restored?: true;
   timer?: ReturnType<typeof setTimeout>;
   /** Whose place somebody waits for. */
   first: Set<string>;
@@ -66,9 +71,31 @@ function tell(what: string) {
 /** Somebody looks; at a place, `ids` are its sources: they're asked before the others when nothing is known of them. */
 export function want(ids: readonly string[] = []): void {
   s.wantedAt = Date.now();
-  for (const id of ids) if (!s.known.has(id)) s.first.add(id);
+  for (const id of ids) if (!heard(id)) s.first.add(id);
   if (s.timer || s.busy || !kept()) return;
   s.since = Date.now();
+  const dir = s.restored ? null : keepDir();
+  s.restored = true;
+  if (dir) void restore(dir);
+  else next();
+}
+
+/** Whether the source itself has answered since the start. */
+const heard = (id: string) => s.known.has(id) && !s.known.get(id)!.kept;
+
+/** The lists from before the start, one after the other, before any source is asked. No hurry for the start: it's when the first one looks. */
+async function restore(dir: string): Promise<void> {
+  s.busy = true;
+  try {
+    for (const { id } of shown()) {
+      const got = await s.helper.ask<Asked, Answered>({ source: id, now: trueNow(), dir, kept: true });
+      if (!("failed" in got)) put(id, got, true);
+      await new Promise((r) => setImmediate(r));
+    }
+  } catch {
+    // The file did that to the helper, or there's none: the sources are asked as if nothing had been kept.
+  }
+  s.busy = false;
   next();
 }
 
@@ -100,7 +127,7 @@ async function one(source: WorldSource): Promise<void> {
   // Built by postinstall. Without it every country counts as one we can't get, and the log says why.
   if (!existsSync(FILE)) tell(`no ${FILE}: run scripts/build-world-worker.mjs`);
   // In a step of its own: a process that can't even be started is a failed question like any other.
-  const got = await Promise.resolve().then(() => s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow() })).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
+  const got = await Promise.resolve().then(() => s.helper.ask<Asked, Answered>({ source: source.id, now: trueNow(), dir: keepDir() })).catch((err: unknown): Answered => ({ source: source.id, failed: err instanceof Error ? err.message : "?" }));
   s.busy = false;
   if ("failed" in got) {
     const failures = (s.due.get(source.id)?.failures ?? 0) + 1;
@@ -109,12 +136,13 @@ async function one(source: WorldSource): Promise<void> {
   } else {
     s.due.set(source.id, { at: Date.now() + source.everyMs, failures: 0 });
     put(source.id, got);
+    if (got.unkept) tell(`the lists can't be kept for the next start: ${got.unkept}`);
   }
   s.timer = setTimeout(next, 1_000);
   s.timer.unref?.();
 }
 
-export function put(id: string, { pack, words, read, warnings, box, exact, boxes }: Read): void {
+export function put(id: string, { pack, words, read, warnings, box, exact, boxes }: Read, kept = false): void {
   const drawn = warnings.some((w) => w.area);
   const name = drawn ? createHash("sha1").update(pack).digest("base64url").slice(0, 16) : null;
   const now = Date.now();
@@ -123,7 +151,7 @@ export function put(id: string, { pack, words, read, warnings, box, exact, boxes
   if (before && before !== name) s.packs.get(before)!.until = now + 10 * 60_000;
   if (name) s.packs.set(name, { bytes: s.packs.get(name)?.bytes ?? new Uint8Array(pack), until: Infinity });
   for (const [k, p] of s.packs) if (p.until < now) s.packs.delete(k);
-  s.known.set(id, { read, warnings, box, exact, boxes, pack: name, words: new Map(Object.entries(words)) });
+  s.known.set(id, { ...(kept && { kept }), read, warnings, box, exact, boxes, pack: name, words: new Map(Object.entries(words)) });
 }
 
 /** Waits a moment for sources nobody has asked for yet: the first look at a place after a quiet night. */
@@ -132,6 +160,6 @@ export async function soon(ids: readonly string[], ms: number): Promise<void> {
 }
 
 /** Its first answer is still on its way: neither here nor refused. */
-export const looking = (id: string) => !s.known.has(id) && !s.due.get(id)?.failures && Date.now() - (s.since ?? 0) < FIRST_ROUND_MS;
+export const looking = (id: string) => !heard(id) && !s.due.get(id)?.failures && Date.now() - (s.since ?? 0) < FIRST_ROUND_MS;
 export const knownOf = (id: string) => s.known.get(id);
 export const packOf = (id: string) => s.packs.get(id)?.bytes;

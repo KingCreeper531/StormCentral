@@ -37,7 +37,7 @@ function sayNow(source: WorldSource, now: number): WorldSourceNow {
     id, countries, zone, issuer, page, credit, license,
     ...(leavesOut && { leavesOut }),
     ...(ownTitle && { ownTitle }),
-    tells: tellsOf(known?.read ?? NEVER, source, now, looking(source.id)),
+    tells: tellsOf(known?.read ?? NEVER, source, now, looking(source.id), known?.kept),
     count: out.length,
     undrawn: [...new Set(out.filter((w) => !w.area || w.area.lacking).flatMap((w) => w.where.slice(0, 5)))].slice(0, 60),
   };
