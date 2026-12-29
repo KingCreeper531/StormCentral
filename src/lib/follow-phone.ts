@@ -26,7 +26,7 @@ function going(): AppLocation | null {
 /** One's own follows the place on the screen by itself (components/alerts/keep-my-place). */
 function go(to: AppLocation) {
   if (useAppStore.getState().location.source === "gps") useAppStore.getState().setLocation(to);
-  else useAlertsStore.setState((s) => ({ settings: { ...s.settings, home: { ...to, at: Date.now() } } }));
+  else useAlertsStore.setState((s) => ({ settings: { ...s.settings, home: { ...to, at: Date.now(), ...(s.settings.home?.adopted && { adopted: true }) } } }));
 }
 function stillThere() {
   const { home } = useAlertsStore.getState().settings;

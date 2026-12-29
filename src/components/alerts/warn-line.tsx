@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, X } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useOutlineHere } from "@/hooks/use-in48";
 import { usePart } from "@/hooks/use-part";
 import { useThisDevice } from "@/hooks/use-this-device";
@@ -61,6 +61,85 @@ const late = typeof navigator !== "undefined" && navigator.userActivation?.hasBe
  * `below`: in the page rather than in the opening.
  */
 export function WarnLine({ below = false }: { below?: boolean }) {
+  const own = useAlertsStore((s) => (s.hydrated && s.settings.enabled && s.settings.watchCurrent ? s.settings.home : undefined));
+  const [telling, setTelling] = useState(updated);
+  const permission = useSyncExternalStore((cb) => subscribePermission(cb), webPermission, () => "default" as const);
+  const native = useSyncExternalStore(noSubscribe, isNativeApp, () => false);
+  const here = useAppStore((s) => spot(s.location));
+  if ((own?.adopted || telling) && own && here !== late && (native || permission === "granted") && !nobodyWarns(own))
+    return (
+      <Updated
+        name={own.name}
+        below={below}
+        onRead={() => {
+          toldOnce();
+          setTelling(true);
+        }}
+        onClose={() => {
+          toldOnce();
+          updated = false;
+          setTelling(false);
+        }}
+      />
+    );
+  return <Offers below={below} />;
+}
+
+/** It has been said in this visit, and stands until it's closed or the visit ends. */
+let updated = false;
+/** Nobody hears it a second time. */
+function toldOnce() {
+  updated = true;
+  useAlertsStore.setState((s) => {
+    const home = s.settings.home && { ...s.settings.home };
+    delete home?.adopted;
+    return { settings: { ...s.settings, home } };
+  });
+}
+/** On the screen for so long, it has been read. */
+const READ_MS = 4000;
+
+/** Once after the update that gave everybody a place of their own (./notify-me `adoptPlace`): which one the app has taken for them, and the way to another. */
+function Updated({ name, below, onRead, onClose }: { name: string; below: boolean; onRead: () => void; onClose: () => void }) {
+  const t = useT();
+  const box = useRef<HTMLElement>(null);
+  const read = useRef(onRead);
+  useEffect(() => {
+    if (!box.current || !("IntersectionObserver" in window)) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const watch = new IntersectionObserver(
+      ([seen]) => {
+        clearTimeout(timer);
+        if (seen?.isIntersecting) timer = setTimeout(() => read.current(), READ_MS);
+      },
+      { threshold: 0.9 },
+    );
+    watch.observe(box.current);
+    return () => {
+      clearTimeout(timer);
+      watch.disconnect();
+    };
+  }, []);
+  return (
+    <section ref={box} aria-label={t("Warnings on this device")} data-warn-line className={cn(BOX, below && "mx-4 md:mx-6")}>
+      <Bell className="mt-2 size-[1.3125rem] shrink-0" aria-hidden />
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+        <p className={WORDS}>
+          <b className="block font-semibold">{t(getsWarnings(), { places: name === NAMELESS ? t("My location") : name })}</b>
+          <span className="text-ink-2">{t("Also when you look at another town.")}</span>
+        </p>
+        <Link href="/alerts" aria-label={t("Change the place you're warned for")} className={buttonClass("secondary", "sm", "pointer-coarse:min-h-11")}>
+          {t("Change")}
+        </Link>
+      </div>
+      <IconButton label={t("Close")} onClick={onClose} className="-mr-2 shrink-0 pointer-coarse:size-11">
+        <X className="size-4" aria-hidden />
+      </IconButton>
+    </section>
+  );
+}
+
+function Offers({ below }: { below: boolean }) {
   const t = useT();
   const ready = useAlertsStore((s) => s.hydrated);
   const { settings, places: saved } = useAlertsStore();
@@ -98,7 +177,7 @@ export function WarnLine({ below = false }: { below?: boolean }) {
     }
   };
   return (
-    <section aria-label={t("Warnings on this device")} data-warn-line className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem]", below && "mx-4 md:mx-6")}>
+    <section aria-label={t("Warnings on this device")} data-warn-line className={cn(BOX, below && "mx-4 md:mx-6")}>
       <Bell className="mt-2 size-[1.3125rem] shrink-0" aria-hidden />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         {offer === "on" ? (
@@ -117,6 +196,8 @@ export function WarnLine({ below = false }: { below?: boolean }) {
   );
 }
 
+const BOX = "flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem]";
+const getsWarnings = () => (phone() ? "This phone gets the warnings for {places}." : computer() ? "This computer gets the warnings for {places}." : "This device gets the warnings for {places}.");
 const WORDS = "min-w-0 flex-1 basis-44 break-words";
 const thisDevice = () => (phone() ? "Get warnings for {place} on this phone" : computer() ? "Get warnings for {place} on this computer" : "Get warnings for {place} on this device");
 
@@ -162,7 +243,7 @@ function Too({ name, watched, full, added, onAdd }: { name: string; watched: rea
           t("You get the warnings for {place} too now.", { place: name })
         ) : (
           <>
-            {t(phone() ? "This phone gets the warnings for {places}." : computer() ? "This computer gets the warnings for {places}." : "This device gets the warnings for {places}.", { places: names })}
+            {t(getsWarnings(), { places: names })}
             {full && <span className="block text-ink-2">{t("There's no room for another: {n} places are saved.", { n: MAX_PLACES })}</span>}
           </>
         )}

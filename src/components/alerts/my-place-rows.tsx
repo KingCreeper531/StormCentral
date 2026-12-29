@@ -19,7 +19,7 @@ import { Told } from "../ui/told";
 import { changeAlerts } from "./notify-me";
 
 const DAY_MS = 86_400_000;
-type Place = Omit<MyPlace, "at">;
+type Place = Omit<MyPlace, "at" | "adopted">;
 
 /** Makes a place one's own (lib/alerting/my-place). */
 const makeMine = ({ name, lat, lon, country, source }: Place) => useAlertsStore.setState((s) => ({ settings: { ...s.settings, home: { name, lat, lon, ...(country && { country }), source, at: Date.now() } } }));

@@ -15,8 +15,10 @@ export interface MyPlace extends Spot {
   source: string;
   /** When it was fixed, or the phone last said where it is. */
   at: number;
+  /** The update chose it (components/alerts/notify-me `adoptPlace`), and nobody has been told so yet: Daily says it once. */
+  adopted?: true;
 }
-type Shown = Omit<MyPlace, "at">;
+type Shown = Omit<MyPlace, "at" | "adopted">;
 
 /** Whether the town on the screen is watched beside one's own: for whom it was before there was one's own, or who switched it on. */
 export const alsoShown = (s: Pick<AlertSettings, "watchCurrent" | "follow">) => s.watchCurrent && s.follow !== false;
@@ -62,5 +64,5 @@ export function settled({ settings, shown, example }: Pick<Watched, "settings" |
   if (example || !settings.enabled || !settings.watchCurrent) return null;
   const { name, lat, lon, country, source } = shown;
   if (home && (home.source !== "gps" || source !== "gps" || (home.lat === lat && home.lon === lon && home.name === name))) return null;
-  return { name, lat, lon, ...(country && { country }), source, at: now };
+  return { name, lat, lon, ...(country && { country }), source, at: now, ...(home?.adopted && { adopted: true }) };
 }
