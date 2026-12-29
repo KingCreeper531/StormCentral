@@ -42,3 +42,9 @@ If it doesn't pass, the number stays, and the line that tells the airport's temp
 100 m off in height, the land point nearest in height of the nine around it is used, also as there. The Blend, which counts only in the hours after, is taken as it is at its nearest point.
 - **The HRRR doesn't reach** Edmonton Blatchford, Clinton, Holland Rock and Prince George: they are left out. 30 places stay.
 - The hours by lot are drawn in `scripts/lot.py`, all parts at once and always in the same order.
+
+## The choice, December 29, 2026, 06:06 UTC, before anything of the closed part was loaded
+
+Counted on the first part (`results/choosing.txt`; 448 of 450 hours, two HRRR runs are missing from NOAA's archive; 24 places with 300 hours or more): in winter, wet or after, 1.00 °C off without and 0.71 with the airport, 0.29 less (0.24 to 0.34). It goes on.
+**Shares left after 1, 2, 3 and 6 hours: 0.6, 0.5, 0.4, 0.3, as in the US.** The best ones for Canada (0.7, 0.6, 0.5, 0.2) were better by 0.005 °C, not the 0.02 asked for. The same for April to October.
+Six places have fewer than 300 hours: at Halifax and St. Catharines the airport doesn't report around the clock, at Gagetown and Valcartier the station has only a part of the hours.
