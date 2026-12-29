@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/ec-inamhi-es/alert-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.218.0.2026.12.27.22.43.40</cap:identifier>
+  <cap:sender>prediccion@inamhi.gob.ec</cap:sender>
+  <cap:sent>2026-12-27T17:43:40-05:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Alert</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>lluvia tormenta eléctrica</cap:event>
+    <cap:responseType>Monitor</cap:responseType>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:severity>Extreme</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:eventCode>
+      <cap:valueName>OET:v1.2</cap:valueName>
+      <cap:value>OET-159</cap:value>
+    </cap:eventCode>
+    <cap:onset>2026-12-28T16:00:00-05:00</cap:onset>
+    <cap:expires>2027-01-01T16:00:00-05:00</cap:expires>
+    <cap:senderName>INAMHI</cap:senderName>
+    <cap:headline>LLUVIAS Y TORMENTAS ELÉCTRICAS</cap:headline>
+    <cap:description>• Es probable que se produzca acumulación de agua en hogares, negocios y caminos susceptibles.
+• Las condiciones de las vías podrían verse afectadas por agua estancada, caída de árboles y niebla.
+• Tormentas eléctricas y ráfagas de viento fuerte al generarse tormentas.
+• Riesgo de crecidas y desbordamiento de cuerpos de agua en Esmeraldas, Santo Domingo T., Manabí, Guayas, Santa Elena, Los Ríos, El Oro y cordillera occidental de Pichincha, Cotopaxi, Bolívar, Chimborazo, Cañar, Azuay y Loja; y en Zamora Chinchipe.</cap:description>
+    <cap:instruction>• Región Litoral: Lluvias fuertes en Santa Elena, Manabí, Esmeraldas y Santo Domingo; y puntualmente intensas con tormentas ocasionales en El Oro, Guayas y Los Ríos.  
+• Región Interandina: Mayor intensidad en zonas occidentales de: Pichincha, Cotopaxi, Bolívar, Chimborazo, Cañar, Azuay y Loja.
+• Región Amazónica: Eventos entre moderados y puntual fuertes distribuidos en toda la región, con mayor énfasis en Napo, Pastaza y Zamora Chinchipe.
+• Región Insular: Eventos en su mayoría ligeros y puntualmente moderados.</cap:instruction>
+    <cap:web>https://www.inamhi.gob.ec/pronostico/advertencia.pdf</cap:web>
+    <cap:contact>pronostico@inamhi.gob.ec</cap:contact>
+    <cap:area>
+      <cap:areaDesc>Litoral y Sierra</cap:areaDesc>
+      <cap:polygon>-4.518,-79.506 -3.031,-79.115 -1.959,-78.952 -0.792,-79.088 0.362,-79.237 -0.819,-79.645 -0.928,-80.337 0.05,-79.713 0.63,-80.034 -0.172,-80.326 -0.611,-80.452 -1.479,-80.769 -2.205,-80.972 -3.028,-80.258 -2.738,-79.905 -2.549,-80.178 -2.335,-79.991 -2.617,-80.04 -2.221,-79.877 -2.616,-79.734 -2.798,-79.815 -3.405,-80.298 -3.957,-80.217 -4.22,-80.353 -4.335,-80.185 -4.498,-79.581 -4.518,-79.506</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>
+

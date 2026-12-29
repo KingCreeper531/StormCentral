@@ -219,7 +219,7 @@ export function useRadarData({ map, early = null, chasersOpen, onAir = false, si
 
   // ── Warnings ──────────────────────────────────────────────────────────────
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
-  const { national, warnings, drawn: holding, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, listed, isOver, list, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
+  const { national, warnings, drawn: holding, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, listed, isOver, list, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts(undefined, onAir);
   const local = useLocalAlerts();
   const { here, answered } = useHere(local);
   // An empty list then means "unknown", not "none".

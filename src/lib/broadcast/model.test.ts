@@ -192,6 +192,8 @@ describe("what the picture says", () => {
     expect(status({ nearby: { old: true, warnings: 0, other: null, all: false, covered: true } })).toBe("Warnings unavailable, check weather.gov");
     expect(status({ nearby: { warnings: 2, other: null, all: true, covered: true } })).toBe("2 storm warnings nearby");
     expect(status({ nearby: { warnings: 0, other: null, all: true, covered: false } })).toBe("Warnings are for the U.S. only");
+    // Germany's are drawn there.
+    expect(status({ nearby: { warnings: 0, other: null, all: true, covered: false, theirs: true } })).toBe("On the map: Germany's warnings");
     expect(status({ nearby: { warnings: 0, other: null, all: false, covered: "loading" } })).toBe("Loading warnings");
     expect(status({ nearby: { warnings: 0, other: null, all: false, covered: "failed" } })).toBe("Warnings unavailable, check weather.gov");
   });
@@ -200,6 +202,8 @@ describe("what the picture says", () => {
     const card = (nearby: Partial<AirInput["nearby"]>, lang: "en" | "es" = "en", scene = false) => quietWords({ t: translator(lang), state: "ready", scene, nearby: { warnings: 0, other: null, all: false, covered: true, ...nearby } }, "Toronto");
     expect(card({ covered: false, all: true })).toEqual(["Warnings are for the U.S. only", "There may be one for Toronto. The picture says so too."]);
     expect(card({ covered: false }, "es")[1]).toBe("Puede haber uno para Toronto. La imagen también lo dice.");
+    expect(card({ covered: false, theirs: true })).toEqual(["On the map: Germany's warnings", "They are only drawn: none of them comes on by itself."]);
+    expect(card({ covered: false, theirs: true }, "es")[0]).toBe("En el mapa: los avisos de Alemania");
     expect(card({ other: "Flood Warning" })).toEqual(["Flood Warning: Toronto", "To have it lead, click it on the map."]);
     expect(card({ covered: "loading" })[0]).toBe("Warnings are loading");
     for (const unknown of [{ covered: "failed" as const }, { standsIn: true }, { old: true }]) expect(card(unknown)[0]).toBe("Warnings couldn't be loaded");

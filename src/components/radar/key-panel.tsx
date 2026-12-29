@@ -20,6 +20,7 @@ import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { SignsInKey } from "../map/layers/signs";
 import { mapAlive } from "../map/map-context";
 import { IconButton } from "../ui/button";
+import { PanelBoundary } from "../ui/panel-boundary";
 import { ProductSwitch, ScaleWords, useCaption, useLegendColors } from "./legend-card";
 import { Sign } from "./key-sign";
 import { useLoop } from "./loop-context";
@@ -54,6 +55,7 @@ function Credits({ map }: { map: MlMap | null }) {
 }
 
 const livingKey = () => import("../map/layers/living-layer").then((m) => m.LivingKey);
+const worldKey = () => import("../map/layers/world-key").then((m) => m.WorldKey);
 
 /** The scale's numbers and unit, how fresh the radar is, what the marks mean, and the map's credits. */
 export function KeyPanel({ data, map, onClose, phone = false, calm = false, extra, className, style }: { data: RadarData; map: MlMap | null; onClose: () => void; phone?: boolean; /** The map shows only what a red warning leaves on it. */ calm?: boolean; /** The outlook's and the snow map's legends, on phones. */ extra?: React.ReactNode; className?: string; style?: React.CSSProperties }) {
@@ -134,6 +136,9 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
         </ul>
         <SignsInKey kinds={calm ? calmSigns(data.layers.placeSigns) : data.layers.placeSigns} />
         <LayerPart load={livingKey} on={data.living} props={{}} />
+        <PanelBoundary name="world-key">
+          <LayerPart load={worldKey} on={data.radar.worldAlerts && !data.archived} props={{ bbox: data.bbox ?? null }} />
+        </PanelBoundary>
         {extra}
         <div className="border-t border-line pt-3">
           <h4 className="mb-1 font-semibold text-ink">{t("Map credits")}</h4>

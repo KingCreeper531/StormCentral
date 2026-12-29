@@ -20,7 +20,7 @@ import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { joinHazards } from "@/lib/join-hazards";
-import { FOREIGN_HAZARDS, HAZARDS_MS, hazardsOf, qk, usePoll, stormReportsQuery, US_HAZARDS, useSession } from "./queries";
+import { FOREIGN_HAZARDS, HAZARDS_MS, hazardsOf, qk, usePoll, stormReportsQuery, US_HAZARDS, useOldGermany, useSession } from "./queries";
 
 /** The server keeps the US map ready (feeds/held-shapes.ts) and only sends it again when something changed. */
 const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
@@ -30,13 +30,15 @@ const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
  * discussions, other countries' warnings) for the radar maps. Each source is
  * asked for on its own and drawn as it arrives (joinHazards). Polls gently:
  * these products change far less often than storm-based warnings. `us`: with
- * no US kind picked, only the other countries' warnings are asked for.
+ * no US kind picked, only the other countries' warnings are asked for. `germany`: this map has no layer of other countries' warnings.
  */
-export function useHazards(enabled: boolean, us = true) {
+export function useHazards(enabled: boolean, us = true, germany: unknown = true) {
   const hydrated = useAppStore((s) => s.hydrated);
   const intl = useAppStore((s) => s.radar.intlAlerts);
+  // Radar has them from lib/world, but for when that can't be had.
+  germany = useOldGermany() || germany;
   return useQueries({
-    queries: [...(us ? US_HAZARDS : []), ...(intl ? FOREIGN_HAZARDS : [])].map((source) => ({
+    queries: [...(us ? US_HAZARDS : []), ...(intl ? FOREIGN_HAZARDS.slice(0, germany ? 2 : 1) : [])].map((source) => ({
       ...hazardsOf(source),
       enabled: hydrated && enabled,
       // The US map isn't whole yet, or old: soon again.
