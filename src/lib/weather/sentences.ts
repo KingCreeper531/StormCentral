@@ -162,18 +162,13 @@ function hours(f: Forecast, from: number, to: number): Hour[] | null {
   return out.every((h, k) => k === 0 || h.from === out[k - 1]!.to) ? out : null;
 }
 
-/** From here on the forecast's snow is taken for rain, as on Radar (reading-words.ts). */
-const WARM_C = 4;
-
 /** What falls in those hours, from their codes, else from the snowfall and the temperature. */
 function kindOf(f: Forecast, list: readonly Pick<Hour, "i">[]): Exclude<Kind, "heavy"> {
   const kinds = new Set<Exclude<Kind, "heavy">>();
   for (const { i } of list) {
     const scene = sceneOf(f.hourly.code[i]);
-    // Its snow over a mountain nearby isn't what falls at 10 °C.
-    if (scene === "snow" && (f.hourly.temp[i] ?? 0) > WARM_C) kinds.add("rain");
     // 68: both at once.
-    else if (f.hourly.code[i] === 68) kinds.add("rain").add("snow");
+    if (f.hourly.code[i] === 68) kinds.add("rain").add("snow");
     else if (scene === "storm" || scene === "hail") kinds.add("storm");
     else if (scene === "freezing" || scene === "snow") kinds.add(scene);
     else if (scene === "rain" || scene === "drizzle") kinds.add("rain");

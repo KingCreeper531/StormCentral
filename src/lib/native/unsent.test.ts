@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { holdPage } from "@/lib/keep-view";
 import { isWritten, watchUnsent } from "./unsent";
 
 beforeEach(() => void vi.useFakeTimers());
@@ -37,8 +38,21 @@ it("knows of what is written and not sent, until it's sent, emptied or given up"
   picture.isConnected = false;
   vi.advanceTimersByTime(2_000);
   expect(tell).toHaveBeenLastCalledWith(false);
+  // A report that was begun and put away: its form is gone, and holds the page.
+  const letGo = holdPage();
+  expect(tell).toHaveBeenLastCalledWith(true);
+  vi.advanceTimersByTime(60_000);
+  expect(tell).toHaveBeenCalledTimes(5);
+  letGo();
+  vi.advanceTimersByTime(2_000);
+  expect(tell).toHaveBeenLastCalledWith(false);
+  type({ ...field("INPUT", "text"), inputMode: "search" }, "Tulsa");
+  expect(tell).toHaveBeenCalledTimes(6);
+  type(field("INPUT", "url"), "https://");
+  expect(tell).toHaveBeenLastCalledWith(true);
   stop();
   type(report, "x");
-  expect(tell).toHaveBeenCalledTimes(4);
+  holdPage()();
+  expect(tell).toHaveBeenCalledTimes(7);
   expect(isWritten(null)).toBe(false);
 });
