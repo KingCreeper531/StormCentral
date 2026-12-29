@@ -159,5 +159,6 @@ export async function destroySession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await (await getDb()).delete(sessions).where(eq(sessions.id, hashToken(token)));
-  jar.delete(SESSION_COOKIE);
+  // As it was set: a browser takes a `__Host-` cookie away only from an answer with the same Secure and path.
+  jar.set(SESSION_COOKIE, "", { httpOnly: true, secure: secureCookie, sameSite: "lax", path: "/", maxAge: 0 });
 }

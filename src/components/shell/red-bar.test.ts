@@ -10,7 +10,7 @@ import { preloadPart } from "@/hooks/use-part";
 import { useOpening } from "@/hooks/use-opening";
 import { OpeningLead } from "../opening";
 import { AlertBanner } from "./alert-banner";
-import { RedBar } from "./red-bar";
+import { RedBar, warnedHere } from "./red-bar";
 import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
 
@@ -43,6 +43,10 @@ describe("the red warning's bar", () => {
   afterEach(() => void vi.useRealTimers());
 
   const bar = (...alerts: WeatherAlert[]) => draw(createElement(RedBar), alerts);
+
+  it("doesn't take warnings that can't be checked, or are old, for none", () => {
+    expect([warnedHere(56, false), warnedHere(56, true), warnedHere(0, false), warnedHere(0, true)]).toEqual(["yes", "yes", "no", null]);
+  });
 
   it("says what to do and until when", () => {
     const html = bar(alert("Tornado Warning"));
