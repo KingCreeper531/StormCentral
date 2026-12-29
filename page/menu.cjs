@@ -1,0 +1,10 @@
+const {chromium}=require("playwright");const S="/tmp/bench/";
+(async()=>{const b=await chromium.launch({args:["--enable-unsafe-swiftshader"]});
+for(const [lang,w,h] of [["en-US",390,844],["es-US",390,844],["en-US",1280,800]]){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:w<500,locale:lang,serviceWorkers:"block"});
+await c.addInitScript(()=>{localStorage.setItem("stormcentral:v1",JSON.stringify({state:{mode:"severe",location:{lat:35.22,lon:-97.44,name:"Norman, OK",country:"US",source:"search"},placeAsked:true},version:1}))});
+const p=await c.newPage();const errs=[];p.on("pageerror",e=>errs.push(e.message));await p.goto("http://127.0.0.1:4701/?mode=severe");await p.waitForTimeout(9000);
+if(w<500){console.log((await p.getByRole("button").allInnerTexts()).slice(0,60).join("|").replace(/\n/g," "));const t=p.getByRole("button",{name:lang=="en-US"?"Tools":"Herramientas",exact:true});if(!await t.isVisible())await p.getByRole("button",{name:lang=="en-US"?"More":"Más",exact:true}).first().click();const t0=Date.now();await t.click();const g=p.getByRole("group",{name:lang=="en-US"?"Tools":"Herramientas"});await g.waitFor();console.log(lang,"open",Date.now()-t0,"ms",await g.getByRole("button").allInnerTexts(),await g.getByRole("button").evaluateAll(x=>x.map(e=>[e.getAttribute("aria-pressed"),e.disabled])));await p.screenshot({path:S+"menu-"+lang+".png"});
+await g.getByRole("button").first().click();await p.waitForTimeout(1200);console.log(" archive open, menu gone:",await g.count(),"focus:",await p.evaluate(()=>document.activeElement?.getAttribute("aria-label")||document.activeElement?.innerText?.slice(0,40)));
+await p.keyboard.press("Escape");await p.waitForTimeout(500);console.log(" after Escape focus:",await p.evaluate(()=>document.activeElement?.innerText?.slice(0,40)));}
+else{console.log("strip",await p.getByRole("group",{name:"Map tools"}).getByRole("button").allInnerTexts());await p.screenshot({path:S+"menu-wide.png"})}
+console.log(" errors",errs);await c.close()}await b.close()})();

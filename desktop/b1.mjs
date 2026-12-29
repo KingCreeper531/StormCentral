@@ -1,0 +1,3 @@
+import {World,App,desk,seed,ready,alert,wait,say,shut,site,wins} from "./lib.mjs";
+const w=await new World().start(),d=await desk("b1"),s=await site(47990);w.sitePort=s.port;const a=await new App(w,{remote:true}).start();
+let p=await a.page(90);await wait(4000);await seed(p);p=await ready(a);await wait(3000);await shut();await a.away();w.siteUp=false;w.mode="down";const c=await a.again();say("again exit",c);for(let i=0;i<6;i++){await wait(2500);say(wins(),JSON.stringify(await(await fetch(`http://127.0.0.1:${a.dbg}/json/list`)).json()).slice(0,300))}say(a.log().slice(-500));say(a.said.slice(-400));await a.stop();s.stop();d.stop();process.exit()

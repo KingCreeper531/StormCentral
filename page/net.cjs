@@ -1,0 +1,13 @@
+// answers for every host over TLS: recorded once from the real ones, then replayed; the warnings are made up; app.storm.test is the app
+const http2=require('http2'),http=require('http'),fs=require('fs'),crypto=require('crypto');const {execFile}=require('child_process');
+const iso=t=>new Date(t).toISOString();const src=fs.readFileSync(__dirname+'/page.cjs','utf8');const feature=eval('('+src.match(/const feature=(.*);\nasync/s)[1]+')');
+const curl=u=>new Promise(r=>execFile("curl",["-s","-m","60","-A","bench","-w","\n%{http_code} %{content_type}",u],{encoding:"buffer",maxBuffer:1e8},(e,o)=>{o=o||Buffer.alloc(0);const i=o.lastIndexOf(10);const [s,...t]=o.subarray(i+1).toString().split(" ");r({s:+s||502,t:t.join(" ")||"text/plain",b:o.subarray(0,i)})}));
+module.exports=({port,warn=()=>true,missed=[]})=>new Promise(ok=>{const at=Date.now();
+ const srv=http2.createSecureServer({key:fs.readFileSync(__dirname+'/net/s.key'),cert:fs.readFileSync(__dirname+'/net/s.crt'),allowHTTP1:true},async(q,a)=>{const h=(q.headers[":authority"]||q.headers.host||"").split(":")[0];a.on("error",()=>{});
+  if(h==="app.storm.test"){const hd={};for(const[k,v]of Object.entries(q.headers))if(k[0]!==":"&&!/^(connection|host)$/.test(k))hd[k]=v;const u=http.request({host:"127.0.0.1",port,path:q.url,method:q.method,headers:{...hd,host:"127.0.0.1:"+port}},r=>{const o={};for(const[k,v]of Object.entries(r.headers))if(!/^(connection|keep-alive|transfer-encoding)$/.test(k))o[k]=v;try{a.writeHead(r.statusCode,o)}catch{}r.pipe(a)});u.on("error",()=>a.stream?.destroy?.());return void q.pipe(u)}
+  const cors={"access-control-allow-origin":"*","access-control-allow-headers":"*","timing-allow-origin":"*"};if(q.method!=="GET"){a.writeHead(204,cors);return a.end()}
+  if(h==="api.weather.gov"&&/^\/alerts/.test(q.url)){a.writeHead(200,{...cors,"content-type":"application/geo+json"});return a.end(JSON.stringify({type:"FeatureCollection",features:warn()?[feature(at)]:[],updated:iso(Date.now()-3e4)}))}
+  const url="https://"+h+q.url;const key=crypto.createHash("sha1").update(url.replace(/(time=)[^&]*/i,"$1").replace(/-20\d{10}\//,"-T/").replace(/[?&](v|t|_)=\d+/g,"")).digest("hex").slice(0,20);const f=__dirname+"/rec/"+key;
+  let r;if(fs.existsSync(f+".json")){const j=JSON.parse(fs.readFileSync(f+".json"));r={...j,b:fs.readFileSync(f)}}else{r=await curl(url);missed.push(r.s+" "+url.slice(0,140));if(r.s===200){fs.writeFileSync(f,r.b);fs.writeFileSync(f+".json",JSON.stringify({s:r.s,t:r.t,u:url}))}}
+  try{a.writeHead(r.s,{...cors,"content-type":r.t,"cache-control":"max-age=60"});a.end(r.b)}catch{}});
+ srv.on("sessionError",()=>{});srv.listen(0,"127.0.0.1",()=>ok({port:srv.address().port,close:()=>srv.close(),missed}))});

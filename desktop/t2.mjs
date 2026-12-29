@@ -1,0 +1,6 @@
+import {World,App,desk,seed,ready,alert,wait,say,shut} from "./lib.mjs";import {readdirSync,readFileSync} from "node:fs";
+const w=await new World().start(),d=await desk("t2");const a=await new App(w).start();
+try{let p=await a.page(90);await wait(4000);await seed(p);p=await ready(a);await wait(2000);say("note",(await p.say("localStorage.getItem('stormcentral:alerts:watching')")).slice(0,700));say("asked by page",w.asked.map(x=>[x.from,x.url]));w.asked=[];
+await shut();await a.away();await wait(3000);say("asked away",w.asked);w.asked=[];w.set(alert("Tornado Warning"));await wait(70000);say("asked",w.asked.map(x=>[x.url,x.ua]));say("notes",d.notes());say(readFileSync(a.data+"/told.json","utf8"));
+for(const x of readdirSync("/proc").filter(q=>/^\d+$/.test(q)))try{const c=readFileSync(`/proc/${x}/cmdline`,"utf8").replaceAll("\0"," ");if(/electron/.test(c)&&!/node lib|t2.mjs|xvfb/.test(c))console.log(x,Math.round(/Pss:\s+(\d+)/.exec(readFileSync(`/proc/${x}/smaps_rollup`,"utf8"))[1]/1024)+" MB",(/--type=\S+/.exec(c)??["main"])[0],(/sub-type=\S+/.exec(c)??[""])[0])}catch{}
+}catch(e){say("ERR",e.message)}console.log(a.log().split("\n").slice(-8).join("\n"));await a.stop();d.stop();process.exit()

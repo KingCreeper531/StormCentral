@@ -1,0 +1,9 @@
+// a warning issued in the seconds the empty page is open (12 s), again and again; and the window opened in that time
+import {writeFileSync} from "node:fs";
+process.env.WHERE_FILE=process.cwd()+"/pos-"+process.pid+".json";process.env.WHERE_SLOW="12000";process.env.STORMCENTRAL_WHERE_AFTER_MS="50000";writeFileSync(process.env.WHERE_FILE,JSON.stringify({lat:36.154,lon:-95.9928}));
+const {World,App,desk,seed,ready,alert,wait,say,shut,wins}=await import("./lib.mjs");
+const w=await new World().start(),d=await desk("sl");const a=await new App(w,{dir:"desktop-where"}).start();const where=async()=>(await a.pages()).some(t=>/where\.html/.test(t.url));
+try{let p=await a.page(90);await wait(4000);await seed(p);p=await ready(a);await p.say(`{const s=JSON.parse(localStorage.getItem("stormcentral:v1"));s.state.location.source="gps";localStorage.setItem("stormcentral:v1",JSON.stringify(s));setTimeout(()=>location.reload(),50)}1`);await wait(1500);p=await ready(a);await wait(3000);
+for(let i=0;i<4&&wins().length;i++)await shut();await a.until(where,"empty page",90);say("empty page open");w.set(alert("Tornado Warning",{id:"s1",etn:"0011"}));const t=Date.now();await a.until(()=>d.warned().length,"told",120);say("told after s",Math.round((Date.now()-t)/1e3),"empty page still open",await where());
+await a.until(where,"empty page again",240);say("empty page open again");w.set(alert("Tornado Warning",{id:"s1",etn:"0011"}),alert("Severe Thunderstorm Warning",{id:"s2",etn:"0012",ph:"SV"}));await a.again();await wait(20000);say("window opened meanwhile",wins().length,(await a.pages()).map(t=>t.url.slice(0,40)));await wait(75000);say("told",d.warned().map(n=>[n.title,n.replaces]),"notes",d.notes().map(n=>n.do+n.id).join());
+}catch(e){say("ERR",e.message)}console.log(a.log().split("\n").filter(l=>/rest|where/.test(l)).slice(-6).join("\n"));await a.stop();d.stop();process.exit()

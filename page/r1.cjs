@@ -1,0 +1,4 @@
+const {chromium,open,wait}=require('./radar.cjs');(async()=>{const b=await chromium.launch({args:["--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
+for(const phone of [true,false])for(const port of [4700,4701]){const v=await open(b,port,{phone});await wait(14000);await v.p.screenshot({path:`r-${port}-${phone?'phone':'wide'}.png`});console.log(port,phone,"map ms",v.map,"KB",v.kb,v.errs);await v.c.close()}
+for(const [n,line,k] of [["1.6 Mbit",[1600,150],4],["400 kbit",[400,400],2]]){const R={4700:[],4701:[]},K={4700:[],4701:[]};for(let i=0;i<k;i++)for(const port of i%2?[4701,4700]:[4700,4701]){const v=await open(b,port,{phone:true,line});R[port].push(v.map);K[port].push(v.kb);await v.c.close()}for(const p of [4700,4701])console.log(n,p,"map ms",R[p].join(),"JS KB",K[p].join())}
+await b.close()})()

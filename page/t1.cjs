@@ -1,0 +1,3 @@
+const {chromium,visit}=require('./page.cjs');(async()=>{const b=await chromium.launch();const L={fast:null,"1.6 Mbit":[1600,150],"400 kbit":[400,400]};
+for(const [n,line] of Object.entries(L)){const R={4700:[],4701:[]},K={4700:[],4701:[]};for(let i=0;i<(n==="400 kbit"?4:7);i++)for(const port of i%2?[4701,4700]:[4700,4701]){const v=await visit(b,port,{line});R[port].push(v.first);K[port].push(Math.round(v.by));if(v.errs.length)console.log(v.errs[0]);await v.c.close()}
+const med=a=>[...a].sort((x,y)=>x-y)[a.length>>1];for(const p of [4700,4701])console.log(n,p===4700?"before":"after ","first warning ms",med(R[p]),R[p].join(),"JS KB by then",med(K[p]))}await b.close()})()
