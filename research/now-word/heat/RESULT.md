@@ -18,3 +18,8 @@ Seen beside it, for a rule of its own: half of the difference made the forecast 
 
 **What this doesn't tell:** the forecast is the Blend two hours old, not Daily's mix; the places are airports themselves, 38° north and up, without the Pacific lowlands; days in four months of one year; the
 fading and the limit of 8 °C in the app are chosen, not counted one by one.
+
+# The number may not contradict its word (RULE-HOLD.md, `hold.txt`)
+
+Held at the line its word can't follow, the number is as good as before: error 0.94 against the forecast's 1.31 °C, 0.37 (0.27-0.50) less, and no worse than without the hold (0.00). The rule is met. It touches few:
+22 of 1,777 looks with rain (there 0.58 instead of 0.40, the forecast 1.78) and 1 of 701 with snow. October alone isn't sure to gain (-0.09 to 0.50; 124 looks).
