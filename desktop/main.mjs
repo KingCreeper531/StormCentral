@@ -799,7 +799,7 @@ if (!app.requestSingleInstanceLock()) {
     if (next) closesForUpdate(app.getPath("userData"), next);
   });
   void app.whenReady().then(() => {
-    if (process.platform !== "win32" || !startsLater(app.getPath("userData"), app.getVersion())) return start();
+    if (process.platform !== "win32" || !startsLater(app.getPath("userData"), app.getVersion(), process.argv)) return start();
     log("updating: the installer is at work and starts the app when it's done");
     const es = /^es\b/i.test(app.getPreferredSystemLanguages()[0] ?? "");
     if (Notification.isSupported() && !START_HIDDEN) new Notification({ title: "Storm Central", body: es ? "Se está actualizando. Se abrirá en un momento." : "Updating, one moment. It opens by itself.", icon: appIcon(), silent: true }).show();
