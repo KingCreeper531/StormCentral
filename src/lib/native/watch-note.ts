@@ -20,7 +20,7 @@ export interface WatchNote {
   lang: "en" | "es";
   /** The page shows its notifications through the app (desktop.ts: AppNotifications), so the watcher can change them and take them down. Without that the page stays. */
   appTells: boolean;
-  /** The place moves with the computer (My location, Follow me as I move), and only a page can see where that is: it stays. */
+  /** The place moves with the computer (My location, Follow me as I move): an app that can't look where that is keeps the page. */
   follows: boolean;
   /** For a custom alert about the bite index: how far around gauges count, and those picked. */
   gauges: { radiusKm: number; picks: { id: string; lat: number; lon: number }[] };

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useAlertsHere, useForecast } from "@/hooks/queries";
+import { useKnownAlerts, useLocalAlerts, useForecast } from "@/hooks/queries";
+import { HttpError } from "@/lib/api/http";
 import { isExample } from "@/lib/first-visit";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
@@ -89,7 +90,11 @@ function temperatureIcon(label: string, badge: Badge | null = null): string | un
 export function DesktopTray() {
   const t = useT();
   const forecast = useForecast();
-  const alerts = useAlertsHere();
+  const asked = useLocalAlerts();
+  const { here: alerts } = useKnownAlerts(asked);
+  // Until then the icon stays as it is, with the warning that the app's watcher or the page before gave it: the temperature alone would take that away.
+  // (400: nobody warns there.)
+  const known = !!asked.data || alerts.length > 0 || (asked.error instanceof HttpError && asked.error.status === 400);
   const location = useAppStore((s) => s.location);
   const example = isExample(location);
   const fmt = useFormat();
@@ -107,8 +112,8 @@ export function DesktopTray() {
   const warning = useMemo(() => (example ? null : topWarning(alerts, now)), [alerts, now, example]);
 
   const status = useMemo(
-    () => (hasData ? trayWords({ place: location, tempC, code, warning, now, unit: fmt.units.temp, h24, t }) : null),
-    [hasData, tempC, code, fmt, warning, now, h24, location, t],
+    () => (hasData && known ? trayWords({ place: location, tempC, code, warning, now, unit: fmt.units.temp, h24, t }) : null),
+    [hasData, known, tempC, code, fmt, warning, now, h24, location, t],
   );
 
   useEffect(() => {
