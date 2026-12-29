@@ -34,9 +34,8 @@ export async function consumeResetToken(token: string): Promise<string | null> {
  * under way, and theirs stays: false.
  *
  * Without one it's a reset: it's the only way in from now on, no other mailed link works and no provider opens the
- * account. A change in Settings leaves them alone: a link only
- * ever goes to the owner's mailbox, and a thief who knows the password could otherwise change it again and again, and
- * keep the owner out for good.
+ * account. A change in Settings leaves those alone: a link only ever goes to the owner's mailbox, and a thief who knows
+ * the password could otherwise change it again and again, and keep the owner out for good.
  */
 export async function setPassword(userId: string, passwordHash: string, instead?: string): Promise<boolean> {
   const db = await getDb();

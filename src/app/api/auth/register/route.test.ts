@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 const dir = mkdtempSync(path.join(tmpdir(), "sc-register-"));
 process.env.DATABASE_URL = `file:${path.join(dir, "t.db")}`;
 const sessions = vi.hoisted(() => ({ made: 0 }));
-vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/session")>()), createSession: async () => void sessions.made++, getSessionUser: async () => null }));
+vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/session")>()), createSession: async () => (sessions.made++, true), getSessionUser: async () => null }));
 vi.mock("@/lib/auth/password", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/password")>()), hashPassword: async (p: string) => `h of ${p}`, verifyPassword: async (p: string, h: string) => h === `h of ${p}` }));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
