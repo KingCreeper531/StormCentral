@@ -12,6 +12,8 @@ import { isPast, trueTime } from "@/lib/feeds/true-time";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { Translator } from "@/lib/i18n/core";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import type { CountryTells } from "@/lib/world/tells";
+import { agoInText } from "@/lib/time";
 import type { WorldPlaceNow, WorldSourceNow } from "@/lib/world/answers";
 import type { WorldWarning } from "@/lib/world/types";
 import { nameInFull } from "@/lib/i18n/alert-name";
@@ -128,9 +130,22 @@ function useHere(unanswered: boolean) {
   return { now, here: (fresh?.warnings ?? []).filter((w) => !w.near && !w.somewhere && (!w.ends || !isPast(Date.parse(w.ends), now))), sources: fresh?.sources ?? [], data: fresh };
 }
 
-/** Under a graver one that is still to come: "Already in effect: Wind warning · Red level. Until 6 PM". `now`: null for the name alone. */
-const alreadyOn = (w: WorldWarning, source: Pick<WorldSourceNow, "issuer" | "zone">, now: number | null, t: Translator) =>
-  [t("Already in effect: {warning}", { warning: [titleOf(w, t), levelOf(w, source.issuer, t)].filter(Boolean).join(" · ") }), now != null && whenOf(w, source.zone, now, t)].filter(Boolean).join(". ");
+const withdrawnText = ({ issuer }: Pick<WorldSourceNow, "issuer">, t: Translator) => t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer });
+
+/** Under a graver one that is still to come: "Already in effect: Wind warning · Red level. Until 6 PM". Never that for one that may have been withdrawn. `now`: null for the name alone. */
+const alreadyOn = (w: WorldWarning, source: Pick<WorldSourceNow, "issuer" | "zone">, now: number | null, t: Translator) => {
+  const warning = [titleOf(w, t), levelOf(w, source.issuer, t)].filter(Boolean).join(" · ");
+  if (now == null && w.maybeWithdrawn) return t("Maybe withdrawn: {warning}", { warning });
+  const name = w.maybeWithdrawn ? warning : t("Already in effect: {warning}", { warning });
+  if (now == null) return name;
+  const when = whenOf(w, source.zone, now, t);
+  return w.maybeWithdrawn ? `${name}. ${when}${when.endsWith(".") ? "" : "."} ${withdrawnText(source, t)}` : `${name}. ${when}`;
+};
+
+/** While our server has just started, its lists from before are minutes old, and the next ones seconds away: then nothing is said, or it would flash there at every update of ours. */
+const JUST_NOW_MS = 30 * 60_000;
+/** Whether what is told from it has to say how old it is. */
+const isOld = (tells: CountryTells, now: number): tells is Extract<CountryTells, { is: "old" }> => tells.is === "old" && !(tells.looking && now - tells.asOf < JUST_NOW_MS);
 
 /**
  * First on the page: a warning of a level that its country's entry says leads (Germany's red and violet), in the
@@ -155,13 +170,14 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
         {text?.headline ?? lead.names[lang]}
       </h1>
       <p className="text-[0.90625rem] font-semibold tabular">{whenOf(lead, source.zone, now, t)}</p>
+      {lead.maybeWithdrawn && <p>{withdrawnText(source, t)}</p>}
       {holds && from && (
         <p data-holds className={cn("flex items-baseline gap-2 text-[0.90625rem] font-semibold break-words tabular", !bar && "mt-1")}>
           <span aria-hidden className="size-3 shrink-0 rounded-[3px] border border-ink/60" style={{ background: holds.level?.color ?? NO_LEVEL }} />
           <span className="min-w-0">{alreadyOn(holds, from, now, t)}</span>
         </p>
       )}
-      {lead.maybeWithdrawn && <p>{t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer: source.issuer })}</p>}
+      {[...new Set([source, from])].map((s) => s && isOld(s.tells, now) && <p key={s.id} data-old className="text-[0.90625rem]">{tellsText(s, now, t)}</p>)}
       {!bar && text && (
         <div lang={lang} dir="auto" className="mt-1.5 space-y-1.5 text-[0.90625rem] leading-[1.3125rem] break-words whitespace-pre-line">
           <p>{text.description}</p>
@@ -196,7 +212,8 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
   // In large letters the names alone: with their times two of them would push the first one off the screen.
   const large = useMediaQuery(LARGE_TEXT);
   const second = inBar ? undefined : holds;
-  const more = here.length - (second ? 2 : 1);
+  // Neither the second one nor the bar's: both are named.
+  const more = here.length - (holds ? 2 : 1);
   // With none here it says the same as the place's page, instead of sending people to a weather service whose list we have.
   if (!top && !also && data?.sources.length && data.home !== "without" && model.opening.kind === "uncovered") {
     const own = data.sources[0]!;
@@ -217,11 +234,19 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
       <span aria-hidden className="mt-4 size-3 shrink-0 self-start rounded-[3px] border border-ink/60" style={{ background: top.level?.color ?? NO_LEVEL }} />
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">
-          {own ? <span lang={lang}>{name}</span> : titleOf(top, t)}
-          {level && ` · ${level}`}
+          {inBar && holds?.maybeWithdrawn ? (
+            alreadyOn(holds, source, null, t)
+          ) : (
+            <>
+              {own ? <span lang={lang}>{name}</span> : titleOf(top, t)}
+              {level && ` · ${level}`}
+            </>
+          )}
         </span>
         {!inBar && !(large && second) && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>}
+        {!inBar && !large && top.maybeWithdrawn && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink">{withdrawnText(source, t)}</span>}
         {second && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{alreadyOn(second, sources.find((s) => s.id === second.source)!, large ? null : now, t)}</span>}
+        {!inBar && !(large && second) && isOld(source.tells, now) && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("Its list is from {ago}.", { ago: agoInText(source.tells.asOf, now, t) })}</span>}
         {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("{distance} away, from the US weather service: {name}", { distance: fmt.distanceKm(also.distanceKm), name: nameInFull(also.alert, t) })}</span>}
       </span>
       {more > 0 && <span className="shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(more, "and {n} more", "and {n} more")}</span>}
