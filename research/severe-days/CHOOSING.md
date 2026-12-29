@@ -41,7 +41,8 @@ What counts against it, or is weak:
 
 **The data.** 2,188 runs were asked for (1,825 to learn, 363 to choose), 2,179 are in. Nine couldn't be loaded and are left out:
 2001-11-15, 2004-05-18, 2004-10-24, 2006-01-14, 2006-02-16, 2006-03-18, 2006-07-16, 2006-09-26 (learning) and 2016-04-05 (choosing).
-258 runs had at least one broken map (values that can't be, or flat), 295 maps in all; those maps are left empty, the runs stay in:
+258 runs had at least one broken map (values that can't be, or flat), 295 maps in all; each of those is
+replaced by the mean of the other members' maps for that hour, and the runs stay in:
 
 | year | runs | with a broken map | | year | runs | with a broken map |
 |---|---|---|---|---|---|---|
