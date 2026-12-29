@@ -44,6 +44,7 @@ export function RadarStage(props: React.ComponentProps<Awaited<ReturnType<typeof
   return <div aria-hidden className="size-full bg-surface-2" />;
 }
 
+const loadOwnFirst = () => import("../alerts/own-warning").then((m) => m.OwnWarningFirst);
 const loadFacts = () => import("./quiet-facts").then((m) => m.QuietFacts);
 
 /** Wind, sun, rain and air in four lines: only from 768 px on, so no phone gets their code. Their place is kept until it's here. */
@@ -215,6 +216,10 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
 
   const example = useExampleTitle();
   const asked = useAppStore((s) => s.placeAsked);
+  // Over our estimate of a storm, and on a phone under an official warning: its line further down is off the screen there.
+  const estimated = m.opening.kind === "storm";
+  const { Part: OwnFirst } = usePart(loadOwnFirst, estimated || (phone && storm));
+  const ownFirst = OwnFirst && <OwnFirst under={!estimated} />;
   const quiet = f ? (
     hero ? (
       <QuietHero f={f} now={now} asking={m.asking} className={cn(alone && "max-w-[38rem]")} />
@@ -235,7 +240,9 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const lead = phone ? (
     storm ? (
       <div className="on-frame">
+        {estimated && ownFirst}
         <OpeningLead model={m} mapped={map} />
+        {!estimated && ownFirst}
         {failed && quiet}
       </div>
     ) : (
@@ -246,6 +253,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   ) : (
     <div className={cn("flex h-full min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame border-b border-line")}>
       <PlaceHeader tone={m.tone} className="bg-transparent!" />
+      {estimated && ownFirst}
       <Opening model={m} mapped={map} forecastBelow className="grow bg-transparent!">
         {quiet}
       </Opening>

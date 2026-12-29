@@ -724,11 +724,13 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
 
   // The heavy part when there is one, else the whole spell: the one we're in, or the wettest. ("Rain 9 to 10 PM" while a lighter rain falls now would read as dry now.)
   const heavy = (mm: number) => intensityOf(mm) === "heavy";
+  // Hours the headline calls heavy snow: by their quarters often only one is, and this would say 15 minutes.
+  const heavyHours = f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.from > now && dangerOf(f, h) === "heavy");
   const wettest = (from: number, to: number) => q.reduce((best, x, k) => (k >= from && k < to && x.mm > q[best]!.mm ? k : best), from);
   let peak = wettest(0, q.length);
   const isHeavy = heavy(q[peak]!.mm);
   if (!isHeavy && wet[0]) peak = wettest(0, wet.includes(false) ? wet.indexOf(false) : q.length);
-  const same = (k: number) => !!wet[k] && (!isHeavy || heavy(q[k]!.mm));
+  const same = (k: number) => !!wet[k] && (!isHeavy || heavy(q[k]!.mm) || heavyHours.some((h) => h.from < q[k]!.to && h.to > q[k]!.from));
   let [a, b] = [peak, peak];
   while (same(a - 1)) a--;
   while (same(b + 1)) b++;

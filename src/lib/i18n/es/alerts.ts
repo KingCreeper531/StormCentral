@@ -130,6 +130,7 @@ export const ALERTS: Record<string, string> = {
   "Our server doesn't answer just now. It's asked again.": "Nuestro servidor no responde en este momento. Se le vuelve a preguntar.",
   "{place} wasn't set as your place: notifications come only for warnings of the US and Canada.": "No se cambió tu lugar a {place}: solo llegan notificaciones por los avisos de EE. UU. y Canadá.",
   "{place} wasn't set as your place: in this version of the app, notifications come only for warnings of the US.": "No se cambió tu lugar a {place}: en esta versión de la app solo llegan notificaciones por los avisos de EE. UU.",
+  "The warnings for {place} can't be checked right now.": "En este momento no se pueden comprobar los avisos para {place}.",
   "Warning for your own town": "Aviso para tu ciudad",
   "{warning} for {place}, your town": "{warning} para {place}, tu ciudad",
   "Show {place}": "Ver {place}",

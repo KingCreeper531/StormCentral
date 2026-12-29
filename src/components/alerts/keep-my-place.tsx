@@ -9,6 +9,7 @@ import { useAppStore } from "@/store/app-store";
 import { useMyPlaceStore } from "@/store/my-place-store";
 import { NamesLater } from "../shell/names-later";
 import { adoptPlace, keepMyPlace } from "./notify-me";
+import { useOwnElsewhere, useOwnList } from "./own-list";
 
 /**
  * Headless, beside the checks (./alert-checks) once the saved settings are read: makes a place one's own, the first after
@@ -21,6 +22,8 @@ export function KeepMyPlace() {
   const shown = useAppStore((s) => s.location);
   const outline = useOutlineHere();
   const usOnly = useUsOnly((s) => s.usOnly);
+  // On every page: what is new there is told at once, and Daily shows it.
+  useOwnList(useOwnElsewhere());
   useEffect(askUsOnly, []);
   useEffect(() => {
     // Not before it's known for which places notifications come here.

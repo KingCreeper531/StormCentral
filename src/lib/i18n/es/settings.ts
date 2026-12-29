@@ -182,6 +182,7 @@ export const SETTINGS: Record<string, string> = {
   Forbidden: "No permitido",
   "Too many requests — slow down.": "Demasiadas solicitudes. Espera un poco.",
   "Too many people are using Storm Central right now, so this isn't loading yet. It keeps trying by itself. Warnings and radar come first.": "Hay demasiadas personas usando Storm Central en este momento y esto todavía no carga. La app lo sigue intentando sola. Los avisos y el radar tienen prioridad.",
+  "your account": "tu cuenta",
   "Too many people are using Storm Central right now, so this isn't loading yet. Try again in a moment.": "Hay demasiadas personas usando Storm Central en este momento y esto todavía no carga. Inténtalo de nuevo en un momento.",
   "That account doesn't exist": "Esa cuenta no existe",
   "You can't block yourself": "No puedes bloquearte a ti mismo",

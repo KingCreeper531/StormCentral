@@ -14,6 +14,7 @@ import { Field, INPUT } from "../community/field";
 import { useBlock } from "../community/moderation";
 import { ChangePasswordPanel } from "../community/change-password";
 import { Button, TEXT_LINK } from "../ui/button";
+import { LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { Avatar } from "../ui/misc";
 import { Section } from "../ui/section";
 import { AgainWithGoogle, GooglePanel, type Ways } from "./google-panel";
@@ -321,7 +322,9 @@ export function AccountSection() {
     enabled: !!session.data,
   });
   const t = useT();
-  if (!session.data || !profile.data) return null;
+  const failed = useNeverLoaded(profile);
+  if (!session.data) return null;
+  if (!profile.data) return failed ? <LoadFailed query={profile} what="your account" /> : null;
   return (
     <>
       {session.data.suspendedUntil != null && (

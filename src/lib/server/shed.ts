@@ -26,9 +26,10 @@ const EXTRAS_AT_ONCE = 24;
 const MEMBERS = /^\/api\/(auth\/me|moderation(\/roles)?)(\?|$)/;
 /**
  * What spotters report, read near a warning: refused after all the other extras. They cost a tenth of what a page does, so
- * there's room for more of them, and news or place searches never take it. With the visitors' "who am I" (24) still fewer
- * than the connections Caddy has for all that (96, vps/setup.sh), so that who is signed in gets through as well: else none is ever refused, all wait there for ten seconds, and with 50,000 people a minute those who
- * wait took 2 GB of memory.
+ * there's room for more of them, and news or place searches never take it. With the visitors' "who am I" (24) that is still
+ * fewer than the connections Caddy has for all of these (96, vps/setup.sh), so whoever is signed in gets through as well.
+ * With more, none would ever be refused here: all would wait in Caddy for ten seconds, and with 50,000 people a minute those
+ * who waited took 2 GB of memory.
  */
 const REPORTS = /^\/api\/posts(\?|$)/;
 const REPORTS_AT_ONCE = 48;
@@ -52,7 +53,7 @@ export const forMember = (url: string, cookie?: string) => MEMBERS.test(url) && 
 export const noRoom = (extras: number, busy: number, room = EXTRAS_AT_ONCE) => busy >= FULL && extras >= room;
 
 /** Warnings too, of other lists, and when a storm arrives: before pages and reports. */
-const SOON = /^\/api\/(storm-eta|storm-cells|canada-alerts|water-alerts)(\?|$)/;
+const SOON = /^\/api\/(storm-eta|storm-cells|canada-alerts|water-alerts|world-warnings)(\?|$)/;
 export const comesSoon = (url: string) => SOON.test(url);
 /** So many of those for each of the rest, where both wait: without end nobody would ever see a page. */
 const SOON_FIRST = 4;

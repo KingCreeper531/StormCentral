@@ -25,7 +25,7 @@ import { FOCUS_MS, toPlace } from "../shell/to-place";
 import { Button, buttonClass, IconButton } from "../ui/button";
 import Link from "../ui/link";
 import { noneCome } from "./notify-me";
-import { OwnWarning } from "./own-warning";
+import { OWN_LINE, OwnWarning } from "./own-warning";
 import { useWarned } from "./use-warned";
 
 const KEY = "stormcentral:warn-line";
@@ -213,7 +213,7 @@ function Offers({ below }: { below: boolean }) {
 
 /** Large letters on a small phone need the sign's room for the words. */
 const SIGN = "mt-2 size-[1.3125rem] shrink-0 @max-[14rem]:hidden";
-const BOX = "@container flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem]";
+const BOX = `${OWN_LINE} flex items-start gap-2.5 border-t`;
 /** A long word or large letters take a second line rather than run off the screen. */
 const PRESS = "h-auto min-h-8 max-w-full py-1 text-left whitespace-normal pointer-coarse:min-h-11";
 const WORDS = "min-w-0 flex-1 basis-[min(11rem,100%)] break-words";
