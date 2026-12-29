@@ -78,12 +78,9 @@ it("on with only the example, then somebody's link: that town isn't theirs, the 
   expect(settings().home).toMatchObject({ name: "Boston, MA" });
 });
 
-it.each([
-  ["a town", { ...BOSTON, at: 1 }],
-  ["my location", { ...BOSTON, source: "gps", at: 1 }],
-])("off at home (%s), then turned on where another town's name stands: that town is the one watched, and refused it's as before", (_, home) => {
+it("off at home, then turned on where another town's name stands: that town is the one watched, and refused it's as before", () => {
   open({}, PEORIA);
-  useMyPlaceStore.setState({ home, follow: false });
+  useMyPlaceStore.setState({ home: { ...BOSTON, at: 1 }, follow: false });
   const back = warnHere();
   notifyMe(true);
   expect(watchedPlaces({ settings: useAlertsStore.getState().settings, places: placesNow().places }).map((p) => p.name)).toEqual(["Peoria, IL"]);
@@ -91,6 +88,44 @@ it.each([
   back();
   notifyMe(false);
   expect(settings()).toMatchObject({ enabled: false, home: { name: "Boston, MA" } });
+});
+
+const GPS = { ...BOSTON, name: "My location", source: "gps" as const, at: 1 };
+const watched = () => watchedPlaces({ settings: useAlertsStore.getState().settings, places: placesNow().places }).map((p) => p.name);
+
+it.each([[true], [false]])("the place that goes along with the phone stays one's own when another town is turned on (on before: %s): that one is saved, and refused it's gone again", (enabled) => {
+  open({ enabled }, PEORIA);
+  useMyPlaceStore.setState({ home: GPS, follow: false });
+  const back = warnHere();
+  notifyMe(true);
+  expect(settings().home).toEqual(GPS);
+  expect(watched().sort()).toEqual(["My location", "Peoria, IL"]);
+  back();
+  expect(settings().home).toEqual(GPS);
+  expect(useAlertsStore.getState().places).toEqual([]);
+});
+
+it("beside it, one that's saved already stays saved after a refusal, and with ten saved nothing is added or lost", () => {
+  open({}, PEORIA);
+  useMyPlaceStore.setState({ home: GPS, follow: false });
+  const had = useAlertsStore.getState().addPlace(PEORIA)!;
+  warnHere()();
+  expect(useAlertsStore.getState().places).toEqual([had]);
+  const ten = Array.from({ length: 10 }, (_, i) => ({ id: `${i}`, name: `T${i}`, lat: 30 + i, lon: -100 }));
+  useAlertsStore.setState({ places: ten });
+  warnHere()();
+  expect([useAlertsStore.getState().places, settings().home]).toEqual([ten, GPS]);
+});
+
+it("refused where one's own place was switched off: it's off again after that", () => {
+  for (const [home, at] of [[{ ...BOSTON, at: 1 }, PEORIA], [GPS, BOSTON]] as const) {
+    open({ enabled: true, watchCurrent: false }, at);
+    useMyPlaceStore.setState({ home });
+    const back = warnHere();
+    expect(settings().watchCurrent).toBe(true);
+    back();
+    expect(settings()).toMatchObject({ watchCurrent: false, home });
+  }
 });
 
 it("a place where nobody warns never becomes one's own: not by the update, nor later, and the next town does", () => {
