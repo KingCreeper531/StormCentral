@@ -7,6 +7,7 @@ Written 2026-12-28 09:22 UTC. Every day from December 24, 2026 on is closed to a
 - **Version 1** (idea 6 alone, 78cd3b3c, frozen.json 8557051497ab…) was frozen on December 25, 2026: its first day is **December 26, 2026.** 150 days are together on May 24, 2027.
 - A changed version is a new one, with a first day of its own.
 - **The last day is June 30, 2027** for every version frozen by January 31 (as in LIVE.md; June holds many tornadoes). A version frozen later runs until it has 150 days, at least to June 30. It isn't moved afterwards.
+- **Version 3** has an entry for February 1 to June 30, 2027 only if it is frozen, pushed and in the table by January 31, 2027, 12:00 UTC (`VERSION-3.md`). A changed version 1 or 2 isn't planned.
 - **Every version frozen for this stands in the table below, and every one in the table is reported,** also a bad one.
 
 | Version | Frozen | SHA-256 of frozen.json | First day | Last day |

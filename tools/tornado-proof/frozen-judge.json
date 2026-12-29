@@ -1,7 +1,7 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "9f4c82ea09f5cd36c2d9a45c5d383b3e2139a253f80776509438ac7a796a3334",
+  "RULES.md": "c0189cdca2df1a823ad1f09b4b9db6d9fa4e15802d904ba9e48bf0da3fa66331",
   "judge.py": "460b0f8779b3183d81e3b8e1f76bd250da0659996fed8dde7e50407d21f487f0",
   "prepare.py": "fbafc2894cee7593995ae8f8f13c287b61836e784907c8dcdba331cd39585ada",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
@@ -28,7 +28,13 @@
   "radar-only-days/first.txt": "46a27e7674da3659114a349c6b38d1665a3c32dbe76ec6cca49c383b6c98f867",
   "radar-only-days/second.txt": "c87da7ddf419fd35279cb4b5a7cd2262ed802c178ee1fe21ee7264cd34bafb9c",
   "radar-only-days/held.txt": "21ee943dfc3125b4712b925920b2bca772efc8406fd32d3ed3a7956f26956094",
-  "radar-only-days/trial.txt": "00603687bf9c7754d39eab7ebef35cc6b06539bf6e3550903df70167c8ae8e12"
+  "radar-only-days/trial.txt": "00603687bf9c7754d39eab7ebef35cc6b06539bf6e3550903df70167c8ae8e12",
+  "version_3_days.py": "d3da4a627d6278cce124c423e8abe1709cd86a42a3d46cc3fe316e88e3a56797",
+  "version-3-days/learn.txt": "79aaad94418c28fa2ba0624e68ebf6ce8bf14c43161e6e54b46c849747123f86",
+  "version-3-days/old.txt": "f3b4f05853af644bbb0d1bb30e830f7605838c8e02862e2b2846e66028f61e47",
+  "version-3-days/gate.txt": "b10e8d55f6588ea23ef70a24956be0333d9e6f9096f89c950e0634107c8453c1",
+  "version-3-days/exam.txt": "f81264140bc346f018caa30b35652902ea27d504264d6afe80acf02facf733c2",
+  "version-3-days/october.txt": "e827f2ae59f8ece6488c14525c78ea1b5c4860c37e718673e6e1e5408a2b86dc"
  },
  "version": 5,
  "changes": [
@@ -50,6 +56,7 @@
   "Still version 5, 2026-12-28 10:34 UTC, before any block: RULES.md says more carefully what the days of 2013 to October 2020 were used for, and 309 of the held days are set aside for another question. Nothing that counts marks changed.",
   "Still version 5, 2026-12-28 10:47 UTC, before any block: the 309 days set aside are back among the held days, unread. Nothing that counts marks changed.",
   "Still version 5, 2026-12-28 11:17 UTC, before any block: RULES.md closes the app's \"past tornadoes\" page, its layer and its files to everybody who builds, joins or keeps a tornado model. Nothing that counts marks changed.",
-  "Still version 5, 2026-12-28 20:41 UTC, after block 1 was counted: RULES.md says since when the app's page of past tornadoes is on main, and that main isn't merged into a research branch. Nothing that counts marks changed."
+  "Still version 5, 2026-12-28 20:41 UTC, after block 1 was counted: RULES.md says since when the app's page of past tornadoes is on main, and that main isn't merged into a research branch. Nothing that counts marks changed.",
+  "Still version 5, 2026-12-29 03:03 UTC: block 2 is version 3's, and the lists of its days are here (VERSION-3.md). Nothing that counts marks changed."
  ]
 }

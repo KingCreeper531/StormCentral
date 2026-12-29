@@ -103,6 +103,8 @@ All that the single ideas once showed would be about +3; half of it is more like
 **Beside it, deciding nothing:** both lists with their marks at the measured rotation, so that one sees what is place and what is forecast (GAIN.md, point 6); the weights; the package without each group; found, EF2 and stronger, early; by year and by distance; 5 marks a day.
 
 ## What a win means
+*Since 2026-12-29 03:03 UTC `VERSION-3.md` counts wherever something about a version 3, its block or the days of `held` differs here: a win still brings all of it into version 3, version 3's block is block 2, and 714 days of `held` (2015 to October 2020) are its gate. Asked by the parent session.*
+
 - **All of it goes into version 3, or nothing.** Version 3 is version 2's list with the same 30 numbers in the same kind of step, the weights learned on days that are used up, and the marks at the measured rotation. One version, no choice by result.
 - It says: "on 1,396 days of 2015 to 2020 all our extra ideas together gave a radar-only list X more right marks". It doesn't say that version 3 is better than version 2, as that one knows ProbSevere, MRMS and TorNet already. That can only be shown beside, on used days.
 - **Block 3 only says whether version 3 is good enough,** by the four limits.
