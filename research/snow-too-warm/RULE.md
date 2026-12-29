@@ -26,3 +26,7 @@ and between which two is it "rain or wet snow"?
 Ranges: 1,000 draws of whole days, 95 of 100. Judged once.
 
 **Never touched by it, whatever comes out:** freezing rain, thunder and hail codes, an airport's own snow (`snowHere`), any official alert.
+
+# Halfway (December 29, 2026, 08:45 UTC), before anything was looked at
+
+Open-Meteo's archive gives so much a day: 1,200 of 1,920 parts are here (`part1.json.gz`: the hours with a snow code, with what the airport reported), the rest come after midnight UTC. Nothing has been counted, and the rule stays.
