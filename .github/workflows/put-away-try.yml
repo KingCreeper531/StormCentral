@@ -30,32 +30,34 @@ jobs:
           powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
           node shell/test/update.mjs dist/desktop 0.11.0
   notes:
-    name: Notes on ${{ matrix.on }}
-    if: contains(github.event.head_commit.message, 'notes')
+    name: Release on ${{ matrix.on }}
+    if: contains(github.event.head_commit.message, 'release')
     strategy: { fail-fast: false, matrix: { on: [windows-latest, macos-15-intel, macos-latest] } }
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 50
+    timeout-minutes: 60
     defaults: { run: { shell: bash } }
-    env: { STORMCENTRAL_URL: "https://app.stormcentralwx.com", CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+    env: { STORMCENTRAL_URL: "https://app.stormcentralwx.com", CSC_IDENTITY_AUTO_DISCOVERY: "false", REL: 251e3913507e5fe357da87542144e575fd598788 }
     steps:
       - uses: actions/checkout@v5
       - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - run: npm ci --ignore-scripts --no-audit --no-fund && npm ci --prefix desktop --no-audit --no-fund
-      - name: Build it, install it, try it
+      - name: Build exactly that commit
+        run: |
+          git fetch -q --depth=1 origin $REL && git worktree add -q ../rel $REL && cd ../rel && echo "## $(git log -1 --format='%H %s')"
+          npm ci --ignore-scripts --no-audit --no-fund && npm ci --prefix desktop --no-audit --no-fund
+          npx electron-builder --config electron-builder.config.mjs --$([ "$RUNNER_OS" = Windows ] && echo win --x64 || echo mac) --publish never
+          ls -l dist/desktop | awk '{ print "## " $5, $9 }' | grep "StormCentral-"
+      - name: Try it
         continue-on-error: true
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
-            npx electron-builder --config electron-builder.config.mjs --win --x64 --publish never
-            ls -l dist/desktop | awk '{ print "## " $5, $9 }' | grep "StormCentral-"
-            powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$(ls $PWD/dist/desktop/StormCentral-Setup-*.exe)") -ArgumentList '/S'"
-            sleep 5; taskkill //F //IM StormCentral.exe || true
+            curl -sfL -o "$RUNNER_TEMP/old.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0/StormCentral-Setup-0.10.0.exe"
+            powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
+            node shell/test/update.mjs ../rel/dist/desktop 0.11.0
             node shell/test/notes.mjs "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" "$APPDATA/StormCentral"
           else
-            npx electron-builder --config electron-builder.config.mjs --mac --publish never
-            ls -l dist/desktop | awk '{ print "## " $5, $9 }' | grep "StormCentral-"
-            hdiutil attach -nobrowse -mountpoint /tmp/sc dist/desktop/StormCentral-*.dmg > /dev/null && cp -R /tmp/sc/StormCentral.app /Applications/
+            hdiutil attach -nobrowse -mountpoint /tmp/sc ../rel/dist/desktop/StormCentral-*.dmg > /dev/null && cp -R /tmp/sc/StormCentral.app /Applications/
             node shell/test/notes.mjs /Applications/StormCentral.app/Contents/MacOS/StormCentral "$HOME/Library/Application Support/StormCentral"
           fi
   position:
