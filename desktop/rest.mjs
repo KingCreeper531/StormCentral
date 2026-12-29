@@ -130,7 +130,7 @@ export function createRest(around) {
       if (!next) {
         await page.executeJavaScript(STAYS);
         if (win.isVisible()) return;
-        if (!stays) log("rest: this page leaves no note to watch by, so it stays");
+        if (!stays) log(lost ? "rest: the page follows the computer, so it stays" : "rest: this page leaves no note to watch by, so it stays");
         stays = true;
         return hidden();
       }
