@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { Message } from "./cap";
 import { inEffect } from "./in-effect";
-import { gravity, leading } from "./order";
+import { foremost, gravity } from "./order";
 import type { WorldWarning } from "./types";
 
 const NOW = Date.parse("2026-12-29T12:00:00Z");
@@ -20,15 +20,20 @@ it("the list of a country without levels has the gravest first, whenever it was 
   expect(inEffect(messages, { lists: "sent" }, NOW).out.map((o) => o.warning.id)).toEqual(["Extreme", "Severe", "Moderate"]);
 });
 
-it("the gravest leads a page also before it begins, and one that holds already is named with it", () => {
+it("the gravest is first also before it begins, and what holds already is named with it, whatever its level", () => {
   const [tonight, before] = [{ begins: "2026-12-29T21:00:00Z" }, { begins: "2026-12-29T06:00:00Z" }];
   const violet = w("violet", "Extreme", 4, { leads: true, ...tonight });
-  const [red, later, orange] = [w("red", "Severe", 3, { leads: true, ...before }), w("red later", "Severe", 3, { leads: true, ...tonight }), w("orange", "Moderate", 2, before)];
-  const says = (...here: WorldWarning[]) => Object.values(leading(here, NOW)).map((x) => x?.id);
-  expect(says(violet, red, orange)).toEqual(["violet", "red"]);
-  expect(says(violet, later, red)).toEqual(["violet", "red"]);
-  expect(says(violet, later, orange)).toEqual(["violet", undefined]);
-  expect(says({ ...violet, ...before }, red)).toEqual(["violet", undefined]);
-  expect(says(red, orange)).toEqual(["red", undefined]);
-  expect(says(orange)).toEqual([undefined, undefined]);
+  const [red, later, orange, coming] = [w("red", "Severe", 3, { leads: true, ...before }), w("red later", "Severe", 3, { leads: true, ...tonight }), w("orange", "Moderate", 2, before), w("orange later", "Moderate", 2, tonight)];
+  const says = (leads: boolean, ...here: WorldWarning[]) => Object.values(foremost(here, NOW, leads)).map((x) => x?.id);
+  for (const leads of [true, false]) {
+    expect(says(leads, violet, red, orange)).toEqual(["violet", "red"]);
+    expect(says(leads, violet, later, red)).toEqual(["violet", "red"]);
+    expect(says(leads, violet, later, orange)).toEqual(["violet", "orange"]);
+    expect(says(leads, violet, later)).toEqual(["violet", undefined]);
+    expect(says(leads, { ...violet, ...before }, red)).toEqual(["violet", undefined]);
+    expect(says(leads)).toEqual([undefined, undefined]);
+  }
+  // Nothing of a level that leads: the page has no head, the closed sheet has both.
+  expect(says(true, coming, w("yellow", "Minor", 1))).toEqual([undefined, undefined]);
+  expect(says(false, coming, w("yellow", "Minor", 1))).toEqual(["orange later", "yellow"]);
 });

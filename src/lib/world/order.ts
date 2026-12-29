@@ -14,10 +14,12 @@ export const gravity = (w: Pick<WorldWarning, "level" | "severity">): number => 
   return (w.level?.step ?? severity) * 10 + severity;
 };
 
-/** Of a place's warnings, in their order: the gravest that leads its page and, when that one is still to come, the gravest that leads and holds already. */
-export function leading<W extends Pick<WorldWarning, "leads" | "begins">>(here: readonly W[], now: number): { lead: W | undefined; holds: W | undefined } {
-  const all = here.filter((w) => w.leads);
+/**
+ * Of a place's warnings, in their order: the first of them, or the first that leads a page (`leads`). When that one is
+ * still to come, also the gravest that holds already, whatever its level: it must not vanish behind the other.
+ */
+export function foremost<W extends Pick<WorldWarning, "leads" | "begins">>(here: readonly W[], now: number, leads = false): { first: W | undefined; holds: W | undefined } {
   const begun = (w: W) => !(Date.parse(w.begins ?? "") > now);
-  const lead = all[0];
-  return { lead, holds: lead && !begun(lead) ? all.find(begun) : undefined };
+  const first = leads ? here.find((w) => w.leads) : here[0];
+  return { first, holds: first && !begun(first) ? here.find(begun) : undefined };
 }
