@@ -87,7 +87,8 @@ export function keptLists(dir: string, writeEveryMs = WRITE_EVERY_MS) {
       trouble = undefined;
     } catch (err) {
       await rm(mine, { force: true }).catch(() => {});
-      trouble = err instanceof Error ? err.message.slice(0, 200) : "?";
+      // "EACCES", without the file: its name is another one each time, and the app says each trouble once.
+      trouble = (err as NodeJS.ErrnoException)?.code ?? "?";
     }
   }
 

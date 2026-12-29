@@ -116,7 +116,7 @@ it("writes at most once in its interval, says when it can't, and clears up after
   const cant = keptLists(dir, 5);
   expect(cant.of("no", NOW)).toBeNull();
   cant.got(l, NOW);
-  await vi.waitFor(() => expect(cant.trouble()).toBeTruthy());
+  await vi.waitFor(() => expect(cant.trouble()).toMatch(/^E[A-Z]+$/));
   expect(readdirSync(dir)).toEqual([NAME]);
 });
 
