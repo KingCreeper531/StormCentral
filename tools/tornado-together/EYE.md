@@ -104,3 +104,8 @@ No number says "enough" here. That is for the parent session and the owner, with
 ## Checksums
 - version 1: `d8104c9673709f9f102a62054c4f1dbb3e2302210aadd43f6b29ca410aa2ba50`
 - version 2: `9e58a5715bba2254a75e905e5b844e72183f94d3aa4bf8bcab138e6cda71f3b5`
+
+# The check without skill, 2026-12-29, 17:24 UTC, before the count
+- **The marks moved to other days** (`eye.py noskill`): no mark was right, no limit was met. For B this check can't say anything: of 3,684 warnings only 1 to 3 held such a mark. By the letter it failed there, because 2 of 2 warnings with a mark at the deciding level had a touchdown ("12 times"). Groups under 20 aren't interpreted, but a check that can't tell is no check.
+- **So another one was added** (`eye_random.py`): marks at random minutes inside the real warnings, about 1,000 warnings with one. Twenty times over, the fair way says 1.00 in the middle (0.89 to 1.15) and never reaches the bar; the simple way says 0.72. No mark of either version was read for it, and `eye.py` wasn't changed.
+- ProbTor's rows are there for all 232 days, no file broken.
