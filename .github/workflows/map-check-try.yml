@@ -1,0 +1,37 @@
+# The map check (engine/map-check.ps1) on a Windows computer with the released app: whether it runs through and leaves nothing
+# behind. That machine has no graphics card, so its numbers say nothing about a real one. Only on this branch.
+name: Map check
+on:
+  push:
+    branches: [storm-engine-check]
+permissions:
+  contents: read
+jobs:
+  try:
+    name: Try it
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the released app and use it once, as somebody's own
+        shell: powershell
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest -UseBasicParsing -OutFile "$env:RUNNER_TEMP\app.exe" 'https://github.com/KingCreeper531/StormCentral/releases/download/v0.11.0/StormCentral-Setup-0.11.0.exe'
+          Start-Process -Wait -FilePath "$env:RUNNER_TEMP\app.exe" -ArgumentList '/S'
+          Start-Sleep 5
+          Get-Process StormCentral -ErrorAction SilentlyContinue | Stop-Process -Force
+          $p = Start-Process -PassThru "$env:LOCALAPPDATA\Programs\stormcentral-desktop\StormCentral.exe"; Start-Sleep 40
+      - name: The check, pasted as a person does it, with that one still open
+        shell: powershell
+        run: |
+          function State { Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Directory | Where-Object Name -match 'storm' | ForEach-Object { "$($_.Parent.Name)\$($_.Name)" }; (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').PSObject.Properties.Name | Where-Object { $_ -match 'storm' }; (Get-ItemProperty 'HKCU:\Software\Classes\stormcentral\shell\open\command' -ErrorAction SilentlyContinue).'(default)' }
+          $own = "$env:APPDATA\StormCentral"; $before = State; $was = @(Get-Process StormCentral).Id
+          "own profile: $(Test-Path $own)"; $settings = Get-ChildItem $own -File -Recurse -Include settings.json, window-state.json, told.json | Get-FileHash
+          Invoke-RestMethod "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/engine/map-check.ps1" | Invoke-Expression
+          "== the report"; Get-Content "$([Environment]::GetFolderPath('Desktop'))\storm-map-check.txt"
+          "== left behind"; "changed: $(Compare-Object @($before) @(State) | Out-String)"
+          "temporary: $((Get-ChildItem $env:TEMP -Filter 'storm-map-check-*').Count)"
+          $now = Get-ChildItem $own -File -Recurse -Include settings.json, window-state.json, told.json | Get-FileHash
+          "own settings the same: $(($settings.Hash -join) -eq ($now.Hash -join)) ($(@($now).Count) files)"
+          "own app still open: $(@(Get-Process StormCentral -ErrorAction SilentlyContinue | Where-Object { $was -contains $_.Id }).Count) of $($was.Count); others: $(@(Get-Process StormCentral -ErrorAction SilentlyContinue | Where-Object { $was -notcontains $_.Id }).Count)"
