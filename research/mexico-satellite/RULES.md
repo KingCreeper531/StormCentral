@@ -96,3 +96,24 @@ An airport is one point, and its report covers the minutes around it. Some repor
   1. The network is shown only if it reaches everything under "What it must reach", at the airports and near the border, the clear lead over the plain rule in both places among it.
   2. If only that lead is missing, the plain rule is the better answer, and is shown only if it reaches 60 and 40 at both places by itself. On the choosing days it doesn't: near the border it finds 38.
   3. Otherwise nothing is shown, and the numbers are written down here.
+
+## The verdict, 2026-12-29: nothing is shown
+
+**From the choosing days, by the rule above. The test days were never opened.** The network reaches 60 and 40 at both places, but isn't clearly better than the plain rule at Mexico's airports, and the plain rule finds too few storms near the border. The test could only have confirmed that. Unopened, its days can still judge a better method, once: `fetch.py` and the others ask for `OPEN_TEST=1` before they load any of them.
+
+95 % ranges in brackets, whole days drawn again (`final.py`):
+
+| storms, of 100 | found | false |
+|---|---|---|
+| network, near the border | 61 (51 to 69) | 14 (11 to 17) |
+| network, airports | 84 (76 to 90) | 39 (34 to 45) |
+| plain rule, near the border | 38 (29 to 48) | 5 (4 to 6) |
+| plain rule, airports | 66 (57 to 74) | 31 (22 to 41) |
+| rain rate, near the border | 22 (14 to 32) | 38 (29 to 51) |
+| rain rate, airports | 44 (36 to 52) | 47 (38 to 57) |
+
+(The border's numbers here are from the moments at :45 alone, those in the table before from both sets.) These numbers flatter the network a little: its cut-off was chosen on the same days. By day 44 of 100 shown storms were false (37 to 51), over the airports all of them together 39. November to April had 7 reports, too few to say. Any rain at the airports: 69 found, 51 false.
+
+**What a picture would have cost** every 10 minutes: some 48 MB to download (channel 5 alone 14.5 MB, by day; the lightning 11 MB), so some 6 GB a day; 3 seconds of one processor core; 0.7 GB of memory while it runs, measured on another computer than the server.
+
+**What a next try needs:** another kind of input, not a third network on the same one. Seen from above, a cold cloud top says little of the rain under it, and training longer, on twice the moments and with channel 5, moved the airports' score only from 0.53 to 0.54. Untried ideas: radars in Mexico to learn from and to be measured by (the weather service was asked), the air's moisture and lift from a weather model, the red visible channel's fine texture by day, or microwave satellites, which see the rain itself but pass only a few times a day. Such a method is chosen on the choosing days again, and must be clearly ahead of the plain rule there before the test days are opened.
