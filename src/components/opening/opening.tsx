@@ -19,6 +19,7 @@ import { WorldPart } from "./world-part";
 export const useShortScreen = () => useMediaQuery("(max-height: 499px)");
 
 const loadNear = () => import("./near-warning").then((m) => m.NearWarning);
+const loadSign = () => import("../alerts/on-sign").then((m) => m.OnSign);
 const loadWarnLine = () => import("../alerts/warn-line").then((m) => m.WarnLine);
 
 type Size = "full" | "bar" | "auto";
@@ -109,13 +110,14 @@ export function Opening({
   const o = m.opening;
   const leads = o.warning || o.kind === "unknown" || o.kind === "storm";
   const { Part } = usePart(loadWarnLine);
+  const { Part: Sign } = usePart(loadSign);
   return (
     <div className={cn("flex min-h-0 min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame", className)}>
       <OpeningLead model={m} size={size} mapped={mapped} />
       {!leads && children}
       <StormTracking model={m} mapped={mapped} className={cn("grow", (o.kind === "storm" || o.kind === "unknown") && "border-t border-line")} />
       <div className={cn("mt-auto", PAD)}>
-        <CheckLine model={m} />
+        <CheckLine model={m} sign={Sign && <Sign />} />
         {o.kind === "unknown" && forecastBelow && m.forecastFresh && <p className="border-t border-line pt-[13px] pb-[15px] text-[0.90625rem] leading-5 text-ink-2">{t("The forecast below is still up to date.")}</p>}
         {Part && <Part />}
       </div>

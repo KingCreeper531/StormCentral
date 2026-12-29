@@ -3,9 +3,9 @@ import "../i18n/all";
 import { translator } from "../i18n/core";
 import { isSameSpot } from "../same-spot";
 import { placesFor, type Mine } from "./my-place";
-import type { AlertSettings, SavedPlace } from "./types";
+import type { AlertRule, AlertSettings, SavedPlace } from "./types";
 import { warnedFor, warnedText } from "./warned-for";
-import { watchedPlaces } from "./watch";
+import { watchedPlaces, watchesNothing } from "./watch";
 
 const place = (name: string, lat: number, source = "search") => ({ name, lat, lon: -90, country: "US", source });
 const [BOSTON, MIAMI, TAMPA, EXAMPLE] = [place("Boston, MA", 42), place("Miami, FL", 26), place("Tampa, FL", 28), place("Norman, OK", 35, "default")];
@@ -72,4 +72,16 @@ it("leaves out a place where no notifications come, and says nothing when nobody
   expect(say({ home: trip, follow: false }, [save(MIAMI), save(TAMPA), MORE[0]!])).toBe("Warnings come for 3 saved places wherever you look.");
   expect(say({ home: trip, follow: false }, [])).toBeNull();
   expect(say({}, [save(PARIS)], PARIS)).toBeNull();
+});
+
+it("knows when \"Notify me\" is on for nothing", () => {
+  const rule = { enabled: true } as AlertRule;
+  const nothing = (settings: Partial<AlertSettings>, watched: SavedPlace[] = [], rules: AlertRule[] = []) => watchesNothing({ settings: { enabled: true, level: "warnings", watchCurrent: false, ...settings }, watched, rules });
+  expect(nothing({})).toBe(true);
+  expect(nothing({ enabled: false })).toBe(false);
+  expect(nothing({}, [save(MIAMI)])).toBe(false);
+  // Custom alerts come for places of their own, while they're on.
+  expect(nothing({}, [], [rule])).toBe(false);
+  expect(nothing({ custom: false }, [], [rule])).toBe(true);
+  expect(nothing({}, [], [{ ...rule, enabled: false }])).toBe(true);
 });

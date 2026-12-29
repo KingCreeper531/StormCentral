@@ -217,7 +217,7 @@ export function StormLead({
  * place the National Weather Service doesn't cover. Nothing when a warning or
  * "we can't check warnings" already leads, or a watch is shown.
  */
-export function CheckLine({ model: m, className, bar }: { model: Model; className?: string; /** What leads is only a bar on this page: the rest of it is here. */ bar?: boolean }) {
+export function CheckLine({ model: m, className, bar, sign }: { model: Model; className?: string; /** At the end of "No warnings", in room that's free there. */ sign?: React.ReactNode; /** What leads is only a bar on this page: the rest of it is here. */ bar?: boolean }) {
   const { noWarnings, notice, kind, official } = m.opening;
   // Said beside the storm that leads (officialNow).
   if (kind === "storm" && (noWarnings || official?.is === "ran")) return null;
@@ -227,8 +227,11 @@ export function CheckLine({ model: m, className, bar }: { model: Model; classNam
   const lines = (
     <div {...WARNING_LINE} className={cn("flex items-start gap-2.5 border-t border-line py-2.5 text-[0.90625rem] leading-[1.1875rem] md:pt-[13px] md:pb-3.5", className)}>
       <Icon className="mt-2 size-[1.3125rem] shrink-0" aria-hidden />
-      <p className="min-w-0 break-words">
-        <b className="block font-semibold">{line.title}</b>
+      <p className="min-w-0 flex-1 break-words">
+        <b className="relative block font-semibold">
+          {line.title}
+          {noWarnings && sign}
+        </b>
         {(noWarnings || notice?.link?.label !== line.detail) && <span className="text-ink-2">{line.detail}</span>}
         {!noWarnings && notice?.link && (
           <a href={notice.link.href} target="_blank" rel="noopener noreferrer" className="block w-fit font-semibold underline underline-offset-2 pointer-coarse:py-2.5">
