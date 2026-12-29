@@ -205,6 +205,10 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     writeFileSync(path.join(dir, "workers.env"), "");
     expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-line", "forecast-old"]);
     expect(says({ ageHours: 9.1, trouble: null })).toEqual(["forecast", "forecast-old"]);
+    // Down after a load that failed: that isn't well again because nobody can ask.
+    expect(says({ ageHours: 4, trouble: "x" })).toEqual(["forecast", "forecast-load"]);
+    rmSync(path.join(dir, "forecast"));
+    for (let i = 0; i < 2; i++) expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-line", "forecast-old", "forecast-load"]);
     expect(says({ ageHours: 4, trouble: null })).toEqual(["forecast"]);
   });
 });

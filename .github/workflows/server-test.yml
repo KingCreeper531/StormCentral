@@ -97,7 +97,7 @@ jobs:
           for _ in $(seq 30); do if curl -s -m 2 http://127.0.0.1:8190/status | jq -e .ok; then break; fi; sleep 1; done
           test "$(systemctl show -p MainPID --value stormcentral-app)" = "$started"
           sudo cmp /etc/stormcentral/app.env /tmp/app.env.before
-          sudo sed -i '/WORKERS/d; s/workers.env//' /usr/local/bin/stormcentral-trouble # as the one from before it
+          sudo sed -i 's/forecast-line//g' /usr/local/bin/stormcentral-trouble # as the one from before it
           # Somebody asks the app every second all the while.
           (while sleep 1; do curl -sk -m 20 -o /dev/null -w '%{http_code} %{time_total}\n' --resolve app.test:443:127.0.0.1 https://app.test/; done > /tmp/visits.txt) & visits=$!
           # The window is closed after 25 seconds. It goes on, and a second look shows it.
@@ -110,7 +110,7 @@ jobs:
           sudo stormcentral-line < /dev/null | grep "being switched right now"
           sudo stormcentral-line on | tee /tmp/on.txt
           kill $visits
-          grep workers.env /usr/local/bin/stormcentral-trouble
+          grep forecast-line /usr/local/bin/stormcentral-trouble
           grep "under way already" /tmp/on.txt; grep "^Done" /tmp/on.txt
           sort /tmp/visits.txt | cut -d' ' -f1 | uniq -c; sort -k2 -n -r /tmp/visits.txt | head -3
           test "$(grep -vc '^200' /tmp/visits.txt)" = 0

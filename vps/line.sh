@@ -362,7 +362,8 @@ line_show_worker() { # line_show_worker [asks]: the other code is asked for righ
 
 # ── As a command ────────────────────────────────────────────────────────────
 # What this server knows of the other: OTHER (its code), ADDRESS (its own, when it was told), and on the app's
-# server FORECAST (on or off: the switch) and ADDED (yes: the line in the app's settings is the switch's).
+# server FORECAST (on or off: the switch) and ADDED (the line in the app's settings is the switch's: yes when there was
+# none before, else what stood there).
 LINE_STATE=/etc/stormcentral-line/state
 line_load() {
   OTHER="" FORECAST=off ADDED="" ADDRESS=""
@@ -401,7 +402,15 @@ APP_USER=stormcentral
 SETTING=NEXT_PUBLIC_OWN_FORECAST_FOR
 as_app_user() { runuser -u "$APP_USER" -- "$@"; }
 # How the app that runs now uses our own forecast: that's built into it. Nothing: not at all.
-app_use() { app_health | jq -r '.workers.forecast.use // ""' 2>/dev/null || true; }
+# (It is silent for some seconds whenever it's started anew: asked for SECONDS, and 1 when it never says anything.)
+app_use() { # app_use [SECONDS]
+  local n
+  for n in $(seq "${1:-10}"); do
+    if app_health | jq -er 'if type == "object" and has("ok") then .workers.forecast.use // "" else error end' 2>/dev/null; then return 0; fi
+    [ "$n" = "${1:-10}" ] || sleep 1
+  done
+  return 1
+}
 # Whether the app is pointed at the second server: by the files it starts with, whatever a broken-off run has written down.
 switched() { [ "$FORECAST" = on ] || [ -e "$CONF/workers.env" ] || [ -e "$DROP_IN" ]; }
 # What the app is to be told of the second server: only of the radar pictures when something there makes them.
@@ -450,6 +459,7 @@ rebuild() {
 # Whether the switch is at work right now, maybe from another window.
 SWITCH=stormcentral-switch
 under_way() { systemctl is-active -q "$SWITCH"; }
+under_way_with() { cat "/run/$SWITCH.said.what" 2>/dev/null || echo on; }
 # How well it has run there: said before the switch, and in a terminal it goes on only with Enter.
 hours_say() {
   local n at
@@ -468,9 +478,9 @@ hours_say() {
 # comes from, never out of the app's own folder: root runs it.
 trouble_knows() {
   local tool=/usr/local/bin/stormcentral-trouble new
-  if [ ! -e "$tool" ] || grep -q workers.env "$tool"; then return 0; fi
+  if [ ! -e "$tool" ] || grep -q forecast-line "$tool"; then return 0; fi
   new=$(mktemp)
-  if curl -fsSL -m 30 --retry 3 "https://raw.githubusercontent.com/KingCreeper531/StormCentral/${STORMCENTRAL_BRANCH:-main}/vps/trouble.sh" -o "$new" && bash -n "$new" && grep -q workers.env "$new"; then
+  if curl -fsSL -m 30 --retry 3 "https://raw.githubusercontent.com/KingCreeper531/StormCentral/${STORMCENTRAL_BRANCH:-main}/vps/trouble.sh" -o "$new" && bash -n "$new" && grep -q forecast-line "$new"; then
     if put "$tool" 755 root:root <"$new" || [ $? = 1 ]; then
       rm -f "$new"
       return 0
@@ -481,12 +491,14 @@ trouble_knows() {
 }
 
 switch_on() { # switch_on [stand-in|choice|all]
-  local use=${1:-} was before="" started="" drives="" watcher
+  local use=${1:-} was before="" on=$FORECAST has="" started="" drives="" watcher
   was=$(app_setting)
   case $was in stand-in | choice | all) ;; *) was="" ;; esac
   use=${use:-${was:-stand-in}}
   case $use in stand-in | choice | all) ;; *) echo "It can be: on stand-in, on choice, or on all. Nothing was changed."; return 1 ;; esac
   if [ -z "$OTHER" ]; then echo "There's no second server yet. Take its code first: sudo stormcentral-line"; return 1; fi
+  # What the app that runs was built with. If it's on already, a step that fails goes back to that, and never to "off".
+  before=$(app_use 60) || { echo "The app doesn't answer right now; it may just be starting. Nothing was changed. Try again in a few minutes."; return 1; }
   line_answers 10 || { echo "The second server doesn't answer right now. Nothing was changed."; return 1; }
   if [ "$(ask_program 8190 | jq -r .ok)" != true ]; then
     echo "The second server has no recent forecast yet; the first one takes about ten minutes. Nothing was changed."
@@ -519,35 +531,37 @@ switch_on() { # switch_on [stand-in|choice|all]
     return 1
   fi
   systemctl daemon-reload
-  # What the app runs with now, if it's on already: from there a step that fails goes back to that, and not to "off".
-  if [ "$FORECAST" = on ]; then before=$(app_use); fi
-  # Whose line it is, for the way back: only what this wrote is taken out again.
+  # Whose line it is, for the way back: only what this wrote is taken out again, and what stood there before comes back.
   if [ "$was" != "$use" ]; then
-    [ -n "$was" ] || ADDED=yes
+    ADDED=${ADDED:-${was:-yes}}
     if ! set_app_setting "$use"; then
-      [ -n "$before" ] || switch_off quietly
+      [ "$on" = on ] || switch_off quietly
       return 1
     fi
   fi
   # From here on it's under way: broken off, "on" goes on and "off" goes back.
   FORECAST=on
   line_save
-  if [ "$(app_use)" != "$use" ]; then
+  if [ "$before" != "$use" ]; then
     echo "The app is built once more, with our own forecast in it ($use). That takes 3 to 10 minutes; it goes on running meanwhile."
     if ! rebuild; then
-      if [ -n "$before" ]; then
-        set_app_setting "$before"
-        echo "That didn't work, so it goes on as before ($before)."
+      if [ "$on" = on ]; then
+        if [ -n "$before" ]; then
+          set_app_setting "$before"
+          echo "That didn't work, so it goes on as before ($before)."
+        else
+          echo "That didn't work. It stays switched on, but the app that runs doesn't have it yet. Try again later: sudo stormcentral-line on"
+        fi
         return 1
       fi
       echo "That didn't work, so it's as before again."
-      if [ -n "$was" ]; then set_app_setting "$was"; fi
       switch_off quietly
       return 1
     fi
     started=yes
   fi
-  if app_again second "$started" && [ "$(app_use)" = "$use" ]; then
+  if app_again second "$started" && [ "$(app_use)" = "$use" ]; then has=all; elif has=$(app_use) && [ "$has" = "$use" ]; then has=app; else has=""; fi
+  if [ "$has" = all ]; then
     # Never on both.
     local_units disable
     # shellcheck disable=SC1091
@@ -555,13 +569,16 @@ switch_on() { # switch_on [stand-in|choice|all]
     echo "Done. The app uses the forecast of the second server ($use). Back again: sudo stormcentral-line off"
     if [ -n "$drives" ]; then echo "The weather along a drive comes from there too."; else echo "The weather along a drive is off, as before (NEXT_PUBLIC_DRIVES)."; fi
     [ -z "$watcher" ] || echo "One thing more, on the server that watches this one ($watcher): run vps/setup.sh there once again, so that it can tell you about the second server."
-  elif [ -n "$started$before" ] && [ "$(app_use)" = "$use" ]; then
+  elif [ "$has" = app ] && { [ -n "$started" ] || [ "$on" = on ]; }; then
     local_units disable
     echo "The app is built with it ($use), but the second server doesn't answer at the moment. That stays so: the app does without it, and uses it as soon as it answers. How it is: sudo stormcentral-line"
     return 1
+  elif [ "$on" = on ]; then
+    if [ -n "$before" ]; then set_app_setting "$before"; fi
+    echo "The app didn't come back with it ($use). It stays switched on${before:+, set to $before as before}. How it is: sudo stormcentral-line"
+    return 1
   else
     echo "The app didn't get an answer from there, so it's as before again."
-    if [ -n "$was" ]; then set_app_setting "$was"; fi
     switch_off quietly
     return 1
   fi
@@ -570,7 +587,7 @@ switch_off() {
   if ! switched; then echo "It's off already. Nothing was changed."; return 0; fi
   rm -f "$CONF/workers.env" "$DROP_IN"
   # Not built again for that: with nobody to ask, the app does what it did before, and its next update is without it.
-  if [ "$ADDED" = yes ]; then set_app_setting ""; ADDED=""; fi
+  if [ -n "$ADDED" ]; then set_app_setting "${ADDED#yes}"; ADDED=""; fi
   FORECAST=off
   line_save
   local_units enable
@@ -626,7 +643,7 @@ line_why() {
 }
 
 line_status() { # 1: not connected
-  local up=1
+  local up=1 has
   room_says
   if line_is_there "${1:-5}"; then
     up=0
@@ -640,11 +657,13 @@ line_status() { # 1: not connected
     echo "Not connected to the second server ($CODE_IP), and the line doesn't start ($(systemctl show -p Result --value stormcentral-line), $(systemctl show -p ExecMainStatus --value stormcentral-line)). Send everything that this shows: sudo stormcentral-line"
   fi
   if under_way; then
-    echo "The app is being switched right now. To watch: sudo stormcentral-line on"
-  elif switched && [ -z "$(app_use)" ]; then
+    echo "The app is being switched right now. To watch: sudo stormcentral-line $(under_way_with)"
+  elif switched && ! has=$(app_use); then
+    echo "It's switched on. The app doesn't answer right now; it may just be starting."
+  elif switched && [ -z "$has" ]; then
     echo "It's switched on, but the app that runs doesn't have it yet. Finish it: sudo stormcentral-line on"
   elif switched; then
-    echo "The app uses its forecast ($(app_use)). Back again: sudo stormcentral-line off"
+    echo "The app uses its forecast ($has). Back again: sudo stormcentral-line off"
     [ "$up" = 0 ] || echo "Until the line is back, the app does without it: Open-Meteo, and when that is silent the National Weather Service."
   else
     echo "The app doesn't use its forecast. That's switched on later, with: sudo stormcentral-line on"
@@ -690,8 +709,8 @@ line_command() {
   if [ "$role" = worker ]; then . "$CONF/worker.env"; fi
   for tool in ssh:openssh-client jq:jq curl:curl ip:iproute2; do command -v "${tool%:*}" >/dev/null || apt-get -o DPkg::Lock::Timeout=300 install -y -q "${tool#*:}" >/dev/null; done
   # In the middle of a switch only looking is possible.
-  if [ "$role" = app ] && [ -n "$what" ] && [ "$what" != apart ] && [ "$*" != on ] && under_way && [ "$*" != "$(cat "/run/$SWITCH.said.what" 2>/dev/null)" ]; then
-    echo "The app is being switched right now, so this was NOT done. Type it again when that is through. To watch: sudo stormcentral-line on"
+  if [ "$role" = app ] && [ -n "$what" ] && [ "$what" != apart ] && under_way && [ "$*" != "$(under_way_with)" ] && ! [[ "$*" = on && "$(under_way_with)" = on* ]]; then
+    echo "The app is being switched right now, so this was NOT done. Type it again when that is through. To watch: sudo stormcentral-line $(under_way_with)"
     return 1
   fi
   case $what in
@@ -730,7 +749,11 @@ line_command() {
   CODE_IP=""
   # A run that was broken off may have left the code and no line: made (again) whenever this runs. One that works isn't touched.
   if [ -n "$OTHER" ] && read_code "$other" "$OTHER"; then
-    if [ "$role" = app ]; then lines_are_there || line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY" || true; else { line_is_up && lets_all_in; } || line_answer "$CODE_IP" "$CODE_KEY" || true; fi
+    if [ "$role" = app ]; then lines_are_there || line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY" || true; elif ! line_is_up; then line_answer "$CODE_IP" "$CODE_KEY" || true; elif ! lets_all_in; then
+      # The rules are renewed, which cuts it for a moment.
+      line_answer "$CODE_IP" "$CODE_KEY" || true
+      for _ in $(seq 15); do if line_is_up; then break; fi; sleep 1; done
+    fi
   fi
   # (Without a terminal nobody is asked.)
   if { : </dev/tty; } 2>/dev/null; then asks=yes; fi
