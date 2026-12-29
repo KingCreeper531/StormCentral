@@ -5,7 +5,7 @@ import { CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { qk, type SessionUser } from "@/hooks/queries";
-import { useT } from "@/lib/i18n/use-t";
+import { currentLang, useT } from "@/lib/i18n/use-t";
 import { PUBLIC_APP_URL } from "@/lib/platform";
 import { safeNext } from "@/lib/safe-next";
 import { cn } from "@/lib/utils";
@@ -94,10 +94,10 @@ const PATIENCE_MS = 15_000;
 /** For what a press did: free again at once, or if the page is on its way out, only should that never come. */
 export const untilLeft = (free: () => void) => (said: unknown) => void (said === LEAVING ? setTimeout(free, PATIENCE_MS) : free());
 
-/** JSON to our server; what it refuses is thrown, with the field it's about. Any other error: it's not known whether it got there. */
-export async function post<T = unknown>(url: string, body: unknown): Promise<T> {
+/** JSON to our server, with the language of the page for a mail about it; what it refuses is thrown, with the field it's about. Any other error: it's not known whether it got there. */
+export async function post<T = unknown>(url: string, body: object): Promise<T> {
   const enough = AbortSignal.timeout(PATIENCE_MS);
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: enough }).catch((err: Error) => {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, lang: currentLang() }), signal: enough }).catch((err: Error) => {
     if (enough.aborted) throw new Error("This is taking long. The connection may be weak. Try again.");
     throw navigator.onLine === false ? new Error("No connection. Sign in when you're online again.") : err;
   });

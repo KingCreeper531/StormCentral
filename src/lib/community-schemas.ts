@@ -25,6 +25,8 @@ const newPassword = z.string().min(10, "Use at least 10 characters").max(200, "P
 
 /** The language a page is read in, for the mail it asks for. */
 const lang = z.enum(["en", "es"]).catch("en");
+/** The same out of any body: our pages send it along with everything about signing in. */
+export const langOf = (body: unknown) => lang.parse((body as { lang?: unknown } | null)?.lang);
 
 export const forgotSchema = z.object({
   lang,
