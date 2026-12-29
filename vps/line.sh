@@ -91,11 +91,17 @@ make_code() {
   local key body a b c d
   key=$(cut -d' ' -f2 <<<"$4" | base64 -d | hex)
   [ "${key:0:${#KEY_HEAD}}" = "$KEY_HEAD" ] && [ "${#key}" = 102 ] || { echo "That isn't an ed25519 key." >&2; return 1; }
+  is_address "$2" || { echo "$2 isn't an address that others can call." >&2; return 1; }
   IFS=. read -r a b c d <<<"$2"
   body=$(printf '%02x%02x%02x%02x%04x%s' "$a" "$b" "$c" "$d" "$3" "${key:38}")
   printf 'SC%s%s\n' "$1" "$(unhex "$body$(unhex "$body" | cat - <(printf '%s' "$1") | sha256sum | cut -c1-10)" | base32 -w 0 | tr -d =)"
 }
 
+# An address as people write it: no part over 255, and no zero in front (010 would be read as 8).
+is_address() {
+  local o="(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])"
+  [[ $1 =~ ^$o\.$o\.$o\.$o$ ]] && [[ $1 != 0.* && $1 != 127.* ]]
+}
 # The address this server is reached at from outside: the one it calls others from.
 own_ip() { ip -4 route get "${1:-1.1.1.1}" 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1; }
 # One that others can call: none that is only for a network of one's own, or for no server at all.
@@ -168,7 +174,7 @@ StartLimitIntervalSec=0
 [Service]
 User=$LINE_USER
 # Without a word for 6 seconds the line counts as dead and is made anew. Only the server with the right key counts as the second one.
-ExecStart=/usr/bin/ssh -N -T -4 -F /dev/null -i $LINE_DIR/key -p $2 -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=2 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o HostKeyAlias=stormcentral-worker -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile=$LINE_DIR/known -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o Compression=yes$forwards $LINE_USER@$1
+ExecStart=/usr/bin/ssh -N -T -4 -F /dev/null -i $LINE_DIR/key -p $2 -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=2 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o HostKeyAlias=stormcentral-worker -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile=$LINE_DIR/known -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o LogLevel=ERROR -o Compression=yes$forwards $LINE_USER@$1
 Restart=always
 RestartSec=1
 RestartSteps=4
@@ -258,13 +264,18 @@ line_is_right() {
 line_is_up() { pgrep -u "$LINE_USER" sshd >/dev/null 2>&1; }
 
 # How our own forecast is on the second server, in a sentence. forecast_says PORT
-# (Nothing the other server says is shown as it comes: a time only if it is one, a number only as a number, and of its trouble plain letters.)
+# (Nothing the other server says is shown as it comes: a time and an age only if they can be, and of its trouble the first
+# plain letters, on a line of their own: spaces enough would push what looks like a command to the start of a line.)
 forecast_says() {
   local said
   said=$(ask_program "$1") || said=""
   [ -n "$said" ] || said='"nothing"'
-  jq -r '(if .ok == true and (.run | type) == "string" and (.run | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{5,12}Z$")) and (.ageHours | type) == "number" then "Its forecast: from \(.run[0:10]) \(.run[11:16]) UTC, \(.ageHours * 10 | round / 10) hours old." elif .trouble == null then "Its first forecast is being loaded. That takes about ten minutes." else "It has no forecast yet." end),
-    (if .trouble != null then "The last load failed, and it tries again by itself: \(.trouble | tostring | gsub("[^A-Za-z0-9 .,:()_-]"; "") | .[0:100])\nIf this still says so in an hour, send this line." else empty end)' <<<"$said" 2>/dev/null ||
+  jq -rn 'input | (if .ok == true then
+      if (.run | type) == "string" and (.run | test("^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9][0-9:.]{0,8}Z$")) and (.ageHours | type) == "number" and .ageHours >= 0 and .ageHours < 1000
+      then "Its forecast: from \(.run[0:10]) \(.run[11:16]) UTC, \(.ageHours * 10 | round / 10) hours old."
+      else "It has a forecast, but says a time for it that can\u0027t be." end
+    elif .trouble == null then "Its first forecast is being loaded. That takes about ten minutes." else "It has no forecast yet." end),
+    (if .trouble != null then "The last load failed, and it tries again by itself. What it says about it:\n  \"\(.trouble | tostring | .[0:200] | gsub("[^A-Za-z0-9.,:()_-]+"; " ") | .[0:60])\"\nIf this still says so in an hour, send this line." else empty end)' <<<"$said" 2>/dev/null ||
     echo "Its forecast program doesn't answer. If this still says so in ten minutes, send this line and what this shows on the second server: journalctl -u stormcentral-forecast -n 20"
 }
 # Whether what runs here follows main (worker-update.sh). Says something only when it doesn't.
@@ -602,7 +613,7 @@ line_command() {
       return 0
       ;;
     address)
-      if ! [[ ${2:-} =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || [[ $2 == 0.* ]]; then echo "It needs an address like 203.0.113.9 behind it. Nothing was changed."; return 1; fi
+      if ! is_address "${2:-}"; then echo "It needs an address like 203.0.113.9 behind it. Nothing was changed."; return 1; fi
       ADDRESS=$2
       line_save
       echo "This server's address is $ADDRESS now."
