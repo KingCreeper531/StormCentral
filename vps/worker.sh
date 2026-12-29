@@ -330,7 +330,7 @@ work_answers() {
 line_is_right() {
   local set
   set=$("$SSHD" -T -C "user=$LINE_USER,host=app,addr=$CODE_IP") || return 1
-  grep -qxE 'allowtcpforwarding (yes|local)' <<<"$set" && grep -qx 'pubkeyauthentication yes' <<<"$set" && grep -qx 'hostkey /etc/ssh/ssh_host_ed25519_key' <<<"$set" &&
+  grep -qx 'allowtcpforwarding local' <<<"$set" && grep -qx 'allowstreamlocalforwarding no' <<<"$set" && grep -qx 'pubkeyauthentication yes' <<<"$set" && grep -qx 'hostkey /etc/ssh/ssh_host_ed25519_key' <<<"$set" &&
     runuser -u "$LINE_USER" -- test -r "$LINE_HOME/.ssh/authorized_keys"
 }
 updates_are_on() { systemctl is-enabled apt-daily.timer apt-daily-upgrade.timer && [ "$(apt-config dump | sed -n 's/^APT::Periodic::Unattended-Upgrade "\(.*\)";/\1/p')" = 1 ]; }

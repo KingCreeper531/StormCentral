@@ -117,6 +117,7 @@ line_answers() {
 
 # ── On the second server ────────────────────────────────────────────────────
 LINE_HOME=/var/lib/stormcentral-line
+LINE_RULES=/etc/ssh/sshd_config.d/90-stormcentral-line.conf
 
 # line_answer IP "ssh-ed25519 …": lets the app's server in, for these addresses only and from its own address only. No
 # shell, no files, nothing else. (root's file in root's folder: whoever comes in by it can't change it.)
@@ -127,10 +128,22 @@ line_answer() {
   mkdir -p "$LINE_HOME/.ssh"
   chown root:root "$LINE_HOME" "$LINE_HOME/.ssh"
   chmod 755 "$LINE_HOME" "$LINE_HOME/.ssh"
-  put "$LINE_HOME/.ssh/authorized_keys" 644 root:root <<<"from=\"$1\",restrict,port-forwarding$may,command=\"/usr/sbin/nologin\" $2" || true
+  put "$LINE_HOME/.ssh/authorized_keys" 644 root:root <<<"from=\"$1\",restrict,port-forwarding$may,permitlisten=\"127.0.0.1:1\",command=\"/usr/sbin/nologin\" $2" || true
+  # permitopen says nothing about a port of one's own there (the port above is one that only root may open) or about the
+  # system's sockets, so sshd itself is told, for this user alone. Whoever is logged in notices nothing.
+  if put "$LINE_RULES" 644 root:root <<EOF; then
+Match User $LINE_USER
+	AllowTcpForwarding local
+	AllowStreamLocalForwarding no
+	AuthenticationMethods publickey
+EOF
+    mkdir -p /run/sshd
+    if ! sshd -t; then rm -f "$LINE_RULES"; echo "sshd doesn't take the rules for the line." >&2; return 1; fi
+    if systemctl is-active -q ssh; then systemctl reload ssh; fi
+  fi
   # It may have tried for hours before it was let in, which looks like somebody guessing.
   if put /etc/fail2ban/jail.d/zz-stormcentral-line.local 644 root:root <<<"[sshd]
 ignoreip = 127.0.0.1/8 ::1 $1"; then systemctl reload-or-restart fail2ban >/dev/null 2>&1 9>&- || true; fi
   fail2ban-client unban "$1" >/dev/null 2>&1 || true
 }
-line_refuse() { rm -rf "$LINE_HOME/.ssh/authorized_keys" /etc/fail2ban/jail.d/zz-stormcentral-line.local; pkill -u "$LINE_USER" 2>/dev/null || true; }
+line_refuse() { rm -rf "$LINE_HOME/.ssh/authorized_keys" "$LINE_RULES" /etc/fail2ban/jail.d/zz-stormcentral-line.local; pkill -u "$LINE_USER" 2>/dev/null || true; }
