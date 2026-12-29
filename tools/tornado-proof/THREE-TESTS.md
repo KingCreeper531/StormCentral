@@ -3,6 +3,8 @@
 Written 2026-12-29 16:43 UTC by the keeper, asked by the parent session after the owner's word ("do 1, 2, 3"), before any day was opened for them. Versions 1 and 2, the live proof and block 1 aren't touched. Each session pushes its own rule first and waits for the keeper's yes to it; what stands here holds for all of them.
 
 ## 1. NOAA's Warn-on-Forecast System as a new input: **yes, if**
+*Ended 2026-12-29 16:44 UTC by its session after step 1, no day opened: no open live feed found, the archive only on request, 20 to 55 minutes old when used, and by the papers hardly any gain within 7.5 km in the first half hour (tornado-early, ROUNDS.md). If a feed and the archive ever come, what follows holds.*
+
 It forecasts storms and their rotation a few hours ahead, many times over, in a region that is moved each day.
 - **An idea of its own, not part of version 3.** Version 3's rule is in force and names what is new in it. If version 3 ends before its gate, its place and block 2 are free, and this idea may ask for them.
 - **Step 1, without any day:** is it free, may it be used live, since when is it kept, how late is it. **Where it ran is already an answer:** people choose the days and the region because they expect storms. So file lists are read by a program that says only how many days each year has, never which, and refuses every shut day (2026, the closed weeks, `october`, `exam`, `gate`).
@@ -12,6 +14,11 @@ It forecasts storms and their rotation a few hours ahead, many times over, in a 
 - **The gate, once:** the 308 days of 2023 to 2025 in `version-3-days/learn.txt` that have a run, where version 2's chance is clean. One number, fixed before. Pairs of nearly the same chance of version 2, from half the level of a mark on, less the old line's own share: **11 more of 100 pairs** (61, not 55, which is worth nothing at the marks), the 99.5% range above zero, in the middle also between storms of the same day and without the three biggest days. **Fewer than 150 tornadoes with a run: too few to judge, and it ends.**
 
 ## 2. TorNet's samples for the network: **yes, as part of version 3, if**
+*Changed 2026-12-29 16:44 UTC, before try 2 is known, on the builder's advice (`tools/tornado-ai/version-3/MORE-STORMS.md`, tornado-ai-2): **TorNet is left out.** On the days that may teach now it has the same tornadoes, its boxes are centred on the later tornado, and the pictures of our own old days are being made anyway. In its place:*
+- **A fifth point for try 2: `teach` and the 560 days that are in both `first` and `old`** (1,780 tornadoes beside 2,151), same left-out folds of `teach`, same settings, seeds 1 to 3. It goes on only if the fifth point beats all of `teach` by 2 pairs of 100 or more **and** the line through the five points (weights 1, 2, 4, 8, 16) reaches +14 at 2.8 times. It is run whatever the first four say, once, and only both together turn a no of theirs into a yes. One more try: eight planned of ten.
+- **These 560 days are free for learning right after the one count on `first`,** also if `second` has to be read: the package that is counted there is frozen. The other 572 days of `old` follow when `second` is no longer needed.
+- August 2013 to 2014 stay shut, as nothing asks for them now. What follows stands only for the case that TorNet is taken up again.
+
 - **Which samples may teach**
 
 | Days | When |
@@ -32,11 +39,13 @@ It forecasts storms and their rotation a few hours ahead, many times over, in a 
 
 ## 3. A second, lower level, "keep an eye on this storm": **yes, a count, if**
 **One rule of mine stands against showing it as it is:** what misses one of the four limits isn't good enough for a visible setting (RULES.md). A lower level misses the first one, 25 of 100 right. That rule isn't bent. If this is ever shown, it is **not a tornado mark** but something else with limits of its own, and those are fixed here, before the count.
-- **Days:** the 232 of the join, weighted to ordinary days as in version 2's count, because they are rich in tornadoes; without the weights the shares are too good. Both are told.
+- *The rule:* `tools/tornado-together/EYE.md` (tornado-together a5814fc2a), read by the keeper 2026-12-29 16:44 UTC: **yes, with the points below.** Its "without a warning" (none in force now or in the 10 minutes before) and its fair comparison in B are right. In B, version 2 at the middle level decides.
+- **Days:** the 232 of the join, weighted to ordinary days as in version 2's count, because they are rich in tornadoes; without the weights the shares are too good. Both are told, **the weighted ones decide the three limits.** The weights exist since December 25 and lie in `version-3-days/weights-232.csv`, so nobody has to read how many tornadoes a shut day had.
+- **Where 0.093 and 0.05 come from:** from `where-lost.md`, so from **results on these very days,** version 1. 0.093 is the middle of the highest chances of the 216 tornadoes that were looked at and scored too low; 0.05 is the middle chance, about 22 minutes before touchdown, of those found too late. This has to stand beside every number. Only block 1 is a clean look at them.
 - **What is counted:** as the parent session named it, for versions 1 and 2, at 0.189, 0.093 and 0.05 of version 1 and at as many marks of version 2. A warning is "there" if its outline holds the mark's place when the mark begins.
 - **It is worth going on only if one level meets all three,** for marks **without** a warning:
   1. at least 15 of 100 right, the low end of the 90% range at 10 or more;
-  2. more right marks than ProbTor has at the same number of marks without a warning, the 99% range above zero;
+  2. more right marks than ProbTor at the storms of the lists has at the same number of marks without a warning, the 99% range above zero;
   3. at least 3 of 100 tornadoes that such a mark had before touchdown and no warning did.
 
   If several do, the one with the most tornadoes in point 3 is taken.

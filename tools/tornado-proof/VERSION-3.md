@@ -80,7 +80,7 @@ It is counted once, on block 2 and the live season together (part 5). What block
 *Changes:*
 - 2026-12-29 03:07 UTC, before anything was loaded: three points of the builder taken in (308 days with a clean chance of version 2, seven measures of the air at the gate, the storm twins' days), and the number of tornadoes on `old`.
 
-- 2026-12-29 16:43 UTC, before try 2 is known: TorNet's samples may be tried for the network, as one more try (`THREE-TESTS.md`, 2). August 2013 to 2014 may teach if the condition there is met; for judging, those two years stay as they were, unused.
+- 2026-12-29 16:43 UTC, before try 2 is known: TorNet's samples were allowed for the network as one more try, and left out again the same evening on the builder's advice; a fifth point for try 2 from our own old days takes their place, and the 560 days of `first` in `old` are free for learning after the count on `first` (`THREE-TESTS.md`, 2).
 
 ## The keeper's yes to the builder's rule
 `tools/tornado-ai/version-3/RULE.md` on tornado-ai-2, e5293e865 (read 2026-12-29 03:07 UTC): **yes, with these changes.** It binds once they stand in it.
