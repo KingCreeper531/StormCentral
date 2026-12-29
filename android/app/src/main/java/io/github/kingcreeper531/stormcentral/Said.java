@@ -43,7 +43,8 @@ final class Said {
             int at = rest.indexOf(" for ");
             if (name.equals(event) && at >= 0 && TIMES.matcher(rest.substring(0, at)).find()) return "place";
         }
-        if (NAMES.matcher(h).find() && !h.contains(event) && !h.contains(WarningText.event(props).toLowerCase(Locale.US))) return "all";
+        // Only of one whose headlines have its name: an evacuation order's say what to do, and no name.
+        if (NAMES.matcher(h).find() && NAMES.matcher(event).find() && !h.contains(event) && !h.contains(WarningText.event(props).toLowerCase(Locale.US))) return "all";
         return onlyLists(h) ? "place" : "";
     }
 

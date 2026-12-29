@@ -33,7 +33,8 @@ export function repeats(headline: string, a: Pick<WeatherAlert, "event" | "tags"
     const at = rest.indexOf(" for ");
     if (name === a.event.toLowerCase() && at >= 0 && TIMES.test(rest.slice(0, at))) return "place";
   }
-  if (NAMES.test(h) && ![calledEvent(a), a.event].some((n) => h.includes(n.toLowerCase()))) return "all";
+  // Only of one whose headlines have its name: an evacuation order's say what to do, and no name.
+  if (NAMES.test(h) && NAMES.test(a.event.toLowerCase()) && ![calledEvent(a), a.event].some((n) => h.includes(n.toLowerCase()))) return "all";
   return onlyLists(h) ? "place" : null;
 }
 
