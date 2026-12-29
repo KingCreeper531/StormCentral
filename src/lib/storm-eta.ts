@@ -11,6 +11,7 @@ import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
 import type { StormWarned } from "./rotation-rule";
 import { isClear, isRotating, placeNow, rotationTold } from "./rotation-told";
 import { oneEach } from "./one-each";
+import { allWeak, isWeak } from "./only-rain";
 import { mayBeNone } from "./storm-word";
 
 /** A cell this strong (dBZ) counts as a thunderstorm worth knowing about even without hail or rotation. */
@@ -106,6 +107,8 @@ export interface StormEtaResponse {
    * `storms` ignore it; missing from answers saved by older versions.
    */
   passing?: PassingStorm[];
+  /** Everything on its way, also what `storms` leaves out, is weak rain alone and so is what is within 10 miles (`onlyWeak`). */
+  weak?: true;
   /**
    * Rotating storms, arriving or passing, that don't lead: a line each in the storm tracking (`turningStorms`). A field
    * of its own: the notifications, on phones with older versions too, read `storms` and mustn't tell of these.
@@ -164,6 +167,13 @@ export function overhead(cells: readonly StormCell[], p: LatLon, now: number): P
   const near = cells.filter((c) => isOver(c, p, now, PASS_KM));
   return { ...(over.length > 0 && { over: lastSeen(over), overAt: over.map((c) => placeNow(c, now)).map(({ lat, lon }) => ({ lat, lon })) }), near: near.length > 0, ...(near.length > 0 && near.every(mayBeNone) && { nearRain: true as const }) };
 }
+
+/**
+ * Whether everything on its way is weak rain alone, and everything within 10 miles as weak. `every`: all on their way, not
+ * the few that are told: a strong one can come behind five weak ones. Not from June to August: there a warning came within
+ * the hour at 0.5 of 100 such places, on 1,004 looks, too few to go by (`officialNow` in lib/opening has the others).
+ */
+export const onlyWeak = (cells: readonly StormCell[], p: LatLon, now: number, every: readonly IncomingStorm[]): boolean => ![5, 6, 7].includes(new Date(now).getUTCMonth()) && allWeak(every) && cells.every((c) => isWeak(c) || !isOver(c, p, now, PASS_KM));
 
 /** Farther than this no storm comes within the hour. */
 const REACH_KM = 250;
