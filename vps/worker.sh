@@ -328,7 +328,7 @@ if [ -s "$FC/roads.bin" ]; then check "The weather along a drive runs" work_answ
   echo "  --   The weather along a drive waits for its roads, which aren't published yet. It looks for them once a day"
 fi
 check "The radar pictures of other countries are made" radar_makes
-if [ "$(jq -r '.real // "at rest"' <<<"$RADAR_TRY" 2>/dev/null)" = false ]; then echo "  --   Europe's own radar data couldn't be had just now; it's asked for again whenever somebody looks there"; fi
+if [ "$(jq -r .real <<<"$RADAR_TRY" 2>/dev/null)" = false ]; then echo "  --   Europe's own radar data couldn't be had just now; it's asked for again whenever somebody looks there"; fi
 check "They follow new versions by themselves" systemctl is-active stormcentral-worker-update.timer
 [ -z "$OTHER" ] || check "The app's server may use its line, and only that" line_is_right "$CODE_IP"
 check "The user for the work can't log in" test "$(getent passwd "$SVC_USER" | cut -d: -f7)" = /usr/sbin/nologin
