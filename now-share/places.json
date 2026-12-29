@@ -1,0 +1,422 @@
+[
+{
+"id": "KFCS",
+"lat": 38.67563,
+"lon": -104.75102,
+"elev": 1789,
+"new": false
+},
+{
+"id": "KRNO",
+"lat": 39.50768,
+"lon": -119.76828,
+"elev": 1344,
+"new": false
+},
+{
+"id": "KSUW",
+"lat": 46.68332,
+"lon": -92.09256,
+"elev": 205,
+"new": false
+},
+{
+"id": "KNYC",
+"lat": 40.779,
+"lon": -73.9692,
+"elev": 33,
+"new": false
+},
+{
+"id": "KFEW",
+"lat": 41.141,
+"lon": -104.869,
+"elev": 1877,
+"new": false
+},
+{
+"id": "KEWR",
+"lat": 40.68277,
+"lon": -74.16924,
+"elev": 2,
+"new": false
+},
+{
+"id": "KLDJ",
+"lat": 40.61622,
+"lon": -74.24507,
+"elev": 6,
+"new": false
+},
+{
+"id": "KCXY",
+"lat": 40.21844,
+"lon": -76.8552,
+"elev": 102,
+"new": false
+},
+{
+"id": "KLGA",
+"lat": 40.77945,
+"lon": -73.88027,
+"elev": 9,
+"new": false
+},
+{
+"id": "KCKZ",
+"lat": 40.38641,
+"lon": -75.29527,
+"elev": 160,
+"new": false
+},
+{
+"id": "KMDT",
+"lat": 40.1962,
+"lon": -76.7725,
+"elev": 91,
+"new": false
+},
+{
+"id": "KDYT",
+"lat": 46.72307,
+"lon": -92.04382,
+"elev": 185,
+"new": false
+},
+{
+"id": "KLOU",
+"lat": 38.23021,
+"lon": -85.66294,
+"elev": 165,
+"new": false
+},
+{
+"id": "KPVU",
+"lat": 40.22403,
+"lon": -111.72524,
+"elev": 1370,
+"new": false
+},
+{
+"id": "KEYE",
+"lat": 39.82484,
+"lon": -86.29583,
+"elev": 248,
+"new": false
+},
+{
+"id": "KJVY",
+"lat": 38.36922,
+"lon": -85.73661,
+"elev": 141,
+"new": false
+},
+{
+"id": "KGUS",
+"lat": 40.6375,
+"lon": -86.1631,
+"elev": 245,
+"new": false
+},
+{
+"id": "KPJC",
+"lat": 40.80093,
+"lon": -80.1624,
+"elev": 273,
+"new": false
+},
+{
+"id": "KASH",
+"lat": 42.77979,
+"lon": -71.51411,
+"elev": 56,
+"new": false
+},
+{
+"id": "KCEF",
+"lat": 42.201,
+"lon": -72.525,
+"elev": 72,
+"new": false
+},
+{
+"id": "KMLE",
+"lat": 41.1981,
+"lon": -96.11305,
+"elev": 318,
+"new": false
+},
+{
+"id": "KORD",
+"lat": 41.96017,
+"lon": -87.93161,
+"elev": 202,
+"new": false
+},
+{
+"id": "KDTW",
+"lat": 42.23112,
+"lon": -83.33122,
+"elev": 192,
+"new": false
+},
+{
+"id": "KCWN",
+"lat": 38.748,
+"lon": -104.847,
+"elev": 2040,
+"new": false
+},
+{
+"id": "KMAN",
+"lat": 43.58198,
+"lon": -116.52106,
+"elev": 773,
+"new": false
+},
+{
+"id": "KCGS",
+"lat": 38.98057,
+"lon": -76.92514,
+"elev": 15,
+"new": false
+},
+{
+"id": "KACT",
+"lat": 31.61722,
+"lon": -97.22778,
+"elev": 157,
+"new": true
+},
+{
+"id": "KAIA",
+"lat": 42.05722,
+"lon": -102.8,
+"elev": 1197,
+"new": true
+},
+{
+"id": "KAKO",
+"lat": 40.17428,
+"lon": -103.21459,
+"elev": 1427,
+"new": true
+},
+{
+"id": "KAPN",
+"lat": 45.07167,
+"lon": -83.56444,
+"elev": 210,
+"new": true
+},
+{
+"id": "KAST",
+"lat": 46.15694,
+"lon": -123.8825,
+"elev": 3,
+"new": true
+},
+{
+"id": "KBIL",
+"lat": 45.80694,
+"lon": -108.54222,
+"elev": 1112,
+"new": true
+},
+{
+"id": "KCID",
+"lat": 41.88295,
+"lon": -91.72456,
+"elev": 256,
+"new": true
+},
+{
+"id": "KCYS",
+"lat": 41.15789,
+"lon": -104.80812,
+"elev": 1864,
+"new": true
+},
+{
+"id": "KDDC",
+"lat": 37.77278,
+"lon": -99.96972,
+"elev": 790,
+"new": true
+},
+{
+"id": "KDFW",
+"lat": 32.89743,
+"lon": -97.02196,
+"elev": 165,
+"new": true
+},
+{
+"id": "KDMO",
+"lat": 38.71222,
+"lon": -93.17444,
+"elev": 277,
+"new": true
+},
+{
+"id": "KFSD",
+"lat": 43.57694,
+"lon": -96.75361,
+"elev": 435,
+"new": true
+},
+{
+"id": "KGJT",
+"lat": 39.13389,
+"lon": -108.53861,
+"elev": 1481,
+"new": true
+},
+{
+"id": "KGTF",
+"lat": 47.47333,
+"lon": -111.38222,
+"elev": 1120,
+"new": true
+},
+{
+"id": "KHLC",
+"lat": 39.37472,
+"lon": -99.82972,
+"elev": 678,
+"new": true
+},
+{
+"id": "KILM",
+"lat": 34.26681,
+"lon": -77.89987,
+"elev": 7,
+"new": true
+},
+{
+"id": "KJAN",
+"lat": 32.31972,
+"lon": -90.0775,
+"elev": 105,
+"new": true
+},
+{
+"id": "KJMS",
+"lat": 46.92972,
+"lon": -98.67833,
+"elev": 457,
+"new": true
+},
+{
+"id": "KLAS",
+"lat": 36.07188,
+"lon": -115.1634,
+"elev": 664,
+"new": true
+},
+{
+"id": "KLLJ",
+"lat": 44.523,
+"lon": -114.21611,
+"elev": 1532,
+"new": true
+},
+{
+"id": "KMAF",
+"lat": 31.94778,
+"lon": -102.20861,
+"elev": 875,
+"new": true
+},
+{
+"id": "KMCI",
+"lat": 39.29722,
+"lon": -94.73056,
+"elev": 312,
+"new": true
+},
+{
+"id": "KMCW",
+"lat": 43.15442,
+"lon": -93.32607,
+"elev": 362,
+"new": true
+},
+{
+"id": "KMIA",
+"lat": 25.79056,
+"lon": -80.31639,
+"elev": 3,
+"new": true
+},
+{
+"id": "KMSO",
+"lat": 46.92083,
+"lon": -114.0925,
+"elev": 975,
+"new": true
+},
+{
+"id": "KMSY",
+"lat": 29.99278,
+"lon": -90.25083,
+"elev": 1,
+"new": true
+},
+{
+"id": "KOMK",
+"lat": 48.46116,
+"lon": -119.52086,
+"elev": 394,
+"new": true
+},
+{
+"id": "KONT",
+"lat": 34.05316,
+"lon": -117.57685,
+"elev": 276,
+"new": true
+},
+{
+"id": "KORF",
+"lat": 36.90361,
+"lon": -76.19194,
+"elev": 8,
+"new": true
+},
+{
+"id": "KPDT",
+"lat": 45.69757,
+"lon": -118.83444,
+"elev": 452,
+"new": true
+},
+{
+"id": "KRDM",
+"lat": 44.25588,
+"lon": -121.14059,
+"elev": 929,
+"new": true
+},
+{
+"id": "KROA",
+"lat": 37.31694,
+"lon": -79.97417,
+"elev": 358,
+"new": true
+},
+{
+"id": "KRXE",
+"lat": 43.83167,
+"lon": -111.80611,
+"elev": 1481,
+"new": true
+},
+{
+"id": "KVLD",
+"lat": 30.77632,
+"lon": -83.27389,
+"elev": 58,
+"new": true
+}
+]
