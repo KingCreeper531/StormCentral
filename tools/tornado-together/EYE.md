@@ -1,0 +1,93 @@
+# A second, lower level: "keep an eye on this storm"
+
+The rule for a count, written 2026-12-29, 16:42 UTC, before anything of it was counted. **It starts only when the keeper of the proof has said yes and named the days.** It is a count and nothing else: versions 1 and 2, their levels and the live program stay as they are, nothing is learned, chosen or tuned, and nothing goes into the app.
+
+**The question:** if marks were also shown at lower levels, what would a person gain that the official warnings don't give already, and what would it cost? And does one of our marks inside an official tornado warning say anything about that warning?
+
+## Fixed, whatever comes out
+- **A warning without our mark never says "quiet", "weak" or "less likely".** Not in the app, not in a note, not by leaving something out where another warning has it without a word about why.
+- **The AI never reads warnings.** They meet only here in the count, and later at most on the screen.
+- **Nothing of it is shown** before the live proof is counted and the owner has said yes.
+- **These levels and no others.** If none is any good, that is the answer.
+
+## Days
+Asked for: the 232 used days (`counted/days.txt`), 1,743 tornadoes. The 307 days that are shut, the off-limits weeks and everything from 2026 on stay shut.
+- The files of tornadoes and warnings hold whole years. The program drops everything that didn't begin in the hours of a named day (12 to 12 UTC) as soon as it is read, before any sum. Nothing about the rest is kept or printed.
+- **At the edge to a day that isn't named** something would be missing. So no mark, warning or tornado counts that begins in the first 60 minutes after such an edge or the last 60 minutes before it (11 to 13 UTC). How many that are is said.
+- **These days are used up.** Both paths were built with them in sight, version 2's line was learned on them (in folds), and many counts were made on them. Every number here is a hint and probably a little too good. It can't prove anything.
+
+**Already known from these days** (`WHERE-LOST.md`, `ALONE.md`, `ROUNDS.md`), so not a surprise and not a finding: 53 of 100 tornadoes had an official warning before touchdown. At 2.7 marks a day the joined list has 19 of 100 before touchdown. 57 of 100 of the tornadoes that neither path found had no warning. About two thirds of the wrong marks that both paths share stood under a warning.
+
+## Lists and levels
+Each day by the model that hasn't learned from it. The tables as they were when version 2's levels were set, only their rows of the named days: version 1 SHA-256 d8104c96..., version 2 9e58a571... (in full at the end).
+
+| | strong, only to compare with | low 1 | low 2 | low 3 |
+|---|---|---|---|---|
+| version 1 | 0.25 | 0.189 | 0.093 | 0.05 |
+| version 2 | 0.279 | 0.214 | as many marks as version 1 at 0.093 | as many marks as version 1 at 0.05 |
+
+- 0.093 and 0.05 were given by the parent session. How they were found isn't known here. If they were picked by looking at results on these days, the result has to say so.
+- The two missing levels are found as `levels.py` did it: only marks are counted, on the named days, no tornado and no warning. They are written down and pushed **before** the program opens tornadoes or warnings.
+- Marks begin, hold 30 minutes and move by the common judge (`../tornado-proof/judge.py`), each level by itself. Right: a tornado within 10 km, from 5 minutes before to 30 minutes after the mark begins.
+- Tornadoes: Storm Events. Warnings: Iowa State's archive, tornado warnings only, the first outline, from the issue to the real end.
+
+## A. Marks with and without a warning
+For each level of both versions, the marks in two groups:
+- **Under a warning:** the place where the mark begins lies inside a tornado warning that is in force at that moment or was at any time in the 10 minutes before.
+- **Without one:** all others.
+
+For each group:
+1. marks a day
+2. right of 100; beside it only those with a touchdown still to come
+3. tornadoes with a right mark before touchdown
+4. of those, how many had **no warning before touchdown**: no warning was issued before the touchdown that held the place of the touchdown and was in force then or in the 10 minutes before
+5. for the marks without a warning: at how many of 100 a warning is issued within the next 30 minutes whose outline holds the mark's moved place at that moment, and after how many minutes in the middle; at how many a warning **or** a tornado comes, and at how many neither
+
+**A second line for "without a warning":** only marks with no such warning within 10 km either. A mark just outside the outline of its own storm's warning is no news to anybody.
+
+## B. Warnings with and without our mark
+Every official tornado warning. **With a mark:** at some minute while it is in force, the moved place of a mark that still holds lies inside the outline. The moment that counts is the first such minute, or the issue if the mark was there already.
+
+**What happens:** a tornado touches down after that moment, within 30 minutes, inside the outline or within 10 km of it. A tornado that is on the ground already doesn't count; how many warnings had one is said.
+
+**Two ways, both shown:**
+- **The simple one, four boxes:** warnings with a mark from its moment, warnings without one from their issue; touchdown or none.
+- **The fair one, and it decides.** The simple one compares unlike things: a warning that is in force for long has more time to get a mark, and its clock starts later. So each warning with a mark is laid beside all warnings that, the same number of minutes after their own issue, are still in force and have no mark yet. Both get the same 30 minutes from there. A warning that gets its mark later counts as "without" until then. The share without is the mean over the moments of the marks.
+
+**Worth telling only if** in the fair way the share with a mark is at least **1.5 times** the share without **at the low end of the 90% range**, and the middle is still at least 1.5 without the three biggest days. **One test decides: version 2 at low 2.** The other five and the strong level are shown and decide nothing, because among six one can pass by luck. (Low 2 is proposed because it is the middle one. The keeper may name another one, before the count.)
+
+If it isn't reached, nothing is said about warnings and our marks at all. If it is, that is a lead for days of its own and for the live proof, not yet a sentence in the app.
+
+## C. What a person with the app would gain
+Of 100 tornadoes, each in the first place that fits, for each version and low level:
+1. **an official warning** before touchdown (as in A, point 4)
+2. no warning, but **a strong mark** before touchdown
+3. neither, but **a low mark** before touchdown: this is what the low level adds
+4. **nothing**
+
+Group 3 also with 5 minutes or more to go, because a mark reaches a screen a little later than it is made. Beside it, by itself: tornadoes with a warning before touchdown where the low mark came before the warning and no strong mark did, and by how many minutes in the middle.
+
+**The price beside it, always in the same table:** how many more marks a day a person would see (low marks that begin where no strong mark holds within 10 km), how many of 100 of them have no tornado, and **how many such marks without a tornado come with each tornado of group 3**.
+
+Strong marks aren't in the app today either. So for a person of today groups 2 and 3 are both new, and both are shown.
+
+No number says "enough" here. That is for the parent session and the owner, with the price beside it.
+
+## For all three
+- 90% ranges from 10,000 draws of blocks of 5 whole days, also without the three days with the most tornadoes. EF2 and stronger apart. Groups under 20 are named, not interpreted.
+- Every day counts once. The 232 days were partly picked because they were stormy: **marks a day are more than on ordinary days,** and shares of right marks are higher than on them. No weights, because making them reads how many tornadoes the shut days had.
+- Before the result is told: a made-up list without any skill (the same marks, moved to another named day at the same hour) has to show no gain in the fair way of B, and the program is tested on made-up warnings and tornadoes whose boxes are known.
+- One count. If a mistake is found afterwards, both results stand here with the reason.
+
+## Traps, known before
+1. **Warnings and marks come from the same radar.** That a mark lies in a warning with a tornado can simply mean that both saw a strong storm. B shows whether a mark tells more than the warning alone, not that it caught something forecasters missed.
+2. **Tornadoes are looked for where warnings were.** Weak ones without a warning are sometimes never found, so marks without a warning look worse than they are. Inside warnings, stronger storms are surveyed more, which makes B look better than it is.
+3. **Times of touchdown are off by minutes** and are sometimes set with the warning in mind. Hence also "5 minutes or more".
+4. **A warning may say more than its outline:** "radar indicated" or "confirmed", and severe thunderstorm warnings with "tornado possible". Those aren't in the count. Some of group 3 in C had at least such a hint.
+5. **"A warning follows" is no proof of being right.** Many warnings have no tornado. It is shown beside the tornadoes, never added to the right marks.
+6. **Lower levels include the higher ones.** A low level looks good through its strong marks. That is why C counts only what is added.
+7. **"Would gain" is on paper.** Whether a person sees it, and does something sensible with it, isn't in any of these numbers.
+
+## Checksums
+- version 1: `d8104c9673709f9f102a62054c4f1dbb3e2302210aadd43f6b29ca410aa2ba50`
+- version 2: `9e58a5715bba2254a75e905e5b844e72183f94d3aa4bf8bcab138e6cda71f3b5`
