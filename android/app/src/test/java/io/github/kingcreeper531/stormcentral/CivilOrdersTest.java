@@ -7,6 +7,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.Test;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Locale;
 
 /** What a civil emergency message orders is the same as on the page (src/lib/civil-orders.test.ts, with the same file). */
@@ -41,5 +44,23 @@ public class CivilOrdersTest {
         assertEquals(0, WarningRules.dangerLevel(lifted), 0);
         assertEquals(false, Said.isMilder(ordered, new JSONObject(), "home"));
         assertEquals(false, Said.isMilder(lifted, new JSONObject(), "home"));
+    }
+
+    /** As many right as on the page, of the sentences made up to mislead it (research/civil-orders/made-up.txt). */
+    @Test
+    public void isAsHardToMisleadAsThePage() throws Exception {
+        File dir = new File("").getAbsoluteFile();
+        while (!new File(dir, "research/civil-orders/made-up.txt").exists()) dir = dir.getParentFile();
+        int right = 0, falsely = 0;
+        for (String line : Files.readAllLines(new File(dir, "research/civil-orders/made-up.txt").toPath(), StandardCharsets.UTF_8)) {
+            if (!line.matches("[NFSLO]+\\|.*")) continue;
+            String[] c = line.split("\\|", 2);
+            CivilOrders order = CivilOrders.in(message("Civil Emergency Message", "", c[1]));
+            String is = order == null ? "N" : order.is == CivilOrders.Is.LIFTED ? "F" : order.is.name().substring(0, 1);
+            if (c[0].contains(is)) right++;
+            else if (c[0].matches("[NF]+") && "OL".contains(is)) falsely++;
+        }
+        assertEquals(492, right);
+        assertEquals(3, falsely);
     }
 }

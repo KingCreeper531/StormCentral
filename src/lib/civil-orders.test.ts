@@ -74,3 +74,15 @@ it("is known wherever alerts are read", () => {
   // The lifeboat has no room for it (scripts/lifeboat.test.ts): such a message has only its name and its text there.
   expect(without).toEqual(["lifeboat/ask.ts"]);
 });
+
+/** An order that isn't recognized still rings by its own name; one that was never given sends people out of their homes. */
+it("takes nearly no sentence that lifts, denies or only thinks of an order for one", () => {
+  const cases = readFileSync("research/civil-orders/made-up.txt", "utf8").split("\n").flatMap((line) => (/^[NFSLO]+\|/.test(line) ? [line.split("|") as [string, string]] : []));
+  const said = cases.map(([right, text]) => {
+    const is = civilOrder("Civil Emergency Message", "", text)?.is;
+    return { right, text, is: is ? { ordered: "O", leave: "L", shelter: "S", lifted: "F" }[is] : "N" };
+  });
+  expect(said.filter((c) => /^[NF]+$/.test(c.right) && /[OL]/.test(c.is)).map((c) => c.text)).toEqual(["If the levee fails residents must evacuate.", "Evacuation orders are only given by the sheriff.", "The evacuation was ordered yesterday and ended this morning."]);
+  // The rest are orders missed, or taken for a milder one.
+  expect([cases.length, said.filter((c) => c.right.includes(c.is)).length]).toEqual([571, 492]);
+});
