@@ -90,11 +90,12 @@ async function answer(label, ...keys) {
   const done = async (s = 6) => until(async () => (ended !== null ? "ended" : (await boxes())?.[n]?.response), (v) => v !== undefined, s);
   if (WIN) {
     const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", `Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes; $A=[System.Windows.Automation.AutomationElement]; $p=New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty,${child.pid}); $all=[System.Windows.Automation.Condition]::TrueCondition
-foreach($w in $A::RootElement.FindAll('Descendants',$p)) { if($w.Current.Name -eq '${label.replaceAll("'", "''")}' -and $w.Current.ControlType.ProgrammaticName -match 'Button') { $w.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); 'pressed'; exit } }
-'none: ' + (($A::RootElement.FindAll('Descendants',$p) | % { $_.Current.ControlType.ProgrammaticName + ':' + $_.Current.Name } | select -First 40) -join ', ')`], { encoding: "utf8", timeout: 60_000 });
+Add-Type 'using System; using System.Runtime.InteropServices; public class M { [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); }'
+foreach($w in $A::RootElement.FindAll('Descendants',$p)) { if($w.Current.Name -eq '${label.replaceAll("'", "''")}' -and $w.Current.ClassName -eq 'Button' -and $w.Current.NativeWindowHandle) { [void][M]::PostMessage([IntPtr]$w.Current.NativeWindowHandle,0xF5,[IntPtr]::Zero,[IntPtr]::Zero); 'pressed'; exit } }
+'none: ' + (($A::RootElement.FindAll('Descendants',$p) | % { $_.Current.ClassName + ':' + $_.Current.Name } | select -First 40) -join ', ')`], { encoding: "utf8", timeout: 60_000 });
     if (!/^pressed/.test(r.stdout)) console.log(`## ${name} | ${(r.stdout || r.stderr).trim().slice(0, 700)}`);
   } else if (MAC) {
-    const r = spawnSync("osascript", ["-e", `tell application "System Events" to tell (first process whose unix id is ${child.pid})\nrepeat with w in windows\nrepeat with e in (entire contents of w)\ntry\nif role of e is "AXButton" and name of e is "${label}" then\nclick e\nreturn "pressed"\nend if\nend try\nend repeat\nend repeat\nreturn "none"\nend tell`], { encoding: "utf8", timeout: 60_000 });
+    const r = spawnSync("osascript", ["-e", `tell application "System Events" to tell (first process whose unix id is ${child.pid})\nset out to ""\nrepeat with w in windows\nrepeat with s in sheets of w\nset out to out & "[" & (description of every button of s) & "|" & (name of every button of s) & "]"\nrepeat with e in buttons of s\nif (name of e is "${label}") or (title of e is "${label}") then\nclick e\nreturn "pressed"\nend if\nend repeat\nend repeat\nend repeat\nreturn "none: " & (count of windows) & out\nend tell`], { encoding: "utf8", timeout: 60_000 });
     if (!/^pressed/.test(r.stdout)) console.log(`## ${name} | ${(r.stdout || r.stderr).trim().slice(0, 700)}`);
   } else for (const k of keys) { spawnSync("xdotool", ["key", k]); await wait(300); }
   return done();
@@ -142,6 +143,7 @@ await goesOn("with it");
 check((await answer("Later", "Escape")) === 1, "answered: Later", await last());
 closeWindow();
 check(await away(2), "and the page is put away again", logged().split("\n").slice(-4));
+console.log(`## ${name} | the box then: ${JSON.stringify(await last())}`);
 
 console.log("3 from the tray's menu, with the window closed");
 console.log(`## ${name} | the tray's menu: ${JSON.stringify(await main("T.tray?.map((i) => i.label).filter(Boolean)"))}`);
@@ -155,6 +157,13 @@ if (b && b.response === undefined) await answer(NOTICE ? "Later" : "OK", "Escape
 console.log(`## ${name} | ${JSON.stringify(await last())}`);
 
 console.log("4 About, with the window closed");
+// Closed with a box up: on a Mac that takes the box along.
+await tray(/^(Version|Restart)/);
+await wait(2500);
+closeWindow();
+await wait(3000);
+console.log(`## ${name} | closed with the box up: ${JSON.stringify([await last(), await seen()])}`);
+if ((await last())?.response === undefined) await answer("Later", "Escape");
 closeWindow();
 await until(seen, (v) => Array.isArray(v) && !v.length, 10);
 const find = `const all = (m) => m.items.flatMap((i) => [i, ...(i.submenu ? all(i.submenu) : [])]);`;

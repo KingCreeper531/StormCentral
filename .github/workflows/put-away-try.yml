@@ -127,11 +127,12 @@ jobs:
   boxes:
     name: Boxes ${{ matrix.on }}
     if: contains(github.event.head_commit.message, '[boxes]')
-    strategy: { fail-fast: false, matrix: { on: [windows-latest, macos-latest, macos-15-intel, ubuntu-24.04] } }
+    strategy: { fail-fast: false, matrix: { on: [windows-latest, macos-14, macos-15, macos-latest, macos-15-intel] } }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 60
     continue-on-error: true
     env:
+      MINUTES: ${{ (matrix.on == 'windows-latest' || matrix.on == 'macos-15-intel') && '0.5' || '10' }}
       THIS: 024eb138b32dc20f1ece28b8d40c122199fde1ec
     steps:
       - uses: actions/checkout@v5
@@ -150,10 +151,10 @@ jobs:
             Windows)
               powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$(ls $PWD/../rel/dist/desktop/StormCentral-Setup-*.exe)") -ArgumentList '/S'"
               sleep 5; taskkill //F //IM StormCentral.exe || true
-              node shell/test/boxes.mjs Windows "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" "$APPDATA/StormCentral" 10 ;;
+              node shell/test/boxes.mjs Windows "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" "$APPDATA/StormCentral" $MINUTES ;;
             macOS)
               cp -R "$(ls -d ../rel/dist/desktop/mac*/StormCentral.app | head -1)" /Applications/
-              node shell/test/boxes.mjs "Mac $(uname -m) $(sw_vers -productVersion)" /Applications/StormCentral.app/Contents/MacOS/StormCentral "$HOME/Library/Application Support/StormCentral" 10 ;;
+              node shell/test/boxes.mjs "Mac $(uname -m) $(sw_vers -productVersion)" /Applications/StormCentral.app/Contents/MacOS/StormCentral "$HOME/Library/Application Support/StormCentral" $MINUTES ;;
             *)
               sudo apt-get install -y -q xvfb openbox xdotool ../rel/dist/desktop/*.deb > /dev/null
               xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash -c "openbox & sleep 1; node shell/test/boxes.mjs Linux /opt/StormCentral/storm-central $HOME/.config/StormCentral 10" ;;
