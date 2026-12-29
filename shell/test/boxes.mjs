@@ -45,7 +45,9 @@ const args = ["--ignore-certificate-errors", "--host-resolver-rules=MAP * 127.0.
 /** @param {string[]} more */
 async function start(...more) {
   ended = null;
-  child = spawn(program, [...args, ...more], { stdio: "ignore", env: { ...process.env, HTTPS_PROXY: "", https_proxy: "", HTTP_PROXY: "", http_proxy: "", STORMCENTRAL_REST_AFTER_MS: "4000" } });
+  // Started from a terminal that is closed then: nobody reads what it prints.
+  setTimeout(() => child.stdout?.destroy(), 1000);
+  child = spawn(program, [...args, ...more], { stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, HTTPS_PROXY: "", https_proxy: "", HTTP_PROXY: "", http_proxy: "", STORMCENTRAL_REST_AFTER_MS: "4000" } });
   child.on("exit", (code, signal) => (ended = code ?? signal));
   await until(async () => fetch(`http://127.0.0.1:${INSPECT}/json/list`).then((r) => r.json()).then((l) => l[0], () => null), (t) => t, 30);
   await until(() => main("process.getBuiltinModule('module') && 1"), (v) => v === 1, 20);
@@ -164,6 +166,17 @@ check(b?.window === "seen", "a box with its window", [b, await seen()]);
 await goesOn("with it");
 await answer("OK", "Return");
 
+console.log("4b the tray's line about the new version, with the window minimized");
+await main(`(E.BrowserWindow.getAllWindows()[0].minimize(), 1)`);
+await wait(2500);
+const n4b = (await boxes()).length;
+const line = await tray(/^(Version|Restart)/);
+await until(boxes, (l) => l.length > n4b, 10);
+b = (await boxes())[n4b];
+check(line && b && /0\.99\.0/.test(b.message), "the box is there", [line, b, await main(`E.BrowserWindow.getAllWindows().map((w) => [w.isVisible(), w.isMinimized(), w.isFocused()])`)]);
+await goesOn("with it");
+await answer("Later", "Escape");
+
 console.log("5 a picture on air");
 await page(`(window.open("/broadcast?desk=1", "picture", "width=640,height=360"), 1)`);
 check(await until(() => ours("https://app.stormcentralwx.com/broadcast"), (x) => x, 15), "it's open", await pages());
@@ -176,6 +189,19 @@ b = (await boxes())?.[n5];
 check(b && /picture is on air/.test(b.message) && b.kind === "showMessageBox", "closing it asks", b);
 await goesOn("with it");
 check((await answer("Stay on air", "Escape")) === 0 && (await ours("https://app.stormcentralwx.com/broadcast")), "Stay on air: it's there", await last());
+const PICTURE = "https://app.stormcentralwx.com/broadcast", count = async () => (await boxes()).length;
+const onPicture = async (/** @type {string} */ what) => { await page(`(window.mark = 1, document.body.click(), 1)`, PICTURE); const n = await count(); await main(`(E.BrowserWindow.getAllWindows().find((w) => /broadcast/.test(w.webContents.getURL())).${what}, 1)`); await until(count, (c) => c > n, 10); };
+await onPicture("webContents.reload()");
+await answer("Close the picture", "Tab", "Return");
+await wait(2500);
+check((await ours(PICTURE)) && (await page("window.mark ?? 0", PICTURE)) === 0, "reloaded, asked and let go: it has loaded anew", await last());
+await onPicture("close()");
+await answer("Close the picture", "Tab", "Return");
+check(!(await until(() => ours(PICTURE), (x) => !x, 10)), "closed, asked and let go: it's gone", await last());
+await page(`(window.open("/broadcast?desk=1", "picture", "width=640,height=360"), 1)`);
+await until(() => ours(PICTURE), (x) => x, 15);
+await wait(1500);
+await page(`(document.body.click(), 1)`, PICTURE);
 void main(`(setTimeout(() => E.app.quit(), 50), 1)`);
 await wait(2500);
 b = await last();
@@ -205,6 +231,7 @@ check(/You're on air/.test((await last())?.message ?? ""), "quitting asks", awai
 await answer("End the broadcast", "Tab", "Return");
 if (process.platform === "linux" && (await until(async () => ended, (e) => e !== null, 4)) === null) { console.log(`## ${name} | ${JSON.stringify(await last())}`); void main(`E.app.quit()`); await wait(1500); for (const k of ["Left", "Return"]) spawnSync("xdotool", ["key", k]); }
 check((await until(async () => ended, (e) => e !== null, 15)) === 0, "the app ends", ended);
+check(logged().length < 100_000, "the log is short", logged().length);
 const all = logged().split("\n").filter((l) => /rest:|error|fail|updates:/.test(l));
 console.log(all.slice(-14).join("\n"));
 if (ended === null) WIN ? spawnSync("taskkill", ["/F", "/T", "/PID", String(child.pid)]) : child.kill("SIGKILL");

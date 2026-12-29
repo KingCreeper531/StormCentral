@@ -132,7 +132,7 @@ jobs:
     timeout-minutes: 60
     continue-on-error: true
     env:
-      THIS: 8d5d09c72e7161a099ffd40d44542d13e9dc2c2c
+      THIS: 024eb138b32dc20f1ece28b8d40c122199fde1ec
     steps:
       - uses: actions/checkout@v5
       - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
