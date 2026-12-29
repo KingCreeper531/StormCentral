@@ -150,6 +150,14 @@ describe("warnings", () => {
       expect(drawn(page, 1, 1)).not.toContain("checked");
       expect(drawn(page, 11, 11)).not.toMatch(/No (US )?tornado|checked/);
     }
+    // For the whole country the place's own list doesn't count, nor does one that never came have an age.
+    const was = store.radar;
+    Object.assign(store, { radar: { ...was, warningsView: "squares", warningsScope: "all" } });
+    const never = NOW / MIN;
+    expect(drawn(tab, never, 0)).toMatch(/warnings in the US right now/);
+    for (const here of [never, 6]) expect(drawn(tab, here, 0)).not.toContain("checked");
+    expect(drawn(tab, never, 6)).toContain(daily);
+    Object.assign(store, { radar: was });
   });
 
   it.each([["there's no connection", false], ["nobody answers", true]])("no page says that there are none once it couldn't check: %s", async (_, says) => {

@@ -20,6 +20,7 @@ import { moreWords } from "@/lib/opening";
 import { saidByLead } from "@/lib/opening-tracks";
 import { PATH_EVENTS } from "@/lib/storm-path-rules";
 import { cn } from "@/lib/utils";
+import { useWarningsAge } from "../opening/warnings-age";
 import { CheckLine, StormTracking } from "../opening";
 import { WorldPart } from "../opening/world-part";
 import { useExampleTitle } from "../shell/place-header";
@@ -240,6 +241,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
   const reading = useReadingText(opening);
   const silent = useRadarSilent();
+  const aged = useWarningsAge(opening);
   useRivers(ranked.map((x) => x.alert));
   const top = ranked[0];
   // Of what holds at the place, the same number as in the strip over the map; else of what's around.
@@ -294,8 +296,8 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
         {/* With large text the count goes under these lines, so their words stay whole. */}
         <span className="min-w-0 flex-1 basis-[6.5rem]">
           <span className={cn("block text-[0.9375rem] leading-[1.25rem] font-semibold break-words", line.estimate ? "text-est tabular" : "text-ink")}>{line.title}</span>
-          {/* Also with large text: "none" doesn't stand without its age. */}
-          {line.checked && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.checked}</span>}
+          {/* Also with large text: "none" doesn't stand without its age. Only, where the strip over the map says it there's no room to say it twice. */}
+          {line.checked && !(large && aged) && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.checked}</span>}
           {line.sub && <span className={cn("block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular", brief && "sr-only")}>{line.sub}</span>}
           {/* A dry map means nothing then, whatever else has the line. */}
           {silent && reading && line.sub !== reading && <span className={cn("mt-0.5 block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2", brief && "sr-only")}>{reading}</span>}

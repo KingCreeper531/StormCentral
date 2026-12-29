@@ -245,10 +245,15 @@ export function useRadarData({ map, early = null, chasersOpen, onAir = false, si
   const nobody = abroad && !warnedByCanada(loc, warningZone);
   const canadaAt = trueTime(canadaList.data?.kept?.eccc ?? canadaList.dataUpdatedAt);
   const canadaKnown = canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - canadaAt <= FRESH_MS;
-  // "None" is as old as the oldest of the lists it goes by: from two minutes on it says so, in Daily's words.
-  const nwsAt = trueTime(Math.min(knownAt(national), knownAt(local)));
-  const [since, by] = reach.canada && canadaKnown && canadaAt < nwsAt ? [canadaAt, "Environment Canada"] : [nwsAt];
-  const checked = !archived && liveNow - since >= OLD_MS && checkedLine(since, { t, now: liveNow }, by);
+  // "None" is as old as the oldest of the lists it goes by: from two minutes on it says so, in Daily's words. Of one that never came (0) there's no age.
+  const checkedAt = (nws: number) => {
+    const at = trueTime(nws);
+    const canadas = reach.canada && canadaKnown && canadaAt < at;
+    const since = canadas ? canadaAt : at;
+    return !archived && nws > 0 && liveNow - since >= OLD_MS && checkedLine(since, { t, now: liveNow }, canadas ? "Environment Canada" : undefined);
+  };
+  const allChecked = checkedAt(knownAt(national));
+  const checked = checkedAt(Math.min(knownAt(national), knownAt(local)));
   const asked = archived || (!nobody && allAsked(reach, canadaKnown));
   // For "all": Canada's storms (and what it warns of in red) with the US's, where Canada is in reach.
   const canada = useMemo(() => (reach.canada && !archived ? { alerts: canadian, storms: canadaWarnings(canadian, liveNow), known: canadaKnown } : null), [reach.canada, archived, canadian, liveNow, canadaKnown]);
@@ -347,7 +352,7 @@ export function useRadarData({ map, early = null, chasersOpen, onAir = false, si
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, holding, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, checked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, listed, isOver, list, reportsFor },
+    alerts: { national, warnings, holding, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, checked, allChecked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, listed, isOver, list, reportsFor },
     outlook,
     autoOutlook,
     setAutoOutlook,
