@@ -62,8 +62,8 @@ export const NAMED_ONLY = 2.75;
  * about too when it's added later, whatever its wind and hail. Canada's: 1 orange, 2 red.
  */
 export function dangerLevel(a: WeatherAlert): number {
-  // Canada says it by color. Only for its notifications: `said`.
-  if (a.said) return a.severity === "Extreme" ? 2 : a.severity === "Severe" ? 1 : 0;
+  // Canada says it by color.
+  if (a.source === "eccc") return ["Severe", "Extreme"].indexOf(a.severity) + 1;
   const has = (tag: string) => a.tags.includes(tag);
   const emergencies = ["TORNADO EMERGENCY", "FLASH FLOOD EMERGENCY"].filter(has);
   if (emergencies.length) return emergencies.every((tag) => a.onlyNamed?.includes(tag)) ? NAMED_ONLY : 3;
