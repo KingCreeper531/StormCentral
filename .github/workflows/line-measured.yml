@@ -1,0 +1,22 @@
+# Measures the line to the second server (research/second-line). On its own branch only; not for main.
+name: Line measured
+on:
+  push:
+    branches: [line-measured]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        loss: ["0", "0.5", "2"]
+        cc: [cubic, bbr]
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo modprobe sch_netem || { sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" > /dev/null; sudo modprobe sch_netem; }
+          sudo modprobe tcp_bbr
+          sudo env "PATH=$PATH" bash research/second-line/run.sh ${{ matrix.loss }} ${{ matrix.cc }} 180
