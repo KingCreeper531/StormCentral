@@ -13,7 +13,8 @@
 #   <code>      takes that code
 #   none        ends the line and forgets the other server
 # and on the app's server only, the switch:
-#   on          our own forecast and drives come from the second server from now on (the app restarts for a moment)
+#   on          the app uses our own forecast from now on, from the second server: when Open-Meteo refuses or is silent
+#               (on choice: and in the list of sources; on all: and as the first choice). The app is built once more for it.
 #   off         and back: as if there were no second server
 # Taking a code changes nothing for the app. For the first time, on the app's server:
 #   curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/main/vps/line.sh | sudo bash
@@ -212,16 +213,17 @@ line_show_worker() { # line_show_worker [asks]: the code is asked for right afte
 }
 
 # ── As a command ────────────────────────────────────────────────────────────
-# What this server knows of the other: OTHER (its code), and on the app's server FORECAST (on or off: the switch).
+# What this server knows of the other: OTHER (its code), and on the app's server FORECAST (on or off: the switch) and ADDED (yes: the
+# line in the app's settings is the switch's).
 LINE_STATE=/etc/stormcentral-line/state
 line_load() {
-  OTHER="" FORECAST=off
+  OTHER="" FORECAST=off ADDED=""
   # shellcheck disable=SC1090
   if [ -f "$LINE_STATE" ]; then . "$LINE_STATE"; fi
 }
 line_save() {
   mkdir -p "${LINE_STATE%/*}"
-  printf 'OTHER=%q\nFORECAST=%q\n' "$OTHER" "$FORECAST" >"$LINE_STATE.new"
+  printf 'OTHER=%q\nFORECAST=%q\nADDED=%q\n' "$OTHER" "$FORECAST" "$ADDED" >"$LINE_STATE.new"
   mv -f "$LINE_STATE.new" "$LINE_STATE"
 }
 
@@ -245,43 +247,122 @@ local_units() { # local_units enable|disable: the ones that setup.sh installed h
   for u in "${LOCAL_UNITS[@]}"; do if [ -e "/etc/systemd/system/$u" ]; then systemctl "$1" --now "$u" >/dev/null 2>&1 || true; fi; done
 }
 
-switch_on() {
+# ── The switch ──────────────────────────────────────────────────────────────
+APP=/opt/stormcentral/app
+APP_USER=stormcentral
+SETTING=NEXT_PUBLIC_OWN_FORECAST_FOR
+as_app_user() { runuser -u "$APP_USER" -- "$@"; }
+# How the app that runs now uses our own forecast: that's built into it. Nothing: not at all.
+app_use() { app_health | jq -r '.workers.forecast.use // ""' 2>/dev/null || true; }
+app_setting() { sed -n "s/^$SETTING=//p" "$CONF/app.env" | tail -n 1 | tr -d "\"'[:space:]"; }
+# Written beside it and put in its place whole: it holds the app's keys.
+set_app_setting() { # set_app_setting VALUE, or nothing to take it out
+  local new=$CONF/app.env.new
+  (umask 077 && { grep -v "^$SETTING=" "$CONF/app.env" || true; [ -z "$1" ] || printf '%s=%s\n' "$SETTING" "$1"; } >"$new")
+  # (The last line of a file saved without a line break: grep puts one there.)
+  chown --reference="$CONF/app.env" "$new"
+  chmod --reference="$CONF/app.env" "$new"
+  mv -f "$new" "$CONF/app.env"
+}
+
+# Builds the version that runs once more, with the settings as they are now. An update builds into the folder that carries the
+# version's name, and there the app is running: so it goes on in a copy of it first (hard links: no room, no time).
+rebuild() {
+  local cur
+  (
+    flock -w 1200 8 || { echo "An update of the app has been running for 20 minutes."; exit 1; }
+    cur=$(as_app_user readlink -f "$APP/current") || exit 1
+    case $cur in *-before) ;; *)
+      as_app_user rm -rf "$cur-before"
+      as_app_user cp -al "$cur" "$cur-before" || exit 1
+      as_app_user ln -sfn "$cur-before" "$APP/current.new" && as_app_user mv -Tf "$APP/current.new" "$APP/current" || exit 1
+      systemctl restart stormcentral-app
+      as_app_user rm -f "$cur/.built"
+      ;;
+    esac
+  ) 8>>/run/stormcentral-app-deploy.lock || return 1
+  /usr/local/bin/stormcentral-app-deploy --force 8>&-
+}
+
+switch_on() { # switch_on [stand-in|choice|all]
+  local use=${1:-} was added=""
+  was=$(app_setting)
+  case $was in stand-in | choice | all) ;; *) was="" ;; esac
+  use=${use:-${was:-stand-in}}
+  case $use in stand-in | choice | all) ;; *) echo "It can be: on stand-in, on choice, or on all. Nothing was changed."; return 1 ;; esac
   if [ -z "$OTHER" ]; then echo "There's no second server yet. Take its code first: sudo stormcentral-line"; return 1; fi
-  if ! grep -qE "^NEXT_PUBLIC_OWN_FORECAST_FOR=[\"']?(stand-in|all)" "$CONF/app.env"; then
-    echo "The app doesn't use a forecast of our own: there's no NEXT_PUBLIC_OWN_FORECAST_FOR in $CONF/app.env. Nothing was changed."
-    return 1
-  fi
-  if ! app_health | jq -e '.workers.forecast' >/dev/null 2>&1; then
-    echo "The app that runs here doesn't know of a second server yet, or was built without our own forecast. Nothing was changed."
-    return 1
-  fi
   line_answers 10 || { echo "The second server doesn't answer right now. Nothing was changed."; return 1; }
   if [ "$(curl -s -m 3 http://127.0.0.1:8190/status | jq -r .ok)" != true ]; then
     echo "The second server has no recent forecast yet; the first one takes about ten minutes. Nothing was changed."
     return 1
   fi
+  if ! as_app_user test -f "$APP/current/src/lib/server/workers.ts"; then
+    echo "The app that runs here doesn't know of a second server yet: it's older than that. Nothing was changed."
+    return 1
+  fi
   mkdir -p "${DROP_IN%/*}"
   printf 'OWN_FORECAST_SERVER=http://127.0.0.1:8190\nDRIVE_SERVER=http://127.0.0.1:8191\n' >"$CONF/workers.env"
   printf '[Service]\nEnvironmentFile=-%s/workers.env\n' "$CONF" >"$DROP_IN"
-  if app_again second; then
-    FORECAST=on
-    line_save
+  systemctl daemon-reload
+  # Whose line it is, for the way back: only what this wrote is taken out again.
+  if [ "$was" != "$use" ]; then
+    [ -n "$was" ] || ADDED=yes
+    set_app_setting "$use"
+  fi
+  # From here on it's under way: broken off, "on" goes on and "off" goes back.
+  FORECAST=on
+  line_save
+  if [ "$(app_use)" != "$use" ]; then
+    echo "The app is built once more, with our own forecast in it ($use). That takes 3 to 10 minutes; it goes on running meanwhile."
+    if ! rebuild; then
+      echo "That didn't work, so it's as before again."
+      if [ -n "$was" ]; then set_app_setting "$was"; fi
+      switch_off quietly
+      return 1
+    fi
+  fi
+  if app_again second && [ "$(app_use)" = "$use" ]; then
     # Never on both.
     local_units disable
-    echo "Our own forecast comes from the second server now. Back again: sudo stormcentral-line off"
+    echo "Done. The app uses the forecast of the second server ($use). Back again: sudo stormcentral-line off"
   else
     echo "The app didn't get an answer from there, so it's as before again."
+    if [ -n "$was" ]; then set_app_setting "$was"; fi
     switch_off quietly
     return 1
   fi
 }
 switch_off() {
   rm -f "$CONF/workers.env" "$DROP_IN"
+  # Not built again for that: with nobody to ask, the app does what it did before, and its next update is without it.
+  if [ "$ADDED" = yes ]; then set_app_setting ""; ADDED=""; fi
   FORECAST=off
   line_save
   local_units enable
   app_again here || echo "The app isn't back after 40 seconds. Why: journalctl -u stormcentral-app -n 40"
-  [ -n "${1:-}" ] || echo "The app is as it was without a second server."
+  [ -n "${1:-}" ] || echo "Done. The app is as it was without a second server."
+}
+
+# The switch works on when the window is closed: as a service of its own, whose words are shown here.
+SWITCH=stormcentral-switch
+switch_apart() {
+  local said=/run/$SWITCH.said result=/run/$SWITCH.result shows
+  if ! systemctl is-active -q "$SWITCH"; then
+    rm -f "$result"
+    : >"$said"
+    # With the limits that an update of the app has (setup.sh).
+    systemd-run --quiet --collect --unit "$SWITCH" -p StandardOutput="append:$said" -p StandardError="append:$said" -p MemoryMax=2400M -p OOMPolicy=continue -p OOMScoreAdjust=800 -p CPUWeight=10 -p IOWeight=10 \
+      /bin/bash -c '"$0" apart "$@"; echo $? >'"$result" /usr/local/bin/stormcentral-line "$@"
+  else
+    echo "It's under way already, from another window. This is what it says:"
+  fi
+  tail -n +1 -f "$said" &
+  shows=$!
+  while systemctl is-active -q "$SWITCH"; do sleep 1; done
+  sleep 1
+  kill "$shows" 2>/dev/null || true
+  wait "$shows" 2>/dev/null || true
+  [ "$(cat "$result" 2>/dev/null)" = 0 ]
 }
 
 line_status() {
@@ -294,7 +375,7 @@ line_status() {
   else
     echo "Not connected to the second server ($CODE_IP). It tries again by itself every few seconds. Why: journalctl -u stormcentral-line -n 20"
   fi
-  if [ "$FORECAST" = on ]; then echo "The app uses it. Back again: sudo stormcentral-line off"; else echo "The app doesn't use it. To switch: sudo stormcentral-line on"; fi
+  if [ "$FORECAST" = on ]; then echo "The app uses it ($(app_use)). Back again: sudo stormcentral-line off"; else echo "The app doesn't use it. To switch: sudo stormcentral-line on"; fi
 }
 
 line_command() {
@@ -311,7 +392,14 @@ line_command() {
   case $what in
     on | off)
       if [ "$role" = worker ]; then echo "That is switched on the app's server."; return 1; fi
-      "switch_$what"
+      # The command that runs may be newer than the one that is installed, or only piped in.
+      if [ "$(readlink -f "$0")" != /usr/local/bin/stormcentral-line ]; then install -m 755 "$0" /usr/local/bin/stormcentral-line; fi
+      switch_apart "$@"
+      return
+      ;;
+    apart)
+      shift
+      if [ "$1" = on ]; then switch_on "${2:-}"; else switch_off; fi
       return
       ;;
     none)

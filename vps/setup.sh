@@ -935,7 +935,7 @@ EOF
 fi
 
 # ── Our own forecast ────────────────────────────────────────────────────────
-# Only for the web app on this server, and only while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR (stand-in or all; .env.example).
+# Only for the web app on this server, and only while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR (stand-in, choice or all; .env.example).
 # Without that line, running this again takes everything of it away.
 # While a second server does it (vps/line.sh says how that's switched), nothing of it is changed here.
 # shellcheck source=vps/forecast.sh
@@ -952,9 +952,9 @@ if [ -n "$APP_DOMAIN" ] && [ -s "$LINE_STATE" ]; then
   if [ "$FORECAST" = on ] && [ -n "$FC_FOR" ]; then FC_SECOND=yes; fi
 fi
 case $FC_FOR in
-"" | stand-in | all) ;;
+"" | stand-in | choice | all) ;;
 *)
-  warn "NEXT_PUBLIC_OWN_FORECAST_FOR in $APP_ENV is \"$FC_FOR\"; it can be stand-in or all. The forecast server stays off."
+  warn "NEXT_PUBLIC_OWN_FORECAST_FOR in $APP_ENV is \"$FC_FOR\"; it can be stand-in, choice or all. The forecast server stays off."
   FC_FOR=""
   ;;
 esac

@@ -184,16 +184,16 @@ describe("a worker in trouble", () => {
     const work: (() => Promise<void>)[] = [];
     const health = () => workers.workersHealth((w) => void work.push(w));
     const look = async () => Promise.all(work.splice(0).map((w) => w()));
-    expect(health()).toEqual({ forecast: { on: "second", answers: null, newest: null, ageMinutes: null } });
+    expect(health()).toEqual({ forecast: { on: "second", answers: null, newest: null, ageMinutes: null, use: "stand-in" } });
     await look();
-    expect(health()).toEqual({ forecast: { on: "second", answers: true, newest: run, ageMinutes: 120 } });
+    expect(health()).toEqual({ forecast: { on: "second", answers: true, newest: run, ageMinutes: 120, use: "stand-in" } });
     // Asked again a moment later, it isn't looked at anew.
     expect(work).toHaveLength(0);
     clock = 61_000;
     run = null;
     health();
     await look();
-    expect(health()).toEqual({ forecast: { on: "second", answers: true, newest: null, ageMinutes: null } });
+    expect(health()).toEqual({ forecast: { on: "second", answers: true, newest: null, ageMinutes: null, use: "stand-in" } });
     await stop();
     clock = 122_000;
     health();
