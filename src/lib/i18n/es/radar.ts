@@ -955,6 +955,7 @@ export const RADAR: Record<string, string> = {
   "Buildings can stand up in 3D.": "Los edificios se pueden ver en 3D.",
   "Turn on 3D": "Activar 3D",
   "Zoom in to see buildings in 3D.": "Acércate para ver los edificios en 3D.",
+  "3D is on. Buildings show closer in.": "3D está activado. Los edificios se ven más de cerca.",
   "Tilt map": "Inclinar",
   "Flat map": "Aplanar",
   "Tilt the map": "Inclinar el mapa",
