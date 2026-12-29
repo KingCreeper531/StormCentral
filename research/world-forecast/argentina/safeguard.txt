@@ -1,0 +1,19 @@
+India learning stations 67 within 60 km of the sea 24
+Argentina learning stations 42 within 60 km of the sea 9
+none                               India: worse by >5 % 11 of 134 (8 %), gain highs 33.9 lows 20.9 | Argentina: worse by >5 % 5 of 84 (6 %), gain highs 26.0 lows 10.4 | sum of shares 14
+coast 0.3                          India: worse by >5 % 11 of 134 (8 %), gain highs 34.1 lows 20.5 | Argentina: worse by >5 % 4 of 84 (5 %), gain highs 26.0 lows 11.4 | sum of shares 13
+coast 0.5                          India: worse by >5 % 11 of 134 (8 %), gain highs 34.0 lows 20.8 | Argentina: worse by >5 % 4 of 84 (5 %), gain highs 26.1 lows 11.0 | sum of shares 13
+coast 0.8                          India: worse by >5 % 11 of 134 (8 %), gain highs 34.0 lows 20.9 | Argentina: worse by >5 % 4 of 84 (5 %), gain highs 26.0 lows 10.7 | sum of shares 13
+guard (0, 0.1, 1.0)                India: worse by >5 % 11 of 134 (8 %), gain highs 33.9 lows 20.7 | Argentina: worse by >5 % 2 of 84 (2 %), gain highs 26.0 lows 10.4 | sum of shares 11
+guard (0, 0.1, 0.3)                India: worse by >5 % 10 of 134 (7 %), gain highs 33.9 lows 20.3 | Argentina: worse by >5 % 2 of 84 (2 %), gain highs 26.0 lows 10.0 | sum of shares 10
+guard (0, 0.2, 1.0)                India: worse by >5 % 10 of 134 (7 %), gain highs 33.9 lows 21.0 | Argentina: worse by >5 % 1 of 84 (1 %), gain highs 25.7 lows 8.0 | sum of shares 9
+guard (0, 0.2, 0.3)                India: worse by >5 % 10 of 134 (7 %), gain highs 33.5 lows 20.3 | Argentina: worse by >5 % 1 of 84 (1 %), gain highs 25.5 lows 7.7 | sum of shares 9
+guard (0.05, 0.2, 0.3)             India: worse by >5 % 8 of 134 (6 %), gain highs 33.4 lows 20.0 | Argentina: worse by >5 % 1 of 84 (1 %), gain highs 25.2 lows 5.6 | sum of shares 7
+guard (0, 0.3, 0.3)                India: worse by >5 % 9 of 134 (7 %), gain highs 32.4 lows 19.4 | Argentina: worse by >5 % 1 of 84 (1 %), gain highs 23.0 lows 6.0 | sum of shares 8
+guard (0, 0.1, 0.1)                India: worse by >5 % 11 of 134 (8 %), gain highs 33.7 lows 20.3 | Argentina: worse by >5 % 2 of 84 (2 %), gain highs 25.9 lows 9.8 | sum of shares 11
+coast 0.3 guard (0, 0.1, 0.3)      India: worse by >5 % 10 of 134 (7 %), gain highs 34.0 lows 19.9 | Argentina: worse by >5 % 1 of 84 (1 %), gain highs 26.1 lows 11.3 | sum of shares 9
+coast 0.3 guard (0, 0.2, 0.3)      India: worse by >5 % 10 of 134 (7 %), gain highs 33.8 lows 19.8 | Argentina: worse by >5 % 1 of 84 (1 %), gain highs 25.4 lows 9.3 | sum of shares 9
+coast 0.3 guard (0.05, 0.2, 0.3)   India: worse by >5 % 8 of 134 (6 %), gain highs 33.7 lows 19.5 | Argentina: worse by >5 % 1 of 84 (1 %), gain highs 25.1 lows 7.7 | sum of shares 7
+coast 0.5 guard (0, 0.1, 0.3)      India: worse by >5 % 10 of 134 (7 %), gain highs 33.9 lows 20.2 | Argentina: worse by >5 % 1 of 84 (1 %), gain highs 26.1 lows 11.2 | sum of shares 9
+coast 0.5 guard (0, 0.2, 0.3)      India: worse by >5 % 10 of 134 (7 %), gain highs 33.7 lows 20.1 | Argentina: worse by >5 % 1 of 84 (1 %), gain highs 25.5 lows 9.2 | sum of shares 9
+coast 0.5 guard (0.05, 0.2, 0.3)   India: worse by >5 % 8 of 134 (6 %), gain highs 33.5 lows 19.8 | Argentina: worse by >5 % 1 of 84 (1 %), gain highs 25.1 lows 7.5 | sum of shares 7
