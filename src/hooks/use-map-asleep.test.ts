@@ -2,6 +2,7 @@ import { act, createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { page } from "@/lib/old-page";
 import { barePage } from "./test-page";
 import { useMapAsleep, useMapAwake } from "./use-map-asleep";
 
@@ -32,16 +33,23 @@ describe("when a map goes", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    page.warned = false;
   });
 
   it.each([
-    ["it goes after a minute out of sight", "/", false, true],
-    ["it stays while something was begun on it", "/", true, false],
-    ["it stays on Broadcast's pages, which other programs show from behind", "/broadcast/air", false, false],
-  ])("%s", async (_, pathname, begun, goes) => {
+    ["it goes after a minute out of sight", {}, 61_000],
+    ["on a phone after five", { phone: true }, 301_000],
+    ["it goes when nobody can say whether there's a warning", { warned: "unsure" }, 61_000],
+    ["it stays while there's a warning to act on for the place", { warned: true }, null],
+    ["it stays while something was begun on it", { begun: true }, null],
+    ["it stays on Broadcast's pages, which other programs show from behind", { pathname: "/broadcast/desk" }, null],
+    ["it stays in Professional's own windows", { pathname: "/pro-window" }, null],
+  ] as [string, { phone?: boolean; warned?: boolean | "unsure"; begun?: boolean; pathname?: string }, number | null][])("%s", async (_, { phone = false, warned = false, begun = false, pathname = "/" }, goes) => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     const at = barePage();
     vi.stubGlobal("location", { pathname });
+    window.matchMedia = (() => ({ matches: phone })) as never;
+    page.warned = warned;
     let [hidden, changed, asleep] = [false, () => {}, false];
     Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
     document.addEventListener = ((type: string, f: () => void) => type === "visibilitychange" && (changed = f)) as never;
@@ -54,8 +62,11 @@ describe("when a map goes", () => {
     const root = createRoot(at);
     await act(async () => root.render(createElement(Page)));
     await act(async () => ((hidden = true), changed()));
-    await act(async () => void (await vi.advanceTimersByTimeAsync(61_000)));
-    expect(asleep).toBe(goes);
+    const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    await wait((goes ?? 3_600_000) - 2_000);
+    expect(asleep).toBe(false);
+    await wait(2_000);
+    expect(asleep).toBe(goes != null);
     await act(async () => ((hidden = false), changed()));
     expect(asleep).toBe(false);
     await act(async () => root.unmount());
