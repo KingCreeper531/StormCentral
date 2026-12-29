@@ -34,7 +34,7 @@ If ever, then only days on which SPC itself has drawn there, and without ours wh
 | | What stands there |
 |---|---|
 | Nothing drawn | "Ours has no chances of 15% or more for this day. That isn't an all-clear: this far ahead, 93 of 100 places that got severe weather had been given less." Never "no severe weather expected". |
-| A day after August 31, or before March 1 | "Ours has only been tested for March to August. From September on it isn't shown." It goes by the forecast day: on August 28 the days up to Monday the 31st have ours, the later ones don't. SPC's stay. |
+| A day after August 31, or before March 1 | "Ours has only been tested for March to August. From September on it isn't shown." It goes by the forecast day: on August 28 the days up to the 31st have ours, the later ones don't. SPC's stay. |
 | The run is missing or old | "Today's calculation of ours isn't there. An older one isn't shown." An outlook goes from when it's made to 12 UTC of the next day (7 AM Central), when its first day begins; after that never. |
 | SPC can't be reached | Then ours isn't shown either: it never stands alone. |
 | Outside the lower 48 states | That neither covers the place. |
