@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Forecast } from "../api/forecast-shape";
 import { stationOf, type AirportNow } from "../aviation/now";
-import { dryNear, nearer, nowWord, reportedNear, stationNear, stationWord, withReported, type NowWord, type Reported, withAirport } from "../aviation/word";
+import { dryNear, nearer, nowWord, reportedNear, stationIce, stationNear, stationWord, withReported, type NowWord, type Reported, withAirport } from "../aviation/word";
 import { translator } from "../i18n/core";
 import "../i18n/all";
 import { withReading } from "./day-view";
@@ -201,8 +201,17 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     expect(heading(f, [airport("-FZDZ", { miles: 1, town: "Elmendorf", minutes: 20 })])).toMatch(/^Freezing drizzle at Elmendorf airport, 1 mi away, 20 min ago\./);
     expect(page(f, [airport("-FZDZ", { miles: 1 })]).current).toMatchObject({ code: 2, reported: { until: NOW + 63 * 60_000 } });
   });
+  it("tells of a Canadian station's freezing rain by its own air, within 10 miles, whatever the forecast's", () => {
+    const ice = { what: "Freezing rain", code: 66, name: "Deer Lake Airport", lat: 49.21, lon: -57.39, km: 5, at: NOW - 10 * 60_000, tempC: -0.5 };
+    const near = (over: object, temp = 3) => [stationNear({ ...ice, ...over }, NOW, temp)?.what, stationIce({ ...ice, ...over }, PLACE, NOW)?.airport.town, stationWord({ ...ice, ...over }, temp)?.ice];
+    expect([near({}), near({ tempC: 0.5 })]).toEqual([["Freezing rain", "Deer Lake", true], ["Freezing rain", "Deer Lake", true]]);
+    // Too warm there, no word of its air, or too far off: by the forecast's, but Radar quotes it.
+    for (const over of [{ tempC: 0.6 }, { tempC: undefined }, { km: 17 }]) expect([near(over), near(over, 1)[0]]).toEqual([[undefined, "Deer Lake", undefined], "Freezing rain"]);
+    expect(stationIce({ ...ice, code: 61 }, PLACE, NOW)).toBeNull();
+    expect([56, 57, 66, 67].map((code) => stationIce({ ...ice, code, name: "Halifax Dockyard" }, PLACE, NOW)).map((r) => [r?.falls?.descriptor, r?.falls?.phenomena[0], r?.falls?.intensity, r?.airport.station])).toEqual([["FZ", "DZ", null, "Halifax Dockyard"], ["FZ", "DZ", "heavy", "Halifax Dockyard"], ["FZ", "RA", null, "Halifax Dockyard"], ["FZ", "RA", "heavy", "Halifax Dockyard"]]);
+  });
   it("says the same of a Canadian station, and names one that is no airport", () => {
-    const station = { what: "Light snow", code: 71, name: "Deer Lake Airport", km: 4, at: NOW - 14 * 60_000 };
+    const station = { what: "Light snow", code: 71, name: "Deer Lake Airport", lat: 49.21, lon: -57.39, km: 4, at: NOW - 14 * 60_000 };
     const said = (over: Partial<typeof station> = {}, lang: "en" | "es" = "en", temp = -1) => quietHeading(both(dry(temp), NOW, null, stationNear({ ...station, ...over }, NOW, temp)), say(lang))?.replace(/\s/g, " ");
     expect(said({}, "es")).toMatch(/^Nieve ligera en el aeropuerto de Deer Lake, a 4 km, hace 14 min\. /);
     expect(said()).toMatch(/^Light snow at Deer Lake airport, 2 mi away, 14 min ago\. /);
@@ -212,13 +221,13 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     expect(said({}, "en", 8)).toMatch(/^Dry and/);
     // Its own forecast stands in, which has that word and no amounts: it's said whose it is.
     const own = { ...dry(-1, { now: 71, mm: () => null as unknown as number }), source: "eccc" } as Forecast;
-    expect(quietHeading(both(own, NOW, stationWord(station), stationNear(station, NOW, -1)), say())?.replace(/\s/g, " ")).toMatch(/^Light snow at Deer Lake airport, 2 mi away/);
+    expect(quietHeading(both(own, NOW, stationWord(station, -1), stationNear(station, NOW, -1)), say())?.replace(/\s/g, " ")).toMatch(/^Light snow at Deer Lake airport, 2 mi away/);
     // Of an airport over the border and a station the nearer one counts; and its word where the forecast is wet.
     const over = reportedNear([airport("-RA", { miles: 1 })], PLACE, NOW, 1);
     expect(nearer(over, stationNear(station, NOW, 1), NOW)?.what).toBe("Light rain");
     expect(nearer(null, stationNear(station, NOW, 1), NOW)?.what).toBe("Light snow");
-    expect(stationWord(station)).toEqual({ code: 71, at: station.at });
-    expect(stationWord({ ...station, code: 95, km: 25 })).toBeNull();
+    expect(stationWord(station, -1)).toEqual({ code: 71, at: station.at });
+    expect(stationWord({ ...station, code: 95, km: 25 }, 20)).toBeNull();
   });
   it("calls only an airport one", () => {
     // Names as the Aviation Weather Center has them.

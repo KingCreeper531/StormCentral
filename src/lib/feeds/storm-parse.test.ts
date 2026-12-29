@@ -625,6 +625,13 @@ describe("storm feeds", () => {
     expect(res.reports).toHaveLength(3);
   });
 
+  it.each([{}, { error: "x" }, null])("takes %j for no answer about the reports, not for none", async (answer) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.parse("2027-03-01T00:00:00Z"));
+    mock(async () => answer);
+    await expect(stormReportsFeed.load(new URLSearchParams())).rejects.toThrow();
+  });
+
   it("falls back to the script URL when the storm-attribute GeoJSON 404s", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);

@@ -125,9 +125,16 @@ beforeEach(() => {
       fetchPriority = "auto";
       onload = () => {};
       onerror = () => {};
+      complete = false;
+      naturalWidth = 0;
       set src(url: string) {
         this.name = url.split("/").slice(3).join("/");
-        if (url && this.fetchPriority === "high") asked.push({ url, come: (good = true) => (good ? this.onload() : this.onerror()) });
+        if (url && this.fetchPriority === "high") asked.push({ url, come: (good = true) => {
+              this.complete = true;
+              this.naturalWidth = good ? 512 : 0;
+              if (good) this.onload();
+              else this.onerror();
+            } });
       }
     },
   );
@@ -158,6 +165,26 @@ const mapHasIt = (map: ReturnType<typeof fakeMap>) => {
   map.paint.set("radar-lyr-a", 0.85);
 };
 
+it("has a scan's tiles for the next opening, but only of an address that says which scan it is", async () => {
+  for (const [tileUrl, again] of [["https://noaa.test/{z}/{x}/{y}?time=2026-12-28T20:00Z", 0], ["https://noaa.test/newest/{z}/{x}/{y}", 1]] as const) {
+    const look = () => {
+      const o = open();
+      o.p.setStyle(DRESSED);
+      o.p.setScan({ ...SCAN, tileUrl }, { opacity: 0.85, crisp: false, on: { id: "a", safe: false } });
+      return o;
+    };
+    const first = look();
+    await settle();
+    expect(asked.filter((a) => a.url.startsWith("https://noaa")).length).toBeGreaterThan(0);
+    await tiles(/./);
+    first.p.remove();
+    look();
+    await settle();
+    expect(asked.filter((a) => a.url.startsWith("https://noaa")).length > 0).toBe(!!again);
+    asked = [];
+  }
+});
+
 it("keeps the warnings until its scan has faded out: under that the map's own can't be seen", async () => {
   const { map, said } = await whole();
   mapHasIt(map);
@@ -176,6 +203,51 @@ it("doesn't wait for a fade that people don't get, or that no page shows", async
   while (canvases.scan!.style.opacity !== "0") await pass(FRAME, calm.map);
   await pass(FRAME, calm.map);
   expect(canvases.warnings!.style.opacity).toBe("0");
+});
+
+it("keeps a warning's outline and the land for as long as the map hasn't drawn its own: on a weak line its worker may never come", async () => {
+  const { p, map } = await whole();
+  const w = warning(-84.3, 30.4);
+  p.setWarnings({ ...w, features: w.features.map((f) => ({ ...f, properties: { id: "a", look: "area", color: "#f00", casing: "#000", quiet: 0, emergency: 0, double: 0, order: 1 } })) });
+  const drawn = canvases.warnings!.on.length;
+  expect(drawn).toBeGreaterThan(0);
+  map.has.add("radar-src-a");
+  map.paint.set("radar-lyr-a", 0.85);
+  await pass(5 * 60_000, map);
+  canvases.scan!.ends.forEach((f) => f());
+  await pass(60_000, map);
+  expect(canvases.warnings!.style.opacity).toBe("1");
+  expect(canvases.warnings!.on).toHaveLength(drawn);
+  mapHasIt(map);
+  await pass(FRAME, map);
+  expect(canvases.warnings!.style.opacity).toBe("0");
+});
+
+it("keeps the rain while a scan that has just come out loads, and says that it's loading", async () => {
+  const map = fakeMap();
+  const { p, waits } = open(map);
+  const scan = (minutes: number, id = `noaa-conus-${minutes}`) => ({ ...SCAN, id, time: minutes * 60_000, tileUrl: `https://noaa.test/${id}/{z}/{x}/{y}` });
+  const look = (f: { id: string }) => ({ opacity: 0.85, crisp: false, on: { id: f.id, safe: false } });
+  p.setStyle(DRESSED);
+  p.setWarnings(warning(-84.3, 30.4));
+  p.setScan(scan(2), look(scan(2)));
+  await tiles(/./);
+  expect(canvases.scan!.style.opacity).toBe("0.85");
+  const before = [...canvases.scan!.on];
+  p.setScan(scan(4), look(scan(4)));
+  expect(waits.at(-1)).toBe(true);
+  await pass(5_000);
+  expect(canvases.scan!.style.opacity).toBe("0.85");
+  expect(canvases.scan!.on).toEqual(before);
+  await tiles(/conus-4/);
+  // The tiles the warning lies on are there at full strength, those around them follow softly.
+  expect(canvases.scan!.on.filter((t) => t.endsWith(" 1"))).toHaveLength(2);
+  await pass(300);
+  expect(canvases.scan!.on.map((t) => t.startsWith("noaa-conus-4/") && t.endsWith(" 1"))).toEqual([true, true, true, true]);
+  expect(waits.at(-1)).toBe(false);
+  // Another product: rain under its name would be wrong.
+  p.setScan(scan(6, "noaa-other-6"), look({ id: "noaa-other-6" }));
+  expect(canvases.scan!.style.opacity).toBe("0");
 });
 
 it("doesn't call the radar missing once the loop has gone on from the first scan, however long the land takes", async () => {

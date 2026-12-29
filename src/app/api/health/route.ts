@@ -5,6 +5,7 @@ import { pushState } from "@/lib/server/push/watch";
 import { clockState } from "@/lib/feeds/true-time";
 import { joinedHealth } from "@/lib/server/joined";
 import { nextHourHealth } from "@/lib/server/next-hour";
+import { ownRadarHealth } from "@/lib/server/own-radar/service";
 import { questionRefused, weatherServiceState } from "@/lib/feeds/weather-service";
 
 /**
@@ -23,7 +24,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * in it: radar and warnings work without one, and a backup copy shares the same
  * database, so rolling back or moving visitors there wouldn't help. The same goes for `push`, the watcher that wakes
  * phones for warnings (the backup copy never sends any), and for `joined`, our own radar map (left out where it isn't
- * installed): without it the app shows NOAA's. `nextHour`, the chance for the next hour, is the same.
+ * installed): without it the app shows NOAA's. `nextHour`, the chance for the next hour, is the same. `ownRadar`: the
+ * radar pictures it makes of other countries' data, only while somebody looks there.
  *
  * `clock`: whether this server's own is right, or by how many seconds it isn't (lib/feeds/true-time.ts).
  * `weather`: whether the weather service answers it (lib/feeds/weather-service.ts). vps/trouble-tells.sh tells the owner.
@@ -43,6 +45,7 @@ export function GET() {
       push: pushState(),
       joined: joinedHealth(),
       nextHour: nextHourHealth(),
+      ownRadar: ownRadarHealth(),
       clock: clockState(),
       weather: weatherServiceState(),
       ...(!process.env.VERCEL && { load: loadavg().map((n) => Math.round(n * 100) / 100) }),

@@ -13,7 +13,6 @@ import { inTime } from "@/lib/in-time";
 import { PollAs, usePageMode } from "./poll-as";
 import { urlLocation } from "./use-url-sync";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
-import type { GridVariable } from "@/lib/api/open-meteo";
 import { forecastCode, keyTag, standsIn } from "@/lib/forecast-code";
 import { translator } from "@/lib/i18n/core";
 import { currentLang } from "@/lib/i18n/use-t";
@@ -21,16 +20,17 @@ import type { AlertSource, AlertsResponse, GnssResponse, OutlookKind, RiversResp
 import type { StormCellsResponse } from "@/lib/feeds/storm-cells";
 import type { StormEtaResponse } from "@/lib/storm-eta";
 import type { StormReportsResponse } from "@/lib/feeds/storm-reports";
-import { haversineKm, type BBox, type LatLon } from "@/lib/geo";
+import { haversineKm, type LatLon } from "@/lib/geo";
 import { cleanLocation, DEFAULT_LOCATION, MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { pollFor, type Feed, type ModeId } from "@/modes/registry";
 import { askedEarly, LSR_HOURS, peekEarly, placeAlertsPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath, whenRestAsked } from "@/lib/early";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
-import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
+import { keepWarnings, keptKey, readKeptWarnings } from "@/lib/kept-warnings";
 import { knownAt, newest } from "@/lib/warnings-age";
 import { lastKnown, newestHazards, sameHazards, withOthers, POLYGON_EVENTS, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { hearAnswer } from "@/lib/device-clock";
+import { desktopBridge } from "@/lib/native/desktop";
 import { trueNow } from "@/lib/feeds/true-time";
 
 // Request URLs use the same rounding as their query keys, so nearby users share the CDN's cached response.
@@ -51,23 +51,17 @@ export const qk = {
     return ["forecast", r2(p.lat), r2(p.lon), forecastSource, forecastSource === "google" ? keyTag(googleKey.trim()) : ""] as const;
   },
   air: (p: LatLon) => ["air", r2(p.lat), r2(p.lon)] as const,
-  airGrid: (b: BBox, v: GridVariable) => ["airGrid", v, b.west.toFixed(1), b.south.toFixed(1), b.east.toFixed(1), b.north.toFixed(1)] as const,
   localAlerts: (p: LatLon) => ["alerts", "local", r3(p.lat), r3(p.lon)] as const,
   nationalAlerts: ["alerts", "national"] as const,
-  scans: (site: string, product: string, minutes: number, end: number | null = null) => ["scans", site, product, minutes, end] as const,
-  products: (site: string) => ["products", site] as const,
   kp: ["kp"] as const,
   news: ["news"] as const,
   newsStory: (id: string) => ["news", "story", id] as const,
-  pastWarnings: (lat: number, lon: number) => ["past-warnings", lat.toFixed(2), lon.toFixed(2)] as const,
-  stormHistory: (lat: number, lon: number, date: string) => ["storm-history", lat.toFixed(2), lon.toFixed(2), date] as const,
   rivers: (p: LatLon) => ["rivers", r2(p.lat), r2(p.lon)] as const,
   gnss: (p: LatLon) => ["gnss", q4(p.lat), q4(p.lon)] as const,
   outlook: (day: number, kind: OutlookKind) => ["outlook", day, kind] as const,
   stormReports: (hours: number, end: number | null = null) => ["stormReports", hours, end] as const,
   stormCells: ["stormCells"] as const,
   tropical: ["tropical"] as const,
-  typhoons: ["typhoons"] as const,
   recentPrecip: (p: LatLon) => ["recentPrecip", r2(p.lat), r2(p.lon)] as const,
   floodGauges: (p: LatLon, radiusKm: number) => ["floodGauges", r1(p.lat), r1(p.lon), radiusKm] as const,
   forecasterNotes: (p: LatLon) => ["forecasterNotes", r2(p.lat), r2(p.lon)] as const,
@@ -140,6 +134,8 @@ export function useAirQuality(force = false) {
 
 /** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
+/** Whether anybody has answered this page for any place. What the device kept is no answer. */
+export const hasAnswered = (client: QueryClient) => lastAnswers.has(client);
 
 /** An answer for the place, as the newest that is known of it. */
 export const takeLocal = (client: QueryClient, loc: LatLon) => (answer: AlertsResponse) => {
@@ -175,14 +171,29 @@ export const keepLocal = (client: QueryClient, loc: LatLon) => (data: AlertsResp
   return data;
 };
 
+/** When the last answer came for a place left meanwhile. */
+const LATE = ["late"];
+/** Puts an answer there that isn't the page's own question's. Of a place left meanwhile, it isn't noted once the open one's is. */
+export const putLocal = (client: QueryClient, loc: LatLon) => (data: AlertsResponse) => {
+  client.setQueryData(qk.localAlerts(loc), data);
+  const open = `${qk.localAlerts(useAppStore.getState().location)}`;
+  const left = `${qk.localAlerts(loc)}` !== open;
+  if (left) client.setQueryData(LATE, Date.now());
+  if (!left || keptKey !== open) keepLocal(client, loc)(data);
+};
+
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
-  queryFn: async ({ signal }: { signal: AbortSignal }) => {
-    const keep = keepLocal(client, loc);
-    return keep(await askLocalAlerts(client, loc, { signal, late: (data) => void client.setQueryData(qk.localAlerts(loc), keep(data)) }));
-  },
+  queryFn: async ({ signal }: { signal: AbortSignal }) =>
+    keepLocal(client, loc)(
+      await askLocalAlerts(client, loc, { signal, late: putLocal(client, loc) }).catch((err) => {
+        // Refused as the page opens: what the device kept is there before the page says that nobody can check. (While they're only slow, app/providers waits.)
+        if (!signal.aborted && !hasAnswered(client)) showKeptWarnings(client, loc);
+        throw err;
+      }),
+    ),
   // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
-  staleTime: ({ state }: { state: { data?: AlertsResponse; dataUpdatedAt: number } }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
+  staleTime: () => (`${qk.localAlerts(lastAnswers.get(client)?.asked ?? loc)}` !== `${qk.localAlerts(loc)}` ? 0 : 60_000),
 });
 
 export const STORM_WARNINGS = POLYGON_EVENTS.filter((event) => event.endsWith("Warning"));
@@ -216,15 +227,16 @@ export function useLocalAlerts() {
     enabled,
     // After a failure, or with something missing (`partial`), it's asked for again sooner.
     refetchInterval: ({ state }) => (refetchInterval && state.error ? FAILED_AGAIN_MS : state.data?.partial && refetchInterval ? PARTIAL_AGAIN_MS : refetchInterval),
+    // The desktop app's icon tells the place's warning while the window is out of sight, too.
+    refetchIntervalInBackground: !!desktopBridge(),
   });
 }
 
 /**
  * Opened without a signal, the page shows the warnings it had for the place when it was closed, with their age: only
- * while it has no list yet (app/providers waits for one).
+ * while it has no list yet (app/providers waits three seconds for one, or until the first question is refused).
  */
-export function showKeptWarnings(client: QueryClient) {
-  const { location } = useAppStore.getState();
+export function showKeptWarnings(client: QueryClient, location: LatLon = useAppStore.getState().location) {
   const key = qk.localAlerts(location);
   const kept = !client.getQueryData(key) && readKeptWarnings(key, location, Date.now());
   if (kept) client.setQueryData<AlertsResponse>(key, kept.data, { updatedAt: kept.at });
@@ -249,17 +261,21 @@ export function useKnownAlerts({ data, dataUpdatedAt }: OwnAnswer): KnownAlerts 
   // already (readWarningsFirst) may cover both, and would be shown, or read out, for the wrong one.
   // With no storage there's nothing to read (app/providers: restoreStores).
   const read = useAppStore((s) => s.hydrated) || !useAppStore.persist;
-  return useMemo(() => (read ? knownAlerts(client, loc, { data, dataUpdatedAt }) : NOTHING_YET), [read, client, loc, data, dataUpdatedAt]);
+  // The answer for a place left meanwhile may have a warning that holds this one too, or say that one is over: then it's looked at again.
+  const { data: late = 0 } = useQuery<number>({ queryKey: LATE, enabled: false });
+  return useMemo(() => (late >= 0 && read ? knownAlerts(client, loc, { data, dataUpdatedAt }) : NOTHING_YET), [read, late, client, loc, data, dataUpdatedAt]);
 }
 
 export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | undefined = client.getQueryState<AlertsResponse>(qk.localAlerts(loc))): KnownAlerts {
+  // None is from after now: a clock that was fast is put right, and the next answers would count as older than it.
+  const upToNow = (at: number) => Math.min(at, Date.now());
   const cached = client.getQueryCache().findAll({ queryKey: ["alerts", "local"], predicate: (q) => q.state.data != null });
   const answers = cached.map(({ queryKey, state }): SpotAnswer => {
     const [, , lat, lon] = queryKey as ReturnType<typeof qk.localAlerts>;
-    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: knownAt(state as OwnAnswer) };
+    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: upToNow(knownAt(state as OwnAnswer)) };
   });
   const last = lastAnswers.get(client);
-  return lastKnown(last ? [...answers, last] : answers, loc, own?.data && { ...own.data, asked: loc, at: knownAt(own) });
+  return lastKnown(last ? [...answers, { ...last, at: upToNow(last.at) }] : answers, loc, own?.data && { ...own.data, asked: loc, at: upToNow(knownAt(own)) });
 }
 
 /** Storm-based warnings from our server's copy of the country's list, while the weather service is slow to answer for the place (./early-warnings). */
@@ -302,6 +318,14 @@ export function useNationalAlerts(force = false) {
 
 export const US_HAZARDS = ["nws", "spc", "wpc"] as const;
 export const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
+/**
+ * Whether Germany's warnings come to Radar by the old way (feeds/hazards.ts): only while the new one, by which every other
+ * country's come (lib/world), can't be had. The map's layer of those says so. On the maps without that layer (Daily's,
+ * Professional's, on air) they always come by the old way. No version of the app, no bad hour of our server and no map may
+ * be without warnings that were there before.
+ */
+export const OLD_GERMANY = ["old"];
+export const useOldGermany = () => useQuery({ queryKey: OLD_GERMANY, enabled: false }).data;
 /** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
 export const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
 
@@ -339,15 +363,16 @@ export function useCanadaWarnings(enabled: boolean) {
 }
 
 /**
- * Canada's and Germany's warnings as Radar's map left them: nothing is asked for here. The US ones stay out: the
+ * Canada's and Germany's warnings as Radar's map left them: nothing is asked for here. Germany's only while they come by the old way there: a place's page has them from lib/world, and once is enough. The US ones stay out: the
  * place's own answer and the national list have those.
  */
 export function useForeignHazards(): { data?: Pick<HazardsResponse, "alerts" | "kept">; dataUpdatedAt: number } {
   const shown = useAppStore((s) => s.radar.intlAlerts);
   const canada = useQuery({ ...hazardsOf("eccc"), enabled: false });
   const germany = useQuery({ ...hazardsOf("dwd"), enabled: false });
-  const here = [canada, germany].filter((q) => shown && q.data);
-  const [ours, theirs] = shown ? [canada.data, germany.data] : [];
+  const old = useOldGermany();
+  const here = [canada, germany].filter((q) => shown && q.data && (old || q === canada));
+  const [ours, theirs] = shown ? [canada.data, old ? germany.data : null] : [];
   const data = useMemo(() => {
     const lists = [ours, theirs].filter((d) => d != null);
     return lists.length ? { alerts: lists.flatMap((d) => d.alerts).sort((a, b) => b.rank - a.rank), kept: Object.assign({}, ...lists.map((d) => d.kept)) as HazardsResponse["kept"] } : undefined;

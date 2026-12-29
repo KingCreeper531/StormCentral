@@ -34,6 +34,22 @@ describe("the triangles for radar-detected rotation", () => {
     expect(s).toMatchObject({ id: "ours", tvs: "TVS", ids: ["ours", "far"], at: { x: 104, y: 102 } });
   });
 
+  it("are small only where all of them are, and stand where they would anyway", () => {
+    const pile = (...pale: boolean[]) => pale.map((s, i) => at(`s${i}`, 100 + 3 * i, 100, { pale: s }));
+    expect(tvsSpots(pile(true))[0]!.pale).toBe(true);
+    expect(tvsSpots(pile(true, true))[0]!.pale).toBe(true);
+    for (const mixed of [pile(true, false), pile(false, true), pile(true, true, false)]) {
+      const [s, ...others] = tvsSpots(mixed);
+      expect(others).toEqual([]);
+      expect(s!.pale).toBeFalsy();
+    }
+    // One of the other kind under it is a large one: the rule never makes it small.
+    expect(tvsSpots([at("a", 0, 0, { pale: true }), at("b", 4, 0, { tvs: "ETVS" })])[0]).toMatchObject({ tvs: "TVS", pale: undefined });
+    const where = (list: TvsAsk[]) => tvsSpots(list).map((s) => ({ ...s, pale: undefined }));
+    const all = [at("a", 0, 0, { rangeKm: 50 }), at("b", 10, 0, { rangeKm: 40 }), at("c", 90, 0)];
+    expect(where(all.map((a) => ({ ...a, pale: true })))).toEqual(where(all));
+  });
+
   it.each([1, 2.7])("step aside for the place's marker, its name and words on the picture (scale %s)", (scale) => {
     const place = { at: { x: 200, y: 200 }, r: 12 };
     const name = { x: 216, y: 188, w: 90, h: 24 };

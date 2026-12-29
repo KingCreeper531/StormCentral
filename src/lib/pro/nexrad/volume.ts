@@ -295,6 +295,10 @@ export class RadarVolume {
   private head: Uint8Array | null = null;
   /** The whole file, when it isn't packed in records. */
   private whole: Uint8Array | null = null;
+  /** The same as it came, when it was gzipped: a fifth of the size. */
+  private zipped: Uint8Array | null = null;
+  /** Moments read along with another one, each for whoever asks for it next. */
+  private readonly beside = new Map<Moment, { site: string; answer: Promise<Level2VolumeResult>; gone?: ReturnType<typeof setTimeout> }>();
   private readonly queue = new Queue();
   private records: Uint8Array[] = [];
   /** Per record: the elevation numbers in it, once it was unpacked (null: it always has to be read). */
@@ -327,7 +331,7 @@ export class RadarVolume {
 
   /** Bytes this holds that came from the network. */
   get packedBytes() {
-    return this.queue.length + (this.whole?.length ?? 0) + this.records.reduce((n, r) => n + r.length, 0);
+    return this.queue.length + (this.whole?.length ?? 0) + (this.zipped?.length ?? 0) + this.records.reduce((n, r) => n + r.length, 0);
   }
 
   get busy() {
@@ -342,12 +346,55 @@ export class RadarVolume {
     );
   }
 
-  /** Every cut of `moment`. */
-  all(moment: Moment, site?: Site): Promise<Level2VolumeResult> {
+  /**
+   * Every cut of `moment`. `also`: a moment that will be asked for next. Nearly all of the time goes into unpacking the
+   * records, so both are read at once, and the other one waits a while (KEPT_BESIDE_MS) for its question.
+   */
+  all(moment: Moment, site?: Site, also?: Moment): Promise<Level2VolumeResult> {
+    const where = JSON.stringify(site);
+    const there = this.beside.get(moment);
+    if (there) this.leave(moment);
+    // Given away once: whoever gets the sweeps may move them to another thread.
+    if (there && there.site === where) return there.answer;
+    if (!also || also === moment) return this.every(moment, site);
+    const both = this.read<[Level2VolumeResult, Level2VolumeResult]>(
+      (head) => {
+        const [a, b] = [volumeReader(head, moment, { site }), volumeReader(head, also, { site })];
+        return {
+          ...a,
+          get done() {
+            return a.done && b.done;
+          },
+          read: (rec: Uint8Array) => (a.read(rec), b.read(rec)),
+          skip: () => false,
+          skipDamaged: () => (a.skipDamaged(), b.skipDamaged()),
+          result: () => [a.result(), b.result()],
+        };
+      },
+      (file) => [parseLevel2Volume(file, moment, { site }), parseLevel2Volume(file, also, { site })],
+    );
+    const answer = both.then((r) => r[1]);
+    const mine: { site: string; answer: typeof answer; gone?: ReturnType<typeof setTimeout> } = { site: where, answer };
+    this.leave(also);
+    this.beside.set(also, mine);
+    // It waits from when it's there. One that failed isn't kept.
+    answer.then(
+      () => this.beside.get(also) === mine && (mine.gone = setTimeout(() => this.leave(also), KEPT_BESIDE_MS)),
+      () => this.beside.get(also) === mine && this.leave(also),
+    );
+    return both.then((r) => r[0]);
+  }
+
+  private every(moment: Moment, site?: Site): Promise<Level2VolumeResult> {
     return this.read(
       (head) => volumeReader(head, moment, { site }) as Reader<Level2VolumeResult>,
       (file) => parseLevel2Volume(file, moment, { site }),
     );
+  }
+
+  private leave(moment: Moment) {
+    clearTimeout(this.beside.get(moment)?.gone);
+    this.beside.delete(moment);
   }
 
   /** Several questions in a row: the download isn't stopped between them. */
@@ -368,12 +415,19 @@ export class RadarVolume {
   /** Lets go of what was unpacked. */
   forget() {
     for (const r of this.records) this.unpacked.drop(r);
+    for (const m of [...this.beside.keys()]) this.leave(m);
+  }
+
+  /** Keeps a gzipped file only as it came. The next question unzips it again. */
+  zip() {
+    if (this.zipped && !this.busy) this.head = this.whole = null;
   }
 
   /** There's more than before. */
   grown() {
     this.version++;
-    if (this.whole) this.restart();
+    for (const m of [...this.beside.keys()]) this.leave(m);
+    if (this.whole || this.zipped) this.restart();
     else if (!this.broken) this.ended = false;
   }
 
@@ -383,7 +437,7 @@ export class RadarVolume {
     this.life++;
     this.feed.restart();
     this.queue.clear();
-    this.head = this.whole = null;
+    this.head = this.whole = this.zipped = null;
     this.records = [];
     this.inside = [];
     this.ended = this.broken = false;
@@ -448,6 +502,11 @@ export class RadarVolume {
       }
       return true;
     };
+    if (!this.head && this.zipped) {
+      const file = await gunzipIfNeeded(this.zipped, this.mostUnpacked);
+      if (this.life === life) this.head = this.whole = file;
+      return;
+    }
     if (!this.head) {
       const start = (await gather(VOLUME_HEADER + 7)) && this.queue.peek(VOLUME_HEADER + 7);
       if (this.life !== life) return;
@@ -459,8 +518,11 @@ export class RadarVolume {
       // Something else: all of it, unzipped.
       await gather(Infinity);
       if (this.life !== life) return;
-      const file = await gunzipIfNeeded(this.queue.take(this.queue.length), this.mostUnpacked);
-      if (this.life === life) this.head = this.whole = file;
+      const came = this.queue.take(this.queue.length);
+      const file = await gunzipIfNeeded(came, this.mostUnpacked);
+      if (this.life !== life) return;
+      this.head = this.whole = file;
+      if (file !== came) this.zipped = came;
       return;
     }
     const word = (await gather(4)) && this.queue.peek(4);
@@ -483,7 +545,9 @@ export class RadarVolume {
   }
 }
 
-/** A loop's scans for one worker. The older archive's files are 45 MB unzipped, so a limit in bytes alone would keep none of them. */
+/** How long a moment that was read along waits for its question (ms): up to 15 MB. */
+const KEPT_BESIDE_MS = 60_000;
+/** A loop's scans for one worker. The older archive's files are up to 10 MB, 45 MB unzipped. */
 const NEWEST = 4;
 const PACKED_BYTES = 36_000_000;
 const UNPACKED_BYTES = 20_000_000;
@@ -515,6 +579,12 @@ export class VolumeShelf {
     return found.volume;
   }
 
+  /** The volume whose picture somebody looks at: of the older archive's gzipped files it's the only one that stays unzipped, so another tilt or product of it comes at once. */
+  look(volume: RadarVolume) {
+    this.shown = volume;
+  }
+  private shown: RadarVolume | null = null;
+
   /** What's held: downloaded, and unpacked. */
   get bytes() {
     let packed = 0;
@@ -537,6 +607,7 @@ export class VolumeShelf {
 
   /** Lets the volumes go that nobody asked for the longest, and those that never arrived. */
   private tidy() {
+    for (const { volume } of this.volumes.values()) if (volume !== this.shown) volume.zip();
     let { packed } = this.bytes;
     let older = [...this.volumes.values()].filter((v) => v.volume.busy || v.volume.packedBytes).length - (this.options.newest ?? NEWEST);
     for (const [key, { volume }] of this.volumes) {
@@ -545,6 +616,7 @@ export class VolumeShelf {
       if (volume.busy || (arrived && (older < 0 || packed <= (this.options.packedBytes ?? PACKED_BYTES)))) continue;
       packed -= volume.packedBytes;
       volume.forget();
+      if (volume === this.shown) this.shown = null;
       this.volumes.delete(key);
     }
   }

@@ -76,7 +76,7 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERT_RUNS = "native-seen-alert-runs";
     /** Which were taken down because a list lacked them ({@link WarningRules#wasTakenDown}). */
     private static final String SEEN_ALERT_DOWN = "native-seen-alert-down";
-    /** Which floods and storm surges made a sound ({@link Floods}, {@link Surges}). */
+    /** Which floods and storm surges made a sound ({@link Floods}, {@link Surges}, {@link Dams}). */
     private static final String SEEN_ALERT_RANG = "native-seen-alert-rang";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
     private static final Object RUN_LOCK = new Object();
@@ -538,6 +538,7 @@ public final class AlertsWorker extends Worker {
                 if (!quiet) {
                     Floods.rang(rang, n, now);
                     Surges.rang(rang, n, now);
+                    Dams.rang(rang, n, now);
                 }
                 spots.put(n.event + "@" + p.id, spot);
                 writeTold(ctx, told, levels, spots);
@@ -900,7 +901,7 @@ public final class AlertsWorker extends Worker {
 
         // What the app says about today; a forecast of our own only when it has stored none lately.
         JSONObject stored = WeatherWidgetData.storedForecast(ctx, place.lat, place.lon, now);
-        StoredForecast.Today day = stored != null ? StoredForecast.briefing(stored, now) : fetchToday(place, prefs.getString("forecastModel", ""));
+        StoredForecast.Today day = stored != null ? StoredForecast.briefing(stored, now) : fetchToday(place, StoredForecast.modelToday(prefs.getString("forecastModel", "")));
         String body = BriefingText.of(cfg, day, WeatherWidgetData.use24Hour(ctx), warned);
         prefs.edit().putString(BRIEFING_DAY, today).apply();
         return Notifier.show(ctx, id("briefing:" + today), Notifier.BRIEFING,
@@ -912,7 +913,7 @@ public final class AlertsWorker extends Worker {
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(p.lat) + "&longitude=" + fmt(p.lon)
                 + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,cloud_cover_mean,wind_gusts_10m_max,uv_index_max"
                 + "&hourly=precipitation_probability,weather_code,precipitation,snowfall&timezone=auto&forecast_days=1&timeformat=unixtime"
-                + (model != null && model.matches("[a-z0-9_]{1,40}") ? "&models=" + model : "");
+                + (model != null ? "&models=" + model : "");
         JSONObject res = new JSONObject(get(url, "application/json"));
         JSONObject d = res.getJSONObject("daily");
         StoredForecast.Today t = new StoredForecast.Today();
@@ -1066,7 +1067,7 @@ public final class AlertsWorker extends Worker {
         for (Place p : places) {
             JSONArray storms;
             try {
-                storms = new JSONObject(get(server + "/api/storm-eta?lat=" + fmt(p.lat) + "&lon=" + fmt(p.lon), "application/json")).optJSONArray("storms");
+                storms = StormRules.loud(new JSONObject(get(server + "/api/storm-eta?lat=" + fmt(p.lat) + "&lon=" + fmt(p.lon), "application/json")).optJSONArray("storms"));
             } catch (Exception e) {
                 // This place's request failed; the others' storms, and what's been told, still count.
                 continue;

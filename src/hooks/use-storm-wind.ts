@@ -143,7 +143,7 @@ export function useStormWind({ on, point, echo, until, ms, marked: drawn, known 
       (["REF", "VEL"] as const).map((moment) => ({
         // The same as the panel's own, so what it has isn't asked for twice.
         queryKey: [moment === "REF" ? "vol3d" : "vol3d-vel", volumeName(v.files)],
-        queryFn: () => decodeVolume(v.files, moment, siteOf(use!.pair.radars[i]!.icao)),
+        queryFn: () => decodeVolume(v.files, moment, siteOf(use!.pair.radars[i]!.icao), undefined, moment === "REF" ? "VEL" : undefined),
         ...KEPT,
       })),
     ),

@@ -12,13 +12,13 @@
  *    Dust and Fire Temperature RGBs), 10-minute slots;
  *  - GOES water vapor from NOAA nowCOAST (latest image only: no time
  *    dimension);
- *  - other countries' national radar composites (Canada, Germany, Finland,
- *    the Netherlands, Japan) from their weather services (lib/radar/intl).
+ *  - other countries' radar composites (Canada, Germany, the Netherlands, Japan, and
+ *    Europe and Brazil where our server makes them; lib/radar/intl).
  */
 import { FAMILIES, type ProductFamily } from "../radar/products";
 import type { NoaaLayer } from "../radar/noaa";
-import { INTL_RADARS, type IntlRadarId } from "../radar/intl";
-import { DEFAULT_LATENCY_MIN, GIBS_WMS, gibsTime, SATELLITE_ATTRIBUTION, SLOT_MS, satelliteSlot, type GoesSat } from "../radar/satellite";
+import { PRO_RADARS, type ProRadarId } from "../radar/intl-pro";
+import { DEFAULT_LATENCY_MIN, gibsLevels, SATELLITE_ATTRIBUTION, SLOT_MS, satelliteSlot, tileUrlFor, type GoesSat } from "../radar/satellite";
 import { picturesFor, slotsToAsk } from "../radar/satellite-there";
 import type { RadarFrame } from "../radar/frames";
 import { PRO_SERVER } from "./server";
@@ -51,8 +51,9 @@ export const PRO_PRODUCT_IDS = [
   "mrms-rotation",
   "mrms-vil",
   "intl-eccc",
+  "intl-opera",
+  "intl-brazil",
   "intl-dwd",
-  "intl-fmi",
   "intl-knmi",
   "intl-jma",
   "sat-vis",
@@ -93,8 +94,8 @@ export type ProProduct =
   /** Rendered by the Pro data server (pro-server/), once one is set in Settings. */
   | (Base & { kind: "server"; serverId: string })
   /** Another country's national radar composite (lib/radar/intl). */
-  | (Base & { kind: "intl"; source: IntlRadarId })
-  | (Base & { kind: "gibs"; layer: string; maxzoom: number })
+  | (Base & { kind: "intl"; source: ProRadarId })
+  | (Base & { kind: "gibs"; layer: string })
   | (Base & { kind: "nowcoast"; layer: string });
 
 const site = (id: ProProductId, family: ProductFamily, l3Letter?: string, scale?: DecodedScaleId): ProProduct => ({
@@ -119,12 +120,12 @@ const vol = (id: ProProductId, label: string, short: string, moment: Moment, sca
   ...derive,
 });
 
-const intl = (id: ProProductId, source: IntlRadarId, short: string): ProProduct => ({
+const intl = (id: ProProductId, source: ProRadarId, short: string): ProProduct => ({
   id,
   kind: "intl",
   source,
   short,
-  label: `${INTL_RADARS[source].country} (${INTL_RADARS[source].short}, ${INTL_RADARS[source].measures})`,
+  label: `${PRO_RADARS[source].country} (${PRO_RADARS[source].short}, ${PRO_RADARS[source].measures})`,
   group: "Radar (other countries)",
 });
 
@@ -153,17 +154,18 @@ export const PRO_PRODUCTS: Record<ProProductId, ProProduct> = {
   "mrms-rotation": { id: "mrms-rotation", kind: "server", serverId: "mrms-rotation", label: "Rotation track, 60 min (MRMS)", short: "ROT", group: "Radar (national)" },
   "mrms-vil": { id: "mrms-vil", kind: "server", serverId: "mrms-vil", label: "VIL (MRMS)", short: "VIL", group: "Radar (national)" },
   "intl-eccc": intl("intl-eccc", "eccc", "CAN"),
+  "intl-opera": intl("intl-opera", "opera", "EUR"),
+  "intl-brazil": intl("intl-brazil", "brazil", "BRA"),
   "intl-dwd": intl("intl-dwd", "dwd", "DEU"),
-  "intl-fmi": intl("intl-fmi", "fmi", "FIN"),
   "intl-knmi": intl("intl-knmi", "knmi", "NLD"),
   "intl-jma": intl("intl-jma", "jma", "JPN"),
-  "sat-vis": { id: "sat-vis", kind: "gibs", layer: "ABI_Band2_Red_Visible_1km", label: "Visible (ABI band 2)", short: "VIS", group: "Satellite", maxzoom: 8 },
-  "sat-ir": { id: "sat-ir", kind: "gibs", layer: "ABI_Band13_Clean_Infrared", label: "Clean IR (ABI band 13)", short: "IR", group: "Satellite", maxzoom: 7 },
+  "sat-vis": { id: "sat-vis", kind: "gibs", layer: "ABI_Band2_Red_Visible_1km", label: "Visible (ABI band 2)", short: "VIS", group: "Satellite" },
+  "sat-ir": { id: "sat-ir", kind: "gibs", layer: "ABI_Band13_Clean_Infrared", label: "Clean IR (ABI band 13)", short: "IR", group: "Satellite" },
   "sat-wv": { id: "sat-wv", kind: "nowcoast", layer: "goes_water_vapor_imagery", label: "Water Vapor (latest)", short: "WV", group: "Satellite" },
-  "sat-airmass": { id: "sat-airmass", kind: "gibs", layer: "ABI_Air_Mass", label: "Air Mass RGB", short: "AIRMASS", group: "Satellite", maxzoom: 7 },
-  "sat-geocolor": { id: "sat-geocolor", kind: "gibs", layer: "ABI_GeoColor", label: "GeoColor", short: "GEOCOLOR", group: "Satellite", maxzoom: 8 },
-  "sat-dust": { id: "sat-dust", kind: "gibs", layer: "ABI_Dust", label: "Dust RGB", short: "DUST", group: "Satellite", maxzoom: 7 },
-  "sat-firetemp": { id: "sat-firetemp", kind: "gibs", layer: "ABI_FireTemp", label: "Fire Temperature RGB", short: "FIRE", group: "Satellite", maxzoom: 7 },
+  "sat-airmass": { id: "sat-airmass", kind: "gibs", layer: "ABI_Air_Mass", label: "Air Mass RGB", short: "AIRMASS", group: "Satellite" },
+  "sat-geocolor": { id: "sat-geocolor", kind: "gibs", layer: "ABI_GeoColor", label: "GeoColor", short: "GEOCOLOR", group: "Satellite" },
+  "sat-dust": { id: "sat-dust", kind: "gibs", layer: "ABI_Dust", label: "Dust RGB", short: "DUST", group: "Satellite" },
+  "sat-firetemp": { id: "sat-firetemp", kind: "gibs", layer: "ABI_FireTemp", label: "Fire Temperature RGB", short: "FIRE", group: "Satellite" },
   "goes-dcp": { id: "goes-dcp", kind: "server", serverId: "goes-dcp", label: "Day Cloud Phase Distinction", short: "DCP", group: "Satellite" },
   "goes-nightmicro": { id: "goes-nightmicro", kind: "server", serverId: "goes-nightmicro", label: "Night Fog (Nighttime Microphysics)", short: "NFOG", group: "Satellite" },
   "goes-sandwich": { id: "goes-sandwich", kind: "server", serverId: "goes-sandwich", label: "IR Sandwich", short: "SANDWICH", group: "Satellite" },
@@ -217,16 +219,11 @@ export function satelliteAsk(id: ProProductId, sat: GoesSat, loopTimes: readonly
   return { layer: gibsName(p.layer, sat), slots: slotsToAsk(loopTimes.length ? loopTimes : Array.from({ length: count }, (_, i) => now - i * SLOT_MS), Math.min(count, 10)) };
 }
 
-function gibsUrl(layer: string, sat: GoesSat, slotMs: number): string {
-  const name = gibsName(layer, sat);
-  return `${GIBS_WMS}?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=${name}&STYLES=&FORMAT=image/png&TRANSPARENT=TRUE&CRS=EPSG:3857&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}&TIME=${gibsTime(slotMs)}`;
-}
-
 /**
  * Satellite frames for a loop: one GIBS image per 10-minute slot paired with
  * the loop's times (several radar frames share a slot), or the newest `count`
  * slots when there's no loop to follow yet. Only those NASA has (`have`, lib/radar/satellite-there):
- * for the others it sends empty pictures.
+ * the others would be holes.
  */
 export function satelliteFrames(id: ProProductId, sat: GoesSat, loopTimes: readonly number[], count: number, now = Date.now(), have: readonly number[] = []): RadarFrame[] {
   const p = PRO_PRODUCTS[id];
@@ -239,7 +236,7 @@ export function satelliteFrames(id: ProProductId, sat: GoesSat, loopTimes: reado
   const max = Math.min(count, 10);
   const slots = loopTimes.length ? picturesFor(loopTimes, have, max) : have.filter((h) => h <= satelliteSlot(now)).slice(-max);
   return slots
-    .map((slot) => ({ id: `gibs-${p.layer}-${sat}-${slot}`, time: slot + SAT_LATENCY_MS, tileUrl: gibsUrl(p.layer, sat, slot), maxzoom: p.maxzoom, attribution: SATELLITE_ATTRIBUTION }));
+    .map((slot) => ({ id: `gibs-${p.layer}-${sat}-${slot}`, time: slot + SAT_LATENCY_MS, tileUrl: tileUrlFor(gibsName(p.layer, sat), slot), maxzoom: gibsLevels(p.layer), attribution: SATELLITE_ATTRIBUTION }));
 }
 
 /**

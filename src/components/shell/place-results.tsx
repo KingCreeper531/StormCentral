@@ -1,7 +1,7 @@
 "use client";
 
 import { onlineManager, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, BookmarkCheck, Crosshair, MapPin } from "lucide-react";
+import { Bookmark, BookmarkCheck, Crosshair, History, MapPin } from "lucide-react";
 import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import type { Place } from "@/lib/api/open-meteo";
@@ -9,7 +9,9 @@ import { PLACE_HOSTS, searchPlaces } from "@/lib/api/open-meteo-more";
 import { useGeolocate } from "@/hooks/use-geolocate";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
+import { type RecentPlace, recentPlaces, rememberPlaces, SHOWN } from "@/lib/recent-places";
 import { isSameSpot } from "@/lib/same-spot";
+import { US_STATES } from "@/lib/us-states";
 import { cn } from "@/lib/utils";
 import { PlaceCredit } from "../ui/place-credit";
 import type { SavedPlace } from "@/lib/alerting/types";
@@ -19,9 +21,12 @@ import { useAppStore } from "@/store/app-store";
 type Item =
   | { kind: "gps" }
   | { kind: "saved"; place: SavedPlace }
+  | { kind: "recent"; place: RecentPlace & { id: string } }
   | { kind: "place"; place: Place };
 
-const placeName = (p: Place) => [p.name, p.countryCode === "US" ? p.region : p.country].filter(Boolean).join(", ");
+/** "Boston, MA", as the phone's own position has it: the whole word made two lines of it on a phone. */
+const stateOf = (name: string) => Object.entries(US_STATES).find(([, whole]) => whole === name)?.[0] ?? name;
+const placeName = (p: Place) => [p.name, p.countryCode === "US" ? stateOf(p.region) : p.country].filter(Boolean).join(", ");
 /** A result as it is selected and saved. */
 const asPlace = (p: Place) => ({ lat: p.lat, lon: p.lon, name: placeName(p), ...(p.countryCode && { country: p.countryCode }) });
 
@@ -43,6 +48,8 @@ export const goesOn = (a: string, b: string) => a.startsWith(b) || b.startsWith(
 const HERE = /^(?:near me|nearby|(?:my|current|my current) location|here|where am i|cerca de m[ií]|mi ubicaci[oó]n(?: actual)?|ubicaci[oó]n actual|aqu[ií])$/i;
 /** "I-80", "US 1", "Route 66": hundreds of miles, with as many kinds of weather. */
 const ROAD = /^(?:(?:i|us|sr|rt|rte|route|hwy|highway|interstate|state route|us (?:route|highway)|carretera|autopista)[ -]?\d{1,3}[a-z]?|.+ (?:turnpike|expressway|freeway|interstate|parkway|thruway))$/i;
+
+const HEADINGS = { saved: "Saved", recent: "Recent", place: "Places" } as const;
 
 /** Save or unsave a place without choosing it (the row itself picks it). */
 function BookmarkButton({ saved, label, onToggle }: { saved: boolean; label: string; onToggle: () => void }) {
@@ -147,7 +154,7 @@ export interface PlaceResultsProps {
 /** What tells two places of one name apart. */
 const details = (p: Place, t: Translator) => [p.beside && t("near {place}", { place: p.beside }), p.region, p.country].filter(Boolean);
 
-/** What the place search lists: your location and saved places, or what was found; the bookmark on a result saves it (saved places also get warning alerts). */
+/** What the place search lists: your location, saved places and the last ones chosen, or what was found; the bookmark on a result saves it (saved places also get warning alerts). */
 export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, onClose: close }: PlaceResultsProps) {
   const t = useT();
   const setLocation = useAppStore((s) => s.setLocation);
@@ -166,6 +173,8 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   const q = useDebounced(term.trim(), 120);
   const here = useAppStore((s) => s.location);
   const refused = useAppStore((s) => s.paletteOpen === "denied");
+  /** As they were when it opened. */
+  const [recent] = useState(recentPlaces);
   const places = useQuery({ ...geocode(q, here), enabled: q.length >= 2 });
 
   /** Counts up when a GPS fix still on its way isn't wanted any more: a place was typed. */
@@ -185,15 +194,20 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [term]);
 
-  // Empty search: your location and saved places. Typing: matching saved places, then search results.
+  // Empty search: your location, saved places and the last ones chosen. Typing: matching saved places, then search results.
   const found = useMemo<Item[]>(() => {
     const needle = term.trim().toLowerCase();
     // From the start of a word: "york" finds New York, "ames" is not Jamestown.
     const savedHits = saved.filter((p) => !needle || ` ${p.name.toLowerCase()}`.includes(` ${needle}`)).map<Item>((place) => ({ kind: "saved", place }));
     const results = (places.data ?? []).map<Item>((place) => ({ kind: "place", place }));
+    const again = recent
+      .filter((p) => !isSameSpot(p, here) && !saved.some((s) => isSameSpot(s, p)))
+      .slice(0, SHOWN)
+      .map<Item>((place) => ({ kind: "recent", place: { ...place, id: `${place.lat},${place.lon}` } }));
+    if (!needle) return [{ kind: "gps" }, ...savedHits, ...again];
     // Only with nothing typed: first in the list, Enter would pick it instead of the place typed.
-    return needle && !HERE.test(needle) ? [...savedHits, ...results] : [{ kind: "gps" }, ...savedHits, ...results];
-  }, [places.data, term, saved]);
+    return !HERE.test(needle) ? [...savedHits, ...results] : [{ kind: "gps" }, ...savedHits, ...results];
+  }, [places.data, term, saved, recent, here]);
   const { rows: items, press } = useSteady(found, term);
   /** They answer what is typed. Else they're from the letters before: dimmed, never marked, and only a press takes one. */
   const answered = term.trim() === q && !places.isPlaceholderData;
@@ -211,26 +225,30 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     if (el?.offsetHeight && el.offsetHeight > parseFloat(el.style.getPropertyValue("--tallest") || "0")) el.style.setProperty("--tallest", `${el.offsetHeight}px`);
   });
 
-  const isSaved = (p: Place) => saved.find((s) => isSameSpot(s, asPlace(p)));
-  const toggleSave = (p: Place) => {
-    const existing = isSaved(p);
+  const isSaved = (p: RecentPlace) => saved.find((s) => isSameSpot(s, p));
+  const toggleSave = ({ lat, lon, name, country }: RecentPlace) => {
+    const place = { lat, lon, name, ...(country && { country }) };
+    const existing = isSaved(place);
     if (existing) removePlace(existing.id);
-    setFull(!existing && !addPlace(asPlace(p)));
+    setFull(!existing && !addPlace(place));
   };
 
   const choose = (item: Item | undefined) => {
     if (!item) return;
-    if (item.kind === "place") {
-      const p = item.place;
-      setLocation({ ...asPlace(p), source: "search" });
-    } else if (item.kind === "saved") {
-      const p = item.place;
-      setLocation({ lat: p.lat, lon: p.lon, name: p.name, country: p.country, source: "search" });
+    if (item.kind !== "gps") {
+      const p = item.kind === "place" ? asPlace(item.place) : item.place;
+      const place = { lat: p.lat, lon: p.lon, name: p.name, country: p.country };
+      rememberPlaces(here, place);
+      setLocation({ ...place, source: "search" });
     } else {
       // Stay open until there is a fix, so what went wrong can be said.
       const request = ++asked.current;
       const during = visit();
-      void locate(() => asked.current === request && visit() === during).then((done) => done && close());
+      void locate(() => asked.current === request && visit() === during).then((done) => {
+        if (!done) return;
+        rememberPlaces(here);
+        close();
+      });
       return;
     }
     close();
@@ -278,14 +296,15 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const noRoom = full ? t("Up to {n} places", { n: MAX_PLACES }) : "";
   const status = !term.trim() || HERE.test(term.trim())
     ? gps === "locating"
       ? t("Finding your location…")
       : gpsError
         ? t(gpsError)
-        : ""
-    : full
-      ? t("Up to {n} places", { n: MAX_PLACES })
+        : noRoom
+    : noRoom
+      ? noRoom
       : places.isFetching
         ? t("Searching…")
         : q.length >= 2 && (places.isError || (offline && (!places.data || places.isPlaceholderData)))
@@ -330,7 +349,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
       >
         {items.map((item, i) => {
           const heading =
-            item.kind !== "gps" && (i === 0 || items[i - 1]!.kind !== item.kind) ? (item.kind === "place" ? t("Places") : t("Saved")) : null;
+            item.kind !== "gps" && (i === 0 || items[i - 1]!.kind !== item.kind) ? t(HEADINGS[item.kind]) : null;
           const selected = i === cursor;
           return (
             <Fragment key={keyOf(item)}>
@@ -344,7 +363,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
                 role="option"
                 aria-selected={selected}
                 // Without it the name of a row takes in its bookmark: "Moore Oklahoma Save Moore".
-                aria-label={item.kind === "gps" ? undefined : item.kind === "saved" ? `${item.place.name}, ${t("Saved")}` : [item.place.name, ...details(item.place, t)].join(", ")}
+                aria-label={item.kind === "gps" ? undefined : item.kind !== "place" ? `${item.place.name}, ${t(HEADINGS[item.kind])}` : [item.place.name, ...details(item.place, t)].join(", ")}
                 // Only when it's the mouse that moves, not the rows under it.
                 onMouseMove={(e) => (e.movementX || e.movementY) && mark(item)}
                 // The focus stays in the search box, where Esc and the arrow keys are handled.
@@ -364,13 +383,13 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
                     </span>
                     <span className="min-w-0 flex-1 truncate">{t("Use my current location")}</span>
                   </>
-                ) : item.kind === "saved" ? (
+                ) : item.kind !== "place" ? (
                   <>
                     <span className="grid w-7 shrink-0 place-items-center text-ink-2">
-                      <MapPin className="size-4" aria-hidden />
+                      {item.kind === "saved" ? <MapPin className="size-4" aria-hidden /> : <History className="size-4" aria-hidden />}
                     </span>
                     <span className="min-w-0 flex-1 truncate font-medium text-ink">{item.place.name}</span>
-                    <BookmarkButton saved label={item.place.name} onToggle={() => removePlace(item.place.id)} />
+                    <BookmarkButton saved={item.kind === "saved"} label={item.place.name} onToggle={() => (item.kind === "saved" ? removePlace(item.place.id) : toggleSave(item.place))} />
                   </>
                 ) : (
                   <>
@@ -382,7 +401,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
                       <span className="mr-1 font-medium text-ink">{item.place.name}</span>{" "}
                       <span className="text-ink-2">{details(item.place, t).join(", ")}</span>
                     </span>
-                    <BookmarkButton saved={!!isSaved(item.place)} label={placeName(item.place)} onToggle={() => toggleSave(item.place)} />
+                    <BookmarkButton saved={!!isSaved(asPlace(item.place))} label={placeName(item.place)} onToggle={() => toggleSave(asPlace(item.place))} />
                   </>
                 )}
               </li>

@@ -100,7 +100,7 @@ export function PhoneLead({ model: m, mapped }: { model: OpeningModel; mapped: M
   const turns = storm && m.tracks.find((l) => l.asRain && l.storm.id === storm.storm?.id)?.plain.risk;
   return (
     <>
-      <section {...WARNING_LINE} aria-label={w ? t("Official warning: {name}", { name: w.name }) : t("Storm on its way")} className={cn("relative px-[16px] py-[8px]", surface)}>
+      <section {...WARNING_LINE} aria-label={w ? t("Official warning: {name}", { name: w.name }) : title} className={cn("relative px-[16px] py-[8px]", surface)}>
         <div className="flex items-center gap-[8px]">
           <div className="@container min-w-0 flex-1">
             <PlainHeading

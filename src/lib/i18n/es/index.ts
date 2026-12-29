@@ -70,6 +70,7 @@ import { SETTINGS } from "./settings";
 import { SHELL } from "./shell";
 import { keepTitle } from "./title";
 import { WHAT_CAME } from "./what-came";
+import { WORLD } from "./world";
 
 export { fillEs } from "./fill";
 
@@ -102,6 +103,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...PAST_TORNADOES,
   ...OUTLOOK_RECORD,
   ...WHAT_CAME,
+  ...WORLD,
   ...RECORD,
   ...OPENING,
   ...ADDONS,

@@ -5,6 +5,7 @@ import { ArrowUpRight, Circle, Eraser, Hand, Minus, PenLine, Redo2, Type, Undo2,
 import { useEffect, useRef, useState } from "react";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { isTyping, useHotkeys } from "@/hooks/use-hotkeys";
+import { useMapAwake } from "@/hooks/use-map-asleep";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { colorName } from "@/lib/color-names";
 import { DRAW_COLORS, DRAW_WIDTHS, type DrawKind, type LonLat } from "@/lib/draw/shapes";
@@ -93,6 +94,7 @@ export function DrawCanvas({ map }: { map: MlMap | null }) {
   useEffect(() => {
     labelRef.current = label;
   });
+  useMapAwake(!!label);
 
   // Keep the canvas at the element's size, sharp on high-density screens. It's
   // only there once a tool is picked and the map exists.

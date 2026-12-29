@@ -79,15 +79,18 @@ it("doesn't say what falls now from a picture that's six minutes old once there'
 
 it("in Canada an airport across the border doesn't say by its own air that its snow is this place's", async () => {
   const now = Date.parse("2026-12-25T14:00:00Z");
+  // It comes late: under a made-up clock it wouldn't be there in time.
+  await import("./word-near");
   read = { here: 2, coming: null, nearest: null, over: null, strongIn: null, heavierIn: null };
   airports = [{ id: "KDET", town: "Detroit", lat: 42.41, lon: -83.01, elevM: 190, at: now - 9 * 60_000, falls: "-SN", tempC: 0 }];
-  const said = async (lat: number, lon: number, timezone: string, temp: number) => {
+  const said = async (lat: number, lon: number, timezone: string, temp: number, station?: object) => {
     vi.useFakeTimers({ now });
     forecast = { source: "open-meteo", timezone, elevation: 190, current: { temp, code: 61, time: now / 1000 - 60 }, hourly: { time: [], code: [], precip: [], temp: [] }, minutely15: null };
     const root = createRoot(barePage());
     vi.stubGlobal("fetch", () => new Promise(() => {}));
     useAppStore.setState({ location: { ...DEFAULT_LOCATION, lat, lon, source: "search" }, hydrated: true });
     const client = new QueryClient();
+    if (station) client.setQueryData(["aviation", "canada", lat, lon], { what: "Freezing rain", code: 66, name: "Windsor Airport", lat: 42.28, lon: -82.96, km: 7, at: now - 10 * 60_000, tempC: -0.5, ...station });
     const frames = [16, 1].map((ago) => ({ id: `scan-${ago}`, time: now - ago * 60_000, tileUrl: "https://noaa.test/{bbox-epsg-3857}", maxzoom: 7 }));
     const loop = { source: "noaa", area: "conus", frames, liveCount: 2, ready: [true, true], unavailable: null, offline: false } as unknown as RadarLoop;
     let words: ReadingSaid | null = null;
@@ -105,4 +108,10 @@ it("in Canada an airport across the border doesn't say by its own air that its s
   expect(await said(...windsor, 3.3)).not.toMatch(/snow here now/i);
   // Cold enough by the forecast it's snow on both sides.
   expect(await said(...windsor, -2)).toMatch(/snow here now/i);
+  // Freezing rain at Canada's own station is told beside the picture, by the station's air, and first. Only snow and rain of it aren't.
+  for (const temp of [0.4, 1.5, 2.5]) expect(await said(...windsor, temp, {}), `${temp}`).toMatch(/^The airport at Windsor, [^.]* reports freezing rain\./);
+  // As an American airport's it's quoted whatever the heat here and there.
+  expect(await said(...windsor, 2.5, { tempC: 2 })).toMatch(/^The airport at Windsor, [^.]* reports freezing rain\./);
+  expect(await said(...windsor, 2.5, { code: 71, what: "Light snow" })).toMatch(/^[^.]*rain here now/i);
+  expect(await said(...detroit, 3.3, {})).not.toMatch(/freezing/i);
 });
