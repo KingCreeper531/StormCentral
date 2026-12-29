@@ -33,7 +33,7 @@ final class FloodCause {
     };
     private static final String NOT = "\\b(?:not|no|never|without)\\b|n't\\b";
     /** What only would be, is over, or never was. */
-    private static final String UNREAL = "\\b(?:if|when|until|unless|once|should)\\b[^,]{0,60}\\b(?:fails?|breaks?|breach(?:es)?|collapses?|bursts?|were to)\\b|\\b(?:averted|prevented|rumou?rs?|false|unfounded)\\b|\\bin (?:19|20)\\d\\d\\b";
+    private static final String UNREAL = "\\b(?:if|when|until|unless|once|should)\\b[^,]{0,60}\\b(?:fails?|breaks?|breach(?:es)?|collapses?|bursts?|were to)\\b|\\b(?:would|averted|prevented|rumou?rs?|false|unfounded)\\b|\\bin (?:19|20)\\d\\d\\b";
     private static final String NOT_SOON = "\\b(?:no|not)\\b[^,;]*\\bimminent\\b";
     private static final String MAYBE = "\\b(?:possible|potential|potentially|likely|may|might|could|threat|risk)\\b";
     private static final String SOON = "\\bimminent\\b";

@@ -81,6 +81,7 @@
   {"name": "Flash flooding after the collapse of a building near Miller Dam.", "event": "Flash Flood Warning", "considerable": false, "line": "Flash flooding after the collapse of a building near Miller Dam.", "es": ""},
   {"name": "Flash flooding from heavy rain at Glacier Lake.", "event": "Flash Flood Warning", "considerable": false, "line": "Flash flooding from heavy rain at Glacier Lake.", "es": ""},
   {"name": "The dam is holding and has not failed.", "event": "Flash Flood Warning", "considerable": false, "line": "The dam is holding and has not failed.", "es": ""},
-  {"name": "Flash flooding from the release of a glacier dammed lake.", "event": "Flash Flood Warning", "considerable": false, "line": "Flash flooding from the release of a glacier dammed lake.", "es": "Inundaciones repentinas por el vaciado repentino de un lago glaciar.", "says": "from a glacial lake"}
+  {"name": "Flash flooding from the release of a glacier dammed lake.", "event": "Flash Flood Warning", "considerable": false, "line": "Flash flooding from the release of a glacier dammed lake.", "es": "Inundaciones repentinas por el vaciado repentino de un lago glaciar.", "says": "from a glacial lake"},
+  {"name": "A dam failure would flood the town of Norman.", "event": "Flash Flood Warning", "considerable": false, "line": "A dam failure would flood the town of Norman.", "es": ""}
  ]
 }
