@@ -6,14 +6,16 @@ import android.content.Intent;
 
 /**
  * Runs after Storm Central is updated (MY_PACKAGE_REPLACED, sent only by the
- * system to the updated app): keeps the background checks scheduled and says
- * the update is done, since an update closes the app.
+ * system to the updated app): keeps the background checks scheduled, looks for
+ * warnings at once and says the update is done, since an update closes the app.
  */
 public class PackageReplacedReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
         if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) return;
         AlertsScheduler.ensure(ctx);
+        // Android has taken the notifications down with the old version: the warnings among them come back with this check (Shown).
+        AlertsScheduler.runNow(ctx);
         AlertsScheduler.scheduleBriefing(ctx, true);
         UpdateScheduler.ensure(ctx);
         PushRegistration.changed(ctx);

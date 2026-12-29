@@ -1,15 +1,14 @@
 import { crowded } from "#turns";
 import { NWS, pointAlertsUrl } from "../early";
-import { clockOff, lacksOutline, normalizeAlert, POLYGON_EVENTS, readable, readAlerts, type RawAlertFeature } from "../alerts";
+import { clockOff, lacksOutline, POLYGON_EVENTS, readAlerts, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
 import { type LatLon } from "../geo";
-import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
+import { archiveMaxAge } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { cached } from "./cache";
-import type { IemSbwFeature } from "./iem-warnings";
 import { hearList } from "../device-clock";
 import type { Feed } from "./types";
-import { badParams, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
+import { badParams, featuresOf, parseLatLon, upstreamJson } from "./upstream";
 import { trueNow } from "./true-time";
 import { noteQuestionRefused } from "./weather-service";
 import { OLD_MS } from "../warnings-age";
@@ -169,6 +168,14 @@ export async function ownList(p: LatLon, ttlMs = 60_000): Promise<AlertsResponse
   }, STALE));
 }
 
+/**
+ * So far from the US and its islands that the NWS surely doesn't warn there, by where it lies alone: Europe, Africa, most of
+ * Asia, and the south of South America and of the Pacific. It isn't asked then: on a day it doesn't answer, the country's
+ * own warnings waited 20 seconds for that. False wherever it isn't sure. Its forecasts for ships reach over the Atlantic to
+ * some 50° west, over the Caribbean, and in the Pacific past Ecuador; it warns for Guam and Palau, too. (Held against its answers for 190 points, December 29, 2026.)
+ */
+export const farFromUS = ({ lat, lon }: LatLon): boolean => (lon > -35 && lon < 130) || lat < -20 || (lat < -5 && lon > -130 && lon < 0) || (lat > 22 && lon > 0 && lon < 170);
+
 /** A place's list. (On a phone or in a browser: the server is asked next, or the page says that it doesn't know.) */
 const placeList = async (p: LatLon, now: boolean): Promise<AlertsResponse> => (typeof window === "undefined" ? (await import("./everything")).placeList(p) : ownList(p, now ? NOW_MS : undefined));
 
@@ -184,35 +191,14 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
   path: "/api/alerts",
   maxAge: (sp, data) => (sp.has("at") ? archiveMaxAge(sp.get("at"), 60) : sp.get("scope") === "national" ? 20 : sp.has("product") ? 3600 : (data as AlertsResponse | undefined)?.partial ? 15 : 60),
   async load(sp) {
-    if (sp.has("at")) {
-      const at = archiveTime(sp.get("at"));
-      if (at == null) throw badParams("at must be a time from 1995 to now");
-      const ts = isoMinute(at);
-      return cached(`alerts:at:${ts}`, archiveMaxAge(ts, 60) * 1000, async () => {
-        const raw = await upstreamJson<{ features?: IemSbwFeature[] }>(`https://mesonet.agron.iastate.edu/geojson/sbw.geojson?ts=${ts}`, { timeoutMs: 20_000, picked: true });
-        return { alerts: (await import("./iem-warnings")).parseIemWarnings(featuresOf(raw)), updated: ts };
-      });
-    }
-    const id = sp.get("id");
-    if (id) {
-      // NWS CAP identifiers only ("urn:oid:2.49.0.1.840.0.<hash>.<seq>.<n>").
-      if (!/^urn:oid:[0-9a-f.]+$/i.test(id) || id.length > 120) throw badParams("invalid alert id");
-      // The page asks again every minute while it's open.
-      return cached(`alert:${id}`, 30_000, async () => {
-        const raw = await upstreamJson<RawAlertFeature>(`${NWS.replace(/\/active$/, "")}/${id}`, { headers: HEADERS, picked: true });
-        const { messageType, replacedBy, replacedAt } = readable(raw)?.properties ?? {};
-        return { alert: normalizeAlert(raw), text: null, replaced: messageType === "Cancel" || !!(replacedBy || replacedAt) };
-      });
-    }
-    const product = sp.get("product");
-    if (product) {
-      if (!/^\d{12}-[A-Z]{4}-[A-Z0-9]{6}-[A-Z0-9]{3,8}(?:-[A-Z0-9]{3})?$/.test(product)) throw badParams("invalid product id");
-      return cached(`product:${product}`, 3_600_000, async () => ({ alert: null, text: (await upstreamText(`https://mesonet.agron.iastate.edu/api/1/nwstext/${product}`, { picked: true })).trim() }));
-    }
+    // What a tap opens, or a past day: its code comes with it.
+    if (sp.has("at") || sp.get("id") || sp.get("product")) return (await import("./alert-picked")).picked(sp);
     if (sp.get("scope") === "national") return national(asksForNow(sp));
 
     const p = parseLatLon(sp);
     if (!p) throw badParams("lat/lon required");
+    // As the NWS itself would say.
+    if (farFromUS(p)) throw new HttpError("The NWS doesn't warn there", 400);
     return placeList(p, asksForNow(sp));
   },
 };

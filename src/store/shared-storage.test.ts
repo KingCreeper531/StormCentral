@@ -224,3 +224,38 @@ describe("a device without room", () => {
     expect(Object.keys(box)).toEqual(["mine", "a", "b"]);
   });
 });
+
+describe("a browser that can't read its own storage (a damaged file)", () => {
+  const theirs = JSON.stringify({ state: { location: { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" }, mode: "daily" }, version: 1 });
+  const damaged = () =>
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new DOMException("The file is damaged", "NS_ERROR_FILE_CORRUPTED");
+      },
+      setItem: (k: string, v: string) => void saved.set(k, v),
+      removeItem: (k: string) => void saved.delete(k),
+    });
+
+  it("counts its settings as read, or no page and no warning is ever drawn, and keeps what lies there for another day", async () => {
+    damaged();
+    vi.stubGlobal("window", Object.assign(page, { localStorage, location: { search: "" } }));
+    const { app, key } = await appTab();
+    saved.set(key, theirs);
+    // Without it, no page is drawn at all.
+    expect(app.getState().hydrated).toBe(true);
+    app.getState().setLocation({ lat: 35.2226, lon: -97.4395, name: "Norman, OK", source: "search" });
+    expect(app.getState().location.name).toBe("Norman, OK");
+    expect(saved.get(key)).toBe(theirs);
+  });
+
+  it("doesn't stop the app's own code from starting", async () => {
+    damaged();
+    vi.stubGlobal("window", Object.assign(page, { localStorage, location: { search: "" } }));
+    vi.resetModules();
+    const { restoreAll } = await import("@/app/providers");
+    const { useAppStore: app } = await import("./app-store");
+    const { useAlertsStore: alerts } = await import("./alerts-store");
+    expect(() => restoreAll()).not.toThrow();
+    expect([app, alerts].map((s) => s.getState().hydrated)).toEqual([true, true]);
+  });
+});

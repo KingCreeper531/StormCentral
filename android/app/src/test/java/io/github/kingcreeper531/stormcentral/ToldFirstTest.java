@@ -49,6 +49,13 @@ public class ToldFirstTest {
             for (int k = 0; k < order.length(); k++) expected.add(order.getString(k));
             List<JSONObject> alerts = read(c.getJSONArray("listed"));
             assertEquals(c.getString("name"), expected, told(WarningRules.gravestFirst(news(alerts, now), now)));
+            // Android puts the newest on top, and the gravest is told first: these keys keep it there all the same.
+            String last = "";
+            for (WarningRules.News n : WarningRules.gravestFirst(news(alerts, now), now)) {
+                String key = WarningRules.sortKey(WarningRules.gravity(n.props, now));
+                if (!Floods.is(n.props)) assertEquals(c.getString("name") + ": " + last + " before " + key, true, last.compareTo(key) <= 0);
+                if (!Floods.is(n.props)) last = key;
+            }
             // Whatever order the list has them in.
             Collections.reverse(alerts);
             assertEquals(c.getString("name") + ", the list turned around", expected, told(WarningRules.gravestFirst(news(alerts, now), now)));

@@ -1,10 +1,14 @@
 /** Android only: what the page hands the background runner. Apart from ./runner-bridge, since the forecast's code is behind it, which nobody's warnings need. */
 import type { WatchConfig } from "../alerting/types";
 import type { WidgetSnapshot } from "../alerting/widget";
+import { canadaLangOf } from "../canada-details";
+import { deviceLangs } from "../i18n/lang";
 import { STORED_KEY, type StoredForecast } from "../stored-forecast";
 import { forEveryApp, runner, RUNNER_LABEL, writeShared } from "./runner-bridge";
 
-export async function syncRunner(config: WatchConfig, itsWidget: WidgetSnapshot | null, itsForecast: StoredForecast | null = null) {
+export async function syncRunner(watch: WatchConfig, itsWidget: WidgetSnapshot | null, itsForecast: StoredForecast | null = null) {
+  // Android's own checks can't tell which languages the page goes by: every copy says it, or Canada's warnings come in English again.
+  const config = { ...watch, settings: { ...watch.settings, canadaLang: canadaLangOf(watch.settings?.canadaLang, deviceLangs()) } };
   const [widget, forecast] = [forEveryApp(itsWidget), forEveryApp(itsForecast)];
   const entries: Record<string, string> = { config: JSON.stringify(config) };
   // First, so a widget redrawn for the new snapshot finds its forecast too.

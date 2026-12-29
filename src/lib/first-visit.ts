@@ -57,6 +57,8 @@ export const askForPlace = ({ location, asked, linked }: { location: Pick<AppLoc
  */
 export const WARNING_LINE = { "data-warning-line": "" } as const;
 export const FIXED_WARNING_LINE = { "data-warning-line": "fixed" } as const;
+/** On one of these, or in it: it says that there is none. What only keeps clear of warnings may lie on it (useClearOfWarnings). */
+export const CALM = { "data-calm": "" } as const;
 
 /** From the left of the screen, in px. */
 export interface Span {

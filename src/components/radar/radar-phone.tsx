@@ -12,7 +12,7 @@ import { whenLine } from "@/lib/alert-when-line";
 import { lacksOutline } from "@/lib/alerts";
 import { untilIn } from "@/lib/weather/view";
 import { useRivers, withRiver } from "@/lib/flood-part";
-import { FIXED_WARNING_LINE, WARNING_LINE } from "@/lib/first-visit";
+import { CALM, FIXED_WARNING_LINE, WARNING_LINE } from "@/lib/first-visit";
 import { nameInFull } from "@/lib/i18n/alert-name";
 import { useT } from "@/lib/i18n/use-t";
 import { maybeSoon } from "@/lib/only-rain";
@@ -269,7 +269,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const { notice } = opening.opening;
   const within = t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName });
   const toWarnings = () => onOpen("alerts");
-  let line: { color?: string; title: string; sub?: string; estimate?: boolean; checked?: string | false; press: () => void };
+  let line: { color?: string; title: string; sub?: string; estimate?: boolean; checked?: string | false; calm?: true; press: () => void };
   if (named) line = { ...firstStorm(opening, t), press: toWarnings };
   else if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
@@ -287,11 +287,11 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if (!d.archived && national.data?.from) line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: toWarnings };
   // Beside the storm that leads stands whether a warning is out here: "none nearby" under it would play that down.
   else if (opening.opening.kind === "storm") line = { title: t("Warnings and radar layers"), sub: within, press: () => onOpen() };
-  else line = { title: t(d.alerts.allAsked ? "No tornado or thunderstorm warnings nearby" : "No US tornado or thunderstorm warnings nearby"), sub: reading ?? within, checked: d.alerts.checked, press: () => onOpen() };
+  else line = { title: t(d.alerts.allAsked ? "No tornado or thunderstorm warnings nearby" : "No US tornado or thunderstorm warnings nearby"), sub: reading ?? within, checked: d.alerts.checked, calm: true, press: () => onOpen() };
   const abroad = !detail && !top?.inside && !d.archived && (opening.opening.world || notice?.about === "unknown");
   // Abroad, whoever has the sheet closed sees that there's a warning too.
   const said = (
-      <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 py-1.5 pl-4 text-left">
+      <button type="button" onClick={line.press} {...(line.calm && CALM)} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 py-1.5 pl-4 text-left">
         {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
         {/* With large text the count goes under these lines, so their words stay whole. */}
         <span className="min-w-0 flex-1 basis-[6.5rem]">
