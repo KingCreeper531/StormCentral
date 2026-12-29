@@ -8,7 +8,8 @@ import * as browser from "./tvs-look.browser";
 
 const judge = vi.hoisted(() => vi.fn());
 vi.mock("../server/tvs-judge", () => ({ judge }));
-const cells = [{ id: "TLX-A3", tvs: "TVS" }, { id: "TLX-B1", tvs: "ETVS" }, { id: "TLX-C1", tvs: null }] as StormCell[];
+const here = { lat: 35, lon: -97 };
+const cells = [{ id: "TLX-A3", tvs: "TVS", ...here }, { id: "TLX-B1", tvs: "ETVS", ...here }, { id: "TLX-C1", tvs: null, ...here }] as StormCell[];
 const small = (all: StormCell[]) => all.filter((c) => c.small).map((c) => c.id);
 let asked: string[] = [];
 const answer = (body: unknown, status = 200) => vi.stubGlobal("fetch", async (url: string) => (asked.push(url), Response.json(body, { status })));
@@ -47,7 +48,7 @@ it("has every triangle large on Vercel, which remembers nothing", async () => {
 
 it("asks our server from the Windows and the Android app, and only with a TVS", async () => {
   vi.stubEnv("ON_DEMAND", "1");
-  answer({ small: ["TLX-A3", "TLX-B1", "FWS-X1"], updated: new Date().toISOString() });
+  answer({ small: [["TLX-A3", 35.1, -97], ["TLX-B1", 35, -97], ["FWS-X1", 35, -97]], updated: new Date().toISOString() });
   // An ETVS never is, whatever anybody says.
   for (const ask of [server.withLook, browser.withLook]) expect(small(await ask(cells))).toEqual(["TLX-A3"]);
   expect(asked).toEqual(Array(2).fill("https://app.stormcentralwx.com/api/storm-cells?small"));
@@ -59,12 +60,14 @@ it("asks our server from the Windows and the Android app, and only with a TVS", 
 it.each<[string, unknown, number?]>([
   ["fails", {}, 500],
   ["doesn't know the question yet", { cells: [{ id: "TLX-A3" }], updated: new Date().toISOString() }],
-  ["has an old list", { small: ["TLX-A3"], updated: new Date(Date.now() - 6 * 60_000).toISOString() }],
-  ["doesn't say how old it is", { small: ["TLX-A3"] }],
+  ["has an old list", { small: [["TLX-A3", 35, -97]], updated: new Date(Date.now() - 6 * 60_000).toISOString() }],
+  ["doesn't say how old it is", { small: [["TLX-A3", 35, -97]] }],
   ["says nothing", null],
+  ["means another storm of that name", { small: [["TLX-A3", 37, -97]], updated: new Date().toISOString() }, 200],
+  ["gives no places", { small: ["TLX-A3"], updated: new Date().toISOString() }],
 ])("has every triangle large in an app when our server %s", async (_, body, status) => {
   answer(body, status);
-  expect(await browser.withLook(cells)).toBe(cells);
+  expect(await browser.withLook(cells)).toEqual(cells);
 });
 
 it("doesn't wait long for our server", async () => {

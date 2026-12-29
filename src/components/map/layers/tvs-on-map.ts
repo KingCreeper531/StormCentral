@@ -24,7 +24,7 @@ function namesOn(map: MlMap): Rect[] {
 }
 
 /** How the triangle of a spot looks. */
-export const tvsLook = (s: TvsSpot): TvsLook => ({ tvs: s.tvs, count: groupCount(s.ids.length), side: s.badge, small: s.small });
+export const tvsLook = (s: TvsSpot): TvsLook => ({ tvs: s.tvs, count: groupCount(s.ids.length), side: s.badge, pale: s.pale });
 
 /**
  * Where the rotation triangles stand on the map as it is now. The layer that draws them and the arrows' labels, which

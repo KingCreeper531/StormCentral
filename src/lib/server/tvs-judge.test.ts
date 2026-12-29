@@ -3,11 +3,12 @@ import type { AlertsResponse, WeatherAlert } from "../api/types";
 import type { StormCell } from "../feeds/storm-cells";
 import { destination } from "../geo";
 import { radarSite } from "../radar/site-utils";
-import { BUCKET, MOST_BYTES, timeOf } from "./prob-severe";
+import { BUCKET, MOST_BYTES, readable, timeOf } from "./prob-severe";
 
-const lists = vi.hoisted(() => ({ us: null as unknown, canada: null as unknown }));
+const lists = vi.hoisted(() => ({ us: null as unknown, canada: null as unknown, reports: null as unknown }));
 vi.mock("../feeds/alerts", () => ({ national: async () => (lists.us instanceof Error ? Promise.reject(lists.us) : lists.us) }));
 vi.mock("../feeds/hazards", () => ({ hazardsFeed: { load: async () => (lists.canada instanceof Error ? Promise.reject(lists.canada) : lists.canada) } }));
+vi.mock("../feeds/storm-reports", () => ({ stormReportsFeed: { load: async () => (lists.reports instanceof Error ? Promise.reject(lists.reports) : { reports: lists.reports }) } }));
 const { forget, judge, middleMotion, rotationsOf, scansOf } = await import("./tvs-judge");
 
 const NOW = Date.parse("2031-05-04T00:03:00Z");
@@ -46,6 +47,7 @@ beforeEach(() => {
   delete (globalThis as { __stormcentralProbSevere?: { file: unknown } }).__stormcentralProbSevere?.file;
   lists.us = us();
   lists.canada = { alerts: [], failed: [], updated: ago(0) };
+  lists.reports = [];
   forget([]);
   bucket(file([storm("0")]));
 });
@@ -91,6 +93,12 @@ describe("which triangles our server calls small", () => {
 
   it.each<[string, () => void]>([
     ["the storm has 1%", () => bucket(file([storm("1")]))],
+    ["a storm's outline is empty", () => bucket(file([storm("0"), { ...storm("70"), geometry: { type: "Polygon", coordinates: [[]] } }]))],
+    ["a storm's outline is missing", () => bucket(file([storm("0"), { ...storm("70"), geometry: { type: "Polygon", coordinates: null } }]))],
+    ["a storm's outline has lat and lon swapped", () => bucket(file([storm("0"), storm("70", { lat: spot.lon, lon: spot.lat })]))],
+    ["a storm's percentage is no number of one", () => bucket(file([storm("0 (40)")]))],
+    ["a tornado was reported beside it", () => (lists.reports = [{ kind: "tornado", time: ago(5), ...destination(spot, 0, 8) }])],
+    ["the reports can't be had", () => (lists.reports = new Error("no"))],
     ["the file is cut off", () => bucket(file([storm("0")]).slice(0, 60))],
     ["the file is another version's", () => bucket(file([storm("0")], "ProbSevere 4.0"))],
     ["the file has no storms", () => bucket(file([]))],
@@ -116,6 +124,22 @@ describe("which triangles our server calls small", () => {
   it("goes by Tornado Warnings alone, those in effect", async () => {
     lists.us = us({ alerts: [warning({ event: "Severe Thunderstorm Warning" }), warning({ ends: ago(1) }), warning({ geometry: square(destination(spot, 0, 200), 0.4) })], noOutline: [warning({ event: "Flash Flood Warning", geometry: null })] });
     expect(small(await judge([cell()]))).toEqual(["TLX-A3"]);
+  });
+
+  it("goes by a report where the storm was then, and by none of another kind, place or time", async () => {
+    // 60 knots to the east for 25 minutes: 46 km.
+    const fast = cell({ motion: { fromDeg: 270, speedKt: 60 } });
+    const then = destination(spot, 270, 41);
+    lists.reports = [{ kind: "funnel", time: ago(25), ...then }];
+    expect(small(await judge([fast]))).toEqual([]);
+    forget([]);
+    lists.reports = [{ kind: "tornado", time: ago(40), ...spot }, { kind: "hail", time: ago(5), ...spot }, { kind: "tornado", time: ago(5), ...destination(spot, 0, 60) }];
+    expect(small(await judge([fast]))).toEqual(["TLX-A3"]);
+    // It stays large when the report has grown old, as after a sign in NOAA's file.
+    lists.reports = [{ kind: "tornado", time: ago(5), ...spot }];
+    expect(small(await judge([fast]))).toEqual([]);
+    lists.reports = [];
+    expect(small(await judge([fast]))).toEqual([]);
   });
 
   it("asks for Canada's warnings beside the border, and is none without them", async () => {
@@ -156,6 +180,16 @@ describe("what the rule is told", () => {
   it("knows the radars of the 48 states, each with its newest scan, storms without rotation too", () => {
     const scans = scansOf([cell(), cell({ id: "TLX-B1", tvs: null, time: ago(1) }), ...["JUA", "HKI", "AHG", "GUA", "XYZ"].map((radar) => cell({ id: `${radar}-A1`, radar }))]);
     expect(scans).toEqual([{ radar: "TLX", lat: TLX.lat, lon: TLX.lon, scan: NOW - 60_000 }]);
+  });
+
+  it("takes a file only when each of its storms can be read", () => {
+    const of = (...features: object[]) => readable({ features });
+    expect(of(storm("0"), storm("70"), storm("2.5"))).toBe(true);
+    const part = storm("5").geometry.coordinates;
+    expect(of({ ...storm("5"), geometry: { type: "MultiPolygon", coordinates: [part, part] } })).toBe(true);
+    expect(of({ ...storm("5"), geometry: { type: "MultiPolygon", coordinates: [part, [[]]] } })).toBe(false);
+    for (const pct of ["-1", "", "<1", "101", "0 (40)", "NaN"]) expect(of(storm(pct))).toBe(false);
+    expect([null, {}, { features: [{}] }].map(readable)).toEqual([false, false, false]);
   });
 
   it("reads the time from a file's name", () => {

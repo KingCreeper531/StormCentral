@@ -11,7 +11,7 @@ export const BUCKET = "https://noaa-mrms-pds.s3.amazonaws.com";
 export const MOST_BYTES = 4_000_000;
 const LIST_BYTES = 200_000;
 /** For the list and the file together. */
-const WAIT_MS = 6_000;
+const WAIT_MS = 4_000;
 
 export interface ProbFile {
   key: string;
@@ -29,6 +29,25 @@ export function timeOf(key: string): number {
   if (!m) return NaN;
   const [y, mo, d, h, mi, s] = m.slice(1).map(Number) as [number, number, number, number, number, number];
   return Date.UTC(y, mo - 1, d, h, mi, s);
+}
+
+/** A place on earth. With lat and lon swapped, most of the 48 states aren't. */
+const isPlace = (p: unknown) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90;
+/**
+ * Whether every storm in it can be read. One that can't be would count as none for the rule, and it may be the storm that
+ * was asked about. (Here, so that the rule stays as it was tested.)
+ */
+export function readable(file: unknown): boolean {
+  try {
+    const { features } = file as { features: { geometry: { type: string; coordinates: unknown[][] }; models: { probtor: { PROB: unknown } } }[] };
+    return features.every(({ geometry: g, models }) => {
+      const rings = g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map((c) => c[0] as unknown[]) : [];
+      const pct = String(models.probtor.PROB).trim();
+      return /^\d+(\.\d+)?$/.test(pct) && Number(pct) <= 100 && rings.length > 0 && rings.every((r) => r!.length > 3 && r!.every(isPlace));
+    });
+  } catch {
+    return false;
+  }
 }
 
 /** A body as text, given up on once it's larger than `most`. */
@@ -55,7 +74,10 @@ async function read(now: number, have: ProbFile | null): Promise<ProbFile> {
   const list = await text(`${BUCKET}/?list-type=2&prefix=${encodeURIComponent("ProbSevere/")}&start-after=${encodeURIComponent(nameOf(now - FILE_MAX_MS))}`, LIST_BYTES, signal);
   const newest = [...list.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) => ({ key: m[1]!, time: timeOf(m[1]!) })).filter((f) => Number.isFinite(f.time)).sort((a, b) => b.time - a.time)[0];
   if (!newest) throw new Error("none of the last 10 minutes");
-  return newest.key === have?.key ? have : { ...newest, json: JSON.parse(await text(`${BUCKET}/${newest.key}`, MOST_BYTES, signal)) };
+  if (newest.key === have?.key) return have;
+  const json: unknown = JSON.parse(await text(`${BUCKET}/${newest.key}`, MOST_BYTES, signal));
+  if (!readable(json)) throw new Error("a storm that can't be read");
+  return { ...newest, json };
 }
 
 /** One per server process: Next.js has this module more than once. */

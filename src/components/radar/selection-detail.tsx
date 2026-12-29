@@ -1,13 +1,14 @@
 "use client";
 
 import { X } from "lucide-react";
+import type { StormCell } from "@/lib/feeds/storm-cells";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
 import { atStorm, warnedAt } from "@/lib/storm-course";
 import { cn } from "@/lib/utils";
 import { cellOnlyRain } from "@/lib/storms-near";
-import { largeInWarning } from "@/lib/tvs-warned";
+import { paleOnes } from "@/lib/tvs-warned";
 import { whereToLook } from "@/lib/where-to-look";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
@@ -74,13 +75,15 @@ export function SelectionBody({
       return <StormReportDetail report={a.report} {...common} />;
     case "cell": {
       const known = !(d.alerts.warningsFailed || d.alerts.warningsLoading);
+      // As its triangle on the map (./map-basics).
+      const drawn = (cells: readonly StormCell[]) => paleOnes(cells, d.alerts.all, [...d.lsrList, ...d.posts], d.cells.data?.updated, now);
       const warned = warnedAt(d.alerts.ranked, d.archived || known);
       // Not in the archive: that sky is gone. All storms, drawn or not: one may be overhead whose radar has stopped sending.
       const look = whereToLook(a.cell, { cells: d.allCells, near: d.alerts.ranked, known: known && !d.archived && !d.alerts.warningsOld, place: loc, now }, t);
       return (
         <>
           <LoopStands />
-          <StormCellDetail look={look} soft={cellOnlyRain(loc, d.alerts.holding, now, warned)(a.cell)} cell={largeInWarning([a.cell], d.alerts.all)[0]!} ended={a.ended} cells={largeInWarning(d.cellList, d.alerts.all)} warned={warned} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} more={!d.archived && <SeeIn3d cell={a.cell} />} {...common} />
+          <StormCellDetail look={look} soft={cellOnlyRain(loc, d.alerts.holding, now, warned)(a.cell)} cell={drawn([a.cell])[0]!} ended={a.ended} cells={drawn(d.cellList)} warned={warned} at={atStorm(a.cell, d.alerts.holding, now, known)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} more={!d.archived && <SeeIn3d cell={a.cell} />} {...common} />
         </>
       );
     }

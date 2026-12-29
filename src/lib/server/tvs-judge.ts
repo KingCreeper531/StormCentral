@@ -5,15 +5,18 @@ import { national } from "../feeds/alerts";
 import { hazardsFeed } from "../feeds/hazards";
 import type { StormCell } from "../feeds/storm-cells";
 import { trueNow } from "../feeds/true-time";
-import { geometryContains, type LatLon } from "../geo";
+import { geometryContains, haversineKm, type LatLon } from "../geo";
+import { LSR_HOURS } from "../early";
+import { stormReportsFeed } from "../feeds/storm-reports";
 import { radarSite } from "../radar/site-utils";
 import { decide, moved, type Held, type Motion, type RadarScan, type RuleTvs } from "../tvs-rule";
+import { REPORT_KM, REPORT_MS } from "../tvs-warned";
 import { newestProbSevere } from "./prob-severe";
 
 /**
  * Asks the rule (lib/tvs-rule) about every rotation of a storm list and marks those whose triangle may be small. Here is
  * only what it needs to know: the storms' ways, the radars, the Tornado Warnings and NOAA's ProbSevere. Whatever of that
- * isn't here leaves the triangles as large as ever, and nothing here can keep the list back.
+ * isn't here leaves the triangles as large as ever. The list waits for it four seconds at most (./prob-severe).
  */
 
 /** A list older than this doesn't say what holds now (as for /api/storm-eta). */
@@ -59,14 +62,25 @@ const nobodyKnows: Warned = () => null;
 /** Whether the country's list can say that no Tornado Warning holds: it's the weather service's own, recent, and all of it could be read and drawn. */
 const says = (l: AlertsResponse, now: number) => now - Date.parse(l.updated) <= OLD_MS && !l.old && !l.from && !l.unread && !l.noOutline?.some((a) => TORNADO.test(a.event));
 
-/** The Tornado Warnings in effect, near the border Canada's too. */
+/**
+ * Where the rotations are now beside which somebody saw a tornado or a funnel cloud. The rule doesn't know of reports; one
+ * counts here as a warning does, so its triangle is large, and stays so.
+ */
+async function reported(tvs: readonly RuleTvs[], now: number): Promise<LatLon[]> {
+  const { reports } = await stormReportsFeed.load(new URLSearchParams({ hours: String(LSR_HOURS) }));
+  const seen = reports.filter((r) => (r.kind === "tornado" || r.kind === "funnel") && Math.abs(now - Date.parse(r.time)) <= REPORT_MS);
+  const near = (x: RuleTvs, at: number, r: LatLon) => haversineKm(moved(x, x.motion, at - x.scan), r) <= REPORT_KM;
+  return tvs.filter((x) => seen.some((r) => near(x, now, r) || near(x, x.scan, r) || near(x, Date.parse(r.time), r))).map((x) => moved(x, x.motion, now - x.scan));
+}
+
+/** The Tornado Warnings in effect, near the border Canada's too, and the reports. */
 async function tornadoWarnings(tvs: readonly RuleTvs[], now: number): Promise<Warned> {
   const border = tvs.some((x) => nearCanada(moved(x, x.motion, now - x.scan)));
-  const [us, canada] = await Promise.all([national(), border ? hazardsFeed.load(new URLSearchParams("sources=eccc")).catch(() => null) : null]);
+  const [spots, us, canada] = await Promise.all([reported(tvs, now), national(), border ? hazardsFeed.load(new URLSearchParams("sources=eccc")).catch(() => null) : null]);
   if (!says(us, now)) return nobodyKnows;
   const holds = (a: WeatherAlert) => TORNADO.test(a.event) && a.source !== "spotter" && !(Date.parse(a.ends ?? a.expires) <= now);
   const areas = [...us.alerts, ...(canada?.alerts ?? [])].filter(holds);
-  return (at) => areas.some((a) => geometryContains(a.geometry, at)) || (nearCanada(at) && !(canada && !canada.failed.length && !canada.unsure) ? null : false);
+  return (at) => spots.some((p) => haversineKm(p, at) < 0.1) || areas.some((a) => geometryContains(a.geometry, at)) || (nearCanada(at) && !(canada && !canada.failed.length && !canada.unsure) ? null : false);
 }
 
 async function inTime(warned: Promise<Warned>): Promise<Warned> {

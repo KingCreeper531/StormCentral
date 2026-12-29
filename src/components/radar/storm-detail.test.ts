@@ -6,7 +6,6 @@ import { destination } from "@/lib/geo";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
 import { atStorm } from "@/lib/storm-course";
-import { largeInWarning } from "@/lib/tvs-warned";
 import { TVS_KEY_SMALL, TVS_MEANING, TVS_SMALL_MEANING, TVS_WHY_SMALL } from "@/lib/tvs-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { StormCellDetail, StormCellList, StormReportsList } from "./storm-detail";
@@ -23,7 +22,7 @@ const detail = (cell: StormCell, more: Partial<Parameters<typeof StormCellDetail
 const list = (location: typeof CULBERTSON) => plain(renderToString(createElement(StormCellList, { warned: null, cells: [near, far], now: NOW, location, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" })));
 
 describe("a rotation where NOAA's ProbSevere sees nothing", () => {
-  const small = { ...near, small: true as const };
+  const small = { ...near, small: true as const, pale: true as const };
   const why = "Why it's smaller: NOAA's ProbSevere sees no sign of a tornado at this storm right now. It can be wrong. Warnings come from the National Weather Service.";
   it("says why its triangle is smaller, and all else as ever", () => {
     expect(detail(small)).toContain(`${TVS_MEANING.TVS} ${why} If there is a tornado`);
@@ -38,19 +37,17 @@ describe("a rotation where NOAA's ProbSevere sees nothing", () => {
       if (lang === "es") expect(text).not.toBe(s);
     }
   });
+  it("calms with that neither under an official warning nor where nobody knows of one", () => {
+    for (const more of [{ at: "warned" }, { at: null }, { warned: "here" }] as const) {
+      const card = detail(small, more);
+      expect(card).toBe(detail(near, more));
+      expect(card).not.toContain("ProbSevere");
+      expect(card).toContain("Warnings come from the National Weather Service.");
+    }
+  });
   it("is in the list of storms as every other", () => {
     const rows = (c: StormCell) => renderToString(createElement(StormCellList, { warned: null, cells: [c, far], now: NOW, location: CULBERTSON, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" }));
     expect(rows(small)).toBe(rows(near));
-  });
-  it("is a large one in a Tornado Warning, before our server has said so", () => {
-    const area = { type: "Polygon" as const, coordinates: [[[near.lon - 1, near.lat - 1], [near.lon + 1, near.lat - 1], [near.lon + 1, near.lat + 1], [near.lon - 1, near.lat + 1], [near.lon - 1, near.lat - 1]]] };
-    const under = (event: string, source: "nws" | "spotter" = "nws") => !largeInWarning([small], [{ event, source, geometry: area }])[0]!.small;
-    expect(under("Tornado Warning")).toBe(true);
-    expect(under("Severe Thunderstorm Warning")).toBe(false);
-    expect(under("Tornado Warning", "spotter")).toBe(false);
-    expect(under("Tornado Watch")).toBe(false);
-    const list = [near, far];
-    expect(largeInWarning(list, [])).toBe(list);
   });
 });
 

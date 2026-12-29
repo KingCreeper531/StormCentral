@@ -161,17 +161,22 @@ const TVS_AREA = "In a warning, the whole warned area counts.";
 const TVS_AREA_WARNED = "The whole warned area counts.";
 const TVS_WHERE_KM = 8;
 
+/** `pale`: its triangle on the map is small (lib/tvs-warned). */
+type Drawn = StormCell & { pale?: boolean };
+
 /** What a radar-detected rotation is, how sure it is this far from the radar, and the other radars' detections right around it. */
-function Rotation({ cell: c, calm, warned, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; calm: boolean; /** One holds at the storm or for the place. */ warned: boolean; others: readonly StormCell[]; timeZone: PlaceZone; onSelect?: (c: StormCell) => void }) {
+function Rotation({ cell: c, calm, warned, others, timeZone, onSelect }: { cell: Drawn & { tvs: "TVS" | "ETVS" }; calm: boolean; /** One holds at the storm or for the place. */ warned: boolean; others: readonly Drawn[]; timeZone: PlaceZone; onSelect?: (c: StormCell) => void }) {
   const fmt = useFormat();
   const t = useT();
   const near = tvsNear(c, tvsCells(others));
+  // It calms, so not under an official warning, nor where nobody knows of one.
+  const why = c.pale && calm && !warned;
   return (
     <div className="space-y-2 text-sm leading-[1.375rem] text-ink">
       <p>
-        {t(TVS_MEANING[c.tvs])} {!c.small && t(calm ? TVS_CAUTION : TVS_WARNED)}
+        {t(TVS_MEANING[c.tvs])} {!why && t(calm ? TVS_CAUTION : TVS_WARNED)}
       </p>
-      {c.small && (
+      {why && (
         <p>
           <strong className="font-semibold">{t(TVS_WHY_SMALL)}</strong> {t(TVS_SMALL_MEANING)}
         </p>
@@ -195,7 +200,7 @@ function Rotation({ cell: c, calm, warned, others, timeZone, onSelect }: { cell:
                   onClick={() => onSelect?.(o)}
                   className="flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-control)] border border-line-strong px-3 py-1.5 text-left text-[0.8125rem] leading-[1.125rem] text-ink transition-colors enabled:hover:bg-surface-2 pointer-coarse:min-h-11"
                 >
-                  <TvsSign kind={o.tvs} small={o.small} size={18} className="shrink-0" />
+                  <TvsSign kind={o.tvs} pale={o.pale} size={18} className="shrink-0" />
                   <span className="min-w-0 tabular">{t("{kind} from the {radar} radar, scan {time}", { kind: o.tvs, radar: radarTown(o.radar), time: clockIn(timeZone, o.time, t.locale) })}</span>
                 </button>
               </li>
@@ -242,14 +247,14 @@ export function StormCellDetail({
   className,
   more,
 }: {
-  cell: StormCell;
+  cell: Drawn;
   /** It was opened as a rotation, and the newest scan no longer shows one. */
   ended?: boolean;
   now: number;
   timeZone: PlaceZone;
   location: { lat: number; lon: number; name: string };
   /** Every cell on the map, for the other detections around a rotation, and what picks one of them. */
-  cells?: readonly StormCell[];
+  cells?: readonly Drawn[];
   /** The warning for a storm that holds for the place (lib/storm-course `warnedAt`): that one speaks first. Never left out, or the card would calm under it. */
   warned: Warned;
   /** What else can be done with this storm (seeing it in 3D), under its numbers. */
@@ -288,7 +293,7 @@ export function StormCellDetail({
       {!hideTitle && (
         <Title
           color={CELL_COLORS[level]}
-          mark={tvs && <TvsSign kind={tvs} small={c.small} size={20} className="mt-0.5 shrink-0" />}
+          mark={tvs && <TvsSign kind={tvs} pale={c.pale} size={20} className="mt-0.5 shrink-0" />}
           title={t(tvs ? TVS_TITLE[tvs] : CELL_LEVEL_LABEL[level])}
           sub={t("Cell {id} on {radar}, scan {time}", { id: c.stormId, radar: c.radar, time: clockIn(timeZone, c.time, t.locale) })}
           onClose={onClose}

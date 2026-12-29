@@ -127,12 +127,12 @@ function trianglePath(g: CanvasRenderingContext2D, w: number, h: number) {
 /**
  * The rotation triangle: filled for a TVS, open for an ETVS, so the shape alone tells them apart. A dark line and a
  * light one around it keep it apart from pink hail cores, white ones and any map. Also drawn on air, larger
- * (components/broadcast/air-marks-control). `g` is centred on the triangle's middle. `small`: lib/tvs-rule.
+ * (components/broadcast/air-marks-control). `g` is centred on the triangle's middle. `pale`: smaller too (lib/tvs-rule).
  */
-export function paintTvs(g: CanvasRenderingContext2D, kind: TvsKind, c: Pick<MarkColors, "frame" | "ink">, scale = 1, small = false) {
+export function paintTvs(g: CanvasRenderingContext2D, kind: TvsKind, c: Pick<MarkColors, "frame" | "ink">, scale = 1, pale = false) {
   const { w, h, dark, light, ring } = TVS_SHAPE;
   g.save();
-  if (small) scale *= TVS_SMALL;
+  if (pale) scale *= TVS_SMALL;
   g.scale(scale, scale);
   g.lineJoin = "round";
   for (const [color, out] of [[c.ink, light], [c.frame, dark]] as const) {
@@ -141,7 +141,7 @@ export function paintTvs(g: CanvasRenderingContext2D, kind: TvsKind, c: Pick<Mar
     g.strokeStyle = color;
     g.stroke();
   }
-  g.fillStyle = kind === "TVS" ? (small ? TVS_PALE : TVS_PINK) : c.ink;
+  g.fillStyle = kind === "TVS" ? (pale ? TVS_PALE : TVS_PINK) : c.ink;
   g.fill();
   if (kind === "ETVS") {
     // The ring lies inside the edge, so both kinds are the same size.
@@ -159,11 +159,11 @@ export interface TvsLook {
   tvs: TvsKind;
   count: string;
   side: number;
-  small?: boolean;
+  pale?: boolean;
 }
 /** The triangle with its number, where it stands for more than one (`side`: which of TVS_BADGES). */
-export function paintTvsMark(g: CanvasRenderingContext2D, { tvs, count, side, small }: TvsLook, c: MarkColors) {
-  paintTvs(g, tvs, c, 1, small);
+export function paintTvsMark(g: CanvasRenderingContext2D, { tvs, count, side, pale }: TvsLook, c: MarkColors) {
+  paintTvs(g, tvs, c, 1, pale);
   const { x, y } = TVS_BADGES[side]!;
   if (count) badge(g, count, x, y, c);
 }
@@ -251,7 +251,7 @@ function siteRing(c: MarkColors): Draw {
 
 /** The triangle's image, with room around it so it's easier to tap and for its number: its middle is the triangle's. */
 export const TVS_BOX = { one: 32, more: 44 } as const;
-export const tvsIcon = (s: TvsLook) => `mark-${s.tvs}-${s.count}${s.count && `-${s.side}`}${s.small ? "-small" : ""}`;
+export const tvsIcon = (s: TvsLook) => `mark-${s.tvs}-${s.count}${s.count && `-${s.side}`}${s.pale ? "-pale" : ""}`;
 export const tvsWordIcon = (kind: TvsKind) => `mark-word-${kind}`;
 export const TVS_RING = "mark-ring-tvs";
 const WORD_BOX: Record<TvsKind, { w: number; h: number }> = { TVS: { w: 32, h: 18 }, ETVS: { w: 40, h: 18 } };

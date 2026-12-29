@@ -22,7 +22,7 @@ import type { RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, stepIndex } from "@/lib/radar/playback";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
-import { largeInWarning } from "@/lib/tvs-warned";
+import { paleOnes } from "@/lib/tvs-warned";
 import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
@@ -250,6 +250,8 @@ export function ProfessionalWorkspace({
   const [selectedAlert, setSelectedAlert] = useState<string | null>(null);
   // In front of the warning, which stays picked: its motion may be the one storm-relative velocity takes out.
   const [selectedCell, setSelectedCell] = useState<string | null>(null);
+  const made = cellsQ.data?.updated;
+  const drawnCells = useMemo(() => paleOnes(cells, alerts, [], made, now), [cells, alerts, made, now]);
   const activeCell = selectedCell ? knownCells.find((c) => c.id === selectedCell) : undefined;
   const atCell = useAtStorm(mapped, activeCell, now);
   // Gone from every radar's list: it doesn't open again by itself when it comes back.
@@ -566,7 +568,7 @@ export function ProfessionalWorkspace({
           onClearPoints={clearToaPoints}
         />
       );
-    if (activeCell) return <StormCellDetail cell={largeInWarning([activeCell], alerts)[0]!} cells={largeInWarning(cells, alerts)} soft={cellOnlyRain(home, mapped.drawn, now, placeWarned.warned)(activeCell)} warned={placeWarned.warned} at={atCell} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
+    if (activeCell) return <StormCellDetail cell={paleOnes([activeCell], alerts, [], cellsQ.data?.updated, now)[0]!} cells={drawnCells} soft={cellOnlyRain(home, mapped.drawn, now, placeWarned.warned)(activeCell)} warned={placeWarned.warned} at={atCell} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
     if (activeAlert)
       // Storm-based NWS warnings carry IBW tags; everything else (watches, advisories, discussions, other countries) gets the plain text.
       return !activeAlert.area && !activeAlert.lean && (activeAlert.source ?? "nws") === "nws" ? (
@@ -605,7 +607,7 @@ export function ProfessionalWorkspace({
       </PanelBoundary>
     </div>
   );
-  const paneProps = { site: site.icao, frameCount, caps, tool, alerts, selectedAlert, cells, cellsOld, selectedCell, rotations, shapes, home, srv };
+  const paneProps = { site: site.icao, frameCount, caps, tool, alerts, selectedAlert, cells: drawnCells, cellsOld, selectedCell, rotations, shapes, home, srv };
   const layerOf = (id: string) => layers.get(id) ?? null;
 
   // ── A pop-out window: one panel, kept in step with the workspace ──────────

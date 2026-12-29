@@ -55,9 +55,9 @@ describe("a small triangle", () => {
     vi.stubGlobal("document", { createElement: () => ({ getContext: () => new Proxy({}, { get: (_, name) => (name === "getImageData" ? (_x: number, _y: number, width: number) => ({ width }) : () => {}), set: () => true }) }), documentElement: {}, fonts: undefined });
     vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
     const map = { hasImage: () => false, addImage: (id: string, data: { width: number }, o: { pixelRatio: number }) => sizes.set(id, data.width / o.pixelRatio) };
-    ensureTvs(map as unknown as MlMap, [spot, { ...spot, small: true }], "light", BUILT_IN_MARKS);
-    expect(tvsIcon({ ...spot, small: true })).not.toBe(tvsIcon(spot));
-    expect([sizes.get(tvsIcon(spot)), sizes.get(tvsIcon({ ...spot, small: true }))]).toEqual([TVS_BOX.one, TVS_BOX.one]);
+    ensureTvs(map as unknown as MlMap, [spot, { ...spot, pale: true }], "light", BUILT_IN_MARKS);
+    expect(tvsIcon({ ...spot, pale: true })).not.toBe(tvsIcon(spot));
+    expect([sizes.get(tvsIcon(spot)), sizes.get(tvsIcon({ ...spot, pale: true }))]).toEqual([TVS_BOX.one, TVS_BOX.one]);
   });
 
   it("is never left out: the layer has no zoom, no filter and lets others lie over each other", () => {

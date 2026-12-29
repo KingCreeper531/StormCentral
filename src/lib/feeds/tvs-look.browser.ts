@@ -1,3 +1,4 @@
+import { haversineKm } from "../geo";
 import { PUBLIC_APP_URL } from "../platform";
 import type { StormCell } from "./storm-cells";
 import { trueNow } from "./true-time";
@@ -8,14 +9,16 @@ import { upstreamJson } from "./upstream";
  * are small, and only when there is one. NOAA's file is read there, never on a phone.
  */
 
-/** What our server answers to /api/storm-cells?small: the ids, and when its list was made. */
+/** What our server answers to /api/storm-cells?small: the ids and places, and when its list was made. */
 export interface SmallOnes {
-  small: string[];
+  small: [id: string, lat: number, lon: number][];
   updated: string;
 }
 /** The storm list doesn't wait longer than this. Without an answer every triangle is as large as ever. */
 const WAIT_MS = 3_000;
 const OLD_MS = 5 * 60_000;
+/** The radar gives a storm's name to another one now and then. In that time none goes farther than this. */
+const SAME_KM = 30;
 
 export async function askedLook(cells: StormCell[]): Promise<StormCell[]> {
   if (!cells.some((c) => c.tvs === "TVS")) return cells;
@@ -24,7 +27,7 @@ export async function askedLook(cells: StormCell[]): Promise<StormCell[]> {
   const said = await Promise.race([upstreamJson<Partial<SmallOnes> | null>(`${PUBLIC_APP_URL}/api/storm-cells?small`, { timeoutMs: WAIT_MS, mayPass: () => false }).catch(() => null), late]).finally(() => clearTimeout(timer));
   // A server that doesn't know the question yet answers with its whole list.
   if (!Array.isArray(said?.small) || !(trueNow() - Date.parse(said.updated ?? "") <= OLD_MS)) return cells;
-  const small = new Set(said.small);
-  return cells.map((c) => (c.tvs === "TVS" && small.has(c.id) ? { ...c, small: true as const } : c));
+  const small = said.small.filter(Array.isArray);
+  return cells.map((c) => (c.tvs === "TVS" && small.some(([id, lat, lon]) => id === c.id && haversineKm({ lat, lon }, c) <= SAME_KM) ? { ...c, small: true as const } : c));
 }
 export const withLook = askedLook;

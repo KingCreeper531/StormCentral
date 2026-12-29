@@ -17,8 +17,8 @@ export interface TvsDetection extends LatLon {
   tvs: TvsKind;
   /** How far the radar that found it is. */
   rangeKm?: number | null;
-  /** Drawn smaller and paler (lib/tvs-rule). */
-  small?: boolean;
+  /** Drawn smaller and paler (lib/tvs-warned `paleOnes`). */
+  pale?: boolean;
 }
 
 /** What it's called in lists and details (translation keys): what the radar saw, not what it may mean. */
@@ -46,7 +46,7 @@ export interface TvsAsk {
   rangeKm?: number | null;
   /** Our own arrow starts at this storm. */
   arrow?: boolean;
-  small?: boolean;
+  pale?: boolean;
   at: Pt;
 }
 export interface TvsSpot {
@@ -62,7 +62,7 @@ export interface TvsSpot {
   /** Which of TVS_BADGES its number has: the first that's clear of the other triangles, so nobody takes it for theirs. */
   badge: number;
   /** All of them are small ones. */
-  small?: boolean;
+  pale?: boolean;
 }
 
 /** What a triangle must not lie under: the place's marker, its name, the picture's words on air. */
@@ -121,14 +121,14 @@ export function tvsSpots(list: readonly TvsAsk[], around: TvsAround = {}, scale 
     (a, b) => Number(!!b.arrow) - Number(!!a.arrow) || Number(b.tvs === "TVS") - Number(a.tvs === "TVS") || (range(a) === range(b) ? 0 : range(a) - range(b)) || (a.id < b.id ? -1 : 1),
   );
   const spots: TvsSpot[] = [];
-  for (const { id, tvs, at, small } of order) {
+  for (const { id, tvs, at, pale } of order) {
     const home = spots.find((s) => Math.hypot(s.at.x - at.x, s.at.y - at.y) < apart);
     if (home) {
       home.ids.push(id);
       // One rotation close to the ground among them is what the triangle shows.
       if (tvs === "TVS") home.tvs = tvs;
-      home.small &&= small;
-    } else spots.push({ id, tvs, ids: [id], at, off: { x: 0, y: 0 }, badge: 0, small });
+      home.pale &&= pale;
+    } else spots.push({ id, tvs, ids: [id], at, off: { x: 0, y: 0 }, badge: 0, pale });
   }
 
   const corners = triangle(TVS_SHAPE.w * scale, TVS_SHAPE.h * scale);

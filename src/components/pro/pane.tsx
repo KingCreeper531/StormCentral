@@ -20,7 +20,6 @@ import { useAppStore } from "@/store/app-store";
 import { editLayer, showLayer, useLayerSeen, type ShownLayer } from "@/store/layer-draft";
 import { useProStore, type PaneConfig, type ProTool } from "@/store/pro-store";
 import { tvsCells } from "@/lib/tvs-marks";
-import { largeInWarning } from "@/lib/tvs-warned";
 import { cn } from "@/lib/utils";
 import { MapView } from "../map/map-view";
 import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
@@ -58,7 +57,7 @@ interface Props {
   tool: ProTool;
   alerts: WeatherAlert[];
   selectedAlert: string | null;
-  cells: StormCell[];
+  cells: readonly StormCell[];
   /** When the list of them was made that is too old to draw (hooks/use-live-cells). */
   cellsOld?: number | null;
   selectedCell: string | null;
@@ -168,7 +167,7 @@ export const Pane = memo(function Pane({ config, n, site, frameCount, basis, too
     if (!layer.draft) editLayer(config.id, layer.id, t);
     openLayers?.(config.id);
   };
-  const detections = useMemo(() => largeInWarning(tvsCells(cells), alerts), [cells, alerts]);
+  const detections = useMemo(() => tvsCells(cells), [cells]);
   // The debris of the newest scan, when the storm cells are from too: the triangles don't move while the loop runs.
   const { marks } = feed;
   const debris = useMemo(() => marks?.get(shown.at(-1)?.time ?? 0) ?? NO_DEBRIS, [marks, shown]);

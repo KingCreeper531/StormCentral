@@ -125,7 +125,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
           {data.layers.showTvs && (
             <>
               <Sign mark={<TvsIcon kind="TVS" size={20} />}>{t(TVS_KEY.TVS)}</Sign>
-              <Sign mark={<TvsSign kind="TVS" small size={20} />}>{t(TVS_KEY_SMALL)}</Sign>
+              <Sign mark={<TvsSign kind="TVS" pale size={20} />}>{t(TVS_KEY_SMALL)}</Sign>
               <Sign mark={<TvsIcon kind="ETVS" size={20} />}>{t(TVS_KEY.ETVS)}</Sign>
             </>
           )}

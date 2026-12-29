@@ -49,7 +49,7 @@ function cellLabel(c: StormCell, level: CellLevel): string {
  * while it's selected, and can still be pressed. `triangles`: the ones with a radar-detected rotation have their
  * triangle (TvsLayer) in place of the dot, and keep only their track here.
  */
-export function StormCellsLayer({ cells, selectedId, onSelect, arrows, triangles = false, later = false }: { cells: StormCell[]; selectedId: string | null; onSelect: (id: string) => void; arrows?: ReadonlySet<string>; triangles?: boolean; /** Over an hour that's still to come: the tracks are put away, and the dots are faint, also those an arrow stood for. */ later?: boolean }) {
+export function StormCellsLayer({ cells, selectedId, onSelect, arrows, triangles = false, later = false }: { cells: readonly StormCell[]; selectedId: string | null; onSelect: (id: string) => void; arrows?: ReadonlySet<string>; triangles?: boolean; /** Over an hour that's still to come: the tracks are put away, and the dots are faint, also those an arrow stood for. */ later?: boolean }) {
   const t = useT();
   const data = useMemo<FeatureCollection>(() => {
     const features: Feature[] = [];
