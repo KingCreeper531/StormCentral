@@ -1,0 +1,598 @@
+[
+{
+"id": "3012209",
+"name": "EDMONTON BLATCHFORD",
+"prov": "AB",
+"tc": "XEC",
+"lat": 53.586055,
+"lon": -113.509719,
+"elev": 671.0,
+"near": [
+{
+"km": 9.4,
+"icao": "CYED",
+"name": "EDMONTON/NAMAO(MIL)",
+"higher": 17
+}
+]
+},
+{
+"id": "3033890",
+"name": "LETHBRIDGE CDA",
+"prov": "AB",
+"tc": "WQL",
+"lat": 49.695142,
+"lon": -112.767712,
+"elev": 910.0,
+"near": [
+{
+"km": 8.0,
+"icao": "CYQL",
+"name": "LETHBRIDGE",
+"higher": 19
+}
+]
+},
+{
+"id": "1161663",
+"name": "CLINTON",
+"prov": "BC",
+"tc": "NCN",
+"lat": 51.145064,
+"lon": -121.504788,
+"elev": 1056.5,
+"near": [
+{
+"km": 18.3,
+"icao": "CYIN",
+"name": "Clinton / Bleibler Ranch",
+"higher": 70
+}
+]
+},
+{
+"id": "1102415",
+"name": "DELTA BURNS BOG",
+"prov": "BC",
+"tc": "VBB",
+"lat": 49.125992,
+"lon": -123.002436,
+"elev": 3.0,
+"near": [
+{
+"km": 13.6,
+"icao": "CYVR",
+"name": "VANCOUVER INTL",
+"higher": -1
+}
+]
+},
+{
+"id": "1063496",
+"name": "HOLLAND ROCK",
+"prov": "BC",
+"tc": "WHL",
+"lat": 54.1723,
+"lon": -130.361,
+"elev": 5.5,
+"near": [
+{
+"km": 13.8,
+"icao": "CYPR",
+"name": "PRINCE RUPERT",
+"higher": 28
+}
+]
+},
+{
+"id": "1096454",
+"name": "PRINCE GEORGE MASSEY AUTO",
+"prov": "BC",
+"tc": "VPX",
+"lat": 53.90001,
+"lon": -122.790803,
+"elev": 599.6,
+"near": [
+{
+"km": 7.6,
+"icao": "CYXS",
+"name": "PRINCE GEORGE",
+"higher": 91
+}
+]
+},
+{
+"id": "1108446",
+"name": "VANCOUVER HARBOUR CS",
+"prov": "BC",
+"tc": "WHC",
+"lat": 49.295348,
+"lon": -123.121687,
+"elev": 2.6,
+"near": [
+{
+"km": 12.9,
+"icao": "CYVR",
+"name": "VANCOUVER INTL",
+"higher": -1
+}
+]
+},
+{
+"id": "1018611",
+"name": "VICTORIA GONZALES CS",
+"prov": "BC",
+"tc": "WLM",
+"lat": 48.413302,
+"lon": -123.324775,
+"elev": 61.0,
+"near": [
+{
+"km": 4.7,
+"icao": "CYWH",
+"name": "VICTORIA HARBOUR",
+"higher": -51
+}
+]
+},
+{
+"id": "1018598",
+"name": "VICTORIA UNIVERSITY CS",
+"prov": "BC",
+"tc": "WYJ",
+"lat": 48.45692,
+"lon": -123.304635,
+"elev": 60.1,
+"near": [
+{
+"km": 7.1,
+"icao": "CYWH",
+"name": "VICTORIA HARBOUR",
+"higher": -50
+}
+]
+},
+{
+"id": "1108824",
+"name": "WEST VANCOUVER AUT",
+"prov": "BC",
+"tc": "WWA",
+"lat": 49.347059,
+"lon": -123.193392,
+"elev": 169.6,
+"near": [
+{
+"km": 18.3,
+"icao": "CYVR",
+"name": "VANCOUVER INTL",
+"higher": -168
+}
+]
+},
+{
+"id": "5023262",
+"name": "WINNIPEG THE FORKS",
+"prov": "MB",
+"tc": "XWN",
+"lat": 49.8883,
+"lon": -97.1294,
+"elev": 230.0,
+"near": [
+{
+"km": 8.1,
+"icao": "CYWG",
+"name": "WINNIPEG INTL",
+"higher": 9
+}
+]
+},
+{
+"id": "8101505",
+"name": "FREDERICTON",
+"prov": "NB",
+"tc": "YFC",
+"lat": 45.86888889,
+"lon": -66.53722222,
+"elev": 20.7,
+"near": [
+{
+"km": 8.5,
+"icao": "CYCX",
+"name": "GAGETOWN  (CAN-MIL)",
+"higher": 30
+}
+]
+},
+{
+"id": "8101605",
+"name": "FREDERICTON CDA CS",
+"prov": "NB",
+"tc": "AFC",
+"lat": 45.920357,
+"lon": -66.609116,
+"elev": 34.5,
+"near": [
+{
+"km": 8.3,
+"icao": "CYFC",
+"name": "FREDERICTON",
+"higher": -14
+},
+{
+"km": 16.2,
+"icao": "CYCX",
+"name": "GAGETOWN  (CAN-MIL)",
+"higher": 16
+}
+]
+},
+{
+"id": "8101792",
+"name": "GAGETOWN",
+"prov": "NB",
+"tc": "YCX",
+"lat": 45.83333333,
+"lon": -66.43333333,
+"elev": 50.6,
+"near": [
+{
+"km": 8.5,
+"icao": "CYFC",
+"name": "FREDERICTON",
+"higher": -31
+}
+]
+},
+{
+"id": "8202240",
+"name": "HALIFAX DOCKYARD",
+"prov": "NS",
+"tc": "AHD",
+"lat": 44.655354,
+"lon": -63.575908,
+"elev": 3.1,
+"near": [
+{
+"km": 6.3,
+"icao": "CYAW",
+"name": "SHEARWATER",
+"higher": 48
+}
+]
+},
+{
+"id": "8202252",
+"name": "HALIFAX KOOTENAY",
+"prov": "NS",
+"tc": "AHK",
+"lat": 44.587727,
+"lon": -63.550143,
+"elev": 63.3,
+"near": [
+{
+"km": 7.0,
+"icao": "CYAW",
+"name": "SHEARWATER",
+"higher": -12
+}
+]
+},
+{
+"id": "8202255",
+"name": "HALIFAX WINDSOR PARK",
+"prov": "NS",
+"tc": "AHW",
+"lat": 44.656926,
+"lon": -63.608042,
+"elev": 54.5,
+"near": [
+{
+"km": 8.8,
+"icao": "CYAW",
+"name": "SHEARWATER",
+"higher": -4
+}
+]
+},
+{
+"id": "6151061",
+"name": "BURLINGTON PIER",
+"prov": "ON",
+"tc": "WWB",
+"lat": 43.300458,
+"lon": -79.7916,
+"elev": 77.0,
+"near": [
+{
+"km": 18.4,
+"icao": "CYHM",
+"name": "HAMILTON",
+"higher": 161
+}
+]
+},
+{
+"id": "6153301",
+"name": "HAMILTON RBG CS",
+"prov": "ON",
+"tc": "XHM",
+"lat": 43.286452,
+"lon": -79.905161,
+"elev": 104.1,
+"near": [
+{
+"km": 12.9,
+"icao": "CYHM",
+"name": "HAMILTON",
+"higher": 134
+}
+]
+},
+{
+"id": "6105978",
+"name": "OTTAWA CDA RCS",
+"prov": "ON",
+"tc": "XOA",
+"lat": 45.382369,
+"lon": -75.714017,
+"elev": 79.2,
+"near": [
+{
+"km": 7.5,
+"icao": "CYOW",
+"name": "OTTAWA MACDONALD CARTIER INTL",
+"higher": 35
+},
+{
+"km": 19.4,
+"icao": "CYND",
+"name": "GATINEAU",
+"higher": -15
+}
+]
+},
+{
+"id": "6106367",
+"name": "PEMBROKE",
+"prov": "ON",
+"tc": "TPM",
+"lat": 45.86007,
+"lon": -77.252387,
+"elev": 159.1,
+"near": [
+{
+"km": 10.7,
+"icao": "CYWA",
+"name": "PETAWAWA",
+"higher": -29
+}
+]
+},
+{
+"id": "6136699",
+"name": "PORT WELLER (AUT)",
+"prov": "ON",
+"tc": "WWZ",
+"lat": 43.244087,
+"lon": -79.217781,
+"elev": 77.0,
+"near": [
+{
+"km": 6.9,
+"icao": "CYSN",
+"name": "NIAGARA DISTRICT",
+"higher": 21
+}
+]
+},
+{
+"id": "6158359",
+"name": "TORONTO BILLY BISHOP TORONTO CITY AIRPORT",
+"prov": "ON",
+"tc": "YTZ",
+"lat": 43.6275,
+"lon": -79.39611111,
+"elev": 76.8,
+"near": [
+{
+"km": 19.7,
+"icao": "CYYZ",
+"name": "LESTER B PEARSON INTL",
+"higher": 96
+}
+]
+},
+{
+"id": "6158355",
+"name": "TORONTO CITY",
+"prov": "ON",
+"tc": "XTO",
+"lat": 43.665,
+"lon": -79.395,
+"elev": 112.5,
+"near": [
+{
+"km": 4.0,
+"icao": "CYTZ",
+"name": "TORONTO CITY CENTRE",
+"higher": -36
+},
+{
+"km": 19.0,
+"icao": "CYYZ",
+"name": "LESTER B PEARSON INTL",
+"higher": 60
+}
+]
+},
+{
+"id": "6158731",
+"name": "TORONTO LESTER B. PEARSON INTL",
+"prov": "ON",
+"tc": "YYZ",
+"lat": 43.67666667,
+"lon": -79.63055556,
+"elev": 173.4,
+"near": [
+{
+"km": 19.7,
+"icao": "CYTZ",
+"name": "TORONTO CITY CENTRE",
+"higher": -96
+}
+]
+},
+{
+"id": "830P001",
+"name": "HARRINGTON CDA CS",
+"prov": "PE",
+"tc": "AHR",
+"lat": 46.34378,
+"lon": -63.16974,
+"elev": 52.0,
+"near": [
+{
+"km": 6.9,
+"icao": "CYYG",
+"name": "CHARLOTTETOWN",
+"higher": 2
+}
+]
+},
+{
+"id": "704S001",
+"name": "BAIE-COMEAU",
+"prov": "QC",
+"tc": "WFW",
+"lat": 49.259088,
+"lon": -68.145631,
+"elev": 130.5,
+"near": [
+{
+"km": 14.7,
+"icao": "CYBC",
+"name": "BAIE COMEAU",
+"higher": -108
+}
+]
+},
+{
+"id": "7063370",
+"name": "JONQUIERE",
+"prov": "QC",
+"tc": "WJO",
+"lat": 48.425026,
+"lon": -71.142508,
+"elev": 127.2,
+"near": [
+{
+"km": 15.3,
+"icao": "CYBG",
+"name": "BAGOTVILLE",
+"higher": 32
+}
+]
+},
+{
+"id": "7016293",
+"name": "QUEBEC JEAN LESAGE INTL",
+"prov": "QC",
+"tc": "YQB",
+"lat": 46.79111111,
+"lon": -71.39333333,
+"elev": 74.4,
+"near": [
+{
+"km": 14.7,
+"icao": "CYOY",
+"name": "VALCARTIER AIRPORT",
+"higher": 94
+}
+]
+},
+{
+"id": "7086716",
+"name": "ROUYN",
+"prov": "QC",
+"tc": "WUY",
+"lat": 48.245827,
+"lon": -79.0338,
+"elev": 318.0,
+"near": [
+{
+"km": 15.3,
+"icao": "CYUY",
+"name": "ROUYN NORANDA",
+"higher": -17
+}
+]
+},
+{
+"id": "701Q004",
+"name": "STE-FOY (U. LAVAL)",
+"prov": "QC",
+"tc": "WJB",
+"lat": 46.780269,
+"lon": -71.287447,
+"elev": 91.3,
+"near": [
+{
+"km": 8.1,
+"icao": "CYQB",
+"name": "QUEBEC JEAN LESAGE INTL",
+"higher": -18
+}
+]
+},
+{
+"id": "7018562",
+"name": "TROIS-RIVIERES",
+"prov": "QC",
+"tc": "WTY",
+"lat": 46.353632,
+"lon": -72.515573,
+"elev": 6.3,
+"near": [
+{
+"km": 12.6,
+"icao": "CYRQ",
+"name": "Trois Rivieres",
+"higher": 50
+}
+]
+},
+{
+"id": "7018574",
+"name": "VALCARTIER",
+"prov": "QC",
+"tc": "YOY",
+"lat": 46.9,
+"lon": -71.5,
+"elev": 167.6,
+"near": [
+{
+"km": 14.6,
+"icao": "CYQB",
+"name": "QUEBEC JEAN LESAGE INTL",
+"higher": -95
+}
+]
+},
+{
+"id": "4028060",
+"name": "SWIFT CURRENT CDA",
+"prov": "SK",
+"tc": "WVC",
+"lat": 50.259963,
+"lon": -107.736532,
+"elev": 824.5,
+"near": [
+{
+"km": 4.8,
+"icao": "CYYN",
+"name": "SWIFT CURRENT AIRPORT",
+"higher": -6
+}
+]
+}
+]

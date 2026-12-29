@@ -1,0 +1,37 @@
+# The airport's temperature for the big number in Canada: the rule
+
+Written on December 29, 2026, 04:12 UTC. Only the two station lists were loaded before; no temperature, no report and no forecast.
+
+**Why.** In the 48 states the page moves its temperature by what the forecast was off at an airport up to 20 km away while rain or snow falls there (`src/lib/aviation/heat.ts`; branch `airport-heat-count`,
+research/now-word/heat). That was counted at 26 US places against the National Blend. In Canada the number is another one, Open-Meteo's best match, so it isn't moved. "36° / Freezing rain" stood there beside an airport with 28.
+
+**Places** (`places.json`, all there are, no lot): Environment Canada's hourly stations south of 55° N with an airport 3 to 20 km away, not more than 500 m higher or lower, both working from December 2020 to March 2025: 34 places. Two rows of
+one station count once. One the forecast's map doesn't reach, or with under 300 hours, is left out and named.
+**Truth:** the station's own hourly temperature (Environment Canada, api.weather.gc.ca), on a line between two full hours. A temperature with a flag isn't used.
+**Airport:** its reports as archived by Iowa State. The nearest one of the place's list whose report has a temperature and is up to 75 minutes old. Its air is brought to the place's height, 0.65 °C for 100 m. *Wet*: rain, snow or ice falls by that report.
+*After*: it did up to six hours before.
+**Forecast now (F):** NOAA's HRRR, its run two hours old, which is what the best match was there; on a line between full hours. **The hours after:** the page's own mix of HRRR and Blend (`near` in `src/lib/canada-mix.ts`).
+**Moved (C):** as in the app: F plus what the airport was off when it reported, whole up to two hours after the last rain or snow, fading out until the sixth; nothing from 8 °C on.
+
+**Hours**, by lot (seed 31), looked at 10, 30 and 50 minutes after each:
+- *Choosing:* 300 from December 3, 2020, to March 31, 2021, and November 2021 to March 2022; 150 from April to October 2021.
+- *Closed:* 300 from November 2024 to March 2025; 150 from April to October 2025. Loaded only after the choice is written down and pushed. Counted once.
+
+**Chosen on the first part, nothing else:** what is left of the difference after 1, 2, 3 and 6 hours. Either the US shares (0.6, 0.5, 0.4, 0.3) or the ones that make the smallest error there (steps of 0.1), and these only if they are better by at least 0.02 °C over
+the four hours together. The rest stays as in the US. If C isn't better than F on the first part, with its whole range, it ends there and the closed part stays closed.
+
+**It passes on the closed part when all of this holds** (95 % ranges, 1,000 draws of whole days):
+1. November to March, wet or after: C's mean error is at least 0.1 °C less than F's, the whole range above 0.
+2. Where C is 1 °C or more from F, C is nearer in at least 55 of 100, the lower end above 50.
+3. East and West of 90° W each: no loss (a loss: the whole range on the wrong side and at least 0.05 °C). Without any one place it still holds.
+4. Under 0 °C and at 0 °C or more by the forecast, each: no loss.
+5. The hours after: the shares are used for an hour only if its error is smaller with them there too, with the whole range above 0. Otherwise that hour isn't moved.
+
+**April to October** is judged by 1 to 3 for itself. If only the winter passes, only the winter gets it.
+
+**Against today's best match.** Since November 3, 2026, that is NOAA's RRFS, not the HRRR. 100 hours by lot from November 5 to December 20, 2026, the same count with the RRFS as F: C must have less error than F in the mean, and no loss. If those files can't be
+had, that is said, and nothing is built before it can be counted.
+
+**Shown, never the reason:** freezing rain (how often, F, C and truth), dry weather, 3 to 10 and 10 to 20 km, by the age of the report, the airport's number as reported, and 5 °C or more apart.
+
+If it doesn't pass, the number stays, and the line that tells the airport's temperature beside freezing rain is the answer.
