@@ -201,7 +201,7 @@ public abstract class StyledWidgetProvider extends AppWidgetProvider {
         note(views, snapshot, p, heightDp >= (alert != null ? 200 : 160), nowMs);
 
         int added = style == Style.HOURLY
-                ? addHours(context, views, snapshot.optJSONArray("hours"), f, p, nowMs)
+                ? addHours(context, views, snapshot.optJSONArray("hours"), snapshot.optJSONObject("now"), f, p, nowMs)
                 : addDays(context, views, snapshot.optJSONArray("days"), f, p, nowMs);
         show(views, R.id.widget_cells, added > 0);
         if (added == 0) {
@@ -211,17 +211,20 @@ public abstract class StyledWidgetProvider extends AppWidgetProvider {
         return views;
     }
 
-    private static int addHours(Context context, RemoteViews views, JSONArray hours, boolean f, WidgetLook p, long nowMs) {
+    private static int addHours(Context context, RemoteViews views, JSONArray hours, JSONObject current, boolean f, WidgetLook p, long nowMs) {
         if (hours == null) return 0;
         int added = 0;
         for (int i = 0; i < hours.length() && added <= WeatherWidgetData.HOURS; i++) {
             JSONObject h = hours.optJSONObject(i);
             long t = WeatherWidgetData.parseIso(WeatherWidgetData.string(h, "time"));
             if (t == WeatherWidgetData.NO_TIME || t + 3_600_000L <= nowMs) continue; // past hours
-            String label = added == 0 && t <= nowMs ? context.getString(R.string.widget_now) : WeatherWidgetData.formatHour(context, t);
-            int code = h.isNull("code") ? -1 : h.optInt("code", -1);
+            boolean isNow = added == 0 && t <= nowMs;
+            // The number and the word of the big ones above it, an airport's too.
+            JSONObject from = isNow && !Double.isNaN(WeatherWidgetData.number(current, "tempC")) ? current : h;
+            String label = isNow ? context.getString(R.string.widget_now) : WeatherWidgetData.formatHour(context, t);
+            int code = from.isNull("code") ? -1 : from.optInt("code", -1);
             views.addView(R.id.widget_cells, cell(context, label, code >= 0 ? WeatherWidgetData.icon(code, isDayHour(t)) : "",
-                    temp(context, WeatherWidgetData.number(h, "tempC"), f), p));
+                    temp(context, WeatherWidgetData.number(from, "tempC"), f), p));
             added++;
         }
         return added;

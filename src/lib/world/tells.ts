@@ -8,6 +8,8 @@ import type { CountryRead } from "./types";
 export type CountryTells =
   /** We don't have warnings for this country. */
   | { is: "without" }
+  /** The server has just started and hasn't had its first answer yet, nor a refusal. */
+  | { is: "looking" }
   /** We should, and never got them since the server started. */
   | { is: "silent" }
   /** Its last list is this old: what's in it is shown with that time, and that nothing is in it says nothing. */
@@ -19,10 +21,10 @@ export type CountryTells =
   /** New and whole: only now an empty place may be called empty. */
   | { is: "whole"; asOf: number };
 
-/** `late` and `quiet`: the source's (./sources). Undefined `read`: no source for the country. */
-export function tellsOf(read: CountryRead | undefined, { lateMs, quietDays }: Pick<WorldSource, "lateMs" | "quietDays">, now: number): CountryTells {
+/** `late` and `quiet`: the source's (./sources). Undefined `read`: no source for the country. `looking`: its first answer is still on its way. */
+export function tellsOf(read: CountryRead | undefined, { lateMs, quietDays }: Pick<WorldSource, "lateMs" | "quietDays">, now: number, looking = false): CountryTells {
   if (!read) return { is: "without" };
-  if (!read.readAt) return { is: "silent" };
+  if (!read.readAt) return { is: looking ? "looking" : "silent" };
   // A list that was old already when we got it is as old as it says. A time still to come is a wrong clock, not a newer list.
   const asOf = Math.min(read.readAt, read.madeAt ?? Infinity);
   if (now - asOf > lateMs) return { is: "old", asOf };
@@ -32,3 +34,7 @@ export function tellsOf(read: CountryRead | undefined, { lateMs, quietDays }: Pi
 
 /** Whether a place no warning holds may be told so. `countries`: all that are within reach of it, with their neighbours. */
 export const mayCallEmpty = (countries: readonly CountryTells[]): boolean => countries.length > 0 && countries.every((c) => c.is === "whole");
+
+const DAY_MS = 86_400_000;
+/** Whether a country counts among those we have: not one that never answered, or not for a day. */
+export const counts = (c: CountryTells, now: number): boolean => c.is !== "without" && c.is !== "silent" && !(c.is === "old" && now - c.asOf > DAY_MS);

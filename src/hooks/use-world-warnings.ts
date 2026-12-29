@@ -7,9 +7,16 @@ import type { WorldMapNow, WorldPlaceNow, WorldWordsNow } from "@/lib/world/answ
 
 /** Our server asks the sources every three to five minutes. */
 const EVERY_MS = 2 * 60_000;
-/** While a source has no list yet: our server has just started, and has the first ones within a minute. Its answers are good for 30 seconds. */
+/** While a source has no list, though it was asked: it's tried again before long. The answers are good for 30 seconds. */
 const SOON_MS = 31_000;
-export const askAgain = (data: { sources: readonly { tells: { is: string } }[] } | undefined) => (data?.sources.some((s) => s.tells.is === "silent") ? SOON_MS : EVERY_MS);
+/** While its first round is under way: the answer is good for five seconds then. */
+const LOOKING_MS = 8_000;
+export const askAgain = (data: { sources: readonly { tells: { is: string } }[] } | undefined) => {
+  // Not one answer yet: the question failed, while our server was starting maybe.
+  if (!data) return SOON_MS;
+  const any = (is: string) => data.sources.some((s) => s.tells.is === is);
+  return any("looking") ? LOOKING_MS : any("silent") ? SOON_MS : EVERY_MS;
+};
 /** From when on an answer of ours counts as too old to go by, when our server no longer answers. */
 export const TOO_OLD_MS = 15 * 60_000;
 /**

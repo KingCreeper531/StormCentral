@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import { haversineKm, type BBox } from "@/lib/geo";
 import { PageMode } from "@/hooks/poll-as";
 import { useDrawn } from "@/hooks/use-drawn";
+import { useMapAsleep } from "@/hooks/use-map-asleep";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { askGraphics, leaveFocus, takeFocus, useGraphics } from "@/lib/map/can-draw";
 import { GraphicsWatch, type Graphics } from "@/lib/map/graphics";
@@ -115,6 +116,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   // Where a picture of it stands already (`start`), that has been seen.
   const [seen] = useState(!!start);
   const drawn = useDrawn() || seen;
+  const asleep = useMapAsleep();
   // Taken away, the map goes at once and a new one takes its place: nobody sees one that came back wrong (lib/map/graphics).
   const [graphics, setGraphics] = useState<Graphics>("fine");
   /** Counts the maps let go: the next word may come before React has drawn this one, and the old map would stay. */
@@ -171,7 +173,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const followed = useRef(center);
 
   useEffect(() => {
-    if (!container.current || !drawn || graphics !== "fine") return;
+    if (!container.current || !drawn || asleep || graphics !== "fine") return;
     if (!has) return askGraphics();
     if (!workerConfigured) {
       setWorkerUrl(mapWorkerUrl(getVersion()));
@@ -422,7 +424,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     // The map is created once per style; centre changes are applied imperatively below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive, has, drawn, basemapId, attempt, ownLang, graphics, losses]);
+  }, [interactive, has, drawn, asleep, basemapId, attempt, ownLang, graphics, losses]);
 
   // After the effects of everything on the map: its layers are there.
   useEffect(() => {

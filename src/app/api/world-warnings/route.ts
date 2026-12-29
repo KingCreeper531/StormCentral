@@ -4,6 +4,8 @@ import { mapNow, placeNow } from "@/lib/server/world/answer";
 import { knownOf, packOf } from "@/lib/server/world/keep";
 import type { WorldWordsNow } from "@/lib/world/answers";
 
+/** While first answers are on their way it's asked for again in a moment, and must not be the same one then. */
+const goodFor = (now: { sources: readonly { tells: { is: string } }[] }) => (now.sources.some((s) => s.tells.is === "looking") ? 5 : 30);
 const gone = () => Response.json({ error: "Not here any more" }, { status: 404, headers: { "Cache-Control": "no-store" } });
 
 /**
@@ -33,9 +35,12 @@ async function answer(req: Request): Promise<Response> {
     }
     if (params.has("lat") || params.has("lon")) {
       const p = parseLatLon(params);
-      return p ? await packedJsonResponse(req, await placeNow(p, req.signal), 30) : badRequest("lat/lon required");
+      if (!p) return badRequest("lat/lon required");
+      const place = await placeNow(p, req.signal);
+      return await packedJsonResponse(req, place, goodFor(place));
     }
-    return await packedJsonResponse(req, await mapNow(), 30);
+    const map = await mapNow();
+    return await packedJsonResponse(req, map, goodFor(map));
   } catch (err) {
     // Nobody is there to read it any more: no failure of ours.
     if (req.signal.aborted) return new Response(null, { status: 499 });

@@ -6,6 +6,7 @@ import { Clapperboard, Download, Loader2, Share2, X } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { keepMapAwake } from "@/hooks/use-map-asleep";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useT } from "@/lib/i18n/use-t";
@@ -198,6 +199,7 @@ function ExportPanel({ map, loop: live, playsTo = null, shows: showsFrame, subti
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setStatus({ kind: "busy", progress: null });
+    const letSleep = keepMapAwake();
     try {
       const result = await exportRadarLoop({
         map,
@@ -220,6 +222,7 @@ function ExportPanel({ map, loop: live, playsTo = null, shows: showsFrame, subti
       if (ctrl.signal.aborted) return;
       setStatus({ kind: "error", message: err instanceof Error ? t(err.message) : t("The export failed.") });
     } finally {
+      letSleep();
       if (abortRef.current === ctrl) abortRef.current = null;
     }
   };
