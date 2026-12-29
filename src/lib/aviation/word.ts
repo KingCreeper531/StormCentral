@@ -30,7 +30,7 @@ export interface NowWord {
   ice?: true;
   /** How far away. */
   km?: number;
-  /** Its rain falls in air of 33 °F or less. */
+  /** Its rain may freeze: its own air has 33 °F or less or isn't known, or it's so cold here. */
   freezes?: true;
 }
 
@@ -114,9 +114,9 @@ export function stationNear(s: StationNow | null | undefined, now: number, temp:
   return told({ what, at, km, town, ...(!town && { station: name }) }, isStorm(code) || what === "Hail" || (code != null && isIceCode(code)));
 }
 
-/** Its freezing rain as a report for Radar's sentence, where `stationNear` tells of it: that takes an airport's in the same way. */
-export function stationIce(s: StationNow | null | undefined, place: LatLon, now: number, temp: number | null): NearestReport | null {
-  if (s?.code == null || !isIceCode(s.code) || !stationNear(s, now, temp)) return null;
+/** Its freezing rain as a report for Radar's sentence, however warm it is here: that takes an airport's in the same way. */
+export function stationIce(s: StationNow | null | undefined, place: LatLon, now: number): NearestReport | null {
+  if (s?.code == null || !isIceCode(s.code) || !stationNear(s, now, null)) return null;
   const [falls, town] = [s.code === 57 ? "+FZDZ" : s.code === 56 ? "FZDZ" : s.code === 67 ? "+FZRA" : "FZRA", townOf(s)];
   return { airport: { id: s.name, town, ...(!town && { station: s.name }), lat: s.lat, lon: s.lon, at: s.at, falls }, km: s.km, deg: bearingDeg(place, s), minutes: Math.max(0, (now - s.at) / 60_000), falls: fallingIn(falls) };
 }
@@ -230,8 +230,8 @@ export function nowWord(airports: AirportsNowResponse["airports"] | undefined, p
   const near = reportsNear(airports, place, now);
   const counts = (r: NearestReport | null) => (r && isIce(r.falls) && r.km > HEARD_KM && !(temp != null && temp <= FREEZES_C) ? null : r);
   const other = near.nearest;
-  // In its last quarter of an hour it gives way to a nearer airport's fresher rain, unless it freezes there.
-  const freezes = (r: NearestReport) => (airAt(r.airport, place.elevM) ?? Infinity) <= FREEZES_C;
+  // In its last quarter of an hour it gives way to a nearer airport's fresher rain, unless that can freeze, there or here: what isn't known counts as cold.
+  const freezes = (r: NearestReport) => !((airAt(r.airport, place.elevM) ?? -Infinity) > FREEZES_C && temp != null && temp > FREEZES_C);
   const past = near.ice && now - near.ice.airport.at > OLDEST_MS && isPlainRain(other?.falls) && other!.km < near.ice.km && !freezes(other!);
   const nearest = (past ? null : counts(near.ice)) ?? counts(near.nearest);
   const falls = nearest?.falls;

@@ -96,6 +96,9 @@ it("tells of a station's freezing rain with its place where it's too far off to 
   // 16 miles is 26 km.
   expect(await said(26, 1.7)).toEqual([61, expect.stringMatching(/^Freezing rain at Windsor airport, 16 mi away, 14 min ago\. Light rain now/)]);
   expect((await said(26, 1.7, "es"))[1]).toMatch(/^Lluvia helada en el aeropuerto de Windsor, .* Lluvia ligera ahora/);
+  // Also where it's warmer here, and before a dry airport nearer by across the border.
+  for (const temp of [2.2, 4, 7]) expect((await said(26, temp))[1], `${temp}`).toMatch(/^Freezing rain at Windsor airport, 16 mi away, 14 min ago\. Light rain now/);
+  expect((await said(26, 2.2))[1]).not.toContain("Nothing was falling");
   // Where it freezes here too, and from near by, it's the place's own.
   expect([(await said(26, 0.5))[0], (await said(15, 1.7))[0]]).toEqual([66, 66]);
 });
