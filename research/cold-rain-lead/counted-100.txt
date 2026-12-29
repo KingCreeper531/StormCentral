@@ -1,0 +1,41 @@
+3000000 looks on 100 days; {'N': 1891283, 'warm': 1087001, 'O': 11770, 'E': 5801, '-': 2161, 'warned': 1932, '?': 52}
+
+tornado, thunderstorm or flash flood warning within the hour, of 100:
+  E, the sentence: 0.07 (0.00-0.19); 4 of 5801 on 2 of 88 days
+    raining or snowing there already: 0.04 (0.00-0.13); 1 of 2564 on 1 of 58 days
+    not yet: 0.00 (0.00-5.66, rule of three); 0 of 1106 on 0 of 53 days
+    arrival up to 15 min: 0.00 (0.00-4.00, rule of three); 0 of 1403 on 0 of 75 days
+    16 to 60 min: 0.09 (0.00-0.25); 4 of 4398 on 2 of 87 days
+  O, other storms: 2.26 (0.71-4.19); 266 of 11770 on 17 of 81 days
+    O under 50 F: 0.31 (0.00-0.73); 6 of 1949 on 2 of 62 days
+  N, no sentence, under 50 F: 0.00 (0.00-0.00); 11 of 1891283 on 5 of 100 days
+    R, of these raining or snowing: 0.01 (0.00-0.02); 3 of 49702 on 2 of 67 days
+
+snow squall warning within the hour, of 100:
+  E, the sentence: 0.00 (0.00-3.41, rule of three); 0 of 5801 on 0 of 88 days
+    raining or snowing there already: 0.00 (0.00-5.17, rule of three); 0 of 2564 on 0 of 58 days
+    not yet: 0.00 (0.00-5.66, rule of three); 0 of 1106 on 0 of 53 days
+    arrival up to 15 min: 0.00 (0.00-4.00, rule of three); 0 of 1403 on 0 of 75 days
+    16 to 60 min: 0.00 (0.00-3.45, rule of three); 0 of 4398 on 0 of 87 days
+  O, other storms: 0.00 (0.00-3.70, rule of three); 0 of 11770 on 0 of 81 days
+    O under 50 F: 0.00 (0.00-4.84, rule of three); 0 of 1949 on 0 of 62 days
+  N, no sentence, under 50 F: 0.00 (0.00-0.01); 77 of 1891283 on 4 of 100 days
+    R, of these raining or snowing: 0.02 (0.00-0.06); 10 of 49702 on 1 of 67 days
+
+raining or snowing at the place already, of 100 of E:
+  20 dBZ within 2 km: 69.86 (65.48-73.83); 2564 of 3670 on 58 of 60 days
+  15 dBZ: 81.80 (77.46-85.34); 3002 of 3670 on 58 of 60 days
+  the same for N: 4.02 (3.15-4.85); 49702 of 1237589 on 67 of 67 days
+  -99 to 28 F: 71.15 (51.00-98.97); 185 of 260 on 10 of 10 days
+  28 to 36 F: 56.76 (49.78-62.85); 470 of 828 on 33 of 37 days
+  36 to 42 F: 74.72 (64.69-81.34); 866 of 1159 on 43 of 50 days
+  42 to 50 F: 73.30 (69.21-77.15); 1043 of 1423 on 47 of 49 days
+
+20 minutes before a squall warning, in its area: 1228 places, 97 warnings, 41 days
+  E: 0.33 (0.00-0.95); 4 of 1228 on 2 of 41 days
+  O: 0.00 (0.00-7.32, rule of three); 0 of 1228 on 0 of 41 days
+  N: 88.52 (83.68-92.44); 1087 of 1228 on 40 of 41 days
+  -: 0.00 (0.00-7.32, rule of three); 0 of 1228 on 0 of 41 days
+  warned: 11.16 (7.29-15.89); 137 of 1228 on 16 of 41 days
+  ?: 0.00 (0.00-7.32, rule of three); 0 of 1228 on 0 of 41 days
+  warm: 0.00 (0.00-7.32, rule of three); 0 of 1228 on 0 of 41 days

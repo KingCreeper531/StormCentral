@@ -46,3 +46,9 @@ Iowa State's archive of radar pictures sends one on to a host (`iem.weather.im`)
   If the two disagree on whether point 4's 25 of 100 is reached, the lower one counts.
 
 Points 1 and 3 need neither and are counted on all three winters. By now is known only that 397 moments on 128 days were drawn and that 250 of the satellites' quarter hours are needed for them.
+
+# After the first 100 days (December 29, 2026, 04:10 UTC)
+
+`counted-100.txt`: of 5,801 looks with E on 88 days 4 had a tornado, thunderstorm or flash flood warning within the hour (0.07 of 100, up to 0.19), none a squall warning. But with none at all the upper end is 3 divided by 88 days,
+3.4 of 100, and point 1 asks for under 2: by the rule the days don't suffice. The bounds stay. So **every** other day of the three winters that isn't in the earlier counts is taken now (301 more, three moments each, by the same lot),
+which leaves nothing to choose, and the whole is judged once, by the same points. The squall days and the airports stay as they are: they decide nothing by themselves (the airports only if they put point 4 under 25).
