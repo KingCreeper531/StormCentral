@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import type { FrameTone } from "@/components/shell/frame-tone";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -24,7 +23,7 @@ import { slabLevel, tellsToMove, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { usePageMode } from "./poll-as";
-import { airportsNow } from "./use-airports-now";
+import { useAirportsHeard } from "./use-airports-now";
 import { useCanadaWarnings, useEarlyWarnings, useForecast, useForeignHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useListOld } from "./use-list-old";
 import { useNow } from "./use-now";
@@ -251,7 +250,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const known = useWasOver(place, now);
   // What is over the place is no storm: said only where none is warned, while the server's answer is new, and not where an
   // airport nearby reports thunder: near freezing the satellites miss some of the lightning (lib/storm-word).
-  const silent = !thundery(forecast.data, now) && !here.some((a) => PATH_EVENTS.has(a.event));
+  const airports = useAirportsHeard(place);
+  const silent = !thundery(forecast.data, airports, place, now) && !here.some((a) => PATH_EVENTS.has(a.event));
   const rain = !!only && silent;
   // The same for those on their way.
   const tame = silent && now - tracksAt <= TRACK_FRESH_MS && echoes;
@@ -276,9 +276,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     });
   }, [arriving, turning, tracksAt, failing, now, place, here, elsewhere, usKnown, canadaKnown, rain, tame]);
   const canadaUnsure = inCanada && !!canadaList.data?.unsure;
-  // Daily and Radar ask the airports for their own words: this only looks at the answer.
-  const { data: reports } = useQuery({ ...airportsNow(place), enabled: false });
-  const wet = fallsAlready(reports?.airports, place, forecast.data?.elevation, now);
+  const wet = fallsAlready(airports, place, forecast.data?.elevation, now);
   const opening = useMemo(
     () =>
       openingState(
