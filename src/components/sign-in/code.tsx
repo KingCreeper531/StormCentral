@@ -65,10 +65,13 @@ function Back() {
 function Ask({ who, sent }: { who: string; sent: (to: string) => void }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
+  const asked = useRef(false);
   useEffect(() => {
     // Typed on the page before: nobody presses twice for one mail.
-    if (who) box.current?.querySelector("form")?.requestSubmit();
-    else box.current?.querySelector("input")?.focus({ preventScroll: true });
+    if (who) {
+      if (!asked.current) box.current?.querySelector("form")?.requestSubmit();
+      asked.current = true;
+    } else box.current?.querySelector("input")?.focus({ preventScroll: true });
   }, [who]);
   return (
     <div ref={box}>
@@ -95,7 +98,10 @@ function Digits({ who, next }: { who: string; next: string | null }) {
   const [again, setAgain] = useState<"no" | "busy" | "sent">("no");
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.querySelector("input")?.focus({ preventScroll: true }), []);
+  /** How many were sent since: a new one begins with an empty field. */
+  const [sent, setSent] = useState(0);
+  // With large letters it may be below: then it comes into view.
+  useEffect(() => box.current?.querySelector("input")?.focus(), [sent]);
   return (
     <div ref={box}>
       <Back />
@@ -105,6 +111,7 @@ function Digits({ who, next }: { who: string; next: string | null }) {
         {t("If there is an account for {who}, we've sent six digits to its email address. They work once, for 10 minutes.", { who })} {t("Look in your spam folder too.")}
       </p>
       <SignInForm
+        key={sent}
         go={t("Sign in")}
         send={async ({ code }) => {
           const mine = await post<In & { next?: string; waits: boolean }>("/api/auth/code/check", { code });
@@ -142,7 +149,7 @@ function Digits({ who, next }: { who: string; next: string | null }) {
             setError(null);
             setAgain("busy");
             askCode(who).then(
-              () => setAgain("sent"),
+              () => (setAgain("sent"), setSent(sent + 1)),
               (err: Error) => (setError(err.message), setAgain("no")),
             );
           }}

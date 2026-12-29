@@ -331,6 +331,16 @@ describe("the first code, and the password from before", () => {
     expect(await comes()).toBe(true);
   });
 
+  it("joins it once somebody else's is gone from its place", async () => {
+    await joinAccount("google", { subject: `m-${name}`, email: "maker@example.com" }, id, { passwordHash: (await account()).passwordHash });
+    const owner = visit();
+    const mine = { subject: `own-${name}`, email: `${name}@example.com` };
+    await owner.as(() => setPending({ provider: "google", ...mine, next: "/" }));
+    expect((await owner.send(check, { code: await mailed(owner, name) })).joined).toBeUndefined();
+    await owner.send(keep, { password: "the owner's own" });
+    expect((await (await getDb()).select().from(identities).where(eq(identities.userId, id))).map((i) => i.subject)).toEqual([mine.subject]);
+  });
+
   it("doesn't join a Google account with another address that was waiting", async () => {
     const owner = visit();
     await owner.as(() => setPending({ provider: "google", subject: `x-${name}`, email: "somebody@example.com", next: "/community" }));

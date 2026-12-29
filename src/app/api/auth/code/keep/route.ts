@@ -1,8 +1,13 @@
-import { keepOld, whatWaits } from "@/lib/auth/codes";
+import { eq } from "drizzle-orm";
+import { confirmed, keepOld, whatWaits } from "@/lib/auth/codes";
+import { joinAccount } from "@/lib/auth/identities";
 import { hashPassword } from "@/lib/auth/password";
 import { setPassword } from "@/lib/auth/reset";
 import { createSession, getSessionUser, whileSignedIn } from "@/lib/auth/session";
+import { clearPending, whoIsPending } from "@/lib/auth/trip";
 import { firstPasswordSchema, wrongField } from "@/lib/community-schemas";
+import { getDb } from "@/lib/db/client";
+import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
 import { tellOwner } from "@/lib/server/owner-mail";
@@ -28,7 +33,11 @@ export const POST = unlessBusy(async (req) => {
   const parsed = firstPasswordSchema.safeParse(body);
   if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400, headers: NO_STORE });
   const { password } = parsed.data;
-  if (password === undefined) return (await keepOld(me.id)) ? Response.json({ ok: true }, { headers: NO_STORE }) : unauthorized();
+  if (password === undefined) {
+    if (!(await keepOld(me.id))) return unauthorized();
+    await clearPending();
+    return Response.json({ ok: true }, { headers: NO_STORE });
+  }
 
   const over = Response.json({ error: "This was answered already. You can change your password in Settings.", over: true }, { status: 409, headers: NO_STORE });
   const waits = await whatWaits(me.id);
@@ -36,6 +45,11 @@ export const POST = unlessBusy(async (req) => {
   const passwordHash = await hashPassword(password);
   if (!(await setPassword(me.id, passwordHash, { paused: true, still: await whileSignedIn(me.id) }))) return over;
   await createSession(me.id, passwordHash);
-  tellOwner(me.id, "password");
+  // They came with Google, and the account had somebody else's: that's gone now.
+  const person = await whoIsPending();
+  const [own] = await (await getDb()).select({ email: users.email }).from(users).where(eq(users.id, me.id)).limit(1);
+  const joined = !!person && person.email === own?.email.toLowerCase() && (await joinAccount(person.provider, person, me.id, confirmed));
+  if (joined) await clearPending();
+  tellOwner(me.id, joined ? "password and google" : "password");
   return Response.json({ ok: true }, { headers: NO_STORE });
 });

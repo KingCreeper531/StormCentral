@@ -39,6 +39,8 @@ export async function POST(req: Request) {
   const mine = person?.email === user.email.toLowerCase();
   const joined = mine && (await joinAccount(person.provider, person, userId, confirmed));
   if (joined) tellOwner(userId, "google");
-  if (mine) await clearPending();
-  return Response.json({ user: await getSessionUser(), ...(mine && { next: person.next }), ...(joined && { joined }), waits: (await whatWaits(userId)) !== null }, { headers: { "Cache-Control": "no-store" } });
+  const waits = (await whatWaits(userId)) !== null;
+  // Another Google account is in its place, but waits: theirs may follow with the answer (../keep).
+  if (joined || (mine && !waits)) await clearPending();
+  return Response.json({ user: await getSessionUser(), ...(mine && { next: person.next }), ...(joined && { joined }), waits }, { headers: { "Cache-Control": "no-store" } });
 }
