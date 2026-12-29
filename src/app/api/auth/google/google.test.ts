@@ -23,8 +23,8 @@ vi.mock("@/lib/auth/password", async (orig) => ({
   verifyPassword: async (p: string, h: string) => h === `hash of ${p}`,
   verifyAgainstDummy: async () => false,
 }));
-const mails: { to: string; text: string }[] = [];
-vi.mock("@/lib/server/mailer", async (orig) => ({ ...(await orig<typeof import("@/lib/server/mailer")>()), sendMail: async (m: { to: string; text: string }) => void mails.push(m) }));
+const mails: { to: string; subject: string; text: string }[] = [];
+vi.mock("@/lib/server/mailer", async (orig) => ({ ...(await orig<typeof import("@/lib/server/mailer")>()), sendMail: async (m: { to: string; subject: string; text: string }) => void mails.push(m) }));
 
 const start = await import("./route");
 const callback = await import("./callback/route");
@@ -344,6 +344,34 @@ describe("Google and an account in Settings", () => {
     expect(mails.map((m) => m.to)).toEqual(Array(3).fill("norman@example.com"));
     expect(mails.map((m) => m.text).join()).not.toContain("jamie");
     expect(mails[0]!.text).toMatch(/Google was just added[\s\S]*https:\/\/storm\.test\/forgot-password/);
+  });
+
+  it("tells it in the language of the page it was done on", async () => {
+    const lang = "es";
+    const told = (n: number) => vi.waitFor(() => expect(mails).toHaveLength(n));
+    await signUp("norman", "norman@example.com");
+    // The way through Google keeps it, too.
+    await google(jamie, { to: { why: "join", password: "their password", next: "/settings", lang } });
+    await told(1);
+    await start.DELETE(ask({ password: "their password", lang }, "DELETE"));
+    await told(2);
+    await password.POST(ask({ current: "their password", password: "a different one", lang }));
+    await told(3);
+    signOut();
+    await google({ sub: "g-norman", email: "norman@example.com" });
+    await join.POST(ask({ password: "a different one", lang }));
+    await told(4);
+    await forgot.POST(ask({ email: "norman@example.com", lang }));
+    await reset.POST(ask({ token: await mailedLink(), password: "one more of them", lang }));
+    await told(6);
+    expect(mails.map((m) => m.subject)).toEqual([
+      "Google ahora abre tu cuenta de Storm Central",
+      "Google ya no abre tu cuenta de Storm Central",
+      "Se cambió tu contraseña de Storm Central",
+      "Google ahora abre tu cuenta de Storm Central",
+      "Elige una contraseña nueva para Storm Central",
+      "Se cambió tu contraseña de Storm Central",
+    ]);
   });
 
   it("is named in the mail about a changed password while it still opens the account", async () => {

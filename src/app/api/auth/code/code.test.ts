@@ -454,12 +454,12 @@ describe("the first code, and the password from before", () => {
     const { owner } = await first();
     expect((await owner.send(keep, { password: "short" })).status).toBe(400);
     expect((await owner.send(keep, {})).status).toBe(400);
-    expect((await owner.send(keep, { password: "the owner's own" })).status).toBe(200);
+    expect((await owner.send(keep, { password: "the owner's own", lang: "es" })).status).toBe(200);
     expect([await signsIn(OLD), await signsIn("the owner's own"), await owner.who()]).toEqual([401, 200, name]);
     // Answered: from now on a change takes the password.
     expect((await owner.send(keep, { password: "somebody else's" })).status).toBe(409);
     expect(await signsIn("the owner's own")).toBe(200);
-    await vi.waitFor(() => expect(mails.at(-1)!.subject).toBe("Your Storm Central password was changed"));
+    await vi.waitFor(() => expect(mails.at(-1)!.subject).toBe("Se cambió tu contraseña de Storm Central"));
   });
 
   it("comes before a change in Settings", async () => {
@@ -506,8 +506,9 @@ describe("the first code, and the password from before", () => {
     const owner = visit();
     const mine = { subject: `own-${name}`, email: `${name}@example.com` };
     await owner.as(() => setPending({ provider: "google", ...mine, next: "/community" }));
-    const said = await owner.send(check, { code: await mailed(owner, name) });
+    const said = await owner.send(check, { code: await mailed(owner, name), lang: "es" });
     expect(said).toMatchObject({ status: 200, next: "/community", joined: true, waits: true });
+    await vi.waitFor(() => expect(mails.at(-1)!.subject).toBe("Google ahora abre tu cuenta de Storm Central"));
     const comes = () => visit().as(() => createSession(id, stillOpens("google", mine.subject)));
     expect(await comes()).toBe(true);
     expect((await owner.send(keep, { password: "the owner's own" })).status).toBe(200);

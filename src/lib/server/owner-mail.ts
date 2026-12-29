@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { getDb } from "../db/client";
 import { waysIn } from "../auth/identities";
 import { keptNotes, users } from "../db/schema";
+import { localeFor, type Lang } from "../i18n/lang";
 import { mayMail } from "./mail-share";
 import { mailConfigured, mailError, sendMail } from "./mailer";
 
@@ -17,7 +18,7 @@ export function afterwards(work: () => Promise<void>) {
   }
 }
 
-const SAYS = {
+const EN = {
   password: ["Your Storm Central password was changed", "The password of your account was just changed, and it was signed out everywhere else."],
   "password alone": ["Your Storm Central password was changed", "The password of your account was just changed, it was signed out everywhere else, and the other ways to sign in to it (Google, devices) were removed."],
   google: ["Google now opens your Storm Central account", "Signing in with Google was just added to your account."],
@@ -27,35 +28,75 @@ const SAYS = {
   "no google": ["Google no longer opens your Storm Central account", "Signing in with Google was just taken off your account, and it was signed out everywhere else."],
 } as const;
 
-type Note = keyof typeof SAYS;
+type Note = keyof typeof EN;
+
+const ES: Record<Note, readonly [subject: string, said: string]> = {
+  password: ["Se cambió tu contraseña de Storm Central", "Se acaba de cambiar la contraseña de tu cuenta y se cerró la sesión en todos los demás dispositivos."],
+  "password alone": ["Se cambió tu contraseña de Storm Central", "Se acaba de cambiar la contraseña de tu cuenta, se cerró la sesión en todos los demás dispositivos y se quitaron las otras formas de iniciar sesión (Google, dispositivos)."],
+  google: ["Google ahora abre tu cuenta de Storm Central", "Se acaba de agregar a tu cuenta el inicio de sesión con Google."],
+  "password and google": ["Se cambió tu contraseña de Storm Central", "Se acaba de cambiar la contraseña de tu cuenta, se cerró la sesión en todos los demás dispositivos y se agregó el inicio de sesión con Google."],
+  passkey: ["Un dispositivo ahora abre tu cuenta de Storm Central", "Se acaba de agregar a tu cuenta el inicio de sesión con Face ID, huella o PIN."],
+  "no passkey": ["Un dispositivo ya no abre tu cuenta de Storm Central", "Se acaba de quitar de tu cuenta el inicio de sesión con Face ID, huella o PIN en un dispositivo, y se cerró la sesión en todos los demás."],
+  "no google": ["Google ya no abre tu cuenta de Storm Central", "Se acaba de quitar de tu cuenta el inicio de sesión con Google y se cerró la sesión en todos los demás dispositivos."],
+};
+
+/** The rest of a note, around what it says. */
+const WORDS = {
+  en: {
+    says: EN,
+    hi: (name: string) => `Hi ${name},`,
+    device: (device: string, when: string) => `The device: ${device}, on ${when}.`,
+    remove: "To remove it: Settings, Account.",
+    happened: (when: string) => `This happened on ${when}.`,
+    still: (ways: string) => `These can still sign in to it: ${ways}. If you don't know one of them, remove it in Settings, Account.`,
+    not: (link: string) => `If that was you, there's nothing to do. If it wasn't, set a new password right away${link}. That signs everybody else out.`,
+  },
+  es: {
+    says: ES,
+    hi: (name: string) => `Hola, ${name}:`,
+    device: (device: string, when: string) => `El dispositivo: ${device}, ${when}.`,
+    remove: "Para quitarlo: Configuración, Cuenta.",
+    happened: (when: string) => `Fecha y hora: ${when}.`,
+    still: (ways: string) => `Con esto todavía se puede iniciar sesión en ella: ${ways}. Si no reconoces algo, quítalo en Configuración, Cuenta.`,
+    not: (link: string) => `Si fuiste tú, no tienes que hacer nada. Si no, elige una contraseña nueva de inmediato${link}. Eso cierra la sesión de todos los demás.`,
+  },
+};
+
+interface About {
+  at: number;
+  /** Which device it was about. */
+  device: string | null;
+  lang: Lang;
+}
 
 /** Sends a note if the day's share has room for it. Otherwise it's kept: Settings, Account shows it meanwhile. */
-async function note(userId: string, what: Note, at: number, device: string | null, kept = false): Promise<boolean> {
+async function note(userId: string, what: Note, { at, device, lang }: About, kept = false): Promise<boolean> {
   const db = await getDb();
   const [user] = await db.select({ id: users.id, email: users.email, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older }).from(users).where(eq(users.id, userId)).limit(1);
   if (!user) return false;
   if (!(await mayMail(what, user))) {
-    if (!kept) await db.insert(keptNotes).values({ userId, kind: what, at, device }).onConflictDoUpdate({ target: [keptNotes.userId, keptNotes.kind], set: { at, device } });
+    if (!kept) await db.insert(keptNotes).values({ userId, kind: what, at, device, lang }).onConflictDoUpdate({ target: [keptNotes.userId, keptNotes.kind], set: { at, device, lang } });
     return false;
   }
-  const [subject, said] = SAYS[what];
+  const w = WORDS[lang];
+  const [subject, said] = w.says[what];
   // A change in Settings leaves them: named, so that the owner can check them.
   const ways = what === "password" ? await waysIn(userId) : null;
   const still = [...(ways?.google ? [`Google (${ways.google.email})`] : []), ...(ways?.passkeys.map((k) => k.name) ?? [])];
-  const when = `${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(at)} UTC`;
-  const which = device ? ` The device: ${device}, on ${when}.${what === "passkey" ? " To remove it: Settings, Account." : ""}` : kept ? ` This happened on ${when}.` : "";
-  const text = still.length ? `${said}${which} These can still sign in to it: ${still.join("; ")}. If you don't know one of them, remove it in Settings, Account.` : `${said}${which}`;
+  const when = `${new Intl.DateTimeFormat(localeFor(lang), { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(at)} UTC`;
+  const text = [said, ...(device ? [w.device(device, when), ...(what === "passkey" ? [w.remove] : [])] : kept ? [w.happened(when)] : []), ...(still.length ? [w.still(still.join("; "))] : [])].join(" ");
   const site = process.env.PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
-  const not = `If that was you, there's nothing to do. If it wasn't, set a new password right away${site ? `: ${site}/forgot-password` : ""}. That signs everybody else out.`;
-  await sendMail({ to: user.email, subject, text: `Hi ${user.username},\n\n${text}\n\n${not}\n`, html: `<p>Hi ${user.username},</p><p>${text}</p><p>${not}</p>` });
+  const hi = w.hi(user.username);
+  const not = w.not(site ? `: ${site}/forgot-password` : "");
+  await sendMail({ to: user.email, subject, text: `${hi}\n\n${text}\n\n${not}\n`, html: `<p>${hi}</p><p>${text}</p><p>${not}</p>` });
   return true;
 }
 
-/** Tells an account's owner when a way into it changed: that's how they notice somebody else who did it. */
-export function tellOwner(userId: string, what: Note, device?: string) {
+/** Tells an account's owner when a way into it changed: that's how they notice somebody else who did it. `lang`: of the page it was done on. */
+export function tellOwner(userId: string, what: Note, lang: Lang, device?: string) {
   if (!mailConfigured()) return;
   const at = Date.now();
-  afterwards(async () => void (await note(userId, what, at, device ?? null)));
+  afterwards(async () => void (await note(userId, what, { at, device: device ?? null, lang })));
 }
 
 const LOOK_EVERY_MS = 10 * 60_000;
@@ -73,7 +114,7 @@ export function sendKept(now = Date.now()) {
     for (const k of await db.select().from(keptNotes).where(inArray(keptNotes.userId, sure)).orderBy(keptNotes.at).limit(10)) {
       // Taken away before it's sent: two servers at once don't send it twice.
       const [mine] = await db.delete(keptNotes).where(and(eq(keptNotes.userId, k.userId), eq(keptNotes.kind, k.kind), eq(keptNotes.at, k.at))).returning({ at: keptNotes.at });
-      if (mine && !(await note(k.userId, k.kind as Note, k.at, k.device, true))) await db.insert(keptNotes).values(k).onConflictDoNothing();
+      if (mine && !(await note(k.userId, k.kind as Note, { ...k, lang: k.lang === "es" ? "es" : "en" }, true))) await db.insert(keptNotes).values(k).onConflictDoNothing();
     }
   });
 }

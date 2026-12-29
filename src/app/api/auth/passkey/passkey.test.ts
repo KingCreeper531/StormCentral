@@ -148,9 +148,9 @@ function visit() {
       const { options } = await send(signIn.POST);
       return send(signIn.POST, { response: d.sign(options!, tw), ...more });
     },
-    async add(d: Device, pw?: string, tw: Twist = {}) {
+    async add(d: Device, pw?: string, tw: Twist = {}, more: object = {}) {
       const asked = await send(own.POST, { password: pw });
-      return asked.options ? send(own.POST, { response: d.make(asked.options, tw) }) : asked;
+      return asked.options ? send(own.POST, { response: d.make(asked.options, tw), ...more }) : asked;
     },
     async create(d: Device, name: string, tw: Twist = {}) {
       const asked = await send(fresh.POST, { username: name, email: `${name}@example.com` });
@@ -239,6 +239,10 @@ describe("signing in with a device", () => {
     expect(key).toMatchObject({ name: "Safari, iPhone", transports: '["internal"]' });
     expect(key!.usedAt).toBeGreaterThanOrEqual(key!.createdAt);
     await vi.waitFor(() => expect(mails.map((m) => m.subject)).toEqual(["A device now opens your Storm Central account"]));
+    // In the language of the page. (An address that isn't confirmed gets one of a kind in a day.)
+    await (await getDb()).delete(sentMails);
+    expect((await owner.add(new Device(), PW, {}, { lang: "es" })).status).toBe(200);
+    await vi.waitFor(() => expect(mails.at(-1)!.subject).toBe("Un dispositivo ahora abre tu cuenta de Storm Central"));
   });
 
   it.each([

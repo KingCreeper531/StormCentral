@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useT } from "@/lib/i18n/use-t";
+import { currentLang, useT } from "@/lib/i18n/use-t";
 import { useServerWays } from "../community/google";
 import { addDevice, deviceWords, useDevice } from "../community/passkey";
 import { Button } from "../ui/button";
@@ -53,7 +53,7 @@ export function DevicesPanel({ ways }: { ways: Ways }) {
 }
 
 async function removeDevice(id: string, password?: string) {
-  const res = await fetch("/api/auth/passkey/own", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, password }) });
+  const res = await fetch("/api/auth/passkey/own", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, password, lang: currentLang() }) });
   const data = (await res.json().catch(() => ({}))) as { error?: string; again?: boolean };
   if (!res.ok) throw Object.assign(new Error(data.error ?? "Something went wrong. Try again."), { wrong: data });
 }
