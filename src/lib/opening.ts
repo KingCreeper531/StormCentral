@@ -781,7 +781,7 @@ export function lastChecked(checkedAt: number, { t, now, timeZone }: Speaking): 
 }
 
 /** "National Weather Service, checked just now" */
-function checkedLine(checkedAt: number, { t, now }: Speaking, by = "National Weather Service"): string {
+export function checkedLine(checkedAt: number, { t, now }: Pick<Speaking, "t" | "now">, by = "National Weather Service"): string {
   const agency = t(by);
   const n = Math.floor(Math.max(0, now - checkedAt) / MIN);
   return n < 2 ? t("{agency}, checked just now", { agency }) : t("{agency}, checked {n} min ago", { agency, n });

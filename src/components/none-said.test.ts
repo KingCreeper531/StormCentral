@@ -130,6 +130,36 @@ describe("warnings", () => {
     expect(both(11)).toContain("Loading warnings");
   });
 
+  it("Radar's \"none\" says how old it is, in Daily's words, by the older of its lists", () => {
+    const tab = radar((data) => createElement(WarningsTab, { data, selectedId: null, onFocus: () => {} }));
+    const drawn = (page: () => React.ReactNode, here: number, country: number) => {
+      const client = new QueryClient();
+      client.setQueryData(qk.localAlerts(place), noAlerts, { updatedAt: NOW - here * MIN });
+      client.setQueryData(qk.nationalAlerts, noAlerts, { updatedAt: NOW - country * MIN });
+      onlineManager.setOnline(true);
+      return words(renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "severe" as ModeId }, createElement(page))))).split(" Layers ")[0]!;
+    };
+    onlineManager.setOnline(true);
+    const daily = read(() => useOpening().opening.noWarnings?.detail, lists, 6, "daily");
+    expect(daily).toBe("National Weather Service, checked 6 min ago");
+    for (const page of [phone, tab]) {
+      expect(drawn(page, 6, 6)).toMatch(/No (US )?tornado/);
+      for (const [here, country] of [[6, 6], [0, 6], [6, 0]] as const) expect(drawn(page, here, country)).toContain(daily);
+      // On a good day nobody has to read that.
+      expect(drawn(page, 1, 1)).toMatch(/No (US )?tornado/);
+      expect(drawn(page, 1, 1)).not.toContain("checked");
+      expect(drawn(page, 11, 11)).not.toMatch(/No (US )?tornado|checked/);
+    }
+    // For the whole country the place's own list doesn't count, nor does one that never came have an age.
+    const was = store.radar;
+    Object.assign(store, { radar: { ...was, warningsView: "squares", warningsScope: "all" } });
+    const never = NOW / MIN;
+    expect(drawn(tab, never, 0)).toMatch(/warnings in the US right now/);
+    for (const here of [never, 6]) expect(drawn(tab, here, 0)).not.toContain("checked");
+    expect(drawn(tab, never, 6)).toContain(daily);
+    Object.assign(store, { radar: was });
+  });
+
   it.each([["there's no connection", false], ["nobody answers", true]])("no page says that there are none once it couldn't check: %s", async (_, says) => {
     const Lead = () => {
       const { noWarnings, notice } = useOpening().opening;
