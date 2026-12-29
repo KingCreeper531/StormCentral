@@ -7,7 +7,30 @@ on:
 permissions:
   contents: read
 jobs:
+  update:
+    name: Update from 0.10.0
+    if: contains(github.event.head_commit.message, 'installer')
+    runs-on: windows-latest
+    timeout-minutes: 50
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm ci --prefix desktop --no-audit --no-fund
+      - name: Build the installer, install 0.10.0, update it
+        continue-on-error: true
+        env: { STORMCENTRAL_URL: "https://app.stormcentralwx.com", SKIP_MSIX: "1", CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+        run: |
+          npx electron-builder --config electron-builder.config.mjs --win --x64 --publish never -c.extraMetadata.version=0.11.0
+          ls -l dist/desktop | awk '{ print "## " $5, $9 }' | grep StormCentral
+          (cd dist/desktop/win-unpacked && du -sm resources locales && ls -l | sort -k5 -n -r | awk '{ print "## " $5, $9 }' | head -14 && find resources | head -20)
+          curl -sfL -o "$RUNNER_TEMP/old.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0/StormCentral-Setup-0.10.0.exe"
+          powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
+          node shell/test/update.mjs dist/desktop 0.11.0
   follow:
+    if: contains(github.event.head_commit.message, 'follow')
     name: Follow ${{ matrix.round }}
     strategy: { fail-fast: false, matrix: { round: [1, 2, 3] } }
     runs-on: windows-2022
