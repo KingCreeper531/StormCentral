@@ -161,6 +161,16 @@ It reaches the bar of 1.5, also without the three biggest days (1.81 [1.64 to 2.
 - Stronger storms are surveyed more. It is no verdict on the Weather Service.
 
 ## Closed
-**Idea closed on December 29, 2026, by the parent session: it passed its limits, but the gain is too small.** One tornado more of 100 for 2.5 more marks a day, about 45 of them without a tornado for each one gained, isn't worth a second sign on the map. So there is no count on block 1 either: nothing would hang on it. No other level is tried.
+**Idea closed on December 29, 2026, by the parent session: it passed its limits, but the gain is too small.** One tornado more of 100 for 2.5 more marks a day, about 45 of them without a tornado for each one gained, isn't worth a second sign on the map. No other level is tried.
+
+**And a no on block 1.** The parent session wanted no count there any more, but the keeper's was already made when that was known. The keeper counted once, version 2 at 0.214 on block 1's 170 days, with `eye.py` (4822c0b3c) and again with code of their own, the same numbers (`../tornado-proof/THREE-TESTS.md`, part 3, branch tornado-look-test). Marks without a warning:
+
+| | block 1 | limit | |
+|---|---|---|---|
+| right of 100 | 19 [15 to 24] | 15, low end 10 | met |
+| more of 100 than ProbTor at listed storms | 9.9 [99%: 1.8 to 22.1] | above zero | met |
+| of 100 tornadoes, only such a mark in time | **2.2** [1.2 to 3.3] | 3 | **missed** |
+
+To the strong marks it adds 10 of 693 tornadoes. So on days on which nobody had chosen anything the level fails, at the limit that was unsafe here already (3.5 [2.6 to 4.6]).
 
 **Open question, not before the live season ends on June 30, 2027:** do warnings with our mark inside have a touchdown still to come more often, when "already on the ground" is kept apart from "still to come"? Until then nothing is done with it.
