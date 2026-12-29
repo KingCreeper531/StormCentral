@@ -150,6 +150,20 @@ export function overhead(cells: readonly StormCell[], p: LatLon, now: number): P
 
 /** Farther than this no storm comes within the hour. */
 const REACH_KM = 250;
+/** And so far one can have gone since the radar saw it (`CELL_OLD_MS`), at 350 km/h, with what counts as near. */
+const LOOK_KM = REACH_KM + 150;
+
+/**
+ * The cells that can matter at a place: all else here gives the same for these as for the whole country's. On a storm day
+ * those are 900, gone through six times for each place somebody asks about.
+ */
+export function cellsNear(cells: readonly StormCell[], p: LatLon): StormCell[] {
+  const lon = LOOK_KM / 111 / Math.max(0.05, Math.cos((Math.min(89, Math.abs(p.lat) + LOOK_KM / 111) * Math.PI) / 180));
+  return cells.filter((c) => {
+    const dLon = Math.abs(c.lon - p.lon);
+    return Math.abs(c.lat - p.lat) * 111 <= LOOK_KM && Math.min(dLon, 360 - dLon) <= lon;
+  });
+}
 
 /** One storm, as all radars that list it see it. */
 interface Storm extends StormCell {
@@ -170,7 +184,18 @@ const most = (all: readonly (number | null)[]) => all.reduce((x, y) => (x == nul
  * no radar's track takes an arrival away that another sees, or makes it later. Where none arrives, the more dangerous one
  * does. Its rotation is that of the entry that shows it most; hail, and how strong the rain is, the most that any gives.
  */
-function storms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned): Storm[] {
+function storms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned): readonly Storm[] {
+  const last = worked.get(cells);
+  if (last && last.p.lat === p.lat && last.p.lon === p.lon && last.now === now && last.warned === warned) return last.all;
+  const all = workOut(cells, p, now, warned);
+  worked.set(cells, { p: { lat: p.lat, lon: p.lon }, now, warned, all });
+  return all;
+}
+
+/** The last answer for each list: those arriving, passing and turning at a place are told from the same storms. */
+const worked = new WeakMap<readonly StormCell[], { p: LatLon; now: number; warned: StormWarned; all: readonly Storm[] }>();
+
+function workOut(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned): Storm[] {
   const near = cells.filter((c) => (isNotableCell(c) || isRotating(c)) && Math.abs(c.lat - p.lat) * 111 <= REACH_KM && haversineKm(c, p) <= REACH_KM);
   return oneEach(near, now).map((all) => {
     const eta = new Map(all.map((c) => [c, cellEta(c, p, { now, corridorKm: CORRIDOR_KM }) ?? Infinity]));

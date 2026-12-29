@@ -1,5 +1,6 @@
 import { Server, type IncomingMessage, type ServerResponse } from "node:http";
 import { performance, type EventLoopUtilization } from "node:perf_hooks";
+import { goesAhead, keep } from "./door";
 import { questionOf, remember, repeat } from "./pages";
 
 /**
@@ -40,6 +41,32 @@ export const forMember = (url: string, cookie?: string) => MEMBERS.test(url) && 
 /** Whether one more has to go, with this many of its kind under way. */
 export const noRoom = (extras: number, busy: number) => busy >= FULL && extras >= EXTRAS_AT_ONCE;
 
+/**
+ * Runs what it's given in order, one each time round: whatever came in meanwhile is seen in between, and a
+ * warning (`goesAhead`) never stands behind what came before it. At once when nobody waits. */
+export function oneByOne(next: (run: () => void) => void = setImmediate) {
+  let line: (() => void)[] = [];
+  let at = 0;
+  let taken = false;
+  const turn = () => {
+    const run = line[at];
+    if (!run) {
+      [line, at, taken] = [[], 0, false];
+      return;
+    }
+    line[at++] = undefined!;
+    if (at > 1_000) [line, at] = [line.slice(at), 0];
+    next(turn);
+    run();
+  };
+  return (run: () => void) => {
+    if (taken) return void line.push(run);
+    taken = true;
+    next(turn);
+    run();
+  };
+}
+
 type Visitors = Pick<typeof import("./visitors"), "isVisitor" | "answerVisitor">;
 type Direct = Pick<typeof import("./direct"), "directRoute" | "answerDirectly">;
 
@@ -61,12 +88,17 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
     before = now;
   }, LOOK_EVERY_MS).unref();
 
+  const inLine = oneByOne();
   const emit = Server.prototype.emit;
   Server.prototype.emit = function (this: Server, event: string, ...args: unknown[]): boolean {
+    if (keep(this, event, args)) return true;
     const [req, res] = args as [IncomingMessage, ServerResponse];
     const route = event === "request" ? directRoute(req) : undefined;
+    const ahead = event !== "request" || goesAhead(req.method, req.url ?? "");
+    // Whoever has gone by their turn isn't answered any more.
+    const later = (run: () => void) => (ahead ? run() : inLine(() => void (res.destroyed || req.socket.destroyed || run())));
     if (route) {
-      void answerDirectly(route, req, res);
+      later(() => void answerDirectly(route, req, res));
       return true;
     }
     const question = event === "request" ? questionOf(req) : null;
@@ -82,10 +114,12 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
       underWay[kind]++;
       res.once("close", () => underWay[kind]--);
       if (isVisitor(req)) {
-        void answerVisitor(req, res).then((done) => done || Reflect.apply(emit, this, [event, ...args]));
+        later(() => void answerVisitor(req, res).then((done) => done || Reflect.apply(emit, this, [event, ...args])));
         return true;
       }
     }
-    return Reflect.apply(emit, this, [event, ...args]) as boolean;
+    if (ahead) return Reflect.apply(emit, this, [event, ...args]) as boolean;
+    later(() => void Reflect.apply(emit, this, [event, ...args]));
+    return true;
   } as typeof emit;
 }
