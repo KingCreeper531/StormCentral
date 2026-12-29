@@ -1,0 +1,12 @@
+any, share of points with a report: Storm Events 1.516 %, SPC 1.525 %, -0.6 of 100; both 91204, only Storm Events 45, only SPC 600
+  2021: -0.2; Storm Events' points that SPC has too: 100.0 of 100
+  2022: -0.0; Storm Events' points that SPC has too: 100.0 of 100
+  2023: -0.0; Storm Events' points that SPC has too: 99.9 of 100
+  2024: -0.8; Storm Events' points that SPC has too: 100.0 of 100
+  2025: -1.9; Storm Events' points that SPC has too: 99.9 of 100
+significant, share of points with a report: Storm Events 0.231 %, SPC 0.233 %, -0.8 of 100; both 13884, only Storm Events 24, only SPC 138
+  2021: -0.1; Storm Events' points that SPC has too: 100.0 of 100
+  2022: -0.2; Storm Events' points that SPC has too: 100.0 of 100
+  2023: -0.2; Storm Events' points that SPC has too: 99.9 of 100
+  2024: -1.4; Storm Events' points that SPC has too: 99.7 of 100
+  2025: -1.8; Storm Events' points that SPC has too: 99.6 of 100
