@@ -35,6 +35,12 @@ it("wraps them under a finger whatever the window's width says: its rem hears ne
   expect(readFileSync(path.join(root, "ui/section.tsx"), "utf8")).toMatch(/PAGE_TITLE = "min-w-0 break-words /);
 });
 
+it("makes a phone's sheet shorter for a warning's bar only where it reaches that: at rest it went down behind the tab bar", () => {
+  const sheet = readFileSync(path.join(root, "ui/sheet.tsx"), "utf8");
+  expect(sheet).toContain("var(--over-h, 0px) - ${Math.max(12, vh - top - bottom - heights[detent])}px");
+  expect(sheet.match(/--over-h/g)).toHaveLength(1);
+});
+
 it("breaks a long word in a switch's name before it pushes the switch off a small phone", () => {
   expect(readFileSync(path.join(root, "ui/toggle.tsx"), "utf8")).toContain('hideLabel ? "sr-only" : "min-w-0 break-words max-[17rem]:hyphens-auto"');
 });
