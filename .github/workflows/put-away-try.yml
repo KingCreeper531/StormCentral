@@ -84,6 +84,32 @@ jobs:
           powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$(ls $PWD/../rel/dist/desktop/StormCentral-Setup-*.exe)") -ArgumentList '/S'"
           sleep 5; taskkill //F //IM StormCentral.exe || true
           node shell/test/memory.mjs live "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" --electron --only tray --minutes 10
+  published:
+    name: Published on ${{ matrix.on }}
+    if: contains(github.event.head_commit.message, 'published')
+    strategy: { fail-fast: false, matrix: { on: [windows-latest, ubuntu-24.04] } }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    env: { OLD: "https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Try it
+        continue-on-error: true
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            curl -sfL -o "$RUNNER_TEMP/old.exe" "$OLD/StormCentral-Setup-0.10.0.exe"
+            powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
+            node shell/test/update.mjs github 0.11.0
+          else
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            sudo apt-get install -y -q xvfb openbox > /dev/null
+            mkdir -p "$HOME/Apps" && curl -sfL -o "$HOME/Apps/StormCentral-0.10.0-linux-x86_64.AppImage" "$OLD/StormCentral-0.10.0-linux-x86_64.AppImage" && chmod +x "$HOME/Apps/"*.AppImage
+            xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash -c "openbox & sleep 1; node shell/test/update-linux.mjs $HOME/Apps 0.10.0 0.11.0"
+          fi
   position:
     name: Position
     if: contains(github.event.head_commit.message, 'position')

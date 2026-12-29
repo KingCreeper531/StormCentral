@@ -59,7 +59,9 @@ console.log(`0.10.0's settings: ${asked}`);
 await wait(35_000);
 console.log(`set: ${brief(await has())}`);
 await quit();
-writeFileSync(path.join(home, "resources", "app-update.yml"), "provider: generic\nurl: http://127.0.0.1:8123/\nupdaterCacheDirName: stormcentral-desktop-updater\n");
+// `github`: from where everybody gets it.
+if (dist === "github") console.log(`## ${readFileSync(path.join(home, "resources", "app-update.yml"), "utf8").trim().replace(/\r?\n/g, ", ")}`);
+else writeFileSync(path.join(home, "resources", "app-update.yml"), "provider: generic\nurl: http://127.0.0.1:8123/\nupdaterCacheDirName: stormcentral-desktop-updater\n");
 const from = logged().length;
 start();
 await wait(12_000);
