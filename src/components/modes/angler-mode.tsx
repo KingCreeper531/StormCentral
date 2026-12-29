@@ -27,7 +27,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useNowWord } from "@/hooks/use-now-word";
 import { useOpening } from "@/hooks/use-opening";
-import { useOutdoorAlerts } from "@/hooks/use-abroad-outdoors";
+import { useOutdoors } from "@/hooks/use-abroad-outdoors";
 import { useWaterHere } from "@/hooks/use-water-here";
 import { COLD_WATER_URL, isColdWater } from "@/lib/cold-water";
 import { useAppStore } from "@/store/app-store";
@@ -96,10 +96,10 @@ function AnglerMode() {
 
   // The index is about the fish. Whether to be out there, the warnings above this page say.
   const warned = useOpening({ estimate: false });
-  const { asking, unanswered, say } = warned;
-  const alerts = useOutdoorAlerts(warned);
-  const doubt = doubtWords(warned, now, t);
-  const checked = lastChecked(warned.checkedAt, say);
+  const judged = useOutdoors(warned);
+  const { asking, unanswered, say, alerts } = judged;
+  const doubt = doubtWords(judged, now, t);
+  const checked = lastChecked(judged.checkedAt, say);
   // A harbor town's own list never has what is out for the sea beside it: that is said too, and whose it is.
   const sea = useWaterAlerts(now);
   const canadian = !!f && warnedByCanada(loc, f.timezone) && seaNear(loc);
@@ -150,7 +150,13 @@ function AnglerMode() {
     [f, now, loc.lat, loc.lon, flowChange24h, waterTempC, t],
   );
 
-  if (failed) return <LoadFailed query={forecast} what="the forecast" />;
+  if (failed)
+    return (
+      <>
+        {warned.opening.world && <NobodyWarns model={warned} />}
+        <LoadFailed query={forecast} what="the forecast" />
+      </>
+    );
   if (!f || !model)
     return (
       <div className="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-12" aria-busy="true">

@@ -46,6 +46,8 @@ export interface EngineIO {
   nearSea?(p: LatLon): boolean | Promise<boolean>;
   /** The country's warnings, where they're here anyway: one right beside a place counts against a good hour there. Not in Android's check while the app is closed. */
   country?(): readonly WeatherAlert[];
+  /** What another country warns of at a place, where the page has it anyway (lib/abroad-hours): counts against a good hour there. Nobody is notified of it. */
+  abroad?(p: LatLon): readonly WeatherAlert[];
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   fetchAir(lat: number, lon: number): Promise<AirQuality>;
   /** What gauges near the place say, for the bite index: the water's temperature (°C) and how the river's flow changed in a day. Not in Android's check while the app is closed. */

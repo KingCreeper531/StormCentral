@@ -306,8 +306,8 @@ export function AlertChecks() {
         rulesMissed = !active();
         if (rulesMissed) return;
         if (!more) return onceThere(rules);
-        const { checkRules } = more;
-        await run((io) => checkRules(c, { ...io, country, fetchWater: async (place) => (await import("./water-for")).waterFor(qc, place) }));
+        const { checkRules, heldAbroad } = more;
+        await run((io) => checkRules(c, { ...io, country, abroad: (p) => heldAbroad(qc, p, io.now()), fetchWater: async (place) => (await import("./water-for")).waterFor(qc, place) }));
       });
       rounds.current = { run: { warnings, extras, rules }, by: cfgRef.current && roundKeys(cfgRef.current) };
       warnings();

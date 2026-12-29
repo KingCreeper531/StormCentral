@@ -144,6 +144,7 @@ export const NOTIFY: Record<string, string> = {
   "Is this your place? Say where you are.": "¿Es este tu lugar? Di dónde estás.",
   "{n} more warning for your places": "{n} aviso más para tus lugares",
   "{n} more warnings for your places": "{n} avisos más para tus lugares",
+  "Official warnings there weren't checked.": "Los avisos oficiales de allí no se comprobaron.",
   "The water's temperature is estimated.": "La temperatura del agua es una estimación.",
   // ─── What to do, in a line of ours: own-advice.ts and warning-advice.ts. Here, since push messages load this file (lib/push/worker) ───
   "In English:": "En inglés:",

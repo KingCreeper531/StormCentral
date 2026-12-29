@@ -15,7 +15,12 @@ import { AnglerModePage } from "./angler-mode";
 import { DroneModePage } from "./drone-mode";
 
 const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
-const near = vi.hoisted(() => ({ sea: false, zone: "America/Chicago", canada: undefined as boolean | null | undefined, partial: undefined as true | undefined, world: undefined as object | undefined }));
+const near = vi.hoisted(() => ({ sea: false, zone: "America/Chicago", canada: undefined as boolean | null | undefined, partial: undefined as true | undefined, world: undefined as object | undefined, worldMin: 0, silent: false, failed: false }));
+// Drawn as on the server, a question that has failed looks like one just asked.
+vi.mock("@/hooks/use-world-warnings", async (real) => {
+  const theirs = await real<{ useWorldPlace: (...a: unknown[]) => object }>();
+  return { ...theirs, useWorldPlace: (...a: unknown[]) => ({ ...theirs.useWorldPlace(...a), ...(near.silent && { failureCount: 1 }) }) };
+});
 vi.mock("@/lib/sea-near", () => ({ seaNear: () => near.sea }));
 vi.mock("@/lib/i18n/use-t", async (real) => ({ ...(await real<object>()), useLang: () => shown.lang, useT: () => translator(shown.lang) }));
 vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => false }));
@@ -43,11 +48,12 @@ function calm(): Forecast {
 /** The page's words. `min`: how old the place's list of warnings is. `list`: what else the answer says of it. */
 function page(part: typeof DroneModePage, alerts: WeatherAlert[], min = 0, list: object = {}, country: WeatherAlert[] = [], sea?: WeatherAlert[], seaMin = 0): string {
   const client = new QueryClient();
-  client.setQueryData(qk.forecast(DEFAULT_LOCATION), calm());
+  if (!near.failed) client.setQueryData(qk.forecast(DEFAULT_LOCATION), calm());
+  else client.getQueryCache().build(client, { queryKey: qk.forecast(DEFAULT_LOCATION) }).setState({ status: "error", error: new Error("HTTP 503"), errorUpdateCount: 1, fetchFailureCount: 1 });
   client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: new Date(NOW - min * 60_000).toISOString(), ...list }, { updatedAt: NOW - min * 60_000 });
   if (country.length) client.setQueryData(qk.nationalAlerts, { alerts: country, updated: new Date(NOW).toISOString() }, { updatedAt: NOW });
   if (sea) client.setQueryData(["waterAlerts", DEFAULT_LOCATION.lat.toFixed(3), DEFAULT_LOCATION.lon.toFixed(3)], { alerts: sea, farther: sea.filter((a) => a.id.startsWith("far ")).map((a) => a.id), canada: near.canada, partial: near.partial }, { updatedAt: NOW - seaMin * 60_000 });
-  if (near.world) client.setQueryData(["world", "place", DEFAULT_LOCATION.lat.toFixed(3), DEFAULT_LOCATION.lon.toFixed(3)], near.world, { updatedAt: NOW });
+  if (near.world) client.setQueryData(["world", "place", DEFAULT_LOCATION.lat.toFixed(3), DEFAULT_LOCATION.lon.toFixed(3)], near.world, { updatedAt: NOW - near.worldMin * 60_000 });
   // What the satellites and the sun do is known, and quiet.
   client.setQueryData(qk.kp, { series: Array.from({ length: 20 }, (_, i) => ({ time: iso(3 * i - 30), kp: 1, source: "observed" })), maxNext24h: 1 });
   client.setQueryData(qk.gnss(DEFAULT_LOCATION), { elementsFetched: iso(-1), time: NOW, count: 24, byConstellation: {}, sats: [], dop: null, timeline: Array.from({ length: 30 }, (_, i) => ({ time: NOW + i * H, count: 24, pdop: 1 })) });
@@ -62,7 +68,7 @@ afterEach(() => {
   vi.useRealTimers();
   setClock(0, false);
   shown.lang = "en";
-  Object.assign(near, { sea: false, zone: "America/Chicago", canada: undefined, partial: undefined, world: undefined });
+  Object.assign(near, { sea: false, zone: "America/Chicago", canada: undefined, partial: undefined, world: undefined, worldMin: 0, silent: false, failed: false });
 });
 
 describe("what stands against an hour outdoors", () => {
@@ -398,6 +404,7 @@ describe("where no country's warnings are in our lists", () => {
       expect(page(part, [], 0, { covered: false })).toMatch(/Check (Mexico's|your national) weather service\|The National Weather Service doesn't cover /);
       expect(page(part, [])).not.toContain("doesn't cover");
     }
+    near.world = { warnings: [], sources: [], home: "without" };
     expect(page(DroneModePage, [], 0, { covered: false })).toContain("12 PM: Good to fly");
   });
 });
@@ -443,7 +450,7 @@ describe("a warning of another country's", () => {
 
   it("calls no hour under it good at the water, says why, and leaves those after it", () => {
     expect(abroad(AnglerModePage, [])).toMatch(good);
-    for (const one of [w({}), w({ level: { word: "Orange", step: 2, color: "#fb8c00" } }), w(NO_LEVEL), w({ maybeWithdrawn: true }), w({ danger: "snow-ice" }), w({ danger: "other" }), w({ level: null, severity: "Unknown" }), w({ danger: "thunderstorm", level: { word: "Yellow", step: 1, color: "#ffeb3b" } }), w({ danger: "thunderstorm", level: null, severity: "Minor" }), w({ danger: "rain", level: null, severity: "Moderate", names: { es: "lluvia tormenta eléctrica" } }), w({ begins: iso(4), ends: iso(9) })]) expect(abroad(AnglerModePage, [one])).not.toMatch(good);
+    for (const one of [w({}), w({ level: { word: "Orange", step: 2, color: "#fb8c00" } }), w(NO_LEVEL), w({ maybeWithdrawn: true }), w({ danger: "snow-ice" }), w({ danger: "other" }), w({ level: null, severity: "Unknown" }), w({ danger: "thunderstorm", level: { word: "Yellow", step: 1, color: "#ffeb3b" } }), w({ danger: "thunderstorm", level: null, severity: "Minor" }), w({ danger: "cyclone", level: null, severity: "Moderate" }), w({ danger: "rain", level: null, severity: "Moderate", names: { es: "lluvia tormenta eléctrica" } }), w({ begins: iso(4), ends: iso(9) })]) expect(abroad(AnglerModePage, [one])).not.toMatch(good);
     expect(abroad(AnglerModePage, [w({})])).toMatch(/Wind warning · Red level until 3:00 PM: stay off the water\./);
     expect(abroad(AnglerModePage, [w({ above: 1000 })])).toMatch(/Wind warning · Red level · Only above [\d,]+ ft until 3:00 PM: stay off/);
     // Tomorrow evening's leaves today alone, and so does what isn't about being out there, is milder, for the next town, or over.
@@ -458,6 +465,47 @@ describe("a warning of another country's", () => {
     const open = abroad(DroneModePage, [w({ ends: null })]);
     expect(open).not.toContain("Good to fly");
     expect(abroad(DroneModePage, [])).toContain("12 PM: Good to fly");
+  });
+  it("while its list isn't here, can't be had or is old, no hour is called good without a word", () => {
+    const tells = (one: object, min = 0) => {
+      near.world = { warnings: [], sources: [{ id: "de", countries: ["DE"], issuer: "DWD", zone: "Europe/Berlin", tells: one, undrawn: [], credit: "DWD", license: { name: "x", url: null }, page: "" }], home: "ours" };
+      near.worldMin = min;
+      return [AnglerModePage, DroneModePage].map((part) => page(part, [], 0, { covered: false }));
+    };
+    const cannot = /We can't check warnings right now/;
+    for (const [one, min] of [[{ is: "silent" }, 0], [{ is: "old", asOf: NOW - H }, 0], [{ is: "old", asOf: NOW - H, looking: true }, 0]] as const)
+      for (const s of tells(one, min)) {
+        expect(s, JSON.stringify(one)).toMatch(cannot);
+        expect(s, JSON.stringify(one)).not.toMatch(/Good to fly|\|(Good|Excellent)\|/);
+      }
+    // Our own answer too old, and being asked for again; and none at all yet.
+    for (const s of tells({ is: "whole", asOf: NOW }, 20)) expect(s).not.toMatch(/Good to fly|\|(Good|Excellent)\|/);
+    for (const s of tells({ is: "looking" })) expect(s).toMatch(/Checking warnings/);
+    near.world = undefined;
+    for (const part of [AnglerModePage, DroneModePage]) {
+      near.silent = false;
+      const asking = page(part, [], 0, { covered: false });
+      expect(asking).toMatch(/Checking warnings/);
+      expect(asking).not.toMatch(/Good to fly|\|(Good|Excellent)\|/);
+      near.silent = true;
+      const s = page(part, [], 0, { covered: false });
+      expect(s).toMatch(cannot);
+      expect(s).not.toMatch(/Good to fly|\|(Good|Excellent)\|/);
+    }
+    near.silent = false;
+    // Minutes old while our server has just started; one that says little; nobody's in our lists: the word above the hours is enough.
+    for (const one of [{ is: "old", asOf: NOW - 6 * 60_000, looking: true }, { is: "quiet", asOf: NOW }, { is: "partial", asOf: NOW }]) for (const s of tells(one)) expect(s, one.is).toMatch(/Good to fly|\|(Good|Excellent)\|/);
+    near.world = { warnings: [], sources: [], home: "without" };
+    for (const part of [AnglerModePage, DroneModePage]) expect(page(part, [], 0, { covered: false })).toMatch(/Good to fly|\|(Good|Excellent)\|/);
+  });
+  it("has its place above the page without a forecast too", () => {
+    near.failed = true;
+    for (const part of [AnglerModePage, DroneModePage]) {
+      // The part itself loads on its own; until then, what stands in for it.
+      expect(abroad(part, [w({})])).toMatch(/^\|Check your national weather service\|.*Couldn't load the forecast/);
+      near.world = undefined;
+      expect(page(part, [])).not.toMatch(/warning/i);
+    }
   });
   it("then the next, in Spanish as well", () => {
     shown.lang = "es";
