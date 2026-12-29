@@ -4,9 +4,9 @@ import type { Forecast } from "@/lib/api/forecast-shape";
 import type { ScansResponse } from "@/lib/api/types";
 import type { NoaaTimesResponse } from "@/lib/feeds/radar";
 import { reportsNear, type AirportNow } from "@/lib/aviation/now";
-import { probably, type Reported } from "@/lib/aviation/word";
+import { graveHour, standsAlone, type Reported } from "@/lib/aviation/word";
 import { warnedByCanada } from "@/lib/canada";
-import { isIce, isStorm, someChance } from "@/lib/day-chance";
+import { isIce, isSnow, isStorm, someChance } from "@/lib/day-chance";
 import { noaaTimesPath } from "@/lib/early";
 import { trueNow } from "@/lib/feeds/true-time";
 import type { LatLon } from "@/lib/geo";
@@ -14,7 +14,7 @@ import { areaAt, farFromRadar } from "@/lib/radar/areas";
 import { iemSiteId } from "@/lib/radar/frames";
 import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 import { nowcastSupported, runReading } from "@/lib/radar/nowcast-client";
-import { OLD_MIN } from "@/lib/radar/nowcast-view";
+import { OFFLINE_OLD_MIN, OLD_MIN } from "@/lib/radar/nowcast-view";
 import type { Reading } from "@/lib/radar/reading";
 import { fallsHere, SILENT_MIN } from "@/lib/radar/reading-words";
 import { nearestSites } from "@/lib/radar/site-utils";
@@ -90,7 +90,7 @@ const sends = (qc: QueryClient, icao: string) => {
  * dry at 87 of 100 (84 to 90; with snow at 38, so that is never talked away, nor are thunder and freezing rain).
  */
 export function withRadar(named: Forecast, f: Forecast, now: number, { reading, at, sees, airports, place }: { reading: Reading; at: number; sees: boolean; airports: readonly AirportNow[] | undefined; place: LatLon }): Forecast {
-  const until = at + OLD_MIN * 60_000;
+  const until = at + (typeof navigator !== "undefined" && navigator.onLine === false ? OFFLINE_OLD_MIN : OLD_MIN) * 60_000;
   const { code, falls, reported } = named.current;
   const { temp } = f.current;
   // Environment Canada's forecast has a station's word.
@@ -104,17 +104,17 @@ export function withRadar(named: Forecast, f: Forecast, now: number, { reading, 
   }
   const mm = amountNow(f, now);
   if (mm == null || mm >= WET_MM || reported?.instead != null) return named;
-  const here = fallsHere(reading, { temp, code: f.current.code, elevM: f.elevation, airports: near, far: farFromRadar(place) });
-  if (!here) return named;
-  const words: Pick<Reported, "say" | "alone"> = {
-    say: ({ t }) => here.text(t),
-    alone: ({ t, now }) => (now > until ? null : here.sure === "here" ? t(describeCode(here.code).label) : probably(describeCode(here.code).label, t)),
-  };
   const hour = f.hourly.time.findIndex((s) => s * 1000 > now);
+  const ofHour = f.hourly.code[hour] ?? null;
+  const here = fallsHere(reading, { snowy: isSnow(ofHour ?? 0), temp, code: f.current.code, elevM: f.elevation, airports: near, far: farFromRadar(place) });
+  if (!here) return named;
+  const words: Pick<Reported, "say" | "alone" | "likely"> = {
+    say: ({ t }) => here.text(t),
+    ...standsAlone((now) => (now > until ? null : (graveHour(ofHour) ?? { what: describeCode(here.code).label, code: here.code, sure: here.sure === "here" ? "" : "Probably" }))),
+  };
   const icon = (to: number) => ({ ...named.hourly, code: named.hourly.code.map((c, i) => (i === hour && isSky(c) ? to : c)) });
   // Thunder or freezing rain that the forecast has for this very hour stays in the sentence, the icon and the word: this one only stands before it.
-  const own = f.hourly.code[hour] ?? null;
-  if (isStorm(own) || isIce(own ?? 0)) return { ...named, current: { ...named.current, reported: said(here.code, { near: true, ...words }) } };
+  if (graveHour(ofHour)) return { ...named, current: { ...named.current, reported: said(here.code, { near: true, ...words }) } };
   if (here.sure === "probably") return { ...named, hourly: icon(3), current: { ...named.current, code: Math.max(2, code ?? 2), reported: said(here.code, { near: true, ...words }) } };
   // By the forecast it's dry from now on: when it ends nobody knows (`instead`).
   return { ...named, hourly: icon(here.code), current: { ...named.current, code: here.code, falls: true, reported: said(here.code, { near: true, instead: here.code, say: words.say }) } };

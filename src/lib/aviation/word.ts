@@ -57,13 +57,33 @@ export interface Reported {
   near?: boolean;
   /** In place of a dry sky's word where no sentence stands beside it, as under a storm that leads: "Probably light rain". Nothing where the sky's word may stand. */
   alone?: (say: { t: Translator; now: number }) => string | null;
+  /** What that names, as a code: the temperature beside it is held to it (lib/held-to), as to a word that says "now". */
+  likely?: (now: number) => number | null;
+  /** What falls there, as a code, where the codes have a word for it. */
+  code?: number;
   /** All of it as a sentence. It comes with the report, so that nobody loads the words without one. */
   say: (say: { t: Translator; units: UnitPrefs; now: number }) => string;
 }
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-/** The word alone for what falls in 50 to 75 of 100 cases, as Radar's "probably" (lib/radar/reading-words). */
-export const probably = (what: string, t: Translator): string => t("Probably {what}", { what: lower(t(what)) });
+/** So sure a word alone is: "Probably" for what falls in 50 to 75 of 100 cases, as Radar's (lib/radar/reading-words). */
+interface Likely {
+  what: string;
+  code?: number;
+  sure: "" | "Probably" | "Maybe";
+}
+/** The word alone, and what holds the temperature, by what is likely at a time. */
+export const standsAlone = (at: (now: number) => Likely | null): Required<Pick<Reported, "alone" | "likely">> => ({
+  alone({ t, now }) {
+    const x = at(now);
+    if (!x?.sure) return x && t(x.what);
+    const what = { what: lower(t(x.what)) };
+    return x.sure === "Maybe" ? t("Maybe {what}", what) : t("Probably {what}", what);
+  },
+  likely: (now) => at(now)?.code ?? null,
+});
+/** Freezing rain or thunder that the forecast has for this very hour: a milder word never stands alone in its place. */
+export const graveHour = (code: number | null | undefined): Likely | null => (code != null && (isIceCode(code) || isStorm(code)) ? { what: describeCode(code).label, code, sure: "Maybe" } : null);
 /** What the sentences are filled with. */
 const facts = (r: Pick<Reported, "what" | "at" | "town" | "station" | "km">, { t, units, now }: Parameters<Reported["say"]>[0]) => ({ what: t(r.what), town: r.town ?? "", station: r.station ?? "", distance: `${Math.max(1, Math.round(convertDistanceKm(r.km, units.distance)))}\u00a0${units.distance}`, n: Math.max(1, Math.round((now - r.at) / 60_000)) });
 /**
@@ -116,7 +136,7 @@ export function stationNear(s: StationNow | null | undefined, now: number, temp:
   const { what, code, km, at, name } = s;
   if (!isStorm(code) && what !== "Hail" && !iceAt(s) && !fits(code == null || isSnow(code) || isIceCode(code), temp)) return null;
   const town = townOf(s);
-  return told({ what, at, km, town, ...(!town && { station: name }) }, isStorm(code) || what === "Hail" || (code != null && isIceCode(code)));
+  return told({ what, at, km, town, ...(code != null && !isStorm(code) && { code }), ...(!town && { station: name }) }, isStorm(code) || what === "Hail" || (code != null && isIceCode(code)));
 }
 
 /** Its freezing rain as a report for Radar's sentence, however warm it is here: that takes an airport's in the same way. */
@@ -219,7 +239,7 @@ export function reportedNear(airports: AirportsNowResponse["airports"] | undefin
     if (!thunder && !has("UP") && !has("GR") && !cold && !ice && !fits(frozen, temp)) continue;
     const what = thunder ? STORM : has("GR") ? "Hail" : has("PL") ? "Ice pellets" : code != null ? describeCode(code).label : has("UP") ? "Precipitation" : null;
     if (!what) continue;
-    const said = told({ what, at: airport.at, town: airport.town, station: airport.station, km }, thunder || has("GR") || isIce(falls), airport.goesOn);
+    const said = told({ what, at: airport.at, town: airport.town, station: airport.station, km, ...(!thunder && code != null && { code }) }, thunder || has("GR") || isIce(falls), airport.goesOn);
     if (now <= said.named) return said;
     nearest ??= said;
   }
@@ -272,11 +292,11 @@ export function withReported(named: Forecast, f: Forecast, now: number, reported
   const { code } = named.hourly;
   const own = code[at];
   /** Rain or snow in the hour called "Now", whose picture stays beside the word. */
-  const hour = own != null && own >= 51 && !isStorm(own) && !isIceCode(own) ? describeCode(own).label : null;
+  const hour: Likely | null = graveHour(own) ?? (own != null && own >= 51 ? { what: describeCode(own).label, code: own, sure: "Maybe" } : null);
   const said: Reported = {
     ...reported,
     ...(f.source === "eccc" && { named: reported.until }),
-    ...(!named.current.falls && (!reported.grave || reported.what === STORM) && { alone: ({ t, now }) => (now <= reported.named && !reported.grave ? probably(reported.what, t) : now <= reported.until && hour ? t("Maybe {what}", { what: lower(t(hour)) }) : null) }),
+    ...(!named.current.falls && (!reported.grave || reported.what === STORM || graveHour(own)) && standsAlone((now) => graveHour(own) ?? (now <= reported.named && !reported.grave ? { what: reported.what, code: reported.code, sure: "Probably" } : now <= reported.until ? hour : null))),
   };
   // One that isn't named only keeps the page from promising a dry day.
   if (now > said.named) return { ...named, current: { ...named.current, reported: said } };
