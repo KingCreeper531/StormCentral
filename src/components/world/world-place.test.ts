@@ -62,6 +62,10 @@ it("one that may have been withdrawn is never said to be in effect", () => {
   web.large = true;
   say([orange, { ...yellow, maybeWithdrawn: true }]);
   expect(drawn("line")).toBe("|Wind warning · Orange level|Maybe withdrawn: Wind warning · Yellow level|");
+  say([{ ...orange, maybeWithdrawn: true }, yellow]);
+  expect(drawn("line")).toBe("|Maybe withdrawn: Wind warning · Orange level|Already in effect: Wind warning · Yellow level|");
+  say([{ ...yellow, maybeWithdrawn: true }]);
+  expect(drawn("line")).toMatch(/^\|Maybe withdrawn: Wind warning · Yellow level\|Until /);
 });
 
 it("an old list says so wherever its warnings lead, but not for the seconds after our server has started", () => {
@@ -77,8 +81,14 @@ it("an old list says so wherever its warnings lead, but not for the seconds afte
   say([orange, yellow], old);
   expect(drawn("line")).toMatch(/Its list is from 20 hr ago\./);
   web.large = true;
-  expect(drawn("line")).not.toMatch(/ago/);
+  // The names first.
+  expect(drawn("line")).toMatch(/^\|Wind warning · Orange level\|Already in effect: Wind warning · Yellow level\|Its list is from 20 hr ago\.\|$/);
   web.large = false;
+  // At a border: whose it is.
+  say([orange, { ...yellow, id: "pl:1", source: "pl" }], { is: "whole", asOf: NOW });
+  const data = web.data as WorldPlaceNow;
+  data.sources.push({ ...data.sources[0]!, id: "pl", issuer: "IMGW", tells: old } as unknown as (typeof data.sources)[number]);
+  expect(drawn("line")).toMatch(/\|The warnings of IMGW are from 20 hr ago\./);
   for (const [minutes, looking, tells] of [[5, true, false], [5, false, true], [20 * 60, true, true]] as const) {
     const asOf = NOW - minutes * MIN;
     say([violet, red], { is: "old", asOf, ...(looking && { looking }) });
