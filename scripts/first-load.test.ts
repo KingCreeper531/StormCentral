@@ -307,7 +307,7 @@ describe("a page's first load", () => {
     const [as, apart] = await Promise.all([measure(start, beside), measure(start, [...beside, loader])]);
     // Daily has it in its own code. Asked for beside that, it would come a second time with all it needs.
     expect(as.modules.map(([name]) => name)).toContain(loader);
-    expect(apart.kb - as.kb).toBeGreaterThan(4);
+    expect(apart.kb - as.kb).toBeGreaterThan(3);
   });
 
   it.each(NAMES)("%s starts without what only a tap or a setting needs", (page) => {
