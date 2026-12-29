@@ -7,7 +7,7 @@ The order and the pass mark stand in `RULES.md` ("Does it hold for today's ensem
 **Fields:** the same 16, hours and points. From the quarter-degree files where they have them (mean of nine points, as when it was learned), humidity and pressure and the upper levels from the half-degree ones.
 
 **Runs**
-- *Repair part, 2021 to 2025:* every second day from January 1, 2021, to December 24, 2025 (909 runs), days 2 to 7.
+- *Repair part, 2021 to 2025:* every second day from January 1, 2021, to December 24, 2025 (910 runs), days 2 to 7.
 - *Closed part:* every day from March 1, 2026, on whose last day ahead is August 30: runs to August 24 (177 runs). Not loaded, not asked for, before the repair is frozen, pushed and read.
 - A run with a map that doesn't load is asked for in three rounds, then left out and named. Broken maps as before. More than 2 of 100 runs missing: load again before anything is scored. If NOAA's archive itself doesn't have them, that is told, and up to 5 of 100 may be missing in a year.
 
