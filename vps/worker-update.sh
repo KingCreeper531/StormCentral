@@ -17,7 +17,7 @@ if [ -f "$CONF" ]; then . "$CONF"; fi
 exec 9>"${LOCK:-/run/stormcentral-worker-update.lock}"
 flock -n 9 || exit 0
 
-# What goes wrong is kept with the time it began, until an update goes through: `stormcentral-line` shows it.
+# What goes wrong is kept, the newest reason with the time it began, until an update goes through: `stormcentral-line` shows it.
 new=$(mktemp -d)
 chmod 755 "$new"
 pid=""
@@ -26,9 +26,24 @@ ended() {
   if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
   rm -rf "$new"
   if [ "$code" = 0 ]; then return; fi
-  [ -s "$FC/update-fails" ] || echo "${WHY:-git or the build ended with $code (journalctl -u stormcentral-worker-update -n 20)}" >"$FC/update-fails"
+  echo "${WHY:-git or the build ended with $code (journalctl -u stormcentral-worker-update -n 20)}" >"$FC/update-fails.new"
+  if [ -s "$FC/update-fails" ]; then touch -r "$FC/update-fails" "$FC/update-fails.new"; fi
+  mv -f "$FC/update-fails.new" "$FC/update-fails"
 }
 trap ended EXIT
+# systemd stops a run that takes too long. (Without this, the end above would see a 0.)
+trap 'WHY="it took too long, or was stopped"; exit 143' TERM
+
+# A run that ended by force between putting a version in its place and hearing it answer: nobody knows whether that one
+# works, so the one before comes back, and then the update begins anew.
+if [ -s "$FC/swapping" ]; then
+  read -r name unit <"$FC/swapping"
+  if [ -s "$FC/$name.before" ]; then mv -f "$FC/$name.before" "$FC/$name.mjs"; fi
+  rm -f "$FC/updated"
+  systemctl restart "$unit" || true
+  rm -f "$FC/swapping"
+  echo "The last update was broken off: the version before it runs again."
+fi
 
 from=$(git -C "$SRC" remote get-url origin 2>/dev/null) || from=https://github.com/KingCreeper531/StormCentral.git
 sha=$(git ls-remote "$from" "refs/heads/$BRANCH" 2>/dev/null | cut -f1) || sha=""
@@ -68,13 +83,17 @@ for part in serve:forecast-server:8090:8290:stormcentral-forecast drive:drive-se
   wait "$pid" 2>/dev/null || true
   pid=""
   cp -p "$FC/$name.mjs" "$FC/$name.before"
-  install -m 644 "$new/$name.mjs" "$FC/$name.mjs.new" && mv -f "$FC/$name.mjs.new" "$FC/$name.mjs"
+  install -m 644 "$new/$name.mjs" "$FC/$name.mjs.new" || fail "$from of $sha can't be put in its place"
+  echo "$name $unit" >"$FC/swapping"
+  mv -f "$FC/$name.mjs.new" "$FC/$name.mjs"
   systemctl restart "$unit"
   if ! answers "$port" 40; then
     mv -f "$FC/$name.before" "$FC/$name.mjs"
     systemctl restart "$unit"
+    rm -f "$FC/swapping"
     fail "$from of $sha didn't come up"
   fi
+  rm -f "$FC/swapping"
   if [ "$name" = serve ]; then systemctl restart stormcentral-forecast-loader; fi
   echo "$from: now running $sha."
 done
@@ -82,7 +101,8 @@ done
 for tool in line:stormcentral-line worker-update:stormcentral-worker-update; do
   if ! cmp -s "$SRC/vps/${tool%:*}.sh" "${BIN:=/usr/local/bin}/${tool#*:}"; then
     bash -n "$SRC/vps/${tool%:*}.sh" || fail "vps/${tool%:*}.sh of $sha can't be read"
-    install -m 755 "$SRC/vps/${tool%:*}.sh" "$BIN/${tool#*:}.new" && mv -f "$BIN/${tool#*:}.new" "$BIN/${tool#*:}"
+    install -m 755 "$SRC/vps/${tool%:*}.sh" "$BIN/${tool#*:}.new" || fail "vps/${tool%:*}.sh of $sha can't be put in its place"
+    mv -f "$BIN/${tool#*:}.new" "$BIN/${tool#*:}"
     echo "vps/${tool%:*}.sh: now that of $sha."
   fi
 done
