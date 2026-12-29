@@ -18,6 +18,10 @@ export interface WatchNote {
   /** For the tray icon. */
   tray: { place: AppLocation; example: boolean; unit: TempUnit; h24: boolean; source: ForecastSourceId; googleKey: string };
   lang: "en" | "es";
+  /** The page shows its notifications through the app (desktop.ts: AppNotifications), so the watcher can change them and take them down. Without that the page stays. */
+  appTells: boolean;
+  /** The place moves with the computer, which only the page can see: after sleep it's asked again. */
+  follows: boolean;
   /** For a custom alert about the bite index: how far around gauges count, and those picked. */
   gauges: { radiusKm: number; picks: { id: string; lat: number; lon: number }[] };
 }
