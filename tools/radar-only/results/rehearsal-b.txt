@@ -1,0 +1,20 @@
+818809 rows, 60675 at both borders on 425 days, 8444 of them right; 6 s
+{
+ "rounds": 200,
+ "without: marks, right": [
+  1790,
+  451
+ ],
+ "difference in right marks, 5, 50 and 95 of 100 rounds": [
+  -6.0,
+  1.0,
+  8.049999999999983
+ ],
+ "wins, of 100, by the 99.7% range": 0.0,
+ "by the 95% range": 1.0,
+ "would pass the brake (18 and more), of 100": 0.0,
+ "strengths": {
+  "10000.0": 150,
+  "1000.0": 50
+ }
+} 146 s

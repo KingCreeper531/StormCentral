@@ -46,3 +46,18 @@ export OMP_NUM_THREADS=1 NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python -W ignore tools/radar-only/read.py data/packed data/first data/decode-one.cjs <out> <days.txt> 4 all
 ```
 It goes on where it stopped. One `<day>.parquet` and `<day>-far.parquet` a day, each with a `.json` that says time, size, failures and "same if", the checksum of the content. `data/same.json` has three days to compare first.
+
+## The list "without", the 30 numbers and the rehearsal (2026-12-29)
+All 663 days of `teach` are read (1.5 TB, about 200 damaged files left out). Order: `second_rows.py`, `without.py`, `nets.py`, `ideas.py`, `with.py`.
+- **"Without"** (`results/without.json`): 1,790 marks at 2.7 a day, 451 right on left-out folds. Level 0.19682, counting border 0.0492. The keeper's check: 0.7 of 100 marks begin under the reading border, 10 were allowed.
+- **The 30 numbers** stand on 167,065 rows; 60,675 of them, on 425 days, lie above both borders and get them. Thinnest: `right_more` 31 of 100 rows, `tilt` 49, `right` and `along` 62, a found rotation 67; the others 81 and more.
+- **The step learns "right" at today's place, not at place 31,** in the real run too. So weights and place stay apart.
+- Where the quartiles of a number are the same (debris, peaks), it is divided by 1.
+- **Rehearsal, 200 rounds each, before any real number met a tornado:**
+
+| Dealt out | right marks more than "without": 5, 50 and 95 of 100 rounds | wins by the 95% range | by the 99.7% range | 18 and more |
+|---|---|---|---|---|
+| numbers, marks at today's place | -6, +1, +8 | 1 of 100 | 0 | 0 |
+| numbers and place | -87, -72, -58 | 0 | 0 | 0 |
+
+At most 5 of 100 were allowed. So useless numbers don't win here, and 18 more right marks don't come by luck. A wrong place costs a lot.
