@@ -57,5 +57,17 @@ It forecasts storms and their rotation a few hours ahead, many times over, in a 
 - Warnings stay out of every model. They are only laid beside the marks here.
 - **Nothing is shown before the count of October 2027 and the owner's yes.**
 
+### Counted on the 232 used days: one level meets all three limits, narrowly
+tornado-together e4ff1babe, `EYE.md`, 2026-12-29 17:25 UTC; limits 1 and 3 counted again by the keeper with other code, the same numbers (2026-12-29 17:30 UTC).
+- **Version 2 at 0.214, its own weaker level:** 16.7 of 100 marks without a warning were right [13.9 to 19.5], 9.2 of 100 more than ProbTor [99%: 5.4 to 13.2], and 3.5 of 100 tornadoes only such a mark had in time [2.6 to 4.6].
+- **The low level by itself adds 1.0 of 100 tornadoes.** The others had a strong mark in time too. The price is 2.5 more marks a day, about 45 without a tornado for each tornado added.
+- Version 1 at 0.189 misses the first limit (14.6). The four levels from 0.093 and 0.05 miss it by far (5 to 10), although those numbers come from these very days.
+
+### The count on block 1, written 2026-12-29 17:30 UTC, before it
+- **Once, one level:** version 2 at 0.214, on block 1's 170 days, every day with the same weight. The same program (`eye.py`, 4822c0b3c), the same three limits, "without a warning" and edges as there. A second count by the keeper's own code beside it.
+- **Told whatever comes out:** the three limits; beside the third, what the low level adds to the strong one; the price; without the three biggest days. Totals only. The days stay secret.
+- **What it can say:** a no ends it. A yes says that these marks hold what the used days said. It doesn't say that they are worth showing: what the level adds is about 1 of 100 tornadoes, and that is known already. Nothing is shown before October's count and the owner's yes.
+- **What it can't change:** version 1, version 2, their levels, October's number and its conditions.
+
 ## For all three
 Rule first, each look in a list of its own with the time by the clock, a no written down like a yes, no page of past tornadoes, no live page, and block 2 stays shut until version 3 or whoever takes its place has passed its gate.
