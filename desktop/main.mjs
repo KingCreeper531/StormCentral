@@ -28,7 +28,7 @@ import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
 import { isBlocked, SETTING } from "./blocked.mjs";
-import { holder } from "./holder.mjs";
+import { box, holdBy, isAsking } from "./holder.mjs";
 import { createNotes, isTag, parseNote } from "./notes.mjs";
 import { createRest, OURS_IS_THERE, seenScript } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
@@ -99,7 +99,7 @@ const notes = createNotes({ open: () => showWindow(), refused: () => void lookIf
 const rest = createRest({
   window: () => mainWindow,
   // Without a window an app that doesn't stay in the tray ends.
-  mayGo: () => !isQuitting && keepsRunningInTray() && popouts.size === 0 && pictures.size === 0,
+  mayGo: () => !isQuitting && keepsRunningInTray() && popouts.size === 0 && pictures.size === 0 && !isAsking(),
   origin: () => appOrigin,
   putAway() {
     if (!mainWindow) return;
@@ -201,7 +201,7 @@ function createWindow({ hidden }) {
   win.on("close", (event) => {
     if (isQuitting) return;
     if (!keepsRunningInTray()) {
-      if (staysOnAir()) event.preventDefault();
+      if (asksOnAir(() => !win.isDestroyed() && win.close())) event.preventDefault();
       return;
     }
     event.preventDefault();
@@ -324,13 +324,15 @@ function showTrayHintOnce() {
 }
 
 /**
- * True when someone is on air and wants to stay there: the picture would go
- * with the app, and viewers see it. Asked before the last way back is gone.
+ * True when someone is on air: the picture would go with the app, and viewers see it. They're asked, and `then` is done once
+ * they've ended the broadcast.
+ * @param {() => void} then
  */
-function staysOnAir() {
-  const open = [...pictures].filter((w) => !w.isDestroyed());
-  if (!open.length) return false;
-  const opts = /** @type {import("electron").MessageBoxSyncOptions} */ ({
+function asksOnAir(then) {
+  const on = () => [...pictures].filter((w) => !w.isDestroyed());
+  const [picture] = on();
+  if (!picture) return false;
+  const opts = /** @type {import("electron").MessageBoxOptions} */ ({
     type: "warning",
     buttons: ["Stay on air", "End the broadcast"],
     defaultId: 0,
@@ -340,9 +342,12 @@ function staysOnAir() {
     detail: "Broadcast mode's picture closes with Storm Central. Your streaming program has nothing to show then.",
   });
   // The main window may be hidden, but the picture is there to be asked on.
-  if (dialog.showMessageBoxSync(mainWindow?.isVisible() ? mainWindow : open[0], opts) === 0) return true;
-  open.forEach((w) => w.destroy());
-  return false;
+  void box("on air", () => opts, mainWindow?.isVisible() && !mainWindow.isMinimized() ? mainWindow : picture).then((answer) => {
+    if (answer !== 1) return;
+    on().forEach((w) => w.destroy());
+    then();
+  });
+  return true;
 }
 
 /**
@@ -447,7 +452,7 @@ function registerIpc() {
   });
   ipcMain.handle(IPC.installUpdate, (event) => {
     if (!fromApp(event)) throw new Error("Not allowed");
-    if (staysOnAir()) return false;
+    if (asksOnAir(() => void installUpdateFromPage())) return false;
     return installUpdateFromPage();
   });
   ipcMain.handle(IPC.openOutsidePage, (event, payload) => {
@@ -559,7 +564,8 @@ app.on("web-contents-created", (_e, contents) => {
   contents.on("will-prevent-unload", (event) => {
     const win = BrowserWindow.fromWebContents(contents);
     if (isQuitting || !win || !pictures.has(win)) return event.preventDefault();
-    const answer = dialog.showMessageBoxSync(win, {
+    // It stays, and goes when they say so.
+    void box(`picture ${win.id}`, () => ({
       type: "warning",
       buttons: ["Stay on air", "Close the picture"],
       defaultId: 0,
@@ -567,21 +573,19 @@ app.on("web-contents-created", (_e, contents) => {
       noLink: true,
       message: "This picture is on air",
       detail: "Your streaming program has nothing to show without it.",
-    });
-    if (answer === 1) event.preventDefault();
+    }), win).then((answer) => answer === 1 && !win.isDestroyed() && win.destroy());
   });
 });
 
-async function showAbout() {
-  // The Mac app menu works with the window closed, where a sheet on it would never be seen.
-  if (IS_MAC && !mainWindow?.isVisible()) showWindow();
-  const win = IS_MAC ? await holder() : mainWindow;
+function showAbout() {
+  // The Mac app menu works with the window closed.
+  showWindow();
   const opts = /** @type {import("electron").MessageBoxOptions} */ ({
     type: "info",
     message: `Storm Central ${app.getVersion()}`,
     detail: `Open-data weather, NEXRAD radar and a community spotter network.\n\nElectron ${process.versions.electron}, ${REMOTE_URL ? `server: ${REMOTE_URL}` : "local server"}\nData folder: ${app.getPath("userData")}`,
   });
-  void (win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts));
+  void box("about", () => opts);
 }
 
 /** The macOS menu bar: the app menu (About, updates, Hide, Quit), File, Edit so copy and paste work, View, Window and Help. */
@@ -687,9 +691,8 @@ function onServerCrash(code) {
     message: "Storm Central stopped unexpectedly",
     detail: `The local server exited (code ${code}). Details are in ${app.getPath("logs")}.`,
   });
-  // A dialog parented to a window hidden in the tray could go unseen.
-  const ask = mainWindow?.isVisible() ? dialog.showMessageBox(mainWindow, opts) : dialog.showMessageBox(opts);
-  void ask.then(({ response }) => {
+  showWindow();
+  void box("the crash", () => opts).then((response) => {
     // The user asked for it, so come back with a window even after a hidden sign-in launch.
     if (response === 0) app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--hidden") });
     app.exit(0);
@@ -709,6 +712,7 @@ async function start() {
   log(`Storm Central ${app.getVersion()} starting (${REMOTE_URL ? `remote ${REMOTE_URL}` : "local server"})`);
   hardenSessions();
   registerIpc();
+  holdBy(() => mainWindow);
   Menu.setApplicationMenu(buildMenu());
   // macOS login items get no arguments (--hidden is for Windows); macOS says whether it opened the app at login instead.
   const startHidden = (START_HIDDEN || (IS_MAC && app.getLoginItemSettings().wasOpenedAtLogin)) && !openedFromLink;
@@ -729,6 +733,8 @@ async function start() {
     }
   }
   started = true;
+  // Electron would say so in a box that stops the app, the look for warnings too, until somebody answers. From here on it's in the log.
+  process.on("uncaughtException", (err) => log(`error: ${err?.stack ?? err}`));
 
   let url = REMOTE_URL;
   if (!url) {
@@ -749,7 +755,7 @@ async function start() {
   // Somebody may change it any time, and Windows doesn't say so.
   void lookIfBlocked();
   setInterval(() => void lookIfBlocked(), 10 * 60_000);
-  initAutoUpdates({ log, repo: REPO, open: showWindow });
+  initAutoUpdates({ log, repo: REPO, open: showWindow, news: (is) => tray?.setNews(is), restart: (go) => void (asksOnAir(go) || go()) });
 }
 
 // The Microsoft Store (MSIX) package already has an identity Windows ties its
@@ -773,7 +779,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   // Every quit path ends here first (tray, File → Quit, electron-updater's quitAndInstall), so closing isn't turned into hiding.
   app.on("before-quit", (event) => {
-    if (!isQuitting && staysOnAir()) event.preventDefault();
+    if (!isQuitting && asksOnAir(() => app.quit())) event.preventDefault();
     else isQuitting = true;
   });
   nativeUpdater.on("before-quit-for-update", () => (isQuitting = true));
