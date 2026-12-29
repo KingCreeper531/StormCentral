@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useKnownAlerts, useLocalAlerts, useForecast } from "@/hooks/queries";
 import { HttpError } from "@/lib/api/http";
 import { isExample } from "@/lib/first-visit";
@@ -12,6 +12,7 @@ import { canadaLangOf } from "@/lib/canada-details";
 import { deviceLangs } from "@/lib/i18n/lang";
 import { desktopBridge, type TrayStatus } from "@/lib/native/desktop";
 import { topWarning, trayWords, type Badge } from "@/lib/native/tray-words";
+import { watchUnsent } from "@/lib/native/unsent";
 import { WATCH_NOTE_KEY, type WatchNote } from "@/lib/native/watch-note";
 import { useAppStore } from "@/store/app-store";
 
@@ -153,12 +154,16 @@ function useWatchNote() {
       },
     [cfg, location, units.temp, clock, forecastSource, googleKey, radiusKm, riverGauges, followLocation, t.lang],
   );
+  const [unsent, setUnsent] = useState(false);
+  useEffect(() => watchUnsent(setUnsent), []);
   useEffect(() => {
     if (!note) return;
     try {
-      localStorage.setItem(WATCH_NOTE_KEY, JSON.stringify(note));
+      // Without it the app keeps the page, and with it what somebody has begun to write.
+      if (unsent) localStorage.removeItem(WATCH_NOTE_KEY);
+      else localStorage.setItem(WATCH_NOTE_KEY, JSON.stringify(note));
     } catch {
       /* storage full or blocked: the app keeps the page then, as it did before */
     }
-  }, [note]);
+  }, [note, unsent]);
 }
