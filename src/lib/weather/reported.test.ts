@@ -252,7 +252,7 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
     };
     const none = airport("", { minutes: 36, miles: 3, town: "Reno" });
     expect(said(snows(), [none])).toEqual({ text: expect.stringMatching(/^Light snow possible now\. Nothing was falling at Reno airport, 3 mi away, 36 min ago\./), code: 3 });
-    expect(said(snows(), [none], "es").text).toMatch(/^Nieve ligera posible ahora\. En el aeropuerto de Reno, a 5 km, no caía nada hace 36 min\./);
+    expect(said(snows(), [none], "es").text).toMatch(/^Nieve ligera, quizás ahora\. En el aeropuerto de Reno, a 5 km, no caía nada hace 36 min\./);
     expect(said(snows(), [none]).text).not.toMatch(/snow now/i);
     expect(said(snows(), [{ ...none, station: "Central Park, New York" }]).text).toMatch(/^Light snow possible now\. Nothing was falling at the weather station at Central Park, New York, 3 mi away/);
     // Not when it's old, far or alone in it, nor against thunder and ice, now or to come.
