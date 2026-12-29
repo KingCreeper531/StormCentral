@@ -7,7 +7,9 @@ import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
 import { mailConfigured, sendMail } from "@/lib/server/mailer";
 import { afterwards } from "@/lib/server/owner-mail";
+import { mayMail } from "@/lib/server/mail-share";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
+import { RESETS_PER_IP_DAY } from "@/lib/server/sign-in-limits";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -53,6 +55,8 @@ export async function POST(req: Request) {
   // Per IP before the body is read; a refused IP never reaches the per-address counters.
   const ip = await rateLimit(`forgot-ip:${clientIp(req)}`, 20, 15 * 60_000);
   if (!ip.ok) return tooMany(ip.retryAfterSec);
+  const day = await rateLimit(`forgot-ip-day:${clientIp(req)}`, RESETS_PER_IP_DAY, 24 * 60 * 60_000);
+  if (!day.ok) return tooMany(day.retryAfterSec);
   const body = await readJson(req);
   if (body instanceof Response) return body;
   const parsed = forgotSchema.safeParse(body);
@@ -64,7 +68,7 @@ export async function POST(req: Request) {
   // Looked up and sent once the answer is out: nor does the time it takes say whether the address has an account.
   afterwards(async () => {
     const [user] = await (await getDb()).select({ id: users.id, username: users.username }).from(users).where(eq(users.email, email)).limit(1);
-    if (!user) return;
+    if (!user || !(await mayMail("reset", user.id))) return;
     const link = `${origin}/reset-password?token=${await createResetToken(user.id)}`;
     await sendMail({ to: email, ...linkMail(lang, user.username, link) });
   });

@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { getDb } from "../db/client";
 import { waysIn } from "../auth/identities";
 import { users } from "../db/schema";
+import { mayMail } from "./mail-share";
 import { mailConfigured, mailError, sendMail } from "./mailer";
 
 /** Goes on after the answer is out: nobody waits for the mail server, and how long it takes tells nobody anything. */
@@ -30,8 +31,8 @@ export function tellOwner(userId: string, what: keyof typeof SAYS, device?: stri
   if (!mailConfigured()) return;
   const when = Date.now();
   afterwards(async () => {
-    const [user] = await (await getDb()).select({ email: users.email, username: users.username }).from(users).where(eq(users.id, userId)).limit(1);
-    if (!user) return;
+    const [user] = await (await getDb()).select({ email: users.email, username: users.username, confirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.id, userId)).limit(1);
+    if (!user || !(await mayMail(what, userId, user.confirmedAt !== null))) return;
     const [subject, said] = SAYS[what];
     // A change in Settings leaves it, and whoever knew the old password may have joined their own.
     const ways = what === "password" ? await waysIn(userId) : null;

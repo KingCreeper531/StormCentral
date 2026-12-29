@@ -37,10 +37,10 @@ export const CODES_PER_IP_DAY = 60;
  */
 export const CODES_PER_HOUR = 3;
 export const CODES_PER_DAY = 6;
-/** To one mailbox from everywhere, in a day: nobody can flood it, and five tries at each are no way to guess one. */
-export const CODES_PER_MAILBOX = 30;
-/** All together in a day. Our mail goes out through an account with a limit of its own (Gmail's is 500), and links for a new password need their share. */
-export const CODES_ALL = 250;
+
+/** Links for a new password in a day: from one address, and to one mailbox. */
+export const RESETS_PER_IP_DAY = 20;
+export const RESETS_PER_MAILBOX = 10;
 
 /** Times a device is asked to sign for one address in a quarter of an hour. A page that offers it beside the name asks anew every minute. */
 export const PASSKEYS_ASKED_PER_IP = 400;

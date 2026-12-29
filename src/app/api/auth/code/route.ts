@@ -8,7 +8,8 @@ import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
 import { mailConfigured, sendMail } from "@/lib/server/mailer";
 import { afterwards } from "@/lib/server/owner-mail";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
-import { CODES_ALL, CODES_PER_DAY, CODES_PER_HOUR, CODES_PER_IP, CODES_PER_IP_DAY, CODES_PER_MAILBOX } from "@/lib/server/sign-in-limits";
+import { mayMail } from "@/lib/server/mail-share";
+import { CODES_PER_DAY, CODES_PER_HOUR, CODES_PER_IP, CODES_PER_IP_DAY } from "@/lib/server/sign-in-limits";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const HOUR = 60 * 60_000;
@@ -44,10 +45,9 @@ export async function POST(req: Request) {
     const limits = [
       [`code-hour:${from} ${user.id}`, CODES_PER_HOUR, HOUR],
       [`code-day:${from} ${user.id}`, CODES_PER_DAY, DAY],
-      [`code-mailbox:${user.id}`, CODES_PER_MAILBOX, DAY],
     ] as const;
     for (const [key, most, ms] of limits) if (!(await rateLimit(key, most, ms)).ok) return;
-    if (!(await rateLimit("code-all:", CODES_ALL, DAY)).ok) return console.error(`[code] ${CODES_ALL} codes were sent in a day: no more until some of that is over`);
+    if (!(await mayMail("code", user.id))) return;
     const code = await makeCode(token, user.id);
     await sendMail({ to: user.email, ...codeMail(lang, user.username, code) });
   });

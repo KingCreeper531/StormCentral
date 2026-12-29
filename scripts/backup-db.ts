@@ -86,9 +86,9 @@ export function decrypt(file: Buffer, pass: string): Buffer {
  * Never copied: phones are told that all the server knows of them is gone when they switch warnings off, and a backup
  * is kept for a month. They register again by themselves, and the server makes the table anew.
  * Nor who is just on the way through a first sign-in with Google, with their address, or has a code in their mailbox,
- * nor what a device was asked to sign: that's over in an hour.
+ * nor what a device was asked to sign: that's over in an hour. Nor to whom a mail went, which is over in a day.
  */
-export const LEFT_OUT = ["push_registrations", "pending_sign_ins", "sign_in_codes", "passkey_challenges"];
+export const LEFT_OUT = ["push_registrations", "pending_sign_ins", "sign_in_codes", "passkey_challenges", "sent_mails"];
 
 /** Every table but those, and the indexes. */
 export async function readTables(db: Pick<Client, "execute">): Promise<{ tables: Table[]; indexes: string[] }> {

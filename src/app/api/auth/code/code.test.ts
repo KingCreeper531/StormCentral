@@ -53,7 +53,9 @@ const reset = await import("../reset/route");
 const ask = await import("./route");
 const check = await import("./check/route");
 const keep = await import("./keep/route");
+const forgot = await import("../forgot/route");
 const ways = await import("../ways/route");
+const { MAILS } = await import("@/lib/server/mail-share");
 const { createResetToken } = await import("@/lib/auth/reset");
 const { joinAccount } = await import("@/lib/auth/identities");
 const { setPending } = await import("@/lib/auth/trip");
@@ -61,7 +63,7 @@ const { createSession, getSessionUser } = await import("@/lib/auth/session");
 const { confirmed } = await import("@/lib/auth/codes");
 const { stillOpens } = await import("@/lib/auth/identities");
 const { getDb } = await import("@/lib/db/client");
-const { identities, signInCodes, users } = await import("@/lib/db/schema");
+const { identities, sentMails, signInCodes, users } = await import("@/lib/db/schema");
 
 let visitor = 0;
 type Route = { POST: (req: Request) => Promise<Response> };
@@ -105,18 +107,14 @@ beforeEach(async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   mails.length = 0;
   hold = null;
+  // The day's share is counted over all of them.
+  await (await getDb()).delete(sentMails);
   name = `kim${++n}`;
   maker = visit();
   expect((await maker.send(register, { username: name, email: `${name}@example.com`, password: OLD })).status).toBe(201);
   id = (await (await getDb()).select({ id: users.id }).from(users).where(eq(users.username, name)))[0]!.id;
 });
 afterEach(() => vi.useRealTimers());
-/** The day's limit for all of them together, which these tests would reach. */
-let all = 10_000;
-vi.mock("@/lib/server/sign-in-limits", async (orig) => {
-  const real = await orig<typeof import("@/lib/server/sign-in-limits")>();
-  return Object.defineProperty({ ...real }, "CODES_ALL", { get: () => all, enumerable: true });
-});
 
 describe("a sign-in code by email", () => {
   it("goes to the account's address, by its name or its address, and signs in once", async () => {
@@ -265,13 +263,17 @@ describe("a sign-in code by email", () => {
     expect(mails).toHaveLength(30);
   });
 
-  it("stops for the day before our mail account does, so that links for a new password still go out", async () => {
-    all = 0;
+  it("says nothing of it when the day's share of mails is used up, and a link for a new password still goes out", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const db = await getDb();
+    await db.delete(sentMails);
+    await db.insert(sentMails).values(Array.from({ length: MAILS.codes }, (_, i) => ({ id: `x${i}`, kind: "code", userId: `u${i}`, at: Date.now() })));
     expect((await visit().send(ask, { identifier: name })).status).toBe(200);
     await vi.waitFor(() => expect(log).toHaveBeenCalled());
     expect(mails).toEqual([]);
-    all = 10_000;
+    await visit().send(forgot, { email: `${name}@example.com` });
+    await vi.waitFor(() => expect(mails.map((m) => m.subject)).toEqual(["Reset your Storm Central password"]));
+    await db.delete(sentMails);
     log.mockRestore();
   });
 
