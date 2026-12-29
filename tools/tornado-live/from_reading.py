@@ -10,9 +10,9 @@ looked at before a file are those of the round before, up to 15 s earlier. Nothi
 import re
 import sys
 
-import feeds
-import marks
-import proof
+import proof  # first: feeds puts another folder with a proof.py on the path
+import feeds  # isort: skip
+import marks  # isort: skip
 
 setup, said, folder, lo, hi, *back = sys.argv[1:]
 back = float(back[0]) if back else 0.0
