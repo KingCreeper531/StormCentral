@@ -107,6 +107,15 @@ it("while the NWS hasn't answered near its border, what is out stands under \"Ch
   expect(foot()).toBe("Checking warnings");
   say([yellow]);
   expect(foot()).toMatch(/^Checking warnings.*Official warnings here.*Yellow level/);
+  // Nor that there's none here, where only the next town or some part of the country has one.
+  for (const [where, title] of [["near", "Official warnings nearby"], ["somewhere", "Somewhere in the country"]] as const) {
+    say([{ ...yellow, [where]: true }]);
+    const none = /No weather warning|No warnings/;
+    expect(foot()).toMatch(new RegExp(`^Checking warnings.*${title}.*Yellow level`));
+    expect(foot()).not.toMatch(none);
+    // Said once it has answered, or doesn't cover the place.
+    expect(renderToStaticMarkup(createElement(WorldPart, { is: "place", model, otherwise: null }))).toMatch(none);
+  }
 });
 
 it("an issuer's own name keeps its language, also behind 'maybe withdrawn'", () => {

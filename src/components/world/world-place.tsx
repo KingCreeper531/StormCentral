@@ -58,7 +58,7 @@ function placeSays(data: WorldPlaceNow, t: Translator): { home: boolean; say: st
  * At a place abroad: that country's own warnings, or what can be said without any. `otherwise`: the line that stands there
  * for every country whose warnings we don't have, and while nothing is known.
  */
-function WorldPlace({ className, unanswered, onlyOut = false, otherwise }: { className?: string; /** Not a word where nothing is out. */ onlyOut?: boolean; /** The NWS hasn't said whether it warns here: then only where it surely doesn't. */ unanswered: boolean; otherwise: React.ReactNode }) {
+function WorldPlace({ className, unanswered, onlyOut = false, otherwise }: { className?: string; /** Before the NWS has answered: what is out, here or nearby, and not a word of there being none here. */ onlyOut?: boolean; /** The NWS hasn't said whether it warns here: then only where it surely doesn't. */ unanswered: boolean; otherwise: React.ReactNode }) {
   const t = useT();
   const now = useNow(60_000);
   const loc = useAppStore((s) => s.location);
@@ -81,10 +81,12 @@ function WorldPlace({ className, unanswered, onlyOut = false, otherwise }: { cla
       <Icon className="mt-0.5 size-[1.3125rem] shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         {/* With nothing here, what wasn't looked at belongs to the same words: "none" must not outweigh it. */}
-        <h2 className="font-semibold">
-          {here.length ? t("Official warnings here") : (say ?? tellsText(own, now, t))}
-          {!here.length && home && own.leavesOut && <span className="block">{t(own.leavesOut)}</span>}
-        </h2>
+        {(here.length > 0 || !onlyOut) && (
+          <h2 className="font-semibold">
+            {here.length ? t("Official warnings here") : (say ?? tellsText(own, now, t))}
+            {!here.length && home && own.leavesOut && <span className="block">{t(own.leavesOut)}</span>}
+          </h2>
+        )}
         {here.length > 0 && data.home === "unsure" && <p>{t("We can't tell which country's warnings count here. There may be some we don't have.")}</p>}
         {/* Right under it: what that country's list never has. */}
         {here.length > 0 && home && own.leavesOut && <p className="text-ink-2">{t(own.leavesOut)}</p>}
@@ -95,7 +97,7 @@ function WorldPlace({ className, unanswered, onlyOut = false, otherwise }: { cla
         </div>
         {more.map(({ title, all }) => (
           <Fragment key={title}>
-            <h2 className="mt-2 font-semibold">{title}</h2>
+            <h2 className="mt-2 font-semibold first:mt-0">{title}</h2>
             <div className="divide-y divide-line">
               {all.map((w) => (
                 <WorldWarningItem key={w.id} warning={w} near source={of(w.source)} now={now} />
