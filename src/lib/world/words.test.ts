@@ -30,7 +30,9 @@ describe("words for other countries' warnings", () => {
   });
   it("what isn't known never reads as none", () => {
     const say = (tells: Parameters<typeof tellsText>[0]["tells"]) => tellsText({ tells, issuer: "X" }, NOW, en);
-    expect(say({ is: "quiet", asOf: NOW, newestAt: null })).toContain("doesn't mean there are no warnings");
+    // New Zealand's on Dec 29, 2026, minutes after its only warning had ended.
+    expect(say({ is: "quiet", asOf: NOW, newestAt: null })).toBe("The list of X is empty right now. That doesn't mean there are no warnings.");
+    expect(say({ is: "quiet", asOf: NOW, newestAt: NOW - 31 * 86_400_000 })).toBe("Nothing has come from X for a long time. That doesn't mean there are no warnings.");
     expect(say({ is: "old", asOf: NOW - 3_600_000 })).toContain("There may be newer ones");
     expect(say({ is: "silent" })).toBe("We can't get the warnings of X right now.");
     expect(say({ is: "looking" })).toBe("Getting the warnings of X. There may be some.");
@@ -39,6 +41,7 @@ describe("words for other countries' warnings", () => {
     const say = (tells: Parameters<typeof shortTells>[0]["tells"], t = en) => shortTells({ tells }, NOW, t);
     expect(say({ is: "old", asOf: NOW - 3 * 3_600_000 })).toBe("list from 3 hr ago");
     expect(say({ is: "silent" }, es)).toBe("sin lista por ahora");
+    expect(say({ is: "quiet", asOf: NOW, newestAt: null }, es)).toBe("su lista está vacía");
     expect(say({ is: "partial", asOf: NOW, unread: true, undrawn: true })).toBe("some couldn't be read");
     expect(say({ is: "whole", asOf: NOW })).toBeNull();
   });

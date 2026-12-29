@@ -53,6 +53,7 @@ One question to our server, with the place. **Who is asked:** the sources of all
 | some have no shape | Some warnings of {issuer} can't be placed. There may be one here |
 | still on its way (the server has just started) | Getting the warnings of {issuer}. There may be some. "We can't get them" is only said after a refusal, or when three minutes brought nothing; the page asks again every 8 seconds until then |
 | old, silent, quiet for 30 days | how old, or that we can't get them |
+| an empty list | that it's empty, and that this doesn't mean there are none. Not "none": Iceland's was empty for a while on Dec 29, 2026, while a snowstorm warning sent the day before was out. Only a list known to be made anew each time may say so (`quietDays: null`) |
 | one country of two is none of ours | We can't tell which country's warnings count here |
 | none of ours | We don't get this country's official warnings. There may be some |
 
