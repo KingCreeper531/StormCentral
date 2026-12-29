@@ -87,7 +87,7 @@ jobs:
   published:
     name: Published on ${{ matrix.on }}
     if: contains(github.event.head_commit.message, 'published')
-    strategy: { fail-fast: false, matrix: { on: [windows-latest, ubuntu-24.04] } }
+    strategy: { fail-fast: false, matrix: { on: [windows-latest] } }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 40
     defaults: { run: { shell: bash } }

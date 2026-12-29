@@ -58,14 +58,19 @@ const asked = await say(`stormcentralDesktop.setSettings({ closeToTray: true, la
 console.log(`0.10.0's settings: ${asked}`);
 await wait(35_000);
 console.log(`set: ${brief(await has())}`);
-await quit();
-// `github`: from where everybody gets it.
-if (dist === "github") console.log(`## ${readFileSync(path.join(home, "resources", "app-update.yml"), "utf8").trim().replace(/\r?\n/g, ", ")}`);
-else writeFileSync(path.join(home, "resources", "app-update.yml"), "provider: generic\nurl: http://127.0.0.1:8123/\nupdaterCacheDirName: stormcentral-desktop-updater\n");
-const from = logged().length;
-start();
-await wait(12_000);
-console.log(`## started again, before the update: ${brief(await until(has, (v) => v, 60))}`);
+/** From where everybody gets it; it looks there by itself as soon as it's started, so it isn't closed before. */
+const github = dist === "github";
+if (github) console.log(`## ${readFileSync(path.join(home, "resources", "app-update.yml"), "utf8").trim().replace(/\r?\n/g, ", ")}`);
+else {
+  await quit();
+  writeFileSync(path.join(home, "resources", "app-update.yml"), "provider: generic\nurl: http://127.0.0.1:8123/\nupdaterCacheDirName: stormcentral-desktop-updater\n");
+}
+const from = github ? 0 : logged().length;
+if (!github) {
+  start();
+  await wait(12_000);
+  console.log(`## started again, before the update: ${brief(await until(has, (v) => v, 60))}`);
+}
 const ready = await until(() => say(`stormcentralDesktop.checkForUpdates().then((s) => s.state + " " + s.latest)`), (v) => /^ready/.test(String(v)), 240);
 check(ready === `ready ${version}`, "0.10.0 has got the new version", ready);
 console.log(`installs: ${await say(`stormcentralDesktop.installUpdate()`)}`);
