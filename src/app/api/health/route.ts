@@ -4,6 +4,7 @@ import { databaseState } from "@/lib/db/status";
 import { pushState } from "@/lib/server/push/watch";
 import { clockState } from "@/lib/feeds/true-time";
 import { joinedHealth } from "@/lib/server/joined";
+import { mailState } from "@/lib/server/mailer";
 import { nextHourHealth } from "@/lib/server/next-hour";
 import { workersHealth } from "@/lib/server/workers";
 import { ownRadarHealth } from "@/lib/server/own-radar/service";
@@ -32,6 +33,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * (lib/server/workers.ts). Without one, too, all is well with this server.
  * `clock`: whether this server's own is right, or by how many seconds it isn't (lib/feeds/true-time.ts).
  * `weather`: whether the weather service answers it (lib/feeds/weather-service.ts). vps/trouble-tells.sh tells the owner.
+ * `mail`: "refused" once the mailbox that sends codes and links has refused several in an hour (lib/server/mailer.ts), without
+ * saying whose; left out where there is none. Told by the same script.
  * `load`: how busy the machine is, all its processors together, over the last minute, five and fifteen: whoever adds
  * work to the server reads here first what's left. Not on Vercel, where it says nothing.
  * `weatherQuestion`: only there, as "refused", while the weather service no longer takes our question for a place's
@@ -52,6 +55,7 @@ export function GET() {
       ownRadar: ownRadarHealth(),
       clock: clockState(),
       weather: weatherServiceState(),
+      mail: mailState(),
       ...(!process.env.VERCEL && { load: loadavg().map((n) => Math.round(n * 100) / 100) }),
       ...(questionRefused("place") && { weatherQuestion: "refused" }),
       ...(questionRefused("country") && { weatherList: "refused" }),
