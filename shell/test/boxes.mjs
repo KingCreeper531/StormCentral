@@ -54,7 +54,7 @@ async function start(...more) {
     const T = globalThis.T = { boxes: [], told: [], tray: null };
     for (const kind of ["showMessageBox", "showMessageBoxSync", "showErrorBox"]) { const real = dialog[kind]; dialog[kind] = (...a) => { const win = a.length > 1 && typeof a[0] === "object" ? a[0] : null, o = a.at(-1); const b = { kind, message: o.message ?? String(o), window: win ? (win.isVisible() ? "seen" : "hidden") : "none", title: win?.getTitle() }; T.boxes.push(b); const r = real(...a); if (r?.then) r.then((x) => (b.response = x.response)); else b.response = r ?? 0; return r; }; }
     const build = Menu.buildFromTemplate; Menu.buildFromTemplate = (t) => { if (t.some((i) => i.label === "Open Storm Central")) T.tray = t; return build.call(Menu, t); };
-    const show = Notification.prototype.show; Notification.prototype.show = function () { const t = [Date.now(), this.title, "asked for"]; T.told.push(t); this.once("show", () => (t[2] = "shown by the system")); this.once("failed", (_e, why) => (t[2] = `failed: ${why}`)); return show.call(this); }; })()`);
+    const show = Notification.prototype.show; Notification.prototype.show = function () { const t = [Date.now(), this.title, "asked for"]; T.told.push(t); this.once("show", () => (t[2] = "shown by the system")); this.once("failed", (_e, why) => (t[2] = "failed: " + why)); return show.call(this); }; })()`);
 }
 /** In the app's main process. "held" when it doesn't answer. @param {string} expression @returns {Promise<any>} */
 async function main(expression, patience = 5000) {
