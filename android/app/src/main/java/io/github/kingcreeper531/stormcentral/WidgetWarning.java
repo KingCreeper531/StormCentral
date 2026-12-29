@@ -83,12 +83,14 @@ final class WidgetWarning {
         if (CanadaText.is(props)) return props.optDouble("rank", 0);
         String event = WarningRules.str(props, "event"), severity = WarningRules.str(props, "severity");
         long onset = IsoTime.parse(WarningRules.str(props, "onset"));
-        if (LATER.matcher(event).matches() && onset != IsoTime.NONE && onset - now > LATER_MS && !FLASH_FLOOD.matcher(WarningRules.str(props, "description")).find()) return (base(event) == MARINE ? MARINE : ADVISORY) - 0.5 + 5;
+        boolean later = LATER.matcher(event).matches() && onset != IsoTime.NONE && onset - now > LATER_MS && !FLASH_FLOOD.matcher(WarningRules.str(props, "description")).find();
         Integer base = RANKS.get(event);
         // Without an outline of its own it's for whole counties, and about no storm.
         boolean drawn = props.has(NightRules.AREA) && !props.optBoolean(NightRules.BARE);
-        int rank = "Special Weather Statement".equals(event) && !drawn ? STATEMENT : base(event);
+        double rank = later ? (base(event) == MARINE ? MARINE : ADVISORY) - 0.5 : "Special Weather Statement".equals(event) && !drawn ? STATEMENT : base(event);
         if (severity.isEmpty() && base != null) severity = EXTREME.matcher(event).matches() ? "Extreme" : "Severe";
+        // Most watches are "Severe".
+        if (later) severity = "Minor";
         rank += "Extreme".equals(severity) ? 30 : "Severe".equals(severity) ? 20 : "Moderate".equals(severity) ? 10 : "Minor".equals(severity) ? 5 : 0;
         boolean emergency = WarningRules.tornadoEmergency(props), worse = WarningRules.dangerousSituation(props), seen = WarningRules.is(props, "tornadoDetection", "OBSERVED");
         if (emergency || WarningRules.floodEmergency(props)) rank += 60;
@@ -96,7 +98,9 @@ final class WidgetWarning {
         if (seen) rank += 10;
         int flood = WarningRules.floodLevel(props);
         rank += flood == 2 ? 28 : flood == 1 ? 2 : 0;
-        return rank + ("tornado".equals(WarningRules.danger(props)) && (emergency || worse || seen) ? 1_000 : 0);
+        // Also by a name of its own ("Tornado Emergency"), as warningKind on the page.
+        boolean tornado = "tornado".equals(WarningRules.danger(props)) || (event.toLowerCase(Locale.US).contains("tornado") && (event.endsWith("Warning") || event.endsWith("Emergency")));
+        return rank + (tornado && (emergency || worse || seen) ? 1_000 : 0);
     }
 
     /**
