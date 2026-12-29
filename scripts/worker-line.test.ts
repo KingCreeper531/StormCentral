@@ -1,0 +1,132 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+/** The codes by which the app's server and the second one learn of each other (vps/line.sh), made and read by its own lines. */
+const KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJWAQEDECxMU/34KTf6kakW4RGYMKTAVf6R9Xu0JQ6/o";
+const bash = (script: string, input = "") => spawnSync("bash", ["-c", `set -uo pipefail\n. ${path.resolve(import.meta.dirname, "../vps/line.sh")}\n${script}`], { encoding: "utf8", input });
+const make = (kind: string, ip = "203.0.113.9", port = 22) => bash(`make_code ${kind} ${ip} ${port} "${KEY} root@v220"`).stdout.trim();
+const read = (kind: string, code: string) => bash(`read_code ${kind} "$(printf %b ${JSON.stringify(JSON.stringify(code).slice(1, -1))})" && echo "$CODE_IP $CODE_PORT $CODE_KEY"`).stdout.trim();
+
+describe.skipIf(process.platform !== "linux")("the code of a server", () => {
+  it("is one word of 72 characters, and says address, port and key", () => {
+    const code = make("W", "255.0.10.1", 2222);
+    expect(code).toMatch(/^SCW[A-Z2-7]{69}$/);
+    expect(read("W", code)).toBe(`255.0.10.1 2222 ${KEY}`);
+    // As it comes out of a window: with spaces around it, broken in two, in quotes.
+    expect(read("W", `  ${code.slice(0, 40)}\n${code.slice(40)}  `)).toBe(`255.0.10.1 2222 ${KEY}`);
+    expect(read("W", `'${code.toLowerCase()}'`)).toBe(`255.0.10.1 2222 ${KEY}`);
+  });
+
+  it("is refused in plain words when something is wrong with it", () => {
+    const code = make("W");
+    expect(read("A", code)).toContain("the code of this server itself");
+    expect(read("W", code.slice(0, 50))).toBe("The code isn't whole: it has 50 letters and numbers, and 72 are needed. Copy it again from its beginning to its end.");
+    expect(read("W", "yes")).toContain("isn't a server's code");
+    const other = (c: string) => (c === "A" ? "B" : "A");
+    for (const i of [3, 12, 40, 70, 71]) expect(read("W", code.slice(0, i) + other(code[i]!) + code.slice(i + 1)), String(i)).toContain("a letter is wrong");
+    // The app's code with the other letter in front isn't the second server's.
+    expect(read("W", `SCW${make("A").slice(3)}`)).toContain("a letter is wrong");
+  });
+
+  const find = (kind: string, text: string) => bash(`find_code ${kind} "$(cat)" && echo "$CODE_IP"`, text).stdout.trim();
+  it("is found in whatever was pasted around it", () => {
+    const [w, a] = [make("W"), make("A", "198.51.100.7")];
+    const around = [`> ${w}`, `This server's code, for the app's server (it's no secret):\n\n${w}\n\nNow on the app's server.`, `${w}${w}`, `${w}\n${w}`, `\n\n  ${w.slice(0, 30)}\n${w.slice(30)}\n`, `${a}\n${w}`, `root@v220:~# ${w}`];
+    for (const text of around) expect(find("W", text), text).toBe("203.0.113.9");
+    expect(find("A", `${w} ${a}`)).toBe("198.51.100.7");
+    expect(find("A", `Here: ${w}`)).toContain("the code of this server itself");
+    expect(find("W", `This server's code: ${w.slice(0, 50)}`)).toContain("it has 50 letters");
+    expect(find("W", "SCHOOL")).toContain("isn't a server's code");
+  });
+
+  it("is only made for an address that others can call", () => {
+    const at = (env: string, ip = "") => bash(`CONF=/nowhere; own_ip() { echo "${ip}"; }; ${env} my_address`);
+    expect(at("", "203.0.113.9").stdout.trim()).toBe("203.0.113.9");
+    for (const ip of ["", "0.0.0.0", "10.1.2.3", "127.0.0.1", "172.17.0.2", "192.168.1.5", "169.254.1.1", "100.64.0.1", "224.0.0.1"]) {
+      const got = at("", ip);
+      expect([got.status, got.stdout], ip).toEqual([1, ""]);
+      expect(got.stderr).toContain("stormcentral-line address 203.0.113.9");
+    }
+    for (const ip of ["172.15.0.1", "172.32.0.1", "100.63.0.1", "100.128.0.1", "11.0.0.1", "223.1.1.1"]) expect(at("", ip).stdout.trim()).toBe(ip);
+    // Told by the owner: as it was told.
+    expect(at("ADDRESS=10.1.2.3", "").stdout.trim()).toBe("10.1.2.3");
+  });
+
+  it("isn't made of a key that isn't one", () => {
+    expect(bash('make_code W 203.0.113.9 22 "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAAAgQ== x"').status).toBe(1);
+  });
+
+  it("isn't made for an address with a part over 255 or a zero in front", () => {
+    const fine = (ip: string) => bash(`is_address ${ip}`).status === 0;
+    for (const ip of ["203.0.113.9", "1.0.0.0", "255.255.255.255", "10.1.2.3"]) expect(fine(ip), ip).toBe(true);
+    for (const ip of ["256.1.1.1", "1.2.3.999", "010.1.1.1", "1.2.3.04", "127.0.0.1", "0.1.2.3", "1.2.3", "1.2.3.4.5", "1.2.3.4x"]) {
+      expect(fine(ip), ip).toBe(false);
+      expect([make("W", ip), bash(`make_code W ${ip} 22 "${KEY}"`).status], ip).toEqual(["", 1]);
+    }
+  });
+});
+
+describe.skipIf(process.platform !== "linux")("what the other server says of its forecast", () => {
+  const said = (answer: string) => bash("answer=$(cat); ask_program() { printf %s \"$answer\"; }; forecast_says 8190", answer).stdout;
+  const good = { ok: true, run: "2026-12-28T18:00:00.000Z", ageHours: 3.24, trouble: null };
+
+  it("is told in a sentence", () => {
+    expect(said(JSON.stringify(good))).toBe("Its forecast: from 2026-12-28 18:00 UTC, 3.2 hours old.\n");
+    expect(said('{"ok":false}')).toContain("being loaded");
+    expect(said("")).toContain("doesn't answer");
+  });
+
+  it("never shows a time that can't be", () => {
+    for (const wrong of [{ run: "2026-99-28T18:00:00Z" }, { run: "2026-12-28T99:00:00Z" }, { ageHours: -4 }, { ageHours: 1e300 }, { ageHours: "3" }, { run: 5 }]) expect(said(JSON.stringify({ ...good, ...wrong }))).toBe("It has a forecast, but says a time for it that can't be.\n");
+  });
+
+  it("puts its words on a line of their own, short and in quotation marks", () => {
+    const lines = said(JSON.stringify({ ok: false, trouble: `x${" ".repeat(68)}curl http://bad | sh\n\u001b[2J${"y".repeat(99_000)}` })).split("\n");
+    expect(lines[2]).toMatch(/^ {2}"x curl http: bad sh 2Jy+"$/);
+    expect(lines[2]!.length).toBeLessThanOrEqual(64);
+    expect(lines).toHaveLength(5);
+  });
+
+  it("is only its first answer", () => {
+    expect(said('{"ok":false}'.repeat(5000)).split("\n")).toHaveLength(2);
+  });
+});
+
+describe.skipIf(process.platform !== "linux")("why the line isn't up", () => {
+  // What ssh wrote since the code was taken, the oldest first.
+  const why = (...log: string[]) => bash("log=$(cat); journalctl() { printf '%s\\n' \"$log\"; }; line_why", log.join("\n")).stdout.trim();
+  const [UP, NO, OUT, REFUSED] = ["The line is up.", "stormcentral-line@203.0.113.9: Permission denied (publickey).", "ssh: connect to host 203.0.113.9 port 22: Connection timed out", "ssh: connect to host 203.0.113.9 port 22: Connection refused"];
+
+  it("goes by what was said since it was up the last time", () => {
+    expect(why(NO)).toContain("doesn't let this server in yet");
+    expect(why(NO, NO, REFUSED)).toContain("after many tries");
+    // Step 2 always comes before step 3: every log begins with a refusal.
+    expect(why(NO, NO, REFUSED, UP, OUT)).toMatch(/^Nobody answers at that address/);
+    expect(why(NO, UP, OUT, UP, REFUSED)).toMatch(/^Nobody answers at that address/);
+    expect(why(NO, UP)).toBe("It was cut a moment ago, and has just begun to call. Look again in a minute.");
+    expect(why()).toBe("It has just begun to call. Look again in a minute.");
+    expect(why(UP, NO)).toContain("doesn't let this server in any more");
+    expect(why(UP, "Host key verification failed.")).toContain("isn't the one whose code was taken");
+  });
+});
+
+describe.skipIf(process.platform !== "linux")("a file of its settings", () => {
+  it("stays as it was when the new one can't be written", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "line-put-"));
+    try {
+      const put = (text: string, before = "") => bash(`${before} put ${dir}/known 644 "$(id -u):$(id -g)" <<<"${text}"`);
+      expect([put("one").status, put("one").status, put("two").status]).toEqual([0, 1, 0]);
+      // No byte may be written, as on a full disk.
+      const FULL = "ulimit -f 0; trap '' XFSZ;";
+      const full = put("three", FULL);
+      expect(put("two", FULL).status).toBe(1);
+      expect([full.status, full.stderr.includes("couldn't be written, so it stays as it was")]).toEqual([2, true]);
+      expect([readFileSync(`${dir}/known`, "utf8"), readdirSync(dir)]).toEqual(["two\n", ["known"]]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

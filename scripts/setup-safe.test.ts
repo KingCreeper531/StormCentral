@@ -19,8 +19,9 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () => {
   it("starts nothing as root whose path, or where it's looked for, goes through a folder the web app's user can write to", () => {
+    const forecast = readFileSync(path.resolve(import.meta.dirname, "../vps/forecast.sh"), "utf8");
     // All of $BASE is that user's: neither the code that root runs nor the programs beside it lie there.
-    const place = (name: string) => new RegExp(`^${name}=(\\S+)$`, "m").exec(setup)![1]!;
+    const place = (name: string) => new RegExp(`^${name}=(\\S+)$`, "m").exec(`${setup}\n${forecast}`)![1]!;
     for (const name of ["SRC", "FC"]) expect(place(name), name).toMatch(/^\/usr\/local\/lib\/stormcentral-[a-z]+$/);
     // What root does with $BASE itself: only these, which follow no link and run nothing.
     const harmless = [
@@ -36,9 +37,9 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     expect(lines.filter((l) => l.includes("$OLD_SRC") && !l.startsWith("#") && !/^(if|before=\$OLD_SRC|rm -rf "\$OLD_SRC" \|\| warn )/.test(l))).toEqual([]);
     // npx looks for a program in every folder above the one it's in.
     expect(lines.filter((l) => /\bnpx\b/.test(l) && !l.startsWith("#"))).toEqual([]);
-    expect(setup).toContain('"$FC/node_modules/.bin/esbuild" forecast-server/serve.ts');
+    expect(forecast).toContain('"$FC/node_modules/.bin/esbuild" forecast-server/serve.ts');
     // A name that user gave a folder can look like an option ("-r…" made grep search the whole server).
-    for (const script of ["setup.sh", "app-deploy.sh", "trouble.sh", "trouble-tells.sh", "failover.sh"]) {
+    for (const script of ["setup.sh", "worker.sh", "worker-update.sh", "forecast.sh", "line.sh", "app-deploy.sh", "trouble.sh", "trouble-tells.sh", "failover.sh"]) {
       const text = readFileSync(path.resolve(import.meta.dirname, "../vps", script), "utf8").split("\n").filter((l) => !/^\s*#/.test(l));
       expect(text.filter((l) => /\bbasename (?!-- )/.test(l) || /\bgrep (-[a-zA-Z]+ )*"\$[({a-z]/.test(l)), script).toEqual([]);
     }

@@ -2,10 +2,15 @@
 # Sets up a second server beside the one with the web app (setup.sh): one that only does heavy work for it. There is no
 # app here, no database and none of the app's settings or keys. It's for a bare Ubuntu 24.04, logged in as root.
 #
-# So far it makes the server safe to leave alone: a firewall that lets only SSH in, Ubuntu's security updates by
+# It makes the server safe to leave alone: a firewall that lets only SSH in, Ubuntu's security updates by
 # themselves, a pause for whoever guesses passwords, a swap file, the clock on UTC, and a user without rights or a
 # password for the work itself. How one logs in stays as it was: a key can be added, but the password goes on working, so
 # nobody is locked out by it.
+#
+# The work: our own US forecast (forecast-server/) and the weather along a drive (drive-server/). They answer on this machine only.
+# The app's server reaches them over an encrypted line that it makes itself (line.sh), once each server has the other's
+# code: this script prints this one's (`stormcentral-line` shows it again and takes the other). What runs here follows
+# main by itself (worker-update.sh).
 #
 # Running it again changes nothing that is right already, and finishes a run that was broken off:
 #   curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/main/vps/worker.sh | sudo bash
@@ -15,10 +20,18 @@ set -euo pipefail
 main() {
 
 SVC_USER=stormcentral
+REPO=https://github.com/KingCreeper531/StormCentral.git
+BRANCH=${STORMCENTRAL_BRANCH:-main}
+SRC=/usr/local/lib/stormcentral-code
+SETTINGS=/etc/stormcentral/worker.env
 STEP="" PROBLEMS=()
 say() { STEP=$*; printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
-[ "$(id -u)" = 0 ] || { echo "Run it as root: curl -fsSL … | sudo bash" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || {
+  echo "This has to run as root. Paste this instead:" >&2
+  printf '\n  curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/%s/vps/worker.sh | sudo bash\n\n' "$BRANCH" >&2
+  exit 1
+}
 . /etc/os-release
 [ "${ID:-}" = ubuntu ] || { echo "This is made for Ubuntu 24.04, and here is ${PRETTY_NAME:-something else}. Nothing was changed." >&2; exit 1; }
 [ "${VERSION_ID:-}" = 24.04 ] || warn "Made for Ubuntu 24.04; this is ${PRETTY_NAME:-another one}. Carrying on."
@@ -39,6 +52,10 @@ stopped() {
   printf '\n\033[1;31mIt stopped before it was through, at: %s\033[0m\nRun the same command again to finish it.\n' "$STEP" >&2
 }
 trap stopped EXIT
+# (Without these the end above would see a 0, and say nothing.)
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # (A server can speak German: the answers read below have to be the ones they're compared with.)
 unset LANGUAGE
@@ -70,18 +87,28 @@ if { : </dev/tty; } 2>/dev/null && ! grep -qsE '^[^#]*(ssh-|ecdsa-|sk-)' "$KEYS"
   done
 fi
 
+# Which branch its updates follow.
+picked=$BRANCH
+# shellcheck disable=SC1090
+if [ -f "$SETTINGS" ]; then . "$SETTINGS"; fi
+BRANCH=$picked
+
 # ── Packages ────────────────────────────────────────────────────────────────
+mb_free() { df --output=avail -BM / | tail -n 1 | tr -dc 0-9; }
+disk_full() { echo "This server's disk is full: $(mb_free) MB are free, and this needs at least 1000. Make room, then run the same command again. $1" >&2; exit 1; }
+[ "$(mb_free)" -ge 1000 ] || disk_full "Nothing was changed."
 say "Ubuntu's packages (a few minutes)"
 # A new server is still busy with itself for a moment.
 if command -v cloud-init >/dev/null; then timeout 300 cloud-init status --wait >/dev/null 2>&1 || true; fi
 # Ubuntu's own updates may be at it, and hold what a try needs: tried again for ten minutes. What a run that was broken
 # off left half installed is finished first.
-LOG=$(mktemp)
+LOG=$(mktemp -p /run)
 dpkg_configure() { command dpkg --force-confdef --force-confold --configure -a 9>&-; }
 again() {
   local n
   for n in $(seq 40); do
     if "$@" >"$LOG" 2>&1; then return 0; fi
+    if grep -q "No space left on device" "$LOG"; then disk_full ""; fi
     # (A run broken off in the middle of this very one: dpkg wants to finish that first.)
     if grep -q 'dpkg was interrupted' "$LOG"; then dpkg_configure >/dev/null 2>&1 || true; continue; fi
     if ! grep -qiE "could not get lock|locked by another|unable to (acquire|lock)" "$LOG"; then break; fi
@@ -96,7 +123,7 @@ again apt-get update -q || warn "Not every source of packages could be read. Goi
 again apt-get install -y -q --fix-broken || true
 again apt-get upgrade -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold ||
   warn "Not everything could be brought up to date. The security updates below go on trying."
-again apt-get install -y -q ca-certificates curl git gnupg jq tzdata ufw openssh-server unattended-upgrades fail2ban python3-systemd
+again apt-get install -y -q ca-certificates curl git gnupg iproute2 jq procps tzdata ufw openssh-server unattended-upgrades fail2ban python3-systemd
 
 # ── Logging in ──────────────────────────────────────────────────────────────
 if [ -n "$NEW_KEY" ]; then
@@ -116,7 +143,7 @@ say "Firewall: only SSH comes in (port $(paste -sd ' ' <<<"$PORTS"))"
 for p in $PORTS; do ufw allow "$p/tcp" comment "SSH" >/dev/null; done
 ufw default deny incoming >/dev/null
 ufw default allow outgoing >/dev/null
-for p in $PORTS; do ufw show added | grep -qE "^ufw allow $p/tcp( |$)" || { echo "The firewall didn't take the rule for SSH, so it stays as it was." >&2; exit 1; }; done
+for p in $PORTS; do ufw show added | grep -E "^ufw allow $p/tcp( |$)" >/dev/null || { echo "The firewall didn't take the rule for SSH, so it stays as it was." >&2; exit 1; }; done
 ufw --force enable >/dev/null
 systemctl enable ufw >/dev/null 2>&1 || true
 
@@ -186,6 +213,70 @@ id "$SVC_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir /opt
 mkdir -p /etc/stormcentral
 chmod 755 /etc/stormcentral
 echo "$SVC_USER: no password, no login, no rights of root's"
+printf 'BRANCH=%q\n' "$BRANCH" >"$SETTINGS"
+
+# ── The work ────────────────────────────────────────────────────────────────
+say "Getting Storm Central ($BRANCH)"
+if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
+  curl -fsSL --retry 3 https://deb.nodesource.com/setup_22.x | bash - >/dev/null 9>&-
+  again apt-get install -y -q nodejs
+fi
+# Its updates (below) use the same folder: one of them is waited for, and none begins before this is through.
+exec 8>/run/stormcentral-worker-update.lock
+flock -w 900 8 || { echo "An update of what runs here has been under way for 15 minutes. Try again later." >&2; exit 1; }
+# A git that was killed leaves locks behind, and nobody else has a right to them now. Whatever else is wrong with the folder: a new one.
+find "$SRC/.git" -name '*.lock' -delete 2>/dev/null || true
+if ! { git -C "$SRC" fetch -q --depth 1 origin "$BRANCH" && git -C "$SRC" reset -q --hard FETCH_HEAD; } 2>/dev/null 8>&-; then
+  rm -rf "$SRC"
+  git clone -q --depth 1 -b "$BRANCH" "$REPO" "$SRC" 8>&-
+fi
+# shellcheck source=vps/line.sh
+. "$SRC/vps/line.sh"
+# shellcheck source=vps/forecast.sh
+. "$SRC/vps/forecast.sh"
+
+say "Our own forecast, and the weather along a drive"
+[ "$(df --output=avail -BG /var/lib | tail -n 1 | tr -dc 0-9)" -ge 8 ] || warn "Less than 8 GB of disk is free; the forecast takes up to 5."
+forecast_install 9>&- 8>&-
+drive_install 9>&- 8>&-
+git -C "$SRC" rev-parse HEAD >"$FC/updated"
+cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" | sha256sum >"$FC/installed"
+rm -f "$FC/failed" "$FC/update-fails" "$FC/newer" "$FC/swapping" /etc/fail2ban/jail.d/zz-stormcentral-line.local
+
+say "Its updates, by themselves"
+install -m 755 "$SRC/vps/worker-update.sh" /usr/local/bin/stormcentral-worker-update
+cat >/etc/systemd/system/stormcentral-worker-update.service <<'EOF'
+[Unit]
+Description=Keep Storm Central's work on this server on the newest version
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/stormcentral-worker-update
+TimeoutStartSec=900
+Nice=10
+EOF
+cat >/etc/systemd/system/stormcentral-worker-update.timer <<'EOF'
+[Unit]
+Description=Look for a new version of Storm Central's work every 10 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now stormcentral-worker-update.timer >/dev/null 2>&1
+exec 8>&-
+
+# The line to the app's server: what is there stays, and is brought up to date.
+[ -s /etc/ssh/ssh_host_ed25519_key.pub ] || ssh-keygen -q -t ed25519 -N "" -f /etc/ssh/ssh_host_ed25519_key
+install -m 755 "$SRC/vps/line.sh" /usr/local/bin/stormcentral-line
+line_load
+if [ -n "$OTHER" ] && read_code A "$OTHER"; then line_answer "$CODE_IP" "$CODE_KEY" || true; fi
 
 # ── Is it all as it should be? ──────────────────────────────────────────────
 say "Looking whether everything is as it should be"
@@ -199,11 +290,17 @@ check() { # check "What is so" command...
 }
 firewall_is_right() {
   local p
-  ufw status | grep -q '^Status: active' || return 1
-  ufw status verbose | grep -q 'deny (incoming)' || return 1
-  for p in $PORTS; do ufw status | grep -qE "^$p/tcp +ALLOW" || return 1; done
+  ufw status | grep '^Status: active' >/dev/null || return 1
+  ufw status verbose | grep 'deny (incoming)' >/dev/null || return 1
+  for p in $PORTS; do ufw status | grep -E "^$p/tcp +ALLOW" >/dev/null || return 1; done
 }
 guard_is_up() { for _ in $(seq 20); do if fail2ban-client status sshd; then return 0; fi; sleep 1; done; return 1; }
+work_answers() {
+  local n
+  systemctl is-active "$2" || return 1
+  for n in $(seq 40); do if curl -s -m 3 "http://127.0.0.1:$1/status" | jq -e 'type == "object"'; then return 0; fi; sleep 1; done
+  return 1
+}
 updates_are_on() { systemctl is-enabled apt-daily.timer apt-daily-upgrade.timer && [ "$(apt-config dump | sed -n 's/^APT::Periodic::Unattended-Upgrade "\(.*\)";/\1/p')" = 1 ]; }
 check "The firewall is on, and only SSH comes in" firewall_is_right
 check "SSH takes logins" "$SSHD" -t
@@ -212,6 +309,12 @@ check "Security updates come by themselves" updates_are_on
 check "The clock is on UTC" test "$(date +%Z)" = UTC
 check "The clock is kept right" keeps_time
 check "There is swap" grep -q '^/' <(swapon --show --noheadings)
+check "Our own forecast runs" work_answers 8090 stormcentral-forecast-loader
+if [ -s "$FC/roads.bin" ]; then check "The weather along a drive runs" work_answers 8091 stormcentral-drive; else
+  echo "  --   The weather along a drive waits for its roads, which aren't published yet. It looks for them once a day"
+fi
+check "They follow new versions by themselves" systemctl is-active stormcentral-worker-update.timer
+[ -z "$OTHER" ] || check "The app's server may use its line, and only that" line_is_right "$CODE_IP"
 check "The user for the work can't log in" test "$(getent passwd "$SVC_USER" | cut -d: -f7)" = /usr/sbin/nologin
 echo "  This server: $(nproc) processor cores, $(awk '/^MemTotal/ { printf "%.1f", $2 / 1048576 }' /proc/meminfo) GB of memory, $(df --output=avail -BG / | tail -n 1 | tr -dc 0-9) GB of disk free"
 if [ -e /run/reboot-required ]; then
@@ -221,10 +324,12 @@ fi
 if [ "${#PROBLEMS[@]}" -gt 0 ]; then
   say "NOT DONE: ${#PROBLEMS[@]} of these isn't as it should be"
   echo "Run the same command again. If the same line still says NO, send the lines above."
+  echo "This server's code, for the app's server, comes with: stormcentral-line"
   STEP=""
   exit 1
 fi
-say "Done. The server is ready for its work"
+say "Done"
+line_show_worker
 STEP=""
 }
 

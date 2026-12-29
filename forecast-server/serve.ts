@@ -20,7 +20,7 @@ import airports from "../record/airports.json";
 import { Heights } from "./heights";
 import { FIRST, runsIn } from "./load";
 import { heightsIn, type Job, keepLoaded, LONG_H, runJob, say, skyIn, type State, stateIn, terrainIn } from "./loader";
-import { dueToday, note, saidOf, saveSaid } from "./log";
+import { dueToday, hoursOf, note, saidOf, saveSaid } from "./log";
 import { clockAt, makeForecast, type Part } from "./place";
 import { Sky } from "./sky";
 import { around, Run } from "./store";
@@ -158,6 +158,7 @@ async function start() {
   createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname === "/status") return void status().then((s) => send(res, s.ok ? 200 : 503, s));
+    if (url.pathname === "/hours") return void hoursOf(DIR).then((hours) => send(res, 200, { hours }));
     if (url.pathname !== "/forecast") return send(res, 404, { error: "Not here" });
     const [lat, lon] = ["lat", "lon"].map((k) => Number(url.searchParams.get(k) || NaN)) as [number, number];
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return send(res, 400, { error: "lat and lon are needed" });

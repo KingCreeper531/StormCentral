@@ -1,9 +1,12 @@
+import { STAND_IN_OLDEST_MS } from "@/lib/own-forecast";
 import { packedJsonResponse } from "@/lib/server/respond";
+import { askWorker, isRecent } from "@/lib/server/workers";
 
-/** The forecast server beside the app (forecast-server/, vps/setup.sh): only reachable from this machine. */
-const SERVER = process.env.OWN_FORECAST_SERVER ?? "http://127.0.0.1:8090";
-/** It answers in some 20 ms. One that takes this long won't, and whoever asks has the National Weather Service next. */
-const WAIT_MS = 4_000;
+/**
+ * It answers in some 20 ms, from the second server in some 200. As long as the page gives Open-Meteo before it asks that
+ * again (`AGAIN_MS` in lib/forecast-load.ts); by then it has asked the next source anyway.
+ */
+const WAIT_MS = 2_000;
 /** Answers waited for at a time: the server's own line is long enough for these, and the app's other work goes on. */
 const AT_ONCE = 200;
 let waiting = 0;
@@ -27,9 +30,11 @@ export async function GET(req: Request) {
   if (waiting >= AT_ONCE) return refuse(503, "Too many at once.");
   waiting++;
   try {
-    const res = await fetch(`${SERVER}/forecast?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`, { signal: AbortSignal.timeout(WAIT_MS), cache: "no-store" });
-    const body = (await res.json()) as object;
-    return res.ok ? await packedJsonResponse(req, body, 300) : refuse(res.status, "No forecast of our own for this place right now.");
+    const { status, body } = await askWorker("forecast", `/forecast?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`, WAIT_MS);
+    if (status !== 200) return refuse(status, "No forecast of our own for this place right now.");
+    // The server looks itself, by its own clock. This is the app's.
+    if (!isRecent((body as { run?: unknown } | null)?.run, STAND_IN_OLDEST_MS)) return refuse(503, "Our own forecast is too old.");
+    return await packedJsonResponse(req, body, 300);
   } catch {
     return refuse(503, "Our own forecast isn't answering.");
   } finally {

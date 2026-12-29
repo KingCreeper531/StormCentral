@@ -4,13 +4,13 @@ import { build, type Plugin } from "esbuild";
 import { describe, expect, it } from "vitest";
 
 // Several jobs on GitHub bundle a script and run it without installing the app's packages, to start fast. An import that
-// brings a package in works here and in every other test, and then every run of the job fails. vps/setup.sh does the same
+// brings a package in works here and in every other test, and then every run of the job fails. vps/forecast.sh does the same
 // with the forecast server, after installing the packages it names itself.
 const root = path.resolve(import.meta.dirname, "..");
-const files = [...readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`), "vps/setup.sh"];
+const files = [...readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`), "vps/forecast.sh"];
 const jobs = files.flatMap((file) => {
   const text = readFileSync(path.join(root, file), "utf8");
-  const installed = file === "vps/setup.sh" ? [...text.matchAll(/npm install --prefix [^\n]*/g)].flatMap(([line]) => [...line.matchAll(/ (@?[^\s@]+)@[\d.]+(?=\s|$)/g)].map((m) => m[1]!)) : [];
+  const installed = file === "vps/forecast.sh" ? [...text.matchAll(/npm install --prefix [^\n]*/g)].flatMap(([line]) => [...line.matchAll(/ (@?[^\s@]+)@[\d.]+(?=\s|$)/g)].map((m) => m[1]!)) : [];
   return [...text.matchAll(/(?:npx --yes esbuild@\S+|\/\.bin\/esbuild") (\S+\.ts) ([^\n]*)/g)].map((m) => ({
     file,
     entry: m[1]!,
