@@ -11,12 +11,14 @@ import { nobodyWarns } from "@/lib/abroad-words";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { Translator } from "@/lib/i18n/core";
-import type { WorldPlaceNow } from "@/lib/world/answers";
+import type { WorldPlaceNow, WorldSourceNow } from "@/lib/world/answers";
+import type { WorldWarning } from "@/lib/world/types";
 import { nameInFull } from "@/lib/i18n/alert-name";
 import { warningArrival } from "@/lib/opening";
 import { MIN_PATH_KT } from "@/lib/storm-path-rules";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { foremost } from "@/lib/world/order";
 import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
 import { useAppStore } from "@/store/app-store";
 import { warningsBeside } from "../opening/near-warning";
@@ -125,6 +127,8 @@ function useHere(unanswered: boolean) {
   return { now, here: (fresh?.warnings ?? []).filter((w) => !w.near && !w.somewhere && (!w.ends || !isPast(Date.parse(w.ends), now))), sources: fresh?.sources ?? [], data: fresh };
 }
 
+const named = (w: WorldWarning, source: Pick<WorldSourceNow, "issuer">, t: Translator) => [titleOf(w, t), levelOf(w, source.issuer, t)].filter(Boolean).join(" · ");
+
 /**
  * First on the page: a warning of a level that its country's entry says leads (Germany's red and violet), in the
  * issuer's words. Never "take cover" by a judgment of ours.
@@ -132,13 +136,16 @@ function useHere(unanswered: boolean) {
 function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
   const t = useT();
   const { now, here, sources } = useHere(unanswered);
-  // What has begun before what hasn't, else its own order.
-  const lead = here.filter((w) => w.leads).sort((a, b) => Number(Date.parse(a.begins ?? "") > now) - Number(Date.parse(b.begins ?? "") > now))[0];
+  // The gravest, as our server has them in order: also before a milder one that has begun, as everywhere in the app. It says when it begins.
+  // One that holds already never vanishes behind it: both stand here. The bar is for one: there that one stands, if it leads too, and the graver one is named with it.
+  const { first, holds } = foremost(here, now, true);
+  const [lead, other] = bar && holds?.leads ? [holds, first] : [first, holds];
   const words = useWorldWords(lead?.id ?? null).data?.words;
   if (!lead) return null;
   const source = sources.find((s) => s.id === lead.source)!;
   const lang = bestLang(Object.keys(lead.names), t)!;
   const text = words?.find((w) => w.lang === lang);
+  const from = sources.find((s) => s.id === other?.source);
   return (
     <section aria-label={text?.headline ?? lead.names[lang]} className={cn("on-frame border-b border-line px-4 md:px-6", bar ? "py-2" : "py-4")} style={{ borderLeft: `10px solid ${lead.level!.color}`, boxShadow: "inset 2px 0 0 rgb(255 255 255 / 0.8)" }}>
       <p className="text-[0.90625rem] font-semibold">{[titleOf(lead, t), levelOf(lead, source.issuer, t)].filter(Boolean).join(" · ")}</p>
@@ -146,6 +153,12 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
         {text?.headline ?? lead.names[lang]}
       </h1>
       <p className="text-[0.90625rem] font-semibold tabular">{whenOf(lead, source.zone, now, t)}</p>
+      {other && from && (
+        <p data-other className={cn("flex items-baseline gap-2 text-[0.90625rem] font-semibold break-words tabular", !bar && "mt-1")}>
+          <span aria-hidden className="size-3 shrink-0 rounded-[3px] border border-ink/60" style={{ background: other.level?.color ?? NO_LEVEL }} />
+          <span className="min-w-0">{`${t(other === holds ? "Already in effect: {warning}" : "Still to come: {warning}", { warning: named(other, from, t) })}. ${whenOf(other, from.zone, now, t)}`}</span>
+        </p>
+      )}
       {lead.maybeWithdrawn && <p>{t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer: source.issuer })}</p>}
       {!bar && text && (
         <div lang={lang} dir="auto" className="mt-1.5 space-y-1.5 text-[0.90625rem] leading-[1.3125rem] break-words whitespace-pre-line">
@@ -170,7 +183,10 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
   const unanswered = model.opening.kind === "unknown";
   const fmt = useFormat();
   const { now, here, sources, data } = useHere(unanswered);
-  const top = here[0];
+  // Room for one: what holds now, and by name what is graver and still to come.
+  const { first, holds } = foremost(here, now);
+  const top = holds ?? first;
+  const later = holds && first;
   // With none here it says the same as the place's page, instead of sending people to a weather service whose list we have.
   if (!top && !also && data?.sources.length && data.home !== "without" && model.opening.kind === "uncovered") {
     const own = data.sources[0]!;
@@ -195,6 +211,7 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
           {level && ` · ${level}`}
         </span>
         <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>
+        {later && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{`${t("Still to come: {warning}", { warning: named(later, sources.find((s) => s.id === later.source)!, t) })}. ${whenOf(later, sources.find((s) => s.id === later.source)!.zone, now, t)}`}</span>}
         {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("{distance} away, from the US weather service: {name}", { distance: fmt.distanceKm(also.distanceKm), name: nameInFull(also.alert, t) })}</span>}
       </span>
       {here.length > 1 && <span className="shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(here.length - 1, "and {n} more", "and {n} more")}</span>}

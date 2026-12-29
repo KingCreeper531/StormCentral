@@ -3,6 +3,7 @@ import type { LatLon } from "../../geo";
 import { placeIn } from "../../world/shape";
 import { trueNow } from "../../feeds/true-time";
 import type { WorldMapNow, WorldPlaceNow, WorldSourceNow } from "../../world/answers";
+import { gravity } from "../../world/order";
 import { SOURCES, type WorldSource } from "../../world/sources";
 import { mayCallEmpty, tellsOf } from "../../world/tells";
 import type { WorldWarning } from "../../world/types";
@@ -140,10 +141,10 @@ function answerFor(p: LatLon, home: string[], near: string[], asked: readonly Wo
   // Whoever warns for the place has a say about it, near or not by our outlines.
   const sources = shown().filter((x) => asked.includes(x) || warnings.some((w) => w.source === x.id));
   if (sources.length > asked.length) want();
-  // What holds it first, by the country's own level; of one level what has begun before what hasn't. Between two countries nothing is weighed.
+  // What holds it first, by the country's own order (world/order); of two as grave what has begun before what hasn't. Between two countries nothing is weighed.
   const later = (w: WorldWarning) => Number(Date.parse(w.begins ?? "") > now);
   const far = (w: WorldPlaceNow["warnings"][number]) => (w.near ? 1 : w.somewhere ? 2 : 0);
-  warnings.sort((a, b) => far(a) - far(b) || (a.source === b.source ? (b.level?.step ?? 0) - (a.level?.step ?? 0) || later(a) - later(b) : 0));
+  warnings.sort((a, b) => far(a) - far(b) || (a.source === b.source ? gravity(b) - gravity(a) || later(a) - later(b) : 0));
 
   const covered = mine.filter((c) => sources.some((x) => x.countries.includes(c)));
   // Somebody's warning holds here: then it's no place whose country we have nothing of, whatever our outlines say.
