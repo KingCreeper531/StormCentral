@@ -1,6 +1,8 @@
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ownForecast } from "./__fixtures__/own-forecast";
 
 vi.mock("server-only", () => ({}));
 
@@ -15,8 +17,7 @@ async function second(does: RequestListener) {
   await new Promise<void>((ok) => server!.listen(0, "127.0.0.1", ok));
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
-/** One that can be weather (plausible.ts). */
-const ours = (run: unknown = Date.now()) => ({ source: "own", run, lat: 40, lon: -90, hourly: { time: Array.from({ length: 48 }, (_, i) => i), temp: Array.from({ length: 48 }, (_, i) => i / 4) }, daily: { time: [0, 1] } });
+const ours = (run: unknown = Date.now()) => ownForecast(run);
 const stop = async () => {
   server?.closeAllConnections();
   await new Promise<void>((ok) => (server ? server.close(() => ok()) : ok()));
@@ -145,11 +146,48 @@ describe("a worker in trouble", () => {
 
   it("wrong: numbers that can't be weather aren't handed on, and it goes on being asked", async () => {
     let temp = 900;
-    const { ask } = await app(await second((req, res) => says({ ...ours(), current: { temp } })(req, res)));
+    const { ask } = await app(await second((req, res) => says({ ...ours(), current: { ...ours().current, temp } })(req, res)));
     for (let i = 0; i < 4; i++) expect(await ask()).toMatchObject(NOTHING);
     temp = 9;
     expect((await ask()).status).toBe(200);
   });
+
+  it.each([301, 302, 307, 308])("sending the question on to an address of this server (%i): nobody follows", async (status) => {
+    let inside = 0;
+    const inner = createServer((_, res) => (inside++, void res.end(JSON.stringify({ hours: [["2027-01-01T00:00:00Z", null, 1]] }))));
+    await new Promise<void>((ok) => inner.listen(0, "127.0.0.1", ok));
+    const { ask, workers } = await app(await second((_, res) => res.writeHead(status, { Location: `http://127.0.0.1:${(inner.address() as AddressInfo).port}/hours` }).end()));
+    expect(await ask()).toMatchObject(NOTHING);
+    const { GET } = await import("@/app/api/own-forecast/hours/route");
+    expect((await GET(new Request("https://app.example/api/own-forecast/hours"))).status).toBe(503);
+    await expect(workers.askWorker("forecast", "/x", { ms: 500, most: 100, init: { method: "POST", body: "{}" } })).rejects.toThrow();
+    const work: (() => Promise<void>)[] = [];
+    workers.workersHealth((w) => void work.push(w));
+    await Promise.all(work.map((w) => w()));
+    expect(inside).toBe(0);
+    await new Promise((ok) => inner.close(ok));
+  });
+
+  it("packed: isn't asked for, and isn't unpacked", async () => {
+    const asks: unknown[] = [];
+    const { ask } = await app(
+      await second((req, res) => {
+        asks.push(req.headers["accept-encoding"]);
+        res.writeHead(200, { "Content-Type": "application/json", "Content-Encoding": "gzip" }).end(gzipSync(JSON.stringify({ ...ours(), more: " ".repeat(5_000) })));
+      }),
+    );
+    expect(await ask()).toMatchObject(NOTHING);
+    expect(asks).toEqual(["identity"]);
+  });
+
+  it("a rush: some wait too long while others are answered, and it doesn't count as away", async () => {
+    let n = 0;
+    const { ask } = await app(await second((req, res) => (n++ % 2 ? undefined : void setTimeout(() => says(ours())(req, res), 300))));
+    const rush = await Promise.all(Array.from({ length: 30 }, ask));
+    expect(rush.filter((r) => r.status === 503)).toHaveLength(15);
+    n = 0;
+    expect((await ask()).status).toBe(200);
+  }, 20_000);
 
   it("without an end, or far too long: given up long before it fills the memory", async () => {
     let sent = 0;
@@ -163,14 +201,17 @@ describe("a worker in trouble", () => {
     );
     const got = await ask();
     expect(got).toMatchObject(NOTHING);
-    expect(sent).toBeLessThan(60_000_000);
+    expect(sent).toBeLessThan(30_000_000);
   }, 20_000);
 
   it("hands on the log of hours, and only where there's a forecast of ours", async () => {
-    await app(await second((req, res) => says(req.url === "/hours" ? { hours: [["2027-01-01T00:00:00Z", null, 3.5]] } : {})(req, res)));
+    await app(await second((req, res) => says(req.url === "/hours" ? { hours: [["2027-01-01T00:00:00Z", null, 3.5]], more: 1 } : {})(req, res)));
     const { GET } = await import("@/app/api/own-forecast/hours/route");
     const res = await GET(new Request("https://app.example/api/own-forecast/hours"));
     expect([res.status, await res.json()]).toEqual([200, { hours: [["2027-01-01T00:00:00Z", null, 3.5]] }]);
+    // One question for everybody.
+    await Promise.all(Array.from({ length: 40 }, () => GET(new Request("https://app.example/api/own-forecast/hours"))));
+    expect(asked).toBe(1);
     vi.stubEnv("NEXT_PUBLIC_OWN_FORECAST_FOR", "");
     expect((await GET(new Request("https://app.example/api/own-forecast/hours"))).status).toBe(404);
   });

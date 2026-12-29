@@ -949,7 +949,10 @@ if [ -n "$APP_DOMAIN" ] && [ -s "$LINE_STATE" ]; then
   line_load
   # One that works isn't touched.
   if [ -n "$OTHER" ] && read_code W "$OTHER"; then line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY"; fi
-  if [ "$FORECAST" = on ] && [ -n "$FC_FOR" ]; then FC_SECOND=yes; fi
+  if [ "$FORECAST" = on ]; then
+    # Its line was taken out of the settings: then the switch goes back as well.
+    if [ -n "$FC_FOR" ]; then FC_SECOND=yes; else ADDED="" && switch_off quietly; fi
+  fi
 fi
 case $FC_FOR in
 "" | stand-in | choice | all) ;;
@@ -1163,7 +1166,13 @@ Chance of rain in the next hour (an experiment):  every 10 minutes, in /var/lib/
 EOF
   fi
 fi
-if [ -n "$FC_FOR" ]; then
+if [ -n "$FC_SECOND" ]; then
+  cat <<EOF
+Own forecast ($FC_FOR):  comes from the second server.
+  How it is:  sudo stormcentral-line
+  Off:        sudo stormcentral-line off
+EOF
+elif [ -n "$FC_FOR" ]; then
   cat <<EOF
 Own forecast ($FC_FOR):  the first run takes some 15 minutes to load, and longer while the app is being built.
   How it is:  curl -s http://127.0.0.1:8090/status

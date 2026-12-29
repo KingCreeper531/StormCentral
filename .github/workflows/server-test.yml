@@ -47,10 +47,15 @@ jobs:
           sudo systemctl enable --now ssh
           mkdir -p /tmp/second && cat > /tmp/second/serve.py <<'EOF'
           import http.server, json, time
+          H0 = "rh dewPoint feelsLike precipProb precip snowfall code pressureMsl surfacePressure cloud cloudLow cloudMid cloudHigh visibility wind10 wind80 wind120 wind180 dir10 dir80 dir120 dir180 gust10 uv isDay cape".split()
+          D0 = "code tMax tMin sunrise sunset uvMax precipSum precipProbMax windMax gustMax windDir daylight".split()
+          def forecast(run):
+              hours = {k: [None] * 72 for k in H0} | {"time": list(range(72)), "temp": [i / 4 for i in range(72)]}
+              return {"source": "own", "run": run, "lat": 40, "lon": -90, "elevation": 1, "timezone": "America/Chicago", "utcOffsetSeconds": -21600, "fetchedAt": run, "current": {"time": 1, "temp": 1}, "hourly": hours, "daily": {k: [1] for k in D0} | {"time": [0]}}
           class H(http.server.BaseHTTPRequestHandler):
               def do_GET(self):
                   run = int(time.time() * 1000) - 7200000
-                  body = json.dumps({"ok": True, "run": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(run / 1000))} if self.path == "/status" else {"source": "own", "run": run, "lat": 40, "lon": -90, "hourly": {"time": list(range(48)), "temp": [i / 4 for i in range(48)]}, "daily": {"time": [0]}}).encode()
+                  body = json.dumps({"ok": True, "run": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(run / 1000))} if self.path == "/status" else forecast(run)).encode()
                   self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(body)
               def log_message(self, *a): pass
           http.server.ThreadingHTTPServer(("127.0.0.1", 8090), H).serve_forever()
@@ -91,6 +96,7 @@ jobs:
           for _ in $(seq 30); do if curl -s -m 2 http://127.0.0.1:8190/status | jq -e .ok; then break; fi; sleep 1; done
           test "$(systemctl show -p MainPID --value stormcentral-app)" = "$started"
           sudo cmp /etc/stormcentral/app.env /tmp/app.env.before
+          sudo sed -i '/WORKERS/d; s/workers.env//' /usr/local/bin/stormcentral-trouble # as the one from before it
           # Somebody asks the app every second all the while.
           (while sleep 1; do curl -sk -m 20 -o /dev/null -w '%{http_code} %{time_total}\n' --resolve app.test:443:127.0.0.1 https://app.test/; done > /tmp/visits.txt) & visits=$!
           # The window is closed after 25 seconds. It goes on, and a second look shows it.
@@ -98,6 +104,7 @@ jobs:
           systemctl is-active stormcentral-switch
           sudo stormcentral-line on | tee /tmp/on.txt
           kill $visits
+          grep workers.env /usr/local/bin/stormcentral-trouble
           grep "under way already" /tmp/on.txt; grep "^Done" /tmp/on.txt
           sort /tmp/visits.txt | cut -d' ' -f1 | uniq -c; sort -k2 -n -r /tmp/visits.txt | head -3
           test "$(grep -vc '^200' /tmp/visits.txt)" = 0
@@ -121,8 +128,12 @@ jobs:
           test "$(systemctl show -p MainPID --value stormcentral-line)" = "$line"
           app /api/health | jq -e '.workers.forecast.on == "second"'
           test ! -e /etc/systemd/system/stormcentral-forecast.service
+          grep "sudo stormcentral-line off" /tmp/again.txt; if grep "stormcentral-forecast-loader" /tmp/again.txt; then exit 1; fi
+          # What looks for trouble asks there too: the small program is stopped, so it's told.
+          sudo /usr/local/bin/stormcentral-trouble; grep forecast-old /var/lib/stormcentral/trouble/status
           sudo stormcentral-line off
           app /api/health | jq -e '.workers.forecast.on == "here"'
+          sudo /usr/local/bin/stormcentral-trouble; if grep forecast /var/lib/stormcentral/trouble/status; then exit 1; fi
           sudo cmp /etc/stormcentral/app.env /tmp/app.env.before
           # One that somebody runs on this server gives its place while the other works, and gets it back.
           echo NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in | sudo tee -a /etc/stormcentral/app.env

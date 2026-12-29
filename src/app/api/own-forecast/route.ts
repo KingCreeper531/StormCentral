@@ -1,6 +1,6 @@
 import { STAND_IN_OLDEST_MS } from "@/lib/own-forecast";
-import { plausibleForecast } from "@/lib/server/plausible";
 import { packedJsonResponse } from "@/lib/server/respond";
+import { forecastFrom } from "@/lib/server/worker-answers";
 import { askWorker, isRecent } from "@/lib/server/workers";
 
 /**
@@ -25,11 +25,12 @@ export async function GET(req: Request) {
   if (waiting >= AT_ONCE) return refuse(503, "Too many at once.");
   waiting++;
   try {
-    const { status, body } = await askWorker("forecast", `/forecast?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`, WAIT_MS);
+    const { status, body } = await askWorker("forecast", `/forecast?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`, { ms: WAIT_MS, most: 100_000 });
     if (status !== 200) return refuse(status, "No forecast of our own for this place right now.");
     // The server looks itself, by its own clock. This is the app's.
     if (!isRecent((body as { run?: unknown } | null)?.run, STAND_IN_OLDEST_MS)) return refuse(503, "Our own forecast is too old.");
-    if (!plausibleForecast(body, lat, lon)) {
+    const forecast = forecastFrom(body, lat, lon);
+    if (!forecast) {
       // Without the place: where people look is nobody's business.
       const now = Date.now();
       if (now - told > 3_600_000) {
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
       }
       return refuse(503, "Our own forecast isn't right.");
     }
-    return await packedJsonResponse(req, body, 300);
+    return await packedJsonResponse(req, forecast, 300);
   } catch {
     return refuse(503, "Our own forecast isn't answering.");
   } finally {

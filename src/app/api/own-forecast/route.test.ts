@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ownForecast } from "@/lib/server/__fixtures__/own-forecast";
 import { GET } from "./route";
 
 const ask = (q: string) => GET(new Request(`https://app.example/api/own-forecast${q}`));
@@ -17,7 +18,7 @@ describe("/api/own-forecast", () => {
   it("hands on the answer of the server beside it, and says when there is none", async () => {
     vi.stubEnv("NEXT_PUBLIC_OWN_FORECAST_FOR", "stand-in");
     const asked: string[] = [];
-    const f = { source: "own", run: Date.now() - 3_600_000, lat: 40.123, lon: -90, hourly: { time: Array.from({ length: 48 }, (_, i) => i), temp: Array.from({ length: 48 }, (_, i) => i / 4) }, daily: { time: [0] } };
+    const f = { ...ownForecast(), lat: 40.123 };
     vi.stubGlobal("fetch", (url: string) => (asked.push(url), Promise.resolve(Response.json(f))));
     const res = await ask("?lat=40.12345&lon=-90&x=1");
     expect(await res.json()).toEqual(f);

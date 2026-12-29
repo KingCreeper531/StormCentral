@@ -241,6 +241,7 @@ Wants=network-online.target
 Type=oneshot
 ExecStart=/usr/local/bin/stormcentral-worker-update
 TimeoutStartSec=900
+MemoryMax=900M
 Nice=10
 EOF
 cat >/etc/systemd/system/stormcentral-worker-update.timer <<'EOF'

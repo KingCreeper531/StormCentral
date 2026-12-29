@@ -792,6 +792,15 @@ Decoding runs in a pool of Web Workers (`decode.worker.ts`; everything about one
 - **The line**: the app's server calls the second one over SSH, never the other way round, and forwards two ports of its own (8190, 8191) to the two programs there. The key can do only that: no shell, no files, no port or socket of anything else, and only from the app's address. Each server shows a code of 72 characters for the other server: address, port, public key and a sum that finds every mistake in copying. No secret is ever copied. A line without a word for 6 seconds is made anew.
 - **Without it the app is as it always was** (`lib/server/workers.ts`): a place's forecast is waited for 2 seconds at most, and after three questions in a row without an answer nobody is asked for a minute. Then Open-Meteo and the National Weather Service are there, as on a day without a forecast of ours. Half an answer is none, and how old a run is, the app's own clock decides.
 - `workers` at `/api/health` says where each one runs, whether it answers and how old its newest result is.
+- **What it says is never taken as it comes** (`lib/server/worker-answers.ts`): only fields the app knows, each of its kind, and numbers that can be weather. A question follows no redirect, takes nothing packed, and has a limit in bytes.
+- **Who runs there when, and with how much memory** (7.8 GB in all, 0.45 of it Ubuntu's; whoever adds something adds a line):
+
+  | | when | memory: seen, limit | processor |
+  |---|---|---|---|
+  | forecast, answers | always | 0.2, 0.45 GB | CPUWeight 50 |
+  | forecast, loads | each hour, 1 to 2 minutes | 0.35, 0.9 GB | up to 2.5 of 4 cores, CPUWeight 30 |
+  | drives | when somebody asks | 0.2, 0.45 GB | one core, CPUWeight 50 |
+  | new versions | every 10 minutes a look; a build when something changed | not measured, 0.9 GB | seconds, Nice 10 |
 - **New versions**: every 10 minutes it looks at main, builds the two programs, tries them on ports of their own and only then puts them in place (`worker-update.sh`).
 
 **The weather along a drive** (`/drive`, `drive-server/`, `lib/drive/`; off, and no page leads to it). From, to and when: what's likely at each place at the hour somebody is there. With `NEXT_PUBLIC_DRIVES=on` beside our own forecast a third service answers. It holds the main roads of the 48 states (one file of 69 MB, made once a month by `scripts/drive-roads` from Overture Maps, fetched from this repository's release "drive-roads" and only used when its sum is right), finds the quickest way and reads the weather for it from the forecast's files, for 13 times of leaving at once. `/api/drive` adds the warnings from the app's own list and the towns' names. No other service is asked, and the two places are only in the body of the request: in no address, log or cache.

@@ -114,7 +114,7 @@ StartLimitIntervalSec=0
 [Service]
 User=$LINE_USER
 # Without a word for 6 seconds the line counts as dead and is made anew. Only the server with the right key counts as the second one.
-ExecStart=/usr/bin/ssh -N -T -4 -F /dev/null -i $LINE_DIR/key -p $2 -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=2 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o HostKeyAlias=stormcentral-worker -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile=$LINE_DIR/known -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no$forwards $LINE_USER@$1
+ExecStart=/usr/bin/ssh -N -T -4 -F /dev/null -i $LINE_DIR/key -p $2 -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=2 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o HostKeyAlias=stormcentral-worker -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile=$LINE_DIR/known -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o Compression=yes$forwards $LINE_USER@$1
 Restart=always
 RestartSec=1
 RestartSteps=4
@@ -287,8 +287,23 @@ rebuild() {
   /usr/local/bin/stormcentral-app-deploy --force 8>&-
 }
 
+# What looks for trouble on this server once a minute has to ask for the forecast where it is. Got from where this script
+# comes from, never out of the app's own folder: root runs it.
+trouble_knows() {
+  local tool=/usr/local/bin/stormcentral-trouble new
+  if [ ! -e "$tool" ] || grep -q workers.env "$tool"; then return 0; fi
+  new=$(mktemp)
+  if curl -fsSL -m 30 --retry 3 "https://raw.githubusercontent.com/KingCreeper531/StormCentral/${STORMCENTRAL_BRANCH:-main}/vps/trouble.sh" -o "$new" && bash -n "$new" && grep -q workers.env "$new"; then
+    install -m 755 "$new" "$tool"
+    rm -f "$new"
+    return 0
+  fi
+  rm -f "$new"
+  return 1
+}
+
 switch_on() { # switch_on [stand-in|choice|all]
-  local use=${1:-} was started=""
+  local use=${1:-} was started="" drives=""
   was=$(app_setting)
   case $was in stand-in | choice | all) ;; *) was="" ;; esac
   use=${use:-${was:-stand-in}}
@@ -301,6 +316,17 @@ switch_on() { # switch_on [stand-in|choice|all]
   fi
   if ! as_app_user test -f "$APP/current/src/lib/server/workers.ts"; then
     echo "The app that runs here doesn't know of a second server yet: it's older than that. Nothing was changed."
+    return 1
+  fi
+  if grep -qE '^NEXT_PUBLIC_DRIVES=["'"'"']?on' "$CONF/app.env"; then
+    if ! curl -s -m 5 http://127.0.0.1:8191/status | jq -e .roads >/dev/null 2>&1; then
+      echo "The app has the weather along a drive (NEXT_PUBLIC_DRIVES), and the second server doesn't answer for that yet. Nothing was changed."
+      return 1
+    fi
+    drives=yes
+  fi
+  if ! trouble_knows; then
+    echo "This server's own look for trouble (vps/trouble.sh) couldn't be brought up to date, and would tell of a forecast that is missing here. Nothing was changed."
     return 1
   fi
   mkdir -p "${DROP_IN%/*}"
@@ -329,6 +355,7 @@ switch_on() { # switch_on [stand-in|choice|all]
     # Never on both.
     local_units disable
     echo "Done. The app uses the forecast of the second server ($use). Back again: sudo stormcentral-line off"
+    if [ -n "$drives" ]; then echo "The weather along a drive comes from there too."; else echo "The weather along a drive is off, as before (NEXT_PUBLIC_DRIVES)."; fi
   else
     echo "The app didn't get an answer from there, so it's as before again."
     if [ -n "$was" ]; then set_app_setting "$was"; fi
