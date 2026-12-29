@@ -93,7 +93,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
   // It begins below a warning's bar (shell/warning-in-view), and is only so much shorter as it reaches into that. Shorter by
   // all of the bar at rest too, it went down behind the tab bar with large letters, and nobody could open it. By where it
   // is at the moment (hooks/use-sheet-drag), not where it goes: it would jump up before it closes.
-  const over = (y: string) => `max(0px, var(--over-h, 0px) - max(12px, ${vh - top - bottom - full}px + ${y}))`;
+  const over = (y: string) => `max(0px, var(--over-h, 0px) - ${vh - top - bottom - full}px - ${y})`;
   const cycle = () => onDetentChange(lowers ? "peek" : ORDER[ORDER.indexOf(detent) + 1]!);
 
   return (

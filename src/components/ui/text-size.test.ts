@@ -37,7 +37,7 @@ it("wraps them under a finger whatever the window's width says: its rem hears ne
 
 it("makes a phone's sheet shorter for a warning's bar only where it reaches that: at rest it went down behind the tab bar", () => {
   const sheet = readFileSync(path.join(root, "ui/sheet.tsx"), "utf8");
-  expect(sheet).toContain("var(--over-h, 0px) - max(12px, ${vh - top - bottom - full}px + ${y}))");
+  expect(sheet).toContain("var(--over-h, 0px) - ${vh - top - bottom - full}px - ${y})");
   expect(sheet.match(/--over-h/g)).toHaveLength(1);
 });
 

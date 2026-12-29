@@ -38,15 +38,15 @@ describe("what the slim bar tells of", () => {
 describe("whether the warning's own block is in sight", () => {
   afterEach(() => vi.unstubAllGlobals());
   type Box = { top: number; bottom: number };
-  const rect = (box: Box) => ({ ...box, left: 0, width: 400, height: box.bottom - box.top });
-  /** A screen 800 px high, a slab of 238 px whose largest words are 30 to 70 px down in it and "What to do" 90 to 134, and what lies over it. `sheet`: where a phone's lies without the bar, and by how much it makes way for it. */
-  const seen = (top: number, cover: Box | null = null, barred = false, heading = true, sheet: { rest: number; lowered: number } | null = null) => {
+  const rect = (box: Box) => ({ ...box, left: 0, right: 400, width: 400, height: box.bottom - box.top });
+  /** A screen 800 px high, a slab of 238 px whose largest words are 30 to 70 px down in it and "What to do" 90 to 134, and what lies over it. `sheet`: where a phone's lies without the bar, and by how much it makes way for it; `own`: the block is a line of it; `strip`: the left end of what a finger meets over its handle. */
+  const seen = (top: number, cover: Box | null = null, barred = false, heading = true, sheet: { rest: number; lowered: number; own?: boolean; strip?: number } | null = null) => {
     const box = { top, bottom: top + 238 };
     const words = { getBoundingClientRect: () => rect({ top: top + 30, bottom: top + 70 }) };
-    const block = { getBoundingClientRect: () => rect(box), querySelector: (which: string) => (heading && which === "[role=heading]" ? words : which === "[data-todo]" ? { getBoundingClientRect: () => rect({ top: top + 90, bottom: top + 134 }) } : null), contains: (e: unknown) => e === block, closest: () => null };
+    const block = { getBoundingClientRect: () => rect(box), querySelector: (which: string) => (heading && which === "[role=heading]" ? words : null), querySelectorAll: () => [{ top: 0, bottom: 0 }, { top: top + 90, bottom: top + 134 }].map((b) => ({ getBoundingClientRect: () => rect(b) })), contains: (e: unknown) => e === block, closest: () => null };
     const over = { closest: () => null };
     vi.stubGlobal("window", { innerHeight: 800, innerWidth: 400 });
-    const under = sheet && { dataset: { sheet: "700" }, offsetHeight: 700 - sheet.lowered, getBoundingClientRect: () => rect({ top: sheet.rest + sheet.lowered, bottom: 900 }) };
+    const under = sheet && { contains: () => !!sheet.own, firstElementChild: { getBoundingClientRect: () => ({ left: sheet.strip ?? 120, right: (sheet.strip ?? 120) + 160, height: 16 }) }, dataset: { sheet: "700" }, offsetHeight: 700 - sheet.lowered, getBoundingClientRect: () => rect({ top: sheet.rest + sheet.lowered, bottom: 900 }) };
     vi.stubGlobal("document", { querySelector: () => under, elementsFromPoint: (_: number, y: number) => [...(cover && y >= cover.top && y < cover.bottom ? [over] : []), ...(y >= box.top && y < box.bottom ? [block] : [])] });
     return blockSeen([block] as unknown as Element[], barred);
   };
@@ -76,8 +76,20 @@ describe("whether the warning's own block is in sight", () => {
   });
 
   it("not where a phone's sheet lies over What to do at rest: then the bar is there to be pressed", () => {
-    expect(seen(52, topBar, false, true, { rest: 190, lowered: 0 })).toBe(true);
+    expect(seen(52, topBar, false, true, { rest: 200, lowered: 0 })).toBe(true);
     expect(seen(52, topBar, false, true, { rest: 150, lowered: 0 })).toBe(false);
+  });
+
+  it("nor where only the unseen strip over the sheet's handle lies on it: a finger meets that first", () => {
+    expect(seen(52, topBar, false, true, { rest: 185, lowered: 0 })).toBe(false);
+    // Beside the button it takes nothing from it.
+    expect(seen(52, topBar, false, true, { rest: 185, lowered: 0, strip: 420 })).toBe(true);
+  });
+
+  it("where it is a line of the sheet's own: that isn't under it", () => {
+    expect(seen(560, null, false, false, { rest: 540, lowered: 0 })).toBe(false);
+    expect(seen(560, null, false, false, { rest: 540, lowered: 0, own: true })).toBe(true);
+    expect(seen(560, null, true, false, { rest: 540, lowered: 0, own: true })).toBe(true);
   });
 
   it("goes by where the sheet lies without the bar, or the two would come and go forever", () => {
