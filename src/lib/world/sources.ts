@@ -46,6 +46,8 @@ export interface WorldSource {
   clearsFalsely?: true;
   /** It sends watches and outlooks too, or allows no other words than its own: its headline is the title, and our "... warning" isn't said. */
   ownTitle?: true;
+  /** The field with its more exact name for what it warns of ("Storm" for the event "Kuling"), in the same language. Only shown: danger and level go by the event. */
+  exactName?: string;
   /** The language its words are really in, where the file says another one. */
   lang?: string;
   /** Names of areas that say nothing. */
@@ -184,6 +186,7 @@ export const SOURCES: readonly WorldSource[] = [
     quietDays: null,
     within: [-15, 54, 45, 83],
     level: awareness,
+    exactName: "eventAwarenessName",
     compared: "2026-12-28",
     leavesOut: "Flood, landslide and avalanche warnings come from varsom.no. We don't have them.",
   },

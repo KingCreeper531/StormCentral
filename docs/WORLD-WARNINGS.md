@@ -66,7 +66,7 @@ The danger, the level, how sure, how soon and what to do come from codes, in our
 
 ## Levels
 
-Each country's own color and word. Only where its entry has a rule (`leadsFrom`: Germany's red and violet, Japan's danger and emergency warnings) does a warning stand first on a place's page, in the issuer's words. New Zealand's and Japan's keep their own names as titles (`ownTitle`), for they send watches and advisories too. Within a country its own order sorts; between countries at a border, the time does. No danger from abroad leads a page as "take cover now" by our own judgment.
+Each country's own color and word. Only where its entry has a rule (`leadsFrom`: Germany's red and violet, Japan's danger and emergency warnings) does a warning stand first on a place's page, in the issuer's words. New Zealand's and Japan's keep their own names as titles (`ownTitle`), for they send watches and advisories too. Under our title, Norway's show the more exact name of the same message (`exactName`: "Storm" where the event is "Kuling"), each language its own; danger and level go by the event. Within a country its own order sorts; between countries at a border, the time does. No danger from abroad leads a page as "take cover now" by our own judgment.
 
 ## Notifications
 

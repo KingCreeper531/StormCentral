@@ -52,8 +52,26 @@ describe("a real file of each kind", () => {
   });
 
   it("Norway's: two languages, level yellow for the same severity, and a cancelled one with its old outline is none", () => {
-    expect(holds(["no-blowing-snow"], "no")).toMatchObject([{ danger: "snow", severity: "Moderate", level: { word: "Yellow" }, area: { by: "drawn" }, names: { no: "Snøfokk", "en-GB": "Blowing snow" } }]);
+    expect(holds(["no-blowing-snow"], "no")).toMatchObject([{ danger: "snow", severity: "Moderate", level: { word: "Yellow" }, area: { by: "drawn" }, names: { no: "Kraftig snøfokk", "en-GB": "Blowing snow" } }]);
     expect(holds(["no-cancel-green"], "no", at("2026-12-28T20:05:00Z"))).toEqual([]);
+  });
+
+  it("Norway's more exact name is shown, each language's own; danger, level and what they set go by the event as before", () => {
+    const now = at("2026-12-29T06:45:00Z");
+    expect(holds(["no-storm-event-gale"], "no", now)).toMatchObject([{ danger: "wind", severity: "Moderate", level: { word: "Yellow" }, names: { no: "Storm", "en-GB": "Gale" } }]);
+    expect(holds(["no-severe-icing"], "no", now)).toMatchObject([{ danger: "ship-ice", severity: "Severe", level: { word: "Orange" }, names: { no: "Sterk ising på skip", "en-GB": "Severe icing on ships" } }]);
+
+    const no = sourceOf("no")!;
+    for (const name of ["no-storm-event-gale", "no-severe-icing", "no-blowing-snow"]) {
+      const before = readCap(file(name), { ...no, exactName: undefined }).warnings;
+      const { warnings } = read(name);
+      // All but the names is the same, to the last field; the issuer's own text keeps both.
+      expect(warnings.map((w) => ({ ...w, warning: { ...w.warning, names: null } }))).toEqual(before.map((w) => ({ ...w, warning: { ...w.warning, names: null } })));
+    }
+    // Only in Norwegian: English keeps its own word for the event, and never gets the Norwegian one.
+    const [norwegian, english] = file("no-severe-icing").split("<language>en-GB</language>");
+    const bare = readCap([norwegian, english!.replace("eventAwarenessName", "somethingElse")].join("<language>en-GB</language>"), no);
+    expect(bare.warnings[0]!.warning.names).toEqual({ no: "Sterk ising på skip", "en-GB": "Icing" });
   });
 
   it("Botswana's: a message marked as a test withdrew a real one. It's neither gone nor certain, and its follower stands", () => {
