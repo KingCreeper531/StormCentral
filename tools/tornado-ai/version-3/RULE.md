@@ -33,7 +33,7 @@ Each is written into `LOOKS.md` before it runs. "Pairs": one row with a tornado 
 | Try | Question | Days | It goes on if |
 |---|---|---|---|
 | 1 | **Do the voices we have miss different tornadoes?** Path 1, path 2, networks A and W, TORP rebuild: of the tornadoes both paths miss in time, how many has each at the same number of marks, beyond a copy of path 1 with noise that is as good as that voice | the 232 | **It decides only whether models side by side are ever built again:** 5 of 100 more than the copy, 90% range above zero. Version 3 goes on either way |
-| 2 | **Do more tornadoes help the network?** T alone, from an eighth, a quarter, half and all days, three draws each | 663, left-out folds, against the radar-only list "without" | all beat half by 2 pairs of 100 or more, half beats a quarter, and the straight line through the points over the doublings reaches +14 at 3.7 times the tornadoes |
+| 2 | **Do more tornadoes help the network?** T alone, from an eighth, a quarter, half and all days, three draws each | 663, left-out folds, against the radar-only list "without" | all beat half by 2 pairs of 100 or more, half beats a quarter, and the straight line through the points over the doublings reaches +14 at 3 times the tornadoes (about what `old` adds) |
 | 3 | **Do more aims help?** T and R, against T alone | same | 2 pairs of 100 or more better than T alone: then R stays in |
 | 4 | T, R and H against the better of the two | same | same: then H stays in |
 | 5 | **The keeper's first question:** the network that is left, at the same chance of **version 2,** also in pairs of the same day | 308 | +5 or more, 99% range above zero, above zero in pairs of the same day and without the three biggest days |
