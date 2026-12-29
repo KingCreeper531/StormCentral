@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { distanceToEdgeKm, ON_LINE_KM, outlineHolds, type LatLon } from "@/lib/geo";
 import { isOver } from "@/lib/warning-advice";
-import { askLocalAlerts, qk } from "./queries";
+import { askLocalAlerts, putLocal, qk } from "./queries";
 
 /*
  * Our server's own copy of the country's storm-based warnings, which it always has ready, while the weather service is
@@ -50,8 +50,8 @@ export async function earlyWarnings(client: QueryClient, place: LatLon): Promise
   const look = () => (list ? keptEarly(list, client.getQueryData(ownKey), place) : { alerts: [], newer: false });
   const show = () => client.setQueryData(key, look().alerts);
   const askPlace = () => {
-    const take = (data: AlertsResponse) => void client.setQueryData(ownKey, data);
-    if (client.getQueryData(key)) askLocalAlerts(client, place, { anew: true, late: take }).then(take, () => {}); // the page asks again
+    const put = putLocal(client, place);
+    if (client.getQueryData(key)) askLocalAlerts(client, place, { anew: true, late: put }).then(put, () => {}); // the page asks again
   };
   /** The place has an answer, or none could be had. */
   const answered = async () => {

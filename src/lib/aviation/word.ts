@@ -1,7 +1,7 @@
 /** What falls at the airport nearest to a place, as a weather code: a report beats the forecast's word for now. Its code loads only where something may fall (hooks/word-near). */
 import type { StationNow } from "../canada-station";
 import { isIce as isIceCode, isSnow, isStorm } from "../day-chance";
-import { haversineKm, type LatLon } from "../geo";
+import { bearingDeg, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
 import type { Forecast } from "../api/forecast-shape";
 import { fallsNow, withNowWord } from "../weather/now-word";
@@ -9,7 +9,7 @@ import { fitsMix, precipKind } from "../weather/rain-outlook";
 import { isSky, moreCloud, type SkyCode } from "../weather/sky";
 import { convertDistanceKm, type UnitPrefs } from "../weather/units";
 import { describeCode } from "../weather/wmo";
-import { AHEAD_MS, airAt, atItsHeight, FREEZES_C, HEARD_KM, iceHere, isIce, isThunder, isWetThere, reportsNear, snowHere, type AirportNow, type AirportsNowResponse, type NearestReport } from "./now";
+import { AHEAD_MS, airAt, atItsHeight, fallingIn, FREEZES_C, HEARD_KM, iceHere, isIce, isThunder, isWetThere, reportsNear, snowHere, type AirportNow, type AirportsNowResponse, type NearestReport } from "./now";
 import type { WxGroup } from "./weather";
 
 /** So long nothing on the page says "dry" beside a report of rain or snow: until the airport's next hourly one is here (as `OLDEST_AGED_MS` in lib/aviation/now). */
@@ -98,13 +98,25 @@ const told = (r: Omit<Reported, "say" | "until" | "named">, grave = false, goesO
 const fitsSnow = (temp: number | null) => temp == null || (temp <= 2 && fitsMix("snow", temp));
 const fits = (frozen: boolean, temp: number | null) => temp == null || precipKind(temp) !== (frozen ? "rain" : "snow");
 
+/** Freezing rain or drizzle at a Canadian station so near, whose own air lets it freeze: it counts however warm the forecast, as an airport's (`iceHere`). */
+const iceAt = (s: StationNow) => s.code != null && isIceCode(s.code) && s.km <= HEARD_KM && (s.tempC ?? Infinity) <= FREEZES_C;
+/** "Deer Lake" of "Deer Lake Airport". */
+const townOf = ({ name }: StationNow) => /^(.+?)(?: (?:Int'l|International|Regional|Municipal))? Airport$/.exec(name)?.[1] ?? null;
+
 /** The same of a Canadian station (lib/canada-station), under the same rules. */
 export function stationNear(s: StationNow | null | undefined, now: number, temp: number | null): Reported | null {
   if (!s || now - s.at > REPORT_MS) return null;
   const { what, code, km, at, name } = s;
-  if (!isStorm(code) && what !== "Hail" && !fits(code == null || isSnow(code) || isIceCode(code), temp)) return null;
-  const town = /^(.+?)(?: (?:Int'l|International|Regional|Municipal))? Airport$/.exec(name)?.[1] ?? null;
+  if (!isStorm(code) && what !== "Hail" && !iceAt(s) && !fits(code == null || isSnow(code) || isIceCode(code), temp)) return null;
+  const town = townOf(s);
   return told({ what, at, km, town, ...(!town && { station: name }) }, isStorm(code) || what === "Hail" || (code != null && isIceCode(code)));
+}
+
+/** Its freezing rain as a report for Radar's sentence, where `stationNear` tells of it: that takes an airport's in the same way. */
+export function stationIce(s: StationNow | null | undefined, place: LatLon, now: number, temp: number | null): NearestReport | null {
+  if (s?.code == null || !isIceCode(s.code) || !stationNear(s, now, temp)) return null;
+  const [falls, town] = [s.code === 57 ? "+FZDZ" : s.code === 56 ? "FZDZ" : s.code === 67 ? "+FZRA" : "FZRA", townOf(s)];
+  return { airport: { id: s.name, town, ...(!town && { station: s.name }), lat: s.lat, lon: s.lon, at: s.at, falls }, km: s.km, deg: bearingDeg(place, s), minutes: Math.max(0, (now - s.at) / 60_000), falls: fallingIn(falls) };
 }
 
 const STORM = describeCode(95).label;
@@ -135,11 +147,26 @@ function notThere({ airport: { town, station, at }, km }: NearestReport, code: n
   };
 }
 
+/**
+ * So long after its report an airport's word for now counts. Freezing rain as long as the page tells of a report: the next
+ * one comes a little over an hour later, and in between the page took the danger back. It had freezing rain again in 85 of
+ * 100 (81-89; 234 cases, winters 2023/24 and 2024/25), plain rain above freezing in 3.
+ */
+export const goodFor = (code: number | null | undefined) => (code != null && isIceCode(code) ? REPORT_MS : OLDEST_MS);
+
 /** The nearer of two reports, but one that is named before one that isn't. */
 export const nearer = (a: Reported | null, b: Reported | null, now: number): Reported | null => (a && b ? ((now <= a.named) === (now <= b.named) ? b.km < a.km : now <= b.named) ? b : a : (a ?? b));
 
-/** A Canadian station's word where the forecast has something falling too, as an airport's (`nowWord`). */
-export const stationWord = (s: StationNow | null | undefined): NowWord | null => (s?.code != null && (!isStorm(s.code) || s.km <= HEARD_KM) ? { code: s.code, at: s.at } : null);
+/**
+ * A Canadian station's word where the forecast has something falling too, as an airport's (`nowWord`). Its snow counts by
+ * its own air where the forecast (`temp`, °C) is too warm for it, but as "either" at most: how high the station lies isn't
+ * known, and it was counted in the United States only.
+ */
+export function stationWord(s: StationNow | null | undefined, temp: number | null): NowWord | null {
+  if (s?.code == null || (isStorm(s.code) && s.km > HEARD_KM)) return null;
+  const either = isSnow(s.code) && !fitsSnow(temp) && snowHere({ airport: s, km: s.km }, null, temp!);
+  return { code: s.code, at: s.at, ...(either && { snow: "either" }), ...(iceAt(s) && { ice: true }) };
+}
 
 /** Rain and snow, or which of the two isn't known (lib/weather/wmo). */
 const [BOTH, EITHER] = [68, 69];
@@ -192,7 +219,7 @@ export function reportedNear(airports: AirportsNowResponse["airports"] | undefin
 export function nowWord(airports: AirportsNowResponse["airports"] | undefined, place: LatLon & { elevM?: number | null }, now: number, temp: number | null): NowWord | null {
   const near = reportsNear(airports, place, now);
   const counts = (r: NearestReport | null) => (r && isIce(r.falls) && r.km > HEARD_KM && !(temp != null && temp <= FREEZES_C) ? null : r);
-  const nearest = (near.ice && near.ice.minutes <= 60 ? counts(near.ice) : null) ?? counts(near.nearest);
+  const nearest = counts(near.ice) ?? counts(near.nearest);
   const falls = nearest?.falls;
   if (!falls) return null;
   const { town, at } = nearest.airport;
@@ -250,7 +277,7 @@ export function withSkyNear(f: Forecast, now: number, airport: AirportNow | null
 const LESS: Record<number, number> = { 55: 53, 57: 56, 65: 63, 67: 66, 75: 73, 82: 81, 86: 85 };
 /** The forecast with the word for now, an airport's in it (`withNowWord`). Its snow, up to 40 km off or up a mountain, isn't the place's where it's warm, nor its rain where it freezes. */
 export function withAirport(f: Forecast, now: number, word: NowWord | null | undefined): Forecast {
-  if (!word || now - word.at > OLDEST_MS) return withNowWord(f, now);
+  if (!word || now - word.at > goodFor(word.code)) return withNowWord(f, now);
   const { code, thunder, snow, ice } = word;
   const { temp, code: own } = f.current;
   // The forecast is too warm for its snow, and the airport cold enough. Where the forecast has snow as well, that's what it is.

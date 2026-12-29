@@ -148,6 +148,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const ownGone = useRef(false);
   /** The last map's picture, while the next one with other land is made (./map-still). */
   const still = useRef<HTMLCanvasElement | null>(null);
+  /** Somebody at the keyboard was on it: they are on the next one, not back at the top of the page. */
+  const wasOn = useRef(false);
   const page = useContext(PageMode);
   useEffect(() => (loaded.map && page ? restWhenLeft(loaded.map, page) : undefined), [loaded.map, page]);
   const viewCb = useRef(onViewChange);
@@ -236,6 +238,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       watch.current?.lost();
     });
     if (still.current) layStill(map, still.current);
+    if (wasOn.current) map.getCanvas().focus({ preventScroll: true });
+    wasOn.current = false;
     // The same padding as before keeps that centre at the same place on screen.
     if (view) map.setPadding(view.padding);
     // Attribution is always the compact (i) button. A non-interactive preview
@@ -412,6 +416,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       setLoaded(UNLOADED);
       setEarly(null);
       setSatellite(false);
+      wasOn.current = document.activeElement === map.getCanvas();
       map.remove();
     };
     // The map is created once per style; centre changes are applied imperatively below.

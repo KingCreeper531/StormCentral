@@ -1,10 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { translator } from "@/lib/i18n/core";
 import type { Opening, Speaking } from "@/lib/opening";
 import { UNIT_PRESETS } from "@/lib/weather/units";
+import { withIceThere } from "@/lib/ice-there";
 import { OtherAlerts } from "./alert-rows";
 
 const now = Date.parse("2026-12-24T02:48:00Z");
@@ -41,6 +43,35 @@ describe("the other warnings in the low bar", () => {
     expect(bar([SVR, FLOOD, WATCH], false)).toMatchObject({ shown, hidden: ["Tornado Watch"], line: false, label: undefined });
     const opening = { warning: {}, alerts: [alert("Tornado Warning"), SVR, FLOOD, WATCH] } as unknown as Opening;
     expect(renderToStaticMarkup(createElement(OtherAlerts, { opening, say, show: 2 }))).toContain("Tornado Watch</button>");
+  });
+});
+
+describe("a winter alert while it snows here", () => {
+  const ADVISORY = alert("Winter Weather Advisory"), WIND = alert("Wind Advisory"), FLOODS = alert("Flood Watch"), later = { ...ADVISORY, onset: "2026-12-24T20:00:00Z", expires: "2026-12-25T20:00:00Z", ends: "2026-12-25T20:00:00Z" };
+  const list = (alerts: WeatherAlert[], more: object = {}, warning: object | null = null) => {
+    const { code = 71, falls = true, ...props } = more as { code?: number; falls?: boolean };
+    const opening = { warning, alerts } as unknown as Opening;
+    const html = renderToStaticMarkup(createElement(OtherAlerts, { opening: withIceThere({ current: { code, falls } } as unknown as Forecast).current.led?.({ opening }, now).opening ?? opening, say, ...props }));
+    const names = (part = "") => [...part.matchAll(/font-\[650\][^"]*">([A-Z][^<]+)</g)].map((m) => m[1]);
+    const [shown, hidden] = html.split(/<div id="/);
+    return [names(shown), names(hidden)];
+  };
+  it("isn't behind \"1 more\", and takes one line more at most", () => {
+    // Mount Pocono on December 28, 2026.
+    expect(list([FLOODS, WIND, ADVISORY])).toEqual([["Flood Watch", "Wind Advisory", "Winter Weather Advisory"], []]);
+    expect(list([FLOODS, WIND, alert("Fog Advisory"), ADVISORY, alert("Snow Squall Warning")])).toEqual([["Flood Watch", "Wind Advisory"], ["Fog Advisory", "Winter Weather Advisory", "Snow Squall Warning"]]);
+    expect(list([FLOODS, WIND, alert("Freezing Rain Advisory"), ADVISORY])).toEqual([["Flood Watch", "Wind Advisory", "Freezing Rain Advisory"], ["Winter Weather Advisory"]]);
+  });
+  it("stays there on a dry day, before it begins, as a watch, and in the low bar", () => {
+    for (const code of [69, 71, 86, 66, 56]) expect(list([FLOODS, WIND, ADVISORY], { code })[1], `${code}`).toEqual([]);
+    for (const dry of [{ code: 61 }, { code: 3 }, { code: 95 }, { falls: false }]) expect(list([FLOODS, WIND, ADVISORY], dry)[1]).toEqual(["Winter Weather Advisory"]);
+    expect(list([FLOODS, WIND, later])[1]).toEqual(["Winter Weather Advisory"]);
+    expect(list([FLOODS, WIND, alert("Winter Storm Watch")])[1]).toEqual(["Winter Storm Watch"]);
+    expect(list([FLOODS, WIND, ADVISORY], { inline: true, show: 1 })[1]).toEqual(["Wind Advisory", "Winter Weather Advisory"]);
+  });
+  it("never pushes a warning, an order, nor a tornado, thunderstorm or flash flood watch further down", () => {
+    for (const event of ["Flood Warning", "Tornado Watch", "Severe Thunderstorm Watch", "Flash Flood Watch", "Civil Emergency Message", "Local Area Emergency", "Evacuation Immediate"]) expect(list([FLOODS, WIND, ADVISORY, alert(event)])[0], event).toEqual(["Flood Watch", "Wind Advisory"]);
+    expect(list([SVR, FLOOD, WIND, ADVISORY], {}, {})).toEqual([["Flash Flood Warning", "Wind Advisory", "Winter Weather Advisory"], []]);
   });
 });
 

@@ -179,6 +179,32 @@ function useClosingQuits() {
   return quits;
 }
 
+/** Windows is set to block the desktop app's notifications: a page hears that they were shown, only the app knows better. Asked again when somebody comes back from the setting. */
+function BlockedByWindows() {
+  const t = useT();
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const ask = () => void desktopBridge()?.getSettings().then((s) => live && setBlocked(s.notificationsBlocked === true), () => {});
+    ask();
+    window.addEventListener("focus", ask);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", ask);
+    };
+  }, []);
+  if (!blocked) return null;
+  return (
+    <div role="status" className="py-2.5">
+      <p className="text-sm text-nogo">{t("Windows is set to block Storm Central's notifications, so warnings can't reach you when the app is hidden.")}</p>
+      <Button size="sm" className="mt-2" onClick={() => desktopBridge()?.openNotificationSetting?.()}>
+        <Settings2 className="size-4" aria-hidden />
+        {t("Notification settings")}
+      </Button>
+    </div>
+  );
+}
+
 /** For places in Canada: the language to read its warnings in, and whether its list is coming. Of Android's own checks NativeStatus says that. */
 function CanadaPart({ watched, native }: { watched: readonly SavedPlace[]; native: boolean }) {
   const t = useT();
@@ -304,6 +330,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
     <Section title={t("Notifications")} subtitle={t("Warnings for your places, and your custom alerts")}>
       <div className="divide-y divide-line">
         <Toggle label={t("Notify me")} checked={settings.enabled && !barred} onChange={(on) => void setEnabled(on)} waiting={refused ?? nothing} why={(barred || asked) && refused} />
+        <BlockedByWindows />
         {(nowhere || (exampleWatched && settings.enabled && settings.watchCurrent)) && (
           <div className="py-2.5" role="status">
             <NeedsPlace className="text-sm" />
@@ -517,7 +544,7 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
           label={t("Storms heading your way")}
           hint={
             <>
-              {t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time")}
+              {t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time. In mild weather, one that looks like only rain isn't told, so a storm can be missed.")}
               {noRadar.length > 0 && <span className="block text-ink">{t("None come for {places}: no US radar reaches there.", { places: namesOf(noRadar, t.locale) })}</span>}
             </>
           }

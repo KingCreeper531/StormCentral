@@ -689,6 +689,22 @@ describe("checkRules", () => {
     expect((await checkRules(c, io)).sent).toHaveLength(0);
   });
 
+  it("one the device refused comes with the next check", async () => {
+    const time = Array.from({ length: 24 }, (_, i) => Math.floor(NOW / 3_600_000) * 3600 + i * 3600);
+    const { io } = fakeIO({});
+    io.fetchForecast = async () => ({ utcOffsetSeconds: -18_000, hourly: { time, temp: time.map(() => 30) }, daily: { time: [time[0]!] } }) as unknown as Forecast;
+    const c: WatchConfig = { ...cfg(), rules: [{ id: "r", placeId: "a", metric: "temp", op: "above", value: 20, hours: 12, enabled: true }] };
+    const told = async () => (await checkRules(c, io)).sent.length;
+    const show = io.notify;
+    for (const refuse of [() => false, async () => false, () => Promise.reject(new Error("no permission"))]) {
+      io.notify = refuse;
+      expect(await told()).toBe(0);
+    }
+    io.notify = show;
+    expect(await told()).toBe(1);
+    expect(await told()).toBe(0);
+  });
+
   it("doesn't take the Weather Service's chance for a block of hours for an hour's", async () => {
     const time = Array.from({ length: 24 }, (_, i) => Math.floor(NOW / 3_600_000) * 3600 + i * 3600);
     const f = { utcOffsetSeconds: -18_000, hourly: { time, temp: time.map(() => 30), precipProb: time.map(() => 70) }, daily: { time: [time[0]!] } } as unknown as Forecast;

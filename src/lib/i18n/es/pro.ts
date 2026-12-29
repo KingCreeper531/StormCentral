@@ -120,8 +120,8 @@ export const PRO: Record<string, string> = {
   "Shear 0–6 km": "Cizalladura 0–6 km",
   "Bunkers RM": "Bunkers RM",
   "Critical angle": "Ángulo crítico",
-  "Model profile from {name}, {licence} (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.":
-    "Perfil del modelo de {name}, {licence} (combinación HRRR/NAM/GFS) para la hora actual, no un sondeo observado. El SRH usa el movimiento derecho de Bunkers.",
+  "Model profile from {name}, {licence} (the best models for this place) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.":
+    "Perfil del modelo de {name}, {licence} (los mejores modelos para este lugar) para la hora actual, no un sondeo observado. El SRH usa el movimiento derecho de Bunkers.",
 
   // ─── cross-section ─────────────────────────────────────────────────────────
   "Loading the cross-section…": "Cargando el corte vertical…",
@@ -309,7 +309,6 @@ export const PRO: Record<string, string> = {
   "The German Weather Service's model, about 7 days.": "El modelo del Servicio Meteorológico Alemán, unos 7 días.",
   "Environment Canada's model, 10 days.": "El modelo de Environment Canada, 10 días.",
   "NOAA's machine-learning GFS, 16 days. No dew point, gusts or CAPE.": "El GFS de aprendizaje automático de la NOAA, 16 días. Sin punto de rocío, ráfagas ni CAPE.",
-  "NOAA's 3 km NAM, about 3 days.": "El NAM de 3 km de la NOAA, unos 3 días.",
   "The European Centre's 51-member ensemble, 15 days.": "El ensamble de 51 miembros del Centro Europeo, 15 días.",
   "NOAA's 31-member GFS ensemble, 16 days.": "El ensamble GFS de 31 miembros de la NOAA, 16 días.",
   "ECMWF's 51-member machine-learning ensemble. No gusts or CAPE.": "El ensamble de aprendizaje automático de 51 miembros del ECMWF. Sin ráfagas ni CAPE.",

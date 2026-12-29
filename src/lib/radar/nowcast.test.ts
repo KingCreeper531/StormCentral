@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
-import { gapAt, nowcastLayers, viewMoved, type NowcastBeside } from "@/hooks/use-nowcast";
+import { gapAt, nowcastLayers, viewMoved, viewOf, type NowcastBeside } from "@/hooks/use-nowcast";
 import type { RadarFrame } from "./frames";
 import { translator } from "@/lib/i18n/core";
 import { DEFAULT_RADAR, normalizeRadar, type RadarSettings } from "@/store/app-store";
@@ -153,8 +153,8 @@ describe("a few showers", () => {
 });
 
 describe("where there's no estimate", () => {
-  it("doesn't call a map dry whose middle no radar sees", () => {
-    const around = (lat: number, lon: number): [number, number, number, number] => [lon - 8, lat - 5, lon + 8, lat + 5];
+  it("doesn't call a map dry when no radar sees the place looked at", () => {
+    const around = (lat: number, lon: number): [number, number] => [lon, lat];
     // Mexico City has the edge of Texas' radars on a wide map; San Juan and St. John's have their own.
     expect(gapAt("dry", around(19.4, -99.1))).toBe("blind");
     expect(gapAt("few", around(19.4, -99.1))).toBe("blind");
@@ -164,6 +164,13 @@ describe("where there's no estimate", () => {
     expect(gapAt("dry", around(18.4, -66.1))).toBe("dry");
     expect(gapAt("dry", around(47.6, -52.7))).toBe("dry");
     expect(gapAt("failed", around(19.4, -99.1))).toBe("failed");
+  });
+  it("goes by the place looked at, not by what lies far ahead of it on a map tilted down to the horizon", () => {
+    // Over Santo Domingo looking east, with Puerto Rico and its radar toward the horizon: the box's middle is there.
+    const map = { getBounds: () => ({ getWest: () => -70, getSouth: () => 17.5, getEast: () => -62.2, getNorth: () => 19.3 }), getCenter: () => ({ lng: -69.9, lat: 18.47 }), getZoom: () => 12, getPitch: () => 70, on: () => {}, off: () => {} };
+    expect(viewOf(map)).toMatchObject({ at: [-69.9, 18.47], tilted: true });
+    expect(gapAt("dry", viewOf(map).at)).toBe("blind");
+    expect(gapAt("dry", [-66.1, 18.4])).toBe("dry");
   });
 });
 
@@ -298,7 +305,7 @@ describe("grid", () => {
 });
 
 describe("view tracking", () => {
-  const v = (bounds: [number, number, number, number], zoom: number) => ({ bounds, zoom });
+  const v = (bounds: [number, number, number, number], zoom: number) => ({ bounds, at: [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2] as [number, number], zoom });
 
   it("asks for a tile with the very address the map asks for it", async () => {
     // MapLibre's own function, from its source: the browser's cache only knows the tile by the same address.

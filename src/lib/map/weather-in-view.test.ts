@@ -71,9 +71,49 @@ describe("rain in the picture", () => {
     expect(reads()).toBe(2);
     expect(rainInView(map({ wet: false }).on, rain)).toBe("none");
   });
+  it("is what is seen while the loop stands, and all of its pictures while it plays", () => {
+    const { on } = map();
+    const seen = (opacity: number) => Object.assign(on, { getPaintProperty: () => opacity });
+    // A forecast hour with rain that nobody has gone to.
+    expect(rainInView(seen(0), rain, Infinity, false)).toBe("none");
+    expect(rainInView(seen(0), rain, Infinity, true)).toBe("over");
+    expect(rainInView(seen(0.85), rain, Infinity, false)).toBe("over");
+    // Other pictures are not the loop's: a model's forecast plays by a bar of its own.
+    expect(rainInView(seen(0), [{ ...rain[0]!, id: "model-field-1" }], Infinity, false)).toBe("over");
+    expect(weatherInView(Object.assign(seen(0), { queryRenderedFeatures: () => [{}] }), [...rain, { id: "warn-fill", type: "fill", source: WARNINGS_SRC }], false, false, false)).toEqual({ any: true, weather: false });
+  });
   it("counts where nobody can tell, as when an update of MapLibre has renamed a part: solid buildings would hide it for good", () => {
     const lost = { nothing: map({ wet: false, tileManagers: undefined }), source: map({ wet: false, tileManagers: {} }), ways: map({ wet: false, tileManagers: { rain: {} } }), picture: map({ wet: false, texture: undefined }), size: map({ wet: false, texture: { texture: {} } }), state: map({ wet: false, state: undefined }) };
     for (const [part, { on }] of Object.entries(lost)) expect(rainInView(on, rain), part).toBe("some");
+  });
+  it("is a small shower too, close in: a pixel of the scan fills much of the picture there, though it's no patch", () => {
+    // Four pixels of a tile of 256 by 256: the one under the place, and its neighbors to the south and east.
+    const w = 256;
+    const { on } = map({ wet: false });
+    const { lng, lat } = on.getCenter();
+    const world = [((lng + 180) / 360) * 2 ** 8, ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** 8] as const;
+    const [x, y] = world.map((v) => Math.floor((v % 1) * w)) as [number, number];
+    const px = new Uint8Array(w * w * 4);
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) px[((y + j) * w + x + i) * 4 + 3] = 150;
+    const gl = new Proxy({}, { get: (_, name) => (name === "FRAMEBUFFER_COMPLETE" ? 1 : name === "checkFramebufferStatus" ? () => 1 : name === "readPixels" ? (...a: unknown[]) => (a[6] as Uint8Array).set(px) : () => null) });
+    const tile = { state: "loaded", timeAdded: 1, tileID: { wrap: 0, canonical: { x: Math.floor(world[0]), y: Math.floor(world[1]), z: 8 } }, texture: { texture: {}, size: [w, w] } };
+    Object.assign(on, { getCanvas: () => ({ getContext: () => gl }), queryRenderedFeatures: () => [], style: { tileManagers: { rain: { getRenderableIds: () => ["1"], getTileByID: () => tile } } } });
+    expect(rainInView(on, rain)).toBe("dots");
+    // Shadows and lit windows go. Houses on terrain don't turn to glass for it, nor does a flat city go dark.
+    for (const terrain of [true, false]) expect(weatherInView(on, rain, terrain, false)).toEqual({ any: true, weather: false });
+    // A shower of three by three beside the place, in the same square of the tile: in sight or not, it isn't over it.
+    px.fill(0);
+    const side = x % 4 < 2 ? 2 : -4;
+    for (let j = -1; j < 2; j++) for (let i = 0; i < 3; i++) px[((y + j) * w + x + side + i) * 4 + 3] = 150;
+    tile.timeAdded = 2;
+    expect(rainInView(Object.assign(on, { getZoom: () => 17 }), rain)).toBe("some");
+    Object.assign(on, { getZoom: () => 15 });
+    px.fill(0);
+    px[(y * w + x) * 4 + 3] = 150;
+    tile.timeAdded = 3;
+    // Some streets away, and farther out, where a stray dot is in view on nearly every day.
+    expect(rainInView(Object.assign(on, { getCenter: () => ({ lng: lng + 0.1, lat }), getBounds: () => ({ getWest: () => lng + 0.09, getEast: () => lng + 0.11, getNorth: () => lat + 0.01, getSouth: () => lat - 0.01 }) }), rain)).toBe("none");
+    expect(rainInView(Object.assign(on, { getCenter: () => ({ lng, lat }), getZoom: () => 9 }), rain)).toBe("none");
   });
   it("isn't there while its picture loads, and new ones wait where only so many may be looked at", () => {
     expect(rainInView(map({ state: "loading", texture: undefined }).on, rain)).toBe("none");

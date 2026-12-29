@@ -206,6 +206,16 @@ const NOT_A_WARNING_OFFICE = new Set<WeatherAlert["source"]>(["spc", "wpc", "spo
 /** The warnings under which people take cover: with one in effect for the place, nothing speaks of it as still to come. */
 export const toCover = (a: Parameters<typeof warningKind>[0]): boolean => ["tornado", "wind"].includes(warningKind(a));
 
+/** An order to leave, or a dam or levee that fails, in a warning's words. In full: lib/water-marks/dams, which no page starts with. */
+const MOVES = /\bevacuat|\b(dam|levee)s?\b[^.]{0,40}\b(fail|br(each|eak|oke)|burst|overtop)|\b(fail|breach|collaps)[^.]{0,40}\b(dam|levee)\b/i;
+/** Whether one of the place's warnings tells people to move or leave: nothing beside it may say to stay indoors. */
+export const tellsToMove = (alerts: readonly WeatherAlert[]): boolean =>
+  alerts.some((a) => {
+    const kind = warningKind(a);
+    if (kind === "hurricane") return newestTells(a, alerts) === 1;
+    return /^(flashFlood|surge|tsunami)$/.test(kind) || (/^(flood|official|other)$/.test(kind) && categoryOf(a) === "warning" && !/^Shelter/.test(a.event) && MOVES.test(`${a.event} ${a.description} ${a.instruction}`));
+  });
+
 /**
  * How a warning is shown: red ("take cover now": tornado and extreme wind
  * warnings, emergencies, "particularly dangerous situations" and destructive
