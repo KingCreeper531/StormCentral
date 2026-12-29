@@ -17,6 +17,7 @@ One process follows the weather as it comes. After every ProbSevere file it writ
 | `get_archive.py`, `SOURCES`, `pack.py`, `ARCHIVE.md` | The server builds its archive itself; where every file comes from |
 | `right_live.py` | Right marks at real speed beside the frozen version's, one open day |
 | `test_proof.py`, `test_restart.py` | Tests without weather, and of a stop on an open day |
+| `unknown.py`, `test_unknown.py` | Radar messages of a type nobody knows yet are taken out before the decoder; the test with made-up ones |
 | `pack.py` | The archive for the server |
 | `both.py` | The first form of the join, for replays only |
 

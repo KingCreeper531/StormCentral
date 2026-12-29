@@ -30,6 +30,7 @@ from jobs import KDP, VELOCITY  # noqa: E402
 from prepare import probsevere_files  # noqa: E402
 from probsevere import BUCKET  # noqa: E402
 
+import unknown  # noqa: E402  (from here on the decoder sees no message that it doesn't know)
 import window as W  # noqa: E402
 
 UTC = dt.timezone.utc
@@ -186,7 +187,7 @@ class Live:
         """The pieces of one volume that are there, in order without a hole: (start, keys)."""
         got, ups = [], self.ups.setdefault((site, n), {})
         for k, up in self._keys(CHUNKS, f"K{site}/{n}/"):
-            m = re.search(r"/(\d{8}-\d{6})-(\d{3})-([SIE])$", k)
+            m = re.search(r"/(\d{8}-\d{6})-(\d{3})-([A-Z])$", k)
             if m:
                 ups[k] = up
                 got.append((int(dt.datetime.strptime(m[1], "%Y%m%d-%H%M%S").replace(tzinfo=UTC).timestamp()), int(m[2]), k))
@@ -248,6 +249,8 @@ class Live:
                     break
                 self.traffic.file("raw radar", k, r.content, ups[k])
                 got[k] = r.content
+            if buf and unknown.framed(buf) == len(buf) and got[k][4:7] != b"BZh":
+                continue  # a piece that holds no record
             buf += got[k]
             if len(buf) >= most:
                 break

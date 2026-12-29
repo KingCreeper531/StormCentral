@@ -14,6 +14,7 @@ In `tornado/tools/tornado-live`, with `MALLOC_ARENA_MAX=1 OMP_NUM_THREADS=1`:
 |---|---|
 | Are all files the frozen ones? | `python proof.py check ../../setup` |
 | The parts that need no weather | `python test_proof.py` (needs openssl) |
+| Unknown radar messages are passed over | `python test_unknown.py ../../setup` |
 | Replay an open day | `python proof.py replay ../../setup 2023-03-31 <folder>` |
 | When all three are there: does version 1 pass? | `python passes.py 1 ../../setup/frozen-rows-1.csv - 2023-03-31=<folder>/2023-03-31.rows.parquet 2024-05-26=... 2025-04-17=...` |
 | and version 2? | `python passes.py 2 ../../setup/frozen-rows-2.csv ../../setup/late.csv` and the same three days |
@@ -49,6 +50,8 @@ Standard output says only started, stopped and waiting. Standard error is shut w
 - **Path 2's process ends or hangs:** it is started again and goes on from `state/`. Version 1 goes on meanwhile, at most four minutes late.
 - **Everything hangs for ten minutes:** the program ends itself, and systemd starts it again.
 - **After a restart:** the first file says "started" and how long the gap was. Nothing is made up for the gap.
+
+- **The radars send a message nobody knows yet** (from about February 15, 2027 the first ones get Build 25.0, with a new message once an hour): `unknown.py` takes it out before the frozen decoder sees it, and a live piece with nothing else in it is passed over at once. Tried with made-up messages (`test_unknown.py`): 90 kinds and places, the network's input was the same each time, all round the radar. Before that, a long message in front of rays or of the scan pattern in the same record cost those rays, or the whole scan; nothing stopped or hung. What the new message really looks like isn't known here: the format's draft (2620010, Build 25) couldn't be opened from this machine.
 
 ## Still open
 - **The time-stamping services,** chosen by the parent session from a web search, their pages not opened: freeTSA first (one request a second for each address is allowed), Sectigo as the second, *to be tried*: only if one single request from the server is answered and its page says nothing against it. DigiCert is left out; its stamps are for customers. Neither was asked from here, their hosts are closed on this machine.
