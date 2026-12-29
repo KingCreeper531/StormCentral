@@ -52,24 +52,24 @@ def main():
     info, want, end = decode(records)
     assert info["ok"]
     noise, n = np.random.default_rng(1), 0
-    for kind in (20, 34, 200):
+    for kind in (30, 20, 34, 200):  # 30: said to be Build 25's, in a record of its own after the volume
         for way, size in (("frame", 2000), ("short form", 1000), ("short form", 40000), ("short form", 131000), ("long form", 1300000)):
             m = message(kind, noise.integers(0, 256, size, dtype=np.uint8).tobytes(), way)
             r = records
-            for where, rs in (("alone, first", [m, *r]), ("alone, between", [*r[:3], m, *r[3:]]), ("before rays", [*r[:4], m + r[4], *r[5:]]), ("behind rays", [*r[:4], r[4] + m, *r[5:]]), ("before the scan pattern", [m + r[0], *r[1:]]), ("twice", [*r[:4], m + m + r[4], *r[5:]])):
+            for where, rs in (("alone, first", [m, *r]), ("alone, between", [*r[:3], m, *r[3:]]), ("alone, last", [*r, m]), ("before rays", [*r[:4], m + r[4], *r[5:]]), ("behind rays", [*r[:4], r[4] + m, *r[5:]]), ("before the scan pattern", [m + r[0], *r[1:]]), ("twice", [*r[:4], m + m + r[4], *r[5:]])):
                 i, data, e = decode(rs)
                 assert i["ok"] and np.array_equal(data, want, equal_nan=True) and e == end, (kind, way, size, where)
                 n += 1
     dec.close()
     print("unknown messages:", n, "places, the network's input is the same each time")
 
-    new = record(message(34, noise.integers(0, 256, 40000, dtype=np.uint8).tobytes(), "short form"))
+    new = record(message(30, noise.integers(0, 256, 40000, dtype=np.uint8).tobytes(), "short form"))
     parts = [(head if not i else b"") + record(r) for i, r in enumerate(records)]
     name = lambda i, k: f"K{SITE}/7/{dt.datetime.fromtimestamp(start, UTC):%Y%m%d-%H%M%S}-{i + 1:03d}-{k}"
     for what, piece, letter in (("only the new message", new, "I"), ("no record in it", b"something else" * 40, "I"), ("another letter", new, "X"), ("empty", b"", "I")):
-        for at in (1, 3, 9):
+        for at in (1, 3, 9, len(parts) - 1, len(parts)):  # the last: behind the scan's own end
             some = [*parts[:at], piece, *parts[at:]]
-            store = {name(i, letter if i == at else "S" if not i else "E" if i == len(some) - 1 else "I"): p for i, p in enumerate(some)}
+            store = {name(i, letter if i == at else "S" if not i else "E" if i == len(some) - 1 or p is parts[-1] else "I"): p for i, p in enumerate(some)}
 
             class Reply:
                 def __init__(self, content):
