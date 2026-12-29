@@ -34,11 +34,19 @@ if (/^https?:$/.test(location.protocol)) {
     // A page that doesn't leave it any more isn't put away by the word of one before it.
     if (kept) localStorage.removeItem("stormcentral:alerts:watching");
     // It has these already, and may have told of more since.
-    if (kept && !(kept[HANDED] && localStorage.getItem(HANDED) === kept[HANDED]))
-      for (const [key, value] of Object.entries(kept)) {
+    if (kept && !(kept[HANDED] && localStorage.getItem(HANDED) === kept[HANDED])) {
+      const { here, ...told } = kept;
+      for (const [key, value] of Object.entries(told)) {
         if (typeof value === "string") localStorage.setItem(key, value);
         else localStorage.removeItem(key);
       }
+      // Where My location is by now: the page would begin where the computer was, and tell of that place's warnings.
+      const saved = here && JSON.parse(localStorage.getItem("stormcentral:v1") ?? "null");
+      if (saved?.state?.location?.source === "gps") {
+        saved.state.location = JSON.parse(here);
+        localStorage.setItem("stormcentral:v1", JSON.stringify(saved));
+      }
+    }
   } catch {
     // Storage full or blocked: at worst something is told twice.
   }

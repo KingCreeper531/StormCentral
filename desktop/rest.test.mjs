@@ -1,6 +1,6 @@
 // @ts-check
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
@@ -18,7 +18,7 @@ vi.mock("electron", () => {
     constructor(/** @type {{ title: string }} */ o) { told.push({ title: o.title, on: this.on_ }); }
     on(/** @type {string} */ k, /** @type {() => void} */ f) { this.on_[k] = f; }
     show() {}
-    close() { this.on_.close?.(); }
+    close() {}
   }
   return { Notification, net: { fetch: (/** @type {any[]} */ ...a) => answer(...a) }, powerMonitor: { on: (/** @type {string} */ _, /** @type {() => void} */ f) => (awake = f), off() {} }, BrowserWindow: class {}, session: {}, nativeImage: { createFromPath: () => ({}) }, Menu: {}, Tray: class {} };
 });
@@ -41,7 +41,7 @@ function app(/** @type {Record<string, string>} */ saved, more = {}) {
   const win = { isDestroyed: () => gone, isVisible: () => visible, webContents: { isLoading: () => false, isCurrentlyAudible: () => false, getURL: () => "https://storm.test/", executeJavaScript: async () => (saved[KEY] ? JSON.stringify(saved) : null), ...more } };
   const file = path.join(dir, "told.json");
   let may = true;
-  const where = vi.fn(async () => /** @type {{ lat: number, lon: number } | null} */ ({ lat: 36.154, lon: -95.9928 }));
+  const where = vi.fn(async () => /** @type {{ lat: number, lon: number } | null} */ ({ lat: 40.71, lon: -74.01 }));
   const notes = createNotes({ open: () => did.push("open"), refused: () => did.push("refused"), log: (l) => did.push(l) });
   const make = () => createRest({ window: () => (gone ? null : /** @type {any} */ (win)), mayGo: () => may, origin: () => "https://storm.test", putAway: () => ((gone = true), did.push("away")), bringBack: () => did.push("back"), notes, where, flush: () => did.push("flush"), tray: () => did.push("tray"), log: (l) => did.push(l), file, after: 5 });
   const rest = make();
@@ -185,6 +185,9 @@ it("what the page told of can be pressed, changed and taken down when it's put a
   expect(await a.rest.tell(n)).toBe(false);
   expect(told).toHaveLength(1);
   await a.rest.take();
+  // Windows doesn't say that one is closed which the app takes down.
+  a.notes.close(n.tag);
+  expect(a.notes.list()).toEqual([]);
   const again = a.rest.tell(n);
   /** @type {any} */ (told[1]?.on).failed?.({}, "Settings prevent the notification from being delivered.");
   expect(await again).toBe(false);
@@ -204,6 +207,9 @@ it("looks where the computer is, and lets the page follow it when nobody can say
   expect(a.where).toHaveBeenCalledTimes(0);
   await pass(181_000);
   expect(a.where).toHaveBeenCalledTimes(1);
+  await pass(5_000);
+  expect(a.rest.moved()).toBe(true);
+  expect(JSON.parse(JSON.parse(readFileSync(a.file, "utf8")).here)).toMatchObject({ lat: 40.71, lon: -74.01, source: "gps" });
   // After a sleep it may be anywhere.
   awake();
   await pass(100);
@@ -248,4 +254,28 @@ it("brings the page back when the watcher can't go on, and doesn't try again", a
 it("starts with nothing when the file can't be read", async () => {
   writeFileSync(path.join(dir, "told.json"), "{");
   expect(await app({}).rest.take()).toEqual({});
+});
+
+it("the page that comes back begins with what was told and where the computer is, once", () => {
+  const code = readFileSync("desktop/preload.cjs", "utf8");
+  /** @type {Record<string, string>} */
+  const store = { "stormcentral:v1": JSON.stringify({ state: { mode: "severe", location: { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "gps" } }, version: 3 }), [KEY]: "{}", "stormcentral:alerts:kv:gone": "x" };
+  const salina = { lat: 38.84, lon: -97.61, name: "Salina, KS", source: "gps" };
+  const kept = { [HANDED]: "1", here: JSON.stringify(salina), "stormcentral:alerts:kv:seen-alerts": "{1}", "stormcentral:alerts:kv:gone": null };
+  const load = () =>
+    new Function("require", "location", "localStorage", "process", code)(
+      () => ({ contextBridge: { exposeInMainWorld() {} }, ipcRenderer: { sendSync: () => kept } }),
+      { protocol: "https:" },
+      { getItem: (/** @type {string} */ k) => store[k] ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => (store[k] = v), removeItem: (/** @type {string} */ k) => delete store[k] },
+      { platform: "win32" },
+    );
+  load();
+  expect(JSON.parse(store["stormcentral:v1"] ?? "")).toEqual({ state: { mode: "severe", location: salina }, version: 3 });
+  expect(Object.keys(store).sort()).toEqual([HANDED, "stormcentral:alerts:kv:seen-alerts", "stormcentral:v1"]);
+  // Loaded again within those seconds: what it did since stands, also a place that somebody chose.
+  store["stormcentral:v1"] = JSON.stringify({ state: { location: { ...salina, name: "Moore, OK", source: "search" } } });
+  store["stormcentral:alerts:kv:seen-alerts"] = "{2}";
+  load();
+  expect(store["stormcentral:v1"]).toContain("Moore, OK");
+  expect(store["stormcentral:alerts:kv:seen-alerts"]).toBe("{2}");
 });

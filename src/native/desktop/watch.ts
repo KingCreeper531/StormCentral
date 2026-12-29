@@ -258,6 +258,7 @@ function watch(note: WatchNote) {
     if (mine !== moves || (!far && name === NAMELESS)) return;
     const spot = far ? { lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4 } : { lat: tray.place.lat, lon: tray.place.lon };
     tray = { ...tray, example: false, place: { ...spot, name, source: "gps" } };
+    host.place?.(JSON.stringify(tray.place));
     if (cfg) cfg = { ...cfg, places: cfg.places.map((p) => (p.id === CURRENT_PLACE_ID ? { id: p.id, name, ...spot } : p)) };
     if (far) {
       here = current = null;

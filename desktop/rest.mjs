@@ -34,6 +34,8 @@ const OURS = "stormcentral:alerts:";
 const NOTE = `${OURS}watching`;
 /** Which of the watcher's times the page's storage has already (preload.cjs). */
 export const HANDED = `${OURS}handed`;
+/** Beside what goes into the storage: where the computer is now (preload.cjs puts it in the app's own settings there). */
+const HERE = "here";
 /**
  * Null without a note. Otherwise it's read, and in the same instant the page can't tell of anything any more: what it told is in the storage by then
  * (alerting/engine notes each at once), and what it would tell now is the watcher's to tell. So nothing is told twice or not at
@@ -217,6 +219,7 @@ export function createRest(around) {
       },
       log: (/** @type {string} */ line) => log(`watch: ${line.slice(0, 300)}`),
       follows: !lost,
+      place: (/** @type {string} */ here) => host.keep(HERE, here),
       even: () => performance.now(),
       broken: (/** @type {string} */ why) => setImmediate(() => !over && broken(why)),
     };
@@ -301,6 +304,8 @@ export function createRest(around) {
       lost = false;
     },
     isResting: () => watching !== null,
+    /** The computer is elsewhere than when the page was put away: its old address says where it was. */
+    moved: () => HERE in kept,
     /** The page tells of something. False when the system won't show it, or the watcher has taken over. @param {import("./notes.mjs").Note} n @returns {Promise<boolean>} */
     tell(n) {
       if (watching || reading) return Promise.resolve(false);
