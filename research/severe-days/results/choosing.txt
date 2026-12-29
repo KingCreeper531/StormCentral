@@ -1,0 +1,147 @@
+THE SIX VERSIONS: skill against the climate, chances as they come
+  one number               day 2 +4.2 % (+3.3 to +5.0)  day 3 +2.0 % (+0.8 to +3.3)  day 4 +2.8 % (+1.8 to +3.8)  day 5 +1.1 % (+0.0 to +2.1)  day 6 +1.6 % (+0.9 to +2.3)  day 7 +0.6 % (-0.1 to +1.2)
+  A, the weighted sum      day 2 +7.1 % (+5.7 to +8.6)  day 3 +4.6 % (+3.1 to +6.2)  day 4 +3.6 % (+2.5 to +4.9)  day 5 +2.7 % (+1.4 to +4.0)  day 6 +1.7 % (+1.0 to +2.5)  day 7 +1.1 % (+0.4 to +1.8)
+  B, whole-day numbers     day 2 +10.9 % (+9.5 to +12.4)  day 3 +9.3 % (+8.0 to +10.6)  day 4 +6.6 % (+5.6 to +7.6)  day 5 +4.8 % (+3.7 to +5.8)  day 6 +3.0 % (+2.3 to +3.7)  day 7 +2.0 % (+1.2 to +2.8)
+  B, as in the first try   day 2 +11.9 % (+10.5 to +13.4)  day 3 +9.7 % (+8.4 to +11.1)  day 4 +7.3 % (+6.3 to +8.4)  day 5 +5.4 % (+4.4 to +6.4)  day 6 +3.1 % (+2.4 to +3.8)  day 7 +2.1 % (+1.3 to +2.9)
+  B, finer                 day 2 +12.6 % (+11.0 to +14.1)  day 3 +10.2 % (+8.9 to +11.6)  day 4 +7.4 % (+6.3 to +8.4)  day 5 +5.5 % (+4.5 to +6.4)  day 6 +3.1 % (+2.4 to +3.7)  day 7 +2.0 % (+1.2 to +2.8)
+  mean of B finer and A    day 2 +11.4 % (+10.0 to +12.9)  day 3 +9.0 % (+7.6 to +10.3)  day 4 +6.6 % (+5.6 to +7.6)  day 5 +5.0 % (+4.0 to +6.0)  day 6 +3.1 % (+2.4 to +3.7)  day 7 +2.2 % (+1.5 to +2.8)
+days 2 to 7 together, 362 runs
+  one number               against the climate +2.0 % (+1.5 to +2.6)
+  A, the weighted sum      against the climate +3.5 % (+2.8 to +4.2); against one number +1.5 % (+0.9 to +2.0)
+  B, whole-day numbers     against the climate +6.1 % (+5.6 to +6.7); against A, the weighted sum +2.7 % (+2.2 to +3.3)
+  B, as in the first try   against the climate +6.6 % (+6.1 to +7.2); against B, whole-day numbers +0.5 % (+0.4 to +0.7)
+  B, finer                 against the climate +6.8 % (+6.2 to +7.4); against B, as in the first try +0.2 % (+0.1 to +0.3)
+  mean of B finer and A    against the climate +6.2 % (+5.7 to +6.9); against B, finer -0.6 % (-0.9 to -0.4)
+CHOSEN: B, finer (chosen and scored on the same two years: these numbers flatter, and are never the result)
+
+DAY 2: 362 runs, 1.52 % of the points with a report
+  skill against the climate: as it comes +12.6 % (+11.0 to +14.1), corrected +12.6 % (+11.0 to +14.2); corrected against as it comes +0.0 % (-0.1 to +0.1)
+  steps as it comes: 0->0 (362 d) 3->4 (291 d) 7->8 (256 d) 12->12 (218 d) 21->22 (191 d) 36->36 (135 d) 51->54 (64 d)
+  steps corrected: 0->0 (362 d) 3->3 (293 d) 7->7 (260 d) 12->12 (221 d) 21->21 (197 d) 36->34 (141 d) 51->52 (70 d)
+  winter +14.0 % (+2.2 to +22.0); spring +15.6 % (+12.8 to +18.7); summer +11.8 % (+9.9 to +13.9); fall +6.2 % (+4.1 to +8.4)
+  West +6.4 % (+4.0 to +8.6); Central +12.5 % (+10.7 to +14.5); East +13.7 % (+11.2 to +16.4)
+  SPC of the same morning (decides), 358 runs
+    against the climate: SPC +6.8 % (+5.6 to +8.1), ours in the same steps +11.4 % (+9.9 to +12.9), ours in full +12.5 % (+10.9 to +14.0); SPC taken literally +3.5 % (+2.3 to +4.8)
+    ours against SPC: same steps +4.9 % (+3.8 to +6.1): ours clearly better; in full +6.1 % (+5.0 to +7.2)
+    15 % or more, SPC : on 110 days, 15458 points, 26 % hit (24 to 29), 23 % of the reports
+    15 % or more, ours: on 195 days, 32042 points, 25 % hit (24 to 27), 46 % of the reports
+    30 % or more, SPC : on 27 days, 1746 points, 43 % hit (35 to 51), 4 % of the reports
+    30 % or more, ours: on 139 days, 8929 points, 38 % hit (34 to 41), 19 % of the reports
+  what people had at 07 UTC, 362 runs
+    against the climate: SPC +6.8 % (+5.6 to +8.1), ours in the same steps +11.5 % (+10.0 to +13.0), ours in full +12.6 % (+11.0 to +14.2); SPC taken literally +3.5 % (+2.3 to +4.8)
+    ours against SPC: same steps +5.0 % (+3.9 to +6.1): ours clearly better; in full +6.1 % (+5.0 to +7.3)
+    15 % or more, SPC : on 112 days, 15568 points, 26 % hit (24 to 29), 23 % of the reports
+    15 % or more, ours: on 197 days, 32372 points, 25 % hit (24 to 27), 46 % of the reports
+    30 % or more, SPC : on 26 days, 1731 points, 42 % hit (35 to 50), 4 % of the reports
+    30 % or more, ours: on 141 days, 8995 points, 38 % hit (35 to 41), 19 % of the reports
+  significant: 2284 points; against their climate +3.1 % (+2.0 to +4.3): in; steps 0.1->0.1 (362 d) 3.1->3.4 (171 d) 6.8->6.4 (108 d) 12.0->11.9 (62 d) 19.7->14.7 (24 d) 32.7->8.8 (4 d)
+
+DAY 3: 362 runs, 1.48 % of the points with a report
+  skill against the climate: as it comes +10.2 % (+8.9 to +11.6), corrected +10.2 % (+8.9 to +11.5); corrected against as it comes -0.0 % (-0.0 to +0.0)
+  steps as it comes: 0->0 (362 d) 3->3 (291 d) 7->7 (257 d) 12->12 (218 d) 21->21 (198 d) 36->32 (115 d) 50->45 (41 d)
+  steps corrected: 0->0 (362 d) 3->3 (291 d) 7->7 (256 d) 12->13 (217 d) 21->21 (198 d) 36->33 (115 d) 50->45 (40 d)
+  winter +15.1 % (+6.7 to +20.0); spring +11.8 % (+9.0 to +14.6); summer +8.9 % (+7.1 to +10.5); fall +10.3 % (+7.2 to +12.9)
+  West +3.3 % (+2.1 to +4.4); Central +8.8 % (+7.3 to +10.2); East +12.7 % (+10.8 to +14.5)
+  SPC of the same morning (decides), 361 runs
+    against the climate: SPC +4.6 % (+3.6 to +5.8), ours in the same steps +9.1 % (+7.8 to +10.4), ours in full +10.2 % (+8.9 to +11.5); SPC taken literally +1.1 % (-0.0 to +2.4)
+    ours against SPC: same steps +4.7 % (+3.5 to +5.9): ours clearly better; in full +5.8 % (+4.6 to +7.1)
+    15 % or more, SPC : on 87 days, 11823 points, 25 % hit (22 to 28), 17 % of the reports
+    15 % or more, ours: on 197 days, 29635 points, 24 % hit (22 to 26), 41 % of the reports
+    30 % or more, SPC : on 9 days, 694 points, 42 % hit (26 to 59), 2 % of the reports
+    30 % or more, ours: on 115 days, 6521 points, 34 % hit (31 to 37), 13 % of the reports
+  what people had at 07 UTC, 362 runs
+    against the climate: SPC +1.2 % (+0.6 to +1.8), ours in the same steps +9.1 % (+7.8 to +10.4), ours in full +10.2 % (+8.9 to +11.5); SPC taken literally -3.2 % (-4.3 to -2.0)
+    ours against SPC: same steps +8.0 % (+6.8 to +9.2): ours clearly better; in full +9.1 % (+7.9 to +10.3)
+    15 % or more, SPC : on 54 days, 7208 points, 21 % hit (17 to 25), 9 % of the reports
+    15 % or more, ours: on 198 days, 29640 points, 24 % hit (22 to 26), 41 % of the reports
+    30 % or more, SPC : on 3 days, 295 points, 31 % hit (2 to 74), 1 % of the reports
+    30 % or more, ours: on 115 days, 6521 points, 34 % hit (31 to 37), 13 % of the reports
+  significant: 2248 points; against their climate +2.2 % (+1.6 to +2.7): in; steps 0.1->0.1 (362 d) 3.1->3.3 (175 d) 6.7->5.7 (108 d) 11.9->9.7 (49 d) 18.6->11.8 (19 d) 33.9->13.7 (3 d)
+
+DAY 4: 362 runs, 1.53 % of the points with a report
+  skill against the climate: as it comes +7.4 % (+6.3 to +8.4), corrected +7.4 % (+6.4 to +8.4); corrected against as it comes +0.0 % (-0.0 to +0.1)
+  steps as it comes: 0->0 (362 d) 3->4 (288 d) 7->8 (248 d) 12->13 (213 d) 20->20 (184 d) 35->31 (83 d) 50->33 (21 d)
+  steps corrected: 0->0 (362 d) 3->3 (297 d) 7->7 (251 d) 12->12 (215 d) 20->20 (184 d) 35->32 (79 d) 49->34 (18 d)
+  winter +5.7 % (-1.4 to +10.5); spring +8.9 % (+6.8 to +11.1); summer +7.4 % (+6.2 to +8.7); fall +3.1 % (+0.8 to +5.1)
+  West +4.0 % (+2.5 to +5.3); Central +7.7 % (+6.3 to +9.3); East +7.7 % (+5.9 to +9.5)
+  SPC of the same morning (decides), 362 runs
+    against the climate: SPC +1.6 % (+0.8 to +2.3), ours in the same steps +4.7 % (+3.7 to +5.6), ours in full +7.4 % (+6.4 to +8.4); SPC taken literally -2.9 % (-4.0 to -1.7)
+    ours against SPC: same steps +3.2 % (+2.1 to +4.1): ours clearly better; in full +6.0 % (+4.9 to +6.9)
+    15 % or more, SPC : on 49 days, 6755 points, 25 % hit (22 to 29), 10 % of the reports
+    15 % or more, ours: on 184 days, 27647 points, 22 % hit (20 to 23), 33 % of the reports
+    30 % or more, SPC : on 5 days, 350 points, 40 % hit (21 to 66), 1 % of the reports
+    30 % or more, ours: on 79 days, 3686 points, 32 % hit (28 to 37), 7 % of the reports
+  what people had at 07 UTC, 362 runs
+    against the climate: SPC +0.7 % (+0.2 to +1.2), ours in the same steps +4.7 % (+3.7 to +5.6), ours in full +7.4 % (+6.4 to +8.4); SPC taken literally -4.1 % (-5.0 to -3.0)
+    ours against SPC: same steps +4.0 % (+3.1 to +4.8): ours clearly better; in full +6.8 % (+5.9 to +7.7)
+    15 % or more, SPC : on 26 days, 3556 points, 23 % hit (18 to 29), 5 % of the reports
+    15 % or more, ours: on 184 days, 27647 points, 22 % hit (20 to 23), 33 % of the reports
+    30 % or more, SPC : on 3 days, 240 points, 41 % hit (23 to 95), 1 % of the reports
+    30 % or more, ours: on 79 days, 3686 points, 32 % hit (28 to 37), 7 % of the reports
+  significant: 2291 points; against their climate +1.8 % (+1.0 to +2.8): in; steps 0.1->0.1 (362 d) 3.0->2.9 (156 d) 6.7->7.2 (78 d) 11.9->7.9 (29 d) 18.2->10.0 (13 d)
+
+DAY 5: 362 runs, 1.48 % of the points with a report
+  skill against the climate: as it comes +5.5 % (+4.5 to +6.4), corrected +5.3 % (+4.3 to +6.3); corrected against as it comes -0.2 % (-0.3 to -0.0)
+  steps as it comes: 0->0 (362 d) 3->3 (282 d) 7->8 (233 d) 12->13 (197 d) 20->20 (164 d) 35->31 (53 d) 51->10 (10 d)
+  steps corrected: 0->0 (362 d) 3->3 (289 d) 7->8 (237 d) 12->12 (197 d) 20->20 (164 d) 35->28 (58 d) 52->18 (8 d)
+  winter +8.2 % (+1.9 to +11.7); spring +5.6 % (+2.9 to +8.2); summer +5.1 % (+4.0 to +6.1); fall +4.5 % (+2.7 to +6.7)
+  West +2.6 % (+1.7 to +3.3); Central +5.2 % (+3.8 to +6.5); East +5.9 % (+4.4 to +7.3)
+  SPC of the same morning (decides), 362 runs
+    against the climate: SPC +0.3 % (+0.1 to +0.7), ours in the same steps +2.6 % (+1.8 to +3.4), ours in full +5.3 % (+4.3 to +6.3); SPC taken literally -4.4 % (-5.4 to -3.2)
+    ours against SPC: same steps +2.3 % (+1.5 to +3.0): ours clearly better; in full +5.0 % (+4.0 to +5.9)
+    15 % or more, SPC : on 31 days, 4837 points, 15 % hit (11 to 19), 4 % of the reports
+    15 % or more, ours: on 164 days, 21665 points, 20 % hit (18 to 22), 25 % of the reports
+    30 % or more, SPC : on 2 days, 209 points, 40 % hit (14 to 49), 0 % of the reports
+    30 % or more, ours: on 58 days, 2139 points, 27 % hit (21 to 33), 3 % of the reports
+  what people had at 07 UTC, 362 runs
+    against the climate: SPC +0.2 % (-0.1 to +0.5), ours in the same steps +2.6 % (+1.8 to +3.4), ours in full +5.3 % (+4.3 to +6.3); SPC taken literally -4.6 % (-5.6 to -3.5)
+    ours against SPC: same steps +2.4 % (+1.7 to +3.1): ours clearly better; in full +5.2 % (+4.2 to +6.0)
+    15 % or more, SPC : on 11 days, 1595 points, 23 % hit (14 to 32), 2 % of the reports
+    15 % or more, ours: on 164 days, 21665 points, 20 % hit (18 to 22), 25 % of the reports
+    30 % or more, SPC : on 1 days, 147 points, 51 % hit (51 to 51), 0 % of the reports
+    30 % or more, ours: on 58 days, 2139 points, 27 % hit (21 to 33), 3 % of the reports
+  significant: 2237 points; against their climate +1.0 % (+0.2 to +1.7): in; steps 0.1->0.1 (362 d) 3.0->3.2 (153 d) 6.6->4.4 (70 d) 11.8->7.3 (21 d) 17.9->10.0 (10 d) 30.5->0.0 (1 d)
+
+DAY 6: 362 runs, 1.52 % of the points with a report
+  skill against the climate: as it comes +3.1 % (+2.4 to +3.7), corrected +3.2 % (+2.6 to +3.8); corrected against as it comes +0.1 % (+0.0 to +0.2)
+  steps as it comes: 0->0 (362 d) 3->4 (292 d) 7->7 (243 d) 12->12 (189 d) 19->17 (149 d) 34->20 (35 d) 53->22 (7 d)
+  steps corrected: 0->0 (362 d) 3->4 (299 d) 7->7 (243 d) 12->12 (188 d) 19->18 (139 d) 34->17 (24 d) 52->20 (2 d)
+  winter +0.6 % (-4.2 to +3.7); spring +4.8 % (+3.5 to +6.0); summer +2.6 % (+2.0 to +3.3); fall +2.3 % (+1.6 to +3.1)
+  West +1.9 % (+1.0 to +2.7); Central +3.3 % (+2.4 to +4.3); East +3.3 % (+2.1 to +4.4)
+  SPC of the same morning (decides), 362 runs
+    against the climate: SPC +0.1 % (-0.0 to +0.3), ours in the same steps +1.1 % (+0.7 to +1.5), ours in full +3.2 % (+2.6 to +3.8); SPC taken literally -4.7 % (-5.5 to -3.7)
+    ours against SPC: same steps +1.0 % (+0.6 to +1.4): ours clearly better; in full +3.1 % (+2.5 to +3.7)
+    15 % or more, SPC : on 6 days, 947 points, 32 % hit (17 to 47), 2 % of the reports
+    15 % or more, ours: on 139 days, 14286 points, 18 % hit (16 to 20), 14 % of the reports
+    30 % or more, SPC : on 1 days, 55 points, 94 % hit (94 to 94), 0 % of the reports
+    30 % or more, ours: on 24 days, 454 points, 17 % hit (13 to 23), 0 % of the reports
+  what people had at 07 UTC, 362 runs
+    against the climate: SPC -0.0 % (-0.0 to +0.0), ours in the same steps +1.1 % (+0.7 to +1.5), ours in full +3.2 % (+2.6 to +3.8); SPC taken literally -4.9 % (-5.6 to -4.0)
+    ours against SPC: same steps +1.1 % (+0.7 to +1.5): ours clearly better; in full +3.2 % (+2.6 to +3.8)
+    15 % or more, SPC : on 3 days, 469 points, 43 % hit (23 to 76), 1 % of the reports
+    15 % or more, ours: on 139 days, 14286 points, 18 % hit (16 to 20), 14 % of the reports
+    30 % or more, SPC : never
+    30 % or more, ours: on 24 days, 454 points, 17 % hit (13 to 23), 0 % of the reports
+  significant: 2269 points; against their climate +0.9 % (+0.5 to +1.5): in; steps 0.1->0.1 (362 d) 2.9->2.5 (131 d) 6.3->9.7 (45 d) 11.3->2.0 (8 d)
+
+DAY 7: 362 runs, 1.47 % of the points with a report
+  skill against the climate: as it comes +2.0 % (+1.2 to +2.8), corrected +2.2 % (+1.6 to +2.9); corrected against as it comes +0.2 % (+0.0 to +0.4)
+  steps as it comes: 0->0 (362 d) 3->3 (290 d) 7->7 (236 d) 12->11 (176 d) 19->15 (133 d) 35->12 (30 d) 49->17 (2 d)
+  steps corrected: 0->0 (362 d) 3->3 (291 d) 7->8 (230 d) 12->12 (170 d) 19->16 (121 d) 35->14 (15 d) 47->9 (2 d)
+  winter +1.4 % (-2.0 to +3.5); spring +2.8 % (+1.3 to +4.3); summer +2.0 % (+1.3 to +2.8); fall +2.0 % (+0.7 to +3.5)
+  West +1.0 % (+0.7 to +1.3); Central +2.1 % (+1.4 to +2.9); East +2.5 % (+1.5 to +3.5)
+  SPC of the same morning (decides), 362 runs
+    against the climate: SPC -0.0 % (-0.1 to +0.0), ours in the same steps +0.5 % (+0.2 to +0.8), ours in full +2.2 % (+1.6 to +2.9); SPC taken literally -5.1 % (-6.0 to -4.1)
+    ours against SPC: same steps +0.5 % (+0.2 to +0.9): ours clearly better; in full +2.3 % (+1.6 to +2.9)
+    15 % or more, SPC : on 2 days, 233 points, 22 % hit (5 to 45), 0 % of the reports
+    15 % or more, ours: on 121 days, 9783 points, 16 % hit (13 to 19), 9 % of the reports
+    30 % or more, SPC : never
+    30 % or more, ours: on 15 days, 393 points, 14 % hit (10 to 24), 0 % of the reports
+  what people had at 07 UTC, 362 runs
+    against the climate: SPC -0.0 % (-0.1 to +0.0), ours in the same steps +0.5 % (+0.2 to +0.8), ours in full +2.2 % (+1.6 to +2.9); SPC taken literally -5.2 % (-6.0 to -4.2)
+    ours against SPC: same steps +0.5 % (+0.2 to +0.9): ours clearly better; in full +2.3 % (+1.6 to +2.9)
+    15 % or more, SPC : never
+    15 % or more, ours: on 121 days, 9783 points, 16 % hit (13 to 19), 9 % of the reports
+    30 % or more, SPC : never
+    30 % or more, ours: on 15 days, 393 points, 14 % hit (10 to 24), 0 % of the reports
+  significant: 2215 points; against their climate +0.4 % (+0.2 to +0.6): in; steps 0.2->0.2 (362 d) 2.8->2.5 (130 d) 6.1->3.9 (24 d) 11.2->0.0 (1 d)

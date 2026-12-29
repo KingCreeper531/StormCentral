@@ -1,0 +1,209 @@
+day 2: 362 runs of 363, 0.3 % missing, 4 without an SPC issue
+day 3: 362 runs of 363, 0.3 % missing, 1 without an SPC issue
+day 4: 362 runs of 363, 0.3 % missing, 0 without an SPC issue
+day 5: 362 runs of 363, 0.3 % missing, 0 without an SPC issue
+day 6: 362 runs of 363, 0.3 % missing, 0 without an SPC issue
+day 7: 362 runs of 363, 0.3 % missing, 0 without an SPC issue
+
+MAIN QUESTION: days 3, 4 and 5 together, the same steps, against SPC's outlook of the same morning. Points of skill against the climate, 95 % ranges
+  361 runs; SPC +2.30, ours +5.65, ours in full +7.74
+  ours minus SPC +3.35 (+2.53 to +4.13); by year 2015 +3.44, 2016 +3.27; margin -0.57
+  RESULT: BETTER than SPC's outlooks
+
+DAY 2: 1.52 % of the points with a report
+  ours minus SPC, same steps, 99 % range +4.51 (+3.07 to +6.04): clearly better
+  against the climate +12.57 (+10.78 to +14.50); by year 2015 +11.72, 2016 +13.39: PASS
+  15 % or more: said 26.0, came true 25.5 (24.1 to 27.0), 0.98 times as said; 46 % of the reports, 196 days: PASS
+    from 0 %: said 0.2, came true 0.2, 362 days
+    from 2 %: said 3.2, came true 3.5, 293 days
+    from 5 %: said 7.1, came true 7.4, 260 days: PASS
+    from 10 %: said 12.2, came true 11.9, 221 days: PASS
+    from 15 %: said 21.0, came true 20.8, 196 days
+    from 30 %: said 36.0, came true 34.3, 141 days
+    from 45 %: said 51.4, came true 51.6, 71 days
+  only the 142 days on which SPC drew no area at all: ours minus SPC's empty map +3.33 (+0.27 to +5.60); 15 % or more on 16 days, said 19.7, came true 15.9: FAIL
+  shown, never a reason to pass:
+    same morning: ours in full minus SPC, 95 % +5.66 (+4.46 to +6.91)
+      15 % or more, SPC : 110 days, 15458 points, 26 % hit (24 to 29), 23 % of the reports
+      15 % or more, ours: 196 days, 32349 points, 25 % hit (24 to 27), 46 % of the reports
+      30 % or more, SPC : 27 days, 1746 points, 43 % hit (36 to 50), 4 % of the reports
+      30 % or more, ours: 141 days, 8991 points, 38 % hit (35 to 41), 19 % of the reports
+    what people had at 07 UTC: ours in full minus SPC, 95 % +5.57 (+4.39 to +6.82)
+      15 % or more, SPC : 112 days, 15568 points, 26 % hit (24 to 29), 23 % of the reports
+      15 % or more, ours: 196 days, 32349 points, 25 % hit (24 to 27), 46 % of the reports
+      30 % or more, SPC : 26 days, 1731 points, 42 % hit (35 to 50), 4 % of the reports
+      30 % or more, ours: 141 days, 8991 points, 38 % hit (35 to 41), 19 % of the reports
+    winter against the climate +13.95 (+1.10 to +23.56)
+    spring against the climate +15.63 (+12.51 to +19.21)
+    summer against the climate +11.82 (+9.57 to +14.36)
+    fall against the climate +6.32 (+3.75 to +8.82)
+    West against the climate +6.45 (+3.57 to +8.98)
+    Central against the climate +12.53 (+10.34 to +14.92)
+    East against the climate +13.70 (+10.73 to +16.97)
+  significant storms, 2284 points: against their climate +3.48 (+2.32 to +4.80): PASS
+  DAY 2: passes on its own; to be offered: also beside SPC's areas
+
+DAY 3: 1.48 % of the points with a report
+  ours minus SPC, same steps, 99 % range +4.46 (+2.72 to +6.44): clearly better
+  against the climate +10.22 (+8.64 to +11.82); by year 2015 +10.68, 2016 +9.77: PASS
+  15 % or more: said 24.5, came true 23.9 (22.1 to 25.7), 0.98 times as said; 41 % of the reports, 198 days: PASS
+    from 0 %: said 0.2, came true 0.2, 362 days
+    from 2 %: said 3.2, came true 3.3, 290 days
+    from 5 %: said 7.1, came true 7.4, 257 days: PASS
+    from 10 %: said 12.2, came true 12.6, 218 days: PASS
+    from 15 %: said 20.9, came true 20.9, 198 days
+    from 30 %: said 35.5, came true 32.9, 115 days
+    from 45 %: said 50.4, came true 45.4, 38 days
+  only the 175 days on which SPC drew no area at all: ours minus SPC's empty map +5.35 (+1.58 to +8.44); 15 % or more on 34 days, said 20.1, came true 22.9: PASS
+  shown, never a reason to pass:
+    same morning: ours in full minus SPC, 95 % +5.35 (+3.90 to +6.85)
+      15 % or more, SPC : 87 days, 11823 points, 25 % hit (22 to 28), 17 % of the reports
+      15 % or more, ours: 198 days, 29559 points, 24 % hit (22 to 26), 41 % of the reports
+      30 % or more, SPC : 9 days, 694 points, 42 % hit (27 to 59), 2 % of the reports
+      30 % or more, ours: 115 days, 6462 points, 35 % hit (32 to 37), 13 % of the reports
+    what people had at 07 UTC: ours in full minus SPC, 95 % +9.59 (+7.92 to +11.15)
+      15 % or more, SPC : 54 days, 7208 points, 21 % hit (17 to 25), 9 % of the reports
+      15 % or more, ours: 198 days, 29559 points, 24 % hit (22 to 26), 41 % of the reports
+      30 % or more, SPC : 3 days, 295 points, 31 % hit (2 to 74), 1 % of the reports
+      30 % or more, ours: 115 days, 6462 points, 35 % hit (32 to 37), 13 % of the reports
+    winter against the climate +15.01 (+4.70 to +20.59)
+    spring against the climate +11.84 (+8.43 to +15.21)
+    summer against the climate +8.95 (+6.85 to +10.81)
+    fall against the climate +10.27 (+6.51 to +13.42)
+    West against the climate +3.30 (+1.83 to +4.61)
+    Central against the climate +8.78 (+6.96 to +10.53)
+    East against the climate +12.72 (+10.47 to +14.77)
+  significant storms, 2248 points: against their climate +2.26 (+1.54 to +2.91): PASS
+  DAY 3: passes on its own; to be offered: also beside SPC's areas
+
+DAY 4: 1.53 % of the points with a report
+  ours minus SPC, same steps, 99 % range +2.95 (+1.44 to +4.35): clearly better
+  against the climate +7.46 (+6.27 to +8.69); by year 2015 +6.99, 2016 +7.91: PASS
+  15 % or more: said 22.2, came true 21.7 (20.2 to 23.0), 0.97 times as said; 33 % of the reports, 184 days: PASS
+    from 0 %: said 0.2, came true 0.2, 362 days
+    from 2 %: said 3.2, came true 3.3, 297 days
+    from 5 %: said 7.1, came true 7.3, 252 days: PASS
+    from 10 %: said 12.2, came true 12.5, 215 days: PASS
+    from 15 %: said 20.3, came true 20.2, 184 days
+    from 30 %: said 34.8, came true 31.6, 76 days
+    from 45 %: said 49.1, came true 34.4, 15 days
+  only the 313 days on which SPC drew no area at all: ours minus SPC's empty map +6.79 (+5.44 to +8.09); 15 % or more on 136 days, said 21.7, came true 21.6: PASS
+  shown, never a reason to pass:
+    same morning: ours in full minus SPC, 95 % +5.77 (+4.55 to +6.92)
+      15 % or more, SPC : 49 days, 6755 points, 25 % hit (22 to 29), 10 % of the reports
+      15 % or more, ours: 184 days, 27350 points, 22 % hit (20 to 23), 33 % of the reports
+      30 % or more, SPC : 5 days, 350 points, 40 % hit (21 to 66), 1 % of the reports
+      30 % or more, ours: 76 days, 3395 points, 32 % hit (27 to 37), 6 % of the reports
+    what people had at 07 UTC: ours in full minus SPC, 95 % +6.77 (+5.74 to +7.79)
+      15 % or more, SPC : 26 days, 3556 points, 23 % hit (18 to 29), 5 % of the reports
+      15 % or more, ours: 184 days, 27350 points, 22 % hit (20 to 23), 33 % of the reports
+      30 % or more, SPC : 3 days, 240 points, 41 % hit (23 to 95), 1 % of the reports
+      30 % or more, ours: 76 days, 3395 points, 32 % hit (27 to 37), 6 % of the reports
+    winter against the climate +5.70 (-2.26 to +11.12)
+    spring against the climate +8.91 (+6.58 to +11.40)
+    summer against the climate +7.43 (+6.06 to +8.88)
+    fall against the climate +3.23 (+0.61 to +5.50)
+    West against the climate +4.01 (+2.32 to +5.54)
+    Central against the climate +7.80 (+6.16 to +9.67)
+    East against the climate +7.67 (+5.59 to +9.79)
+  significant storms, 2291 points: against their climate +1.98 (+1.16 to +2.98): PASS
+  DAY 4: passes on its own; to be offered: also beside SPC's areas
+
+DAY 5: 1.48 % of the points with a report
+  ours minus SPC, same steps, 99 % range +2.67 (+1.61 to +3.63): clearly better
+  against the climate +5.55 (+4.39 to +6.63); by year 2015 +6.54, 2016 +4.57: PASS
+  15 % or more: said 21.2, came true 20.5 (18.3 to 22.4), 0.97 times as said; 25 % of the reports, 164 days: PASS
+    from 0 %: said 0.3, came true 0.2, 362 days
+    from 2 %: said 3.2, came true 3.1, 289 days
+    from 5 %: said 7.1, came true 7.6, 239 days: PASS
+    from 10 %: said 12.2, came true 12.5, 198 days: PASS
+    from 15 %: said 19.7, came true 19.6, 164 days
+    from 30 %: said 34.9, came true 30.7, 48 days
+    from 45 %: said 50.6, came true 8.7, 8 days
+  only the 331 days on which SPC drew no area at all: ours minus SPC's empty map +5.25 (+4.07 to +6.31); 15 % or more on 135 days, said 20.3, came true 20.8: PASS
+  shown, never a reason to pass:
+    same morning: ours in full minus SPC, 95 % +5.20 (+4.02 to +6.19)
+      15 % or more, SPC : 31 days, 4837 points, 15 % hit (11 to 19), 4 % of the reports
+      15 % or more, ours: 164 days, 21374 points, 20 % hit (18 to 22), 25 % of the reports
+      30 % or more, SPC : 2 days, 209 points, 40 % hit (14 to 49), 0 % of the reports
+      30 % or more, ours: 48 days, 1877 points, 29 % hit (23 to 35), 3 % of the reports
+    what people had at 07 UTC: ours in full minus SPC, 95 % +5.30 (+4.18 to +6.27)
+      15 % or more, SPC : 11 days, 1595 points, 23 % hit (14 to 32), 2 % of the reports
+      15 % or more, ours: 164 days, 21374 points, 20 % hit (18 to 22), 25 % of the reports
+      30 % or more, SPC : 1 days, 147 points, 51 % hit (51 to 51), 0 % of the reports
+      30 % or more, ours: 48 days, 1877 points, 29 % hit (23 to 35), 3 % of the reports
+    winter against the climate +8.31 (+0.65 to +12.51)
+    spring against the climate +6.19 (+3.25 to +8.85)
+    summer against the climate +5.15 (+3.88 to +6.29)
+    fall against the climate +4.58 (+2.37 to +7.34)
+    West against the climate +2.58 (+1.62 to +3.53)
+    Central against the climate +5.36 (+3.83 to +6.94)
+    East against the climate +6.19 (+4.40 to +7.79)
+  significant storms, 2237 points: against their climate +1.29 (+0.62 to +1.89): PASS
+  DAY 5: passes on its own; to be offered: also beside SPC's areas
+
+DAY 6: 1.52 % of the points with a report
+  ours minus SPC, same steps, 99 % range +0.72 (-0.15 to +1.45): no clear difference
+  against the climate +3.19 (+2.45 to +3.94); by year 2015 +2.90, 2016 +3.48: PASS
+  15 % or more: said 19.7, came true 17.9 (15.9 to 19.7), 0.91 times as said; 15 % of the reports, 138 days: PASS
+    from 0 %: said 0.3, came true 0.3, 362 days
+    from 2 %: said 3.3, came true 3.5, 299 days
+    from 5 %: said 7.0, came true 7.3, 243 days: PASS
+    from 10 %: said 12.1, came true 12.0, 189 days: PASS
+    from 15 %: said 19.1, came true 17.9, 138 days
+    from 30 %: said 33.9, came true 17.8, 25 days
+    from 45 %: said 52.3, came true 18.5, 2 days
+  only the 356 days on which SPC drew no area at all: ours minus SPC's empty map +3.08 (+2.34 to +3.85); 15 % or more on 132 days, said 19.4, came true 17.2: PASS
+  shown, never a reason to pass:
+    same morning: ours in full minus SPC, 95 % +2.81 (+2.00 to +3.61)
+      15 % or more, SPC : 6 days, 947 points, 32 % hit (17 to 47), 2 % of the reports
+      15 % or more, ours: 138 days, 14371 points, 18 % hit (16 to 20), 15 % of the reports
+      30 % or more, SPC : 1 days, 55 points, 94 % hit (94 to 94), 0 % of the reports
+      30 % or more, ours: 25 days, 448 points, 18 % hit (13 to 24), 0 % of the reports
+    what people had at 07 UTC: ours in full minus SPC, 95 % +2.83 (+2.02 to +3.63)
+      15 % or more, SPC : 3 days, 469 points, 43 % hit (23 to 76), 1 % of the reports
+      15 % or more, ours: 138 days, 14371 points, 18 % hit (16 to 20), 15 % of the reports
+      30 % or more, SPC : never
+      30 % or more, ours: 25 days, 448 points, 18 % hit (13 to 24), 0 % of the reports
+    winter against the climate +0.56 (-5.78 to +4.16)
+    spring against the climate +4.79 (+3.26 to +6.26)
+    summer against the climate +2.66 (+1.84 to +3.45)
+    fall against the climate +2.28 (+1.42 to +3.24)
+    West against the climate +1.85 (+0.76 to +2.82)
+    Central against the climate +3.32 (+2.24 to +4.41)
+    East against the climate +3.29 (+1.95 to +4.62)
+  significant storms, 2269 points: against their climate +0.96 (+0.40 to +1.55): PASS
+  DAY 6: passes on its own; to be offered: also beside SPC's areas
+
+DAY 7: 1.47 % of the points with a report
+  ours minus SPC, same steps, 99 % range +0.56 (+0.09 to +1.08): clearly better
+  against the climate +2.22 (+1.46 to +2.96); by year 2015 +1.83, 2016 +2.61: PASS
+  15 % or more: said 19.2, came true 16.0 (13.0 to 19.0), 0.83 times as said; 9 % of the reports, 117 days: PASS
+    from 0 %: said 0.3, came true 0.3, 362 days
+    from 2 %: said 3.3, came true 3.2, 291 days
+    from 5 %: said 7.0, came true 7.8, 230 days: PASS
+    from 10 %: said 12.0, came true 12.3, 170 days: PASS
+    from 15 %: said 18.6, came true 16.1, 117 days
+    from 30 %: said 35.1, came true 14.1, 16 days
+    from 45 %: said 47.0, came true 6.9, 2 days
+  only the 360 days on which SPC drew no area at all: ours minus SPC's empty map +2.22 (+1.39 to +3.02); 15 % or more on 115 days, said 19.1, came true 15.9: PASS
+  shown, never a reason to pass:
+    same morning: ours in full minus SPC, 95 % +2.25 (+1.47 to +3.01)
+      15 % or more, SPC : 2 days, 233 points, 22 % hit (5 to 45), 0 % of the reports
+      15 % or more, ours: 117 days, 9750 points, 16 % hit (13 to 19), 9 % of the reports
+      30 % or more, SPC : never
+      30 % or more, ours: 16 days, 376 points, 14 % hit (10 to 25), 0 % of the reports
+    what people had at 07 UTC: ours in full minus SPC, 95 % +2.25 (+1.47 to +3.01)
+      15 % or more, SPC : never
+      15 % or more, ours: 117 days, 9750 points, 16 % hit (13 to 19), 9 % of the reports
+      30 % or more, SPC : never
+      30 % or more, ours: 16 days, 376 points, 14 % hit (10 to 25), 0 % of the reports
+    winter against the climate +1.30 (-2.83 to +3.61)
+    spring against the climate +2.86 (+0.99 to +4.58)
+    summer against the climate +2.01 (+1.13 to +2.90)
+    fall against the climate +2.05 (+0.52 to +3.83)
+    West against the climate +0.99 (+0.60 to +1.33)
+    Central against the climate +2.12 (+1.15 to +3.02)
+    East against the climate +2.51 (+1.26 to +3.70)
+  significant storms, 2215 points: against their climate +0.46 (+0.19 to +0.72): PASS
+  DAY 7: passes on its own; to be offered: also beside SPC's areas
