@@ -3,7 +3,7 @@
 /** What only parts of the app ask for that load later (panels under the fold, Radar's and Pro's tools, other pages). In hooks/queries every page would carry it from its first moment. */
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { getJson } from "@/lib/api/http";
+import { getJson, isTransient } from "@/lib/api/http";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import type { GridVariable } from "@/lib/api/open-meteo";
 import { fetchAirGrid, fetchRecentPrecip } from "@/lib/api/open-meteo-more";
@@ -307,6 +307,14 @@ export function useMpingEnabled(enabled: boolean) {
   });
 }
 
+/**
+ * How long after the few quick tries the reports are asked for again. One number for each device, so that not all of them
+ * ask in the same second: a new one at each drawing would start the wait anew each time, and it might never end.
+ */
+const FEED_AGAIN_MS = 20_000 + Math.random() * 20_000;
+/** A server that is full on a storm day has room again a little later. */
+export const feedAgain = ({ state }: { state: { error: Error | null } }) => (state.error && isTransient(state.error) ? FEED_AGAIN_MS : false);
+
 export function useFeed(params: Record<string, string>, enabled = true) {
   return useInfiniteQuery({
     queryKey: qk.posts(params),
@@ -318,5 +326,6 @@ export function useFeed(params: Record<string, string>, enabled = true) {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled: COMMUNITY_ENABLED && enabled,
     staleTime: 30_000,
+    refetchInterval: feedAgain,
   });
 }

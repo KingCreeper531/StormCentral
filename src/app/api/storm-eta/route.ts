@@ -11,7 +11,7 @@ import { onlyRainAt, rainKind } from "@/lib/only-rain";
 import { lostStorm } from "@/lib/silent-radar";
 import { stormWarned } from "@/lib/rotation-rule";
 import { isRotating, placeNow } from "@/lib/rotation-told";
-import { incomingStorms, passingStorms, overCells, overhead, turningStorms, type IncomingStorm, type StormEtaResponse } from "@/lib/storm-eta";
+import { cellsNear, incomingStorms, passingStorms, overCells, overhead, turningStorms, type IncomingStorm, type StormEtaResponse } from "@/lib/storm-eta";
 import { ECHO_F, FLASH_KM, LOW_FREEZING_M, lowLiquid, mayBeNone, STORM_FLASH_KM } from "@/lib/storm-word";
 import { trueNow } from "@/lib/feeds/true-time";
 
@@ -96,9 +96,10 @@ export async function GET(req: Request) {
   const lon = Number(sp.get("lon"));
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return badRequest("lat/lon required");
   try {
-    const { cells, updated } = await stormCellsFeed.load(new URLSearchParams());
+    const { cells: country, updated } = await stormCellsFeed.load(new URLSearchParams());
     const now = trueNow();
     const at = { lat, lon };
+    const cells = cellsNear(country, at);
     const rotating = cells.filter(isRotating);
     const all = { inside: () => true, clear: () => false };
     const spins = incomingStorms(rotating, at, now, all, 1).length + passingStorms(rotating, at, now, all, 1).length > 0;
@@ -123,7 +124,7 @@ export async function GET(req: Request) {
     const storms = every.filter((s) => first.has(s.id) || loud.includes(s));
     const overRain = !!echoes && known && ![at, ...(over.overAt ?? [])].some(warned.inside) && (await echoes);
     asked.done();
-    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(overRain && { overRain }), lost: lostStorm(cells, at, now), updated };
+    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(overRain && { overRain }), lost: lostStorm(country, at, now), updated };
     // One made without the warnings is only for now.
     return jsonResponse(body, ask && !known ? 15 : 120);
   } catch (err) {
