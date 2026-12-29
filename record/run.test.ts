@@ -4,7 +4,7 @@ import { addDays, CHANGES, type SavedDay } from "../src/lib/forecast-record";
 import { MIX_FORMULA } from "../src/lib/us-mix";
 import airports from "./airports.json";
 import { parseReports } from "./measured";
-import { MOST_CALLS, runOnce, TOGETHER, type Station, type Store, type Tools } from "./run";
+import { MOST_CALLS, PAUSE_MS, runOnce, TOGETHER, type Station, type Store, type Tools } from "./run";
 
 const HOUR = 3600;
 const TODAY = "2026-12-30";
@@ -227,6 +227,8 @@ describe("a run", () => {
     expect(Object.keys((await runOnce(airports as Station[], empty(), tools)).forecasts!.ours)).toHaveLength(280);
     const asked = json.mock.calls.map(([u]) => u).filter((u) => u.includes("latitude="));
     expect(asked).toHaveLength(10);
+    // One connection for all: Node drops one after 4 seconds without a request.
+    expect(PAUSE_MS).toBeLessThan(3_000);
     expect(Math.max(...asked.map((u) => u.length))).toBeLessThan(4_000);
   });
 

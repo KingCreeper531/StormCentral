@@ -87,6 +87,6 @@ On the branch `forecast-record-data`, never on main:
 
 At most 900 Open-Meteo calls a day are made, counted over all runs; all airports take 561, the rest is for requests that failed. A source that is down makes a warning in the run;
 the run fails only when no forecast could be saved three days in a row.
-All airports take ten requests, 56 places in each. After one that failed the run waits 3, then 6, then 12 minutes, and leaves the rest to the day's next run; when Open-Meteo says that the hour's or the day's allowance is used up, at once.
+All airports take ten requests, 56 places in each. They go out one after the other on one connection, 2 seconds apart. After one that failed the run waits 3, then 6, then 12 minutes, and leaves the rest to the day's next run; when Open-Meteo says that the hour's or the day's allowance is used up, at once.
 
 Try it: `npx tsx record/main.ts` writes to `record/out/`.
