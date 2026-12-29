@@ -421,7 +421,7 @@ final class WarningRules {
 
     /** Android sorts the notifications of an app by these, from A to Z: the graver, the smaller. */
     static String sortKey(double gravity) {
-        return String.format(Locale.US, "%05d", 50_000 - Math.round(Math.max(-1, Math.min(gravity, 9_999)) * 2));
+        return String.format(Locale.US, "%07d", 5_000_000 - Math.round(Math.max(-1, Math.min(gravity, 9_999)) * 100));
     }
 
     /**
