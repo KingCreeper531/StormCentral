@@ -664,7 +664,6 @@ public class WarningRulesTest {
             for (WarningRules.News n : WarningRules.newsFor(told, levels, list, p.getKey(), now)) {
                 if (WarningRules.heardAlready(told, levels, n, watched.keySet(), now)) {
                     WarningRules.remember(told, levels, n);
-                    if (!spots.has(n.event + "@" + p.getKey())) spots.put(n.event + "@" + p.getKey(), here);
                     continue;
                 }
                 rung.add(p.getKey());
@@ -729,7 +728,8 @@ public class WarningRulesTest {
         JSONObject[] notes = noNotes();
         assertEquals("[current]", check(notes, at("current", norman, "looking", tulsa), flood, start).toString());
         assertEquals("[]", check(notes, at("current", norman, "looking", enid), flood, start + 2 * MINUTE).toString());
-        assertEquals("[]", check(notes, at("current", norman, "saved", tulsa, "looking", enid), flood, start + 4 * MINUTE).toString());
+        // Saved, it's told for itself, though somebody had looked at it before; and once.
+        for (String rung : new String[] {"[saved]", "[]"}) assertEquals(rung, check(notes, at("current", norman, "saved", enid, "looking", tulsa), flood, start += 4 * MINUTE).toString());
     }
 
     /** The town on the screen on a drive along one warning, with one's own elsewhere: it's told at the start, as the selected place was. */

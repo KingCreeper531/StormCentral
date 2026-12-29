@@ -217,7 +217,6 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
     if (news && heardOf) {
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
       quiet.push(note(m.event, a, place, news.level, true));
-      spots[key(place)] ??= spotFor(spots, m.event, place, places);
     } else if (news) {
       // By our server's name for it: a warning without a number goes on under the id of its first message.
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
