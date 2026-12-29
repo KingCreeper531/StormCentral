@@ -38,7 +38,7 @@ function app(/** @type {Record<string, string>} */ saved, more = {}) {
   const did = /** @type {string[]} */ ([]);
   const win = { isDestroyed: () => gone, isVisible: () => visible, webContents: { isLoading: () => false, isCurrentlyAudible: () => false, getURL: () => "https://storm.test/", executeJavaScript: async () => JSON.stringify(saved), ...more } };
   const file = path.join(dir, "told.json");
-  const make = () => createRest({ window: () => /** @type {any} */ (win), mayGo: () => true, origin: () => "https://storm.test", putAway: () => ((gone = true), did.push("away")), bringBack: () => did.push("back"), open: () => did.push("open"), tray: () => did.push("tray"), log: (l) => did.push(l), file, after: 5 });
+  const make = () => createRest({ window: () => /** @type {any} */ (win), mayGo: () => true, origin: () => "https://storm.test", putAway: () => ((gone = true), did.push("away")), bringBack: () => did.push("back"), open: () => did.push("open"), tray: () => did.push("tray"), refused: () => did.push("refused"), log: (l) => did.push(l), file, after: 5 });
   const rest = make();
   end = () => rest.shown();
   return { rest, make, did, file, show: () => (visible = true) };
@@ -80,6 +80,30 @@ it("a notification stays in hand when the page is back: it can be pressed, and t
   told[0]?.on.click?.();
   expect(a.did).toContain("open");
   expect(a.rest.showing()).toHaveLength(0);
+});
+
+it("a warning that Windows refuses isn't noted as told, and the app hears of it", async () => {
+  answer.mockImplementation(async (url) => (String(url).startsWith("https://api.weather.gov/alerts") ? list(tornado()) : new Response("{}", { status: 404 })));
+  const a = app({ [KEY]: JSON.stringify(note()) });
+  a.rest.hidden();
+  await wait(() => told.length);
+  /** @type {any} */ (told[0]?.on).failed?.({}, "Settings prevent the notification from being delivered.");
+  await wait(() => a.did.includes("refused"));
+  await wait(() => a.did.some((l) => /looked for warnings/.test(l)));
+  a.rest.shown();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(a.rest.take()["stormcentral:alerts:kv:seen-alerts"] ?? "{}").toBe("{}");
+  expect(a.rest.showing()).toEqual([]);
+});
+
+it("what was shown the moment before the page comes back counts as told", async () => {
+  answer.mockImplementation(async (url) => (String(url).startsWith("https://api.weather.gov/alerts") ? list(tornado()) : new Response("{}", { status: 404 })));
+  const a = app({ [KEY]: JSON.stringify(note()) });
+  a.rest.hidden();
+  await wait(() => told.length);
+  a.rest.shown();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(a.rest.take()["stormcentral:alerts:kv:seen-alerts"]).toContain("@home");
 });
 
 it("from the moment its storage is read a page can't tell of anything, until it's to stay", () => {

@@ -97,23 +97,27 @@ export function appIcon() {
 let tray = null;
 
 /**
- * @param {{ onOpen: () => void, onCheckForUpdates: () => void, onQuit: () => void, log: (m: string) => void }} opts
+ * @param {{ onOpen: () => void, onCheckForUpdates: () => void, onNotifications: () => void, onQuit: () => void, log: (m: string) => void }} opts
  */
-export function createTray({ onOpen, onCheckForUpdates, onQuit, log }) {
+export function createTray({ onOpen, onCheckForUpdates, onNotifications, onQuit, log }) {
   const defaultImage = nativeImage.createFromPath(TRAY_ICON);
   if (defaultImage.isEmpty()) log(`tray: couldn't load ${TRAY_ICON}`);
   if (IS_MAC) defaultImage.setTemplateImage(true);
   const icon = new Tray(defaultImage);
   tray = icon;
   icon.setToolTip("Storm Central");
-  icon.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: "Open Storm Central", click: onOpen },
-      { label: "Check for updates…", click: onCheckForUpdates },
-      { type: "separator" },
-      { label: "Quit", click: onQuit },
-    ]),
-  );
+  const menu = (/** @type {boolean} */ blocked) =>
+    icon.setContextMenu(
+      Menu.buildFromTemplate([
+        ...(blocked ? [/** @type {const} */ ({ label: "Windows blocks Storm Central's notifications: change it…", click: onNotifications }), /** @type {const} */ ({ type: "separator" })] : []),
+        { label: "Open Storm Central", click: onOpen },
+        { label: "Check for updates…", click: onCheckForUpdates },
+        { type: "separator" },
+        { label: "Quit", click: onQuit },
+      ]),
+    );
+  let wasBlocked = false;
+  menu(false);
   // macOS opens the menu on a click (and would also report the click), as menu bar items do.
   if (!IS_MAC) {
     icon.on("click", onOpen);
@@ -126,6 +130,10 @@ export function createTray({ onOpen, onCheckForUpdates, onQuit, log }) {
   let lastIcon = "";
 
   return {
+    /** Warnings can't be shown: a line at the top of the menu says so. @param {boolean} is */
+    setBlocked(is) {
+      if (!icon.isDestroyed() && is !== wasBlocked) menu((wasBlocked = is));
+    },
     /**
      * Updates the tooltip (and, on macOS, the text beside the icon). With an
      * icon the tray shows it; without one it goes back to the app icon.

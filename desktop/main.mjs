@@ -27,6 +27,7 @@ import { parseOutsideRequest } from "./outside-url.mjs";
 import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
+import { isBlocked, SETTING } from "./blocked.mjs";
 import { createRest, seenScript } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
 import { appIcon, createTray, parseTrayStatus, windowIcon } from "./tray.mjs";
@@ -59,6 +60,7 @@ const IPC = {
   installUpdate: "stormcentral:install-update",
   openOutsidePage: "stormcentral:open-outside-page",
   kept: "stormcentral:kept",
+  notificationSetting: "stormcentral:notification-setting",
 };
 
 const log = createLog(path.join(app.getPath("logs"), "main.log"));
@@ -98,11 +100,21 @@ const rest = createRest({
   bringBack: () => openAgain({ hidden: true }),
   open: () => showWindow(),
   tray: (status) => tray?.setStatus(status),
+  refused: () => void lookIfBlocked(),
   log,
   file: path.join(app.getPath("userData"), "told.json"),
   // For the measurements and tests.
   after: Number(process.env.STORMCENTRAL_REST_AFTER_MS) || undefined,
 });
+/** Windows is set to block the app's notifications: said in the tray's menu and in Settings → Alerts, never in a box. */
+async function lookIfBlocked() {
+  if (process.platform !== "win32") return false;
+  const is = await isBlocked({ id: APP_ID, store: !!process.windowsStore });
+  tray?.setBlocked(is);
+  return is;
+}
+const openNotificationSetting = () => void shell.openExternal(SETTING);
+
 /** Where the page was when it was put away. */
 let lastUrl = "";
 
@@ -346,6 +358,9 @@ function fromApp(event) {
   );
 }
 
+/** With what only Windows knows, and the page can't find out. */
+const withBlocked = async () => ({ ...currentSettings(), ...(process.platform === "win32" && { notificationsBlocked: await lookIfBlocked() }) });
+
 function registerIpc() {
   ipcMain.on(IPC.trayStatus, (event, payload) => {
     if (!fromApp(event)) return;
@@ -362,13 +377,17 @@ function registerIpc() {
   });
   ipcMain.handle(IPC.getSettings, (event) => {
     if (!fromApp(event)) throw new Error("Not allowed");
-    return currentSettings();
+    return withBlocked();
   });
   ipcMain.handle(IPC.setSettings, (event, payload) => {
     if (!fromApp(event)) throw new Error("Not allowed");
     const patch = parseSettingsPatch(payload);
     if (!patch) throw new Error("Invalid settings");
-    return applySettings(patch);
+    applySettings(patch);
+    return withBlocked();
+  });
+  ipcMain.on(IPC.notificationSetting, (event) => {
+    if (fromApp(event) && process.platform === "win32") openNotificationSetting();
   });
   ipcMain.handle(IPC.checkUpdates, (event) => {
     if (!fromApp(event)) throw new Error("Not allowed");
@@ -642,7 +661,7 @@ async function start() {
   const startHidden = (START_HIDDEN || (IS_MAC && app.getLoginItemSettings().wasOpenedAtLogin)) && !openedFromLink;
   mainWindow = openMainWindow({ hidden: startHidden });
   try {
-    tray = createTray({ onOpen: showWindow, onCheckForUpdates: checkForUpdatesFromMenu, onQuit: () => app.quit(), log });
+    tray = createTray({ onOpen: showWindow, onCheckForUpdates: checkForUpdatesFromMenu, onNotifications: openNotificationSetting, onQuit: () => app.quit(), log });
   } catch (err) {
     // No tray (some Linux desktops): closing quits, and a hidden start would leave no way back in.
     log(`tray unavailable: ${err instanceof Error ? err.message : err}`);
@@ -674,6 +693,9 @@ async function start() {
   appUrl = url;
   if (mainWindow) loadApp(mainWindow, url);
   if (startHidden) rest.hidden();
+  // Somebody may change it any time, and Windows doesn't say so.
+  void lookIfBlocked();
+  setInterval(() => void lookIfBlocked(), 10 * 60_000);
   initAutoUpdates({ log, repo: REPO });
 }
 

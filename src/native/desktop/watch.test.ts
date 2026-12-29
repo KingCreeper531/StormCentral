@@ -10,7 +10,7 @@ import { temperatureIcon } from "./icon";
 import { WATCH_NOTE_KEY, type WatchNote } from "@/lib/native/watch-note";
 
 let script: vm.Script;
-const app = (answer: (url: string, now: number) => unknown, saved: Record<string, string>) => around(script, answer, saved, { site: SITE });
+const app = (answer: (url: string, now: number) => unknown, saved: Record<string, string>, refuses = () => false) => around(script, answer, saved, { site: SITE, refuses });
 const dir = mkdtempSync(path.join(tmpdir(), "watcher-"));
 beforeAll(() => {
   const file = path.join(dir, "watch.js");
@@ -176,6 +176,18 @@ describe("the desktop app's watcher", () => {
     const missing = new Linter().verify(readFileSync(path.join(dir, "watch.js"), "utf8"), [{ languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: Object.fromEntries(has.map((k) => [k, "readonly"])) }, rules: { "no-undef": "error" } }]);
     // Each of these was looked at: only read after a look whether it (or the page) is there, or for the hazard map.
     expect([...new Set(missing.map((m) => /'(.+)' is not defined/.exec(m.message)?.[1] ?? m.message))].sort()).toEqual(["MutationObserver", "TextDecoder", "btoa", "crypto", "document", "location"]);
+  });
+
+  it("doesn't take a warning for told that Windows refused, and tells it once it may", async () => {
+    let refuses = true;
+    const a = app((url, now) => (isPoint(url) ? list(now, tornado()) : null), saved(note()), () => refuses);
+    await a.pass(3 * MIN);
+    expect(a.told.length).toBeGreaterThan(1);
+    expect(a.kept["stormcentral:alerts:kv:seen-alerts"]).toBe("{}");
+    refuses = false;
+    const before = a.told.length;
+    await a.pass(10 * MIN);
+    expect(a.told.length).toBe(before + 1);
   });
 
   it("isn't for a page that left no note", () => {

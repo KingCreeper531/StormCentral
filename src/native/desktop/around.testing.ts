@@ -9,7 +9,7 @@ export interface Shown {
 }
 
 /** The app around it: time stands still but for `pass`. */
-export function around(script: vm.Script, answer: (url: string, now: number) => unknown, saved: Record<string, string>, { site, at = Date.UTC(2026, 11, 28, 22, 11), showing = new Map(), said = () => {} }: { site: string; at?: number; showing?: Map<string, Shown>; said?: (what: string, n: Shown, now: number) => void }) {
+export function around(script: vm.Script, answer: (url: string, now: number) => unknown, saved: Record<string, string>, { site, at = Date.UTC(2026, 11, 28, 22, 11), showing = new Map(), said = () => {}, refuses = () => false }: { site: string; at?: number; showing?: Map<string, Shown>; said?: (what: string, n: Shown, now: number) => void; refuses?: () => boolean }) {
   let now = at;
   const told: { title: string; body: string; tag: string; silent: boolean; stays: boolean }[] = [];
   const seen = { told, urls: [] as string[], kept: { ...saved } as Record<string, string | null>, tray: [] as { tooltip: string; badge?: string; iconDataUrl?: string }[], closed: [] as string[], log: [] as string[], broken: [] as string[] };
@@ -25,6 +25,11 @@ export function around(script: vm.Script, answer: (url: string, now: number) => 
       notify: (n: string) => {
         const n1 = JSON.parse(n) as (typeof told)[0];
         told.push(n1);
+        // As Windows does it: taken, and a moment later refused.
+        if (refuses()) {
+          setImmediate(() => context.refused(n1.tag));
+          return true;
+        }
         const shown = { tag: n1.tag, title: n1.title, body: n1.body, at: now };
         said(showing.has(n1.tag) ? "now" : n1.silent ? "silent" : "SOUND", shown, now);
         showing.set(n1.tag, shown);
