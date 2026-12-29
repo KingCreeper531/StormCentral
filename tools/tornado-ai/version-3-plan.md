@@ -1,5 +1,7 @@
 # Version 3: what forecasters read that version 1 doesn't
 
+*2026-12-29: `VERSION-3.md` replaces the order of this plan; its bar of 55 of 100 pairs was too low.*
+
 A plan, 2026-12-28. Nothing learned, no outcome looked at. It goes on from the end of `where-lost.md`: most is to be won with **the same storms, sooner sure** (at most 28 of 100 tornadoes more before touchdown, 38 of EF2 and stronger).
 
 **What version 1 already knows of the air.** ProbSevere brings it for each storm: four kinds of instability, 0-1 km helicity, deep shear, low winds, cloud base, lapse rates, moisture. So "the surroundings" as such aren't new to it. New can only be: another place (the inflow side), change over time, or what a person concluded.
