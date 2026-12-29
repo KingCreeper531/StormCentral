@@ -302,4 +302,15 @@ public class StoredForecastTest {
         assertEquals("a dry day keeps its own word", 1, StoredForecast.dayCode(1, dry));
         assertEquals("rain that is over: overcast before mostly cloudy", 3, StoredForecast.dayCode(61, dry));
     }
+
+    @Test
+    public void asksForTheBestMatchWhereAModelLeftTheList() {
+        assertNull(StoredForecast.modelToday("ncep_aigfs025"));
+        assertNull(StoredForecast.modelToday("jma_seamless"));
+        assertNull(StoredForecast.modelToday(""));
+        assertNull(StoredForecast.modelToday(null));
+        assertNull(StoredForecast.modelToday("gfs&x=1"));
+        assertEquals("ecmwf_ifs", StoredForecast.modelToday("ecmwf_ifs025"));
+        assertEquals("icon_seamless", StoredForecast.modelToday("icon_seamless"));
+    }
 }

@@ -549,4 +549,15 @@ final class StoredForecast {
         c.setTimeInMillis(at + offsetSeconds * 1000L);
         return c.get(Calendar.HOUR_OF_DAY);
     }
+
+    /**
+     * What to ask for where an older app stored {@code m}, until this one is opened: a model that has left the list is the
+     * best match (null), as in modelToday of lib/forecast-source-ids.ts.
+     */
+    static String modelToday(String m) {
+        // Passed into a URL: only model-name characters.
+        if (m == null || !m.matches("[a-z0-9_]{1,40}")) return null;
+        if (m.equals("ncep_aigfs025") || m.equals("jma_seamless")) return null;
+        return m.equals("ecmwf_ifs025") ? "ecmwf_ifs" : m;
+    }
 }

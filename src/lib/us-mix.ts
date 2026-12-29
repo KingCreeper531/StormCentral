@@ -1,6 +1,8 @@
 /**
  * The best match for the contiguous US: NOAA's National Blend of Models mixed with what Open-Meteo's best match gives
- * there (HRRR for two days, then GFS), and each day's high, low and strongest wind corrected for the errors both share.
+ * there (HRRR for two days, then GFS; since November 2026 the RRFS for three and a half), and each day's high, low and
+ * strongest wind corrected for the errors both share. With the RRFS the mix is as near as it was: 0.06 °F at most in a high,
+ * on 30 days from September to December 2026.
  *
  * The weights of the days ahead (`STEPS`) were fitted on 82 days from December 2024 to December 2026 at 168 airports and
  * checked on 41 others: highs, lows and hourly temperatures came closer than the best match alone on every day tested, up

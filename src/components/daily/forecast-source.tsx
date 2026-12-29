@@ -6,8 +6,8 @@ import { useForecast } from "@/hooks/queries";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { usePart } from "@/hooks/use-part";
 import type { Forecast } from "@/lib/api/open-meteo";
-import { isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-source-ids";
-import { FORECAST_SOURCES, forecastSource } from "@/lib/forecast-sources";
+import { isForecastSourceId } from "@/lib/forecast-source-ids";
+import { forecastSource } from "@/lib/forecast-sources";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { dataFrom } from "@/lib/own-age";
@@ -21,6 +21,7 @@ import { rich } from "./rich";
 
 /** It waits for an answer of our server anyway, below everything else: nothing stands there until both are in. */
 const loadRecordLine = () => import("../record/record-line").then((m) => m.RecordLine);
+const loadPicker = () => import("./source-picker").then((m) => m.SourcePicker);
 /** Few people ever open it: its code comes then. */
 const loadKeyForm = () => import("./google-key-form").then((m) => m.GoogleKeyForm);
 
@@ -35,8 +36,13 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const t = useT();
   const source = useAppStore((s) => s.forecastSource);
   const setSource = useAppStore((s) => s.setForecastSource);
+  const place = useAppStore((s) => s.location);
+  const gone = useAppStore((s) => s.sourceGone);
+  const forgetGone = useAppStore((s) => s.forgetSourceGone);
   const hasKey = useAppStore((s) => !!s.googleKey.trim());
   const [keyOpen, setKeyOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const { Part: Picker, failed: noPicker } = useDialogPart(loadPicker, open);
   const [offered] = useState(ownOffered);
   // While another source or key loads, the page keeps the last forecast. What that one had to say isn't about this one.
   const loading = useForecast().isPlaceholderData;
@@ -53,32 +59,20 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   return (
     <div className={cn("min-w-0", className)}>
       <div className="flex flex-wrap items-center gap-x-2">
-        <label
-          title={t(chosen.note)}
-          className="relative -mx-1.5 inline-flex min-h-[1.875rem] min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] px-1.5 text-[0.84375rem] leading-[1.125rem] text-ink-2 hover:text-ink has-focus-visible:outline-2 has-focus-visible:outline-(--color-accent) has-focus-visible:outline-solid pointer-coarse:min-h-11"
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? "forecast-sources" : undefined}
+          onClick={() => setOpen((v) => !v)}
+          className="-mx-1.5 inline-flex min-h-[1.875rem] min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] px-1.5 text-left text-[0.84375rem] leading-[1.125rem] text-ink-2 hover:text-ink pointer-coarse:min-h-11"
         >
-          <span aria-hidden className="min-w-0">
+          <span className="sr-only">{t("Forecast from")}: </span>
+          <span className="min-w-0">
             <b className="mr-1.5 font-semibold text-accent">{t(chosen.label)}</b>
             {rich(age, { source: <span className="inline-block max-w-full">{from}</span> })}
           </span>
-          <ChevronDown className="size-[0.9375rem] shrink-0" aria-hidden />
-          <select
-            aria-label={t("Forecast from")}
-            className="absolute inset-0 size-full cursor-pointer appearance-none text-base opacity-0"
-            value={source}
-            onChange={(e) => {
-              setSource(e.target.value as ForecastSourceId);
-              setKeyOpen(false);
-            }}
-          >
-            {FORECAST_SOURCES.filter((s) => s.id !== "own" || source === "own" || offered).map((s) => (
-              <option key={s.id} value={s.id}>
-                {"region" in s ? t("{label} ({region} only)", { label: t(s.label), region: t(s.region) }) : t(s.label)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="sr-only">{age.replace("{source}", from)}</span>
+          <ChevronDown className={cn("size-[0.9375rem] shrink-0", open && "rotate-180")} aria-hidden />
+        </button>
         {source === "google" && hasKey && (
           <Button size="sm" variant="ghost" onClick={() => setKeyOpen((v) => !v)} aria-expanded={keyOpen}>
             <KeyRound className="size-3.5" aria-hidden />
@@ -86,6 +80,21 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
           </Button>
         )}
       </div>
+      {open && Picker && (
+        <Picker
+          id="forecast-sources"
+          lat={place.lat}
+          lon={place.lon}
+          chosen={source}
+          offered={offered}
+          onPick={(id) => {
+            setSource(id);
+            setKeyOpen(false);
+            setOpen(false);
+          }}
+        />
+      )}
+      {open && noPicker && <ErrorNote error={new TypeError("offline")} what="the list" />}
       {/* Only the mix is counted, not the other sources in the list. */}
       {f.mixed && RecordLine && <RecordLine />}
       {showKey && KeyForm && <KeyForm onDone={() => setKeyOpen(false)} />}
@@ -93,6 +102,15 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
       {checking && !showKey && (
         <p role="status" className="mb-2 note text-ink">
           {t("Checking your key")}
+        </p>
+      )}
+      {!loading && f.source === source && chosen.maker && <p className="mb-1 text-xs leading-[1.125rem] text-ink-2">{t("Model data: {maker}", { maker: chosen.maker })}</p>}
+      {gone && !open && (
+        <p role="status" className="mb-2 flex flex-wrap items-center gap-x-3 border-l-2 border-caution pl-2.5 note text-ink">
+          {t("{source} is no longer in the list. This is Best match now.", { source: gone })}
+          <Button size="sm" variant="ghost" onClick={forgetGone}>
+            {t("OK")}
+          </Button>
         </p>
       )}
       {!loading && !showKey && <ForecastNotice f={f} />}

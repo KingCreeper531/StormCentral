@@ -26,7 +26,7 @@ import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../
 import { homePlace } from "../../lib/alerting/watch";
 import { BLEND_RUN_URL, parseBlendRun, unlikePlace, type Forecast } from "../../lib/api/forecast-shape";
 import { withDayChances } from "../../lib/day-chance";
-import { hasForecastData } from "../../lib/forecast-source-ids";
+import { hasForecastData, modelToday } from "../../lib/forecast-source-ids";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { setClock } from "../../lib/feeds/true-time";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
@@ -203,7 +203,8 @@ async function fetchSteady(lat: number, lon: number) {
 
 /** The forecast model chosen in the app ("Forecast from"), falling back to the best match where it has nothing. */
 async function fetchChosen(lat: number, lon: number) {
-  const model = kvGet("forecastModel") || null;
+  // Stored by the app when it was last open: one that has since left the list is the best match now.
+  const model = modelToday(kvGet("forecastModel") ?? "") || null;
   if (ownServes(kvGet("forecastSource"), lat, lon)) {
     const f = await within(OWN_MS, getJson(ownUrl(lat, lon)).then((r) => readOwn(r, io.now())));
     if (f) return f;
