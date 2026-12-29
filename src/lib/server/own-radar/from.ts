@@ -1,8 +1,9 @@
 import "server-only";
-import { OWN_SOURCES, OWN_TILE, type OwnSourceId } from "@/lib/radar/own/tiles";
+import { trueNow } from "@/lib/feeds/true-time";
+import { BACK_MS, OWN_SOURCES, OWN_TILE, type OwnSourceId, STEP_MS } from "@/lib/radar/own/tiles";
 import { askWorker, askWorkerForBytes, WorkerAway } from "../workers";
 import { madeTile, readTile } from "./answer";
-import { isOn, ownRadarHealth, ownTimes } from "./service";
+import { canHave, isOn, ownRadarHealth, ownTimes } from "./service";
 
 /**
  * Who makes the radar pictures of other countries: this server itself, or a program of its own on the second one
@@ -19,6 +20,7 @@ const RESTS_MS = 60_000;
 /** A little more than it takes itself for a list and for a tile at most (radar-server/answers.ts, TILE_WAIT_MS in service.ts). */
 const TIMES_MS = 12_000;
 const TILE_MS = 28_000;
+const HOUR = 3_600_000;
 /** A tile has some 70 KB at most. */
 const MOST = 200_000;
 /**
@@ -72,16 +74,20 @@ export async function radarsOn(): Promise<OwnSourceId[]> {
 export async function radarTimes(src: OwnSourceId, minutes: number): Promise<number[]> {
   if (!elsewhere() || !isOn(src)) return ownTimes(src, minutes);
   return asked(async () => {
-    const { status, body } = await askWorker("radar", `/times?src=${src}&minutes=${Math.round(minutes)}`, { ms: TIMES_MS, most: 10_000 });
+    const { status, body } = await askWorker("radar", `/times?src=${src}&minutes=${Math.round(minutes)}&now=${trueNow()}`, { ms: TIMES_MS, most: 10_000 });
     const times = (body as { times?: unknown } | null)?.times;
     if (status !== 200 || !Array.isArray(times)) throw new Error(`Own radar: no list, ${status}`);
-    return times.filter((t) => typeof t === "number");
+    // By this server's clock, which knows better: what a loop can have, no more of them, and each on its step.
+    const now = trueNow();
+    return times.filter((t): t is number => Number.isInteger(t) && t % STEP_MS === 0 && t >= now - BACK_MS - HOUR && t <= now + 60_000).slice(-60);
   });
 }
 
 /** A tile, as `madeTile` in answer.ts. `path`: its address there. */
 export async function radarTile(q: NonNullable<ReturnType<typeof readTile>>, path: string): Promise<Uint8Array | null | "none"> {
   if (!elsewhere() || !isOn(q.src) || (q.cut && !isOn("italy"))) return madeTile(q);
+  // What there can't be isn't asked for: an empty answer would be kept for a day, and pass for dry.
+  if (!canHave(q.src, q.time)) return "none";
   if (s.open >= AT_ONCE) throw new Error("Own radar: too many tiles at once");
   s.open++;
   try {

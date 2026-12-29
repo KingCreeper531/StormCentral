@@ -90,6 +90,29 @@ describe("the radar pictures of the second server", () => {
   });
 });
 
+describe("on a server of its own", () => {
+  it("counts the machine's memory and not its own small limit, by which it would never make a picture", async () => {
+    vi.spyOn(process, "availableMemory").mockReturnValue(340 << 20);
+    vi.stubEnv("RADAR_KEEP_MB", "96");
+    await open(radarServer());
+    expect(await (await net(`${process.env.ABROAD_RADAR_SERVER}/try`)).json()).toEqual({ made: true, real: true });
+    expect((await tile()).status).toBe(200);
+    // In the app its limit counts, and /try says so to whoever installs.
+    vi.stubEnv("RADAR_KEEP_MB", undefined);
+    expect(await (await net(`${process.env.ABROAD_RADAR_SERVER}/try`)).json()).toMatchObject({ made: false });
+  });
+
+  it("goes by the app's clock", async () => {
+    await open(radarServer());
+    const list = async (now: number) => (await net(`${process.env.ABROAD_RADAR_SERVER}/times?src=opera&minutes=60&now=${now}`)).json();
+    // Its own is an hour slow: without the app's word the newest pictures would be from the future.
+    vi.setSystemTime(NOW - 3_600_000);
+    expect(((await list(NOW)) as { times: number[] }).times.at(-1)).toBe(Date.UTC(2026, 11, 28, 0, 25));
+    vi.setSystemTime(NOW);
+    await list(NOW);
+  });
+});
+
 /** What the page takes for "can't be shown right now", never for a country without radar. And nothing is made or fetched here. */
 async function nothing() {
   const got = [await on(), await times(), await tile()];
@@ -147,6 +170,16 @@ describe("the second server away", () => {
     }
     send = (_, res) => res.writeHead(200, { "Content-Type": "text/html" }).end(Buffer.concat([head, Buffer.alloc(100)]));
     expect([(await tile()).status, (await tile()).headers.get("content-type")]).toEqual([200, "image/png"]);
+  });
+
+  it("names times there can't be, or answers for a picture there can't be", async () => {
+    const good = Date.UTC(2026, 11, 28, 0, 20);
+    const times_ = [-1e15, NOW - 2 * 86_400_000, good - 1, good, NOW + 5 * 3_600_000, "x", null, 1.5];
+    await broken((req, res) => (req.url === "/status" ? res.end("{}") : req.url!.startsWith("/times") ? res.end(JSON.stringify({ times: times_ })) : res.writeHead(204).end()));
+    expect(((await (await times()).json()) as { times: string[] }).times).toEqual(["2026-12-28T00:20:00Z"]);
+    asked.length = 0;
+    expect((await tile("19990101T0000")).status).toBe(404);
+    expect(asked).toEqual([]);
   });
 
   it("answers with an error or with something else", async () => {

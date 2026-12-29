@@ -307,6 +307,12 @@ work_answers() {
   for n in $(seq 40); do if curl -s -m 3 "http://127.0.0.1:$1/status" | jq -e 'type == "object"'; then return 0; fi; sleep 1; done
   return 1
 }
+# That it answers isn't enough: it has to make a picture, with the memory it may have here. (At rest it isn't asked to.)
+RADAR_TRY=""
+radar_makes() {
+  work_answers 8092 stormcentral-europe || return 1
+  RADAR_TRY=$(curl -s -m 60 http://127.0.0.1:8092/try) && jq -e '.made == true or .resting == true' <<<"$RADAR_TRY"
+}
 updates_are_on() { systemctl is-enabled apt-daily.timer apt-daily-upgrade.timer && [ "$(apt-config dump | sed -n 's/^APT::Periodic::Unattended-Upgrade "\(.*\)";/\1/p')" = 1 ]; }
 check "The firewall is on, and only SSH comes in" firewall_is_right
 check "SSH takes logins" "$SSHD" -t
@@ -319,7 +325,8 @@ check "Our own forecast runs" work_answers 8090 stormcentral-forecast-loader
 if [ -s "$FC/roads.bin" ]; then check "The weather along a drive runs" work_answers 8091 stormcentral-drive; else
   echo "  --   The weather along a drive waits for its roads, which aren't published yet. It looks for them once a day"
 fi
-check "The radar pictures of other countries are made" work_answers 8092 stormcentral-europe
+check "The radar pictures of other countries are made" radar_makes
+if [ "$(jq -r '.real // "at rest"' <<<"$RADAR_TRY" 2>/dev/null)" = false ]; then echo "  --   Europe's own radar data couldn't be had just now; it's asked for again whenever somebody looks there"; fi
 check "They follow new versions by themselves" systemctl is-active stormcentral-worker-update.timer
 [ -z "$OTHER" ] || check "The app's server may use its line, and only that" line_is_right "$CODE_IP"
 check "The user for the work can't log in" test "$(getent passwd "$SVC_USER" | cut -d: -f7)" = /usr/sbin/nologin

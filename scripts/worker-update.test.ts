@@ -82,12 +82,15 @@ describe.skipIf(process.platform !== "linux")("an update of the second server", 
     };
     const kill = 'if [ -e "$T/kill" ]; then rm "$T/kill"; kill -9 "$PPID"; fi';
     tool("systemctl", `if [ "$2" = stormcentral-europe ]; then cp "$EU/radar.mjs" "$T/radar-runs"; ${kill}; fi`);
-    tool("curl", 'case "$*" in *:8092/*) if grep -q bad "$T/radar-runs"; then exit 7; fi ;; esac; echo "{}"');
+    tool("curl", 'case "$*" in *:8092/try) if grep -q blind "$T/radar-runs"; then echo "{\\"made\\":false}"; else echo "{\\"made\\":true}"; fi; exit ;; *:8092/*) if grep -q bad "$T/radar-runs"; then exit 7; fi ;; esac; echo "{}"');
     radar("two");
     expect(update().stdout).toContain("radar-server: now running");
     expect([read("radar-runs"), read("fc/serve.mjs"), existsSync(at("fc/radar.mjs"))]).toEqual(["two", "one", false]);
     radar("bad");
     expect([update().status, read("radar-runs"), read("eu/radar.mjs"), existsSync(at("fc/swapping"))]).toEqual([1, "two", "two", false]);
+    // One that says it's well and can't make a picture.
+    radar("blind");
+    expect([update().status, read("radar-runs"), read("fc/update-fails").includes("didn't come up")]).toEqual([1, "two", true]);
     // Killed before it had answered: the one before comes back from that folder.
     radar("bad again");
     writeFileSync(at("kill"), "");

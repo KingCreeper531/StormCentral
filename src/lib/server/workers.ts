@@ -48,14 +48,17 @@ export class WorkerAway extends Error {}
 /**
  * Only as it is: sent on to nobody else (a redirect could lead to an address on this server), and not packed, or a few KB
  * could unpack to more than there is memory for. The line itself packs what goes through it.
+ * ("manual" and `readBytes`, not "error": with that Node 22 forgets the time limit once a body has begun, and one that
+ * drips in would never end.)
  */
-const PLAIN: RequestInit = { redirect: "error", cache: "no-store" };
+const PLAIN: RequestInit = { redirect: "manual", cache: "no-store" };
 const plain = (init: RequestInit = {}): RequestInit => ({ ...init, ...PLAIN, headers: { ...init.headers, "Accept-Encoding": "identity" } });
 async function readBytes(res: Response, most: number): Promise<Buffer<ArrayBuffer>> {
   const packed = res.headers.get("content-encoding");
-  if (packed && packed !== "identity") {
+  const sentOn = res.status >= 300 && res.status < 400;
+  if (sentOn || (packed && packed !== "identity")) {
     void res.body?.cancel().catch(() => {});
-    throw new Error("Packed");
+    throw new Error(sentOn ? "Sent on" : "Packed");
   }
   const parts: Uint8Array[] = [];
   let size = 0;

@@ -75,6 +75,12 @@ answers() { # answers PORT SECONDS
   return 1
 }
 
+# A radar program that says it's well may still be unable to make a picture, with the memory it has here. (At rest it isn't asked to.)
+works() { # works NAME PORT
+  answers "$2" 40 || return 1
+  [ "$1" != radar ] || curl -s -m 60 "http://127.0.0.1:$2/try" | jq -e '.made == true or .resting == true' >/dev/null 2>&1
+}
+
 for part in serve:forecast-server:8090:8290:stormcentral-forecast drive:drive-server:8091:8291:stormcentral-drive radar:radar-server:8092:8292:stormcentral-europe; do
   IFS=: read -r name from port trial unit <<<"$part"
   place "$name"
@@ -94,7 +100,7 @@ for part in serve:forecast-server:8090:8290:stormcentral-forecast drive:drive-se
   echo "$name $unit" >"$FC/swapping"
   mv -f "$at/$name.mjs.new" "$at/$name.mjs"
   systemctl restart "$unit"
-  if ! answers "$port" 40; then
+  if ! works "$name" "$port"; then
     mv -f "$at/$name.before" "$at/$name.mjs"
     systemctl restart "$unit"
     rm -f "$FC/swapping"

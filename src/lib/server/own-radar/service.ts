@@ -1,8 +1,8 @@
 import "server-only";
-import { cpus, loadavg } from "node:os";
+import { cpus, freemem, loadavg } from "node:os";
 import { HttpError } from "@/lib/api/http-error";
 import { trueNow } from "@/lib/feeds/true-time";
-import { UNSEEN } from "@/lib/radar/own/levels";
+import { CLEAR, levelOf, UNSEEN } from "@/lib/radar/own/levels";
 import { BACK_MS, isOwnSource, OWN_SOURCES, STEP_MS, type OwnSourceId } from "@/lib/radar/own/tiles";
 import { BRAZIL } from "./brazil";
 import { EUROPE } from "./europe";
@@ -47,6 +47,11 @@ const FAILED_MS = 20_000;
 const TILE_WAIT_MS = 25_000;
 /** Working on a picture takes some 100 MB for a second. With less than this left on the machine (a build of the app is running) it's put off. */
 const ROOM_LEFT = 400 << 20;
+/**
+ * In the app its own limit counts too (`availableMemory` knows it): the warnings live there. On a server of its own
+ * (radar-server/) that limit is smaller than this, made for these pictures alone and kept by the system; the machine's is asked.
+ */
+const hasRoom = () => (process.env.RADAR_KEEP_MB ? freemem() : process.availableMemory()) >= ROOM_LEFT;
 
 /**
  * The warnings, the next-hour map and a build of the app go first: with the processors busier than this (the load of the
@@ -220,7 +225,7 @@ async function make() {
         await new Promise((r) => setTimeout(r, PUT_OFF_MS));
       }
       const before = process.cpuUsage();
-      if (process.availableMemory() < ROOM_LEFT) throw fail("the server is short of memory");
+      if (!hasRoom()) throw fail("the server is short of memory");
       const size = width * height;
       if (!s.room || s.room.length < size) s.room = new Uint8Array(size);
       const px = s.room.subarray(0, size).fill(UNSEEN);
@@ -260,6 +265,19 @@ function letGo() {
     bytes -= e.size;
     n--;
   }
+}
+
+/**
+ * For whoever installs or updates the program (vps/): whether it can make a picture here, with this memory. A made-up one of
+ * Europe's size, a storm over Paris, and its tile; nobody outside is asked. Says what's wrong, or null.
+ */
+export async function tryOut(): Promise<string | null> {
+  if (!hasRoom()) return "too little memory is free";
+  const px = new Uint8Array(EUROPE.width * EUROPE.height).fill(CLEAR);
+  const [x, y] = EUROPE.toPicture(48.85, 2.35, [0, 0]);
+  for (let r = -20; r < 20; r++) px.fill(levelOf(40), (Math.round(y!) + r) * EUROPE.width + Math.round(x!) - 20, (Math.round(y!) + r) * EUROPE.width + Math.round(x!) + 20);
+  const tile = await tileOf(await pictureOf(EUROPE, px, [[48.85, 2.35]]), 6, 32, 22);
+  return tile ? null : "the picture came out empty";
 }
 
 /** Whether this server makes pictures of a country at all. */
