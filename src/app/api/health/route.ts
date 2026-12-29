@@ -35,7 +35,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * `clock`: whether this server's own is right, or by how many seconds it isn't (lib/feeds/true-time.ts).
  * `weather`: whether the weather service answers it (lib/feeds/weather-service.ts). vps/trouble-tells.sh tells the owner.
  * `mail`: "refused" once the mailbox that sends codes and links has refused several in an hour (lib/server/mailer.ts), without
- * saying whose; left out where there is none. Told by the same script.
+ * saying whose, and "sending" once one has gone out; left out where there is none, and while that isn't known, as after every
+ * start. Told by the same script.
  * `load`: how busy the machine is, all its processors together, over the last minute, five and fifteen: whoever adds
  * work to the server reads here first what's left. Not on Vercel, where it says nothing.
  * `weatherQuestion`: only there, as "refused", while the weather service no longer takes our question for a place's

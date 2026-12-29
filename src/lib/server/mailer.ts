@@ -29,17 +29,20 @@ export async function sendMail(msg: { to: string; subject: string; text: string;
     await transport.sendMail({ from: sender(), ...msg });
     heard(true);
   } catch (err) {
-    // An address that isn't one says nothing about our mailbox.
-    if (!/\b5\.1\.\d/.test(mailError(err))) heard(false);
+    if (!noSuchAddress(err)) heard(false);
     throw err;
   }
 }
+
+/** Refused for the address it goes to: that says nothing about our mailbox. */
+export const noSuchAddress = (err: unknown) => /\b5\.1\.\d/.test(mailError(err));
 
 const HOUR = 60 * 60_000;
 /** One is an accident; after more than these in an hour whoever runs the server hears of it (vps/trouble-tells.sh). */
 const REFUSALS = 3;
 let refusals: number[] = [];
-let wentOut = true;
+/** The last one did. False from a start of the server until the first has gone out. */
+let wentOut = false;
 let refusing = false;
 
 function heard(ok: boolean, now = Date.now()) {
@@ -48,13 +51,16 @@ function heard(ok: boolean, now = Date.now()) {
   mailState(now);
 }
 
-/** Whether our mails go out, for /api/health: undefined where there are none. Refusing until one went out again: that none was tried since doesn't mean that it's over. */
+/**
+ * Whether our mails go out, for /api/health. Undefined where there are none, and while it isn't known: none has gone out since the
+ * server started, or the last one didn't. Refusing until one went out again: that none was tried since doesn't mean that it's over.
+ */
 export function mailState(now = Date.now()): "sending" | "refused" | undefined {
   if (!mailConfigured()) return undefined;
   refusals = refusals.filter((t) => now - t < HOUR);
   if (refusals.length > REFUSALS) refusing = true;
   else if (wentOut) refusing = false;
-  return refusing ? "refused" : "sending";
+  return refusing ? "refused" : wentOut ? "sending" : undefined;
 }
 
 /**
