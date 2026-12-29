@@ -9,7 +9,7 @@ import { LoopProvider, useLater } from "./loop-context";
 const FRAMES = [{ time: 1 }, { time: 2 }, { time: 3, forecast: true, nowcast: true }, { time: 4, forecast: true }];
 const world = vi.hoisted(() => ({ index: 0, frames: [] as object[], did: [] as string[] }));
 vi.mock("@/hooks/use-radar-loop", () => ({ useRadarLoop: () => ({ drawn: { frames: world.frames, index: world.index } }) }));
-vi.mock("../map/map-view", () => {
+vi.mock("../map/map-context", () => {
   const map = { getLayer: (id: string) => id !== "gone", setLayoutProperty: (id: string, _: string, v: string) => world.did.push(`${id} ${v}`), setPaintProperty: (id: string, _: string, v: number) => world.did.push(`${id} ${v}`) };
   return { mapAlive: () => true, useMapContext: () => ({ map }) };
 });

@@ -8,7 +8,8 @@
  * of the distance told 84 times in 100, on the side told 99 times. But where one was moving away, another strong storm
  * came within 10 miles in that hour 1 time in 3: the words are about this storm only, and say so.
  */
-import { nearCanada, type NearAlert } from "./abroad";
+import { nearCanada } from "./abroad";
+import type { NearAlert } from "./near-alerts";
 import { stormWarned } from "./rotation-rule";
 import { isClear, placeNow } from "./rotation-told";
 import type { StormCell } from "./feeds/storm-cells";

@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { desiredJobs, firstSecret, KEY_NAMES, syncJobs } from "./cron-job-org";
+import { FROM_H, TO_H } from "../record/run";
 
 describe("cron-job.org setup", () => {
   const jobs = desiredJobs("KingCreeper531/StormCentral", "ghp_x");
@@ -19,6 +21,8 @@ describe("cron-job.org setup", () => {
       "Storm Central: stories",
       "Storm Central: storm outlook",
       "Storm Central: retry",
+      "Storm Central: forecast record",
+      "Storm Central: next hour record",
     ]);
     expect(jobs.find((j) => j.title.endsWith("lesson"))!.schedule).toMatchObject({ hours: [13], minutes: [20], wdays: [3] });
     const recap = jobs.find((j) => j.title.endsWith("recap"))!;
@@ -41,6 +45,24 @@ describe("cron-job.org setup", () => {
     expect(retry.schedule).toMatchObject({ hours: [-1], minutes: [25] });
   });
 
+  it("starts only workflows that can be started so: GitHub refuses an input that a workflow doesn't name", () => {
+    for (const job of jobs) {
+      const file = /workflows\/([\w-]+\.yml)\/dispatches$/.exec(job.url)![1]!;
+      const dispatch = /^  workflow_dispatch:\n((?: {4,}.*\n|\n)*)/m.exec(readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8"));
+      for (const input of Object.keys((JSON.parse(job.extendedData.body) as { inputs: object }).inputs)) expect(dispatch?.[1], `${input} in ${file}`).toMatch(new RegExp(`^ {6}${input}:`, "m"));
+    }
+  });
+
+  it("starts the forecast record while a day can still be saved, in winter and in summer", () => {
+    const { hours, minutes, timezone } = jobs.find((j) => j.title.endsWith("forecast record"))!.schedule;
+    expect(timezone).toBe("America/New_York");
+    // Eastern is 5 hours behind UTC in winter and 4 in summer; a run takes up to 45 minutes.
+    for (const behind of [4, 5]) for (const h of hours) {
+      expect(h + behind).toBeGreaterThanOrEqual(FROM_H);
+      expect(h + behind + (minutes[0]! + 45) / 60).toBeLessThan(TO_H);
+    }
+  });
+
   it("updates the jobs it made before, creates the rest and deletes ones no longer wanted", async () => {
     const calls: string[] = [];
     const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
@@ -52,11 +74,11 @@ describe("cron-job.org setup", () => {
       return new Response("{}");
     });
     const r = await syncJobs("key", jobs, { fetchImpl: fetchImpl as typeof fetch, pauseMs: 0, log: () => {} });
-    expect(r).toEqual({ created: 12, updated: 1, deleted: 1 });
+    expect(r).toEqual({ created: 14, updated: 1, deleted: 1 });
     expect(calls).toContain("DELETE /jobs/8");
     expect(calls[0]).toBe("GET /jobs");
     expect(calls).toContain("PATCH /jobs/7");
-    expect(calls.filter((c) => c === "PUT /jobs")).toHaveLength(12);
+    expect(calls.filter((c) => c === "PUT /jobs")).toHaveLength(14);
     expect(calls.some((c) => c.includes("/jobs/9"))).toBe(false);
   });
 
@@ -70,7 +92,7 @@ describe("cron-job.org setup", () => {
     });
     const waits: string[] = [];
     const r = await syncJobs("key", jobs, { fetchImpl: fetchImpl as typeof fetch, pauseMs: 0, retryMs: 1, log: (m: string) => waits.push(m) });
-    expect(r).toEqual({ created: 13, updated: 0, deleted: 0 });
+    expect(r).toEqual({ created: 15, updated: 0, deleted: 0 });
     expect(waits.filter((m) => m.includes("rate limit"))).toHaveLength(1);
   });
 

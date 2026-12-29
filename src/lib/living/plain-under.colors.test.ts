@@ -1,15 +1,11 @@
-import { build } from "esbuild";
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { chromium, type Browser, type Page } from "playwright-core";
+import type { Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { browserPage, CHROME } from "../map/test-browser";
 
 /**
  * The colors a real map ends up with, in a browser: which calls are made says nothing about them. Snow on the ground,
  * a gray building, and rain over the western half, with the living map's layers and MapLibre as they are.
  */
-const CHROME = [process.env.CHROME, "/usr/bin/google-chrome", "/opt/pw-browsers/chromium"].find((p) => p && existsSync(p));
-const ROOT = path.resolve(import.meta.dirname, "../../..");
 const PAGE = `
 import { Map, setWorkerUrl } from "maplibre-gl";
 import { PlainUnder } from "@/lib/living/plain-under";
@@ -66,34 +62,12 @@ type Rgb = [number, number, number];
 interface Colors { rain: Rgb; dry: Rgb; houseInRain: Rgb; house: Rgb }
 
 describe.skipIf(!CHROME)("the colors under the radar, in a browser", () => {
-  let browser: Browser;
   let page: Page;
+  let close = async () => {};
   beforeAll(async () => {
-    const made = await build({ stdin: { contents: PAGE, resolveDir: ROOT, loader: "js" }, alias: { "@": path.join(ROOT, "src") }, bundle: true, format: "esm", write: false, logLevel: "silent" });
-    browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox", "--disable-component-update", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-    page = await browser.newPage({ viewport: { width: 420, height: 320 } });
-    const files: Record<string, [string, string | Buffer]> = {
-      "/": ["text/html", '<!doctype html><body style="margin:0"><script type="module" src="/page.mjs"></script>'],
-      "/page.mjs": ["text/javascript", made.outputFiles[0]!.text],
-      "/worker.mjs": ["text/javascript", readFileSync(path.join(ROOT, "node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"))],
-    };
-    // Sea level everywhere, in Terrarium's colors.
-    const flat = await page.evaluate(() => {
-      const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
-      const x = c.getContext("2d")!;
-      x.fillStyle = "rgb(128,0,0)";
-      x.fillRect(0, 0, 256, 256);
-      return c.toDataURL().split(",")[1]!;
-    });
-    files["/flat.png"] = ["image/png", Buffer.from(flat, "base64")];
-    await page.route("**/*", (route) => {
-      const file = files[new URL(route.request().url()).pathname];
-      return file ? route.fulfill({ contentType: file[0], body: file[1] }) : route.fulfill({ status: 404 });
-    });
-    await page.goto("http://map.test/");
-    await page.waitForFunction("globalThis.start");
+    ({ page, close } = await browserPage(PAGE, "globalThis.start"));
   }, 60_000);
-  afterAll(() => browser?.close());
+  afterAll(() => close());
 
   const colors = async (o: { terrain: boolean; light: boolean; living: boolean; rain?: boolean }): Promise<Colors> => {
     await page.evaluate(`start(${JSON.stringify({ rain: true, ...o })})`);

@@ -13,6 +13,7 @@
  * whole. When the page really needs it, raise the limit in the same commit and say why. Well under it?
  * Lower it, so the gain stays.
  */
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { brotliCompressSync } from "node:zlib";
 import { build, type BuildOptions, type Metafile, type Plugin } from "esbuild";
@@ -22,6 +23,7 @@ const EVERY_PAGE = ["src/app/providers.tsx"];
 /** The home page asks for the open mode's code, and the warnings feed's, with its first script (shell/mode-parts). */
 const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx"];
 const FEED = "src/lib/feeds/browser.ts";
+const SEVERE = "src/components/modes/severe-mode.tsx";
 const PAGES = {
   // 0.7 KB on every page keep the last warnings of the places somebody opened, for when there's no connection (dead-zone),
   // and ask less while our server is away (lib/until-there). Neither can be loaded when it's needed: then there's no line.
@@ -36,8 +38,11 @@ const PAGES = {
   // The 2 KB of Daily's are in it too; the camera layer and the range rings made most of the room for the sums behind them.
   // Whatever a new layer needs, this limit doesn't go up for it: its code comes with its switch, or room is made first. It
   // went up once, by 2.3 KB, for the warnings of a page without a connection and the clock of a place (lib/us-clocks).
+  // The page itself, up to its first picture of land, rain and warnings: without the map library.
   // And by 0.5 KB for what the future radar's worker had again of the page (radar/eyes): 6 KB less there, 11 KB in all beside it.
-  radar: { start: HOME, beside: [FEED, "src/components/modes/severe-mode.tsx"], limit: 418.5 },
+  radar: { start: HOME, beside: [FEED, SEVERE], limit: 178.1 },
+  // The same with its map, which comes right behind it and knows what the page has (modes/severe-mode-file).
+  radarMap: { start: HOME, beside: [FEED, [SEVERE, "src/components/radar/radar-map.tsx"]], limit: 422.4 },
   // Daily with notifications on, and always in the Android app: the checks' code comes with the page's own (alerts/alert-watcher).
   told: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx", "src/components/alerts/alert-checks.tsx"], limit: 158.3 },
 } as const;
@@ -172,6 +177,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /store\/chaser-store/,
       /lib\/chasers\.ts/,
   ],
+  radarMap: [/lib\/own-map\/(style|tiles|pmtiles)/, /own-map-protocol/, ...NOWHERE_AT_FIRST],
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
     ...NOWHERE_AT_FIRST,
@@ -191,7 +197,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /map\/measure-tool/,
     /model-field-(bar|layer)/,
     /lib\/warngen\/on-map/,
-    /node_modules\/(motion|motion-dom|framer-motion|@capacitor)\//,
+    /node_modules\/(motion|motion-dom|framer-motion|maplibre-gl|@capacitor)\//,
     /own-map-protocol/,
     /place-credits-dialog/,
     /places\/(credits|answer|squares|load|format|gaps)/,
@@ -201,8 +207,9 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/(storms|reports)-tab/,
     /radar\/three-d/,
     /lib\/map\/(ground|relief|three-d|frame-budget|buildings-3d)/,
-    /layers\/(terrain|tilt|buildings-3d|outlook-layer|snow-layer|waves-layer)/,
+    /layers\/(terrain|tilt|buildings-3d|flood-layer|outlook-layer|snow-layer|waves-layer)/,
     /draw\/drawing-layer/,
+    /lib\/broadcast\/map-style/,
     /store\/broadcast-store/,
     /open-meteo-marine/,
     /signs-(layer|style)/,
@@ -250,14 +257,24 @@ function reach(inputs: Metafile["inputs"], files: readonly string[]): Set<string
   return all;
 }
 
-async function measure(start: readonly string[], beside: readonly string[]) {
-  const { metafile, outputFiles } = await build({ ...settings([...start, ...beside]), plugins: [notLater] });
+/**
+ * The radar's page and its map are fetched apart from being started (radar/radar-map-file), with a require() in a file of
+ * their own. Next loads all of it with that file; esbuild wouldn't let what's in it be split off. As import() it does.
+ */
+const ASIDE: Plugin = {
+  name: "aside",
+  setup: (b) => b.onLoad({ filter: /(radar-map|severe-mode)-file\.ts$/ }, async ({ path: file }) => ({ loader: "ts", contents: (await readFile(file, "utf8")).replace("require(", "import(") })),
+};
+
+/** Of `beside`, a list in it is one that comes one after the other: the later ones know what the first have. */
+async function measure(start: readonly string[], beside: readonly (string | readonly string[])[]) {
+  const { metafile, outputFiles } = await build({ ...settings([...start, ...beside.flat()]), plugins: [notLater] });
   const { contents } = outputFiles.find((f) => f.path.endsWith(".js"))!;
   const { inputs } = Object.values(metafile.outputs).find((o) => o.entryPoint === "start.ts")!;
   const packed = brotliCompressSync(contents).length / 1024;
   const size = (name: string) => ((inputs[name]?.bytesInOutput ?? 0) * packed) / contents.length;
   const own = reach(metafile.inputs, start);
-  const copies = beside.flatMap((file) => [...reach(metafile.inputs, [file])].filter((name) => !own.has(name)));
+  const copies = beside.flatMap((files) => [...reach(metafile.inputs, [files].flat())].filter((name) => !own.has(name)));
   const twice = copies.reduce((sum, name) => sum + size(name), 0) - [...new Set(copies)].reduce((sum, name) => sum + size(name), 0);
   const modules = Object.keys(inputs).filter((name) => inputs[name]!.bytesInOutput).map((name): [string, number] => [name, size(name)]);
   return { kb: packed + twice, twice, modules: modules.sort((a, b) => b[1] - a[1]) };
@@ -267,7 +284,7 @@ beforeAll(async () => {
   await Promise.all(
     NAMES.map(async (page) => {
       const { start, beside } = PAGES[page];
-      const [now, all] = await Promise.all([measure(start, beside), build({ ...settings([...start, ...beside]), splitting: true })]);
+      const [now, all] = await Promise.all([measure(start, beside), build({ ...settings([...start, ...beside.flat()]), splitting: true, plugins: [ASIDE] })]);
       loads.set(page, { ...now, ever: Object.keys(all.metafile.inputs) });
     }),
   );
@@ -292,6 +309,13 @@ describe("a page's first load", () => {
   it.each(NAMES)("%s starts without what only a tap or a setting needs", (page) => {
     const names = loads.get(page)!.modules.map(([name]) => name);
     expect(names.filter((name) => NOT_AT_FIRST[page].some((x) => x.test(name)))).toEqual([]);
+  });
+
+  // A warning can be opened from the picture before the map, also where the map can't be loaded. Import from map/map-context, not map/map-view.
+  it("has what a tap on the radar opens without the map library", async () => {
+    const names = (await measure(["src/components/radar/selection-detail.tsx"], [])).modules.map(([name]) => name);
+    expect(names).toContain("src/components/radar/alert-detail.tsx");
+    expect(names.filter((name) => /node_modules\/maplibre-gl/.test(name))).toEqual([]);
   });
 
   // What the radar asks for right beside its own code, and its workers, which can't share a file with the page.

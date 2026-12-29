@@ -1,8 +1,7 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { useRadarLoop, type RadarLoop, type RadarLoopOptions } from "@/hooks/use-radar-loop";
-import type { SatelliteImage } from "../map/layers/satellite-layer";
 
 /**
  * The loop lives in a provider of its own: it changes with every frame, a few times a second, and only what shows
@@ -11,16 +10,23 @@ import type { SatelliteImage } from "../map/layers/satellite-layer";
  */
 interface LoopState {
   loop: RadarLoop;
-  /** The satellite picture on screen, for its caption. */
-  satImage: SatelliteImage | null;
-  setSatImage: (i: SatelliteImage | null) => void;
+  /** What the layers that draw pictures or lightning say of themselves: which picture is on, or that there is none. */
+  said: Partial<Record<Saying, LayerSaid | null>>;
+  say: (who: Saying, what: LayerSaid | null) => void;
+}
+type Saying = "satellite" | "lightning";
+export interface LayerSaid {
+  text: string;
+  /** Nothing of it is on the map: that mustn't pass for "nothing there". */
+  failed?: boolean;
 }
 const Ctx = createContext<LoopState | null>(null);
 
 export function LoopProvider({ options, children }: { options: RadarLoopOptions; children: React.ReactNode }) {
   const loop = useRadarLoop(options);
-  const [satImage, setSatImage] = useState<SatelliteImage | null>(null);
-  const value = useMemo(() => ({ loop, satImage, setSatImage }), [loop, satImage]);
+  const [said, setSaid] = useState<LoopState["said"]>({});
+  const say = useCallback<LoopState["say"]>((who, what) => setSaid((was) => (was[who] === what ? was : { ...was, [who]: what })), []);
+  const value = useMemo(() => ({ loop, said, say }), [loop, said, say]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

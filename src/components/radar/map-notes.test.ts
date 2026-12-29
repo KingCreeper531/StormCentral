@@ -5,21 +5,19 @@ import "@/lib/i18n/all";
 import { translator, type Lang } from "@/lib/i18n/core";
 import { MapNotes } from "./map-notes";
 
-const page = vi.hoisted(() => ({ lang: "en", index: 0, frames: [] as object[], loop: {} as object, told: [] as string[] }));
+const page = vi.hoisted(() => ({ lang: "en", index: 0, frames: [] as object[], loop: {} as object, told: [] as string[], said: {} as object }));
 const frame = { time: 1_760_000_000_000, nowcast: true, forecast: true, unknown: 0.2 };
 vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
 vi.mock("@/hooks/radar-queries", () => ({ useIntlTimes: () => [] }));
 vi.mock("@/hooks/use-safe-colors", () => ({ useCanRecolor: () => true }));
-vi.mock("./loop-context", () => ({ useLoop: () => ({ satImage: null, loop: { frames: page.frames, index: page.index, liveCount: 0, area: "conus", drawn: { frames: [] }, beside: [], without: [], missing: [], ...page.loop } }) }));
+vi.mock("./loop-context", () => ({ useLoop: () => ({ said: page.said, loop: { frames: page.frames, index: page.index, liveCount: 0, area: "conus", drawn: { frames: [] }, beside: [], without: [], missing: [], ...page.loop } }) }));
 // What the region for a screen reader is given at each picture.
 vi.mock("../ui/told-once", () => ({ ToldOnce: ({ notes }: { notes: { about: string; text: string }[] }) => (page.told.push(notes.map((n) => `${n.about}: ${n.text}`).join(" ")), null) }));
-vi.mock("./ground-note", () => ({ GroundNote: () => null }));
-vi.mock("./scan-note", () => ({ ScanNote: () => null }));
 
 const loc = { lat: 35.2, lon: -97.4 };
-const data = { loc, bbox: { west: -99, east: -96, south: 34, north: 37 }, placeName: "Norman", layers: { satellite: "off", modelField: "off" }, radar: { snow: "off" }, product: {}, alerts: { all: [] }, now: frame.time };
+const data = { loc, zoom: () => 7, bbox: { west: -99, east: -96, south: 34, north: 37 }, placeName: "Norman", layers: { satellite: "off", modelField: "off" }, radar: { snow: "off" }, product: {}, alerts: { all: [] }, now: frame.time };
 const notes = (led: boolean) => renderToStaticMarkup(createElement(MapNotes, { data, legends: false, led, onPickDate: () => {} } as unknown as React.ComponentProps<typeof MapNotes>));
-beforeEach(() => void Object.assign(page, { lang: "en", index: 0, frames: [frame], loop: {}, told: [] }));
+beforeEach(() => void Object.assign(page, { lang: "en", index: 0, frames: [frame], loop: {}, told: [], said: {} }));
 
 it("under a warning, the note on the stripes is a few words: eight lines of large text lay over the place", () => {
   expect(notes(false)).toContain("Striped: what moves in there comes from beyond what the radar shows. It may rain.");
@@ -27,6 +25,13 @@ it("under a warning, the note on the stripes is a few words: eight lines of larg
   expect(notes(true)).not.toContain("beyond");
   page.lang = "es";
   expect(notes(true)).toContain("A rayas: no se sabe. Puede llover.");
+});
+
+it("says which satellite picture is on, and when the clouds or the lightning didn't come", () => {
+  page.said = { satellite: { text: "GOES-East infrared, 4:00 PM" }, lightning: null };
+  expect(notes(false)).toMatch(/<p class="[^"]*">GOES-East infrared, 4:00 PM<\/p>/);
+  page.said = { satellite: { text: "No clouds came", failed: true }, lightning: { text: "No bolts came", failed: true } };
+  expect(notes(false).match(/<p role="status"[^>]*>.*?<\/p>/g)?.map((p) => p.replace(/<[^>]*>/g, ""))).toEqual(["No clouds came", "No bolts came"]);
 });
 
 describe("a loop that plays, for a screen reader", () => {

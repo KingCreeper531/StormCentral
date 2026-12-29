@@ -3,7 +3,7 @@ import { nearCanada } from "@/lib/abroad";
 import { CELL_OLD_MS } from "@/lib/feeds/cell-track";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import { trueTime } from "@/lib/feeds/true-time";
-import { tellsNone } from "@/lib/none";
+import { tellsNone } from "@/lib/none-told";
 import { ownTracks } from "@/lib/own-tracks";
 import { lostStorm } from "@/lib/silent-radar";
 import { incomingStorms, overhead, passingStorms, turningStorms } from "@/lib/storm-eta";

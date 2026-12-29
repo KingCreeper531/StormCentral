@@ -3,7 +3,7 @@
 import type { FeatureCollection } from "geojson";
 import { useMemo } from "react";
 import type { Buoy } from "@/lib/feeds/buoys";
-import { SLOTS } from "../map-view";
+import { SLOTS } from "../map-context";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { BUOY_SELECTED_SRC, BUOYS_SRC } from "./marine-style";

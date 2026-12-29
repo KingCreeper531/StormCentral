@@ -77,7 +77,7 @@ export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; 
         </Link>
         <UserMenu placement="bar" />
       </div>
-      {!ownPlace && <PlaceHeader className="h-full" />}
+      {!ownPlace && <PlaceHeader className="h-full pr-[max(20px,env(safe-area-inset-right))]" />}
     </header>
   );
 }

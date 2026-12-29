@@ -1,7 +1,6 @@
 /** When a storm in 3D gives way (storm-3d.tsx). While it stands alone the flat radar is put away: that must never be so where the storm isn't. */
 import { cellHeading } from "@/lib/feeds/cell-path";
 import { destination, haversineKm, type LatLon } from "@/lib/geo";
-import { MAX_PITCH } from "@/lib/map/style";
 import { radarSite } from "@/lib/radar/site-utils";
 import { NEXRAD_SITES } from "@/lib/radar/sites";
 import type { Storm3dCell } from "@/store/storm-3d-store";
@@ -46,8 +45,8 @@ export function inPicture(map: Looking, storm: LatLon): boolean {
   return x >= 0 && y >= 0 && x <= clientWidth && y <= clientHeight && map.getZoom() >= SEEN.zoom && haversineKm({ lat, lon: lng }, storm) <= SEEN.km;
 }
 
-/** The view from before, for a map that still tilts or one that's flat again. */
-export const viewBack = <V extends { pitch: number; bearing: number }>(before: V, tilting: boolean): V => ({ ...before, pitch: tilting ? Math.min(before.pitch, MAX_PITCH) : 0, bearing: tilting ? before.bearing : 0 });
+/** The view from before, for a map that still tilts so far or one that's flat again (0). */
+export const viewBack = <V extends { pitch: number; bearing: number }>(before: V, most: number): V => ({ ...before, pitch: Math.min(before.pitch, most), bearing: most ? before.bearing : 0 });
 
 /** The source of the warnings on the map (map/layers/warnings-style; a test holds the two together). Its file is in Radar's start, and sharing it with this one would make that bigger. */
 export const WARNINGS = "warnings";

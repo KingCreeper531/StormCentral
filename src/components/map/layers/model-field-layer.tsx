@@ -8,7 +8,7 @@ import { WindSampler } from "@/lib/model-fields/sample";
 import { paintField } from "@/lib/model-fields/paint";
 import { particleBudget, Particles, TRAIL, type ParticleView } from "@/lib/model-fields/particles";
 import { FIELDS, type ModelFieldId } from "@/lib/model-fields/scales";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 
 const SRC = "model-field";
 const LYR = "model-field-layer";

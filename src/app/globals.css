@@ -634,12 +634,12 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
 @custom-variant vivid (&:where([data-sky="vivid"] *));
 
 /*
- * The low slab of a warning on a phone held sideways, on the wide page: what to do has a line of its own, at least 18 px
+ * The low slab of a warning on a phone held sideways, on the wide page (the largest phones are 440 px high then): what to do has a line of its own, at least 18 px
  * high and as large as it fits ("--ems": its width in letters' size), and the buttons stand under it. The second of them,
  * the whole text, is only there: elsewhere it has its words, or no room.
  */
 @utility slab-line {
-  @media (min-width: 40rem) and (max-height: 26.25rem) {
+  @media (min-width: 40rem) and (max-height: 28rem) {
     @container (width < 36rem) {
       flex-basis: 100%;
       font-size: max(1.125rem, min(1.75rem, calc((100cqi - 3.25rem) / var(--ems)))) !important;
@@ -650,7 +650,7 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   & > :nth-child(2) {
     display: none;
   }
-  @media (min-width: 40rem) and (max-height: 26.25rem) {
+  @media (min-width: 40rem) and (max-height: 28rem) {
     width: 100%;
     & > :nth-child(2) {
       display: inline-flex;
@@ -1196,7 +1196,7 @@ html:is([data-opening="severe"], [data-opening="professional"]) main::before {
  * result is in sight. The field has 16 px letters, or iOS zooms the page. Here and not as classes: every page starts with
  * the search's code, and none had room for them.
  */
-@media (max-height: 26.25rem) {
+@media (max-height: 28rem) {
   div:has(> div > div > [aria-controls="palette-list"]) {
     padding-top: 0;
   }

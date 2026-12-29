@@ -7,7 +7,7 @@ import { placeById, rememberPlaces } from "@/lib/place-signs";
 import { PLACES_CREDIT, placesIn, type PlaceKind, type StormPlace } from "@/lib/places/places";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import {
   AIRPORT_SIGNS,
   airportNameLayers,
@@ -40,7 +40,7 @@ import {
   wideReach,
   withoutSigned,
 } from "./signs-style";
-import { useLayerClick } from "./use-layer-click";
+import { boxAround, useLayerClick } from "./use-layer-click";
 
 /** The map has to rest this long before places are asked for. */
 const REST_MS = 250;
@@ -177,7 +177,7 @@ export function SignsLayer({ kinds, selectedId, onSelect }: { kinds: readonly Pl
     const on = map.queryRenderedFeatures(e.point, { layers: DRAWN });
     const reach = e.features?.some((f) => f.layer.id === SIGN_HIT_NEAR || f.layer.id === HOSPITAL_HIT_NEAR) ? HIT_NEAR : wideReach();
     const { x, y } = e.point;
-    const around = on.length ? on : map.queryRenderedFeatures([[x - reach, y - reach], [x + reach, y + reach]], { layers: DRAWN });
+    const around = on.length ? on : map.queryRenderedFeatures(boxAround(map, e.point, reach) ?? e.point, { layers: DRAWN });
     let best: { id: string; d: number; group?: { id: number; at: [number, number] } } | null = null;
     for (const f of around) {
       if (f.geometry.type !== "Point") continue;

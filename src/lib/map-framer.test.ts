@@ -67,6 +67,25 @@ describe("WarningFramer", () => {
     expect(map.at.zoom).toBeGreaterThan(7);
   });
 
+  it("goes on for a map that takes the place of what stood in for it: the same view isn't fitted again, and a new warning glides in", () => {
+    const { framer, map, update, wait } = setup({ fresh: true });
+    update();
+    wait(1_000);
+    const next = fakeMap({ ...map.at });
+    next.pad = map.pad;
+    framer.attach(next as unknown as FramedMap, true, true);
+    expect(next.calls).toEqual([]);
+    expect(map.listeners()).toBe(0);
+    // Nobody had a warning yet, and the picture has been seen for a while.
+    const late = setup({ fresh: true, input: { alert: null } });
+    late.update();
+    late.wait(1_000);
+    const its = fakeMap();
+    late.framer.attach(its as unknown as FramedMap, true, true);
+    late.update({ alert: { id: "w1", geometry: area(0) } });
+    expect(its.calls).toEqual(["ease"]);
+  });
+
   it("opens on the warning, once", () => {
     const { map, update, views, wait } = setup();
     update();

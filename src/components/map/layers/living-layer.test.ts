@@ -5,7 +5,7 @@ import { LOOKS } from "@/lib/living/looks";
 import { overRelief } from "@/lib/map/relief";
 import { OVER_ALL, PlainUnder, UNDER_HOUSES } from "@/lib/living/plain-under";
 import { UNDER_ALL } from "@/lib/radar/joined-basics";
-import { SLOTS } from "../map-view";
+import { SLOTS } from "../map-context";
 import { markTop, TOP, underLines, WARNED } from "./living-layer";
 
 /** A map that only knows the order of its layers. */

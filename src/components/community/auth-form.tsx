@@ -7,20 +7,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useSyncExternalStore } from "react";
 import { qk } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
+import { safeNext } from "@/lib/safe-next";
 import { Button, TEXT_LINK } from "../ui/button";
 import { PAGE_TITLE } from "../ui/section";
 import { errorText } from "./moderation";
-
-/** Only same-site paths are allowed as post-login redirects (control characters and backslashes can turn a path into another host). */
-function safeNext(next: string | null) {
-  if (!next || !next.startsWith("/") || /[\u0000-\u001f\\]/.test(next)) return "/";
-  try {
-    const url = new URL(next, window.location.origin);
-    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/";
-  } catch {
-    return "/";
-  }
-}
 
 /** DESIGN.md input recipe; 16 px text on touch devices so iOS doesn't zoom on focus. */
 export const INPUT =
