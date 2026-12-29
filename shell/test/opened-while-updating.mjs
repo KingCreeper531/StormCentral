@@ -44,6 +44,10 @@ for (const s of after.map(Number)) {
   await wait(s * 1000);
   // As a person opens it: from the start menu.
   const opened = spawnSync("powershell", ["-NoProfile", "-Command", `Start-Process '${link}'`], { encoding: "utf8" });
+  // What Windows itself has of the word that it's updating.
+  await wait(2500);
+  const toast = spawnSync("powershell", ["-NoProfile", "-Command", `[void][Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]; [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('io.github.kingcreeper531.stormcentral') | % { ($_.Content.GetElementsByTagName('text') | % { $_.InnerText }) -join ' / ' }; [Windows.UI.Notifications.ToastNotificationManager]::History.Clear('io.github.kingcreeper531.stormcentral')`], { encoding: "utf8" });
+  console.log(`## ${name} | the note, as Windows has it: ${toast.stdout.trim() || "none"}${toast.stderr ? " " + toast.stderr.trim().slice(0, 150) : ""}`);
   const there = await until(async () => logged().slice(from).includes(`Storm Central ${next} starting`) && running(), (is) => is, 90);
   const took = Math.round((Date.now() - closed) / 1000);
   await wait(8000);
