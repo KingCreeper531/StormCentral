@@ -312,6 +312,14 @@ export function RadarControls({
           </div>
         )}
       </Found>
+      <Found is="Warnings of other countries">
+        <Toggle label={t("Warnings of other countries")} waiting={past} checked={settings.worldAlerts} onChange={(worldAlerts) => onChange({ worldAlerts })} />
+        {settings.worldAlerts && (
+          <Link href="/world-warnings" className="note block w-fit py-2 underline underline-offset-2 pointer-coarse:py-3">
+            {t("Which countries are in")}
+          </Link>
+        )}
+      </Found>
       {COMMUNITY_ENABLED && (
         <Found is="Spotter network warnings (unofficial)">
         <Toggle

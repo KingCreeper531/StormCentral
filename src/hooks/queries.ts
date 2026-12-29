@@ -310,6 +310,14 @@ export function useNationalAlerts(force = false) {
 
 export const US_HAZARDS = ["nws", "spc", "wpc"] as const;
 export const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
+/**
+ * Whether Germany's warnings come to Radar by the old way (feeds/hazards.ts): only while the new one, by which every other
+ * country's come (lib/world), can't be had. The map's layer of those says so. On the maps without that layer (Daily's,
+ * Professional's, on air) they always come by the old way. No version of the app, no bad hour of our server and no map may
+ * be without warnings that were there before.
+ */
+export const OLD_GERMANY = ["old"];
+export const useOldGermany = () => useQuery({ queryKey: OLD_GERMANY, enabled: false }).data;
 /** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
 export const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
 
@@ -347,15 +355,16 @@ export function useCanadaWarnings(enabled: boolean) {
 }
 
 /**
- * Canada's and Germany's warnings as Radar's map left them: nothing is asked for here. The US ones stay out: the
+ * Canada's and Germany's warnings as Radar's map left them: nothing is asked for here. Germany's only while they come by the old way there: a place's page has them from lib/world, and once is enough. The US ones stay out: the
  * place's own answer and the national list have those.
  */
 export function useForeignHazards(): { data?: Pick<HazardsResponse, "alerts" | "kept">; dataUpdatedAt: number } {
   const shown = useAppStore((s) => s.radar.intlAlerts);
   const canada = useQuery({ ...hazardsOf("eccc"), enabled: false });
   const germany = useQuery({ ...hazardsOf("dwd"), enabled: false });
-  const here = [canada, germany].filter((q) => shown && q.data);
-  const [ours, theirs] = shown ? [canada.data, germany.data] : [];
+  const old = useOldGermany();
+  const here = [canada, germany].filter((q) => shown && q.data && (old || q === canada));
+  const [ours, theirs] = shown ? [canada.data, old ? germany.data : null] : [];
   const data = useMemo(() => {
     const lists = [ours, theirs].filter((d) => d != null);
     return lists.length ? { alerts: lists.flatMap((d) => d.alerts).sort((a, b) => b.rank - a.rank), kept: Object.assign({}, ...lists.map((d) => d.kept)) as HazardsResponse["kept"] } : undefined;

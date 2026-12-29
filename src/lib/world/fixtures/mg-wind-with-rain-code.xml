@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/mg-meteo-en/alert-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.450.0.2026.12.27.7.41.40</cap:identifier>
+  <cap:sender>forecaster@example.org</cap:sender>
+  <cap:sent>2026-12-27T10:41:40+03:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Update</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>forecaster@example.org,urn:oid:2.49.0.1.450.0.2026.12.26.10.48.54,2026-12-26T13:48:54+03:00</cap:references>
+  <cap:info>
+    <cap:language>en</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Strong wind</cap:event>
+    <cap:responseType>Avoid</cap:responseType>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:eventCode>
+      <cap:valueName>OET:v1.2</cap:valueName>
+      <cap:value>OET-159</cap:value>
+    </cap:eventCode>
+    <cap:onset>2026-12-27T00:00:00+03:00</cap:onset>
+    <cap:expires>2026-12-28T00:00:00+03:00</cap:expires>
+    <cap:senderName>Météo Madagascar</cap:senderName>
+    <cap:headline>Strong wind</cap:headline>
+    <cap:description>Strong winds reaching 45/55 km/h are expected along the southern coasts of the island. All personnel are advised to remain vigilant and take the necessary precautions to prevent accidents.</cap:description>
+    <cap:instruction>Follow official information: Monitor weather updates and instructions from local authorities and emergency services.</cap:instruction>
+    <cap:web>http://www.meteomadagascar.mg/vigilance</cap:web>
+    <cap:contact>+261 34 94 580 97 / forecaster@example.org</cap:contact>
+    <cap:area>
+      <cap:areaDesc>southern coasts of the island</cap:areaDesc>
+      <cap:polygon>-26.396,45.191 -26.368,45.661 -26.229,46.025 -25.983,46.462 -25.972,46.864 -25.784,47.287 -25.496,47.714 -25.252,47.876 -25.015,47.963 -25.006,46.995 -25.096,46.844 -25.18,46.711 -25.166,46.488 -25.274,46.068 -25.462,45.714 -25.574,45.503 -25.582,45.295 -25.601,45.204 -26.396,45.191</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>
+

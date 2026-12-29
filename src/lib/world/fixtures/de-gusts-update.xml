@@ -1,0 +1,827 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.0.276.0.DWD.PVW.1798458840000.4e9a8ba5-9fe9-453d-9fa5-cb60f28f34d9.MUL</identifier>
+  <sender>opendata@dwd.de</sender>
+  <sent>2026-12-28T12:54:00+01:00</sent>
+  <status>Actual</status>
+  <msgType>Update</msgType>
+  <source>PVW</source>
+  <scope>Public</scope>
+  <code>id:2.49.0.0.276.0.DWD.PVW.1798458840000.4e9a8ba5-9fe9-453d-9fa5-cb60f28f34d9</code>
+  <references>opendata@dwd.de,2.49.0.0.276.0.DWD.PVW.1798382820000.c8aff183-19a2-401c-bc8f-803319f553c2.MUL,2026-12-27T15:47:00+01:00</references>
+  <info>
+    <language>de-DE</language>
+    <category>Met</category>
+    <event>STURMBÖEN</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-28T12:54:00+01:00</effective>
+    <onset>2026-12-28T12:54:00+01:00</onset>
+    <expires>2026-12-29T18:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>Amtliche WARNUNG vor STURMBÖEN</headline>
+    <description>Es treten oberhalb 600 m Sturmböen mit Geschwindigkeiten zwischen 55 km/h (15 m/s, 30 kn, Bft 7) und 70 km/h (20 m/s, 38 kn, Bft 8) anfangs aus westlicher, später aus südwestlicher Richtung auf.</description>
+    <instruction>Gefahr durch: einzelne herabstürzende Äste; umherfliegende Gegenstände. 
+Handlungsempfehlungen: 
+frei stehende Objekte sichern (z.B. Leinwände und Möbel); z.B. Zelte und Abdeckungen befestigen; im Freien auf herabfallende Gegenstände (z.B. Äste) achten</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>55-70 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.811441,10.260849 51.883133,10.220829 51.9289,10.208585 51.917009,10.296712 51.8981,10.327068 51.886843,10.357946 51.948804,10.349988 51.966026,10.459794 51.98747,10.539162 51.9628,10.641826 51.913984,10.64035 51.842538,10.576389 51.758179,10.625983 51.641613,10.700892 51.621204,10.631201 51.619544,10.587921 51.614697,10.544117 51.640933,10.49055 51.649968,10.510457 51.63734,10.435649 51.664187,10.350591 51.723223,10.275203 51.740813,10.328155 51.761965,10.302489 51.785354,10.228493 51.811441,10.260849</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.707169,10.431479 51.68749,10.396437 51.680416,10.397801 51.697945,10.434019 51.6987,10.456792 51.707169,10.431479 51.707169,10.431479</value>
+      </geocode>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.889497,10.276425 51.85264,10.269978 51.862442,10.287461 51.861189,10.307495 51.877904,10.298101 51.889497,10.276425 51.889497,10.276425</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.926408,10.317244 51.928005,10.336051 51.922034,10.332652 51.90905,10.303136 51.926408,10.317244 51.926408,10.317244</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.616003,10.579522 51.590893,10.603612 51.587634,10.580874 51.61045,10.564833 51.616003,10.579522 51.616003,10.579522</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.830259,10.14304 51.826882,10.159498 51.837192,10.179695 51.812685,10.168953 51.794625,10.162635 51.793468,10.152526 51.802356,10.154204 51.805022,10.138652 51.830259,10.14304 51.830259,10.14304</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeindefreies Gebiet Harz (Landkreis Göttingen)</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>803159501</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>en</language>
+    <category>Met</category>
+    <event>gale-force gusts</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-28T12:54:00+01:00</effective>
+    <onset>2026-12-28T12:54:00+01:00</onset>
+    <expires>2026-12-29T18:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>Official WARNING of GALE-FORCE GUSTS</headline>
+    <description>There is a risk of gale-force gusts (level 2 of 4).
+Height range: &gt; 600 m; Max. gusts: 55-70 km/h; Wind direction: west then south-west</description>
+    <instruction>Hazard(s) caused by: single branches falling; objects flying through the air. 
+Recommendations for what to do: 
+Secure free-standing objects (e.g. screens and furniture). For example, fasten tents and coverings. Watch out for falling objects outdoors (e.g. branches).</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>55-70 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.811441,10.260849 51.883133,10.220829 51.9289,10.208585 51.917009,10.296712 51.8981,10.327068 51.886843,10.357946 51.948804,10.349988 51.966026,10.459794 51.98747,10.539162 51.9628,10.641826 51.913984,10.64035 51.842538,10.576389 51.758179,10.625983 51.641613,10.700892 51.621204,10.631201 51.619544,10.587921 51.614697,10.544117 51.640933,10.49055 51.649968,10.510457 51.63734,10.435649 51.664187,10.350591 51.723223,10.275203 51.740813,10.328155 51.761965,10.302489 51.785354,10.228493 51.811441,10.260849</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.707169,10.431479 51.68749,10.396437 51.680416,10.397801 51.697945,10.434019 51.6987,10.456792 51.707169,10.431479 51.707169,10.431479</value>
+      </geocode>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.889497,10.276425 51.85264,10.269978 51.862442,10.287461 51.861189,10.307495 51.877904,10.298101 51.889497,10.276425 51.889497,10.276425</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.926408,10.317244 51.928005,10.336051 51.922034,10.332652 51.90905,10.303136 51.926408,10.317244 51.926408,10.317244</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.616003,10.579522 51.590893,10.603612 51.587634,10.580874 51.61045,10.564833 51.616003,10.579522 51.616003,10.579522</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.830259,10.14304 51.826882,10.159498 51.837192,10.179695 51.812685,10.168953 51.794625,10.162635 51.793468,10.152526 51.802356,10.154204 51.805022,10.138652 51.830259,10.14304 51.830259,10.14304</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeindefreies Gebiet Harz (Landkreis Göttingen)</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>803159501</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>fr</language>
+    <category>Met</category>
+    <event>Rafales de force fort coup de vent</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-28T12:54:00+01:00</effective>
+    <onset>2026-12-28T12:54:00+01:00</onset>
+    <expires>2026-12-29T18:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>ALERTE officielle INTEMPÉRIES PRONONCÉES pour RAFALES DE FORCE FORT COUP DE VENT</headline>
+    <description>Il y a un risque de rafales de force fort coup de vent (Niveau 2 sur 4).
+Altitude  : &gt; 600 m ; Rafale maximale: 55-70 km/h ; Direction du vent  : ouest puis sud-ouest</description>
+    <instruction>Danger en raison de : chute isolée de branches ; objets emportés par le vent. 
+Recommandations d'action : 
+Rangez ou fixez les objets isolés (écrans, meubles, etc.) ; Fixez p. ex. les tentes et les bâches ; Faites attention à l'extérieur aux chutes d'objets (branches, etc.)</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>55-70 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.811441,10.260849 51.883133,10.220829 51.9289,10.208585 51.917009,10.296712 51.8981,10.327068 51.886843,10.357946 51.948804,10.349988 51.966026,10.459794 51.98747,10.539162 51.9628,10.641826 51.913984,10.64035 51.842538,10.576389 51.758179,10.625983 51.641613,10.700892 51.621204,10.631201 51.619544,10.587921 51.614697,10.544117 51.640933,10.49055 51.649968,10.510457 51.63734,10.435649 51.664187,10.350591 51.723223,10.275203 51.740813,10.328155 51.761965,10.302489 51.785354,10.228493 51.811441,10.260849</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.707169,10.431479 51.68749,10.396437 51.680416,10.397801 51.697945,10.434019 51.6987,10.456792 51.707169,10.431479 51.707169,10.431479</value>
+      </geocode>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.889497,10.276425 51.85264,10.269978 51.862442,10.287461 51.861189,10.307495 51.877904,10.298101 51.889497,10.276425 51.889497,10.276425</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.926408,10.317244 51.928005,10.336051 51.922034,10.332652 51.90905,10.303136 51.926408,10.317244 51.926408,10.317244</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.616003,10.579522 51.590893,10.603612 51.587634,10.580874 51.61045,10.564833 51.616003,10.579522 51.616003,10.579522</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.830259,10.14304 51.826882,10.159498 51.837192,10.179695 51.812685,10.168953 51.794625,10.162635 51.793468,10.152526 51.802356,10.154204 51.805022,10.138652 51.830259,10.14304 51.830259,10.14304</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeindefreies Gebiet Harz (Landkreis Göttingen)</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>803159501</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>es</language>
+    <category>Met</category>
+    <event>turbonada</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-28T12:54:00+01:00</effective>
+    <onset>2026-12-28T12:54:00+01:00</onset>
+    <expires>2026-12-29T18:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>AVISO oficial de TURBONADA</headline>
+    <description>Existe el riesgo de que se produzca turbonada. (Nivel 2 de 4)
+Altitud: &gt; 600 m; Rachas máximas de viento: 55-70 km/h; Dirección del viento: oeste luego suroeste</description>
+    <instruction>Peligro por: caídas puntuales de ramas; objetos que vuelan por el aire. 
+Recomendaciones de acción: 
+asegurar objetos sueltos (p. ej. pantallas o muebles); p. ej. fijar las tiendas de campaña y lonas; al aire libre, estar atentos a la caída de objetos (p. ej. ramas)</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>55-70 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.811441,10.260849 51.883133,10.220829 51.9289,10.208585 51.917009,10.296712 51.8981,10.327068 51.886843,10.357946 51.948804,10.349988 51.966026,10.459794 51.98747,10.539162 51.9628,10.641826 51.913984,10.64035 51.842538,10.576389 51.758179,10.625983 51.641613,10.700892 51.621204,10.631201 51.619544,10.587921 51.614697,10.544117 51.640933,10.49055 51.649968,10.510457 51.63734,10.435649 51.664187,10.350591 51.723223,10.275203 51.740813,10.328155 51.761965,10.302489 51.785354,10.228493 51.811441,10.260849</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.707169,10.431479 51.68749,10.396437 51.680416,10.397801 51.697945,10.434019 51.6987,10.456792 51.707169,10.431479 51.707169,10.431479</value>
+      </geocode>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.889497,10.276425 51.85264,10.269978 51.862442,10.287461 51.861189,10.307495 51.877904,10.298101 51.889497,10.276425 51.889497,10.276425</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.926408,10.317244 51.928005,10.336051 51.922034,10.332652 51.90905,10.303136 51.926408,10.317244 51.926408,10.317244</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.616003,10.579522 51.590893,10.603612 51.587634,10.580874 51.61045,10.564833 51.616003,10.579522 51.616003,10.579522</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.830259,10.14304 51.826882,10.159498 51.837192,10.179695 51.812685,10.168953 51.794625,10.162635 51.793468,10.152526 51.802356,10.154204 51.805022,10.138652 51.830259,10.14304 51.830259,10.14304</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeindefreies Gebiet Harz (Landkreis Göttingen)</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>803159501</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>ar</language>
+    <category>Met</category>
+    <event>هبوب عواصف</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-28T12:54:00+01:00</effective>
+    <onset>2026-12-28T12:54:00+01:00</onset>
+    <expires>2026-12-29T18:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>تحذير رسمي من هبوب عواصف</headline>
+    <description>هناك خطر من حدوث  هبوب عواصف (الدرجة 2 من 4)
+مجال العلو: &gt; 600 م; عصفات قسوة: 55-70 كم/ساعة; اتجاه الرياح: الغرب, ثم  الجنوب الغربي</description>
+    <instruction>الخطر (المخاطر) الناجمة عن: سقوط الأغصان بشكل فردي; تطاير الأجسام في الهواء. 
+التوصيات التي يجب اتباعها: 
+قم بتأمين الأجسام القائمة بذاتها (الشاشات والأثاث مثلًا).; على سبيل المثال ، ربط الخيام والأغطية; انتبه من الأجسام المتساقطة (أغصان الأشجار).</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>55-70 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.811441,10.260849 51.883133,10.220829 51.9289,10.208585 51.917009,10.296712 51.8981,10.327068 51.886843,10.357946 51.948804,10.349988 51.966026,10.459794 51.98747,10.539162 51.9628,10.641826 51.913984,10.64035 51.842538,10.576389 51.758179,10.625983 51.641613,10.700892 51.621204,10.631201 51.619544,10.587921 51.614697,10.544117 51.640933,10.49055 51.649968,10.510457 51.63734,10.435649 51.664187,10.350591 51.723223,10.275203 51.740813,10.328155 51.761965,10.302489 51.785354,10.228493 51.811441,10.260849</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.707169,10.431479 51.68749,10.396437 51.680416,10.397801 51.697945,10.434019 51.6987,10.456792 51.707169,10.431479 51.707169,10.431479</value>
+      </geocode>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.889497,10.276425 51.85264,10.269978 51.862442,10.287461 51.861189,10.307495 51.877904,10.298101 51.889497,10.276425 51.889497,10.276425</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.926408,10.317244 51.928005,10.336051 51.922034,10.332652 51.90905,10.303136 51.926408,10.317244 51.926408,10.317244</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.616003,10.579522 51.590893,10.603612 51.587634,10.580874 51.61045,10.564833 51.616003,10.579522 51.616003,10.579522</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.830259,10.14304 51.826882,10.159498 51.837192,10.179695 51.812685,10.168953 51.794625,10.162635 51.793468,10.152526 51.802356,10.154204 51.805022,10.138652 51.830259,10.14304 51.830259,10.14304</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeindefreies Gebiet Harz (Landkreis Göttingen)</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>803159501</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>ru</language>
+    <category>Met</category>
+    <event>Шквалы штормового ветра</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-28T12:54:00+01:00</effective>
+    <onset>2026-12-28T12:54:00+01:00</onset>
+    <expires>2026-12-29T18:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>Официальное предупреждение о значительных погодных явлениях: Шквалы штормового ветра</headline>
+    <description>Существует риск от: Шквалы штормового ветра (уровень 2 из 4).
+Диапазон высот: &gt; 600 м; Максимальные порывы ветра: 55-70 км / ч; Направление ветра: западное позже юго-западное</description>
+    <instruction>Опасность из-за: отдельных падающих ветвей; летающих предметов. 
+Поведенческие рекомендации: 
+обеспечить надежность свободно стоящих объектов (напр., полотен, мебели); укрепить, напр., палатки или защитные покрытия; следить на открытом воздухе за падающими предметами (напр., ветками)</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>55-70 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.811441,10.260849 51.883133,10.220829 51.9289,10.208585 51.917009,10.296712 51.8981,10.327068 51.886843,10.357946 51.948804,10.349988 51.966026,10.459794 51.98747,10.539162 51.9628,10.641826 51.913984,10.64035 51.842538,10.576389 51.758179,10.625983 51.641613,10.700892 51.621204,10.631201 51.619544,10.587921 51.614697,10.544117 51.640933,10.49055 51.649968,10.510457 51.63734,10.435649 51.664187,10.350591 51.723223,10.275203 51.740813,10.328155 51.761965,10.302489 51.785354,10.228493 51.811441,10.260849</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.707169,10.431479 51.68749,10.396437 51.680416,10.397801 51.697945,10.434019 51.6987,10.456792 51.707169,10.431479 51.707169,10.431479</value>
+      </geocode>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.889497,10.276425 51.85264,10.269978 51.862442,10.287461 51.861189,10.307495 51.877904,10.298101 51.889497,10.276425 51.889497,10.276425</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.926408,10.317244 51.928005,10.336051 51.922034,10.332652 51.90905,10.303136 51.926408,10.317244 51.926408,10.317244</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.616003,10.579522 51.590893,10.603612 51.587634,10.580874 51.61045,10.564833 51.616003,10.579522 51.616003,10.579522</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.830259,10.14304 51.826882,10.159498 51.837192,10.179695 51.812685,10.168953 51.794625,10.162635 51.793468,10.152526 51.802356,10.154204 51.805022,10.138652 51.830259,10.14304 51.830259,10.14304</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeindefreies Gebiet Harz (Landkreis Göttingen)</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>803159501</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>tr</language>
+    <category>Met</category>
+    <event>fırtına esintileri</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-28T12:54:00+01:00</effective>
+    <onset>2026-12-28T12:54:00+01:00</onset>
+    <expires>2026-12-29T18:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>FIRTINA ESİNTİLERİNE karşı resmi UYARI</headline>
+    <description>Fırtına esintileri bekleniyor (Seviye 2 / 4).
+Yükseklik alanı: &gt; 600 m; Maksimum rüzgar: 55-70 km/s; Rüzgar yönü: Batı sonra Güneybatı</description>
+    <instruction>…kaynaklı tehlike(ler): Birkaç dal kopması; Havada uçuşan nesneler. 
+Ne yapılması gerektiğine dair tavsiyeler: 
+Bağımsız duran nesneleri (örn. monitörler ve mobilyalar) emniyete alın. Örneğin, çadırları ve örtüleri sabitleyin. Dışarıda düşen nesnelere dikkat edin (örn. dallar).</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>55-70 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.811441,10.260849 51.883133,10.220829 51.9289,10.208585 51.917009,10.296712 51.8981,10.327068 51.886843,10.357946 51.948804,10.349988 51.966026,10.459794 51.98747,10.539162 51.9628,10.641826 51.913984,10.64035 51.842538,10.576389 51.758179,10.625983 51.641613,10.700892 51.621204,10.631201 51.619544,10.587921 51.614697,10.544117 51.640933,10.49055 51.649968,10.510457 51.63734,10.435649 51.664187,10.350591 51.723223,10.275203 51.740813,10.328155 51.761965,10.302489 51.785354,10.228493 51.811441,10.260849</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.707169,10.431479 51.68749,10.396437 51.680416,10.397801 51.697945,10.434019 51.6987,10.456792 51.707169,10.431479 51.707169,10.431479</value>
+      </geocode>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.889497,10.276425 51.85264,10.269978 51.862442,10.287461 51.861189,10.307495 51.877904,10.298101 51.889497,10.276425 51.889497,10.276425</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.926408,10.317244 51.928005,10.336051 51.922034,10.332652 51.90905,10.303136 51.926408,10.317244 51.926408,10.317244</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.616003,10.579522 51.590893,10.603612 51.587634,10.580874 51.61045,10.564833 51.616003,10.579522 51.616003,10.579522</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.830259,10.14304 51.826882,10.159498 51.837192,10.179695 51.812685,10.168953 51.794625,10.162635 51.793468,10.152526 51.802356,10.154204 51.805022,10.138652 51.830259,10.14304 51.830259,10.14304</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeindefreies Gebiet Harz (Landkreis Göttingen)</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>803159501</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>pl</language>
+    <category>Met</category>
+    <event>Wichura</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-28T12:54:00+01:00</effective>
+    <onset>2026-12-28T12:54:00+01:00</onset>
+    <expires>2026-12-29T18:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>Oficjalne OSTRZEŻENIE METEOROLOGICZNE (2. STOPNIA) przed WICHURAMI</headline>
+    <description>Istnieje ryzyko wystąpienia: wichura (stopień 2 z 4).
+Zakres wysokości (n.p.m): &gt; 600 m; Maksymalne porywy wiatru: 55-70 km/h; Kierunek wiatru: zachodni, potem południowo-zachodni</description>
+    <instruction>Zagrożenie: pojedyncze spadające gałęzie; latające w powietrzu przedmioty. 
+Zalecenia, jak się zachować: 
+Zabezpiecz wolnostojące obiekty (np. ekrany i meble). Np. zabezpiecz namioty i pokrywy. Uważaj na zewnątrz na spadające przedmioty (np. gałęzie).</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>55-70 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.811441,10.260849 51.883133,10.220829 51.9289,10.208585 51.917009,10.296712 51.8981,10.327068 51.886843,10.357946 51.948804,10.349988 51.966026,10.459794 51.98747,10.539162 51.9628,10.641826 51.913984,10.64035 51.842538,10.576389 51.758179,10.625983 51.641613,10.700892 51.621204,10.631201 51.619544,10.587921 51.614697,10.544117 51.640933,10.49055 51.649968,10.510457 51.63734,10.435649 51.664187,10.350591 51.723223,10.275203 51.740813,10.328155 51.761965,10.302489 51.785354,10.228493 51.811441,10.260849</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.707169,10.431479 51.68749,10.396437 51.680416,10.397801 51.697945,10.434019 51.6987,10.456792 51.707169,10.431479 51.707169,10.431479</value>
+      </geocode>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>51.889497,10.276425 51.85264,10.269978 51.862442,10.287461 51.861189,10.307495 51.877904,10.298101 51.889497,10.276425 51.889497,10.276425</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.926408,10.317244 51.928005,10.336051 51.922034,10.332652 51.90905,10.303136 51.926408,10.317244 51.926408,10.317244</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.616003,10.579522 51.590893,10.603612 51.587634,10.580874 51.61045,10.564833 51.616003,10.579522 51.616003,10.579522</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>51.830259,10.14304 51.826882,10.159498 51.837192,10.179695 51.812685,10.168953 51.794625,10.162635 51.793468,10.152526 51.802356,10.154204 51.805022,10.138652 51.830259,10.14304 51.830259,10.14304</polygon>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeindefreies Gebiet Harz (Landkreis Göttingen)</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>803159501</value>
+      </geocode>
+      <altitude>1968.50394</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+</alert>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/bw-met-en/alert-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.72.0.2026.12.28.10.50.13</cap:identifier>
+  <cap:sender>fforecasting@gov.bw</cap:sender>
+  <cap:sent>2026-12-28T12:50:13+02:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Alert</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:info>
+    <cap:language>en</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>heat</cap:event>
+    <cap:responseType>Prepare</cap:responseType>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:eventCode>
+      <cap:valueName>OET:v1.2</cap:valueName>
+      <cap:value>OET-098</cap:value>
+    </cap:eventCode>
+    <cap:onset>2026-12-28T14:00:00+02:00</cap:onset>
+    <cap:expires>2026-12-29T14:00:00+02:00</cap:expires>
+    <cap:senderName>Department Of Meteorological Services</cap:senderName>
+    <cap:headline>VERY HOT TEMPERATURES EXPECTED OVER NORTHERN BOTSWANA</cap:headline>
+    <cap:description>The Ministry of Environment and Tourism, through the Department of Meteorological Services, wishes to advise members of the public of a significant increase in temperatures across the northern parts of the country. Very hot temperatures, ranging from 36°C to 38°C, are expected over northern-Ghanzi, Ngamiland, Chobe, Central and North East districts.</cap:description>
+    <cap:instruction>Members of the public are therefore advised to take the following precautionary measures to protect themselves against the effects of extreme heat:
+•	Drink plenty of water and other suitable fluids regularly to remain hydrated.
+•	Avoid prolonged exposure to direct sunlight, particularly during the hottest parts of the day.
+•	Stay in shaded or cool areas whenever possible.
+•	Wear a wide-brimmed hat or use an umbrella when outdoors.
+•	Limit strenuous outdoor activities during the hottest parts of the day.
+The Department of Meteorological Services will continue to monitor the temperature conditions and provide updates to the public as necessary.
+For further clarification or additional information, please contact the Director at 361 2271 or the Central Forecasting Office at 361 2282/3.</cap:instruction>
+    <cap:contact>+267 361-2282</cap:contact>
+    <cap:area>
+      <cap:areaDesc>Most Districts.</cap:areaDesc>
+      <cap:polygon>-17.8533,24.7632 -18.0936,24.5682 -17.9448,24.4226 -18.0440,24.1891 -18.4588,23.6777 -17.9955,23.3481 -18.3337,21.0234 -21.943,21.0059 -21.9838,19.9512 -21.9634,24.5874 -24.0477,26.8890 -23.5992,27.0360 -23.3523,27.5551 -23.1391,27.8050 -22.9457,28.0000 -22.6558,28.2266 -22.5912,28.5095 -22.4516,28.9091 -22.3552,28.9655 -22.2205,29.0190 -22.2179,29.1357 -22.1785,29.2140 -22.2128,29.3610 -22.0666,29.2607 -22.0755,29.1728 -22.0551,29.0698 -21.9329,29.0108 -21.8054,29.0479 -21.7391,28.8721 -21.6166,28.1909 -21.2689,27.9272 -21.1460,27.7185 -20.9384,27.6965 -20.7741,27.7350 -20.5094,27.7295 -20.4785,27.3065 -20.1075,27.2296 -19.9811,26.8396 -19.7796,26.4661 -19.4485,26.0980 -18.9608,25.9552 -18.4171,25.5597 -18.0649,25.3098 -17.7565,25.2191 -17.8533,24.7632</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>
+

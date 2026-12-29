@@ -188,6 +188,8 @@ export interface Nearby {
   all: boolean;
   /** Any of it is in the U.S. "loading", "failed": nobody has said yet, or can't, whether the place is. */
   covered: boolean | "loading" | "failed";
+  /** It is in Germany, and warnings of its weather service are on the map. */
+  theirs?: boolean;
   /** It is in Canada: whether its weather service's list is here, which says it then. */
   canada?: WarningsState;
   /** One of Canada's across the border from it, which the map shows (lead.ts `acrossBorder`). */
@@ -354,7 +356,7 @@ export const messageLines = (message: string): string[] =>
     .filter(Boolean)
     .slice(0, 2);
 
-type Quiet = "failed" | "loading" | "near" | "view" | "abroad" | "other" | "none" | "noStorm";
+type Quiet = "failed" | "loading" | "near" | "view" | "abroad" | "theirs" | "other" | "none" | "noStorm";
 
 /** What can be said of the place while no warning leads. The picture and the controls both go by it. */
 function quietOf({ state, scene, nearby }: Pick<AirInput, "state" | "scene" | "nearby">): Quiet {
@@ -363,7 +365,7 @@ function quietOf({ state, scene, nearby }: Pick<AirInput, "state" | "scene" | "n
   if (nearby.warnings) return "near";
   if (nearby.canada && nearby.canada !== "ready") return nearby.canada;
   if (!nearby.canada && (nearby.covered === "loading" || nearby.covered === "failed")) return nearby.covered;
-  if (!nearby.canada && !nearby.covered) return "abroad";
+  if (!nearby.canada && !nearby.covered) return nearby.theirs ? "theirs" : "abroad";
   if (!nearby.canada && (nearby.standsIn || nearby.old) && !nearby.other && !nearby.all) return "failed";
   if (!scene && nearby.other) return "other";
   // A view may reach over the border, where we know of no warnings.
@@ -378,7 +380,7 @@ const unavailable = (i: AirInput) => runs(lacksCanada(i) ? i.t("**Warnings unava
 function acrossWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">): string | null {
   const { t, nearby } = i;
   const a = nearby.across;
-  if (!a || ["failed", "loading", "abroad"].includes(quietOf(i))) return null;
+  if (!a || ["failed", "loading", "abroad", "theirs"].includes(quietOf(i))) return null;
   const color = canadaColor(a);
   const event = alertName(t.lang, a);
   const area = a.areaDesc.split(/;| - /)[0]!.trim();
@@ -395,6 +397,7 @@ function statusRuns(i: AirInput): Run[] {
     case "near": return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
     case "view": return runs(nearby.canada ? t("No severe storm warnings in view") : t("No U.S. severe storm warnings in view"));
     case "abroad": return runs(t("Warnings are for the U.S. only"));
+    case "theirs": return runs(t("On the map: Germany's warnings"));
     case "other": return runs(`**${colored(nearby.color ?? null, nearby.other!, t)}**`);
     case "none": return runs(t("No warnings for {place}", { place: name }));
     case "noStorm": return runs(t("No severe storm warnings for {place}", { place: name }));
@@ -418,6 +421,7 @@ function ownWords(i: Pick<AirInput, "t" | "state" | "scene" | "nearby">, place: 
     case "near": return [t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby").replaceAll("**", ""), place];
     case "view": return [nearby.canada ? t("No severe storm warnings in view") : t("No U.S. severe storm warnings in view"), next];
     case "abroad": return [t("Warnings are for the U.S. only"), t("There may be one for {place}. The picture says so too.", { place })];
+    case "theirs": return [t("On the map: Germany's warnings"), t("They are only drawn: none of them comes on by itself.")];
     case "other": return [t("{event}: {place}", { event: colored(nearby.color ?? null, nearby.other!, t), place }), t("To have it lead, click it on the map.")];
     case "none": return [t("No warnings for {place}", { place }), next];
     case "noStorm": return [t("No severe storm warnings for {place}", { place }), next];
