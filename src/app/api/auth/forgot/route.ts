@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { createResetToken, RESET_MINUTES } from "@/lib/auth/reset";
-import { firstIssue, forgotSchema } from "@/lib/community-schemas";
+import { forgotSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
   const body = await readJson(req);
   if (body instanceof Response) return body;
   const parsed = forgotSchema.safeParse(body);
-  if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400, headers: NO_STORE });
+  if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400, headers: NO_STORE });
   const { email } = parsed.data;
   const acct = await rateLimit(`forgot-acct:${email}`, 3, 60 * 60_000);
   if (!acct.ok) return tooMany(acct.retryAfterSec);

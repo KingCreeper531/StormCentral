@@ -1,7 +1,7 @@
 import { eq, or } from "drizzle-orm";
 import { verifyAgainstDummy, verifyPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
-import { firstIssue, loginSchema } from "@/lib/community-schemas";
+import { loginSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
@@ -22,7 +22,7 @@ export const POST = unlessBusy(async (req) => {
   const body = await readJson(req);
   if (body instanceof Response) return body;
   const parsed = loginSchema.safeParse(body);
-  if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400 });
+  if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400 });
   const { identifier, password } = parsed.data;
   const acct = await rateLimit(`login-acct:${identifier.toLowerCase()}`, 8, 15 * 60_000);
   if (!acct.ok) return tooMany(acct.retryAfterSec);
@@ -40,10 +40,11 @@ export const POST = unlessBusy(async (req) => {
     // Private (Vercel logs only) and without the identifier or password: tells a wrong
     // password apart from an account this server doesn't have.
     console.warn(`[login] failed: ${user ? "account found, password did not match" : "no account with that username/email"} (${identifier.includes("@") ? "email" : "username"} given)`);
-    return Response.json({ error: "Incorrect username or password" }, { status: 401 });
+    return Response.json({ error: "Incorrect username or password", field: "password" }, { status: 401 });
   }
 
+  // Reset or changed while this one was being checked: then it's the old one, and wrong.
+  if (!(await createSession(user.id, user.passwordHash))) return Response.json({ error: "Incorrect username or password" }, { status: 401 });
   await uncount(from);
-  await createSession(user.id);
   return Response.json({ user: { id: user.id, username: user.username, displayName: user.displayName } });
 });

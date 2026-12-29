@@ -83,3 +83,15 @@ it("is a list of buttons with the name and the time, in Spanish too", () => {
   page.lang = "es";
   expect(html()).toMatch(/También donde tocaste.*Aviso/);
 });
+
+it("says that another country has a warning at the same spot, for the one that was opened there", () => {
+  const html = (a: WeatherAlert) => renderToStaticMarkup(createElement(AlsoHere, { alert: a, now: NOW, timeZone: "America/Denver" as never }));
+  const mexico = { country: "MX", open: () => {} };
+  setTapped({ ...tap(["wind"]), abroad: mexico });
+  expect(html(WIND)).toContain("Mexico has a warning here too");
+  expect(html(FAR)).toBe("");
+  page.lang = "es";
+  expect(html(WIND)).toContain("México también tiene un aviso aquí");
+  setTapped(tap(["wind"]));
+  expect(html(WIND)).toBe("");
+});

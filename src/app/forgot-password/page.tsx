@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { CommunityUnavailable } from "@/components/community/community-unavailable";
-import { ForgotPasswordForm } from "@/components/community/password-forms";
-import { SubpageShell } from "@/components/shell/subpage-shell";
-import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { SignInPage } from "@/components/sign-in/page";
+import { ForgotPassword } from "@/components/sign-in/sign-in";
 
 export const metadata: Metadata = { title: "Reset your password", robots: { index: false } };
 
 export default function ForgotPasswordPage() {
-  return <SubpageShell width="max-w-md">{COMMUNITY_ENABLED ? <ForgotPasswordForm /> : <CommunityUnavailable />}</SubpageShell>;
+  return (
+    <SignInPage>
+      <ForgotPassword />
+    </SignInPage>
+  );
 }

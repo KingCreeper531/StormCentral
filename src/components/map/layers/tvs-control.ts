@@ -3,11 +3,10 @@ import type { Feature } from "geojson";
 import type { LatLon } from "@/lib/geo";
 import type { MapLook, MarkColors } from "@/lib/map-mark-colors";
 import type { StormMark } from "@/lib/map-marks";
-import { groupCount } from "@/lib/map-reports";
 import type { TvsDetection } from "@/lib/tvs-marks";
 import { mapAlive, SLOTS } from "../map-context";
 import { ensureTvs, tvsIcon, tvsWordIcon } from "./mark-images";
-import { tvsOnMap } from "./tvs-on-map";
+import { tvsLook, tvsOnMap } from "./tvs-on-map";
 import { TVS_SRC, tvsKind, tvsMarkLayers, tvsWordLayer, type Side } from "./tvs-style";
 
 export interface TvsInput {
@@ -80,7 +79,7 @@ export class TvsControl {
     if (!input || !mapAlive(map)) return;
     const byId = new Map(input.detections.map((d) => [d.id, d]));
     const list = tvsOnMap(map, input);
-    ensureTvs(map, list.map((s) => ({ tvs: s.tvs, count: groupCount(s.ids.length), side: s.badge })), input.look, input.colors);
+    ensureTvs(map, list.map(tvsLook), input.look, input.colors);
     const features = list.map((s, i): Feature => {
       const at = byId.get(s.id)!;
       const arrow = input.marks.find((m) => m.cell === s.id);
@@ -90,7 +89,7 @@ export class TvsControl {
         properties: {
           kind: input.selectedId && s.ids.includes(input.selectedId) ? "selected" : "",
           ids: JSON.stringify(s.ids),
-          icon: tvsIcon(s.tvs, groupCount(s.ids.length), s.badge),
+          icon: tvsIcon(tvsLook(s)),
           off: [Math.round(s.off.x * 2) / 2, Math.round(s.off.y * 2) / 2],
           z: list.length - i,
           // Pushed aside, it's right against the place's marker: no room for a word.

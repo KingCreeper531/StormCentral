@@ -11,7 +11,7 @@ import type { StormEtaResponse } from "@/lib/storm-eta";
 import { keepWarnings, keptAlerts, keptKey } from "@/lib/kept-warnings";
 import { knownAt, OLD_MS } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
-import { askLocalAlerts, knownAlerts, putLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
+import { askLocalAlerts, hasAnswered, knownAlerts, putLocal, q4, qk, r2, STORM_WARNINGS, takeLocal } from "./queries";
 
 /*
  * The page asks for the place's warnings once a minute. Where a storm may be near, a new one mustn't wait that long: under
@@ -64,7 +64,7 @@ function keepShown(client: QueryClient, loc: LatLon) {
   const key = qk.localAlerts(loc);
   const own = client.getQueryState<AlertsResponse>(key);
   // Opened without a signal, the page has only the part of another place's list that holds here: the whole one stays, until an answer takes its place.
-  if (!own?.data || (own.data.elsewhere && !keptKey)) return;
+  if (!own?.data || (own.data.elsewhere && !hasAnswered(client))) return;
   const { here } = knownAlerts(client, loc);
   if (keptKey === `${key}` && idsOf(keptAlerts) === idsOf(here)) return;
   // As new as the newest of them: a list from before that one mustn't take it away.
