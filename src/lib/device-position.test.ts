@@ -109,6 +109,25 @@ describe("getFreshPosition", () => {
     await expect(next).resolves.toBe(town);
   });
 
+  it("quick: gives up on a device that only knows about where it is, unless something better follows", async () => {
+    vi.setSystemTime(NOW);
+    const geo = fakeGeo();
+    const p = getFreshPosition(geo as unknown as Geolocation, { quick: true });
+    geo.emit(fix(42.6, 0, 25_000));
+    vi.advanceTimersByTime(5_000);
+    geo.emit(fix(42.6, -5_000, 25_000));
+    vi.advanceTimersByTime(3_000);
+    await expect(p).rejects.toMatchObject({ denied: false });
+    vi.setSystemTime(NOW);
+    const next = getFreshPosition(geo as unknown as Geolocation, { quick: true });
+    geo.emit(fix(42.6, 0, 25_000));
+    vi.advanceTimersByTime(2_000);
+    const rough = fix(42.6, 0, 8_000);
+    geo.emit(rough);
+    vi.advanceTimersByTime(1_200);
+    await expect(next).resolves.toBe(rough);
+  });
+
   it("quick: gives up soon when the device can't tell where it is", async () => {
     const geo = fakeGeo();
     const p = getFreshPosition(geo as unknown as Geolocation, { now: () => NOW, quick: true });

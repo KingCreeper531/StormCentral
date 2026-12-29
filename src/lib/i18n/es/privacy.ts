@@ -8,7 +8,7 @@ export const PRIVACY: Record<string, string> = {
     "La mayor parte de lo que haces en Storm Central nunca sale de tu dispositivo, por ejemplo:",
   "Your settings and preferences, such as theme, units, layout, widget style and chosen forecast source.":
     "Tu configuración y preferencias, como el tema, las unidades, el diseño, el estilo del widget y la fuente del pronóstico que elegiste.",
-  "Your saved places and custom alerts.": "Tus lugares guardados y tus alertas personalizadas.",
+  "Your saved places, the last places you looked up, and custom alerts.": "Tus lugares guardados, los últimos lugares que buscaste y tus alertas personalizadas.",
   "Your Google Weather API key, if you add one. It is stored only on your device and sent only to Google.":
     "Tu clave de la API Google Weather, si agregas una. Se guarda solo en tu dispositivo y se envía solo a Google.",
   "Your location. When you allow it, Storm Central uses your device's location to show local weather, warnings and widgets. It isn't stored on our servers unless you include it in a report you choose to post or share it as a storm chaser.":

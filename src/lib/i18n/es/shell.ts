@@ -62,6 +62,7 @@ export const SHELL: Record<string, string> = {
   "Search a city, ZIP or landmark": "Busca una ciudad, código postal o lugar de interés",
   Results: "Resultados",
   Places: "Lugares",
+  Recent: "Recientes",
   "Where are you?": "¿Dónde estás?",
   "Notifications are on for {place}.": "Las notificaciones están activadas para {place}.",
   "Notifications need a place.": "Las notificaciones necesitan un lugar.",
