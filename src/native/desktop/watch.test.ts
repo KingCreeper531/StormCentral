@@ -7,6 +7,7 @@ import vm from "node:vm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { around } from "./around.testing";
 import { temperatureIcon } from "./icon";
+import type { WatchConfig } from "@/lib/alerting/types";
 import { WATCH_NOTE_KEY, type WatchNote } from "@/lib/native/watch-note";
 
 let script: vm.Script;
@@ -23,7 +24,7 @@ const SITE = "https://storm.test";
 const MIN = 60_000;
 const HOME = { id: "home", name: "Norman, OK", lat: 35.2226, lon: -97.4395, country: "US" };
 const note = (more: Partial<NonNullable<WatchNote["watch"]>["settings"]> = {}, lang: "en" | "es" = "en"): WatchNote => ({
-  v: 1,
+  v: 1, appTells: true, follows: false,
   watch: { settings: { enabled: true, level: "warnings", watchCurrent: false, ...more }, places: [HOME], rules: [], units: { temp: "F", wind: "mph", distance: "mi", precip: "in" }, drone: { altitudeM: 100, profileId: "x" }, community: null, server: SITE, lang },
   canadaLang: "en",
   tray: { place: { ...HOME, source: "search" } as WatchNote["tray"]["place"], example: false, unit: "F", h24: false, source: "auto", googleKey: "" },
@@ -64,6 +65,21 @@ describe("the icon in the tray", () => {
 });
 
 describe("the desktop app's watcher", () => {
+  it("asks for every place each minute, not only for the one in the tray, and no more often than that", async () => {
+    let out = false;
+    const n = structuredClone(note());
+    n.watch!.places.push({ id: "far", name: "Tulsa, OK", lat: 36.154, lon: -95.993, country: "US" } as WatchConfig["places"][0]);
+    const far = (url: string) => url.startsWith("https://api.weather.gov/alerts/active?") && url.includes("point=36.15");
+    const a = app((url, now) => (far(url) ? list(now, ...(out ? [tornado()] : [])) : isPoint(url) ? list(now) : null), saved(n));
+    await a.pass(10 * MIN);
+    expect(a.urls.filter(far).length).toBeGreaterThanOrEqual(9);
+    expect(a.urls.filter(far).length).toBeLessThanOrEqual(11);
+    expect(a.urls.filter(isPoint).length).toBeLessThanOrEqual(11);
+    out = true;
+    await a.pass(MIN + 5_000);
+    expect(a.told).toHaveLength(1);
+  });
+
   it("tells of a new warning within a minute, once, in the page's words, and notes it for the page", async () => {
     let out = false;
     const a = app((url, now) => (isPoint(url) ? list(now, ...(out ? [tornado()] : [])) : null), saved(note()));

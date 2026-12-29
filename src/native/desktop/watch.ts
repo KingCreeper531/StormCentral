@@ -29,10 +29,10 @@ import { waterHere } from "../../lib/water-here";
 haveOutline(insideOutline);
 
 /** As the page has them (alert-checks; modes/registry: localAlerts, forecast). */
-const WARNINGS_MS = 2 * 60_000;
+/** From one answer to the next question, for every place: for a minute the same answer is kept (lib/feeds/alerts), so a little more. */
+const WARNINGS_MS = 61_000;
 const EXTRAS_MS = 5 * 60_000;
 const RULES_MS = 30 * 60_000;
-/** From one answer to the next question: for a minute the same answer is kept (lib/feeds/alerts), so a little more. */
 const PLACE_MS = 61_000;
 const FORECAST_MS = 10 * 60_000;
 const GOOGLE_MS = 30 * 60_000;
@@ -54,6 +54,9 @@ function ours<E>(err: E): E {
 
 /** Windows takes a notification and says a moment later that it isn't shown. So long nothing is noted as told. */
 const REFUSED_WITHIN_MS = 500;
+/** So long after the last answer, or word that there's none, something here has got stuck. */
+const STUCK_MS = 150_000;
+let heardAt = 0;
 const unsure = new Map<string, (shown: boolean) => void>();
 function tell(note: HostNote): boolean | Promise<boolean> {
   if (!host.notify(JSON.stringify(note))) return false;
@@ -78,6 +81,7 @@ function watch(note: WatchNote) {
   const io: EngineIO = {
     now: trueNow,
     ...asks.engine,
+    fetchAlerts: async (lat, lon) => (await io.fetchWarned!(lat, lon)).alerts,
     fetchWarned: async (lat, lon) => {
       try {
         const list = await asks.engine.fetchWarned(lat, lon);
@@ -86,6 +90,8 @@ function watch(note: WatchNote) {
       } catch (err) {
         if (!(err instanceof HttpError && err.status === 400)) failed = true;
         throw ours(err);
+      } finally {
+        heardAt = host.even();
       }
     },
     kvGet: (key) => localStorage.getItem(KV_PREFIX + key),
@@ -212,12 +218,14 @@ function watch(note: WatchNote) {
     // It slept, or the clock was set: what is known is from before.
     const jumped = Math.abs(now - last - LOOK_MS) > 60_000;
     last = now;
+    if (jumped) heardAt = host.even();
     for (const k of Object.keys(rounds) as (keyof typeof rounds)[]) {
       if (now < next[k] && !jumped) continue;
       next[k] = now + every[k];
       rounds[k]();
     }
   };
+  heardAt = host.even();
   look();
   setInterval(look, LOOK_MS);
 }
@@ -225,12 +233,14 @@ function watch(note: WatchNote) {
 /** False: this isn't something to watch by, and the app keeps its page. */
 Object.assign(globalThis, {
   refused: (tag: string) => unsure.get(tag)?.(false),
+  /** False: it has got stuck, and the page has to watch. */
+  well: () => host.even() - heardAt < STUCK_MS,
   /** The watcher is about to end: what was shown counts as shown. */
   settle: () => [...unsure.values()].forEach((done) => done(true)),
   start(site: string, saved: string): boolean {
     begin(site, JSON.parse(saved) as Record<string, string>);
     const note = JSON.parse(localStorage.getItem(WATCH_NOTE_KEY) ?? "null") as WatchNote | null;
-    if (note?.v !== 1) return false;
+    if (note?.v !== 1 || !note.appTells) return false;
     watch(note);
     return true;
   },

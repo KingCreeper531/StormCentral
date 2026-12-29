@@ -19,19 +19,28 @@ const CHANNEL = {
   installUpdate: "stormcentral:install-update",
   openOutsidePage: "stormcentral:open-outside-page",
   kept: "stormcentral:kept",
+  notify: "stormcentral:notify",
+  showing: "stormcentral:showing",
+  closeNote: "stormcentral:close-note",
   notificationSetting: "stormcentral:notification-setting",
 };
 
 // What the app told of while the page was put away (rest.mjs), before the page looks what it has told. Not in frames or on
 // the app's own pages (main.mjs says whose it is).
 if (/^https?:$/.test(location.protocol)) {
-  for (const [key, value] of Object.entries(ipcRenderer.sendSync(CHANNEL.kept) ?? {})) {
-    try {
-      if (typeof value === "string") localStorage.setItem(key, value);
-      else localStorage.removeItem(key);
-    } catch {
-      // Storage full or blocked: at worst something is told twice.
-    }
+  const HANDED = "stormcentral:alerts:handed";
+  const kept = ipcRenderer.sendSync(CHANNEL.kept);
+  try {
+    // A page that doesn't leave it any more isn't put away by the word of one before it.
+    if (kept) localStorage.removeItem("stormcentral:alerts:watching");
+    // It has these already, and may have told of more since.
+    if (kept && !(kept[HANDED] && localStorage.getItem(HANDED) === kept[HANDED]))
+      for (const [key, value] of Object.entries(kept)) {
+        if (typeof value === "string") localStorage.setItem(key, value);
+        else localStorage.removeItem(key);
+      }
+  } catch {
+    // Storage full or blocked: at worst something is told twice.
   }
 }
 
@@ -56,6 +65,16 @@ contextBridge.exposeInMainWorld("stormcentralDesktop", {
     // The warning dot's colour: macOS shows it beside the temperature (it doesn't use the drawn icon).
     if (badge === "red" || badge === "orange") payload.badge = badge;
     ipcRenderer.send(CHANNEL.trayStatus, payload);
+  },
+
+  /** The app shows them itself (notes.mjs): they outlive this page. */
+  notifications: {
+    /** @param {{ tag: string, title: string, body: string, silent: boolean, stays: boolean }} n @returns {Promise<boolean>} */
+    show: ({ tag, title, body, silent, stays }) => ipcRenderer.invoke(CHANNEL.notify, { tag, title, body, silent, stays }),
+    /** @returns {Promise<{ tag: string, title: string, body: string, at: number }[]>} */
+    showing: () => ipcRenderer.invoke(CHANNEL.showing),
+    /** @param {string} tag */
+    close: (tag) => ipcRenderer.send(CHANNEL.closeNote, String(tag)),
   },
 
   showWindow() {

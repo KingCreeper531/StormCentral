@@ -63,7 +63,7 @@ async function tellAll(night: Night, pageFor: number, awayFor: number): Promise<
   const [end, list] = [Date.parse(night.to), listOf(night)];
   const place = { id: "home", ...night.place, country: "US" };
   const cfg: WatchConfig = { settings: { enabled: true, level: "warnings", watchCurrent: false, custom: false }, places: [place], rules: [], units: UNIT_PRESETS.imperial, clock: "12", drone: { altitudeM: 0, profileId: "" }, community: null, server: SITE, lang: "en" };
-  const note: WatchNote = { v: 1, watch: cfg, canadaLang: "en", lang: "en", gauges: { radiusKm: 50, picks: [] }, tray: { place: { ...place, source: "search" } as WatchNote["tray"]["place"], example: false, unit: "F", h24: false, source: "auto", googleKey: "" } };
+  const note: WatchNote = { v: 1, watch: cfg, canadaLang: "en", lang: "en", appTells: true, follows: false, gauges: { radiusKm: 50, picks: [] }, tray: { place: { ...place, source: "search" } as WatchNote["tray"]["place"], example: false, unit: "F", h24: false, source: "auto", googleKey: "" } };
   const answer = (url: string, now: number) => (url.startsWith("https://api.weather.gov/alerts/active") ? list(now) : null);
   const said: Said[] = [];
   const say = (what: string, { title, body }: Shown, at: number) => said.push({ at, what, title, body });

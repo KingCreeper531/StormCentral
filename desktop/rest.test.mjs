@@ -9,6 +9,7 @@ import { note } from "./note.testing.mjs";
 /** @type {{ title: string, on: Record<string, () => void> }[]} */
 const told = [];
 const answer = vi.fn();
+let awake = () => {};
 vi.mock("electron", () => {
   class Notification {
     static isSupported = () => true;
@@ -19,9 +20,10 @@ vi.mock("electron", () => {
     show() {}
     close() { this.on_.close?.(); }
   }
-  return { Notification, net: { fetch: (/** @type {any[]} */ ...a) => answer(...a) }, powerMonitor: { on() {}, off() {} }, nativeImage: { createFromPath: () => ({}) }, Menu: {}, Tray: class {} };
+  return { Notification, net: { fetch: (/** @type {any[]} */ ...a) => answer(...a) }, powerMonitor: { on: (/** @type {string} */ _, /** @type {() => void} */ f) => (awake = f), off() {} }, nativeImage: { createFromPath: () => ({}) }, Menu: {}, Tray: class {} };
 });
-const { createRest, READ, STAYS } = await import("./rest.mjs");
+const { createRest, HANDED, READ, STAYS } = await import("./rest.mjs");
+const { createNotes, parseNote } = await import("./notes.mjs");
 
 beforeAll(() => void execFileSync(process.execPath, ["scripts/build-watcher.mjs", "desktop/watch.js"], { stdio: "ignore" }), 60_000);
 /** @type {string} */
@@ -29,19 +31,21 @@ let dir;
 /** @type {(() => void) | undefined} */
 let end;
 beforeEach(() => ((dir = mkdtempSync(path.join(tmpdir(), "rest-"))), (told.length = 0), answer.mockReset()));
-afterEach(() => (end?.(), rmSync(dir, { recursive: true })));
+afterEach(() => (vi.useRealTimers(), end?.(), rmSync(dir, { recursive: true })));
 
 const KEY = "stormcentral:alerts:watching";
 function app(/** @type {Record<string, string>} */ saved, more = {}) {
   let visible = false;
   let gone = false;
   const did = /** @type {string[]} */ ([]);
-  const win = { isDestroyed: () => gone, isVisible: () => visible, webContents: { isLoading: () => false, isCurrentlyAudible: () => false, getURL: () => "https://storm.test/", executeJavaScript: async () => JSON.stringify(saved), ...more } };
+  const win = { isDestroyed: () => gone, isVisible: () => visible, webContents: { isLoading: () => false, isCurrentlyAudible: () => false, getURL: () => "https://storm.test/", executeJavaScript: async () => (saved[KEY] ? JSON.stringify(saved) : null), ...more } };
   const file = path.join(dir, "told.json");
-  const make = () => createRest({ window: () => /** @type {any} */ (win), mayGo: () => true, origin: () => "https://storm.test", putAway: () => ((gone = true), did.push("away")), bringBack: () => did.push("back"), open: () => did.push("open"), tray: () => did.push("tray"), refused: () => did.push("refused"), log: (l) => did.push(l), file, after: 5 });
+  let may = true;
+  const notes = createNotes({ open: () => did.push("open"), refused: () => did.push("refused"), log: (l) => did.push(l) });
+  const make = () => createRest({ window: () => (gone ? null : /** @type {any} */ (win)), mayGo: () => may, origin: () => "https://storm.test", putAway: () => ((gone = true), did.push("away")), bringBack: () => did.push("back"), notes, flush: () => did.push("flush"), tray: () => did.push("tray"), log: (l) => did.push(l), file, after: 5 });
   const rest = make();
-  end = () => rest.shown();
-  return { rest, make, did, file, show: () => (visible = true) };
+  end = () => rest.end();
+  return { rest, notes, make, did, file, show: () => (visible = true), may: (/** @type {boolean} */ is) => (may = is), /** The window made anew. @param {string} url */ again: (url) => ((win.webContents.getURL = () => url), (gone = false)) };
 }
 const wait = (/** @type {() => unknown} */ is) => vi.waitFor(() => expect(is()).toBeTruthy(), { timeout: 5000, interval: 10 });
 const list = (/** @type {object[]} */ ...features) => new Response(JSON.stringify({ type: "FeatureCollection", updated: new Date(Date.now() - 20_000).toISOString(), features }));
@@ -63,11 +67,12 @@ it("puts the page away, tells of a warning, and hands on what was told", async (
   await wait(() => existsSync(a.file));
   // Only its own server hears who's signed in.
   for (const [url, o] of answer.mock.calls) expect(o.credentials).toBe(String(url).startsWith("https://storm.test/") ? "include" : "omit");
-  a.rest.shown();
-  // Also when the app ended in between.
-  const kept = a.make().take();
+  const page = await a.rest.take();
+  // Also when the app ended in between, or right after: the page's storage may not be written yet. It sees by the mark that it has them.
+  const kept = await a.make().take();
+  expect(kept).toEqual(page);
+  expect(kept[HANDED]).toBeTruthy();
   expect(Object.keys(kept)).toContain("stormcentral:alerts:kv:seen-alerts");
-  expect(existsSync(a.file)).toBe(false);
 });
 
 it("a notification stays in hand when the page is back: it can be pressed, and the next watcher knows of it", async () => {
@@ -75,11 +80,11 @@ it("a notification stays in hand when the page is back: it can be pressed, and t
   const a = app({ [KEY]: JSON.stringify(note()) });
   a.rest.hidden();
   await wait(() => told.length);
-  a.rest.shown();
-  expect(a.rest.showing()).toHaveLength(1);
+  await a.rest.take();
+  expect(a.notes.list()).toHaveLength(1);
   told[0]?.on.click?.();
   expect(a.did).toContain("open");
-  expect(a.rest.showing()).toHaveLength(0);
+  expect(a.notes.list()).toHaveLength(0);
 });
 
 it("a warning that Windows refuses isn't noted as told, and the app hears of it", async () => {
@@ -90,10 +95,8 @@ it("a warning that Windows refuses isn't noted as told, and the app hears of it"
   /** @type {any} */ (told[0]?.on).failed?.({}, "Settings prevent the notification from being delivered.");
   await wait(() => a.did.includes("refused"));
   await wait(() => a.did.some((l) => /looked for warnings/.test(l)));
-  a.rest.shown();
-  await new Promise((r) => setTimeout(r, 20));
-  expect(a.rest.take()["stormcentral:alerts:kv:seen-alerts"] ?? "{}").toBe("{}");
-  expect(a.rest.showing()).toEqual([]);
+  expect((await a.rest.take())["stormcentral:alerts:kv:seen-alerts"] ?? "{}").toBe("{}");
+  expect(a.notes.list()).toEqual([]);
 });
 
 it("what was shown the moment before the page comes back counts as told", async () => {
@@ -101,16 +104,16 @@ it("what was shown the moment before the page comes back counts as told", async 
   const a = app({ [KEY]: JSON.stringify(note()) });
   a.rest.hidden();
   await wait(() => told.length);
-  a.rest.shown();
-  await new Promise((r) => setTimeout(r, 20));
-  expect(a.rest.take()["stormcentral:alerts:kv:seen-alerts"]).toContain("@home");
+  expect((await a.rest.take())["stormcentral:alerts:kv:seen-alerts"]).toContain("@home");
 });
 
 it("from the moment its storage is read a page can't tell of anything, until it's to stay", () => {
   class Notification { static permission = "granted"; }
   const window = /** @type {any} */ ({ Notification });
-  const run = (/** @type {string} */ code) => new Function("window", "localStorage", `return ${code}`)(window, { "stormcentral:alerts:v1": "{}", other: "x" });
-  expect(JSON.parse(run(READ))).toEqual({ "stormcentral:alerts:v1": "{}" });
+  const run = (/** @type {string} */ code) => new Function("window", "localStorage", `return ${code}`)(window, { [KEY]: "{}", other: "x" });
+  expect(new Function("window", "localStorage", `return ${READ}`)(window, { "stormcentral:alerts:v1": "{}" })).toBe(null);
+  expect(window.Notification).toBe(Notification);
+  expect(JSON.parse(run(READ))).toEqual({ [KEY]: "{}" });
   expect(window.Notification.permission).toBe("denied");
   expect(() => new window.Notification("x")).toThrow();
   run(STAYS);
@@ -128,7 +131,81 @@ it("keeps a page that leaves no note, plays something or is seen again", async (
   seen.show();
   await new Promise((r) => setTimeout(r, 100));
   for (const a of [none, loud, seen]) expect(a.did).not.toContain("away");
-  loud.rest.shown();
+  loud.rest.end();
+  // One that shows its notifications itself: nobody could take them down.
+  const older = app({ [KEY]: JSON.stringify({ ...note(), appTells: false }) });
+  older.rest.hidden();
+  await wait(() => older.did.some((l) => /so it stays/.test(l)));
+  expect(older.did).not.toContain("away");
+});
+
+const warned = async (/** @type {string} */ url) => (url.startsWith("https://api.weather.gov/alerts") ? list(tornado()) : new Response("{}", { status: 404 }));
+
+it("doesn't put the page away while the app wouldn't stay without a window", async () => {
+  const a = app({ [KEY]: JSON.stringify(note()) });
+  a.may(false);
+  a.rest.hidden();
+  await new Promise((r) => setTimeout(r, 60));
+  expect(a.did).not.toContain("away");
+  a.may(true);
+  await wait(() => a.did.includes("away"));
+});
+
+it("watches on until a page is there: one that can't be loaded takes nothing over", async () => {
+  let out = false;
+  answer.mockImplementation(async (url) => (out ? warned(String(url)) : list()));
+  const a = app({ [KEY]: JSON.stringify(note()) });
+  a.rest.hidden();
+  await wait(() => a.did.includes("away"));
+  // Opened without a connection, and closed again.
+  a.rest.shown();
+  a.again("data:text/html,offline");
+  expect(a.rest.isResting()).toBe(true);
+  a.rest.hidden();
+  await wait(() => a.did.filter((d) => d === "away").length === 2);
+  expect(a.rest.isResting()).toBe(true);
+  // The page that says that the server isn't answering is the site's, and looks for nothing.
+  await a.rest.take();
+  expect(a.rest.isResting()).toBe(false);
+  out = true;
+  a.rest.notOurs();
+  await wait(() => told.length);
+  expect(a.rest.isResting()).toBe(true);
+});
+
+it("what the page told of can be pressed, changed and taken down when it's put away, and only one of the two tells", async () => {
+  answer.mockImplementation(async (url) => (String(url).startsWith("https://api.weather.gov/alerts") ? list() : new Response("{}", { status: 404 })));
+  const a = app({ [KEY]: JSON.stringify(note()) });
+  const n = { tag: "stormcentral-7", title: "Tornado Warning: Tulsa, OK", body: "Until 4:45 PM.", silent: false, stays: true };
+  expect(await a.rest.tell(n)).toBe(true);
+  a.rest.hidden();
+  await wait(() => a.did.includes("away"));
+  expect(a.notes.list()).toMatchObject([{ tag: n.tag, title: n.title }]);
+  expect(await a.rest.tell(n)).toBe(false);
+  expect(told).toHaveLength(1);
+  await a.rest.take();
+  const again = a.rest.tell(n);
+  /** @type {any} */ (told[1]?.on).failed?.({}, "Settings prevent the notification from being delivered.");
+  expect(await again).toBe(false);
+  expect(a.notes.list()).toEqual([]);
+  expect([parseNote(n), parseNote({ ...n, tag: "x" }), parseNote({ ...n, stays: 1 }), parseNote(null)]).toEqual([n, null, null, null]);
+});
+
+it("where the place moves with the computer, the page looks after a long sleep", async () => {
+  answer.mockImplementation(async () => list());
+  for (const follows of [false, true]) {
+    const a = app({ [KEY]: JSON.stringify({ ...note(), follows }) });
+    a.rest.hidden();
+    await wait(() => a.did.includes("away"));
+    awake();
+    expect(a.did).not.toContain("back");
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 3 * 3_600_000);
+    awake();
+    vi.restoreAllMocks();
+    expect(a.did.includes("back")).toBe(follows);
+    a.rest.end();
+  }
 });
 
 it("brings the page back when the watcher can't go on, and doesn't try again", async () => {
@@ -142,7 +219,7 @@ it("brings the page back when the watcher can't go on, and doesn't try again", a
   expect(a.did.filter((d) => d === "away")).toHaveLength(1);
 });
 
-it("starts with nothing when the file can't be read", () => {
+it("starts with nothing when the file can't be read", async () => {
   writeFileSync(path.join(dir, "told.json"), "{");
-  expect(app({}).rest.take()).toEqual({});
+  expect(await app({}).rest.take()).toEqual({});
 });

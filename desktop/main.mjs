@@ -28,7 +28,8 @@ import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
 import { isBlocked, SETTING } from "./blocked.mjs";
-import { createRest, seenScript } from "./rest.mjs";
+import { createNotes, isTag, parseNote } from "./notes.mjs";
+import { createRest, OURS_IS_THERE, seenScript } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
 import { appIcon, createTray, parseTrayStatus, windowIcon } from "./tray.mjs";
 import { checkForUpdatesFromMenu, checkForUpdatesFromPage, initAutoUpdates, installUpdateFromPage } from "./updater.mjs";
@@ -46,6 +47,7 @@ const REMOTE_URL = httpsUrl(meta.stormcentral?.remoteUrl);
 /** Permissions the UI may use: "Use my location", copying share links, map fullscreen, warning notifications. */
 const ALLOWED_PERMISSIONS = new Set(["geolocation", "clipboard-sanitized-write", "fullscreen", "notifications"]);
 const PRELOAD = fileURLToPath(new URL("./preload.cjs", import.meta.url));
+const AGAIN_MS = 30_000;
 /** Passed by the sign-in login item: start in the tray, without a window. */
 const START_HIDDEN = process.argv.includes("--hidden");
 /** Must match between set- and getLoginItemSettings for `openAtLogin` to read back correctly. */
@@ -60,6 +62,9 @@ const IPC = {
   installUpdate: "stormcentral:install-update",
   openOutsidePage: "stormcentral:open-outside-page",
   kept: "stormcentral:kept",
+  notify: "stormcentral:notify",
+  showing: "stormcentral:showing",
+  closeNote: "stormcentral:close-note",
   notificationSetting: "stormcentral:notification-setting",
 };
 
@@ -86,21 +91,24 @@ const popouts = new Set();
 /** Broadcast mode's picture: it's on air, so it doesn't go away with the main window. @type {Set<BrowserWindow>} */
 const pictures = new Set();
 
+const notes = createNotes({ open: () => showWindow(), refused: () => void lookIfBlocked(), log });
 /** Puts the page away while the window is hidden in the tray, and watches meanwhile. */
 const rest = createRest({
   window: () => mainWindow,
-  mayGo: () => !isQuitting && popouts.size === 0 && pictures.size === 0,
+  // Without a window an app that doesn't stay in the tray ends.
+  mayGo: () => !isQuitting && keepsRunningInTray() && popouts.size === 0 && pictures.size === 0,
   origin: () => appOrigin,
   putAway() {
     if (!mainWindow) return;
-    lastUrl = mainWindow.webContents.getURL();
+    const url = mainWindow.webContents.getURL();
+    if (isAppUrl(url)) lastUrl = url;
     mainWindow.destroy();
   },
   on: () => settings.get().putAway,
   bringBack: () => openAgain({ hidden: true }),
-  open: () => showWindow(),
+  notes,
+  flush: () => session.defaultSession.flushStorageData(),
   tray: (status) => tray?.setStatus(status),
-  refused: () => void lookIfBlocked(),
   log,
   file: path.join(app.getPath("userData"), "told.json"),
   // For the measurements and tests.
@@ -205,6 +213,10 @@ function createWindow({ hidden }) {
   };
   for (const e of /** @type {const} */ (["minimize", "restore", "hide", "show"])) win.on(/** @type {any} */ (e), tellSeen);
   win.webContents.on("did-finish-load", tellSeen);
+  win.webContents.on("did-finish-load", () => {
+    if (!isAppUrl(win.webContents.getURL())) return;
+    win.webContents.executeJavaScript(OURS_IS_THERE).then((is) => is === false && !win.isDestroyed() && rest.notOurs(), () => {});
+  });
   win.on("hide", () => rest.hidden());
   win.on("show", () => rest.shown());
   win.on("closed", () => popouts.forEach((w) => !w.isDestroyed() && w.close()));
@@ -214,7 +226,10 @@ function createWindow({ hidden }) {
   win.on("session-end", () => (isQuitting = true));
   win.webContents.on("did-fail-load", (_e, code, description, url, isMainFrame) => {
     // -3 is ERR_ABORTED: a navigation replaced by another, not a failure.
-    if (isMainFrame && code !== -3 && isAppUrl(url)) void win.loadURL(offlinePage(url, description, app.getPreferredSystemLanguages()[0]));
+    if (isMainFrame && code !== -3 && isAppUrl(url)) {
+      void win.loadURL(offlinePage(url, description, app.getPreferredSystemLanguages()[0]));
+      tryAgain(win, url);
+    }
   });
   win.webContents.on("render-process-gone", (_e, details) => {
     log(`renderer gone: ${details.reason}`);
@@ -222,6 +237,15 @@ function createWindow({ hidden }) {
   });
   void win.loadURL(SPLASH);
   return win;
+}
+
+/** Out of sight nobody presses "Try again", and without its page an app that doesn't watch yet never would. @param {BrowserWindow} win @param {string} url */
+function tryAgain(win, url) {
+  setTimeout(() => {
+    if (win.isDestroyed() || isAppUrl(win.webContents.getURL())) return;
+    if (win.isVisible()) tryAgain(win, url);
+    else loadApp(win, url);
+  }, AGAIN_MS);
 }
 
 /** Shows and focuses the window, recreating it if it was ever really closed. */
@@ -237,10 +261,10 @@ function showWindow() {
 
 /** A new window with the page where it was. @param {{ hidden: boolean }} opts */
 function openAgain(opts) {
-  rest.shown();
   mainWindow = openMainWindow(opts);
-  if (appUrl) loadApp(mainWindow, isAppUrl(lastUrl) ? lastUrl : appUrl);
-  lastUrl = "";
+  if (appUrl) loadApp(mainWindow, lastUrl || appUrl);
+  if (opts.hidden) rest.hidden();
+  else rest.shown();
 }
 
 /** @param {{ hidden: boolean }} opts */
@@ -370,7 +394,22 @@ function registerIpc() {
   });
   // Before the page reads its storage: what was told while it was put away.
   ipcMain.on(IPC.kept, (event) => {
-    event.returnValue = fromApp(event) ? rest.take() : {};
+    if (!fromApp(event)) return void (event.returnValue = null);
+    lastUrl = "";
+    // The page waits for this.
+    rest.take().then((kept) => (event.returnValue = kept), (err) => (log(`rest: ${err}`), (event.returnValue = {})));
+  });
+  ipcMain.handle(IPC.notify, (event, payload) => {
+    const note = fromApp(event) && parseNote(payload);
+    if (!note) throw new Error("Not allowed");
+    return rest.tell(note);
+  });
+  ipcMain.handle(IPC.showing, (event) => {
+    if (!fromApp(event)) throw new Error("Not allowed");
+    return notes.list();
+  });
+  ipcMain.on(IPC.closeNote, (event, tag) => {
+    if (fromApp(event) && isTag(tag)) notes.close(tag);
   });
   ipcMain.on(IPC.showWindow, (event) => {
     if (fromApp(event)) showWindow();
