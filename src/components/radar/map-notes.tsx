@@ -95,6 +95,9 @@ export function LayerLegends({ data: d }: { data: RadarData }) {
   );
 }
 
+/** The map has one of NOAA's pictures, or is getting it. */
+const hasOurs = (loop: ReturnType<typeof useLoop>["loop"]) => !loop.foreign && (!!loop.area || loop.frames.length > 0);
+
 /** Other countries' radar on the part of the map in view. */
 const abroadIn = (b: RadarData["bbox"]) => intlRadarsInView(b && [b.west, b.south, b.east, b.north]);
 
@@ -109,6 +112,8 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   const unseen = noRadarSees(eye, d.layers.intlRadar);
   const { site } = d.product;
   const known = useFarRadars(d.layers.intlRadar && bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null);
+  // Another radar's picture is on the map: then one that's missing from abroad isn't "the radar here".
+  const drawn = hasOurs(loop);
   const nowhere = known === "here" && (loop.unavailable === "nowhere" || (!loop.unavailable && !loop.isLoading && !!bbox && unseen));
   // One radar was picked, and what is looked at lies past its picture.
   const past = !nowhere && !loop.unavailable && !!site && !!bbox && haversineKm(site, eye) > REACH_KM;
@@ -136,7 +141,7 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
   };
   const short = t("No radar here. It may rain.");
   const text =
-    known !== "here"
+    known !== "here" && !drawn
       ? known === "failed" ? t("The radar here can't be shown right now.") : t("Loading radar")
       :
     // What isn't in the archive says nothing of the weather then.
@@ -199,7 +204,11 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
         load={abroadNote}
         on={layers.intlRadar && !d.archived && abroadIn(d.bbox).length > 0}
         props={{ data: d }}
-        says={{ loading: t("Loading radar"), failed: t("The radar picture couldn't be loaded."), card: NOTE }}
+        says={{
+          loading: hasOurs(loop) ? "" : t("Loading radar"),
+          failed: t("The radar for {places} couldn't be loaded.", { places: new Intl.ListFormat(t.locale).format(abroadIn(d.bbox).map((r) => t(r.country))) }),
+          card: NOTE,
+        }}
       />
       {d.cellsOld != null && (
         <p role="status" className={NOTE}>
