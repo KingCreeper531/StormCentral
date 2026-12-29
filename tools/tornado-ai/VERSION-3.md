@@ -7,7 +7,9 @@
 2. **Many more tornadoes: the only one worth a trial.** Not for the trees, whose learning curves are flat, but for a network that learns from raw scans what comes 3 to 30 minutes later. It has seen only 836 storms with a tornado ahead. Whether it gets better with more can be tested in one or two days **without loading anything new.**
 3. **Nothing stronger than both that is only waiting to be built.** What would move the app's standing more than a version 3 is the live proof.
 
-My guess, not a measurement: 1 in 5 that the second brings a gain anyone would notice, 1 in 15 for the first.
+4. **Several models at once with a shared memory (d.):** as models side by side with a judge we have built that three times, without a clear gain. As **one network that learns several things at once** it is new, and I'd try it together with 2.
+
+My guess, not a measurement, that it brings a gain anyone would notice: several aims at once 1 in 4, more tornadoes alone 1 in 5, the surroundings 1 in 15.
 
 ## What a new number has to do
 All earlier gates asked for 55 of 100 pairs: at the same chance, does the storm with a tornado ahead have the higher number? `version-3-worth.py` works out on **made-up storms** what that is worth at the marks, if the number is independent of the chance and joined perfectly. Base: 2.7 marks a day, 41 of 100 right, 25 of 100 found, as version 1 roughly stands.
@@ -68,6 +70,64 @@ All earlier gates asked for 55 of 100 pairs: at the same chance, does the storm 
 | Looking at the pictures like a person | two blind viewers: 68 and 64 of 100 pairs at the same chance (90% 54 to 80 and 50 to 77), but 54 and 53 against storms that had a warning | it sees what was warned; too few storms to build on. b. is the honest form of it |
 | Second radars, satellite, lightning, debris, updraft column, TORP rebuild | each stopped at its gate or count | closed |
 
+## d. Several models at once that share a memory
+Added 03:15 UTC. The idea: several models, each knowing something different, all learning at the same time, with one memory. It can mean two things.
+
+### d1. One table of storms, each model's number beside it, and a judge on top
+**We have built this already, three times.** The memory is the shared table (`tornado-tables`), the judge was a small learned line.
+
+| Tried | Result |
+|---|---|
+| version 2: path 1 (each radar) and path 2 (national grids) | 41.6 right of 100 to 40.0 on block 1, not shown to be better |
+| a judge that lets one model speak alone when it is sure (`ALONE.md`) | no lead |
+| a third voice that sees something else, the TORP rebuild (`THIRD.md`) | 333 to 338 tornadoes in time, closed |
+
+**And the first question, do their mistakes differ, has an answer for two of them** (tornado-together, `WHERE-LOST.md`, 232 used days, 1,743 tornadoes, 2.7 marks a day each):
+- **Yes, they differ.** Before touchdown path 1 finds 276, path 2 finds 328, both the same 133 only. Path 2 has 195 that path 1 doesn't have in time.
+- **But much of that is paid for with more marks.** Both lists together have 471, with half as many marks again. At that same number of marks path 1 alone has 367, path 2 alone 425, the judge 425.
+- **The big gap is shared:** 1,041 tornadoes are found by neither, not even late. At 549 both had the storm in time and both rated it too low.
+
+So a judge can only hand out what one of its models knows. **The models we could add differ less than they seem:**
+
+| Model | What is known |
+|---|---|
+| only the radar picture | network A. That is b. |
+| only the surroundings | knows the day and the region, not the storm. As columns: +0.1 of 100 |
+| only years before 2021 | the same inputs from other days; for trees more days gave nothing. For a network that is b. |
+| a storm's whole life | its last half hour is in version 1; its own past (tornado-so-far) and three looks instead of one (network A, +2.2 pairs, not shown) brought nothing clear |
+
+### d2. One shared inner layer that learns several things at once
+**This is the one I'd believe in, a little more than in b. alone, and it hasn't been tried.** One network looks at the scans. From the same inner layer it has to say: a tornado in 3 to 30 minutes; how strong the rotation is one scan and 15 minutes later; large hail; damaging wind.
+- **Why:** tornadoes are rare (836 storms to learn from), ordinary storms aren't. `teach` has about 200,000 looks, and nearly each one has a next scan, so the second aim has an answer almost everywhere and needs no person's report. What a storm looks like before its rotation tightens can be learned from all of them.
+- **What speaks against it:** network W learned from tornado warnings, an aim with far more examples too. It learned to guess warnings and knew nothing more about tornadoes (50.4 of 100 pairs). An aim only helps if it asks for the same thing in the storm. Rotation does that most likely, hail perhaps not at all.
+- It is also what "sharing a memory" means best: they don't learn next to each other, but from each other.
+
+### What to measure first
+**Step 0, about 2 hours, one machine, nothing to load.** On the 232 used days the numbers of five voices lie in tables: path 1, path 2, networks A and W, the TORP rebuild. Networks A and W only looked where path 1 already saw something, so they can't show storms that path 1 doesn't know; that will be said beside it.
+- For each: how many of the tornadoes that path 1 **and** path 2 both miss before touchdown does it have in time, at the same number of marks?
+- **With a control,** because two weak lists always differ by luck: path 1's own chance with noise added, until it is as good as the voice asked about. Only what a voice finds **more than its noisy twin** counts as knowing something else.
+- **Stop for d1** if no voice has at least 5 of 100 of those tornadoes more than its twin, 90% range above zero. I expect that stop.
+
+**Step 1, d2 against b.:** the same network, the same days, the same left-out folds, once with the tornado as its only aim, once with rotation as well, once with all four. Judged like b., near the level of the marks. d2 goes on only if it wins 2 pairs of 100 more than the single aim, and reaches 64 when carried on to 3.3 times the tornadoes.
+
+**The judge** may learn only from days its models haven't learned on. That is easy here: the networks learn on days up to 2022, the judge in folds on the used days of 2023 to 2025, as version 2's did. Its result there only chooses; secret days count it.
+
+### Machines and hours
+All with 4 cores and no graphics card. Worked out from speeds measured on December 24, not tried.
+
+| Step | Machines side by side | Hours each | Only if |
+|---|---|---|---|
+| 0. do the mistakes differ? | 1 | 2 | the keeper gives the 232 days |
+| 1a. learning curve (b.) | 1 | 7 | the radar-only border check is done |
+| 1b. several aims (d2) | 2 | about 24 | the same; needs hail and wind reports for `teach` |
+| 2. read 1,396 days, 3 TB | 4 | 15 | 1a or 1b passes, `first` and `second` are counted |
+| 3. learn on all of it, one fold a machine | 5 | 15 to 20 | the same |
+| 4. gate and judge | 1 | 3 | |
+
+**Steps 0 and 1: three machines, about two days with checks.** All of it: about a week, if nothing stops it. More machines don't make steps 0 and 1 better, only 2 and 3 faster. In step 2 four machines mean four times the connections to NOAA's store, so that needs a yes of its own.
+
+**At most:** as for b., 3 to 5 more right marks of 100. My guess that d2 brings something anyone would notice: 1 in 4, b. alone 1 in 5. They aren't independent. For d1 alone: 1 in 20.
+
 ## Can a version 3 be proven at all?
 - Block 1 had 170 days. Version 2 beside version 1 came to +19 right marks at 5 a day, 90% range -4 to 45. **By that width a version 3 would have to be about 4 to 5 of 100 marks better to show on 170 days,** which is about the most that b. can bring. A real gain of 2 would stay unseen for years.
 - So version 3 needs its own secret days, a year of them rather than half, and one single count.
@@ -80,6 +140,6 @@ All earlier gates asked for 55 of 100 pairs: at the same chance, does the storm 
 
 ## Order
 1. Finish `teach`: the border check, rehearsal and brake of the radar-only package.
-2. The learning curve of b. Two days. It decides about everything after it.
+2. Step 0 of d. (2 hours), then the learning curve of b. and several aims at once (d2) side by side. Two days. They decide about everything after them.
 3. The gate of a. only beside it, if a machine is free.
-4. If neither passes: no version 3 for now, and the time goes into the live proof.
+4. If none passes: no version 3 for now, and the time goes into the live proof.
