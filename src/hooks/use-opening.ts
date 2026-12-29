@@ -318,8 +318,11 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
           : dueLine(came, { tracksAt, failing, over, near }, say);
     // "Stay indoors" never stands beside a warning that tells people to move.
     const thunder = !aboutStorm && !rain && !tellsToMove(opening.alerts);
-    return [line && thunder ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || (wasOver && (!aboutStorm || same)) ? overheadLine(overhead || "maybe", another, say, rain) : tracks.length ? null : lostDue && line ? lostDueLine(lostDue, say, true) : line && overheadLine("maybe", false, say)];
-  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, another, example, opening.storm, opening.alerts, overhead, rain]);
+    // One lost from sight is named first, unless another, which the page doesn't lead with, is here before it.
+    const lead = opening.kind === "storm" ? opening.storm?.storm?.id : undefined;
+    const lostFirst = !!lostDue && !aboutStorm && !tracks.some((l) => l.from === "arriving" && l.storm.id !== lead && l.at < lostDue);
+    return [line && thunder ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || (wasOver && (!aboutStorm || same)) ? overheadLine(overhead || "maybe", another, say, rain) : tracks.length && !lostFirst ? null : lostDue && line ? lostDueLine(lostDue, say, true) : line && overheadLine("maybe", false, say)];
+  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, another, example, opening.storm, opening.kind, opening.alerts, overhead, rain]);
 
   // A storm that's here now is more than that: its own line says so.
   const arrived = tracks.some((l) => l.from === "arriving" && l.minutes < 1);

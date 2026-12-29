@@ -779,6 +779,7 @@ it("a report of rain that the forecast doesn't have counts also under a warning 
 describe("a storm that was lost with its radar", () => {
   const ring = [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4], [-0.4, -0.4]].map(([x, y]) => [HERE.lon + x!, HERE.lat + y!]);
   const warning = (event: string, description = "") => ({ id: event, event, source: "nws", severity: "Severe", urgency: "Immediate", certainty: "Likely", headline: null, description, instruction: null, areaDesc: "", sender: "NWS", hazards: {}, tags: [], color: "#f00", rank: 100, sent: new Date(NOW).toISOString(), effective: new Date(NOW).toISOString(), expires: new Date(NOW + 90 * MIN).toISOString(), ends: new Date(NOW + 90 * MIN).toISOString(), motion: null, geometry: { type: "Polygon", coordinates: [ring] } });
+  const coming = (min: number) => ({ id: "TLX-B", etaMin: min, arrivesAt: NOW + min * MIN, level: 2, distanceKm: 20, headingDeg: 90, speedKt: 26, maxHailIn: 1, maxDbz: 60, tvs: null, meso: null, radar: "TLX", stormId: "B", lat: HERE.lat, lon: HERE.lon - 0.2 });
   async function look(alerts: object[], o: object): Promise<OpeningModel> {
     useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
     const client = new QueryClient();
@@ -812,5 +813,15 @@ describe("a storm that was lost with its radar", () => {
     expect((await look([], { lost })).trackNote).toContain(THUNDER);
     expect((await look([warning("Flood Warning", "* WHERE...Black River below Miller Dam.")], { lost })).trackNote).toContain(THUNDER);
     expect((await look([warning("Shelter In Place Warning", "Do not evacuate.")], { lost })).trackNote).toContain(THUNDER);
+  });
+  it("comes before one that is farther away, also where there's room for one line only, and not before a nearer one", async () => {
+    const SHORT = /^A storm was due here about [^.]*\. We can't see it now\.$/;
+    const far = await look([warning("Flash Flood Warning")], { lost, storms: [coming(40)] });
+    expect(far.tracks.map((l) => l.minutes)).toEqual([40]);
+    expect(far.trackNoteBrief).toMatch(SHORT);
+    expect((await look([warning("Flash Flood Warning")], { lost, storms: [coming(4)] })).trackNoteBrief).toBeNull();
+    // Under a storm warning "any minute" stays the first thing.
+    const under = await look([warning("Tornado Warning")], { lost, storms: [coming(40)] });
+    expect([under.trackNoteBrief, under.soon]).toEqual([null, "It can be here any minute."]);
   });
 });
