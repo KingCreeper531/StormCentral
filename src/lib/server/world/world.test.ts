@@ -5,6 +5,7 @@ import { deflateRawSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("node:child_process", async (original) => ({ ...(await original<typeof import("node:child_process")>()), fork: vi.fn() }));
 import type { WorldSource } from "../../world/sources";
 import { sourceOf } from "../../world/sources";
 import { countriesOf, countryAt } from "./country-at";
@@ -149,11 +150,23 @@ describe("the keeper", () => {
   afterEach(() => vi.unstubAllEnvs());
   it("asks nobody anywhere but on our own server", async () => {
     const { kept } = await import("./keep");
-    for (const [k, v] of [["VERCEL", "1"], ["ON_DEMAND", "1"], ["BUILD_TARGET", "desktop"]] as const) {
+    for (const [k, v] of [["VERCEL", "1"], ["ON_DEMAND", "1"], ["BUILD_TARGET", "desktop"], ["WORLD_WARNINGS", "off"], ["WORLD_WARNINGS", "Off "]] as const) {
       vi.stubEnv(k, v);
       expect(kept()).toBe(false);
       vi.unstubAllEnvs();
     }
+    expect(kept()).toBe(true);
+    vi.stubEnv("WORLD_WARNINGS", "on");
+    expect(kept()).toBe(true);
+  });
+
+  it("switched off, it answers that it hasn't looked, never that there are none, and starts nothing", async () => {
+    const { fork } = await import("node:child_process");
+    const { mapNow, placeNow } = await import("./answer");
+    vi.stubEnv("WORLD_WARNINGS", "off");
+    expect(await mapNow()).toEqual({ off: true, waiting: [], sources: [] });
+    expect(await placeNow({ lat: 59.9, lon: 10.7 })).toMatchObject({ off: true, empty: false, without: true, sources: [], warnings: [] });
+    expect(fork).not.toHaveBeenCalled();
   });
 });
 

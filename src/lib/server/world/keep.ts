@@ -46,8 +46,11 @@ const s: State = (g.__stormcentralWorld ??= { known: new Map(), packs: new Map()
 
 /** Those that are shown: compared with the issuer's own page. */
 export const shown = (): readonly WorldSource[] => SOURCES.filter((x) => x.compared);
-/** On our server only: elsewhere (Vercel, a computer at home) every copy would ask the sources for itself. */
-export const kept = () => !process.env.VERCEL && !process.env.ON_DEMAND && process.env.BUILD_TARGET !== "desktop";
+/**
+ * On our server only: elsewhere (Vercel, a computer at home) every copy would ask the sources for itself. And not with
+ * `WORLD_WARNINGS=off`, for when the US's warnings need all the room the server has.
+ */
+export const kept = () => process.env.WORLD_WARNINGS?.trim().toLowerCase() !== "off" && !process.env.VERCEL && !process.env.ON_DEMAND && process.env.BUILD_TARGET !== "desktop";
 
 /** Said once each, or a source that is down for a week would fill the log. */
 function tell(what: string) {
