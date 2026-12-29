@@ -9,7 +9,7 @@ import { nobodyWarns } from "@/lib/abroad-words";
 import { SOURCES } from "@/lib/world/sources";
 import type { PolygonalGeometry } from "@/lib/geo";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
-import { OLD_GERMANY } from "@/hooks/radar-queries";
+import { OLD_GERMANY } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { tellsText } from "@/lib/world/words";
 import { WorldWarningItem } from "../../world/warning-item";
@@ -63,11 +63,7 @@ export function WorldWarningsLayer() {
   const old = !has && (late || (abroad && isError));
   useEffect(() => {
     client.setQueryData(OLD_GERMANY, old);
-    return () => {
-      client.setQueryData(OLD_GERMANY, false);
-      // The other pages take what lies there for current.
-      client.removeQueries({ queryKey: ["hazards", "dwd"] });
-    };
+    return () => void client.setQueryData(OLD_GERMANY, false);
   }, [client, old]);
   const sources = useMemo(() => {
     if (!data || !view || !fresh) return [];

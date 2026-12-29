@@ -57,7 +57,7 @@ One question to our server, with the place. **Who is asked:** the sources of all
 
 `server/world/places.test.ts` has 77 towns on coasts, islands and borders.
 
-**The apps.** Android's has no server and the desktop's doesn't gather these: both ask our website. While an answer can't be had, there or on the website itself, Radar draws Germany's by the old way (`OLD_GERMANY` in `hooks/radar-queries.ts`), as it did before; `/api/hazards` keeps them for versions that are installed already.
+**The apps.** Android's has no server and the desktop's doesn't gather these: both ask our website. While an answer can't be had, there or on the website itself, Radar draws Germany's by the old way (`OLD_GERMANY` in `hooks/queries.ts`), as it did before; `/api/hazards` keeps them for versions that are installed already. The maps without the layer of other countries' warnings (Daily's, Professional's, on air) always have Germany's by the old way, and none of the others'. An answer of a form the app doesn't know, from a server of later days, counts as none (`sound` in `hooks/use-world-warnings.ts`).
 
 ## Language
 

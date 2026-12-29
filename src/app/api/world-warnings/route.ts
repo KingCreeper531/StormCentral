@@ -37,6 +37,8 @@ async function answer(req: Request): Promise<Response> {
     }
     return await packedJsonResponse(req, await mapNow(), 30);
   } catch (err) {
+    // Nobody is there to read it any more: no failure of ours.
+    if (req.signal.aborted) return new Response(null, { status: 499 });
     return errorResponse(err);
   }
 }

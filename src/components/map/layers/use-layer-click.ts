@@ -48,7 +48,8 @@ function onMapClick(e: MapMouseEvent) {
   if (!layers.length) return;
   // MapLibre lists the topmost first.
   const on = map.queryRenderedFeatures(e.point, { layers });
-  const near = beside(map, e.point, on[0], layers);
+  // Another country's wash is no hit there: just beside a US storm's outline that storm is still what's meant.
+  const near = beside(map, e.point, on.find((f) => !f.layer.id.startsWith("world-")), layers);
   const hits = near[0] ? near : on;
   const asked = new Set<Target>();
   for (const hit of hits) {

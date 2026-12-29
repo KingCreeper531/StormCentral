@@ -383,7 +383,9 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           }}
         />
       )}
-      <LayerPart load={worldWarnings} on={!broadcasting && !archived && radar.worldAlerts} urgent props={{}} />
+      <PanelBoundary name="world-warnings">
+        <LayerPart load={worldWarnings} on={!broadcasting && !archived && radar.worldAlerts} urgent props={{}} />
+      </PanelBoundary>
       <LayerPart load={floodTicks} on={d.alerts.drawn && !broadcasting && radar.safeColors} props={{ alerts: d.alerts.map }} />
       {broadcasting && <AirMarks others={radar.showWarnings} rotations={layers.showTvs} />}
       {!broadcasting && !calm && radar.showWarnings && radar.showTracks && (

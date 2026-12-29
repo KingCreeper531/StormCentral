@@ -17,8 +17,20 @@ export const TOO_OLD_MS = 15 * 60_000;
  * desktop's says `off`), asks our website: every copy asking the weather services by itself would be too much for them.
  */
 let from = IS_STATIC_BUNDLE ? PUBLIC_APP_URL : "";
+/**
+ * An app that was installed long ago, or a page left open, meets a server of later days. What isn't as this one knows it
+ * counts as no answer, which every part of the page can say; read as one it would take the page down, with the US's warnings on it.
+ */
+function sound<T>(answer: T): T {
+  const { off, sources, warnings } = (answer ?? {}) as { off?: true; sources?: unknown; warnings?: unknown };
+  const list = (v: unknown): v is Record<string, unknown>[] => Array.isArray(v) && v.every((x) => typeof x === "object" && x !== null);
+  const warned = (v: unknown) => list(v) && v.every((w) => typeof w.id === "string" && typeof w.source === "string" && typeof w.names === "object" && w.names !== null);
+  const known = list(sources) && sources.every((s) => typeof s.id === "string" && typeof (s.tells as { is?: unknown } | null | undefined)?.is === "string" && Array.isArray(s.countries) && (s.warnings === undefined || warned(s.warnings)));
+  if (!(off || known) || !list(sources) || !(warnings === undefined || warned(warnings))) throw new Error("not an answer this app knows");
+  return answer;
+}
 export async function ask<T extends { off?: true }>(query: string, signal: AbortSignal, timeoutMs = 20_000): Promise<T> {
-  const get = () => getJson<T>(`${from}/api/world-warnings${query}`, { signal, timeoutMs });
+  const get = async () => sound(await getJson<T>(`${from}/api/world-warnings${query}`, { signal, timeoutMs }));
   // The map and the place ask at the same moment: each goes by where it asked itself, not by what the other has found out since.
   const asked = from;
   const answer = await get();
@@ -54,5 +66,9 @@ export const worldPack = (id: string) => ({
 });
 
 export function useWorldWords(id: string | null) {
-  return useQuery({ queryKey: ["world", "words", id], queryFn: ({ signal }) => getJson<WorldWordsNow>(`${from}/api/world-warnings?words=${encodeURIComponent(id!)}`, { signal }), enabled: !!id, staleTime: Infinity });
+  return useQuery({ queryKey: ["world", "words", id], queryFn: async ({ signal }) => {
+      const got = await getJson<WorldWordsNow>(`${from}/api/world-warnings?words=${encodeURIComponent(id!)}`, { signal });
+      if (!Array.isArray(got?.words)) throw new Error("not an answer this app knows");
+      return got;
+    }, enabled: !!id, staleTime: Infinity });
 }
