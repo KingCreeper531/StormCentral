@@ -19,7 +19,7 @@ import type { IncomingStorm, PassingStorm, StormEtaResponse } from "@/lib/storm-
 import { stormPosition } from "@/lib/storm-position";
 import { anyMinute } from "@/lib/path-words";
 import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
-import { slabLevel, toCover } from "@/lib/warning-advice";
+import { isFlooding, slabLevel, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { usePageMode } from "./poll-as";
@@ -303,6 +303,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const same = !!opening.warning && isWarned(opening.warning.alert, overAt, now);
   const timed = !opening.warning?.alert.motion || pathTimed(opening.warning.alert.motion, now);
   const another = aboutStorm ? warned != null && !same : tracks.length > 0;
+  // Beside "Move to higher ground now" nobody is told to stay indoors.
+  const flooding = isFlooding(opening.alerts);
   const [trackNote, trackNoteBrief] = useMemo(() => {
     if (aboutStorm && !tracks.length && (status === "ready" || status === "failed")) return [false, true].map((brief) => noArrivalLine(say, { tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, brief }));
     // The heading says it already.
@@ -316,8 +318,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
         : tracks.length
           ? null
           : dueLine(came, { tracksAt, failing, over, near }, say);
-    return [line && !aboutStorm && !rain ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || (wasOver && (!aboutStorm || same)) ? overheadLine(overhead || "maybe", another, say, rain) : tracks.length ? null : lostDue && line ? lostDueLine(lostDue, say, true) : line && overheadLine("maybe", false, say)];
-  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, another, example, opening.storm, overhead, rain]);
+    // One that nobody sees any more, and that was due before the next one: that one's time alone would say there's time.
+    const lostFirst = lostDue && !tracks.some((l) => l.from === "arriving" && l.at <= lostDue);
+    return [line && !aboutStorm && !rain && !flooding ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || (wasOver && (!aboutStorm || same)) ? overheadLine(overhead || "maybe", another, say, rain) : lostFirst && line && !aboutStorm ? lostDueLine(lostDue, say, true) : tracks.length ? null : lostDue && line ? lostDueLine(lostDue, say, true) : line && overheadLine("maybe", false, say)];
+  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, another, example, opening.storm, overhead, rain, flooding]);
 
   // A storm that's here now is more than that: its own line says so.
   const arrived = tracks.some((l) => l.from === "arriving" && l.minutes < 1);

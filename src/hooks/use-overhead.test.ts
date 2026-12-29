@@ -523,8 +523,8 @@ it("a strong storm overhead is never a calm day, and is said also while another 
   let doubt: number | null = null;
   const Page = () => ((m = useOpening()), (doubt = useDoubt(m)), null);
   const coming = { id: "TLX-B", etaMin: 25, arrivesAt: NOW + 25 * MIN, level: 2, distanceKm: 20, headingDeg: 90, speedKt: 26, maxHailIn: 1, maxDbz: 60, tvs: null, meso: null, radar: "TLX", stormId: "B", lat: HERE.lat, lon: HERE.lon - 0.2 };
-  const look = async (o: object) => {
-    client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: new Date(NOW).toISOString() });
+  const look = async (o: object, alerts: object[] = []) => {
+    client.setQueryData(qk.localAlerts(HERE), { alerts, updated: new Date(NOW).toISOString() });
     client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [], passing: [], turning: [], updated: new Date(NOW).toISOString(), ...o });
     await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
     await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
@@ -551,6 +551,18 @@ it("a strong storm overhead is never a calm day, and is said also while another 
   expect(await look({ lost: { due: NOW + 25 * MIN } })).toEqual(["frame", expect.stringMatching(/^A storm was due here about .* Its radar has gone silent, so we can't see it now\. If you hear thunder/), 0, true]);
   // For one line: the time, and that nobody sees it.
   expect(m.trackNoteBrief).toMatch(/^A storm was due here about [^.]*\. We can't see it now\.$/);
+  // And so with another on its way, if that one comes later: "Storm in 40 min" alone would say there's time.
+  const at = Date.now();
+  const later = (min: number) => ({ ...coming, etaMin: min, arrivesAt: at + min * MIN });
+  expect(await look({ lost: { due: at + 8 * MIN }, storms: [later(40)] })).toEqual(["frame", expect.stringMatching(/^A storm was due here/), 1, true]);
+  expect(m.trackNoteBrief).toMatch(/^A storm was due here about [^.]*\. We can't see it now\.$/);
+  await look({ lost: { due: at + 40 * MIN }, storms: [later(8)] });
+  expect(m.trackNoteBrief).toBeNull();
+  // Under a flash flood warning that sends people up a hill nobody is told to stay indoors.
+  const flood = { id: "ff", event: "Flash Flood Warning", source: "nws", category: "warning", severity: "Severe", tags: [], headline: null, description: "", instruction: null, sent: new Date(at).toISOString(), effective: new Date(at).toISOString(), expires: new Date(at + 60 * MIN).toISOString(), ends: new Date(at + 60 * MIN).toISOString(), areaDesc: "", hazards: {}, rank: 90, motion: null, geometry: null, color: "#0f0" };
+  await look({ lost: { due: at + 8 * MIN } }, [flood]);
+  expect(m.opening.warning?.action).toBe("Move to higher ground now");
+  expect(m.trackNote).toMatch(/so we can't see it now\.$/);
   expect(await look({ lost: { over: NOW - 12 * MIN } })).toEqual(["frame", expect.stringMatching(/^A storm was over you at .* We can't see where it is now\./), 0, true]);
   expect(await look({ lost: {} })).toEqual(["frame", null, 0, true]);
   await act(async () => root.unmount());
