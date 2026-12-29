@@ -34,7 +34,7 @@ import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from ".
 import { ownLine } from "../own-advice";
 import { zoneInUS } from "../us-clocks";
 import { floodSays } from "./flood-cause";
-import { cutTo, detailOf, isMilder, nearAt, surgeIn, surgeSays } from "./said";
+import { cutTo, detailOf, floodLine, isMilder, nearAt, surgeIn, surgeSays } from "./said";
 import { DO_SO, newestTells } from "../hurricane-says";
 import { hasRisen, noteSurge } from "./surge-again";
 import { isQuietFlood, noteRang } from "./quiet-floods";
@@ -199,8 +199,9 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   // A flash flood called considerable, said once: in English with the bulletin's own line, unless that has the stronger word.
   const line = detailOf(a);
   const flash = /flood/i.test(a.event) && a.tags.includes("CONSIDERABLE");
-  const grave = /life.threatening/i.test(line);
-  const said = flash && !grave && lang === "en" ? line.replace(/^(flash flooding)?/i, (same) => (same ? "Considerable flash flooding" : "Considerable flash flooding. ")) : line;
+  const said = line;
+  // Put before it once it's cut, or the tag would count as a whole sentence and the place be cut off.
+  const tagged = (s: string) => (flash && lang === "en" && !/life.threatening[^.]*flash flooding/i.test(line) ? s.replace(/^(flash flooding)?/i, (same) => (same ? "Considerable flash flooding" : "Considerable flash flooding. ")).trim() : s);
   const tags = tagsBeside(a).filter((t) => t !== "PDS" && !(flash && t === "CONSIDERABLE")).map(tagLabel);
   const flood = floodLead(a, now, translator(lang));
   const level = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
@@ -208,7 +209,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const lead = [
     a.tags.includes("PDS") ? translate(lang, "Particularly dangerous situation.") : "",
     // English readers have the bulletin's own line for that.
-    lang !== "en" && !flood && /flood/i.test(a.event) ? floodSays(line, a.event, flash, lang) : "",
+    lang !== "en" && !flood && /flood/i.test(a.event) ? floodSays(floodLine(a), a.event, flash, lang) : "",
     tags.length ? `${tags.map((t) => translate(lang, t)).join(", ")}.` : "",
     flood,
   ].filter(Boolean).join(" ");
@@ -224,7 +225,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const surge = surgeIn(a);
   const water = surge ? translate(lang, surgeSays(surge), surge) : "";
   const detail = (flood ? translate(lang, NOT_THROUGH) : water ? (act ? "" : `${own} ${water}`) : lang === "en" ? said : own || (said && said !== a.areaDesc ? `${translate(lang, "In English:")} ${said}` : said)).replace(/\s+/g, " ").trim();
-  const words = own.trim() && lang !== "en" ? detail : cutTo(detail, DETAIL);
+  const words = own.trim() && lang !== "en" ? detail : flood || water ? cutTo(detail, DETAIL) : tagged(cutTo(detail, DETAIL));
   return {
     id: hashId(idOf(news, spot)),
     title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: alertName(lang, a), place: place.name }),

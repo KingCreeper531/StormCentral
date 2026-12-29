@@ -92,6 +92,12 @@ export function detailOf(a: Pick<WeatherAlert, "event" | "tags" | "headline" | "
   return what || (same === "all" ? "" : headline) || oneLine(a.areaDesc || "");
 }
 
+/** All that a flood's bulletin says of what's coming: its own line, and the headline, which an emergency has in its place. */
+export function floodLine(a: Parameters<typeof detailOf>[0]): string {
+  const [what, said] = [whatIn(a.description, a.event), detailOf(a)];
+  return said === what ? said : `${what} ${said}`.trim();
+}
+
 /** No longer than `max`: whole sentences where they fit. */
 export function cutTo(text: string, max: number): string {
   if (text.length <= max) return text;

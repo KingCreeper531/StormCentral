@@ -43,9 +43,9 @@ final class WarningText {
         String tag = considerable(es);
         boolean flash = lead.contains(tag);
         if (flash) lead = lead.replace(tag + ", ", "").replace(tag + ".", "").replaceAll(" {2,}", " ").trim();
-        if (flash && !es && !Said.graveFlood(said)) said = said.toLowerCase(Locale.US).startsWith("flash flooding") ? tag + said.substring(14) : (tag + ". " + said).trim();
+        boolean tagged = flash && !es && !Said.graveFlood(said);
         if (es && river.isEmpty() && event(props).toLowerCase(Locale.US).contains("flood")) {
-            String flood = FloodCause.says(said, WarningRules.str(props, "event"), flash);
+            String flood = FloodCause.says(Said.floodLine(props), WarningRules.str(props, "event"), flash);
             // Behind that it's a particularly dangerous situation.
             int at = lead.startsWith(DANGEROUS) ? DANGEROUS.length() : 0;
             lead = (lead.substring(0, at) + " " + flood + " " + lead.substring(at).trim()).replaceAll(" {2,}", " ").trim();
@@ -81,6 +81,8 @@ final class WarningText {
             detail = said;
             if (es && !detail.isEmpty() && !detail.equals(Said.areas(props))) detail = "En inglés: " + detail;
             detail = Said.cutTo(detail, DETAIL);
+            // Once it's cut, or the tag would count as a whole sentence and the place be cut off.
+            if (tagged) detail = detail.toLowerCase(Locale.US).startsWith("flash flooding") ? tag + detail.substring(14) : (tag + ". " + detail).trim();
         }
         // The NWS's headlines end without a period.
         parts.add(example && detail.matches(".*\\w") ? detail + "." : detail);

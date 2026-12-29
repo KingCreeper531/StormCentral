@@ -166,6 +166,12 @@ final class Said {
         return false;
     }
 
+    /** All that a flood's bulletin says of what's coming: its own line, and the headline, which an emergency has in its place. */
+    static String floodLine(JSONObject props) {
+        String what = whatIn(WarningRules.str(props, "description"), WarningRules.str(props, "event")), said = detail(props);
+        return said.equals(what) ? said : (what + " " + said).trim();
+    }
+
     static String areas(JSONObject props) {
         return oneLine(WarningRules.str(props, "areaDesc"));
     }
