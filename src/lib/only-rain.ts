@@ -13,7 +13,9 @@
  * Hail, rotation and warned storms weren't counted: their words and times stay as they are.
  */
 import { stormWarned } from "./rotation-rule";
+import type { Forecast } from "./api/forecast-shape";
 import type { WeatherAlert } from "./api/types";
+import { isStorm } from "./day-chance";
 import type { LatLon } from "./geo";
 import type { IncomingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
@@ -62,3 +64,7 @@ export const maybeSoon = (minutes: number): boolean => minutes <= 30;
 
 /** Its minutes don't hold: "within the hour". */
 export const isVague = (s: { onlyRain?: true }, minutes: number): boolean => !!s.onlyRain && minutes > MINUTES_HOLD;
+
+/** Thunder at the place, at an airport nearby, or by its own forecast from the last hour to the one after an arrival: beside that no storm is called rain or snow. An hour's code stands at its end. */
+export const thundery = (f: Forecast | undefined, now: number): boolean =>
+  !!f?.current?.thunder || isStorm(f?.current?.code) || !!f?.hourly?.time.some((s, i) => Math.abs(s * 1000 - now - 3_600_000) <= 2 * 3_600_000 && isStorm(f.hourly.code[i]));

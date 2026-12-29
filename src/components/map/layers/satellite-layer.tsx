@@ -7,21 +7,24 @@ import {
   nearestSlot,
   pickSatellite,
   SATELLITE_ATTRIBUTION,
-  satelliteMaxzoom,
+  gibsLevels,
   satelliteSlot,
+  SLOT_MS,
   satelliteLabel,
   satelliteLayerName,
   satelliteTileUrl,
   type GoesSat,
   type SatBand,
 } from "@/lib/radar/satellite";
-import { picturesFor, satelliteSeesAny, slotsToAsk } from "@/lib/radar/satellite-there";
+import { satelliteSeesAny } from "@/lib/radar/satellite-sight";
+import { newestAt, picturesFor, slotsToAsk } from "@/lib/radar/satellite-there";
 import type { PlaceZone } from "@/lib/clock";
 import { useT } from "@/lib/i18n/use-t";
 import { useSatelliteThere } from "@/hooks/use-satellite-there";
 import type { LayerSaid } from "@/components/radar/loop-context";
 import { usePageHidden } from "@/hooks/use-page-hidden";
-import { throughGoes } from "./goes-protocol";
+import { throughGoes } from "@/lib/radar/goes-client";
+import { saidNote } from "./said-note";
 import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { RELEASE_HIDDEN_MS } from "./radar-layer";
 
@@ -40,8 +43,21 @@ interface Props {
 /** What the pool has on screen: a picture that is all in (its time), one still loading, or one that didn't come. */
 export type SatelliteShown = number | "loading" | "failed";
 
-/** A picture that failed is asked for again after this long. */
-export const PICTURE_RETRY_MS = 30_000;
+/** Tiles that failed are asked for again after this long, each time a little later. */
+export const TILE_RETRY_MS = [30_000, 60_000, 120_000, 300_000] as const;
+/** So long after a move the picture may still be filling up before that is said. */
+export const FILLING_MS = 2_500;
+
+interface Square {
+  x: number;
+  y: number;
+  z: number;
+}
+/** What MapLibre says of a tile. */
+interface TileEvent {
+  sourceId?: string;
+  tile?: { state?: string; tileID?: { canonical: Square } };
+}
 
 /**
  * The same pre-buffered stack as the radar (lib/radar/layer-manager.ts), cut
@@ -59,11 +75,13 @@ export class SatellitePool {
   private opacity = 0.75;
   private holding = false;
   private destroyed = false;
-  /** The pictures with at least one tile in, those with one that failed, and those that were all in on screen. */
+  /** The pictures with at least one tile in, and the tiles that failed of each. */
   private readonly came = new Set<number>();
-  private readonly failed = new Set<number>();
+  private readonly failed = new Map<number, Map<string, TileEvent["tile"]>>();
   private told: SatelliteShown | null = null;
   private retry: ReturnType<typeof setTimeout> | null = null;
+  private tries = 0;
+  private filling: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly map: MlMap,
@@ -74,6 +92,7 @@ export class SatellitePool {
     map.on("sourcedata", this.onData);
     map.on("idle", this.onData);
     map.on("error", this.onError);
+    map.on("moveend", this.onMoved);
   }
 
   /**
@@ -100,7 +119,9 @@ export class SatellitePool {
     this.map.off("sourcedata", this.onData);
     this.map.off("idle", this.onData);
     this.map.off("error", this.onError);
+    this.map.off("moveend", this.onMoved);
     if (this.retry) clearTimeout(this.retry);
+    this.filled();
     if (mapAlive(this.map)) for (const s of this.slots) this.remove(s);
     this.slots = [];
     this.visible = null;
@@ -120,26 +141,39 @@ export class SatellitePool {
     this.tell();
   }
 
-  /** A picture that was all in stays so while the map moves and more of it loads: only a failure takes that back. */
-  private tell() {
+  /** What is on screen. After a move the picture keeps its name for a moment while it fills up: a bare map with a time on it would pass for a clear sky. */
+  private tell(late = false) {
     const v = this.visible;
     if (v === null) return;
-    // Another one is on its way for it.
-    const broken = this.failed.has(v) && !this.holding;
-    const now: SatelliteShown = broken ? "failed" : !this.failed.has(v) && (this.told === v || this.loaded(v)) ? v : "loading";
+    let now: SatelliteShown = "loading";
+    if (this.loaded(v)) now = v;
+    else if (this.failed.has(v) && !this.holding) now = "failed";
+    if (now !== "loading") this.filled();
+    else if (this.told === v && !this.failed.has(v) && !late) {
+      this.filling ??= setTimeout(() => {
+        this.filling = null;
+        this.tell(true);
+      }, FILLING_MS);
+      return;
+    }
     // While it's tried again it hasn't come yet.
     if (now === this.told || (now === "loading" && this.told === "failed")) return;
     this.told = now;
     this.onShown(now);
   }
 
+  private filled() {
+    if (this.filling) clearTimeout(this.filling);
+    this.filling = null;
+  }
+
   private add(slot: number) {
     const source = this.src(slot);
     this.map.addSource(source, {
       type: "raster",
-      tiles: [throughGoes(satelliteTileUrl(this.band, this.sat, slot))],
+      tiles: [throughGoes(satelliteTileUrl(this.band, this.sat, slot), this.band === "infrared")],
       tileSize: 256,
-      maxzoom: satelliteMaxzoom(this.band),
+      maxzoom: gibsLevels(satelliteLayerName(this.band, this.sat)),
       attribution: SATELLITE_ATTRIBUTION,
     });
     this.map.addLayer(
@@ -152,9 +186,6 @@ export class SatellitePool {
           "raster-opacity-transition": { duration: 0, delay: 0 },
           "raster-fade-duration": 0,
           "raster-resampling": "linear",
-          // Band 13 is grey everywhere: stretch it so warm ground sinks toward
-          // the near-black basemap and cold cloud tops stand out.
-          ...(this.band === "infrared" && { "raster-contrast": 0.25 }),
         },
       },
       this.map.getLayer(SLOTS.satellite) ? SLOTS.satellite : undefined,
@@ -195,37 +226,66 @@ export class SatellitePool {
 
   /** Re-check a held flip, and what is told, as tiles arrive. */
   private readonly onData = (e: object) => {
-    const { sourceId, tile } = e as { sourceId?: string; tile?: unknown };
+    const { sourceId, tile } = e as TileEvent;
     const slot = tile ? this.slotOf(sourceId) : undefined;
-    if (slot !== undefined) this.came.add(slot);
+    if (slot !== undefined && tile?.state === "loaded") {
+      this.came.add(slot);
+      const failed = this.failed.get(slot);
+      failed?.delete(keyOf(tile));
+      if (failed && !failed.size) {
+        this.failed.delete(slot);
+        if (!this.failed.size) this.tries = 0;
+        return this.apply();
+      }
+    }
     if (this.holding) this.apply();
     else this.tell();
   };
 
   private readonly onError = (e: object) => {
-    const slot = this.slotOf((e as { sourceId?: string }).sourceId);
+    const { sourceId, tile } = e as TileEvent;
+    const slot = this.slotOf(sourceId);
     if (slot === undefined) return;
-    this.failed.add(slot);
+    this.failed.set(slot, (this.failed.get(slot) ?? new Map()).set(keyOf(tile), tile));
     this.apply();
-    this.retry ??= setTimeout(this.again, PICTURE_RETRY_MS);
+    this.retry ??= setTimeout(() => {
+      this.retry = null;
+      if (!this.failed.size) return;
+      this.tries++;
+      this.again();
+    }, TILE_RETRY_MS[Math.min(this.tries, TILE_RETRY_MS.length - 1)]);
   };
 
-  /** What failed is added anew: MapLibre alone would leave it empty. */
-  private readonly again = () => {
-    this.retry = null;
-    if (this.destroyed || !mapAlive(this.map)) return;
-    for (const s of [...this.failed]) {
-      this.remove(s);
-      this.add(s);
-    }
-    this.apply();
+  /** Some of those that failed may be out of view now: asked for again, only those still in it answer. */
+  private readonly onMoved = () => {
+    if (!this.failed.size) return;
+    this.again();
+    this.failed.clear();
+    this.tell();
   };
+
+  /** Ask for what failed again, and for nothing else: MapLibre alone would leave it empty. */
+  private again() {
+    if (this.destroyed || !mapAlive(this.map)) return;
+    for (const [slot, tiles] of this.failed) {
+      const at = [...tiles.values()].flatMap((t) => t?.tileID?.canonical ?? []);
+      if (at.length && this.map.getSource(this.src(slot))) this.map.refreshTiles(this.src(slot), at);
+      // As in lib/radar/photo-again: MapLibre takes it for one that is only out of date and has a picture to draw meanwhile.
+      for (const t of tiles.values()) if (t?.state === "expired") t.state = "loading";
+    }
+  }
 }
+
+const keyOf = (tile: TileEvent["tile"]) => {
+  const at = tile?.tileID?.canonical;
+  return at ? `${at.z}/${at.x}/${at.y}` : "";
+};
 
 /**
  * GOES satellite imagery beneath everything else on the map, looping in step
  * with the radar. Picks GOES-East or GOES-West from the view centre, and shows
  * only pictures NASA really has (lib/radar/satellite-there).
+ * Infrared is gray: NASA's own colors would pass for a radar's.
  */
 export function SatelliteLayer({ band, times, current, opacity = 0.75, timeZone, onSay }: Props) {
   const { map } = useMapContext();
@@ -260,7 +320,12 @@ export function SatelliteLayer({ band, times, current, opacity = 0.75, timeZone,
   const wanted = hidden ? [current] : [...times, current];
   const { have, known } = useSatelliteThere(sees ? satelliteLayerName(band, sat) : null, slotsToAsk(wanted, MAX_SLOTS));
   // Frame times arrive as a fresh array each render; key on the slots they map to.
-  const slotKey = picturesFor(wanted, have, MAX_SLOTS).join(",");
+  const fit = picturesFor(wanted, have, MAX_SLOTS);
+  // Without a loop there's one picture: when it fails, the one before it comes as a spare.
+  const [spareOf, setSpareOf] = useState<number | null>(null);
+  if (shown === "failed" && fit.length === 1 && spareOf !== fit[0]) setSpareOf(fit[0]!);
+  const spare = fit.length === 1 && spareOf === fit[0] ? newestAt(have, fit[0]! - SLOT_MS) : null;
+  const slotKey = (spare === null ? fit : [spare, ...fit]).join(",");
   const slots = useMemo(() => (slotKey ? slotKey.split(",").map(Number) : []), [slotKey]);
 
   useEffect(() => {
@@ -290,7 +355,25 @@ export function SatelliteLayer({ band, times, current, opacity = 0.75, timeZone,
         ? t("Loading the satellites' clouds")
         : satelliteLabel(band, none, timeZone, sat, t);
   const failed = !sees || none === "failed";
-  useEffect(() => say.current?.({ text, failed }), [text, failed]);
+  // Small phones have room for the first half of it only; the rest is in the key.
+  const high = !failed && none !== "loading" && band === "infrared";
+  const more = failed || none === "loading" ? null : t("Clouds, not rain.");
+  const whiter = high ? t("Whiter means higher.") : null;
+  useEffect(
+    () =>
+      say.current?.(
+        saidNote({
+          text,
+          failed,
+          more: more && (
+            <span className="block">
+              {more} {whiter && <span className="max-[24rem]:hidden">{whiter}</span>}
+            </span>
+          ),
+        }),
+      ),
+    [text, failed, more, whiter],
+  );
   useEffect(() => () => say.current?.(null), []);
 
   return null;

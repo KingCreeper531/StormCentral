@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/do-indomet-es/alert-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.214.0.2026.11.23.11.48.39</cap:identifier>
+  <cap:sender>forecaster@example.org</cap:sender>
+  <cap:sent>2026-11-23T07:48:39-04:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Cancel</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:references>forecaster@example.org,urn:oid:2.49.0.1.214.0.2026.11.23.11.22.14,2026-11-23T07:22:14-04:00 forecaster@example.org,urn:oid:2.49.0.1.214.0.2026.11.22.15.11.27,2026-11-22T11:11:27-04:00</cap:references>
+  <cap:info>
+    <cap:language>es</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>Inundación urbana</cap:event>
+    <cap:responseType>Monitor</cap:responseType>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:eventCode>
+      <cap:valueName>OET:v1.2</cap:valueName>
+      <cap:value>OET-081</cap:value>
+    </cap:eventCode>
+    <cap:onset>2026-11-23T07:51:01-04:00</cap:onset>
+    <cap:expires>2026-11-24T15:00:35-04:00</cap:expires>
+    <cap:senderName>Instituto Dominicano de Meteorología (INDOMET)</cap:senderName>
+    <cap:headline>ALERTA POR INUNDACIONES REPENTINAS (Monte Cristi)</cap:headline>
+    <cap:description>Los modelos numéricos de pronóstico indican acumulados de lluvia entre 50 y 90 milímetros, con valores superiores de manera aislada.</cap:description>
+    <cap:instruction>Se recomienda a los ciudadanos dominicanos y turistas que estén informados sobre los boletines del Centro Nacional de Pronósticos. Los residentes de áreas bajas en las provincias afectadas deben desplazarse a zonas altas o albergues habilitados. Evite transitar durante inundaciones y lluvias fuertes, y no conduzca en áreas inundadas. Si su vehículo queda atrapado, abandónelo rápidamente. Caridad Hernández / Henry Agramonte</cap:instruction>
+    <cap:web>https://sites.research.google/floods/l/25.908077/-80.203313/10?layer=1×tampMillis=1786019727042</cap:web>
+    <cap:area>
+      <cap:areaDesc>Espaillat</cap:areaDesc>
+      <cap:polygon>19.56626,-70.49171 19.50575,-70.54871 19.47857,-70.58338 19.42127,-70.59162 19.37464,-70.61222 19.35455,-70.52742 19.32945,-70.49532 19.30888,-70.48279 19.32945,-70.47489 19.36945,-70.45223 19.48472,-70.42442 19.54928,-70.40674 19.52355,-70.36057 19.52291,-70.25482 19.58373,-70.09209 19.64129,-70.25551 19.68882,-70.34992 19.70126,-70.37224 19.68235,-70.37069 19.66425,-70.39584 19.65326,-70.39610 19.66344,-70.41172 19.66570,-70.43541 19.66247,-70.46064 19.66199,-70.49789 19.56626,-70.49171</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>
+

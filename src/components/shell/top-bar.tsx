@@ -53,7 +53,7 @@ export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; 
           data-place-search
           onClick={() => setPaletteOpen(true)}
           aria-label={t("Location: {name}. Search places", { name: placeName })}
-          className="@container flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-0.5 text-left leading-[1.2] font-[650] tracking-[-0.01em]"
+          className="@container flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-0.5 [--focus-offset:1px] text-left leading-[1.2] font-[650] tracking-[-0.01em]"
         >
           <span data-place-name="bar" className="line-clamp-2 min-w-0" style={{ fontSize: fitName(placeName, "18.5px", "5vw", "25px") }}>
             {placeName}

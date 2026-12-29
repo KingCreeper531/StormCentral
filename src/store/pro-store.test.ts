@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { DEFAULT_COMPARE } from "@/lib/weather/meteogram";
 
 const kept = new Map<string, string>();
 vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
@@ -18,4 +19,17 @@ it("never saves that the wind from two radars is on: it loads tens of megabytes"
   kept.set("stormcentral:pro", JSON.stringify({ state: { volume3d: { windMs: 3 } }, version: 1 }));
   await useProStore.persist.rehydrate();
   expect(useProStore.getState().volume3d.windMs).toBe(8);
+});
+
+it("leaves a comparison's model out that no longer exists, and never opens with an empty chart for it", async () => {
+  const open = async (meteogramModels: string[]) => {
+    useProStore.setState({ meteogramModels: DEFAULT_COMPARE });
+    kept.set("stormcentral:pro", JSON.stringify({ state: { meteogramModels }, version: 1 }));
+    await useProStore.persist.rehydrate();
+    return useProStore.getState().meteogramModels;
+  };
+  // NOAA ended the NAM in November 2026.
+  expect(await open(["ncep_nam_conus", "gfs_seamless"])).toEqual(["gfs_seamless"]);
+  expect(await open(["ncep_nam_conus"])).toEqual(DEFAULT_COMPARE);
+  expect(await open([])).toEqual([]);
 });

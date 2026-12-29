@@ -15,10 +15,14 @@
     "#turns": {
       "browser": "./src/lib/feeds/turns.browser.ts",
       "default": "./src/lib/feeds/turns.ts"
+    },
+    "#tvs-look": {
+      "browser": "./src/lib/feeds/tvs-look.browser.ts",
+      "default": "./src/lib/feeds/tvs-look.ts"
     }
   },
   "scripts": {
-    "postinstall": "node scripts/vendor-maplibre-worker.mjs && node scripts/vendor-county-lines.mjs && node scripts/build-push-worker.mjs",
+    "postinstall": "node scripts/vendor-maplibre-worker.mjs && node scripts/vendor-county-lines.mjs && node scripts/build-push-worker.mjs && node scripts/build-world-worker.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -27,7 +31,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lifeboat": "node scripts/build-lifeboat.mjs",
-    "push-worker": "node scripts/build-push-worker.mjs",
+    "push-worker": "node scripts/build-push-worker.mjs && node scripts/build-world-worker.mjs",
     "website:versions": "node scripts/website-versions.ts",
     "check": "npm run typecheck && npm run lint && npm run test",
     "check:sentence": "node scripts/sentence-check/run.mjs",
@@ -59,6 +63,7 @@
     "@tanstack/react-query-persist-client": "^5.104.1",
     "amqplib": "^2.4.5",
     "drizzle-orm": "^0.45.3",
+    "earcut": "^3.3.0",
     "geist": "^1.7.2",
     "jsfive": "^0.4.2",
     "lucide-react": "^1.52.0",

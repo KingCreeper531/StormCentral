@@ -2,17 +2,17 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { neighboursInReach } from "@/lib/abroad";
 import { national } from "@/lib/feeds/alerts";
 import { hazardsFeed } from "@/lib/feeds/hazards";
-import { stormCellsFeed } from "@/lib/feeds/storm-cells";
+import { stormCellsFeed, type StormCell } from "@/lib/feeds/storm-cells";
 import type { LatLon } from "@/lib/geo";
-import { freezingLevelM } from "@/lib/server/freezing-level";
+import { airF, freezingLevelM } from "@/lib/server/freezing-level";
 import { glmNear } from "@/lib/server/glm";
 import { badRequest, errorResponse, jsonResponse } from "@/lib/server/respond";
 import { onlyRainAt, rainKind } from "@/lib/only-rain";
 import { lostStorm } from "@/lib/silent-radar";
 import { stormWarned } from "@/lib/rotation-rule";
-import { isRotating } from "@/lib/rotation-told";
-import { incomingStorms, passingStorms, overCells, overhead, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
-import { FLASH_KM, LOW_FREEZING_M, mayBeNone } from "@/lib/storm-word";
+import { isRotating, placeNow } from "@/lib/rotation-told";
+import { incomingStorms, passingStorms, overCells, overhead, turningStorms, type IncomingStorm, type StormEtaResponse } from "@/lib/storm-eta";
+import { ECHO_F, FLASH_KM, LOW_FREEZING_M, lowLiquid, mayBeNone, STORM_FLASH_KM } from "@/lib/storm-word";
 import { trueNow } from "@/lib/feeds/true-time";
 
 /** The storms don't wait longer than this for the warnings. */
@@ -43,23 +43,47 @@ async function warnings(at: LatLon): Promise<Known> {
   return { alerts: all.flatMap((x) => x.alerts), known: all.every((x) => x.known) };
 }
 
-/** The lightning isn't waited for longer than this. */
-const FLASHES_MS = 3_000;
+/** The lightning and the air are asked side by side, beside the warnings, and all of it isn't waited for longer than this. */
+const ASKED_MS = 3_000;
 
-/** Whether a flash was seen near a place in the last 15 minutes, or null when nobody knows. */
-async function flashNear(at: LatLon): Promise<boolean | null> {
+/** What others know of the weather, or null: it isn't known, or not in time. */
+function asking(at: LatLon, now: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((done) => (timer = setTimeout(() => done(null), FLASHES_MS)));
-  return Promise.race([glmNear(at, FLASH_KM).catch(() => null), late]).finally(() => clearTimeout(timer));
+  const late = new Promise<null>((done) => (timer = setTimeout(() => done(null), ASKED_MS)));
+  const inTime = <T,>(answer: Promise<T>) => Promise.race([answer.catch(() => null), late]);
+  let air: Promise<number | null> | undefined;
+  return {
+    /** Whether a flash was seen near a spot in the last 15 minutes. */
+    flash: (p: LatLon, km: number) => inTime(glmNear(p, km)),
+    /** °F at the place. */
+    air: () => (air ??= inTime(airF(at.lat, at.lon, now))),
+    freezing: () => inTime(freezingLevelM(at.lat, at.lon, now)),
+    done: () => clearTimeout(timer),
+  };
+}
+type Asking = ReturnType<typeof asking>;
+
+/** By lightning and the freezing level the strong echoes over a place are no storm (lib/storm-word). Whatever isn't known keeps the word. */
+async function onlyEchoes(at: LatLon, { freezing, flash }: Asking): Promise<boolean> {
+  const [height, flashed] = await Promise.all([freezing(), flash(at, FLASH_KM)]);
+  return height != null && height < LOW_FREEZING_M && flashed === false;
 }
 
-/** The strong echoes over a place are no storm (lib/storm-word). Whatever isn't known keeps the word. */
-async function onlyEchoes(at: LatLon, overAt: readonly LatLon[], now: number, { alerts, known }: Known): Promise<boolean> {
-  const { inside } = stormWarned(alerts, now, known);
-  if (!known || [at, ...overAt].some(inside)) return false;
-  const height = await freezingLevelM(at.lat, at.lon, now);
-  return height != null && height < LOW_FREEZING_M && (await flashNear(at)) === false;
+const entriesOf = (s: IncomingStorm, cells: readonly StormCell[]) => cells.filter((c) => c.id === s.id || s.also?.includes(c.id));
+
+/** Whether a storm told for its rain alone is `quiet`, or an `echo` (lib/storm-word). Whatever isn't known keeps the word and the notification. */
+async function howSure(s: IncomingStorm, cells: readonly StormCell[], now: number, { flash, air }: Asking): Promise<Pick<IncomingStorm, "quiet" | "echo">> {
+  const entries = entriesOf(s, cells);
+  const low = lowLiquid(entries);
+  if (!low) return {};
+  const [f, ...flashes] = await Promise.all([air(), ...entries.map((c) => flash(placeNow(c, now), STORM_FLASH_KM))]);
+  if (f == null || flashes.some((seen) => seen !== false)) return {};
+  // In the cold too many real ones would be lost: the phone tells of all of them.
+  return f >= ECHO_F ? { quiet: true } : low === "least" ? { echo: true } : {};
 }
+
+/** That many are told. Behind quiet ones as many others are, however far back: none of them keeps a storm from its notification. */
+const TOLD = 5;
 
 /**
  * GET /api/storm-eta?lat&lon → StormEtaResponse: strong radar storm cells
@@ -81,14 +105,25 @@ export async function GET(req: Request) {
     // For the notifications: an ordinary storm's words are smaller, but not where an official warning holds, or may.
     const over = overhead(cells, at, now);
     const low = !!over.over && overCells(cells, at, now).every(mayBeNone);
-    const ask = spins || low || incomingStorms(cells, at, now, all, 1).some(rainKind);
+    const coming = incomingStorms(cells, at, now, all, Infinity);
+    const ask = spins || low || coming.slice(0, 1).some(rainKind);
+    const asked = asking(at, now);
+    const echoes = low && onlyEchoes(at, asked);
+    if (ask && coming.some((s) => rainKind(s) && lowLiquid(entriesOf(s, cells)))) void Promise.all([asked.air(), asked.flash(at, STORM_FLASH_KM)]);
     const { alerts, known } = ask ? await warnings(at) : NOT_KNOWN;
     const warned = stormWarned(alerts, now, known);
     const turning = turningStorms(cells, at, now, warned);
     // The notifications read `storms` alone, and call such a storm by its rain or hail: they say that it turns too.
     const onlyRain = onlyRainAt(at, alerts, now, () => known);
-    const storms = incomingStorms(cells, at, now, warned).map((s) => (turning.some((x) => x.id === s.id) ? { ...s, turns: true as const } : onlyRain(s) ? { ...s, onlyRain: true as const } : s));
-    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(low && (await onlyEchoes(at, over.overAt ?? [], now, { alerts, known })) && { overRain: true as const }), lost: lostStorm(cells, at, now), updated };
+    const first = new Set(incomingStorms(cells, at, now, warned, TOLD).map((s) => s.id));
+    const every = await Promise.all(
+      incomingStorms(cells, at, now, warned, Infinity).map(async (s): Promise<IncomingStorm> => (turning.some((x) => x.id === s.id) ? { ...s, turns: true } : onlyRain(s) ? { ...s, onlyRain: true, ...(await howSure(s, cells, now, asked)) } : s)),
+    );
+    const loud = every.some((s) => first.has(s.id) && s.quiet) ? every.filter((s) => !s.quiet).slice(0, TOLD) : [];
+    const storms = every.filter((s) => first.has(s.id) || loud.includes(s));
+    const overRain = !!echoes && known && ![at, ...(over.overAt ?? [])].some(warned.inside) && (await echoes);
+    asked.done();
+    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(overRain && { overRain }), lost: lostStorm(cells, at, now), updated };
     // One made without the warnings is only for now.
     return jsonResponse(body, ask && !known ? 15 : 120);
   } catch (err) {

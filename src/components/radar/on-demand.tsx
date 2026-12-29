@@ -7,26 +7,13 @@ import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { AskedFrom } from "@/hooks/use-panel-focus";
 import { usePart } from "@/hooks/use-part";
-import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
-import { floodClipNote } from "@/lib/flood-zones/clip-note";
-import { getFloodView } from "@/lib/flood-zones/shown";
-import { useFormat } from "@/hooks/use-format";
-import { SCAN_NOTE_ZOOM, spotWords } from "@/lib/radar/scan-words";
-import { GROUND_YEARS } from "@/lib/radar/sharp-ground";
-import { tvsClipNote } from "@/lib/radar/clip-note";
-import { FAMILIES } from "@/lib/radar/products";
-import { tvsCells } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
-import type { RadarFrame } from "@/lib/radar/frames";
-import type { FrameSays } from "@/lib/radar/export-loop";
-import { frameOnScreen, useOwnMap } from "@/store/own-map-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { claimClicks } from "../map/layers/use-layer-click";
 import { useMapContext } from "../map/map-context";
 import { Button, IconButton } from "../ui/button";
-import type { ExportLoopProps } from "./export-loop-dialog";
-import { groundInView } from "./ground-note";
+import type { LoopExportProps } from "./loop-export";
 import { LayerPart } from "../map/layers/layer-part";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
@@ -38,7 +25,7 @@ const drawOverMap = () => import("../draw/draw-over-map").then((m) => m.DrawOver
 const archivePanel = () => import("./archive-panel").then((m) => m.ArchivePanel);
 const fadingDetail = () => import("./floating-detail").then((m) => m.FadingDetail);
 const keyPanel = () => import("./key-panel").then((m) => m.KeyPanel);
-const exportDialog = () => import("./export-loop-dialog").then((m) => m.ExportLoopDialog);
+const loopExport = () => import("./loop-export").then((m) => m.LoopExport);
 
 function LoadFailed({ gone, onRetry, onClose, className }: { /** The page is from an older version whose files the server no longer has. */ gone: boolean; onRetry: () => void; onClose: () => void; className?: string }) {
   const t = useT();
@@ -132,59 +119,13 @@ export function FloatingDetail({ id, children }: React.PropsWithChildren<{ id: s
   ) : null;
 }
 
-/** Our own radar map's scans come from NOAA itself, and the map under it from where all the others do. */
-const OWN_MAP_CREDIT = "Storm Central · NEXRAD via NOAA and Iowa Environmental Mesonet";
-
-/**
- * What a frame that's on the map right now is called in a clip: "NEXRAD mosaic, reflectivity", "KTLX velocity". One
- * loop can have both our own map and NOAA's in it: older frames and the next hour's are NOAA's.
- */
-export function frameSays(f: RadarFrame, product: Pick<RadarData["product"], "site" | "family">, t: Translator): FrameSays {
-  const own = useOwnMap.getState();
-  const { time, approximate } = frameOnScreen(f, own);
-  if (!f.forecast && own.state === "shown") return { title: t("Our own radar map (Experiment)"), credit: OWN_MAP_CREDIT, time, approximate };
-  if (!f.forecast && own.state === "partly") return { title: t("NOAA's map, partly our own (Experiment)"), credit: OWN_MAP_CREDIT, time, approximate };
-  const name = t(FAMILIES[product.family].label).toLowerCase();
-  return { title: product.site ? `${product.site.icao} ${name}` : t("NEXRAD mosaic, {product}", { product: name }), time, approximate };
-}
-
-/** The dialog that turns the loop into a video or GIF. */
-export function LoopExport({
-  data: d,
-  map,
-  open,
-  onClose,
-  noteClass,
-  overlay,
-  playsTo,
-}: {
-  data: RadarData;
-  map: MlMap | null;
-  open: boolean;
-  onClose: () => void;
-  /** Where the note goes when it can't be loaded. */
-  noteClass?: string;
-  /** Broadcast mode's graphics, over every frame. */
-  overlay?: ExportLoopProps["overlay"];
-  playsTo?: ExportLoopProps["playsTo"];
-}) {
-  const t = useT();
-  const fmt = useFormat();
-  const { loop } = useLoop();
-  const { Part, failed, gone, retry } = usePart(exportDialog, open);
+/** The dialog that turns the loop into a video or GIF (./loop-export). */
+export function LoopExport({ noteClass, ...props }: LoopExportProps & { /** Where the note goes when it can't be loaded. */ noteClass?: string }) {
+  const { Part, failed, gone, retry } = usePart(loopExport, props.open);
   const close = () => {
     retry();
-    onClose();
-  };
-  // Broadcast mode writes it beside the triangle.
-  const note = () => {
-    const view = map?.getBounds();
-    const seen = d.layers.showTvs && !overlay && view ? tvsCells(d.cellList).filter((c) => view.contains([c.lon, c.lat])) : [];
-    const rotation = tvsClipNote(seen.map((c) => c.time), d.timeZone, t);
-    const streets = !overlay && (map?.getZoom() ?? 0) >= SCAN_NOTE_ZOOM;
-    const notes = [...(rotation ? [rotation] : []), ...(streets ? [spotWords({ time: d.now }, d.product.isSite || useOwnMap.getState().state === "shown", fmt.distanceKm, t)] : []), ...(d.autoOutlook.areas.length && !overlay ? [t("Automatic storm outlook areas are Storm Central's own, unofficial")] : []), ...(overlay ? [] : [...floodClipNote(d.layers.showFlood ? getFloodView() : null, t), ...(groundInView(d) ? [`${t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)} (USGS)`] : [])])];
-    return notes.join("\n") || undefined;
+    props.onClose();
   };
   if (failed) return <LoadFailed gone={gone} onRetry={retry} onClose={close} className={noteClass} />;
-  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} playsTo={playsTo} speed={d.radar.speed} shows={(f) => frameSays(f, d.product, t)} subtitle={d.placeName} note={note} timeZone={d.timeZone} overlay={overlay} /> : null;
+  return Part ? <Part {...props} /> : null;
 }

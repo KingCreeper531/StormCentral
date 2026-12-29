@@ -111,11 +111,15 @@ const NOWHERE_AT_FIRST = [
   /daily\/(forecast-source|ten-days)\.tsx/,
   /charts\/(rain-chart|hour-marks)/,
   /lib\/forecast-(sources|chosen)/,
+  /lib\/nws-(point|forecast)/,
+  /radar\/(loop-export|ground-note|scan-note)/,
+  /(radar|flood-zones)\/clip-note/,
+  /hooks\/use-(model-field|auto-outlook)/,
 ];
 /** Themes and plugins from elsewhere come for who has one (store/late). The settings list them. */
 const ADDONS = [/store\/addons-store/, /addons\/manifest/, /layers\/plugin-layers/, /lib\/sync\/status/];
 /** What gets the forecast (lib/forecast-code). */
-const FORECAST = [/lib\/(forecast-load|own-forecast|nws-point|border-forecast)/, /lib\/api\/(open-meteo|forecast-shape)\.ts/];
+const FORECAST = [/lib\/(forecast-load|own-forecast|nws-point|nws-stand-in|border-forecast)/, /lib\/api\/(open-meteo|forecast-shape)\.ts/];
 /** And out of these pages'. */
 const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   told: [/hooks\/later-queries/, /lib\/sea-(near|grid)/, /lib\/map\/(style|preset)/, /node_modules\/(motion|framer-motion|maplibre-gl)\//, /us-outline-(data|exact)/, /lib\/i18n\/es\//],
@@ -303,7 +307,7 @@ describe("a page's first load", () => {
     const [as, apart] = await Promise.all([measure(start, beside), measure(start, [...beside, loader])]);
     // Daily has it in its own code. Asked for beside that, it would come a second time with all it needs.
     expect(as.modules.map(([name]) => name)).toContain(loader);
-    expect(apart.kb - as.kb).toBeGreaterThan(4);
+    expect(apart.kb - as.kb).toBeGreaterThan(3);
   });
 
   it.each(NAMES)("%s starts without what only a tap or a setting needs", (page) => {

@@ -9,7 +9,8 @@ import {
   satelliteTileUrl,
   satelliteTimes,
 } from "./satellite";
-import { isPicture, newestAt, picturesFor, satelliteSees, satelliteSeesAny, slotsToAsk, stampUrl } from "./satellite-there";
+import { satelliteSees, satelliteSeesAny } from "./satellite-sight";
+import { askNext, firstTile, newestAt, picturesFor, seen, slotsToAsk } from "./satellite-there";
 
 const at = (iso: string) => Date.parse(iso);
 /** Every 10 minutes from one time to another. */
@@ -18,10 +19,22 @@ const DAY = every10("2026-10-07T00:00:00Z", "2026-10-07T23:50:00Z");
 const slotsFor = (times: readonly number[]) => picturesFor(times, DAY, MAX_SLOTS);
 
 describe("the pictures there are", () => {
-  it("tells an empty answer, or one that is no picture, from a dark one", () => {
-    expect([83, 100].some((n) => isPicture("image/png", n))).toBe(false);
-    expect([106, 298, 2450].every((n) => isPicture("image/png", n))).toBe(true);
-    expect(isPicture("text/xml", 900)).toBe(false);
+  it("lets a new one wait two minutes after its first tile: the others come after it", () => {
+    const slot = at("2026-12-28T23:00:00Z");
+    const min = 60_000;
+    const first = seen(slot, true, slot + 24 * min);
+    expect(first).toMatchObject({ there: false, since: slot + 24 * min });
+    expect(askNext(first, 0)).toBeGreaterThan(2 * min);
+    expect(seen(slot, true, slot + 25 * min, first).there).toBe(false);
+    const then = seen(slot, true, slot + 26 * min, first);
+    expect(then.there).toBe(true);
+    expect(askNext(then, 0)).toBe(false);
+    // Gone again in between: it starts anew. One from an hour ago is whole.
+    expect(seen(slot, false, slot + 25 * min, first).since).toBeNull();
+    expect(seen(slot, true, slot + 60 * min).there).toBe(true);
+    expect(askNext(undefined, 1)).toBeLessThan(askNext(seen(slot, false, slot), 0) as number);
+    // With NASA down, later each time.
+    expect([1, 2, 3, 4, 9].map((n) => askNext(undefined, n))).toEqual([30_000, 60_000, 120_000, 300_000, 300_000]);
   });
 
   it("shows the last one before a hole, and none where there is none", () => {
@@ -39,7 +52,7 @@ describe("the pictures there are", () => {
     const loop = Array.from({ length: 30 }, (_, i) => end - i * 240_000);
     expect(slotsToAsk(loop, 8)).toEqual(every10("2026-12-28T19:20:00Z", "2026-12-28T21:20:00Z"));
     expect(slotsToAsk([], 8)).toEqual([]);
-    expect(stampUrl("GOES-West_ABI_Band13_Clean_Infrared", end - 480_000)).toMatch(/WIDTH=32&.*BBOX=-20037508,.*TIME=2026-12-28T21:40:00Z$/);
+    expect(firstTile("GOES-West_ABI_Band13_Clean_Infrared", end - 480_000)).toBe("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-West_ABI_Band13_Clean_Infrared/default/2026-12-28T21:40:00Z/GoogleMapsCompatible_Level6/0/0/0.png");
   });
 
   it("shows what it sees of a view whose middle it doesn't", () => {
@@ -140,23 +153,12 @@ describe("satellite URLs", () => {
     expect(satelliteLayerName("visible", "west")).toBe("GOES-West_ABI_Band2_Red_Visible_1km");
   });
 
-  it("builds a WMS GetMap template MapLibre can fill in", () => {
-    const url = satelliteTileUrl("infrared", "west", at("2026-10-07T14:20:00Z"));
-    expect(url.startsWith("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?")).toBe(true);
-    // The placeholder must survive verbatim (not percent-encoded).
-    expect(url).toContain("BBOX={bbox-epsg-3857}");
-    expect(url).toContain("TIME=2026-10-07T14:20:00Z");
-    const q = new URLSearchParams(url.split("?")[1]);
-    expect(q.get("SERVICE")).toBe("WMS");
-    expect(q.get("REQUEST")).toBe("GetMap");
-    expect(q.get("VERSION")).toBe("1.3.0");
-    expect(q.get("LAYERS")).toBe("GOES-West_ABI_Band13_Clean_Infrared");
-    expect(q.get("STYLES")).toBe("");
-    expect(q.get("FORMAT")).toBe("image/png");
-    expect(q.get("TRANSPARENT")).toBe("TRUE");
-    expect(q.get("CRS")).toBe("EPSG:3857");
-    expect(q.get("WIDTH")).toBe("256");
-    expect(q.get("HEIGHT")).toBe("256");
+  it("builds the address of a time's tiles, of the levels its layer has", () => {
+    const time = at("2026-10-07T14:20:00Z");
+    expect(satelliteTileUrl("infrared", "west", time)).toBe(
+      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-West_ABI_Band13_Clean_Infrared/default/2026-10-07T14:20:00Z/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png",
+    );
+    expect(satelliteTileUrl("visible", "east", time)).toContain("GOES-East_ABI_Band2_Red_Visible_1km/default/2026-10-07T14:20:00Z/GoogleMapsCompatible_Level7/");
   });
 });
 

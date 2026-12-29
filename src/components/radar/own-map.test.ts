@@ -4,7 +4,7 @@ import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { DEFAULT_RADAR, normalizeRadar } from "@/store/app-store";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { calledBy, clearOwnMap, frameOnScreen, isUp, setOwnMap, useOwnMap, type OwnMapState } from "@/store/own-map-store";
-import { frameSays } from "./on-demand";
+import { frameSays } from "./loop-export";
 import { joinedStatus } from "./own-map";
 import { ownMapCaption } from "./own-map-line";
 import { ownMapReading } from "./own-map-line";

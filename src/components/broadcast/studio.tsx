@@ -17,6 +17,7 @@ import { useMapStyleStore } from "@/store/map-style-store";
 import { DrawCanvas } from "../draw/draw-tools";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { openingZoom } from "../radar/map-basics";
+import { LayerFeeds } from "../radar/layer-feeds";
 import { RadarMap } from "../radar/radar-map";
 import type { Selection, SelectionKind } from "../radar/radar-selection";
 import { useRadarData, type RadarData } from "../radar/use-radar-data";
@@ -111,6 +112,7 @@ export function AirStudio({ asleep = false, children }: { /** Nobody sees the ma
   return (
     <LoopProvider options={options}>
       <Ctx.Provider value={value}>
+        <LayerFeeds data={data} />
         <LoopSession exporting={exporting} asleep={asleep} />
         {data.product.site && !data.archived && <SickRadarWatch icao={data.product.site.icao} />}
         {children}

@@ -6,15 +6,18 @@ import { trueTime } from "@/lib/feeds/true-time";
 import { tellsNone } from "@/lib/none-told";
 import { ownTracks } from "@/lib/own-tracks";
 import { lostStorm } from "@/lib/silent-radar";
-import { incomingStorms, overhead, passingStorms, turningStorms } from "@/lib/storm-eta";
+import { incomingStorms, overCells, overhead, passingStorms, turningStorms } from "@/lib/storm-eta";
+import { lowLiquid, mayBeNone } from "@/lib/storm-word";
 import { useAppStore } from "@/store/app-store";
 import { useStormCells } from "./queries";
 import { useNow } from "./use-now";
 
 const NONE: StormCell[] = [];
 
-// The storm tracking then has them too, and needs no answer from the server (hooks/use-opening).
-ownTracks.of = (cells, p, now, warned) => ({ storms: incomingStorms(cells, p, now, warned), passing: passingStorms(cells, p, now, warned), turning: turningStorms(cells, p, now, warned), ...overhead(cells, p, now), lost: lostStorm(cells, p, now) });
+// The storm tracking then has them too, and needs no answer from the server (hooks/use-opening). Only the server can say
+// that one is no storm; these numbers, which may be newer, have to agree: here
+// `echo` and `overRain` say that they do.
+ownTracks.of = (cells, p, now, warned) => ({ storms: incomingStorms(cells, p, now, warned).map((s) => ({ ...s, ...(lowLiquid(cells.filter((c) => c.id === s.id || s.also?.includes(c.id))) === "least" && { echo: true }) })), ...(overCells(cells, p, now).every(mayBeNone) && { overRain: true }), passing: passingStorms(cells, p, now, warned), turning: turningStorms(cells, p, now, warned), ...overhead(cells, p, now), lost: lostStorm(cells, p, now) });
 
 ownTracks.nearCanada = nearCanada;
 

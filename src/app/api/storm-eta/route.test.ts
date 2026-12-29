@@ -22,8 +22,11 @@ vi.mock("@/lib/feeds/hazards", () => ({ hazardsFeed: { load: (sp: URLSearchParam
 
 let freezing: number | null = null;
 let flash: boolean | null = null;
-vi.mock("@/lib/server/freezing-level", () => ({ freezingLevelM: async () => freezing }));
-vi.mock("@/lib/server/glm", () => ({ glmNear: async () => flash }));
+let air: number | null = null;
+let slow = false;
+const given = <T>(v: T) => (slow ? new Promise<T>(() => {}) : Promise.resolve(v));
+vi.mock("@/lib/server/freezing-level", () => ({ freezingLevelM: () => given(freezing), airF: () => given(air) }));
+vi.mock("@/lib/server/glm", () => ({ glmNear: () => given(flash) }));
 
 const get = async (q: string) => {
   const { GET } = await import("./route");
@@ -120,6 +123,56 @@ describe("GET /api/storm-eta", () => {
     expect(body.turning).toHaveLength(1);
     cells = [arriving];
     expect(((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms[0]!.turns).toBeUndefined();
+  });
+
+  it("holds back the notification of what is most likely only rain, and in the cold calls it rain or snow instead, only when all of it is known", async () => {
+    const rain = { ...arriving, tvs: null, meso: null, maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 52, vil: 4 };
+    const said = async (...list: object[]) => {
+      cells = list as StormCell[];
+      return ((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms.map((s) => [s.echo && "echo", s.quiet && "quiet"].filter(Boolean).join(" ") || "storm").join();
+    };
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    [air, flash] = [41, false];
+    expect(await said(rain)).toBe("echo");
+    expect(await said({ ...rain, vil: 7 })).toBe("storm");
+    air = 50;
+    expect([await said(rain), await said({ ...rain, vil: 7 })]).toEqual(["quiet", "quiet"]);
+    for (const more of [{ vil: 10 }, { vil: null }, { maxHailIn: 0.5 }, { severeHailProb: 30 }, { tvs: "TVS" }, { hailProb: null, maxHailIn: null, severeHailProb: null, maxDbz: 57, rangeKm: 300 }]) expect(await said({ ...rain, ...more }), JSON.stringify(more)).toBe("storm");
+    air = null;
+    expect(await said(rain)).toBe("storm");
+    air = 41;
+    for (const seen of [true, null]) {
+      flash = seen;
+      expect(await said(rain)).toBe("storm");
+    }
+    flash = false;
+    warnings = () => Promise.reject(new Error("down"));
+    expect(await said(rain)).toBe("storm");
+    // Five of them don't keep a storm behind them from its notification.
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    const row = Array.from({ length: 6 }, (_, i) => ({ ...rain, id: `TLX-B${i}`, stormId: `B${i}`, ...destination(HOME, 270, 10 + 5 * i), vil: i < 5 ? 4 : 30 }));
+    air = 60;
+    expect(await said(...row)).toBe("quiet,quiet,quiet,quiet,quiet,storm");
+    // Nor do fourteen.
+    const many = Array.from({ length: 15 }, (_, i) => ({ ...rain, id: `TLX-M${i}`, stormId: `M${i}`, ...destination(HOME, 270 + (i % 3), 6 + 2.4 * i), vil: i < 14 ? 4 : 30 }));
+    expect(await said(...many)).toBe("quiet,quiet,quiet,quiet,quiet,storm");
+    [air, flash] = [null, null];
+  });
+
+  it("waits three seconds for the lightning and the air together, beside the warnings, and then keeps the word", async () => {
+    vi.useFakeTimers({ now: Date.parse(SCAN) + 60_000 });
+    cells = [{ ...arriving, tvs: null, meso: null, maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 52, vil: 4 }, { ...arriving, ...HOME, id: "TLX-O1", stormId: "O1", tvs: null, meso: null, maxHailIn: 0, severeHailProb: 0, maxDbz: 52, topKft: 11, motion: null } as unknown as StormCell];
+    warnings = () => new Promise((done) => setTimeout(() => done({ alerts: [], updated: SCAN }), 2_900));
+    slow = true;
+    const answer = get(`lat=${HOME.lat}&lon=${HOME.lon}`);
+    let there = false;
+    void answer.then(() => (there = true));
+    await vi.advanceTimersByTimeAsync(3_050);
+    slow = false;
+    expect(there).toBe(true);
+    const body = (await (await answer).json()) as StormEtaResponse;
+    expect(body.overRain).toBeUndefined();
+    expect(body.storms.some((s) => s.quiet || s.echo)).toBe(false);
   });
 
   it("still refuses a request without a place", async () => {

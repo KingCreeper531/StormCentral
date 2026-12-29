@@ -1,0 +1,38 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { SignInLayout } from "./layout";
+import { CreateAccount, ForgotPassword, ResetPassword, SignIn } from "./sign-in";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, refresh() {} }) }));
+
+/** The page as our server sends it, before any of our code runs. */
+const page = (form: () => React.ReactNode) => renderToStaticMarkup(h(QueryClientProvider, { client: new QueryClient() }, h(SignInLayout, null, h(form))));
+
+describe("the pages somebody signs in on", () => {
+  it.each([
+    ["signing in", SignIn, ["identifier username", "password current-password"]],
+    ["a new account", CreateAccount, ["email email", "username username", "password new-password"]],
+    ["a forgotten password", ForgotPassword, ["email email"]],
+    ["a new password", ResetPassword, ["password new-password"]],
+  ] as const)("have the form of %s in what the server sends, for a slow line, each field with its name and what fills it in", (_, form, fields) => {
+    const html = page(form);
+    const inputs = [...html.matchAll(/<input[^>]*>/g)].map(([tag]) => tag);
+    const of = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`, "i").exec(tag)?.[1];
+    expect(inputs.map((tag) => `${of(tag, "name")} ${of(tag, "autocomplete")}`)).toEqual(fields);
+    for (const tag of inputs) expect(html).toContain(`<label for="${of(tag, "id")}"`);
+    // Sent before our code runs, a password would be in the address: so not by GET, and the button waits.
+    expect(html).toMatch(/<form[^>]* method="post"/i);
+    expect(/<button[^>]*type="submit"[^>]*>/.exec(html)![0]).toContain("disabled");
+  });
+
+  it("get to the form before the picture, which isn't fetched with the page", () => {
+    const html = page(SignIn);
+    expect(html.indexOf("<form")).toBeLessThan(html.indexOf('class="sign-in-picture'));
+    // Nor its line without it, nor before it's known that the place has no warning.
+    expect(html).toContain('data-storm="wait"');
+    expect(html).not.toContain("Culbertson");
+    expect(html).not.toMatch(/<img[^>]*storm/);
+  });
+});

@@ -56,7 +56,7 @@ function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: str
     const sure = surelyMisses(row.storm.closestKm, row.minutes);
     return say(sure ? t("Rotating storm passes by") : t("Rotating storm may pass close by"), sure ? t("{distance} {side}.", vars) : t("About {distance} {side}.", vars), risk);
   }
-  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here")   : "onlyRain" in row.storm && row.storm.onlyRain ? t("Storm with rain near you") : t("Heavy rain here"), about, row.asRain ? null : risk);
+  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here")   : row.storm.echo ? row.title : "onlyRain" in row.storm && row.storm.onlyRain ? t("Storm with rain near you") : t("Heavy rain here"), about, row.asRain ? null : risk);
 }
 
 /** Lists and maps show this many storms before "2 more". */
@@ -94,7 +94,7 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking, calm: boolean,
     id,
     kind,
     plain: plainWords(row, kind, null, t, calm, covered),
-    tag: rotating ? t("Rotating storm") : named(hail ? t("Rain, hail") : t("Rain")),
+    tag: rotating ? t("Rotating storm") : named(hail ? t("Rain, hail") : s.echo ? row.title : t("Rain")),
     label: [`${named(row.title)},`, lowerFirst(where)],
   };
 }
