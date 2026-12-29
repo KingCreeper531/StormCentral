@@ -10,12 +10,14 @@ import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { FAMILIES, familiesAvailable, legendGradient } from "@/lib/radar/products";
 import { legendOf } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
+import { TVS_KEY_SMALL } from "@/lib/tvs-words";
 import { cn } from "@/lib/utils";
 import { useOwnMap } from "@/store/own-map-store";
 import { useStorm3d } from "@/store/storm-3d-store";
 import { LayerPart } from "../map/layers/layer-part";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { EstimateArrowIcon, TvsIcon } from "../map/layers/mark-icons";
+import { TvsSign } from "../map/layers/tvs-sign";
 import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { SignsInKey } from "../map/layers/signs";
 import { mapAlive } from "../map/map-context";
@@ -127,6 +129,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
           {data.layers.showTvs && (
             <>
               <Sign mark={<TvsIcon kind="TVS" size={20} />}>{t(TVS_KEY.TVS)}</Sign>
+              <Sign mark={<TvsSign kind="TVS" pale size={20} />}>{t(TVS_KEY_SMALL)}</Sign>
               <Sign mark={<TvsIcon kind="ETVS" size={20} />}>{t(TVS_KEY.ETVS)}</Sign>
             </>
           )}

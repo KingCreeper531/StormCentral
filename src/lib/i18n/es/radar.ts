@@ -841,6 +841,11 @@ export const RADAR: Record<string, string> = {
   "Outline in a broad band: an order from the authorities, such as to leave or to stay inside": "Contorno en una franja ancha: una orden de las autoridades, como evacuar o quedarse adentro",
   "Dashed: our estimate. Follow official warnings": "Discontinua: estimación nuestra. Sigue los avisos oficiales",
   "Triangle: rotation the radar detected (TVS). Not a warning": "Triángulo: rotación que detectó el radar (TVS). No es un aviso",
+  "Small triangle: rotation the radar detected, but NOAA's ProbSevere sees no sign of a tornado. Not an all-clear":
+    "Triángulo pequeño: rotación que detectó el radar, pero ProbSevere, de la NOAA, no ve señales de un tornado. No significa que haya pasado el peligro",
+  "Why it's smaller:": "Por qué es más pequeño:",
+  "NOAA's ProbSevere sees no sign of a tornado at this storm right now. It can be wrong. Warnings come from the National Weather Service.":
+    "ProbSevere, de la NOAA, no ve ahora señales de un tornado en esta tormenta. Puede equivocarse. Los avisos los emite el Servicio Nacional de Meteorología.",
   "Open triangle: the rotation is higher up in the storm (ETVS)": "Triángulo hueco: la rotación está más arriba en la tormenta (ETVS)",
   "Square: a National Weather Service report": "Cuadrado: un reporte del Servicio Nacional de Meteorología",
   "Pink dot: rotation the radar detected. Not a warning": "Punto rosa: rotación que detectó el radar. No es un aviso",

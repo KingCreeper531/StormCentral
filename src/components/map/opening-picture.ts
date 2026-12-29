@@ -12,9 +12,8 @@ import { isNextScan, landZoom, partGoes, pictureLayers, scanTiles, shift, tilesO
 import { paintLayer, type Shape } from "@/lib/map/paint2d";
 import type { BaseLayer } from "@/lib/map/style";
 import type { MarkColors } from "@/lib/map-mark-colors";
-import { groupCount } from "@/lib/map-reports";
 import { paintTvsMark } from "./layers/mark-images";
-import { tvsOnMap } from "./layers/tvs-on-map";
+import { tvsLook, tvsOnMap } from "./layers/tvs-on-map";
 import { TVS_LAYER } from "./layers/tvs-style";
 import { WARNINGS_SRC, warningLayers } from "./layers/warnings-style";
 import { loadOwnMap } from "./own-map-code";
@@ -528,7 +527,7 @@ export class OpeningPicture {
       for (const s of this.triangles().reverse()) {
         ctx.save();
         ctx.translate(s.at.x + s.off.x, s.at.y + s.off.y);
-        paintTvsMark(ctx, { tvs: s.tvs, count: groupCount(s.ids.length), side: s.badge }, this.rotations!.colors);
+        paintTvsMark(ctx, tvsLook(s), this.rotations!.colors);
         ctx.restore();
       }
     }
