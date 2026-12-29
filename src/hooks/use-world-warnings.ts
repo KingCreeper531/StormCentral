@@ -4,6 +4,7 @@ import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { decodePack } from "@/lib/hazard-packs";
 import { IS_STATIC_BUNDLE, PUBLIC_APP_URL } from "@/lib/platform";
 import type { WorldMapNow, WorldPlaceNow, WorldWordsNow } from "@/lib/world/answers";
+import { onItsWay } from "@/lib/world/tells";
 
 /** Our server asks the sources every three to five minutes. */
 const EVERY_MS = 2 * 60_000;
@@ -11,11 +12,11 @@ const EVERY_MS = 2 * 60_000;
 const SOON_MS = 31_000;
 /** While its first round is under way: the answer is good for five seconds then. */
 const LOOKING_MS = 8_000;
-export const askAgain = (data: { sources: readonly { tells: { is: string } }[] } | undefined) => {
+export const askAgain = (data: { sources: readonly { tells: { is: string; looking?: true } }[] } | undefined) => {
   // Not one answer yet: the question failed, while our server was starting maybe.
   if (!data) return SOON_MS;
   const any = (is: string) => data.sources.some((s) => s.tells.is === is);
-  return any("looking") ? LOOKING_MS : any("silent") ? SOON_MS : EVERY_MS;
+  return data.sources.some((s) => onItsWay(s.tells)) ? LOOKING_MS : any("silent") ? SOON_MS : EVERY_MS;
 };
 /** From when on an answer of ours counts as too old to go by, when our server no longer answers. */
 export const TOO_OLD_MS = 15 * 60_000;

@@ -2,8 +2,8 @@ import type { Map as MlMap } from "maplibre-gl";
 
 /**
  * A drag of the map ends where the mouse button is let go, also beside the map: over a list, a card or the timeline.
- * MapLibre hears that only over the map itself. Anywhere else the map stayed "moving" until the mouse was back on it, and
- * the radar, which gives up its loop while the map moves, stood on one old picture for minutes.
+ * MapLibre hears that only over the map itself. Anywhere else the map stayed "moving" until the mouse moved again, and
+ * the radar, which gives up its loop while the map moves, stood on one picture for as long.
  */
 export function endDragsAnywhere(map: MlMap): void {
   const el = map.getCanvasContainer();

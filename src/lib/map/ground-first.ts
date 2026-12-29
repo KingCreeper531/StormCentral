@@ -13,6 +13,8 @@ export const coarseZoom = (z: number) => (z >= 12 ? 9 : z >= 10 ? 7 : z - 3);
 const FROM_ZOOM = 7;
 /** On a thin line all share it, so what stands for the whole view goes first: the fine ones wait until all of that is here, but not longer than this (ms). */
 const HEAD_START_MS = 4000;
+/** One whose own coarse tile is here waits only this long for the others (ms): one that hangs holds back what lies in it, and nothing else. */
+const OTHERS_MS = 2000;
 /** A tile this close behind the coarse one isn't worth drawing twice (ms): on a fast line most are. */
 const GRACE_MS = 200;
 /** Fine ones that come together are asked for together (ms). */
@@ -97,8 +99,12 @@ export class GroundFirst {
     if (!this.heads.size) for (const go of this.waiting.splice(0)) go();
   }
   /** A fine tile, when it's its turn. Each waits no longer than that itself: on a map that keeps moving there is always a new coarse one on its way. */
-  private async close(key: string, signal: AbortSignal): Promise<Pixels> {
-    if (this.heads.size) await Promise.race([new Promise<void>((go) => this.waiting.push(go)), this.wait(HEAD_START_MS)]);
+  private async close(key: string, signal: AbortSignal, coarse: Promise<unknown>): Promise<Pixels> {
+    const others = coarse.then(
+      () => this.wait(OTHERS_MS),
+      () => {},
+    );
+    if (this.heads.size) await Promise.race([new Promise<void>((go) => this.waiting.push(go)), others, this.wait(HEAD_START_MS)]);
     signal.throwIfAborted();
     return this.setup.tiles.get(key, signal);
   }
@@ -126,7 +132,7 @@ export class GroundFirst {
     if (signal.aborted) leave();
     signal.addEventListener("abort", leave, { once: true });
     const far = this.head(`${z - by}/${x >> by}/${y >> by}`, coarse.signal);
-    const mine = this.close(key, fine.signal);
+    const mine = this.close(key, fine.signal, far);
     const soon = far.then(async (px) => {
       await this.wait(GRACE_MS);
       return px;

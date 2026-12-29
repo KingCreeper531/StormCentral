@@ -3,9 +3,10 @@ import { badRequest, bytesForGood, errorResponse, packedJsonResponse } from "@/l
 import { mapNow, placeNow } from "@/lib/server/world/answer";
 import { knownOf, packOf } from "@/lib/server/world/keep";
 import type { WorldWordsNow } from "@/lib/world/answers";
+import { onItsWay } from "@/lib/world/tells";
 
 /** While first answers are on their way it's asked for again in a moment, and must not be the same one then. */
-const goodFor = (now: { sources: readonly { tells: { is: string } }[] }) => (now.sources.some((s) => s.tells.is === "looking") ? 5 : 30);
+const goodFor = (now: { sources: readonly { tells: { is: string; looking?: true } }[] }) => (now.sources.some((s) => onItsWay(s.tells)) ? 5 : 30);
 const gone = () => Response.json({ error: "Not here any more" }, { status: 404, headers: { "Cache-Control": "no-store" } });
 
 /**

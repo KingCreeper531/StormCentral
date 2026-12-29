@@ -159,6 +159,17 @@ describe("ground that is still on its way", () => {
     expect(asked).toEqual(["9/97/188", "9/112/188", "12/776/1504"]);
   });
 
+  it("holds back only what lies in a coarse tile that hangs", async () => {
+    const asked: string[] = [];
+    const tiles = new ElevationTiles((key) => (asked.push(key), key === "9/97/188" ? Promise.resolve(ground(() => 5)) : new Promise<Pixels>(() => {})), 9);
+    // Two seconds are over at once, four never.
+    const first = new GroundFirst({ tiles, again: () => {}, wait: (ms) => (ms < 4000 ? (soon(1) as Promise<void>) : new Promise(() => {})) });
+    void first.get("shade", "12/900/1504", never);
+    void first.get("shade", "12/776/1504", never);
+    await soon(10);
+    expect(asked).toEqual(["9/112/188", "9/97/188", "12/776/1504"]);
+  });
+
   it("takes the coarse heights from what is here or on its way, and loads no second tile for them", async () => {
     const asked: string[] = [];
     const tiles = new ElevationTiles((key) => (asked.push(key), key.startsWith("9/") ? soon(2).then(() => ground(() => 5)) : new Promise<Pixels>(() => {})), 9);
