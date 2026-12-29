@@ -1,10 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { forgetWay } from "@/lib/sign-in-way";
 import { qk } from "./queries";
 
 /** Signs out. False when our server didn't: saying otherwise would leave the account open on a shared computer. */
 export function useSignOut(): () => Promise<boolean> {
   const qc = useQueryClient();
   return async () => {
+    forgetWay();
     const ok = await fetch("/api/auth/logout", { method: "POST" }).then(
       (r) => r.ok,
       () => false,

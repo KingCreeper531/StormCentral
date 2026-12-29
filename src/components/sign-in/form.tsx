@@ -1,20 +1,65 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { qk, type SessionUser } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { PUBLIC_APP_URL } from "@/lib/platform";
+import { safeNext } from "@/lib/safe-next";
 import { cn } from "@/lib/utils";
 import { errorText } from "../community/moderation";
 import { Button } from "../ui/button";
 
 const never = () => () => {};
+const watching = new Set<() => void>();
 const onUrl = (changed: () => void) => {
+  watching.add(changed);
   window.addEventListener("popstate", changed);
-  return () => window.removeEventListener("popstate", changed);
+  return () => {
+    watching.delete(changed);
+    window.removeEventListener("popstate", changed);
+  };
 };
 /** Empty on the server, so that the form is in the page as it's sent: on a slow line it's there long before our code. */
 export const useQueryString = () => useSyncExternalStore(onUrl, () => window.location.search, () => "");
+/**
+ * Another part of the same page, without loading anything. The browser's way back undoes it. Null: the buttons.
+ * `late`: what somebody came back with from Google is over, which isn't a place to go back to.
+ */
+export function goStep(step: "password" | "late" | null) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("problem");
+  if (step === "late") {
+    url.searchParams.delete("step");
+    url.searchParams.set("problem", "late");
+  } else url.searchParams.set("step", step ?? "ways");
+  if (step === "late") window.history.replaceState(null, "", url);
+  else window.history.pushState(null, "", url);
+  watching.forEach((f) => f());
+}
+
+/** Who they are, with the answer that lets them in. */
+export interface In {
+  user?: SessionUser | null;
+}
+/**
+ * In: what the app shows is this person's from now on. Nobody waits for that: who they are came with the answer, and the
+ * rest is asked for behind the next page.
+ */
+export function useSignedIn() {
+  const qc = useQueryClient();
+  const router = useRouter();
+  return (next: string | null, { user }: In) => {
+    if (user) qc.setQueryData(qk.session, user);
+    else void qc.invalidateQueries({ queryKey: qk.session });
+    void qc.invalidateQueries({ queryKey: ["posts"] });
+    router.push(safeNext(next));
+    router.refresh();
+  };
+}
+
 /** Our code has taken over. Before that a form would be sent the browser's own way. */
 export const useRuns = () => useSyncExternalStore(never, () => true, () => false);
 
@@ -22,6 +67,8 @@ export interface Wrong {
   error: string;
   /** The name of the field it's about; without one it's said above the button. */
   field?: string;
+  /** An account has that address already (api/auth/google/finish). */
+  known?: boolean;
 }
 export class Refusal extends Error {
   constructor(readonly wrong: Wrong) {
@@ -40,7 +87,7 @@ export async function post<T = unknown>(url: string, body: unknown): Promise<T> 
     throw navigator.onLine === false ? new Error("No connection. Sign in when you're online again.") : err;
   });
   const data = (await res.json().catch(() => ({}))) as T & Partial<Wrong>;
-  if (!res.ok) throw new Refusal({ error: data.error ?? "Something went wrong. Try again.", field: data.field });
+  if (!res.ok) throw new Refusal({ error: data.error ?? "Something went wrong. Try again.", field: data.field, known: data.known });
   return data;
 }
 
