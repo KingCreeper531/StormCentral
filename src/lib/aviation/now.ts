@@ -23,6 +23,8 @@ export interface AirportNow extends LatLon {
   skyLeast?: true;
   /** Something falls there, and did by its report before too, 20 to 75 minutes older: it goes on. Not known right after our server has started. */
   goesOn?: true;
+  /** When its last report with something falling was (epoch ms), where nothing does now: within six hours, as far as our server remembers. */
+  wetAt?: number;
   /** Its height, in metres, when that's known. */
   elevM?: number;
   /** Its air, °C, when its report has it. */

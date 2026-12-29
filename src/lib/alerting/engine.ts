@@ -20,10 +20,10 @@ import { eventName } from "../i18n/nws-events";
 import { actionFor, BOTH_ADVICE, byDanger, dangerRank, isTornadoNow, slabLevel, warningKind } from "../warning-advice";
 import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
 import { describeCode } from "../weather/wmo";
-import { fallsIn } from "../weather/hour-row";
+import { fallsIn, hourCode } from "../weather/hour-row";
 import { currentHourIndex } from "../weather/view";
 import { todayIndex } from "../weather/day-view";
-import { isStorm } from "../day-chance";
+import { danger, isStorm } from "../day-chance";
 import { advisedBetween, isGaleAtSea, warnedBetween, type Care } from "../warned-hours";
 import type { LatLon } from "../geo";
 import { warnedByCanada } from "../canada";
@@ -511,7 +511,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
 export interface WidgetSnapshot {
   place: { name: string; lat: number; lon: number };
   unit: "F" | "C";
-  now: { tempC: number; code: number | null; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
+  now: { tempC: number; code: number | null; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string; /** An airport's word or temperature is in it, as on the page, and good until then: until then no forecast replaces it (`keepAirport`). */ until?: string } | null;
   /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. `open`: until further notice, in place of `until`, and shown until then: a day after the list was last read, for a phone without a network. `vague`: `open` only because nobody can read its end, so none is said. `zone`: the place's, by where it lies; without one the phone's clock. `rank` and `id` (`numberOf`) tell it from another; `at`: when Android put it there, or the time of the list it's from, in ms by the phone's clock (WidgetWarning.java). */
   alert: { event: string; zone?: string; from?: string; until?: string; open?: string; vague?: true; fast?: number; rank?: number; id?: string; at?: number } | null;
   /** When the place's list was last known in full (`at`, by the phone's clock; null for never), and whether the last answer wasn't (`unsure`): a widget without a warning says how old that is (WidgetDoubt.java). Null where nobody warns; left out while there's no answer yet. */
@@ -540,9 +540,10 @@ function widgetForecast(f: Forecast, now: number): Pick<WidgetSnapshot, "days" |
   }
   const hours: NonNullable<WidgetSnapshot["hours"]> = [];
   for (let i = currentHourIndex(f, now); i < f.hourly.time.length && hours.length < WIDGET_HOURS; i++) {
-    const tempC = f.hourly.temp[i];
+    // The hour called "Now" has the number that stands above it.
+    const tempC = (f.hourly.time[i]! * 1000 <= now ? f.current.temp : null) ?? f.hourly.temp[i];
     if (tempC == null) continue;
-    hours.push({ time: new Date(f.hourly.time[i]! * 1000).toISOString(), code: f.hourly.code[fallsIn(f, i)] ?? null, tempC });
+    hours.push({ time: new Date(f.hourly.time[i]! * 1000).toISOString(), code: hourCode(f, i, now) ?? null, tempC });
   }
   return { days, hours };
 }
@@ -569,6 +570,8 @@ export function widgetSnapshot(
   note: WidgetNote | null = null,
   /** Language of the condition text (`now.text`) and the warning's name. */
   lang: Lang = "en",
+  /** Until when `f` has an airport's word or temperature for now in it, epoch ms. */
+  until: number | null = null,
 ): WidgetSnapshot {
   const top = (alerts ?? []).filter((a) => !hasEnded(a, now)).sort((a, b) => Number(isTornadoNow(b)) - Number(isTornadoNow(a)) || b.rank - a.rank || begunFirst(now)(a, b))[0];
   // By whose clock its times are said. Only the weather service's are sure to be for a place in the US.
@@ -585,6 +588,7 @@ export function widgetSnapshot(
       loC: f.daily.tMin[di] ?? null,
       isDay: (f.current.isDay ?? 1) === 1,
       time: new Date(f.current.time * 1000).toISOString(),
+      ...(until != null && { until: new Date(until).toISOString() }),
     };
   }
   return {
@@ -604,7 +608,22 @@ export function widgetSnapshot(
  * that is behind only shows it longer.
  */
 export function forPhoneClock(s: WidgetSnapshot, now: number, own: number): WidgetSnapshot {
-  return { ...s, updated: new Date(own).toISOString(), alert: s.alert && own - now > 60_000 ? { ...s.alert, fast: own - now } : s.alert };
+  const until = Date.parse(s.now?.until ?? "") + own - now;
+  return { ...s, ...(until && { now: { ...s.now!, until: new Date(until).toISOString() } }), updated: new Date(own).toISOString(), alert: s.alert && own - now > 60_000 ? { ...s.alert, fast: own - now } : s.alert };
+}
+
+/** No airport's report is good for longer. One that says so was written by another clock. */
+const AIRPORT_MS = 75 * 60_000;
+/**
+ * What it is now, for a widget: `was` for as long as its airport's word is good, not what a forecast alone says then, or
+ * the widget had "Light rain, 38°" beside a page with "Light snow, 34°". Thunder and freezing rain come first, and by its
+ * own newer word the page replaces it at once. StoredForecast.java has the same for its own refresh (widget-now.json).
+ */
+export function keepAirport<T extends NonNullable<WidgetSnapshot["now"]>>(was: T | null, next: T | null, own: number): T | null {
+  const left = Date.parse(was?.until ?? "") - own;
+  if (!was || !next || !(left > 0 && left <= AIRPORT_MS) || danger(next.code)) return next;
+  const { tempC, code, text, time, until } = was;
+  return { ...next, tempC, code, text, time, until, hiC: next.hiC == null ? null : Math.max(next.hiC, tempC), loC: next.loC == null ? null : Math.min(next.loC, tempC) };
 }
 
 /**
@@ -617,12 +636,14 @@ export function forPhoneClock(s: WidgetSnapshot, now: number, own: number): Widg
 export function keepLastGood(
   next: WidgetSnapshot,
   prev: WidgetSnapshot | null,
-  got: { forecast: boolean; alerts: boolean; listAt?: number },
+  got: { forecast: boolean; alerts: boolean; listAt?: number; /** From the open page, which has asked the airports itself. */ page?: true },
   own: number,
 ): WidgetSnapshot {
   if (!prev || Math.abs(prev.place.lat - next.place.lat) > 1e-4 || Math.abs(prev.place.lon - next.place.lon) > 1e-4) return next;
   let out = next;
   if (!got.forecast && prev.now) out = { ...out, now: prev.now, days: prev.days, hours: prev.hours, updated: prev.updated };
+  const air = got.page ? out.now : keepAirport(prev.now, out.now, own);
+  if (air !== out.now) out = { ...out, now: air };
   const { at = NaN, rank = -1 } = prev.alert ?? {};
   const lead = rank - (next.alert?.rank ?? -1);
   // Of a time still to come, the clock was wrong then.

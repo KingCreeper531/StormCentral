@@ -126,6 +126,8 @@ export function heatIn(report: string): number | undefined {
 
 /** So much older is the report before that says whether it goes on: airports report once an hour, and more often when the weather changes. */
 const [BEFORE_MS, BEFORE_MOST_MS] = [20 * MIN, 75 * MIN];
+/** So long ago rain or snow there still says something about its heat (lib/aviation/heat). */
+const WET_MS = 6 * 60 * MIN;
 /** What each airport had by its reports of the last hours. */
 export type Past = Map<string, { at: number; wet: boolean }[]>;
 /** The file of all airports has only the newest of each, so our server remembers those before. */
@@ -145,7 +147,7 @@ export function parseAirportsNow(raw: unknown, nowMs = trueNow(), past: Past = n
     const falls = body.split(/\s+/).filter((token) => token !== id && fallingIn(token)).join(" ");
     const doubtful = isDoubtful(body, falls);
     if (!doubtful) {
-      const before = (past.get(id) ?? []).filter((r) => r.at !== at && nowMs - r.at <= 2 * BEFORE_MOST_MS);
+      const before = (past.get(id) ?? []).filter((r) => r.at !== at && nowMs - r.at <= WET_MS);
       past.set(id, [...before, { at, wet: falls !== "" }]);
     }
     if ((newest.get(id)?.at ?? -Infinity) >= at) continue;
@@ -160,7 +162,12 @@ export function parseAirportsNow(raw: unknown, nowMs = trueNow(), past: Past = n
     const before = (past.get(id) ?? []).filter((r) => at - r.at >= BEFORE_MS).sort((a, b) => b.at - a.at)[0];
     return falls !== "" && !!before?.wet && at - before.at <= BEFORE_MOST_MS;
   };
-  return [...newest.values()].flatMap(({ doubtful, ...a }) => (doubtful ? [] : [goesOn(a) ? { ...a, goesOn: true as const } : a]));
+  const wetAt = ({ id, at, falls }: AirportNow) => (falls ? undefined : (past.get(id) ?? []).filter((r) => r.wet && r.at < at).sort((a, b) => b.at - a.at)[0]?.at);
+  return [...newest.values()].flatMap(({ doubtful, ...a }) => {
+    if (doubtful) return [];
+    const last = wetAt(a);
+    return [{ ...a, ...(goesOn(a) && { goesOn: true as const }), ...(last != null && { wetAt: last }) }];
+  });
 }
 
 /** Our server asks the API for all its visitors, so it holds itself back (./every-airport); a phone asks for its own. */
