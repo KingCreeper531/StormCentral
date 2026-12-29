@@ -60,9 +60,9 @@ const says = ({ airport: { town, station }, km }: AirportHeat) => ({ t, units }:
   return town && station == null ? t("Temperature by {town} airport, {distance} away.", v) : t("Temperature by a weather station {distance} away.", v);
 };
 
-/** What an airport's snow counts at, at most (`EITHER_C`), and where rain begins to freeze (`FREEZES_C`). */
+/** What an airport's snow counts at, at most (`EITHER_C`), and where rain begins to freeze (`FREEZES_C`): rain stays just above it, or its hours would count as ice (`iceEnd` in lib/weather/sentences). */
 const holds = (code: number | null | undefined): [least: number, most: number] =>
-  code == null || code < 51 || isStorm(code) ? [-Infinity, Infinity] : isIceCode(code) ? [-Infinity, FREEZES_C] : code === 68 || code === 69 || isSnow(code) ? [-Infinity, EITHER_C] : [FREEZES_C, Infinity];
+  code == null || code < 51 || isStorm(code) ? [-Infinity, Infinity] : isIceCode(code) ? [-Infinity, FREEZES_C] : code === 68 || code === 69 || isSnow(code) ? [-Infinity, EITHER_C] : [FREEZES_C + 0.01, Infinity];
 /**
  * How far a temperature may be moved beside its word, which was chosen by the forecast's own: rain not below 33 °F, snow not
  * above 37, freezing rain not above 33, or it read "30° / Light rain" without a word of ice, and "43° / Snow". Where the

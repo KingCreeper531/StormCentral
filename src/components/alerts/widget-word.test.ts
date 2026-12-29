@@ -5,6 +5,7 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import { qk } from "@/hooks/queries";
 import { hourDetail } from "@/lib/weather/forecast-detail";
 import { hourCode } from "@/lib/weather/hour-row";
+import { quietHeading, rainHeading } from "@/lib/weather/sentences";
 import { translator } from "@/lib/i18n/core";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import type { AppLocation } from "@/store/app-store";
@@ -68,4 +69,13 @@ it("the hour we're in has the snow in its icon and behind a tap, the next ones t
   const said = (k: number) => JSON.stringify(hourDetail(page, k, { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW } as Parameters<typeof hourDetail>[2]));
   expect(said(i)).toMatch(/snow/i);
   expect(said(i + 2)).not.toMatch(/of snow/i);
+});
+
+it("the airport's cold doesn't write ice into the hours after, which the forecast has as rain", async () => {
+  const cold = { ...forecast, current: { ...forecast.current, temp: 1.7 }, hourly: { ...forecast.hourly, temp: every(1.7) } } as Forecast;
+  const { page } = await both([{ ...airport, falls: "-FZRA", tempC: -3 }], cold);
+  expect(page.current).toMatchObject({ code: 66, temp: expect.closeTo(-3, 1) });
+  const say = { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW };
+  expect(rainHeading(page, say)?.title).toBe("Freezing rain now");
+  expect(quietHeading(page, say)).toMatch(/^Freezing rain now\./);
 });
