@@ -28,6 +28,7 @@ import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
 import { isBlocked, SETTING } from "./blocked.mjs";
+import { holder } from "./holder.mjs";
 import { createNotes, isTag, parseNote } from "./notes.mjs";
 import { createRest, OURS_IS_THERE, seenScript } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
@@ -571,9 +572,10 @@ app.on("web-contents-created", (_e, contents) => {
   });
 });
 
-function showAbout() {
-  // The Mac app menu works with the window closed (hidden), where a sheet on it would never be seen.
-  const win = IS_MAC && !mainWindow?.isVisible() ? null : mainWindow;
+async function showAbout() {
+  // The Mac app menu works with the window closed, where a sheet on it would never be seen.
+  if (IS_MAC && !mainWindow?.isVisible()) showWindow();
+  const win = IS_MAC ? await holder() : mainWindow;
   const opts = /** @type {import("electron").MessageBoxOptions} */ ({
     type: "info",
     message: `Storm Central ${app.getVersion()}`,
@@ -747,7 +749,7 @@ async function start() {
   // Somebody may change it any time, and Windows doesn't say so.
   void lookIfBlocked();
   setInterval(() => void lookIfBlocked(), 10 * 60_000);
-  initAutoUpdates({ log, repo: REPO });
+  initAutoUpdates({ log, repo: REPO, open: showWindow });
 }
 
 // The Microsoft Store (MSIX) package already has an identity Windows ties its

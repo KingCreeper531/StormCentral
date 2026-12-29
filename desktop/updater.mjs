@@ -45,7 +45,7 @@ async function check() {
   }
 }
 
-/** @param {{ log: (m: string) => void, repo: string }} opts */
+/** @param {{ log: (m: string) => void, repo: string, open: () => void }} opts */
 export function initAutoUpdates(opts) {
   log = opts.log;
   if (!app.isPackaged) {

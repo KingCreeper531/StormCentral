@@ -11,7 +11,7 @@ vi.mock("./release-check.mjs", () => ({}));
 it("names the version that is installed on closing: the one that's here, not the newest seen, and none after a failed download", async () => {
   updater.it = Object.assign(new EventEmitter(), { checkForUpdates: async () => null, quitAndInstall: vi.fn() });
   const { checkForUpdatesFromPage, initAutoUpdates, installsOnQuit } = await import("./updater.mjs");
-  initAutoUpdates({ log: () => {}, repo: "x/y" });
+  initAutoUpdates({ log: () => {}, repo: "x/y", open: () => {} });
   const say = (/** @type {string} */ what, /** @type {unknown} */ info) => updater.it.emit(what, info);
   expect(installsOnQuit()).toBe(null);
   say("update-available", { version: "0.11.2" });
