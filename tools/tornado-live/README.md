@@ -4,6 +4,29 @@ An experiment, not a warning. **It isn't switched on**, and it refuses to start 
 
 One process follows the weather as it comes. After every ProbSevere file it writes down what path 1 says about every storm, as one file, chained to the one before. Nobody compares them with tornadoes before the keeper counts them, months later, against NOAA's Storm Events.
 
+**Since 2026-12-29 there is one program for both frozen versions,** `proof.py`, for the hidden proof of spring 2027. How it is started and what it writes stands in [`SERVER.md`](SERVER.md). The rest of this page is about path 1 alone, which it is built on.
+
+| File | What it does |
+|---|---|
+| `proof.py` | Both versions, two books, health file, restart; replay, rehearsal on an open day's clock, trial and run |
+| `early_step.py` | Path 2 as a live step, in a process of its own |
+| `stamps.py` | The outside clock (RFC 3161) |
+| `passes.py`, `late_grids.py` | The keeper's rule for when a replay passes |
+| `compare_both.py`, `rows_of_book.py` | Which marks differ; version 2's rows out of its files |
+| `test_proof.py`, `test_restart.py` | Tests without weather, and of a stop on an open day |
+| `pack.py` | The archive for the server |
+| `both.py` | The first form of the join, for replays only |
+
+**The three open days, whole, at full speed** (2023-03-31, 2024-05-26, 2025-04-17), by the keeper's rule:
+
+| | Needed | Version 1 | Version 2 |
+|---|---|---|---|
+| Rows with a chance of 0.02 or more, equal to the frozen version's within 0.001 | 99 of 100 | 99.51 (of 8,134) | 99.42 (of 12,736 in clean hours) |
+| Strong marks with a partner, live and frozen | 95 of 100 | 100 and 100 | 98.5 and 99.0 |
+
+- **Late grids are why version 2 differs.** On 2023-03-31 NOAA's shear grids came more than five minutes late for hours, or never. Live takes what is there after at most six minutes; the frozen version works from the archive and takes what came in the end. In those hours 63 of 100 rows are equal, and the largest difference is 0.656.
+- **Memory of everything together:** at most 2.05 GB.
+
 ## What is what
 | File | What it does |
 |---|---|

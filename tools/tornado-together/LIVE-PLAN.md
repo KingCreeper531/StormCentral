@@ -14,7 +14,7 @@ Measured on open days of 2023 and 2024. Path 1 (radar, storm lists, ProbSevere) 
 | **together** | **about 90 MB** | **about 550 MB, at worst 900** |
 | processor, one core | under 1 minute | about 3 minutes, at worst 5 |
 
-- **Memory: up to 3.1 GB.** Path 1 with its decoder 0.95, the grids 1.4, path 2's models 0.76. Each was measured alone; together they haven't been tried.
+- **Memory: up to 2.05 GB, measured together** (2026-12-29, three whole open days, the highest on 2023-03-31; 1.9 and 1.7 GB on the other two). It was 3.5 GB before earlier grids were packed, only one fold's models were loaded and the weather model's run went to the disk; the saving cost no mark. So 4 GB is enough for this program alone on a machine, and 8 GB leaves room for other work.
 - **A month:** 65 GB at least, up to 10 GB more for a very stormy day.
 - *Not measured:* path 2's tracking and its air values as a live step, and the live stores on a storm day.
 
@@ -22,7 +22,7 @@ Measured on open days of 2023 and 2024. Path 1 (radar, storm lists, ProbSevere) 
 |---|---|
 | **Our server** (2 cores, 3.7 GB, no swap) | **No.** The processor would do, the memory won't: the app, its builds, the forecast, the radar mosaic (up to 600 MB) and the next-hour map (up to 700 MB) are there already. If memory ran out, the warnings would be hit |
 | **GitHub's free runners** | **No.** [A job ends after 6 hours](https://docs.github.com/en/actions/reference/limits), [timed runs come every 5 minutes at best, late or not at all under load](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows), and [the terms rule out use as part of a serverless application](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features) |
-| **A machine of its own** | **Yes.** 2 cores and 4 GB, about 6 euros a month, is the smallest and too tight until a storm day has shown otherwise. **4 cores and 8 GB, about 9 euros,** is the one to plan with |
+| **A machine of its own** | **Yes.** 2 cores and 4 GB, about 6 euros a month, is the smallest, and on the stormiest of three open days memory stayed at 2.05 GB (2026-12-29). At real speed on a rented machine it hasn't been tried. **4 cores and 8 GB, about 9 euros,** is the one to plan with |
 
 Prices for Hetzner's CX23 and CX33 with an address, without tax, from [a price list](https://www.eucloudcost.com/providers/hetzner/) and [a report on June's increase](https://aihostinglab.com/providers/hetzner/price-increase-2026/), not from the provider's own page: to be checked there first.
 
@@ -49,7 +49,7 @@ Prices for Hetzner's CX23 and CX33 with an address, without tax, from [a price l
 | national grids older than 12 minutes, or the weather model's run older than 4 hours | nothing. Version 2 would go on with path 1 alone, and that isn't what was tested as version 2 |
 | no storm list from any radar for 15 minutes, or more than half of the wanted scans failed in 10 minutes | nothing |
 | one radar silent | its storms get no mark, and the map says that the experiment doesn't see there |
-| a start or restart | nothing for 30 minutes. Reading back 2 hours took 72 seconds for path 1, but its chances were all the same again only after 30 minutes. Path 2 needs its own number, measured before the first day; the longer one counts |
+| a start or restart | nothing for 30 minutes. Reading back 2 hours took 72 seconds for path 1, but its chances were all the same again only after 30 minutes. Path 2 (2026-12-29, 2025-04-17 only): with its kept state its chances are the same at once, to the last digit, 20 minutes after a stop. Without it, two hours read back, some were off in the first hour (at most 0.26) and a few places later |
 | the clock is off by more than 5 seconds, a checksum differs, or NOAA replaces a source | nothing until a person has looked |
 
 **After a silence** a mark comes back only with its old beginning, and only within its 30 minutes. A silence of more than 30 minutes is a restart.
@@ -85,7 +85,7 @@ A changed live program gets a new checksum and a written reason, never "how it d
 - No live 3D tracking.
 
 ## What would have to be built, in this order
-1. Path 2 as a live step beside path 1's loop (`../tornado-live`), and the join; memory measured together.
+1. Path 2 as a live step beside path 1's loop (`../tornado-live`), and the join; memory measured together. **Done 2026-12-29** (`../tornado-live/proof.py`, built for the hidden proof).
 2. The replays of part 4. If they don't match, it ends here.
 3. The machine, only with the owner's yes; one week with nothing shown and only times, sizes and errors kept.
 4. The switch, the words and the "isn't running" sentence in the app, by somebody who doesn't build the model.

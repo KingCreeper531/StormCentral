@@ -54,4 +54,9 @@ Standard output says only started, stopped and waiting. Standard error is shut w
 - **The time-stamping services,** chosen by the parent session from a web search, their pages not opened: freeTSA first (one request a second for each address is allowed), Sectigo as the second, *to be tried*: only if one single request from the server is answered and its page says nothing against it. DigiCert is left out; its stamps are for customers. Neither was asked from here, their hosts are closed on this machine.
 - **If one refuses or is silent,** it is skipped and noted in `stamps/missed.csv`, and nobody is asked more often because of it. So with one service down there is a stamp every 20 minutes, and one alone is asked every 20 minutes too. The keeper's rule allows both: a stamp counts within 25 minutes.
 - **The services' certificates** belong beside the registration, so that anybody can check the stamps years later. They can't be fetched on this machine either. Whoever makes the first request also takes the service's root certificate from its page, and its SHA-256 goes into the registration. Every answer itself holds the certificate that signed it, because the question asks for it. The check: `openssl ts -verify -data X.txt -in X.tsr -CAfile <root certificate>`.
-- **Memory, delays and the restart** are being measured.
+- **Delays at real speed** are being measured.
+
+## Measured so far (2026-12-29, on the machine this was built on)
+- **Memory of everything together:** at most 2.05 GB over three whole open days, one of them very stormy. The files in `/dev/shm` come on top, about 20 MB when looked at.
+- **Restart:** with `state/` path 2's chances are the same to the last digit after a stop of 20 minutes. Without it, two hours are read back; then some chances were off in the first hour, at most by 0.26.
+- **Both versions pass the keeper's rule** on the three open days. The replays that count are the ones on the server.
