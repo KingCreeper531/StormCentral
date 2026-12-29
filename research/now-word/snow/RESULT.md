@@ -110,3 +110,22 @@ It stays unbuilt. Whoever wants it writes a new rule first and counts it on a wi
 
 After a report of freezing rain or drizzle whose next one came 55 to 75 minutes later, that had some again in **85 of 100 (81-89)**, 234 cases on 37 days at 55 airports, in the two
 winters nobody had looked at for this (2023/24: 84, 2024/25: 86; 2022/23, seen before: 87). Plain rain above freezing in 3 (1-5). The rule asked for 50: **75 minutes hold.** Snow, rain and thunder stay at 60.
+
+# The hours after "Light snow now" (RULE-LATER.md, `later.txt`)
+
+Of 100 later hours in which the forecast had rain and something fell, three winters together:
+
+| | +1 h | +2 h | +3 h | +6 h |
+|---|---|---|---|---|
+| "Snow" now, **T** (snow where the heat that is left is 1 °C or less): snow | **84 (79-88)** | **79 (69-86)** | **77 (66-87)** | 73 (56-89), one winter 33 |
+| the same looks: the forecast's rain was right | 15 | 19 | 20 | 22 |
+| "Snow" now, **W** (the snow simply stays): snow | 81 (76-85) | 74 (67-80) | 67 | 45 |
+| "Rain or wet snow" now, T: snow | 77 (61-92) | 79 (65-93) | 90 (79-100) | 92 (83-100) |
+
+**The rule is met by T for one, two and three hours**, missed at six by the winter 2024/25. T after "rain or wet snow" is met at every hour, but on 31 to 43 looks each; beyond three hours it isn't used,
+since the surer word misses there. T leaves out 244 of 658, 257 of 489 and 246 of 378 hours; they keep the forecast's word, though it was snow in 75, 69 and 62 of 100 of those too.
+
+**The temperature:** the shares the page has (60, 50, 40, 30 of 100) stay: refitted on two winters they'd be 70, 50, 40, 20 and no better in the third. With them the error there was 0.71, 0.72, 0.74 and 0.79 °C
+instead of the forecast's 1.15, 1.05, 0.97 and 0.87.
+
+What this doesn't tell: the later hours come from days with snow at some airport (see RULE.md), so a storm that ended everywhere is missing; and the forecast was two hours old for each later hour, fresher than the page's.

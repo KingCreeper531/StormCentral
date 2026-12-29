@@ -1,0 +1,40 @@
+
+The page says "snow" now; later, where the forecast has rain and something fell:
+  W, the snow stays
+    +1 h: snow 81 (76-85), rain 19 (15-23), ice 1 (0-2); 658 looks, 152 days, 49 places; winters 83, 83, 75
+    +2 h: snow 74 (67-80), rain 24 (18-30), ice 2 (1-5); 489 looks, 116 days, 47 places; winters 77, 77, 66
+    +3 h: snow 67 (58-75), rain 31 (25-39), ice 2 (0-4); 378 looks, 93 days, 45 places; winters 73, 70, 54
+    +6 h: snow 45 (31-58), rain 52 (40-65), ice 3 (1-5); 212 looks, 61 days, 33 places; winters 50, 52, 28
+  T, by the heat that is left
+    +1 h: snow 84 (79-88), rain 15 (11-19), ice 1 (0-3); 414 looks, 125 days, 46 places; winters 85, 88, 79
+    +2 h: snow 79 (69-86), rain 19 (12-25), ice 3 (0-6); 232 looks, 90 days, 42 places; winters 81, 82, 73
+    +3 h: snow 77 (66-87), rain 20 (13-29), ice 2 (0-7); 132 looks, 62 days, 36 places; winters 89, 75, 67
+    +6 h: snow 73 (56-89), rain 22 (8-36), ice 5 (0-12); 41 looks, 26 days, 23 places; winters 92, 88, 33
+  shown: the hours T leaves out
+    +1 h: snow 75 (66-82), rain 25 (17-33), ice 0 (0-1); 244 looks, 89 days, 42 places; winters 80, 75, 63
+    +2 h: snow 69 (61-77), rain 29 (21-37), ice 2 (0-4); 257 looks, 80 days, 42 places; winters 73, 72, 56
+    +3 h: snow 62 (50-71), rain 37 (28-48), ice 1 (0-3); 246 looks, 70 days, 39 places; winters 68, 66, 43
+    +6 h: snow 38 (24-52), rain 60 (46-73), ice 2 (1-5); 171 looks, 53 days, 30 places; winters 44, 39, 27
+
+The page says "open" now; later, where the forecast has rain and something fell:
+  W, the snow stays
+    +1 h: snow 59 (52-65), rain 41 (35-48), ice 0 (0-0); 929 looks, 172 days, 48 places; winters 58, 66, 52
+    +2 h: snow 57 (49-64), rain 43 (36-51), ice 0 (0-0); 748 looks, 145 days, 47 places; winters 56, 63, 52
+    +3 h: snow 55 (47-63), rain 45 (37-53), ice 0 (0-1); 611 looks, 125 days, 47 places; winters 56, 58, 50
+    +6 h: snow 44 (33-56), rain 56 (44-66), ice 0 (0-1); 398 looks, 94 days, 40 places; winters 47, 41, 41
+  T, by the heat that is left
+    +1 h: snow 77 (61-92), rain 23 (8-39), ice 0 (0-0); 43 looks, 35 days, 21 places; winters 69, 92, 71
+    +2 h: snow 79 (65-93), rain 21 (7-35), ice 0 (0-0); 39 looks, 30 days, 22 places; winters 76, 88, 79
+    +3 h: snow 90 (79-100), rain 10 (0-21), ice 0 (0-0); 31 looks, 26 days, 18 places; winters 100, 89, 80
+    +6 h: snow 92 (83-100), rain 8 (0-17), ice 0 (0-0); 39 looks, 23 days, 20 places; winters 94, 91, 90
+  shown: the hours T leaves out
+    +1 h: snow 58 (51-65), rain 42 (35-49), ice 0 (0-0); 886 looks, 164 days, 48 places; winters 57, 65, 51
+    +2 h: snow 56 (48-64), rain 44 (36-52), ice 0 (0-0); 709 looks, 139 days, 47 places; winters 55, 62, 50
+    +3 h: snow 53 (45-63), rain 47 (37-55), ice 0 (0-1); 580 looks, 119 days, 47 places; winters 54, 56, 48
+    +6 h: snow 39 (27-51), rain 61 (49-72), ice 0 (0-1); 359 looks, 84 days, 37 places; winters 43, 35, 34
+
+The temperature: share left by 2023/24 and 2024/25; error in 2022/23 with it | the page's | the forecast alone
+  +1 h: 0.7; 0.69 | 0.71 | 1.15; 1057 looks (the two winters: 0.67 | 0.68 | 1.12, 1463)
+  +2 h: 0.5; 0.72 | 0.72 | 1.05; 1031 looks (the two winters: 0.67 | 0.67 | 0.99, 1409)
+  +3 h: 0.4; 0.74 | 0.74 | 0.97; 1021 looks (the two winters: 0.68 | 0.68 | 0.90, 1383)
+  +6 h: 0.2; 0.80 | 0.79 | 0.87; 1000 looks (the two winters: 0.73 | 0.74 | 0.79, 1328)
