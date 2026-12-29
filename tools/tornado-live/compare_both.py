@@ -1,5 +1,5 @@
 """
-A replay of version 2 beside the frozen version's rows.   python compare_both.py <out.parquet> <frozen rows.csv> <day> [<from> <to>]
+A replay of version 2 beside the frozen version's rows.   python compare_both.py <out.parquet> <frozen rows.csv> <day> [<from> <to> [<seconds two moments may be apart>]]
 
 Rows are paired by path, moment and place. Then the marks at the strong level, by the common judge's rule. No tornado is read.
 """
@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "tornado-proof"))
 import judge as J  # noqa: E402
 
 live, frozen, day, *h = sys.argv[1:]
+APART = float(h.pop()) if len(h) == 3 else 1.5
 lo, hi = (float(x) for x in h) if h else (0, 24)
 with open(os.path.join(HERE, "../tornado-together/version-2/levels.json")) as f:
     LEVELS = json.load(f)
@@ -25,7 +26,7 @@ a, f = pd.read_parquet(live), pd.read_csv(frozen, dtype={"day": str, "id": str})
 a, f = (q[(q.day == day) & (q.t >= b + lo * 3600) & (q.t < b + hi * 3600)].sort_values(["t", "score", "id"], ascending=[True, False, True], kind="stable").reset_index(drop=True) for q in (a, f))
 
 
-def pairs(x, y, km=0.3, seconds=1.5):
+def pairs(x, y, km=0.3, seconds=APART):
     """Row numbers of the same place at the same moment, each used once, the nearest first."""
     out, t = [], y.t.to_numpy()
     for now, g in x.groupby("t"):
@@ -50,7 +51,7 @@ for who in ("one", "two"):
     print(f"{day} path {who}: rows live {len(x)}, frozen {len(y)}, paired {len(p)}; joined chance within 0.001: {100 * (d <= 0.001).sum() / max(len(y), len(x), 1):.2f} of 100, largest difference {d.max() if len(d) else 0:.3f}")
 for name, level in LEVELS.items():
     m = [q.iloc[J.marks(J.table(q), level)].reset_index(drop=True) for q in (a, f)]
-    p = pairs(m[0], m[1], km=1, seconds=1.5)
+    p = pairs(m[0], m[1], km=1 if APART < 2 else 3)
     print(f"{day} marks, {name}: live {len(m[0])}, frozen {len(m[1])}, the same moment and place {len(p)}")
     for who, q, used in (("only live", m[0], p[:, 0]), ("only frozen", m[1], p[:, 1])):
         for r in q.drop(index=used).itertuples():
