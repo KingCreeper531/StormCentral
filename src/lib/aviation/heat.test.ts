@@ -100,7 +100,7 @@ describe("the big number while rain or snow falls at an airport nearby", () => {
     const beside = (code: number, over: Partial<AirportNow> = {}, was = f) => page({ ...was, current: { ...was.current, code, falls: true } } as Forecast, [airport({ town: "Toronto", tempC: -2.2, falls: "-FZRA", ...over })]);
     const said = (g: Forecast, lang: "en" | "es" = "en") => g.current.heat?.({ t: translator(lang), units: UNIT_PRESETS.imperial }).replace(/\s/g, " ");
     const g = beside(66);
-    expect([said(g), said(g, "es")]).toEqual(["28° at Toronto airport, 3 mi away.", "28° en el aeropuerto de Toronto, a 3 mi."]);
+    expect([said(g), said(g, "es")]).toEqual(["28° at Toronto airport, 3 mi away. Cold enough for ice on the roads.", "28° en el aeropuerto de Toronto, a 3 mi. Hace suficiente frío para que haya hielo en las carreteras."]);
     expect([g.current.temp, g.hourly, g.daily]).toEqual([2.2, f.hourly, f.daily]);
     // Another word, an airport that isn't freezing either, a number that sounds like ice already, an old report.
     for (const h of [beside(61), beside(66, { tempC: 1.5 }), beside(66, {}, forecast({ temp: 0, mixed: false })), beside(66, { at: NOW - 76 * MIN })]) expect(said(h)).toBeUndefined();
