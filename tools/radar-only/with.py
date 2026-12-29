@@ -6,7 +6,7 @@ The list "with" of RADAR-ONLY.md: the 30 numbers in one learned step on top of "
   python with.py brake    <work> <rows> <folder of without.py> <folder of ideas.py> <out>       once: both lists on left-out folds, for gain.py; beside it, deciding
                                                                                   nothing, the numbers alone and the place alone
 
-The step: log odds of "without" + the sum of weight x number. A number is (value - middle) / (distance of its quartiles), cut at 3 either way, both measured
+The step: log odds of "without" + the sum of weight x number. A number is (value - middle) / (distance of its quartiles; 1 where they are the same, as for debris), cut at 3 either way, both measured
 on the days that teach; missing is 0. Loss: sum of the log loss + strength / 2 x sum of the squared weights; the strength (10, 100, 1,000, 10,000) with the
 lowest loss on left-out folds ("right" is always learned at today's place, so that weights and place stay apart), the stronger one within 0.01 of 100. Rows: first chance at the reading border and "without" at its counting border or above.
 A round deals every storm the numbers and the found rotation (as km ahead and to the right of the expected place) of another storm of the same season
@@ -35,6 +35,8 @@ expit = lambda z: 1 / (1 + np.exp(-np.clip(z, -35, 35)))
 
 def day(a):
     d, folder, without, ideas, tor = a
+    if not os.path.exists(f"{without}/second/{d}.parquet"):
+        return None  # a day without a row at 0.004
     w = pd.read_parquet(f"{without}/second/{d}.parquet")
     q = S.J.at_tornado(pd.read_parquet(f"{folder}/{d}.parquet", columns=["storm", "t", "lat", "lon", "east", "north"]).iloc[w.row].reset_index(drop=True))
     q = q.assign(row=w.row, first=w["first"], second=w.second, day=d, t=q.t + R.CALC_S)
