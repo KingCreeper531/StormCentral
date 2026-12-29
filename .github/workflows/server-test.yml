@@ -18,7 +18,7 @@ env:
 jobs:
   app:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Caddy leaves 127.0.0.2 alone where GitHub needs it
@@ -41,8 +41,26 @@ jobs:
       - name: Answers for setup.sh (there's no terminal in CI)
         run: |
           sudo mkdir -p /etc/stormcentral
-          printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nNEXT_HOUR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
-          echo 'DATABASE_URL=file:/opt/stormcentral/test.db' | sudo tee /etc/stormcentral/app.env > /dev/null
+          # This machine is its own second server as well: a small program answers there in the forecast's place.
+          sudo mkdir -p /etc/fail2ban/jail.d
+          sudo ssh-keygen -A
+          sudo systemctl enable --now ssh
+          mkdir -p /tmp/second && cat > /tmp/second/serve.py <<'EOF'
+          import http.server, json, time
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  run = int(time.time() * 1000) - 7200000
+                  body = json.dumps({"ok": True, "run": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(run / 1000))} if self.path == "/status" else {"source": "own", "run": run}).encode()
+                  self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(body)
+              def log_message(self, *a): pass
+          http.server.ThreadingHTTPServer(("127.0.0.1", 8090), H).serve_forever()
+          EOF
+          sudo systemd-run --unit second-server -q python3 /tmp/second/serve.py
+          ip=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+          bash -c '. vps/line.sh; make_code W "$1" 22 "$(cat /etc/ssh/ssh_host_ed25519_key.pub)"' bash "$ip" > /tmp/second/code
+          printf 'SECOND_CODE=%s\nFORECAST_ON=second\n' "$(cat /tmp/second/code)" | sudo tee /etc/stormcentral/setup.env
+          printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nNEXT_HOUR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee -a /etc/stormcentral/setup.env > /dev/null
+          printf 'DATABASE_URL=file:/opt/stormcentral/test.db\nNEXT_PUBLIC_OWN_FORECAST_FOR=stand-in\n' | sudo tee /etc/stormcentral/app.env > /dev/null
       - name: Ubuntu's daily updates have just been
         # The machine's image is weeks old, so they'd start as soon as setup.sh switches their timers on, beside everything below.
         run: sudo mkdir -p /var/lib/systemd/timers && sudo touch /var/lib/systemd/timers/stamp-apt-daily.timer /var/lib/systemd/timers/stamp-apt-daily-upgrade.timer
@@ -55,6 +73,45 @@ jobs:
           grep -q '==> Done' /tmp/first.txt
           # Nobody can get to app.test from outside, and it says so.
           grep -q "https://app.test doesn't answer from outside" /tmp/first.txt
+      - name: Our own forecast comes from the second server once that lets this one in, and the app says so
+        run: |
+          app() { curl -sk -m 10 --resolve app.test:443:127.0.0.1 "https://app.test$1"; }
+          # Not let in yet: the app's answer is the one without a forecast, at once.
+          grep "Nothing answers there yet" /tmp/first.txt
+          test ! -e /etc/systemd/system/stormcentral-forecast.service
+          test "$(app "/api/own-forecast?lat=40&lon=-90" | jq -r .error)" = "Our own forecast isn't answering."
+          code=$(grep -oE '^SCA[A-Z2-7]{69}$' /tmp/first.txt)
+          sudo bash -c 'set -euo pipefail; eval "$(sed -n "/^tidy()/p; /^read_code()/,/^}$/p" vps/setup.sh)"; . vps/line.sh; read_code A "$1"; line_answer "$CODE_IP" "$CODE_KEY"' bash "$code"
+          for _ in $(seq 30); do if curl -s -m 2 http://127.0.0.1:8190/status | jq -e .ok; then break; fi; sleep 1; done
+          sleep 61 # The app asks again after a minute.
+          app "/api/own-forecast?lat=40&lon=-90" | jq -e '.source == "own"'
+          app /api/health | jq .workers; sleep 2
+          app /api/health | jq -e '.ok and .workers.forecast.on == "second" and .workers.forecast.answers and .workers.forecast.ageMinutes == 120 and .workers.nextHour.on == "here"'
+          # One that is gone is noticed, and the app itself is well.
+          sudo systemctl stop second-server; sleep 61
+          app /api/health > /dev/null; sleep 4
+          app /api/health | jq -e '.ok and .workers.forecast.answers == false'
+      - name: Back to this server and there again, with an answer to the same script
+        run: |
+          set -o pipefail
+          app() { curl -sk -m 10 --resolve app.test:443:127.0.0.1 "https://app.test$1"; }
+          sudo sed -i 's/^FORECAST_ON=.*/FORECAST_ON=here/' /etc/stormcentral/setup.env
+          sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/here.txt | tail -30
+          test ! -e /etc/stormcentral/workers.env
+          for _ in $(seq 30); do if curl -s -m 2 http://127.0.0.1:8090/status | jq -e 'has("ok")'; then break; fi; sleep 1; done
+          app /api/health > /dev/null; sleep 4
+          app /api/health | jq -e '.workers.forecast.on == "here" and .workers.forecast.answers'
+          # The other one doesn't answer (the line ends at this same machine: so its door is shut for this). The one here stays.
+          sudo rm /var/lib/stormcentral-line/.ssh/authorized_keys; sudo systemctl restart stormcentral-line
+          sudo sed -i 's/^FORECAST_ON=.*/FORECAST_ON=second/' /etc/stormcentral/setup.env
+          sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/there.txt | tail -30
+          grep "stays on this server for now" /tmp/there.txt
+          systemctl is-active stormcentral-forecast
+          # Without a second server at all, nothing of the line is left.
+          sudo sed -i 's/^FORECAST_ON=.*/FORECAST_ON=here/; s/^SECOND_CODE=.*/SECOND_CODE=/' /etc/stormcentral/setup.env
+          sudo sed -i '/^NEXT_PUBLIC_OWN_FORECAST_FOR=/d' /etc/stormcentral/app.env
+          sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/without.txt | tail -5
+          test ! -e /etc/systemd/system/stormcentral-line.service && test ! -e /etc/systemd/system/stormcentral-forecast.service && test ! -d /var/lib/stormcentral-forecast
       - name: Ubuntu installs its security updates and nothing else, and everything of ours starts with the server
         run: |
           grep -E "needs a restart|doesn't need a restart" /tmp/first.txt
