@@ -51,7 +51,6 @@ export const COMPARE_MODELS: readonly CompareModel[] = [
   { id: "icon_seamless", label: "ICON", note: "The German Weather Service's model, about 7 days." },
   { id: "gem_seamless", label: "GEM", note: "Environment Canada's model, 10 days." },
   { id: "ncep_aigfs025", label: "NOAA AI", note: "NOAA's machine-learning GFS, 16 days. No dew point, gusts or CAPE.", ai: true },
-  { id: "ncep_nam_conus", label: "NAM 3 km", note: "NOAA's 3 km NAM, about 3 days.", region: "US" },
 ];
 
 /** Shown until someone picks their own. */

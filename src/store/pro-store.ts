@@ -273,6 +273,13 @@ function normalizePanes(raw: unknown): PaneConfig[] {
   });
 }
 
+/** The saved picks that still exist. Null when none was saved, or none of them is left (NOAA ended the NAM in November 2026). */
+function keptModels(saved: unknown): string[] | null {
+  if (!Array.isArray(saved)) return null;
+  const kept = saved.filter(isCompareModel);
+  return kept.length || !saved.length ? kept : null;
+}
+
 export const useProStore = create<ProState>()(
   persist(
     (set) => ({
@@ -340,7 +347,7 @@ export const useProStore = create<ProState>()(
           guideButton: p.guideButton !== false,
           dealias: p.dealias !== false,
           srvMotion: normalizeSrvMotion(p.srvMotion),
-          meteogramModels: Array.isArray(p.meteogramModels) ? p.meteogramModels.filter(isCompareModel) : current.meteogramModels,
+          meteogramModels: keptModels(p.meteogramModels) ?? current.meteogramModels,
           meteogramEnsemble: isEnsemble(p.meteogramEnsemble) ? p.meteogramEnsemble : current.meteogramEnsemble,
           volume3d: normalizeVolume3d({ ...p.volume3d, wind: false }),
         };
