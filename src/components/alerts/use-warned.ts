@@ -7,6 +7,7 @@ import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { NAMELESS } from "@/lib/nameless";
 import { useUsOnly } from "@/lib/native/us-only";
+import { isSameSpot } from "@/lib/same-spot";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useMyPlaceStore } from "@/store/my-place-store";
@@ -23,13 +24,14 @@ export function useWarned() {
   const exampleWatched = useAppStore((s) => s.exampleWatched);
   const usOnly = useUsOnly((s) => s.usOnly);
   useOutlineHere(); // a border town is known once it's there
-  const which = warnedFor({ shown, example: isExample(shown), exampleWatched, settings, mine, saved }, (p) => noneCome(p, usOnly));
+  const { home } = mine;
+  const { failed, uncovered } = useOwnList(settings.enabled && settings.watchCurrent && home && !noneCome(home, usOnly) ? home : undefined);
+  const which = warnedFor({ shown, example: isExample(shown), exampleWatched, settings, mine, saved }, (p) => noneCome(p, usOnly) || (uncovered && isSameSpot(p, home!)));
   const text = warnedText(which, t);
+  const place = home?.name === NAMELESS ? t("My location") : (home?.name ?? "");
+  if (uncovered) return { which, text: text ? `${text} ${t("But none come for {place}: the National Weather Service says that it doesn't warn there.", { place })}` : t("No warnings come for {place}: the National Weather Service says that it doesn't warn there.", { place }) };
   // Not alone where nobody answers for it: it would say that all is well.
-  const { failed, uncovered } = useOwnList(settings.enabled && which.own ? mine.home : undefined);
-  const place = mine.home?.name === NAMELESS ? t("My location") : (mine.home?.name ?? "");
-  const but = uncovered ? t("But the National Weather Service says that it doesn't warn for {place}.", { place }) : failed && t("But the warnings for {place} can't be checked right now, so one may be missing. Look at your weather service's website too.", { place });
-  return { which, text: text && but ? `${text} ${but}` : text };
+  return { which, text: text && failed ? `${text} ${t("But the warnings for {place} can't be checked right now, so one may be missing. Look at your weather service's website too.", { place })}` : text };
 }
 
 /** A link led to this part of the settings: it's shown, and the keyboard goes on there. The part may be there only after a moment. */
