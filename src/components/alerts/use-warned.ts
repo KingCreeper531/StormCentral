@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
+import { useOutlineHere } from "@/hooks/use-in48";
 import { warnedFor, warnedText } from "@/lib/alerting/warned-for";
 import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
+import { useUsOnly } from "@/lib/native/us-only";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useMyPlaceStore } from "@/store/my-place-store";
+import { noneCome } from "./notify-me";
 
 /** Which places are watched now, and the sentence that says so (lib/alerting/warned-for). */
 export function useWarned() {
@@ -16,7 +19,9 @@ export function useWarned() {
   const mine = useMyPlaceStore();
   const shown = useAppStore((s) => s.location);
   const exampleWatched = useAppStore((s) => s.exampleWatched);
-  const which = warnedFor({ shown, example: isExample(shown), exampleWatched, settings, mine, saved });
+  const usOnly = useUsOnly((s) => s.usOnly);
+  useOutlineHere(); // a border town is known once it's there
+  const which = warnedFor({ shown, example: isExample(shown), exampleWatched, settings, mine, saved }, (p) => noneCome(p, usOnly));
   return { which, text: warnedText(which, t) };
 }
 

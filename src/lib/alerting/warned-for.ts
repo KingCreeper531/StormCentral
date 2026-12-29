@@ -1,6 +1,7 @@
 /**
  * What is watched, in one sentence: "Warnings come for Boston, MA and 2 saved places wherever you look, and for the town
- * on the screen." Made from the very list that the checks get (./my-place `placesFor`), so it can't say anything else. Pure.
+ * on the screen." Made from the very list that the checks get (./my-place `placesFor`), so it can't say anything else, without
+ * those where no notifications come. Pure.
  */
 import type { Translator } from "../i18n/core";
 import { NAMELESS } from "../nameless";
@@ -18,15 +19,16 @@ export interface WarnedFor {
   screen: boolean;
 }
 
-export function warnedFor(w: Omit<Watched, "rules">): WarnedFor {
+/** `silent`: whether no notifications come for a place, whatever is watched (components/alerts/notify-me `noneCome`). */
+export function warnedFor(w: Omit<Watched, "rules">, silent: (p: { lat: number; lon: number }) => boolean = () => false): WarnedFor {
   const home = w.settings.watchCurrent ? w.mine.home : undefined;
   const watched = watchedPlaces({ settings: w.settings, places: placesFor({ ...w, rules: [] }).places });
-  const fixed = watched.filter((p) => p.id !== LOOKING_PLACE_ID && (home || p.id !== CURRENT_PLACE_ID));
+  const fixed = watched.filter((p) => p.id !== LOOKING_PLACE_ID && (home || p.id !== CURRENT_PLACE_ID) && !silent(p));
   const isOwn = (p: SavedPlace) => !!home && (p.id === CURRENT_PLACE_ID || isSameSpot(p, home));
   return {
     fixed: [...fixed.filter(isOwn), ...fixed.filter((p) => !isOwn(p))],
-    own: !!home,
-    screen: home ? alsoShown(w.settings, w.mine) : w.settings.watchCurrent && (!w.example || w.exampleWatched),
+    own: !!home && !silent(home),
+    screen: !silent(w.shown) && (home ? alsoShown(w.settings, w.mine) : w.settings.watchCurrent && (!w.example || w.exampleWatched)),
   };
 }
 
