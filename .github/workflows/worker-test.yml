@@ -124,7 +124,8 @@ jobs:
           ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' box)
           for _ in 1 2 3; do bash login.sh wrong || true; done
           test "$(bash login.sh "$PASSWORD")" = root
-          for _ in $(seq 8); do bash login.sh wrong || true; done
+          # (The one that is under way when the door shuts would wait until it opens again.)
+          for _ in $(seq 8); do timeout -k 2 15 bash login.sh wrong || true; done
           sleep 5
           docker exec box fail2ban-client status sshd
           if nc -z -w 5 "$ip" 22; then echo "::error::It still answers"; exit 1; fi
