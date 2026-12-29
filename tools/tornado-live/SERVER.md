@@ -62,5 +62,15 @@ Standard output says only started, stopped and waiting. Standard error is shut w
   - A storm file was read about 12 s after its upload, a radar product 25 s in the middle and 62 s in 90 of 100 cases, the catching up after the restart included.
   - Memory: at most 2,178 MB, in the second part; 1,992 MB in the first.
   - **At real speed fewer marks are the frozen version's than in the replays.** Strong marks with a partner within 10 km and 5 minutes: 67 of 72 live and 67 of 73 frozen, so 93 and 92 of 100; the replays had 98 and more over the three days. Path 2's own chances are the same within 0.001 in 99.8 of 100. The frozen version's path 1 calculates at the second a file is uploaded, the live one when it has read it, about 12 s later, and with the scans it has by then. Its chances then differ in both directions, in the middle by 0.002 where one is 0.02 or more, now and then by 0.2, and the join carries that into path 2's. The mean difference is close to nothing. The keeper's rule is for replays, which count from the upload.
+  - **Right marks in these six hours** (82 tornadoes began; one count, asked for by the keeper, `right_live.py`; nothing was changed because of it):
+
+    | | at real speed | frozen version |
+    |---|---|---|
+    | Version 2, strong | 48 right of 72 | 48 of 73 |
+    | Version 2, weaker | 49 of 84 | 53 of 84 |
+    | Version 1, strong | 40 of 65 | 41 of 62 |
+    | Version 1, weaker | 46 of 84 | 47 of 82 |
+
+    At the strong level the marks that differ look like scatter: of version 2's, 2 of the 5 that only the live run has were right and 3 of the 6 that only the frozen one has. At the weaker level version 2 had 4 fewer right ones live. It is one very stormy day that was used before, so it says nothing about how good the marks are, and a small loss can't be ruled out.
 - **Restart:** with `state/` path 2's chances are the same to the last digit after a stop of 20 minutes. Without it, two hours are read back; then some chances were off in the first hour, at most by 0.26.
 - **Both versions pass the keeper's rule** on the three open days. The replays that count are the ones on the server.
