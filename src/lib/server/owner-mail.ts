@@ -19,7 +19,7 @@ export function afterwards(work: () => Promise<void>) {
 
 const SAYS = {
   password: ["Your Storm Central password was changed", "The password of your account was just changed, and it was signed out everywhere else."],
-  "password alone": ["Your Storm Central password was changed", "The password of your account was just changed, it was signed out everywhere else, and Google and all devices that could sign in to it were removed."],
+  "password alone": ["Your Storm Central password was changed", "The password of your account was just changed, it was signed out everywhere else, and the other ways to sign in to it (Google, devices) were removed."],
   google: ["Google now opens your Storm Central account", "Signing in with Google was just added to your account."],
   "password and google": ["Your Storm Central password was changed", "The password of your account was just changed, it was signed out everywhere else, and signing in with Google was added."],
   passkey: ["A device now opens your Storm Central account", "Signing in with Face ID, a fingerprint or a PIN was just added to your account."],

@@ -20,7 +20,7 @@ function line(t: Translator, { kind, at, device }: OwnerNote): string {
     case "password":
       return t("{when}: your password was changed.", { when });
     case "password alone":
-      return t("{when}: your password was changed, and Google and all devices were removed.", { when });
+      return t("{when}: your password was changed, and the other ways to sign in were removed.", { when });
     case "google":
       return t("{when}: signing in with Google was added.", { when });
     case "password and google":
