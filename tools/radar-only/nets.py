@@ -19,13 +19,14 @@ import numpy as np
 import pandas as pd
 
 from ideas import OLD_S, READING, READY_S, nearest, other
-import second_rows as R2
+import second_rows as R2  # radar-only's: helpers have to be forked, a spawned one would find tornado-ahead's file of that name
 import which_days as D
 import train as T
 
 A, W = other("learn_a", "tornado-ahead", "learn.py"), other("learn_w", "tornado-warned", "learn.py")
 HERE = os.path.dirname(os.path.abspath(__file__))
 _net = {}
+assert os.path.dirname(os.path.abspath(R2.__file__)) == HERE
 
 
 def nets(kind):
@@ -108,7 +109,7 @@ if __name__ == "__main__":
         raise SystemExit
     folder, first, looks, scale, listed, out = sys.argv[1:]
     scale = json.load(open(scale))
-    with get_context("spawn").Pool(4) as p:
+    with get_context("fork").Pool(4) as p:
         r = pd.concat(p.map(one, [(d, folder, first, looks.split(","), scale) for d in open(listed).read().split()], chunksize=1), ignore_index=True)
     r.astype({"row": "int64"}).to_parquet(out, index=False)
     print(r.day.nunique(), "days", len(r), "rows; of 100 with A", round(100 * r.A.notna().mean(), 1), "with W", round(100 * r.W.notna().mean(), 1))
