@@ -32,7 +32,7 @@ jobs:
   position:
     name: Position
     if: contains(github.event.head_commit.message, 'position')
-    runs-on: windows-2022
+    runs-on: windows-latest
     timeout-minutes: 25
     defaults: { run: { shell: bash } }
     steps:
@@ -58,7 +58,7 @@ jobs:
     if: contains(github.event.head_commit.message, 'follow')
     name: Follow ${{ matrix.round }}
     strategy: { fail-fast: false, matrix: { round: [1, 2, 3] } }
-    runs-on: windows-2022
+    runs-on: windows-latest
     timeout-minutes: 70
     defaults: { run: { shell: bash } }
     steps:
