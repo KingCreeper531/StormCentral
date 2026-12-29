@@ -11,6 +11,8 @@
 
 My guess, not a measurement, that it brings a gain anyone would notice: several aims at once 1 in 4, more tornadoes alone 1 in 5, the surroundings 1 in 15.
 
+**Lower since try 1 (2026-12-29, before tries 2 to 4):** networks A and W hardly find a tornado that the paths miss. So my guess that version 3 passes its brake at all is now **1 in 10,** no longer 1 in 4. That more tornadoes alone point to the size asked for (+14): 1 in 10 (`version-3/MORE-STORMS.md`).
+
 ## What a new number has to do
 All earlier gates asked for 55 of 100 pairs: at the same chance, does the storm with a tornado ahead have the higher number? `version-3-worth.py` works out on **made-up storms** what that is worth at the marks, if the number is independent of the chance and joined perfectly. Base: 2.7 marks a day, 41 of 100 right, 25 of 100 found, as version 1 roughly stands.
 
