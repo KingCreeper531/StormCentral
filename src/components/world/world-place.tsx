@@ -132,8 +132,8 @@ function useHere(unanswered: boolean) {
 function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
   const t = useT();
   const { now, here, sources } = useHere(unanswered);
-  // What has begun before what hasn't, else its own order.
-  const lead = here.filter((w) => w.leads).sort((a, b) => Number(Date.parse(a.begins ?? "") > now) - Number(Date.parse(b.begins ?? "") > now))[0];
+  // The gravest, as our server has them in order: also before a milder one that has begun, as everywhere in the app. It says when it begins.
+  const lead = here.find((w) => w.leads);
   const words = useWorldWords(lead?.id ?? null).data?.words;
   if (!lead) return null;
   const source = sources.find((s) => s.id === lead.source)!;

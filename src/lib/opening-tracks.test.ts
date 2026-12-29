@@ -7,6 +7,7 @@ import { setTimePrefs } from "./clock";
 import { translator } from "./i18n/core";
 import { arrivingWords, trackingRows, type Speaking } from "./opening";
 import { announceLonger } from "./calm-words";
+import { canadaAdvice } from "./canada-advice";
 import { announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, stormMarks, surelyMisses, trackLines, type Said } from "./opening-tracks";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
@@ -146,6 +147,17 @@ describe("announceNew", () => {
   const alert = (id: string, event: string, o: Partial<WeatherAlert> = {}): WeatherAlert => ({
     id, event, headline: null, severity: "Extreme", urgency: "Immediate", certainty: "Observed", sent: new Date(NOW).toISOString(), effective: new Date(NOW).toISOString(),
     expires: new Date(NOW + 25 * MIN).toISOString(), ends: new Date(NOW + 25 * MIN).toISOString(), areaDesc: "", sender: "NWS Norman OK", description: "", instruction: null, hazards: {}, tags: [], color: "#f00", rank: 100, motion: null, geometry: AROUND, ...o,
+  });
+
+  it("says Canada's thunderstorm warning again when its yellow turns orange, and then red, but not when it goes back", () => {
+    const said: Said = { ends: {}, levels: {} };
+    const is = (severity: string) => announceNew([alert("eccc-on-1", "Severe Thunderstorm Warning", { source: "eccc", category: "warning", severity, advice: canadaAdvice("Severe Thunderstorm Warning", "warning", severity) })], said, NORMAN, say);
+    expect(is("Moderate")).toMatch(/Go indoors if a thunderstorm comes near/);
+    expect(is("Moderate")).toBeNull();
+    expect(is("Severe")).toMatch(/Move indoors now/);
+    expect(is("Severe")).toBeNull();
+    expect(is("Moderate")).toBeNull();
+    expect(is("Extreme")).toMatch(/Take cover now/);
   });
 
   it("says once, for each later end, that a warning lasts longer, in both languages", () => {

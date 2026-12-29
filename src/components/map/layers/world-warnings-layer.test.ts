@@ -46,3 +46,19 @@ it("goes by the ground that is there: pictures from space, a land color of one's
   const map = { satellite: false, land: null, dark: false };
   expect([map, { ...map, dark: true }, { ...map, satellite: true }, { ...map, land: "#14204a" }, { ...map, dark: true, land: "#f0ead6" }, { ...map, satellite: true, land: "#f0ead6" }].map(onDark)).toEqual([false, true, true, true, false, true]);
 });
+
+it("of two on the same ground the graver one lies on top, also where the country gives no level", () => {
+  const box = { type: "Polygon" as const, coordinates: [[[-81, -5], [-75, -5], [-75, 1], [-81, 1], [-81, -5]]] };
+  const top = (...of: [severity: string, step?: number][]) => {
+    const all = of.map(([severity, step], i) => ({ id: `${i}`, begins: null, severity, level: step === undefined ? null : { color: "#fb8c00", word: "", step }, area: { by: "drawn" } }) as unknown as WorldWarning);
+    const { features } = worldFeatures(all, new Map(all.map((w) => [w.id, box])), 0);
+    return of[Number(features.sort((a, b) => a.properties!.order - b.properties!.order).at(-1)!.properties!.id)];
+  };
+  // Ecuador's on December 29, 2026, in its list's order: the last one was on top.
+  expect(top(["Extreme"], ["Severe"], ["Moderate"])).toEqual(["Extreme"]);
+  // And Mexico's.
+  expect(top(["Severe"], ["Moderate"])).toEqual(["Severe"]);
+  // A level counts before the word for the severity, whatever that is.
+  expect(top(["Unknown", 3], ["Extreme", 2])).toEqual(["Unknown", 3]);
+  expect(top(["Severe", 2], ["Moderate", 2])).toEqual(["Severe", 2]);
+});
