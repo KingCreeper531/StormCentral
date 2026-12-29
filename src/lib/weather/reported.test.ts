@@ -43,6 +43,20 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
       expect([quietHeading(p, say()), hoursHeading(p, quiet), rainHeading(p, quiet)?.title, nextRain(p, quiet)?.line].join(" ")).not.toMatch(/dry|no rain|little chance|sunny|clear/i);
     }
   });
+  it("the word alone isn't a dry one beside it, as long as the report is named, or the hour called Now has rain", () => {
+    const alone = (f: Forecast, lang: "en" | "es" = "en", now = NOW) => f.current.reported?.alone?.({ t: translator(lang), now }) ?? null;
+    const p = page(dry(8), [airport("-RA")]);
+    expect([alone(p), alone(p, "es")]).toEqual(["Probably light rain", "Probablemente lluvia ligera"]);
+    expect(alone(p, "en", NOW + 20 * 60_000)).toBeNull();
+    // An older report, and rain in the hour we're in: Boston, December 29, 2026, "47° Overcast" beside "Now: Rain".
+    const old = airport("-RA", { minutes: 53 });
+    expect(alone(page(dry(8), [old]))).toBeNull();
+    const wet = page(dry(8, { code: (i) => (i >= 8 ? 63 : 2) }), [old]);
+    expect([alone(wet), alone(wet, "es")]).toEqual(["Maybe rain", "Quizás lluvia"]);
+    expect(alone(page(dry(8, { code: () => 63 }), [airport("TSRA")]))).toBe("Maybe rain");
+    // Thunder and freezing rain have their sentence.
+    for (const falls of ["TSRA", "-FZRA"]) expect(alone(page(dry(-1), [airport(falls)])), falls).toBeNull();
+  });
   it("the hour we're in has a cloud then, however much cloud the forecast had", () => {
     for (const code of [0, 1, 2, 3, 4]) {
       const f = dry(-1, { now: code });

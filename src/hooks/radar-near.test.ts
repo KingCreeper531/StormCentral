@@ -73,6 +73,14 @@ describe("where the forecast is dry", () => {
     }
   });
 
+  it("the word alone, under a storm that leads, is Radar's too", () => {
+    const alone = (f: Forecast) => f.current.reported?.alone?.({ t: translator("en"), now: NOW });
+    // Boston, December 29, 2026: "47° Overcast" stood beside Radar's "Light rain is probably falling here."
+    const boston = put(forecast({ hour: 61 }), { ...NONE, over: 15 }, { airports: [airport("-RA")] });
+    expect([alone(boston), heading(boston)]).toEqual(["Probably light rain", expect.stringMatching(/^Light rain is probably falling here\./)]);
+    expect(put(forecast(), RAIN).current.code).toBe(61);
+  });
+
   it("nothing of a maybe, of an old picture, or without the 15 minutes", () => {
     const f = forecast();
     const as = withNowWord(f, NOW);

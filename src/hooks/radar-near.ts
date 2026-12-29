@@ -4,7 +4,7 @@ import type { Forecast } from "@/lib/api/forecast-shape";
 import type { ScansResponse } from "@/lib/api/types";
 import type { NoaaTimesResponse } from "@/lib/feeds/radar";
 import { reportsNear, type AirportNow } from "@/lib/aviation/now";
-import type { Reported } from "@/lib/aviation/word";
+import { probably, type Reported } from "@/lib/aviation/word";
 import { warnedByCanada } from "@/lib/canada";
 import { isIce, isStorm, someChance } from "@/lib/day-chance";
 import { noaaTimesPath } from "@/lib/early";
@@ -106,13 +106,16 @@ export function withRadar(named: Forecast, f: Forecast, now: number, { reading, 
   if (mm == null || mm >= WET_MM || reported?.instead != null) return named;
   const here = fallsHere(reading, { temp, code: f.current.code, elevM: f.elevation, airports: near, far: farFromRadar(place) });
   if (!here) return named;
-  const say: Reported["say"] = ({ t }) => here.text(t);
+  const words: Pick<Reported, "say" | "alone"> = {
+    say: ({ t }) => here.text(t),
+    alone: ({ t, now }) => (now > until ? null : here.sure === "here" ? t(describeCode(here.code).label) : probably(describeCode(here.code).label, t)),
+  };
   const hour = f.hourly.time.findIndex((s) => s * 1000 > now);
   const icon = (to: number) => ({ ...named.hourly, code: named.hourly.code.map((c, i) => (i === hour && isSky(c) ? to : c)) });
   // Thunder or freezing rain that the forecast has for this very hour stays in the sentence, the icon and the word: this one only stands before it.
   const own = f.hourly.code[hour] ?? null;
-  if (isStorm(own) || isIce(own ?? 0)) return { ...named, current: { ...named.current, reported: said(here.code, { near: true, say }) } };
-  if (here.sure === "probably") return { ...named, hourly: icon(3), current: { ...named.current, code: Math.max(2, code ?? 2), reported: said(here.code, { near: true, say }) } };
+  if (isStorm(own) || isIce(own ?? 0)) return { ...named, current: { ...named.current, reported: said(here.code, { near: true, ...words }) } };
+  if (here.sure === "probably") return { ...named, hourly: icon(3), current: { ...named.current, code: Math.max(2, code ?? 2), reported: said(here.code, { near: true, ...words }) } };
   // By the forecast it's dry from now on: when it ends nobody knows (`instead`).
-  return { ...named, hourly: icon(here.code), current: { ...named.current, code: here.code, falls: true, reported: said(here.code, { near: true, instead: here.code, say }) } };
+  return { ...named, hourly: icon(here.code), current: { ...named.current, code: here.code, falls: true, reported: said(here.code, { near: true, instead: here.code, say: words.say }) } };
 }

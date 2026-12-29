@@ -55,10 +55,15 @@ export interface Reported {
   grave?: boolean;
   /** From so near that no sentence says when the rain to come begins: before that would be a promise of dry hours. */
   near?: boolean;
+  /** In place of a dry sky's word where no sentence stands beside it, as under a storm that leads: "Probably light rain". Nothing where the sky's word may stand. */
+  alone?: (say: { t: Translator; now: number }) => string | null;
   /** All of it as a sentence. It comes with the report, so that nobody loads the words without one. */
   say: (say: { t: Translator; units: UnitPrefs; now: number }) => string;
 }
 
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** The word alone for what falls in 50 to 75 of 100 cases, as Radar's "probably" (lib/radar/reading-words). */
+export const probably = (what: string, t: Translator): string => t("Probably {what}", { what: lower(t(what)) });
 /** What the sentences are filled with. */
 const facts = (r: Pick<Reported, "what" | "at" | "town" | "station" | "km">, { t, units, now }: Parameters<Reported["say"]>[0]) => ({ what: t(r.what), town: r.town ?? "", station: r.station ?? "", distance: `${Math.max(1, Math.round(convertDistanceKm(r.km, units.distance)))}\u00a0${units.distance}`, n: Math.max(1, Math.round((now - r.at) / 60_000)) });
 /**
@@ -265,7 +270,14 @@ export function withReported(named: Forecast, f: Forecast, now: number, reported
   if (!reported || now > reported.until || (named.current.falls && f.source !== "eccc") || (named === f && fallsNow(f, now))) return named;
   const at = f.hourly.time.findIndex((t) => t * 1000 > now);
   const { code } = named.hourly;
-  const said = f.source === "eccc" ? { ...reported, named: reported.until } : reported;
+  const own = code[at];
+  /** Rain or snow in the hour called "Now", whose picture stays beside the word. */
+  const hour = own != null && own >= 51 && !isStorm(own) && !isIceCode(own) ? describeCode(own).label : null;
+  const said: Reported = {
+    ...reported,
+    ...(f.source === "eccc" && { named: reported.until }),
+    ...(!named.current.falls && (!reported.grave || reported.what === STORM) && { alone: ({ t, now }) => (now <= reported.named && !reported.grave ? probably(reported.what, t) : now <= reported.until && hour ? t("Maybe {what}", { what: lower(t(hour)) }) : null) }),
+  };
   // One that isn't named only keeps the page from promising a dry day.
   if (now > said.named) return { ...named, current: { ...named.current, reported: said } };
   return { ...named, current: { ...named.current, thunder: reported.what === STORM ? undefined : named.current.thunder, code: Math.max(2, named.current.code ?? 2), reported: said }, hourly: { ...named.hourly, code: isSky(code[at]) ? code.map((c, i) => (i === at ? 3 : c)) : code } };
