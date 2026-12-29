@@ -361,7 +361,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       </p>
       {canada && <CanadaPart watched={watched} native={native} />}
       <div className="mt-3">
-        {unwarned.length > 0 && <p className="note mb-3 text-ink">{t("No warnings come for {places}, whatever is switched on below.", { places: namesOf(unwarned, t.locale) })}</p>}
+        {unwarned.length > 0 && <p className="note mb-3 text-ink">{t("No notifications come for {places}, whatever is switched on below.", { places: namesOf(unwarned, t.locale) })}</p>}
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented
           ariaLabel={t("Which alerts")}
@@ -689,7 +689,7 @@ function PlacesPanel() {
               <IconButton label={t("Remove {name}", { name: p.name })} size="sm" onClick={(e) => remove(e, i)}>
                 <Trash2 className="size-4" aria-hidden />
               </IconButton>
-              {nobodyWarns(p) ? <p className="note basis-full pl-6">{t("No warnings come for this place: only the US and Canada have theirs here.")}</p> : <RecentWarnings place={p} />}
+              {nobodyWarns(p) ? <p className="note basis-full pl-6">{t("No notifications come for this place: only warnings of the US and Canada bring them.")}</p> : <RecentWarnings place={p} />}
             </li>
           ))}
         </ul>

@@ -117,6 +117,10 @@ export interface Forecast {
   hoursTo?: number;
   /** NOAA's National Blend is mixed in (lib/us-mix). */
   mixed?: true;
+  /** Its temperatures alone have the Blend mixed in: Canada (lib/canada-mix). */
+  blended?: true;
+  /** With that: the best match's own hourly temperatures (lib/cold). */
+  bare?: Series;
   /** How deep the place lies below the land around it (lib/valley), kept for the Android background script. */
   deep?: number;
   /** Whether the place asked for is in the 48 states (lib/us-outline). `lat` and `lon` are the middle of its grid square, which may lie over the border or at sea. */

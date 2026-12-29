@@ -141,6 +141,7 @@ const snowLayer = () => import("./few-parts").then((m) => m.SnowLayer);
 const wavesLayer = () => import("./few-parts").then((m) => m.WavesLayer);
 const drawingLayer = () => import("./few-parts").then((m) => m.DrawingLayer);
 const crossings = () => import("./few-parts").then((m) => m.CrossingsLayer);
+const worldWarnings = () => import("../map/layers/world-warnings-layer").then((m) => m.WorldWarningsLayer);
 const dams = () => import("./few-parts").then((m) => m.DamsLayer);
 const floodLayer = () => import("./few-parts").then((m) => m.FloodLayer);
 const floodTicks = () => import("./few-parts").then((m) => m.FloodTicks);
@@ -186,9 +187,9 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   // Other countries' radar is matched to the loop's observed scans (forecast frames get none).
   const loopTimes = useMemo(() => frames.map((f) => (f.forecast ? Number.NaN : f.time)), [frames]);
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
-  // Asked again when the list of those outside the US and Canada is there.
-  const known = useFarRadars(layers.intlRadar ? view : null);
-  const abroadNow = known === "here" && intlRadarsInView(view).length > 0;
+  // Asked again when the list of those outside the US and Canada is there. Canada's own doesn't wait for it.
+  useFarRadars(layers.intlRadar ? view : null);
+  const abroadNow = intlRadarsInView(view).length > 0;
   return (
     <>
       <LayerPart load={abroad} on={layers.intlRadar && abroadNow} props={{ view, loopTimes, index, opacity, crossfadeMs: loop.crossfadeMs, safe, shownOnly: loop.newestOnly, going: loop.going, onWait: loop.onWait }} />
@@ -308,7 +309,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
     if (calm) return calmReports(d.lsrList, calm);
     return keep ? d.lsrList.filter(keep.report) : d.lsrList;
   }, [radar.showStormReports, calm, keep, d.lsrList]);
-  const rotations = useRotations(d, calm, arrows, broadcasting);
+  const rotations = useRotations(d, opening, calm, arrows, broadcasting);
   const signs = useMemo(
     () => [...reports, ...(posts ?? []), ...(cells?.filter((c) => cellSeverity(c) > 0 && !arrows.has(c.id)) ?? [])],
     [reports, posts, cells, arrows],
@@ -387,6 +388,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           }}
         />
       )}
+      <LayerPart load={worldWarnings} on={!broadcasting && !archived && radar.worldAlerts} urgent props={{}} />
       <LayerPart load={floodTicks} on={d.alerts.drawn && !broadcasting && radar.safeColors} props={{ alerts: d.alerts.map }} />
       {broadcasting && <AirMarks others={radar.showWarnings} rotations={layers.showTvs} />}
       {!broadcasting && !calm && radar.showWarnings && radar.showTracks && (

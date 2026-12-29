@@ -98,19 +98,22 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Forecast, nowcast, recent rainfall, air quality and smoke, pollen | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
 | Water temperature on the Angler page | Gauges of the USGS and others, as reported to the National Weather Service, via the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
 | Forecast in Canada when Open-Meteo doesn't answer | [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/), city forecasts |
-| Best match in the contiguous US: NOAA's National Blend of Models, HRRR and GFS, mixed and corrected in the app | NOAA (public domain), through [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
+| Best match in the contiguous US: NOAA's National Blend of Models, mixed with Open-Meteo's best match (NOAA's RRFS, then its GFS) and corrected in the app | NOAA (public domain), through [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
+| Best match in southern Canada: its temperatures mixed with NOAA's National Blend and corrected in the app | NOAA (public domain), through [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
 | Radar: MRMS national mosaic, super-resolution NEXRAD reflectivity and velocity | [NOAA/NWS GeoServer](https://opengeo.ncep.noaa.gov) (radar.weather.gov's backend) |
 | Other radar products, and radar fallback | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
 | Watches, warnings, storm motion | [api.weather.gov](https://www.weather.gov/documentation/services-web-api) |
 | Watch, warning and advisory polygons (zone- and county-based) | [NWS WWA map service](https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer) |
 | Mesoscale discussions, watch boxes, precipitation discussions | SPC and WPC via the [Iowa Environmental Mesonet API](https://mesonet.agron.iastate.edu/api/1/docs) |
 | Canadian warnings (map, pages and notifications) and radar | [Environment and Climate Change Canada](https://eccc-msc.github.io/open-data/) (GeoMet) |
+| Warnings of other countries (map and pages, no notifications) | Germany: [Deutscher Wetterdienst](https://www.dwd.de/), [Norway](https://api.met.no/), [Finland](https://alerts.fmi.fi/), [Iceland](https://api.vedur.is/), Mexico (SMN), Algeria (ONM) and New Zealand (MetService), all CC BY 4.0; Chile (DMC); Ecuador (INAMHI), Costa Rica (IMN) and Botswana (DMS) through the Alert Hub, public domain. Which country a place is in: Natural Earth (public domain); [Japan Meteorological Agency](https://www.data.jma.go.jp/developer/xmlpull.html) (PDL 1.0; outlines edited) |
 | German warnings and radar | [Deutscher Wetterdienst](https://www.dwd.de/opendata) (GeoServer) |
 | Dutch and Japanese radar | [KNMI](https://www.knmi.nl/), [JMA](https://www.jma.go.jp/bosai/nowc/) |
 | Convective outlook and hazard probabilities | [Storm Prediction Center](https://www.spc.noaa.gov) |
 | Local storm reports, NEXRAD storm-cell attributes | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
 | Tropical cyclones (positions, cone, track) | [National Hurricane Center](https://www.nhc.noaa.gov) + NOAA map services |
 | Typhoons near Guam and its islands (positions, no track) | [National Weather Service, Guam](https://www.weather.gov/gum/Cyclones), its advisories via the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
+| Which triangles of a radar-detected rotation are drawn smaller: ProbSevere 3.0 (read by the app's server). A storm the page itself tells of always has the large one, so page and map never say two things about it | [NOAA MRMS open data on AWS](https://registry.opendata.aws/noaa-mrms-pds/) |
 | Lightning: GOES GLM flashes (read by the app's server), strike density as a fallback | [NOAA Open Data on AWS](https://registry.opendata.aws/noaa-goes/), [NOAA nowCOAST](https://nowcoast.noaa.gov) |
 | Snow maps: chance of ≥4/8/12" of snow (Day 1–3), snow depth now | [WPC winter precipitation](https://mapservices.weather.noaa.gov/vector/rest/services/precip/wpc_prob_winter_precip/MapServer) and [NOHRSC snow analysis](https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer) map services |
 | HRRR forecast reflectivity (future radar) | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/GIS/model.phtml) |
@@ -148,7 +151,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Live cameras | [Caltrans](https://cwwp2.dot.ca.gov/documentation/cctv/cctv.htm) and [Iowa DOT](https://data.iowadot.gov/) traffic, [ALERTCalifornia](https://cameras.alertcalifornia.org) (UC San Diego) wildfire, [USGS](https://api.waterdata.usgs.gov/docs/nims/) river and [USGS AshCam](https://volcview.wr.usgs.gov) volcano cameras; images load from each owner, credited on the card |
 | GNSS orbital elements | [CelesTrak](https://celestrak.org) |
 | Place search and the names of positions (our own lists, `src/lib/place-search`) | [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); selected, shortened and put together with the others), [US Census Bureau](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) gazetteer, population estimates, cartographic boundaries and TIGER/Line water, [USGS GNIS](https://www.usgs.gov/tools/geographic-names-information-system-gnis), [NWS forecast zones](https://www.weather.gov/gis/PublicZones), and for rivers the gauges of NOAA's [National Water Prediction Service](https://water.noaa.gov). When our server doesn't answer: [Open-Meteo](https://open-meteo.com) and BigDataCloud |
-| Forecast models you can pick (ECMWF, ECMWF AI, GFS, NBM, ICON, GEM, UK Met Office, Météo-France, JMA) | [Open-Meteo](https://open-meteo.com) |
+| Forecast models you can pick (ECMWF at 9 km, ECMWF AI, GFS, NBM, ICON, GEM, UK Met Office, Météo-France) | [Open-Meteo](https://open-meteo.com) |
 | Google forecast (each person's own key) | [Google Maps Platform Weather API](https://developers.google.com/maps/documentation/weather) |
 
 ## Privacy

@@ -27,7 +27,7 @@ export async function loadChosen(
   t: Translator,
 ): Promise<Forecast> {
   const src = forecastSource(id);
-  const nothingHere = () => fallback(t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.label) }));
+  const nothingHere = () => fallback(t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.short) }));
   const steady = () => fetchSteady(lat, lon, signal, t);
   // The NWS standing in for Open-Meteo says so itself; that matters more than why the chosen source isn't here.
   const fallback = async (notice: string) => {
@@ -44,16 +44,16 @@ export async function loadChosen(
       if (signal?.aborted) throw err;
       // How Open-Meteo refuses a place outside the model's area.
       if (err instanceof HttpError && err.status === 400) return nothingHere();
-      return fallback(t("Couldn't load {source} right now, so this is Open-Meteo's best match.", { source: t(src.label) }));
+      return fallback(t("Couldn't load {source} right now, so this is Open-Meteo's best match.", { source: t(src.short) }));
     }
   }
 
   if (id === "own") {
     const mixed = (s = signal) => fetchMixed(lat, lon, s, t);
-    if (!ownServes(id, lat, lon)) return { ...(await mixed()), notice: t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.label) }) };
+    if (!ownServes(id, lat, lon)) return { ...(await mixed()), notice: t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.short) }) };
     return fetchOwn(lat, lon, signal, async (s) => {
       const f = await mixed(s);
-      return standsIn(f) ? f : { ...f, notice: t("Couldn't load {source} right now, so this is Open-Meteo's best match.", { source: t(src.label) }) };
+      return standsIn(f) ? f : { ...f, notice: t("Couldn't load {source} right now, so this is Open-Meteo's best match.", { source: t(src.short) }) };
     });
   }
   const base = await steady();

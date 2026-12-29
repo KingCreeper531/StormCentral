@@ -82,15 +82,28 @@ async function setCookie(token: string, expiresAt: number) {
   });
 }
 
-export async function createSession(userId: string) {
+/**
+ * `passwordHash`: the one that was checked, for somebody who came with a password. Checking takes a while, longer in a
+ * line, and if the password was changed or reset in the meantime there's no session, asked and written in one statement.
+ * False then.
+ */
+export async function createSession(userId: string, passwordHash?: string): Promise<boolean> {
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
   const expiresAt = now + SESSION_DAYS * DAY;
   const db = await getDb();
-  await db.insert(sessions).values({ id: hashToken(token), userId, expiresAt, createdAt: now });
+  const id = hashToken(token);
+  if (passwordHash === undefined) await db.insert(sessions).values({ id, userId, expiresAt, createdAt: now });
+  else {
+    const still = and(eq(users.id, userId), eq(users.passwordHash, passwordHash));
+    const row = { id: sql<string>`${id}`.as("id"), userId: users.id, expiresAt: sql<number>`${expiresAt}`.as("expires_at"), createdAt: sql<number>`${now}`.as("created_at") };
+    const made = await db.insert(sessions).select(db.select(row).from(users).where(still)).returning({ id: sessions.id });
+    if (!made.length) return false;
+  }
   await setCookie(token, expiresAt);
   // Opportunistic cleanup of this user's expired sessions.
   await db.delete(sessions).where(and(eq(sessions.userId, userId), lt(sessions.expiresAt, now)));
+  return true;
 }
 
 /**
@@ -146,5 +159,6 @@ export async function destroySession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await (await getDb()).delete(sessions).where(eq(sessions.id, hashToken(token)));
-  jar.delete(SESSION_COOKIE);
+  // As it was set: a browser takes a `__Host-` cookie away only from an answer with the same Secure and path.
+  jar.set(SESSION_COOKIE, "", { httpOnly: true, secure: secureCookie, sameSite: "lax", path: "/", maxAge: 0 });
 }

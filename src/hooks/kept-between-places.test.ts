@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import "@/lib/feeds/browser";
+import { alertsUnknown } from "@/lib/alerts";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { watchClock } from "@/lib/device-clock";
 import { keepWarnings, readKeptWarnings } from "@/lib/kept-warnings";
@@ -259,6 +260,81 @@ async function reopen(p: P, seconds: number) {
   await run(seconds);
   stopSoon = askSooner(client);
 }
+
+/** Closed with a tornado warning at home, and opened again at `p` with a connection, but `nws` and `server` say no, or nothing for long. What the page would say at each change. */
+async function refused(p: P, ms: number, laterMs = 180_000) {
+  nws = () => ({ ms: 200, body: TOR });
+  server = oursWith();
+  open(A);
+  await run(5);
+  unsub();
+  client.clear();
+  await run(laterMs / 1000);
+  nws = server = () => ({ ms, status: 502 });
+  client = new QueryClient({ defaultOptions: { queries: { retry: (count) => count < 4, retryDelay: 1000, gcTime: 30 * 60_000 } } });
+  const says: string[] = [];
+  const look = () => {
+    const q = client.getQueryState<AlertsResponse>(qk.localAlerts(p));
+    if (!q) return;
+    const word = `${shown(p)}${alertsUnknown({ ...q, failureCount: q.fetchFailureCount }, Date.now()) ? ", nobody can check" : ""}`;
+    if (word !== says.at(-1)) says.push(word);
+  };
+  const stop = client.getQueryCache().subscribe(look);
+  open(p);
+  return { says, stop };
+}
+
+it("shows the kept warning at the first refusal, before it says that nobody can check", async () => {
+  const { says, stop } = await refused(A, 50);
+  await run(1.5);
+  expect(says).toEqual(["-", "Tornado Warning"]);
+  const { data, dataUpdatedAt } = client.getQueryState<AlertsResponse>(qk.localAlerts(A))!;
+  // With its age: it isn't taken for an answer of now.
+  expect([data!.old, Date.now() - dataUpdatedAt > 180_000]).toEqual([1, true]);
+  await run(60);
+  stop();
+  // (That it can't be checked comes with the kept one's age, once that is old: alertsUnknown.)
+  expect(says.filter((x) => x.startsWith("-"))).toEqual(["-"]);
+  expect(shown(A)).toBe("Tornado Warning");
+});
+
+it("leaves slow ones their time: nothing is shown before they answer, or the page's three seconds are over", async () => {
+  const { says, stop } = await refused(A, 8000);
+  await run(2.9);
+  stop();
+  expect(says).toEqual(["-"]);
+});
+
+it("keeps home's county-wide warning on the device through refusals, there and back again", async () => {
+  nws = () => ({ ms: 200, body: () => raw(NOW + 1000, feature("tor", "Tornado Warning", NOW + 500), feature("hur", "Hurricane Warning", NOW + 400, {}, null)) });
+  server = oursWith();
+  open(A);
+  await run(5);
+  unsub();
+  await run(180);
+  nws = server = () => ({ ms: 50, status: 502 });
+  await reopen(A, 9);
+  for (const p of [NEAR, A, NEAR]) {
+    open(p);
+    await run(9);
+    expect(shown(p)).toBe(p === A ? "Hurricane Warning+Tornado Warning" : "Tornado Warning");
+  }
+  expect(reopened(A)).toBe("Hurricane Warning+Tornado Warning");
+});
+
+it("shows none at a refusal that ended meanwhile, nor another place's", async () => {
+  const ended = await refused(A, 50, 3.1 * 3_600_000);
+  await run(10);
+  ended.stop();
+  expect(ended.says).toEqual(["-", "-, nobody can check"]);
+  client.clear();
+  NOW += 86_400_000;
+  vi.setSystemTime(NOW);
+  const far = await refused(FAR, 50);
+  await run(10);
+  far.stop();
+  expect(far.says).toEqual(["-", "-, nobody can check"]);
+});
 
 it.each([false, true])("keeps home's county-wide warnings when the app was opened without a signal somewhere else (which had an answer in between: %s)", async (answered) => {
   nws = () => ({ ms: 200, body: () => raw(NOW + 1000, feature("tor", "Tornado Warning", NOW + 500), feature("hur", "Hurricane Warning", NOW + 400, {}, null)) });

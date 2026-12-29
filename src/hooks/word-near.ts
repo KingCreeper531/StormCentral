@@ -1,8 +1,9 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Forecast } from "@/lib/api/forecast-shape";
-import { DRY_KM, dryNear, goodFor, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, stationIce, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
+import { FREEZES_C } from "@/lib/aviation/now";
+import { DRY_KM, dryNear, goodFor, isPast, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, stationIce, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
 import { warnedByCanada } from "@/lib/canada";
-import { danger } from "@/lib/day-chance";
+import { danger, isIce } from "@/lib/day-chance";
 import { fetchStation } from "@/lib/canada-station";
 import { withIceThere } from "@/lib/ice-there";
 import { haversineKm, type LatLon } from "@/lib/geo";
@@ -28,14 +29,21 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   const closer = source === "eccc" ? 0 : theirKm;
   const here = { ...place, elevM: elevation };
   const airports = all?.map((a) => (haversineKm(place, a) > closer ? { ...a, tempC: undefined } : a));
-  const heard = stationNear(station, now, temp);
+  const ice = isIce(station?.code ?? 0);
+  // Its freezing rain is told of whatever the heat here, with its place.
+  const heard = stationNear(station, now, ice ? null : temp);
+  const fits = stationNear(station, now, temp);
   const reported = nearer(reportedNear(airports, here, now, temp), heard, now);
-  const [ours, theirs] = [nowWord(airports, here, now, temp), stationWord(station, temp)];
+  const [ours, theirs] = [nowWord(airports, here, now, temp), ice && !fits ? null : stationWord(station, temp)];
   // A dry airport across the border says nothing against a station as near that reports something, also snow that counts by its own air.
   const dry = station && station.km <= DRY_KM && (heard || (theirs?.snow && theirKm < Infinity)) ? null : dryNear(airports, here, now);
   // The more dangerous word first (thunder, freezing rain), then the nearer one.
-  const grave = heard && theirKm < Infinity && danger(theirs?.code ?? null);
-  const word = !ours || (theirs && !danger(ours.code) && (grave || (ours.km ?? 0) > theirKm)) ? theirs : ours;
+  const grave = fits && theirKm < Infinity && danger(theirs?.code ?? null);
+  const first = !ours || (theirs && !danger(ours.code) && (grave || (ours.km ?? 0) > theirKm)) ? theirs : ours;
+  const word = !ours || !theirs || !station ? first : isPast(station, ours, now) ? ours : isPast(ours, { ...station, ...(!((station.tempC ?? -9) > FREEZES_C && temp != null && temp > FREEZES_C) && { freezes: true as const }) }, now) ? theirs : first;
+  // Freezing rain that isn't the place's own, too far off or too warm for it here, is told of with its place, also beside rain.
+  const far = heard && ice ? { ...heard, named: heard.until } : null;
+  const beside = (f: Forecast, at: number) => (far && at <= far.until && f.current.falls && !f.current.reported && !isIce(f.current.code ?? 0) ? { ...f, current: { ...f.current, reported: far } } : f);
   const sky = skyNear(airports, here, now);
-  return { onto: (f: Forecast, at: number) => withIceThere(withSkyNear(withReported(withAirport(f, at, word), f, at, reported, dry), at, sky)) };
+  return { onto: (f: Forecast, at: number) => withIceThere(withSkyNear(beside(withReported(withAirport(f, at, word), f, at, reported, dry), at), at, sky)) };
 }
