@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { rememberWay } from "@/lib/sign-in-way";
 import { goToGoogle } from "../community/google";
 import Link from "../ui/link";
-import { FOOT, goStep, LEAD, LINK, PasswordField, post, Refusal, SignInForm, TextField, TITLE, useSignedIn } from "./form";
+import { FOOT, goStep, LEAD, LINK, PasswordField, post, Refusal, SignInForm, TextField, TITLE, useSignedIn, type In } from "./form";
 
 interface Pending {
   email: string;
@@ -53,9 +53,9 @@ export function AfterGoogle() {
       </p>
     );
 
-  const done = async ({ next }: { next?: string }) => {
+  const done = (mine: In & { next?: string }) => {
     rememberWay("google");
-    await signedIn(next ?? who.next);
+    signedIn(mine.next ?? who.next, mine);
   };
   const another = (
     <p className={FOOT}>
@@ -109,7 +109,7 @@ export function AfterGoogle() {
         go={t("Create account")}
         send={async ({ username }) =>
           done(
-            await post<{ next?: string }>("/api/auth/google/finish", { username }).catch((err: Error) => {
+            await post<In & { next?: string }>("/api/auth/google/finish", { username }).catch((err: Error) => {
               // Somebody made an account with that address in the meantime.
               if (err instanceof Refusal && err.wrong.known) setWho({ ...who, known: true });
               throw err;

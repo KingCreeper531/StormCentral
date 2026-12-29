@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { joinAccount, NO_PASSWORD } from "@/lib/auth/identities";
 import { verifyAgainstDummy, verifyPassword } from "@/lib/auth/password";
-import { createSession } from "@/lib/auth/session";
+import { createSession, getSessionUser } from "@/lib/auth/session";
 import { clearPending, whoIsPending } from "@/lib/auth/trip";
 import { firstIssue, joinSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
@@ -30,11 +30,12 @@ export const POST = unlessBusy(async (req) => {
   if (!parsed.success) return no(firstIssue(parsed.error), 400, "password");
   const person = await whoIsPending();
   if (!person) return no("That took too long. Start again with Google.", 410);
-  const acct = await rateLimit(`login-acct:${person.email}`, FAILED_PER_ACCOUNT, LOGIN_WINDOW_MS);
+  const guesses = `login-acct:${person.email}`;
+  const acct = await rateLimit(guesses, FAILED_PER_ACCOUNT, LOGIN_WINDOW_MS);
   if (!acct.ok) return tooMany(acct.retryAfterSec);
 
   const [user] = await (await getDb())
-    .select({ id: users.id, username: users.username, displayName: users.displayName, hash: users.passwordHash })
+    .select({ id: users.id, hash: users.passwordHash })
     .from(users)
     .where(eq(users.email, person.email))
     .limit(1);
@@ -43,8 +44,8 @@ export const POST = unlessBusy(async (req) => {
   if (!user || !ok) return no("That password isn't right", 401, "password");
   if (!(await joinAccount(person.provider, person, user.id, { passwordHash: user.hash }))) return no("Another Google account opens this account already. Use that one, or sign in with your password.", 409);
   if (!(await createSession(user.id, user.hash))) return no("That password isn't right", 401, "password");
-  await uncount(from);
+  await Promise.all([uncount(from), uncount(guesses)]);
   await clearPending();
   tellOwner(user.id, "google");
-  return Response.json({ user: { id: user.id, username: user.username, displayName: user.displayName }, next: person.next });
+  return Response.json({ user: await getSessionUser(), next: person.next });
 });

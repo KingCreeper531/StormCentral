@@ -8,7 +8,7 @@ vi.mock("@/lib/server/rate-limit", async (orig) => {
 const account = vi.hoisted(() => ({ rows: [] as object[], check: async () => false }));
 vi.mock("@/lib/db/client", () => ({ getDb: async () => ({ select: () => ({ from: () => ({ where: () => ({ limit: async () => account.rows }) }) }) }) }));
 vi.mock("@/lib/auth/password", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/password")>()), verifyAgainstDummy: async () => false, verifyPassword: () => account.check() }));
-vi.mock("@/lib/auth/session", () => ({ createSession: async () => true }));
+vi.mock("@/lib/auth/session", () => ({ createSession: async () => true, getSessionUser: async () => null }));
 
 const { POST } = await import("./route");
 const { PasswordsBusy } = await import("@/lib/auth/password");
@@ -55,6 +55,20 @@ describe("/api/auth/login", () => {
     account.rows = [{ id: "1", username: "a", displayName: "A", passwordHash: "h" }];
     account.check = async () => true;
     for (let i = 0; i < 200; i++) expect((await login("203.0.113.11", JSON.stringify({ identifier: `pupil${i}`, password: "pw" }))).status).toBe(200);
+  });
+
+  it("counts only wrong passwords for an account", async () => {
+    account.rows = [{ id: "1", username: "a", displayName: "A", passwordHash: "h" }];
+    account.check = async () => true;
+    const tries = async (n: number, ip: string) => {
+      let last = 0;
+      for (let i = 0; i < n; i++) last = (await login(ip, JSON.stringify({ identifier: "often", password: "pw" }))).status;
+      return last;
+    };
+    expect(await tries(20, "203.0.113.13")).toBe(200);
+    account.check = async () => false;
+    expect(await tries(8, "203.0.113.14")).toBe(401);
+    expect(await tries(1, "203.0.113.15")).toBe(429);
   });
 
   it("asks to try again shortly when too many passwords are being checked", async () => {

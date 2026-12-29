@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq, or } from "drizzle-orm";
 import { createAccount, isClash } from "@/lib/auth/identities";
-import { createSession, isReservedUsername } from "@/lib/auth/session";
+import { createSession, getSessionUser, isReservedUsername } from "@/lib/auth/session";
 import { clearPending, whoIsPending } from "@/lib/auth/trip";
 import { chooseNameSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
@@ -50,5 +50,5 @@ export async function POST(req: Request) {
   if (checked.holds.length) await replaceProfileHolds(id, checked.holds);
   await clearPending();
   await createSession(id);
-  return Response.json({ user: { id, username, displayName: username }, next: person.next }, { status: 201 });
+  return Response.json({ user: await getSessionUser(), next: person.next }, { status: 201 });
 }

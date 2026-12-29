@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { qk } from "@/hooks/queries";
+import { qk, type SessionUser } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { PUBLIC_APP_URL } from "@/lib/platform";
 import { safeNext } from "@/lib/safe-next";
@@ -40,12 +40,21 @@ export function goStep(step: "password" | "late" | null) {
   watching.forEach((f) => f());
 }
 
-/** In: what the page shows is this person's from now on. */
+/** Who they are, with the answer that lets them in. */
+export interface In {
+  user?: SessionUser | null;
+}
+/**
+ * In: what the app shows is this person's from now on. Nobody waits for that: who they are came with the answer, and the
+ * rest is asked for behind the next page.
+ */
 export function useSignedIn() {
   const qc = useQueryClient();
   const router = useRouter();
-  return async (next: string | null) => {
-    await Promise.all([qc.invalidateQueries({ queryKey: qk.session }), qc.invalidateQueries({ queryKey: ["posts"] })]);
+  return (next: string | null, { user }: In) => {
+    if (user) qc.setQueryData(qk.session, user);
+    else void qc.invalidateQueries({ queryKey: qk.session });
+    void qc.invalidateQueries({ queryKey: ["posts"] });
     router.push(safeNext(next));
     router.refresh();
   };
@@ -67,9 +76,16 @@ export class Refusal extends Error {
   }
 }
 
-/** JSON to our server; what it refuses is thrown, with the field it's about. */
+/** After this somebody hears that it's taking long, and has the button back. */
+const PATIENCE_MS = 15_000;
+
+/** JSON to our server; what it refuses is thrown, with the field it's about. Any other error: it's not known whether it got there. */
 export async function post<T = unknown>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const enough = AbortSignal.timeout(PATIENCE_MS);
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: enough }).catch((err: Error) => {
+    if (enough.aborted) throw new Error("This is taking long. The connection may be weak. Try again.");
+    throw navigator.onLine === false ? new Error("No connection. Sign in when you're online again.") : err;
+  });
   const data = (await res.json().catch(() => ({}))) as T & Partial<Wrong>;
   if (!res.ok) throw new Refusal({ error: data.error ?? "Something went wrong. Try again.", field: data.field, known: data.known });
   return data;
@@ -178,11 +194,12 @@ export function TextField({ name, label, hint, wrong, first, beside, className, 
   }, [first]);
   const bad = wrong?.field === name ? wrong.error : null;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3">
-      <label htmlFor={id} className="mb-1.5 text-sm font-medium text-ink">
+    // Above the field, but after it for a keyboard: from the name on to the password. With large letters it takes a line of its own.
+    <div className="flex flex-wrap justify-between gap-x-3">
+      <label htmlFor={id} className="order-1 mb-1.5 text-sm font-medium text-ink">
         {label}
       </label>
-      <div className="relative col-span-2 row-start-2">
+      <div className="relative order-3 w-full">
         <input
           ref={input}
           id={id}
@@ -194,16 +211,15 @@ export function TextField({ name, label, hint, wrong, first, beside, className, 
         />
         {children}
       </div>
-      {/* Above the field, but after it for a keyboard: from the name on to the password. */}
-      {beside && <div className="col-start-2 row-start-1 mb-1.5 max-w-[60vw] text-right leading-5">{beside}</div>}
+      {beside && <div className="order-2 mb-1.5 leading-5">{beside}</div>}
       {bad ? (
-        <p id={`${id}-note`} role="alert" className="col-span-2 mt-1.5 flex items-start gap-1.5 text-sm leading-5 text-ink">
+        <p id={`${id}-note`} role="alert" className="order-4 mt-1.5 w-full flex items-start gap-1.5 text-sm leading-5 text-ink">
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-nogo" aria-hidden />
           {errorText(t, bad)}
         </p>
       ) : (
         hint && (
-          <p id={`${id}-note`} className="note col-span-2 mt-1.5">
+          <p id={`${id}-note`} className="note order-4 mt-1.5 w-full">
             {hint}
           </p>
         )

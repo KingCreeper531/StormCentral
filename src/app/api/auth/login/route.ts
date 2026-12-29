@@ -1,7 +1,7 @@
 import { eq, or } from "drizzle-orm";
 import { NO_PASSWORD } from "@/lib/auth/identities";
 import { verifyAgainstDummy, verifyPassword } from "@/lib/auth/password";
-import { createSession } from "@/lib/auth/session";
+import { createSession, getSessionUser } from "@/lib/auth/session";
 import { loginSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
@@ -23,7 +23,8 @@ export const POST = unlessBusy(async (req) => {
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400 });
   const { identifier, password } = parsed.data;
-  const acct = await rateLimit(`login-acct:${identifier.toLowerCase()}`, FAILED_PER_ACCOUNT, LOGIN_WINDOW_MS);
+  const guesses = `login-acct:${identifier.toLowerCase()}`;
+  const acct = await rateLimit(guesses, FAILED_PER_ACCOUNT, LOGIN_WINDOW_MS);
   if (!acct.ok) return tooMany(acct.retryAfterSec);
 
   const db = await getDb();
@@ -44,7 +45,8 @@ export const POST = unlessBusy(async (req) => {
   }
 
   // Reset or changed while this one was being checked: then it's the old one, and wrong.
-  if (!(await createSession(user.id, user.passwordHash))) return Response.json({ error: "Incorrect username or password" }, { status: 401 });
-  await uncount(from);
-  return Response.json({ user: { id: user.id, username: user.username, displayName: user.displayName } });
+  if (!(await createSession(user.id, user.passwordHash))) return Response.json({ error: "Incorrect username or password", field: "password" }, { status: 401 });
+  // Neither counts a right one: signing in on several devices, or again and again, isn't guessing.
+  await Promise.all([uncount(from), uncount(guesses)]);
+  return Response.json({ user: await getSessionUser() });
 });
