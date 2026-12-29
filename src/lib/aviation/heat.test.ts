@@ -95,6 +95,16 @@ describe("the big number while rain or snow falls at an airport nearby", () => {
     expect(said({ town: null })).toBe("30° at a weather station 3 mi away.");
     expect(said({ tempC: 1.5 })).toMatch(/^Temperature by/);
   });
+  it("only tells of the airport's freezing air where the forecast isn't NOAA's mix, as in Toronto: 36° / Freezing rain beside 28 there", () => {
+    const f = forecast({ temp: 2.2, mixed: false });
+    const beside = (code: number, over: Partial<AirportNow> = {}, was = f) => page({ ...was, current: { ...was.current, code, falls: true } } as Forecast, [airport({ town: "Toronto", tempC: -2.2, falls: "-FZRA", ...over })]);
+    const said = (g: Forecast, lang: "en" | "es" = "en") => g.current.heat?.({ t: translator(lang), units: UNIT_PRESETS.imperial }).replace(/\s/g, " ");
+    const g = beside(66);
+    expect([said(g), said(g, "es")]).toEqual(["28° at Toronto airport, 3 mi away.", "28° en el aeropuerto de Toronto, a 3 mi."]);
+    expect([g.current.temp, g.hourly, g.daily]).toEqual([2.2, f.hourly, f.daily]);
+    // Another word, an airport that isn't freezing either, a number that sounds like ice already, an old report.
+    for (const h of [beside(61), beside(66, { tempC: 1.5 }), beside(66, {}, forecast({ temp: 0, mixed: false })), beside(66, { at: NOW - 76 * MIN })]) expect(said(h)).toBeUndefined();
+  });
   it("says whose it is", () => {
     const said = (a: AirportNow, lang: "en" | "es" = "en") => page(forecast(), [a]).current.heat?.({ t: translator(lang), units: lang === "en" ? UNIT_PRESETS.imperial : UNIT_PRESETS.metric }).replace(/\s/g, " ");
     expect(said(airport())).toBe("Temperature by Burlington airport, 3 mi away.");

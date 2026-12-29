@@ -14,7 +14,7 @@ import { heldTo } from "../held-to";
 import { todayIndex } from "../weather/day-view";
 import { fallsIn } from "../weather/hour-row";
 import { convertDistanceKm, formatters, type UnitPrefs } from "../weather/units";
-import { AHEAD_MS, airAt, atItsHeight, fallingIn, isWetThere, type AirportNow } from "./now";
+import { AHEAD_MS, FREEZES_C, airAt, atItsHeight, fallingIn, isWetThere, type AirportNow } from "./now";
 
 const HOUR = 3_600_000;
 const HEAT_KM = 20;
@@ -66,11 +66,15 @@ const says = ({ airport: { town, station, tempC }, km }: AirportHeat, held: bool
   return town && station == null ? t("Temperature by {town} airport, {distance} away.", v) : t("Temperature by a weather station {distance} away.", v);
 };
 
-/** The forecast with the airport's heat in it, for now and the hours after. Only NOAA's mix, which this was counted with. */
+/**
+ * The forecast with the airport's heat in it, for now and the hours after. Only NOAA's mix, which this was counted with.
+ * Elsewhere (Canada) the number stays, but "36° / Freezing rain" sounds harmless: what the airport has is told of beside it.
+ */
 export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Forecast {
   const { temp } = f.current;
   const { time } = f.hourly;
-  if (!heat || !f.mixed || temp == null || now - heat.airport.at > OLDEST_MS) return f;
+  if (!heat || temp == null || now - heat.airport.at > OLDEST_MS) return f;
+  if (!f.mixed) return isIceCode(f.current.code ?? 0) && temp > FREEZES_C && heat.airport.tempC! <= FREEZES_C ? { ...f, current: { ...f.current, heat: says(heat, true) } } : f;
   const at = heat.airport.at / 1000;
   const i = time.findIndex((s, k) => s <= at && at < (time[k + 1] ?? -Infinity));
   const [a, b] = [f.hourly.temp[i], f.hourly.temp[i + 1]];
