@@ -9,8 +9,10 @@ type Room = ReturnType<typeof roomForQuestion>;
 /** The page can change under the question for many reasons (a warning comes, the forecast loads, larger text): it looks this often. */
 const LOOK_MS = 400;
 
-export function warningLines(): WarningLine[] {
+/** `calm`: those too that say there is none. */
+export function warningLines(calm = true): WarningLine[] {
   return [...document.querySelectorAll<HTMLElement>("[data-warning-line]")].flatMap((el) => {
+    if (!calm && (el.matches("[data-calm]") || el.querySelector("[data-calm]"))) return [];
     const { top, bottom, left, right } = el.getBoundingClientRect();
     if (right <= left || bottom <= top) return [];
     const fixed = el.dataset.warningLine === "fixed";

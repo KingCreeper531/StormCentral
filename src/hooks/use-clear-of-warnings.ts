@@ -13,14 +13,14 @@ const LOOK_MS = 400;
 export const mayShow = (box: Box, lines: readonly WarningLine[], height: number, shown: boolean): boolean =>
   shown ? !lines.some((l) => l.left < box.right && l.right > box.left && l.top < box.bottom && l.bottom > box.top) : !lines.some((l) => l.bottom > 0 && l.top < height);
 
-/** Whether the box may be seen. It stays in its place unseen until then, so that it can be measured. */
+/** Whether the box may be seen; "No warnings" doesn't hold it back. It stays in its place unseen until then, so that it can be measured. */
 export function useClearOfWarnings(box: RefObject<HTMLElement | null>): boolean {
   const [clear, setClear] = useState(false);
   const shown = useRef(false);
   useEffect(() => {
     const look = () => {
       if (!box.current) return;
-      const may = mayShow(box.current.getBoundingClientRect(), warningLines(), window.innerHeight, shown.current);
+      const may = mayShow(box.current.getBoundingClientRect(), warningLines(false), window.innerHeight, shown.current);
       shown.current ||= may;
       setClear(may);
     };

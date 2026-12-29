@@ -521,6 +521,8 @@ public final class AlertsWorker extends Worker {
             int sent = 0;
             Map<String, double[]> watched = watchedAt(cfg);
             JSONObject rang = readJson(ctx, SEEN_ALERT_RANG);
+            JSONObject shownBy = readShown(ctx, told, spots);
+            String run = Notifier.run(ctx);
             List<WarningRules.News> news = WarningRules.gravestFirst(WarningRules.newsFor(told, levels, rang, alerts, p.id, now), now);
             JSONObject down = readJson(ctx, SEEN_ALERT_DOWN);
             news.removeIf(n -> WarningRules.wasTakenDown(down, n.event, spot(p), listAt));
@@ -547,6 +549,8 @@ public final class AlertsWorker extends Worker {
                     Dams.rang(rang, n, now);
                 }
                 spots.put(n.event + "@" + p.id, spot);
+                Shown.note(shownBy, n.event + "@" + spot, true, run);
+                writeJson(ctx, SHOWN_ALERTS, shownBy);
                 writeTold(ctx, told, levels, spots);
                 writeJson(ctx, SEEN_ALERT_RANG, rang);
                 if (all == null) {
@@ -584,7 +588,7 @@ public final class AlertsWorker extends Worker {
             NightAlarm.checked(ctx, cfg, p.id, all, told, now, changed == IsoTime.NONE ? changed : changed - 1_000 - System.currentTimeMillis() + SystemClock.elapsedRealtime());
             JSONObject runs = readJson(ctx, SEEN_ALERT_RUNS);
             JSONObject takenDown = readJson(ctx, SEEN_ALERT_DOWN);
-            JSONObject shownBy = prefs(ctx).contains(SHOWN_ALERTS) ? readJson(ctx, SHOWN_ALERTS) : Shown.before(told, spots);
+            JSONObject shownBy = readShown(ctx, told, spots);
             String run = Notifier.run(ctx);
             WarningRules.noteRuns(runs, told, all, p.id, now);
             List<WarningRules.News> since = WarningRules.sinceTold(told, levels, all, p.id, now, runs, now + Math.max(0, off));
@@ -603,10 +607,10 @@ public final class AlertsWorker extends Worker {
                     int id = warningId(n.event, spot, n.level);
                     boolean there = showing.containsKey(id);
                     // Without a sound: it was told.
-                    if (Shown.takenByAndroid(shownBy, n.event + "@" + p.id, there, run) && WarningRules.wanted(n.props, cfg.optJSONObject("settings"))) {
+                    if (Shown.takenByAndroid(shownBy, n.event + "@" + spot, there, run) && WarningRules.wanted(n.props, cfg.optJSONObject("settings"))) {
                         there = Notifier.warning(ctx, id, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all, now), warningPage(cfg, n.props, p), true, WarningRules.gravity(n.props, now));
                     }
-                    Shown.note(shownBy, n.event + "@" + p.id, there, run);
+                    Shown.note(shownBy, n.event + "@" + spot, there, run);
                 }
                 boolean down = true;
                 for (double level : WarningRules.LEVELS) {
@@ -635,7 +639,7 @@ public final class AlertsWorker extends Worker {
             writeJson(ctx, SEEN_ALERT_MISSING, missing);
             writeJson(ctx, SEEN_ALERT_RUNS, runs);
             writeJson(ctx, SEEN_ALERT_DOWN, takenDown);
-            WarningRules.forgetOthers(shownBy, told);
+            Shown.forgetOthers(shownBy, spots);
             writeJson(ctx, SHOWN_ALERTS, shownBy);
             writeTold(ctx, told, levels, spots);
         }
@@ -1267,6 +1271,15 @@ public final class AlertsWorker extends Worker {
     /** A stable positive notification id. */
     static int id(String key) {
         return key.hashCode() & 0x7fffffff;
+    }
+
+    /** {@link Shown}: without a note, or with one that can't be read, whatever was told counts as shown in another run. */
+    private static JSONObject readShown(Context ctx, JSONObject told, JSONObject spots) throws JSONException {
+        try {
+            return new JSONObject(prefs(ctx).getString(SHOWN_ALERTS, ""));
+        } catch (JSONException | ClassCastException e) {
+            return Shown.before(told, spots);
+        }
     }
 
     private static JSONObject readJson(Context ctx, String key) {
