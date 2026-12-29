@@ -1,5 +1,5 @@
 // @ts-check
-import { Menu, nativeImage, Tray } from "electron";
+import { app, Menu, nativeImage, Tray } from "electron";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -106,9 +106,13 @@ export function createTray({ onOpen, onCheckForUpdates, onNotifications, onQuit,
   const icon = new Tray(defaultImage);
   tray = icon;
   icon.setToolTip("Storm Central");
-  const menu = (/** @type {boolean} */ blocked) =>
+  let blocked = false;
+  /** @type {{ label: string, click: () => void } | null} */
+  let news = null;
+  const menu = () =>
     icon.setContextMenu(
       Menu.buildFromTemplate([
+        ...(news ? [news, /** @type {const} */ ({ type: "separator" })] : []),
         ...(blocked ? [/** @type {const} */ ({ label: "Windows blocks Storm Central's notifications: change it…", click: onNotifications }), /** @type {const} */ ({ type: "separator" })] : []),
         { label: "Open Storm Central", click: onOpen },
         { label: "Check for updates…", click: onCheckForUpdates },
@@ -116,8 +120,7 @@ export function createTray({ onOpen, onCheckForUpdates, onNotifications, onQuit,
         { label: "Quit", click: onQuit },
       ]),
     );
-  let wasBlocked = false;
-  menu(false);
+  menu();
   // macOS opens the menu on a click (and would also report the click), as menu bar items do.
   if (!IS_MAC) {
     icon.on("click", onOpen);
@@ -132,7 +135,17 @@ export function createTray({ onOpen, onCheckForUpdates, onNotifications, onQuit,
   return {
     /** Warnings can't be shown: a line at the top of the menu says so. @param {boolean} is */
     setBlocked(is) {
-      if (!icon.isDestroyed() && is !== wasBlocked) menu((wasBlocked = is));
+      if (icon.isDestroyed() || is === blocked) return;
+      blocked = is;
+      menu();
+    },
+    /** What the app has to say about a new version, for whoever has its window closed. @type {import("./updater.mjs").News} */
+    setNews(is) {
+      if (icon.isDestroyed()) return;
+      const es = /^es\b/i.test(app.getPreferredSystemLanguages()[0] ?? "");
+      const label = is?.ready ? (es ? `Reiniciar para instalar la versión ${is.version}…` : `Restart to install version ${is.version}…`) : es ? `La versión ${is?.version} está disponible…` : `Version ${is?.version} is available…`;
+      news = is && { label, click: is.click };
+      menu();
     },
     /**
      * Updates the tooltip (and, on macOS, the text beside the icon). With an

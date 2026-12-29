@@ -12,6 +12,8 @@ export function createLog(file) {
   } catch {
     /* logging is best-effort */
   }
+  // Whoever started the app from a terminal may have closed it: that's no error of ours, and must not come back here as one.
+  process.stdout.on("error", () => {});
   /** @param {string} message */
   return (message) => {
     const line = `${new Date().toISOString()} ${message}\n`;

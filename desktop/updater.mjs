@@ -1,6 +1,7 @@
 // @ts-check
-import { app, BrowserWindow, dialog } from "electron";
+import { app } from "electron";
 import updaterPkg from "electron-updater";
+import { box } from "./holder.mjs";
 import { appImage, canReplace } from "./linux.mjs";
 import { checkReleasesFromMenu, checkReleasesFromPage, initReleaseChecks, openReleaseDownload } from "./release-check.mjs";
 
@@ -29,12 +30,34 @@ let promptedFor = "";
 /** The newest version seen, and the one that has finished downloading, which can be an older one. @type {{ latest: string | null, ready: string | null, downloading: boolean }} */
 const state = { latest: null, ready: null, downloading: false };
 
-const parent = () => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+/** A line in the tray's menu about a new version, `ready` once it's only to be installed; null takes it away. @typedef {(is: { version: string, ready: boolean, click: () => void } | null) => void} News */
+/** Shows the window. */
+let open = () => {};
+/** @type {News} */
+let news = () => {};
+/** Asks first when somebody is on air. @type {(go: () => void) => void} */
+let restart = (go) => go();
 
-/** @param {import("electron").MessageBoxOptions} opts */
-function show(opts) {
-  const win = parent();
-  return win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts);
+/** What a check from the menu found. It can come from the tray, with no window there. @param {import("electron").MessageBoxOptions} opts */
+function tell(opts) {
+  open();
+  void box("the check", () => opts);
+}
+
+async function askToRestart() {
+  const answer = await box("the restart", () =>
+    state.ready
+      ? {
+          type: "info",
+          buttons: ["Restart now", "Later"],
+          defaultId: 0,
+          cancelId: 1,
+          message: `Storm Central ${state.ready} is ready to install`,
+          detail: "Restart to finish updating. If you choose Later, the update installs the next time you quit.",
+        }
+      : null,
+  );
+  if (answer === 0) restart(() => setImmediate(() => updaterPkg.autoUpdater.quitAndInstall()));
 }
 
 async function check() {
@@ -45,9 +68,12 @@ async function check() {
   }
 }
 
-/** @param {{ log: (m: string) => void, repo: string }} opts */
+/** @param {{ log: (m: string) => void, repo: string, open: () => void, news: News, restart: (go: () => void) => void }} opts */
 export function initAutoUpdates(opts) {
   log = opts.log;
+  open = opts.open;
+  news = opts.news;
+  restart = opts.restart;
   if (!app.isPackaged) {
     log("updates: disabled in development builds");
     return;
@@ -71,38 +97,34 @@ export function initAutoUpdates(opts) {
     state.downloading = true;
     if (!manualCheck) return;
     manualCheck = false;
-    void show({ type: "info", message: `Downloading Storm Central ${info.version}`, detail: "You'll be asked to restart when it's ready." });
+    tell({ type: "info", message: `Downloading Storm Central ${info.version}`, detail: "You'll be asked to restart when it's ready." });
   });
   autoUpdater.on("update-not-available", (info) => {
     state.latest = info?.version ?? app.getVersion();
     if (!manualCheck) return;
     manualCheck = false;
-    void show({ type: "info", message: "Storm Central is up to date", detail: `Version ${app.getVersion()} is the latest release.` });
+    tell({ type: "info", message: "Storm Central is up to date", detail: `Version ${app.getVersion()} is the latest release.` });
   });
   autoUpdater.on("error", (err) => {
     // A download that breaks off has cleared the file of the one before. (An error while only asking hasn't.)
-    if (state.downloading) state.ready = null;
+    if (state.downloading) {
+      state.ready = null;
+      news(null);
+    }
     state.downloading = false;
     log(`updates: ${err.message}`);
     if (!manualCheck) return;
     manualCheck = false;
-    void show({ type: "warning", message: "Couldn't check for updates", detail: "Check your internet connection and try again." });
+    tell({ type: "warning", message: "Couldn't check for updates", detail: "Check your internet connection and try again." });
   });
-  autoUpdater.on("update-downloaded", async (info) => {
+  autoUpdater.on("update-downloaded", (info) => {
     state.latest = info.version;
     state.ready = info.version;
     state.downloading = false;
+    news({ version: info.version, ready: true, click: () => (open(), void askToRestart()) });
     if (promptedFor === info.version) return;
     promptedFor = info.version;
-    const { response } = await show({
-      type: "info",
-      buttons: ["Restart now", "Later"],
-      defaultId: 0,
-      cancelId: 1,
-      message: `Storm Central ${info.version} is ready to install`,
-      detail: "Restart to finish updating. If you choose Later, the update installs the next time you quit.",
-    });
-    if (response === 0) setImmediate(() => autoUpdater.quitAndInstall());
+    void askToRestart();
   });
 
   void check();
@@ -115,11 +137,11 @@ export const installsOnQuit = () => state.ready;
 /** Help → Check for updates… */
 export function checkForUpdatesFromMenu() {
   if (!app.isPackaged) {
-    void show({ type: "info", message: "Updates are disabled in development builds" });
+    tell({ type: "info", message: "Updates are disabled in development builds" });
     return;
   }
   if (storeBuild) {
-    void show({ type: "info", message: "Storm Central updates through the Microsoft Store", detail: "New versions install automatically. To check now, open the Store's Library." });
+    tell({ type: "info", message: "Storm Central updates through the Microsoft Store", detail: "New versions install automatically. To check now, open the Store's Library." });
     return;
   }
   if (noticeOnly) {
