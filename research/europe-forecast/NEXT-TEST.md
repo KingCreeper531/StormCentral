@@ -140,3 +140,9 @@ It is run once, after the first two have been judged. It checks by SHA-256 that 
 
 - Of the 11 runs of 00 and 12 UTC from 20 December to 25 December 00 UTC, all twelve models have all, except ICON global of **24 December 00 UTC**: nothing of that run is in the bucket. By the rule above ("When something is missing") the forecasts of that one run are left out for both sides at the places whose best match needs it (58 with ICON-D2 and 86 with ICON-EU, of 250). No rule changes.
 - On 22 to 24 December, 205 to 209 of the 250 airports had reports for at least 22 of 24 hours (150 are needed).
+
+Seen on 29 December 2026, 09:10 UTC, after the first three days of the test (26 to 28 December):
+
+- All twelve models have all 18 runs of 00 and 12 UTC from 20 to 28 December, except ICON global of **24 December 00 UTC** (known) and, new, of **28 December 00 UTC**: nothing of it was in the bucket. The same rule holds for it, and nothing else changes.
+- 207 to 209 of the 250 airports had reports for at least 22 of 24 hours (150 are needed).
+- The frozen commit's `fetch` and `reports` steps ran for these days without an error: 214 files of runs, 42 of reports. No error of a forecast was worked out and `score` was not run.
