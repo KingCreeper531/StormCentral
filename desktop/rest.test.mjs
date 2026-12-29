@@ -9,7 +9,6 @@ import { note } from "./note.testing.mjs";
 /** @type {{ title: string, on: Record<string, () => void> }[]} */
 const told = [];
 const answer = vi.fn();
-let awake = () => {};
 vi.mock("electron", () => {
   class Notification {
     static isSupported = () => true;
@@ -20,7 +19,7 @@ vi.mock("electron", () => {
     show() {}
     close() { this.on_.close?.(); }
   }
-  return { Notification, net: { fetch: (/** @type {any[]} */ ...a) => answer(...a) }, powerMonitor: { on: (/** @type {string} */ _, /** @type {() => void} */ f) => (awake = f), off() {} }, nativeImage: { createFromPath: () => ({}) }, Menu: {}, Tray: class {} };
+  return { Notification, net: { fetch: (/** @type {any[]} */ ...a) => answer(...a) }, powerMonitor: { on() {}, off() {} }, nativeImage: { createFromPath: () => ({}) }, Menu: {}, Tray: class {} };
 });
 const { createRest, HANDED, READ, STAYS } = await import("./rest.mjs");
 const { createNotes, parseNote } = await import("./notes.mjs");
@@ -191,21 +190,24 @@ it("what the page told of can be pressed, changed and taken down when it's put a
   expect([parseNote(n), parseNote({ ...n, tag: "x" }), parseNote({ ...n, stays: 1 }), parseNote(null)]).toEqual([n, null, null, null]);
 });
 
-it("where the place moves with the computer, the page looks after a long sleep", async () => {
+it("a page that follows the computer stays, also when that was switched on after it had been put away", async () => {
   answer.mockImplementation(async () => list());
-  for (const follows of [false, true]) {
-    const a = app({ [KEY]: JSON.stringify({ ...note(), follows }) });
-    a.rest.hidden();
-    await wait(() => a.did.includes("away"));
-    awake();
-    expect(a.did).not.toContain("back");
-    const now = Date.now();
-    vi.spyOn(Date, "now").mockReturnValue(now + 3 * 3_600_000);
-    awake();
-    vi.restoreAllMocks();
-    expect(a.did.includes("back")).toBe(follows);
-    a.rest.end();
-  }
+  /** @type {Record<string, string>} */
+  const saved = { [KEY]: JSON.stringify(note()) };
+  const a = app(saved);
+  a.rest.hidden();
+  await wait(() => a.did.includes("away"));
+  // Only the page has the switch: opened, it takes over, and leaves another note.
+  a.again("https://storm.test/");
+  await a.rest.take();
+  saved[KEY] = JSON.stringify({ ...note(), follows: true });
+  a.rest.hidden();
+  await wait(() => a.did.some((l) => /so it stays/.test(l)));
+  expect(a.rest.isResting()).toBe(false);
+  expect(await a.rest.tell({ tag: "stormcentral-7", title: "x", body: "", silent: false, stays: true })).toBe(true);
+  // Switched off again, it goes.
+  saved[KEY] = JSON.stringify(note());
+  await wait(() => a.did.filter((d) => d === "away").length === 2);
 });
 
 it("brings the page back when the watcher can't go on, and doesn't try again", async () => {

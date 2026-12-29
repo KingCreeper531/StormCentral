@@ -24,8 +24,6 @@ const MOST_BYTES = 32 << 20;
 const NOTED_MS = 2_000;
 /** Chromium keeps a page's storage in memory for a while: told to write it after the first, it has after the second. */
 const FLUSH_MS = 10_000, WRITTEN_MS = 20_000;
-/** A computer that slept so long may be elsewhere. */
-const MOVED_MS = 10 * 60_000;
 /** The part of the page's storage that is about warnings. */
 const OURS = "stormcentral:alerts:";
 const NOTE = `${OURS}watching`;
@@ -141,14 +139,11 @@ export function createRest(around) {
 
   /** @param {string} saved */
   function watch(saved) {
-    const { [NOTE]: note } = JSON.parse(saved);
-    const { follows = false } = JSON.parse(note);
     // The page's storage has everything from before.
     clearTimeout(written);
     kept = {};
     write();
     const handed = `${Date.now()}`;
-    let turned = Date.now();
     /** @type {Map<number, AbortController>} */
     const asked = new Map();
     /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -195,7 +190,6 @@ export function createRest(around) {
     function turn() {
       clearTimeout(timer);
       if (over) return;
-      turned = Date.now();
       try {
         timer = setTimeout(turn, Math.min(5_000, Math.max(1, world.turn())));
         if (!world.well()) setImmediate(() => !over && broken("no round of it came to an end"));
@@ -212,12 +206,7 @@ export function createRest(around) {
       }
       setImmediate(turn);
     }
-    function awake() {
-      const long = Date.now() - turned > MOVED_MS;
-      turn();
-      // Only a page can see where the computer is. It takes over when it's there, and is put away again.
-      if (long && follows && !over && !around.window()) around.bringBack();
-    }
+    const awake = () => turn();
     if (!world.start(around.origin(), saved)) return null;
     powerMonitor.on("resume", awake);
     turn();

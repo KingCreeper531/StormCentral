@@ -240,7 +240,7 @@ Object.assign(globalThis, {
   start(site: string, saved: string): boolean {
     begin(site, JSON.parse(saved) as Record<string, string>);
     const note = JSON.parse(localStorage.getItem(WATCH_NOTE_KEY) ?? "null") as WatchNote | null;
-    if (note?.v !== 1 || !note.appTells) return false;
+    if (note?.v !== 1 || !note.appTells || note.follows) return false;
     watch(note);
     return true;
   },
