@@ -230,9 +230,10 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
   const { lang, name, own } = leadsWith(top, source, t);
   const level = levelOf(top, source.issuer, t);
   return (
-    <button type="button" onClick={onPress} className="flex min-h-14 min-w-0 flex-1 items-center gap-x-2.5 pl-4 text-left">
+    <button type="button" onClick={onPress} className={cn("flex min-h-14 min-w-0 flex-1 items-center gap-x-2.5 pl-4 text-left", large && "flex-wrap")}>
       <span aria-hidden className="mt-4 size-3 shrink-0 self-start rounded-[3px] border border-ink/60" style={{ background: top.level?.color ?? NO_LEVEL }} />
-      <span className="min-w-0 flex-1">
+      {/* With large text the count goes under the names: beside them it would leave them a few letters a line. */}
+      <span className={cn("min-w-0 flex-1", large && "basis-[calc(100%-22px)]")}>
         <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">
           {inBar && holds?.maybeWithdrawn ? (
             alreadyOn(holds, source, null, t)
@@ -249,7 +250,7 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
         {!inBar && !(large && second) && isOld(source.tells, now) && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("Its list is from {ago}.", { ago: agoInText(source.tells.asOf, now, t) })}</span>}
         {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("{distance} away, from the US weather service: {name}", { distance: fmt.distanceKm(also.distanceKm), name: nameInFull(also.alert, t) })}</span>}
       </span>
-      {more > 0 && <span className="shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(more, "and {n} more", "and {n} more")}</span>}
+      {more > 0 && <span className={cn("shrink-0 pr-1 text-xs text-ink-2 tabular", large && "pl-[22px]")}>{t.plural(more, "and {n} more", "and {n} more")}</span>}
     </button>
   );
 }
