@@ -20,14 +20,15 @@ final class FloodCause {
     private static final String ICE = "\\bice[ -]?(?:jam|dam)(?:s|med|ming)?\\b";
     /** The first that fits a sentence counts. */
     private static final String[][] CAUSES = {
+            {"\\bglaci(?:er|al)\\b.*(?:\\blake|\\boutburst|\\bicejam)|(?:\\blake|\\boutburst|\\bicejam).*\\bglaci(?:er|al)\\b", "por el vaciado repentino de un lago glaciar"},
+            // First: where it stood may be a dam. "Once the ice jam breaks" is no break yet.
+            {"^(?!.*\\b(?:when|until|if|once|expected|may|might|could|will|possible|potential|likely|imminent)\\b)(?!.*\\b(?:failure|breach|collapse) (?:of|at) (?!(?:an? |the )?icejam).*\\bdams?\\b)(?=.*(?:\\bicejam (?:break(?:up|age)?|release|failure)\\b|\\b(?:break|release|failure) of (?:an? |the )?icejam\\b|\\bicejam\\b(?: [\\w'-]+){0,6} (?:broke|broken|breaking up|released|let go|gave way|given way|moved out|failed)\\b))", "por hielo que se soltó de golpe en el río"},
             {"\\b(?:dam or levee|levee or dam)\\b.*\\b(?:fail|br(?:ea|ee)ch|break|broke|burst|collaps|giv(?:es|ing) way|gave way)|\\b(?:fail|br(?:ea|ee)ch|break|broke|burst|collaps|giv(?:es|ing) way|gave way).*\\b(?:dam or levee|levee or dam)\\b", "por la rotura de una presa o un dique"},
             {"\\b(?:levees?|dikes?)(?: (?:has|have|had|is|are|was|were|may|might|could|will|be|been|being|now|about|to|likely|expected|and|or|in|danger|of|\\w+ly))* (?:fail|br(?:ea|ee)ch|break|broke|burst|collaps|giv(?:es|ing) way|gave way)|\\b(?:failures?|breach|breech|collapse|rupture)\\b.*\\b(?:levees?|dikes?)\\b|\\b(?:broken|breached|failed|failing) (?:levees?|dikes?)\\b", "por la rotura de un dique"},
             {"\\bdams?(?: (?:has|have|had|is|are|was|were|may|might|could|will|be|been|being|now|about|to|likely|expected|and|or|in|danger|of|\\w+ly))* (?:fail|br(?:ea|ee)ch|break|broke|burst|collaps|giv(?:es|ing) way|gave way)|\\b(?:failures?|breach|breech|collapse|rupture)\\b.*\\bdams?\\b|\\b(?:broken|breached|failed|failing) dams?\\b|\\b(?:failure|breach|collapse)\\b.*\\bof\\b.*\\b(?:lake|reservoir|pond)\\b", "por la rotura de una presa"},
             {"\\b(?:levees?|dams?|dikes?)\\b.*\\bover-?topp|\\bover-?topp.*\\b(?:levees?|dams?|dikes?)\\b|\\b(?:spill|flow|pour)\\w* over\\b.*\\b(?:levees?|dams?|dikes?)\\b", "porque se desborda una presa o un dique"},
             {"\\b(?:dam|reservoir|flood ?gates?|spillway)\\b.*\\breleas(?!ed an? )|\\breleas(?!ed an? ).*\\b(?:dam|reservoir)\\b|\\breleas\\w* (?:of )?(?:water )?from\\b.*\\blake\\b|\\bgates? open", "por el agua que suelta una presa"},
-            {"\\bglaci(?:er|al)\\b.*(?:\\blake|\\boutburst|\\bicejam)|(?:\\blake|\\boutburst|\\bicejam).*\\bglaci(?:er|al)\\b", "por el vaciado repentino de un lago glaciar"},
-            {"^(?!.*\\b(?:may|might|could|if|possible|potential|likely|imminent)\\b)(?:.*\\bicejam\\b.*\\b(?:releas|br(?:eak|oke)|let go|g(?:a|i)v(?:e|ing) way|fail)|.*\\b(?:releas|fail).*\\bicejam)", "por hielo que se soltó de golpe en el río"},
-            {"\\bicejam", "por hielo que bloquea el río"},
+            {"\\bicejam", "por hielo acumulado en el río"},
             {"\\bsnow ?-?melt|\\bmelting (?:of )?(?:the )?snow", "por nieve que se derrite"},
     };
     private static final String NOT = "\\b(?:not|no|never|without)\\b|n't\\b";
@@ -44,7 +45,7 @@ final class FloodCause {
     /** Of a dam or levee that hasn't broken yet also how sure it is; null without a cause. */
     private static String cause(String text, boolean watch) {
         List<String> told = new ArrayList<>();
-        for (String s : text.replaceAll("([A-Za-z]{4,}[.!]) (?=[A-Z])", "$1\n").split("\n")) {
+        for (String s : text.replaceAll("([A-Za-z]{3,}[.!]) (?=[A-Z])", "$1\n").split("\n")) {
             String t = s.replaceAll("(?i)" + NAMES, " ").replaceAll("(?i)" + OTHERS, " ").replaceAll("(?i)" + ICE, "icejam");
             if (!says(t, NOT) || (says(t, SOON) && !says(t, NOT_SOON))) told.add(t);
         }
@@ -54,6 +55,12 @@ final class FloodCause {
             return says(s, SOON) && !watch ? cause[1].replace("rotura", "rotura inminente") : says(s, MAYBE) || watch ? cause[1].replace("rotura", "posible rotura") : cause[1];
         }
         return null;
+    }
+
+    /** Whether a dam or a levee has failed by these words, or is about to: water that comes faster and further than rain brings it. One that only may isn't one yet. */
+    static boolean damFails(String text) {
+        String cause = cause(text, false);
+        return cause != null && cause.contains("rotura") && !cause.contains("posible");
     }
 
     /** One sentence, or "" where there's nothing to say beside the warning's name. {@code text}: {@link Said#floodLine}. */

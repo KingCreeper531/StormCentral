@@ -25,7 +25,7 @@ export const NOTIFY: Record<string, string> = {
   "from water let out of a dam": "por el agua que suelta una presa",
   "from water going over a dam or levee": "porque se desborda una presa o un dique",
   "from an ice jam that let go": "por hielo que se soltó de golpe en el río",
-  "from an ice jam": "por hielo que bloquea el río",
+  "from an ice jam": "por hielo acumulado en el río",
   "from a glacial lake": "por el vaciado repentino de un lago glaciar",
   "from melting snow": "por nieve que se derrite",
   "with flows of mud and debris": "con avalanchas de lodo y piedras",

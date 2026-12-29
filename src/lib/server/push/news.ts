@@ -3,9 +3,10 @@
  * places. An event is told once wherever it reaches, again where it gets more dangerous, and where it grows. Ended,
  * replaced and extended ones wake nobody.
  */
-import { floodSays } from "../../alerting/flood-cause";
-import { detailOf, floodLine, milderIn, nearIn, whatIn } from "../../alerting/said";
+import { damFails, floodSays } from "../../alerting/flood-cause";
+import { detailOf, floodLine, milderIn, nearIn } from "../../alerting/said";
 import { tellsIn } from "../../hurricane-says";
+import { FLASH_FLOOD } from "../../alerting/dam-again";
 import { feetIn, isMuchHigher } from "../../alerting/surge-again";
 import { asAlert, readable, type RawAlertFeature } from "../../alerts";
 import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
@@ -79,6 +80,8 @@ interface Part {
   codes?: string[];
   /** Of a storm surge: how many feet at most, and when it was sent (surge-again.ts). */
   rang?: [feet: number, at: number];
+  /** Of a flash flood: whether a dam or a levee was failing by then (dam-again.ts). */
+  dam?: boolean;
 }
 /** What was told about, by event (told.ts), and when that ends. */
 export type ToldAreas = Record<string, { ends: number; parts: Part[] }>;
@@ -119,14 +122,17 @@ export function noteNews(told: ToldAreas, m: Message, now: number, browsers = fa
   const level = dangerLevel(m.a);
   const ends = endOf(m.a, now);
   const parts = [...new Set(known.flatMap((k) => k.parts))];
-  const there = parts.filter((p) => p.level >= level);
+  const dam = m.a.event === FLASH_FLOOD && damFails(floodLine(m.a));
+  // Sent before this was noted: from here on.
+  if (m.a.event === FLASH_FLOOD) for (const p of parts) p.dam ??= dam;
+  const there = parts.filter((p) => p.level >= level && (!dam || p.dam));
   const risen = risenIn(m, there, now);
   told[event] = { ends: Math.max(ends, ...known.map((k) => k.ends)), parts };
 
   const before = there.flatMap((p) => (p.rings ? [p.rings] : []));
   const area: Pick<News, "squares" | "small" | "codes"> = m.rings ? { squares: [...grownIn(m.rings, before)], ...(browsers && { small: [...smallGrownIn(m.rings, before)] }) } : { codes: m.codes.filter((c) => risen.includes(c) || !there.some((p) => p.codes?.includes(c))) };
   if (!(area.squares ?? area.codes)!.length) return null;
-  parts.push(m.rings ? { level, rings: m.rings } : { level, codes: area.codes, ...(m.a.event === "Storm Surge Warning" && { rang: [feetIn(m.a), now] as [number, number] }) });
+  parts.push(m.rings ? { level, rings: m.rings, ...(m.a.event === FLASH_FLOOD && { dam }) } : { level, codes: area.codes, ...(m.a.event === "Storm Surge Warning" && { rang: [feetIn(m.a), now] as [number, number] }) });
   return { m, event, level, ends, why: !known.length ? "new" : risen.length ? "worse" : there.length ? "wider" : "worse", ...area };
 }
 
@@ -177,7 +183,7 @@ function bulletinLines(a: WeatherAlert): string {
 function hiddenLine(a: WeatherAlert, headline: string): string {
   if (!/flood/i.test(a.event)) return "";
   const says = (text: string) => floodSays(text, a.event, false, "en");
-  return says(floodLine(a)) === says(headline) ? "" : `HAZARD...${whatIn(a.description, a.event)}`;
+  return says(floodLine(a)) === says(headline) ? "" : `HAZARD...${floodLine(a, false)}`;
 }
 
 /**

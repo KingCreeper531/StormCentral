@@ -144,6 +144,22 @@ describe("inForce", () => {
   });
 });
 
+describe("a dam that fails under a flash flood warning", () => {
+  const at = (line: string) => message("Flash Flood Warning", vtec("CON", "KDTX.FF.W.0003", { description: `HAZARD...${line}\n\nSOURCE...Radar.`, parameters: { flashFloodDamageThreat: ["CONSIDERABLE"] } }), box([-84.5, 43.5, -84, 44]));
+  it("is news once to those who were told of the rain", () => {
+    const told: ToldAreas = {};
+    const why = (line: string) => news(told, at(line))?.why;
+    const dam = "Life threatening flash flooding from the failure of Edenville Dam.";
+    expect([why("Flash flooding caused by heavy rain."), why("Flash flooding from the possible failure of Edenville Dam."), why(dam), why(dam)]).toEqual(["new", undefined, "worse", undefined]);
+  });
+  it("isn't to those who were told before this was noted", () => {
+    const told: ToldAreas = {};
+    news(told, at("Flash flooding from a dam failure."));
+    for (const { parts } of Object.values(told)) for (const p of parts) delete p.dam;
+    expect(news(told, at("Flash flooding from a dam failure."))).toBeNull();
+  });
+});
+
 describe("packNews", () => {
   const packed = (f: NwsMessage) => JSON.parse(packNews(news({}, f)!, NOW)) as Record<string, unknown>;
 

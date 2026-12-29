@@ -92,10 +92,13 @@ export function detailOf(a: Pick<WeatherAlert, "event" | "tags" | "headline" | "
   return what || (same === "all" ? "" : headline) || oneLine(a.areaDesc || "");
 }
 
-/** All that a flood's bulletin says of what's coming: its own line, and the headline, which an emergency has in its place. */
-export function floodLine(a: Parameters<typeof detailOf>[0]): string {
-  const [what, said] = [whatIn(a.description, a.event), detailOf(a)];
-  return said === what ? said : `${what} ${said}`.trim();
+/** "Flash Flood Warning for... An Ice Jam Break in... Southwestern Valley County": what it is for, where that's more than a place. */
+const TITLE = /\bflood warning for\.\.\. ?(an? [^.*]{3,90}?) in\.\.\./i;
+
+/** All that a flood's bulletin says of what's coming: its title, its own line, and the headline, which an emergency has in its place. */
+export function floodLine(a: Parameters<typeof detailOf>[0], headline = true): string {
+  const [title, what, said] = [TITLE.exec(oneLine(a.description))?.[1], whatIn(a.description, a.event), detailOf(a)];
+  return [title && `${title}.`, what, headline && said !== what && said].filter(Boolean).join(" ");
 }
 
 /** No longer than `max`: whole sentences where they fit. */
