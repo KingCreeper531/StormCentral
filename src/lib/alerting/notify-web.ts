@@ -78,6 +78,9 @@ const about = (note: Notification) => (note.data as { tag?: string; at?: number 
 const inWorker = async (reg: ServiceWorkerRegistration | undefined, id: number) => ((await reg?.getNotifications?.()) ?? []).filter((note) => (about(note).tag ?? note.tag) === tagOf(id));
 const registration = async () => navigator.serviceWorker?.getRegistration().catch(() => undefined);
 
+/** The desktop app's own, which outlive this page: one can be pressed, changed and taken down whoever told of it. */
+const byApp = () => (wasSwitchedOn() ? undefined : desktopBridge()?.notifications);
+
 /** Not in the desktop apps, unless our server wakes them: there the worker has none, and mustn't be waited for. */
 const byWorker = () => wasSwitchedOn() || !desktopBridge();
 
@@ -85,6 +88,8 @@ const byWorker = () => wasSwitchedOn() || !desktopBridge();
 export async function showWebNotification(n: AppNotification, silent = false): Promise<boolean> {
   if (webPermission() !== "granted") return false;
   if (n.kind === "warning" && !silent) sayTold();
+  const app = byApp();
+  if (app) return app.show({ tag: tagOf(n.id), title: n.title, body: n.body, silent, stays: n.kind === "warning" });
   const options: NotificationOptions = {
     body: n.body,
     // Not the worker's: by the standard a late one of its own would take this one's place, and is closed then.
@@ -138,6 +143,18 @@ export async function showWebNotification(n: AppNotification, silent = false): P
  * it's only changed. Nothing happens to one that was closed. False: one was left up, since it's newer than that list, or nobody can say.
  */
 export async function replaceWebNotification(id: number, n: AppNotification | null, listAt: number): Promise<boolean> {
+  const app = byApp();
+  if (app) {
+    const one = (await app.showing()).find((x) => x.tag === tagOf(id));
+    if (!one) return true;
+    if (n) {
+      if (!(one.at >= listAt) && (one.title !== n.title || one.body !== n.body)) await showWebNotification({ ...n, id }, true);
+      return true;
+    }
+    if (!(one.at < listAt)) return false;
+    app.close(one.tag);
+    return true;
+  }
   const mine = showing.get(id);
   // Both: the worker may have one from before the page was loaded, or that came up late.
   const theirs = byWorker() ? await inTime(registration().then((reg) => inWorker(reg, id)), null) : [];
