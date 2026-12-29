@@ -44,7 +44,8 @@ function tell(opts) {
   void box("the check", () => opts);
 }
 
-async function askToRestart() {
+/** @param {boolean} [asked] Somebody wants it now; otherwise it comes by itself. */
+async function askToRestart(asked = true) {
   const answer = await box("the restart", () =>
     state.ready
       ? {
@@ -56,6 +57,7 @@ async function askToRestart() {
           detail: "Restart to finish updating. If you choose Later, the update installs the next time you quit.",
         }
       : null,
+    { asked },
   );
   if (answer === 0) restart(() => setImmediate(() => updaterPkg.autoUpdater.quitAndInstall()));
 }
@@ -124,7 +126,7 @@ export function initAutoUpdates(opts) {
     news({ version: info.version, ready: true, click: () => (open(), void askToRestart()) });
     if (promptedFor === info.version) return;
     promptedFor = info.version;
-    void askToRestart();
+    void askToRestart(false);
   });
 
   void check();
@@ -146,6 +148,12 @@ export function checkForUpdatesFromMenu() {
   }
   if (noticeOnly) {
     void checkReleasesFromMenu();
+    return;
+  }
+  // "Later" was said, or not even asked.
+  if (state.ready) {
+    open();
+    void askToRestart();
     return;
   }
   manualCheck = true;

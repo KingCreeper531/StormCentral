@@ -64,11 +64,22 @@ it("asks to restart once the window is seen, says it in the tray's menu until th
   expect(box.mock.calls.map(([w, o]) => [w === win, o.message])).toEqual([[true, "Storm Central 0.11.3 is ready to install"]]);
   expect(restart).toHaveBeenCalledTimes(1);
   expect(updater.it.quitAndInstall).not.toHaveBeenCalled();
-  // Asked for from the tray, with the window closed: it's opened for the answer.
+  // "Later" was said, and it's asked for from the tray with the window closed: it's opened, and there's no word of a download, but the question itself.
+  window = null;
+  updater.it.checkForUpdates = vi.fn();
+  checkForUpdatesFromMenu();
+  await tick();
+  expect(open).toHaveBeenCalledTimes(2);
+  expect(updater.it.checkForUpdates).not.toHaveBeenCalled();
+  expect(box).toHaveBeenCalledTimes(2);
+  expect(box.mock.lastCall?.[1].message).toBe("Storm Central 0.11.3 is ready to install");
+  // Its file is gone with a newer download that broke off: then it's a check like any other, and says what it finds.
+  updater.it.emit("update-available", { version: "0.11.4" });
+  updater.it.emit("error", new Error("the download broke off"));
   window = null;
   checkForUpdatesFromMenu();
   updater.it.emit("update-not-available", { version: "0.11.1" });
   await tick();
-  expect(open).toHaveBeenCalledTimes(2);
+  expect(open).toHaveBeenCalledTimes(3);
   expect(box.mock.lastCall?.[1].message).toBe("Storm Central is up to date");
 });

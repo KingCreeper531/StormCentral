@@ -23,8 +23,8 @@ export function parseNote(v) {
 /** @param {unknown} v @returns {v is string} */
 export const isTag = (v) => typeof v === "string" && /^stormcentral-\d{1,20}$/.test(v);
 
-/** @param {{ open: () => void, refused?: () => void, log: (line: string) => void }} around */
-export function createNotes({ open, refused, log }) {
+/** @param {{ open: () => void, told?: () => void, refused?: () => void, log: (line: string) => void }} around */
+export function createNotes({ open, told, refused, log }) {
   /** Those on the screen. One that nobody holds can't be pressed any more. @type {Map<string, { note: Notification, title: string, body: string, at: number }>} */
   const showing = new Map();
   /** Windows doesn't say "closed" of one that the app takes down itself. @param {string} tag */
@@ -36,6 +36,7 @@ export function createNotes({ open, refused, log }) {
   return {
     /** False when this system has none. `no`: it wasn't shown after all. @param {Note} n @param {() => void} no */
     show({ tag, title, body, silent, stays }, no) {
+      told?.();
       if (!Notification.isSupported()) return false;
       const note = new Notification({ title, body, silent, icon: appIcon(), timeoutType: stays ? "never" : "default", ...(stays && { urgency: "critical" }) });
       const before = showing.get(tag);

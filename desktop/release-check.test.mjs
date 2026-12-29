@@ -41,7 +41,7 @@ it("no box stands without a window that's seen: on a Mac that would stop the who
   box.mockClear();
   window = null;
   const { box: ask, holdBy, isAsking, look } = await import("./holder.mjs");
-  const { checkReleasesFromMenu, initReleaseChecks } = await import("./release-check.mjs");
+  const { checkReleasesFromMenu, checkReleasesFromPage, initReleaseChecks, openReleaseDownload } = await import("./release-check.mjs");
   holdBy(() => window);
   let version = "0.11.1";
   fetch.mockImplementation(async () => new Response(JSON.stringify({ tag_name: `v${version}`, assets: [{ name: `StormCentral-${version}.dmg`, browser_download_url: `https://github.com/x/${version}.dmg` }] })));
@@ -92,10 +92,61 @@ it("no box stands without a window that's seen: on a Mac that would stop the who
     look();
     expect(await again).toBe(1);
     expect(win.listenerCount("closed")).toBe(0);
-    // A newer one that has no file yet: the menu's line would lead nowhere.
+    // A newer one that has no file yet doesn't take the place of the one that has.
     fetch.mockImplementation(async () => new Response(JSON.stringify({ tag_name: "v0.11.3", assets: [] })));
     await vi.advanceTimersByTimeAsync(4 * 3_600_000);
-    expect(news.mock.lastCall?.[0]).toBe(null);
+    expect(news.mock.lastCall?.[0]).toMatchObject({ version: "0.11.2" });
+    void checkReleasesFromMenu();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(box.mock.lastCall?.[1].message).toBe("Storm Central 0.11.2 is available");
+    expect(await checkReleasesFromPage()).toMatchObject({ state: "available", latest: "0.11.2" });
+    expect(openReleaseDownload()).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("doesn't ask about a new version by itself within an hour of a warning, but at once when it's asked for", async () => {
+  vi.resetModules();
+  box.mockReset().mockResolvedValue({ response: 1 });
+  vi.useFakeTimers();
+  try {
+    const { box: ask, holdBy, look, warned } = await import("./holder.mjs");
+    const tick = () => vi.advanceTimersByTimeAsync(10);
+    window = null;
+    holdBy(() => window);
+    const version = () => ({ message: "0.11.3 is ready" }), byItself = { asked: false };
+    void ask("the restart", version, byItself);
+    warned();
+    window = win;
+    look();
+    await tick();
+    expect(box).not.toHaveBeenCalled();
+    // Others come, and so does this one once somebody wants it.
+    expect(await ask("about", () => ({ message: "About" }))).toBe(1);
+    expect(box).toHaveBeenCalledTimes(1);
+    void ask("the restart", version);
+    await tick();
+    expect(box.mock.lastCall?.[1].message).toBe("0.11.3 is ready");
+    // By itself: with the first look after the hour, counted from the last warning.
+    void ask("the restart", version, byItself);
+    await vi.advanceTimersByTimeAsync(50 * 60_000);
+    warned();
+    await vi.advanceTimersByTimeAsync(59 * 60_000);
+    look();
+    await tick();
+    expect(box).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(60_000);
+    box.mockImplementationOnce((_w, o) => new Promise((ok) => o.signal.addEventListener("abort", () => ok({ response: 1 }))));
+    look();
+    await tick();
+    expect(box).toHaveBeenCalledTimes(3);
+    // It's up, and a warning comes: it goes.
+    expect(box.mock.lastCall?.[1].signal.aborted).toBe(false);
+    warned();
+    await tick();
+    expect(box.mock.lastCall?.[1].signal.aborted).toBe(true);
+    expect((await import("./holder.mjs")).isAsking()).toBe(false);
   } finally {
     vi.useRealTimers();
   }

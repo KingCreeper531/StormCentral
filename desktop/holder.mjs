@@ -19,17 +19,35 @@ function seen() {
   return win && !win.isDestroyed() && (win.isFocused() || (win.isVisible() && !win.isMinimized())) ? win : null;
 }
 
-/** Those that wait for the window. @type {((win: BrowserWindow) => void)[]} */
+/** Somebody who was just told of a warning reads that first, whatever way they opened the window. */
+const QUIET_MS = 60 * 60_000;
+let warnedAt = -Infinity;
+/** Up without having been asked for. @type {Set<AbortController>} */
+const unasked = new Set();
+/** A warning is told of: for an hour no box comes by itself, and one that did goes, as with its "Later". */
+export function warned() {
+  warnedAt = Date.now();
+  for (const it of unasked) it.abort();
+}
+/** Not when the clock was set back since. */
+const isQuiet = () => Date.now() >= warnedAt && Date.now() - warnedAt < QUIET_MS;
+
+/** Those that wait for the window. @type {{ about: string, asked: boolean, found: (win: BrowserWindow) => void }[]} */
 const waiting = [];
 /** The window may be seen now: it was shown, brought back or chosen (one that's shown isn't always chosen too). */
 export function look() {
   const win = seen();
-  if (win) for (const found of waiting.splice(0)) found(win);
+  if (!win) return;
+  const quiet = isQuiet();
+  for (const it of waiting.splice(0)) {
+    if (quiet && !it.asked) waiting.push(it);
+    else it.found(win);
+  }
 }
 app.on("browser-window-focus", look);
 
-/** The window that holds a box, as soon as it's seen. @returns {Promise<BrowserWindow>} */
-const holder = () => new Promise((found) => (waiting.push(found), look()));
+/** The window that holds a box, as soon as it's seen. @param {string} about @param {boolean} asked @returns {Promise<BrowserWindow>} */
+const holder = (about, asked) => new Promise((found) => (waiting.push({ about, asked, found }), look()));
 
 /** Those waiting or up, by what they're about: none comes twice. @type {Set<string>} */
 const up = new Set();
@@ -40,23 +58,34 @@ export const isAsking = () => there > 0;
 /**
  * Shows a box once a window is seen, and answers with the button's number; null when one about the same is there already, or its window went.
  * `opts` is asked for at that moment (by then there may be something newer to say), and may give null for nothing.
- * @param {string} about @param {() => import("electron").MessageBoxOptions | null} opts @param {BrowserWindow} [on] this one, whatever is seen
+ * @param {string} about @param {() => import("electron").MessageBoxOptions | null} opts @param {{ on?: BrowserWindow, asked?: boolean }} [how] `on` this window, whatever is seen; `asked: false` for one that comes by itself
  * @returns {Promise<number | null>}
  */
-export async function box(about, opts, on) {
-  if (up.has(about)) return null;
+export async function box(about, opts, { on, asked = true } = {}) {
+  if (up.has(about)) {
+    // It waits by itself, and now somebody wants it.
+    const it = waiting.find((w) => w.about === about);
+    if (it && asked) {
+      it.asked = true;
+      look();
+    }
+    return null;
+  }
   up.add(about);
   try {
-    const win = on ?? (await holder());
+    const win = on ?? (await holder(about, asked));
     const what = opts();
     if (!what || win.isDestroyed()) return null;
     there++;
+    const withdrawn = new AbortController();
+    if (!asked) unasked.add(withdrawn);
     // A box whose window goes may never be answered.
     let gone = () => {};
     const closed = new Promise((/** @type {(none: null) => void} */ ok) => win.once("closed", (gone = () => ok(null))));
-    const answered = dialog.showMessageBox(win, what).then((r) => r.response);
+    const answered = dialog.showMessageBox(win, { ...what, signal: withdrawn.signal }).then((r) => r.response);
     return await Promise.race([answered, closed]).finally(() => {
       there--;
+      unasked.delete(withdrawn);
       if (!win.isDestroyed()) win.off("closed", gone);
     });
   } finally {

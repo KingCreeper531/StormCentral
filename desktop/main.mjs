@@ -28,7 +28,8 @@ import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
 import { isBlocked, SETTING } from "./blocked.mjs";
-import { box, holdBy, isAsking, look } from "./holder.mjs";
+import { box, holdBy, isAsking, look, warned } from "./holder.mjs";
+import { createLeaving } from "./leaving.mjs";
 import { createNotes, isTag, parseNote } from "./notes.mjs";
 import { createRest, OURS_IS_THERE, seenScript } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
@@ -77,8 +78,8 @@ const settings = openSettings(path.join(app.getPath("userData"), "settings.json"
 let mainWindow = null;
 /** @type {ReturnType<typeof createTray> | null} */
 let tray = null;
-/** Set once a real quit starts (tray Quit, File → Quit, an update install, sign-out), so closing isn't turned into hiding and nothing is asked twice. */
-let isQuitting = false;
+/** Set once a real quit starts: tray Quit, File → Quit, an update install, sign-out. */
+const leaving = createLeaving();
 /** Linux: this desktop shows tray icons. Asked again whenever the window comes to the front, so a change counts before it's closed. */
 let trayShown = !IS_LINUX;
 /** Origin the UI is served from; anything else opens in the default browser. */
@@ -94,12 +95,12 @@ const popouts = new Set();
 /** Broadcast mode's picture: it's on air, so it doesn't go away with the main window. @type {Set<BrowserWindow>} */
 const pictures = new Set();
 
-const notes = createNotes({ open: () => showWindow(), refused: () => void lookIfBlocked(), log });
+const notes = createNotes({ open: () => showWindow(), told: warned, refused: () => void lookIfBlocked(), log });
 /** Puts the page away while the window is hidden in the tray, and watches meanwhile. */
 const rest = createRest({
   window: () => mainWindow,
   // Without a window an app that doesn't stay in the tray ends.
-  mayGo: () => !isQuitting && keepsRunningInTray() && popouts.size === 0 && pictures.size === 0 && !isAsking(),
+  mayGo: () => !leaving.is() && keepsRunningInTray() && popouts.size === 0 && pictures.size === 0 && !isAsking(),
   origin: () => appOrigin,
   putAway() {
     if (!mainWindow) return;
@@ -199,7 +200,7 @@ function createWindow({ hidden }) {
     win.once("ready-to-show", () => win.show());
   }
   win.on("close", (event) => {
-    if (isQuitting) return;
+    if (leaving.is()) return;
     if (!keepsRunningInTray()) {
       if (asksOnAir(() => !win.isDestroyed() && win.close())) event.preventDefault();
       return;
@@ -229,8 +230,8 @@ function createWindow({ hidden }) {
   win.on("closed", () => popouts.forEach((w) => !w.isDestroyed() && w.close()));
   if (IS_LINUX) win.on("focus", () => void trayHost().then((is) => (trayShown = is)));
   // Windows sign-out or shutdown: let the window close, or it would hold up the session ending.
-  win.on("query-session-end", () => (isQuitting = true));
-  win.on("session-end", () => (isQuitting = true));
+  win.on("query-session-end", () => leaving.perhaps());
+  win.on("session-end", () => leaving.now());
   win.webContents.on("did-fail-load", (_e, code, description, url, isMainFrame) => {
     // -3 is ERR_ABORTED: a navigation replaced by another, not a failure.
     if (isMainFrame && code !== -3 && isAppUrl(url)) {
@@ -288,7 +289,7 @@ function openMainWindow(opts) {
   win.on("closed", () => {
     if (mainWindow === win) mainWindow = null;
     // macOS keeps running without a window, but nothing updates the menu bar icon then; don't leave a stale temperature.
-    if (IS_MAC && !isQuitting && !rest.isResting()) tray?.setStatus({ text: "", tooltip: "" });
+    if (IS_MAC && !leaving.is() && !rest.isResting()) tray?.setStatus({ text: "", tooltip: "" });
   });
   return win;
 }
@@ -346,7 +347,7 @@ function asksOnAir(then) {
     detail: "Broadcast mode's picture closes with Storm Central. Your streaming program has nothing to show then.",
   });
   // The main window may be hidden, but the picture is there to be asked on.
-  void box("on air", () => opts, mainWindow?.isVisible() && !mainWindow.isMinimized() ? mainWindow : picture).then((answer) => {
+  void box("on air", () => opts, { on: mainWindow?.isVisible() && !mainWindow.isMinimized() ? mainWindow : picture }).then((answer) => {
     if (answer !== 1) return;
     on().forEach((w) => w.destroy());
     afterAir();
@@ -571,7 +572,7 @@ app.on("web-contents-created", (_e, contents) => {
   // The picture on air wants to (leave-guard.ts), so that one is asked for.
   contents.on("will-prevent-unload", (event) => {
     const win = BrowserWindow.fromWebContents(contents);
-    if (isQuitting || !win || !pictures.has(win) || mayGo.delete(win)) return event.preventDefault();
+    if (leaving.is() || !win || !pictures.has(win) || mayGo.delete(win)) return event.preventDefault();
     const closes = closing.delete(win);
     // It stays, and goes when they say so.
     void box(`picture ${win.id}`, () => ({
@@ -582,7 +583,7 @@ app.on("web-contents-created", (_e, contents) => {
       noLink: true,
       message: "This picture is on air",
       detail: "Your streaming program has nothing to show without it.",
-    }), win).then((answer) => {
+    }), { on: win }).then((answer) => {
       if (answer !== 1 || win.isDestroyed()) return;
       mayGo.add(win);
       if (closes) return win.close();
@@ -795,15 +796,15 @@ if (!app.requestSingleInstanceLock()) {
   });
   // Every quit path ends here first (tray, File → Quit, electron-updater's quitAndInstall), so closing isn't turned into hiding.
   app.on("before-quit", (event) => {
-    if (!isQuitting && asksOnAir(() => app.quit())) event.preventDefault();
-    else isQuitting = true;
+    if (!leaving.is() && asksOnAir(() => app.quit())) event.preventDefault();
+    else leaving.now();
   });
-  nativeUpdater.on("before-quit-for-update", () => (isQuitting = true));
+  nativeUpdater.on("before-quit-for-update", () => leaving.now());
   app.on("window-all-closed", () => {
     // macOS apps stay open in the Dock with no windows; the Dock icon opens a new one (activate).
-    if (IS_MAC && !isQuitting) return;
+    if (IS_MAC && !leaving.is()) return;
     // A window hidden to the tray isn't closed, so this only runs once it's really gone.
-    if (isQuitting || !keepsRunningInTray()) app.quit();
+    if (leaving.is() || !keepsRunningInTray()) app.quit();
   });
   if (IS_MAC) {
     // Clicking the Dock icon, or opening the app again from Finder or Launchpad, brings the window back.

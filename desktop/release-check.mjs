@@ -65,7 +65,8 @@ function refresh() {
   if (latest && Date.now() - checkedAt < FRESH_MS) return Promise.resolve(latest);
   inFlight ??= fetchLatest()
     .then((info) => {
-      latest = info;
+      // One that has a file for this system isn't forgotten over a newer one that has none yet.
+      if (info.downloadUrl || !newer()) latest = info;
       checkedAt = Date.now();
       return info;
     })
@@ -80,7 +81,8 @@ const HOW =
       ? "Download the new AppImage and put it in place of this one."
       : "Download the new .deb and install it over this one.";
 
-async function announce() {
+/** @param {boolean} [asked] Somebody wants it now; otherwise it comes by itself. */
+async function announce(asked = true) {
   const answer = await box("a new version", () => {
     const release = newer();
     if (!release) return null;
@@ -93,8 +95,15 @@ async function announce() {
       message: `Storm Central ${release.version} is available`,
       detail: `You have version ${current()}. ${HOW} Your settings stay.`,
     };
-  });
+  }, { asked });
   if (answer === 0) openReleaseDownload();
+}
+
+/** What a check found, in the tray's menu. */
+function tellTray() {
+  const release = newer();
+  news(release && { version: release.version, ready: false, click: () => (open(), void announce()) });
+  return release;
 }
 
 async function autoCheck() {
@@ -104,13 +113,10 @@ async function autoCheck() {
     log(`updates: check failed: ${reason(err)}`);
     return;
   }
-  const release = newer();
-  // The line may name one that has been replaced by one without a file yet.
-  if (!release) return news(null);
-  news({ version: release.version, ready: false, click: () => (open(), void announce()) });
-  if (announced === release.version) return;
+  const release = tellTray();
+  if (!release || announced === release.version) return;
   log(`updates: ${release.version} is available`);
-  await announce();
+  await announce(false);
 }
 
 /** @param {{ log: (m: string) => void, repo: string, open: () => void, news: import("./updater.mjs").News }} opts */
@@ -141,7 +147,7 @@ export async function checkReleasesFromMenu() {
     void box("the check", () => ({ type: "warning", message: "Couldn't check for updates", detail: "Check your internet connection and try again." }));
     return;
   }
-  if (newer()) await announce();
+  if (tellTray()) await announce();
   else void box("the check", () => ({ type: "info", message: "Storm Central is up to date", detail: `Version ${current()} is the latest for this computer.` }));
 }
 
