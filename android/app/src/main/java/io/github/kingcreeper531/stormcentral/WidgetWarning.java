@@ -101,7 +101,7 @@ final class WidgetWarning {
         Integer base = RANKS.get(event);
         // Without an outline of its own it's for whole counties, and about no storm.
         boolean drawn = props.has(NightRules.AREA) && !props.optBoolean(NightRules.BARE);
-        double rank = later ? (base(event) == MARINE ? MARINE : ADVISORY) - 0.5 : "Special Weather Statement".equals(event) && !drawn ? STATEMENT : base(event);
+        double rank = later ? (base(event) == MARINE ? MARINE : ADVISORY) - 0.5 : "Special Weather Statement".equals(event) && !drawn ? STATEMENT : CivilOrders.ordered(props) ? WARNING : base(event);
         if (severity.isEmpty() && base != null) severity = EXTREME.matcher(event).matches() ? "Extreme" : "Severe";
         // Most watches are "Severe".
         if (later) severity = "Minor";

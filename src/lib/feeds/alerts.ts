@@ -163,7 +163,10 @@ export async function ownList(p: LatLon, ttlMs = 60_000): Promise<AlertsResponse
     if (crowded("api.weather.gov").waiting >= LONG_LINE) throw new HttpError("Too many requests to api.weather.gov at the moment", 503);
     const raw = await askPoint(point);
     hearList(raw.updated);
-    const { alerts, unread } = readAlerts(featuresOf(raw), listNow(raw.updated));
+    const features = featuresOf(raw);
+    // What one of these orders is only in its text. Without the code for it, it stands in the list by its name.
+    if (features.some((f) => /Civil Emergency|Local Area/.test((f as Partial<RawAlertFeature> | null)?.properties?.event ?? ""))) await import("../civil-orders-known").catch(() => {});
+    const { alerts, unread } = readAlerts(features, listNow(raw.updated));
     return fresh({ alerts, ...(unread.length && { unread: unread.length }), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, STALE));
 }

@@ -2,6 +2,7 @@
  * What stands in for a place's own list of alerts when the weather service refuses the question (`placeList`, which
  * feeds/alerts.ts asks). Only our server needs it, so it isn't in the code every page starts with.
  */
+import "../civil-orders-known";
 import { crowded } from "#turns";
 import { knownAbroad } from "../abroad-words";
 import { HOLD_MS, isOver, openEnded } from "../alerting/told";

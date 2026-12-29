@@ -34,7 +34,8 @@ describe("messages from our server", () => {
     expect(m.alert.event).toBe(real.event);
     expect(dangerLevel(m.alert)).toBe(dangerLevel(real));
     // An emergency that's only named goes out as 3, which older versions of the Android app check.
-    expect(JSON.parse(text).d).toBe(dangerLevel(real) === NAMED_ONLY ? 3 : dangerLevel(real));
+    // They know no orders in civil emergency messages either: those go out as 0.
+    expect(JSON.parse(text).d).toBe(real.order ? 0 : dangerLevel(real) === NAMED_ONLY ? 3 : dangerLevel(real));
     expect(eventOf(m.alert, () => undefined).slice(5)).toBe(m.event.slice(5));
     expect(Date.parse(m.alert.sent)).toBe(Math.round(Date.parse(real.sent) / 1000) * 1000);
     const is = (p: unknown) => (Array.isArray(p) ? covers(m, { lat: p[0] as number, lon: p[1] as number }, []) : covers(m, HOME, [p as string]));

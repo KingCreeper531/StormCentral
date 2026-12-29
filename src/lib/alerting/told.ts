@@ -8,6 +8,7 @@
  * same is the event's number, so a warning is remembered by that, and by the message's id.
  */
 import { isPast } from "../feeds/true-time";
+import { isOrdered } from "../warning-kind";
 import type { WeatherAlert } from "../api/types";
 
 /** Kept this long past the last end known: the message that extends a warning can be missed or late. */
@@ -59,11 +60,13 @@ export const NAMED_ONLY = 2.75;
 /**
  * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable or
  * major flooding, 3 tornado or flash flood emergency (NAMED_ONLY by its words only). A thunderstorm that may bring a tornado is a half more: that's told
- * about too when it's added later, whatever its wind and hail. Canada's: 1 orange, 2 red.
+ * about too when it's added later, whatever its wind and hail. Canada's: 1 orange, 2 red. A civil emergency message: 1 told
+ * to leave or to shelter, 2 an evacuation ordered.
  */
 export function dangerLevel(a: WeatherAlert): number {
   // Canada says it by color.
   if (a.source === "eccc") return ["Severe", "Extreme"].indexOf(a.severity) + 1;
+  if (isOrdered(a)) return a.order!.is === "ordered" ? 2 : 1;
   const has = (tag: string) => a.tags.includes(tag);
   const emergencies = ["TORNADO EMERGENCY", "FLASH FLOOD EMERGENCY"].filter(has);
   if (emergencies.length) return emergencies.every((tag) => a.onlyNamed?.includes(tag)) ? NAMED_ONLY : 3;

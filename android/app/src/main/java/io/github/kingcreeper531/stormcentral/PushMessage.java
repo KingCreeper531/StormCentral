@@ -171,7 +171,8 @@ final class PushMessage {
                 .put("parameters", parameters);
         if (o.has("o")) props.put("onset", iso(whole(o, "o", EARLIEST, LATEST), zone(o, "w", zone)));
         // Our server says 3 of an emergency that is only named, too: older versions of this know no other.
-        double level = WarningRules.dangerLevel(props);
+        // And 0 of a civil emergency message, whatever it orders.
+        double level = CivilOrders.ordered(props) ? 0 : WarningRules.dangerLevel(props);
         if ((level == WarningRules.NAMED_ONLY ? 3 : level) != danger) throw new JSONException("not as dangerous as it says");
         return props;
     }

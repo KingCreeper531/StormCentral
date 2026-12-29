@@ -1,0 +1,77 @@
+/**
+ * Whether a "Civil Emergency Message" or a "Local Area Emergency" orders people to leave or to take shelter: their names
+ * don't say it. By sentence, from 1,496 real ones (2010 to 2026; research/civil-orders). In doubt none: it keeps its own name
+ * and rank then. Android has the same in CivilOrders.java, and civil-orders-checks.json holds both to the same answers.
+ *
+ * (No lookbehind: iPhones have it only since 2023.)
+ */
+export type CivilOrder = "ordered" | "leave" | "shelter" | "lifted";
+
+const NAMES = /^(?:Civil Emergency Message|Local Area Emergency)$/;
+
+const TEST = /\b(?:this is (?:only )?an? (?:test|drill|exercise)|test (?:only|message)|sent in error)\b/i;
+/** Over: "THE EVACUATION ORDER HAS BEEN LIFTED". Not "until the all clear is given". */
+const LIFTED = /\b(?:lifted|rescinded|revoked|cancel+ed|withdrawn|terminated|ceased|no longer (?:in effect|necessary|needed|recommended)|(?:may|can|are (?:now )?allowed(?: now allowed)? to) (?:now |safely )*return|safe to (?:return|re-?enter)|(?:issued|an) all.clear|all.clear (?:has|in|for))\b/i;
+const OF_AN_ORDER = /ev[ae]c|shelter|all.clear/i;
+/** Not ordered, or not here. */
+const NOT = /\b(?:no|not|never)\b[^,]{0,30}\b(?:ev[ae]c(?!uee)\w*\b(?! you)|mandatory|shelter)|\bno one\b|\bnot yet\b/i;
+/** Only to be ready for, or only if. An "evacuation warning" and levels 1 and 2 are that too. */
+const LATER = /\bpre.?ev[ae]c|\b(?:heed|any) (?:any )?ev[ae]c|\bwill (?:receive|be able|be sent|be issued)\b|\breduc(?:ing|ed)\b|\bif (?:you (?:need|require|choose|decide|have (?!not ev)|are (?:told|asked|ordered))|asked|told|ordered|necessary|needed|requested|conditions|threatened|flooding|flash flooding|ev[ae]cuation|water levels)|\bwarnings? (?:is|are) issued|\b(?:prepared?|ready|set|preparing) (?:to|for)\b|\bbe (?:prepared|ready|set)\b|\bget ready\b|\bpossib(?:le|ility)|\bpotential|\bmay (?:be|become|include|need)|\bin case\b|\bbecomes? (?:nec|mandatory)|\bstage 1|\blevel (?:1|2|one|two)\b|\bwarning only|\bfuture|\bplan to|\bunless you are fleeing/i;
+/** Left to everybody's own choice. */
+const MILD = /\bvoluntar|\bev[ae]cuation (?:advisory|warning|watch)\b|\brecommend|\bsuggest|\bencourage/i;
+/** But an evacuation that's recommended is what "residents are advised to evacuate" is. */
+const RECOMMENDED = /\brecommend(?:s|ed|ing)? (?:that |the |an |a |immediate |all |residents |to |people |you )*ev[ae]c|\bev[ae]cuations? (?:is |are |has been |have been |was )?(?:being )?(?:strongly |highly )?recommended\b/i;
+/** What is lifted for some and not for others isn't over. */
+const STANDS = /\b(?:remain(?:s|ing)?|still|continues?|stays?)\b[^,]{0,30}\b(?:in effect|in place|in force|ev[ae]cuated)\b/i;
+const AN_ORDER = /ev[ae]c|shelter.in.place/i;
+/** Of others, or of another place: "avoid the area, it's being evacuated", "places where someone could hide or take shelter". */
+const AWAY = /\bavoid\b[^,]*\bbeing ev[ae]c|\bhide or\b|\bcall 9/i;
+
+/** Why it was ordered: "due to the potential failure of the dam" makes no order less of one. */
+const REASON = /(ev[ae]c.*?)\b(?:due to|because of)\b.*$/i;
+
+const MANDATORY = /\bmandatory ev[ae]c/i;
+const ORDERED =
+  /\bmandatory ev[ae]c(?!uee)|ev[ae]cuation (?:order )?is mandatory|\bmandat(?:es|ed|ing) (?:an? |the )?ev[ae]c|\bev[ae]c\w* orders?\b|\border(?:s|ed|ing)?\b[^,]{0,60}\bev[ae]c(?!uee)|\bev[ae]c(?!uee)\w*\b[^,]{0,60}\b(?:is|are|was|were|been) (?:hereby |being )?ordered|\bev[ae]cuation notice\b|\blevel (?:3|three) ev[ae]c|\bgo (?:stage|now)\b|\bmust (?:now |immediately )?(?:ev[ae]cuate|leave (?!the roads|the area clear))|\b(?:issu(?:ed|es|ing)|under) an? (?:immediate )?ev[ae]cuation(?! (?:adv|warn|wat))|\bev[ae]cuation\b.{0,120}\bis being issued/i;
+/** The same in all but the word: "residents are asked to evacuate immediately", "move to higher ground now". */
+const LEAVE =
+  /\bnot (?:already )?ev[ae]cuated,? (?:please )?do so (?:now|immediately)|\bev[ae]c(?!uee)\w* (?:\w+ ){0,6}(?:immediately|now)\b|\b(?:immediate|emergency) ev[ae]c(?!uee)|\bimmediately (?:ev[ae]cuate|leave)|\bleave (?:\w+ ){0,8}(?:immediately|now)\b|\byou need to leave\b|\b(?:asks?|asked|asking|advised|advising|urged?|urging|requested|requesting|request|told|instructed|should|need(?:s|ed)?|necessary|are|please|area|now)\b.*\bev[ae]cuate\b|^\W*(?:please )?ev[ae]cuate\b|\burg(?:e|es|ing) the ev[ae]c|\brequested (?:the|an) (?:immediate )?ev[ae]c|\bev[ae]cuation requested by|\b(?:continue|implementing|implemented|begin) (?:the |an? )?(?:precautionary |immediate )?ev[ae]c|\b(?:need|requested|asked|told|advised|urged) to leave\b|\bto leave their homes\b|, ev[ae]cuate (?:the |areas|all|to )|\b(?:residents?|citizens|people|neighborhood|community|area)\b[^,]{0,120}\b(?:is|are) (?:also |now )?being ev[ae]cuated|\bev[ae]cuation of [^,]{0,80}\bis underway|\bev[ae]cuation zone is\b|\bremain ev[ae]cuated|\bev[ae]cuations?\b[^,]{0,80}\b(?:remains?|still|is|are) in (?:effect|place|force)\b/i;
+/** Of floods. "Seek higher ground if needed" is advice. */
+const HIGHER = /\b(?:move|moving|get|go|seek|to)\b (?:\w+ ){0,3}higher ground\b(?! if)/i;
+const PRESSING = /\b(?:immediate(?:ly)?|now|should|must|advis\w+|asked|urge\w*|move|moving)\b/i;
+const SHELTER = /\bshelter.in.place\b|\b(?:take|seek) (?:immediate )?(?:shelter|cover)\b|\b(?:stay|remain|go|get) (?:indoors|inside)\b/i;
+const NO_SHELTER = /\bstay.(?:at.)?home\b|\bstay off the road|\bshelter (?:information|locations?|is open|has been|for)|\blast seen/i;
+
+/** Three dots are a comma in these texts, or the edge of a headline. */
+const sentencesOf = (text: string) =>
+  text.replace(/\s+/g, " ").replace(/mandat0ry/gi, "mandatory").replace(/ ?(?:\.{2,}|…) ?/g, " , ").replace(/ , (?=the following (?:\w+ )?message)/gi, ". ").replace(/\b([A-Z])\.(?=[A-Z]\b)/g, "$1").split(/[.!?:](?=\s|$|[A-Z])| \* /).map((s) => s.replace(/ ,/g, ",").replace(/^[\s,]+|[\s,]+$/g, "")).filter(Boolean);
+
+/** What it orders, or that it takes an order back, and the sentence that says so; null for neither, and for any other alert. */
+export function civilOrder(event: string, headline: string | null | undefined, description: string): { is: CivilOrder; says: string } | null {
+  const text = `${headline ?? ""}. ${description}`;
+  if (!NAMES.test(event) || TEST.test(text)) return null;
+  const said: Partial<Record<CivilOrder, string>> = {};
+  let voluntary = false;
+  let stands = false;
+  // The first, but a few words of a headline ("EVACUATION ORDER - FIRE") only where no sentence says it.
+  const say = (is: CivilOrder, s: string) => {
+    if ((said[is]?.length ?? 0) < 40 && s.length > (said[is]?.length ?? 0)) said[is] = s;
+  };
+  for (const s of sentencesOf(text)) {
+    const not = NOT.test(s) && !/\bnot (?:already )?ev[ae]cuated,? (?:please )?do so/i.test(s);
+    if (/\bvoluntar/i.test(s) && (not || !/\bmandatory\b/i.test(s))) voluntary = true;
+    const still = STANDS.test(s) && AN_ORDER.test(s);
+    if (still) stands = true;
+    if (LIFTED.test(s) && !still) {
+      if (OF_AN_ORDER.test(s)) say("lifted", s);
+    } else if (((not || LATER.test(s.replace(REASON, "$1"))) && !(MANDATORY.test(s) && /\bpreviously\b/i.test(s))) || AWAY.test(s)) continue;
+    else if (ORDERED.test(s) && (!MILD.test(s) || MANDATORY.test(s) || /order/i.test(s))) say("ordered", s);
+    else if (MILD.test(s) && (/\bvoluntar/i.test(s) || !RECOMMENDED.test(s))) continue;
+    else if (LEAVE.test(s) || RECOMMENDED.test(s) || (HIGHER.test(s) && PRESSING.test(s))) say("leave", s);
+    else if (SHELTER.test(s) && !NO_SHELTER.test(s)) say("shelter", s);
+  }
+  if (voluntary) delete said.leave;
+  if (stands) delete said.lifted;
+  for (const is of ["ordered", "leave", "shelter", "lifted"] as const) if (said[is]) return { is, says: said[is] };
+  return null;
+}

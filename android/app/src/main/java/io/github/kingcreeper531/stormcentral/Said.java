@@ -159,8 +159,10 @@ final class Said {
         return oneLine(own.isEmpty() ? WarningRules.str(props, "headline") : own);
     }
 
-    /** Whether it takes the place of a worse one that was told of here, and the bulletin says so: then nobody has to be woken, it got better. In doubt it rings. */
+    /** Whether it takes the place of a worse one that was told of here, and the bulletin says so: then nobody has to be woken, it got better. Nor for an order that is lifted. In doubt it rings. */
     static boolean isMilder(JSONObject props, JSONObject told, String place) {
+        CivilOrders order = CivilOrders.in(props);
+        if (order != null && order.is == CivilOrders.Is.LIFTED) return true;
         String event = WarningRules.str(props, "event");
         String text = oneLine(headline(props) + " " + WarningRules.str(props, "description"));
         if (!SNOW.matcher(event).find() || event.equals("Blizzard Warning") || GRAVE.matcher(text).find() || !MILDER.matcher(text).find()) return false;
@@ -201,6 +203,9 @@ final class Said {
 
     /** What a warning's notification says after the times. */
     static String detail(JSONObject props) {
+        // What is ordered, or lifted: above it such a message has who sends it.
+        CivilOrders order = CivilOrders.in(props);
+        if (order != null) return order.says + ".";
         String headline = headline(props);
         String same = headline.isEmpty() ? "all" : repeats(headline, props);
         String what = same.isEmpty() ? "" : once(gravest(whatIn(WarningRules.str(props, "description"), WarningRules.str(props, "event")), props));

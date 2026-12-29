@@ -214,6 +214,7 @@ final class WarningRules {
         String event = str(props, "event");
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return false;
         if (tornadoEmergency(props) || floodEmergency(props) || (!CanadaText.is(props) && AlertReader.unknownDanger(event))) return true;
+        if (CivilOrders.ordered(props)) return true;
         // Gales and storms at sea never do, whatever their text says.
         if (WidgetWarning.atSea(event)) return false;
         return event.matches(".*(Warning|Emergency)$|.*Evacuation Immediate.*") && (dangerousSituation(props) || is(props, "thunderstormDamageThreat", "DESTRUCTIVE") || ACT_NOW.matcher(event).find());
@@ -271,6 +272,8 @@ final class WarningRules {
         if (CanadaText.is(props)) return "Extreme".equals(str(props, "severity")) ? 2 : "Severe".equals(str(props, "severity")) ? 1 : 0;
         if (declared(props, false) || declared(props, true)) return 3;
         if (tornadoEmergency(props) || floodEmergency(props)) return NAMED_ONLY;
+        CivilOrders order = CivilOrders.in(props);
+        if (order != null && order.is != CivilOrders.Is.LIFTED) return order.is == CivilOrders.Is.ORDERED ? 2 : 1;
         double level = floodLevel(props);
         if (dangerousSituation(props) || is(props, "flashFloodDamageThreat", "CONSIDERABLE") || is(props, "thunderstormDamageThreat", "DESTRUCTIVE")) level = 2;
         else if (is(props, "thunderstormDamageThreat", "CONSIDERABLE") || is(props, "tornadoDetection", "OBSERVED")) level = 1;
