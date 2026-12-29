@@ -99,10 +99,10 @@ export const ALERTS: Record<string, string> = {
 
   // ─── Saved places ──────────────────────────────────────────────────────────
   "Saved places": "Lugares guardados",
-  "No warnings come for {places}, whatever is switched on below.": "Para {places} no llegan avisos, actives lo que actives abajo.",
+  "No notifications come for {places}, whatever is switched on below.": "Para {places} no llegan notificaciones, actives lo que actives abajo.",
   "None come for {places}: no US radar reaches there.": "Para {places} no llega ninguna: allí no alcanza ningún radar de EE. UU.",
   "Up to {n} places": "Hasta {n} lugares",
-  "No warnings come for this place: only the US and Canada have theirs here.": "Para este lugar no llegan avisos: aquí solo están los de EE. UU. y Canadá.",
+  "No notifications come for this place: only warnings of the US and Canada bring them.": "Para este lugar no llegan notificaciones: solo llegan por los avisos de EE. UU. y Canadá.",
   "Save current": "Guardar el actual",
   "No saved places": "No hay lugares guardados",
   "Save home, work or the cabin to get warnings for them wherever you are.": "Guarda tu casa, tu trabajo o la cabaña para recibir sus avisos estés donde estés.",

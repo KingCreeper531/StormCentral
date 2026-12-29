@@ -98,8 +98,10 @@ export interface RadarSettings {
    * discussions.
    */
   alertKinds: AlertCategory[];
-  /** Warnings from other countries' weather services (Canada, Germany). */
+  /** Environment Canada's warnings. */
   intlAlerts: boolean;
+  /** The official warnings of every other country that we have (lib/world). */
+  worldAlerts: boolean;
   /** Radar composites from other countries' weather services, time-matched to the loop. */
   intlRadar: boolean;
   /** Unofficial warnings issued by spotters with Professional mode's WarnGen (signed-in members only). */
@@ -277,6 +279,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   warningsScope: "nearby",
   alertKinds: [...ALERT_CATEGORIES],
   intlAlerts: true,
+  worldAlerts: true,
   intlRadar: true,
   showSpotterWarnings: true,
   showChasers: false,
@@ -330,6 +333,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     warningsScope: oneOf(r.warningsScope, ["nearby", "all"], d.warningsScope),
     alertKinds: [...new Set(kinds)],
     intlAlerts: r.intlAlerts !== false,
+    worldAlerts: r.worldAlerts !== false,
     intlRadar: r.intlRadar !== false,
     showSpotterWarnings: r.showSpotterWarnings !== false,
     showTvs: r.showTvs !== false,

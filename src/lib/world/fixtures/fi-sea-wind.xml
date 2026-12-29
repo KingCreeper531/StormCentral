@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>urn:oid:2.49.0.1.246.0.0.2026.31256088.64951361671584241271662551830287244135</identifier>
+  <sender>urn:oid:2.49.0.0.246.0</sender>
+  <sent>2026-12-28T20:14:48+02:00</sent>
+  <status>Actual</status>
+  <msgType>Update</msgType>
+  <scope>Public</scope>
+  <code>profile:cap:https://alerts.fmi.fi/cap/profile/v1.1.0</code>
+  <code>profile:cap:https://git.smhi.se/metcoop/metcoop-cap-profile/blob/version-1.0/metcoop-cap-profile.md</code>
+  <references>urn:oid:2.49.0.0.246.0,urn:oid:2.49.0.1.246.0.0.2026.31183644.64951361671584241271662551830287244135,2026-12-28T00:07:24+02:00 urn:oid:2.49.0.0.246.0,urn:oid:2.49.0.1.246.0.0.2026.31214154.64951361671584241271662551830287244135,2026-12-28T08:35:54+02:00 urn:oid:2.49.0.0.246.0,urn:oid:2.49.0.1.246.0.0.2026.31169343.64951361671584241271662551830287244135,2026-12-27T20:09:03+02:00 urn:oid:2.49.0.0.246.0,urn:oid:2.49.0.1.246.0.0.2026.31235704.64951361671584241271662551830287244135,2026-12-28T14:35:04+02:00 urn:oid:2.49.0.0.246.0,urn:oid:2.49.0.1.246.0.0.2026.31159982.64951361671584241271662551830287244135,2026-12-27T17:33:02+02:00 urn:oid:2.49.0.0.246.0,urn:oid:2.49.0.1.246.0.0.2026.31201612.64951361671584241271662551830287244135,2026-12-28T05:06:52+02:00 urn:oid:2.49.0.0.246.0,urn:oid:2.49.0.1.246.0.0.2026.31245057.64951361671584241271662551830287244135,2026-12-28T17:10:57+02:00 urn:oid:2.49.0.0.246.0,urn:oid:2.49.0.1.246.0.0.2026.31150682.64951361671584241271662551830287244135,2026-12-27T14:58:02+02:00 urn:oid:2.49.0.0.246.0,urn:oid:2.49.0.1.246.0.0.2026.31159560.64951361671584241271662551830287244135,2026-12-27T17:26:00+02:00 urn:oid:2.49.0.0.246.0,urn:oid:2.49.0.1.246.0.0.2026.31225672.64951361671584241271662551830287244135,2026-12-28T11:47:52+02:00</references>
+  <info>
+    <language>fi-FI</language>
+    <category>Met</category>
+    <event>Tuulivaroitus merelle</event>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Possible</certainty>
+    <eventCode>
+      <valueName>profile:cap:https://alerts.fmi.fi/cap/profile/v1.1.0</valueName>
+      <value>seaWind</value>
+    </eventCode>
+    <onset>2026-12-28T20:14:47+02:00</onset>
+    <expires>2026-12-29T00:00:00+02:00</expires>
+    <senderName>Ilmatieteen laitos</senderName>
+    <headline>Keltainen tuulivaroitus merelle: Suomenlahden länsiosa ja Pohjois-Itämeren itäosa, ma 20.14 - ti 0.00</headline>
+    <description>Kovan tuulen varoitus: Lounaistuulta aluksi 14 m/s.</description>
+    <web>https://www.ilmatieteenlaitos.fi/varoitukset</web>
+    <contact>https://www.ilmatieteenlaitos.fi/yhteystiedot</contact>
+    <parameter>
+      <valueName>windIntensity</valueName>
+      <value>14</value>
+    </parameter>
+    <parameter>
+      <valueName>windIntensityUom</valueName>
+      <value>m/s</value>
+    </parameter>
+    <parameter>
+      <valueName>windDirection</valueName>
+      <value>225</value>
+    </parameter>
+    <parameter>
+      <valueName>windDirectionUom</valueName>
+      <value>°</value>
+    </parameter>
+    <parameter>
+      <valueName>color</valueName>
+      <value>yellow</value>
+    </parameter>
+    <parameter>
+      <valueName>probability</valueName>
+      <value>30</value>
+    </parameter>
+    <parameter>
+      <valueName>probabilityUom</valueName>
+      <value>%</value>
+    </parameter>
+    <parameter>
+      <valueName>typicalImpacts</valueName>
+      <value>Mahdollisesti vaarallinen huviveneille.</value>
+    </parameter>
+    <area>
+      <areaDesc>Suomenlahden länsiosa</areaDesc>
+      <polygon>60.295092,26.002817 59.582185,25.873271 59.670721,25.705879 59.623974,25.522793 59.521272,25.473098 59.524105,25.195854 59.489399,24.980075 59.531896,24.794374 59.458234,24.59298 59.425653,24.341891 59.367573,24.145727 59.269829,24.093417 59.262038,23.735093 59.215999,23.518005 59.074341,23.440848 59.036094,23.341458 58.988475,23.154201 59.839294,23.225068 59.937746,23.541545 59.997242,23.933871 60.045406,24.262118 60.015658,24.386354 60.131109,24.698908 60.17644,24.914687 60.196272,25.065079 60.270642,25.375017 60.338638,25.555487 60.264976,25.793498 60.2756,25.979199 60.295092,26.002817</polygon>
+      <geocode>
+        <valueName>METAREA</valueName>
+        <value>B5W</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Pohjois-Itämeren itäosa</areaDesc>
+      <polygon>58.308244,21.919132 59.830399,20.498579 59.826545,22.988365 58.988475,23.154201 58.974473,23.302226 59.007425,23.37013 58.979431,23.49185 58.994305,23.654012 58.910727,23.426462 58.790318,23.478773 58.781818,23.749478 58.693282,23.502312 58.575707,23.540108 58.61962,23.355844 58.666367,23.141372 58.572873,23.174066 58.557999,23.134833 58.627411,22.885052 58.584914,22.635271 58.58208,22.462647 58.493544,22.296562 58.501336,22.135709 58.439714,22.059859 58.456005,21.917314 58.349053,21.999702 58.308244,21.919132</polygon>
+      <geocode>
+        <valueName>METAREA</valueName>
+        <value>B7E</value>
+      </geocode>
+    </area>
+  </info>
+  <info>
+    <language>sv-FI</language>
+    <category>Met</category>
+    <event>Vindvarning för havsområden</event>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Possible</certainty>
+    <eventCode>
+      <valueName>profile:cap:https://alerts.fmi.fi/cap/profile/v1.1.0</valueName>
+      <value>seaWind</value>
+    </eventCode>
+    <onset>2026-12-28T20:14:47+02:00</onset>
+    <expires>2026-12-29T00:00:00+02:00</expires>
+    <senderName>Meteorologiska institutet</senderName>
+    <headline>Gul vind varning för sjöområden: Västra Finska viken och norra Östersjön östra delen, må 20.14 - ti 0.00</headline>
+    <description>Varning för hård vind: Till en början sydvästlig vind 14 m/s.</description>
+    <web>https://sv.ilmatieteenlaitos.fi/varningar</web>
+    <contact>https://sv.ilmatieteenlaitos.fi/kontaktuppgifter</contact>
+    <parameter>
+      <valueName>windIntensity</valueName>
+      <value>14</value>
+    </parameter>
+    <parameter>
+      <valueName>windIntensityUom</valueName>
+      <value>m/s</value>
+    </parameter>
+    <parameter>
+      <valueName>windDirection</valueName>
+      <value>225</value>
+    </parameter>
+    <parameter>
+      <valueName>windDirectionUom</valueName>
+      <value>°</value>
+    </parameter>
+    <parameter>
+      <valueName>color</valueName>
+      <value>yellow</value>
+    </parameter>
+    <parameter>
+      <valueName>probability</valueName>
+      <value>30</value>
+    </parameter>
+    <parameter>
+      <valueName>probabilityUom</valueName>
+      <value>%</value>
+    </parameter>
+    <parameter>
+      <valueName>typicalImpacts</valueName>
+      <value>Möjligtvis farligt för fritidsbåtar.</value>
+    </parameter>
+    <area>
+      <areaDesc>Västra Finska viken</areaDesc>
+      <polygon>60.295092,26.002817 59.582185,25.873271 59.670721,25.705879 59.623974,25.522793 59.521272,25.473098 59.524105,25.195854 59.489399,24.980075 59.531896,24.794374 59.458234,24.59298 59.425653,24.341891 59.367573,24.145727 59.269829,24.093417 59.262038,23.735093 59.215999,23.518005 59.074341,23.440848 59.036094,23.341458 58.988475,23.154201 59.839294,23.225068 59.937746,23.541545 59.997242,23.933871 60.045406,24.262118 60.015658,24.386354 60.131109,24.698908 60.17644,24.914687 60.196272,25.065079 60.270642,25.375017 60.338638,25.555487 60.264976,25.793498 60.2756,25.979199 60.295092,26.002817</polygon>
+      <geocode>
+        <valueName>METAREA</valueName>
+        <value>B5W</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Norra Östersjön östra delen</areaDesc>
+      <polygon>58.308244,21.919132 59.830399,20.498579 59.826545,22.988365 58.988475,23.154201 58.974473,23.302226 59.007425,23.37013 58.979431,23.49185 58.994305,23.654012 58.910727,23.426462 58.790318,23.478773 58.781818,23.749478 58.693282,23.502312 58.575707,23.540108 58.61962,23.355844 58.666367,23.141372 58.572873,23.174066 58.557999,23.134833 58.627411,22.885052 58.584914,22.635271 58.58208,22.462647 58.493544,22.296562 58.501336,22.135709 58.439714,22.059859 58.456005,21.917314 58.349053,21.999702 58.308244,21.919132</polygon>
+      <geocode>
+        <valueName>METAREA</valueName>
+        <value>B7E</value>
+      </geocode>
+    </area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <event>Wind warning for sea areas</event>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Possible</certainty>
+    <eventCode>
+      <valueName>profile:cap:https://alerts.fmi.fi/cap/profile/v1.1.0</valueName>
+      <value>seaWind</value>
+    </eventCode>
+    <onset>2026-12-28T20:14:47+02:00</onset>
+    <expires>2026-12-29T00:00:00+02:00</expires>
+    <senderName>Finnish Meteorological Institute</senderName>
+    <headline>Yellow wind warning for sea area: Western Gulf of Finland and Eastern part of Northern Baltic, Mon 20.14 - Tue 0.00</headline>
+    <description>Wind warning for sea areas: Southwest near gale 14 m/s at first.</description>
+    <web>https://en.ilmatieteenlaitos.fi/warnings</web>
+    <contact>https://en.ilmatieteenlaitos.fi/contact-information</contact>
+    <parameter>
+      <valueName>windIntensity</valueName>
+      <value>14</value>
+    </parameter>
+    <parameter>
+      <valueName>windIntensityUom</valueName>
+      <value>m/s</value>
+    </parameter>
+    <parameter>
+      <valueName>windDirection</valueName>
+      <value>225</value>
+    </parameter>
+    <parameter>
+      <valueName>windDirectionUom</valueName>
+      <value>°</value>
+    </parameter>
+    <parameter>
+      <valueName>color</valueName>
+      <value>yellow</value>
+    </parameter>
+    <parameter>
+      <valueName>probability</valueName>
+      <value>30</value>
+    </parameter>
+    <parameter>
+      <valueName>probabilityUom</valueName>
+      <value>%</value>
+    </parameter>
+    <parameter>
+      <valueName>typicalImpacts</valueName>
+      <value>Possibly dangerous for recreational crafts and small boats.</value>
+    </parameter>
+    <area>
+      <areaDesc>Western Gulf of Finland</areaDesc>
+      <polygon>60.295092,26.002817 59.582185,25.873271 59.670721,25.705879 59.623974,25.522793 59.521272,25.473098 59.524105,25.195854 59.489399,24.980075 59.531896,24.794374 59.458234,24.59298 59.425653,24.341891 59.367573,24.145727 59.269829,24.093417 59.262038,23.735093 59.215999,23.518005 59.074341,23.440848 59.036094,23.341458 58.988475,23.154201 59.839294,23.225068 59.937746,23.541545 59.997242,23.933871 60.045406,24.262118 60.015658,24.386354 60.131109,24.698908 60.17644,24.914687 60.196272,25.065079 60.270642,25.375017 60.338638,25.555487 60.264976,25.793498 60.2756,25.979199 60.295092,26.002817</polygon>
+      <geocode>
+        <valueName>METAREA</valueName>
+        <value>B5W</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Eastern part of Northern Baltic</areaDesc>
+      <polygon>58.308244,21.919132 59.830399,20.498579 59.826545,22.988365 58.988475,23.154201 58.974473,23.302226 59.007425,23.37013 58.979431,23.49185 58.994305,23.654012 58.910727,23.426462 58.790318,23.478773 58.781818,23.749478 58.693282,23.502312 58.575707,23.540108 58.61962,23.355844 58.666367,23.141372 58.572873,23.174066 58.557999,23.134833 58.627411,22.885052 58.584914,22.635271 58.58208,22.462647 58.493544,22.296562 58.501336,22.135709 58.439714,22.059859 58.456005,21.917314 58.349053,21.999702 58.308244,21.919132</polygon>
+      <geocode>
+        <valueName>METAREA</valueName>
+        <value>B7E</value>
+      </geocode>
+    </area>
+  </info>
+</alert>

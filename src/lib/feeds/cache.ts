@@ -1,5 +1,3 @@
-import { LruCache } from "../lru";
-
 /**
  * Feed cache with request coalescing. On the server it is process-wide:
  * during a severe-weather outbreak thousands of clients poll the same alert
@@ -78,12 +76,31 @@ const ahead = new Map<string, { wantedAt: number; timer?: ReturnType<typeof setT
  */
 /** Warnings are asked for by the exact spot: a town has thousands, and with room for few each would be asked for again. */
 const ROOM: Readonly<Record<string, number>> = { "alerts#": 2_000 };
-const stores = new Map<string, LruCache<Entry<unknown>>>();
-function storeOf(key: string): LruCache<Entry<unknown>> {
+/** The last `most` that somebody asked for. Not lib/lru, which counts bytes and ages too: this one is in every page's first code, on Daily twice. */
+class Recent {
+  private readonly map = new Map<string, Entry<unknown>>();
+  constructor(private readonly most: number) {}
+  has(key: string) {
+    return this.map.has(key);
+  }
+  get(key: string) {
+    const entry = this.map.get(key);
+    if (entry) this.set(key, entry);
+    return entry;
+  }
+  /** What was asked for longest ago stands first, and goes when there are too many. */
+  set(key: string, entry: Entry<unknown>) {
+    this.map.delete(key);
+    this.map.set(key, entry);
+    if (this.map.size > this.most) this.map.delete(this.map.keys().next().value!);
+  }
+}
+const stores = new Map<string, Recent>();
+function storeOf(key: string): Recent {
   const forOne = /\d/.test(key);
   const name = `${key.split(":", 1)[0]}${forOne ? "#" : ""}`;
   let store = stores.get(name);
-  if (!store) stores.set(name, (store = new LruCache<Entry<unknown>>({ maxEntries: ROOM[name] ?? (forOne ? 250 : 500) })));
+  if (!store) stores.set(name, (store = new Recent(ROOM[name] ?? (forOne ? 250 : 500))));
   return store;
 }
 const inflight = new Map<string, { answer: Promise<unknown>; since: number }>();

@@ -48,7 +48,7 @@ export function WarningsLayer({
     // The topmost one: a storm-based warning wins over the watch or advisory under it.
     const ids = [...(e.features ?? [])].sort((a, b) => b.properties.order - a.properties.order).map((f) => String(f.properties.id));
     if (!ids[0]) return;
-    setTapped({ ids, at: e.lngLat, was: alerts, alerts, open: onSelect });
+    setTapped({ ids, at: e.lngLat, was: alerts, alerts, open: onSelect, abroad: tapped.abroad?.(e.lngLat) });
     onSelect(ids[0]);
   });
   return null;
