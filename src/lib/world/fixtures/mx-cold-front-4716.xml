@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+    <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+        <identifier>avisossmn-frentefrio-4716</identifier>
+        <sender>webmaster.smn@conagua.gob.mx</sender>
+        <sent>2026-12-28T10:00:00-06:00</sent>
+        <status>Actual</status>
+        <msgType>Alert</msgType>
+        <scope>Public</scope>
+        <code>4716</code>
+        <info>
+            <language>es-MX</language>
+            <category>Met</category>
+            <event>Aviso de Frente Frío </event>
+            <responseType>Execute</responseType>
+            <urgency>Future</urgency>
+            <severity>Severe</severity>
+            <certainty>Possible</certainty>
+            <effective>2026-12-28T10:00:00-06:00</effective>
+            <expires>2026-12-28T22:00:00-06:00</expires>
+            <senderName>Servicio Meteorológico Nacional</senderName>
+            <headline>FRENTE FRÍO NÚM. 15 Y LA MASA DE AIRE FRÍO QUE LO ACOMPAÑA GENERAN EVENTO DE NORTE EN EL GOLFO DE MÉXICO, ISTMO Y GOLFO DE TEHUANTEPEC</headline>
+            <description>Evento de “Norte” de 60 a 70 km/h con rachas de 80 a 100 km/h en el istmo y golfo de Tehuantepec.</description>
+            <instruction>Extremar precauciones a la población en general en las zonas de los estados mencionados y atender las recomendaciones emitidas por las autoridades del Sistema Nacional de Protección Civil, en cada entidad.</instruction>
+            <web>https://smn.conagua.gob.mx/</web>
+            <contact>webmaster.smn@conagua.gob.mx</contact>
+            <parameter>
+                <valueName>Elaboró</valueName>
+                <value>Private Name</value>
+            </parameter>
+            <parameter>
+                <valueName>Revisó</valueName>
+                <value>Private Name</value>
+            </parameter>
+            <parameter>
+                <valueName>layer:Google:Region:0.1</valueName>
+                <value>Golfo de México, Pacifico Sur, Mesa de Norte</value>
+            </parameter>
+            <parameter>
+                <valueName>WEA</valueName>
+                <value>NO</value>
+            </parameter>
+            <area>
+               <areaDesc>CHIS, OAX</areaDesc>
+                <polygon>16.16103,-95.19445 16.16115,-95.19424 16.16145,-95.19431 16.16169,-95.19432 16.16103,-95.19445</polygon>
+<polygon>16.16358,-95.19395 16.16594,-95.17149 16.16571,-95.16448 16.16527,-95.16344 16.16554,-95.15990 16.16686,-95.15703 16.16775,-95.15146 16.17187,-95.15322 16.17724,-95.15686 16.18422,-95.08358 16.21026,-94.75760 16.19974,-94.61038 16.18970,-94.52886 16.18684,-94.51181 16.18508,-94.50001 16.18177,-94.48103 16.17818,-94.46434 16.14023,-94.32448 16.09366,-94.19518 16.03366,-94.06944 15.98506,-93.95787 15.98743,-93.95046 15.98225,-93.93487 15.98273,-93.92082 15.95297,-93.84935 15.91523,-93.78017 16.16358,-95.19395</polygon>
+            </area>
+            </info>
+            </alert>

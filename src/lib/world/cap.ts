@@ -28,7 +28,7 @@ export interface Message {
   about: string[];
   /** What it is about and where, in the issuer's words: to tell what a message means whose reference fits none. */
   subject: string;
-  warnings: { warning: WorldWarning; exact: Exact; words: IssuerWords[]; /** Epoch ms; the ends as they count, unclear ones null. */ ends: number | null; /** Not in the shape, wholly or in part. */ undrawn: boolean }[];
+  warnings: { warning: WorldWarning; exact: Exact; words: IssuerWords[]; /** Epoch ms; the ends as they count, unclear ones null. */ ends: number | null; /** Its kind of weather by the issuer's own name and codes for it. Empty without a name. */ kind: string; /** Not in the shape, wholly or in part. */ undrawn: boolean }[];
 }
 
 const one = <T extends string>(value: string, of: readonly T[], or: T): T => of.find((v) => v === value) ?? or;
@@ -150,6 +150,7 @@ function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSour
   // Each from its own language's part: without one there, the event's name in that language stays.
   const exactNames = group.map((g) => (source.exactName ? plain(named(g, "parameter").find(([name]) => name === source.exactName)?.[1] ?? "", NAME_MOST) : ""));
   const codes = [...kids(info, "eventCode"), ...kids(info, "parameter")].map((k) => [textOf(k, "valueName"), textOf(k, "value")] as const);
+  const event = words[0]!.event.toLowerCase();
   const severity = one<Severity>(textOf(info, "severity"), ["Extreme", "Severe", "Moderate", "Minor"], "Unknown");
   const level = source.level(codes, { severity, urgency, event: words[0]!.event });
   const web = textOf(info, "web");
@@ -175,5 +176,5 @@ function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSour
     // Only a plain address of the web: never "javascript:".
     url: /^https?:\/\/[^\s"'<>]{1,500}$/i.test(web) ? web : null,
   };
-  return { warning, exact, words, ends, undrawn: !geometry || lacking };
+  return { warning, exact, words, ends, kind: event && JSON.stringify([event, named(info, "eventCode").map((c) => c.join("=")).sort()]), undrawn: !geometry || lacking };
 }
