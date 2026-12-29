@@ -42,7 +42,7 @@ const WANT = JSON.stringify(["Tulsa, OK", "C", ["Moore, OK"], true]);
 start();
 await until(() => say(`!!localStorage.getItem("stormcentral:v1") && !!localStorage.getItem("stormcentral:alerts:v1")`), (v) => v, 60);
 await wait(5000);
-await say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.location = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" }; s.state.placeAsked = true; s.state.units.temp = "C"; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); const a = JSON.parse(localStorage.getItem("stormcentral:alerts:v1")); a.state.places = [{ id: "p1", name: "Moore, OK", lat: 35.34, lon: -97.49, country: "US" }]; localStorage.setItem("stormcentral:alerts:v1", JSON.stringify(a)); document.cookie = "tried=yes; max-age=864000; path=/; secure"; location.reload(); })()`);
+await say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.location = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" }; s.state.placeAsked = true; s.state.units.temp = "C"; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); const a = JSON.parse(localStorage.getItem("stormcentral:alerts:v1")); a.state.settings.enabled = true; a.state.places = [{ id: "p1", name: "Moore, OK", lat: 35.34, lon: -97.49, country: "US" }]; localStorage.setItem("stormcentral:alerts:v1", JSON.stringify(a)); document.cookie = "tried=yes; max-age=864000; path=/; secure"; location.reload(); })()`);
 await wait(35_000);
 // Not closed here: an update that's there by now would be put in place without being asked for.
 const from = 0;
@@ -75,7 +75,7 @@ if (process.env.BY_BOX) {
   await say(`stormcentralDesktop.setSettings({ closeToTray: true }).then(JSON.stringify)`);
   const at = logged().length;
   spawnSync("wmctrl", ["-c", "Storm"]);
-  await wait(300_000);
+  await wait(200_000);
   const lines = logged().slice(at).split("\n").filter((l) => /rest:|watch:/.test(l)).map((l) => l.slice(25)).join(" / ");
   check(/page is put away/.test(lines) && /looked for warnings/.test(lines), "closed to the tray, the watcher looks", logged().split("\n").slice(-8));
   console.log(`## closed to the tray: ${lines}`);
