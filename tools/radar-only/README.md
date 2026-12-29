@@ -61,3 +61,20 @@ All 663 days of `teach` are read (1.5 TB, about 200 damaged files left out). Ord
 | numbers and place | -87, -72, -58 | 0 | 0 | 0 |
 
 At most 5 of 100 were allowed. So useless numbers don't win here, and 18 more right marks don't come by luck. A wrong place costs a lot.
+
+## The brake (2026-12-29 05:12 UTC, once): **PASSED, +82 right marks where 18 were asked**
+`teach`, left-out folds, 2.7 marks a day, 1,790 marks each; `results/gain.txt`, both lists on radar-only-data in `brake/`.
+
+| | without | with | difference | 99.5% | without the three biggest days |
+|---|---|---|---|---|---|
+| **right marks** | 451 (25.2 of 100) | **533 (29.8)** | **+82** | 30 to 143 | +67 |
+| a tornado still to come | 245 | 294 | +49 | 20 to 84 | +41 |
+| on the ground | 145 | 173 | +28 | -2 to 60 | +23 |
+| tornadoes found, of 2,077 | 509 | 623 | +114 | 46 to 199 | +86 |
+
+Beside it, deciding nothing: numbers alone +74, the place alone +8.
+
+**It proves nothing yet, and it's too good here.**
+- The place was picked on these very days. The networks A and W stopped learning at the pass that was best on the left-out fold, so they look a little too good on it.
+- By weight it is mostly the two networks (W 0.46, A 0.36; the next ones 0.16 and less). This plain list has no network at all. Versions 1 and 2 have TorNet and know what follows from ProbSevere, and there A and W brought nothing that showed. **So this is no gain over version 1 or 2, and no promise for version 3.**
+- Looked for a leak because it is so large, found none: same folds and same distance of days as the networks' own learning, checksums right, one day calculated again the same, useless numbers win nothing.

@@ -1,0 +1,4 @@
+Tue Dec 29 05:12:13 UTC 2026
+818809 rows, 60675 at both borders on 425 days, 8444 of them right; 5 s
+without: marks, right [1790.  451.] with: [1790.  533.] difference 82.0
+beside it: numbers alone 74.0 place alone 8.0
