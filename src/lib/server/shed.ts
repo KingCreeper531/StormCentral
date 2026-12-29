@@ -38,7 +38,7 @@ const LOOK_EVERY_MS = 250;
 
 const RETRY_AFTER_SEC = 5;
 /** The page shows one of these, translated, once its own few tries are over (whyFailed in api/http.ts). For the reports it goes on trying (useFeed). */
-const FULL_HOUSE = { reports: "So many people are here right now that this has to wait. It keeps trying by itself.", extras: "So many people are here right now that this has to wait. Try again in a moment.", members: "So many people are here right now that this has to wait. Try again in a moment." };
+const FULL_HOUSE = { reports: "Too many people are using Storm Central right now, so this isn't loading yet. It keeps trying by itself. Warnings and radar come first.", extras: "Too many people are using Storm Central right now, so this isn't loading yet. Try again in a moment.", members: "Too many people are using Storm Central right now, so this isn't loading yet. Try again in a moment." };
 
 /** What next.config.ts sends with every answer, for the ones Next.js doesn't give. (The rest of it is about pages.) */
 export const SAFE = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "Strict-Transport-Security": "max-age=63072000" } as const;
