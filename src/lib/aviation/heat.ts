@@ -12,7 +12,7 @@ import type { Translator } from "../i18n/core";
 import { isIce as isIceCode, isSnow, isStorm } from "../day-chance";
 import { todayIndex } from "../weather/day-view";
 import { fallsIn } from "../weather/hour-row";
-import { convertDistanceKm, type UnitPrefs } from "../weather/units";
+import { convertDistanceKm, formatters, type UnitPrefs } from "../weather/units";
 import { AHEAD_MS, airAt, atItsHeight, EITHER_C, fallingIn, FREEZES_C, isWetThere, type AirportNow } from "./now";
 
 const HOUR = 3_600_000;
@@ -54,8 +54,13 @@ function along(points: readonly (readonly [number, number])[], x: number): numbe
 }
 
 const vapour = (c: number) => Math.exp((17.625 * c) / (243.04 + c));
-const says = ({ airport: { town, station }, km }: AirportHeat) => ({ t, units }: { t: Translator; units: UnitPrefs }) => {
+/** Whose it is; and where it was held to its word (`heldTo`), what the airport itself has: "30° at Burlington airport, 3 mi away." */
+const says = ({ airport: { town, station, tempC }, km }: AirportHeat, held: boolean) => ({ t, units }: { t: Translator; units: UnitPrefs }) => {
   const v = { town: town ?? "", station: station ?? "", distance: `${Math.max(1, Math.round(convertDistanceKm(km, units.distance)))}\u00a0${units.distance}` };
+  if (held) {
+    const w = { ...v, temp: formatters(units).temp(tempC!) };
+    return station ? t("{temp} at the weather station at {station}, {distance} away.", w) : town && station == null ? t("{temp} at {town} airport, {distance} away.", w) : t("{temp} at a weather station {distance} away.", w);
+  }
   if (station) return t("Temperature by the weather station at {station}, {distance} away.", v);
   return town && station == null ? t("Temperature by {town} airport, {distance} away.", v) : t("Temperature by a weather station {distance} away.", v);
 };
@@ -68,8 +73,9 @@ const holds = (code: number | null | undefined): [least: number, most: number] =
  * above 37, freezing rain not above 33, or it read "30° / Light rain" without a word of ice, and "43° / Snow". Where the
  * forecast is past that line already, no further. It held 23 of 2,539 looks, and the number was as good as without.
  */
-function heldTo(code: number | null | undefined, was: number, by: number): number {
-  const [least, most] = holds(code);
+function heldTo(codes: readonly (number | null | undefined)[], was: number, by: number): number {
+  const all = codes.map(holds);
+  const [least, most] = [Math.max(...all.map(([x]) => x)), Math.min(...all.map(([, x]) => x))];
   return by < 0 ? Math.max(by, Math.min(0, least - was)) : Math.min(by, Math.max(0, most - was));
 }
 
@@ -85,10 +91,12 @@ export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Fo
   const then = a != null && b != null ? a + ((b - a) * (at - time[i]!)) / (time[i + 1]! - time[i]!) : temp;
   const since = now - lastWet(heat.airport)!;
   const all = (heat.air - then) * Math.min(1, Math.max(0, (SOME_MS - since) / (SOME_MS - WHOLE_MS)));
-  const off = heldTo(f.current.falls ? f.current.code : null, temp, all);
-  if (Math.abs(heat.air - then) > MOST_C || !off) return f;
+  // Freezing rain in the word holds it too while the 15 minutes have nothing.
+  const off = heldTo([f.current.falls || isIceCode(f.current.code ?? 0) ? f.current.code : null], temp, all);
+  if (Math.abs(heat.air - then) > MOST_C || !all) return f;
 
-  const by = time.map((s, k) => (s * 1000 > now ? heldTo(f.hourly.code[fallsIn(f, k)], f.hourly.temp[k] ?? 0, all * along(LEFT, (s * 1000 - now) / HOUR)) : 0));
+  // By what falls up to that time and from then on: the sentences read an hour's heat at its end.
+  const by = time.map((s, k) => (s * 1000 > now ? heldTo([f.hourly.code[k], f.hourly.code[fallsIn(f, k)]], f.hourly.temp[k] ?? 0, all * along(LEFT, (s * 1000 - now) / HOUR)) : 0));
   const moved = (s: Forecast["hourly"]["temp"]) => s.map((v, k) => (v == null ? v : v + by[k]!));
   const hours = moved(f.hourly.temp);
   // The day's figures hold what the number and its hours say.
@@ -99,7 +107,7 @@ export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Fo
   const { feelsLike, rh } = f.current;
   return {
     ...f,
-    current: { ...f.current, temp: temp + off, feelsLike: feelsLike == null ? null : feelsLike + off, rh: rh == null ? null : Math.min(100, Math.round((rh * vapour(temp)) / vapour(temp + off))), heat: says(heat) },
+    current: { ...f.current, temp: temp + off, feelsLike: feelsLike == null ? null : feelsLike + off, rh: rh == null ? null : Math.min(100, Math.round((rh * vapour(temp)) / vapour(temp + off))), heat: says(heat, off !== all) },
     hourly: { ...f.hourly, temp: hours, feelsLike: moved(f.hourly.feelsLike), dewPoint: f.hourly.dewPoint.map((v, k) => (v == null || hours[k] == null || !by[k] ? v : Math.min(v, hours[k]))) },
     daily: { ...f.daily, tMin: cover(f.daily.tMin, Math.min), tMax: cover(f.daily.tMax, Math.max) },
   };

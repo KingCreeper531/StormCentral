@@ -78,4 +78,10 @@ it("the airport's cold doesn't write ice into the hours after, which the forecas
   const say = { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW };
   expect(rainHeading(page, say)?.title).toBe("Freezing rain now");
   expect(quietHeading(page, say)).toMatch(/^Freezing rain now\./);
+  // Nor into the last hour of a rain that ends.
+  for (const last of [20, 21]) {
+    const ends = { ...cold, hourly: { ...cold.hourly, code: time.map((_, i) => (i <= last ? 61 : 3)), precip: time.map((_, i) => (i <= last ? 0.6 : 0)), precipProb: time.map((_, i) => (i <= last ? 90 : 0)) } } as Forecast;
+    const { page } = await both([{ ...airport, falls: "-FZRA", tempC: -4 }], ends);
+    expect(rainHeading(page, say), `${last}`).toMatchObject({ title: "Freezing rain now", overSentence: null });
+  }
 });

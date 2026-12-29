@@ -77,6 +77,24 @@ describe("the big number while rain or snow falls at an airport nearby", () => {
     // Nothing to hold it to where nothing falls, or beside thunder.
     expect([beside(2.2, 61, -1, 101, false)[0], beside(2.2, 95, -1)[0]]).toEqual([-1, -1]);
   });
+  it("holds the last hour of rain too, whose heat is read at its end, and freezing rain while the 15 minutes have nothing", () => {
+    const f = forecast({ temp: 2.2 });
+    const ends = { ...f, current: { ...f.current, code: 66, falls: true }, hourly: { ...f.hourly, code: n.map((i) => (i <= 16 ? 61 : 3)) } } as Forecast;
+    const hours = page(ends, [airport({ tempC: -4, falls: "-FZRA" })]).hourly.temp;
+    // Rain up to 4 PM; then nothing holds it.
+    expect([hours[15]! > 0.56, hours[16]! > 0.56, hours[17]! < 0.56]).toEqual([true, true, true]);
+    const ice = forecast({ temp: 0 });
+    for (const a of [{ falls: "RA" }, { falls: "", wetAt: NOW - HOUR }]) expect(temp({ ...ice, current: { ...ice.current, code: 66, falls: undefined } } as Forecast, [airport({ tempC: 6, ...a })])).toBe(0.6);
+  });
+  it("says what the airport has where the number is held", () => {
+    const f = forecast({ temp: 2.2 });
+    const rain = { ...f, current: { ...f.current, code: 61, falls: true }, hourly: { ...f.hourly, code: n.map(() => 61) } } as Forecast;
+    const said = (over: Partial<AirportNow>, lang: "en" | "es" = "en") => page(rain, [airport({ tempC: -1.1, falls: "-RA", ...over })]).current.heat?.({ t: translator(lang), units: UNIT_PRESETS.imperial }).replace(/\s/g, " ");
+    expect([said({}), said({}, "es")]).toEqual(["30° at Burlington airport, 3 mi away.", "30° en el aeropuerto de Burlington, a 3 mi."]);
+    expect(said({ station: "Central Park, New York" })).toBe("30° at the weather station at Central Park, New York, 3 mi away.");
+    expect(said({ town: null })).toBe("30° at a weather station 3 mi away.");
+    expect(said({ tempC: 1.5 })).toMatch(/^Temperature by/);
+  });
   it("says whose it is", () => {
     const said = (a: AirportNow, lang: "en" | "es" = "en") => page(forecast(), [a]).current.heat?.({ t: translator(lang), units: lang === "en" ? UNIT_PRESETS.imperial : UNIT_PRESETS.metric }).replace(/\s/g, " ");
     expect(said(airport())).toBe("Temperature by Burlington airport, 3 mi away.");
