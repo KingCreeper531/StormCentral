@@ -14,5 +14,5 @@ export default defineConfig([
       ] }],
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "dist/**", "android/**", "desktop/node_modules/**", "next-env.d.ts", "public/**", "data/**", "website/vendor/**", "shorts/vendor/**", "shorts/out/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "dist/**", "android/**", "desktop/node_modules/**", "desktop/watch.js", "next-env.d.ts", "public/**", "data/**", "website/vendor/**", "shorts/vendor/**", "shorts/out/**"]),
 ]);
