@@ -401,3 +401,14 @@ Half of the teaching days of RADAR-ONLY.md were read here with path 1's reader: 
 out, 16.5 hours. Path 1 took the last 87 days of the list. 111 read errors on 35 day files, from single damaged radar files.
 Tables without pictures, the measured rotation and the numbers of networks A and W are on `radar-only-data` (5f8c278a8).
 No outcome was read. None of the 6 tries left here was used.
+
+## Looked up on paper: does WoFS bring something radar doesn't have? (2026-12-29, no day opened, no try used)
+
+Answer: not usable now, and the published gain near a storm in the first hour is small.
+
+- Live: no open feed found, only the viewer (cbwofs.nssl.noaa.gov). NOAA still calls it a demonstration, run on request, over areas of 900 x 900 km; the change to regular use is aimed at October 2026 to September 2027. Ready 20 to 25 minutes after the start of a run, a run every 30 minutes: 20 to 55 minutes old when used.
+- Archive: "available upon request" (Loken 2025, Varga 2026). Search results show files of runs in 2024 on data.nssl.noaa.gov; that host is closed here, so size, years and terms are unknown.
+- Loken et al. 2025 (109 picked days, 2019 to 2021; repository.library.noaa.gov/view/noaa/71974): for tornadoes in the first 30 minutes ProbSevere 2 alone beats WoFS alone, both together beat either, WoFS leads from 30 minutes on. That is within 39 km. Within 7.5 km the skill score of both together is about 0.015 in the first 30 minutes and about zero after (read off figure 4).
+- Its low-level rotation tracks in the first hour: 46 of 100 found, 45 of 100 false (63 days of 2017 and 2018; noaa/26116).
+- New storms are its weak side: found 3 in 10 when they come up 2 to 3 hours after the start, 7 to 9 in 10 when an hour old at the start (noaa/45431).
+- RRFS: regular since 2026-11-03, hourly, with subhourly fields, free on AWS (noaa-rrfs-ops-pds, from 2026-08-13): all of it lies in closed days. One run and not 18, so nearer to the HRRR than to WoFS.
