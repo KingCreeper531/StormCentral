@@ -9,6 +9,7 @@ import { canadaIsNews, earlyInCanada } from "../feeds/canada-list";
 import { trueNow } from "../feeds/true-time";
 import { USER_AGENT } from "../feeds/upstream";
 import { canadaRegions } from "./canada-regions";
+import { fetchStraight } from "./fetch-straight";
 import { keepDir } from "./hazard-packs-file";
 
 /**
@@ -49,7 +50,7 @@ export function fileOf(message: string): string | null {
 
 /** They ask for a name, and not to be sent "no-cache", which a request that isn't to be stored says by itself. It stops reading at what no real file comes near. */
 export async function load(url: string): Promise<string> {
-  const res = await fetch(url, { cache: "no-store", redirect: "error", headers: { "User-Agent": USER_AGENT, "Cache-Control": "max-age=60" }, signal: AbortSignal.timeout(10_000) });
+  const res = await fetchStraight(url, { cache: "no-store", headers: { "User-Agent": USER_AGENT, "Cache-Control": "max-age=60" }, signal: AbortSignal.timeout(10_000) });
   if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
   if (Number(res.headers.get("content-length")) > CAP_MOST) {
     await res.body.cancel().catch(() => {});
