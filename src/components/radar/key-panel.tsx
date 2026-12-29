@@ -21,7 +21,9 @@ import { SignsInKey } from "../map/layers/signs";
 import { mapAlive } from "../map/map-context";
 import { IconButton } from "../ui/button";
 import { ProductSwitch, ScaleWords, useCaption, useLegendColors } from "./legend-card";
+import { Sign } from "./key-sign";
 import { useLoop } from "./loop-context";
+import { MarksInKey } from "./marks-in-key";
 import { ColorHint } from "./on-demand";
 import { ownMapCaption } from "./own-map-line";
 import { OwnMapNote } from "./own-map-parts";
@@ -127,6 +129,7 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
             </>
           )}
           {data.layers.showStormReports && <Sign mark={<ReportMarkIcon report="hail" size={20} />}>{t("Square: a National Weather Service report")}</Sign>}
+          <MarksInKey map={map} reports={data.lsrList} cells={data.cellList} />
           {data.layers.showReports && <Sign mark={<ReportMarkIcon post="hail" size={20} />}>{t("Disc: a spotter's post")}</Sign>}
         </ul>
         <SignsInKey kinds={calm ? calmSigns(data.layers.placeSigns) : data.layers.placeSigns} />
@@ -139,16 +142,5 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
         </div>
       </div>
     </section>
-  );
-}
-
-function Sign({ mark, children }: { mark: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <li className="flex items-center gap-2.5">
-      <span className="grid w-7 shrink-0 place-items-center text-ink" aria-hidden>
-        {mark}
-      </span>
-      {children}
-    </li>
   );
 }

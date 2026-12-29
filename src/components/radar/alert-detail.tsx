@@ -255,7 +255,11 @@ export function AlertDetail({
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
   const tags = tagsBeside(a).filter((tag) => !a.hazards.tornado || tag !== "OBSERVED");
-  const between = tags.length > 0 || hasFacts || !!reports;
+  // What to do comes before the agency's long text. Where our own line has said it already, theirs stays below: not twice in a row.
+  // Radar's card has the other warnings there right after this, which twenty lines about a winter storm would push away.
+  const safety = a.instruction ? flowing(a.instruction) : "";
+  const first = whole && !!safety && !ours && !over && !replaced;
+  const between = first || tags.length > 0 || hasFacts || !!reports;
   const language = english ? <CanadasLanguage why={english} at={loc} /> : !french && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>;
   const issued = (
     <>
@@ -312,6 +316,14 @@ export function AlertDetail({
           <p lang={lang} className="text-sm leading-[1.375rem] font-medium break-words whitespace-pre-line text-ink">
             {what.what}
           </p>
+        </div>
+      )}
+
+      {first && (
+        <div className="mt-2">
+          <p className="label">{t("Safety instructions")}</p>
+          {!what && inEnglish(a, t) && <p className="mt-1 text-xs text-ink-2">{t("In English:")}</p>}
+          <p lang={langOf(a, t)} className="mt-0.5 text-sm leading-[1.375rem] break-words whitespace-pre-line text-ink">{safety}</p>
         </div>
       )}
 
@@ -390,11 +402,11 @@ export function AlertDetail({
           >
             {words}
           </p>
-          {a.instruction && expanded && (
+          {safety && !first && expanded && (
             <div className="mt-3">
               <p className="label">{t("Safety instructions")}</p>
               {inEnglish(a, t) && <p className="mt-1 text-xs text-ink-2">{t("In English:")}</p>}
-              <p lang={langOf(a, t)} className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{flowing(a.instruction)}</p>
+              <p lang={langOf(a, t)} className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{safety}</p>
             </div>
           )}
         </div>
@@ -406,7 +418,7 @@ export function AlertDetail({
             aria-controls={textId}
             className="mt-2 inline-flex items-center text-[0.8125rem] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11"
           >
-            {expanded ? t("Show less") : a.instruction ? t("Full text and safety instructions") : t("Full text")}
+            {expanded ? t("Show less") : safety && !first ? t("Full text and safety instructions") : t("Full text")}
           </button>
         )}
         {link && (

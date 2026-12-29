@@ -389,7 +389,7 @@ async function reading(browser) {
         return y;
       }, part);
       await page.waitForTimeout(300);
-      // Every part in sight, by its name: some are made anew. Two that change places can't both stay, but most of the screen can.
+      // Every part in sight, by its name and how much of the screen it fills, as the page weighs them: some are made anew. Two that change places can't both stay, but most of the screen can.
       const at = () =>
         page.evaluate(() => {
           const name = (e) => e.getAttribute("data-block") ?? e.getAttribute("aria-label") ?? e.getAttribute("aria-labelledby") ?? e.querySelector("h2, h3, [role=heading]")?.textContent;
@@ -397,7 +397,7 @@ async function reading(browser) {
           // Between the page's bars, as the page itself measures it (lib/stay-put).
           const { scrollPaddingTop: over, scrollPaddingBottom: under } = getComputedStyle(document.documentElement);
           const [from, to] = [parseFloat(over) || 0, innerHeight - (parseFloat(under) || 0)];
-          return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: Math.max(0, Math.min(r.bottom, to) - Math.max(r.top, from)) }]));
+          return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: (Math.max(0, Math.min(r.bottom, to) - Math.max(r.top, from)) * r.width) / innerWidth }]));
         });
       let before = await at();
       await page.evaluate(record);
