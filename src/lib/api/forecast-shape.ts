@@ -4,6 +4,7 @@
  */
 import type { Opening } from "../opening";
 import type { NowWord, Reported } from "../aviation/word";
+import type { WarmSnow } from "../weather/warm-snow";
 import { trueNow } from "../feeds/true-time";
 import type { Translator } from "../i18n/core";
 import { sunAllDay } from "../weather/daylight";
@@ -115,6 +116,8 @@ export interface Forecast {
   run?: number;
   /** The hours' codes before the sky's took the place of unlikely ones (lib/day-chance): what a day is called goes by them, again and again as it passes. */
   codes?: Series;
+  /** The snow taken out where it was too warm for it (lib/weather/warm-snow); nearly always absent. */
+  warmSnow?: WarmSnow;
   /** Up to when (epoch seconds) the hours are the source's own, where the days after have hours of another: Google's. */
   hoursTo?: number;
   /** NOAA's National Blend is mixed in (lib/us-mix). */

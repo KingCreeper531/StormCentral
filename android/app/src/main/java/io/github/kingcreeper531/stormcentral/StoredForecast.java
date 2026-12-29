@@ -372,6 +372,27 @@ final class StoredForecast {
         return cloud <= 12.5 ? 0 : cloud <= 37.5 ? 1 : cloud <= 62.5 ? 2 : cloud <= 87.5 ? MOSTLY_CLOUDY : 3;
     }
 
+    /** °C: under the first a forecast's snow is snow, from the second on rain, and both between them (lib/weather/warm-snow.ts, held to warm-snow.json). */
+    private static final double SNOW_UNDER = 4;
+    private static final double RAIN_FROM = 5;
+
+    /** What a forecast's code comes to at so many °C: snow at 10 °C is a mountain's. Any other code stays, and so does snow where nobody knows how warm it is. */
+    static int snowAt(int code, double cold) {
+        if (!isSnow(code) || Double.isNaN(cold) || cold < SNOW_UNDER) return code;
+        if (cold < RAIN_FROM) return 68;
+        return code == 71 ? 61 : code == 73 ? 63 : code == 75 ? 65 : code == 77 ? 51 : code == 85 ? 80 : 82;
+    }
+
+    /** The colder end of an hour, by what is known of it. */
+    static double colder(double from, double to) {
+        return Double.isNaN(from) ? to : Double.isNaN(to) ? from : Math.min(from, to);
+    }
+
+    /** An hour with its snow only where it's cold enough. */
+    static Hour hour(long at, int code, double chance, double mm, double cm, double cold) {
+        return new Hour(at, snowAt(code, cold), chance, mm, cold >= RAIN_FROM ? 0 : cm);
+    }
+
     /** The higher code, but an overcast sky before a mostly cloudy one. */
     private static int cloudier(int a, int b) {
         return a == 3 && b == MOSTLY_CLOUDY || a == MOSTLY_CLOUDY && b == 3 ? 3 : Math.max(a, b);

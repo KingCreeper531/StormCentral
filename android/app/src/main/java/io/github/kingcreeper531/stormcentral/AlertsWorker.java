@@ -921,7 +921,7 @@ public final class AlertsWorker extends Worker {
     private static StoredForecast.Today fetchToday(Place p, String model) throws Exception {
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(p.lat) + "&longitude=" + fmt(p.lon)
                 + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,cloud_cover_mean,wind_gusts_10m_max,uv_index_max"
-                + "&hourly=precipitation_probability,weather_code,precipitation,snowfall&timezone=auto&forecast_days=1&timeformat=unixtime"
+                + "&hourly=precipitation_probability,weather_code,precipitation,snowfall,temperature_2m&timezone=auto&forecast_days=1&timeformat=unixtime"
                 + (model != null ? "&models=" + model : "");
         JSONObject res = new JSONObject(get(url, "application/json"));
         JSONObject d = res.getJSONObject("daily");
@@ -932,7 +932,7 @@ public final class AlertsWorker extends Worker {
         t.gustKmh = d.getJSONArray("wind_gusts_10m_max").optDouble(0, Double.NaN);
         t.uv = d.getJSONArray("uv_index_max").optDouble(0, Double.NaN);
         t.rainHour = peakRainHour(res);
-        StoredForecast.course(t, d.getJSONArray("weather_code").optInt(0, -1), hoursAhead(res), res.optLong("utc_offset_seconds", 0), System.currentTimeMillis());
+        StoredForecast.course(t, StoredForecast.snowAt(d.getJSONArray("weather_code").optInt(0, -1), t.loC), hoursAhead(res), res.optLong("utc_offset_seconds", 0), System.currentTimeMillis());
         // The largest hour's chance, which runs low: as for places elsewhere (someChance in lib/day-chance.ts).
         t.some = 10;
         JSONArray cloud = d.optJSONArray("cloud_cover_mean");
@@ -950,7 +950,7 @@ public final class AlertsWorker extends Worker {
         for (int i = 0; time != null && code != null && i < time.length(); i++) {
             long end = time.optLong(i) * 1000;
             // An hour's code is for what falls up to its time.
-            if (i > 0 && end > System.currentTimeMillis()) out.add(new StoredForecast.Hour(end - 3_600_000L, code.optInt(i, -1), of(h, "precipitation_probability", i), of(h, "precipitation", i), of(h, "snowfall", i)));
+            if (i > 0 && end > System.currentTimeMillis()) out.add(StoredForecast.hour(end - 3_600_000L, code.optInt(i, -1), of(h, "precipitation_probability", i), of(h, "precipitation", i), of(h, "snowfall", i), StoredForecast.colder(of(h, "temperature_2m", i - 1), of(h, "temperature_2m", i))));
         }
         return out;
     }
