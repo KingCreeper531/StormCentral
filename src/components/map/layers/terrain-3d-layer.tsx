@@ -1,6 +1,6 @@
 "use client";
 
-import type { AddLayerObject, Map as MlMap } from "maplibre-gl";
+import { getMaxParallelImageRequests, setMaxParallelImageRequests, type AddLayerObject, type Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { frameBudget } from "@/lib/map/frame-budget";
 import { groundDetail, groundHeight, groundQuality, groundSteps, thisDevice } from "@/lib/map/ground-detail";
@@ -78,18 +78,38 @@ function atRest(map: MlMap, quiet: number, f: () => void): () => void {
   return stop;
 }
 
+/**
+ * MapLibre lets 16 pictures load at a time and keeps the others back: the shading's tiles took all the places, and the
+ * horizon of the ground, without which it doesn't rise, came last. In which order they go is known better in lib/map/ground-first.
+ */
+const PICTURES = 64;
+/** How many maps are in 3D (Pro has several), and what the limit was before the first. */
+let grounds = 0;
+let usual = 0;
+function morePictures(): () => void {
+  if (!grounds++) setMaxParallelImageRequests(Math.max(PICTURES, (usual = getMaxParallelImageRequests())));
+  return () => {
+    if (!--grounds) setMaxParallelImageRequests(usual);
+  };
+}
+
 /** Longer than this nobody waits for the ground: what's there of it is shown. */
 const WAIT_MS = 10_000;
 const GLIDE_MS = 700;
 
-/** Calls `f` once the tiles these sources need for the view are there. Gives back how to call it off. */
+/**
+ * Calls `f` once each of these sources has had all tiles the view needs. Not all at the same time: heights that came
+ * coarse are asked for again right away (lib/map/ground-first), and on a thin line some always are. Gives back how to call it off.
+ */
 function whenLoaded(map: MlMap, sources: readonly string[], f: () => void): () => void {
   const late = performance.now() + WAIT_MS;
   // A source just added asks for nothing before the next picture, and says until then that it has all it needs.
   let drawn = 0;
+  const had = new Set<string>();
   const look = () => {
     if (!mapAlive(map)) return stop();
-    const there = ++drawn > 2 && sources.every((id) => !map.getSource(id) || map.isSourceLoaded(id));
+    if (++drawn > 2) for (const id of sources) if (!map.getSource(id) || map.isSourceLoaded(id)) had.add(id);
+    const there = sources.every((id) => had.has(id));
     if (!there && performance.now() < late) return void (drawn < 3 && map.triggerRepaint());
     stop();
     f();
@@ -124,7 +144,9 @@ export function Terrain3dLayer({ exaggeration, relief, onGround }: { exaggeratio
   });
   useEffect(() => {
     if (!mapAlive(map)) return;
-    const land = [...new Set(baseLayers.flatMap((l) => l.source ?? [])), DEM_SHADE];
+    // Switched on over a map that is there, the mountains don't wait for the streets at its new horizon.
+    const drawn = (id: string) => map.getSource(id) && map.isSourceLoaded(id) && baseLayers.some((l) => l.source === id && l["source-layer"] && map.querySourceFeatures(id, { sourceLayer: l["source-layer"] }).length > 0);
+    const land = [...new Set(baseLayers.flatMap((l) => l.source ?? []))].filter((id) => !drawn(id));
     let frame = 0;
     let waiting = () => {};
     const glide = () => {
@@ -152,6 +174,7 @@ export function Terrain3dLayer({ exaggeration, relief, onGround }: { exaggeratio
     const fading = () => {
       if (map.style.hasTransitions()) map.terrain?.tileManager.releaseAllRTT();
     };
+    const fewerPictures = morePictures();
     // On a phone finer heights than these only make the shape come later. The shading may use finer ones.
     map.addSource(DEM_3D, { ...elevationSource(map, DEM_3D), ...(thisDevice().touch && { maxzoom: TERRAIN_SOURCE.maxzoom }) });
     const apart = layTogether(map);
@@ -162,7 +185,7 @@ export function Terrain3dLayer({ exaggeration, relief, onGround }: { exaggeratio
     map.on("render", fading);
     const zoomed = () => settle.current();
     map.on("zoomend", zoomed);
-    waiting = whenLoaded(map, [...land, DEM_3D], () => {
+    waiting = whenLoaded(map, [...land, DEM_SHADE, DEM_3D], () => {
       settle.current = () => {
         cancelAnimationFrame(frame);
         waiting();
@@ -174,6 +197,7 @@ export function Terrain3dLayer({ exaggeration, relief, onGround }: { exaggeratio
       settle.current = () => {};
       cancelAnimationFrame(frame);
       waiting();
+      fewerPictures();
       map.off("render", fading);
       map.off("zoomend", zoomed);
       apart();
