@@ -1,6 +1,6 @@
 import { eq, or } from "drizzle-orm";
 import { verifyAgainstDummy, verifyPassword } from "@/lib/auth/password";
-import { createSession } from "@/lib/auth/session";
+import { createSession, getSessionUser } from "@/lib/auth/session";
 import { loginSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
@@ -10,6 +10,8 @@ import { clientIp, rateLimit, uncount } from "@/lib/server/rate-limit";
 
 /** Wrong tries from one address. A school or a phone network can be thousands of people behind one, so signing in isn't counted. */
 const FAILED_PER_IP = 40;
+/** And for one account, from anywhere. */
+const FAILED_PER_ACCOUNT = 8;
 
 export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
@@ -24,7 +26,8 @@ export const POST = unlessBusy(async (req) => {
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400 });
   const { identifier, password } = parsed.data;
-  const acct = await rateLimit(`login-acct:${identifier.toLowerCase()}`, 8, 15 * 60_000);
+  const guesses = `login-acct:${identifier.toLowerCase()}`;
+  const acct = await rateLimit(guesses, FAILED_PER_ACCOUNT, 15 * 60_000);
   if (!acct.ok) return tooMany(acct.retryAfterSec);
 
   const db = await getDb();
@@ -43,7 +46,8 @@ export const POST = unlessBusy(async (req) => {
     return Response.json({ error: "Incorrect username or password", field: "password" }, { status: 401 });
   }
 
-  await uncount(from);
+  // Neither counts a right one: signing in on several devices, or again and again, isn't guessing.
+  await Promise.all([uncount(from), uncount(guesses)]);
   await createSession(user.id);
-  return Response.json({ user: { id: user.id, username: user.username, displayName: user.displayName } });
+  return Response.json({ user: await getSessionUser() });
 });

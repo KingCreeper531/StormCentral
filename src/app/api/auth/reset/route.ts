@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { hashPassword } from "@/lib/auth/password";
 import { consumeResetToken, endAllSessions } from "@/lib/auth/reset";
-import { createSession } from "@/lib/auth/session";
+import { createSession, getSessionUser } from "@/lib/auth/session";
 import { resetSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
@@ -26,6 +26,5 @@ export async function POST(req: Request) {
   await db.update(users).set({ passwordHash: await hashPassword(parsed.data.password, { mustRun: true }) }).where(eq(users.id, userId));
   await endAllSessions(userId);
   await createSession(userId);
-  const [user] = await db.select({ id: users.id, username: users.username, displayName: users.displayName }).from(users).where(eq(users.id, userId)).limit(1);
-  return Response.json({ user });
+  return Response.json({ user: await getSessionUser() });
 }

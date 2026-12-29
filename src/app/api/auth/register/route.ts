@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { eq, or } from "drizzle-orm";
-import { hashPassword } from "@/lib/auth/password";
-import { createSession, isReservedUsername } from "@/lib/auth/session";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { createSession, getSessionUser, isReservedUsername } from "@/lib/auth/session";
 import { registerSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany, unlessBusy } from "@/lib/server/guard";
-import { clientIp, rateLimit } from "@/lib/server/rate-limit";
+import { clientIp, rateLimit, uncount } from "@/lib/server/rate-limit";
 
 const HOUR = 60 * 60_000;
 /** From one address, which can be a whole school or a phone network's. */
@@ -16,6 +16,24 @@ const ACCOUNTS_PER_HOUR = 10;
 const TRIES_PER_HOUR = 100;
 
 const tryLater = (sec: number) => tooMany(sec, `Too many tries from this connection. Try again in ${Math.max(1, Math.ceil(sec / 60))} min.`);
+
+/** The line broke after the account was made, and the page sends the same again. */
+const AGAIN_MS = 10 * 60_000;
+
+/**
+ * Whether this is the same person sending the same once more: then they're signed in to the account they have, instead of
+ * hearing that somebody has their name. Counted with the guesses at a password, and only for an account just made, so
+ * that this is no other place to guess at.
+ */
+async function justMade(found: readonly { id: string; username: string; email: string; passwordHash: string; createdAt: number }[], username: string, email: string, password: string): Promise<boolean> {
+  const [account] = found;
+  if (found.length !== 1 || !account || account.username.toLowerCase() !== username.toLowerCase() || account.email.toLowerCase() !== email || Date.now() - account.createdAt > AGAIN_MS) return false;
+  const guesses = `login-acct:${email}`;
+  if (!(await rateLimit(guesses, 8, 15 * 60_000)).ok || !(await verifyPassword(password, account.passwordHash))) return false;
+  await uncount(guesses);
+  await createSession(account.id);
+  return true;
+}
 
 export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
@@ -36,11 +54,11 @@ export const POST = unlessBusy(async (req) => {
 
   const db = await getDb();
   const clash = await db
-    .select({ username: users.username, email: users.email })
+    .select({ id: users.id, username: users.username, email: users.email, passwordHash: users.passwordHash, createdAt: users.createdAt })
     .from(users)
-    .where(or(eq(users.username, username), eq(users.email, email)))
-    .limit(1);
+    .where(or(eq(users.username, username), eq(users.email, email)));
   if (clash.length) {
+    if (await justMade(clash, username, email, password)) return Response.json({ user: await getSessionUser() }, { status: 201 });
     const field = clash[0]!.username.toLowerCase() === username.toLowerCase() ? "username" : "email";
     return Response.json({ error: `That ${field} is already registered`, field }, { status: 409 });
   }
@@ -67,5 +85,5 @@ export const POST = unlessBusy(async (req) => {
   }
   if (checked.holds.length) await replaceProfileHolds(id, checked.holds);
   await createSession(id);
-  return Response.json({ user: { id, username, displayName: displayName || username } }, { status: 201 });
+  return Response.json({ user: await getSessionUser() }, { status: 201 });
 });
