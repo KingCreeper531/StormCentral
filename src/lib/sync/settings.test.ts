@@ -66,14 +66,11 @@ describe("applySettings", () => {
     expect(phone.read("stormcentral:map-style:v1")).toEqual({ state: { style: { basemap: "streets" }, presets: [{ id: "mp-1", name: "Mine", style: {} }] }, version: 1 });
   });
 
-  it("leaves each device its own place, and whether the town on its screen counts", () => {
-    const home = { name: "Boston, MA", lat: 42.36, lon: -71.06, source: "search", at: 1 };
-    const own = (settings: object) => device({ "stormcentral:alerts:v1": { state: { places: [], rules: [], settings: { enabled: true, level: "warnings", watchCurrent: true, ...settings } }, version: 1 } });
-    const [phone, other] = [own({ home, follow: true }), own({ home: { ...home, name: "Peoria, IL" }, follow: false })];
-    expect(JSON.stringify(collect(other.get))).not.toMatch(/Peoria|follow/);
-    // From another one of theirs, and from an app that knows nothing of it.
-    for (const from of [other, own({ level: "all" })]) applySettings(collect(from.get), phone.get, phone.set);
-    expect(phone.read("stormcentral:alerts:v1").state.settings).toEqual({ enabled: true, level: "all", watchCurrent: true, home, follow: true });
+  it("knows nothing of the place a device warns for, nor does an app from before: it's kept under a key of its own", () => {
+    const d = pc();
+    d.set("stormcentral:my-place", JSON.stringify({ state: { home: { name: "Peoria, IL", lat: 40.7, lon: -89.6 }, follow: true }, version: 1 }));
+    expect(JSON.stringify(collect(d.get))).not.toMatch(/Peoria|follow/);
+    expect(SECTIONS.map((x) => x.key)).not.toContain("stormcentral:my-place");
   });
 
   it("changes nothing that's already the same", () => {

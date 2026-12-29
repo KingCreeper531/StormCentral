@@ -1,7 +1,6 @@
 import type { Lang } from "../i18n/lang";
 import type { CanadaLang } from "../canada-details";
 import type { ClockPref } from "../clock";
-import type { MyPlace } from "./my-place";
 import type { DistanceUnit, PrecipUnit, TempUnit, WindUnit } from "../weather/units";
 
 /** A place the user wants warnings and custom alerts for. */
@@ -14,12 +13,17 @@ export interface SavedPlace {
   country?: string;
   /** Nobody chose it: the example's, for whoever has had its warnings all along (./named-place). */
   example?: true;
+  /** Only there for a custom alert: no warnings for it. */
+  rulesOnly?: true;
 }
 
 /** Id of one's own place, which looking at another town doesn't change (./my-place). It was the town on the screen before there was one. */
 export const CURRENT_PLACE_ID = "current";
-/** What the id of the town on the screen begins with, for whom that is watched too: its spot follows, as looking elsewhere is no move of a place that was told. */
-export const LOOKING_PLACE_ID = "looking:";
+/**
+ * Id of the town on the screen, for whom that is watched too. Always the same, as the selected place's was: on a drive it
+ * takes along what it was told, and a warning told in one town isn't told anew at each stop in it.
+ */
+export const LOOKING_PLACE_ID = "looking";
 
 export type RuleMetric = "temp" | "gust" | "precipProb" | "uv" | "uavWind" | "flyability" | "bite" | "aqi";
 export type RuleOp = "above" | "below";
@@ -64,10 +68,6 @@ export interface AlertSettings {
   level: WarningLevel;
   /** Watch one's own place (./my-place; versions before: the town on the screen). */
   watchCurrent: boolean;
-  /** The town on the screen too. Missing: as it was before there was this, so with `watchCurrent`. This device's own, not synced. */
-  follow?: boolean;
-  /** One's own place, from when warnings were turned on (./my-place). This device's own, too. */
-  home?: MyPlace;
   /** Muted warning types are `false`; missing means on (older saved settings). */
   categories?: Partial<Record<AlertCategory, boolean>>;
   /** The language to read Environment Canada's warnings in. Missing: the device's (lib/canada). */

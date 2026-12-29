@@ -5,6 +5,7 @@ import { reverseGeocode } from "@/lib/api/place-names";
 import { NAMELESS } from "@/lib/nameless";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
+import { useMyPlaceStore } from "@/store/my-place-store";
 
 /** Whoever has just taken a place is still asking for its name themselves (hooks/use-geolocate). */
 const FIRST_MS = 10_000;
@@ -23,8 +24,8 @@ function give(key: string, name: string) {
   const is = (p: Spot) => isNameless(p) && spotKey(p) === key;
   const { location, setLocation } = useAppStore.getState();
   if (name !== NAMELESS && is(location)) setLocation({ ...location, name });
-  const { home } = useAlertsStore.getState().settings;
-  if (name !== NAMELESS && home && is(home)) useAlertsStore.setState((s) => ({ settings: { ...s.settings, home: { ...home, name } } }));
+  const { home } = useMyPlaceStore.getState();
+  if (name !== NAMELESS && home && is(home)) useMyPlaceStore.setState({ home: { ...home, name } });
   // At sea there's no town. "My location" would be wrong for a saved place as soon as its person is somewhere else.
   const saved = name === NAMELESS ? key.split(",").map((v) => Number(v).toFixed(2)).join(", ") : name.slice(0, 80);
   if (useAlertsStore.getState().places.some(is)) useAlertsStore.setState((s) => ({ places: s.places.map((p) => (is(p) ? { ...p, name: saved } : p)) }));
@@ -58,7 +59,7 @@ export function nameLater(key: string): () => void {
 export function NamesLater() {
   const here = useAppStore((s) => s.location);
   const places = useAlertsStore((s) => s.places);
-  const home = useAlertsStore((s) => s.settings.home);
+  const home = useMyPlaceStore((s) => s.home);
   const keys = [...new Set([here, ...(home ? [home] : []), ...places].filter(isNameless).map(spotKey))].join(" ");
   useEffect(() => {
     const stops = keys ? keys.split(" ").map(nameLater) : [];

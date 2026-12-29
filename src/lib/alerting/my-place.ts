@@ -1,5 +1,5 @@
 /**
- * The one place somebody is warned for wherever they look: fixed when warnings are turned on (`home` in AlertSettings),
+ * The one place somebody is warned for wherever they look: fixed when warnings are turned on (store/my-place-store),
  * while the screen goes to other towns, to somebody's link or to the place of a tapped notification.
  *
  * It goes to the checks under the old id of the selected place, so that they all treat it as before: the page, the
@@ -20,8 +20,13 @@ export interface MyPlace extends Spot {
 }
 type Shown = Omit<MyPlace, "at" | "adopted">;
 
+/** What this device keeps of it (store/my-place-store). */
+export interface Mine {
+  home?: MyPlace;
+  follow?: boolean;
+}
 /** Whether the town on the screen is watched beside one's own: for whom it was before there was one's own, or who switched it on. */
-export const alsoShown = (s: Pick<AlertSettings, "watchCurrent" | "follow">) => s.watchCurrent && s.follow !== false;
+export const alsoShown = (s: Pick<AlertSettings, "watchCurrent">, { follow }: Mine) => s.watchCurrent && follow !== false;
 
 export interface Watched {
   /** The place on the screen. */
@@ -31,6 +36,7 @@ export interface Watched {
   /** The example's warnings are sent here: they were before it was called one. */
   exampleWatched: boolean;
   settings: AlertSettings;
+  mine: Mine;
   saved: readonly SavedPlace[];
   rules: readonly AlertRule[];
 }
@@ -38,31 +44,34 @@ export interface Watched {
 const as = (id: string, { name, lat, lon, country }: Shown): SavedPlace => ({ id, name, lat, lon, ...(country && { country }) });
 
 /** The places the checks get (WatchConfig), and the custom alerts, each with the place it goes by. */
-export function placesFor({ shown, example, exampleWatched, settings, saved, rules }: Watched): { places: SavedPlace[]; rules: AlertRule[] } {
-  const { watchCurrent, home } = settings;
-  const usual = rules.some((r) => r.placeId === CURRENT_PLACE_ID);
-  // Off, it's only there for custom alerts: those from before go by the screen, as they did.
-  const mine = home && (watchCurrent || rules.some((r) => r.fixed)) ? as(CURRENT_PLACE_ID, home) : null;
+export function placesFor({ shown, example, exampleWatched, settings, mine, saved, rules }: Watched): { places: SavedPlace[]; rules: AlertRule[] } {
+  const { watchCurrent } = settings;
   const screen = example && !exampleWatched ? null : shown;
-  const current = mine ?? (screen && (watchCurrent || usual) ? { ...as(CURRENT_PLACE_ID, screen), ...(example && { example }) } : null);
+  const usual = rules.filter((r) => r.placeId === CURRENT_PLACE_ID);
+  // Off, it's only there for custom alerts.
+  const own = mine.home && (watchCurrent || usual.some((r) => r.fixed)) ? as(CURRENT_PLACE_ID, mine.home) : null;
+  const current = own ?? (screen && (watchCurrent || usual.length) ? { ...as(CURRENT_PLACE_ID, screen), ...(example && { example }) } : null);
   // Not twice what is there already: one town, one notification.
   const twin = screen && [current, ...saved].find((p) => p && isSameSpot(p, screen));
-  const looking = mine && screen && !twin && alsoShown(settings) ? as(`${LOOKING_PLACE_ID}${screen.lat.toFixed(3)},${screen.lon.toFixed(3)}`, screen) : null;
-  const byScreen = alsoShown(settings) ? (looking ?? twin ?? current)?.id : undefined;
+  const warned = alsoShown(settings, mine);
+  // Custom alerts from before go by the screen, as they did, unless only one's own place counts.
+  const old = (warned || !watchCurrent) && usual.some((r) => !r.fixed);
+  const looking = own && screen && !twin && (warned || old) ? { ...as(LOOKING_PLACE_ID, screen), ...(!warned && { rulesOnly: true as const }) } : null;
+  const byScreen = old ? (looking ?? twin ?? current)?.id : undefined;
   return {
     places: [current, looking, ...saved].filter((p) => p != null),
     rules: byScreen && byScreen !== CURRENT_PLACE_ID ? rules.map((r) => (r.placeId === CURRENT_PLACE_ID && !r.fixed ? { ...r, placeId: byScreen } : r)) : [...rules],
   };
 }
 
-/** What goes with turning warnings on: whoever does so from now on has only their own place watched. Who had them on before there was one keeps the town on the screen too (components/alerts/notify-me `adoptPlace`). */
-export const firstOn = (s: Pick<AlertSettings, "follow">): Partial<AlertSettings> => (s.follow === undefined ? { follow: false } : {});
-
-/** One's own place as it's to be kept: null when nothing has to change. The first one after warnings were turned on, and the phone's own position as it moves. */
-export function settled({ settings, shown, example }: Pick<Watched, "settings" | "shown" | "example">, now: number): MyPlace | null {
-  const { home } = settings;
+/**
+ * One's own place as it's to be kept: null when nothing has to change. The first one after warnings were turned on, and the
+ * phone's own position as it moves. A link's town is what somebody was sent to see: only `asked`, with it on the screen as
+ * they turn warnings on, does it become their own.
+ */
+export function settled({ settings, mine: { home }, shown, example }: Pick<Watched, "settings" | "mine" | "shown" | "example">, now: number, asked = false): MyPlace | null {
   if (example || !settings.enabled || !settings.watchCurrent) return null;
   const { name, lat, lon, country, source } = shown;
-  if (home && (home.source !== "gps" || source !== "gps" || (home.lat === lat && home.lon === lon && home.name === name))) return null;
+  if (home ? home.source !== "gps" || source !== "gps" || (home.lat === lat && home.lon === lon && home.name === name) : source === "url" && !asked) return null;
   return { name, lat, lon, ...(country && { country }), source, at: now, ...(home?.adopted && { adopted: true }) };
 }

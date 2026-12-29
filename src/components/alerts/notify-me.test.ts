@@ -1,14 +1,17 @@
 import { beforeEach, expect, it } from "vitest";
 import { DEFAULT_ALERT_SETTINGS, useAlertsStore } from "@/store/alerts-store";
+import { useMyPlaceStore } from "@/store/my-place-store";
 import { DEFAULT_LOCATION, useAppStore, type AppLocation } from "@/store/app-store";
 import { adoptPlace, changeAlerts, keepMyPlace, notifyMe } from "./notify-me";
 
 const BOSTON: AppLocation = { name: "Boston, MA", lat: 42.3589, lon: -71.0601, country: "US", source: "search" };
 const PEORIA: AppLocation = { name: "Peoria, IL", lat: 40.6938, lon: -89.5894, country: "US", source: "search" };
-const settings = () => useAlertsStore.getState().settings;
+const settings = () => ({ ...useAlertsStore.getState().settings, ...useMyPlaceStore.getState() });
+const NONE = { home: undefined, follow: undefined };
 /** The page opens with what was saved, and a link may have led elsewhere since. */
 const open = (saved: Partial<typeof DEFAULT_ALERT_SETTINGS>, began: AppLocation, now = began) => {
   useAlertsStore.setState({ places: [], rules: [], settings: { ...DEFAULT_ALERT_SETTINGS, ...saved } });
+  useMyPlaceStore.setState({ home: undefined, follow: undefined });
   useAppStore.setState({ began, location: now });
   adoptPlace();
   keepMyPlace();
@@ -37,9 +40,9 @@ it("the update with only the example, or with that switch off, or with nothing o
   keepMyPlace();
   expect(settings().home).toMatchObject({ name: "Boston, MA" });
   open({ enabled: true, watchCurrent: false }, BOSTON);
-  expect(settings()).toEqual({ ...DEFAULT_ALERT_SETTINGS, enabled: true, watchCurrent: false });
+  expect(settings()).toEqual({ ...DEFAULT_ALERT_SETTINGS, ...NONE, enabled: true, watchCurrent: false });
   open({}, BOSTON);
-  expect(settings()).toEqual(DEFAULT_ALERT_SETTINGS);
+  expect(settings()).toEqual({ ...DEFAULT_ALERT_SETTINGS, ...NONE });
 });
 
 it("turned on from now on: for the town on the screen, and only that", () => {
@@ -60,4 +63,15 @@ it("so does another notification that turns them on, and the place's own switch"
   open({ enabled: true, watchCurrent: false }, BOSTON);
   changeAlerts({ watchCurrent: true });
   expect(settings()).toMatchObject({ follow: false, home: { name: "Boston, MA" } });
+});
+
+it("on with only the example, then somebody's link: that town isn't theirs, the one they choose is", () => {
+  open({}, DEFAULT_LOCATION);
+  notifyMe(true);
+  useAppStore.setState({ location: { ...PEORIA, source: "url" } });
+  keepMyPlace();
+  expect(settings().home).toBeUndefined();
+  useAppStore.setState({ location: BOSTON });
+  keepMyPlace();
+  expect(settings().home).toMatchObject({ name: "Boston, MA" });
 });

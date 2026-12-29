@@ -7,7 +7,7 @@ import { usePart } from "@/hooks/use-part";
 import { useThisDevice } from "@/hooks/use-this-device";
 import { nobodyWarns } from "@/lib/abroad-words";
 import { subscribePermission, webPermission } from "@/lib/alerting/notify-web";
-import { placesFor } from "@/lib/alerting/my-place";
+import { placesFor, type MyPlace } from "@/lib/alerting/my-place";
 import { watchedPlaces } from "@/lib/alerting/watch";
 import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
@@ -20,6 +20,7 @@ import { isSameSpot } from "@/lib/same-spot";
 import { cn } from "@/lib/utils";
 import { MAX_PLACES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
+import { useMyPlaceStore } from "@/store/my-place-store";
 import { usePlaceName } from "../shell/place-header";
 import { Button, buttonClass, IconButton } from "../ui/button";
 import Link from "../ui/link";
@@ -61,7 +62,8 @@ const late = typeof navigator !== "undefined" && navigator.userActivation?.hasBe
  * `below`: in the page rather than in the opening.
  */
 export function WarnLine({ below = false }: { below?: boolean }) {
-  const own = useAlertsStore((s) => (s.hydrated && s.settings.enabled && s.settings.watchCurrent ? s.settings.home : undefined));
+  const home = useMyPlaceStore((s) => s.home);
+  const own = useAlertsStore((s) => s.hydrated && s.settings.enabled && s.settings.watchCurrent) ? home : undefined;
   const [telling, setTelling] = useState(updated);
   const permission = useSyncExternalStore((cb) => subscribePermission(cb), webPermission, () => "default" as const);
   const native = useSyncExternalStore(noSubscribe, isNativeApp, () => false);
@@ -90,11 +92,9 @@ let updated = false;
 /** Nobody hears it a second time. */
 function toldOnce() {
   updated = true;
-  useAlertsStore.setState((s) => {
-    const home = s.settings.home && { ...s.settings.home };
-    delete home?.adopted;
-    return { settings: { ...s.settings, home } };
-  });
+  const home = { ...useMyPlaceStore.getState().home } as MyPlace;
+  delete home.adopted;
+  if (home.name) useMyPlaceStore.setState({ home });
 }
 /** On the screen for so long, it has been read. */
 const READ_MS = 4000;
@@ -143,6 +143,7 @@ function Offers({ below }: { below: boolean }) {
   const t = useT();
   const ready = useAlertsStore((s) => s.hydrated);
   const { settings, places: saved } = useAlertsStore();
+  const mine = useMyPlaceStore();
   const shown = useAppStore((s) => s.location);
   const example = isExample(shown);
   const name = usePlaceName();
@@ -162,7 +163,7 @@ function Offers({ below }: { below: boolean }) {
   const silent = !native && !step && permission !== "granted" && permission !== "default";
   if (!ready || (!said && (example || late === here || silent || nobodyWarns(shown)))) return null;
 
-  const watched = watchedPlaces({ settings, places: placesFor({ shown, example, exampleWatched: false, settings, saved, rules: [] }).places });
+  const watched = watchedPlaces({ settings, places: placesFor({ shown, example, exampleWatched: false, settings, mine, saved, rules: [] }).places });
   const offer = said ?? (!settings.enabled ? (closed.on || card || device === "update" || device === "safari" ? null : "on") : watched.length && !watched.some((p) => isSameSpot(p, shown)) && !closed.towns?.includes(here) ? "too" : null);
   if (!offer) return null;
 

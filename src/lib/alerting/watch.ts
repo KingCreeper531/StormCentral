@@ -18,7 +18,7 @@ const selected = (cfg: Watching) => cfg.places.find((p) => p.id === CURRENT_PLAC
  * the same spot; the saved one stands for both then, or everything would be told twice.
  */
 export function watchedPlaces(cfg: Watching): SavedPlace[] {
-  const saved = cfg.places.filter((p) => p.id !== CURRENT_PLACE_ID);
+  const saved = cfg.places.filter((p) => p.id !== CURRENT_PLACE_ID && !p.rulesOnly);
   const here = cfg.settings.watchCurrent ? selected(cfg) : undefined;
   return !here || saved.some((p) => isSameSpot(p, here)) ? saved : [here, ...saved];
 }
@@ -188,7 +188,7 @@ export function noteLightning(notes: Record<string, Note>, place: SavedPlace, no
 
 /** The place the briefing and rain are for: the selected location while it's watched, else the first saved place. */
 export function homePlace(cfg: Watching): SavedPlace | null {
-  return (cfg.settings.watchCurrent ? selected(cfg) : undefined) ?? cfg.places.find((p) => p.id !== CURRENT_PLACE_ID) ?? null;
+  return (cfg.settings.watchCurrent ? selected(cfg) : undefined) ?? cfg.places.find((p) => p.id !== CURRENT_PLACE_ID && !p.rulesOnly) ?? null;
 }
 
 export type Round = "warnings" | "extras" | "rules";

@@ -694,13 +694,12 @@ public class WarningRulesTest {
         double[] norman = {35.2226, -97.4392}, tulsa = {36.154, -95.993};
         JSONObject flood = new JSONObject().put("id", "a").put("event", "Flash Flood Warning").put("sent", "2026-05-20T20:50:00Z").put("expires", "2026-05-20T23:45:00Z")
                 .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.NEW.KOUN.FF.W.0062.260520T2050Z-260520T2345Z/")));
-        String[] looking = {"looking:35.223,-97.439", "looking:36.154,-95.993"};
         List<Map<String, double[]>> steps = Arrays.asList(
-            at("current", norman, looking[1], tulsa),
+            at("current", norman, "looking", tulsa),
             at("current", norman, "saved", tulsa),
-            at("current", tulsa, looking[0], norman),
+            at("current", tulsa, "looking", norman),
             at("current", tulsa, "home", norman),
-            at("current", norman, looking[1], tulsa));
+            at("current", norman, "looking", tulsa));
         JSONObject[] notes = noNotes();
         assertEquals(2, check(notes, steps.get(0), flood, start).size());
         for (int i = 1; i < steps.size(); i++) {
@@ -708,6 +707,20 @@ public class WarningRulesTest {
             Set<String> there = new TreeSet<>();
             for (String id : steps.get(i).keySet()) there.add(WarningRules.spotFor(notes[2], eventIn(notes[0]), id, "", steps.get(i)));
             assertEquals("step " + i, new TreeSet<>(Arrays.asList("35.223,-97.439", "36.154,-95.993")), there);
+        }
+    }
+
+    /** The town on the screen on a drive along one warning, with one's own elsewhere: it's told at the start, as the selected place was. */
+    @Test
+    public void tellsADriveThroughOneWarningOnce() throws Exception {
+        long start = IsoTime.parse("2026-05-20T21:00:00Z");
+        JSONObject flood = new JSONObject().put("id", "a").put("event", "Flash Flood Warning").put("sent", "2026-05-20T20:50:00Z").put("expires", "2026-05-20T23:45:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.NEW.KOUN.FF.W.0062.260520T2050Z-260520T2345Z/")));
+        JSONObject[] notes = noNotes();
+        for (int i = 0; i < 10; i++) {
+            // Boston, outside of it.
+            Map<String, double[]> places = at("current", new double[] {42.36, -71.06}, "looking", new double[] {35 + i * 0.25, -97.44});
+            assertEquals("stop " + i, i == 0 ? "[looking]" : "[]", check(notes, places, flood, start + 2 * i * MINUTE).toString());
         }
     }
 
