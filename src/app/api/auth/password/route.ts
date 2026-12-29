@@ -26,9 +26,9 @@ export const POST = unlessBusy(async (req) => {
   if ("no" in proof) return Response.json(proof.no, { status: 400 });
   const passwordHash = await hashPassword(parsed.data.password);
   // Signed out everywhere meanwhile, by a reset or a first code by email: then it isn't theirs to change any more.
-  if (!(await setPassword(me.id, passwordHash, { instead: proof.hash, still: await whileSignedIn(me.id) })))
+  if (!(await setPassword(me.id, passwordHash, { instead: proof.hash, alone: parsed.data.alone, still: await whileSignedIn(me.id) })))
     return Response.json({ error: "The password was changed somewhere else in the meantime. Sign in with that one." }, { status: 409 });
   await createSession(me.id, passwordHash);
-  tellOwner(me.id, "password");
+  tellOwner(me.id, parsed.data.alone ? "password alone" : "password");
   return Response.json({ ok: true });
 });
