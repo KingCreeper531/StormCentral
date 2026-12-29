@@ -4,7 +4,6 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, qk, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
-import { useOutlineHere } from "@/hooks/use-in48";
 import { usePart } from "@/hooks/use-part";
 import { isExample } from "@/lib/first-visit";
 import { knownAt } from "@/lib/warnings-age";
@@ -32,7 +31,6 @@ import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch"
 import { toldHere } from "@/lib/push/told-here";
 import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
 import { storedForecast } from "@/lib/stored-forecast";
-import { NAMELESS } from "@/lib/nameless";
 import { untilThere } from "@/lib/until-there";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
@@ -45,9 +43,7 @@ import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type AppLocation } from "@/store/app-store";
 import { useMyPlaceStore } from "@/store/my-place-store";
 
-/** What makes a place one's own. Until it's here the town on the screen is watched, as before there was one. */
-const loadKeeping = untilThere(() => import("./notify-me"));
-const loadNames = () => import("../shell/names-later").then((m) => m.NamesLater);
+const loadKeeping = untilThere(() => import("./keep-my-place").then((m) => m.KeepMyPlace));
 
 const WARNING_EVERY_MS = 2 * 60_000;
 /** In the desktop apps, where a minimized window's page rests: its own question every minute, which told of a new warning at once, rests with it. An answer is kept for a minute from when it came (lib/feeds/alerts), and it can take a few seconds to come: a round sooner than that would get the old one again. */
@@ -268,35 +264,7 @@ export function AlertChecks() {
   const cfg = useWatchConfig();
   const qc = useQueryClient();
   const cfgRef = useRef(cfg);
-  // The first place after warnings were turned on, and the phone's own as it moves.
-  const [home, settings, on] = [useMyPlaceStore((s) => s.home), useAlertsStore((s) => s.settings), !!cfg];
-  const shown = useAppStore((s) => s.location);
-  const outline = useOutlineHere();
-  useEffect(() => {
-    if (!on) return;
-    let live = true;
-    void loadKeeping().then((m) => {
-      if (!live) return;
-      m.adoptPlace();
-      m.keepMyPlace();
-    });
-    return () => {
-      live = false;
-    };
-  }, [on, home, settings, shown, outline]);
-  // The phone's own goes on with it while another town is on the screen (else shell/location-follower does that), and gets its town's name.
-  const follow = useAppStore((s) => s.followLocation) && settings.enabled && home?.source === "gps" && shown.source !== "gps";
-  useEffect(() => {
-    if (!on || !follow || !("geolocation" in navigator)) return;
-    let stop: (() => void) | null = () => {};
-    void import("@/lib/follow-phone").then((m) => stop && (stop = m.followPhone()), () => {});
-    return () => {
-      stop?.();
-      stop = null;
-    };
-  }, [on, follow]);
-  const nameless = home?.name === NAMELESS && shown.name !== NAMELESS;
-  const { Part: Names } = usePart(loadNames, nameless);
+  const { Part: KeepMyPlace } = usePart(loadKeeping, !!cfg);
   useEffect(() => {
     cfgRef.current = cfg;
   });
@@ -504,5 +472,5 @@ export function AlertChecks() {
     };
   }, [enabled, allowed, native, nativeKey, qc]);
 
-  return nameless && Names ? <Names /> : null;
+  return cfg && KeepMyPlace ? <KeepMyPlace /> : null;
 }

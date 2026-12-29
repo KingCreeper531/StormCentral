@@ -128,7 +128,7 @@ export const ALERTS: Record<string, string> = {
   "Until now it was {place}.": "Hasta ahora era {place}.",
   "While this browser is running, also in the background.": "Mientras este navegador esté abierto, también en segundo plano.",
   "Our server doesn't answer just now. It's asked again.": "Nuestro servidor no responde en este momento. Se le vuelve a preguntar.",
-  "Nobody warns for {place}: only the US and Canada have their warnings here.": "Nadie avisa para {place}: aquí solo hay avisos de EE. UU. y Canadá.",
+  "No notifications come for {place}: only warnings of the US and Canada bring them.": "Para {place} no llegan notificaciones: solo llegan por los avisos de EE. UU. y Canadá.",
   "Warning for your own town": "Aviso para tu ciudad",
   "{warning} for {place}, your town": "{warning} para {place}, tu ciudad",
   "Show {place}": "Ver {place}",

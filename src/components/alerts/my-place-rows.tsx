@@ -82,7 +82,7 @@ export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | nul
       )}
       <div id={list}>{choosing && own && <Choices own={own} onTake={take} />}</div>
       <p role="status" className="note text-ink not-empty:pb-2.5">
-        {refused ? t("Nobody warns for {place}: only the US and Canada have their warnings here.", { place: refused }) : ""}
+        {refused ? t("No notifications come for {place}: only warnings of the US and Canada bring them.", { place: refused }) : ""}
       </p>
       {settings.watchCurrent && (
         <Toggle label={t("Also for the town I'm looking at")} checked={alsoShown(settings, mine)} onChange={(follow) => useMyPlaceStore.setState({ follow })} />

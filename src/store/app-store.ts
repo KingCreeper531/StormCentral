@@ -484,8 +484,8 @@ export const useAppStore = create<AppState>()(
           // Someone who had chosen a place before there was a question has answered it.
           placeAsked: p.placeAsked === true || choseTheirPlace(cleanLocation(p.location) ?? undefined),
           exampleWatched: p.exampleWatched === true,
-          radar: normalizeRadar({ ...current.radar, ...withPhotos(p.radar) }),
           began: p.location,
+          radar: normalizeRadar({ ...current.radar, ...withPhotos(p.radar) }),
           location: cleanLocation(p.location) ?? current.location,
           drone: {
             profileId: typeof p.drone?.profileId === "string" ? p.drone.profileId : current.drone.profileId,

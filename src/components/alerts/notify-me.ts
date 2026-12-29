@@ -18,7 +18,7 @@ export function adoptPlace() {
 }
 
 const placeOf = ({ name, lat, lon, country, source }: AppLocation) => ({ name, lat, lon, ...(country && { country }), source });
-/** Nobody warns there: as one's own place it would leave somebody without any warnings, and unaware of it. The phone's own position comes back from such a trip by itself. */
+/** No notifications come for it: as one's own place it would leave somebody without any warnings, and unaware of it. The phone's own position comes back from such a trip by itself. */
 export const isSilent = (p: { lat: number; lon: number; source: string }) => p.source !== "gps" && nobodyWarns(p);
 
 /** One's own place, once warnings are on: the one on the screen, unless there is one, or it's the example, silent or (not `asked`) a link's. A phone's goes on with it. */
