@@ -11,6 +11,7 @@ import { nobodyWarns } from "@/lib/abroad-words";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { Translator } from "@/lib/i18n/core";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import type { WorldPlaceNow, WorldSourceNow } from "@/lib/world/answers";
 import type { WorldWarning } from "@/lib/world/types";
 import { nameInFull } from "@/lib/i18n/alert-name";
@@ -127,8 +128,9 @@ function useHere(unanswered: boolean) {
   return { now, here: (fresh?.warnings ?? []).filter((w) => !w.near && !w.somewhere && (!w.ends || !isPast(Date.parse(w.ends), now))), sources: fresh?.sources ?? [], data: fresh };
 }
 
-/** Under a graver one that is still to come: "Already in effect: Wind warning · Red level. Until 6 PM". */
-const alreadyOn = (w: WorldWarning, source: Pick<WorldSourceNow, "issuer" | "zone">, now: number, t: Translator) => `${t("Already in effect: {warning}", { warning: [titleOf(w, t), levelOf(w, source.issuer, t)].filter(Boolean).join(" · ") })}. ${whenOf(w, source.zone, now, t)}`;
+/** Under a graver one that is still to come: "Already in effect: Wind warning · Red level. Until 6 PM". `now`: null for the name alone. */
+const alreadyOn = (w: WorldWarning, source: Pick<WorldSourceNow, "issuer" | "zone">, now: number | null, t: Translator) =>
+  [t("Already in effect: {warning}", { warning: [titleOf(w, t), levelOf(w, source.issuer, t)].filter(Boolean).join(" · ") }), now != null && whenOf(w, source.zone, now, t)].filter(Boolean).join(". ");
 
 /**
  * First on the page: a warning of a level that its country's entry says leads (Germany's red and violet), in the
@@ -177,6 +179,9 @@ type NwsNearby = { alert: WeatherAlert; distanceKm: number };
 const COMES_KM = 8;
 const comes = (a: WeatherAlert, km: number, { place, say }: OpeningModel) => km <= COMES_KM && /^(Tornado|Flash Flood) Warning$/.test(a.event) && (!a.motion || a.motion.speedKt < MIN_PATH_KT || warningArrival(a, place, say.now) != null);
 
+/** As radar/radar-phone has it: a file for both would make the radar's first load heavier. */
+const LARGE_TEXT = "(max-width: 13.5rem), (max-height: 13.5rem)";
+
 /** The one line of the phone's closed sheet: that there is a warning, and which. `otherwise`: with none here, or none known. */
 function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /** The NWS's nearby, that would stand here without one of the country's own. */ also?: NwsNearby; onPress: () => void; otherwise: React.ReactNode }) {
   const t = useT();
@@ -188,6 +193,10 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
   // grow over that: here is only a name then, of the one that holds now where the bar's is still to come.
   const inBar = !!first?.leads && !model.opening.warning;
   const top = inBar && holds ? holds : first;
+  // In large letters the names alone: with their times two of them would push the first one off the screen.
+  const large = useMediaQuery(LARGE_TEXT);
+  const second = inBar ? undefined : holds;
+  const more = here.length - (second ? 2 : 1);
   // With none here it says the same as the place's page, instead of sending people to a weather service whose list we have.
   if (!top && !also && data?.sources.length && data.home !== "without" && model.opening.kind === "uncovered") {
     const own = data.sources[0]!;
@@ -211,11 +220,11 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
           {own ? <span lang={lang}>{name}</span> : titleOf(top, t)}
           {level && ` · ${level}`}
         </span>
-        {!inBar && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>}
-        {!inBar && holds && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{alreadyOn(holds, sources.find((s) => s.id === holds.source)!, now, t)}</span>}
+        {!inBar && !(large && second) && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>}
+        {second && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{alreadyOn(second, sources.find((s) => s.id === second.source)!, large ? null : now, t)}</span>}
         {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("{distance} away, from the US weather service: {name}", { distance: fmt.distanceKm(also.distanceKm), name: nameInFull(also.alert, t) })}</span>}
       </span>
-      {here.length > 1 && <span className="shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(here.length - 1, "and {n} more", "and {n} more")}</span>}
+      {more > 0 && <span className="shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(more, "and {n} more", "and {n} more")}</span>}
     </button>
   );
 }
