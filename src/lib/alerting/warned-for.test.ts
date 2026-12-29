@@ -55,3 +55,21 @@ it("reads as a sentence", () => {
   expect(say({ home }, [save(MIAMI), save(TAMPA), MORE[0]!], false)).toBe("Warnings come for 3 saved places wherever you look.");
   expect(say({ home }, [], false)).toBeNull();
 });
+
+it("leaves out a place where no notifications come, and says nothing when nobody is left", () => {
+  const PARIS = place("Paris, France", 49);
+  const say = (mine: Mine, saved: SavedPlace[], shown = TAMPA) =>
+    warnedText(warnedFor({ shown, example: false, exampleWatched: false, settings: { enabled: true, level: "warnings", watchCurrent: true }, mine, saved }, (p) => p.lat === PARIS.lat), en);
+  const home = { ...BOSTON, at: 1 };
+  expect(say({ home, follow: false }, [save(PARIS)])).toBe("Warnings come for Boston, MA wherever you look.");
+  expect(say({ home, follow: false }, [save(PARIS), save(MIAMI), MORE[0]!])).toBe("Warnings come for Boston, MA and 2 saved places wherever you look.");
+  // The town on the screen counts, but none come for this one.
+  expect(say({ home, follow: true }, [], PARIS)).toBe("Warnings come for Boston, MA wherever you look.");
+  expect(say({ home, follow: true }, [])).toMatch(/and for the town on the screen\.$/);
+  // On a trip there with "My location" as one's own.
+  const trip = { ...PARIS, name: "My location", source: "gps", at: 1 };
+  expect(say({ home: trip, follow: false }, [save(MIAMI)])).toBe("Warnings come for Miami, FL wherever you look.");
+  expect(say({ home: trip, follow: false }, [save(MIAMI), save(TAMPA), MORE[0]!])).toBe("Warnings come for 3 saved places wherever you look.");
+  expect(say({ home: trip, follow: false }, [])).toBeNull();
+  expect(say({}, [save(PARIS)], PARIS)).toBeNull();
+});
