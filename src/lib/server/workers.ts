@@ -1,0 +1,136 @@
+import "server-only";
+import { trueNow } from "@/lib/feeds/true-time";
+import { nextHourHealth } from "./next-hour";
+
+/**
+ * The programs that do heavy work for the app and are asked for their answers: our own forecast (forecast-server/) and
+ * the weather along a drive (drive-server/). They run beside the app, or on a second server (vps/worker.sh), which the app's server reaches
+ * over an encrypted line as if it were here (vps/line.sh): then vps/setup.sh sets the addresses below.
+ *
+ * A line can be cut, silent or slow at any moment. Then nobody waits for it twice: a question has a short limit, and
+ * after a few that weren't answered nobody is asked for a minute. Whoever wanted to know gets what they'd get without a
+ * worker (Open-Meteo, the National Weather Service).
+ */
+const WORKERS = {
+  forecast: { here: "http://127.0.0.1:8090", address: process.env.OWN_FORECAST_SERVER, on: () => !!process.env.NEXT_PUBLIC_OWN_FORECAST_FOR },
+  drive: { here: "http://127.0.0.1:8091", address: process.env.DRIVE_SERVER, on: () => process.env.NEXT_PUBLIC_DRIVES === "on" && !!process.env.NEXT_PUBLIC_OWN_FORECAST_FOR },
+};
+export type WorkerName = keyof typeof WORKERS;
+const addressOf = (name: WorkerName) => WORKERS[name].address || WORKERS[name].here;
+
+/** So many questions in a row without an answer, and it counts as away. */
+const FAILURES = 3;
+/** For this long. Then one question goes out, and the others wait for how that ends. */
+const AWAY_MS = 60_000;
+/** A long drive's answer is some hundred KB. Whoever got into the second server isn't to fill this one's memory. */
+const MOST_BYTES = 4_000_000;
+/** An answer that says it's from later than this is a clock's mistake. */
+const AHEAD_MS = 5 * 60_000;
+
+interface State {
+  failures: number;
+  /** Nobody is asked before then. */
+  until: number;
+  /** What it said of itself, and when. */
+  seen: { at: number; answers: boolean; newest: number | null } | null;
+  lookedAt: number;
+}
+/** One per process: Next.js has this module more than once, and the health page is to know what the others found out. */
+const g = globalThis as typeof globalThis & { __stormcentralWorkers?: Partial<Record<WorkerName, State>> };
+const stateOf = (name: WorkerName): State => ((g.__stormcentralWorkers ??= {})[name] ??= { failures: 0, until: 0, seen: null, lookedAt: -Infinity });
+
+/** Nothing came from it in time, or nobody asked because nothing did before. */
+export class WorkerAway extends Error {}
+
+async function readBody(res: Response): Promise<unknown> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of (res.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+    size += part.length;
+    // (Leaving the loop ends the connection.)
+    if (size > MOST_BYTES) throw new Error("Too long");
+    parts.push(part);
+  }
+  return JSON.parse(Buffer.concat(parts).toString("utf8")) as unknown;
+}
+
+/** Its answer, whatever its status, whole and within `ms`; or `WorkerAway`. (`performance.now`: no clock that is set changes a pause.) */
+export async function askWorker(name: WorkerName, path: string, ms: number, init: RequestInit = {}): Promise<{ status: number; body: unknown }> {
+  const state = stateOf(name);
+  const now = performance.now();
+  if (state.failures >= FAILURES) {
+    if (now < state.until) throw new WorkerAway(`${name} is away`);
+    state.until = now + ms + 1_000;
+  }
+  try {
+    // The limit counts for the body too: a line can be cut in the middle of an answer.
+    const res = await fetch(`${addressOf(name)}${path}`, { ...init, signal: AbortSignal.timeout(ms), cache: "no-store" });
+    const body = await readBody(res);
+    if (state.failures >= FAILURES) console.log(`[workers] ${name} answers again`);
+    state.failures = 0;
+    return { status: res.status, body };
+  } catch {
+    // The questions that were under way when it went end together: the pause counts from the last of them.
+    if (++state.failures === FAILURES) console.error(`[workers] ${name} doesn't answer; nobody is asked for a minute`);
+    if (state.failures >= FAILURES) state.until = performance.now() + AWAY_MS;
+    throw new WorkerAway(`${name} doesn't answer`);
+  }
+}
+
+/** Whether something made from data of this time may still be shown, by the app's own right clock and not the worker's. */
+export const isRecent = (time: unknown, oldestMs: number, now = trueNow()): time is number => typeof time === "number" && now - time <= oldestMs && time - now <= AHEAD_MS;
+
+const LOOK_EVERY_MS = 60_000;
+const LOOK_MS = 3_000;
+/** Nobody may ask for hours, and what was seen then would pass for today's. */
+const TRUST_MS = 5 * 60_000;
+
+async function look(name: WorkerName): Promise<void> {
+  const state = stateOf(name);
+  try {
+    // Past the pause and without counting for it: this one keeps nobody waiting.
+    const res = await fetch(`${addressOf(name)}/status`, { signal: AbortSignal.timeout(LOOK_MS), cache: "no-store" });
+    const said = (await readBody(res)) as { run?: string | null; runs?: string[] } | null;
+    const newest = Math.max(...[said?.run, ...(Array.isArray(said?.runs) ? said.runs : [])].map((t) => (typeof t === "string" ? Date.parse(t) : NaN)).filter((t) => !Number.isNaN(t)));
+    state.seen = { at: performance.now(), answers: true, newest: Number.isFinite(newest) ? newest : null };
+  } catch {
+    state.seen = { at: performance.now(), answers: false, newest: state.seen?.newest ?? null };
+  }
+}
+
+export interface WorkerHealth {
+  /** On this server, or on the second one. */
+  on: "here" | "second";
+  /** null: not known yet. */
+  answers: boolean | null;
+  /** The time its newest result's data is from. */
+  newest: string | null;
+  ageMinutes: number | null;
+}
+const aged = (newest: number | null) => {
+  const time = new Date(newest ?? NaN);
+  const known = !Number.isNaN(time.getTime());
+  return { newest: known ? time.toISOString() : null, ageMinutes: known ? Math.round((trueNow() - time.getTime()) / 60_000) : null };
+};
+
+/**
+ * For the health page: where each one runs and how old its last result is. Only those that are switched on. Never waits: a new look
+ * is handed to `later`, once a minute at most.
+ */
+export function workersHealth(later: (work: () => Promise<void>) => void): Record<string, WorkerHealth> | undefined {
+  const out: Record<string, WorkerHealth> = {};
+  for (const name of Object.keys(WORKERS) as WorkerName[]) {
+    if (!WORKERS[name].on()) continue;
+    const state = stateOf(name);
+    const now = performance.now();
+    if (now - state.lookedAt >= LOOK_EVERY_MS) {
+      state.lookedAt = now;
+      later(() => look(name));
+    }
+    const seen = state.seen && now - state.seen.at < TRUST_MS ? state.seen : null;
+    out[name] = { on: addressOf(name) === WORKERS[name].here ? "here" : "second", answers: seen?.answers ?? null, ...aged(seen?.newest ?? null) };
+  }
+  const nextHour = nextHourHealth();
+  if (nextHour) out.nextHour = { on: "here", answers: true, ...aged(Date.parse(nextHour.newest)) };
+  return Object.keys(out).length ? out : undefined;
+}

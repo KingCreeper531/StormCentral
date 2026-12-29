@@ -23,7 +23,7 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 | `FORECAST_DRIVE` | off | `1` also loads what the weather along a drive needs (below) |
 | `FORECAST_YIELD_TO` | none | a shell script: while it runs, and has for more than ten seconds, nothing is loaded |
 
-`GET /forecast?lat=39.74&lon=-104.99` answers with the forecast, and `run` in it says when the Blend's run began. 404: outside the 48 states. 503: no run newer than 14 hours. `GET /status` says which run is in use, how old it is, what is being loaded, and what went wrong last. Places people ask for aren't written down anywhere.
+`GET /forecast?lat=39.74&lon=-104.99` answers with the forecast, and `run` in it says when the Blend's run began. 404: outside the 48 states. 503: no run newer than 14 hours. `GET /hours` has the last 65 days of `log/hours.jsonl` (below): when, the run in use, its age in hours; the app hands it on at `/api/own-forecast/hours`. `GET /status` says which run is in use, how old it is, what is being loaded, and what went wrong last. Places people ask for aren't written down anywhere.
 
 **A load** is a process of its own, never two at once. It writes to a folder that gets its name only when everything is in it, so nothing half loaded is served; when it fails, the last good run stays and the same load is tried again 15 minutes later, then after 30, 60 and 180; another one within the hour. When a build of the app cuts it off, it starts again after the build. The newest two runs are kept whole, and the first 12 hours of the older ones of 0, 6, 12 and 18 UTC for two days, because they are what is known about yesterday. A new server fetches those hours after its first run.
 

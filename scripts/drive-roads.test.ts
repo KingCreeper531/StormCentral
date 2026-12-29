@@ -6,8 +6,8 @@ import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-/** What the server fetches the roads for the weather along a drive with: written by vps/setup.sh, run here for real on files of its own. */
-const setup = readFileSync(path.resolve(import.meta.dirname, "../vps/setup.sh"), "utf8");
+/** What the server fetches the roads for the weather along a drive with: written by vps/forecast.sh, run here for real on files of its own. */
+const setup = readFileSync(path.resolve(import.meta.dirname, "../vps/forecast.sh"), "utf8");
 const script = /cat >\/usr\/local\/bin\/stormcentral-drive-roads <<EOF\n([\s\S]*?)\nEOF\n/.exec(setup)![1]!;
 
 let dir = "";
