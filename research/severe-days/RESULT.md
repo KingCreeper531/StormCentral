@@ -5,7 +5,7 @@ Counted once, on December 29, 2026, with the version and the program frozen befo
 **How it may be told:** Over all days and places our chances were closer to what happened than SPC's areas turned into chances. SPC draws less, and what it draws is hit more often.
 Never "better than the Storm Prediction Center" by itself: SPC doesn't mean its outlooks as chances for days on which it draws nothing, and what its steps mean in chances was learned here, from 2015 and 2016.
 
-| Day | Skill against the climate | More than SPC's areas, same steps (99 %) | "15 % or more": said, came true | Hit of 100 points in it: ours, SPC's | Of all reports in it: ours, SPC's |
+| Day | Skill against the climate | More than SPC's areas, same steps (99 %) | "15 % or more": said, came true | Hit of 100 points in it: ours, SPC's | Of all points with a report, in it: ours, SPC's |
 |---|---|---|---|---|---|
 | 2 | 14.1 (12.6 to 15.7) | 3.7 (2.7 to 4.7) | 25.6, 26.1 | 26, 32 | 48, 24 |
 | 3 | 12.2 (10.9 to 13.5) | 4.5 (3.5 to 5.7) | 24.4, 25.8 | 26, 30 | 42, 16 |
@@ -30,9 +30,9 @@ These are years on which the repair was chosen, so they aren't the last word. Th
 ## The last test: March to August 2026, counted once on December 29, 2026, 09:35 UTC (`results/today-final.txt`)
 
 177 of 177 runs, in 25 of them a broken map replaced (27 maps). The reports of 2026 are complete enough: March 3,157, April 4,234, May 3,343, June 7,558, July 6,406, August 5,149, each more than the lowest of the five years before (`results/months.txt`).
-**It passes.** Days 3 to 5 together: +9.46 points of skill against the climate (7.35 to 11.93). "15 % or more" was said as 23.1 and came true in 24.3 of 100 (22.0 to 26.9), 1.05 times as said.
+**It passes.** Days 3 to 5 together: +9.46 points of skill against the climate (7.35 to 11.93). "15 % or more" was said as 23.1 and came true in 24.3 of 100 (90 % range 22.0 to 26.9), 1.05 times as said.
 
-| Day | Skill | "15 % or more": said, came true | On how many of 177 days | Share of the reports in it |
+| Day | Skill | "15 % or more": said, came true | On how many of 177 days | Of the points with a report, how many lay in it |
 |---|---|---|---|---|
 | 2 | +14.6 (11.9 to 17.8) | 25.4, 26.2 | 148 | 49 % |
 | 3 | +11.7 (9.2 to 14.8) | 24.1, 25.4 | 151 | 42 % |
@@ -41,9 +41,12 @@ These are years on which the repair was chosen, so they aren't the last word. Th
 | 6 | +4.1 (2.7 to 5.6) | 19.3, 19.8 | 114 | 17 % |
 | 7 | +2.8 (1.6 to 4.1) | 18.3, 20.2 | 90 | 7 % |
 
-Each day passes both marks by itself. **Even so most storms aren't in it:** three days ahead 58 of 100 reports were outside "15 % or more", seven days ahead 93. A place without a chance on the map isn't a safe place.
+Each day passes both marks by itself. **Even so most places that were hit aren't in it:** three days ahead 58 of 100 points with a report within 25 miles were outside "15 % or more", seven days ahead 93. Under 5 % there were still 24 of 100 three days ahead, and 43 seven days ahead (`told.py`, for telling it only).
+In the places given 15 % or more, 5 to 7 % is usual for the date. A place without a chance on the map isn't a safe place.
 
 **Beside SPC's outlooks of the same morning,** in the same steps, over all days and places our chances were closer to what happened on each of the days 3 to 7 (99 % ranges above 0; no day falls under change 15). SPC draws less, and what it draws is mostly hit more often: on day 4 at "15 % or more" 1.6 % of the area, 31 of 100 came true; ours 4.9 % and 24.
 On day 7 it was 16 of 100 for SPC and 20 for ours, but SPC drew on 7 days only. Day 2 can't be compared since 2020.
 
 **What this opens, and nothing more:** forecast days from March to August; days 5 to 7 at most "15 % or more", day 4 at most "30 % or more"; day 2 draws nothing when SPC draws nothing; no significant storms; SPC's outlook first. September to February wait for their own closed count.
+
+**How to read the ranges:** those of the skill are 95 %, those beside "came true" are 90 % ones (`score.py`, `over`), here and in all files of this folder, whatever their first line says. "Of the reports" in the printed files means: of the points with a report within 25 miles, by area, not of the reports themselves.
