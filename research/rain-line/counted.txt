@@ -1,0 +1,63 @@
+
+50 F AND ABOVE: L 15950 looks on 408 days
+ W, of 100:
+  L: 0.09 (0.05-0.16); 15 of 15950 on 12 of 408 days
+  B: 0.22 (0.11-0.39); 873 of 392689 on 67 of 407 days
+  S: 2.47 (1.71-3.37); 1424 of 57735 on 123 of 382 days
+  O: 15.01 (11.45-19.06); 1274 of 8490 on 105 of 217 days
+  L less B: -0.13 (-0.30--0.01)
+  L, cold days: 0.07 (0.02-0.14); 8 of 11391 on 6 of 290 days
+  L, warm days: 0.15 (0.05-0.29); 7 of 4559 on 6 of 118 days
+  L, under 40 dBZ: 0.02 (0.00-0.05); 1 of 6513 on 1 of 327 days
+  L, 40 to 45 dBZ: 0.15 (0.07-0.25); 14 of 9437 on 11 of 382 days
+  L, liquid under 5: 0.06 (0.02-0.11); 9 of 15371 on 7 of 408 days
+  L, 5 to 10: 1.05 (0.20-2.16); 6 of 570 on 5 of 122 days
+  L, 10 and more: 0.00 (0.00-100.00, rule of three); 0 of 9 on 0 of 2 days
+  L, up to 15 min: 0.07 (0.00-0.16); 3 of 4276 on 3 of 348 days
+  L, 16 to 60 min: 0.10 (0.04-0.18); 12 of 11674 on 9 of 395 days
+  L, month 1: 2 of 2133
+  L, month 2: 1 of 1264
+  L, month 3: 3 of 3089
+  L, month 4: 0 of 672
+  L, month 5: 0 of 698
+  L, month 6: 2 of 241
+  L, month 7: 3 of 429
+  L, month 8: 0 of 334
+  L, month 9: 0 of 1006
+  L, month 10: 2 of 1179
+  L, month 11: 2 of 2137
+  L, month 12: 0 of 2768
+  where the warnings began: {'N': 1535, 'S': 1425, 'O': 1278, 'B': 873, '-': 470, 'L': 15}
+
+UNDER 50 F: L 17735 looks on 391 days
+ W, of 100:
+  L: 0.01 (0.00-0.02); 1 of 17735 on 1 of 391 days
+  B: 0.00 (0.00-0.01); 18 of 388177 on 5 of 391 days
+  S: 0.12 (0.02-0.25); 23 of 18429 on 5 of 329 days
+  O: 3.21 (0.00-7.53); 12 of 374 on 2 of 43 days
+  L less B: 0.00 (-0.01-0.01)
+ Q, of 100:
+  L: 0.07 (0.00-0.25); 13 of 17735 on 1 of 391 days
+  B: 0.02 (0.00-0.05); 75 of 388177 on 3 of 391 days
+  S: 0.00 (0.00-0.91, rule of three); 0 of 18429 on 0 of 329 days
+  O: 0.00 (0.00-6.98, rule of three); 0 of 374 on 0 of 43 days
+  L less B: 0.05 (-0.04-0.23)
+  L, cold days: 0.01 (0.00-0.02); 1 of 16343 on 1 of 349 days
+  L, warm days: 0.00 (0.00-7.14, rule of three); 0 of 1392 on 0 of 42 days
+  L, under 40 dBZ: 0.01 (0.00-0.04); 1 of 7457 on 1 of 326 days
+  L, 40 to 45 dBZ: 0.00 (0.00-0.84, rule of three); 0 of 10278 on 0 of 359 days
+  L, liquid under 5: 0.01 (0.00-0.02); 1 of 17663 on 1 of 391 days
+  L, 5 to 10: 0.00 (0.00-15.00, rule of three); 0 of 72 on 0 of 20 days
+  L, 10 and more: -
+  L, up to 15 min: 0.00 (0.00-0.91, rule of three); 0 of 4635 on 0 of 331 days
+  L, 16 to 60 min: 0.01 (0.00-0.02); 1 of 13100 on 1 of 380 days
+  L, month 1: 0 of 2908
+  L, month 2: 0 of 4025
+  L, month 3: 0 of 2676
+  L, month 4: 0 of 341
+  L, month 5: 0 of 437
+  L, month 9: 0 of 24
+  L, month 10: 0 of 590
+  L, month 11: 0 of 1776
+  L, month 12: 1 of 4958
+  where the warnings began: {'N': 38, 'S': 23, 'B': 18, 'O': 12, 'L': 1}
