@@ -34,5 +34,18 @@ export const useGraphics = () => useAnswer((s) => s.has);
 /** Whether this device can draw a map at all. What only works on one is switched off where it can't; no warning ever waits for it. */
 export const useCanDraw = () => useGraphics() !== false;
 
+/** Somebody at the keyboard was on a map that's gone, or was sent to one that isn't there: the next one, or the box in its place, takes them. */
+let due = false;
 /** From the keyboard on to the map, or to the box that stands in its place. */
-export const focusMap = () => document.querySelector<HTMLElement>(".maplibregl-canvas, [data-no-map]")?.focus({ preventScroll: true });
+export function focusMap(within: ParentNode = document) {
+  const to = within.querySelector<HTMLElement>(".maplibregl-canvas, [data-no-map]");
+  due = !to;
+  to?.focus({ preventScroll: true });
+}
+/** Before a map goes. */
+export const leaveFocus = (canvas: Element) => void (due ||= document.activeElement === canvas);
+/** Once there's a map again, or the box. Whoever has gone on meanwhile isn't called back. */
+export function takeFocus(within?: ParentNode) {
+  if (due && document.activeElement === document.body) focusMap(within);
+  due = false;
+}
