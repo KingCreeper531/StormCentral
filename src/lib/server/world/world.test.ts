@@ -9,6 +9,9 @@ vi.mock("node:child_process", async (original) => ({ ...(await original<typeof i
 import type { WorldSource } from "../../world/sources";
 import { sourceOf } from "../../world/sources";
 import { placeIn } from "../../world/shape";
+import { placeNow } from "./answer";
+import { answered } from "./answered";
+import { knownOf, put } from "./keep";
 import { countriesOf, countryAt } from "./country-at";
 import { gather, limited, load, newMemory, type Ask } from "./gather";
 import { unzip } from "./zip";
@@ -155,6 +158,29 @@ describe("one source", () => {
     expect(await of("constructor")).toMatchObject({ undrawn: 1, warning: { area: null } });
     expect(await of("501999999")).toMatchObject({ undrawn: 1, warning: { area: null } });
     expect(await of("501000007", "501999999")).toMatchObject({ undrawn: 1, warning: { area: { by: "regions", lacking: true } } });
+  });
+});
+
+describe("what the helper hands over", () => {
+  it("tells who stands in a splinter, far from all that is drawn or a warning's only shape", async () => {
+    const no = sourceOf("no") as WorldSource;
+    const list = (no.feed as { urls: readonly string[] }).urls[0]!;
+    const file = "https://api.met.no/a";
+    const large = "60,8 60,9 61,9 61,8 60,8";
+    // 30 m, some 60 km south of it.
+    const splinter = "59.45,8.5 59.4503,8.5 59.4503,8.5003 59.45,8.5";
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const told = async (...polygons: string[]) => {
+      const cap = fixture("no-blowing-snow").toString().replace(/<polygon>[^<]*<\/polygon>/g, polygons.map((p) => `<polygon>${p}</polygon>`).join(""));
+      const got = await gather(no, newMemory(), NOW, async (url) => ({ body: Buffer.from(url === list ? `<rss version="2.0"><channel><item><link>${file}</link></item></channel></rss>` : cap), tag: null }));
+      put("no", answered("no", got));
+      const { warnings, empty } = await placeNow({ lat: 59.4501, lon: 8.5001 });
+      return { is: warnings.map((w) => !w.near), empty, pack: knownOf("no")!.pack !== null };
+    };
+    expect(await told(large, splinter)).toEqual({ is: [true], empty: false, pack: true });
+    expect(await told(splinter)).toEqual({ is: [true], empty: false, pack: false });
+    expect(await told(large)).toEqual({ is: [], empty: true, pack: true });
+    vi.useRealTimers();
   });
 });
 

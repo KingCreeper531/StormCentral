@@ -82,6 +82,15 @@ function simpler(ring: Ring, tolerance: number): Ring {
   return out.length >= 4 ? out : ring;
 }
 
+/** Whether a corner lies some 300 m off the line between two that are far apart: more than a splinter. */
+function wide(ring: Ring): boolean {
+  const from = (p: Point) => ring.reduce((a, b) => (Math.hypot(b[0] - p[0], b[1] - p[1]) > Math.hypot(a[0] - p[0], a[1] - p[1]) ? b : a));
+  const a = from(ring[0]!);
+  const b = from(a);
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  return long > 0 && ring.some(([x, y]) => Math.abs((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / long > 0.003);
+}
+
 /** To the thousandth, as the map's packs keep them (hazard-packs.ts), without the corners that then fall together. */
 function rounded(ring: Ring): Ring | null {
   const out: Ring = [];
@@ -127,14 +136,16 @@ export function shapeOf(polygons: readonly string[], circles: readonly string[],
     const ring = ringOf(t);
     return ring ? [ring] : [];
   });
-  return { ...shapeFrom(outer, inner), bad };
+  const shape = shapeFrom(outer, inner);
+  return { ...shape, bad: bad + shape.bad };
 }
 
 /**
  * The same from rings, closed ones. A splinter that is too narrow for the map isn't counted as missing: `exact` has it. (In
  * Mexico's warnings a few of 2 to 300 m stand beside the large shape, and the whole country read "there may be one here".)
+ * `bad`: wide ones that are lost all the same, because their corners come in the wrong order and the ring crosses itself.
  */
-export function shapeFrom(outer: readonly Ring[], inner: readonly Ring[], tolerance = TOLERANCE): { geometry: PolygonalGeometry | null; exact: Exact } {
+export function shapeFrom(outer: readonly Ring[], inner: readonly Ring[], tolerance = TOLERANCE): { geometry: PolygonalGeometry | null; exact: Exact; bad: number } {
   const shapes = outer.map((ring) => {
     const out = rounded(simpler(ring, tolerance));
     // One that is lost at this size is there all the same for whoever is in it.
@@ -150,7 +161,7 @@ export function shapeFrom(outer: readonly Ring[], inner: readonly Ring[], tolera
   }
   const exact: Exact = shapes.map((x) => [x.ring, ...x.holes].map((r) => Float32Array.from(r.flat())));
   const drawn = shapes.filter((x) => x.rings.length);
-  return { geometry: !drawn.length ? null : drawn.length === 1 ? { type: "Polygon", coordinates: drawn[0]!.rings } : { type: "MultiPolygon", coordinates: drawn.map((x) => x.rings) }, exact };
+  return { geometry: !drawn.length ? null : drawn.length === 1 ? { type: "Polygon", coordinates: drawn[0]!.rings } : { type: "MultiPolygon", coordinates: drawn.map((x) => x.rings) }, exact, bad: shapes.filter((x) => !x.rings.length && wide(x.ring)).length };
 }
 
 /** Polygons as the issuer drew them, each its outline and its holes, as lon, lat, lon, lat ... (to 2 m). */

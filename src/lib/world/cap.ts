@@ -133,7 +133,7 @@ function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSour
   const { regionCode } = source;
   const numbers = !regions || !regionCode ? [] : areas.flatMap((a) => (drawn.includes(a) ? [] : [named(a, "geocode").find(([name]) => name === regionCode.name)?.[1] ?? ""])).filter((n) => !drawn.length || regionCode.apart.test(n));
   const byCode = numbers.length ? regions!(numbers) : null;
-  const [geometry, exact, bad] = byCode ? [together(own.geometry, byCode.geometry), [...own.exact, ...byCode.exact], own.bad] : [own.geometry, own.exact, own.bad];
+  const [geometry, exact, bad] = byCode ? [together(own.geometry, byCode.geometry), [...own.exact, ...byCode.exact], own.bad + byCode.bad] : [own.geometry, own.exact, own.bad];
   // Places it only names lie in the shape where the source is known to do so; anywhere else it holds in more than is drawn.
   const lacking = bad > 0 || !!byCode?.missing || (!source.namesWithin && drawn.length + numbers.length < areas.length);
   // CAP's heights are in feet, but Norway writes 1000 for its mountains: only where it's known to be so. Of several the lowest.

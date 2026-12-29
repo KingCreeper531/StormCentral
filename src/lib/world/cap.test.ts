@@ -47,6 +47,8 @@ describe("a real file of each kind", () => {
     expect(placeIn(exact, { lat: 16.1615, lon: -95.194 }, 10)).toBe("inside");
     expect(placeIn(exact, { lat: 32.5, lon: -117 }, 10)).toBeNull();
     expect(shapeOf([large, far], [], [], within).bad).toBe(1);
+    // Corners in the wrong order: lost to the map, though it's 100 km wide.
+    expect(shapeOf([large, "18,-95 19,-94 18,-94 19,-95 18,-95"], [], [], within).bad).toBe(1);
   });
 
   it("Norway's: two languages, level yellow for the same severity, and a cancelled one with its old outline is none", () => {
