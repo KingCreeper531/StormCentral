@@ -160,5 +160,7 @@ It reaches the bar of 1.5, also without the three biggest days (1.81 [1.64 to 2.
 - **Not told apart:** in some warnings a tornado was already on the ground, and where there was one, another is more likely. Our marks stand at such places too. So part of the 1.74 may be "a tornado is there already" and not foresight. At 550 of all 3,684 warnings one was on the ground at the issue.
 - Stronger storms are surveyed more. It is no verdict on the Weather Service.
 
-## What follows
-By the rule the keeper counts version 2 at 0.214 once on block 1's days, by the same three limits. No other level is tried, and nothing is shown.
+## Closed
+**Idea closed on December 29, 2026, by the parent session: it passed its limits, but the gain is too small.** One tornado more of 100 for 2.5 more marks a day, about 45 of them without a tornado for each one gained, isn't worth a second sign on the map. So there is no count on block 1 either: nothing would hang on it. No other level is tried.
+
+**Open question, not before the live season ends on June 30, 2027:** do warnings with our mark inside have a touchdown still to come more often, when "already on the ground" is kept apart from "still to come"? Until then nothing is done with it.
