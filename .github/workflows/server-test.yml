@@ -118,6 +118,14 @@ jobs:
           sudo STORMCENTRAL_BRANCH="$BRANCH" stormcentral-line on | grep "on already"
           test "$(systemctl show -p MainPID --value stormcentral-app)" = "$started"
           workers | jq -e '.forecast.on == "second" and .forecast.use == "stand-in" and .forecast.answers and .forecast.ageMinutes == 120'
+          # A setting that the pages weren't built with isn't taken for one that is on. And a step up that fails goes back to what was, not to "off".
+          sudo mv /usr/local/bin/stormcentral-app-deploy /tmp/deploy; printf '#!/bin/bash\nexit 1\n' | sudo tee /usr/local/bin/stormcentral-app-deploy; sudo chmod 755 /usr/local/bin/stormcentral-app-deploy
+          if sudo STORMCENTRAL_BRANCH="$BRANCH" stormcentral-line on choice > /tmp/choice.txt; then exit 1; fi
+          grep "goes on as before (stand-in)" /tmp/choice.txt
+          sudo grep '^NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in$' /etc/stormcentral/app.env
+          sudo mv /tmp/deploy /usr/local/bin/stormcentral-app-deploy
+          for _ in $(seq 40); do if workers | jq -e '.forecast.on == "second" and .forecast.use == "stand-in" and .forecast.answers'; then break; fi; sleep 1; done
+          workers | jq -e '.forecast.on == "second" and .forecast.use == "stand-in" and .forecast.answers'
           # Gone: noticed, and the app itself is well and answers at once.
           sudo systemctl stop second-server; sleep 61
           workers | jq -e '.forecast.answers == false'

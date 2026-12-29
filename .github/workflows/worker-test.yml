@@ -214,11 +214,12 @@ jobs:
           grep "first forecast is being loaded" code.txt
           # Talks to a program that asks: talk.py <what it says, then what is typed> ... -- command. Everything has to come up, in this order.
           cat > talk.py <<'EOF'
-          import os, pty, sys
+          import fcntl, os, pty, struct, sys, termios
           cut = sys.argv.index("--"); asks = [(a.encode(), b.encode().decode("unicode_escape").encode()) for a, b in zip(sys.argv[1:cut:2], sys.argv[2:cut:2])]
           import signal; signal.alarm(150)
           pid, fd = pty.fork()
           if pid == 0: os.execvp(sys.argv[cut + 1], sys.argv[cut + 1:])
+          fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0)) # a window as people have it: bash tells scripts of it
           seen = b""
           while True:
               try: b = os.read(fd, 4096)
@@ -250,6 +251,7 @@ jobs:
           sudo stormcentral-line address 172.17.0.1 < /dev/null | tee app.txt
           grep "Now on the second server" app.txt
           grep -oE '^SCA[A-Z2-7]{69}$' app.txt > app.code
+          test "$(cd /etc/systemd/system && ls | grep -cE '^(stormcentral-line|stormcentral-line-radar|[0-9]+)\.service$')" = 2; test -e /etc/systemd/system/stormcentral-line-radar.service
           sleep 90
           test "$(sudo journalctl -u stormcentral-line -u stormcentral-line-radar --no-pager | grep -c 'Permission denied')" -gt 5
           sudo stormcentral-line < /dev/null | tee status.txt; grep "Not connected" status.txt; grep "needs this server's code" status.txt
@@ -263,6 +265,7 @@ jobs:
           grep "^Connected. That was the last step" connected.txt; grep "The app doesn't use it yet" connected.txt
           curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'
           curl -s -m 3 http://127.0.0.1:8191/status | jq -e .roads
+          for p in 8090 8091 8092; do docker exec second grep "permitopen=\"127.0.0.1:$p\"" /var/lib/stormcentral-line/.ssh/authorized_keys > /dev/null; done
           sudo stormcentral-line < /dev/null | tee status.txt; grep "Connected to the second server" status.txt
       - name: The key opens nothing else
         run: |

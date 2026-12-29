@@ -24,7 +24,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/main/vps/line.sh | sudo bash
 LINE_USER=stormcentral-line
 # The connections, each a service: its name and its ports, here:there.
-LINES=("stormcentral-line 8190:8090 8191:8091" "stormcentral-line-radar 8192:8092")
+LINE_UNITS=("stormcentral-line 8190:8090 8191:8091" "stormcentral-line-radar 8192:8092")
 # In front of an ed25519 key's own 32 bytes, as OpenSSH writes them.
 KEY_HEAD=0000000b7373682d6564323535313900000020
 
@@ -172,7 +172,7 @@ line_call() {
   local name ports p forwards known="" changed
   line_key >/dev/null || return 1
   put "$LINE_DIR/known" 644 root:root <<<"stormcentral-worker $3" && known=yes || [ $? = 1 ] || return 1
-  for name in "${LINES[@]}"; do
+  for name in "${LINE_UNITS[@]}"; do
     read -r name ports <<<"$name"
     forwards="" changed=$known
     for p in $ports; do forwards+=" -L 127.0.0.1:${p%:*}:127.0.0.1:${p#*:}"; done
@@ -212,7 +212,7 @@ EOF
 
 line_hang_up() {
   local name
-  for name in "${LINES[@]}"; do
+  for name in "${LINE_UNITS[@]}"; do
     name=${name%% *}
     [ -e "/etc/systemd/system/$name.service" ] || continue
     systemctl disable --now "$name" >/dev/null 2>&1 || true
@@ -237,7 +237,7 @@ line_is_there() {
 # Whether everything there is of it runs already: then there's nothing to make.
 lines_are_there() {
   local name
-  for name in "${LINES[@]}"; do systemctl is-active -q "${name%% *}" || return 1; done
+  for name in "${LINE_UNITS[@]}"; do systemctl is-active -q "${name%% *}" || return 1; done
   line_is_there
 }
 # Whether the forecast on the second server answers through the line, for as long as it takes to come up.
@@ -267,7 +267,7 @@ line_out() {
 line_answer() {
   local p may=""
   line_user "$LINE_HOME"
-  for p in $(tr ' ' '\n' <<<"${LINES[*]}" | grep :); do may+=",permitopen=\"127.0.0.1:${p#*:}\""; done
+  for p in $(tr ' ' '\n' <<<"${LINE_UNITS[*]}" | grep :); do may+=",permitopen=\"127.0.0.1:${p#*:}\""; done
   mkdir -p "$LINE_HOME/.ssh"
   chown root:root "$LINE_HOME" "$LINE_HOME/.ssh"
   chmod 755 "$LINE_HOME" "$LINE_HOME/.ssh"
@@ -301,7 +301,7 @@ line_is_right() {
     runuser -u "$LINE_USER" -- test -r "$LINE_HOME/.ssh/authorized_keys"
 }
 
-lets_all_in() { local p; for p in $(tr ' ' '\n' <<<"${LINES[*]}" | grep :); do grep -qs "permitopen=\"127.0.0.1:${p#*:}\"" "$LINE_HOME/.ssh/authorized_keys" || return 1; done; }
+lets_all_in() { local p; for p in $(tr ' ' '\n' <<<"${LINE_UNITS[*]}" | grep :); do grep -qs "permitopen=\"127.0.0.1:${p#*:}\"" "$LINE_HOME/.ssh/authorized_keys" || return 1; done; }
 line_is_up() { pgrep -u "$LINE_USER" sshd >/dev/null 2>&1; }
 
 # How our own forecast is on the second server, in a sentence. forecast_says PORT
@@ -455,7 +455,7 @@ trouble_knows() {
 }
 
 switch_on() { # switch_on [stand-in|choice|all]
-  local use=${1:-} was started="" drives=""
+  local use=${1:-} was before="" started="" drives=""
   was=$(app_setting)
   case $was in stand-in | choice | all) ;; *) was="" ;; esac
   use=${use:-${was:-stand-in}}
@@ -493,10 +493,15 @@ switch_on() { # switch_on [stand-in|choice|all]
     return 1
   fi
   systemctl daemon-reload
+  # What the app runs with now, if it's on already: from there a step that fails goes back to that, and not to "off".
+  if [ "$FORECAST" = on ]; then before=$(app_use); fi
   # Whose line it is, for the way back: only what this wrote is taken out again.
   if [ "$was" != "$use" ]; then
     [ -n "$was" ] || ADDED=yes
-    if ! set_app_setting "$use"; then switch_off quietly; return 1; fi
+    if ! set_app_setting "$use"; then
+      [ -n "$before" ] || switch_off quietly
+      return 1
+    fi
   fi
   # From here on it's under way: broken off, "on" goes on and "off" goes back.
   FORECAST=on
@@ -504,6 +509,11 @@ switch_on() { # switch_on [stand-in|choice|all]
   if [ "$(app_use)" != "$use" ]; then
     echo "The app is built once more, with our own forecast in it ($use). That takes 3 to 10 minutes; it goes on running meanwhile."
     if ! rebuild; then
+      if [ -n "$before" ]; then
+        set_app_setting "$before"
+        echo "That didn't work, so it goes on as before ($before)."
+        return 1
+      fi
       echo "That didn't work, so it's as before again."
       if [ -n "$was" ]; then set_app_setting "$was"; fi
       switch_off quietly
@@ -516,6 +526,9 @@ switch_on() { # switch_on [stand-in|choice|all]
     local_units disable
     echo "Done. The app uses the forecast of the second server ($use). Back again: sudo stormcentral-line off"
     if [ -n "$drives" ]; then echo "The weather along a drive comes from there too."; else echo "The weather along a drive is off, as before (NEXT_PUBLIC_DRIVES)."; fi
+  elif [ -n "$before" ] && [ "$(app_use)" = "$use" ]; then
+    echo "The app has it now ($use), but the second server doesn't answer at the moment. The app does without it until it does. How it is: sudo stormcentral-line"
+    return 1
   else
     echo "The app didn't get an answer from there, so it's as before again."
     if [ -n "$was" ]; then set_app_setting "$was"; fi

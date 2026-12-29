@@ -124,7 +124,7 @@ export interface WorkerHealth {
   /** The time its newest result's data is from. */
   newest: string | null;
   ageMinutes: number | null;
-  /** For our own forecast: how this build uses it (NEXT_PUBLIC_OWN_FORECAST_FOR). */
+  /** For our own forecast: what the pages were built with (next.config.ts), whatever the settings say since. */
   use?: string;
 }
 const aged = (newest: number | null) => {
@@ -148,7 +148,7 @@ export function workersHealth(later: (work: () => Promise<void>) => void): Recor
       later(() => look(name));
     }
     const seen = state.seen && now - state.seen.at < TRUST_MS ? state.seen : null;
-    out[name] = { on: addressOf(name) === WORKERS[name].here ? "here" : "second", answers: seen?.answers ?? null, ...aged(seen?.newest ?? null), ...(name === "forecast" && { use: process.env.NEXT_PUBLIC_OWN_FORECAST_FOR }) };
+    out[name] = { on: addressOf(name) === WORKERS[name].here ? "here" : "second", answers: seen?.answers ?? null, ...aged(seen?.newest ?? null), ...(name === "forecast" && { use: process.env.OWN_FORECAST_BUILT_FOR ?? "" }) };
   }
   const nextHour = nextHourHealth();
   if (nextHour) out.nextHour = { on: "here", answers: true, ...aged(Date.parse(nextHour.newest)) };

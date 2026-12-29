@@ -27,6 +27,7 @@ const says = (body: unknown, status = 200): RequestListener => (_, res) => res.w
 
 async function app(address: string) {
   vi.stubEnv("NEXT_PUBLIC_OWN_FORECAST_FOR", "stand-in");
+  vi.stubEnv("OWN_FORECAST_BUILT_FOR", "stand-in");
   vi.stubEnv("OWN_FORECAST_SERVER", address);
   vi.resetModules();
   const { GET } = await import("@/app/api/own-forecast/route");
