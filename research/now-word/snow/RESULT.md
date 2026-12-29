@@ -105,3 +105,8 @@ and would have missed too. The sentence's own older measure, 50 of 100, is reach
 2 to 3 °C (60, 32, 43). Where something fell it was snow in 84, 86 and 79.
 
 It stays unbuilt. Whoever wants it writes a new rule first and counts it on a winter nobody has looked at (2025/26 or 2026/27).
+
+# How long a report of freezing rain counts (RULE-ICE-AGE.md, `iceage.txt`)
+
+After a report of freezing rain or drizzle whose next one came 55 to 75 minutes later, that had some again in **85 of 100 (81-89)**, 234 cases on 37 days at 55 airports, in the two
+winters nobody had looked at for this (2023/24: 84, 2024/25: 86; 2022/23, seen before: 87). Plain rain above freezing in 3 (1-5). The rule asked for 50: **75 minutes hold.** Snow, rain and thunder stay at 60.
