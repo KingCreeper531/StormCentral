@@ -456,6 +456,7 @@ line_command() {
       if ! [[ ${2:-} =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || [[ $2 == 0.* ]]; then echo "It needs an address like 203.0.113.9 behind it. Nothing was changed."; return 1; fi
       ADDRESS=$2
       line_save
+      echo "This server's address is $ADDRESS now."
       what=""
       ;;
   esac
@@ -477,7 +478,8 @@ line_command() {
     fi
     ask_code "$other" "$question"
     if [ -z "$CODE" ]; then
-      [ -n "$OTHER" ] || { echo "No code, so nothing was changed, and the servers aren't connected yet. Start again with:"; printf '\n  %sstormcentral-line\n\n' "$(sudo_word)"; return 1; }
+      # (Without a terminal nobody was asked.)
+      [ -n "$OTHER" ] || ! { : </dev/tty; } 2>/dev/null || { echo "No code, so nothing was changed, and the servers aren't connected yet. Start again with:"; printf '\n  %sstormcentral-line\n\n' "$(sudo_word)"; return 1; }
       return 0
     fi
   else
