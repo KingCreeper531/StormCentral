@@ -9,7 +9,7 @@ import { useAppStore } from "@/store/app-store";
 import { useMyPlaceStore } from "@/store/my-place-store";
 import { lacksOf } from "./can-come";
 import { OnSign } from "./on-sign";
-import type { Permission } from "./use-permission";
+import { useNotifySwitch, type Permission } from "./use-permission";
 import { useWarned } from "./use-warned";
 import { WarnLine } from "./warn-line";
 
@@ -42,7 +42,7 @@ afterEach(() => {
 
 interface State {
   shown?: ReturnType<typeof town>;
-  home?: ReturnType<typeof town>;
+  home?: Omit<ReturnType<typeof town>, "source"> & { source: "search" | "gps" };
   saved?: ReturnType<typeof town>[];
   settings?: Partial<AlertSettings>;
 }
@@ -111,4 +111,39 @@ it("6. every kind of warning switched off: no sign, no offer, and it's said", ()
 it("says what is missing, the first thing first", () => {
   const all: [boolean, Permission, string | null][] = [[false, "denied", "off"], [true, "unknown", "unknown"], [true, "default", "permission"], [true, "denied", "blocked"], [true, "unsupported", "blocked"], [true, "granted", null]];
   for (const [enabled, perm, lacks] of all) expect(lacksOf({ enabled }, perm), perm).toBe(lacks);
+});
+
+it("on a trip abroad with the phone's own place: the town on the screen is added, and doesn't take that place", () => {
+  const trip = { ...BERLIN, name: "My location", source: "gps" as const };
+  for (const settings of [{}, { watchCurrent: false }]) {
+    const { line } = page({ shown: MIAMI, home: trip, settings });
+    expect(line).toMatch(/^Notifications are on, but not for any place\. Warn me here too/);
+    expect(line).not.toContain("Get warnings for");
+  }
+  // One that was chosen abroad may be changed for this one.
+  expect(page({ shown: MIAMI, home: BERLIN }).line).toContain("Get warnings for Miami, FL");
+});
+
+it("in the Android app nothing is offered that the phone won't ask about any more, nor said before it has answered", () => {
+  device.native = true;
+  for (const perm of ["denied", "unknown"]) {
+    device.perm = perm;
+    expect(page({ home: MIAMI }).line, perm).toBe("");
+    expect(page({ settings: { enabled: false } }).line, perm).toBe("");
+  }
+  device.perm = "default";
+  expect(page({ home: MIAMI }).line).toMatch(/Turn on/);
+});
+
+it("a refusal switches off only what that press switched on", async () => {
+  let press!: (on: boolean) => Promise<boolean>;
+  const Part = () => ((press = useNotifySwitch({ perm: "default", request: async () => "denied" }).setEnabled), null);
+  renderToString(createElement(Part));
+  const on = () => useAlertsStore.getState().settings.enabled;
+  const put = (enabled: boolean) => useAlertsStore.setState((s) => ({ settings: { ...s.settings, enabled } }));
+  put(false);
+  expect([await press(true), on()]).toEqual([false, false]);
+  put(true);
+  expect([await press(true), on()]).toEqual([false, true]);
+  put(false);
 });

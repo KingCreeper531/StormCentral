@@ -31,9 +31,12 @@ export function TurnOn({ name, title, words, press: look, browser, push, pressed
     onPress();
     // The town in the sentence is the one that's watched, whichever was before.
     const back = warnHere();
-    if (push && key) await warnMe();
-    else if (!(await setEnabled(true))) onRefused();
-    if (!native && Notification.permission !== "granted") back();
+    let allowed: boolean;
+    if (push && key) {
+      await warnMe();
+      allowed = Notification.permission === "granted";
+    } else if (!(allowed = await setEnabled(true))) onRefused();
+    if (!allowed) back();
     setWorking(false);
   };
   const when = closed ? (desktopBridge() ? t("Also while its window is closed.") : push && browser ? t("While this browser is running, also in the background.") : t("Also while the app is closed.")) : t("While Storm Central is open.");

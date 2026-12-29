@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { StormCell } from "@/lib/feeds/storm-cells";
+import { destination } from "@/lib/geo";
+import { ownTracks } from "@/lib/own-tracks";
 import { useAppStore } from "@/store/app-store";
 import { PageMode } from "./poll-as";
 import { qk } from "./queries";
@@ -61,4 +64,13 @@ it("leaves out the storm of a radar whose feed has stopped, in a list that is ne
   const seen = (minutes: number) => ({ id: `TLX-${minutes}`, time: new Date(NOW - minutes * MIN).toISOString() });
   expect(cells(1, 1, true, [seen(3), seen(40)])).toEqual([1, 2]);
   expect(old).toBeNull();
+});
+
+it("Radar's own sums, too, never hide a strong storm behind five weak ones", () => {
+  const HOME = { lat: 44.48, lon: -73.21 };
+  const one = (k: number, o: object = {}) => ({ id: `CXX-W${k}`, stormId: `W${k}`, radar: "CXX", time: new Date(NOW - MIN).toISOString(), ...destination(HOME, 270, 10 + 6 * k), motion: { fromDeg: 270, speedKt: 26 }, tvs: null, meso: 3, maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 48, vil: 3, topKft: 11, ...o }) as unknown as StormCell;
+  const five = [0, 1, 2, 3, 4].map((k) => one(k));
+  const listed = (last: StormCell) => ownTracks.of!([...five, last], HOME, NOW, { inside: () => false, clear: () => true }).storms.map((s) => [s.id.slice(4), !!s.echo]);
+  for (const strong of [{ maxDbz: 60, meso: null, vil: 35 }, { vil: 30 }]) expect(listed(one(5, strong)), JSON.stringify(strong)).toContainEqual(["W5", false]);
+  expect(listed(one(5))).toHaveLength(5);
 });

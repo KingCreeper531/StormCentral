@@ -139,6 +139,19 @@ function worth<T extends { level: CellLevel; hailUnseen?: true; maxDbz: number |
   return soonest.filter((s) => kept.has(s));
 }
 
+/** Only the weakest rotation, which the radars see in nearly every bright band, or a small chance of hail: neither strong rain nor hail. */
+const isFaint = (s: IncomingStorm) => danger(s) < 2 && (s.maxDbz ?? STRONG_DBZ) < STRONG_DBZ && (s.maxHailIn ?? 0) < 0.5;
+/**
+ * The short list, and when it has a `mild` one (winter rain) or a faint one, as many of `every` one on the way that are more than that:
+ * by its order five echoes of 48 dBZ with a weak rotation hid rain of 60 dBZ behind them. Nothing is taken off it.
+ */
+export function withOthers<T extends IncomingStorm>(every: readonly T[], short: (s: T) => boolean, mild: (s: T) => boolean, many = 5): T[] {
+  /** Behind such ones: the next that are more. */
+  const behind = (less: (s: T) => boolean) => (every.some((s) => short(s) && less(s)) ? every.filter((s) => !less(s)).slice(0, many) : []);
+  const others = [...behind(mild), ...behind((s) => mild(s) || isFaint(s))];
+  return every.filter((s) => short(s) || others.includes(s));
+}
+
 /** Whether a notable cell, moved on to where it is now, is over the place or right beside it. `km`: or this near. */
 const isOver = (c: StormCell, p: LatLon, now: number, km = OVER_KM) => isNotableCell(c) && now - Date.parse(c.time) <= CELL_OLD_MS && haversineKm(placeNow(c, now), p) <= km;
 const lastSeen = (cells: readonly StormCell[]) => Math.max(...cells.map((c) => Date.parse(c.time)));
