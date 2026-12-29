@@ -1,0 +1,24 @@
+kept-away stations 20 learning 67 days 2026-12-01 to 2026-12-20
+odd left out 0 | stations with 80 % of the days 20 | days with half the stations 20 of 20
+highs day 1: best match 1.37, ours 1.12 °C, smaller by 18 % (9 to 27), 391 cases ok
+highs day 3: best match 1.39, ours 1.20 °C, smaller by 14 % (5 to 22), 391 cases ok
+highs day 5: best match 1.44, ours 1.29 °C, smaller by 11 % (2 to 19), 391 cases ok
+highs day 7: best match 1.95, ours 1.44 °C, smaller by 26 % (15 to 35), 391 cases ok
+highs days 1 to 5: smaller by 13.7 % (5 to 22) ok
+   AF, 1 stations: -4 % 
+   BD, 1 stations: 32 % 
+   IN, 16 stations: 17 % 
+   MV, 2 stations: 27 % 
+   stations better: 15 of 20 | worst: BHOPAL -53 %, SURAT -12 %, AMRITSAR -7 %
+lows day 1: best match 1.54, ours 1.37 °C, smaller by 11 % (8 to 15), 391 cases ok
+lows day 3: best match 1.67, ours 1.42 °C, smaller by 15 % (11 to 19), 391 cases ok
+lows day 5: best match 1.75, ours 1.49 °C, smaller by 14 % (9 to 20), 391 cases ok
+lows day 7: best match 1.78, ours 1.60 °C, smaller by 10 % (2 to 18), 391 cases ok
+lows days 1 to 5: smaller by 13.6 % (10 to 18) ok
+   AF, 1 stations: 8 % 
+   BD, 1 stations: 17 % 
+   IN, 16 stations: 12 % 
+   MV, 2 stations: 21 % 
+   stations better: 16 of 20 | worst: CHHATRAPATI SHIVAJI INTL -36 %, SURAT -22 %, AMRITSAR -3 %
+wind and rain: left as best match has them, so not worse
+WON

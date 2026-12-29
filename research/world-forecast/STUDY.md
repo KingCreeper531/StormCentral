@@ -83,7 +83,7 @@ Free of its 7.8 GB when everything else is at its peak at once: about 2.8 GB (0.
 
 | Way | In, MB a run | Memory at the peak | Time a run | Disk a run | |
 |---|---|---|---|---|---|
-| **One place when asked, whole globe** | 0; about 0.01 a question | not measured in a server; small | none; 0.7 s for the first question, then 0.2 s | 0 | measured on this machine, not in Europe |
+| **One place when asked, whole globe** (more in `DIRECT-READ.md`) | 0; about 0.01 a question | 0.19 GB | none; 0.7 s for the first question, then 0.2 s | 0 | measured on this machine, not in Europe |
 | Europe | 520 | 0.75 GB | 50 s, 2 cores | 0.4 GB | measured on 24 December |
 | Europe and Canada | about 700 | about 0.8 GB | about 70 s, 2 cores | about 0.6 GB | estimate |
 | The globe at 25 km (IFS and AIFS) | 785 | 0.94 GB | 71 s, 1 core, and 32 s of loading | 0.43 GB | measured with 15 fields of the two and 2 of GFS that were loaded only; the correction in it was a made-up field of the right size |
@@ -101,7 +101,14 @@ What speaks against reading by place: it needs Open-Meteo's store at the moment 
 
 ## d. What it has to beat
 
-**A stand-in:** ECMWF's 9 km model, with the height corrected and land squares chosen the way the live service does. That this is what best match takes in these regions is **not shown yet**; it needs the live service's kept answers. For Canada and Japan it is probably wrong, as best match has finer models there. So these are not yet "today's answer" to be decided on.
+**What best match is** was read later the same day in Open-Meteo's own program (`ForecastapiController.swift`, newest version; the running service may differ, one live answer for Delhi agreed in all hours):
+
+- **ECMWF's 9 km model** in "remaining parts of the world": India, South-east Asia, China, Africa south of the Mediterranean's reach, South America, Australia, Mexico, and Canada outside the area of the US model HRRR.
+- **ICON-EU, then ICON global** where ICON-EU reaches: Turkey, Caucasus, the Levant, North Africa's coast, western Russia.
+- **Japan's MSM, then ECMWF** from 27.4 to 42.65 °N and 125 to 145 °E: Japan and Korea.
+- **HRRR, then GFS** where HRRR reaches, southern Canada among it.
+
+The table below has ECMWF's 9 km model everywhere, with the height corrected and land squares chosen the way the live service does. So it is today's answer in the first group and only a **stand-in** in the regions of Turkey, North Africa, Russia, Canada and East Asia, in part or whole.
 
 Seventeen 00 UTC runs, every third day from 1 October to 18 November, up to 40 stations a region (`stations.csv`; 6 left out for height). In brackets the 95 % range by days in blocks of three, which are few days for such a range. "Lasting error": the average of each station's own mean error over days 1 to 5, without its sign. The last two columns are a first hint without any correction, on open days.
 
@@ -168,6 +175,8 @@ Seventeen 00 UTC runs, every third day from 1 October to 18 November, up to 40 s
 
 ## The trial I propose: India and its neighbours
 
+(Done the same day: `india/RESULT.md`.)
+
 - Weak today (highs off by 1.6 °C for tomorrow, in dry weather), and 87 good stations.
 - **It can prove the idea wrong.** The second model brings nearly nothing there (highs: 4 % with a plain mean), so a win can only come from the correction, and only if that carries over to kept-away stations, which are over 100 km from the next. In Turkey, with a station every 41 km and a mix that helps by itself, we would learn less.
 - Recipe learned on 1 October to 27 November, committed, then the 20 days 1 to 20 December opened once.
@@ -177,4 +186,4 @@ India's monsoon is outside these days: a win says nothing about June to Septembe
 
 ## Not tested
 
-Best match itself outside Europe and the US; GEFS; rain, clouds, visibility and UV; a coast term; the other half of the year; reading by place from the server in Europe, with many people at once, or when the store is slow; the live synoptic files' contents (only listed, not read); mountains above 2,500 m; Antarctica and small island states not named in `code/draw.py`.
+Best match itself where another model than ECMWF's is first (see d); GEFS; rain, clouds, visibility and UV; a coast term; the other half of the year; reading by place from the server in Europe, with many people at once, or when the store is slow; the live synoptic files' contents (only listed, not read); mountains above 2,500 m; Antarctica and small island states not named in `code/draw.py`.
