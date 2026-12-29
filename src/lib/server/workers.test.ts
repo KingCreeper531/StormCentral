@@ -141,6 +141,30 @@ describe("a worker in trouble", () => {
     expect(asked).toBe(6);
   });
 
+  it("without an end, or far too long: given up long before it fills the memory", async () => {
+    let sent = 0;
+    const { ask } = await app(
+      await second((_, res) => {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        const more = () => { while (!res.destroyed && res.write(" ".repeat(65_536))) sent += 65_536; };
+        res.on("drain", more);
+        more();
+      }),
+    );
+    const got = await ask();
+    expect(got).toMatchObject(NOTHING);
+    expect(sent).toBeLessThan(60_000_000);
+  }, 20_000);
+
+  it("hands on the log of hours, and only where there's a forecast of ours", async () => {
+    await app(await second((req, res) => says(req.url === "/hours" ? { hours: [["2027-01-01T00:00:00Z", null, 3.5]] } : {})(req, res)));
+    const { GET } = await import("@/app/api/own-forecast/hours/route");
+    const res = await GET(new Request("https://app.example/api/own-forecast/hours"));
+    expect([res.status, await res.json()]).toEqual([200, { hours: [["2027-01-01T00:00:00Z", null, 3.5]] }]);
+    vi.stubEnv("NEXT_PUBLIC_OWN_FORECAST_FOR", "");
+    expect((await GET(new Request("https://app.example/api/own-forecast/hours"))).status).toBe(404);
+  });
+
   it("back again: used from the first question after the pause on", async () => {
     let well = false;
     const { ask } = await app(await second((req, res) => (well ? says({ source: "own", run: Date.now() })(req, res) : void res.destroy())));

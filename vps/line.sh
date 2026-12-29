@@ -192,7 +192,14 @@ line_is_right() {
 
 line_is_up() { pgrep -u "$LINE_USER" sshd >/dev/null 2>&1; }
 
-line_show_worker() {
+# What the owner does next, with the words that both servers use.
+line_next_app() {
+  local from=${BRANCH:-main}
+  echo "Now on the app's server. Type or paste this there, and give it the code above when it asks:"
+  printf '\n  curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/%s/vps/line.sh | sudo %sbash\n\n' "$from" "$([ "$from" = main ] || echo "STORMCENTRAL_BRANCH=$from ")"
+}
+
+line_show_worker() { # line_show_worker [asks]: the code is asked for right after
   local port
   mkdir -p /run/sshd
   port=$(sshd -T 2>/dev/null | awk '$1 == "port" { print $2 }' | sort -n | head -n 1) || port=""
@@ -200,7 +207,8 @@ line_show_worker() {
   if [ -n "$OTHER" ] && line_is_up; then echo "Connected: the app's server is on the line."; fi
   echo "This server's code, for the app's server (it's no secret):"
   printf '\n%s\n\n' "$(make_code W "$(own_ip "${CODE_IP:-}")" "${port:-22}" "$(cat /etc/ssh/ssh_host_ed25519_key.pub)")"
-  [ -n "$OTHER" ] || echo "Once that one shows a code of its own, type here: stormcentral-line"
+  [ -z "$OTHER" ] || { line_is_up || echo "The app's server isn't on the line right now. It calls again by itself."; return 0; }
+  [ "${1:-}" = asks ] || line_next_app
 }
 
 # ── As a command ────────────────────────────────────────────────────────────
@@ -297,6 +305,8 @@ line_command() {
     return 1
   fi
   line_load
+  # shellcheck disable=SC1091
+  if [ "$role" = worker ]; then . "$CONF/worker.env"; fi
   for tool in ssh:openssh-client jq:jq curl:curl ip:iproute2; do command -v "${tool%:*}" >/dev/null || apt-get -o DPkg::Lock::Timeout=300 install -y -q "${tool#*:}" >/dev/null; done
   case $what in
     on | off)
@@ -315,7 +325,7 @@ line_command() {
       return 0
       ;;
     "")
-      if [ -n "$OTHER" ]; then if [ "$role" = app ]; then line_status; echo; fi; elif [ "$role" = worker ]; then line_show_worker; fi
+      if [ -n "$OTHER" ]; then if [ "$role" = app ]; then line_status; echo; fi; elif [ "$role" = worker ]; then line_show_worker asks; fi
       if [ -z "$OTHER" ] || [ "$role" = worker ]; then
         while { : </dev/tty; } 2>/dev/null; do
           read -r -p "The code that the other server showed (Enter to leave it as it is): " what </dev/tty || what=""
@@ -325,7 +335,7 @@ line_command() {
         done
       fi
       if [ -z "$what" ]; then
-        if [ "$role" = app ] && [ -n "$OTHER" ]; then line_show_app; fi
+        if [ "$role" = app ] && [ -n "$OTHER" ] && ! line_answers 1; then line_show_app; fi
         return 0
       fi
       ;;
@@ -335,21 +345,23 @@ line_command() {
   line_save
   if [ "$role" = app ]; then
     line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY"
-    if line_answers 3; then echo "Connected to the second server ($CODE_IP)."; else line_show_app; fi
     echo "For the app nothing has changed."
+    echo
+    if line_answers 3; then echo "Connected to the second server ($CODE_IP). There's nothing more to do on either server."; else line_show_app; fi
     return 0
   fi
   line_answer "$CODE_IP" "$CODE_KEY"
   line_is_right "$CODE_IP" || { echo "SSH on this server doesn't let the line through as it should. Send the output of: sshd -T | grep -i -E 'forward|pubkey|hostkey'"; return 1; }
   echo "Waiting for the app's server to call (up to a minute) ..."
-  for _ in $(seq 60); do if line_is_up; then echo "Connected."; return 0; fi; sleep 1; done
-  echo "It hasn't called yet. Is this server's code taken there? It goes on trying, and nothing more has to be done here."
+  for _ in $(seq 60); do if line_is_up; then echo "Connected. That was the last step: there's nothing more to do on either server."; return 0; fi; sleep 1; done
+  echo "It hasn't called yet. This server has done its part. Now on the app's server, to see how the line is there:"
+  printf '\n  sudo stormcentral-line\n\n'
 }
 line_show_app() {
   echo "This server's code, for the second server (it's no secret):"
   printf '\n%s\n\n' "$(make_code A "$(own_ip "$CODE_IP")" 22 "$(line_key)")"
-  echo "There, type: stormcentral-line"
-  echo "and paste the code when it asks for it."
+  echo "Now on the second server. Type this there, and give it the code above when it asks:"
+  printf '\n  stormcentral-line\n\n'
 }
 
 # Read by another script it only brings its functions; as a command, or piped into bash, it runs.

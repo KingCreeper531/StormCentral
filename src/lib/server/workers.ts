@@ -22,6 +22,8 @@ const addressOf = (name: WorkerName) => WORKERS[name].address || WORKERS[name].h
 const FAILURES = 3;
 /** For this long. Then one question goes out, and the others wait for how that ends. */
 const AWAY_MS = 60_000;
+/** A long drive's answer is some hundred KB. Whoever got into the second server isn't to fill this one's memory. */
+const MOST_BYTES = 4_000_000;
 /** An answer that says it's from later than this is a clock's mistake. */
 const AHEAD_MS = 5 * 60_000;
 
@@ -40,6 +42,18 @@ const stateOf = (name: WorkerName): State => ((g.__stormcentralWorkers ??= {})[n
 /** Nothing came from it in time, or nobody asked because nothing did before. */
 export class WorkerAway extends Error {}
 
+async function readBody(res: Response): Promise<unknown> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of (res.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+    size += part.length;
+    // (Leaving the loop ends the connection.)
+    if (size > MOST_BYTES) throw new Error("Too long");
+    parts.push(part);
+  }
+  return JSON.parse(Buffer.concat(parts).toString("utf8")) as unknown;
+}
+
 /** Its answer, whatever its status, whole and within `ms`; or `WorkerAway`. (`performance.now`: no clock that is set changes a pause.) */
 export async function askWorker(name: WorkerName, path: string, ms: number, init: RequestInit = {}): Promise<{ status: number; body: unknown }> {
   const state = stateOf(name);
@@ -51,7 +65,7 @@ export async function askWorker(name: WorkerName, path: string, ms: number, init
   try {
     // The limit counts for the body too: a line can be cut in the middle of an answer.
     const res = await fetch(`${addressOf(name)}${path}`, { ...init, signal: AbortSignal.timeout(ms), cache: "no-store" });
-    const body: unknown = await res.json();
+    const body = await readBody(res);
     if (state.failures >= FAILURES) console.log(`[workers] ${name} answers again`);
     state.failures = 0;
     return { status: res.status, body };
@@ -76,7 +90,7 @@ async function look(name: WorkerName): Promise<void> {
   try {
     // Past the pause and without counting for it: this one keeps nobody waiting.
     const res = await fetch(`${addressOf(name)}/status`, { signal: AbortSignal.timeout(LOOK_MS), cache: "no-store" });
-    const said = (await res.json()) as { run?: string | null; runs?: string[] } | null;
+    const said = (await readBody(res)) as { run?: string | null; runs?: string[] } | null;
     const newest = Math.max(...[said?.run, ...(Array.isArray(said?.runs) ? said.runs : [])].map((t) => (typeof t === "string" ? Date.parse(t) : NaN)).filter((t) => !Number.isNaN(t)));
     state.seen = { at: performance.now(), answers: true, newest: Number.isFinite(newest) ? newest : null };
   } catch {

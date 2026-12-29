@@ -81,7 +81,7 @@ jobs:
           # Its code is taken: nothing changes for the app.
           started=$(systemctl show -p MainPID --value stormcentral-app)
           sudo bash vps/line.sh "$(cat /tmp/second/code)" | tee /tmp/line.txt
-          sudo bash vps/line.sh on | tee /tmp/on.txt && exit 1
+          if sudo bash vps/line.sh on > /tmp/on.txt; then exit 1; fi
           grep "Nothing was changed" /tmp/on.txt
           # (On two servers the line's user has a home on each. Here it's one and the same.)
           sudo systemctl stop stormcentral-line; sudo usermod -d /var/lib/stormcentral-line stormcentral-line; sudo systemctl start stormcentral-line

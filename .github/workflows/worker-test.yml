@@ -202,14 +202,15 @@ jobs:
           docker exec second bash /worker.sh < /dev/null | tee second.txt
           grep -q "==> Done" second.txt
           grep -oE '^SCW[A-Z2-7]{69}$' second.txt > second.code
+          grep -A3 "Now on the app's server" second.txt
       - name: The app's server takes the code, isn't let in yet, and goes on trying
         run: |
           # What makes it the app's server for the script; there's no app.
           sudo mkdir -p /etc/stormcentral && echo NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in | sudo tee /etc/stormcentral/app.env
-          sudo bash vps/line.sh "$(cut -c1-60 second.code)" | tee broken.txt && exit 1
+          if sudo bash vps/line.sh "$(cut -c1-60 second.code)" > broken.txt; then exit 1; fi
           grep "72 are needed" broken.txt
           curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/vps/line.sh" | sudo STORMCENTRAL_BRANCH="$GITHUB_SHA" bash -s -- "$(cat second.code)" | tee app.txt
-          grep "For the app nothing has changed" app.txt
+          grep "For the app nothing has changed" app.txt; grep "Now on the second server" app.txt
           grep -oE '^SCA[A-Z2-7]{69}$' app.txt > app.code
           sleep 90
           test "$(sudo journalctl -u stormcentral-line --no-pager | grep -c 'Permission denied')" -gt 5
@@ -235,7 +236,7 @@ jobs:
           sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
           EOF
           python3 typed.py | tee connected.txt
-          grep "^Connected" connected.txt
+          grep "^Connected. That was the last step" connected.txt
           curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'
           curl -s -m 3 http://127.0.0.1:8191/status | jq -e .roads
           sudo stormcentral-line < /dev/null | tee status.txt; grep "Connected to the second server" status.txt

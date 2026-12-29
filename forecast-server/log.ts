@@ -2,7 +2,7 @@
  * What the server writes down from its first day, to judge it by later (README.md): each hour how old its data is, each
  * load, and once a day what it says for the record's airports. Nothing about who asks, or for where.
  */
-import { appendFile, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Forecast } from "../src/lib/api/forecast-shape";
 
@@ -14,6 +14,21 @@ const KEEP_DAYS = 120;
 export async function note(dir: string, file: "hours" | "loads", what: Record<string, unknown>): Promise<void> {
   await mkdir(logIn(dir), { recursive: true });
   await appendFile(path.join(logIn(dir), `${file}.jsonl`), `${JSON.stringify({ at: new Date().toISOString(), ...what })}\n`);
+}
+
+/** So many hours are handed out: 65 days. */
+const HOURS = 65 * 24;
+/** From `hours.jsonl`: when it was looked at, when the run in use then began (null: none recent) and its age in hours. The newest last. A line that a power cut broke is left out. */
+export async function hoursOf(dir: string): Promise<[at: string, run: string | null, ageHours: number | null][]> {
+  const text = await readFile(path.join(logIn(dir), "hours.jsonl"), "utf8").catch(() => "");
+  return text.split("\n").filter(Boolean).slice(-HOURS).flatMap((line) => {
+    try {
+      const { at, run, ageHours } = JSON.parse(line) as { at: string; run: string | null; ageHours: number | null };
+      return typeof at === "string" ? [[at, run ?? null, ageHours ?? null] as [string, string | null, number | null]] : [];
+    } catch {
+      return [];
+    }
+  });
 }
 
 /** When the app's own record saves its forecasts (record/README.md), so that the two can be compared: from 14:20 UTC on. */
