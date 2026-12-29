@@ -511,7 +511,10 @@ describe("hoursHeading", () => {
     expect(night({ code: (x) => (x < 27 ? 0 : 3) })).toBe("cloudy by morning");
     expect(night({ code: (x) => (x < 27 ? 0 : 45) })).toBe("foggy by morning");
     expect(night(wetHours(28, 33))).toBe("rain by morning");
-    expect(night({ ...wetHours(0, 40, { code: 73 }) })).toBe("snow all night");
+    const cold = (x: number) => fToC(DAY_F[x % 24]!) - 24;
+    expect(night({ ...wetHours(0, 40, { code: 73 }), temp: cold })).toBe("snow all night");
+    // The forecast's snow over a mountain nearby isn't what falls at 50°.
+    expect(night({ ...wetHours(0, 40, { code: 73 }) })).toBe("rain all night");
     expect(night({ code: (x) => (x === 31 ? 3 : 0) })).toBeUndefined();
     expect(night({ precip: (x) => (x === 30 ? null : 0) })).toBeUndefined();
     expect(night({ precipProb: () => 30 })).toBeUndefined();
@@ -523,6 +526,13 @@ describe("hoursHeading", () => {
     expect(h(9, { hourly: { temp: () => 15 } })).toBe("");
     expect(h(9, { hourly: { temp: (x: number) => (x === 12 ? null : 15) } })).toBe("");
   });
+});
+
+it("the bars don't give heavy snow a shorter time than the headline", () => {
+  // Two hours of heavy snow, of whose quarters only one is wet enough to be called heavy.
+  const from = MIDNIGHT + 9.1 * HOUR;
+  const f = forecast({ now: from, hourly: { temp: () => -3, code: (x) => (x >= 11 && x <= 12 ? 75 : x >= 9 && x < 16 ? 73 : 3), precip: (x) => (x >= 9 && x < 16 ? 2 : 0), snowfall: (x) => (x >= 11 && x <= 12 ? 3 : x >= 9 && x < 16 ? 1.5 : 0), precipProb: () => 100 }, quarters: [MIDNIGHT + 9 * HOUR, [...Array(11).fill(0.6), 2.8, ...Array(8).fill(0.6)]] });
+  expect(plain(rainHeading(f, say(9.1))!.title)).toBe("Heavy snow 10 AM to noon");
 });
 
 describe("nextRain", () => {

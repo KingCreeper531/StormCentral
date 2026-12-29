@@ -162,13 +162,18 @@ function hours(f: Forecast, from: number, to: number): Hour[] | null {
   return out.every((h, k) => k === 0 || h.from === out[k - 1]!.to) ? out : null;
 }
 
+/** From here on the forecast's snow is taken for rain, as on Radar (reading-words.ts). */
+const WARM_C = 4;
+
 /** What falls in those hours, from their codes, else from the snowfall and the temperature. */
 function kindOf(f: Forecast, list: readonly Pick<Hour, "i">[]): Exclude<Kind, "heavy"> {
   const kinds = new Set<Exclude<Kind, "heavy">>();
   for (const { i } of list) {
     const scene = sceneOf(f.hourly.code[i]);
+    // Its snow over a mountain nearby isn't what falls at 10 °C.
+    if (scene === "snow" && (f.hourly.temp[i] ?? 0) > WARM_C) kinds.add("rain");
     // 68: both at once.
-    if (f.hourly.code[i] === 68) kinds.add("rain").add("snow");
+    else if (f.hourly.code[i] === 68) kinds.add("rain").add("snow");
     else if (scene === "storm" || scene === "hail") kinds.add("storm");
     else if (scene === "freezing" || scene === "snow") kinds.add(scene);
     else if (scene === "rain" || scene === "drizzle") kinds.add("rain");
@@ -724,11 +729,13 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
 
   // The heavy part when there is one, else the whole spell: the one we're in, or the wettest. ("Rain 9 to 10 PM" while a lighter rain falls now would read as dry now.)
   const heavy = (mm: number) => intensityOf(mm) === "heavy";
+  // Hours the headline calls heavy snow: by their quarters often only one is, and this would say 15 minutes.
+  const heavyHours = f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.from > now && dangerOf(f, h) === "heavy");
   const wettest = (from: number, to: number) => q.reduce((best, x, k) => (k >= from && k < to && x.mm > q[best]!.mm ? k : best), from);
   let peak = wettest(0, q.length);
   const isHeavy = heavy(q[peak]!.mm);
   if (!isHeavy && wet[0]) peak = wettest(0, wet.includes(false) ? wet.indexOf(false) : q.length);
-  const same = (k: number) => !!wet[k] && (!isHeavy || heavy(q[k]!.mm));
+  const same = (k: number) => !!wet[k] && (!isHeavy || heavy(q[k]!.mm) || heavyHours.some((h) => h.from < q[k]!.to && h.to > q[k]!.from));
   let [a, b] = [peak, peak];
   while (same(a - 1)) a--;
   while (same(b + 1)) b++;
