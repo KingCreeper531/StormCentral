@@ -25,15 +25,15 @@ export function closesForUpdate(dir, version) {
   }
 }
 
-/** The app opens. True: it's to close again, and the installer opens it. @param {string} dir @param {string} own its version */
-export function startsLater(dir, own) {
+/** The app opens. True: it's to close again, and the installer opens it. @param {string} dir @param {string} own its version @param {string[]} args what it was started with: the installer says --updated */
+export function startsLater(dir, own, args) {
   const closed = path.join(dir, CLOSED), again = path.join(dir, AGAIN);
   try {
     if (!existsSync(closed)) return false;
     const { version, at } = JSON.parse(readFileSync(closed, "utf8"));
     const since = Date.now() - at;
     const asked = existsSync(again) ? Date.now() - statSync(again).mtimeMs : 0;
-    if (version !== own && since >= 0 && since < LONGEST_MS && asked < TWICE_MS) {
+    if (!args.includes("--updated") && version !== own && since >= 0 && since < LONGEST_MS && asked < TWICE_MS) {
       if (!existsSync(again)) writeFileSync(again, "");
       return true;
     }
