@@ -271,12 +271,13 @@ const JUST_MIN = 60;
  * which Daily says nothing. Up to 2 °C it was 81, and where the nearest airport had just reported nothing 77: there it's
  * "probably". The forecast's code doesn't make it surer here, as it does on Radar: that wasn't counted beside dry 15 minutes. Null too beside thunder and freezing rain, which have words of their own.
  */
-export function fallsHere(r: Reading, about: Pick<How, "temp" | "tempOld" | "elevM" | "code" | "airports" | "far">): FallsHere | null {
+export function fallsHere(r: Reading, { snowy, ...about }: Pick<How, "temp" | "tempOld" | "elevM" | "code" | "airports" | "far"> & { /** The forecast has snow for this very hour. */ snowy?: boolean }): FallsHere | null {
   const how = { ...about, falls: null } as How;
   const { airports, temp } = how;
   if (airports?.ice || isStorm(how.code) || fallsNow(how.code) === "ice" || isThunder(airports?.nearest?.falls)) return null;
-  const kind = kindAt(how, r.here === 4);
-  const sure = surely(r, how, kind);
+  const by = kindAt(how, r.here === 4);
+  const kind = snowy && by === "rain" ? "mix" : by;
+  const sure = surely(r, how, by);
   if (!sure || sure === "maybe") return null;
   const dry = airports?.nearest && !airports.nearest.falls && airports.nearest.minutes <= JUST_MIN;
   const here: Strength = r.here ?? 1;

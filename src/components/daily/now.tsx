@@ -56,8 +56,10 @@ export function SavedNote({ f, now, className }: Props) {
   );
 }
 
-/** The word for now where nothing beside it says that an airport nearby has nothing of it: then it's the forecast's, above all under a warning. */
-const wordAlone = ({ code, reported }: Forecast["current"]) => describeCode(reported?.instead ?? code).label;
+/** The word for now where nothing beside it says that an airport nearby has nothing of it: then it's the forecast's, above all under a warning. And never a dry one beside rain that an airport or the radar tells of (`alone`). */
+const wordAlone = ({ code, reported }: Forecast["current"], say: Say) => reported?.alone?.(say) ?? say.t(describeCode(reported?.instead ?? code).label);
+/** Thunder or freezing rain at an airport nearby, with its place: nothing else says it under a storm that leads. */
+const graveNear = ({ reported }: Forecast["current"], say: Say) => (reported?.grave && say.now <= reported.named ? reported.say(say) : null);
 
 const B = ({ children }: { children: React.ReactNode }) => <b className="font-semibold text-ink tabular">{children}</b>;
 
@@ -73,15 +75,17 @@ export function NowBlock({ f, now, className }: Props) {
   const sun = nextSun(f, now);
   const allDay = sunAllDayText(f.daily.daylight?.[d], t);
   const high = <B>{fmt.temp(f.daily.tMax[d])}</B>;
+  const grave = graveNear(c, say);
   return (
     <section aria-label={t("Current conditions")} className={cn("min-w-0 text-[0.90625rem] leading-[1.4375rem] text-ink-2", className)}>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <p className="display-num -ml-[0.3125rem] text-[5rem] leading-[4.125rem] font-semibold tracking-[-0.055em] whitespace-nowrap text-ink tabular">{fmt.temp(c.temp)}</p>
         <div className="min-w-0 pb-px">
-          <p className="text-lg leading-[1.4375rem] font-[650] tracking-[-0.01em] text-ink">{t(wordAlone(c))}</p>
+          <p className="text-lg leading-[1.4375rem] font-[650] tracking-[-0.01em] text-ink">{wordAlone(c, say)}</p>
           {c.feelsLike != null && <p className="leading-5">{rich(t("Feels like {temp}"), { temp: <B>{fmt.temp(c.feelsLike)}</B> })}</p>}
         </div>
       </div>
+      {grave && <p className="mt-2 font-semibold text-ink">{grave}</p>}
       <p className="mt-[1.0625rem]">
         {tonight
           ? rich(t("High today {high}, tonight {low}"), { high, low: <B>{tonight}</B> })
@@ -108,7 +112,8 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
   const say = useSay(now);
   const c = f.current;
   const d = todayIndex(f, now);
-  const sky = t(wordAlone(c));
+  const sky = wordAlone(c, say);
+  const grave = graveNear(c, say);
   const feels = c.feelsLike == null ? null : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) });
   const low = fmt.temp(f.daily.tMin[d]);
   const line = rainAndTonight(f, say) ?? tonightLow(f, say);
@@ -123,6 +128,7 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
           </p>
         </div>
       </div>
+      {grave && <p className="mt-2 text-[0.90625rem] leading-5 font-semibold text-ink">{grave}</p>}
       <OutsideLine f={f} now={now} className="mt-2" />
       <SnowLine f={f} now={now} className="mt-2" />
       <SavedNote f={f} now={now} className="mt-2" />

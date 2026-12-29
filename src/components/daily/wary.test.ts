@@ -212,6 +212,17 @@ describe("the next three hours under a warning the forecast missed", () => {
     }
   });
 
+  it("has no dry word in these lines beside rain that the radar or an airport tells of, and names thunder nearby with its place", () => {
+    const at = (reported: object) => ({ ...forecast(Array<number>(12).fill(0)), current: { ...forecast(Array<number>(12).fill(0)).current, code: 3, tempAt: null, reported: { until: NOW + 3_600_000, named: NOW + 3_600_000, say: () => "Thunderstorm at Logan airport.", ...reported } }, daily: { time: [T - 8 * 3600], tMax: [20], tMin: [10], sunrise: [], sunset: [] } }) as unknown as Forecast;
+    for (const Now of [NowLine, NowBlock]) {
+      const html = (f: Forecast) => renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Now, { f, now: NOW })));
+      expect(html(at({ alone: () => "Probably light rain" }))).toMatch(/Probably light rain/);
+      expect(html(at({ alone: () => "Probably light rain" }))).not.toMatch(/Overcast|Logan/);
+      expect(html(at({ alone: () => null }))).toContain("Overcast");
+      expect(html(at({ grave: true }))).toContain("Thunderstorm at Logan airport.");
+    }
+  });
+
   it("goes on saying it where an alert doesn't lead, but not where the warnings can't be had", () => {
     expect(doubt(model({ alerts: [alert("Heat Advisory")] }))).toBeNull();
     expect(doubt(model({ alerts: [], covered: false }, { at: TORONTO, canada: [] }))).toBeNull();
