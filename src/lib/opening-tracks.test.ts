@@ -8,7 +8,7 @@ import { translator } from "./i18n/core";
 import { arrivingWords, trackingRows, type Speaking } from "./opening";
 import { announceLonger } from "./calm-words";
 import { canadaAdvice } from "./canada-advice";
-import { announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, stormMarks, surelyMisses, trackLines, type Said } from "./opening-tracks";
+import { announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, seriousness, stormMarks, surelyMisses, trackLines, type Said } from "./opening-tracks";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
 import { UNIT_PRESETS } from "./weather/units";
@@ -158,6 +158,11 @@ describe("announceNew", () => {
     expect(is("Severe")).toBeNull();
     expect(is("Moderate")).toBeNull();
     expect(is("Extreme")).toMatch(/Take cover now/);
+  });
+  it("a tornado warning of Canada's, red here by any color, is graver in orange and gravest in red", () => {
+    const of = (severity: string) => seriousness(alert("eccc-on-2", "Tornado Warning", { source: "eccc", category: "warning", severity }));
+    expect(of("Moderate")).toBeLessThan(of("Severe"));
+    expect(of("Severe")).toBeLessThan(of("Extreme"));
   });
 
   it("says once, for each later end, that a warning lasts longer, in both languages", () => {

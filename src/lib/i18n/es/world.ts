@@ -1,5 +1,6 @@
 /** Official warnings of other countries (lib/world, components/world). */
 export const WORLD: Record<string, string> = {
+  "Already in effect: {warning}": "Ya vigente: {warning}",
   "Wind warning": "Aviso de viento",
   "Thunderstorm warning": "Aviso de tormenta eléctrica",
   "Tornado warning": "Aviso de tornado",
