@@ -191,6 +191,13 @@ describe("a real file of each kind", () => {
       expect(of(AFTER, old, wrong)).toEqual([["mx:avisossmn-frentefrio-4717"], 1]);
       expect(of(AFTER, old, last, { ...last, id: "x", type: "Cancel", about: [last.id.toLowerCase()], warnings: [] })).toEqual([[], 1]);
     });
+    it("nor with a later one that ends before the old one was to begin", () => {
+      const begins = (time: string) => changed("mx-ends-in-august", ["<effective>2026-12-27T22:00:00", `<effective>${time}`]);
+      const LATER = at("2027-01-02T00:00:00Z");
+      // The last one ends at 10:00 on Dec 29.
+      expect(of(LATER, begins("2026-12-29T10:00:00"), next, last)).toEqual([[], 1]);
+      expect(of(LATER, begins("2026-12-29T09:59:00"), next, last)).toEqual([[], 0]);
+    });
     it("nor with one sent earlier, though its number is higher", () => {
       expect(of(AFTER, old, changed("mx-cold-front-4717", ["<sent>2026-12-28T22", "<sent>2026-12-27T21"]))).toEqual([[], 1]);
     });

@@ -39,10 +39,10 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
     for (const o of messages) if (o !== m && o.sent <= m.sent && o.subject && o.subject === m.subject) doubted.add(low(o));
   }
   // The service has spoken again, later, of the same kind of weather in part of the same area, with an end that can be
-  // used, whether that is still to come or past: it doesn't mean the old one any more. That's assumed, not said, so it
+  // used, whether that is still to come or past, but after the old one's beginning: it doesn't mean the old one any more. That's assumed, not said, so it
   // only tells whether the list is whole, and never takes one from the map sooner. What can't be compared stays unknown.
   const spokeAgain = (m: Message, w: Message["warnings"][number]) =>
-    messages.some((o) => o.sent > m.sent && !gone.has(low(o)) && !doubted.has(low(o)) && o.warnings.some((v) => v.ends != null && w.kind && v.kind === w.kind && v.warning.danger === w.warning.danger && shareIn(w.exact, v.exact) >= SHARED));
+    messages.some((o) => o.sent > m.sent && !gone.has(low(o)) && !doubted.has(low(o)) && o.warnings.some((v) => v.ends != null && v.ends > (Date.parse(w.warning.begins ?? "") || 0) && w.kind && v.kind === w.kind && v.warning.danger === w.warning.danger && shareIn(w.exact, v.exact) >= SHARED));
   const seen = new Set<string>();
   const out: Out[] = [];
   let undrawn = 0;
