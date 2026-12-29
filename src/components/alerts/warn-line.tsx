@@ -5,12 +5,12 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useOutlineHere } from "@/hooks/use-in48";
 import { usePart } from "@/hooks/use-part";
 import { useThisDevice } from "@/hooks/use-this-device";
-import { nobodyWarns } from "@/lib/abroad-words";
 import { subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { placesFor, type MyPlace } from "@/lib/alerting/my-place";
 import { watchedPlaces } from "@/lib/alerting/watch";
 import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
+import { useUsOnly } from "@/lib/native/us-only";
 import { outsideUs } from "@/lib/outside-us";
 import { isNativeApp } from "@/lib/platform";
 import { isApple } from "@/lib/push/device";
@@ -24,6 +24,7 @@ import { usePlaceName } from "../shell/place-header";
 import { FOCUS_MS, toPlace } from "../shell/to-place";
 import { Button, buttonClass, IconButton } from "../ui/button";
 import Link from "../ui/link";
+import { noneCome } from "./notify-me";
 import { OwnWarning } from "./own-warning";
 import { useWarned } from "./use-warned";
 
@@ -71,7 +72,8 @@ export function WarnLine({ below = false }: { below?: boolean }) {
   const permission = useSyncExternalStore((cb) => subscribePermission(cb), webPermission, () => "default" as const);
   const native = useSyncExternalStore(noSubscribe, isNativeApp, () => false);
   useOutlineHere(); // a border town is known once it's there
-  const tells = (own?.adopted || telling) && own && spot(shown) !== late && (native || permission === "granted") && !nobodyWarns(own);
+  const usOnly = useUsOnly((s) => s.usOnly);
+  const tells = (own?.adopted || telling) && own && spot(shown) !== late && (native || permission === "granted") && !noneCome(own, usOnly ?? native);
   return (
     <>
       {own && !isSameSpot(own, shown) && <OwnWarning key={spot(own)} own={own} className={cn(BOX, below && "mx-4 md:mx-6")} />}
@@ -160,6 +162,7 @@ function Offers({ below }: { below: boolean }) {
   const name = usePlaceName();
   const device = useThisDevice();
   const native = useSyncExternalStore(noSubscribe, isNativeApp, () => false);
+  const usOnly = useUsOnly((s) => s.usOnly);
   const permission = useSyncExternalStore((cb) => subscribePermission(cb), webPermission, () => "default" as const);
   const [closed, setClosed] = useState<Closed>(readClosed);
   /** What was pressed here, and where: it says how that went until another town is shown. */
@@ -171,7 +174,7 @@ function Offers({ below }: { below: boolean }) {
   const said = done?.at === here ? done.what : null;
   const step = device === "add" || device === "ipad";
   const silent = !native && !step && permission !== "granted" && permission !== "default";
-  if (!ready || (!said && (example || late === here || silent || nobodyWarns(shown)))) return null;
+  if (!ready || (!said && (example || late === here || silent || noneCome(shown, usOnly ?? native)))) return null;
 
   const watched = watchedPlaces({ settings, places: placesFor({ shown, example, exampleWatched: false, settings, mine, saved, rules: [] }).places });
   const offer = said ?? (!settings.enabled ? (closed.on || card || device === "update" || device === "safari" ? null : "on") : watched.length && !watched.some((p) => isSameSpot(p, shown)) && !closed.towns?.includes(here) ? "too" : null);

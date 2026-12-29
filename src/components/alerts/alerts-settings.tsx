@@ -5,7 +5,6 @@ import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "
 import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo-more";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
-import { nobodyWarns } from "@/lib/abroad-words";
 import { canadaLate, lastCanadaCheck, looksCanadian, type CanadaCheck } from "@/lib/alerting/canada-check";
 import { showNativeNotification } from "@/lib/alerting/notify-native";
 import { showWebNotification } from "@/lib/alerting/notify-web";
@@ -19,6 +18,7 @@ import { deviceLangs } from "@/lib/i18n/lang";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
 import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/lib/native/storm-alerts";
+import { useUsOnly } from "@/lib/native/us-only";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { isSameSpot } from "@/lib/same-spot";
 import { agoInText, timeAgo } from "@/lib/time";
@@ -49,7 +49,7 @@ import { usePlaceName } from "../shell/place-header";
 import { RecentWarnings } from "./recent-warnings";
 import { ClosedWarnings } from "./closed-warnings";
 import { MyPlaceRows } from "./my-place-rows";
-import { changeAlerts, keepMyPlace } from "./notify-me";
+import { changeAlerts, keepMyPlace, noneCome } from "./notify-me";
 import { useArrival } from "./use-warned";
 import { useClosingQuits, useNotifySwitch, usePermission } from "./use-permission";
 import { FastWarnings } from "./fast-warnings";
@@ -265,8 +265,9 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
   // Blocked since in the browser's or the phone's settings: off too, for nothing comes. What they chose stays, for when it's allowed again.
   const barred = perm === "denied" || perm === "unsupported";
   const unwatched = watched.length === 0;
+  const usOnly = useUsOnly((s) => s.usOnly);
   useOutlineHere(); // a border town is known once it's there
-  const unwarned = watched.filter(nobodyWarns);
+  const unwarned = watched.filter((p) => noneCome(p, usOnly));
   const nothing = !unwatched || hasRules ? null : nowhere ? t("Waiting for a place to watch") : t("No place is being watched: choose the place to be warned for, or save one.");
   const status = !settings.enabled
     ? t("Nothing is checked while Notify me is off.")
@@ -498,7 +499,7 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
           hint={
             <>
               {t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time. In mild weather, one that looks like only rain isn't told, so a storm can be missed.")}
-              {noRadar.length > 0 && <span className="block text-ink">{t("None come for {places}: no US radar reaches there.", { places: namesOf(noRadar, t.locale) })}</span>}
+              {noRadar.length > 0 && <span className="block text-ink">{t("These notifications don't come for {places}: no US radar reaches there.", { places: namesOf(noRadar, t.locale) })}</span>}
             </>
           }
           {...row("storms", storms.enabled, (enabled) => ({ storms: { enabled } }))}
@@ -594,6 +595,7 @@ function PlacesPanel() {
   const full = places.length >= MAX_PLACES;
   useOutlineHere(); // a border town is known once it's there
   const savedHere = places.some((p) => isSameSpot(p, location));
+  const usOnly = useUsOnly((s) => s.usOnly);
   // What the search found, else what was just done.
   const matches = term.length < 2 || !results.data ? null : results.data.length ? t.plural(results.data.length, "{n} place found", "{n} places found") : t("No places match “{term}”.", { term });
   const add = (e: React.MouseEvent, p: Omit<SavedPlace, "id">) => {
@@ -643,7 +645,7 @@ function PlacesPanel() {
               <IconButton label={t("Remove {name}", { name: p.name })} size="sm" onClick={(e) => remove(e, i)}>
                 <Trash2 className="size-4" aria-hidden />
               </IconButton>
-              {nobodyWarns(p) ? <p className="note basis-full pl-6">{t("No notifications come for this place: only warnings of the US and Canada bring them.")}</p> : <RecentWarnings place={p} />}
+              {noneCome(p, usOnly) ? <p className="note basis-full pl-6">{usOnly ? t("No notifications come for this place, even when there's a warning: in this version of the app, only those of the US bring them.") : t("No notifications come for this place, even when there's a warning: only those of the US and Canada bring them.")}</p> : <RecentWarnings place={p} />}
             </li>
           ))}
         </ul>
