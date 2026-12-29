@@ -213,6 +213,35 @@ describe("health check", () => {
     }
   });
 
+  it("doesn't fail for one look at the second server that got lost", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.useFakeTimers();
+    try {
+      /** The app looks after it has answered, once a minute at most (src/lib/server/workers.ts). */
+      const second = async (looks: boolean[]) => {
+        let seen: boolean | null = null;
+        let lookedAt = -Infinity;
+        const f = async (url: string | URL | Request) => {
+          if (!String(url).endsWith("/api/health")) return new Response("ok");
+          const answers = seen;
+          if (Date.now() - lookedAt >= 60_000) {
+            lookedAt = Date.now();
+            seen = looks.length > 1 ? looks.shift()! : looks[0]!;
+          }
+          return Response.json({ ok: true, workers: { forecast: { on: "second", answers } } });
+        };
+        const run = settled(() => runChecks({}, f as typeof fetch));
+        await vi.advanceTimersByTimeAsync(10 * 60_000);
+        return (await run).find((c) => c.name === "The second server")!;
+      };
+      expect(await second([true])).toMatchObject({ level: "ok" });
+      expect(await second([false, true])).toMatchObject({ level: "warn", detail: expect.stringMatching(/^It answers\. Minutes before:/) });
+      expect(await second([false])).toMatchObject({ level: "problem" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("fails when the warnings for closed phones are late, refused or missed", async () => {
     const push = { state: "on", age: 3, missed: 0, delay: { count: 120, half: 12, most: 41 } } as const;
     expect(pushCheck(push)).toMatchObject({ level: "ok", detail: expect.stringMatching(/120 new warnings.*within 12 seconds, 9 of 10 within 41/) });

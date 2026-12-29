@@ -24,7 +24,7 @@ beforeEach(() => void noted([], 1));
 
 it("says whether our server needs a look, and not what for", () => {
   expect(noted([], 1)).toBe("well");
-  for (const [t, minutes] of [["memory", 15], ["disk", 15], ["build", 90]] as const) {
+  for (const [t, minutes] of [["memory", 15], ["disk", 15], ["build", 130]] as const) {
     // It may pass by itself.
     expect([t, noted([t], minutes)]).toEqual([t, undefined]);
     expect([t, noted([t], 1)]).toEqual([t, "look"]);

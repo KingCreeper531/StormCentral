@@ -8,10 +8,10 @@ const MINUTE = 60_000;
 const RECENT = 15 * MINUTE;
 /**
  * Those that somebody has to put right on this server, and how long each has to be there without a break first: an update
- * takes much memory for some minutes, and one that failed is tried once more an hour later (vps/app-deploy.sh). The
- * forecast's own are told under `workers`.
+ * takes much memory for some minutes, and one that failed is tried once more an hour later (vps/app-deploy.sh),
+ * which itself may take up to an hour. The forecast's own are told under `workers`.
  */
-const PATIENCE = { memory: 15 * MINUTE, disk: 15 * MINUTE, build: 90 * MINUTE };
+const PATIENCE = { memory: 15 * MINUTE, disk: 15 * MINUTE, build: 130 * MINUTE };
 type Trouble = keyof typeof PATIENCE;
 const OURS = Object.keys(PATIENCE) as Trouble[];
 
