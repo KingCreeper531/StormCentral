@@ -14,7 +14,7 @@ So the builder's rule first says **what version 3 will know that version 2 doesn
 | List | Days | What for |
 |---|---|---|
 | `learn` | **1,045:** October 14, 2020 to 2025 | Learning, choosing, every try. All used up before: the days of 2020 to 2022, the 232 of the join, the 55 of the exam, 21 others |
-| `old` | **1,132** of 2015 to October 2020 | Learning only, **once they are released** (below) |
+| `old` | **1,132** of 2015 to October 2020, 3,923 tornadoes | Learning only, **once they are released** (below) |
 | `gate` | **714** of 2015 to October 2020, 2,458 tornadoes | One count of the new part, once (part 3). Until then nobody loads a tornado, report or warning of them |
 | `exam` | **128** compare days of 2023 to 2025 | One look for gross mistakes, once. Not learned from, not chosen on |
 | `october` | 307 | **Shut.** They wait for version 2 against version 1 |
@@ -22,6 +22,8 @@ So the builder's rule first says **what version 3 will know that version 2 doesn
 
 - **`old` is still shut, because the radar-only question comes first** (`RADAR-ONLY.md`). It is about the same days and nearly decided: if its brake on `teach` fails, all of `old` is free at once. If it passes, the days of `first` are free after their count, and those of `second` when they are no longer needed. The keeper says so in the ledger. Until then version 3 learns from `learn`.
 - **If the radar-only ideas win, they are in version 3 from the start, all 31.** If they don't, none is. What `RADAR-ONLY.md` says about a version 3 and block 3 is replaced by this page.
+- **Version 2's own chance is clean only on 308 of the 1,045 days** (2023 to 2025: 232 of the join, 55 of the exam, 21 to be made). So steps 3 and 5 below are asked on those.
+- **140 of the 714 gate days** were looked at with their tornadoes by the storm twins, another study. The builder has not seen its tables of days and doesn't open them.
 - **2013 and 2014 stay shut** (730 days). So does block 3.
 - **The TorNet network has learned from 2013 to 2022.** On those days its word is too good, except on its test days (day of the year leaves 17, 18 or 19 when divided by 20). A step that learns how far to trust it may use no other days before 2023. On `old` and `gate` it isn't used at all.
 - **ProbSevere and MRMS don't exist before October 14, 2020.** What learns from `old` lives from raw radar, the lists and the hourly model.
@@ -35,7 +37,7 @@ So the builder's rule first says **what version 3 will know that version 2 doesn
 3. **The first question, before the big learning:** at the same chance of version 2, does the new part tell a place with a tornado still to come from one without, also between storms of the same day, and at chances where marks begin (GAIN.md, points 7 and 10)? If not, it ends here, cheaply.
 4. **A rehearsal with dealt-out values:** the new part of another storm in place of the right one, 200 times. At most 5 of 100 may win.
 5. **The brake on `learn`,** left-out folds: version 3 against version 2, the one number of part 4. Under 1 of 100 tornadoes more in the middle it stops: a block couldn't show it.
-6. **The gate, once:** on the 714 days a list from raw radar, the lists, and the eight measures of the air that version 2 knows, with the new part and without. The one number of part 4, 99% range above zero. The keeper counts. If it fails, there is no version 3 with this part. *If the new part needs something that doesn't exist for those years, the rule says so at the start. Then the gate stays shut and the brake needs the 99.5% range above zero.*
+6. **The gate, once:** on the 714 days a list from raw radar, the lists, and the measures of the air that version 2 knows (eight; seven if the instability of the lowest 3 km isn't in the model's files before December 2020), with the new part and without. The one number of part 4, 99% range above zero. The keeper counts. If it fails, there is no version 3 with this part. *If the new part needs something that doesn't exist for those years, the rule says so at the start. Then the gate stays shut and the brake needs the 99.5% range above zero.*
 7. **The freeze:** everything with SHA-256, both levels set by numbers of marks alone, as many as version 1 makes. The keeper runs six open days from the raw files and gets the same rows, and looks for leaks.
 8. **The exam** on the 128 days, once: more right marks than ProbTor at the same number. For it the same recipe is learned without days within 2 of these.
 9. **Block 2,** on the parent session's direct word, after the keeper's "frozen and checked".
@@ -75,4 +77,16 @@ It is counted once, on block 2 and the live season together (part 5). What block
 **Who:** one session, path 1's, alone at first. It doesn't work on the app's storm pages, as before. Whoever joins later is named here first.
 
 ---
-*Changes:* none yet.
+*Changes:*
+- 2026-12-29 03:07 UTC, before anything was loaded: three points of the builder taken in (308 days with a clean chance of version 2, seven measures of the air at the gate, the storm twins' days), and the number of tornadoes on `old`.
+
+## The keeper's yes to the builder's rule
+`tools/tornado-ai/version-3/RULE.md` on tornado-ai-2, e5293e865 (read 2026-12-29 03:07 UTC): **yes, with these changes.** It binds once they stand in it.
+1. **Try 1 may run now,** on the 232 days, but **without the TORP rebuild:** the third voice is closed in every form on used days, and its numbers beside ours aren't public before TORP's authors have them. So path 1, path 2, networks A and W.
+2. **Tries 2 to 4 wait** until the radar-only package has failed its brake, or has passed it and is frozen. Network A is part of it.
+3. **"Three times the tornadoes" is 2.8 times:** 2,151 on `teach` and 3,923 on `old`. The line in try 2 is read off there. How the three points are weighted is written down before the first is known.
+4. **The first chance in the network's last layer** comes, for every row, from a first step that hasn't learned from that row's day; for the left-out fold also from none that learned from days within 3 days of it. The rule says how that is done for the rows that teach.
+5. **The brake (try 6) also asks** for the other two conditions of part 4: at least 95 of 100 as many right marks as version 2, and no fewer of EF2 and stronger.
+6. **What the 5 in try 5 means:** by the builder's own table 5 more pairs are worth hardly anything at the marks. So a pass there only opens the brake and is no sign of a gain. That isn't changed, as the brake asks the real question.
+7. **Freeze by March 31, 2027, or not at all:** agreed. "Better" is then counted on block 2 and the 150 days after the freeze. No entry for the season from February.
+8. A changed network, another aim or another number of looks after a no is a new idea. The three unused tries are for mistakes only, and each mistake is named.
