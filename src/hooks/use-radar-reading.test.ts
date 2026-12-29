@@ -9,13 +9,20 @@ import type { RadarLoop } from "./use-radar-loop";
 import { useRadarReading } from "./use-radar-reading";
 
 // They are waited for as well, and have answered.
-vi.mock("./use-airports-now", () => ({ airportsNow: () => ({ queryKey: ["airports"], queryFn: () => Promise.resolve({ airports: [] }) }) }));
+vi.mock("./use-airports-now", () => ({ airportsNow: () => ({ queryKey: ["airports"], queryFn: () => Promise.resolve({ airports }) }) }));
+vi.mock("./queries", async (original) => {
+  const real = await original<typeof import("./queries")>();
+  return { ...real, useForecast: () => (forecast ? { data: forecast, isLoading: false } : real.useForecast()) };
+});
 vi.mock("@/lib/radar/nowcast-client", () => ({ nowcastSupported: () => true, runReading: () => (read ? Promise.resolve(read) : new Promise(() => {})) }));
 
 /** What the picture says, or null while it's still being read. */
 let read: object | null = null;
+let airports: object[] = [];
+/** The forecast, or null while it's still being asked for. */
+let forecast: object | null = null;
 afterEach(() => {
-  read = null;
+  [read, airports, forecast] = [null, [], null];
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -68,4 +75,34 @@ it("doesn't say what falls now from a picture that's six minutes old once there'
   expect([await said(5, true), await said(8, true), await said(8, false), await said(21, false)].map((m) => m === "old")).toEqual([false, true, false, true]);
   // Without a map the loop has no pictures to call the last ones there were.
   expect([await said(5, false, "offline"), await said(8, false, "offline")].map((m) => m === "old")).toEqual([false, true]);
+});
+
+it("in Canada an airport across the border doesn't say by its own air that its snow is this place's", async () => {
+  const now = Date.parse("2026-12-25T14:00:00Z");
+  read = { here: 2, coming: null, nearest: null, over: null, strongIn: null, heavierIn: null };
+  airports = [{ id: "KDET", town: "Detroit", lat: 42.41, lon: -83.01, elevM: 190, at: now - 9 * 60_000, falls: "-SN", tempC: 0 }];
+  const said = async (lat: number, lon: number, timezone: string, temp: number) => {
+    vi.useFakeTimers({ now });
+    forecast = { source: "open-meteo", timezone, elevation: 190, current: { temp, code: 61, time: now / 1000 - 60 }, hourly: { time: [], code: [], precip: [], temp: [] }, minutely15: null };
+    const root = createRoot(barePage());
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    useAppStore.setState({ location: { ...DEFAULT_LOCATION, lat, lon, source: "search" }, hydrated: true });
+    const client = new QueryClient();
+    const frames = [16, 1].map((ago) => ({ id: `scan-${ago}`, time: now - ago * 60_000, tileUrl: "https://noaa.test/{bbox-epsg-3857}", maxzoom: 7 }));
+    const loop = { source: "noaa", area: "conus", frames, liveCount: 2, ready: [true, true], unavailable: null, offline: false } as unknown as RadarLoop;
+    let words: ReadingSaid | null = null;
+    const Page = () => ((words = useRadarReading(loop, false)), null);
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(Page))));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)));
+    await act(async () => root.unmount());
+    client.clear();
+    vi.useRealTimers();
+    return (words as ReadingSaid | null)?.text;
+  };
+  const [detroit, windsor] = [[42.35, -83.05, "America/Detroit"], [42.31, -83.04, "America/Toronto"]] as const;
+  expect(await said(...detroit, 3.3)).toMatch(/snow here now/i);
+  expect(await said(...windsor, 3.3)).toMatch(/^[^.]*rain here now/i);
+  expect(await said(...windsor, 3.3)).not.toMatch(/snow here now/i);
+  // Cold enough by the forecast it's snow on both sides.
+  expect(await said(...windsor, -2)).toMatch(/snow here now/i);
 });

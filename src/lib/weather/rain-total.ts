@@ -15,6 +15,7 @@ import { dayLimit, rough, under } from "./amounts";
 import { WET_MM } from "./rain-outlook";
 import { atHour, oneStop } from "./say-time";
 import type { Say } from "./sentences";
+import { describeCode } from "./wmo";
 
 const HOUR = 3_600_000;
 /** Millimetres in an hour: from here on the National Weather Service calls rain heavy, and from 5 on it often is. */
@@ -73,15 +74,17 @@ export function rainTotal(f: Forecast, say: Say, end: number | null, { flood, wa
   const after = precip.slice(next, Math.min(next + AFTER, dry < 0 ? Infinity : dry)) as number[];
   // Also after a dry hour or two: whoever reads "mostly light" leaves the car where it is.
   const pours = precip.slice(next, next + AFTER).some((x, i) => (x ?? 0) >= MAY_BE_HEAVY || harms(f, next + i));
-  const careful = wary || missed || flood != null;
   // Also what falls now by a report nearby, which the forecast's hours don't have.
   const here = f.current;
+  // Snow by an airport, over hours of rain (lib/aviation/word): their melted inches would read as its depth, and nothing calls it light.
+  const snows = !!here?.falls && describeCode(here.code).scene === "snow";
+  const careful = wary || missed || flood != null || snows;
   const harm = list.some((i) => harms(f, i)) || (!!here?.falls && (isStorm(here.code) || isIce(here.code ?? 0)));
   const warmest = Math.max(...list.map((i) => temp[i] ?? 99));
   const most = Math.max(...hours.map((h) => h.rate));
   const force = forceWords(most >= HEAVY || !hours.some((h) => h.heavy) ? most : MAY_BE_HEAVY, careful || harm || pours, warmest);
   // An amount only where it can't calm anybody wrongly: none with thunder or ice, before heavy rain, in a storm, or when the alerts aren't known.
-  const amount = harm || pours || (flood ? mm < MUCH || /flash flood warning/i.test(flood) : wary) ? null : rough(mm, units.precip, careful);
+  const amount = harm || pours || snows || (flood ? mm < MUCH || /flash flood warning/i.test(flood) : wary) ? null : rough(mm, units.precip, careful);
   const by = atHour(f.timezone, end, t);
   const total = !amount ? null : f.mixed && !careful && warmest < WARM ? t("About {amount} more by {time}, usually no more than {most}.", { amount, time: by, most: under(dayLimit(mm, 0), units.precip) }) : t("About {amount} more by {time}.", { amount, time: by });
   const on = !after.length || !total ? null : t("It goes on after that.");

@@ -2591,37 +2591,37 @@ section[tabindex="-1"]:focus-visible {
 .turn.on {
   cursor: grab;
   /* A finger that moves up or down still scrolls the page. */
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
 }
 .turn.on:active {
   cursor: grabbing;
 }
+/* Below the picture, so that it never lies on the tornado's foot. */
 .turn button {
-  position: absolute;
-  right: 0;
-  bottom: 14px;
-  left: 0;
+  display: flex;
   width: max-content;
-  max-width: calc(100% - 24px);
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 12px auto 0;
 }
 .turn button span {
   font-weight: 400;
 }
-/* On a narrow screen the button would lie on the tornado's foot. */
 @media (max-width: 599px) {
   .turn button {
-    position: static;
     width: 100%;
-    max-width: none;
-    margin-top: 12px;
   }
 }
 .turn-side {
   margin-top: 12px;
   font-weight: 600;
+}
+/* Room for two lines, so that the slider stays where the thumb is. */
+@media (max-width: 599px) {
+  .turn-side {
+    min-height: 3.2em;
+  }
 }
 .turn-side::before {
   content: "";
@@ -2676,7 +2676,8 @@ section[tabindex="-1"]:focus-visible {
   margin-top: 32px;
   color: var(--ink);
 }
-.one-text a {
+.one-text a,
+.one-pair a {
   color: var(--accent);
   text-underline-offset: 3px;
 }

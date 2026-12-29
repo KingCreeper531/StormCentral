@@ -702,13 +702,13 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const [from, to] = [q[a]!.from, q[b]!.to];
   // What falls now has the heading's own word: "Light snow now." isn't followed by "Light rain until 9 PM".
   const word = a === 0 ? wordNow(f, now, hours(f, now, now + 1) ?? []) : null;
-  const first = word == null || isStormCode(word) ? null : FALLS[describeCode(word).scene]!;
-  // Only as long as the hours stay with what they have now. Ice to come is named with its time, rain and snow in turn together.
+  const first = word == null || isStormCode(word) ? null : word === 68 || word === 69 ? "mix" : FALLS[describeCode(word).scene]!;
+  // Only as long as the hours stay with what they have now, and an airport's snow isn't taken into hours too warm for it. Ice to come is named with its time, rain and snow in turn together.
   const spell = f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.to > Math.max(from, now) && h.from < to);
   const kinds = spell.map((h) => fallingAt(f, h.from, h.to));
   const icy = spell.filter((_, k) => kinds[k] === "freezing");
   const ice = first === "freezing" || kinds[0] === "freezing" ? undefined : (icy.find(isLikely) ?? icy[0]);
-  const turns = first != null && first !== "freezing" && kinds.some((k) => k !== kinds[0]);
+  const turns = first != null && first !== "freezing" && (kinds.some((k) => k !== kinds[0]) || (first === "snow" && spell.some((h, k) => kinds[k] === "rain" && precipKind(f.hourly.temp[h.i]) === "rain")));
   const falls = first == null ? fallingAt(f, from, to) : ice ? "freezing" : turns ? "mix" : first;
   const force = intensityOf(q[peak]!.mm);
   const own = first != null && !turns && !heavy(q[peak]!.mm) && (force === "light" || !/^Light|drizzle/i.test(describeCode(word).label));
