@@ -242,7 +242,11 @@ def near_site(a):
                     except Exception as e:
                         bad.append(f"{key} picture W: {type(e).__name__} {e}"[:120])
                 t = c("picture W", t)
-                high = W.altitude(v)
+                try:
+                    high = W.altitude(v)
+                except Exception as e:  # a damaged header: the 0 C height is missing for this volume, the day goes on
+                    high = np.nan
+                    bad.append(f"{key} altitude: {type(e).__name__} {e}"[:120])
                 for i in deep:
                     try:
                         r = row[i]
