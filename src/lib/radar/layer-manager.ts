@@ -128,6 +128,9 @@ export interface LayerManagerOptions {
   schedule?: (fn: () => void) => void;
 }
 
+/** Comes after the page. The loop's frames load one after the other, so it's there for nearly all of them. */
+const emptyTiles = () => import("./empty-tiles");
+
 const SOURCE_PREFIX = "radar-src-";
 const LAYER_PREFIX = "radar-lyr-";
 let sweepLayers = 0;
@@ -367,6 +370,7 @@ export class RadarLayerManager {
           },
     );
     if (f.fixedFrom != null) keepTiles(this.map.getSource(sourceId), f.fixedFrom);
+    if (!f.image) void emptyTiles().then((m) => this.destroyed || m.leaveEmpty(this.map.getSource(sourceId))).catch(() => {});
     const beforeId = this.opts.beforeId?.();
     this.map.addLayer(
       {
