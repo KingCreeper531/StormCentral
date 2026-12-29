@@ -27,7 +27,7 @@ if __name__ == "__main__":
         get.many(level, F, sorted({f"{t.round('h')}" for t in V.t})); get.many(get.glm, F, sorted({(f"{t}", bool(w)) for t, w in zip(V.t, V.west)}))
     if what == "after": get.many(after, F, [tuple(x) for x in __import__("json").load(open(f"{F}/after-needed.json"))])
     if what == "wind":
-        import json; W = json.load(open(f"{F}/wind-needed.json")); os.makedirs(f"{F}/wind", exist_ok=True); os.makedirs(f"{F}/lsr", exist_ok=True)
+        import json; W = json.load(open(f"{F}/wind-needed.json")); W.update({t: [] for t, _ in json.load(open(f"{F}/after-needed.json")) if t not in W}); os.makedirs(f"{F}/wind", exist_ok=True); os.makedirs(f"{F}/lsr", exist_ok=True)
         for t, st in sorted(W.items()):
             a = pd.Timestamp(t); p, q = f"{F}/wind/{a:%Y%m%d%H%M}.csv", f"{F}/lsr/{a:%Y%m%d%H%M}.json"
             if not os.path.exists(p):

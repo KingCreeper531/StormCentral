@@ -1,0 +1,34 @@
+lightning of the hour after not known: {'V': 3, 'U': 10, 'E': 0}
+
+tornado, thunderstorm or flash flood warning, of 100:
+  V: 0.00 (0.00-1.88, rule of three); 0 of 719 on 0 of 160 days
+  U: 0.00 (0.00-2.33, rule of three); 0 of 1212 on 0 of 129 days
+  E: 0.02 (0.00-0.09); 1 of 4067 on 1 of 48 days
+  V less U: 0.00 (0.00-0.00)
+
+snow squall warning, of 100:
+  V: 0.00 (0.00-1.88, rule of three); 0 of 719 on 0 of 160 days
+  U: 0.00 (0.00-2.33, rule of three); 0 of 1212 on 0 of 129 days
+  E: 0.00 (0.00-6.25, rule of three); 0 of 4067 on 0 of 48 days
+  V less U: 0.00 (0.00-0.00)
+
+thunder or hail, of 100:
+  V: 1.12 (0.28-2.28); 8 of 716 on 6 of 160 days
+  U: 0.92 (0.00-2.10); 11 of 1202 on 3 of 127 days
+  E: 0.22 (0.00-0.54); 9 of 4067 on 3 of 48 days
+  V less U: 0.20 (-0.71-1.05)
+
+gust of 40 mph where there was none, of 100:
+  V: 0.28 (0.00-0.71); 2 of 719 on 2 of 160 days
+  U: 0.50 (0.00-1.28); 6 of 1212 on 2 of 129 days
+  E: 0.86 (0.00-2.94); 35 of 4067 on 3 of 48 days
+  V less U: -0.22 (-1.08-0.48)
+
+of T: {'V': {'flash': 7, 'thunder': 3, 'hail': 0}, 'U': {'flash': 13, 'thunder': 5, 'hail': 0}, 'E': {'flash': 9, 'thunder': 0, 'hail': 0}}
+
+V: something falls at the nearest airport that tells: 88.19 (83.04-92.48); 545 of 618 on 124 of 139 days
+G only where an airport is within 20 km: {'V': '0.15 (0.00-0.51); 1 of 649 on 1 of 146 days', 'U': '0.55 (0.00-1.45); 6 of 1083 on 2 of 124 days'}
+  V up to 15 min: 255 looks; T 1.57 (0.00-4.55); 4 of 254 on 2 of 92 days; W 0.00 (0.00-3.23, rule of three); 0 of 255 on 0 of 93 days; Q 0.00 (0.00-3.23, rule of three); 0 of 255 on 0 of 93 days
+  V 16 to 60 min: 464 looks; T 0.87 (0.19-1.71); 4 of 462 on 4 of 125 days; W 0.00 (0.00-2.40, rule of three); 0 of 464 on 0 of 125 days; Q 0.00 (0.00-2.40, rule of three); 0 of 464 on 0 of 125 days
+  V under 36 F: 283 looks; T 0.71 (0.00-2.12); 2 of 283 on 2 of 63 days; W 0.00 (0.00-4.76, rule of three); 0 of 283 on 0 of 63 days; Q 0.00 (0.00-4.76, rule of three); 0 of 283 on 0 of 63 days
+  V 36 to 50 F: 436 looks; T 1.39 (0.25-2.77); 6 of 433 on 5 of 124 days; W 0.00 (0.00-2.40, rule of three); 0 of 436 on 0 of 125 days; Q 0.00 (0.00-2.40, rule of three); 0 of 436 on 0 of 125 days
