@@ -91,12 +91,13 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
   /** What a press on the handle is called where it takes the sheet down. */
   const lowers = detent === "full" ? t("Collapse panel") : detent === "half" && closes;
   // It begins below a warning's bar (shell/warning-in-view), and is only so much shorter as it reaches into that. Shorter by
-  // all of the bar at rest too, it went down behind the tab bar with large letters, and nobody could open it.
-  const over = `max(0px, var(--over-h, 0px) - ${Math.max(12, vh - top - bottom - heights[detent])}px)`;
+  // all of the bar at rest too, it went down behind the tab bar with large letters, and nobody could open it. By where it
+  // is at the moment (hooks/use-sheet-drag), not where it goes: it would jump up before it closes.
+  const over = (y: string) => `max(0px, var(--over-h, 0px) - max(12px, ${vh - top - bottom - full}px + ${y}))`;
   const cycle = () => onDetentChange(lowers ? "peek" : ORDER[ORDER.indexOf(detent) + 1]!);
 
   return (
-    <div ref={ref} data-sheet={full} className="fixed right-0 left-[var(--rail-w)] z-30" style={{ ...style, height: `calc(${full}px - ${over})`, bottom }}>
+    <div ref={ref} data-sheet={full} className="fixed right-0 left-[var(--rail-w)] z-30" style={{ ...style, height: `calc(${full}px - ${over("var(--sheet-y)")})`, bottom }}>
       {/* The handle is 28 px high under a finger; the unseen strip above its middle makes that 44. */}
       <div aria-hidden className="absolute bottom-full left-1/2 hidden w-40 -translate-x-1/2 touch-none select-none pointer-coarse:block" style={{ height: handleReach }} onPointerDown={grab} onClick={cycle} />
       <section aria-label={ariaLabel} className="on-frame-2 flex h-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] border-t border-line safe-x">
@@ -115,7 +116,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
         <div
           data-sheet-body
           className={cn("min-h-0 overflow-y-auto overscroll-contain border-t border-line", detent === "peek" && "invisible")}
-          style={{ height: `calc(${Math.max(0, heights[detent] - headerSize.height)}px - ${over})` }}
+          style={{ height: `calc(${Math.max(0, heights[detent] - headerSize.height)}px - ${over(`${full - heights[detent]}px`)})` }}
         >
           {children}
         </div>

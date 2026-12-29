@@ -28,7 +28,7 @@ const useSheet = () => useSheetDrag({ rest: 600, end: 600, letGo: () => ({ to: 3
 
 /** Takes it, moves it by `dy` and lets go. */
 function drag({ ref, grab }: ReturnType<typeof useSheetDrag>, dy: number) {
-  const el = { style: { transform: "" } };
+  const el = { style: { transform: "", setProperty: () => {} } };
   ref.current = el as unknown as HTMLDivElement;
   const at = (y: number) => ({ isPrimary: true, button: 0, pointerId: 1, pageX: 0, pageY: y });
   grab({ ...at(0), timeStamp: performance.now() } as unknown as React.PointerEvent);
