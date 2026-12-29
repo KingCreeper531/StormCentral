@@ -27,3 +27,9 @@ export const FAILED_PER_ACCOUNT = 8;
 /** Right ones for one account. */
 export const RIGHT_PER_ACCOUNT = 60;
 export const LOGIN_WINDOW_MS = 15 * 60_000;
+
+/** Sign-in codes asked for from one address, in a quarter of an hour. */
+export const CODES_PER_IP = 20;
+/** And to one mailbox: nobody can flood it, and five tries at each are no way to guess one. */
+export const CODES_PER_HOUR = 5;
+export const CODES_PER_DAY = 10;

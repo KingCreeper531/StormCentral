@@ -59,6 +59,12 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password").max(200),
 });
 
+/** Who wants a sign-in code by email. */
+export const codeSchema = loginSchema.pick({ identifier: true });
+
+/** What takes the place of a password from before the address was confirmed; nothing keeps it. */
+export const firstPasswordSchema = z.object({ password: newPassword.optional() });
+
 export const conditionsSchema = z
   .object({
     tempC: z.number().min(-90).max(65).nullable(),

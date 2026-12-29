@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, lt, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db/client";
 import { avatarUrl } from "../community";
@@ -92,7 +92,8 @@ async function setCookie(token: string, expiresAt: number) {
 /**
  * Signs somebody in, if what lets them in still does. Checking it takes a while, longer in a line, and meanwhile the
  * account may have been taken back: so it's asked for in the statement that writes. False then. `still`: the password
- * hash that was checked, or a condition on the row of `users`; left out for an account that was made just now.
+ * hash that was checked, which doesn't let anybody in while it's paused (lib/auth/codes.ts), or a condition on the row of
+ * `users`; left out for an account that was made just now.
  */
 export async function createSession(userId: string, still?: string | SQL): Promise<boolean> {
   const token = randomBytes(32).toString("base64url");
@@ -102,7 +103,7 @@ export async function createSession(userId: string, still?: string | SQL): Promi
   const id = hashToken(token);
   if (still === undefined) await db.insert(sessions).values({ id, userId, expiresAt, createdAt: now });
   else {
-    const lets = and(eq(users.id, userId), typeof still === "string" ? eq(users.passwordHash, still) : still);
+    const lets = and(eq(users.id, userId), ...(typeof still === "string" ? [eq(users.passwordHash, still), isNull(users.pausedAt)] : [still]));
     const row = { id: sql<string>`${id}`.as("id"), userId: users.id, expiresAt: sql<number>`${expiresAt}`.as("expires_at"), createdAt: sql<number>`${now}`.as("created_at") };
     const made = await db.insert(sessions).select(db.select(row).from(users).where(lets)).returning({ id: sessions.id });
     if (!made.length) return false;

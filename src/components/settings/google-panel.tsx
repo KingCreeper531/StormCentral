@@ -13,6 +13,8 @@ import { Section } from "../ui/section";
 export interface Ways {
   password: boolean;
   google: { email: string; since: number } | null;
+  /** Both wait for an answer (sign-in/code.tsx). */
+  paused: boolean;
 }
 
 const HERE = "/settings#account";

@@ -194,7 +194,7 @@ export function PrivacyPolicy({ google }: { /** This server signs people in with
       <Section title={t("Service providers")}>
         <p className={P}>
           {t(
-            "The Storm Central web app runs on a server we operate, rented from a hosting company, behind Cloudflare, which also hosts the stormcentralwx.com website; Vercel may stand in for the web app if that server is down. The database is hosted by Turso. They store and process data only to run the service. Password reset emails are sent through Google's Gmail. Like most web hosts, these providers may keep basic technical logs, such as IP addresses and request times, for security and reliability.",
+            "The Storm Central web app runs on a server we operate, rented from a hosting company, behind Cloudflare, which also hosts the stormcentralwx.com website; Vercel may stand in for the web app if that server is down. The database is hosted by Turso. They store and process data only to run the service. Password reset emails and sign-in codes are sent through Google's Gmail. Like most web hosts, these providers may keep basic technical logs, such as IP addresses and request times, for security and reliability.",
           )}
         </p>
       </Section>

@@ -29,7 +29,7 @@ export const POST = unlessBusy(async (req) => {
 
   const db = await getDb();
   const [user] = await db
-    .select({ id: users.id, username: users.username, displayName: users.displayName, passwordHash: users.passwordHash })
+    .select({ id: users.id, username: users.username, displayName: users.displayName, passwordHash: users.passwordHash, pausedAt: users.pausedAt })
     .from(users)
     .where(or(eq(users.username, identifier), eq(users.email, identifier.toLowerCase())))
     .limit(1);
@@ -49,6 +49,11 @@ export const POST = unlessBusy(async (req) => {
     return Response.json({ error: "Incorrect username or password", field: "password" }, { status: 401 });
   }
 
+  // Right, but from before the address was confirmed, and whoever has the mailbox hasn't said yet that it's theirs (lib/auth/codes.ts).
+  if (user.pausedAt !== null) {
+    await Promise.all([uncount(from), uncount(guesses)]);
+    return Response.json({ error: "This password is paused. Sign in with a code by email, and say there that it's yours.", field: "password" }, { status: 403 });
+  }
   // Reset or changed while this one was being checked: then it's the old one, and wrong.
   if (!(await createSession(user.id, user.passwordHash))) return Response.json({ error: "Incorrect username or password", field: "password" }, { status: 401 });
   // Neither counts a right one: that isn't guessing.

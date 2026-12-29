@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { googleConfig } from "@/lib/auth/google";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { mailConfigured } from "@/lib/server/mailer";
 import { CommunityUnavailable } from "../community/community-unavailable";
 import { SubpageShell } from "../shell/subpage-shell";
 import { SignInLayout } from "./layout";
@@ -18,7 +19,7 @@ export async function SignInPage({ children, long }: { children: React.ReactNode
   await connection();
   return (
     <SubpageShell edges>
-      <WaysProvider value={{ google: googleConfig() !== null }}>
+      <WaysProvider value={{ google: googleConfig() !== null, code: mailConfigured() }}>
         <SignInLayout long={long}>{children}</SignInLayout>
       </WaysProvider>
     </SubpageShell>

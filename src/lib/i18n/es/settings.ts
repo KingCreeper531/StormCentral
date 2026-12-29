@@ -133,6 +133,10 @@ export const SETTINGS: Record<string, string> = {
   "Sign in with Google": "Iniciar sesión con Google",
   "{email}, added on {date}": "{email}, agregada el {date}",
   "This Google account can still sign in here: {who}. If it isn't yours, remove it.": "Todavía se puede entrar aquí con esta cuenta de Google: {who}. Si no es tuya, quítala.",
+  "This Google account is paused here. Sign in with a code by email, and say there that it's yours.":
+    "Esta cuenta de Google está en pausa aquí. Inicia sesión con un código por correo y di allí que es tuya.",
+  "Your password is paused. It's from before your email was confirmed.": "Tu contraseña está en pausa. Es de antes de que se confirmara tu correo.",
+  "Say whether it's yours": "Di si es tuya",
   "Stop using Google": "Dejar de usar Google",
   "Google opens this account from now on.": "Desde ahora Google abre esta cuenta.",
   "Thank you. You can go on now.": "Gracias. Ya puedes continuar.",

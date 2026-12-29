@@ -20,6 +20,13 @@ export const users = sqliteTable("users", {
   createdAt: integer("created_at").notNull(),
   /** Set by a moderator: no posting, commenting or confirming until then, and the account's content is hidden. */
   suspendedUntil: integer("suspended_until"),
+  /** When its email address was shown to be its owner's: by a code or link we sent there, or by Google. Null: never. */
+  emailConfirmedAt: integer("email_confirmed_at"),
+  /**
+   * What opened the account before its address was confirmed waits: its password, and a provider's person with another
+   * address. Whoever has the mailbox says whether that was them (lib/auth/codes.ts). Null: nothing waits.
+   */
+  pausedAt: integer("paused_at"),
 });
 
 export const sessions = sqliteTable(
@@ -48,6 +55,23 @@ export const passwordResets = sqliteTable(
     createdAt: integer("created_at").notNull(),
   },
   (t) => [index("password_resets_user_idx").on(t.userId)],
+);
+
+/**
+ * Sign-in codes sent by email (lib/auth/codes.ts). The id is the SHA-256 of a token only the browser that asked has, and
+ * the code is hashed together with it. One is kept for a name nobody has too, so that both get the same answers.
+ */
+export const signInCodes = sqliteTable(
+  "sign_in_codes",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    /** Empty: no code opens anything here (nobody has that name, or a newer one was sent). */
+    codeHash: text("code_hash").notNull(),
+    tries: integer("tries").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (t) => [index("sign_in_codes_user_idx").on(t.userId), index("sign_in_codes_expires_idx").on(t.expiresAt)],
 );
 
 /**
@@ -369,7 +393,9 @@ CREATE TABLE IF NOT EXISTS users (
   bio TEXT,
   created_at INTEGER NOT NULL,
   avatar_media_id TEXT,
-  suspended_until INTEGER
+  suspended_until INTEGER,
+  email_confirmed_at INTEGER,
+  paused_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
@@ -385,6 +411,15 @@ CREATE TABLE IF NOT EXISTS password_resets (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets(user_id);
+CREATE TABLE IF NOT EXISTS sign_in_codes (
+  id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  tries INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sign_in_codes_user_idx ON sign_in_codes(user_id);
+CREATE INDEX IF NOT EXISTS sign_in_codes_expires_idx ON sign_in_codes(expires_at);
 CREATE TABLE IF NOT EXISTS identities (
   provider TEXT NOT NULL,
   subject TEXT NOT NULL,
@@ -561,7 +596,7 @@ CREATE TABLE IF NOT EXISTS push_registrations (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
+export const schema = { users, sessions, passwordResets, signInCodes, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS
@@ -570,6 +605,8 @@ export const schema = { users, sessions, passwordResets, identities, pendingSign
 export const COLUMN_MIGRATIONS: readonly { table: string; column: string; sql: string }[] = [
   { table: "users", column: "avatar_media_id", sql: "ALTER TABLE users ADD COLUMN avatar_media_id TEXT" },
   { table: "users", column: "suspended_until", sql: "ALTER TABLE users ADD COLUMN suspended_until INTEGER" },
+  { table: "users", column: "email_confirmed_at", sql: "ALTER TABLE users ADD COLUMN email_confirmed_at INTEGER" },
+  { table: "users", column: "paused_at", sql: "ALTER TABLE users ADD COLUMN paused_at INTEGER" },
   { table: "posts", column: "hidden", sql: "ALTER TABLE posts ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0" },
   { table: "comments", column: "hidden", sql: "ALTER TABLE comments ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0" },
   { table: "posts", column: "nws_report", sql: "ALTER TABLE posts ADD COLUMN nws_report TEXT" },

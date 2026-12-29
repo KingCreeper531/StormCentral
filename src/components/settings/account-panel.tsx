@@ -333,7 +333,7 @@ export function AccountSection() {
       <ProfilePanel profile={profile.data} hue={session.data.avatarHue} />
       <SyncPanel />
       <GooglePanel ways={profile.data.ways} />
-      <ChangePasswordPanel hasPassword={profile.data.ways.password} google={profile.data.ways.google} />
+      <ChangePasswordPanel hasPassword={profile.data.ways.password} google={profile.data.ways.google} paused={profile.data.ways.paused} />
       <BlockedAccountsPanel />
       <DeleteAccountPanel hasPassword={profile.data.ways.password} username={profile.data.username} />
     </>

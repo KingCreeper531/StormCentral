@@ -3,7 +3,7 @@
 import { ChevronLeft, CircleAlert } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { usesPassword, WAY_BOOT_SCRIPT } from "@/lib/sign-in-way";
+import { usesFields, WAY_BOOT_SCRIPT } from "@/lib/sign-in-way";
 import { GoogleButton, googleWord, goToGoogle, inOurApp } from "../community/google";
 import { errorText } from "../community/moderation";
 import { Button } from "../ui/button";
@@ -12,35 +12,42 @@ import { goStep, useQueryString, useRuns } from "./form";
 /** Which other ways this server has (sign-in/page.tsx). */
 export interface Ways {
   google: boolean;
+  /** Six digits by mail. */
+  code: boolean;
 }
-const WaysContext = createContext<Ways>({ google: false });
+const WaysContext = createContext<Ways>({ google: false, code: false });
+export const useWays = () => useContext(WaysContext);
 export const WaysProvider = WaysContext.Provider;
 
 const never = () => () => {};
 const onlyFields = () => inOurApp();
 
 /** Asks for one thing at a time; the browser's own way back goes back. Both parts stay on the page, so what was typed stays. */
-export function Steps({ plain, children }: { /** The words of the button that opens the fields. */ plain: string; children: React.ReactNode }) {
+export function Steps({ plain, away = false, children }: { /** The words of the button that opens the fields. */ plain: string; /** Another part of the page has taken its place. */ away?: boolean; children: React.ReactNode }) {
   const t = useT();
-  const ways = useContext(WaysContext);
+  const ways = useWays();
   const query = new URLSearchParams(useQueryString());
   const runs = useRuns();
   const app = useSyncExternalStore(never, onlyFields, () => false);
-  const last = useSyncExternalStore(never, usesPassword, () => false);
+  const last = useSyncExternalStore(never, usesFields, () => false);
   const any = ways.google && !app;
   const step = query.get("step");
   const fields = !any || step === "password" || (step === null && last);
 
-  useEffect(() => void delete document.documentElement.dataset.fields, []);
+  useEffect(() => {
+    delete document.documentElement.dataset.fields;
+    delete document.documentElement.dataset.elsewhere;
+  }, []);
 
   // What came of the way to Google, said until something else is done.
   const word = query.get("problem");
   const said = word && googleWord(t, word);
   const buttons = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLDivElement>(null);
-  const before = useRef<boolean | null>(null);
+  const before = useRef<boolean | "away" | null>(null);
   useEffect(() => {
     if (!runs) return;
+    if (away) return void (before.current = "away");
     const first = before.current === null;
     if (before.current === fields) return;
     before.current = fields;
@@ -48,14 +55,14 @@ export function Steps({ plain, children }: { /** The words of the button that op
     if (first && document.activeElement && document.activeElement !== document.body) return;
     // On opening nobody pressed anything: the browser needn't draw a ring around the first button.
     at?.focus({ preventScroll: true, ...(first && !fields && { focusVisible: false }) } as FocusOptions);
-  }, [fields, runs]);
+  }, [away, fields, runs]);
 
   return (
     <>
-      {ways.google && (
+      {(ways.google || ways.code) && (
         <>
           <script dangerouslySetInnerHTML={{ __html: WAY_BOOT_SCRIPT }} />
-          <style href="sign-in-steps" precedence="low">{`[data-fields] [data-step="ways"]{display:none}[data-fields] [data-step="fields"]{display:block}`}</style>
+          <style href="sign-in-steps" precedence="low">{`[data-fields] [data-step="ways"]{display:none}[data-fields] [data-step="fields"]{display:block}[data-elsewhere] [data-step="all"]{display:none}`}</style>
         </>
       )}
       {said && (

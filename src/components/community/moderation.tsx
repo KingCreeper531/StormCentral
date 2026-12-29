@@ -35,6 +35,8 @@ export function errorText(t: Translator, message: string) {
   if (until) return t("This account is suspended until {date}.", { date: until[1]! });
   const wait = /^Too many tries from this connection\. Try again in (\d+) min\.$/.exec(message);
   if (wait) return t("Too many tries from this connection. Try again in {n} min.", { n: wait[1]! });
+  const many = /^That's many codes already\. Try again in (\d+) min\.$/.exec(message);
+  if (many) return t("That's many codes already. Try again in {n} min.", { n: many[1]! });
   return t(message);
 }
 
