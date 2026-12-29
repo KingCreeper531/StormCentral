@@ -129,3 +129,9 @@ since the surer word misses there. T leaves out 244 of 658, 257 of 489 and 246 o
 instead of the forecast's 1.15, 1.05, 0.97 and 0.87.
 
 What this doesn't tell: the later hours come from days with snow at some airport (see RULE.md), so a storm that ended everywhere is missing; and the forecast was two hours old for each later hour, fresher than the page's.
+
+"Snow" here is snow mixed with rain too. The count reaches airports up to 40 km away, the page uses it up to 20, where it follows the airport's temperature.
+
+**Counted again by a reader**, with their own code (not kept here), on a winter this count never used, November 2021 to March 2022: airports under 20 km, and the forecast as old as the page has it (one run, two hours old
+now, for the later hours too). T: snow in 88 of 100 (72-100; 26 looks on 13 days) after one hour, 87 (62-100; 15 looks on 7 days) after two; after three 3 of 4 looks, which says nothing. The hours T leaves out:
+57, 50 and 50. Few looks, but the same picture, and without the gap in the files here, where 8 to 18 of 100 later hours are missing because no airport had snow then.
