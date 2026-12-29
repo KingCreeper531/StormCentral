@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clientIp, memoryRateLimit, rateLimit, redisKey, uncount, upstashRateLimit } from "./rate-limit";
+import { clientHome, clientIp, memoryRateLimit, rateLimit, redisKey, uncount, upstashRateLimit } from "./rate-limit";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -164,4 +164,13 @@ describe("who a request counts for", () => {
     expect(from("::ffff:203.0.113.9")).toBe("::ffff:203.0.113.9");
     expect(clientIp(new Request("https://x"))).toBe("local");
   });
+});
+
+it("counts a home's many IPv6 networks as one where everybody shares something", () => {
+  const home = (ip: string) => clientHome(new Request("https://x.test", { headers: { "x-forwarded-for": ip } }));
+  expect(home("2001:db8:1:2a01::5")).toBe("2001:db8:1:2a00::/56");
+  expect(home("2001:db8:1:2aff:1::9")).toBe(home("2001:db8:1:2a01::5"));
+  expect(home("2001:db8:1:2b01::5")).not.toBe(home("2001:db8:1:2a01::5"));
+  expect(home("2001:db8::1")).toBe("2001:db8:0:0::/56");
+  expect(home("203.0.113.9")).toBe("203.0.113.9");
 });

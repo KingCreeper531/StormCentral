@@ -8,10 +8,12 @@ import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
 import { mailConfigured, sendMail } from "@/lib/server/mailer";
 import { afterwards } from "@/lib/server/owner-mail";
 import { mayMail } from "@/lib/server/mail-share";
-import { clientIp, rateLimit } from "@/lib/server/rate-limit";
-import { RESETS_PER_IP_DAY } from "@/lib/server/sign-in-limits";
+import { clientHome, clientIp, rateLimit } from "@/lib/server/rate-limit";
+import { RESETS_PER_DAY, RESETS_PER_HOUR, RESETS_SENT_PER_IP, RESETS_TO_NEW_PER_IP } from "@/lib/server/sign-in-limits";
 
 const NO_STORE = { "Cache-Control": "no-store" };
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
 
 /**
  * The site address reset links point to: PUBLIC_SITE_URL. Only the desktop
@@ -55,20 +57,25 @@ export async function POST(req: Request) {
   // Per IP before the body is read; a refused IP never reaches the per-address counters.
   const ip = await rateLimit(`forgot-ip:${clientIp(req)}`, 20, 15 * 60_000);
   if (!ip.ok) return tooMany(ip.retryAfterSec);
-  const day = await rateLimit(`forgot-ip-day:${clientIp(req)}`, RESETS_PER_IP_DAY, 24 * 60 * 60_000);
-  if (!day.ok) return tooMany(day.retryAfterSec);
   const body = await readJson(req);
   if (body instanceof Response) return body;
   const parsed = forgotSchema.safeParse(body);
   if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400, headers: NO_STORE });
   const { email, lang } = parsed.data;
-  const acct = await rateLimit(`forgot-acct:${email}`, 3, 60 * 60_000);
-  if (!acct.ok) return tooMany(acct.retryAfterSec);
+  // By connection too: whoever knows an address could otherwise use up what its owner may ask for.
+  const from = clientHome(req);
+  for (const [key, most, ms] of [["forgot-hour", RESETS_PER_HOUR, HOUR], ["forgot-day", RESETS_PER_DAY, DAY]] as const) {
+    const typed = await rateLimit(`${key}:${from} ${email}`, most, ms);
+    if (!typed.ok) return tooMany(typed.retryAfterSec);
+  }
 
   // Looked up and sent once the answer is out: nor does the time it takes say whether the address has an account.
   afterwards(async () => {
-    const [user] = await (await getDb()).select({ id: users.id, username: users.username }).from(users).where(eq(users.email, email)).limit(1);
-    if (!user || !(await mayMail("reset", user.id))) return;
+    const [user] = await (await getDb()).select({ id: users.id, username: users.username, createdAt: users.createdAt, emailConfirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.email, email)).limit(1);
+    if (!user) return;
+    const fresh = Date.now() - user.createdAt < DAY;
+    if (fresh && !(await rateLimit(`forgot-new:${from}`, RESETS_TO_NEW_PER_IP, DAY)).ok) return;
+    if (!(await rateLimit(`forgot-sent:${from}`, RESETS_SENT_PER_IP, DAY)).ok || !(await mayMail("reset", user))) return;
     const link = `${origin}/reset-password?token=${await createResetToken(user.id)}`;
     await sendMail({ to: email, ...linkMail(lang, user.username, link) });
   });

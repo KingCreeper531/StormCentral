@@ -53,7 +53,7 @@ const { createSession, getSessionUser } = await import("@/lib/auth/session");
 const { joinAccount, stillOpens } = await import("@/lib/auth/identities");
 const { deviceName, passkeyConfig, PASSKEYS_PER_ACCOUNT } = await import("@/lib/auth/passkeys");
 const { getDb } = await import("@/lib/db/client");
-const { passkeyChallenges, passkeys, sessions, users } = await import("@/lib/db/schema");
+const { passkeyChallenges, passkeys, sentMails, sessions, users } = await import("@/lib/db/schema");
 
 /* ── A device: makes a key, signs with it, counts ── */
 
@@ -166,6 +166,8 @@ const later = async (username: string) => (await getDb()).update(sessions).set({
 beforeEach(async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   mails.length = 0;
+  // The day's share is counted over all of them.
+  await (await getDb()).delete(sentMails);
   name = `lee${++n}`;
   owner = visit();
   expect((await owner.send(register.POST, { username: name, email: `${name}@example.com`, password: PW })).status).toBe(201);

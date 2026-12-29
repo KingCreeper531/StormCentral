@@ -31,16 +31,16 @@ export function tellOwner(userId: string, what: keyof typeof SAYS, device?: stri
   if (!mailConfigured()) return;
   const when = Date.now();
   afterwards(async () => {
-    const [user] = await (await getDb()).select({ email: users.email, username: users.username, confirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.id, userId)).limit(1);
-    if (!user || !(await mayMail(what, userId, user.confirmedAt !== null))) return;
+    const [user] = await (await getDb()).select({ id: users.id, email: users.email, username: users.username, createdAt: users.createdAt, emailConfirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.id, userId)).limit(1);
+    if (!user || !(await mayMail(what, user))) return;
     const [subject, said] = SAYS[what];
     // A change in Settings leaves it, and whoever knew the old password may have joined their own.
     const ways = what === "password" ? await waysIn(userId) : null;
     const still = [...(ways?.google ? [`Google (${ways.google.email})`] : []), ...(ways?.passkeys.map((k) => k.name) ?? [])];
-    const which = device ? ` The device: ${device}, on ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(when)} UTC.${what === "passkey" ? " To take it away again: Settings, Account." : ""}` : "";
+    const which = device ? ` The device: ${device}, on ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(when)} UTC.${what === "passkey" ? " To remove it: Settings, Account." : ""}` : "";
     const text = still.length ? `${said} These can still sign in to it: ${still.join("; ")}. If you don't know one of them, remove it in Settings, Account.` : `${said}${which}`;
     const site = process.env.PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
-    const not = `If that was you, there's nothing to do. If it wasn't, set a new password right away${site ? `: ${site}/forgot-password` : ""}. That puts everybody else out.`;
+    const not = `If that was you, there's nothing to do. If it wasn't, set a new password right away${site ? `: ${site}/forgot-password` : ""}. That signs everybody else out.`;
     await sendMail({ to: user.email, subject, text: `Hi ${user.username},\n\n${text}\n\n${not}\n`, html: `<p>Hi ${user.username},</p><p>${text}</p><p>${not}</p>` });
   });
 }

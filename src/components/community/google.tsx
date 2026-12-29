@@ -23,6 +23,8 @@ export async function goToGoogle(body: { why: "in" | "join" | "again"; next: str
 
 export interface ServerWays {
   google: boolean;
+  /** Six digits by mail. */
+  code: boolean;
   /** The address a face, finger or PIN works at. */
   passkeys: string | null;
 }
@@ -31,7 +33,7 @@ export function useServerWays(): ServerWays | undefined {
   const [has, setHas] = useState<ServerWays>();
   useEffect(() => {
     const stop = new AbortController();
-    getJson<ServerWays>("/api/auth/ways", { signal: stop.signal }).then(setHas, () => !stop.signal.aborted && setHas({ google: false, passkeys: null }));
+    getJson<ServerWays>("/api/auth/ways", { signal: stop.signal }).then(setHas, () => !stop.signal.aborted && setHas({ google: false, code: false, passkeys: null }));
     return () => stop.abort();
   }, []);
   return has;

@@ -7,7 +7,7 @@ import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
 import { mailConfigured, sendMail } from "@/lib/server/mailer";
 import { afterwards } from "@/lib/server/owner-mail";
-import { clientIp, rateLimit } from "@/lib/server/rate-limit";
+import { clientHome, rateLimit } from "@/lib/server/rate-limit";
 import { mayMail } from "@/lib/server/mail-share";
 import { CODES_PER_DAY, CODES_PER_HOUR, CODES_PER_IP, CODES_PER_IP_DAY } from "@/lib/server/sign-in-limits";
 
@@ -19,7 +19,7 @@ const DAY = 24 * HOUR;
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return forbidden();
   if (!mailConfigured()) return Response.json({ error: "Sign-in codes by email aren't set up on this server." }, { status: 503, headers: NO_STORE });
-  const from = clientIp(req);
+  const from = clientHome(req);
   for (const [key, most, ms] of [["code-ip", CODES_PER_IP, 15 * 60_000], ["code-ip-day", CODES_PER_IP_DAY, DAY]] as const) {
     const ip = await rateLimit(`${key}:${from}`, most, ms);
     if (!ip.ok) return tooMany(ip.retryAfterSec);
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   const token = await expectCode();
   afterwards(async () => {
     const [user] = await (await getDb())
-      .select({ id: users.id, username: users.username, email: users.email })
+      .select({ id: users.id, username: users.username, email: users.email, createdAt: users.createdAt, emailConfirmedAt: users.emailConfirmedAt })
       .from(users)
       .where(or(eq(users.username, identifier), eq(users.email, identifier.toLowerCase())))
       .limit(1);
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
       [`code-day:${from} ${user.id}`, CODES_PER_DAY, DAY],
     ] as const;
     for (const [key, most, ms] of limits) if (!(await rateLimit(key, most, ms)).ok) return;
-    if (!(await mayMail("code", user.id))) return;
+    if (!(await mayMail("code", user))) return;
     const code = await makeCode(token, user.id);
     await sendMail({ to: user.email, ...codeMail(lang, user.username, code) });
   });

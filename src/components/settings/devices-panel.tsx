@@ -12,7 +12,8 @@ import { Sure } from "./sure";
 /** Settings → Account: the devices that open this account with a face, finger or PIN. */
 export function DevicesPanel({ ways }: { ways: Ways }) {
   const t = useT();
-  const can = useDevice(useServerWays()?.passkeys);
+  const server = useServerWays();
+  const can = useDevice(server?.passkeys);
   const [open, setOpen] = useState<string | null>(null);
   if (!ways.passkeys.length && !can) return null;
   const day = (ms: number) => new Intl.DateTimeFormat(t.locale, { dateStyle: "medium" }).format(ms);
@@ -34,14 +35,14 @@ export function DevicesPanel({ ways }: { ways: Ways }) {
                     </Button>
                   )}
                 </div>
-                {open === k.id && <Sure ways={ways} danger note={t("Anyone still signed in elsewhere is signed out.")} go={t("Remove")} close={() => setOpen(null)} act={(password) => removeDevice(k.id, password)} />}
+                {open === k.id && <Sure ways={ways} danger note={t("This also signs you out on all your other devices.")} go={t("Remove")} close={() => setOpen(null)} act={(password) => removeDevice(k.id, password)} />}
               </li>
             ))}
           </ul>
         )}
         {ways.passkeys.length > 0 && (
           <p className="note">
-            {ways.password ? t("Lost a phone? Remove it here.") : t("Lost this device? Sign in with a code by email, then remove it here.")} {t("Devices that share your Apple or Google account may be able to use it too.")}
+            {ways.password || !server?.code ? t("Lost a phone? Remove it here.") : t("If you lose a device, sign in on another one with a code by email and remove it here.")} {t("Devices that share your Apple or Google account may be able to use it too.")}
           </p>
         )}
         {can && !ways.paused && open !== "new" && <Button onClick={() => setOpen("new")}>{t("Add this device")}</Button>}
