@@ -199,7 +199,7 @@ jobs:
           (cd roads && exec python3 -m http.server 8000 --bind 172.17.0.1 > /dev/null 2>&1) &
           docker run -d --name second -e STORMCENTRAL_BRANCH -e DRIVE_ROADS_FROM=http://172.17.0.1:8000 --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock -v "$PWD/vps/worker.sh:/worker.sh:ro" box
           sleep 5
-          docker exec second bash /worker.sh < /dev/null | tee second.txt
+          docker exec second bash /worker.sh < /dev/null 2>&1 | tee second.txt
           grep -q "==> Done" second.txt
           # Here both servers have addresses of a private network, which nobody outside could call.
           grep "can't tell the address" second.txt
