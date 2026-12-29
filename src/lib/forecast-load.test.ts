@@ -36,7 +36,7 @@ function mockFetch(handler: (url: string) => { status?: number; json: unknown })
  * (some load everything anew).
  */
 beforeEach(async () => {
-  await Promise.all([import("./valley"), import("./us-mix"), import("./nws-forecast"), import("./nws-grid"), import("./google-weather"), import("./canada-forecast"), import("./us-outline-exact")]);
+  await Promise.all([import("./valley"), import("./us-mix"), import("./canada-mix"), import("./nws-forecast"), import("./nws-grid"), import("./google-weather"), import("./canada-forecast"), import("./us-outline-exact")]);
   vi.useFakeTimers();
   vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
     const stop = new AbortController();
@@ -388,6 +388,26 @@ describe("the National Blend beside the best match", () => {
     } finally {
       setClock(0, false);
     }
+  });
+
+  it("goes into southern Canada's temperatures alone, and nowhere beyond its map", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((url: string) => (asked.push(url), Promise.resolve(new Response(JSON.stringify(isBlend(url) ? { ...full(10), elevation: 100 } : { ...full(20), elevation: 100 }))))));
+    const toronto = await loadForecast(43.65, -79.38, "auto", "");
+    expect(toronto).toMatchObject({ blended: true });
+    expect(toronto.mixed).toBeUndefined();
+    expect(asked.filter(isBlend)).toHaveLength(1);
+    asked.length = 0;
+    // St. John's, Yellowknife, Paris: the best match, without asking for a Blend that has nothing there.
+    for (const [lat, lon] of [[47.56, -52.71], [62.45, -114.37], [48.86, 2.35]] as const) expect((await loadForecast(lat, lon, "auto", "")).blended).toBeUndefined();
+    expect(asked.filter(isBlend)).toHaveLength(0);
+  });
+
+  it("isn't waited for in Canada when it doesn't come", async () => {
+    vi.stubGlobal("fetch", vi.fn((url: string) => (isBlend(url) ? new Promise(() => {}) : Promise.resolve(new Response(JSON.stringify({ ...full(20), elevation: 100 }))))));
+    const f = loadForecast(43.65, -79.38, "auto", "");
+    await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS + 50);
+    expect((await f).blended).toBeUndefined();
   });
 });
 

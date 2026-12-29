@@ -22,6 +22,8 @@ export const nwsReady = async (): Promise<boolean> => !!(await (await nwsCode())
 /** These two come with the first forecast, not with the page. */
 const mixCode = inTime(() => import("./us-mix"));
 const valleyCode = inTime(() => import("./valley"));
+/** Only for places outside the US. */
+const canadaCode = inTime(() => import("./canada-mix"));
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
@@ -173,7 +175,7 @@ function blendRun(): Promise<number | null> {
  */
 export async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefined, t: Translator): Promise<Forecast> {
   // Where the outline has to say it and isn't here yet, the Blend is asked for all the same: nothing waits for it.
-  if (in48(lat, lon) === false) return fetchSteady(lat, lon, signal, t);
+  if (in48(lat, lon) === false) return nearCanada(lat, lon) ? fetchCanadaMixed(lat, lon, signal, t) : fetchSteady(lat, lon, signal, t);
   const place = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   const began = soon(blendRun(), RUN_WAIT_MS);
   const mix = mixCode();
@@ -206,13 +208,41 @@ export async function fetchMixed(lat: number, lon: number, signal: AbortSignal |
     })
     .catch(() => null);
   const base = await steady;
-  if (standsIn(base) || !(await knownIn48(lat, lon))) return base;
+  if (standsIn(base)) return base;
+  // A place on the border that turned out to be Canada's: with what was asked for already.
+  if (!(await knownIn48(lat, lon))) return nearCanada(lat, lon) ? withCanada(base, lat, lon, asked) : base;
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);
   const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
   // There with any Blend: none is kept without it.
   const code = blend && (await mix);
   return code ? code.mixUs(base, blend, undefined, (await soon(depth, HEIGHT_WAIT_MS))?.(base.elevation) ?? 0) : base;
+}
+
+/** Roughly where Canada's temperatures may have the Blend in them; lib/canada-mix knows its map's edge. */
+const nearCanada = (lat: number, lon: number) => lat > 41.6 && lat < 58 && lon > -141 && lon < -52;
+
+async function withCanada(base: Forecast, lat: number, lon: number, asked: Promise<Blend | null>): Promise<Forecast> {
+  const code = await canadaCode();
+  if (!code?.canadaMixed(lat, lon)) return base;
+  const blend = await soon(asked, BLEND_WAIT_MS);
+  return blend ? code.mixCanada(base, blend, code.blendShare(lat, lon)) : base;
+}
+
+/** The best match in southern Canada, its temperatures with the National Blend in them. Without the Blend it's the best match alone, at once. */
+async function fetchCanadaMixed(lat: number, lon: number, signal: AbortSignal | undefined, t: Translator): Promise<Forecast> {
+  const steady = fetchSteady(lat, lon, signal, t);
+  const height = steady.then((f) => f.elevation, () => null);
+  const asked = (async (): Promise<Blend | null> => {
+    if (!(await canadaCode())?.canadaMixed(lat, lon)) return null;
+    const began = soon(blendRun(), RUN_WAIT_MS);
+    const raw = await fetchBlend(lat, lon, false, signal);
+    const blend = parseBlend(raw, undefined, unlikePlace(raw, await height) ? await fetchBlend(lat, lon, true, signal) : undefined);
+    const mix = await mixCode();
+    return !mix || mix.runTooOld(await began, trueNow()) ? null : blend;
+  })().catch(() => null);
+  const base = await steady;
+  return standsIn(base) ? base : withCanada(base, lat, lon, asked);
 }
 
 /** Our own forecast, or `other` when it fails or takes too long: whichever is there first then. */

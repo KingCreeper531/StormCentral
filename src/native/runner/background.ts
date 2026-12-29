@@ -33,6 +33,7 @@ import { fetchNwsForecast } from "../../lib/nws-forecast";
 import { ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "../../lib/own-forecast";
 import { seaNear } from "../../lib/sea-near";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
+import { blendShare, canadaMixed, mixCanada } from "../../lib/canada-mix";
 import { mixUs, runTooOld } from "../../lib/us-mix";
 import { haveOutline, in48 } from "../../lib/us-outline";
 import { insideOutline } from "../../lib/us-outline-exact";
@@ -178,14 +179,16 @@ function deepAt(lat: number, lon: number): number {
 
 /** The best match with the National Blend mixed in where it has one, as the page shows it (lib/forecast-load). */
 async function fetchMixed(lat: number, lon: number) {
-  if (!in48(lat, lon)) return fetchSteady(lat, lon);
+  const us = in48(lat, lon);
+  if (!us && !canadaMixed(lat, lon)) return fetchSteady(lat, lon);
   const ask = (land?: boolean) => getJson(blendUrl(lat, lon, land));
   const own = within(BLEND_MS, ask());
   const began = within(BLEND_MS, getJson(BLEND_RUN_URL).then(parseBlendRun));
   const base = await fetchSteady(lat, lon);
   const raw = await own;
   const nbm = raw == null ? null : await within(BLEND_MS, (async () => parseBlend(raw, undefined, unlikePlace(raw, base.elevation) ? await ask(true) : undefined))());
-  return nbm && base.source !== "nws" && base.source !== "own" && !runTooOld(await began, io.now()) ? mixUs(base, nbm, undefined, deepAt(lat, lon)) : base;
+  if (!nbm || base.source === "nws" || base.source === "own" || runTooOld(await began, io.now())) return base;
+  return us ? mixUs(base, nbm, undefined, deepAt(lat, lon)) : mixCanada(base, nbm, blendShare(lat, lon));
 }
 
 /** Open-Meteo's best match, or the National Weather Service's forecast when that doesn't answer. */
