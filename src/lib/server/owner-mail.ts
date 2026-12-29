@@ -20,7 +20,7 @@ const SAYS = {
   password: ["Your Storm Central password was changed", "The password of your account was just changed, and it was signed out everywhere else."],
   google: ["Google now opens your Storm Central account", "Signing in with Google was just added to your account."],
   "password and google": ["Your Storm Central password was changed", "The password of your account was just changed, it was signed out everywhere else, and signing in with Google was added."],
-  "no google": ["Google no longer opens your Storm Central account", "Signing in with Google was just taken off your account. Your password still works."],
+  "no google": ["Google no longer opens your Storm Central account", "Signing in with Google was just taken off your account, and it was signed out everywhere else. Your password still works."],
 } as const;
 
 /** Tells an account's owner when a way into it changed: that's how they notice somebody else who did it. */

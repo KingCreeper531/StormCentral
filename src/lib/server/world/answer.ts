@@ -7,7 +7,7 @@ import { SOURCES, type WorldSource } from "../../world/sources";
 import { mayCallEmpty, tellsOf } from "../../world/tells";
 import type { WorldWarning } from "../../world/types";
 import { countriesOf } from "./country-at";
-import { kept, knownOf, shown as compared, soon, want } from "./keep";
+import { kept, knownOf, looking, shown as compared, soon, want } from "./keep";
 
 /** Nothing where nobody asks for them: a computer at home, or a copy of the app without a server that stays up. */
 const shown = () => (kept() ? compared() : []);
@@ -23,7 +23,7 @@ function sourceNow(source: WorldSource, now: number): WorldSourceNow {
     id, countries, zone, issuer, page, credit, license,
     ...(leavesOut && { leavesOut }),
     ...(ownTitle && { ownTitle }),
-    tells: tellsOf(known?.read ?? NEVER, source, now),
+    tells: tellsOf(known?.read ?? NEVER, source, now, looking(source.id)),
     count: out.length,
     undrawn: [...new Set(out.filter((w) => !w.area || w.area.lacking).flatMap((w) => w.where.slice(0, 5)))].slice(0, 60),
   };

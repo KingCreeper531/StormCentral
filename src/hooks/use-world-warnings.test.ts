@@ -21,7 +21,7 @@ it("the map and the place, asked at the same moment by an app whose own server h
 it("a list that isn't there yet is asked for again soon, not in two minutes", async () => {
   const { askAgain } = await import("./use-world-warnings");
   const with_ = (...is: string[]) => askAgain({ sources: is.map((x) => ({ tells: { is: x } })) });
-  expect([with_("whole", "silent"), with_("whole", "old"), askAgain(undefined)]).toEqual([31_000, 120_000, 120_000]);
+  expect([with_("whole", "silent"), with_("whole", "old"), askAgain(undefined), with_("silent", "looking")]).toEqual([31_000, 120_000, 31_000, 8_000]);
 });
 
 it("an answer of a form it doesn't know is none, whoever sends it, and never one to read on", async () => {
