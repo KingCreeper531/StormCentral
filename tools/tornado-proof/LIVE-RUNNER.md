@@ -8,12 +8,12 @@ For whoever sets the server up. Written 2026-12-28, 23:45 UTC, by the keeper. Th
 
 | | Both versions | Version 1 alone |
 |---|---|---|
-| Memory | up to 3.1 GB (parts measured alone, never yet together): **limit 4.5 GB** | up to 1.3 GB: limit 2 GB |
+| Memory | at most 2.05 GB together, on a very stormy open day (measured 2026-12-29 by the joining session, on its machine): **limit 3 GB** | up to 1.3 GB: limit 2 GB |
 | Processor | about 3 minutes an hour on a stormy one, at worst 5; one core at a time, but at once when a file comes | about the same |
 | Download | about 90 MB in a quiet hour, 550 in a stormy one, 900 at worst; **65 to 75 GB a month** | much less in winter, up to 7 GB on the biggest day |
 | Disk | a few MB a day to keep, about 5 GB to work with: **set 20 GB aside** | 10 GB |
 
-- **The memory isn't promised yet.** The app's work comes first on that server. It is decided by January 25, 2027, with numbers from the trial week. The joining session tries to press both versions under 2.5 GB with the same marks; the limits here are set anew then. If there isn't room for both, version 1 runs alone.
+- **The memory isn't promised yet.** The app's work comes first on that server. It is decided by January 25, 2027, with numbers from the trial week. If there isn't room for both, version 1 runs alone. The replays on the server run under the same limit as later the live run, so that it is tried before it counts. If the limit is hit once, in a replay or in the trial week, it is set anew before the first day.
 - **If the app's own server fails,** this one stands in for it: stop the runner at once, start it again afterwards. Nobody has to ask.
 - The program uses `/dev/shm` for files that live for seconds. They count as memory; 1 GB is enough.
 - *Not known yet:* how fast the American stores answer from Europe. The replays and the trial week will show it. A calculation should be done within 30 seconds, also on a stormy day.
@@ -31,8 +31,8 @@ A systemd service with about this:
 User=tornado
 UMask=0077
 Environment=OMP_NUM_THREADS=1 MALLOC_ARENA_MAX=1
-MemoryHigh=4G
-MemoryMax=4500M
+MemoryHigh=2700M
+MemoryMax=3G
 MemorySwapMax=0
 CPUQuota=200%
 Restart=always
