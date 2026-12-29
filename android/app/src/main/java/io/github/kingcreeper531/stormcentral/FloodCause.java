@@ -18,12 +18,14 @@ final class FloodCause {
     /** The first that fits counts. */
     private static final String[][] CAUSES = {
             {"\\b(?:dam|reservoir|lake|flood ?gates?|spillway)\\b.*\\breleas|\\breleas.*\\b(?:dam|reservoir|lake)\\b|\\b(?:flood ?)?gates? open", "por el agua que suelta una presa"},
-            {"\\b(?:levees?|dams?|dikes?)\\b.*\\bover-?topp|\\bover-?topp.*\\b(?:levees?|dams?|dikes?)\\b", "por agua que pasa por encima de una presa o un dique"},
+            {"\\b(?:levees?|dams?|dikes?)\\b.*\\bover-?topp|\\bover-?topp.*\\b(?:levees?|dams?|dikes?)\\b", "porque se desborda una presa o un dique"},
             {"\\b(?:levees?|dikes?)\\b.*\\b(?:" + BREAKS + ")|\\b(?:" + BREAKS + ").*\\b(?:levees?|dikes?)\\b", LEVEE},
             {"\\bdams?\\b.*\\b(?:" + BREAKS + ")|\\b(?:" + BREAKS + ").*\\bdams?\\b|\\b(?:failure|breach|collapse) of\\b(?!.*\\b(?:pipe|main|pump|drain|sewer|power|bridge|road))", DAM},
-            {"\\bice[ -]?jam", "por un atasco de hielo"},
-            {"\\bglaci(?:er|al)", "por el agua de un lago glaciar"},
-            {"\\bsnow ?-?melt|\\bmelting (?:of )?(?:the )?snow", "por el deshielo"},
+            // Then it comes down the river all at once.
+            {"^(?!.*\\b(?:may|might|could|if|possible|potential|likely)\\b)(?:.*\\bice[ -]?jams?\\b.*\\b(?:releas|br(?:eak|oke)|let go|g(?:a|i)v(?:e|ing) way|fail)|.*\\b(?:releas|br(?:eak|oke)|let go|g(?:a|i)v(?:e|ing) way|fail).*\\bice[ -]?jam)", "por hielo que se soltó de golpe en el río"},
+            {"\\bice[ -]?jam", "por hielo que bloquea el río"},
+            {"\\bglaci(?:er|al)", "por el vaciado repentino de un lago glaciar"},
+            {"\\bsnow ?-?melt|\\bmelting (?:of )?(?:the )?snow", "por nieve que se derrite"},
     };
     private static final String MAYBE = "\\b(?:possible|potential|potentially|likely|may|might|could|threat|risk)\\b";
     /** "...in and around the Museum Fire scar" */
@@ -45,10 +47,10 @@ final class FloodCause {
             else more.add(cause[1]);
             break;
         }
-        if (says(line, "\\b(?:debris|mud) ?flows?\\b|\\bmud ?slides?\\b")) more.add("con flujos de lodo y escombros");
+        if (says(line, "\\b(?:debris|mud) ?flows?\\b|\\bmud ?slides?\\b")) more.add("con avalanchas de lodo y piedras");
         if (says(line, "\\bscars?\\b")) {
             Matcher scar = SCAR.matcher(line);
-            more.add(scar.find() ? "en la zona quemada de " + scar.group(1).trim() : "en una zona quemada");
+            more.add(scar.find() ? "en la zona quemada por el incendio " + scar.group(1).trim() : "en una zona quemada por un incendio");
         }
         boolean flash = says(event + " " + line, "\\bflash\\b");
         boolean grave = !watch && says(line, "life.threatening");

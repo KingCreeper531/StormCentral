@@ -14,6 +14,8 @@ export const CAUSES: readonly (readonly [says: RegExp, cause: string])[] = [
   [/\b(?:levees?|dams?|dikes?)\b.*\bover-?topp|\bover-?topp.*\b(?:levees?|dams?|dikes?)\b/i, "from water going over a dam or levee"],
   [new RegExp(`\\b(?:levees?|dikes?)\\b.*\\b(?:${BREAKS})|\\b(?:${BREAKS}).*\\b(?:levees?|dikes?)\\b`, "i"), "from a levee failure"],
   [new RegExp(`\\bdams?\\b.*\\b(?:${BREAKS})|\\b(?:${BREAKS}).*\\bdams?\\b|\\b(?:failure|breach|collapse) of\\b(?!.*\\b(?:pipe|main|pump|drain|sewer|power|bridge|road))`, "i"), "from a dam failure"],
+  // Then it comes down the river all at once.
+  [/^(?!.*\b(?:may|might|could|if|possible|potential|likely)\b)(?:.*\bice[ -]?jams?\b.*\b(?:releas|br(?:eak|oke)|let go|g(?:a|i)v(?:e|ing) way|fail)|.*\b(?:releas|br(?:eak|oke)|let go|g(?:a|i)v(?:e|ing) way|fail).*\bice[ -]?jam)/i, "from an ice jam that let go"],
   [/\bice[ -]?jam/i, "from an ice jam"],
   [/\bglaci(?:er|al)/i, "from a glacial lake"],
   [/\bsnow ?-?melt|\bmelting (?:of )?(?:the )?snow/i, "from melting snow"],
