@@ -88,12 +88,30 @@ describe("where the forecast is dry", () => {
     expect(put(forecast({ code: 95 }), RAIN).current.code).toBe(95);
   });
 
+  it("a thunderstorm or freezing rain the forecast has for this very hour stays in the heading beside what the radar has now", () => {
+    for (const [code, temp, word] of [[95, 20, /thunderstorm/i], [66, 3, /freezing rain/i]] as const) {
+      const f = forecast({ temp });
+      const i = f.hourly.time.findIndex((x) => x * 1000 > NOW);
+      f.hourly.code[i] = code;
+      f.hourly.precip[i] = 2;
+      f.hourly.precipProb[i] = 85;
+      expect(heading(withNowWord(f, NOW))).toMatch(word);
+      expect(heading(put(f, RAIN))).toMatch(word);
+      expect(heading(put(f, RAIN))).toMatch(/^Light rain here now\./);
+      expect(put(f, RAIN).hourly.code[i]).toBe(code);
+    }
+  });
+
+  it("isn't surer for the forecast's word alone, which has nothing in these 15 minutes", () => {
+    expect(put(forecast({ code: 61 }), { ...RAIN, broad: false }).current.reported?.instead).toBeUndefined();
+  });
+
   it("never says more than Radar does", () => {
     const t = translator("en");
-    for (const temp of [-5, 1, 5, 15, 26, 32])
+    for (const [temp, code] of [-5, 1, 5, 15, 26, 32].flatMap((x) => [[x, 3], [x, 61]] as const))
       for (const airports of [undefined, [airport("")], [airport("-RA")], [airport("-SN")]])
         for (const reading of [NONE, RAIN, { ...RAIN, broad: false }, { ...RAIN, here: 2 as const }, { ...RAIN, here: 3 as const }, { ...NONE, over: 5 as const }, { ...NONE, over: 15 as const }]) {
-          const around = { temp, code: 3, elevM: 10, airports: reportsNear(airports, HERE, NOW) };
+          const around = { temp, code, elevM: 10, airports: reportsNear(airports, HERE, NOW) };
           const radar = readingWords(reading, { ...around, ageMin: 5, km: (k) => `${k} km`, clock: () => "", t }).text;
           const here = fallsHere(reading, around);
           if (here?.sure === "here") expect(radar).toContain(here.text(t));
@@ -107,8 +125,8 @@ describe("where it rains by the forecast and the radar has nothing", () => {
   it("says that rain is possible now", () => {
     const f = put(wet(), CLEAR);
     expect(f.current).toMatchObject({ code: 3, falls: false, reported: { instead: 61 } });
-    expect(heading(f)).toMatch(/^Light rain possible now\. Radar shows nothing here\./);
-    expect(heading(f, "es")).toMatch(/^Lluvia ligera posible ahora\. El radar no muestra nada aquí\./);
+    expect(heading(f)).toMatch(/^Rain possible now\. Radar shows none here\./);
+    expect(heading(f, "es")).toMatch(/^Lluvia posible ahora\. El radar no la muestra aquí\./);
   });
 
   it("not with snow, ice or thunder, a high beam, a spot of echo, or an airport that has some", () => {

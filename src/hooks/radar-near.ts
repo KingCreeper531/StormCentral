@@ -100,7 +100,7 @@ export function withRadar(named: Forecast, f: Forecast, now: number, { reading, 
   if (falls) {
     const rain = code != null && describeCode(code).scene === "rain";
     if (!reading.clear || !sees || !rain || temp == null || temp <= 2 || near.falling.length) return named;
-    return { ...named, current: { ...named.current, code: 3, falls: false, reported: said(code, { instead: code, say: ({ t }) => t("{what} possible now. Radar shows nothing here.", { what: t(describeCode(code).label) }) }) } };
+    return { ...named, current: { ...named.current, code: 3, falls: false, reported: said(code, { instead: code, say: ({ t }) => t("Rain possible now. Radar shows none here.") }) } };
   }
   const mm = amountNow(f, now);
   if (mm == null || mm >= WET_MM || reported?.instead != null) return named;
@@ -109,6 +109,9 @@ export function withRadar(named: Forecast, f: Forecast, now: number, { reading, 
   const say: Reported["say"] = ({ t }) => here.text(t);
   const hour = f.hourly.time.findIndex((s) => s * 1000 > now);
   const icon = (to: number) => ({ ...named.hourly, code: named.hourly.code.map((c, i) => (i === hour && isSky(c) ? to : c)) });
+  // Thunder or freezing rain that the forecast has for this very hour stays in the sentence, the icon and the word: this one only stands before it.
+  const own = f.hourly.code[hour] ?? null;
+  if (isStorm(own) || isIce(own ?? 0)) return { ...named, current: { ...named.current, reported: said(here.code, { near: true, say }) } };
   if (here.sure === "probably") return { ...named, hourly: icon(3), current: { ...named.current, code: Math.max(2, code ?? 2), reported: said(here.code, { near: true, say }) } };
   // By the forecast it's dry from now on: when it ends nobody knows (`instead`).
   return { ...named, hourly: icon(here.code), current: { ...named.current, code: here.code, falls: true, reported: said(here.code, { near: true, instead: here.code, say }) } };

@@ -311,7 +311,7 @@ describe("readingWords", () => {
     expect(at(15, "snow", { reports: "-SN", minutes: 53 })).toMatch(/^Light snow /);
     // What's near comes after that, and is more.
     expect(at(10, "snow", {}, { nearest })).toBe("Light snow is probably falling here. Heavier snow 40 mi northeast, hardly moving.");
-    expect(at(10, "snow", { lang: "es" }, { nearest })).toBe("Probablemente cae nieve ligera aquí. Nieve más fuerte a 40 mi al noreste, casi no se mueve.");
+    expect(at(10, "snow", { lang: "es" }, { nearest })).toBe("Probablemente está cayendo nieve ligera aquí. Nieve más fuerte a 40 mi al noreste, casi no se mueve.");
     expect(at(5, "rain", {}, { nearest })).toBe("Faint echoes here: maybe light rain, maybe nothing at the ground. More rain 40 mi northeast, hardly moving.");
     // Without an echo Daily alone says nothing about the radar.
     expect(at(null, "snow", { code: 71 }, { faint: false })).toBe("Radar shows nothing within 60 mi.");

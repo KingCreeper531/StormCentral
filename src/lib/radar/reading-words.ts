@@ -264,12 +264,12 @@ const JUST_MIN = 60;
  * there (48 days kept for it, November 2023 to October 2025, 827 stations; branch radar-now-count): something fell at 87 of
  * 100 (85 to 89) with "here now", against 72 with the forecast's own "now", at 64 with "probably", and at 31 with "maybe", of
  * which Daily says nothing. Up to 2 °C it was 81, and where the nearest airport had just reported nothing 77: there it's
- * "probably". Null too beside thunder and freezing rain, which have words of their own.
+ * "probably". The forecast's code doesn't make it surer here, as it does on Radar: that wasn't counted beside dry 15 minutes. Null too beside thunder and freezing rain, which have words of their own.
  */
 export function fallsHere(r: Reading, about: Pick<How, "temp" | "tempOld" | "elevM" | "code" | "airports" | "far">): FallsHere | null {
-  const how = { ...about, falls: fallsNow(about.code) } as How;
+  const how = { ...about, falls: null } as How;
   const { airports, temp } = how;
-  if (airports?.ice || isStorm(how.code) || how.falls === "ice" || isThunder(airports?.nearest?.falls)) return null;
+  if (airports?.ice || isStorm(how.code) || fallsNow(how.code) === "ice" || isThunder(airports?.nearest?.falls)) return null;
   const kind = kindAt(how, r.here === 4);
   const sure = surely(r, how, kind);
   if (!sure || sure === "maybe") return null;
