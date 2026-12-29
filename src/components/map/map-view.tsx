@@ -8,7 +8,7 @@ import { haversineKm, type BBox } from "@/lib/geo";
 import { PageMode } from "@/hooks/poll-as";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
-import { askGraphics, useGraphics } from "@/lib/map/can-draw";
+import { askGraphics, leaveFocus, takeFocus, useGraphics } from "@/lib/map/can-draw";
 import { GraphicsWatch, type Graphics } from "@/lib/map/graphics";
 import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
@@ -131,6 +131,10 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   useEffect(() => {
     if (noMap) onNoMap?.();
   }, [noMap, onNoMap]);
+  // Whoever was on the map is on the box with "Try again".
+  useEffect(() => {
+    if (graphics === "gone") takeFocus();
+  }, [graphics]);
   // A theme or basemap switch rebuilds the map on the new style, keeping the view; layers re-add themselves.
   const theme = useResolvedTheme();
   // The app's own map (lib/own-map), or the basemap company's. A key of one's own for MapTiler comes first.
@@ -148,8 +152,6 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const ownGone = useRef(false);
   /** The last map's picture, while the next one with other land is made (./map-still). */
   const still = useRef<HTMLCanvasElement | null>(null);
-  /** Somebody at the keyboard was on it: they are on the next one, not back at the top of the page. */
-  const wasOn = useRef(false);
   const page = useContext(PageMode);
   useEffect(() => (loaded.map && page ? restWhenLeft(loaded.map, page) : undefined), [loaded.map, page]);
   const viewCb = useRef(onViewChange);
@@ -238,8 +240,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       watch.current?.lost();
     });
     if (still.current) layStill(map, still.current);
-    if (wasOn.current) map.getCanvas().focus({ preventScroll: true });
-    wasOn.current = false;
+    takeFocus(map.getContainer());
     // The same padding as before keeps that centre at the same place on screen.
     if (view) map.setPadding(view.padding);
     // Attribution is always the compact (i) button. A non-interactive preview
@@ -416,7 +417,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       setLoaded(UNLOADED);
       setEarly(null);
       setSatellite(false);
-      wasOn.current = document.activeElement === map.getCanvas();
+      leaveFocus(map.getCanvas());
       map.remove();
     };
     // The map is created once per style; centre changes are applied imperatively below.
