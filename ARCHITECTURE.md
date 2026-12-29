@@ -558,7 +558,7 @@ The **satellite map** (`satellite-map-layer.tsx`, a toggle in the radar's layers
 
 ## 5. Auth and community security model
 
-- **Passwords:** Node's built-in scrypt (N=2^15, r=8, p=3), self-describing encoded parameters, `timingSafeEqual`, and a dummy verification for unknown users so response timing can't enumerate accounts.
+- **Passwords:** Node's built-in scrypt (N=2^15, r=8, p=3), self-describing encoded parameters, `timingSafeEqual`, and a dummy verification for unknown users so response timing can't enumerate accounts. A new password signs everybody out in the same transaction. A reset ends every other mailed link too; a change in Settings doesn't, or a thief who knows the password could keep its owner out by changing it again and again. Whatever was checked against the old one meanwhile (a sign-in, a change in Settings) names the hash it was checked against when it writes, so it comes to nothing.
 - **Sessions:** a 256-bit opaque token in an `HttpOnly`, `SameSite=Lax`, `__Host-` cookie (production). Only its SHA-256 is stored. Sessions are sliding (30 days, extended in the second half of their life), and expired sessions are purged opportunistically.
 - **CSRF:** every mutating route requires `Origin` to match `Host`, in addition to SameSite.
 - **Rate limits:** sliding-window limits per IP and per account for login (stuffing and spraying), registration, posting, verifying and commenting.

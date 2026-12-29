@@ -315,6 +315,8 @@ export const COMMUNITY: Record<string, string> = {
   "Type it again": "Escríbela otra vez",
   "Save new password": "Guardar contraseña nueva",
   "The two passwords don't match": "Las dos contraseñas no coinciden",
+  "The password was changed somewhere else in the meantime. Sign in with that one.":
+    "Mientras tanto se cambió la contraseña en otro lugar. Inicia sesión con esa.",
   "The two new passwords don't match": "Las dos contraseñas nuevas no coinciden",
   "Changing it signs you out on your other devices": "Al cambiarla se cierra la sesión en tus otros dispositivos",
   "Current password": "Contraseña actual",

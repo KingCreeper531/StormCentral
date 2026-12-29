@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { hashPassword } from "@/lib/auth/password";
-import { consumeResetToken, endAllSessions } from "@/lib/auth/reset";
+import { consumeResetToken, setPassword } from "@/lib/auth/reset";
 import { createSession } from "@/lib/auth/session";
 import { firstIssue, resetSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
@@ -23,9 +23,9 @@ export async function POST(req: Request) {
   if (!userId) return Response.json({ error: "This reset link has expired or was already used. Ask for a new one." }, { status: 400 });
 
   const db = await getDb();
-  await db.update(users).set({ passwordHash: await hashPassword(parsed.data.password, { mustRun: true }) }).where(eq(users.id, userId));
-  await endAllSessions(userId);
-  await createSession(userId);
+  const passwordHash = await hashPassword(parsed.data.password, { mustRun: true });
+  await setPassword(userId, passwordHash);
+  await createSession(userId, passwordHash);
   const [user] = await db.select({ id: users.id, username: users.username, displayName: users.displayName }).from(users).where(eq(users.id, userId)).limit(1);
   return Response.json({ user });
 }
