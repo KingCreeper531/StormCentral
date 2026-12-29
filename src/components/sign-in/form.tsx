@@ -29,9 +29,16 @@ export class Refusal extends Error {
   }
 }
 
-/** JSON to our server; what it refuses is thrown, with the field it's about. */
+/** After this somebody hears that it's taking long, and has the button back. */
+const PATIENCE_MS = 15_000;
+
+/** JSON to our server; what it refuses is thrown, with the field it's about. Any other error: it's not known whether it got there. */
 export async function post<T = unknown>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const enough = AbortSignal.timeout(PATIENCE_MS);
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: enough }).catch((err: Error) => {
+    if (enough.aborted) throw new Error("This is taking long. The connection may be weak. Try again.");
+    throw navigator.onLine === false ? new Error("No connection. Sign in when you're online again.") : err;
+  });
   const data = (await res.json().catch(() => ({}))) as T & Partial<Wrong>;
   if (!res.ok) throw new Refusal({ error: data.error ?? "Something went wrong. Try again.", field: data.field });
   return data;

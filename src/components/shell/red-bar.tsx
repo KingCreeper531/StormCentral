@@ -34,6 +34,12 @@ const TELLS = /^\/(alerts|history|community)(\/|$)/;
 const SILENT = /^\/(settings|news|login|register|forgot-password|reset-password)(\/|$)/;
 
 /**
+ * What the page may go by (sign-in/layout shows its old storm only where there's surely no warning). Null when nobody
+ * knows, also on the pages where this bar keeps quiet about that. `unsure`: they can't be checked, or are old.
+ */
+export const warnedHere = (px: number, unsure: boolean): "yes" | "no" | null => (px ? "yes" : unsure ? null : "no");
+
+/**
  * A warning to act on, for the place or a tornado's right beside it, on the pages that are about something else (settings, news, the spotters, the records):
  * one low bar under the top bar, with what to do and until when. A press opens Radar, which has the rest. By the rules
  * of the opening (hooks/use-opening), and told to screen readers once a visit, as there. When warnings can't be checked
@@ -68,17 +74,17 @@ export function RedBar({ told = false }: { told?: boolean }) {
   const px = shown ? height : 0;
   // Not measured yet, or not known: whatever room there is stays.
   const waits = shown ? !height : model.opening.kind === "checking";
+  const known = warnedHere(px, model.unanswered || !!age);
   const until = bar && Date.parse(bar.alert.ends ?? bar.alert.expires);
   const { lat, lon } = model.place;
   useLayoutEffect(() => {
     if (waits) return;
     makeRoom(px);
     rememberRoom(until && px ? { until, px, lat, lon, wide: window.innerWidth } : null);
-    // Known now, one way or the other (sign-in/layout shows its old storm only without a warning).
     const { dataset } = document.documentElement;
-    dataset.warnedHere = px ? "yes" : "no";
+    if (known) dataset.warnedHere = known;
     return () => void delete dataset.warnedHere;
-  }, [px, waits, until, lat, lon]);
+  }, [px, waits, until, lat, lon, known]);
   // The next page takes over with its own, or has no use for the room.
   useEffect(() => () => void setTimeout(() => document.querySelector("[data-red-bar]") || makeRoom(0)), []);
   return (

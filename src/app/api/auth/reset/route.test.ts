@@ -148,6 +148,16 @@ describe("what was under way with the old password when it's reset", () => {
     expect([await answer, await late.who(), await owner.who()]).toEqual([401, null, name]);
   });
 
+  it("doesn't sign in by sending the registration once more either", async () => {
+    const [checking, late] = [hold(`check ${OLD}`), visit()];
+    const answer = late.ask(register, { username: name, email: `${name}@example.com`, password: OLD });
+    await checking.there;
+    const owner = visit();
+    expect(await owner.ask(reset, { token: await createResetToken(id), password: NEW })).toBe(200);
+    checking.go();
+    expect([await answer, await late.who(), await owner.who()]).toEqual([409, null, name]);
+  });
+
   it.each(["check", "hash"])("doesn't put its own password over the new one, nor sign the owner out (held at the %s)", async (at) => {
     const theirs = hold(at === "check" ? `check ${OLD}` : "hash the squatter's");
     const answer = squatter.ask(password, { current: OLD, password: "the squatter's" });
