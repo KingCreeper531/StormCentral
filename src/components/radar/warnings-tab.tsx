@@ -58,7 +58,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
   const t = useT();
   const fmt = useFormat();
   const { radar, setRadar, now, warningZone, archived } = d;
-  const { national, holding, noOutline, lacking, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial, error, ranked, allAsked, canada, listed } = d.alerts;
+  const { national, holding, noOutline, lacking, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial, error, ranked, allAsked, checked, canada, listed } = d.alerts;
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
   const quiet = useQuiet();
@@ -96,6 +96,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
     // The line before says the same.
     !none && !mapLacks && !warningsFailed && missing,
     !none && archive,
+    none && !pending && !archive && checked,
   ];
   // Which of a storm's counties is the nearest: only asked for where one is near and has several.
   const { data: nearest } = useQuery({

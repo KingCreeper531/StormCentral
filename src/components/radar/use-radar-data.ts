@@ -36,7 +36,8 @@ import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useT } from "@/lib/i18n/use-t";
 import { boxAround, holdsBox, LSR_HOURS, nearbyReports } from "@/lib/nearby-reports";
 import { MODEL_OFF } from "@/lib/model-fields/state";
-import { FRESH_MS } from "@/lib/opening";
+import { checkedLine, FRESH_MS } from "@/lib/opening";
+import { knownAt, OLD_MS } from "@/lib/warnings-age";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
 import { noRadarSees } from "@/lib/radar/unseen";
@@ -242,7 +243,12 @@ export function useRadarData({ map, early = null, chasersOpen, onAir = false, si
   // Where neither the NWS nor Canada warns (Bermuda, Berlin) no list says anything of the place.
   const abroad = !archived && local.data?.covered === false;
   const nobody = abroad && !warnedByCanada(loc, warningZone);
-  const canadaKnown = canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - trueTime(canadaList.data.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
+  const canadaAt = trueTime(canadaList.data?.kept?.eccc ?? canadaList.dataUpdatedAt);
+  const canadaKnown = canadaList.data?.failed.length === 0 && !canadaList.data.unsure && liveNow - canadaAt <= FRESH_MS;
+  // "None" is as old as the oldest of the lists it goes by: from two minutes on it says so, in Daily's words.
+  const nwsAt = trueTime(Math.min(knownAt(national), knownAt(local)));
+  const [since, by] = reach.canada && canadaKnown && canadaAt < nwsAt ? [canadaAt, "Environment Canada"] : [nwsAt];
+  const checked = !archived && liveNow - since >= OLD_MS && checkedLine(since, { t, now: liveNow }, by);
   const asked = archived || (!nobody && allAsked(reach, canadaKnown));
   // For "all": Canada's storms (and what it warns of in red) with the US's, where Canada is in reach.
   const canada = useMemo(() => (reach.canada && !archived ? { alerts: canadian, storms: canadaWarnings(canadian, liveNow), known: canadaKnown } : null), [reach.canada, archived, canadian, liveNow, canadaKnown]);
@@ -341,7 +347,7 @@ export function useRadarData({ map, early = null, chasersOpen, onAir = false, si
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, holding, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, listed, isOver, list, reportsFor },
+    alerts: { national, warnings, holding, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, checked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, listed, isOver, list, reportsFor },
     outlook,
     autoOutlook,
     setAutoOutlook,

@@ -75,6 +75,14 @@ it("with large text has its second line only where there's room, and for a scree
   expect(seen(atRest({ ...quiet, opening: { ...quiet.opening, kind: "storm" } } as unknown as OpeningModel))).not.toContain("Radar shows nothing");
 });
 
+it("with large text \"none\" keeps its age in sight, however little room there is", () => {
+  const old = { ...data, alerts: { ...data.alerts, checked: "National Weather Service, checked 6 min ago" } } as unknown as RadarData;
+  for (const how of [[], [LARGE], [LARGE, LOW]]) {
+    holds = how;
+    expect(seen(atRest(quiet, { data: old }))).toMatch(/No tornado or thunderstorm warnings nearby\s+National Weather Service, checked 6 min ago/);
+  }
+});
+
 it("with large text and a warning keeps the next storm's time in sight, and says of one that passes that it's close by", () => {
   holds = [LARGE];
   const storm = (id: string, from: "arriving" | "passing", minutes: number) => ({ id, from, minutes, at: minutes * 60_000, storm: { id }, plain: { head: "", rest: "" } });
