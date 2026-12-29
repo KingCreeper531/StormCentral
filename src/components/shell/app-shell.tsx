@@ -20,7 +20,7 @@ import { MODES, type ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
-import { useQuiet } from "@/hooks/use-soon";
+import { useRest } from "@/hooks/use-soon";
 import { OpeningHost } from "../opening/opening-host";
 import { PartFailed } from "../ui/part-failed";
 import { SwapFade } from "../ui/swap-fade";
@@ -29,7 +29,7 @@ import { AppUpdateNotice } from "./app-update-notice";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
 import { MapLoading, RadarLoading } from "./map-loading";
-import { loadOpeningCode, MODE_CODE, useEarlyStorms, useModesAhead } from "./mode-parts";
+import { loadOpeningCode, MODE_CODE, useEarlyStorms } from "./mode-parts";
 import { NamesWhenMissing } from "./names-when-missing";
 import { ModeLoading, PageLoading } from "./page-loading";
 import { PlaceHeader } from "./place-header";
@@ -128,6 +128,7 @@ function ProOff() {
 }
 
 const loadPushHint = () => import("../alerts/push-hint").then((m) => m.default);
+const loadModesAhead = () => import("./modes-ahead").then((m) => m.ModesAhead);
 const loadOpenInApp = () => import("./open-in-app").then((m) => m.OpenInApp);
 const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
 
@@ -183,7 +184,6 @@ export function AppShell() {
   const next = useDeferredValue(wanted);
   const mode = useShownMode(opened ? next : wanted, opened);
   useEarlyStorms();
-  useModesAhead(mode, hydrated);
   const location = useAppStore((s) => s.location);
   const forecast = useForecast();
   const now = useNow(60_000);
@@ -201,9 +201,10 @@ export function AppShell() {
   const f = forecast.data;
   const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks);
   // Only an iPhone has something to be told there, and only once its page is there.
-  const quiet = useQuiet();
+  const quiet = useRest();
   const { Part: PushHint } = usePart(loadPushHint, PUSH_OFFERED && quiet && !!f && !asks && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
   const { Part: OpenInApp } = usePart(loadOpenInApp, quiet);
+  const { Part: ModesAhead } = usePart(loadModesAhead, quiet && hydrated);
   const i = f ? currentHourIndex(f, now) : 0;
 
   return (
@@ -225,6 +226,7 @@ export function AppShell() {
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
+      {ModesAhead && <ModesAhead mode={mode} />}
       <LayerLink />
       <ProOff />
       <NamesWhenMissing />

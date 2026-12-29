@@ -30,13 +30,14 @@ export function useOwnElsewhere(): MyPlace | undefined {
 /**
  * The list of one's own town, from whoever warns there, every minute. All parts share the one question, and a new warning
  * in its answer starts a round of the notifications (hooks/new-alerts): a round of its own would get the same answer, up to
- * a minute old, and the next comes two minutes on. `failed`: nobody has answered for a while.
+ * a minute old, and the next comes two minutes on. `failed`: nobody has answered for a while. `uncovered`: the
+ * weather service has, that it doesn't warn there, as somewhere off a coast; that won't pass.
  */
-export function useOwnList(own: MyPlace | undefined): { data?: AlertsResponse; failed: boolean } {
+export function useOwnList(own: MyPlace | undefined): { data?: AlertsResponse; failed: boolean; uncovered: boolean } {
   const client = useQueryClient();
   const now = useNow(30_000);
   const key = ["own-warning", own?.lat, own?.lon];
-  const { data, isError, dataUpdatedAt } = useQuery({
+  const { data, errorUpdatedAt, dataUpdatedAt } = useQuery({
     queryKey: key,
     queryFn: async ({ signal }) => {
       const at = own!;
@@ -49,5 +50,6 @@ export function useOwnList(own: MyPlace | undefined): { data?: AlertsResponse; f
     refetchInterval: EVERY_MS,
     staleTime: EVERY_MS,
   });
-  return { data, failed: (isError && now - dataUpdatedAt > OLD_MS) || data?.covered === false };
+  // Not by its error: without any answer yet, each new try takes that away for as long as it lasts.
+  return { data, failed: errorUpdatedAt > dataUpdatedAt && now - dataUpdatedAt > OLD_MS, uncovered: data?.covered === false };
 }

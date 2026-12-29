@@ -25,17 +25,19 @@ const onUrl = (changed: () => void) => {
 /** Empty on the server, so that the form is in the page as it's sent: on a slow line it's there long before our code. */
 export const useQueryString = () => useSyncExternalStore(onUrl, () => window.location.search, () => "");
 /**
- * Another part of the same page, without loading anything. The browser's way back undoes it. Null: the buttons.
- * `late`: what somebody came back with from Google is over, which isn't a place to go back to.
+ * Another part of the same page, without loading anything. The browser's way back undoes it, unless it takes this part's
+ * place (`instead`). Null: the buttons. `late`: what somebody came back with from Google is over. `next`: where to
+ * afterwards, if that's new.
  */
-export function goStep(step: "password" | "late" | null) {
+export function goStep(step: "password" | "code" | "digits" | "keep" | "device" | "offer" | "late" | null, instead = step === "late", next?: string) {
   const url = new URL(window.location.href);
   url.searchParams.delete("problem");
+  if (next) url.searchParams.set("next", next);
   if (step === "late") {
     url.searchParams.delete("step");
     url.searchParams.set("problem", "late");
   } else url.searchParams.set("step", step ?? "ways");
-  if (step === "late") window.history.replaceState(null, "", url);
+  if (instead) window.history.replaceState(null, "", url);
   else window.history.pushState(null, "", url);
   watching.forEach((f) => f());
 }
@@ -44,6 +46,9 @@ export function goStep(step: "password" | "late" | null) {
 export interface In {
   user?: SessionUser | null;
 }
+/** What a form's `send` ends with when the page is on its way out: its button stays busy until then. */
+export const LEAVING = "leaving";
+
 /**
  * In: what the app shows is this person's from now on. Nobody waits for that: who they are came with the answer, and the
  * rest is asked for behind the next page.
@@ -57,6 +62,7 @@ export function useSignedIn() {
     void qc.invalidateQueries({ queryKey: ["posts"] });
     router.push(safeNext(next));
     router.refresh();
+    return LEAVING;
   };
 }
 
@@ -69,6 +75,12 @@ export interface Wrong {
   field?: string;
   /** An account has that address already (api/auth/google/finish). */
   known?: boolean;
+  /** Answered already (api/auth/code/keep). */
+  over?: boolean;
+  /** Has to sign in once more first (api/auth/passkey/own). */
+  again?: boolean;
+  /** A key that opens nothing here any more, for the browser to forget (api/auth/passkey/in). */
+  unknown?: object;
 }
 export class Refusal extends Error {
   constructor(readonly wrong: Wrong) {
@@ -79,6 +91,9 @@ export class Refusal extends Error {
 /** After this somebody hears that it's taking long, and has the button back. */
 const PATIENCE_MS = 15_000;
 
+/** For what a press did: free again at once, or if the page is on its way out, only should that never come. */
+export const untilLeft = (free: () => void) => (said: unknown) => void (said === LEAVING ? setTimeout(free, PATIENCE_MS) : free());
+
 /** JSON to our server; what it refuses is thrown, with the field it's about. Any other error: it's not known whether it got there. */
 export async function post<T = unknown>(url: string, body: unknown): Promise<T> {
   const enough = AbortSignal.timeout(PATIENCE_MS);
@@ -87,7 +102,7 @@ export async function post<T = unknown>(url: string, body: unknown): Promise<T> 
     throw navigator.onLine === false ? new Error("No connection. Sign in when you're online again.") : err;
   });
   const data = (await res.json().catch(() => ({}))) as T & Partial<Wrong>;
-  if (!res.ok) throw new Refusal({ error: data.error ?? "Something went wrong. Try again.", field: data.field, known: data.known });
+  if (!res.ok) throw new Refusal({ error: data.error ?? "Something went wrong. Try again.", field: data.field, known: data.known, over: data.over, unknown: data.unknown, again: data.again });
   return data;
 }
 
@@ -113,7 +128,7 @@ export function WhatFor() {
  * One form: sends once, says a mistake beside its field and puts the cursor there (a screen reader hears it with the
  * field), and keeps its button above a phone's keyboard.
  */
-export function SignInForm({ send, go, children }: { send: (values: Record<string, string>) => Promise<void>; /** The button's words. */ go: string; children: (wrong: Wrong | null) => React.ReactNode }) {
+export function SignInForm({ send, go, children }: { send: (values: Record<string, string>) => Promise<unknown>; /** The button's words. */ go: string; children: (wrong: Wrong | null) => React.ReactNode }) {
   const t = useT();
   const runs = useRuns();
   const form = useRef<HTMLFormElement>(null);
@@ -122,7 +137,10 @@ export function SignInForm({ send, go, children }: { send: (values: Record<strin
 
   useEffect(() => {
     const field = wrong?.field && form.current?.elements.namedItem(wrong.field);
-    if (field instanceof HTMLInputElement) field.focus();
+    if (!(field instanceof HTMLInputElement)) return;
+    field.focus();
+    // The next code takes its place, typed or pasted.
+    if (field.autocomplete === "one-time-code") field.select();
   }, [wrong]);
 
   useEffect(() => {
@@ -153,8 +171,11 @@ export function SignInForm({ send, go, children }: { send: (values: Record<strin
         setWrong(null);
         setPending(true);
         send(values)
-          .catch((err: Error) => setWrong({ error: err.message, field: err instanceof Refusal && err.wrong.field && err.wrong.field in values ? err.wrong.field : undefined }))
-          .finally(() => setPending(false));
+          .then(untilLeft(() => setPending(false)))
+          .catch((err: Error) => {
+            setPending(false);
+            setWrong({ error: err.message, field: err instanceof Refusal && err.wrong.field && err.wrong.field in values ? err.wrong.field : undefined });
+          });
       }}
     >
       {children(wrong)}

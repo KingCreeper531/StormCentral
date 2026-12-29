@@ -131,6 +131,44 @@ describe("ground that is still on its way", () => {
     expect(asked).toEqual(["9/97/188", "13/1552/3008"]);
   });
 
+  it("sends off no fine tile before the whole view has something, its horizon too", async () => {
+    const asked: string[] = [];
+    const come = new Map<string, () => void>();
+    const tiles = new ElevationTiles((key) => (asked.push(key), new Promise((yes) => come.set(key, () => yes(ground(() => 5))))), 9);
+    const first = new GroundFirst({ tiles, again: () => {}, wait: () => new Promise(() => {}) });
+    void first.get("shade", "13/1552/3008", never);
+    void first.get("3d", "5/6/11", never);
+    come.get("9/97/188")!();
+    await soon(5);
+    expect(asked).toEqual(["9/97/188", "5/6/11"]);
+    come.get("5/6/11")!();
+    await soon(5);
+    expect(asked).toEqual(["9/97/188", "5/6/11", "13/1552/3008"]);
+  });
+
+  it("lets a fine tile go after a while also when ever new coarse ones hang", async () => {
+    const asked: string[] = [];
+    const late: (() => void)[] = [];
+    const tiles = new ElevationTiles((key) => (asked.push(key), new Promise<Pixels>(() => {})), 9);
+    const first = new GroundFirst({ tiles, again: () => {}, wait: () => new Promise((r) => late.push(r)) });
+    void first.get("shade", "12/776/1504", never);
+    const its = late.length;
+    void first.get("shade", "12/900/1504", never);
+    for (const go of late.slice(0, its)) go();
+    await soon(5);
+    expect(asked).toEqual(["9/97/188", "9/112/188", "12/776/1504"]);
+  });
+
+  it("takes the coarse heights from what is here or on its way, and loads no second tile for them", async () => {
+    const asked: string[] = [];
+    const tiles = new ElevationTiles((key) => (asked.push(key), key.startsWith("9/") ? soon(2).then(() => ground(() => 5)) : new Promise<Pixels>(() => {})), 9);
+    const first = new GroundFirst({ tiles, again: () => {}, wait: () => soon(1) as Promise<void> });
+    // Zoom 10 alone would ask for one of zoom 7, and the one of zoom 9 for one of zoom 6.
+    await Promise.all([first.get("shade", "12/776/1504", never), first.get("3d", "10/194/376", never), first.get("3d", "9/97/188", never)]);
+    expect(at(await first.get("3d", "11/388/752", never), 9, 9)).toBe(5);
+    expect(asked.filter((k) => Number(k.split("/")[0]) < 10)).toEqual(["9/97/188"]);
+  });
+
   it("fits its neighbors at the edges", () => {
     const px = ground((x, y) => x * 10 + y);
     const [west, east] = [part(px, N, 3, 2, 5), part(px, N, 3, 3, 5)];

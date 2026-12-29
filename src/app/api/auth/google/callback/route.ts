@@ -1,5 +1,5 @@
 import { askGoogle, googleConfig, GoogleFailed, sameText, type GooglePerson } from "@/lib/auth/google";
-import { accountOf, joinAccount, stillOpens, type Person } from "@/lib/auth/identities";
+import { accountOf, joinAccount, stillOpens, waysIn, type Person } from "@/lib/auth/identities";
 import { createSession, destroySession, getSessionUser, whileSignedIn } from "@/lib/auth/session";
 import { clearPending, endTrip, readTrip, setPending } from "@/lib/auth/trip";
 import { safeNext } from "@/lib/safe-next";
@@ -10,8 +10,9 @@ import { clientIp, rateLimit } from "@/lib/server/rate-limit";
  * What the page then says in one sentence. `late`: it took too long, or it isn't the answer to what this browser asked.
  * `unconfirmed`: Google hasn't confirmed the address. `taken`: that Google account opens another account here, or this
  * one has a Google account already. `other`: not the Google account that opens this one.
+ * `paused`: it waits for whoever has the account's mailbox (lib/auth/codes.ts).
  */
-type Problem = "cancelled" | "late" | "google" | "setup" | "unconfirmed" | "taken" | "other" | "busy";
+type Problem = "cancelled" | "late" | "google" | "setup" | "unconfirmed" | "taken" | "other" | "paused" | "busy";
 
 /** Always a page of ours, by its path alone: the browser fills in where it is. */
 const go = (path: string) => new Response(null, { status: 303, headers: { Location: path, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
@@ -55,7 +56,7 @@ export async function GET(req: Request) {
   const opens = await accountOf("google", person.subject);
   if (trip.why === "in") {
     if (opens) {
-      if (!(await createSession(opens, stillOpens("google", person.subject)))) return problem("late");
+      if (!(await createSession(opens, stillOpens("google", person.subject)))) return problem((await waysIn(opens)).paused ? "paused" : "late");
       await clearPending();
       return go(safeNext(trip.next));
     }

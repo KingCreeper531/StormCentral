@@ -11,7 +11,7 @@ import { onlyRainAt, rainKind } from "@/lib/only-rain";
 import { lostStorm } from "@/lib/silent-radar";
 import { stormWarned } from "@/lib/rotation-rule";
 import { isRotating, placeNow } from "@/lib/rotation-told";
-import { cellsNear, incomingStorms, passingStorms, overCells, overhead, turningStorms, type IncomingStorm, type StormEtaResponse } from "@/lib/storm-eta";
+import { cellsNear, incomingStorms, passingStorms, overCells, overhead, turningStorms, withOthers, type IncomingStorm, type StormEtaResponse } from "@/lib/storm-eta";
 import { ECHO_F, FLASH_KM, LOW_FREEZING_M, lowLiquid, mayBeNone, STORM_FLASH_KM } from "@/lib/storm-word";
 import { trueNow } from "@/lib/feeds/true-time";
 
@@ -82,7 +82,7 @@ async function howSure(s: IncomingStorm, cells: readonly StormCell[], now: numbe
   return f >= ECHO_F ? { quiet: true } : low === "least" ? { echo: true } : {};
 }
 
-/** That many are told. Behind quiet ones as many others are, however far back: none of them keeps a storm from its notification. */
+/** That many are told. Behind quiet ones and echoes as many others are, however far back: none of them keeps a storm from its notification, or off the page. */
 const TOLD = 5;
 
 /**
@@ -104,7 +104,7 @@ export async function GET(req: Request) {
     const all = { inside: () => true, clear: () => false };
     const spins = incomingStorms(rotating, at, now, all, 1).length + passingStorms(rotating, at, now, all, 1).length > 0;
     // For the notifications: an ordinary storm's words are smaller, but not where an official warning holds, or may.
-    const over = overhead(cells, at, now);
+    const { nearRain: lows, ...over } = overhead(cells, at, now);
     const low = !!over.over && overCells(cells, at, now).every(mayBeNone);
     const coming = incomingStorms(cells, at, now, all, Infinity);
     const ask = spins || low || coming.slice(0, 1).some(rainKind);
@@ -120,11 +120,12 @@ export async function GET(req: Request) {
     const every = await Promise.all(
       incomingStorms(cells, at, now, warned, Infinity).map(async (s): Promise<IncomingStorm> => (turning.some((x) => x.id === s.id) ? { ...s, turns: true } : onlyRain(s) ? { ...s, onlyRain: true, ...(await howSure(s, cells, now, asked)) } : s)),
     );
-    const loud = every.some((s) => first.has(s.id) && s.quiet) ? every.filter((s) => !s.quiet).slice(0, TOLD) : [];
-    const storms = every.filter((s) => first.has(s.id) || loud.includes(s));
+    const storms = withOthers(every, (s) => first.has(s.id), (s) => !!s.quiet || !!s.echo, TOLD);
     const overRain = !!echoes && known && ![at, ...(over.overAt ?? [])].some(warned.inside) && (await echoes);
+    // Asked only where it decides something: beside winter rain on its way.
+    const nearRain = lows && storms.some((s) => s.echo) && (await asked.flash(at, FLASH_KM)) === false;
     asked.done();
-    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(overRain && { overRain }), lost: lostStorm(country, at, now), updated };
+    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(overRain && { overRain }), ...(nearRain && { nearRain }), lost: lostStorm(country, at, now), updated };
     // One made without the warnings is only for now.
     return jsonResponse(body, ask && !known ? 15 : 120);
   } catch (err) {

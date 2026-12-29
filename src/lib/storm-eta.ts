@@ -11,6 +11,7 @@ import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
 import type { StormWarned } from "./rotation-rule";
 import { isClear, isRotating, placeNow, rotationTold } from "./rotation-told";
 import { oneEach } from "./one-each";
+import { mayBeNone } from "./storm-word";
 
 /** A cell this strong (dBZ) counts as a thunderstorm worth knowing about even without hail or rotation. */
 export const STRONG_DBZ = 50;
@@ -118,6 +119,8 @@ export interface StormEtaResponse {
   overRain?: true;
   /** A strong storm is within `PASS_KM` of the place now: one that was due here may still be. */
   near?: boolean;
+  /** All that are so near may be no storm by the radars' list alone (`mayBeNone`), and by the server's word no flash was seen within 10 miles of the place. Without it one of them may be more. */
+  nearRain?: true;
   /** A strong storm was over the place (then), due here (then), or near it by the last scan of a radar that has stopped sending (lib/silent-radar). */
   lost?: { over?: number; due?: number };
   /** When the radar data was fetched. */
@@ -136,6 +139,19 @@ function worth<T extends { level: CellLevel; hailUnseen?: true; maxDbz: number |
   return soonest.filter((s) => kept.has(s));
 }
 
+/** Only the weakest rotation, which the radars see in nearly every bright band, or a small chance of hail: neither strong rain nor hail. */
+const isFaint = (s: IncomingStorm) => danger(s) < 2 && (s.maxDbz ?? STRONG_DBZ) < STRONG_DBZ && (s.maxHailIn ?? 0) < 0.5;
+/**
+ * The short list, and when it has a `mild` one (winter rain) or a faint one, as many of `every` one on the way that are more than that:
+ * by its order five echoes of 48 dBZ with a weak rotation hid rain of 60 dBZ behind them. Nothing is taken off it.
+ */
+export function withOthers<T extends IncomingStorm>(every: readonly T[], short: (s: T) => boolean, mild: (s: T) => boolean, many = 5): T[] {
+  /** Behind such ones: the next that are more. */
+  const behind = (less: (s: T) => boolean) => (every.some((s) => short(s) && less(s)) ? every.filter((s) => !less(s)).slice(0, many) : []);
+  const others = [...behind(mild), ...behind((s) => mild(s) || isFaint(s))];
+  return every.filter((s) => short(s) || others.includes(s));
+}
+
 /** Whether a notable cell, moved on to where it is now, is over the place or right beside it. `km`: or this near. */
 const isOver = (c: StormCell, p: LatLon, now: number, km = OVER_KM) => isNotableCell(c) && now - Date.parse(c.time) <= CELL_OLD_MS && haversineKm(placeNow(c, now), p) <= km;
 const lastSeen = (cells: readonly StormCell[]) => Math.max(...cells.map((c) => Date.parse(c.time)));
@@ -143,9 +159,10 @@ const lastSeen = (cells: readonly StormCell[]) => Math.max(...cells.map((c) => D
 export const overCells = (cells: readonly StormCell[], p: LatLon, now: number) => cells.filter((c) => isOver(c, p, now));
 
 /** The strong storms over the place, and whether one is near: those parts of an answer (`StormEtaResponse`). */
-export function overhead(cells: readonly StormCell[], p: LatLon, now: number): Pick<StormEtaResponse, "over" | "overAt" | "near"> {
+export function overhead(cells: readonly StormCell[], p: LatLon, now: number): Pick<StormEtaResponse, "over" | "overAt" | "near" | "nearRain"> {
   const over = overCells(cells, p, now);
-  return { ...(over.length > 0 && { over: lastSeen(over), overAt: over.map((c) => placeNow(c, now)).map(({ lat, lon }) => ({ lat, lon })) }), near: cells.some((c) => isOver(c, p, now, PASS_KM)) };
+  const near = cells.filter((c) => isOver(c, p, now, PASS_KM));
+  return { ...(over.length > 0 && { over: lastSeen(over), overAt: over.map((c) => placeNow(c, now)).map(({ lat, lon }) => ({ lat, lon })) }), near: near.length > 0, ...(near.length > 0 && near.every(mayBeNone) && { nearRain: true as const }) };
 }
 
 /** Farther than this no storm comes within the hour. */

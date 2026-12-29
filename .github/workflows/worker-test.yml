@@ -62,12 +62,40 @@ jobs:
           docker exec first date | tee date.txt
           grep -q UTC date.txt
           docker rm -f first > /dev/null
+      - name: Broken off at fixed moments while Ubuntu's own parts are being installed, and finished by the next run
+        run: |
+          mkdir off
+          # dpkg says each step it takes to this, and at the one that is wanted everything is killed, as when the power goes.
+          cat > off/kill.sh <<'EOF'
+          #!/bin/bash
+          n=0
+          while IFS= read -r l; do
+            case $l in status:*) n=$((n + 1)) ;; *) continue ;; esac
+            case "$(cat /off.at)" in "$n") ;; *[a-z]*) [[ $l =~ ^status:\ $(cat /off.at)(:amd64)?:\ half-installed ]] || continue ;; *) continue ;; esac
+            echo "$l" > /off.done; pkill -9 -f "[/]worker.sh"; pkill -9 apt-get; pkill -9 dpkg; exit
+          done
+          EOF
+          # off.sh PACKAGE|NUMBER: broken off while that package is being replaced, or at that step of a first run. Then the
+          # installer's part that deals with packages, once more.
+          cat > off/off.sh <<'EOF'
+          export DEBIAN_FRONTEND=noninteractive
+          mkdir /part; sed '/^# ── Logging in/,$d' /worker.sh > /part/worker.sh; printf '\nSTEP=""\n}\nmain\n' >> /part/worker.sh
+          echo "$1" > /off.at; echo "status-logger=/off/kill.sh" > /etc/dpkg/dpkg.cfg.d/off
+          case $1 in [0-9]*) bash /part/worker.sh ;; *) apt-get install -y -q --reinstall "$1" ;; esac > /first.txt 2>&1 < /dev/null
+          sleep 1; rm /etc/dpkg/dpkg.cfg.d/off
+          echo "== $1: $(cat /off.done)"
+          state=$(dpkg-query -W -f '${db:Status-Abbrev}|${Package} ' | tr ' ' '\n' | grep -E '^..R'); echo "To be fetched again: ${state:-none}"
+          case $1 in [0-9]*) ;; *) [ -n "$state" ] || { echo "::error::It wasn't broken off in the middle"; exit 1; } ;; esac
+          bash /part/worker.sh < /dev/null || exit 1
+          if [ -n "$(dpkg --audit)" ] || ! apt-get check > /dev/null || ! command -v fail2ban-client > /dev/null; then dpkg --audit; echo "::error::Not whole again"; exit 1; fi
+          EOF
+          chmod 755 off/kill.sh
+          for at in perl-base libc6 dpkg 6 150; do docker run --rm -v "$PWD/off:/off:ro" -v "$PWD/vps/worker.sh:/worker.sh:ro" --entrypoint bash box /off/off.sh "$at"; done
       - name: The first run is broken off while packages are being installed
         run: |
-          docker exec -d box bash -c 'setsid bash /worker.sh > /tmp/broken.txt 2>&1'
-          for _ in $(seq 600); do if docker exec box pgrep -x dpkg > /dev/null; then break; fi; sleep 0.1; done
-          sleep 1
-          docker exec box bash -c 'pkill -9 -f "[/]worker.sh"; pkill -9 apt-get; pkill -9 dpkg; sleep 1; cat /tmp/broken.txt; echo "What is left half done:"; dpkg --audit | head -20; ls /var/lib/dpkg/updates | head -3'
+          docker cp off box:/off; docker exec box bash -c 'echo 100 > /off.at; echo "status-logger=/off/kill.sh" > /etc/dpkg/dpkg.cfg.d/off'
+          docker exec box bash -c 'setsid -w bash /worker.sh > /tmp/broken.txt 2>&1' || true
+          docker exec box bash -c 'rm /etc/dpkg/dpkg.cfg.d/off; cat /off.done /tmp/broken.txt; echo "What is left half done:"; dpkg --audit | head -20; ls /var/lib/dpkg/updates | head -3'
           if docker exec box pgrep -x "apt-get|dpkg"; then exit 1; fi
           if docker exec box grep -q "==> Done" /tmp/broken.txt; then echo "::error::It wasn't broken off"; exit 1; fi
           test "$(bash login.sh "$PASSWORD")" = root

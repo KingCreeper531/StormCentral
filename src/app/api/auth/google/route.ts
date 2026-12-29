@@ -3,6 +3,7 @@ import { googleConfig, startTrip } from "@/lib/auth/google";
 import { leaveProvider, waysIn } from "@/lib/auth/identities";
 import { itsYou } from "@/lib/auth/its-you";
 import { endOtherSessions, getSessionUser } from "@/lib/auth/session";
+import { passkeyMode } from "@/lib/auth/passkeys";
 import { keepTrip } from "@/lib/auth/trip";
 import { safeNext } from "@/lib/safe-next";
 import { readJson } from "@/lib/server/body";
@@ -47,7 +48,7 @@ export const POST = unlessBusy(async (req) => {
 
 const leaveSchema = z.object({ password: z.string().max(200).optional() });
 
-/** Google no longer opens this account. Takes the password too: whoever finds it signed in mustn't lock its owner out. */
+/** Google no longer opens this account. Takes the password too. */
 export const DELETE = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   const me = await getSessionUser();
@@ -58,7 +59,7 @@ export const DELETE = unlessBusy(async (req) => {
   if (body instanceof Response) return body;
   const only = Response.json({ error: "Google is the only way into this account. Set a password first." }, { status: 409, headers: NO_STORE });
   const ways = await waysIn(me.id);
-  if (ways.google && !ways.password) return only;
+  if (ways.google && !ways.password && (passkeyMode() !== "on" || !ways.passkeys.length)) return only;
   const proof = await itsYou(me.id, leaveSchema.safeParse(body).data?.password, "Your current password isn't right");
   if ("no" in proof) return Response.json(proof.no, { status: 400, headers: NO_STORE });
   if (await leaveProvider("google", me.id)) {

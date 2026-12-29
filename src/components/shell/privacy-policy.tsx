@@ -25,7 +25,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 /** The privacy policy in plain words, in the person's language. */
-export function PrivacyPolicy({ google }: { /** This server signs people in with Google. */ google: boolean }) {
+export function PrivacyPolicy({ google, passkeys }: { /** This server signs people in with Google. */ google: boolean; /** And with a face, finger or PIN. */ passkeys: boolean }) {
   const t = useT();
   const issues = `https://github.com/${GITHUB_REPO}/issues`;
   // The marked word and the links sit inside translated sentences.
@@ -134,6 +134,13 @@ export function PrivacyPolicy({ google }: { /** This server signs people in with
         <ul className={UL}>
           <li>{t("Your username, display name, email address, and optional bio and profile photo.")}</li>
           <li>{t("Your password as a secure one-way hash. We never store or see your actual password.")}</li>
+          {passkeys && (
+            <li>
+              {t(
+                "If you sign in with Face ID, a fingerprint or a PIN, we keep the public half of a key your device made for it, the kind of device and browser, and when it was added and last used. Nobody can sign in with that half. Your face, fingerprint and PIN never leave your device. You can remove it in Settings → Account.",
+              )}
+            </li>
+          )}
           {google && (
             <li>
               {t(
@@ -142,6 +149,9 @@ export function PrivacyPolicy({ google }: { /** This server signs people in with
             </li>
           )}
           <li>{t("A sign-in cookie that keeps you signed in. It is used for nothing else.")}</li>
+          <li>{t("A cookie for up to 10 minutes while you sign in with a code by email, so that the code works only in your browser.")}</li>
+          <li>{t("A cookie for up to a year, also after you sign out, that marks this browser as one that was signed in here. We use it only so that you still get a code or a link for a new password by email when others have asked for too many. It can't sign anybody in, and it doesn't say whose account it was.")}</li>
+          {google && <li>{t("Cookies for up to an hour while you sign in with Google, so that the answer from Google works only in your browser.")}</li>}
         </ul>
         <p className={P}>
           {seenBy}
@@ -196,7 +206,7 @@ export function PrivacyPolicy({ google }: { /** This server signs people in with
       <Section title={t("Service providers")}>
         <p className={P}>
           {t(
-            "The Storm Central web app runs on a server we operate, rented from a hosting company, behind Cloudflare, which also hosts the stormcentralwx.com website; Vercel may stand in for the web app if that server is down. The database is hosted by Turso. They store and process data only to run the service. Password reset emails are sent through Google's Gmail. Like most web hosts, these providers may keep basic technical logs, such as IP addresses and request times, for security and reliability.",
+            "The Storm Central web app runs on a server we operate, rented from a hosting company, behind Cloudflare, which also hosts the stormcentralwx.com website; Vercel may stand in for the web app if that server is down. The database is hosted by Turso. They store and process data only to run the service. Password reset emails and sign-in codes are sent through Google's Gmail. Like most web hosts, these providers may keep basic technical logs, such as IP addresses and request times, for security and reliability.",
           )}
         </p>
         {OWN_STANDS_IN && (

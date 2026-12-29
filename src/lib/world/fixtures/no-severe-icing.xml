@@ -1,0 +1,157 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.1.578.0.261228220000.0833_7_0</identifier>
+  <sender>meteorologi@met.no</sender>
+  <sent>2026-12-28T21:40:27+00:00</sent>
+  <status>Actual</status>
+  <msgType>Update</msgType>
+  <scope>Public</scope>
+   <code>profile:cap:https://git.smhi.se/metcoop/metcoop-cap-profile/blob/version-1.0/metcoop-cap-profile.md</code>
+    <references>
+    noreply@met.no,2.49.0.1.578.0.261228100000.0833_7_0,2026-12-28T09:40:25+00:00
+  </references>
+  <info>
+    <language>no</language>
+    <category>Met</category>
+    <event>Ising</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Severe</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>OET:v1.0</valueName>
+      <value>OET-091</value>
+    </eventCode>
+    <eventCode>
+      <valueName>eventType</valueName>
+      <value>icing</value>
+    </eventCode>
+    <onset>2026-12-29T21:00:00+00:00</onset>
+    <expires>2026-12-30T10:00:00+00:00</expires>
+    <senderName>Meteorologisk Institutt</senderName>
+    <headline>Sterk ising på skip, oransje nivå, A2, 29 desember 21:00 UTC til 30 desember 10:00 UTC. </headline>
+    <description>Utrygt for sterk ising.</description>
+    <instruction>Kraftig isvekst på overflater: Fjern is raskt fra båten.</instruction>
+    <web>
+      https://www.met.no/vaer-og-klima/Ekstremvaervarsler-og-andre-farevarsler
+    </web>
+    <contact>https://www.met.no/kontakt-oss</contact>
+    
+    <parameter>
+      <valueName>consequences</valueName>
+      <value>Stor fare for at småbåter kan synke: Det ventes sterk isvekst på fronten/styrhuset til båten. Det er stor fare for at båten mister stabilitet, velter og synker. Sterk isvekst kan gjøre det vanskelig å få fjernet isen raskt nok før uhellet er ute. Kraftig isvekst på overflater: Det er stor risiko for en betydelig mengde is på overflater på båter som ferdes i området. Isen vil føre til glatte dekk, gelender og stiger, og operasjoner utendørs blir utfordrende. Redningsutstyr kan bli påvirket: Nedising av redningsteknisk utstyr kan forekomme, og isingen kan ødelegge samband- og kommunikasjonsutstyr.</value>
+    </parameter>
+    <parameter>
+      <valueName>eventAwarenessName</valueName>
+      <value>Sterk ising på skip</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>3; orange; Severe</value>
+    </parameter>
+    <parameter>
+      <valueName>awarenessSeriousness</valueName>
+      <value>Alvorlig situasjon</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_type</valueName>
+      <value>7; coastalevent</value>
+    </parameter>
+    <parameter>
+      <valueName>triggerLevel</valueName>
+      <value>1.34 cm/h</value>
+    </parameter>
+    <parameter>
+      <valueName>awarenessResponse</valueName>
+      <value>Vær forberedt</value>
+    </parameter>
+    <parameter>
+      <valueName>geographicDomain</valueName>
+      <value>marine</value>
+    </parameter>
+    <parameter>
+      <valueName>riskMatrixColor</valueName>
+      <value>Orange</value>
+    </parameter>
+    <area>
+      <areaDesc>A2</areaDesc>
+      <polygon>
+	77.5,-10.0 80.0,-10.0 80.0,-6.0 80.0,0.0 77.5,0.0 77.5,-10.0 
+      </polygon>
+      <altitude>0</altitude>
+      <ceiling>900</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <event>Icing</event>
+    <responseType>Monitor</responseType>
+    <urgency>Future</urgency>
+    <severity>Severe</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+    <valueName>OET:v1.0</valueName>
+      <value>OET-091</value>
+    </eventCode>
+    <eventCode>
+      <valueName>eventType</valueName>
+      <value>icing</value>
+    </eventCode>
+    <onset>2026-12-29T21:00:00+00:00</onset>
+    <expires>2026-12-30T10:00:00+00:00</expires>
+    <senderName>MET Norway</senderName>
+    <headline>Severe icing on ships, orange level, A2, 29 December 21:00 UTC to 30 December 10:00 UTC.</headline>
+    <description>Risk of severe icing.</description>
+    <instruction>Heavy ice buildup on surfaces: Rapidly remove ice from the boat.</instruction>
+    <web>
+      https://www.met.no/vaer-og-klima/Ekstremvaervarsler-og-andre-farevarsler
+    </web>
+    <contact>https://www.met.no/en/contact-us</contact>
+    
+    <parameter>
+      <valueName>consequences</valueName>
+      <value>High risk of small boats sinking: Strong ice buildup is expected on the front/bridge of the boat. There’s a high risk that the boat will lose stability, capsize, and sink. Strong ice accumulation can make it difficult to remove ice quickly enough to prevent an accident. Heavy ice buildup on surfaces: There is a high risk of significant ice buildup on surfaces of boats in the area. Ice will cause slippery decks, railings, and ladders, and outdoor operations will be difficult. Rescue equipment may be affected: Ice buildup on rescue equipment may occur, and ice could damage communication and navigation equipment. Heavy ice accumulation will pose a significant safety risk.</value>
+    </parameter>
+    <parameter>
+      <valueName>eventAwarenessName</valueName>
+      <value>Severe icing on ships</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>3; orange; Severe</value>
+    </parameter>
+    <parameter>
+      <valueName>awarenessSeriousness</valueName>
+      <value>Severe situation</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_type</valueName>
+      <value>7; coastalevent</value>
+    </parameter>
+    <parameter>
+      <valueName>triggerLevel</valueName>
+      <value>1.34 cm/h</value>
+    </parameter>
+    <parameter>
+      <valueName>awarenessResponse</valueName>
+      <value>Be prepared</value>
+    </parameter>
+    <parameter>
+      <valueName>geographicDomain</valueName>
+      <value>marine</value>
+    </parameter>
+    <parameter>
+      <valueName>riskMatrixColor</valueName>
+      <value>Orange</value>
+    </parameter>
+    <area>
+    <areaDesc>A2</areaDesc>
+    <polygon>
+      77.5,-10.0 80.0,-10.0 80.0,-6.0 80.0,0.0 77.5,0.0 77.5,-10.0 
+    </polygon>
+    <altitude>0</altitude>
+    <ceiling>900</ceiling>
+    </area>
+  </info>
+</alert>

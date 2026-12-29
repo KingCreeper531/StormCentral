@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { LEAVING, untilLeft } from "./form";
 import { SignInLayout } from "./layout";
 import { WaysProvider } from "./steps";
 import { CreateAccount, ForgotPassword, ResetPassword, SignIn } from "./sign-in";
@@ -13,7 +14,7 @@ const page = (form: () => React.ReactNode) => renderToStaticMarkup(h(QueryClient
 
 describe("the pages somebody signs in on", () => {
   it.each([
-    ["signing in", SignIn, ["identifier username", "password current-password"]],
+    ["signing in", SignIn, ["identifier username webauthn", "password current-password"]],
     ["a new account", CreateAccount, ["email email", "username username", "password new-password"]],
     ["a forgotten password", ForgotPassword, ["email email"]],
     ["a new password", ResetPassword, ["password new-password"]],
@@ -30,12 +31,18 @@ describe("the pages somebody signs in on", () => {
 
   it("show the buttons first where the server has Google's keys, and the fields alone where it doesn't", () => {
     const seen = (google: boolean) => {
-      const html = page(() => h(WaysProvider, { value: { google } }, h(SignIn)));
+      const html = page(() => h(WaysProvider, { value: { google, code: false, passkeys: null } }, h(SignIn)));
       return { google: html.includes("Continue with Google"), fields: !/data-step="fields" hidden/.test(html), inPage: html.includes('name="password"') };
     };
     for (const form of [SignIn, CreateAccount, ForgotPassword, ResetPassword]) expect(page(form)).not.toMatch(/google|<script/i);
     expect(seen(false)).toEqual({ google: false, fields: true, inPage: true });
     expect(seen(true)).toEqual({ google: true, fields: false, inPage: true });
+  });
+
+  it("offer a code by email below the password, and only where the server can send mail", () => {
+    const html = (code: boolean) => page(() => h(WaysProvider, { value: { google: false, code, passkeys: null } }, h(SignIn)));
+    expect(html(true).indexOf("Email me a sign-in code instead")).toBeGreaterThan(html(true).indexOf('name="password"'));
+    expect(html(false)).not.toContain("sign-in code");
   });
 
   it("get to the form before the picture, which isn't fetched with the page", () => {
@@ -45,5 +52,18 @@ describe("the pages somebody signs in on", () => {
     expect(html).toContain('data-storm="wait"');
     expect(html).not.toContain("Culbertson");
     expect(html).not.toMatch(/<img[^>]*storm/);
+  });
+
+  it("keep a button busy until the page has been left, and free it should that never come", () => {
+    vi.useFakeTimers();
+    const free = vi.fn();
+    untilLeft(free)(undefined);
+    expect(free).toHaveBeenCalledTimes(1);
+    untilLeft(free)(LEAVING);
+    vi.advanceTimersByTime(10_000);
+    expect(free).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(10_000);
+    expect(free).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 });

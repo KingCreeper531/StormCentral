@@ -15,12 +15,12 @@ import { FAILED_PER_ACCOUNT, FAILED_PER_IP, LOGIN_WINDOW_MS } from "@/lib/server
 const no = (error: string, status: number, field?: string) => Response.json({ error, field }, { status, headers: { "Cache-Control": "no-store" } });
 
 /**
- * An account here has the address Google confirmed. Nobody ever confirmed it here, so whoever made that account may be
- * somebody else: it takes its password once before Google opens it. (Or a new one by our mail: api/auth/reset.)
+ * An account here has the address Google confirmed. That address may never have been confirmed here, so the account takes its
+ * password once before Google opens it. (Or a code by email: api/auth/code/check, or a new password by our mail: api/auth/reset.)
  */
 export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
-  // The same counters as signing in: this mustn't be a second place to guess at.
+  // The same counters as signing in.
   const from = `login-ip:${clientIp(req)}`;
   const ip = await rateLimit(from, FAILED_PER_IP, LOGIN_WINDOW_MS);
   if (!ip.ok) return tooMany(ip.retryAfterSec);

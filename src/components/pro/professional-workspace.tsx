@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { holdDraft, lookAt, tidyDraft } from "@/store/layer-draft";
+import { holdBegun } from "@/store/pro-held";
 import { PANE_COUNT, useProStore, type Layout, type ProState } from "@/store/pro-store";
 import { AlertDetail } from "../radar/alert-detail";
 import { ArchivePicker } from "../radar/archive-picker";
@@ -135,6 +136,7 @@ export function ProfessionalWorkspace({
   const layers = useShownLayers(panes, volume);
   const layersOffered = useLayersOffered(volume);
   useEffect(() => (popout ? undefined : holdDraft()), [popout]);
+  useEffect(() => void (popout || holdBegun()), [popout]);
   // Big grids and phones loop fewer frames (each frame is a full set of textures per panel).
   const loop = loopLength(frames, layout, caps.maxFrames);
   const frameCount = loop.count;

@@ -64,12 +64,12 @@ const lostNote = () => import("./few-parts").then((m) => m.LostNote);
 const noScans = () => import("./few-parts").then((m) => m.NoScans);
 const surgeKey = () => import("./few-parts").then((m) => m.SurgeKey);
 
-/** What the storm surge map's colors mean (surge-key), while there is one. */
+/** What the storm surge map's colors mean (surge-key), while there is one: not before the map itself (`bbox`). */
 export function SurgeMapKey({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) {
   const t = useT();
   const kind = d.archived ? "off" : surgeShown(d.layers.surge, d.alerts.all);
   const says = { loading: t("Loading the map key"), failed: t("The map key couldn't load. Trying again."), card: variant === "line" ? undefined : "overlay px-2.5 py-2" };
-  return <LayerPart load={surgeKey} on={kind !== "off"} urgent props={{ data: d, kind, variant }} says={says} />;
+  return <LayerPart load={surgeKey} on={!!d.bbox && kind !== "off"} urgent props={{ data: d, kind, variant }} says={says} />;
 }
 
 const unseenNote = () => import("./few-parts").then((m) => m.UnseenNote);
@@ -79,8 +79,8 @@ const cloudsKey = () => import("./few-parts").then((m) => m.CloudsKey);
 export const CloudsKey = ({ data: d }: { data: RadarData }) => <LayerPart load={cloudsKey} on={d.layers.satellite !== "off"} props={{ band: d.layers.satellite }} />;
 
 const roadsNote = () => import("./few-parts").then((m) => m.RoadsNote);
-/** That not every road that floods is marked. */
-export const RoadsNote = ({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) => <LayerPart load={roadsNote} on={!d.archived && d.alerts.all.some(wetsRoads)} props={{ variant }} />;
+/** That not every road that floods is marked. Those marks are on the map, so not before there is one (`bbox`). */
+export const RoadsNote = ({ data: d, variant }: { data: RadarData; variant?: "card" | "line" | "key" }) => <LayerPart load={roadsNote} on={!!d.bbox && !d.archived && d.alerts.all.some(wetsRoads)} props={{ variant }} />;
 
 /** The outlook's and the snow map's own legends, while those layers are on: few have them on. */
 export function LayerLegends({ data: d }: { data: RadarData }) {

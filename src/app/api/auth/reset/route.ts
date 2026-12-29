@@ -27,8 +27,8 @@ export async function POST(req: Request) {
 
   const db = await getDb();
   const passwordHash = await hashPassword(parsed.data.password, { mustRun: true });
-  const had = (await waysIn(userId)).google;
-  // Whoever else had got in is out, whatever way: nobody ever confirmed our addresses, and a provider's may have been given to somebody new.
+  const had = await waysIn(userId);
+  // Everybody else is out, whatever way they came.
   await setPassword(userId, passwordHash);
   const [found] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
   if (!found) return Response.json({ error: "This reset link has expired or was already used. Ask for a new one." }, { status: 400 });
@@ -38,6 +38,6 @@ export async function POST(req: Request) {
   if (joined) await clearPending();
   await createSession(userId, passwordHash);
   tellOwner(userId, joined ? "password and google" : "password");
-  // `left`: Google opened this account until now, and the page says that it doesn't any more.
-  return Response.json({ user: await getSessionUser(), ...(joined ? { next: person.next } : had && { left: true }) });
+  // `left`: what else opened this account until now, and the page says that it doesn't any more.
+  return Response.json({ user: await getSessionUser(), ...(joined ? { next: person.next } : had.passkeys.length ? { left: "all" } : had.google && { left: "google" }) });
 }
