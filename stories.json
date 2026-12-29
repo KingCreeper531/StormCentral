@@ -1,6 +1,105 @@
 {
- "updated": "2026-12-28T22:27:33.019Z",
+ "updated": "2026-12-29T11:27:12.680Z",
  "stories": [
+  {
+   "headline": "Heavy rain and Sierra snow bring flood and blizzard threats to California",
+   "dek": "The Weather Prediction Center has a Moderate Risk of excessive rainfall for the Bay Area today into tonight.",
+   "topic": "flood",
+   "region": "California",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center said the first of a series of potent Pacific fronts and deep storms has moved onshore into California. It maintains a Moderate Risk (level 3 of 4) of excessive rainfall for coastal central California, including the Bay Area, today into tonight, with the Moderate Risk and higher-end Slight Risk also reaching the Sacramento Valley and the Sierra Nevada foothills.",
+    "By Wednesday, the Weather Prediction Center expects a Moderate risk of flash flooding to extend from the coastal ranges of central California into the northern Transverse Ranges of southern California by late in the day. Average areal rainfall of 2 to 4 inches is most likely through Wednesday, with locally higher amounts greater than 5 inches also probable along the coastal ranges and Sierra foothills.",
+    "Over the Sierra Nevada, 2-3+ inches of rain is expected, and snowfall totals will likely be measured in feet for higher terrain into late this week. The agency warned that gusts over 60 mph could create blizzard conditions and damage trees and power lines. Residents in Winter Storm Warnings and Blizzard Warnings should prepare for shelter, food and water for several days, and should follow their local National Weather Service office and local officials.",
+    "Preliminary local storm reports show one tornado in California in the 24 hours ending this morning."
+   ],
+   "id": "2026-12-29-heavy-rain-and-sierra-snow-bring-flood-and-blizzard-threats-to-califor",
+   "published": "2026-12-29T11:25:41.800Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "rain-7ade4307c391",
+     "width": 1200,
+     "height": 675,
+     "caption": "Where too much rain in a short time was forecast for {date}, which can bring flash floods.",
+     "alt": "Map of the United States with the Weather Prediction Center's flash flood outlook for {date}. The highest risk on it: {risk}.",
+     "credit": "Iowa Environmental Mesonet, data NWS Weather Prediction Center",
+     "creditUrl": "https://mesonet.agron.iastate.edu/plotting/auto/plot/220/which:1E::cat:categorical::t:state::csector:conus::valid:2026-12-29%201125::_r:t::dpi:100.png",
+     "vars": {
+      "date": "2026-12-29",
+      "risk": "Moderate (3 of 4)"
+     }
+    },
+    {
+     "file": "radar-4859821ed5a2",
+     "width": 1200,
+     "height": 675,
+     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
+     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
+     "credit": "Iowa Environmental Mesonet, data NWS",
+     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-131.44,31.82,-107.10,42.72&ts=202612291120&layers[]=nexrad&layers[]=sbw",
+     "vars": {
+      "time": "2026-12-29T11:20:00.000Z"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Nor'easter leaves up to 27 inches of snow in Virginia and West Virginia",
+   "dek": "Hightown, Virginia, reported 27 inches, the largest total in the latest snow reports.",
+   "topic": "winter",
+   "region": "the central Appalachians",
+   "importance": 3,
+   "paragraphs": [
+    "A nor'easter that brought heavy rain and high winds to the Mid-Atlantic is weakening as it tracks up the New England coast. The Weather Prediction Center said more than two feet of wet snow fell on portions of the central Appalachians.",
+    "In the 24 hours ending this morning, 292 places reported at least an inch of snow, 170 reported at least six inches and 80 reported at least a foot. The largest reported totals were 27 inches at Hightown, Virginia; 25 inches at Cherry Grove, West Virginia; 22 inches at Spottswood, Virginia; 22 inches at Bartow, West Virginia; and 22 inches at Monterey, Virginia. These storm reports are preliminary.",
+    "Another period of wet snow is expected across the central Appalachians into central Pennsylvania this evening into the overnight hours as a new, weaker low intensifies off the Mid-Atlantic coast and tracks farther offshore. Some wet snow could clip Downeast Maine on Wednesday, and light snow is expected across interior New England Wednesday before drying out Wednesday night into Thursday morning."
+   ],
+   "id": "2026-12-29-nor-easter-leaves-up-to-27-inches-of-snow-in-virginia-and-west-virgini",
+   "published": "2026-12-29T11:25:41.800Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    },
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Dense fog advisories are in effect across parts of the Upper Midwest and Plains",
+   "dek": "Twelve dense fog advisories were in effect across seven states as of this morning.",
+   "topic": "other",
+   "region": "the Upper Midwest and Plains",
+   "importance": 2,
+   "paragraphs": [
+    "The National Weather Service had 12 dense fog advisories in effect as of this morning, covering Wisconsin, Kansas, Oregon, Minnesota, Iowa, North Dakota and Nebraska.",
+    "Seven special weather statements are also in effect across Illinois, West Virginia, Indiana, Georgia, South Carolina and Wisconsin. Drivers should follow their local National Weather Service office and local officials for updates."
+   ],
+   "id": "2026-12-29-dense-fog-advisories-are-in-effect-across-parts-of-the-upper-midwest-a",
+   "published": "2026-12-29T11:25:41.800Z",
+   "sourceLinks": [
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
   {
    "headline": "Nor'easter brings flood warnings and heavy snow from the Mid-Atlantic to New England",
    "dek": "Nine flood warnings are in effect and 17 more are set to start later, according to National Weather Service alerts.",
@@ -1527,98 +1626,130 @@
      "url": "https://mesonet.agron.iastate.edu/lsr/"
     }
    ]
-  },
-  {
-   "headline": "Winter storm to bring snow, strong winds and severe storms across central U.S.",
-   "dek": "Forecasters expect 4 to 6 inches of snow in Iowa and southeastern Minnesota through Wednesday evening.",
-   "topic": "winter",
-   "region": "the central and eastern U.S.",
-   "importance": 4,
-   "paragraphs": [
-    "A potent winter storm now over the western U.S. will move east tonight and Tuesday, according to the NOAA Weather Prediction Center. Heavy snow is forecast for the higher terrain of Colorado into northern New Mexico, with 6 to 12+ inches possible. Gusts of 50 to 60 mph are possible in the southern Texas Panhandle, southeastern New Mexico and far western Texas.",
-    "Ahead of a strong cold front, rain and thunderstorms are expected to develop later in the day from eastern Kansas and Oklahoma into the lower Mississippi Valley. The NOAA Storm Prediction Center has a Slight Risk of severe thunderstorms for Tuesday and Wednesday. The Weather Prediction Center said flash flooding is expected for portions of the Southeast, spreading into the eastern U.S. later Wednesday.",
-    "Behind the cold front, snow is forecast from the Oklahoma Panhandle and southwestern Kansas into Iowa and the upper Mississippi Valley. The most significant accumulations are expected in Iowa and southeastern Minnesota, where 4 to 6 inches is likely through Wednesday evening. Temperatures will fall 20 to 30 degrees colder within 24 hours in the wake of the storm.",
-    "Ahead of the front, the eastern half of the nation will be unusually warm, with the Midwest running 20 to 30 degrees above average on Tuesday and Wednesday. Residents should follow their local National Weather Service office and local officials for warnings."
-   ],
-   "id": "2026-12-22-winter-storm-to-bring-snow-strong-winds-and-severe-storms-across-centr",
-   "published": "2026-12-22T03:23:41.202Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Snow and strong gusts reported in the West in the latest 24-hour period",
-   "dek": "Heavenly Ski Base, CA, and De Borgia, MT, each reported 18 inches of snow.",
-   "topic": "winter",
-   "region": "the western U.S.",
-   "importance": 3,
-   "paragraphs": [
-    "Storm reports for the latest 24-hour period show 332 places with at least an inch of snow and 75 places with at least six inches. Fourteen places reported at least a foot. Besides Heavenly Ski Base, CA, and De Borgia, MT, Dayton, OR, Libby, MT, and Kirkwood Meadows, CA, reported 15 to 18 inches.",
-    "The strongest wind gust reported was 61 mph at Buford, WY. Six wind reports were logged, and Wyoming had the most. No tornado or hail reports were recorded. These local storm reports are preliminary.",
-    "The National Weather Service had 112 active alerts nationwide. These included 12 Winter Storm Warnings in Alaska, Minnesota, Wisconsin, Kansas, Iowa, Missouri and Nebraska, and a Blizzard Warning in New Mexico."
-   ],
-   "id": "2026-12-22-snow-and-strong-gusts-reported-in-the-west-in-the-latest-24-hour-perio",
-   "published": "2026-12-22T03:23:41.202Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Aspen Acres Fire in Colorado reaches 96% containment",
-   "dek": "The fire has burned 102,007 acres, the largest of four wildfires listed by the National Interagency Fire Center.",
-   "topic": "fire",
-   "region": "Colorado, Oregon, Florida and California",
-   "importance": 2,
-   "paragraphs": [
-    "The Aspen Acres Fire in Colorado has burned 102,007 acres and is 96% contained, according to the National Interagency Fire Center.",
-    "The Bench Fire in Oregon has burned 67,071 acres and is 90% contained. The Bee Haven (2) (24-06) Fire in Florida has burned 2,060 acres and is 90% contained.",
-    "The 5-4 Fire in California has burned 1,318 acres. No containment figure was reported for that fire."
-   ],
-   "id": "2026-12-22-aspen-acres-fire-in-colorado-reaches-96-containment",
-   "published": "2026-12-22T03:23:41.202Z",
-   "sourceLinks": [
-    {
-     "name": "National Interagency Fire Center",
-     "url": "https://www.nifc.gov/fire-information"
-    }
-   ]
   }
  ],
  "offices": [
   {
-   "id": "nws-eka-3e2e429aad16",
-   "office": "EKA",
-   "publisher": "NWS Eureka, CA",
-   "title": "Eureka, CA: Gusty Winds Ahead",
+   "id": "nws-phi-880bf6ced518",
+   "office": "PHI",
+   "publisher": "NWS Philadelphia/Mt Holly",
+   "title": "Philadelphia/Mt Holly: Light rain and snow tonight",
    "paragraphs": [
-    "Strong winds begin tonight. Gusts will peak in the early afternoon reaching up to 45-60mph for most areas. Exposed ridges and coastal headlands could see winds up to 70mph. Trees, limbs, and branches are likely to fall. Drive safely and be careful!"
+    "A weak wave of low pressure will bring some light rain and snow to the region tonight, with light accumulations possible north of Philadelphia."
    ],
-   "published": "2026-12-28T22:15:20.000Z",
-   "ends": "2026-12-30T03:06:00.000Z",
-   "url": "https://www.weather.gov/eka",
+   "published": "2026-12-29T11:02:05.000Z",
+   "ends": "2026-12-30T09:00:00.000Z",
+   "url": "https://www.weather.gov/phi",
    "picture": {
-    "file": "nws-eka-3e2e429aad16",
+    "file": "nws-phi-880bf6ced518",
     "width": 1200,
     "height": 675,
-    "alt": "map showing the highest wind gusts throughout Tuesday.",
+    "alt": "A weak wave of low pressure will bring some light rain and snow to the region tonight, with light accumulations possible north of Philadelphia.",
+    "caption": null,
+    "credit": "National Weather Service, Philadelphia/Mt Holly",
+    "creditUrl": "https://www.weather.gov/phi"
+   }
+  },
+  {
+   "id": "nws-vef-fdc0e6b39113",
+   "office": "VEF",
+   "publisher": "NWS Las Vegas, NV",
+   "title": "Las Vegas, NV: Wind Advisory",
+   "paragraphs": [
+    "Gusty south winds will pick up across the southwestern Great Basin / northwestern Mojave Desert late tonight and will remain elevated through Thursday morning. Expect wind gusts between 40 and 50 mph."
+   ],
+   "published": "2026-12-29T10:31:49.000Z",
+   "ends": "2026-12-31T10:31:49.000Z",
+   "url": "https://www.weather.gov/vef",
+   "picture": {
+    "file": "nws-vef-fdc0e6b39113",
+    "width": 1200,
+    "height": 675,
+    "alt": "Wind Advisory. Esmeralda County, Nye County, western Clark County, and southern and eastern Inyo County from 10 PM tonight through 10 AM Thursday. South winds 20 to 30 mph with gusts 40 to 50 mph expected. Impacts include blowing dust and debris, sudden crosswinds, and tree limbs blowing down.",
+    "caption": null,
+    "credit": "National Weather Service, Las Vegas, NV",
+    "creditUrl": "https://www.weather.gov/vef"
+   }
+  },
+  {
+   "id": "nws-otx-a5b5f704b9a7",
+   "office": "OTX",
+   "publisher": "NWS Spokane, WA",
+   "title": "Spokane, WA: Snow Tue Evening - Wed Night",
+   "paragraphs": [
+    "Snow is expected to impact the Cascades, north central/north east Washington, and the Idaho panhandle from Tuesday evening through Wednesday night. Heaviest accumulations are expected at Sherman and Loup Loup Passes with the potential for light accumulations in the northern valleys but there is uncertainty due to temperatures."
+   ],
+   "published": "2026-12-29T10:10:25.000Z",
+   "ends": "2026-12-31T10:10:25.000Z",
+   "url": "https://www.weather.gov/otx",
+   "picture": {
+    "file": "nws-otx-a5b5f704b9a7",
+    "width": 1200,
+    "height": 675,
+    "alt": "NWS Spokane weather story issued Dec 29, 2026: \"Snow Tuesday Evening Through Wednesday Night\" (4 PM Tue–10 PM Wed). Map shows heavy snow expected on Sherman (12\") and Loup Loup (8–12\") Passes, lighter amounts on Stevens (3–4\"), Snoqualmie (2–3\"), and Lookout (1–2\") Passes, and light accumulations possible in northern valleys. Expect winter driving conditions over mountain passes.",
+    "caption": null,
+    "credit": "National Weather Service, Spokane, WA",
+    "creditUrl": "https://www.weather.gov/otx"
+   }
+  },
+  {
+   "id": "nws-afc-f66f37a39e8a",
+   "office": "AFC",
+   "publisher": "NWS Anchorage, AK",
+   "title": "Anchorage, AK: Blizzard Warning for Thompson Pass",
+   "paragraphs": [
+    "A Blizzard Warning is in effect for Thompson Pass from 11 AM today to 3 AM Wednesday. Widespread blowing snow may reduce visibilities down to one quarter mile or less. Travel may be very difficult."
+   ],
+   "published": "2026-12-29T09:22:18.000Z",
+   "ends": "2026-12-30T13:00:00.000Z",
+   "url": "https://www.weather.gov/afc",
+   "picture": {
+    "file": "nws-afc-f66f37a39e8a",
+    "width": 1200,
+    "height": 675,
+    "alt": "Graphic showing a Blizzard Warning in effect for Thompson Pass from 11 AM today to 3 AM Wednesday. Widespread blowing snow may reduce visibilities down to one quarter mile or less. Travel may be very difficult. #blizzard",
+    "caption": null,
+    "credit": "National Weather Service, Anchorage, AK",
+    "creditUrl": "https://www.weather.gov/afc"
+   }
+  },
+  {
+   "id": "nws-tae-79ddd6389c15",
+   "office": "TAE",
+   "publisher": "NWS Tallahassee, FL",
+   "title": "Tallahassee, FL: Significant River Flooding",
+   "paragraphs": [
+    "Major flooding is occurring on the Withlacoochee from Quitman downstream. Minor to moderate flooding on the Choctawhatchee, Chipola, Ochlockonee, and Suwannee Rivers. For the latest river information, please visit water.noaa.gov"
+   ],
+   "published": "2026-12-29T08:46:32.000Z",
+   "ends": "2026-12-29T17:00:00.000Z",
+   "url": "https://www.weather.gov/tae",
+   "picture": {
+    "file": "nws-tae-79ddd6389c15",
+    "width": 1200,
+    "height": 675,
+    "alt": "Major flooding is occurring on the Withlacoochee from Quitman downstream. Minor to moderate flooding on the Choctawhatchee, Chipola, Ochlockonee, and Suwannee Rivers. For the latest river information, please visit water.noaa.gov",
+    "caption": null,
+    "credit": "National Weather Service, Tallahassee, FL",
+    "creditUrl": "https://www.weather.gov/tae"
+   }
+  },
+  {
+   "id": "nws-eka-bbc4b0227a28",
+   "office": "EKA",
+   "publisher": "NWS Eureka, CA",
+   "title": "Eureka, CA: Weekly Flood Watch Outlook",
+   "paragraphs": [
+    "Moderate to heavy rainfall expected Tuesday night through Friday morning. 3 to 6 inches of rainfall likely for Humboldt, Mendocino and Lake Counties. Prepare for flooding and do not drive across flooded roads. Pay attention to local law enforcement guidance for road closures."
+   ],
+   "published": "2026-12-29T00:17:20.000Z",
+   "ends": "2026-12-31T00:17:20.000Z",
+   "url": "https://www.weather.gov/eka",
+   "picture": {
+    "file": "nws-eka-bbc4b0227a28",
+    "width": 1200,
+    "height": 675,
+    "alt": "The image shows a map of the area where the flood watch is in effect. The text on the right shows more insight about the flood watch.",
     "caption": null,
     "credit": "National Weather Service, Eureka, CA",
     "creditUrl": "https://www.weather.gov/eka"
@@ -1659,27 +1790,6 @@
    "picture": null
   },
   {
-   "id": "nws-ctp-d97924077ce2",
-   "office": "CTP",
-   "publisher": "NWS State College, PA",
-   "title": "State College, PA: Flooding Possible in Southeastern PA",
-   "paragraphs": [
-    "Heavy rain will fall over already wet ground in southeastern PA. Some of the tributaries to the Susquehanna River are expected to flood again. All smaller streams and creeks are also at risk of flooding."
-   ],
-   "published": "2026-12-28T20:07:26.000Z",
-   "ends": "2026-12-29T11:00:00.000Z",
-   "url": "https://www.weather.gov/ctp",
-   "picture": {
-    "file": "nws-ctp-d97924077ce2",
-    "width": 1200,
-    "height": 675,
-    "alt": "Heavy rain will fall over already wet ground in southeastern PA. Some of the tributaries to the Susquehanna River are expected to flood again. All smaller streams and creeks are also at risk of flooding.",
-    "caption": null,
-    "credit": "National Weather Service, State College, PA",
-    "creditUrl": "https://www.weather.gov/ctp"
-   }
-  },
-  {
    "id": "nws-mfr-3ed66bf8d2cb",
    "office": "MFR",
    "publisher": "NWS Medford, OR",
@@ -1698,48 +1808,6 @@
     "caption": null,
     "credit": "National Weather Service, Medford, OR",
     "creditUrl": "https://www.weather.gov/mfr"
-   }
-  },
-  {
-   "id": "nws-rlx-ea429d2fc2ca",
-   "office": "RLX",
-   "publisher": "NWS Charleston, WV",
-   "title": "Charleston, WV: Wind Advisory Today into Tonight",
-   "paragraphs": [
-    "As the coastal low continues to intensify, increasing winds this morning will gusts as high as 50 mph across the higher terrain today into tonight. There, these strong wind gusts will cause significant blowing and drifting of snow. The combination of snow and wind will also lead to downed trees and power lines, resulting in power outages even down in lower mountainous terrain."
-   ],
-   "published": "2026-12-28T10:39:37.000Z",
-   "ends": "2026-12-29T03:00:00.000Z",
-   "url": "https://www.weather.gov/rlx",
-   "picture": {
-    "file": "nws-rlx-ea429d2fc2ca",
-    "width": 1200,
-    "height": 675,
-    "alt": "As the coastal low continues to intensify, increasing winds this morning will gusts as high as 50 mph across the higher terrain today into tonight. There, these strong wind gusts will cause significant blowing and drifting of snow. The combination of snow and wind will also lead to downed trees and power lines, resulting in power outages even down in lower mountainous terrain.",
-    "caption": null,
-    "credit": "National Weather Service, Charleston, WV",
-    "creditUrl": "https://www.weather.gov/rlx"
-   }
-  },
-  {
-   "id": "nws-car-0cec8f8a3fb7",
-   "office": "CAR",
-   "publisher": "NWS Caribou, ME",
-   "title": "Caribou, ME: Impactful Nor’easter Winds/Waves Monday - Tuesday",
-   "paragraphs": [
-    "Along with heavy precipitation, this Nor’easter will bring dangerous winds, rough seas, and minor coastal flooding from Monday afternoon through Tuesday. East to northeast winds will ramp up sharply, peaking between 7 PM tonight and 4 AM Tuesday before shifting south to southwest on Tuesday. A High Wind Warning and Wind Advisory are in effect from 4 PM today through 5 AM Tuesday, with the strongest gusts of 50 to 60 mph expected across the Bangor region and Downeast Maine (and 65 to 70 mph at Mt. Katahdin). Even though these winds are weaker than the Christmas Day storm, saturated soils and weakened trees from recent heavy wet snow may cause scattered, and locally numerous, power outages at lower wind thresholds. On the water, a Storm Warning is in effect for all marine zones from 4 PM Monday to 4 AM Tuesday, with seas building to 12 to 15 feet on intra-coastal waters and 15 to 20 feet offshore. These large waves, combined with gusty onshore winds and a potential storm surge of up to 2 to 2.4 feet, raise concerns for minor coastal flooding, overwash, and splash over during both the roughly 2:30 AM high tide tonight and the Tuesday afternoon high tide, prompting a Coastal Flood Statement for tonight's high tide."
-   ],
-   "published": "2026-12-28T09:56:58.000Z",
-   "ends": "2026-12-29T10:00:00.000Z",
-   "url": "https://www.weather.gov/car",
-   "picture": {
-    "file": "nws-car-0cec8f8a3fb7",
-    "width": 1200,
-    "height": 675,
-    "alt": "NWS Caribou briefing graphic titled \"Impactful Nor’easter Monday - Tuesday: Winds & Marine Breakdown,\" dated Dec 28, 2026. Left map shows max wind gusts of 50–60 mph Downeast and near Bangor, with a High Wind Warning and Wind Advisory from 4 PM today to 5 AM Tue. Right map shows max wave heights of 15–20 ft offshore and 12–15 ft near Cutler. Center text warns of power outages from saturated soils, peak gusts 7 PM–4 AM, and minor coastal flooding at high tide.",
-    "caption": null,
-    "credit": "National Weather Service, Caribou, ME",
-    "creditUrl": "https://www.weather.gov/car"
    }
   },
   {
@@ -1803,27 +1871,6 @@
    "picture": null
   },
   {
-   "id": "nws-phi-e03cc09d3e4b",
-   "office": "PHI",
-   "publisher": "NWS Philadelphia/Mt Holly",
-   "title": "Philadelphia/Mt Holly: Coastal Storm Impacts through Monday Night",
-   "paragraphs": [
-    "A coastal storm will impact the region starting late tonight and continuing through Monday and into Monday night. Rainfall amounts of 1-3” with locally heavier amounts are possible. This may worsen ongoing flooding and lead to additional flooding of streams that have already receded. Accumulating snow is possible, mainly for the southern Poconos. Strong winds with gusts of 45-55 mph are likely and up to 60 mph expected along the Atlantic coast. The winds may lead to tree damage and power outages. Moderate coastal flooding is forecast for the Atlantic coast. Minor coastal flooding is forecast for Delaware Bay and the tidal Delaware River."
-   ],
-   "published": "2026-12-27T22:58:47.000Z",
-   "ends": "2026-12-29T01:00:00.000Z",
-   "url": "https://www.weather.gov/phi",
-   "picture": {
-    "file": "nws-phi-e03cc09d3e4b",
-    "width": 1200,
-    "height": 675,
-    "alt": "Key messages regarding potential impacts from the coastal storm expected to impact the region tonight through Monday night.",
-    "caption": null,
-    "credit": "National Weather Service, Philadelphia/Mt Holly",
-    "creditUrl": "https://www.weather.gov/phi"
-   }
-  },
-  {
    "id": "nws-ajk-f3ceffb6383d",
    "office": "AJK",
    "publisher": "NWS Juneau, AK",
@@ -1842,27 +1889,6 @@
     "caption": null,
     "credit": "National Weather Service, Juneau, AK",
     "creditUrl": "https://www.weather.gov/ajk"
-   }
-  },
-  {
-   "id": "nws-aly-024d3c9c7dce",
-   "office": "ALY",
-   "publisher": "NWS Albany, NY",
-   "title": "Albany, NY: Nor'easter High Elevation Snow",
-   "paragraphs": [
-    "A nor’easter will bring high elevation heavy snow Monday morning into Tuesday. Winter Storm Watches have been upgraded to Winter Storm Warnings for most higher terrain areas but remain for northern Herkimer County and southern Vermont due to lower confidence in heavy snowfall accumulations. Travel could be very difficult in these areas. The combination of gusty winds and wet snow can down trees and power lines and could cause sporadic power outages."
-   ],
-   "published": "2026-12-27T09:05:53.000Z",
-   "ends": "2026-12-29T09:05:53.000Z",
-   "url": "https://www.weather.gov/aly",
-   "picture": {
-    "file": "nws-aly-024d3c9c7dce",
-    "width": 1200,
-    "height": 675,
-    "alt": "An image on the left shows the expected snowfall across portions of New York and New England from Monday into Tuesday. The right lists additional information on this event including what/when, where, potential impacts and calls to action.",
-    "caption": null,
-    "credit": "National Weather Service, Albany, NY",
-    "creditUrl": "https://www.weather.gov/aly"
    }
   }
  ]
