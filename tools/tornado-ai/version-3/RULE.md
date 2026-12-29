@@ -1,4 +1,5 @@
-# Version 3: the rule (DRAFT for the keeper, nothing loaded, nothing learned)
+# Version 3: the rule
+**In force since 2026-12-29, 03:07 UTC:** the keeper's yes to e5293e865 with eight points, all of them taken in below. Tries 2 to 4 wait for the radar-only question.
 
 Written 2026-12-29 by the builder, under `tornado-proof/VERSION-3.md` (821b74983). Why these ideas and no others: `../VERSION-3.md`. It binds from the keeper's yes on; what is changed later stands at the end with its time.
 
@@ -32,17 +33,36 @@ Each is written into `LOOKS.md` before it runs. "Pairs": one row with a tornado 
 
 | Try | Question | Days | It goes on if |
 |---|---|---|---|
-| 1 | **Do the voices we have miss different tornadoes?** Path 1, path 2, networks A and W, TORP rebuild: of the tornadoes both paths miss in time, how many has each at the same number of marks, beyond a copy of path 1 with noise that is as good as that voice | the 232 | **It decides only whether models side by side are ever built again:** 5 of 100 more than the copy, 90% range above zero. Version 3 goes on either way |
-| 2 | **Do more tornadoes help the network?** T alone, from an eighth, a quarter, half and all days, three draws each | 663, left-out folds, against the radar-only list "without" | all beat half by 2 pairs of 100 or more, half beats a quarter, and the straight line through the points over the doublings reaches +14 at 3 times the tornadoes (about what `old` adds) |
+| 1 | **Do the voices we have miss different tornadoes?** Path 1, path 2, networks A and W (exact form: below the table): of the tornadoes both paths miss in time, how many has each at the same number of marks, beyond a copy of path 1 with noise that is as good as that voice | the 232 | **It decides only whether models side by side are ever built again:** 5 of 100 more than the copy, 90% range above zero. Version 3 goes on either way |
+| 2 | **Do more tornadoes help the network?** T alone, from an eighth, a quarter, half and all days, three draws each | 663, left-out folds, against the radar-only list "without" | all beat half by 2 pairs of 100 or more, half beats a quarter, and the straight line through the points over the doublings reaches +14 at 2.8 times the tornadoes (2,151 on `teach`, 3,923 more on `old`) |
 | 3 | **Do more aims help?** T and R, against T alone | same | 2 pairs of 100 or more better than T alone: then R stays in |
 | 4 | T, R and H against the better of the two | same | same: then H stays in |
 | 5 | **The keeper's first question:** the network that is left, at the same chance of **version 2,** also in pairs of the same day | 308 | +5 or more, 99% range above zero, above zero in pairs of the same day and without the three biggest days |
-| 6 | **The brake:** version 3 against version 2, tornadoes with a right mark before touchdown at 2.7 marks a day | 308, folds of the line | 1 of 100 tornadoes more in the middle |
+| 6 | **The brake:** version 3 against version 2, tornadoes with a right mark before touchdown at 2.7 marks a day | 308, folds of the line | 1 of 100 tornadoes more in the middle; at least 95 of 100 as many right marks as version 2; no fewer of EF2 and stronger |
 
 - **If try 2 says no,** tries 3 and 4 still run, because aims may help where more tornadoes don't. If neither R nor H stays then, **it ends there.** If they stay, the network goes on without `old`.
-- **Try 5 comes twice at most:** first with the network from 663 days, and if that isn't enough and `old` is released, once with the network from both. That makes seven. **Three tries stay unused,** for mistakes that have to be mended. No idea is put into them.
+- **Try 5 comes twice at most:** first with the network from 663 days, and if that isn't enough and `old` is released, once with the network from both. That makes seven. **Three tries stay unused,** for mistakes only, each of them named. A changed network, another aim or another number of looks after a no is a new idea and not part of this rule.
+- **A pass in try 5 only opens the brake.** By the table in `../VERSION-3.md` 5 more pairs are worth hardly anything at the marks, so it's no sign of a gain.
 - **Rehearsal** before try 6: the T of another storm with the same highest chance, season alike, row by row, 200 times; at most 5 of 100 may win by the brake's rule.
 - Seeds: 1, 2 and 3, their mean. No seed is picked.
+
+**Try 2's line, fixed before any point is known.** Four points (an eighth, a quarter, half, all), each the mean of its draws: three draws of days for the first three, three seeds for all days. Across: doublings of the number of days, log2. The line is fitted with weights 1, 2, 4 and 8, as their learning days, because a network from few days swings most. It is read off 1.49 doublings beyond all days (2.8 times).
+
+**The first chance in the network's last layer.** The first step is the radar-only one (`radar-only/first.py`), its trees and setting unchanged. For each left-out fold f:
+- rows of f get the chance of trees learned without f;
+- rows of another fold g, which teach the network, get the chance of trees learned without f **and** without g.
+
+Always with the days within 3 days of the folds left out as well. That is ten more forests (one for each pair of folds). So no row's chance knows its own day, and nothing that teaches the network has seen the days it is judged on. On days outside `teach` it is the mean of the five.
+
+**Try 1, exactly** (fixed 2026-12-29, before it is counted):
+- Tables of the joining session (`counted/one`, `two`, `line`) and of tornado-ahead (`tornado-warned/counted.parquet`: A and W on 9,837 rows, one a storm and ten minutes, without the 48 storms two people looked at). The TORP rebuild is left out, by the keeper.
+- Everything at the level that gives 2.7 marks a day on the 232 days, weighted as in version 2's count, by the common judge.
+- **The question's tornadoes:** for path 2 those that path 1 doesn't have before touchdown; for A and W those that neither path has.
+- **The noisy twin:** the chance the voice starts from, with noise on its log odds, one draw for each storm and half hour, as strong as it takes until it has as many right marks as the voice. For path 2 it is path 1's chance. **For A and W it is version 2's line,** on the same 9,837 rows, because all their rows come from it and path 1 is silent on part of them; `line` is also the harder opponent. 20 draws, their mean.
+- If a voice is better than its starting chance even without noise, the twin is that chance with the least noise tried (0.1).
+- **The number:** of 100 of the question's tornadoes, how many the voice has before touchdown, less the twin's. 90% range, 10,000 draws of blocks of 5 days.
+- **It decides by A and W only.** Path 2 has been joined long ago; it shows how large the number is for a voice whose gain in the join we know (little).
+- Weak point, known beforehand: rows of A and W were thinned by lot for each kind apart, so storms with a tornado have a few more of them. That holds for voice and twin alike.
 
 ## 5. After the brake
 - **Gate** (714 days, by the keeper, once): the list from raw radar, storm lists and the air's measures, with T and without. T exists for all these years, so the gate can be asked. One number, 99% range above zero.
@@ -53,7 +73,7 @@ Each is written into `LOOKS.md` before it runs. "Pairs": one row with a tornado 
 
 | | For | Size, time |
 |---|---|---|
-| nothing new | tries 1 to 4: tables in the repository, and the pictures of `teach` that were read for the radar-only question | about 35 machine hours of learning |
+| nothing new | tries 1 to 4, of which 2 to 4 wait until the radar-only package has failed its brake, or has passed it and is frozen: tables in the repository, and the pictures of `teach` that were read for the radar-only question | about 35 machine hours of learning |
 | raw radar for the 308 days, only where version 2's chance is a quarter of its level or more, with the two earlier looks | try 5 | at most 0.7 TB and 13 hours, likely much less |
 | raw radar for `old`, 1,132 days | once released and only if try 2 says yes | about 2.4 TB, 45 machine hours; part of it is read for the radar-only count anyway |
 
@@ -63,10 +83,11 @@ Each is written into `LOOKS.md` before it runs. "Pairs": one row with a tornado 
 ## 7. What I expect
 A no is more likely than a yes: my guess is 1 in 4 that it passes the brake. At most it brings 2 to 3 of 100 tornadoes more before touchdown, and block 2 with the live season sees 3 in nine of ten cases, 2 in every second. So even a real gain may stay unshown.
 
-## 8. Open before this binds
-1. **Order with the radar-only question.** Network A is its number 14, and tries 2 to 4 meet the tornadoes of `teach`. I'd begin them only after that package has passed or failed its brake, so that nothing seen here can touch it.
-2. **Version 2's chance exists cleanly only on 2023 to 2025.** So the keeper's first question and the brake rest on 308 days, not 1,045. For 232 of them it comes from left-out folds; the 55 exam days have the frozen version's rows; the 21 others have to be made.
-3. **One of the eight measures of the air is missing on the gate's days:** instability of the lowest 3 km isn't in the hourly model's files before its fourth version (December 2020), as far as I found. So the list there has seven. That needs one look into file lists, no values.
-4. **205 of the 714 gate days lie before August 23, 2016,** in the model's first version, 434 before July 12, 2018. Both lists get the same air, so it stays fair, but the plain list may be weaker there.
-5. **140 of the 714 gate days** were looked at by the storm twins with their tornado records. I have read that study's pages, not its tables of days.
-6. **The gate says less than it seems.** Its plain list knows neither TorNet, ProbSevere nor MRMS, so the network may bring something there that version 2 already has. Try 5 and the brake are the ones that ask this.
+## 8. Settled with the keeper (03:07 UTC)
+1. **Order:** tries 2 to 4 only after the radar-only package has failed its brake, or has passed and is frozen. Network A is its number 14.
+2. **Version 2's chance exists cleanly only on 2023 to 2025.** So the keeper's first question and the brake rest on 308 days, not 1,045: 232 with chances from left-out folds, 55 exam days with the frozen version's rows, 21 still to be made.
+3. **The gate's list has seven measures of the air, not eight.** Instability of the lowest 3 km isn't in the hourly model's files of 2015-01-21, 2016-10-01, 2018-02-14, 2019-05-01 and 2020-09-16, and is in that of 2021-05-26. The other seven are in all six (lists of fields only, no values, 2026-12-29).
+4. 205 of the 714 gate days lie before August 23, 2016, in the hourly model's first version, 434 before July 12, 2018. Both lists get the same air, so it stays fair.
+5. 140 of the 714 gate days were looked at by the storm twins with their tornado records. I have read that study's pages, not its tables of days.
+6. The gate says less than it seems: its plain list knows neither TorNet, ProbSevere nor MRMS. Try 5 and the brake ask whether version 2 already knows it.
+7. **No entry for the season from February.** "Better" is counted on block 2 and the 150 days after the freeze.
