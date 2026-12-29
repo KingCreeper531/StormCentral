@@ -985,7 +985,8 @@ describe("widget snapshot", () => {
     const s = widgetSnapshot({ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 }, "F", f, null, NOW);
     expect(s.days?.map((d) => d.date)).toEqual(["2026-05-20", "2026-05-21", "2026-05-22", "2026-05-23", "2026-05-24", "2026-05-25", "2026-05-26"]);
     expect(s.days?.[0]).toMatchObject({ code: 1, hiC: 30, loC: 10 });
-    expect(s.hours?.[0]).toEqual({ time: "2026-05-20T21:00:00.000Z", code: 3, tempC: 21 });
+    // The hour we're in, "Now", has the number above it, the next ones the hours'.
+    expect(s.hours?.slice(0, 2)).toEqual([{ time: "2026-05-20T21:00:00.000Z", code: 3, tempC: 25 }, { time: "2026-05-20T22:00:00.000Z", code: 3, tempC: 22 }]);
     // Every remaining hour from the current one (up to 24), so a late refresh doesn't run the widget dry.
     expect(s.hours).toHaveLength(9);
   });

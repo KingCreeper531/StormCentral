@@ -1,0 +1,13 @@
+{
+  "about": "Which bulletins of one flash flood warning make a sound at a place, all with the same tag (dam-again.test.ts; Android: DamsTest.java). Made up, in the words of real ones. Each look: [hours since the first, its HAZARD line, whether it sounds].",
+  "stories": [
+    {"name": "rain, then a dam: once", "looks": [[0, "Flash flooding caused by heavy rain.", true], [1, "Life threatening flash flooding from the failure of Edenville Dam.", true], [2, "Life threatening flash flooding from the failure of Edenville Dam.", false]]},
+    {"name": "rain, then a levee", "looks": [[0, "Flash flooding caused by heavy rain.", true], [1, "Flash flooding from a levee failure.", true]]},
+    {"name": "one about to fail counts, and that it did isn't told twice", "looks": [[0, "Flash flooding caused by heavy rain.", true], [1, "Flash flooding from the imminent failure of McLeod Dam.", true], [2, "Flash flooding from the failure of McLeod Dam.", false]]},
+    {"name": "one that may fail makes no sound yet", "looks": [[0, "Flash flooding caused by heavy rain.", true], [1, "Flash flooding from the possible failure of Anchor Lake Dam.", false], [2, "Flash flooding from the failure of Anchor Lake Dam.", true]]},
+    {"name": "a dam from the start", "looks": [[0, "Flash flooding from the failure of Edenville Dam.", true], [1, "Flash flooding from the failure of Edenville Dam.", false]]},
+    {"name": "back to rain and to the dam again", "looks": [[0, "Flash flooding caused by heavy rain.", true], [1, "Flash flooding from a dam failure.", true], [2, "Flash flooding caused by heavy rain.", false], [3, "Flash flooding from a dam failure.", false]]},
+    {"name": "water let out, an ice jam or graver words make none", "looks": [[0, "Flash flooding caused by heavy rain.", true], [1, "Flash flooding from a dam floodgate release.", false], [2, "Flash flooding from an ice jam release.", false], [3, "Life threatening flash flooding caused by heavy rain.", false]]},
+    {"name": "a dam that holds makes none", "looks": [[0, "Flash flooding caused by heavy rain.", true], [1, "Flash flooding caused by heavy rain below Miller Dam. The dam has not failed.", false]]}
+  ]
+}

@@ -34,6 +34,7 @@ const loadKeyForm = () => import("./google-key-form").then((m) => m.GoogleKeyFor
  */
 export function ForecastSource({ f, now, className }: { f: Forecast; now: number; className?: string }) {
   const t = useT();
+  const units = useAppStore((s) => s.units);
   const source = useAppStore((s) => s.forecastSource);
   const setSource = useAppStore((s) => s.setForecastSource);
   const place = useAppStore((s) => s.location);
@@ -113,6 +114,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
         />
       )}
       {open && noPicker && <ErrorNote error={new TypeError("offline")} what="the list" />}
+      {f.current.heat && <p className="note">{f.current.heat({ t, units })}</p>}
       {/* Only the mix is counted, not the other sources in the list. */}
       {f.mixed && RecordLine && <RecordLine />}
       {showKey && KeyForm && <KeyForm onDone={() => setKeyOpen(false)} />}

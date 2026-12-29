@@ -187,9 +187,9 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
   // Other countries' radar is matched to the loop's observed scans (forecast frames get none).
   const loopTimes = useMemo(() => frames.map((f) => (f.forecast ? Number.NaN : f.time)), [frames]);
   const view = useMemo<[number, number, number, number] | null>(() => (bbox ? [bbox.west, bbox.south, bbox.east, bbox.north] : null), [bbox]);
-  // Asked again when the list of those outside the US and Canada is there.
-  const known = useFarRadars(layers.intlRadar ? view : null);
-  const abroadNow = known === "here" && intlRadarsInView(view).length > 0;
+  // Asked again when the list of those outside the US and Canada is there. Canada's own doesn't wait for it.
+  useFarRadars(layers.intlRadar ? view : null);
+  const abroadNow = intlRadarsInView(view).length > 0;
   return (
     <>
       <LayerPart load={abroad} on={layers.intlRadar && abroadNow} props={{ view, loopTimes, index, opacity, crossfadeMs: loop.crossfadeMs, safe, shownOnly: loop.newestOnly, going: loop.going, onWait: loop.onWait }} />

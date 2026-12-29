@@ -313,4 +313,18 @@ public class StoredForecastTest {
         assertEquals("ecmwf_ifs", StoredForecast.modelToday("ecmwf_ifs025"));
         assertEquals("icon_seamless", StoredForecast.modelToday("icon_seamless"));
     }
+
+    @Test
+    public void theAirportsWordStandsWhileItIsGood() throws Exception {
+        long now = IsoTime.parse("2026-12-29T00:50:00Z");
+        JSONArray cases = WarningRulesTest.checks("widget-now.json").getJSONArray("cases");
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject c = cases.getJSONObject(i);
+            JSONObject got = StoredForecast.keepAirport(c.optJSONObject("was"), c.optJSONObject("next"), now);
+            JSONObject want = c.getJSONObject("out");
+            for (String key : new String[] {"tempC", "hiC", "loC"}) assertEquals(c.getString("name") + ", " + key, want.optDouble(key, -99), got.optDouble(key, -99), 0.001);
+            for (String key : new String[] {"code", "text", "isDay", "time", "until"}) assertEquals(c.getString("name") + ", " + key, String.valueOf(want.opt(key)), String.valueOf(got.opt(key)));
+        }
+        assertTrue(cases.length() >= 8);
+    }
 }

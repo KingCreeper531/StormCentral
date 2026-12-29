@@ -205,7 +205,7 @@ final class WeatherWidgetData {
         }
         try {
             for (String key : new String[] {"now", "days", "hours"}) {
-                if (fresh.has(key)) latest.put(key, fresh.get(key));
+                if (fresh.has(key)) latest.put(key, "now".equals(key) ? StoredForecast.keepAirport(latest.optJSONObject("now"), fresh.optJSONObject("now"), System.currentTimeMillis()) : fresh.get(key));
             }
             latest.put("updated", formatIso(System.currentTimeMillis()));
         } catch (JSONException e) {

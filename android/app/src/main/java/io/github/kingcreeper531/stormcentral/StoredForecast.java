@@ -177,6 +177,28 @@ final class StoredForecast {
         return out;
     }
 
+    /** No airport's report is good for longer. */
+    private static final long AIRPORT_MS = 75 * 60_000L;
+
+    /**
+     * What it is now: {@code was} as long as the airport's word in it is good ("until", written by the page), not what the
+     * forecast alone says then. Thunder and freezing rain come first. As keepAirport in lib/alerting/engine.ts; both run
+     * widget-now.json.
+     */
+    static JSONObject keepAirport(JSONObject was, JSONObject next, long now) throws JSONException {
+        long until = was == null || was.isNull("until") ? IsoTime.NONE : IsoTime.parse(was.optString("until"));
+        if (next == null || until == IsoTime.NONE || until <= now || until - now > AIRPORT_MS) return next;
+        int code = next.optInt("code", -1);
+        if (code >= 95 || code == 56 || code == 57 || code == 66 || code == 67) return next;
+        double temp = number(was, "tempC");
+        if (Double.isNaN(temp)) return next;
+        JSONObject out = copy(next, "hiC", "loC", "isDay");
+        for (String key : new String[] {"tempC", "code", "text", "time", "until"}) if (!was.isNull(key)) out.put(key, was.get(key));
+        if (!next.isNull("hiC")) out.put("hiC", Math.max(number(next, "hiC"), temp));
+        if (!next.isNull("loC")) out.put("loC", Math.min(number(next, "loC"), temp));
+        return out;
+    }
+
     /** The higher (or lower) of two, or the one that's known. */
     private static double widest(double a, double b, boolean higher) {
         if (Double.isNaN(a) || Double.isNaN(b)) return Double.isNaN(a) ? b : a;
