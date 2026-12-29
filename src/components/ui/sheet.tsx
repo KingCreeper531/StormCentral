@@ -96,7 +96,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
   const cycle = () => onDetentChange(lowers ? "peek" : ORDER[ORDER.indexOf(detent) + 1]!);
 
   return (
-    <div ref={ref} className="fixed right-0 left-[var(--rail-w)] z-30" style={{ ...style, height: `calc(${full}px - ${over})`, bottom }}>
+    <div ref={ref} data-sheet={full} className="fixed right-0 left-[var(--rail-w)] z-30" style={{ ...style, height: `calc(${full}px - ${over})`, bottom }}>
       {/* The handle is 28 px high under a finger; the unseen strip above its middle makes that 44. */}
       <div aria-hidden className="absolute bottom-full left-1/2 hidden w-40 -translate-x-1/2 touch-none select-none pointer-coarse:block" style={{ height: handleReach }} onPointerDown={grab} onClick={cycle} />
       <section aria-label={ariaLabel} className="on-frame-2 flex h-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] border-t border-line safe-x">

@@ -39,14 +39,15 @@ describe("whether the warning's own block is in sight", () => {
   afterEach(() => vi.unstubAllGlobals());
   type Box = { top: number; bottom: number };
   const rect = (box: Box) => ({ ...box, left: 0, width: 400, height: box.bottom - box.top });
-  /** A screen 800 px high, a slab of 238 px whose largest words are 30 to 70 px down in it, and what lies over it. */
-  const seen = (top: number, cover: Box | null = null, barred = false, heading = true) => {
+  /** A screen 800 px high, a slab of 238 px whose largest words are 30 to 70 px down in it and "What to do" 90 to 134, and what lies over it. `sheet`: where a phone's lies without the bar, and by how much it makes way for it. */
+  const seen = (top: number, cover: Box | null = null, barred = false, heading = true, sheet: { rest: number; lowered: number } | null = null) => {
     const box = { top, bottom: top + 238 };
     const words = { getBoundingClientRect: () => rect({ top: top + 30, bottom: top + 70 }) };
-    const block = { getBoundingClientRect: () => rect(box), querySelector: (which: string) => (heading && which === "[role=heading]" ? words : null), contains: (e: unknown) => e === block, closest: () => null };
+    const block = { getBoundingClientRect: () => rect(box), querySelector: (which: string) => (heading && which === "[role=heading]" ? words : which === "[data-todo]" ? { getBoundingClientRect: () => rect({ top: top + 90, bottom: top + 134 }) } : null), contains: (e: unknown) => e === block, closest: () => null };
     const over = { closest: () => null };
     vi.stubGlobal("window", { innerHeight: 800, innerWidth: 400 });
-    vi.stubGlobal("document", { elementsFromPoint: (_: number, y: number) => [...(cover && y >= cover.top && y < cover.bottom ? [over] : []), ...(y >= box.top && y < box.bottom ? [block] : [])] });
+    const under = sheet && { dataset: { sheet: "700" }, offsetHeight: 700 - sheet.lowered, getBoundingClientRect: () => rect({ top: sheet.rest + sheet.lowered, bottom: 900 }) };
+    vi.stubGlobal("document", { querySelector: () => under, elementsFromPoint: (_: number, y: number) => [...(cover && y >= cover.top && y < cover.bottom ? [over] : []), ...(y >= box.top && y < box.bottom ? [block] : [])] });
     return blockSeen([block] as unknown as Element[], barred);
   };
   /** The phone's top bar. */
@@ -72,6 +73,16 @@ describe("whether the warning's own block is in sight", () => {
   it("not again by the bit that a sheet lets be seen as it makes way for the bar", () => {
     expect(seen(52, { top: 108, bottom: 800 }, true)).toBe(false);
     expect(seen(52, null, true)).toBe(true);
+  });
+
+  it("not where a phone's sheet lies over What to do at rest: then the bar is there to be pressed", () => {
+    expect(seen(52, topBar, false, true, { rest: 190, lowered: 0 })).toBe(true);
+    expect(seen(52, topBar, false, true, { rest: 150, lowered: 0 })).toBe(false);
+  });
+
+  it("goes by where the sheet lies without the bar, or the two would come and go forever", () => {
+    expect(seen(52, topBar, false, true, { rest: 90, lowered: 0 })).toBe(false);
+    expect(seen(52, topBar, true, true, { rest: 90, lowered: 120 })).toBe(false);
   });
 
   it("without such words, by a good part of it", () => {
