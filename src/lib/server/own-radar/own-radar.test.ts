@@ -13,7 +13,7 @@ import { dbzOf } from "@/lib/radar/recolor";
 import { decodePng } from "../png";
 import { EUROPE, mainFirst, readCirrus, timesIn } from "./europe";
 import { pictureOf, tileOf } from "./picture";
-import { canHave, forgetOwnRadar, isOn, ownPicture, ownTimes } from "./service";
+import { cannotMake, canHave, forgetOwnRadar, isOn, ownPicture, ownTimes } from "./service";
 
 vi.mock("node:os", async (real) => ({ ...(await real<typeof import("node:os")>()), loadavg: vi.fn(() => [0, 0, 0]) }));
 
@@ -198,6 +198,20 @@ describe("Europe's radar on the server", () => {
     expect([on("oprea,brazil"), on("oprea,brazil")]).toEqual([["brazil"], ["brazil"]]);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toContain("oprea");
+  });
+
+  it("says why it can make none after three failures, and forgets that when nobody looks any more", async () => {
+    vi.useFakeTimers({ now });
+    vi.stubEnv("ABROAD_RADAR", "opera");
+    const was = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => (url.includes(".h5") ? Promise.resolve(new Response(null, { status: 500 })) : was(url, init)));
+    await ownTimes("opera", 60);
+    const tried = ["0020", "0010"].map((t) => ownPicture("opera", Date.parse(`2026-12-28T${t.slice(0, 2)}:${t.slice(2)}Z`)).catch(() => {}));
+    await vi.advanceTimersByTimeAsync(5_000);
+    await Promise.all(tried);
+    expect(cannotMake()).toContain("500");
+    await vi.advanceTimersByTimeAsync(16 * 60_000);
+    expect(cannotMake()).toBeNull();
   });
 
   it("asks nobody for what is off", async () => {

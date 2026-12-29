@@ -22,7 +22,7 @@ export function useWarned() {
     // Nothing comes at all: then no place is named, only what is missing.
     if (lacks === "blocked") return t("Notifications are blocked");
     if (lacks === "permission") return t("Waiting for you to allow notifications");
-    if (lacks === "kinds") return t("No warnings come: every kind is switched off.");
+    if (lacks === "kinds") return t("You won't be notified of any warning: every kind is switched off.");
     const text = warnedText(which, t);
     const place = home?.name === NAMELESS ? t("My location") : (home?.name ?? "");
     if (none) return text ? `${text} ${t("But none come for {place}: the National Weather Service says that it doesn't warn there.", { place })}` : t("No warnings come for {place}: the National Weather Service says that it doesn't warn there.", { place });

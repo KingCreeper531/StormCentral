@@ -26,14 +26,14 @@ export function usListTells(at: LatLon, radiusKm: number, covered: boolean | und
   return null;
 }
 
-/** [south, west, north, east] of the US outside the 48 states: Alaska, Hawaii, Puerto Rico with the Virgin Islands, Guam with the Marianas, and Samoa. Roughly, for this one question. */
+/** [south, west, north, east] of the US outside the 48 states: Alaska, Hawaii, Puerto Rico with the Virgin Islands, Guam with the Marianas, and American Samoa, but not the other one: at 171.4° west the weather service says it doesn't warn. Roughly, for this one question. */
 export const ELSEWHERE_US = [
   [51, -180, 72, -129.9],
   [51, 172, 54, 180],
   [18, -179, 29, -154],
   [17.6, -68, 18.6, -64.5],
   [13, 144, 21, 147],
-  [-15, -172, -10.8, -168],
+  [-15, -171.35, -10.8, -168],
 ] as const;
 
 /** Whether nobody whose warnings we have warns for a place, neither the NWS nor Canada. False while that isn't sure, as at a coast. */

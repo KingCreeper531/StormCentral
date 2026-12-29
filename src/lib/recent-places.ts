@@ -30,9 +30,19 @@ export function recentPlaces(): RecentPlace[] {
 export function rememberPlaces(before: RecentPlace & { source: string }, chosen?: RecentPlace) {
   const theirs = [...(chosen ? [chosen] : []), ...(before.source === "search" ? [before] : []), ...recentPlaces()];
   const once = theirs.filter((p, i) => theirs.findIndex((q) => isSameSpot(p, q)) === i);
+  keep(once.slice(0, SHOWN + 1));
+}
+
+function keep(places: RecentPlace[]) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(once.slice(0, SHOWN + 1).map(({ name, lat, lon, country }) => ({ name, lat, lon, country }))));
+    localStorage.setItem(KEY, JSON.stringify(places.map(({ name, lat, lon, country }) => ({ name, lat, lon, country }))));
   } catch {
     /* No room: the search works without. */
   }
+}
+
+/** Takes one out of the list, or without one all of them, those too that aren't shown just now. Saved places and one's own town are kept elsewhere. */
+export function forgetPlaces(one?: Spot): RecentPlace[] {
+  keep(one ? recentPlaces().filter((p) => !isSameSpot(p, one)) : []);
+  return recentPlaces();
 }

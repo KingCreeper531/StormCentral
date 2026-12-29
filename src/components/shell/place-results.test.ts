@@ -148,6 +148,43 @@ describe("the last places chosen", () => {
   });
 });
 
+describe("the last places chosen, taken out again", () => {
+  const at = (name: string, lat: number) => ({ name, lat, lon: -71, country: "US" });
+  const kept = new Map<string, string>();
+  const left = () => (JSON.parse(kept.get("stormcentral:recent-places")!) as { name: string }[]).map((p) => p.name);
+  beforeEach(async () => {
+    vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+    // Boston is saved: it isn't among those shown, but it's in the list.
+    kept.set("stormcentral:recent-places", JSON.stringify([at("Peoria, IL", 40.7), at("Tulsa, OK", 36.1), at("Boston, MA", 42.36)]));
+    useAlertsStore.setState({ places: [{ id: "1", ...at("Boston, MA", 42.36) }] });
+    await type("");
+  });
+  afterEach(() => useAlertsStore.setState({ places: [] }));
+  const button = (label: string) => act(async () => (find((p) => p["aria-label"] === label) as unknown as { onClick: (e: object) => void }).onClick({ stopPropagation() {} }));
+
+  it("by Delete on the marked row, and only on one of them", async () => {
+    await key("ArrowDown");
+    await key("Delete");
+    expect(rows()).toHaveLength(4);
+    await key("ArrowDown");
+    await key("Delete");
+    expect(rows()).toEqual([expect.stringContaining("current location"), "Boston, MA", "Tulsa, OK"]);
+    expect(left()).toEqual(["Tulsa, OK", "Boston, MA"]);
+    expect(status()).toContain("Peoria, IL was removed");
+    expect(closed).not.toHaveBeenCalled();
+  });
+
+  it("one by its button, all by theirs, and what's saved stays", async () => {
+    await button("Remove Tulsa, OK from recent places");
+    expect(left()).toEqual(["Peoria, IL", "Boston, MA"]);
+    await button("Clear all recent places");
+    expect(left()).toEqual([]);
+    expect(rows()).toEqual([expect.stringContaining("current location"), "Boston, MA"]);
+    expect(useAlertsStore.getState().places).toHaveLength(1);
+    expect(chosen()).toBe("Norman, OK");
+  });
+});
+
 describe("1. rows from earlier letters stand there dimmed, and only a press takes one", () => {
   it("stay until the answer comes, and a press finds what is seen", async () => {
     await waiting([BOSTON]);

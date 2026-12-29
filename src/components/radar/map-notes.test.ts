@@ -12,6 +12,7 @@ const frame = { time: 1_760_000_000_000, nowcast: true, forecast: true, unknown:
 vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
 vi.mock("@/hooks/radar-queries", () => ({ useIntlTimes: () => [] }));
 vi.mock("@/hooks/use-far-radars", () => ({ useFarRadars: () => page.far }));
+vi.mock("@/lib/radar/intl", async (real) => ({ ...(await real<typeof import("@/lib/radar/intl")>()), farState: () => page.far }));
 vi.mock("@/hooks/use-safe-colors", () => ({ useCanRecolor: () => true }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ said: page.said, loop: { frames: page.frames, index: page.index, liveCount: 0, area: "conus", drawn: { frames: [] }, beside: [], without: [], missing: [], ...page.loop } }) }));
 // What the region for a screen reader is given at each picture.
@@ -154,6 +155,12 @@ describe("when the file of the radars abroad can't be had", () => {
     expect(page.abroad).toMatchObject({ loading: "", failed: "The radar for Canada couldn't be loaded." });
     // One radar's own picture counts as well.
     expect(said({ area: null, frames: [{ time: frame.time }] })).not.toContain("The radar here");
+  });
+  it("says that others are missing where Canada isn't on the map either", () => {
+    // Guam, zoomed out: Japan is on it.
+    const guam = { ...boston, loc: { lat: 13.45, lon: 144.75 }, placeName: "Guam", bbox: { west: 118, east: 171, south: -8, north: 34 } };
+    expect(said({ area: "guam" }, guam)).toContain("Other countries' radar couldn't be loaded.");
+    expect(said({ area: "conus" })).not.toContain("Other countries");
   });
   it("it is said where no other radar is drawn", () => {
     const iceland = { ...boston, loc: { lat: 64, lon: -22 }, bbox: { west: -26, east: -12, south: 62, north: 67 } };

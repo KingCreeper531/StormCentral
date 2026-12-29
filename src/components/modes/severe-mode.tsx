@@ -86,6 +86,9 @@ const mapMinPx = (large: boolean) => (large ? window.innerHeight * 0.34 : Math.m
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
 const MAP_GIVES = 64;
 
+/** "Show all" over the zoom buttons, with letters of 130 %. */
+const FOOT_ROOM = 136;
+
 /** What the page wants back when it loads itself again (lib/keep-view). */
 interface RadarView {
   open: boolean;
@@ -213,6 +216,10 @@ export function SevereMode() {
   const barCovered = over > gives;
   // The open sheet lies over the time bar and then over the map; where the bar is under it already, over that much more of the map.
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH + (barCovered ? over : 0)) : 0;
+  /** So much of the map's foot lies under the sheet at rest, where not even the time bar has room above it. The 3D button gives way then. */
+  const footUnder = barCovered && !sheetOver ? Math.max(0, over - barH) : 0;
+  // The zoom buttons go up above it where "Show all" and they have room; else the page is scrolled to them.
+  const footUp = footUnder > 0 && mapMinPx(large) - footUnder >= FOOT_ROOM ? footUnder : 0;
   // Half open under a warning it leaves a phone a low strip of map, and the zoom buttons lay over the place's name there.
   // Not for who has buttons to move the map: two fingers may be what they can't use.
   const zoomAway = sheetOver > 0 && !!opening.opening.warning && pageH - sheet!.half - slabH < ZOOM_ROOM && !radar.moveButtons;
@@ -372,7 +379,7 @@ export function SevereMode() {
     </KeyButton>
   );
   /** On a phone the 3D button and its line give way to an open warning, and to a sheet that leaves the map no room. */
-  const tilts = !sheetOver && !(large && barCovered) && active?.kind !== "alert";
+  const tilts = !sheetOver && !footUnder && !(large && barCovered) && active?.kind !== "alert";
   const beside = desktop || frame.view;
   const says = tilts && <div ref={setLine} className="basis-full" />;
   const wideView = { view: frame.view, onWide: frame.showWide, onWarning: frame.showWarning, back: near ? t("Storm area") : undefined };
@@ -499,7 +506,7 @@ export function SevereMode() {
             <div
               className={cn("pointer-events-none absolute z-[33] flex flex-wrap items-end justify-between gap-2", !small ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
               // Phones: above the sheet while it's half open.
-              style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
+              style={sheetOver || footUp ? { bottom: (sheetOver || footUp) + 10 } : undefined}
             >
               {/* A row of its own on a phone; beside the buttons where that would reach up to a warning, on the map or its slab. */}
               {!beside && says}

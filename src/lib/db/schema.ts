@@ -143,6 +143,8 @@ export const keptNotes = sqliteTable(
     at: integer("at").notNull(),
     /** Which device it was about. */
     device: text("device"),
+    /** The language to write it in. */
+    lang: text("lang"),
   },
   (t) => [primaryKey({ columns: [t.userId, t.kind] })],
 );
@@ -528,6 +530,7 @@ CREATE TABLE IF NOT EXISTS kept_notes (
   kind TEXT NOT NULL,
   at INTEGER NOT NULL,
   device TEXT,
+  lang TEXT,
   PRIMARY KEY (user_id, kind)
 );
 CREATE TABLE IF NOT EXISTS identities (
@@ -722,6 +725,7 @@ export const COLUMN_MIGRATIONS: readonly { table: string; column: string; sql: s
   // Only accounts that are there when the column comes get the 1.
   { table: "users", column: "older", sql: "ALTER TABLE users ADD COLUMN older INTEGER NOT NULL DEFAULT 1" },
   { table: "kept_notes", column: "device", sql: "ALTER TABLE kept_notes ADD COLUMN device TEXT" },
+  { table: "kept_notes", column: "lang", sql: "ALTER TABLE kept_notes ADD COLUMN lang TEXT" },
   { table: "posts", column: "hidden", sql: "ALTER TABLE posts ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0" },
   { table: "comments", column: "hidden", sql: "ALTER TABLE comments ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0" },
   { table: "posts", column: "nws_report", sql: "ALTER TABLE posts ADD COLUMN nws_report TEXT" },

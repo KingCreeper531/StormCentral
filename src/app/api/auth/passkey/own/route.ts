@@ -3,6 +3,7 @@ import { waysIn, isClash } from "@/lib/auth/identities";
 import { itsYou } from "@/lib/auth/its-you";
 import { addKey, askForKey, deviceName, newKeySchema, passkeysHere, PASSKEYS_PER_ACCOUNT, readKey, removeKey } from "@/lib/auth/passkeys";
 import { endOtherSessions, getSessionUser, whileSignedIn } from "@/lib/auth/session";
+import { langOf } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
 import { tellOwner } from "@/lib/server/owner-mail";
@@ -41,7 +42,7 @@ export const POST = unlessBusy(async (req) => {
       if (!isClash(err)) throw err;
       return no("This device opens an account already.", 409);
     }
-    tellOwner(me.id, "passkey", name);
+    tellOwner(me.id, "passkey", langOf(body), name);
     return Response.json({ ok: true }, { headers: NO_STORE });
   }
 
@@ -72,7 +73,7 @@ export const DELETE = unlessBusy(async (req) => {
   if (await removeKey(me.id, parsed.data.id)) {
     // And signs it out, wherever it is.
     await endOtherSessions(me.id);
-    tellOwner(me.id, "no passkey", name);
+    tellOwner(me.id, "no passkey", langOf(body), name);
   } else if ((await waysIn(me.id)).passkeys.some((k) => k.id === parsed.data.id)) return no("This is the only way into your account. Set a password first.", 409);
   return Response.json({ ok: true }, { headers: NO_STORE });
 });

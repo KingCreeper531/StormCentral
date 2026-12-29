@@ -7,7 +7,8 @@
 # password for the work itself. How one logs in stays as it was: a key can be added, but the password goes on working, so
 # nobody is locked out by it.
 #
-# The work: our own US forecast (forecast-server/) and the weather along a drive (drive-server/). They answer on this machine only.
+# The work: our own US forecast (forecast-server/), the weather along a drive (drive-server/) and the radar pictures of
+# other countries (radar-server/). They answer on this machine only.
 # The app's server reaches them over an encrypted line that it makes itself (line.sh), once each server has the other's
 # code: this script prints this one's (`stormcentral-line` shows it again and takes the other). What runs here follows
 # main by itself (worker-update.sh).
@@ -258,13 +259,14 @@ fi
 . "$SRC/vps/line.sh"
 # shellcheck source=vps/forecast.sh
 . "$SRC/vps/forecast.sh"
+# shellcheck source=vps/europe.sh
+. "$SRC/vps/europe.sh"
 
 say "Our own forecast, and the weather along a drive"
 [ "$(df --output=avail -BG /var/lib | tail -n 1 | tr -dc 0-9)" -ge 8 ] || warn "Less than 8 GB of disk is free; the forecast takes up to 5."
 forecast_install 9>&- 8>&-
 drive_install 9>&- 8>&-
 git -C "$SRC" rev-parse HEAD >"$FC/updated"
-cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" | sha256sum >"$FC/installed"
 rm -f "$FC/failed" "$FC/update-fails" "$FC/newer" "$FC/swapping" /etc/fail2ban/jail.d/zz-stormcentral-line.local
 
 say "Its updates, by themselves"
@@ -295,13 +297,18 @@ WantedBy=timers.target
 EOF
 systemctl daemon-reload
 systemctl enable --now stormcentral-worker-update.timer >/dev/null 2>&1
-exec 8>&-
 
 # The line to the app's server: what is there stays, and is brought up to date.
 [ -s /etc/ssh/ssh_host_ed25519_key.pub ] || ssh-keygen -q -t ed25519 -N "" -f /etc/ssh/ssh_host_ed25519_key
 install -m 755 "$SRC/vps/line.sh" /usr/local/bin/stormcentral-line
 line_load
 if [ -n "$OTHER" ] && read_code A "$OTHER"; then line_answer "$CODE_IP" "$CODE_KEY" || true; fi
+
+# Last: people miss it the least, and if it can't be installed, all the rest is there.
+say "The radar pictures of other countries"
+europe_install 9>&- 8>&-
+cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" "$SRC/vps/europe.sh" | sha256sum >"$FC/installed"
+exec 8>&-
 
 # ── Is it all as it should be? ──────────────────────────────────────────────
 say "Looking whether everything is as it should be"
@@ -326,6 +333,12 @@ work_answers() {
   for n in $(seq 40); do if curl -s -m 3 "http://127.0.0.1:$1/status" | jq -e 'type == "object"'; then return 0; fi; sleep 1; done
   return 1
 }
+# That it answers isn't enough: it has to make a picture, with the memory it may have here. (At rest it isn't asked to.)
+RADAR_TRY=""
+radar_makes() {
+  work_answers 8092 stormcentral-europe || return 1
+  RADAR_TRY=$(curl -s -m 60 http://127.0.0.1:8092/try) && jq -e '.made == true or .resting == true' <<<"$RADAR_TRY"
+}
 updates_are_on() { systemctl is-enabled apt-daily.timer apt-daily-upgrade.timer && [ "$(apt-config dump | sed -n 's/^APT::Periodic::Unattended-Upgrade "\(.*\)";/\1/p')" = 1 ]; }
 check "The firewall is on, and only SSH comes in" firewall_is_right
 check "SSH takes logins" "$SSHD" -t
@@ -338,6 +351,8 @@ check "Our own forecast runs" work_answers 8090 stormcentral-forecast-loader
 if [ -s "$FC/roads.bin" ]; then check "The weather along a drive runs" work_answers 8091 stormcentral-drive; else
   echo "  --   The weather along a drive waits for its roads, which aren't published yet. It looks for them once a day"
 fi
+check "The radar pictures of other countries are made" radar_makes
+if [ "$(jq -r .real <<<"$RADAR_TRY" 2>/dev/null)" = false ]; then echo "  --   Europe's own radar data couldn't be had just now; it's asked for again whenever somebody looks there"; fi
 check "They follow new versions by themselves" systemctl is-active stormcentral-worker-update.timer
 [ -z "$OTHER" ] || check "The app's server may use its line, and only that" line_is_right "$CODE_IP"
 check "The user for the work can't log in" test "$(getent passwd "$SVC_USER" | cut -d: -f7)" = /usr/sbin/nologin
