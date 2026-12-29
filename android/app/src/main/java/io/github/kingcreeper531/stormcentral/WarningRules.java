@@ -214,7 +214,33 @@ final class WarningRules {
         String event = str(props, "event");
         if (event.matches(".*(Watch|Advisory|Discussion)$")) return false;
         if (tornadoEmergency(props) || floodEmergency(props) || (!CanadaText.is(props) && AlertReader.unknownDanger(event))) return true;
-        return event.matches(".*(Warning|Emergency)$|.*Evacuation Immediate.*") && (dangerousSituation(props) || ACT_NOW.matcher(event).find());
+        if (CivilOrders.ordered(props)) return true;
+        // Gales and storms at sea never do, whatever their text says.
+        if (WidgetWarning.atSea(event)) return false;
+        return event.matches(".*(Warning|Emergency)$|.*Evacuation Immediate.*") && (dangerousSituation(props) || is(props, "thunderstormDamageThreat", "DESTRUCTIVE") || ACT_NOW.matcher(event).find());
+    }
+
+    /** Whether the page has it red, of those that lead it: under these people take cover, or it's an emergency. The others are orange (slabLevel there). */
+    static boolean red(JSONObject props) {
+        if (!leads(props)) return false;
+        JSONObject advice = props.optJSONObject("advice");
+        if (advice != null) return "red".equals(advice.optString("level"));
+        String event = str(props, "event");
+        if (tornadoEmergency(props) || floodEmergency(props)) return true;
+        if (!CanadaText.is(props) && AlertReader.unknownDanger(event)) return event.toLowerCase(Locale.US).contains("emergency");
+        return event.toLowerCase(Locale.US).contains("tornado") || extremeWind(props) || dangerousSituation(props) || is(props, "thunderstormDamageThreat", "DESTRUCTIVE");
+    }
+
+    /** Red only by "a particularly dangerous situation", of a kind that runs for days: after all that asks to act now (urgency in src/lib/warning-advice.ts). */
+    static boolean onlyInWords(JSONObject props) {
+        String event = str(props, "event");
+        return leads(props) && !event.equals("Local Area Emergency") && props.optJSONObject("advice") == null && !tornadoEmergency(props) && !floodEmergency(props) && !AlertReader.unknownDanger(event)
+                && dangerousSituation(props) && !ACT_NOW.matcher(event).find();
+    }
+
+    /** As urgent as a red one, though it's orange. */
+    static boolean tsunami(JSONObject props) {
+        return leads(props) && props.optJSONObject("advice") == null && !tornadoEmergency(props) && !floodEmergency(props) && str(props, "event").toLowerCase(Locale.US).contains("tsunami");
     }
 
     /** A tornado or thunderstorm watch (isStormWatch in src/lib/warning-advice.ts). */
@@ -258,6 +284,8 @@ final class WarningRules {
         if (CanadaText.is(props)) return "Extreme".equals(str(props, "severity")) ? 2 : "Severe".equals(str(props, "severity")) ? 1 : 0;
         if (declared(props, false) || declared(props, true)) return 3;
         if (tornadoEmergency(props) || floodEmergency(props)) return NAMED_ONLY;
+        CivilOrders order = CivilOrders.in(props);
+        if (order != null && order.is != CivilOrders.Is.LIFTED) return order.is == CivilOrders.Is.ORDERED ? 2 : 1;
         double level = floodLevel(props);
         if (dangerousSituation(props) || is(props, "flashFloodDamageThreat", "CONSIDERABLE") || is(props, "thunderstormDamageThreat", "DESTRUCTIVE")) level = 2;
         else if (is(props, "thunderstormDamageThreat", "CONSIDERABLE") || is(props, "tornadoDetection", "OBSERVED")) level = 1;
@@ -413,7 +441,7 @@ final class WarningRules {
     /** How grave a warning is; -1 when that can't be told: it's told all the same. */
     static double gravity(JSONObject props, long now) {
         try {
-            return WidgetWarning.rank(props, now);
+            return WidgetWarning.urgency(props, now);
         } catch (RuntimeException e) {
             return -1;
         }
@@ -425,7 +453,7 @@ final class WarningRules {
     }
 
     /**
-     * News in the order it's told: the gravest first, as the page has it (byDanger in src/lib/warning-advice.ts), then the
+     * News in the order it's told: the gravest first, as the page has it (urgency in src/lib/warning-advice.ts), then the
      * newest; a phone may end the check at any moment, and of two sounds within a second Android plays only one. After them
      * the rivers' floods, the worst first, with a sound: the others may come without. Every one that came in is in what
      * comes out: one that can't be ranked goes last.

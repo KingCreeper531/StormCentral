@@ -1,4 +1,4 @@
-import { inEffect } from "../alerts";
+import { inEffect, isOrder } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { canadaColor } from "../canada";
 import { isEvent, leadsInCanada } from "./warnings";
@@ -20,7 +20,7 @@ const ONLY_WORDS = /(?:Statement|Outlook|Forecast)$/;
 export function placeAlerts(own: readonly WeatherAlert[], now: number): { other: string | null; color?: string; none: boolean } {
   const on = inEffect([...own], now);
   // An order comes before everything; that 911 can't be called counts like a warning, not like the statement it's sent as.
-  const weight = (a: WeatherAlert) => a.rank + COLOR_RANK[canadaColor(a) ?? "none"] + (a.event === NO_911 ? 24 : ORDERS.includes(a.event) ? 1000 : 0);
+  const weight = (a: WeatherAlert) => a.rank + COLOR_RANK[canadaColor(a) ?? "none"] + (a.event === NO_911 ? 24 : isOrder(a.event) ? 1000 : 0);
   const rest = on.filter((a) => !(a.source === "eccc" ? leadsInCanada(a) : isEvent(a.event)) && worthSaying(a)).sort((a, b) => weight(b) - weight(a));
   const color = rest[0] && canadaColor(rest[0]);
   return { other: rest[0]?.event ?? null, ...(color && { color }), none: on.every((a) => ONLY_WORDS.test(a.event)) };

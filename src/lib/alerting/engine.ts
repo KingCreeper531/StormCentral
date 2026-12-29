@@ -15,7 +15,7 @@ import { translate, translatePlural, translator, type Lang } from "../i18n/core"
 import { tagLabel } from "../alerts";
 import { alertName, tagsBeside } from "../i18n/alert-name";
 import { eventName } from "../i18n/nws-events";
-import { actionFor, BOTH_ADVICE, byDanger, slabLevel, warningKind } from "../warning-advice";
+import { actionFor, BOTH_ADVICE, slabLevel, urgency, warningKind } from "../warning-advice";
 import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
 import type { LatLon } from "../geo";
 import { canadaNotification } from "./canada-words";
@@ -46,6 +46,8 @@ export interface EngineIO {
   nearSea?(p: LatLon): boolean | Promise<boolean>;
   /** The country's warnings, where they're here anyway: one right beside a place counts against a good hour there. Not in Android's check while the app is closed. */
   country?(): readonly WeatherAlert[];
+  /** What another country warns of at a place, where the page has it anyway (lib/abroad-hours): counts against a good hour there. Nobody is notified of it. */
+  abroad?(p: LatLon): readonly WeatherAlert[];
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   fetchAir(lat: number, lon: number): Promise<AirQuality>;
   /** What gauges near the place say, for the bite index: the water's temperature (°C) and how the river's flow changed in a day. Not in Android's check while the app is closed. */
@@ -302,7 +304,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
   const news = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now, dangerLevel, hasRisen).map((news) => ({ news, place })))
     .filter(({ news, place }) => !wasTakenDown(down, news.event, spotOf(place), listAt(place)))
-    .sort((x, y) => byDanger(x.news.a, y.news.a));
+    .sort((x, y) => urgency(y.news.a) - urgency(x.news.a));
   const fresh = news.filter(({ news: n, place }) => {
     if (heardAlready(told, n.event, n.level, place, watched, now)) {
       // Without a spot: saved now, the town is told for itself (./watch `takeOverTold` goes by the spot).

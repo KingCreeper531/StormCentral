@@ -5,12 +5,16 @@
 import { alertCategory } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 
+/** Whether it's an order now, not one taken back. */
+export const isOrdered = (a: Pick<WeatherAlert, "order">): boolean => !!a.order?.level;
+
 /** Warnings that need different things from people. */
 export type WarningKind = "tornado" | "wind" | "thunderstorm" | "flashFlood" | "flood" | "squall" | "dust" | "marine" | "tsunami" | "hurricane" | "surge" | "official" | "watch" | "other";
 
-export const categoryOf = (a: Pick<WeatherAlert, "event" | "category">) => a.category ?? alertCategory(a.event);
+/** (A civil emergency message is only a statement by its name.) */
+export const categoryOf = (a: Pick<WeatherAlert, "event" | "category" | "order">) => a.category ?? (isOrdered(a) ? "warning" : alertCategory(a.event));
 
-export type Named = Pick<WeatherAlert, "event" | "category" | "tags" | "advice">;
+export type Named = Pick<WeatherAlert, "event" | "category" | "tags" | "advice" | "order">;
 
 /**
  * What kind of advice an alert needs, from its name: also Canada's ("Severe
@@ -19,6 +23,7 @@ export type Named = Pick<WeatherAlert, "event" | "category" | "tags" | "advice">
  */
 export function warningKind(a: Named): WarningKind {
   if (a.advice?.kind) return a.advice.kind;
+  if (isOrdered(a)) return "official";
   const category = categoryOf(a);
   // An emergency can also be sent as a statement updating the warning.
   if (a.tags.includes("TORNADO EMERGENCY")) return "tornado";

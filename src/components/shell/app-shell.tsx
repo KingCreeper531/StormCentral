@@ -13,11 +13,12 @@ import { useUrlSync } from "@/hooks/use-url-sync";
 import { askForPlace, linkedPlace } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED, PUSH_OFFERED } from "@/lib/platform";
-import { askAgain } from "@/lib/until-there";
+import { askAgain, untilThere } from "@/lib/until-there";
 import { cn } from "@/lib/utils";
 import { currentHourIndex } from "@/lib/weather/view";
 import { MODES, type ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
+import { savedIn } from "@/store/late-store";
 import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
 import { useRest } from "@/hooks/use-soon";
@@ -128,7 +129,7 @@ function ProOff() {
 }
 
 const loadPushHint = () => import("../alerts/push-hint").then((m) => m.default);
-const loadModesAhead = () => import("./modes-ahead").then((m) => m.ModesAhead);
+const loadModesAhead = untilThere(() => import("./modes-ahead").then((m) => m.ModesAhead));
 const loadOpenInApp = () => import("./open-in-app").then((m) => m.OpenInApp);
 const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
 
@@ -137,12 +138,8 @@ const ASKS_FIRST_MS = 5_000;
 /** Whether this visit began at a link to a place. Read before the app writes into the address and the storage itself. */
 const LINKED = (() => {
   if (typeof window === "undefined") return false;
-  let beenHere = false;
-  try {
-    beenHere = window.localStorage.getItem(APP_STORE_KEY) != null;
-  } catch {
-    /* site data is blocked: every visit is the first */
-  }
+  // Where site data is blocked, every visit is the first.
+  const beenHere = savedIn(APP_STORE_KEY) != null;
   const linked = linkedPlace(window.location.search, DEFAULT_LOCATION, beenHere);
   if (!beenHere && !linked) {
     // A newcomer is asked before the example's map is drawn (daily/stage): on a phone that took the seconds the question waited.

@@ -4,6 +4,7 @@
  * this, from which are news (alerting/told.ts) to the words of the notification (alerting/engine.ts), is the same as
  * after the page's own check. Android's side of it is PushMessage.java.
  */
+import "../civil-orders-known";
 import { normalizeAlert } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { haversineKm, ON_LINE_KM } from "../geo";

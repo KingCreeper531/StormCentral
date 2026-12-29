@@ -2,7 +2,7 @@
  * What the desktop app's tray icon says: the page works it out while it's there (components/shell/desktop-tray), and the
  * watcher while the page is put away (native/desktop/watch.ts).
  */
-import { alertCategory, alertMatchesLevel } from "../alerting/engine";
+import { alertMatchesLevel } from "../alerting/engine";
 import { clockFromIso, clockOf, endBy, formatTemp, untilBy } from "../alerting/format";
 import { hasEnded } from "../alerts";
 import { openEnded, startsAt } from "../alert-when";
@@ -10,14 +10,14 @@ import { begunFirst } from "../alert-when-line";
 import type { WeatherAlert } from "../api/types";
 import type { Translator } from "../i18n/core";
 import { nameAlone } from "../i18n/name-alone";
-import { isTornadoNow } from "../warning-advice";
+import { slabLevel, urgency } from "../warning-advice";
 import { convertTemp, type TempUnit } from "../weather/units";
 import { describeCode } from "../weather/wmo";
 
 /** Keeps the tooltip inside Windows' 127-character limit. */
 const MAX_PLACE = 80;
 
-/** red: tornado and emergencies; orange: other warnings. */
+/** red: a tornado warning and what is red on the page; orange: other warnings. */
 export type Badge = "red" | "orange";
 
 export interface TrayWords {
@@ -34,13 +34,12 @@ function iconLabel(tempC: number, unit: TempUnit): string | null {
   return s.length <= 3 ? s : null;
 }
 
-/** The most serious active warning at the location, if any (a tornado that is there first, then emergencies). */
+/** The most serious active warning at the location, if any: the one that leads the page. */
 export function topWarning(alerts: readonly WeatherAlert[] | undefined, now: number): { alert: WeatherAlert; badge: Badge } | null {
   const active = (alerts ?? []).filter((a) => alertMatchesLevel(a, "warnings") && !hasEnded(a, now));
   if (!active.length) return null;
-  const rank = (a: WeatherAlert) => (isTornadoNow(a) ? 4 : a.tags.some((t) => /EMERGENCY/.test(t)) ? 3 : alertCategory(a.event) === "tornado" ? 2 : 1);
-  const alert = [...active].sort((a, b) => rank(b) - rank(a) || b.rank - a.rank || begunFirst(now)(a, b))[0]!;
-  return { alert, badge: rank(alert) >= 2 ? "red" : "orange" };
+  const alert = [...active].sort((a, b) => urgency(b) - urgency(a) || begunFirst(now)(a, b))[0]!;
+  return { alert, badge: slabLevel(alert) === "red" ? "red" : "orange" };
 }
 
 export function trayWords({ place, tempC, code, warning, now, unit, h24, t }: {

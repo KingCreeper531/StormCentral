@@ -54,7 +54,8 @@ function HeaderTransport({ timeZone, brief = false }: { timeZone?: PlaceZone; br
 }
 
 /** The browser's text size against a phone's width: twice the usual size on 430 px. */
-const LARGE_TEXT = "(max-width: 13.5rem), (max-height: 13.5rem)";
+const LARGE_REM = 13.5;
+const LARGE_TEXT = `(max-width: ${LARGE_REM}rem), (max-height: ${LARGE_REM}rem)`;
 /** The sheet's one line at rest: a row to press (min-h-14). */
 const PEEK_LINE = 56;
 /** The sheet at rest, handle and all, when its line would only repeat the slab over the map. */
@@ -95,6 +96,11 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   const { loop } = useLoop();
   const coarse = useMediaQuery("(pointer: coarse)");
   const large = useMediaQuery(LARGE_TEXT);
+  // Android's text size and our own (lib/text-size) make the letters larger without the query hearing of it. The sheet's
+  // sentences then lay over "What to do": it goes by 1rem as it's drawn, but only under an official warning's slab, which
+  // says itself what to follow.
+  const [remRef, rem] = useHeight<HTMLSpanElement>();
+  const brief = large || (!!opening.opening.warning && !d.archived && rem > 0 && rem * LARGE_REM >= window.innerWidth);
   // The sheet at rest is as tall as its handle and what's under it, whatever the text size.
   const [peekRef, peekH] = useHeight<HTMLDivElement>();
   const [handle, setHandle] = useState(HANDLE + (coarse ? TOUCH_HANDLE_EXTRA : 0));
@@ -125,14 +131,17 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       style={folded ? { marginTop: -handle } : undefined}
       className={cn("flex items-center gap-1 [--spacing:4px] pr-2", folded && "h-[44px]")}
     >
+      <span ref={remRef} aria-hidden className="invisible absolute text-[1rem] leading-none">
+        &nbsp;
+      </span>
       {/* The slab over the map names what holds at the place. What's near it is said here. */}
       {folded ? (
         <span className="flex-1 pl-4 text-xs text-ink-2 tabular">{!!near && t.plural(near, "{n} more warning nearby", "{n} more warnings nearby")}</span>
       ) : (
-        <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
+        <Peek data={d} large={brief} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
       )}
       {/* Two of them are taller than the words with large text: they stand up beside the handle, which is in the middle. */}
-      <div className={cn("flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2", large && barCovered && "-mt-6")}>
+      <div className={cn("flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2", brief && barCovered && "-mt-6")}>
         {barCovered && <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />}
         <button
           data-layers
@@ -226,7 +235,7 @@ function firstStorm({ opening, tracks, soon, trackNote, trackNoteBrief }: Openin
   return soon ? { title: soon, sub: `${time}. ${whose}` } : { title: time, sub: whose, estimate: true };
 }
 
-function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
+function Peek({ data: d, large, opening, mapped, detail, actions, onOpen }: { large: boolean } & Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
   const t = useT();
   const fmt = useFormat();
   const { ranked, warningsFailed, warningsOld, national } = d.alerts;
@@ -248,7 +257,6 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const others = !top?.inside || d.archived ? [] : opening.opening.alerts.filter((a) => a.id !== top.alert.id);
   const here = !top?.inside ? 0 : d.archived ? ranked.filter((x) => x.inside).length : opening.opening.alerts.length;
   // Under a warning, or a storm that leads the page, more than one line would leave no map. The open sheet has the rest.
-  const large = useMediaQuery(LARGE_TEXT);
   const low = useMediaQuery("(max-height: 24rem)");
   const storms = stormsLead(d, opening, detail);
   const led = !!opening.opening.warning || opening.opening.kind === "storm";

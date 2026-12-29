@@ -98,7 +98,7 @@ export function WarningSlab({
   );
   const rowClass = "flex items-start gap-2 text-left";
   const what = (short: boolean) => (
-    <button type="button" className={slabButton("solid", w.level, bar ? "relative z-[1] px-[15px]" : "min-w-max flex-1")} onClick={() => openWhatToDo(w.alert)}>
+    <button type="button" data-todo className={slabButton("solid", w.level, bar ? "relative z-[1] px-[15px]" : "min-w-max flex-1")} onClick={() => openWhatToDo(w.alert)}>
       {short ? t("What to do") : <Fitting long={t("What to do now")} short={t("What to do")} />}
     </button>
   );

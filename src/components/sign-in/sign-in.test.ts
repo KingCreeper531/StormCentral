@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { codeFor, keepWho } from "./code";
 import { LEAVING, post, untilLeft } from "./form";
 import { SignInLayout } from "./layout";
 import { WaysProvider } from "./steps";
@@ -65,6 +66,37 @@ describe("the pages somebody signs in on", () => {
     vi.advanceTimersByTime(10_000);
     expect(free).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
+  });
+
+  it("know for ten minutes who asked for a code, in our app also once it was ended, and in a browser only in that tab", () => {
+    const store = () => {
+      const m = new Map<string, string>();
+      return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), m };
+    };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      for (const app of [true, false]) {
+        const [tab, kept] = [store(), store()];
+        vi.stubGlobal("window", app ? { Capacitor: { isNativePlatform: () => true } } : {});
+        vi.stubGlobal("sessionStorage", tab);
+        vi.stubGlobal("localStorage", kept);
+        keepWho("kim@example.com");
+        expect([tab.m.size, kept.m.size]).toEqual(app ? [0, 1] : [1, 0]);
+        // Ended, and started anew.
+        vi.stubGlobal("sessionStorage", store());
+        expect(codeFor()).toBe(app ? "kim@example.com" : null);
+        vi.stubGlobal("sessionStorage", tab);
+        vi.setSystemTime(Date.now() + 9 * 60_000);
+        expect(codeFor()).toBe("kim@example.com");
+        vi.setSystemTime(Date.now() + 60_000);
+        expect(codeFor()).toBeNull();
+        // Nor does it lie there any longer.
+        expect([tab.m.size, kept.m.size]).toEqual([0, 0]);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it("say with everything they send which language they're in", async () => {

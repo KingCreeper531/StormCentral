@@ -18,7 +18,7 @@ import { trueNow } from "../../feeds/true-time";
 import { JsonFile } from "./files";
 import { messageId, readable } from "../../alerts";
 import { eventOf } from "../../alerting/told";
-import { dangerRank } from "../../warning-advice";
+import { urgency } from "../../warning-advice";
 import { ownServer, pushFolder, pushKeys, pushMode, pushTest, pushWeb } from "./keys";
 import { cutNews, forgetEnded, inForce, isWarning, kindBit, noteChanges, noteNews, packNews, readMessage, type Change, type Message, type News, type NwsMessage, type StillOn, type ToldAreas } from "./news";
 import { dayOf, inBrowser, Registrations, removeFile, removeOld, type Registration } from "./registrations";
@@ -131,7 +131,7 @@ const UNPROVEN_KEPT_MS = 2 * DAY_MS;
 /** Behind every warning. */
 const LEAST = -1;
 /** Corrections go out after all that is news, whatever they correct. */
-export const rankOf = (w: Pick<Waiting, "before" | "news">) => (w.before ? 0 : dangerRank(w.news.m.a));
+export const rankOf = (w: Pick<Waiting, "before" | "news">) => (w.before ? 0 : urgency(w.news.m.a));
 
 /**
  * What a push service may put a later message in place of: the same warning, and without an outline the same zones of it.

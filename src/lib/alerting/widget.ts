@@ -7,7 +7,7 @@ import type { WeatherAlert } from "../api/types";
 import { translate, translator, type Lang } from "../i18n/core";
 import { hasEnded } from "../alerts";
 import { nameAlone } from "../i18n/name-alone";
-import { dangerRank, isTornadoNow } from "../warning-advice";
+import { dangerRank, urgency } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { fallsIn, hourCode } from "../weather/hour-row";
 import { currentHourIndex } from "../weather/view";
@@ -24,7 +24,7 @@ export interface WidgetSnapshot {
   unit: "F" | "C";
   now: { tempC: number; code: number | null; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string; /** An airport's word or temperature is in it, as on the page, and good until then: until then no forecast replaces it (`keepAirport`). */ until?: string } | null;
   /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. `open`: until further notice, in place of `until`, and shown until then: a day after the list was last read, for a phone without a network. `vague`: `open` only because nobody can read its end, so none is said. `zone`: the place's, by where it lies; without one the phone's clock. `rank` and `id` (`numberOf`) tell it from another; `at`: when Android put it there, or the time of the list it's from, in ms by the phone's clock (WidgetWarning.java). */
-  alert: { event: string; zone?: string; from?: string; until?: string; open?: string; vague?: true; fast?: number; rank?: number; id?: string; at?: number } | null;
+  alert: { event: string; zone?: string; from?: string; until?: string; open?: string; vague?: true; fast?: number; urgency?: number; rank?: number; id?: string; at?: number } | null;
   /** When the place's list was last known in full (`at`, by the phone's clock; null for never), and whether the last answer wasn't (`unsure`): a widget without a warning says how old that is (WidgetDoubt.java). Null where nobody warns; left out while there's no answer yet. */
   warnings?: { at: string | null; unsure?: true } | null;
   /** Next days for the 5-day widget: the place's local date ("2026-10-07"). */
@@ -84,7 +84,7 @@ export function widgetSnapshot(
   /** Until when `f` has an airport's word or temperature for now in it, epoch ms. */
   until: number | null = null,
 ): WidgetSnapshot {
-  const top = (alerts ?? []).filter((a) => !hasEnded(a, now)).sort((a, b) => Number(isTornadoNow(b)) - Number(isTornadoNow(a)) || b.rank - a.rank || begunFirst(now)(a, b))[0];
+  const top = (alerts ?? []).filter((a) => !hasEnded(a, now)).sort((a, b) => urgency(b) - urgency(a) || begunFirst(now)(a, b))[0];
   // By whose clock its times are said. Only the weather service's are sure to be for a place in the US.
   const zone = top && (top.source ?? "nws") === "nws" ? zoneInUS(place) : undefined;
   let current: WidgetSnapshot["now"] = null;
@@ -106,7 +106,7 @@ export function widgetSnapshot(
     place: { name: place.name, lat: place.lat, lon: place.lon },
     unit,
     now: current,
-    alert: top ? { event: nameAlone(top, translator(lang)), ...(zone && { zone }), ...(startsAt(top, now) != null && { from: top.onset }), ...widgetEnd(top, now), rank: dangerRank(top), id: numberOf(top) } : null,
+    alert: top ? { event: nameAlone(top, translator(lang)), ...(zone && { zone }), ...(startsAt(top, now) != null && { from: top.onset }), ...widgetEnd(top, now), urgency: urgency(top), rank: dangerRank(top), id: numberOf(top) } : null,
     ...(f ? widgetForecast(f, now) : {}),
     note: note && Date.parse(note.until) > now ? note : null,
     updated: new Date(now).toISOString(),
@@ -137,6 +137,12 @@ export function keepAirport<T extends NonNullable<WidgetSnapshot["now"]>>(was: T
   return { ...next, tempC, code, text, time, until, hiC: next.hiC == null ? null : Math.max(next.hiC, tempC), loC: next.loC == null ? null : Math.min(next.loC, tempC) };
 }
 
+/** How much graver one of the widget's is than another. `rank` is the older number, the only one that Android apps up to 0.11.1 know: both are written, and two are compared by one that both have. */
+function aheadOf(a: WidgetSnapshot["alert"], b: WidgetSnapshot["alert"]): number {
+  const by = (a && a.urgency == null) || (b && b.urgency == null) ? "rank" : "urgency";
+  return (a?.[by] ?? -1) - (b?.[by] ?? -1);
+}
+
 /**
  * A background refresh whose forecast or warnings download failed keeps the
  * last ones it had for the same place, instead of blanking the widget ("No
@@ -155,8 +161,8 @@ export function keepLastGood(
   if (!got.forecast && prev.now) out = { ...out, now: prev.now, days: prev.days, hours: prev.hours, updated: prev.updated };
   const air = got.page ? out.now : keepAirport(prev.now, out.now, own);
   if (air !== out.now) out = { ...out, now: air };
-  const { at = NaN, rank = -1 } = prev.alert ?? {};
-  const lead = rank - (next.alert?.rank ?? -1);
+  const { at = NaN } = prev.alert ?? {};
+  const lead = aheadOf(prev.alert, next.alert);
   // Of a time still to come, the clock was wrong then.
   const newer = at <= own && at > (got.listAt ?? Date.parse(next.warnings?.at ?? "")) && lead >= 0;
   // A list that may lack some takes none away, unless it has the same one, lowered.

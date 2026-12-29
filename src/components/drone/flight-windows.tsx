@@ -22,6 +22,9 @@ export interface FlightHour {
   result: ScoreResult;
 }
 
+/** The warning, or what isn't known of the warnings, that speaks against the hour: its wind can be calm. */
+const warnedOf = (h?: FlightHour) => h?.result.factors.find((x) => x.key === "warnings")?.detail;
+
 /**
  * Hourly go / caution / no-go strip. Phones: 12 columns over two rows with an
  * hour label every 3 hours; md+: one row of 24. Pointing at or tapping a cell
@@ -34,6 +37,7 @@ export function FlightWindows({ hours, timeZone }: { hours: FlightHour[]; timeZo
   const hourFmt = fmtIn(timeZone, { hour: "numeric" }, t.locale);
   const shown = sel != null && sel < hours.length ? sel : 0;
   const h = hours[shown];
+  const why = warnedOf(h);
   const hourLabel = (k: number, time: number) => (k === 0 ? t("Now") : hourFmt.format(time));
 
   return (
@@ -51,6 +55,7 @@ export function FlightWindows({ hours, timeZone }: { hours: FlightHour[]; timeZo
           {hours.map((hr, k) => {
             const verdict = t(VERDICT[hr.result.status]);
             const text = `${hourFmt.format(hr.t)}: ${verdict} (${hr.result.score})`;
+            const its = warnedOf(hr);
             return (
               <li key={hr.i} title={text} className="flex min-w-0 flex-col" onPointerEnter={() => setSel(k)} onPointerDown={() => setSel(k)}>
                 <span
@@ -69,7 +74,8 @@ export function FlightWindows({ hours, timeZone }: { hours: FlightHour[]; timeZo
                 >
                   {hourLabel(k, hr.t)}
                 </span>
-                <span className="sr-only">{text}</span>
+                {/* Read out where it changes, not with each of the hours it lasts. */}
+                <span className="sr-only">{its && its !== warnedOf(hours[k - 1]) ? `${text}. ${its}` : text}</span>
               </li>
             );
           })}
@@ -78,12 +84,16 @@ export function FlightWindows({ hours, timeZone }: { hours: FlightHour[]; timeZo
 
       <div className="mt-4 flex flex-col gap-3 border-t border-line pt-3 lg:flex-row lg:items-center lg:justify-between">
         {h && (
-          <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <span className="min-w-12 font-semibold text-ink tabular">{hourLabel(shown, h.t)}</span>
-            <StatusText status={h.result.status} label={t(VERDICT[h.result.status])} />
-            <span className="text-ink-2 tabular">{t("Score {n}", { n: h.result.score })}</span>
-            <span className="text-ink-2 tabular">{t("Wind {wind}, gusts {gust}", { wind: fmt.wind(h.atAlt?.speedMs), gust: fmt.wind(h.gustAtAlt) })}</span>
-          </p>
+          <div className="min-w-0 text-sm">
+            <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="min-w-12 font-semibold text-ink tabular">{hourLabel(shown, h.t)}</span>
+              <StatusText status={h.result.status} label={t(VERDICT[h.result.status])} />
+              <span className="text-ink-2 tabular">{t("Score {n}", { n: h.result.score })}</span>
+              <span className="text-ink-2 tabular">{t("Wind {wind}, gusts {gust}", { wind: fmt.wind(h.atAlt?.speedMs), gust: fmt.wind(h.gustAtAlt) })}</span>
+            </p>
+            {/* Its line is there for every hour once one has it: the page below doesn't jump from hour to hour. */}
+            {hours.some(warnedOf) && <p className="mt-1 min-h-[1lh] text-ink-2">{why}</p>}
+          </div>
         )}
         <div role="group" aria-label={t("Legend")} className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <StatusText status="go" label={t("Go")} className="text-sm text-ink-2" />

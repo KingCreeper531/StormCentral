@@ -14,6 +14,7 @@
  * Its KV store is the SharedPreferences file named after the runner label,
  * which is also what the widget (WeatherWidgetProvider.java) reads.
  */
+import "../../lib/civil-orders-known";
 import "../../lib/i18n/all";
 import { clockOff, readAlerts, type RawAlertFeature } from "../../lib/alerts";
 import type { AlertsResponse } from "../../lib/api/types";

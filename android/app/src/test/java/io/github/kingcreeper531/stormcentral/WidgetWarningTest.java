@@ -42,6 +42,7 @@ public class WidgetWarningTest {
             JSONObject says = c.getJSONObject("says");
             assertEquals(c.getString("name"), says.getString("event"), alert.getString("event"));
             assertEquals(c.getString("name"), says.optBoolean("vague"), alert.optBoolean("vague"));
+            assertEquals(c.getString("name"), says.getInt("urgency"), alert.getInt("urgency"));
             assertEquals(c.getString("name"), says.getInt("rank"), alert.getInt("rank"));
             assertEquals(c.getString("name"), says.getString("id"), alert.getString("id"));
             for (String key : new String[] {"zone", "until", "open", "from"}) {
@@ -71,12 +72,28 @@ public class WidgetWarningTest {
         // The same one, lowered; as grave, the newer, but not one still to begin.
         assertEquals(true, WidgetWarning.givesWay(shown("Tornado Warning", 1130, "KOUN.TO.W.0029"), tornado, true, NOW));
         assertEquals(true, WidgetWarning.givesWay(storm, shown("Tornado Watch", 85, "KWNS.TO.A.0200"), true, NOW));
+        // "urgency": null says as little as none.
+        JSONObject none = shown("Severe Thunderstorm Warning", 85, "KOUN.SV.W.0085").put("urgency", JSONObject.NULL);
+        assertEquals(true, WidgetWarning.givesWay(none, shown("Tornado Warning", 120, "KOUN.TO.W.0031").put("urgency", 2120), true, NOW));
+        assertEquals(false, WidgetWarning.givesWay(none, shown("Tornado Watch", 84, "KWNS.TO.A.0201").put("urgency", 84), true, NOW));
         assertEquals(false, WidgetWarning.givesWay(storm, shown("Tornado Watch", 85, "KWNS.TO.A.0200").put("from", "2026-05-20T22:00:00Z"), true, NOW));
         // Without a rank nobody knows what stands there: only for the worst.
         JSONObject old = new JSONObject().put("event", "Aviso de tornado").put("until", "2026-05-20T21:45:00Z");
         assertEquals(false, WidgetWarning.givesWay(old, tornado, true, NOW));
         assertEquals(true, WidgetWarning.givesWay(old, shown("Tornado Warning", 1130, "KOUN.TO.W.0030"), true, NOW));
         assertEquals(true, WidgetWarning.givesWay(old, shown("Flash Flood Emergency", 160, "KOUN.FF.W.0030"), true, NOW));
+    }
+
+    @Test
+    public void anOrderTakesTheWatchsPlaceAndNoWatchTakesAnOrders() throws Exception {
+        JSONObject order = shown("Evacuation Immediate", 52, "order").put("urgency", 1_052), watch = shown("Tornado Watch", 85, "KWNS.TO.A.0200").put("urgency", 85);
+        assertEquals(true, WidgetWarning.givesWay(watch, order, true, NOW));
+        assertEquals(false, WidgetWarning.givesWay(order, watch, true, NOW));
+        // What an older page or runner put there has the rank alone: the two are compared by that, and an emergency isn't taken for less.
+        JSONObject emergency = shown("Flash Flood Emergency", 150, "KOUN.FF.W.0030"), storm = shown("Severe Thunderstorm Warning", 85, "KOUN.SV.W.0101").put("urgency", 1_085);
+        assertEquals(false, WidgetWarning.givesWay(emergency, storm, true, NOW));
+        assertEquals(true, WidgetWarning.givesWay(shown("Tornado Watch", 50, "KWNS.WS.A.0200"), storm, true, NOW));
+        assertEquals(false, WidgetWarning.givesWay(emergency.put("at", NOW), storm.put("at", NOW - 60_000), false, NOW));
     }
 
     /** One as our server sends it, put as Android puts it. */

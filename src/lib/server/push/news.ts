@@ -3,6 +3,7 @@
  * places. An event is told once wherever it reaches, again where it gets more dangerous, and where it grows. Ended,
  * replaced and extended ones wake nobody.
  */
+import "../../civil-orders-known";
 import { damFails, floodSays } from "../../alerting/flood-cause";
 import { detailOf, floodLine, milderIn, nearIn } from "../../alerting/said";
 import { tellsIn } from "../../hurricane-says";
@@ -195,7 +196,7 @@ function hiddenLine(a: WeatherAlert, headline: string): string {
  * b a flood's own lines: what, where, and the forecast (lib/rivers.ts), as far as they are short ·
  * m which of its emergencies are by its words only, as in f: a declared one is news after it (n, which it was, kept older
  * phones from ringing at night) · h headline · g rings [lat, lon, lat, lon…], inside being inside an odd number of them, or else z zones and counties,
- * l another line of the bulletin (alerting/said.ts), as far as it fits: where a tornado will be when, or that this takes the place of a worse one, or what a flood's own line says that the headline doesn't · q what a hurricane's bulletin tells people to do (lib/hurricane-says) · y fire weather zones · at when we sent it (ms)
+ * l another line of the bulletin (alerting/said.ts), as far as it fits: where a tornado will be when, or that this takes the place of a worse one, or what a flood's own line says that the headline doesn't, or what a civil emergency message orders · q what a hurricane's bulletin tells people to do (lib/hurricane-says) · y fire weather zones · at when we sent it (ms)
  *
  * One too long for that comes without its area and with p 1: the phone looks for itself.
  *
@@ -220,7 +221,8 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
     ...(zone != null && { u: zone }),
     ...(before != null && before !== zone && { w: before }),
     // Phones check this against what they make of the rest, and older ones know no NAMED_ONLY. Newer ones have it from m.
-    d: level === NAMED_ONLY ? 3 : level,
+    // Nor do older ones know orders in civil emergency messages: those say 0, and newer phones read them from l.
+    d: a.order ? 0 : level === NAMED_ONLY ? 3 : level,
     f: FLAGS.reduce((f, says, i) => f | (says(m) ? 1 << i : 0), 0),
     ...(m.named && { m: m.named }),
     ...(change && { c: 1 }),
@@ -233,7 +235,7 @@ export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "
   const fire = codes.filter((c) => c.startsWith("fire/")).map((c) => c.split("/")[1]);
   const short = (n = 0) => Math.round(n * 1000) / 1000;
   const area = rings ? { g: rings.map((ring) => ring.flatMap(([lon, lat]) => [short(lat), short(lon)])) } : { z: zones, ...(fire.length && { y: fire }) };
-  const line = nearIn(a.description) || milderIn(a) || (about.b ? "" : hiddenLine(a, about.h));
+  const line = a.order?.says || nearIn(a.description) || milderIn(a) || (about.b ? "" : hiddenLine(a, about.h));
   const fits = (all: object) => ((json) => (Buffer.byteLength(json) <= MAX_BYTES ? json : null))(JSON.stringify(all));
   return (line && line.length <= 700 ? fits({ ...about, l: line, ...area }) : null) ?? fits({ ...about, ...area }) ?? JSON.stringify({ ...about, p: 1 });
 }

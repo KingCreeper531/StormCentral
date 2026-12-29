@@ -11,7 +11,7 @@ import { advisedBetween, isGaleAtSea, warnedBetween, type Care } from "../warned
 import type { LatLon } from "../geo";
 import { warnedByCanada } from "../canada";
 import { clockAround, clockBy, dayKeyAt, hashId } from "./format";
-import { knownList } from "./known-list";
+import { listOrNobody } from "./known-list";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import type { AlertRule, AppNotification, SavedPlace, WatchConfig } from "./types";
 import { ALARM_KEY, oneStop, readJson, shown, type EngineIO } from "./engine";
@@ -23,7 +23,7 @@ export interface ForecastCache {
   air: Map<string, AirQuality>;
 }
 
-function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; v: number }, f: Forecast, cfg: WatchConfig, now: number, waterEstimated: boolean): AppNotification {
+function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; v: number }, f: Forecast, cfg: WatchConfig, now: number, waterEstimated: boolean, unwarned: boolean): AppNotification {
   const lang = cfg.lang ?? "en";
   const t = translator(lang);
   const def = metricDef(rule.metric);
@@ -40,7 +40,8 @@ function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; 
   return {
     id: hashId(`rule:${rule.id}:${day}`),
     title: t("{place}: {rule}", { place: place.name, rule: describeRule(rule.metric, rule.op, rule.value, cfg.units, t) }),
-    body: waterEstimated ? `${body} ${t("The water's temperature is estimated.")}` : body,
+    // Nobody we ask warns there: it mustn't read as if somebody had looked.
+    body: [body, unwarned && t("Official warnings there weren't checked."), waterEstimated && t("The water's temperature is estimated.")].filter(Boolean).join(" "),
     kind: "custom",
   };
 }
@@ -74,7 +75,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
   const rules = cfg.rules.filter((r) => r.enabled);
   const fired = readJson<Record<string, string>>(io, FIRED_KEY, {});
   const now = io.now();
-  const lists = new Map<string, WeatherAlert[] | null>();
+  const lists = new Map<string, Awaited<ReturnType<typeof listOrNobody>>>();
 
   for (const rule of rules) {
     const place = cfg.places.find((p) => p.id === rule.placeId);
@@ -95,12 +96,15 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       const water = rule.metric === "bite" ? await io.fetchWater?.(place).catch(() => null) : null;
       const series = metricSeries(rule.metric, { forecast: f, air, waterTempC: water?.tempC, flowChange24h: water?.flowChange24h, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
       let hit = firstHit(series, rule.op, rule.value);
+      let unwarned = false;
       if (!hit) continue;
       if (isGoAhead(rule) && fired[rule.id] !== dayKeyAt(hit.t, f.utcOffsetSeconds)) {
-        if (!lists.has(place.id)) lists.set(place.id, await knownList(place, io));
-        const list = lists.get(place.id);
+        if (!lists.has(place.id)) lists.set(place.id, await listOrNobody(place, io));
+        const { alerts, nobody } = lists.get(place.id)!;
         // Not known: the next check asks again.
-        if (!list) continue;
+        if (!alerts) continue;
+        unwarned = nobody;
+        const list = nobody ? [...alerts, ...(io.abroad?.(place) ?? [])] : alerts;
         const water = rule.metric === "bite";
         const thunder = (at: number) => isStorm(f.hourly.code[fallsIn(f, f.hourly.time.indexOf(at / 1000))]);
         // Nor into one with an advisory about being out there: the page says it beside the hour, a notification has no room for it.
@@ -124,7 +128,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       if (fired[rule.id] === day) continue;
       // On Android any notification with a sound ends the alarm's. The next check tells it.
       if (alarmRings(io)) continue;
-      const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null);
+      const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null, unwarned);
       // Refused, it comes with the next check.
       if (!(await shown(io, n))) continue;
       fired[rule.id] = day;

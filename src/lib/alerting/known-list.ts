@@ -46,9 +46,12 @@ export async function askList(place: SavedPlace, io: Asks): Promise<{ list: Warn
  * right beside the place. Where
  * nobody warns at all, none is known, as on the page. The check for warnings itself goes on with any list.
  */
-export async function knownList(place: SavedPlace, io: Asks): Promise<WeatherAlert[] | null> {
+export const knownList = async (place: SavedPlace, io: Asks): Promise<WeatherAlert[] | null> => (await listOrNobody(place, io)).alerts;
+
+/** The same, and whether nobody we ask warns there. */
+export async function listOrNobody(place: SavedPlace, io: Asks): Promise<{ alerts: WeatherAlert[] | null; nobody: boolean }> {
   const { list, says } = await askList(place, io);
   const alerts = list?.alerts ?? [];
-  if (says === "some" || (io.country && io.now && hasBeside(io.country(), alerts, place, io.now()))) return null;
-  return alerts;
+  const unsure = says === "some" || (!!io.country && !!io.now && hasBeside(io.country(), alerts, place, io.now()));
+  return { alerts: unsure ? null : alerts, nobody: says === "nobody" };
 }

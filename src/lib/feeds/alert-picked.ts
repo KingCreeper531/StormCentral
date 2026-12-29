@@ -1,3 +1,4 @@
+import "../civil-orders-known";
 import { normalizeAlert, readable, type RawAlertFeature } from "../alerts";
 import type { AlertsResponse } from "../api/types";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";

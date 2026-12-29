@@ -107,6 +107,7 @@ export const EVENTS: Record<string, string> = {
   "Dust Advisory": "Advertencia de polvo",
   "Air Quality Alert": "Alerta de calidad del aire",
   "Evacuation Immediate": "Evacuación inmediata",
+  "Evacuation Ordered": "Orden de evacuación",
   "Civil Emergency Message": "Mensaje de emergencia civil",
   "Special Weather Statement": "Comunicado especial del tiempo",
   "Severe Weather Statement": "Comunicado de tiempo severo",

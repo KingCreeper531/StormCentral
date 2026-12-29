@@ -13,7 +13,7 @@ const { ran, file } = vi.hoisted(() => {
 vi.mock("@/lib/alerting/engine", async (real) => ({ ...(await real<object>()), checkWarnings: async () => void ran.push("warnings") }));
 vi.mock("./more-checks", async () => {
   await file.there;
-  return { checkExtras: async () => {}, checkRules: async () => void ran.push("rules") };
+  return { checkExtras: async () => {}, checkRules: async () => void ran.push("rules"), heldAbroad: () => [] };
 });
 vi.mock("./keep-my-place", () => ({ KeepMyPlace: () => null }));
 vi.mock("./keep-widget", () => ({ KeepWidget: () => null }));

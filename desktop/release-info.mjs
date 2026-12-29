@@ -5,7 +5,7 @@
  * (release-info.test.mjs).
  */
 
-/** @typedef {{ version: string, downloadUrl: string, releaseUrl: string }} ReleaseInfo */
+/** `downloadUrl` is null while the release has no file for this system: the Mac's can come hours after the others. @typedef {{ version: string, downloadUrl: string | null }} ReleaseInfo */
 
 /** "0.6.0", "v0.6.0", "1.2.3-beta.1" (the suffix is ignored when comparing). */
 const VERSION = /^\d+(\.\d+)*([-+][0-9A-Za-z.-]+)?$/;
@@ -63,8 +63,7 @@ export function downloadName(platform, arch, appImage = false) {
  * The version and download of a release, from the GitHub API's JSON
  * (`/repos/{owner}/{repo}/releases/latest`). The download is
  * StormCentral-<version><ending> (`downloadName`), else any file with that
- * ending, else the release page. Null when the release isn't usable (a draft
- * or prerelease, no version, no https link).
+ * ending. Null when the release isn't usable (a draft or prerelease, no version).
  * @param {unknown} release
  * @param {string} [ending]
  * @returns {ReleaseInfo | null}
@@ -75,13 +74,10 @@ export function parseRelease(release, ending = ".dmg") {
   if (rel.draft === true || rel.prerelease === true) return null;
   const version = typeof rel.tag_name === "string" ? rel.tag_name.trim().replace(/^v/i, "") : "";
   if (!VERSION.test(version)) return null;
-  const releaseUrl = httpsUrl(rel.html_url);
   /** @type {{ name: string, browser_download_url?: unknown }[]} */
   const assets = (Array.isArray(rel.assets) ? rel.assets : []).filter(
     (a) => a !== null && typeof a === "object" && typeof (/** @type {{ name?: unknown }} */ (a).name) === "string",
   );
   const file = assets.find((a) => a.name === `StormCentral-${version}${ending}`) ?? assets.find((a) => a.name.toLowerCase().endsWith(ending.toLowerCase()));
-  const downloadUrl = httpsUrl(file?.browser_download_url) ?? releaseUrl;
-  if (!downloadUrl) return null;
-  return { version, downloadUrl, releaseUrl: releaseUrl ?? downloadUrl };
+  return { version, downloadUrl: httpsUrl(file?.browser_download_url) };
 }

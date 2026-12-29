@@ -13,7 +13,7 @@ import { Button } from "../ui/button";
 import Link from "../ui/link";
 import { AfterGoogle } from "./after-google";
 import { signInWithDevice, useSuggestion } from "../community/passkey";
-import { KeepOld, WithCode } from "./code";
+import { CodeWaits, KeepOld, WithCode } from "./code";
 import { CreateWithDevice, DeviceButton, Offer, useOnward } from "./device";
 import { FOOT, goStep, LEAD, LINK, PasswordField, post, Refusal, ServerNote, SignInForm, TextField, TITLE, useQueryString, useRuns, useSignedIn, WhatFor, type In } from "./form";
 import { Instead } from "./instead";
@@ -91,6 +91,7 @@ export function SignIn() {
       <div ref={box} data-step="all" hidden={!!away}>
         <h1 className={TITLE}>{t("Sign in")}</h1>
         <WhatFor />
+        {code && <CodeWaits />}
         <Steps plain={t("Use username or email")} away={!!away} device={<DeviceButton act={async () => byDevice(await signInWithDevice())} />}>
           {failed && (
             <p role="alert" className="note mt-4">

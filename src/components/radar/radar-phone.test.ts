@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { PhoneSheet, type PhoneSheetProps } from "./radar-phone";
 import type { RadarData } from "./use-radar-data";
@@ -9,6 +9,9 @@ import type { RadarData } from "./use-radar-data";
 let holds: string[] = [];
 const said = vi.hoisted(() => ({ text: "Radar shows nothing within 60 mi.", silent: false, age: null as string | null }));
 vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: (q: string) => holds.includes(q), useIsDesktop: () => false }));
+/** 1rem as it's drawn, and everything else that measures itself; 0 before anything has. */
+let drawn = 0;
+vi.mock("@/hooks/use-height", () => ({ useHeight: () => [() => {}, drawn] }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ loop: { playing: true, index: 0, liveCount: 1, frames: [], toggle: () => {} } }) }));
 vi.mock("../opening/warnings-age", () => ({ useWarningsAge: () => said.age }));
 vi.mock("./reading-line", () => ({ ReadingLine: () => null, useReadingText: () => said.text, useRadarSilent: () => said.silent }));
@@ -30,8 +33,10 @@ const atRest = (opening: OpeningModel, more: Partial<PhoneSheetProps> = {}) =>
 /** What's seen of it. */
 const seen = (html: string) => html.replace(/<span class="[^"]*sr-only[^"]*">.*?<\/span>/g, "").replace(/<[^>]+>/g, " ").replace(/\u00a0/g, " ");
 
+afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => {
   holds = [];
+  drawn = 0;
   Object.assign(said, { text: "Radar shows nothing within 60 mi.", silent: false, age: null });
 });
 
@@ -51,6 +56,22 @@ it("says that the nearest radar is silent also when another warning has the line
   expect(beside()).toContain(SILENT);
   // Once is enough where it's the line's own second one.
   expect(seen(atRest(quiet)).split(SILENT)).toHaveLength(2);
+});
+
+it("does the same where the phone draws the letters larger and no query hears of it: the sheet lay over What to do", () => {
+  vi.stubGlobal("window", { innerWidth: 360, innerHeight: 740 });
+  vi.stubGlobal("document", { createElement: () => ({ style: {}, getBoundingClientRect: () => ({ height: 52 }), remove() {} }), body: { appendChild() {} } });
+  drawn = 26;
+  expect(seen(atRest(warned))).toContain(NOTE);
+  // Android's 130 % on top of our "Larger".
+  drawn = 27;
+  expect(seen(atRest(warned))).toContain("It can be here any minute.");
+  expect(seen(atRest(warned))).not.toContain(NOTE);
+  // One nearby has no slab over the map: whom to follow stays in sight here.
+  const near = { ...warned, opening: { ...warned.opening, kind: "quiet", warning: null } } as unknown as OpeningModel;
+  expect(seen(atRest(near))).toContain(NOTE);
+  // Nor is there anything to cover then: it says it all.
+  expect(seen(atRest(quiet))).toContain("Radar shows nothing within 60 mi.");
 });
 
 it("with large text leaves the map its room under a warning: one line, the rest a press away", () => {
