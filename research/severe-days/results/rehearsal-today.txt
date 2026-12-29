@@ -1,0 +1,51 @@
+day 2: 89 of 89 runs; missing: none
+day 3: 89 of 89 runs; missing: none
+day 4: 89 of 89 runs; missing: none
+day 5: 89 of 89 runs; missing: none
+day 6: 89 of 89 runs; missing: none
+day 7: 89 of 89 runs; missing: none
+
+THE QUESTION: days 3, 4 and 5 together, 89 runs, March to August 2025. Skill against the climate, 95 % ranges
+  +11.10 (+7.83 to +14.40); 15 % or more: said 23.3, came true 25.2 (21.9 to 28.5), 1.08 times as said, 85 days, 39 % of the reports
+  RESULT: PASSES
+
+DAY 2
+  +15.40 (+11.19 to +20.04); 15 % or more: said 25.7, came true 25.7 (23.0 to 28.7), 1.00 times as said, 79 days, 52 % of the reports: may be offered
+  by month, skill: 3 +34.7, 4 +18.1, 5 +16.3, 6 +12.3, 7 +7.2, 8 +9.9
+
+DAY 3
+  +12.68 (+8.58 to +16.71); 15 % or more: said 24.5, came true 25.8 (22.0 to 29.6), 1.06 times as said, 77 days, 44 % of the reports: may be offered
+  by month, skill: 3 +19.1, 4 +20.1, 5 +17.5, 6 +10.7, 7 +6.1, 8 +2.7
+  beside SPC, 89 runs with an issue: SPC +8.06, ours in the same steps +11.42; ours minus SPC, 99 % +3.36 (-0.09 to +7.13): no clear difference
+    5 % or more: SPC on 75 days, 7.8 % of the area, came true 20 %; ours on 86 days, 16.2 % of the area, came true 15 %
+    15 % or more: SPC on 34 days, 1.9 % of the area, came true 33 %; ours on 77 days, 5.1 % of the area, came true 26 %
+    30 % or more: SPC on 6 days, 0.3 % of the area, came true 48 %; ours on 51 days, 1.1 % of the area, came true 42 %
+    45 % or more: SPC on 2 days, 0.0 % of the area, came true 52 %; ours on 17 days, 0.2 % of the area, came true 61 %
+
+DAY 4
+  +11.64 (+7.98 to +15.26); 15 % or more: said 22.7, came true 24.0 (20.8 to 27.5), 1.06 times as said, 73 days, 41 % of the reports: may be offered
+  by month, skill: 3 +25.8, 4 +16.4, 5 +11.1, 6 +11.4, 7 +2.6, 8 +7.4
+  beside SPC, 89 runs with an issue: SPC +5.80, ours in the same steps +8.24; ours minus SPC, 99 % +2.44 (+0.36 to +4.30): clearly better
+    15 % or more: SPC on 20 days, 1.5 % of the area, came true 39 %; ours on 73 days, 4.9 % of the area, came true 24 %
+    30 % or more: SPC on 4 days, 0.1 % of the area, came true 51 %; ours on 36 days, 0.7 % of the area, came true 50 %
+
+DAY 5
+  +8.99 (+5.59 to +12.51); 15 % or more: said 22.2, came true 26.0 (21.1 to 30.7), 1.17 times as said, 68 days, 31 % of the reports: may be offered
+  by month, skill: 3 +17.5, 4 +12.4, 5 +13.2, 6 +7.2, 7 +3.4, 8 +3.2
+  beside SPC, 89 runs with an issue: SPC +1.99, ours in the same steps +5.62; ours minus SPC, 99 % +3.63 (+1.02 to +6.96): clearly better
+    15 % or more: SPC on 19 days, 1.2 % of the area, came true 32 %; ours on 68 days, 3.6 % of the area, came true 26 %
+    30 % or more: SPC on 3 days, 0.1 % of the area, came true 63 %; ours on 20 days, 0.5 % of the area, came true 48 %
+
+DAY 6
+  +6.37 (+4.01 to +9.30); 15 % or more: said 19.7, came true 23.4 (19.2 to 28.5), 1.19 times as said, 69 days, 21 % of the reports: may be offered
+  by month, skill: 3 +16.8, 4 +10.4, 5 +5.9, 6 +5.2, 7 +2.0, 8 +3.2
+  beside SPC, 89 runs with an issue: SPC +2.50, ours in the same steps +2.90; ours minus SPC, 99 % +0.39 (-2.94 to +2.32): no clear difference
+    15 % or more: SPC on 7 days, 0.5 % of the area, came true 40 %; ours on 69 days, 2.5 % of the area, came true 23 %
+    30 % or more: ours on 15 days, 0.1 % of the area, came true 48 %
+
+DAY 7
+  +4.15 (+2.42 to +6.21); 15 % or more: said 19.0, came true 26.1 (20.2 to 30.9), 1.37 times as said, 50 days, 15 % of the reports: NOT offered
+  by month, skill: 3 +9.0, 4 +5.9, 5 +5.3, 6 +4.5, 7 +1.2, 8 +0.7
+  beside SPC, 89 runs with an issue: SPC -0.05, ours in the same steps +1.72; ours minus SPC, 99 % +1.77 (+0.41 to +3.53): clearly better
+    15 % or more: SPC on 4 days, 0.2 % of the area, came true 38 %; ours on 50 days, 1.7 % of the area, came true 26 %
+    30 % or more: ours on 4 days, 0.0 % of the area, came true 13 %
