@@ -40,7 +40,8 @@ What counts against it, or is weak:
   only matters if ours isn't better than SPC's on day 2.
 
 **The data.** 2,188 runs were asked for (1,825 to learn, 363 to choose), 2,179 are in. Nine couldn't be loaded and are left out:
-2001-11-15, 2004-05-18, 2004-10-24, 2006-01-14, 2006-02-16, 2006-03-18, 2006-07-16, 2006-09-26 (learning) and 2016-04-05 (choosing).
+2001-11-15, 2004-05-18, 2004-10-24, 2006-01-14, 2006-02-16, 2006-03-18, 2006-07-16, 2006-09-26 (learning) and 2016-04-05 (choosing). Maps of theirs didn't load,
+also when asked again; for the four that aren't of 2006 NOAA's own files are cut short. Every day ahead was learned from 1,817 runs (`results/learned.txt`).
 258 runs had at least one broken map (values that can't be, or flat), 295 maps in all; each of those is
 replaced by the mean of the other members' maps for that hour, and the runs stay in:
 

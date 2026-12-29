@@ -1,0 +1,7 @@
+# printed by learn.py on December 29, 2026: how many runs each day ahead was learned from
+day 2: 1817 runs to learn from, 362 to choose by, 1.44 % with a report
+day 3: 1817 runs to learn from, 362 to choose by, 1.49 % with a report
+day 4: 1817 runs to learn from, 362 to choose by, 1.49 % with a report
+day 5: 1817 runs to learn from, 362 to choose by, 1.44 % with a report
+day 6: 1817 runs to learn from, 362 to choose by, 1.48 % with a report
+day 7: 1817 runs to learn from, 362 to choose by, 1.49 % with a report

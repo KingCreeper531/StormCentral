@@ -182,3 +182,10 @@ the check above. The code, the inputs and the choice of years are our own.
     values, or with the same value everywhere (CAPE, CIN and rain only if all other members have clear values), is replaced by the mean of the other members, single values are cut to a limit (`CAN_BE` in `inputs.py`); with fewer than three good members, or if a map didn't load,
     the run isn't kept and is asked for again. Before, a map that didn't load would have become zeros without a word. None had been lost, but the loading was started again from the
     beginning, at 10:07 and once more at 10:16 UTC, so that every run is treated alike. The first try was made without this guard.
+
+**December 29, 2026, 03:40 UTC**, after 2015 and 2016 were scored and the version was frozen (`CHOOSING.md`), before anything of 2017 to 2019 was loaded, asked for by the reader of these rules:
+
+15. **A day ahead that is clearly worse than SPC by itself** (its whole 99 % range below 0, as `final.py` prints it) isn't offered where or when SPC has drawn an area, whatever the main question says.
+    Change 10 had dropped this, so good days 3 to 5 would have let a bad day 2, 6 or 7 through.
+16. **The highest step that may be shown:** days 5, 6 and 7 only "15 % or more", day 4 nothing above "30 % or more". On 2015 and 2016 higher chances were said too high even after the correction, and
+    the pass mark has no part for steps above 15 %. After the count this may only be made stricter.
