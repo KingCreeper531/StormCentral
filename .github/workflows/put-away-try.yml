@@ -29,6 +29,31 @@ jobs:
           curl -sfL -o "$RUNNER_TEMP/old.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0/StormCentral-Setup-0.10.0.exe"
           powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
           node shell/test/update.mjs dist/desktop 0.11.0
+  position:
+    name: Position
+    if: contains(github.event.head_commit.message, 'position')
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Try it
+        continue-on-error: true
+        run: |
+          curl -sfL -o "$RUNNER_TEMP/old.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0/StormCentral-Setup-0.10.0.exe"
+          powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
+          at="$LOCALAPPDATA/Programs/stormcentral-desktop"
+          node scripts/build-watcher.mjs desktop/watch.js && node shell/test/with-ours.mjs "$at"
+          cp shell/test/position.mjs "$at/resources/app/main.mjs"
+          key='Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location'
+          for k in "HKLM\\$key" "HKCU\\$key" "HKCU\\$key\\NonPackaged"; do MSYS_NO_PATHCONV=1 reg add "$k" /v Value /t REG_SZ /d Allow /f; done
+          export POSITIONS="$(cygpath -w "$RUNNER_TEMP/positions.txt")"
+          timeout 900 "$at/StormCentral.exe" || true
+          cat "$RUNNER_TEMP/positions.txt"
   follow:
     if: contains(github.event.head_commit.message, 'follow')
     name: Follow ${{ matrix.round }}
