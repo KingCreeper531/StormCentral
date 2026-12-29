@@ -13,6 +13,8 @@ One process follows the weather as it comes. After every ProbSevere file it writ
 | `stamps.py` | The outside clock (RFC 3161) |
 | `passes.py`, `late_grids.py` | The keeper's rule for when a replay passes |
 | `compare_both.py`, `rows_of_book.py` | Which marks differ; version 2's rows out of its files |
+| `from_reading.py` | A replay that counts from the reading, not the upload |
+| `get_archive.py`, `SOURCES`, `pack.py`, `ARCHIVE.md` | The server builds its archive itself; where every file comes from |
 | `right_live.py` | Right marks at real speed beside the frozen version's, one open day |
 | `test_proof.py`, `test_restart.py` | Tests without weather, and of a stop on an open day |
 | `pack.py` | The archive for the server |

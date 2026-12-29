@@ -6,6 +6,8 @@ A full-speed replay of the open day 2023-03-31, in which each storm file counts 
 Written down before it was run (2026-12-29): the 12 seconds explain why at real speed only 67 of 72 strong marks had a partner in the frozen version's, if at least
 95 of 100 strong marks of version 2 at real speed have a partner (10 km, 5 minutes) in this replay, and the other way round. The third number is a second try: live, the scans
 looked at before a file are those of the round before, up to 15 s earlier. Nothing in the program is changed by the result.
+
+Result: 71 of 72 both ways. The second try gave the same rows: a replay counts a scan from 30 s after its upload or later, so 15 s earlier can't matter.
 """
 import re
 import sys
