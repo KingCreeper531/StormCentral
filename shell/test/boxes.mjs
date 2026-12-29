@@ -56,7 +56,7 @@ async function start(...more) {
     const T = globalThis.T = { boxes: [], told: [], tray: null };
     for (const kind of ["showMessageBox", "showMessageBoxSync", "showErrorBox"]) { const real = dialog[kind]; dialog[kind] = (...a) => { const win = a.length > 1 && typeof a[0] === "object" ? a[0] : null, o = a.at(-1); const b = { kind, message: o.message ?? String(o), window: win ? (win.isVisible() ? "seen" : "hidden") : "none", title: win?.getTitle() }; T.boxes.push(b); const r = real(...a); if (r?.then) r.then((x) => (b.response = x.response)); else b.response = r ?? 0; return r; }; }
     const build = Menu.buildFromTemplate; Menu.buildFromTemplate = (t) => { if (t.some((i) => i.label === "Open Storm Central")) T.tray = t; return build.call(Menu, t); };
-    const show = Notification.prototype.show; Notification.prototype.show = function () { const t = [Date.now(), this.title, "asked for"]; T.told.push(t); this.once("show", () => (t[2] = "shown by the system")); this.once("failed", (_e, why) => (t[2] = "failed: " + why)); return show.call(this); }; })()`);
+    const show = Notification.prototype.show; Notification.prototype.show = function () { const t = [Date.now(), this.title, "asked for"]; T.told.push(t); T.note = this; this.once("show", () => (t[2] = "shown by the system")); this.once("failed", (_e, why) => (t[2] = "failed: " + why)); return show.call(this); }; })()`);
 }
 /** In the app's main process. "held" when it doesn't answer. @param {string} expression @returns {Promise<any>} */
 async function main(expression, patience = 5000) {
@@ -101,6 +101,17 @@ foreach($w in $A::RootElement.FindAll('Descendants',$p)) { if($w.Current.Name -e
   } else for (const k of keys) { spawnSync("xdotool", ["key", k]); await wait(300); }
   return done();
 }
+/** The notification, as a person presses it on the screen. */
+async function press() {
+  if (MAC) return (spawnSync("osascript", ["-e", `tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui")\nrepeat with w in windows\nrepeat with e in (entire contents of w)\ntry\nif (role of e is "AXGroup") and ((subrole of e) starts with "AXNotificationCenter") then\nperform action "AXPress" of e\nreturn "pressed"\nend if\nend try\nend repeat\nend repeat\nreturn "nothing to press"\nend tell`], { encoding: "utf8", timeout: 40_000 }).stdout ?? "").trim();
+  if (!WIN) return "no notifications to press here";
+  return spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", `Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes; Add-Type 'using System; using System.Runtime.InteropServices; public class M { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e); }'
+[void][M]::SetProcessDPIAware(); [M]::keybd_event(0x5B,0,0,0); [M]::keybd_event(0x4E,0,0,0); [M]::keybd_event(0x4E,0,2,0); [M]::keybd_event(0x5B,0,2,0); Start-Sleep 3
+$root=[System.Windows.Automation.AutomationElement]::RootElement; $all=[System.Windows.Automation.Condition]::TrueCondition
+foreach($w in $root.FindAll('Children',$all)) { if($w.Current.ClassName -match 'CASCADIA|Progman') { continue }
+  foreach($e in $w.FindAll('Descendants',$all)) { if($e.Current.Name -like '*Tornado Warning*') { $r=$e.Current.BoundingRectangle; [void][M]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2)); Start-Sleep -Milliseconds 300; [M]::mouse_event(2,0,0,0,0); [M]::mouse_event(4,0,0,0,0); "pressed: $($e.Current.Name)"; exit } } }
+'nothing to press'`], { encoding: "utf8", timeout: 60_000 }).stdout.trim();
+}
 const closeWindow = () => main(`(E.BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Storm Central")?.close(), 1)`);
 const away = (/** @type {number} */ n) => until(async () => (logged().match(/page is put away/g) ?? []).length >= n, (v) => v, 40);
 const again = () => spawnSync(program, args.filter((a) => a === "--no-sandbox"), { stdio: "ignore", timeout: 15_000 });
@@ -136,14 +147,49 @@ console.log(`## ${name} | the warning rang ${rang ? `${Math.round((rang - at) / 
 
 await wait(3000);
 console.log(`## ${name} | ${JSON.stringify(await main("T.told.map((t) => t.slice(1))"))}`);
-console.log("2 the box about a new version, once the window is there");
+console.log("2 a warning was just told: no question about the version by itself");
+const nothing = async (/** @type {string} */ what) => { await wait(6000); check((await seen())?.length > 0 && (await count()) === 0, `${what}: the window is there, and no box`, [await seen(), await boxes()]); };
+const count = async () => (await boxes()).length;
+const shown = async () => { const t = await main("T.told"); return Array.isArray(t) ? t.length : 0; };
+const moved = (/** @type {number} */ m) => main(`(() => { const was = Date.now; Date.now = () => was() + ${m} * 60_000; return 1; })()`);
+again();
+await nothing("opened from outside");
+await closeWindow();
+check(await away(2), "closed: put away again", logged().split("\n").slice(-4));
+await tray(/^Open Storm Central/);
+await nothing("opened by the tray's menu");
+await closeWindow();
+check(await away(3), "closed: put away again", logged().split("\n").slice(-4));
+const before2 = await shown();
+web.alerts = [tornado("urn:oid:t.32")];
+check(await until(shown, (n) => n > before2, 150), "another warning is told by the watcher");
+await wait(2000);
+const pressed = await press();
+console.log(`## ${name} | ${pressed}`);
+if (!/^pressed/.test(pressed)) await main(`(T.note.emit("click"), 1)`);
+await nothing("opened by the notification");
+
+console.log("2b an hour and a minute later");
+await closeWindow();
+check(await away(4), "closed: put away again", logged().split("\n").slice(-4));
+await moved(61);
 again();
 let b = await until(last, (x) => x, 20);
-check(b && b.window === "seen" && /0\.99\.0/.test(b.message), "it's there, held by the window", [b, await seen()]);
+check(b && b.window === "seen" && /0\.99\.0/.test(b.message), "the question is there, held by the window", [b, await seen()]);
+await goesOn("with it");
+const n2 = await shown();
+void page(`stormcentralDesktop.notifications.show({ tag: "stormcentral-9", title: "Tornado Warning: Norman, OK", body: "Until 4:45 PM.", silent: false, stays: true })`);
+await until(shown, (n) => n > n2, 10);
+b = await until(last, (x) => x?.response !== undefined, 10);
+check(b?.response === 1, "a warning comes, told by the page: the question goes by itself, as with Later", b);
+await tray(/^(Version|Restart)/);
+await until(count, (n) => n > 1, 10);
+b = await last();
+check((await count()) === 2 && b?.response === undefined && /0\.99\.0/.test(b?.message ?? ""), "but the tray's line asks at once", b);
 await goesOn("with it");
 check((await answer("Later", "Escape")) === 1, "answered: Later", await last());
 closeWindow();
-check(await away(2), "and the page is put away again", logged().split("\n").slice(-4));
+check(await away(5), "and the page is put away again", logged().split("\n").slice(-4));
 console.log(`## ${name} | the box then: ${JSON.stringify(await last())}`);
 
 console.log("3 from the tray's menu, with the window closed");
@@ -199,7 +245,7 @@ b = (await boxes())?.[n5];
 check(b && /picture is on air/.test(b.message) && b.kind === "showMessageBox", "closing it asks", b);
 await goesOn("with it");
 check((await answer("Stay on air", "Escape")) === 0 && (await ours("https://app.stormcentralwx.com/broadcast")), "Stay on air: it's there", await last());
-const PICTURE = "https://app.stormcentralwx.com/broadcast", count = async () => (await boxes()).length;
+const PICTURE = "https://app.stormcentralwx.com/broadcast";
 const onPicture = async (/** @type {string} */ what) => { await page(`(window.mark = 1, document.body.click(), 1)`, PICTURE); const n = await count(); await main(`(E.BrowserWindow.getAllWindows().find((w) => /broadcast/.test(w.webContents.getURL())).${what}, 1)`); await until(count, (c) => c > n, 10); };
 await onPicture("webContents.reload()");
 await answer("Close the picture", "Tab", "Return");

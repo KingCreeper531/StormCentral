@@ -127,13 +127,13 @@ jobs:
   boxes:
     name: Boxes ${{ matrix.on }}
     if: contains(github.event.head_commit.message, '[boxes]')
-    strategy: { fail-fast: false, matrix: { on: [macos-latest, macos-15] } }
+    strategy: { fail-fast: false, matrix: { on: [windows-latest, macos-15-intel, macos-latest] } }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 60
     continue-on-error: true
     env:
-      MINUTES: ${{ (matrix.on == 'windows-latest' || matrix.on == 'macos-15-intel') && '0.5' || '10' }}
-      THIS: 024eb138b32dc20f1ece28b8d40c122199fde1ec
+      MINUTES: ${{ (matrix.on == 'windows-latest' || matrix.on != '') && '0.2' || '10' }}
+      THIS: 57ceedcca348b1455c36cc57a294c366752773b6
     steps:
       - uses: actions/checkout@v5
       - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
