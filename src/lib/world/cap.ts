@@ -50,8 +50,11 @@ const plain = (s: string, most: number) =>
     .slice(0, most);
 const named = (n: Node, tag: string) => kids(n, tag).map((k) => [textOf(k, "valueName"), textOf(k, "value")] as const);
 
+/** The official outlines of areas that a message only names by number (`regionCode` in ./sources). `missing`: we don't have all of them. */
+export type Regions = (codes: readonly string[]) => ReturnType<typeof shapeOf> & { missing: boolean };
+
 /** Throws for one that can't be read: it's counted, and the country isn't called complete. */
-export function readCap(xml: string, source: WorldSource): Message {
+export function readCap(xml: string, source: WorldSource, regions?: Regions): Message {
   if (xml.length > CAP_MOST) throw new Error("too large");
   const alert = readXml(xml);
   if (alert.tag !== "alert") throw new Error(`<${alert.tag}>, not <alert>`);
@@ -95,7 +98,7 @@ export function readCap(xml: string, source: WorldSource): Message {
   const several = groups.size > 1;
   let n = 0;
   for (const group of groups.values()) {
-    const got = warningOf(group, message, source, several ? `#${++n}` : "");
+    const got = warningOf(group, message, source, several ? `#${++n}` : "", regions);
     if (got) message.warnings.push(got);
   }
   return message;
@@ -107,7 +110,7 @@ const langOf = (info: Node, source: WorldSource) => {
   return source.lang ?? (/^[a-z]{2,3}(-[\w-]{1,20})?$/i.test(said) ? said : "und");
 };
 
-function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSource, place: string): Message["warnings"][number] | null {
+function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSource, place: string, regions?: Regions): Message["warnings"][number] | null {
   const info = group[0]!;
   const asks = kids(info, "responseType").map((r) => r.text.trim()) as ResponseType[];
   const urgency = one<Urgency>(textOf(info, "urgency"), ["Immediate", "Expected", "Future", "Past"], "Unknown");
@@ -121,9 +124,12 @@ function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSour
   const drawn = areas.filter((a) => kids(a, "polygon").length || kids(a, "circle").length);
   const all = (tag: string) => areas.flatMap((a) => kids(a, tag).map((p) => p.text));
   const holes = areas.flatMap((a) => named(a, "geocode").flatMap(([name, value]) => (name === "EXCLUDE_POLYGON" ? [value] : [])));
-  const { geometry, exact, bad } = shapeOf(all("polygon"), all("circle"), holes, source.within);
+  // A message without any shape of its own: Germany's for its coasts.
+  const numbers = !drawn.length && regions ? areas.map((a) => named(a, "geocode").find(([name]) => name === source.regionCode)?.[1] ?? "") : [];
+  const byCode = numbers.length > 0 ? regions!(numbers) : null;
+  const { geometry, exact, bad } = byCode ?? shapeOf(all("polygon"), all("circle"), holes, source.within);
   // Places it only names lie in the shape where the source is known to do so; anywhere else it holds in more than is drawn.
-  const lacking = bad > 0 || (!source.namesWithin && drawn.length < areas.length);
+  const lacking = bad > 0 || (byCode ? byCode.missing : !source.namesWithin && drawn.length < areas.length);
   // CAP's heights are in feet, but Norway writes 1000 for its mountains: only where it's known to be so. Of several the lowest.
   const heights = areas.map((a) => Number(textOf(a, "altitude")) || 0);
   const above = source.heights && heights.length ? Math.round((Math.min(...heights) * 0.3048) / 10) * 10 : 0;
@@ -156,7 +162,7 @@ function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSour
     ...(endUnclear && { endUnclear }),
     ...(above >= 50 && { above }),
     where: where.slice(0, 200),
-    area: geometry && { by: "drawn", geometry, ...(lacking && { lacking }) },
+    area: geometry && { by: byCode ? "regions" : "drawn", geometry, ...(lacking && { lacking }) },
     names: Object.fromEntries(words.map((w) => [w.lang, (source.ownTitle && w.headline) || w.event])),
     // Only a plain address of the web: never "javascript:".
     url: /^https?:\/\/[^\s"'<>]{1,500}$/i.test(web) ? web : null,

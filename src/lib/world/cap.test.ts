@@ -29,7 +29,7 @@ describe("a real file of each kind", () => {
     expect(undrawn).toBe(false);
   });
 
-  it("Germany's for the coast has neither shape nor end: it stays while the list has it, and counts as undrawn", () => {
+  it("Germany's for the coast has neither shape nor end: it stays while the list has it, and counts as undrawn without the service's outlines", () => {
     const now = at("2027-01-20T00:00:00Z");
     const { out, undrawn } = inEffect([read("de-coast-no-end-no-shape")], sourceOf("de")!, now);
     expect(out[0]!.warning).toMatchObject({ area: null, ends: null, level: { word: "Yellow" } });
