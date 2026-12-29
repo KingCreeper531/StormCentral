@@ -133,10 +133,19 @@ export const isNotableCell = (c: Pick<StormCell, "tvs" | "meso" | "maxHailIn" | 
 
 const danger = (s: { level: CellLevel; hailUnseen?: true; maxDbz: number | null }) => dangerWith(s.level, !!s.hailUnseen, s.maxDbz);
 
+type Ranked = { level: CellLevel; hailUnseen?: true; maxDbz: number | null; maxHailIn: number | null };
+/** For who stays on a short list: strong rain and small hail before the weakest rotation, which the radars see in nearly every bright band. */
+const rank = (s: Ranked) => (danger(s) < 2 && ((s.maxDbz ?? 0) >= STRONG_DBZ || (s.maxHailIn ?? 0) >= 0.5) ? 1.5 : danger(s));
 /** The next one, then the most dangerous, in order of time: behind five ordinary storms a tornado signature was cut off, from the page and the notifications. */
-function worth<T extends { level: CellLevel; hailUnseen?: true; maxDbz: number | null }>(soonest: readonly T[], limit: number): T[] {
-  const kept = new Set([...soonest.slice(0, 1), ...soonest.slice(1).sort((a, b) => danger(b) - danger(a))].slice(0, limit));
+function worth<T extends Ranked>(soonest: readonly T[], limit: number): T[] {
+  const kept = new Set([...soonest.slice(0, 1), ...soonest.slice(1).sort((a, b) => rank(b) - rank(a))].slice(0, limit));
   return soonest.filter((s) => kept.has(s));
+}
+
+/** The short list with as many more of `every` one on the way that aren't `mild`, when it has a mild one: however far back, none of them is hidden behind winter rain. */
+export function withOthers<T>(every: readonly T[], short: (s: T) => boolean, mild: (s: T) => boolean, many = 5): T[] {
+  const others = every.some((s) => short(s) && mild(s)) ? every.filter((s) => !mild(s)).slice(0, many) : [];
+  return every.filter((s) => short(s) || others.includes(s));
 }
 
 /** Whether a notable cell, moved on to where it is now, is over the place or right beside it. `km`: or this near. */

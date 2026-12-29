@@ -226,4 +226,20 @@ describe("GET /api/storm-eta", () => {
     expect((await near())[1]).toBeUndefined();
     [air, flash] = [null, null];
   });
+
+  it("never lets five weak ones hide a strong one behind them, from the page or the notifications", async () => {
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    [air, flash] = [40, false];
+    const one = (k: number, o: object = {}) => ({ ...arriving, id: `TLX-W${k}`, stormId: `W${k}`, ...destination(HOME, 270, 10 + 6 * k), tvs: null, meso: 3, maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 48, vil: 3, topKft: 11, ...o }) as unknown as StormCell;
+    const listed = async () => ((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms.map((s) => `${s.id.slice(4)}${s.echo ? " echo" : ""}`);
+    const five = [0, 1, 2, 3, 4].map((k) => one(k));
+    // Heavy rain of 60 dBZ, the same with small hail, and one as strong as the bright bands before it, but with much more in it.
+    for (const strong of [{ maxDbz: 60, meso: null, vil: 35, topKft: 32 }, { maxDbz: 60, meso: null, vil: 40, maxHailIn: 0.75, hailProb: 80, topKft: 35 }, { vil: 30, topKft: 30 }]) {
+      cells = [...five, one(5, strong)];
+      expect(await listed(), JSON.stringify(strong)).toContain("W5");
+    }
+    cells = [...five, one(5)];
+    expect(await listed()).toHaveLength(5);
+    [air, flash] = [null, null];
+  });
 });
