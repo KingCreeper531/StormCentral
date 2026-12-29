@@ -5,7 +5,7 @@
  * http://docs.oasis-open.org/emergency/cap/v1.2/CAP-v1.2-os.html
  */
 import { dangerOf } from "./dangers";
-import { shapeOf, type Exact } from "./shape";
+import { shapeOf, type Exact, type shapeFrom } from "./shape";
 import type { WorldSource } from "./sources";
 import type { Certainty, IssuerWords, ResponseType, Severity, Urgency, WorldWarning } from "./types";
 import { kids, readXml, textOf, type Node } from "./xml";
@@ -51,7 +51,7 @@ const plain = (s: string, most: number) =>
 const named = (n: Node, tag: string) => kids(n, tag).map((k) => [textOf(k, "valueName"), textOf(k, "value")] as const);
 
 /** The official outlines of areas that a message only names by number (`regionCode` in ./sources). `missing`: we don't have all of them. */
-export type Regions = (codes: readonly string[]) => ReturnType<typeof shapeOf> & { missing: boolean };
+export type Regions = (codes: readonly string[]) => ReturnType<typeof shapeFrom> & { missing: boolean };
 
 /** Throws for one that can't be read: it's counted, and the country isn't called complete. */
 export function readCap(xml: string, source: WorldSource, regions?: Regions): Message {
@@ -127,7 +127,7 @@ function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSour
   // A message without any shape of its own: Germany's for its coasts.
   const numbers = !drawn.length && regions ? areas.map((a) => named(a, "geocode").find(([name]) => name === source.regionCode)?.[1] ?? "") : [];
   const byCode = numbers.length > 0 ? regions!(numbers) : null;
-  const { geometry, exact, bad } = byCode ?? shapeOf(all("polygon"), all("circle"), holes, source.within);
+  const { geometry, exact, bad } = byCode ? { ...byCode, bad: 0 } : shapeOf(all("polygon"), all("circle"), holes, source.within);
   // Places it only names lie in the shape where the source is known to do so; anywhere else it holds in more than is drawn.
   const lacking = bad > 0 || (byCode ? byCode.missing : !source.namesWithin && drawn.length < areas.length);
   // CAP's heights are in feet, but Norway writes 1000 for its mountains: only where it's known to be so. Of several the lowest.

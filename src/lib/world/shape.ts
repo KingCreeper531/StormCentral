@@ -127,12 +127,14 @@ export function shapeOf(polygons: readonly string[], circles: readonly string[],
     const ring = ringOf(t);
     return ring ? [ring] : [];
   });
-  const drawn = shapeFrom(outer, inner);
-  return { ...drawn, bad: bad + drawn.bad };
+  return { ...shapeFrom(outer, inner), bad };
 }
 
-/** The same from rings, closed ones. `bad`: too small to be drawn. */
-export function shapeFrom(outer: readonly Ring[], inner: readonly Ring[], tolerance = TOLERANCE): { geometry: PolygonalGeometry | null; exact: Exact; bad: number } {
+/**
+ * The same from rings, closed ones. A splinter that is too narrow for the map isn't counted as missing: `exact` has it. (In
+ * Mexico's warnings a few of 2 to 300 m stand beside the large shape, and the whole country read "there may be one here".)
+ */
+export function shapeFrom(outer: readonly Ring[], inner: readonly Ring[], tolerance = TOLERANCE): { geometry: PolygonalGeometry | null; exact: Exact } {
   const shapes = outer.map((ring) => {
     const out = rounded(simpler(ring, tolerance));
     // One that is lost at this size is there all the same for whoever is in it.
@@ -148,8 +150,7 @@ export function shapeFrom(outer: readonly Ring[], inner: readonly Ring[], tolera
   }
   const exact: Exact = shapes.map((x) => [x.ring, ...x.holes].map((r) => Float32Array.from(r.flat())));
   const drawn = shapes.filter((x) => x.rings.length);
-  const bad = shapes.length - drawn.length;
-  return { geometry: !drawn.length ? null : drawn.length === 1 ? { type: "Polygon", coordinates: drawn[0]!.rings } : { type: "MultiPolygon", coordinates: drawn.map((x) => x.rings) }, exact, bad };
+  return { geometry: !drawn.length ? null : drawn.length === 1 ? { type: "Polygon", coordinates: drawn[0]!.rings } : { type: "MultiPolygon", coordinates: drawn.map((x) => x.rings) }, exact };
 }
 
 /** Polygons as the issuer drew them, each its outline and its holes, as lon, lat, lon, lat ... (to 2 m). */

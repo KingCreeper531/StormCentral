@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readCap, timeOf } from "./cap";
 import { inEffect } from "./in-effect";
+import { placeIn, shapeOf } from "./shape";
 import { sourceOf } from "./sources";
 import { readXml } from "./xml";
 
@@ -36,6 +37,16 @@ describe("a real file of each kind", () => {
     expect(out[0]!.warning.endUnclear).toBeUndefined();
     expect(out[0]!.warning.where).toEqual(["Östlich Fehmarn bis Rügen"]);
     expect(undrawn).toBe(1);
+  });
+
+  it("a splinter too narrow for the map, as beside Mexico's large shapes, is known all the same and nothing is missing; one far off is", () => {
+    const within = sourceOf("mx")!.within;
+    const [large, splinter, far] = ["16,-95 16,-94 17,-94 17,-95 16,-95", "16.1610,-95.1940 16.1615,-95.1943 16.1620,-95.1940 16.1610,-95.1940", "46,-95 46,-94 47,-94 46,-95"];
+    const { geometry, exact, bad } = shapeOf([large, splinter], [], [], within);
+    expect([geometry?.type, exact.length, bad]).toEqual(["Polygon", 2, 0]);
+    expect(placeIn(exact, { lat: 16.1615, lon: -95.194 }, 10)).toBe("inside");
+    expect(placeIn(exact, { lat: 32.5, lon: -117 }, 10)).toBeNull();
+    expect(shapeOf([large, far], [], [], within).bad).toBe(1);
   });
 
   it("Norway's: two languages, level yellow for the same severity, and a cancelled one with its old outline is none", () => {
