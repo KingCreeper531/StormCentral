@@ -183,9 +183,10 @@ export interface ReadingJob {
   id: number;
   lat: number;
   lon: number;
-  older: NowcastSource;
+  /** With `gapMin`, how much older: for the motion. Without one only what's here is asked, and nothing is said of what comes or goes. */
+  older?: NowcastSource;
   newer: NowcastSource;
-  gapMin: number;
+  gapMin?: number;
 }
 
 export type NowcastRequest = NowcastJob | ReadingJob | { type: "cancel"; id: number };

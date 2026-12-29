@@ -14,7 +14,7 @@ import { skyCode } from "./sky";
 const isWet = (code: number | null | undefined): code is number => code != null && code >= 51;
 
 /** Whether the 15 minutes we're in have rain or snow (mm); null without the figure. */
-function amountNow(f: Forecast, now: number): number | null {
+export function amountNow(f: Forecast, now: number): number | null {
   const m = f.minutely15;
   const i = m ? m.time.findIndex((s) => s * 1000 > now && s * 1000 - SLOT_MS <= now) : -1;
   return i < 0 ? null : (m!.precip[i] ?? null);
