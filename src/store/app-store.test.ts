@@ -85,6 +85,9 @@ describe("saved settings this version can't read", () => {
     // Gone from what's saved too, or the next visit would say it again.
     expect(JSON.parse(saved.get("stormcentral:v1")!).state).toMatchObject({ forecastSource: "auto", sourceGone: null });
     expect(await load({ forecastSource: "ecmwf" })).toMatchObject({ forecastSource: "ecmwf", sourceGone: null });
+    // One that an older app on the same account still has comes in while another is picked: at once as on the next visit.
+    useAppStore.setState({ forecastSource: "icon", sourceGone: null });
+    expect(await load({ forecastSource: "jma" })).toMatchObject({ forecastSource: "auto", sourceGone: "JMA" });
     // Picking another one answers it too.
     await load({ forecastSource: "noaa_ai" });
     useAppStore.getState().setForecastSource("icon");

@@ -496,7 +496,7 @@ export const useAppStore = create<AppState>()(
           timeZoneMode: isValidZone(p.timeZoneMode) ? p.timeZoneMode : current.timeZoneMode,
           followLocation: typeof p.followLocation === "boolean" ? p.followLocation : current.followLocation,
           widgetBackground: p.widgetBackground === "transparent" ? "transparent" : "solid",
-          forecastSource: isForecastSourceId(p.forecastSource) ? p.forecastSource : current.forecastSource,
+          forecastSource: ((id) => (isForecastSourceId(id) ? id : current.forecastSource))(withoutGone(p).forecastSource),
           sourceGone: withoutGone(p).sourceGone?.slice(0, 40) || null,
           dailyLayout: normalizeDailyLayout(p.dailyLayout),
           googleKey: typeof p.googleKey === "string" ? p.googleKey.slice(0, 200) : "",

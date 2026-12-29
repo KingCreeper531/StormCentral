@@ -16,6 +16,9 @@ describe("forecast sources", () => {
     expect(sourcesFor(53.35, -6.26, false)).toContain("ukmo"); // Dublin
     expect(sourcesFor(61.22, -149.9, false)).toEqual(["auto", "ecmwf", "icon", "gfs"]); // Anchorage
     expect(sourcesFor(21.31, -157.86, false)).toContain("gfs"); // Honolulu
+    expect(sourcesFor(13.47, 144.79, false)).toContain("gfs"); // Guam
+    expect(sourcesFor(58.3, -134.42, false)).toEqual(["auto", "ecmwf", "icon", "gfs"]); // Juneau
+    expect(sourcesFor(54.31, -130.32, false)).toContain("gem"); // Prince Rupert
     expect(sourcesFor(35.68, 139.69, false)).toEqual(["auto", "ecmwf", "icon"]); // Tokyo
     // The outline isn't here yet: as in the US, where most people are.
     expect(sourcesFor(42.3, -83, null)).toContain("nbm");

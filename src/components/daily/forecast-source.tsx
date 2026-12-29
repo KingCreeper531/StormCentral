@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, KeyRound } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { usePart } from "@/hooks/use-part";
@@ -10,6 +10,7 @@ import { isForecastSourceId } from "@/lib/forecast-source-ids";
 import { forecastSource } from "@/lib/forecast-sources";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
+import { ownThere } from "@/lib/own-offered";
 import { dataFrom } from "@/lib/own-age";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -41,6 +42,15 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const hasKey = useAppStore((s) => !!s.googleKey.trim());
   const [keyOpen, setKeyOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  const line = useRef<HTMLButtonElement>(null);
+  // Whether ours can be offered is asked before the list opens: a row that comes in later would move the one under a finger.
+  const [own, setOwn] = useState<{ lat: number; lon: number } | null>(null);
+  useEffect(() => {
+    if (open) return;
+    const stop = new AbortController();
+    void ownThere(place.lat, place.lon, stop.signal).then((there) => !stop.signal.aborted && setOwn(there ? place : null));
+    return () => stop.abort();
+  }, [place, open, f.fetchedAt]);
   const { Part: Picker, failed: noPicker } = useDialogPart(loadPicker, open);
   // While another source or key loads, the page keeps the last forecast. What that one had to say isn't about this one.
   const loading = useForecast().isPlaceholderData;
@@ -58,6 +68,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
     <div className={cn("min-w-0", className)}>
       <div className="flex flex-wrap items-center gap-x-2">
         <button
+          ref={line}
           type="button"
           aria-expanded={open}
           aria-controls={open ? "forecast-sources" : undefined}
@@ -66,7 +77,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
         >
           <span className="sr-only">{t("Forecast from")}: </span>
           <span className="min-w-0">
-            <b className="mr-1.5 font-semibold text-accent">{t(chosen.label)}</b>
+            <b className="mr-0.5 font-semibold text-accent">{t(chosen.label)}</b>{" "}
             {rich(age, { source: <span className="inline-block max-w-full">{from}</span> })}
           </span>
           <ChevronDown className={cn("size-[0.9375rem] shrink-0", open && "rotate-180")} aria-hidden />
@@ -84,10 +95,16 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
           lat={place.lat}
           lon={place.lon}
           chosen={source}
+          own={own?.lat === place.lat && own.lon === place.lon}
+          onClose={() => {
+            setOpen(false);
+            line.current?.focus();
+          }}
           onPick={(id) => {
             setSource(id);
             setKeyOpen(false);
             setOpen(false);
+            line.current?.focus();
           }}
         />
       )}
@@ -102,7 +119,8 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
         </p>
       )}
       {!loading && f.source === source && chosen.maker && <p className="mb-1 text-xs leading-[1.125rem] text-ink-2">{t("Model data: {maker}", { maker: chosen.maker })}</p>}
-      {gone && !open && (
+      {/* Another device may have picked one since. */}
+      {gone && source === "auto" && !open && (
         <p role="status" className="mb-2 flex flex-wrap items-center gap-x-3 border-l-2 border-caution pl-2.5 note text-ink">
           {t("{source} is no longer in the list. This is Best match now.", { source: gone })}
           <Button size="sm" variant="ghost" onClick={forgetGone}>
