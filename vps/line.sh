@@ -105,10 +105,12 @@ is_public() { [[ $1 =~ ^[0-9]+(\.[0-9]+){3}$ ]] && [[ ! $1 =~ ^(0|10|127|169\.25
 # The one that goes into this server's code: the one it was told (`stormcentral-line address …`), or its own.
 my_address() {
   local ip
+  # (One that can't be, from before that was looked at, counts as none.)
+  is_address "${ADDRESS:-}" || ADDRESS=""
   ip=${ADDRESS:-$(own_ip)}
   if [ -z "${ADDRESS:-}" ] && ! is_public "$ip"; then
-    echo "This server can't tell the address it's reached at from outside (it sees ${ip:-none}). It's on your hoster's page. Say it here, then the code comes:" >&2
-    printf '\n  %sstormcentral-line address 203.0.113.9     (with that address)\n\n' "$(sudo_word)" >&2
+    echo "This server can't tell the address it's reached at from outside (it sees ${ip:-none}). It's on your hoster's page. Say it here, with that address in place of 203.0.113.9, then the code comes:" >&2
+    printf '\n  %sstormcentral-line address 203.0.113.9\n\n' "$(sudo_word)" >&2
     return 1
   fi
   echo "$ip"
@@ -118,16 +120,21 @@ sudo_word() { if [ -e "$CONF/app.env" ]; then echo "sudo "; fi; }
 whole_command() { printf '\n  curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/%s/vps/%s | sudo %sbash\n\n' "$(branch)" "$1" "$([ "$(branch)" = main ] || echo "STORMCENTRAL_BRANCH=$(branch) ")"; }
 branch() { echo "${BRANCH:-${STORMCENTRAL_BRANCH:-main}}"; }
 
-# Puts a file in its place only when it's another one. Says so: 0 when it was changed.
+# Puts a file in its place only when it's another one: 0 when it was changed, 1 when it was right already, and 2 when it
+# couldn't be written: then the one that was there stays, and whoever called leaves all as it is.
 put() { # put FILE MODE OWNER < content
-  local new
-  new=$(mktemp "$1.XXXXXX")
-  cat >"$new"
-  chmod "$2" "$new"
-  chown "$3" "$new"
-  if cmp -s "$new" "$1"; then rm -f "$new"; return 1; fi
-  mv -f "$new" "$1"
+  local new text
+  text=$(cat; echo .)
+  text=${text%.}
+  if printf %s "$text" | cmp -s - "$1"; then return 1; fi
+  if new=$(mktemp "$1.XXXXXX" 2>/dev/null) && printf %s "$text" 2>/dev/null >"$new" && chmod "$2" "$new" && chown "$3" "$new" && mv -f "$new" "$1"; then return 0; fi
+  rm -f "${new:-}"
+  echo "$1 couldn't be written, so it stays as it was. $(room_says)" >&2
+  return 2
 }
+# In MB, where the settings are. And what to say when there's (almost) none.
+room() { df --output=avail -BM "${1:-/etc}" 2>/dev/null | tail -n 1 | tr -dc 0-9; }
+room_says() { if [ "$(room)" -lt 100 ]; then echo "This server's disk is full: only $(room) MB of it are free."; fi; }
 
 line_user() { # line_user HOME
   id "$LINE_USER" >/dev/null 2>&1 || useradd --system --no-create-home --home-dir "$1" --shell /usr/sbin/nologin "$LINE_USER"
@@ -143,20 +150,26 @@ line_key() {
   chmod 755 "$LINE_DIR"
   if [ ! -s "$LINE_DIR/key" ] || [ ! -s "$LINE_DIR/key.pub" ]; then
     rm -f "$LINE_DIR/key" "$LINE_DIR/key.pub"
-    ssh-keygen -q -t ed25519 -N "" -C "$LINE_USER" -f "$LINE_DIR/key" >/dev/null
+    if ! ssh-keygen -q -t ed25519 -N "" -C "$LINE_USER" -f "$LINE_DIR/key" >/dev/null || [ ! -s "$LINE_DIR/key.pub" ]; then
+      rm -f "$LINE_DIR/key" "$LINE_DIR/key.pub"
+      echo "This server's key couldn't be made. $(room_says)" >&2
+      return 1
+    fi
   fi
   chown "$LINE_USER" "$LINE_DIR/key"
   chmod 400 "$LINE_DIR/key"
   cat "$LINE_DIR/key.pub"
 }
 
+LINE_UP="The line is up."
+
 # line_call IP PORT "ssh-ed25519 …": keeps the line to the second server up. One that works isn't touched.
 line_call() {
   local p l r forwards="" changed="" unit=/etc/systemd/system/stormcentral-line.service
-  line_key >/dev/null
+  line_key >/dev/null || return 1
   for p in "${LINE_PORTS[@]}"; do l=${p%:*} r=${p#*:} forwards+=" -L 127.0.0.1:$l:127.0.0.1:$r"; done
-  if put "$LINE_DIR/known" 644 root:root <<<"stormcentral-worker $3"; then changed=yes; fi
-  if put "$unit" 644 root:root <<EOF; then changed=yes; fi
+  put "$LINE_DIR/known" 644 root:root <<<"stormcentral-worker $3" && changed=yes || [ $? = 1 ] || return 1
+  put "$unit" 644 root:root <<EOF && changed=yes || [ $? = 1 ] || return 1
 [Unit]
 Description=Storm Central's line to its second server
 After=network-online.target
@@ -167,7 +180,9 @@ StartLimitIntervalSec=0
 [Service]
 User=$LINE_USER
 # Without a word for 6 seconds the line counts as dead and is made anew. Only the server with the right key counts as the second one.
-ExecStart=/usr/bin/ssh -N -T -4 -F /dev/null -i $LINE_DIR/key -p $2 -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=2 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o HostKeyAlias=stormcentral-worker -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile=$LINE_DIR/known -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o LogLevel=ERROR$forwards $LINE_USER@$1
+# Every time the line comes up it says so in the log (line_why asks for that); the other server's greeting isn't to stand there.
+Environment=SHELL=/bin/sh
+ExecStart=/usr/bin/ssh -N -T -4 -F /dev/null -i $LINE_DIR/key -p $2 -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=2 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o HostKeyAlias=stormcentral-worker -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile=$LINE_DIR/known -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o LogLevel=ERROR -o PermitLocalCommand=yes "-oLocalCommand=echo $LINE_UP"$forwards $LINE_USER@$1
 Restart=always
 RestartSec=1
 RestartSteps=4
@@ -197,6 +212,15 @@ line_hang_up() {
 
 # The state of a program there (or here): short, and only a short while waited for, whoever answers.
 ask_program() { curl -s -m 4 --max-filesize 100000 "http://127.0.0.1:$1/status" 2>/dev/null | head -c 100000; }
+# Whether the line itself is up, for as long as that may take: ssh opens its ports here only once it's let in there.
+line_is_there() {
+  local n
+  for n in $(seq "${1:-1}"); do
+    if systemctl is-active -q stormcentral-line && [ -n "$(ss -Hltn "src 127.0.0.1 and sport = :${LINE_PORTS[0]%:*}" 2>/dev/null)" ]; then return 0; fi
+    [ "$n" = "${1:-1}" ] || sleep 1
+  done
+  return 1
+}
 # Whether the forecast on the second server answers through the line, for as long as it takes to come up.
 line_answers() {
   local n
@@ -211,6 +235,14 @@ line_answers() {
 LINE_HOME=/var/lib/stormcentral-line
 LINE_RULES=/etc/ssh/sshd_config.d/90-stormcentral-line.conf
 
+# Whoever is on the line is out, and has to call again: with another key they'd pass for the one that's let in now, and
+# one whose server is gone would for a while yet.
+line_out() {
+  local n
+  pkill -u "$LINE_USER" 2>/dev/null || true
+  for n in $(seq 20); do if ! line_is_up; then break; fi; sleep 0.1; done
+}
+
 # line_answer IP "ssh-ed25519 …": lets the app's server in, for these addresses only and from its own address only. No
 # shell, no files, nothing else. (root's file in root's folder: whoever comes in by it can't change it.)
 line_answer() {
@@ -220,18 +252,20 @@ line_answer() {
   mkdir -p "$LINE_HOME/.ssh"
   chown root:root "$LINE_HOME" "$LINE_HOME/.ssh"
   chmod 755 "$LINE_HOME" "$LINE_HOME/.ssh"
-  if put "$LINE_HOME/.ssh/authorized_keys" 644 root:root <<<"from=\"$1\",restrict,port-forwarding$may,permitlisten=\"127.0.0.1:1\",command=\"/usr/sbin/nologin\" $2"; then
-    # Who came in with another key is out, and doesn't pass for the one that's let in now.
-    pkill -u "$LINE_USER" 2>/dev/null || true
-  fi
+  put "$LINE_HOME/.ssh/authorized_keys" 644 root:root <<<"from=\"$1\",restrict,port-forwarding$may,permitlisten=\"127.0.0.1:1\",command=\"/usr/sbin/nologin\" $2" && line_out || [ $? = 1 ] || return 1
   # permitopen says nothing about a port of one's own there (the port above is one that only root may open) or about the
   # system's sockets, so sshd itself is told, for this user alone. Whoever is logged in notices nothing.
-  if put "$LINE_RULES" 644 root:root <<EOF; then
+  # And a line whose other end is gone without a word (a power cut there) ends after 15 seconds.
+  local new=""
+  put "$LINE_RULES" 644 root:root <<EOF && new=yes || [ $? = 1 ] || return 1
 Match User $LINE_USER
 	AllowTcpForwarding local
 	AllowStreamLocalForwarding no
 	AuthenticationMethods publickey
+	ClientAliveInterval 5
+	ClientAliveCountMax 3
 EOF
+  if [ -n "$new" ]; then
     mkdir -p /run/sshd
     if ! sshd -t; then rm -f "$LINE_RULES"; echo "sshd doesn't take the rules for the line." >&2; return 1; fi
     if systemctl is-active -q ssh; then systemctl reload ssh; fi
@@ -244,7 +278,7 @@ line_refuse() { rm -rf "$LINE_HOME/.ssh/authorized_keys" "$LINE_RULES"; pkill -u
 line_is_right() {
   local set
   set=$(sshd -T -C "user=$LINE_USER,host=app,addr=$1") || return 1
-  grep -qx 'allowtcpforwarding local' <<<"$set" && grep -qx 'allowstreamlocalforwarding no' <<<"$set" && grep -qx 'pubkeyauthentication yes' <<<"$set" && grep -qx 'hostkey /etc/ssh/ssh_host_ed25519_key' <<<"$set" &&
+  grep -qx 'allowtcpforwarding local' <<<"$set" && grep -qx 'allowstreamlocalforwarding no' <<<"$set" && grep -qx 'clientaliveinterval 5' <<<"$set" && grep -qx 'pubkeyauthentication yes' <<<"$set" && grep -qx 'hostkey /etc/ssh/ssh_host_ed25519_key' <<<"$set" &&
     runuser -u "$LINE_USER" -- test -r "$LINE_HOME/.ssh/authorized_keys"
 }
 
@@ -268,7 +302,9 @@ forecast_says() {
 # Whether what runs here follows main (worker-update.sh). Says something only when it doesn't.
 updates_say() {
   local fc=/usr/local/lib/stormcentral-forecast
-  if [ -s "$fc/update-fails" ] && [ -n "$(find "$fc/update-fails" -mmin +60)" ]; then
+  if systemctl is-failed -q stormcentral-worker-update 2>/dev/null && [ ! -s "$fc/update-fails" ]; then
+    echo "The last look for new versions was broken off. What runs goes on, and it looks again every ten minutes. If this still says so in an hour, send what this shows: journalctl -u stormcentral-worker-update -n 20"
+  elif [ -s "$fc/update-fails" ] && [ -n "$(find "$fc/update-fails" -mmin +60)" ]; then
     echo "New versions don't get through since $(date -u -r "$fc/update-fails" '+%F %H:%M') UTC: $(tail -c 300 "$fc/update-fails" | tail -n 1). What runs goes on. Running step 1 again may cure it:"
     whole_command worker.sh
   elif [ -e "$fc/newer" ]; then
@@ -284,6 +320,7 @@ line_show_worker() { # line_show_worker [asks]: the other code is asked for righ
   mkdir -p /run/sshd
   port=$(sshd -T 2>/dev/null | awk '$1 == "port" { print $2 }' | sort -n | head -n 1) || port=""
   echo
+  room_says
   if [ -z "$OTHER" ]; then echo "Not connected: the app's server isn't known here yet."; elif line_is_up; then echo "Connected: the app's server ($CODE_IP) is on the line."; else
     echo "Not connected: the app's server ($CODE_IP) is let in here, but isn't on the line right now. It calls again by itself every few seconds."
   fi
@@ -294,7 +331,9 @@ line_show_worker() { # line_show_worker [asks]: the other code is asked for righ
   echo "This server's code, for the app's server (it holds this one's address: give it to nobody else):"
   printf '\n%s\n\n' "$(make_code W "$at" "${port:-22}" "$(cat /etc/ssh/ssh_host_ed25519_key.pub)")"
   if [ -z "$OTHER" ] || ! line_is_up; then
-    echo "On the app's server, paste this line, and give it the code above when it asks:"
+    if [ -n "${1:-}" ]; then echo "No code from the app's server yet? Then paste this line there, and give it the code above when it asks:"; else
+      echo "On the app's server, paste this line, and give it the code above when it asks:"
+    fi
     whole_command line.sh
   fi
 }
@@ -310,8 +349,7 @@ line_load() {
 }
 line_save() {
   mkdir -p "${LINE_STATE%/*}"
-  printf 'OTHER=%q\nFORECAST=%q\nADDRESS=%q\n' "$OTHER" "$FORECAST" "$ADDRESS" >"$LINE_STATE.new"
-  mv -f "$LINE_STATE.new" "$LINE_STATE"
+  printf 'OTHER=%q\nFORECAST=%q\nADDRESS=%q\n' "$OTHER" "$FORECAST" "$ADDRESS" | put "$LINE_STATE" 644 root:root || [ $? = 1 ]
 }
 
 CONF=${CONF:-/etc/stormcentral}
@@ -373,15 +411,19 @@ switch_off() {
   [ -n "${1:-}" ] || echo "The app is as it was without a second server."
 }
 
-# Why the line isn't up, by what ssh said since the other server's code was taken.
+# Why the line isn't up, by what ssh said since it was up the last time, or since the other server's code was taken.
 line_why() {
-  local said last
-  said=$(journalctl -u stormcentral-line --since "@$(stat -c %Y "$LINE_DIR/known")" -o cat --no-pager 2>/dev/null | grep -oE 'Host key verification failed|Permission denied|timed out|refused|No route|unreachable') || said=""
+  local said last worked=""
+  said=$(journalctl -u stormcentral-line --since "@$(stat -c %Y "$LINE_DIR/known")" -n 2000 -o cat --no-pager 2>/dev/null | grep -oE "^${LINE_UP%.}|Host key verification failed|Permission denied|timed out|refused|No route|unreachable") || said=""
+  if grep -q "^${LINE_UP%.}" <<<"$said"; then
+    worked=yes
+    said=$(tac <<<"$said" | sed "/^${LINE_UP%.}/,\$d" | tac)
+  fi
   last=$(tail -n 1 <<<"$said")
   case $last in
     "Host key"*) echo "The server at that address isn't the one whose code was taken: it was set up again, or the address belongs to another one now. It needs its new code (below)." ;;
-    "Permission"*) echo "It answers there, but doesn't let this server in yet: it needs this server's code (below)." ;;
-    "") echo "It has just begun to call. Look again in a minute." ;;
+    "Permission"*) echo "It answers there, but doesn't let this server in$([ -n "$worked" ] && echo " any more" || echo " yet"): it needs this server's code (below)." ;;
+    "") echo "It ${worked:+was cut a moment ago, and }has just begun to call. Look again in a minute." ;;
     *)
       if grep -q "^Permission" <<<"$said"; then
         # What guards it against guessed passwords takes calls without the right key for that.
@@ -395,7 +437,8 @@ line_why() {
 
 line_status() { # 1: not connected
   local up=1
-  if line_answers "${1:-5}"; then
+  room_says
+  if line_is_there "${1:-5}"; then
     up=0
     echo "Connected to the second server ($CODE_IP)."
     forecast_says 8190
@@ -404,7 +447,7 @@ line_status() { # 1: not connected
     echo "Not connected to the second server ($CODE_IP). It tries again by itself every few seconds."
     line_why
   else
-    echo "Not connected to the second server ($CODE_IP), and the line doesn't start. Send what this shows: journalctl -u stormcentral-line -n 20"
+    echo "Not connected to the second server ($CODE_IP), and the line doesn't start ($(systemctl show -p Result --value stormcentral-line), $(systemctl show -p ExecMainStatus --value stormcentral-line)). Send everything that this shows: sudo stormcentral-line"
   fi
   if [ "$FORECAST" = on ]; then echo "The app uses its forecast. Back again: sudo stormcentral-line off"; else echo "The app doesn't use its forecast. That's switched on later, with: sudo stormcentral-line on"; fi
   return "$up"
@@ -432,7 +475,7 @@ ask_code() { # ask_code W|A "Question"
 }
 
 line_command() {
-  local what=${1:-} role other tool question
+  local what=${1:-} role other tool question asks=""
   if [ "$(id -u)" != 0 ]; then
     echo "This has to run as root. Paste this instead:" >&2
     if [ -x /usr/local/bin/stormcentral-line ]; then printf '\n  sudo stormcentral-line\n\n' >&2; else whole_command line.sh >&2; fi
@@ -464,6 +507,7 @@ line_command() {
       return 0
       ;;
     address)
+      if [ "${2:-}" = 203.0.113.9 ]; then echo "That was only the example. The address of this server belongs there. Nothing was changed."; return 1; fi
       if ! is_address "${2:-}"; then echo "It needs an address like 203.0.113.9 behind it. Nothing was changed."; return 1; fi
       ADDRESS=$2
       line_save
@@ -474,12 +518,15 @@ line_command() {
   CODE_IP=""
   # A run that was broken off may have left the code and no line: made (again) whenever this runs. One that works isn't touched.
   if [ -n "$OTHER" ] && read_code "$other" "$OTHER"; then
-    if [ "$role" = app ]; then line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY"; else line_answer "$CODE_IP" "$CODE_KEY"; fi
+    if [ "$role" = app ]; then line_is_there || line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY" || true; else line_is_up || line_answer "$CODE_IP" "$CODE_KEY" || true; fi
   fi
+  # (Without a terminal nobody is asked.)
+  if { : </dev/tty; } 2>/dev/null; then asks=yes; fi
   if [ -z "$what" ]; then
-    question="The code that the other server showed: "
+    question=$'\nPaste the code that the second server showed (it starts with SCW): '
     if [ "$role" = worker ]; then
-      line_show_worker asks
+      line_show_worker "$asks"
+      question=$'\nPaste the code that the app\'s server showed (it starts with SCA): '
       if [ -n "$OTHER" ]; then question="If the app's server showed a new code, paste it here (Enter to leave all as it is): "; fi
     elif [ -n "$OTHER" ]; then
       if line_status; then return 0; fi
@@ -489,8 +536,15 @@ line_command() {
     fi
     ask_code "$other" "$question"
     if [ -z "$CODE" ]; then
-      # (Without a terminal nobody was asked.)
-      [ -n "$OTHER" ] || ! { : </dev/tty; } 2>/dev/null || { echo "No code, so nothing was changed, and the servers aren't connected yet. Start again with:"; printf '\n  %sstormcentral-line\n\n' "$(sudo_word)"; return 1; }
+      if [ -z "$asks" ]; then return 0; fi
+      if [ -z "$OTHER" ]; then echo "No code, so nothing was changed, and the servers aren't connected yet. Start again with:"; elif [ "$role" = worker ] && line_is_up; then
+        echo "Nothing was changed."
+        return 0
+      else
+        echo "Nothing was changed; it still isn't connected. To give it a new code, start again with:"
+      fi
+      printf '\n  %sstormcentral-line\n\n' "$(sudo_word)"
+      if [ -z "$OTHER" ]; then return 1; fi
       return 0
     fi
   else
@@ -499,13 +553,15 @@ line_command() {
   OTHER=$CODE
   line_save
   if [ "$role" = app ]; then
-    line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY"
+    line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY" || return 1
     echo
     echo "For the app nothing has changed."
-    if line_answers 3; then echo "Connected to the second server ($CODE_IP). There's nothing more to do on either server."; else echo; line_show_app; fi
+    if line_is_there 5; then echo "Connected to the second server ($CODE_IP). There's nothing more to do on either server."; else echo; line_show_app; fi
     return 0
   fi
-  line_answer "$CODE_IP" "$CODE_KEY"
+  line_answer "$CODE_IP" "$CODE_KEY" || return 1
+  # "Connected" is to mean a call that comes now.
+  line_out
   line_is_right "$CODE_IP" || { echo "SSH on this server doesn't let the line through as it should. Send the output of: sshd -T | grep -i -E 'forward|pubkey|hostkey'"; return 1; }
   echo
   echo "Waiting for the app's server to call (up to a minute) ..."
@@ -530,7 +586,8 @@ if [ "${BASH_SOURCE[0]:-$0}" = "$0" ] || [ -z "${BASH_SOURCE[0]:-}" ]; then
     new=$(mktemp)
     curl -fsSL --retry 3 "https://raw.githubusercontent.com/KingCreeper531/StormCentral/${STORMCENTRAL_BRANCH:-main}/vps/line.sh" -o "$new"
     bash -n "$new"
-    install -m 755 "$new" /usr/local/bin/stormcentral-line
+    install -m 755 "$new" /usr/local/bin/stormcentral-line.new
+    mv -f /usr/local/bin/stormcentral-line.new /usr/local/bin/stormcentral-line
     rm -f "$new"
     exec /usr/local/bin/stormcentral-line "$@"
   fi

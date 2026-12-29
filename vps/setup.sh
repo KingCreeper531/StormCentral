@@ -948,7 +948,7 @@ if [ -n "$APP_DOMAIN" ] && [ -s "$LINE_STATE" ]; then
   install -m 755 "$SRC/vps/line.sh" /usr/local/bin/stormcentral-line
   line_load
   # One that works isn't touched.
-  if [ -n "$OTHER" ] && read_code W "$OTHER"; then line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY"; fi
+  if [ -n "$OTHER" ] && read_code W "$OTHER"; then line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY" || true; fi
   if [ "$FORECAST" = on ] && [ -n "$FC_FOR" ]; then FC_SECOND=yes; fi
 fi
 case $FC_FOR in

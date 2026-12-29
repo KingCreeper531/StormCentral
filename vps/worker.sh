@@ -52,6 +52,10 @@ stopped() {
   printf '\n\033[1;31mIt stopped before it was through, at: %s\033[0m\nRun the same command again to finish it.\n' "$STEP" >&2
 }
 trap stopped EXIT
+# (Without these the end above would see a 0, and say nothing.)
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # (A server can speak German: the answers read below have to be the ones they're compared with.)
 unset LANGUAGE
@@ -90,17 +94,21 @@ if [ -f "$SETTINGS" ]; then . "$SETTINGS"; fi
 BRANCH=$picked
 
 # ── Packages ────────────────────────────────────────────────────────────────
+mb_free() { df --output=avail -BM / | tail -n 1 | tr -dc 0-9; }
+disk_full() { echo "This server's disk is full: $(mb_free) MB are free, and this needs at least 1000. Make room, then run the same command again. $1" >&2; exit 1; }
+[ "$(mb_free)" -ge 1000 ] || disk_full "Nothing was changed."
 say "Ubuntu's packages (a few minutes)"
 # A new server is still busy with itself for a moment.
 if command -v cloud-init >/dev/null; then timeout 300 cloud-init status --wait >/dev/null 2>&1 || true; fi
 # Ubuntu's own updates may be at it, and hold what a try needs: tried again for ten minutes. What a run that was broken
 # off left half installed is finished first.
-LOG=$(mktemp)
+LOG=$(mktemp -p /run)
 dpkg_configure() { command dpkg --force-confdef --force-confold --configure -a 9>&-; }
 again() {
   local n
   for n in $(seq 40); do
     if "$@" >"$LOG" 2>&1; then return 0; fi
+    if grep -q "No space left on device" "$LOG"; then disk_full ""; fi
     # (A run broken off in the middle of this very one: dpkg wants to finish that first.)
     if grep -q 'dpkg was interrupted' "$LOG"; then dpkg_configure >/dev/null 2>&1 || true; continue; fi
     if ! grep -qiE "could not get lock|locked by another|unable to (acquire|lock)" "$LOG"; then break; fi
@@ -268,7 +276,7 @@ exec 8>&-
 [ -s /etc/ssh/ssh_host_ed25519_key.pub ] || ssh-keygen -q -t ed25519 -N "" -f /etc/ssh/ssh_host_ed25519_key
 install -m 755 "$SRC/vps/line.sh" /usr/local/bin/stormcentral-line
 line_load
-if [ -n "$OTHER" ] && read_code A "$OTHER"; then line_answer "$CODE_IP" "$CODE_KEY"; fi
+if [ -n "$OTHER" ] && read_code A "$OTHER"; then line_answer "$CODE_IP" "$CODE_KEY" || true; fi
 
 # ── Is it all as it should be? ──────────────────────────────────────────────
 say "Looking whether everything is as it should be"
