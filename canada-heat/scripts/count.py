@@ -1,11 +1,11 @@
-"""RULES.md, counted. Usage, in the data folder: count.py choosing | closed. "closed" needs the pushed chosen.json beside RULES.md."""
+"""RULES.md, counted. Usage, in the data folder: count.py choosing | closed | today. "closed" needs the pushed chosen.json beside RULES.md."""
 import bisect, collections as C, csv, datetime as D, glob, json, os, random, re, statistics as st, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from lot import LOT
-part = sys.argv[1]; Z = D.timezone.utc
+part = sys.argv[1]; NOW = "rrfs" if part == "today" else "hrrr"; LEAST = 67 if part == "today" else 300; Z = D.timezone.utc
 US = (.6, .5, .4, .3); KS = (1, 2, 3, 6); AT = (-1, 0, 1, 2, 3, 6); LAPSE = .0065
 P = json.load(open("places.json"))
-POINT = next(v for k, v in json.load(open("grid/points.json")).items() if k.startswith("hrrr"))
+POINT = next(v for k, v in json.load(open("grid/points.json")).items() if k.startswith(NOW))
 FELL = "DZ|RA|SN|SG|PL|GR|GS|UP|IC"
 def kinds(body):
     o = set()
@@ -50,7 +50,7 @@ for p in P:
             if not os.path.exists(fn): continue
             if h not in GRID: GRID[h] = json.load(open(fn))
             g = GRID[h]
-            f, n = g["hrrr"][p["id"]], g["nbm"][p["id"]]
+            f, n = g[NOW][p["id"]], g["nbm"][p["id"]]
             if None in f or None in n: continue
             f = [v + up for v in f]
             for late in (10, 30, 50):
@@ -67,7 +67,7 @@ for p in P:
                 move = 0 if abs(off) > 8 else share * off
                 mine.append(dict(x=p["id"], name=p["name"], lon=p["lon"], season=season, t=t, day=t // 86400, late=late, km=a["km"], icao=a["icao"], age=(t - at) / 60, k=k, share=share, own=own, F=F, off=off, move=move, C=F + move, A=c,
                     after=[(near(e) * f[i] + (1 - near(e)) * n[i], T.get(h + 3600 * hh)) for hh, i, e in ((hh, AT.index(hh), hh - late / 60) for hh in KS)] if late == 10 else None))
-    if len({l["t"] // 3600 for l in mine}) < 300: left[p["name"]] = f"{len({l['t'] // 3600 for l in mine})} hours only"
+    if len({l["t"] // 3600 for l in mine}) < LEAST: left[p["name"]] = f"{len({l['t'] // 3600 for l in mine})} hours only"
     else: L += mine
 def draw(q, value):
     by = C.defaultdict(list)
@@ -101,6 +101,7 @@ if part == "choosing":
     json.dump({"shares": take, "go_on": go}, open("chosen.json", "w"))
 else: take = json.load(open(f"{HERE}/../chosen.json"))["shares"]
 for season, q in wetq.items():
+    if not q: continue
     print(f"\n{season}: wet or up to six hours after"); show("1. all", q); c = draw(q, gain); ok = [c[0] >= .1 and c[1] > 0]
     far = [l for l in q if abs(l["C"] - l["F"]) >= 1]; n = draw(far, lambda l: 100 * (err(l, "C") < err(l, "F")))
     print(f"  2. 1 °C or more apart: C nearer in {say(n, 0)} of 100, {len(far)} looks"); ok.append(n[0] >= 55 and n[1] > 50)

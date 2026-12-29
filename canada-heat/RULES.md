@@ -55,3 +55,9 @@ Six places have fewer than 300 hours: at Halifax and St. Catharines the airport 
 **November to March passes 1 to 4**, and the shares are used for all of the hours after: 1.02 °C off without, 0.72 with the airport, 0.30 less (0.25 to 0.36); nearer in 73 of 100 looks where they are 1 °C or more apart.
 **April to October passes 1 to 4**, by less: 1.00 and 0.86, 0.13 less (0.06 to 0.20). Without the place that helps most it is 0.10, just at the mark, and airports 10 to 20 km away gave nothing (-0.02, -0.10 to 0.06). The shares are used after 1 and 2 hours only, not after 3 and 6.
 What is left is the check against today's best match, the RRFS.
+
+## The check against the RRFS, details, December 29, 2026, 06:28 UTC, before any of its numbers was read
+
+The RRFS's 3 km map of the 48 states, which ends about where the HRRR's does, so the same 30 places; its run two hours old, its own ground and water. A place needs 67 of the 100 hours (as 300 of 450). Everything else as in the closed part, with the same shares.
+**It holds when** C has less error than F in the mean over all looks wet or after, and none of these is a loss (whole range on the wrong side and at least 0.05 °C): all looks, East, West, under 0 °C, 0 °C or more, and each of the hours after. 100 hours are few: a range that
+includes 0 isn't a loss, and is told. It can only be counted for November and December; for April to October the RRFS has none yet.

@@ -1,17 +1,18 @@
-"""HRRR and National Blend at the places for the hours by lot, the runs two hours old. Usage, in the data folder: grid.py choosing | closed.
+"""HRRR and National Blend at the places for the hours by lot, the runs two hours old. Usage, in the data folder: grid.py choosing | closed | today (RRFS in place of the HRRR).
 Writes grid/<part>/<hour>.json: {"hrrr"|"nbm": {place: [°C at -1, 0, 1, 2, 3 and 6 hours]}} and grid/points.json: distance of the point used and the map's height there."""
 import datetime as D, json, os, sys, time, urllib.request as U
 from concurrent.futures import ThreadPoolExecutor
 import eccodes as E
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lot import LOT
-part = sys.argv[1]; assert part in ("choosing", "closed")
+part = sys.argv[1]; assert part in ("choosing", "closed", "today")
 P = {p["id"]: (p["lat"], p["lon"]) for p in json.load(open("places.json"))}
 H = {p["id"]: p["elev"] for p in json.load(open("places.json"))}
 out = f"grid/{part}"; os.makedirs(out, exist_ok=True)
 pf = "grid/points.json"; POINTS = json.load(open(pf)) if os.path.exists(pf) else {}
 WHERE = {"hrrr": lambda t, f: f"https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.{t:%Y%m%d}/conus/hrrr.t{t:%H}z.wrfsfcf{f:02}.grib2",
          "nbm": lambda t, f: f"https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{t:%Y%m%d}/{t:%H}/core/blend.t{t:%H}z.core.f{f:03}.co.grib2"}
+if part == "today": WHERE = {"rrfs": lambda t, f: f"https://noaa-rrfs-ops-pds.s3.amazonaws.com/rrfs.{t:%Y%m%d}/{t:%H}/rrfs.t{t:%H}z.2dfld.3km.f{f:03}.conus.grib2", "nbm": WHERE["nbm"]}
 def ask(url, a=None, b=None):
     for wait in (2, 10, 30, 90, 0):
         try: return U.urlopen(U.Request(url, headers={"User-Agent": "weather-page-test", **({"Range": f"bytes={a}-{b}"} if b else {})}), timeout=90).read()
@@ -34,9 +35,9 @@ def read(blob, m):
         for s, (la, lo) in P.items():
             n = E.codes_grib_find_nearest(g, la, lo)[0]; row, col = divmod(n.index, wide)
             POINTS[key][s] = {"i": row * wide + (wide - 1 - col if back and row % 2 else col), "km": round(n.distance, 2)}
-        if m == "hrrr":
+        if m != "nbm":
             # As Open-Meteo: the point itself if it is land and within 100 m of the place's height, else of the nine around it the land one nearest in height.
-            u = WHERE[m](D.datetime(2021, 1, 15, 12), 1); z, land = (E.codes_get_values(E.codes_new_from_message(field(u, k, "surface"))) for k in ("HGT", "LAND"))
+            u = WHERE[m](D.datetime(2026, 12, 1, 12) if m == "rrfs" else D.datetime(2021, 1, 15, 12), 1); z, land = (E.codes_get_values(E.codes_new_from_message(field(u, k, "surface"))) for k in ("HGT", "LAND"))
             for s, q in POINTS[key].items():
                 if q["km"] > 5: continue
                 fit = lambda i: land[i] > .5 and abs(z[i] - H[s])
