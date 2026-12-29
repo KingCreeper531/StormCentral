@@ -37,7 +37,7 @@ export function useOwnList(own: MyPlace | undefined): { data?: AlertsResponse; f
   const client = useQueryClient();
   const now = useNow(30_000);
   const key = ["own-warning", own?.lat, own?.lon];
-  const { data, isError, dataUpdatedAt } = useQuery({
+  const { data, errorUpdatedAt, dataUpdatedAt } = useQuery({
     queryKey: key,
     queryFn: async ({ signal }) => {
       const at = own!;
@@ -50,5 +50,6 @@ export function useOwnList(own: MyPlace | undefined): { data?: AlertsResponse; f
     refetchInterval: EVERY_MS,
     staleTime: EVERY_MS,
   });
-  return { data, failed: isError && now - dataUpdatedAt > OLD_MS, uncovered: data?.covered === false };
+  // Not by its error: without any answer yet, each new try takes that away for as long as it lasts.
+  return { data, failed: errorUpdatedAt > dataUpdatedAt && now - dataUpdatedAt > OLD_MS, uncovered: data?.covered === false };
 }
