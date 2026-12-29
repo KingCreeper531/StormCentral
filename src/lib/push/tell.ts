@@ -13,6 +13,7 @@
  *
  * It never says that a warning is over: what says so can be about another part of it. Each notification names its end.
  */
+import "../civil-orders-known";
 import { alertCategory, idOf, isWanted, warningNotification } from "../alerting/engine";
 import { clockBy, clockOf, hashId } from "../alerting/format";
 import { dangerLevel, endOf, eventOf, isOver, LEVELS, newsFor, remember, type Spots, type Told } from "../alerting/told";

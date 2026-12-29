@@ -222,10 +222,10 @@ export const TAG_LABEL: Record<string, string> = {
 
 export const tagLabel = (tag: string) => TAG_LABEL[tag] ?? tag;
 
-/** The name an alert goes by, in English: an emergency by that name, though it's sent as a warning. On Android `WarningText.event`. */
-export function calledEvent(a: Pick<WeatherAlert, "event" | "tags">): string {
+/** The name an alert goes by, in English: an emergency by that name, though it's sent as a warning, and an evacuation that a civil emergency message says is ordered. On Android `WarningText.event`. */
+export function calledEvent(a: Pick<WeatherAlert, "event" | "tags" | "order">): string {
   if (a.tags.includes("TORNADO EMERGENCY")) return "Tornado Emergency";
-  return a.tags.includes("FLASH FLOOD EMERGENCY") && /flood/i.test(a.event) ? "Flash Flood Emergency" : a.event;
+  return a.tags.includes("FLASH FLOOD EMERGENCY") && /flood/i.test(a.event) ? "Flash Flood Emergency" : (a.order?.name ?? a.event);
 }
 
 /** Storm-based (polygon) products worth drawing on the national map. */
@@ -576,6 +576,11 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   return asAlert(read);
 }
 
+/** Not here until civil-orders-known.ts is: 2 KB that few days need. */
+type OrdersIn = (event: string, headline: string | null | undefined, description: string) => NonNullable<WeatherAlert["order"]> | null;
+let ordersIn: OrdersIn | undefined;
+export const knowOrders = (read: OrdersIn) => void (ordersIn = read);
+
 /** `f`: as `readable` gives it. */
 export function asAlert(f: RawAlertFeature): WeatherAlert {
   const p = f.properties;
@@ -604,7 +609,8 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
   const later = LATER.test(p.event) && !/flash\s+flood/i.test(description) && Date.parse(p.onset ?? "") - trueNow() > LATER_MS;
   const kind = later ? (alertCategory(p.event) === "marine" ? "marine" : "advisory") : null;
   // With an outline it's about a storm. For whole counties, "patchy black ice", the weather service puts it below its advisories.
-  const base = kind ? CATEGORY_RANK[kind] - 0.5 : p.event === "Special Weather Statement" && !f.geometry ? CATEGORY_RANK.statement : baseRank(p.event);
+  const order = ordersIn?.(p.event, nwsHeadline, description);
+  const base = order?.level ? CATEGORY_RANK.warning : kind ? CATEGORY_RANK[kind] - 0.5 : p.event === "Special Weather Statement" && !f.geometry ? CATEGORY_RANK.statement : baseRank(p.event);
   // Most watches are "Severe".
   const severity = kind ? SEVERITY_RANK.Minor! : (SEVERITY_RANK[p.severity ?? ""] ?? 0);
   const rank = base + severity + bonus + FLOOD_RANK[floodLevel({ event: p.event, description })];
@@ -641,6 +647,7 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
     },
     tags,
     ...(onlyNamed.length ? { onlyNamed } : {}),
+    ...(order && { order }),
     color: hazardColor(p.event),
     rank,
     motion: parseEventMotion(first(params, "eventMotionDescription")),

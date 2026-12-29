@@ -19,7 +19,7 @@ import { useWaterAlerts } from "@/hooks/use-water-alerts";
 import { lastChecked } from "@/lib/opening";
 import { advisedBetween, doubtWords, isGaleAtSea, standsAgainst, warnedBetween } from "@/lib/warned-hours";
 import { useOpening } from "@/hooks/use-opening";
-import { useOutdoorAlerts } from "@/hooks/use-abroad-outdoors";
+import { useOutdoors } from "@/hooks/use-abroad-outdoors";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -83,10 +83,10 @@ function DroneMode() {
   const f = forecast.data;
   // The warnings that stand above this page.
   const warned = useOpening({ estimate: false });
-  const { asking, unanswered, say } = warned;
-  const doubt = doubtWords(warned, now, t);
-  const checked = lastChecked(warned.checkedAt, say);
-  const alerts = useOutdoorAlerts(warned);
+  const judged = useOutdoors(warned);
+  const { asking, unanswered, say, alerts } = judged;
+  const doubt = doubtWords(judged, now, t);
+  const checked = lastChecked(judged.checkedAt, say);
   const known = !asking && !unanswered;
   // A gale off the beach is the wind a drone meets there, and the town's own list never has it.
   const sea = useWaterAlerts(now);
@@ -156,7 +156,13 @@ function DroneMode() {
     });
   }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t, alerts, known, doubt, checked, say, gales, sea.farther, sea.asking, sea.unknown, sea.partial, loc.name]);
 
-  if (failed) return <LoadFailed query={forecast} what="the forecast" />;
+  if (failed)
+    return (
+      <>
+        {warned.opening.world && <NobodyWarns model={warned} />}
+        <LoadFailed query={forecast} what="the forecast" />
+      </>
+    );
   if (!f || !hours.length)
     return (
       <div className="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-12" aria-busy="true">

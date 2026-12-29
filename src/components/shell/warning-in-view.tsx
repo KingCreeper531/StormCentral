@@ -78,10 +78,13 @@ const front = () => [...document.querySelectorAll<HTMLElement>(DIALOG)].at(-1) ?
  * Whether somebody sees the warning's own block now: what to do, its largest words. Not scrolled away but for its
  * buttons, which don't say of what warning they are, and under no sheet or dialog. This bar itself doesn't count as in
  * its way, but while it's there (`barred`) all of the words have to show, or it would come and go forever: a sheet makes
- * way for it, and lets a bit of the block be seen.
+ * way for it, and lets a bit of the block be seen. So the sheet counts from where it lies without the bar; and where a
+ * good part of "What to do" is under it there, the bar is there to be pressed instead.
  */
 export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
   const { innerHeight: h, innerWidth: w } = window;
+  const sheet = document.querySelector<HTMLElement>("[data-sheet]");
+  const edge = sheet ? sheet.getBoundingClientRect().top + sheet.offsetHeight - Number(sheet.dataset.sheet) : h;
   for (const block of blocks) {
     const words = block.querySelector("[role=heading]");
     const r = (words ?? block).getBoundingClientRect();
@@ -89,11 +92,12 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
     const enough = Math.min(words ? Infinity : ENOUGH, r.height - (barred ? 4 : 12));
     const x = Math.min(w - 1, Math.max(0, r.left + Math.min(r.width / 2, 40)));
     let seen = 0;
-    for (let y = Math.max(0, r.top) + 1; y < Math.min(h, r.bottom); y += 4) {
+    for (let y = Math.max(0, r.top) + 1; y < Math.min(h, edge, r.bottom); y += 4) {
       const at = document.elementsFromPoint(x, y).find((e) => !e.closest(OWN));
       if (at && block.contains(at)) seen += 4;
     }
-    if (seen >= enough) return true;
+    const todo = block.querySelector("[data-todo]")?.getBoundingClientRect();
+    if (seen >= enough && !(sheet && todo && (todo.top + 3 * todo.bottom) / 4 > edge)) return true;
   }
   return false;
 }

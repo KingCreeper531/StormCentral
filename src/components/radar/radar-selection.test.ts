@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { StormCell } from "@/lib/feeds/storm-cells";
-import { cellGone, useActiveSelection, type ActiveSelection, type Selection } from "./radar-selection";
+import { translator } from "@/lib/i18n/core";
+import { cellGone, selectionLine, selectionTitle, useActiveSelection, type ActiveSelection, type Selection } from "./radar-selection";
 import type { RadarData } from "./use-radar-data";
 
 const cell = (tvs: StormCell["tvs"]) => ({ id: "GLD-N1", tvs }) as StormCell;
@@ -49,5 +50,23 @@ describe("an open rotation", () => {
   it("isn't for a storm that was picked without one, once the storm cells are switched off", () => {
     expect(after([cell(null)], { sel: { kind: "cell", id: "GLD-N1" } }).active).toBeNull();
     expect(after([cell(null)], { sel: { kind: "cell", id: "GLD-N1" }, showCells: true }).active).toMatchObject({ ended: false });
+  });
+});
+
+const t = translator("en");
+const storm = { kind: "storm", id: "al052024", storm: { classification: "HU", name: "Milton" } } as unknown as ActiveSelection;
+const advisory = { kind: "advisory", id: "a", advisory: { kind: "convective", hazard: "convective" } } as unknown as ActiveSelection;
+const post = (place: string | null) => ({ kind: "post", id: "p", post: { category: "hail", place } }) as unknown as ActiveSelection;
+
+describe("the name of what was tapped on the map", () => {
+  it("is short until its details are there, and whole with them", async () => {
+    expect(selectionTitle(storm, t)).toBe("Milton");
+    expect(selectionTitle(advisory, t)).toBe("Aviation weather");
+    expect([selectionLine(post("Norman, OK"), t), selectionLine(post(null), t)]).toEqual(["Norman, OK", ""]);
+    await import("./selection-detail");
+    expect(selectionTitle(storm, t)).toBe("Hurricane Milton");
+    expect(selectionTitle(advisory, t)).toBe("Convective SIGMET · Thunderstorms");
+    expect(selectionLine(post("Norman, OK"), t)).toMatch(/^Hail.*, Norman, OK$/);
+    expect(selectionLine(post(null), t)).toMatch(/^Hail/);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import { normalizeAlerts, type RawAlertFeature } from "../alerts";
+import { standIns } from "../abroad-hours";
 import type { WeatherAlert } from "../api/types";
 import type { WarnedList } from "./known-list";
 import type { Forecast } from "../api/open-meteo";
@@ -804,6 +805,28 @@ describe("checkRules", () => {
       expect((await run(refused, rules[0], { ...place, lat: 19.43, lon: -99.13 }))[0]).toHaveLength(1);
       expect((await run(refused, rules[0], { ...place, lat: 43.65, lon: -79.38 }))[0]).toEqual([]);
     });
+    it("says abroad that official warnings weren't checked, and leaves out hours of one the page has anyway", async () => {
+      const sent = async (at: object, list: EngineIO["fetchAlerts"], held?: WeatherAlert[], lang = "en") => {
+        const { io } = fakeIO({});
+        Object.assign(io, { fetchForecast: async () => calm, fetchAlerts: list, abroad: held && (() => held) });
+        const c = { ...cfg(), lang, places: [{ ...place, ...at }], drone: { altitudeM: 100, profileId: "" }, rules: [{ id: "r", placeId: "home", metric: "uavWind", op: "below", value: 6, hours: 12, enabled: true }] } as unknown as WatchConfig;
+        return (await checkRules(c, io)).sent.map((n) => n.body);
+      };
+      const refused = async () => Promise.reject(new Error("HTTP 400 for the list"));
+      const mexico = { lat: 19.43, lon: -99.13 };
+      const unchecked = /\. Official warnings there weren't checked\.$/;
+      expect((await sent(mexico, refused))[0]).toMatch(unchecked);
+      expect((await sent(mexico, refused, undefined, "es"))[0]).toMatch(/\. Los avisos oficiales de allí no se comprobaron\.$/);
+      expect((await sent({}, async () => []))[0]).not.toMatch(unchecked);
+      const red = (from: number, to: number | null) => standIns({ warnings: [{ id: "x", source: "mx", danger: "wind", severity: "Extreme", level: null, names: {}, begins: iso(from), ends: to === null ? null : iso(to), sent: iso(-1) }] } as never, NOW);
+      expect(await sent(mexico, refused, red(-1, 14))).toEqual([]);
+      expect(await sent(mexico, refused, red(-1, null))).toEqual([]);
+      // While it holds nobody is called out, not even for later, as in the US.
+      expect(await sent(mexico, refused, red(-1, 3))).toEqual([]);
+      expect((await sent(mexico, refused, red(20, 30)))[0]).toMatch(/ now\./);
+      // In the US it's the weather service's list that counts, whatever a page holds.
+      expect(await sent({}, async () => [], red(-1, 14))).toHaveLength(1);
+    });
     it("leaves out the hours of a warning or a storm watch", async () => {
       const [now] = (await run(async () => [], rules[2]))[0];
       expect(now).toMatch(/ now\.$/);
@@ -944,6 +967,14 @@ describe("widget snapshot", () => {
     expect(some(saying(svr), saying(tor))?.event).toBe("Tornado Warning");
     expect(some(saying(tor), saying(svr))?.event).toBe("Tornado Warning");
     expect(some(saying(tor), saying({ ...tor, rank: 130 }))?.rank).toBe(120);
+    // An order stands above a watch, whichever of them was there. Older apps note the rank alone, and are compared by it.
+    const [order, watch] = [alert("leave", "Evacuation Immediate", { rank: 52 }), alert("watch", "Tornado Watch", { rank: 85 })];
+    expect(saying(watch, order).alert?.event).toBe("Evacuation Immediate");
+    expect(says(saying(watch), put(order, after), before)).toBe("Evacuation Immediate");
+    const older = (a: WeatherAlert) => ({ ...put(a, after), alert: { ...put(a, after).alert!, urgency: undefined } });
+    expect(says(saying(svr), older(tor), before)).toBe("Tornado Warning");
+    expect(says(saying(tor), older(svr), before)).toBe("Tornado Warning");
+    expect(says(saying(), older(svr), before)).toBe("Severe Thunderstorm Warning");
     // What the page or the runner wrote itself has no time.
     expect(says(saying(), saying(tor), before)).toBeUndefined();
     // Over by now.

@@ -7,7 +7,7 @@ describe("booting into Broadcast mode", () => {
     expect(shouldBootBroadcast(true, "")).toBe(true);
     expect(shouldBootBroadcast(true, "?lat=35&lon=-97")).toBe(true);
     // The hook has the name of the saved settings itself, so that not every page loads this code.
-    expect(readFileSync("src/hooks/use-boot-broadcast.ts", "utf8")).toContain(`getItem("${BROADCAST_KEY}")`);
+    expect(readFileSync("src/hooks/use-boot-broadcast.ts", "utf8")).toContain(`savedIn("${BROADCAST_KEY}")`);
   });
 
   it("stays in the app when it's off, or the link picks a mode", () => {

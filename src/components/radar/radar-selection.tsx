@@ -9,12 +9,11 @@ import { useFollowedArea } from "@/hooks/use-followed-area";
 import type { AutoOutlookState } from "@/hooks/use-auto-outlook";
 import type { AutoArea } from "@/lib/auto-outlook/types";
 import type { ChaserDto } from "@/lib/chasers";
-import { CATEGORIES, type PostDto } from "@/lib/community";
+import type { PostDto } from "@/lib/community";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import { reportTitle } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import type { TropicalStorm } from "@/lib/feeds/tropical";
-import { stormTitle } from "@/lib/feeds/tropical-parse";
 import type { Translator } from "@/lib/i18n/core";
 import { withRiver } from "@/lib/flood-part";
 import { alertName } from "@/lib/i18n/alert-name";
@@ -26,10 +25,18 @@ import type { StormPlace } from "@/lib/places/places";
 import { TVS_TITLE } from "@/lib/tvs-marks";
 import { PartFailed } from "../ui/part-failed";
 import { Skeleton } from "../ui/misc";
-import { advisoryTitle } from "./aviation-words";
 import type { RadarData } from "./use-radar-data";
 
 const loadBody = () => import("./selection-detail").then((m) => m.SelectionBody);
+
+/** Names that a page's first load goes without: they come with the details (./selection-detail). Until then a shorter one stands there. */
+interface Names {
+  storm: (s: TropicalStorm, t: Translator) => string;
+  advisory: (a: RadarData["advisoryList"][number], t: Translator) => string;
+  saw: (p: PostDto, t: Translator) => string;
+}
+let names: Names | undefined;
+export const knowNames = (known: Names) => void (names = known);
 
 /** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport, an aviation advisory or an area of our automatic outlook. */
 export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory" | "place" | "auto-outlook";
@@ -65,6 +72,7 @@ export const cellGone = (sel: Selection | null, d: Pick<RadarData, "cells" | "al
 /** Null when it's gone (a warning that ended, an overlay that was switched off). */
 export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveSelection | null {
   // Where something can be picked, the code of its details is there before the first tap counts. Not while the map starts.
+  // (Whoever calls this is drawn again when it comes, and with it the names.)
   useDialogPart(loadBody, !!sel);
   const followed = useFollowedArea(sel?.kind === "auto-outlook" ? sel.id : null, d.autoOutlook);
   return useMemo(() => {
@@ -138,7 +146,7 @@ export function selectionTitle(a: ActiveSelection, t: Translator): string {
     case "cell":
       return t(a.cell.tvs ? TVS_TITLE[a.cell.tvs] : "Radar storm cell");
     case "storm":
-      return stormTitle(a.storm.classification, a.storm.name, t);
+      return names?.storm(a.storm, t) ?? a.storm.name;
     case "chaser":
       return t("Storm chaser");
     case "cam":
@@ -150,7 +158,7 @@ export function selectionTitle(a: ActiveSelection, t: Translator): string {
     case "place":
       return placeTitle(a.place, t);
     case "advisory":
-      return advisoryTitle(a.advisory, t);
+      return names?.advisory(a.advisory, t) ?? t("Aviation weather");
     case "auto-outlook":
       return t("Automatic storm outlook");
   }
@@ -161,10 +169,8 @@ export function selectionLine(a: ActiveSelection, t: Translator): string | null 
   switch (a.kind) {
     case "alert":
       return null;
-    case "post": {
-      const label = t((CATEGORIES[a.post.category] ?? CATEGORIES.observation).label);
-      return a.post.place ? `${label}, ${a.post.place}` : label;
-    }
+    case "post":
+      return [names?.saw(a.post, t), a.post.place].filter(Boolean).join(", ");
     case "chaser":
       return a.chaser.displayName;
     case "cam":

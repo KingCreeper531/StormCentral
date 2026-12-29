@@ -16,7 +16,7 @@ import { NAMELESS } from "@/lib/nameless";
 import { untilText } from "@/lib/opening";
 import { zoneOfAlerts } from "@/lib/place-zone";
 import { cn } from "@/lib/utils";
-import { slabLevel } from "@/lib/warning-advice";
+import { slabLevel, urgency } from "@/lib/warning-advice";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
 import { useOwnElsewhere, useOwnList } from "./own-list";
@@ -48,7 +48,7 @@ function useWorst(own: MyPlace | undefined): WeatherAlert | undefined {
   useNow(30_000);
   const { data } = useOwnList(own);
   const now = trueNow();
-  return (data?.alerts ?? []).filter((a) => alertMatchesLevel(a, "warnings") && !isOver(a, now)).sort((a, b) => b.rank - a.rank)[0];
+  return (data?.alerts ?? []).filter((a) => alertMatchesLevel(a, "warnings") && !isOver(a, now)).sort((a, b) => urgency(b) - urgency(a))[0];
 }
 
 function Line({ own, worst, className }: { own: MyPlace; worst: WeatherAlert; className: string }) {

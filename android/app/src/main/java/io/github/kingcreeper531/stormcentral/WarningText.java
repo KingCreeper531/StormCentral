@@ -148,7 +148,7 @@ final class WarningText {
             for (JSONObject o : all) if (Said.tells(o) > 0 && WarningRules.inEffect(o, now) && (newest == null || IsoTime.parse(WarningRules.str(o, "sent")) > IsoTime.parse(WarningRules.str(newest, "sent")))) newest = o;
             return Said.doSo(newest == null ? 0 : Said.tells(newest), es);
         }
-        if (OFFICIAL.matcher(event).find() && WarningRules.leads(props)) return es ? "Haz ya lo que digan las autoridades." : "Follow local officials now.";
+        if ((OFFICIAL.matcher(event).find() && WarningRules.leads(props)) || CivilOrders.ordered(props)) return es ? "Haz ya lo que digan las autoridades." : "Follow local officials now.";
         if (event.equals("Tsunami Warning")) return es ? "Aléjate de la costa ahora." : "Get away from the shore now.";
         return "";
     }
@@ -211,6 +211,8 @@ final class WarningText {
     /** The name it goes by, in English: an emergency by that name, though it's sent as a warning (calledEvent in src/lib/alerts.ts). */
     static String event(JSONObject props) {
         if (WarningRules.tornadoEmergency(props)) return "Tornado Emergency";
+        CivilOrders order = CivilOrders.in(props);
+        if (order != null && order.is == CivilOrders.Is.ORDERED) return "Evacuation Ordered";
         String event = WarningRules.str(props, "event");
         return WarningRules.floodEmergency(props) && event.toLowerCase(Locale.US).contains("flood") ? "Flash Flood Emergency" : event;
     }

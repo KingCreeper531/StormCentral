@@ -16,6 +16,7 @@ vi.mock("./more-checks", async () => {
   return {
     checkExtras: async (_cfg: unknown, _io: unknown, _asks: unknown, want: Record<string, boolean>) => void ran.push(...Object.keys(want).filter((k) => want[k])),
     checkRules: async (cfg: { rules: unknown[] }) => void ran.push(`${cfg.rules.length} rule`),
+    heldAbroad: () => [],
   };
 });
 vi.mock("./keep-my-place", () => ({ KeepMyPlace: () => null }));

@@ -11,6 +11,7 @@
  * failing source drops out without taking the rest with it. The NWS shapes are
  * kept and only new ones loaded (see held-shapes.ts).
  */
+import "../civil-orders-known";
 import { canadaAdvice, canadaRank, canadaSeverity, canadaTells } from "../canada-advice";
 import { canadaVersion, type CanadaFrench } from "../canada-details";
 import { shortHash } from "../short-hash";

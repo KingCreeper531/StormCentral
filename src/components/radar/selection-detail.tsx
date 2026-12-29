@@ -1,7 +1,9 @@
 "use client";
 
 import { X } from "lucide-react";
+import { CATEGORIES } from "@/lib/community";
 import type { StormCell } from "@/lib/feeds/storm-cells";
+import { stormTitle } from "@/lib/feeds/tropical-parse";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
@@ -17,14 +19,21 @@ import { PanelBoundary } from "../ui/panel-boundary";
 import { AlertDetail } from "./alert-detail";
 import { AutoOutlookDetail } from "./auto-outlook-detail";
 import { AdvisoryDetail, AirportDetail } from "./aviation-detail";
+import { advisoryTitle } from "./aviation-words";
 import { BuoyDetail } from "./buoy-detail";
 import { LoopStands } from "./loop-stands";
 import { PlaceDetail } from "./place-detail";
-import type { SelectionDetailProps } from "./radar-selection";
+import { knowNames, type SelectionDetailProps } from "./radar-selection";
 import { SeeIn3d } from "./see-in-3d";
 import { StormCellDetail, StormReportDetail } from "./storm-detail";
 import { TropicalDetail } from "./tropical-detail";
 import { WebcamDetail } from "./webcam-detail";
+
+knowNames({
+  storm: (s, t) => stormTitle(s.classification, s.name, t),
+  advisory: advisoryTitle,
+  saw: (p, t) => t((CATEGORIES[p.category] ?? CATEGORIES.observation).label),
+});
 
 /** PostCard draws its own panel; flatten it when it sits inside another surface. */
 const EMBED_POST = "[&>article]:rounded-none [&>article]:border-0 [&>article]:bg-transparent";

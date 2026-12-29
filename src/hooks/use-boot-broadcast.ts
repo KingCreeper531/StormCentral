@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { savedIn } from "@/store/late-store";
 
 const BOOTED = "stormcentral:booted-broadcast";
 
@@ -12,12 +13,8 @@ const BOOTED = "stormcentral:booted-broadcast";
 export function useBootBroadcast() {
   const router = useRouter();
   useEffect(() => {
-    let [booted, saved]: [boolean, string | null] = [false, null];
-    try {
-      saved = localStorage.getItem("stormcentral:broadcast:v1");
-    } catch {
-      // Site data is blocked: nothing is saved.
-    }
+    const saved = savedIn("stormcentral:broadcast:v1");
+    let booted = false;
     try {
       booted = sessionStorage.getItem(BOOTED) === "1";
       sessionStorage.setItem(BOOTED, "1");

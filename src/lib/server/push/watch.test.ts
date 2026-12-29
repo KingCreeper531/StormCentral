@@ -923,4 +923,6 @@ it("sends a tornado that is there before a flash flood emergency, as every list 
   const radar = waiting("Tornado Warning", 120, []);
   const change = waiting("Tornado Warning", 125, ["OBSERVED"], {});
   expect([change, radar, flood, seen].sort((a, b) => rankOf(b) - rankOf(a))).toEqual([seen, flood, radar, change]);
+  const [order, watch] = [waiting("Evacuation Immediate", 52, []), waiting("Blizzard Warning", 88, [])];
+  expect([watch, order, radar].sort((a, b) => rankOf(b) - rankOf(a))).toEqual([radar, order, watch]);
 });

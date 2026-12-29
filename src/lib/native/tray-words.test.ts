@@ -12,3 +12,9 @@ it("names a tornado that is there first, then an emergency, then a tornado warni
   expect(top(flood, alert("Tornado Warning", 90))).toBe("Flash Flood Warning");
   expect(top(alert("Hurricane Warning", 95), alert("Tornado Warning", 90))).toBe("Tornado Warning");
 });
+
+it("names an order to leave before a blizzard, and is red for what is red on the page", () => {
+  const top = (...alerts: WeatherAlert[]) => topWarning(alerts, NOW);
+  expect(top(alert("Blizzard Warning", 88), alert("Evacuation Immediate", 52))).toMatchObject({ alert: { event: "Evacuation Immediate" }, badge: "orange" });
+  expect(top(alert("Hurricane Warning", 135, "PDS"), alert("Tornado Warning", 120))?.badge).toBe("red");
+});

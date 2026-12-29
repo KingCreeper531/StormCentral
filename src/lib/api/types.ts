@@ -69,6 +69,8 @@ export interface WeatherAlert {
   issued?: string;
   /** The NWS's own line on what this message does to which event: "/O.EXT.KTAE.FF.W.0062.000000T0000Z-261223T2015Z/". */
   vtec?: string;
+  /** Of a "Civil Emergency Message" or a "Local Area Emergency": whether its text orders people to leave or to shelter, or takes that back, and the sentence that says so (lib/civil-orders). */
+  order?: { level: 0 | 1 | 2; says: string; name?: string };
   /** Environment Canada's own words, for a notification: `event` stays English, for the rules that go by it. */
   said?: { lang: "en" | "fr"; name: string; color: string | null; text: string };
   /** What Environment Canada's color asks of people (lib/canada-advice), in English, the keys for `t`. */
