@@ -14,7 +14,7 @@ import type { WatchConfig } from "@/lib/alerting/types";
 
 export { checkRules } from "@/lib/alerting/rules";
 
-/** As long as the pages go by an answer of ours (`TOO_OLD_MS` in hooks/use-world-warnings, held together by more-checks.test.ts). */
+/** As long as the pages go by an answer of ours (`TOO_OLD_MS` in hooks/use-world-warnings, held together by held-abroad.test.ts). */
 export const HELD_MS = 15 * 60_000;
 /** What another country warns of at a place, where a page has just had it: nothing is asked for. */
 export function heldAbroad(client: QueryClient, { lat, lon }: LatLon, now: number): WeatherAlert[] {

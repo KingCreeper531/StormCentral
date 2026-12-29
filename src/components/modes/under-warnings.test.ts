@@ -493,8 +493,21 @@ describe("a warning of another country's", () => {
       expect(s).not.toMatch(/Good to fly|\|(Good|Excellent)\|/);
     }
     near.silent = false;
+    for (const s of tells({ is: "partial", asOf: NOW, unread: true, undrawn: false })) {
+      expect(s).toMatch(/Some warnings may be missing/);
+      expect(s).not.toMatch(/Good to fly|\|(Good|Excellent)\|/);
+    }
+    // A neighbor that doesn't answer leaves them alone where the place's own country is known, and only there.
+    const source = (id: string, is: string) => ({ id, countries: [id.toUpperCase()], issuer: id, zone: "Europe/Berlin", tells: { is, asOf: NOW }, undrawn: [], credit: id, license: { name: "x", url: null }, page: "" });
+    near.worldMin = 0;
+    for (const [country, own, beside, good] of [["DE", "whole", "silent", true], ["DE", "silent", "whole", false], [null, "whole", "silent", false]] as const) {
+      near.world = { warnings: [], sources: [source("de", own), source("no", beside)], home: "ours", country };
+      const s = page(DroneModePage, [], 0, { covered: false });
+      if (good) expect(s).toContain("Good to fly");
+      else expect(s, `${country} ${own}`).not.toContain("Good to fly");
+    }
     // Minutes old while our server has just started; one that says little; nobody's in our lists: the word above the hours is enough.
-    for (const one of [{ is: "old", asOf: NOW - 6 * 60_000, looking: true }, { is: "quiet", asOf: NOW }, { is: "partial", asOf: NOW }]) for (const s of tells(one)) expect(s, one.is).toMatch(/Good to fly|\|(Good|Excellent)\|/);
+    for (const one of [{ is: "old", asOf: NOW - 6 * 60_000, looking: true }, { is: "quiet", asOf: NOW }]) for (const s of tells(one)) expect(s, one.is).toMatch(/Good to fly|\|(Good|Excellent)\|/);
     near.world = { warnings: [], sources: [], home: "without" };
     for (const part of [AnglerModePage, DroneModePage]) expect(page(part, [], 0, { covered: false })).toMatch(/Good to fly|\|(Good|Excellent)\|/);
   });

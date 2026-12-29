@@ -1,23 +1,61 @@
-import { QueryClient } from "@tanstack/react-query";
-import { expect, it } from "vitest";
-import { TOO_OLD_MS } from "@/hooks/use-world-warnings";
-import { setClock } from "@/lib/feeds/true-time";
-import { HELD_MS, heldAbroad } from "./more-checks";
+/** The checks beside the warnings' have a file of their own (./more-checks). Nothing may wait for it, and nothing may be left out because it came late. */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { barePage } from "@/hooks/test-page";
 
-it("goes by another country's list as long as the pages do, for that place alone", () => {
-  expect(HELD_MS).toBe(TOO_OLD_MS);
-  const now = Date.parse("2026-06-24T17:00:00Z");
-  setClock(0, true);
-  const berlin = { lat: 52.52, lon: 13.4050001 };
-  const held = (min: number, o: object = {}) => {
-    const client = new QueryClient();
-    client.setQueryData(["world", "place", "52.520", "13.405"], { warnings: [{ id: "a", danger: "wind", severity: "Severe", level: { word: "Red", step: 3, color: "" }, names: {}, begins: null, ends: null, sent: "", ...o }] }, { updatedAt: now - min * 60_000 });
-    return client;
+const { ran, file } = vi.hoisted(() => {
+  let come = () => {};
+  const there = new Promise<void>((r) => (come = r));
+  return { ran: [] as string[], file: { there, come } };
+});
+vi.mock("@/lib/alerting/engine", async (real) => ({ ...(await real<object>()), checkWarnings: async () => void ran.push("warnings") }));
+vi.mock("./more-checks", async () => {
+  await file.there;
+  return {
+    checkExtras: async (_cfg: unknown, _io: unknown, _asks: unknown, want: Record<string, boolean>) => void ran.push(...Object.keys(want).filter((k) => want[k])),
+    checkRules: async (cfg: { rules: unknown[] }) => void ran.push(`${cfg.rules.length} rule`),
+    heldAbroad: () => [],
   };
-  expect(heldAbroad(held(2), berlin, now)).toHaveLength(1);
-  expect(heldAbroad(held(16), berlin, now)).toEqual([]);
-  expect(heldAbroad(held(2, { near: true }), berlin, now)).toEqual([]);
-  expect(heldAbroad(held(2), { lat: 48.1, lon: 11.6 }, now)).toEqual([]);
-  expect(heldAbroad(new QueryClient(), berlin, now)).toEqual([]);
-  setClock(0, false);
+});
+vi.mock("./keep-my-place", () => ({ KeepMyPlace: () => null }));
+vi.mock("@/hooks/queries", async (real) => ({ ...(await real<object>()), useSession: () => ({ data: null }) }));
+
+let root: Root;
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+  const page = barePage();
+  Object.assign(window, { location: { protocol: "https:", origin: "https://app.test" }, Notification: { permission: "granted" } });
+  vi.stubGlobal("Notification", { permission: "granted" });
+  vi.stubGlobal("navigator", { language: "en-US", languages: ["en-US"] });
+  const { useAlertsStore } = await import("@/store/alerts-store");
+  const { useAppStore } = await import("@/store/app-store");
+  const rule = { id: "r", placeId: "a", metric: "gust", op: "above", value: 50, hours: 24, enabled: true };
+  const was = useAlertsStore.getInitialState();
+  Object.assign(was, { hydrated: true, places: [{ id: "a", name: "Norman, OK", lat: 35.22, lon: -97.44 }], rules: [rule], settings: { ...was.settings, enabled: true, lightning: { enabled: true, radiusKm: 16 } } });
+  useAlertsStore.setState(was);
+  Object.assign(useAppStore.getInitialState(), { hydrated: true });
+  useAppStore.setState({ hydrated: true });
+  root = createRoot(page);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it("a warning doesn't wait for them, and they run once as soon as their code is there", async () => {
+  const { AlertChecks } = await import("./alert-checks");
+  await act(async () => root.render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertChecks))));
+  expect(ran).toEqual(["warnings"]);
+  // The file still isn't there two rounds on.
+  await act(() => vi.advanceTimersByTimeAsync(5 * 60_000));
+  expect(ran).toEqual(["warnings", "warnings", "warnings"]);
+  file.come();
+  await act(async () => void (await vi.waitFor(() => expect(ran.length).toBeGreaterThan(4))));
+  expect([...ran.slice(3)].sort()).toEqual(["1 rule", "lightning"]);
+  // From here on they have their own turns.
+  await act(() => vi.advanceTimersByTimeAsync(5 * 60_000));
+  expect(ran.filter((x) => x === "lightning")).toHaveLength(2);
 });
