@@ -37,6 +37,8 @@ Written 2026-12-28 10:28 UTC, before the first run on any of these days. Path 2 
 
 *Points 1 to 6 agreed and point 8 asked for by the parent session on 2026-12-28, 10:28 UTC.*
 
+9. **New software in the radars doesn't end the time** (written 2026-12-29 12:04 UTC, before it comes). Build 25.0 begins its tests on or about February 15, 2027 ([notice 26-54](https://www.weather.gov/media/notification/pdf_2026/scn26-54_WSR-88D_Level2_Add_LTR.pdf)): once an hour a new kind of message lies in the raw files, and one of the radar's own products uses it. Such builds have come radar by radar in the taught years too, and the lists and files keep their names. If a frozen program can't read a file because of it, the file is missing for that version and counts against it; how many is told. *Tried on 24 volumes of the test radar KCRI (July and December 2026), formats only: the frozen decoder reads all of them. The new message itself wasn't found in 30 more volumes looked through, so it is tried again when the first radars send it.*
+
 *What each uses:* version 1 the storm lists, ProbSevere and raw radar; version 2 MRMS and HRRR as well. MRMS says its version nowhere in its files, so there only the notice counts.
 
 *Looked at on 2026-12-28, heads of files only, no values:* on seven days of 2026 (January 15, March 15, May 15, July 15, September 15, November 15, December 20) HRRR, MRMS and ProbSevere say the same about themselves as on the days taught since August 2025. A notice of October 2026 has NOAA's new model RRFS run beside HRRR and replace others; none was found that ends HRRR.
