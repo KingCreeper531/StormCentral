@@ -52,6 +52,10 @@ export interface SavedDay {
   formula?: number;
   ours: Record<string, Said[]>;
   nws: Record<string, Said[]>;
+  /** Which run ours for an airport came from, by its place in `saved`; the first run's (0) aren't named. */
+  later?: Record<string, number>;
+  /** Ours is there for fewer than nine airports in ten. */
+  short?: true;
   /** Why there's nothing, or what is missing. */
   trouble?: string[];
 }
