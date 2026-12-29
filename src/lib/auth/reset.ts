@@ -29,9 +29,13 @@ export async function consumeResetToken(token: string): Promise<string | null> {
 }
 
 /**
- * A new password, and with it nobody is signed in any more and no reset link works. All of it or nothing. `instead`: the
- * password that was checked for this, if one was. When that isn't the account's any more, somebody reset or changed it
- * while this was under way, and theirs stays: false.
+ * A new password, and with it nobody is signed in any more. All of it or nothing. `instead`: the password that was
+ * checked for this, if one was. When that isn't the account's any more, somebody reset or changed it while this was
+ * under way, and theirs stays: false.
+ *
+ * Without one it's a reset, and no other mailed link works after it. A change in Settings leaves them alone: a link only
+ * ever goes to the owner's mailbox, and a thief who knows the password could otherwise change it again and again, and
+ * keep the owner out for good.
  */
 export async function setPassword(userId: string, passwordHash: string, instead?: string): Promise<boolean> {
   const db = await getDb();
@@ -41,7 +45,7 @@ export async function setPassword(userId: string, passwordHash: string, instead?
   const [changed] = await db.batch([
     db.update(users).set({ passwordHash }).where(mine).returning({ id: users.id }),
     db.delete(sessions).where(and(eq(sessions.userId, userId), done)),
-    db.delete(passwordResets).where(and(eq(passwordResets.userId, userId), done)),
+    ...(instead === undefined ? [db.delete(passwordResets).where(and(eq(passwordResets.userId, userId), done))] : []),
   ]);
   return changed.length > 0;
 }
