@@ -14,6 +14,9 @@ export const isWritten = (el: { tagName?: string; type?: string; inputMode?: str
 /** Still in the page, and not empty. Of a picture the form itself keeps hold, so its field being there is enough. */
 export const isUnsent = (el: Pick<Field, "isConnected" | "type" | "value">): boolean => el.isConnected && (el.type === "file" || el.value.trim() !== "");
 
+/** Its form says that this was saved as it stands. Not asked while somebody types: it says so until that has been heard. */
+const isSaved = (el: Partial<Pick<Field, "closest">>): boolean => !!el.closest?.("[data-saved]");
+
 const LOOK_MS = 2_000;
 
 /** Tells when there begins to be some, and when there's none left. Until the function it gives back is called. */
@@ -21,7 +24,7 @@ export function watchUnsent(tell: (is: boolean) => void): () => void {
   const fields = new Set<Field>();
   let timer: ReturnType<typeof setInterval> | undefined;
   const look = () => {
-    for (const el of fields) if (!isUnsent(el)) fields.delete(el);
+    for (const el of fields) if (!isUnsent(el) || isSaved(el)) fields.delete(el);
     if (fields.size || isHeld() || !timer) return;
     clearInterval(timer);
     timer = undefined;

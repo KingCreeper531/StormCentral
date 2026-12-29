@@ -142,6 +142,8 @@ function ProfilePanel({ profile, hue }: { profile: Profile; hue: number }) {
       <form
         className="mt-4 space-y-4"
         noValidate
+        // What's in it is sent (native/unsent.ts).
+        data-saved={saved || undefined}
         onSubmit={(e) => {
           e.preventDefault();
           void run("save", () =>
