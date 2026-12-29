@@ -150,7 +150,7 @@ function Updated({ below, onRead, onClose }: { below: boolean; onRead: () => voi
 
 function Offers({ below }: { below: boolean }) {
   const t = useT();
-  const { hydrated: ready, saved, mine, shown, example, native, perm, silent, watched, lacks, nothing } = useCanCome();
+  const { hydrated: ready, saved, mine, shown, example, perm, silent, watched, lacks, nothing } = useCanCome();
   const name = usePlaceName();
   const device = useThisDevice();
   const [closed, setClosed] = useState<Closed>(readClosed);
@@ -168,12 +168,15 @@ function Offers({ below }: { below: boolean }) {
   const step = device === "add" || device === "ipad";
   // What was pressed holds only while it can come: not once notifications are taken back.
   const said = done?.at === here && (done.what === "on" || !lacks) ? done.what : null;
-  const refused = !native && !step && perm !== "granted" && perm !== "default";
+  // Nobody can be asked any more, or it isn't known yet.
+  const refused = !step && perm !== "granted" && perm !== "default";
   if (!ready || silent(shown) || lacks === "kinds" || (!said && (example || late === here || refused))) return null;
 
   // On, but not allowed: nothing comes, so it's offered as if it were off, and the button asks.
   const off = lacks === "off" || lacks === "permission" || lacks === "blocked";
-  const offer = said ?? (nothing ? (noneClosed ? null : "none") : off ? (closed.on || card || device === "update" || device === "safari" ? null : "on") : watched.length && !watched.some((p) => isSameSpot(p, shown)) && !closed.towns?.includes(here) ? "too" : null);
+  // One's own place that goes along with the phone, now where none come, stays that: back home it's warned for again. So the town on the screen is added, and doesn't take its place.
+  const along = mine.home?.source === "gps";
+  const offer = said ?? (nothing && !along ? (noneClosed ? null : "none") : off ? (closed.on || card || device === "update" || device === "safari" ? null : "on") : (watched.length || nothing) && !watched.some((p) => isSameSpot(p, shown)) && !closed.towns?.includes(here) ? "too" : null);
   if (!offer) return null;
 
   const close = () => {
@@ -286,7 +289,7 @@ function Too({ name, full, added, onAdd }: { name: string; full: boolean; added:
           t("You get the warnings for {place} too now.", { place: name })
         ) : (
           <>
-            {text}
+            {text ?? t("Notifications are on, but not for any place.")}
             {full && <span className="block text-ink-2">{t("There's no room for another: {n} places are saved.", { n: MAX_PLACES })}</span>}
           </>
         )}

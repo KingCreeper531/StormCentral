@@ -90,12 +90,14 @@ export function useWarnMe(key: string | null | undefined) {
   const warnMe = async () => {
     if (!key || !cfg) return;
     setBusy(true);
+    const wasOn = useAlertsStore.getState().settings.enabled;
     notifyMe(true);
     try {
       if ((await switchOn(key, { ...cfg, settings: useAlertsStore.getState().settings, places: placesNow().places })) === "granted" && !useWebPush.getState().state?.problem) await test(20);
     } catch {
       await readState();
     }
+    if (!wasOn && webPermission() !== "granted") notifyMe(false);
     window.dispatchEvent(new Event(PERMISSION_EVENT));
     setBusy(false);
   };
