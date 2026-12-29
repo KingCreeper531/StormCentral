@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { fetchStraight } from "../server/fetch-straight";
 
 /**
  * Signing in with Google: a plain redirect there and back with a code (OpenID Connect), and none of Google's scripts on
@@ -128,12 +129,11 @@ export function readIdToken(token: string, { id, nonce, now = Date.now() }: { id
 export async function askGoogle(config: GoogleConfig, code: string, trip: Trip): Promise<GooglePerson> {
   let res: Response;
   try {
-    res = await fetch(tokenUrl(), {
+    res = await fetchStraight(tokenUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams({ grant_type: "authorization_code", code, client_id: config.id, client_secret: config.secret, redirect_uri: config.site + CALLBACK_PATH, code_verifier: trip.verifier }),
       signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
-      redirect: "error",
       cache: "no-store",
     });
   } catch {
