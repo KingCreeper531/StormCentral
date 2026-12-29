@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq, or } from "drizzle-orm";
 import { isClash } from "@/lib/auth/identities";
-import { askForKey, createWithKey, deviceName, keyOpens, newKeySchema, passkeyConfig, readKey } from "@/lib/auth/passkeys";
+import { askForKey, createWithKey, deviceName, keyOpens, newKeySchema, passkeysHere, readKey } from "@/lib/auth/passkeys";
 import { createSession, getSessionUser, isReservedUsername } from "@/lib/auth/session";
 import { passkeyAccountSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
@@ -17,8 +17,8 @@ const no = (error: string, status: number, more: object = {}) => Response.json({
 /** A new account without a password. First with a name and an address, for what the device is asked to sign; then with its key too. Same rules as register, both times. */
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return forbidden();
-  const config = passkeyConfig();
-  if (!config) return no("Signing in this way isn't set up on this server.", 503);
+  const config = await passkeysHere();
+  if (!config) return no("Not found", 404);
   const ip = clientIp(req);
   const tries = await registerTry(ip);
   if (tries instanceof Response) return tries;

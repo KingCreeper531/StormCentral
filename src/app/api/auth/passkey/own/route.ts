@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { waysIn, isClash } from "@/lib/auth/identities";
 import { itsYou } from "@/lib/auth/its-you";
-import { addKey, askForKey, deviceName, newKeySchema, passkeyConfig, PASSKEYS_PER_ACCOUNT, readKey, removeKey } from "@/lib/auth/passkeys";
+import { addKey, askForKey, deviceName, newKeySchema, passkeysHere, PASSKEYS_PER_ACCOUNT, readKey, removeKey } from "@/lib/auth/passkeys";
 import { endOtherSessions, getSessionUser, whileSignedIn } from "@/lib/auth/session";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
@@ -20,8 +20,8 @@ const removeSchema = askSchema.extend({ id: z.string().min(1).max(1400) });
  */
 export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
-  const config = passkeyConfig();
-  if (!config) return no("Signing in this way isn't set up on this server.", 503);
+  const config = await passkeysHere();
+  if (!config) return no("Not found", 404);
   const me = await getSessionUser();
   if (!me) return unauthorized();
   const body = await readJson(req);
@@ -58,6 +58,7 @@ export const POST = unlessBusy(async (req) => {
 /** A device no longer opens this account. Takes the password too: whoever finds it signed in mustn't lock its owner out. */
 export const DELETE = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
+  if (!(await passkeysHere())) return no("Not found", 404);
   const me = await getSessionUser();
   if (!me) return unauthorized();
   const limit = await rateLimit(`password:${me.id}`, 8, 15 * 60_000);

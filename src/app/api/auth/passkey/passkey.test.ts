@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 // The real routes and the real checks over a throwaway database, and a device that really signs.
 const dir = mkdtempSync(path.join(tmpdir(), "sc-passkey-"));
 const SITE = "https://app.stormcentralwx.com";
-Object.assign(process.env, { DATABASE_URL: `file:${path.join(dir, "t.db")}`, SMTP_URL: "smtp://x", PUBLIC_SITE_URL: SITE });
+Object.assign(process.env, { DATABASE_URL: `file:${path.join(dir, "t.db")}`, SMTP_URL: "smtp://x", PUBLIC_SITE_URL: SITE, PASSKEYS: "on" });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 type Jar = Map<string, string>;
@@ -48,6 +48,8 @@ const fresh = await import("./new/route");
 const offered = await import("./offered/route");
 const account = await import("../../account/route");
 const others = await import("../logout/others/route");
+const ways = await import("../ways/route");
+const attempt = await import("./try/route");
 const { createResetToken } = await import("@/lib/auth/reset");
 const { createSession, getSessionUser } = await import("@/lib/auth/session");
 const { joinAccount, stillOpens } = await import("@/lib/auth/identities");
@@ -138,6 +140,7 @@ function visit() {
     });
   return {
     jar,
+    as,
     send,
     who: () => as(async () => (await getSessionUser())?.username ?? null),
     /** Signs in with a device: what it's asked, and its answer. */
@@ -189,7 +192,32 @@ describe("where it works", () => {
   ])("%s", async (site, config) => {
     vi.stubEnv("PUBLIC_SITE_URL", site);
     expect(passkeyConfig()).toEqual(config);
-    if (!config) expect((await visit().send(signIn.POST)).status).toBe(503);
+    if (!config) expect((await visit().send(signIn.POST)).status).toBe(404);
+  });
+
+  it("isn't there at all unless the server says so, and for trying only in browsers that asked for it", async () => {
+    const d = new Device();
+    await owner.add(d, PW);
+    const routes = [signIn.POST, own.POST, own.DELETE, fresh.POST, offered.POST];
+    const seen = async (v: ReturnType<typeof visit>) => v.as(async () => ((await (await ways.GET()).json()) as { passkeys: string | null }).passkeys);
+    const listed = async () => owner.as(async () => ((await (await account.GET()).json()) as { ways: { passkeys: unknown[] } }).ways.passkeys.length);
+    const go = (v: ReturnType<typeof visit>, how = "") => v.as(() => attempt.GET(new Request(`${SITE}/api/auth/passkey/try${how}`)));
+    for (const mode of ["", "off", "yes"]) {
+      vi.stubEnv("PASSKEYS", mode);
+      for (const h of routes) expect((await owner.send(h, { password: PW })).status).toBe(404);
+      expect([await seen(owner), await listed(), (await go(owner)).status, owner.jar.has("sc_try")]).toEqual([null, 0, 404, false]);
+    }
+    vi.stubEnv("PASSKEYS", "try");
+    const v = visit();
+    expect([await seen(v), (await v.send(signIn.POST)).status, await listed()]).toEqual([null, 404, 0]);
+    const res = await go(v);
+    expect([res.status, res.headers.get("location")]).toEqual([303, "/login"]);
+    expect(await seen(v)).toBe(SITE);
+    expect((await v.open(d)).status).toBe(200);
+    await go(v, "?off");
+    expect([await seen(v), (await v.send(signIn.POST)).status]).toEqual([null, 404]);
+    vi.stubEnv("PASSKEYS", "on");
+    expect([await seen(visit()), await listed()]).toEqual([SITE, 1]);
   });
 
   it("says which device it was", () => {

@@ -1,4 +1,4 @@
-import { askToSignIn, assertionSchema, keyOpens, openWith, passkeyConfig } from "@/lib/auth/passkeys";
+import { askToSignIn, assertionSchema, keyOpens, openWith, passkeysHere } from "@/lib/auth/passkeys";
 import { waysIn } from "@/lib/auth/identities";
 import { createSession, destroySession, getSessionUser } from "@/lib/auth/session";
 import { readJson } from "@/lib/server/body";
@@ -15,8 +15,8 @@ const answerSchema = z.object({ response: assertionSchema, again: z.boolean().de
 /** Without an answer: what the device is asked to sign. With one: signs in. */
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return forbidden();
-  const config = passkeyConfig();
-  if (!config) return no("Signing in this way isn't set up on this server.", 503);
+  const config = await passkeysHere();
+  if (!config) return no("Not found", 404);
   const ip = clientIp(req);
   const body = await readJson(req);
   if (body instanceof Response) return body;

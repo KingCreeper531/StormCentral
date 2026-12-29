@@ -374,10 +374,10 @@ describe("a sign-in code by email", () => {
 
   it("isn't there where the server can't send mail", async () => {
     vi.stubEnv("SMTP_URL", "");
-    expect(await ways.GET().json()).toMatchObject({ code: false });
+    expect(await (await ways.GET()).json()).toMatchObject({ code: false });
     expect((await visit().send(ask, { identifier: name })).status).toBe(503);
     vi.unstubAllEnvs();
-    expect(await ways.GET().json()).toMatchObject({ code: true });
+    expect(await (await ways.GET()).json()).toMatchObject({ code: true });
   });
 });
 

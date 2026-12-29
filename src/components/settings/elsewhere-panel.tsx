@@ -26,7 +26,7 @@ export function ElsewherePanel({ ways }: { ways: Ways }) {
           note={[
             t("You stay signed in here. Every other device and browser has to sign in again."),
             ways.password && t("If somebody may know your password, change it instead: that signs them out too."),
-            t("If you've lost a phone, also remove it above, if it's listed there."),
+            ways.passkeys.length > 0 && t("If you've lost a phone, also remove it above, if it's listed there."),
           ]
             .filter(Boolean)
             .join(" ")}

@@ -306,7 +306,6 @@ export const COMMUNITY: Record<string, string> = {
   "This device opens an account already.": "Este dispositivo ya abre una cuenta.",
   "It was cancelled, or took too long. Try again, or use another way.": "Se canceló o tardó demasiado. Inténtalo de nuevo o usa otra forma.",
   "This browser can't do that here. Use another way.": "Este navegador no puede hacerlo aquí. Usa otra forma.",
-  "Signing in this way isn't set up on this server.": "Este servidor no permite iniciar sesión así.",
   "That took too long. Try again.": "Tardó demasiado. Inténtalo de nuevo.",
   "This doesn't open an account here any more. Sign in another way; you can add it again in Settings.": "Con esto ya no se abre ninguna cuenta aquí. Entra de otra forma; puedes agregarlo otra vez en Configuración.",
   "That didn't work. Sign in another way.": "No funcionó. Inicia sesión de otra forma.",

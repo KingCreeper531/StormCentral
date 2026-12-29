@@ -1,6 +1,7 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { waysIn } from "@/lib/auth/identities";
 import { itsYou } from "@/lib/auth/its-you";
+import { passkeysHere } from "@/lib/auth/passkeys";
 import { destroySession, getSessionUser } from "@/lib/auth/session";
 import { deleteAccountSchema, firstIssue, profileSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
@@ -44,6 +45,8 @@ export async function GET() {
   if (!user) return unauthorized();
   const db = await getDb();
   const [[row], ways, notes] = await Promise.all([db.select({ displayName: users.displayName, bio: users.bio, email: users.email }).from(users).where(eq(users.id, user.id)), waysIn(user.id), notesOf(user.id)]);
+  // Shown where they work, like the button.
+  if (!(await passkeysHere())) ways.passkeys = [];
   return Response.json({ ...row, ways, notes, username: user.username, avatarUrl: user.avatarUrl }, { headers: noStore });
 }
 

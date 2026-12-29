@@ -13,6 +13,7 @@ import { z } from "zod";
 import { getDb } from "../db/client";
 import { passkeyChallenges, passkeys, users } from "../db/schema";
 import { NO_PASSWORD } from "./identities";
+import { readBriefCookie } from "./session";
 
 /**
  * Signing in with a face, finger or PIN ("passkeys"): the device keeps a key and signs what we ask it to. We only ever
@@ -38,6 +39,23 @@ export function passkeyConfig(): PasskeyConfig | null {
   const { hostname, protocol, origin } = url;
   if (!(protocol === "https:" ? /[a-z]/i.test(hostname.split(".").at(-1)!) && !hostname.startsWith("[") : protocol === "http:" && hostname === "localhost")) return null;
   return { origin, rpID: DOMAINS[hostname] ?? hostname };
+}
+
+/**
+ * Whether this server has them at all (PASSKEYS): not unless it says "on", or "try", when only browsers that opened
+ * /login?try=passkeys have them. That's for trying them with real devices at the real address, the only one they work at.
+ */
+export function passkeyMode(): "off" | "try" | "on" {
+  const mode = process.env.PASSKEYS?.trim().toLowerCase();
+  return mode === "on" || mode === "try" ? mode : "off";
+}
+export const TRY_COOKIE = "sc_try";
+
+/** For whoever is asking now. Null: as if there were none, on the pages and in every route. */
+export async function passkeysHere(): Promise<PasskeyConfig | null> {
+  const mode = passkeyMode();
+  if (mode === "off" || (mode === "try" && (await readBriefCookie(TRY_COOKIE)) !== "passkeys")) return null;
+  return passkeyConfig();
 }
 
 export const PASSKEYS_PER_ACCOUNT = 10;
@@ -215,7 +233,6 @@ export async function removeKey(userId: string, id: string): Promise<boolean> {
 
 /** Whether to offer one now: an account with a password that has none, and wasn't offered one before. */
 export async function mayOffer(userId: string): Promise<boolean> {
-  if (!passkeyConfig()) return false;
   const [user] = await (await getDb())
     .select({ id: users.id })
     .from(users)
