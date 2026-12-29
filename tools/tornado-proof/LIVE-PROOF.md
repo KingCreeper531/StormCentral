@@ -80,6 +80,7 @@ All of this, for each version by itself, strong level:
 ## 8. Nobody looks
 - Until the count nobody opens the marks: not the owner, not the parent session, not who builds, joins or decides, not who keeps the server, not the keeper. There is no page, no message, and no log line that tells of a mark or a storm.
 - **It can't be locked against the one who owns the server,** so this rests on their word. The checksums show whether something was changed, not whether somebody looked. If it happens, the day is written into the ledger and the result says so. The frozen versions can't be bent by it, but "nobody had looked" would no longer be true.
+- **The models are public,** so anybody could work out the season's marks for themselves. Those named above don't do that either, and don't read it if somebody publishes it.
 - Allowed at any time: whether it runs, since when, whether a source is missing, how far the clock is off, and whether disk and memory are enough.
 - Nothing goes into the app from this run, and it isn't used for warnings, notifications or 3D tracking.
 
@@ -93,3 +94,4 @@ Every file, stamp, mark and tornado is published with the result, right or wrong
 - 2026-12-29 00:12 UTC: part 1 says what happens if there is room for one version only.
 - 2026-12-29 00:33 UTC: a stamp counts within 25 minutes instead of 15, because with one of the two services down there is one only every 20 minutes. Known by then: nothing about any live run. Part 2 says which of path 1's rows stand apart, as the joining session read it, and that double grids don't. Known by then: replays of the program before it was finished met the rule (99.4 of 100 rows, 98 and 99 of 100 marks); only the finished one counts.
 - 2026-12-29 09:01 UTC: part 2 says what a replay is. Known by then: the finished program's replays of the three days passed on the joining session's machine (99.5 of 100 rows for version 1, 99.4 for version 2, 98 to 100 of 100 marks), and six hours at real speed of 2023-03-31 had 93 and 92 of 100 strong marks of version 2 with a partner, without a lean to either side. The replays that count are the ones on the server.
+- 2026-12-29 09:08 UTC: part 8 says that the models are public and what follows from it. The files for building the runner may be public as well; none of their three days is on a secret list.
