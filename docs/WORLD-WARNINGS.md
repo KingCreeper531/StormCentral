@@ -1,6 +1,6 @@
 # Official warnings of every country
 
-Shown: Germany, Norway, Finland, Iceland, Algeria, Botswana, Mexico, Costa Rica, Ecuador, Chile, New Zealand and Japan. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Uruguay, Jamaica, Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini, Cameroon, Hong Kong and Malaysia. Every source that was looked at, with its terms: `research/world-warnings/SOURCES.md`.
+Shown: Germany, Norway, Finland, Iceland, Algeria, Botswana, Mexico, Costa Rica, Ecuador, Chile, New Zealand and Japan. Read, but not shown until they are compared with the issuer's own page (`compared` in `src/lib/world/sources.ts`): Uruguay, Jamaica, Paraguay, Guyana, Panama, Belize, the Dominican Republic, the Turks and Caicos Islands, Madagascar, Mauritius, Egypt, Libya, Eswatini, Cameroon, Hong Kong and Malaysia.
 
 ## Apart from the US and Canada
 
