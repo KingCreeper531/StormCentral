@@ -39,6 +39,16 @@ describe("a tile of a GOES picture", () => {
     expect(await ask(MEXICO, png())).toEqual([200, 1]);
   });
 
+  it("lets Air Mass and Fire Temperature have their holes: NASA's have them by nature", async () => {
+    const other = (layer: string) => MEXICO.replace("ABI_Band13_Clean_Infrared", layer);
+    const holed = () => pixels([90, 90, 90, 255], 400);
+    for (const layer of ["ABI_Air_Mass", "ABI_FireTemp"]) {
+      expect((await ask(other(layer), png(), holed()))[0], layer).toBe(200);
+      expect((await ask(other(layer), new Response("Not Found", { status: 404 })))[0], layer).toBe(503);
+    }
+    for (const layer of ["ABI_GeoColor", "ABI_Dust", "ABI_Band2_Red_Visible_1km"]) expect((await ask(other(layer), png(), holed()))[0], layer).toBe(503);
+  });
+
   it("is nothing to worry about past the Earth's edge", async () => {
     expect(await ask(EUROPE, new Response("Not Found", { status: 404 }))).toEqual([404, 0]);
     expect(await ask(EUROPE, png(), pixels([0, 0, 0, 0]))).toEqual([200, 1]);

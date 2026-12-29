@@ -55,7 +55,12 @@ async function tile(url: string, gray: boolean, given: AbortSignal): Promise<Ima
     const id = next++;
     const answer = await new Promise<GoesAnswer>((resolve) => {
       waiting.set(id, resolve);
-      stop.signal.addEventListener("abort", () => w.postMessage({ id } satisfies GoesRequest));
+      stop.signal.addEventListener("abort", () => {
+        w.postMessage({ id } satisfies GoesRequest);
+        // Not only once the worker says so: one that hangs would leave the tile loading for good.
+        waiting.delete(id);
+        resolve({ id, status: 0 });
+      });
       w.postMessage({ id, url, gray } satisfies GoesRequest);
     });
     if ("image" in answer) return answer.image;
