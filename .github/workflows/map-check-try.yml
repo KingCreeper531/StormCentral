@@ -33,5 +33,5 @@ jobs:
           "== left behind"; "changed: $(Compare-Object @($before) @(State) | Out-String)"
           "temporary: $((Get-ChildItem $env:TEMP -Filter 'storm-map-check-*').Count)"
           $now = Get-ChildItem $own -File -Recurse -Include settings.json, window-state.json, told.json | Get-FileHash
-          "own settings the same: $(($settings.Hash -join) -eq ($now.Hash -join)) ($(@($now).Count) files)"
+          "own settings the same: $((-join $settings.Hash) -eq (-join $now.Hash)) ($(@($now).Count) files)"
           "own app still open: $(@(Get-Process StormCentral -ErrorAction SilentlyContinue | Where-Object { $was -contains $_.Id }).Count) of $($was.Count); others: $(@(Get-Process StormCentral -ErrorAction SilentlyContinue | Where-Object { $was -notcontains $_.Id }).Count)"
