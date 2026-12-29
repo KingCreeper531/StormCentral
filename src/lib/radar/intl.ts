@@ -1,20 +1,27 @@
 /**
  * Radar from other countries' national weather services, for the parts of
- * the world NEXRAD doesn't cover. Every source here was checked to serve
- * tiles to browsers (CORS) without a key:
+ * the world NEXRAD doesn't cover. All but those of our own server serve tiles to browsers
+ * (CORS) without a key:
  *  - Canada: ECCC GeoMet, the North American 1 km composite (precipitation rate);
- *  - Germany: DWD's precipitation radar composite;
- *  - Finland: FMI's reflectivity composite;
- *  - Netherlands: KNMI's precipitation radar;
- *  - Japan: JMA's high-resolution precipitation nowcast (observed frames only).
+ *  - Europe (OPERA's composite of some 25 countries) and Brazil (12 radars):
+ *    their files are data, which our own server turns into tiles (own/, with
+ *    each one's terms, and server/own-radar/);
+ *  - Japan: JMA's high-resolution precipitation nowcast (observed frames only);
+ *  - Germany (DWD) and the Netherlands (KNMI): on the map only where our server
+ *    doesn't make Europe's, which has the same radars (`tableOf`, intl-table.ts).
+ * Finland's service (openwms.fmi.fi) isn't used: FMI allows its ready pictures
+ * only for trying them out. Its radars are in Europe's.
  * The WMS sources take a TIME parameter; JMA publishes XYZ tiles per time.
  */
 import { haversineKm, type LatLon } from "../geo";
+import { askAgain } from "../until-there";
 import { MOSAIC_AREAS, NOAA_BLIND } from "./areas";
 import type { RadarFrame } from "./frames";
 
-export const INTL_RADAR_IDS = ["eccc", "dwd", "fmi", "knmi", "jma"] as const;
-export type IntlRadarId = (typeof INTL_RADAR_IDS)[number];
+/** The ones on the radar map. */
+export const INTL_RADAR_IDS = ["eccc", "opera", "italy", "brazil", "dwd", "knmi", "jma"] as const;
+export type MapRadarId = (typeof INTL_RADAR_IDS)[number];
+export type IntlRadarId = MapRadarId;
 
 export interface IntlRadar {
   id: IntlRadarId;
@@ -28,27 +35,34 @@ export interface IntlRadar {
   bounds: [number, number, number, number];
   /** On the radar map only where NOAA's mosaics end, in NOAA's colours: the radars that see something there, and how far. */
   beyondNoaa?: { radars: readonly LatLon[]; reachKm: number };
+  /** What it sees, where its box takes in a lot that no radar does. */
+  sees?: (view: readonly number[]) => boolean;
+  /** Another source draws what's beyond a line: where a place's own words come from instead, which have to tell of rain beyond it. */
+  whole?: IntlRadar;
+  /** How many minutes older than a loop's picture its own may be and still go with it. By default two steps and a little; the map has to say how old it is where it's more. */
+  mayLag?: number;
   /** Minutes between frames. */
   stepMin: number;
   /** How long after its time a frame is reliably available (grid-timed sources). */
   latencyMin: number;
   /** The soonest a frame was ever listed after its time, in minutes, where that was measured: before the next one can be there nobody asks (`nextFrameIn`). */
   soonestMin?: number;
-  /** Where the times come from: the WMS capabilities, JMA's list, or the fixed grid. */
-  times: "caps" | "jma" | "grid";
+  /** Where the times come from: the WMS capabilities, JMA's list, the fixed grid, or our own server's list. */
+  times: "caps" | "jma" | "grid" | "own";
   maxzoom: number;
   minzoom?: number;
   tileSize: 256 | 512;
   /** What the colours mean. */
   measures: "reflectivity" | "precipitation rate";
-  attribution: string;
+  /** Those of our own server have theirs in own/credits.ts, which comes with the pictures. */
+  attribution?: string;
   /** Tile URL template for one time (ISO). */
   tileUrl: (iso: string) => string;
   /** The capabilities document listing the times (caps sources). */
   capsUrl?: string;
 }
 
-function wms(base: string, layer: string, style: string, iso: string, size: number, extra = ""): string {
+export function wms(base: string, layer: string, style: string, iso: string, size: number, extra = ""): string {
   const q = [
     "SERVICE=WMS",
     "VERSION=1.3.0",
@@ -66,10 +80,12 @@ function wms(base: string, layer: string, style: string, iso: string, size: numb
   return `${base}${base.includes("?") ? "&" : "?"}${q}${extra}`;
 }
 
-/** `20261019172500` (JMA's UTC stamp) ↔ ISO. */
-export const jmaStamp = (iso: string) => iso.replace(/[-:T]/g, "").slice(0, 12) + "00";
-
-export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
+/**
+ * Canada's is always here: maps of the northern states show it. The others come with intl-load.ts, asked for by the first map
+ * outside (`wantFar`): until then `intlRadarsInView` has none of them, and whoever asks has to look at `farState` before
+ * saying that there's no radar.
+ */
+export const INTL_RADARS = {
   eccc: {
     id: "eccc",
     country: "Canada",
@@ -103,75 +119,9 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
     tileUrl: (iso) => wms("https://geo.weather.gc.ca/geomet", "RADAR_1KM_RRAI", "", iso, 512),
     capsUrl: "https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=GetCapabilities&layer=RADAR_1KM_RRAI",
   },
-  dwd: {
-    id: "dwd",
-    country: "Germany",
-    agency: "Deutscher Wetterdienst",
-    short: "DWD",
-    bounds: [1.5, 45.5, 17, 56.5],
-    stepMin: 5,
-    latencyMin: 10,
-    // DWD's capabilities take 10–20 s to build; its 5-minute grid is regular.
-    times: "grid",
-    maxzoom: 9,
-    tileSize: 512,
-    measures: "reflectivity",
-    attribution: "Radar: Deutscher Wetterdienst",
-    tileUrl: (iso) => wms("https://maps.dwd.de/geoserver/dwd/wms", "dwd:Niederschlagsradar", "", iso, 512),
-  },
-  fmi: {
-    id: "fmi",
-    country: "Finland",
-    agency: "Finnish Meteorological Institute",
-    short: "FMI",
-    bounds: [10, 56.5, 37.5, 71.5],
-    stepMin: 5,
-    latencyMin: 10,
-    times: "grid",
-    maxzoom: 9,
-    tileSize: 512,
-    measures: "reflectivity",
-    attribution: "Radar: Finnish Meteorological Institute",
-    tileUrl: (iso) => wms("https://openwms.fmi.fi/geoserver/Radar/wms", "suomi_dbz_eureffin", "", iso, 512),
-  },
-  knmi: {
-    id: "knmi",
-    country: "Netherlands",
-    agency: "Royal Netherlands Meteorological Institute",
-    short: "KNMI",
-    bounds: [0, 48.9, 10.9, 56],
-    stepMin: 5,
-    latencyMin: 8,
-    times: "caps",
-    maxzoom: 10,
-    tileSize: 512,
-    measures: "precipitation rate",
-    attribution: "Radar: KNMI",
-    tileUrl: (iso) => wms("https://geoservices.knmi.nl/adagucserver?dataset=RADAR", "RAD_NL25_PCP_CM", "radar/nearest", iso, 512),
-    capsUrl: "https://geoservices.knmi.nl/adagucserver?dataset=RADAR&service=WMS&version=1.3.0&request=GetCapabilities",
-  },
-  jma: {
-    id: "jma",
-    country: "Japan",
-    agency: "Japan Meteorological Agency",
-    short: "JMA",
-    bounds: [118, 20, 150, 48],
-    stepMin: 5,
-    latencyMin: 5,
-    times: "jma",
-    maxzoom: 10,
-    minzoom: 4,
-    tileSize: 256,
-    measures: "precipitation rate",
-    attribution: "Radar: Japan Meteorological Agency",
-    tileUrl: (iso) => {
-      const s = jmaStamp(iso);
-      return `https://www.jma.go.jp/bosai/jmatile/data/nowc/${s}/none/${s}/surf/hrpns/{z}/{x}/{y}.png`;
-    },
-  },
-};
+} as Partial<Record<MapRadarId, IntlRadar & { id: MapRadarId }>> as Record<MapRadarId, IntlRadar & { id: MapRadarId }>;
 
-export const isIntlRadarId = (v: unknown): v is IntlRadarId => typeof v === "string" && (INTL_RADAR_IDS as readonly string[]).includes(v);
+export const isIntlRadarId = (v: unknown): v is MapRadarId => typeof v === "string" && (INTL_RADAR_IDS as readonly string[]).includes(v);
 
 /** From when a frame counts as late: then it's asked for more seldom, or a source that is down would be asked all day. */
 const OVERDUE_MS = 4 * 60_000;
@@ -180,7 +130,10 @@ const OVERDUE_MS = 4 * 60_000;
  * due, every two minutes when it's late. Null for a source whose delay nobody has measured.
  */
 export function nextFrameIn(src: IntlRadarId, newest: string | undefined, now: number): { due: number; every: number } | null {
-  const { stepMin, soonestMin } = INTL_RADARS[src];
+  // (Professional mode asks before this table has the ones far away.)
+  const r = isIntlRadarId(src) ? INTL_RADARS[src] : undefined;
+  if (!r) return null;
+  const { stepMin, soonestMin } = r;
   const at = Date.parse(newest ?? "");
   if (soonestMin == null || !Number.isFinite(at)) return null;
   const due = at + (stepMin + soonestMin) * 60_000 - now;
@@ -198,29 +151,33 @@ export function intlMinutes(loopTimes: readonly number[]): number {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Whether one of these radars reaches into the view. */
+export const reaches = (radars: readonly LatLon[], km: number, [w, s, e, n]: readonly number[]) => radars.some((x) => haversineKm(x, { lat: clamp(x.lat, s!, n!), lon: clamp(x.lon, w!, e!) }) <= km);
+
 /** Whether a source has something to add to the view: its box touches it, and where NOAA leads, one of its radars sees a part of the view beyond NOAA's picture. */
 function adds(r: IntlRadar, view: readonly number[]): boolean {
   if (!intersects(r.bounds, view)) return false;
+  if (r.sees) return r.sees(view);
   if (!r.beyondNoaa) return true;
   const [w, s, e, n] = view as [number, number, number, number];
   const [, , noaaE, noaaN] = MOSAIC_AREAS.conus.bounds;
   // North of the picture, east of it, and the parts of it where it misses one of Canada's radars.
   const blind = NOAA_BLIND.map(([bw, bs, be, bn]) => [Math.max(w, bw), Math.max(s, bs), Math.min(e, be), Math.min(n, bn)] as const).filter(([x0, y0, x1, y1]) => x0 < x1 && y0 < y1);
   const parts = [...(n > noaaN ? [[w, Math.max(s, noaaN), e, n]] : []), ...(e > noaaE ? [[Math.max(w, noaaE), s, e, n]] : []), ...blind] as [number, number, number, number][];
-  return parts.some(([pw, ps, pe, pn]) => r.beyondNoaa!.radars.some((x) => haversineKm(x, { lat: clamp(x.lat, ps, pn), lon: clamp(x.lon, pw, pe) }) <= r.beyondNoaa!.reachKm));
+  return parts.some((part) => reaches(r.beyondNoaa!.radars, r.beyondNoaa!.reachKm, part));
 }
 
 /** The sources that add something to the view [w, s, e, n]. */
-export function intlRadarsInView(view: readonly number[] | null): IntlRadar[] {
+export function intlRadarsInView(view: readonly number[] | null): (typeof INTL_RADARS)[MapRadarId][] {
   if (!view) return [];
-  return INTL_RADAR_IDS.map((id) => INTL_RADARS[id]).filter((r) => adds(r, view));
+  return Object.values(INTL_RADARS).filter((r) => adds(r, view));
 }
 
 export function intlFrame(r: IntlRadar, time: string): RadarFrame {
   // The services know their times to the second only: "…:00.000Z" gets an error in place of a picture.
   const iso = new Date(time).toISOString().replace(".000Z", "Z");
   return {
-    id: `intl-${r.id}-${iso}`,
+    id: `intl-${r.id}${r.whole ? "-cut" : ""}-${iso}`,
     time: Date.parse(iso),
     tileUrl: r.tileUrl(iso),
     maxzoom: r.maxzoom,
@@ -269,3 +226,43 @@ export function matchTimes(times: readonly string[], loop: readonly number[], to
 /** Frames of another country's radar matched to a loop's times. */
 export const matchFrames = (r: IntlRadar, times: readonly string[], loop: readonly number[], toleranceMin = 12) =>
   matchTimes(times, loop, toleranceMin, (iso) => intlFrame(r, iso));
+
+/** Whether a view [w, s, e, n] reaches where only intl-table.ts knows the radars: Europe and all that's east of it as far as Japan, or south of the equator. */
+export const isOutside = ([w, s, e, n]: readonly number[]) => (e! > -35 && n! > 25 && w! < 152) || s! < -2;
+
+/** "no": nobody has asked for the others yet. "failed": they're asked for again by themselves. */
+export type FarState = "no" | "loading" | "failed" | "here";
+let far: FarState = "no";
+const listeners = new Set<() => void>();
+export const farState = () => far;
+export const onFar = (tell: () => void) => (listeners.add(tell), () => void listeners.delete(tell));
+function become(state: FarState) {
+  far = state;
+  for (const tell of listeners) tell();
+}
+let look: ((view: readonly number[]) => void) | undefined;
+let unsure = false;
+/** For intl-load.ts and intl-far.ts. `then` is told of every view that's asked about from now on. `some`: there may be more of them. */
+export function addRadars(more: Partial<typeof INTL_RADARS>, then?: typeof look, some = false) {
+  look = then;
+  unsure = some;
+  Object.assign(INTL_RADARS, more);
+  become("here");
+}
+let asking = false;
+/** Gets the others for a view outside. A file that doesn't come is asked for again after a few seconds, when somebody comes back to the page, and so on (until-there.ts). */
+export function wantFar(view: readonly number[]) {
+  if (far === "here") look?.(view);
+  if (asking || far === "here") return;
+  asking = true;
+  if (far === "no") become("loading");
+  import("./intl-load").then((m) => m.arrive(view)).catch(() => {
+    become("failed");
+    askAgain(() => {
+      asking = false;
+      wantFar(view);
+    });
+  });
+}
+/** Whether there may be a radar here that isn't known yet: then nobody may say that there's none. */
+export const farUnknown = (view: readonly number[]) => isOutside(view) && (far !== "here" || (unsure && !intlRadarsInView(view).length));

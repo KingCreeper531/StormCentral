@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Handler = (r: { url: string }, abort: AbortController) => Promise<{ data: ArrayBuffer }>;
@@ -95,5 +96,80 @@ describe("whether there's a map to be had at all", () => {
     gets = [];
     await four("fail");
     expect(own.ownMapGone()).toBe(false);
+  });
+});
+
+describe("the land of a map", () => {
+  const LAND = { protomaps: "own-map://map/{z}/{x}/{y}", houses: "own-map://houses/{z}/{x}/{y}" };
+  /** A map as far as it's needed. `view`: its tiles, and what came for each. */
+  const map = (view: Record<string, { id: [number, number, number]; raw?: number[] }[]> = {}) => {
+    const on: Record<string, (e: object) => void> = {};
+    const tiles = (id: string) => (view[id] ?? []).map(({ id: [z, x, y], raw }) => ({ tileID: { canonical: { z, x, y } }, latestRawTileData: raw && new Uint8Array(raw).buffer }));
+    return {
+      on: (type: string, f: (e: object) => void) => void (on[type] = f),
+      off: (type: string) => void delete on[type],
+      getSource: (id: string) => (id in LAND ? { tiles: [LAND[id as keyof typeof LAND]] } : undefined),
+      style: { tileManagers: Object.fromEntries(Object.keys(LAND).map((id) => [id, { getIds: () => tiles(id).map((_, i) => `${i}`), getTileByID: (i: string) => tiles(id)[Number(i)], getSource: () => ({ maxzoom: 15 }) }])) },
+      refreshTiles: vi.fn(),
+      fail: (sourceId: string, z: number, x: number, y: number) => on.error?.({ sourceId, tile: { tileID: { canonical: { z, x, y } } } }),
+    };
+  };
+  let online: () => void;
+  const watch = (m: ReturnType<typeof map>) => own.watchOwnMap(m as never, () => {});
+  beforeEach(() => {
+    vi.stubGlobal("window", { addEventListener: (type: string, f: () => void) => type === "online" && (online = f), removeEventListener: () => void (online = () => {}) });
+    vi.stubGlobal("document", { hidden: true });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is there for the next map when one goes out of sight, without asking anyone", async () => {
+    const leave = watch(map({ protomaps: [{ id: [6, 14, 25], raw: [0x1a, 7] }, { id: [6, 15, 25] }, { id: [16, 1, 1], raw: [1] }], houses: [{ id: [14, 3, 4], raw: [0x1a, 9] }] }));
+    leave();
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect([...new Uint8Array(await byMap())]).toEqual([0x1a, 7]);
+    expect([...new Uint8Array(await own.ownTile("own-map://houses/14/3/4", new AbortController().signal))]).toEqual([0x1a, 9]);
+    expect(gets).toHaveLength(0);
+    expect(own.ownMapGone()).toBe(false);
+    // One that hadn't come, and one that was cut out of a larger tile, are asked for.
+    for (const url of ["own-map://map/6/15/25", "own-map://map/16/1/1"]) void own.ownTile(url, new AbortController().signal);
+    expect(gets).toHaveLength(2);
+    // And it isn't kept beyond that.
+    await vi.advanceTimersByTimeAsync(11_000);
+    void byMap();
+    expect(gets).toHaveLength(3);
+  });
+
+  it("isn't kept when a map in sight gives way to another", () => {
+    vi.stubGlobal("document", { hidden: false });
+    watch(map({ protomaps: [{ id: [6, 14, 25], raw: [0x1a, 7] }] }))();
+    void byMap();
+    expect(gets).toHaveLength(1);
+  });
+
+  it("is asked for again where it failed: at once with the connection back, else ever later", async () => {
+    const m = map();
+    const leave = watch(m);
+    m.fail("protomaps", 6, 14, 25);
+    m.fail("protomaps", 6, 14, 25);
+    m.fail("houses", 14, 3, 4);
+    m.fail("radar", 5, 1, 1);
+    online();
+    expect(m.refreshTiles.mock.calls).toEqual([["protomaps", [{ z: 6, x: 14, y: 25 }]], ["houses", [{ z: 14, x: 3, y: 4 }]]]);
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(m.refreshTiles).toHaveBeenCalledTimes(2);
+    for (const [after, calls] of [[15_000, 3], [15_000, 3], [15_000, 4]] as const) {
+      m.fail("protomaps", 6, 14, 25);
+      await vi.advanceTimersByTimeAsync(after);
+      expect(m.refreshTiles).toHaveBeenCalledTimes(calls);
+    }
+    m.fail("protomaps", 6, 14, 25);
+    leave();
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(m.refreshTiles).toHaveBeenCalledTimes(4);
+  });
+
+  it("MapLibre still has what this counts on", () => {
+    const code = readFileSync("node_modules/maplibre-gl/dist/maplibre-gl-dev.mjs", "utf8");
+    for (const line of ["this.latestRawTileData = data.rawTileData;", "getTileByID(id) {", "getIds() {", 'this._source.fire(new ErrorEvent(ensureError(err), { tile }));'] ) expect(code).toContain(line);
   });
 });

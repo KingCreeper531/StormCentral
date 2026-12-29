@@ -52,7 +52,7 @@ export const SECTIONS: readonly SectionDef[] = [
     id: "app",
     key: "stormcentral:v1",
     version: 1,
-    ...plain("units", "theme", "radar", "drone", "airLayer", "radiusKm", "clock", "timeZoneMode", "followLocation", "widgetBackground", "forecastSource", "dailyLayout", "language", "professional", "riverGauges"),
+    ...plain("units", "theme", "radar", "drone", "airLayer", "radiusKm", "clock", "timeZoneMode", "followLocation", "widgetBackground", "forecastSource", "sourceGone", "dailyLayout", "language", "professional", "riverGauges"),
   },
   { id: "mapStyle", key: "stormcentral:map-style:v1", version: 1, ...plain("style", "presets", "lent") },
   { id: "palettes", key: "stormcentral:palettes:v1", version: 1, ...plain("chosen", "imported") },

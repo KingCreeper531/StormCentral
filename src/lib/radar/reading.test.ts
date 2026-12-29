@@ -375,7 +375,7 @@ describe("readingWords", () => {
     expect(at(null, "rain", { reports: "-SN", temp: 4, tempC: 0.6 }, { here: 1 })).toMatch(/^(?:Light s|S)now here now\./);
     expect(at(null, "rain", { reports: "-SN", temp: 4, tempC: 2 }, { here: 1 })).toMatch(/snow here now\.$/i);
     expect([2.5, 3.5].map((tempC) => at(null, "rain", { reports: "-SN", temp: 4, tempC }, { here: 1 }))).toEqual(["Rain or snow here now.", "Light rain here now."]);
-    expect(at(null, "rain", { reports: "-SN", temp: 4, tempC: 0.6, minutes: 40 }, { here: 1 })).toBe("Rain or snow here now.");
+    expect(at(null, "rain", { reports: "-SN", temp: 4, tempC: 0.6, minutes: 40 }, { here: 1 })).toBe("Snow here now.");
     // A strong storm on the picture, or thunder on Daily, isn't talked down to snow.
     const cold = { reports: "-SN", temp: 4, tempC: 0.6 };
     expect(at(null, "rain", cold, { here: 4 })).toMatch(/hail/);

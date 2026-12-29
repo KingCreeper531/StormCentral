@@ -23,6 +23,8 @@ export interface AirportNow extends LatLon {
   skyLeast?: true;
   /** Something falls there, and did by its report before too, 20 to 75 minutes older: it goes on. Not known right after our server has started. */
   goesOn?: true;
+  /** When its last report with something falling was (epoch ms), where nothing does now: within six hours, as far as our server remembers. */
+  wetAt?: number;
   /** Its height, in metres, when that's known. */
   elevM?: number;
   /** Its air, °C, when its report has it. */
@@ -63,21 +65,24 @@ export function airAt({ tempC, elevM }: Pick<AirportNow, "tempC" | "elevM">, pla
   if (tempC == null) return null;
   return elevM == null || !placeM ? tempC : tempC + (elevM - placeM) * COLDER_C;
 }
-/** So near an airport's snow is believed however warm the forecast, up to a degree warmer than further off; from there on it's "either" at most where the forecast has more than 3 °C, and nothing above 4; and only so new a report makes it "snow". */
-const [SURE_KM, FAR_C, FAR_MOST_C, SURE_MIN] = [20, 3, 4, 20];
+/** With its own air up to so warm an airport's snow may be the place's. */
+export const EITHER_C = 3;
+/** So near an airport's snow is believed however warm the forecast; from there on it's "either" at most where the forecast has more than 3 °C, and nothing above 4. */
+const [SURE_KM, FAR_C, FAR_MOST_C] = [20, 3, 4];
 /**
  * What an airport's snow, also mixed with rain, comes to at a place where the forecast is too warm for it (`temp`, °C):
  * "snow", "either" where that word isn't sure enough, null where it says nothing. By the airport's own air at the place's
  * height. Counted with rain in a forecast above 1 °C where something fell at the place (winters 2023/24 and 2024/25, 53
  * places): it was snow in 94 and 82 of 100 up to 1 °C there and within 20 km, in 82 and 73 from 1 to 2 °C, in 46 and 42 from
- * 2 to 3 °C. Further off, up to 1 °C there, it was 62 and 42 where the forecast had 3 to 4 °C, and 13 and 42 above. Older reports were right nearly as
- * often, but on December 28, 2026 three of them, 40 minutes old, stood against rain.
+ * 2 to 3 °C. Further off, up to 1 °C there, it was 62 and 42 where the forecast had 3 to 4 °C, and 13 and 42 above. In a winter
+ * nobody had looked at (2022/23) reports of 20 to 60 minutes were right in 84 of 100 up to 1 °C, near and further off, new ones
+ * in 88 and 81; from 2 to 3 °C it was 45 near and 42 further off.
  */
-export function snowHere({ airport, km, minutes }: Pick<NearestReport, "airport" | "km" | "minutes">, elevM: number | null | undefined, temp: number): "snow" | "either" | null {
+export function snowHere({ airport, km }: { airport: Pick<AirportNow, "tempC" | "elevM">; km: number }, elevM: number | null | undefined, temp: number): "snow" | "either" | null {
   const air = airAt(airport, elevM);
   const near = km < SURE_KM;
-  if (air == null || (!near && temp > FAR_MOST_C) || air > (near ? 3 : 2)) return null;
-  return minutes <= SURE_MIN && air <= 1 && (near || temp <= FAR_C) ? "snow" : "either";
+  if (air == null || (!near && temp > FAR_MOST_C) || air > EITHER_C) return null;
+  return air <= 1 && (near || temp <= FAR_C) ? "snow" : "either";
 }
 /** 33 °F: from here down rain can freeze where it lands. */
 export const FREEZES_C = 0.56;

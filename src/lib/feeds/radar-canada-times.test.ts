@@ -43,7 +43,7 @@ it("a source that stops is asked every two minutes, and one whose delay nobody h
   const at = (min: number) => nextFrameIn("eccc", newest, Date.parse(newest) + min * MIN);
   expect(at(stepMin + soonestMin! + 1)).toEqual({ due: 0, every: 30_000 });
   expect(at(60)).toEqual({ due: 0, every: 120_000 });
-  expect(nextFrameIn("knmi", newest, Date.now())).toBeNull();
+  expect(nextFrameIn("jma", newest, Date.now())).toBeNull();
   expect(nextFrameIn("eccc", undefined, Date.now())).toBeNull();
 });
 

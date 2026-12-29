@@ -9,20 +9,20 @@ describe("multi-model answers", () => {
       {
         hourly: {
           time: [T0, T0 + 3600],
-          temperature_2m_ecmwf_ifs025: [20.5, 21],
+          temperature_2m_ecmwf_ifs: [20.5, 21],
           temperature_2m_gfs_seamless: [19, null],
-          cape_ecmwf_ifs025: [1200, 1500],
+          cape_ecmwf_ifs: [1200, 1500],
           cape_gfs_seamless: [null, null],
         },
       },
-      ["ecmwf_ifs025", "gfs_seamless"],
+      ["ecmwf_ifs", "gfs_seamless"],
     );
     expect(d.time).toEqual([T0 * 1000, (T0 + 3600) * 1000]);
-    expect(d.values.temp.ecmwf_ifs025).toEqual([20.5, 21]);
+    expect(d.values.temp.ecmwf_ifs).toEqual([20.5, 21]);
     expect(d.values.temp.gfs_seamless).toEqual([19, null]);
     expect(hasData(d.values.cape.gfs_seamless)).toBe(false);
     // Asked for but not in the answer at all.
-    expect(d.values.gust.ecmwf_ifs025).toEqual([null, null]);
+    expect(d.values.gust.ecmwf_ifs).toEqual([null, null]);
   });
 
   it("read unsuffixed keys when only one model was asked for", () => {
@@ -31,8 +31,8 @@ describe("multi-model answers", () => {
   });
 
   it("ask for every variable, the last 12 hours and SI units", () => {
-    const u = new URL(multiModelUrl({ lat: 35.22261, lon: -97.43951 }, ["ecmwf_ifs025", "gfs_seamless"]));
-    expect(u.searchParams.get("models")).toBe("ecmwf_ifs025,gfs_seamless");
+    const u = new URL(multiModelUrl({ lat: 35.22261, lon: -97.43951 }, ["ecmwf_ifs", "gfs_seamless"]));
+    expect(u.searchParams.get("models")).toBe("ecmwf_ifs,gfs_seamless");
     expect(u.searchParams.get("hourly")).toBe("temperature_2m,dew_point_2m,precipitation,wind_gusts_10m,cape,pressure_msl");
     expect(u.searchParams.get("latitude")).toBe("35.223");
     expect(u.searchParams.get("past_hours")).toBe("12");

@@ -13,7 +13,7 @@ export type Falls = "rain" | "snow" | "freezing rain" | "rain or snow" | "rain o
 
 /** By the code where it names one: a little snow in the rain is still rain. */
 export function kindAt(code: number | null | undefined, tempC: number | null | undefined, cm: number | null | undefined): Falls {
-  if (code === 68) return "rain or snow";
+  if (code === 68 || code === 69) return "rain or snow";
   const { scene } = describeCode(code);
   if (scene === "freezing") return "freezing rain";
   if (scene === "snow") return "snow";

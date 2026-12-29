@@ -51,6 +51,46 @@ describe("showWebNotification", () => {
   });
 });
 
+describe("in a desktop app that shows them itself", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  /** With one notification up since `at`, told of by whoever. */
+  function app(at: number, allowed: boolean | "refused" = true) {
+    const made = browser(allowed ? "granted" : "denied", true);
+    const up = new Map([["stormcentral-7", { tag: "stormcentral-7", title: n.title, body: n.body, at }]]);
+    const show = vi.fn(async () => allowed === true);
+    const nothing = () => {};
+    Object.assign(window, { stormcentralDesktop: { platform: "win32", setTrayStatus: nothing, showWindow: nothing, getSettings: nothing, setSettings: nothing, notifications: { show, showing: async () => [...up.values()], close: (tag: string) => up.delete(tag) } } });
+    return { made, up, show };
+  }
+  it("leaves them to the app, and hears when the system refuses one", async () => {
+    const a = app(1000);
+    expect(await showWebNotification(n)).toBe(true);
+    expect(a.show).toHaveBeenCalledWith({ tag: "stormcentral-7", title: n.title, body: n.body, silent: false, stays: true });
+    expect(a.made).toHaveLength(0);
+    expect(await (app(1000, "refused"), showWebNotification(n))).toBe(false);
+    // Put away, the page may not tell any more: the app's watcher does.
+    const gone = app(1000, false);
+    expect(await showWebNotification(n)).toBe(false);
+    expect(gone.show).not.toHaveBeenCalled();
+  });
+  it("takes down and changes one that it didn't tell of itself, by a list that's newer", async () => {
+    const a = app(1000);
+    expect(await replaceWebNotification(7, null, 900)).toBe(false);
+    expect(a.up.size).toBe(1);
+    expect(await replaceWebNotification(7, { ...n, body: "Until 5:15 PM." }, 900)).toBe(true);
+    expect(await replaceWebNotification(7, n, 2000)).toBe(true);
+    expect(a.show).not.toHaveBeenCalled();
+    expect(await replaceWebNotification(7, { ...n, body: "Until 5:15 PM." }, 2000)).toBe(true);
+    expect(a.show).toHaveBeenCalledWith(expect.objectContaining({ body: "Until 5:15 PM.", silent: true }));
+    expect(await replaceWebNotification(7, null, 2000)).toBe(true);
+    expect(a.up.size).toBe(0);
+    // Closed by hand: nothing comes back.
+    a.show.mockClear();
+    expect(await replaceWebNotification(7, n, 2000)).toBe(true);
+    expect(a.show).not.toHaveBeenCalled();
+  });
+});
+
 describe("word of a warning's notification", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("reaches this page when one comes up, not when its words change or it's about something else", async () => {

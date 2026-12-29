@@ -36,7 +36,7 @@ function mockFetch(handler: (url: string) => { status?: number; json: unknown })
  * (some load everything anew).
  */
 beforeEach(async () => {
-  await Promise.all([import("./valley"), import("./us-mix"), import("./nws-forecast"), import("./nws-grid"), import("./google-weather"), import("./canada-forecast"), import("./us-outline-exact")]);
+  await Promise.all([import("./valley"), import("./us-mix"), import("./canada-mix"), import("./nws-stand-in"), import("./nws-grid"), import("./google-weather"), import("./canada-forecast"), import("./us-outline-exact")]);
   vi.useFakeTimers();
   vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
     const stop = new AbortController();
@@ -221,7 +221,11 @@ describe("at Canada's border, when Open-Meteo refuses", () => {
     while (!never.canada()) await vi.advanceTimersByTimeAsync(100);
   });
   it("Hyder has its neighbour's two miles off, by name, when the National Weather Service is down", async () => {
-    expect(await who(55.91, -130.02, "is down")).toBe("Canada asked");
+    let whose: string | undefined;
+    void who(55.91, -130.02, "is down").then((w) => (whose = w));
+    // Its square is asked for twice before that counts as a no.
+    while (!whose) await vi.advanceTimersByTimeAsync(100);
+    expect(whose).toBe("Canada asked");
   });
 });
 
@@ -389,6 +393,37 @@ describe("the National Blend beside the best match", () => {
       setClock(0, false);
     }
   });
+
+  it("goes into southern Canada's temperatures alone, and nowhere beyond its map", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((url: string) => (asked.push(url), Promise.resolve(new Response(JSON.stringify(isBlend(url) ? { ...full(10), elevation: 100 } : { ...full(20), elevation: 100 }))))));
+    const toronto = await loadForecast(43.65, -79.38, "auto", "");
+    expect(toronto).toMatchObject({ blended: true });
+    expect(toronto.mixed).toBeUndefined();
+    expect(asked.filter(isBlend)).toHaveLength(1);
+    asked.length = 0;
+    // St. John's, Yellowknife, Paris: the best match, without asking for a Blend that has nothing there.
+    for (const [lat, lon] of [[47.56, -52.71], [62.45, -114.37], [48.86, 2.35]] as const) expect((await loadForecast(lat, lon, "auto", "")).blended).toBeUndefined();
+    expect(asked.filter(isBlend)).toHaveLength(0);
+  });
+
+  it("is kept for Canada too, so that the page doesn't leap when the next one is late", async () => {
+    let late = false;
+    vi.stubGlobal("fetch", vi.fn((url: string) => (isBlend(url) && late ? new Promise(() => {}) : Promise.resolve(new Response(JSON.stringify(isBlend(url) ? { ...full(10), elevation: 100 } : { ...full(20), elevation: 100 }))))));
+    const first = await loadForecast(45.42, -75.7, "auto", "");
+    expect(first.blended).toBe(true);
+    late = true;
+    const again = loadForecast(45.42, -75.7, "auto", "");
+    await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS + 50);
+    expect((await again).hourly.temp).toEqual(first.hourly.temp);
+  });
+
+  it("isn't waited for in Canada when it doesn't come", async () => {
+    vi.stubGlobal("fetch", vi.fn((url: string) => (isBlend(url) ? new Promise(() => {}) : Promise.resolve(new Response(JSON.stringify({ ...full(20), elevation: 100 }))))));
+    const f = loadForecast(51.05, -114.07, "auto", "");
+    await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS + 50);
+    expect((await f).blended).toBeUndefined();
+  });
 });
 
 describe("a request that hangs", () => {
@@ -432,7 +467,7 @@ describe("loadForecast", () => {
     const urls: string[] = [];
     mockFetch((url) => (urls.push(url), { json: body(true) }));
     const f = await loadForecast(35.2, -97.4, "ecmwf", "", undefined);
-    expect(urls[0]).toContain("models=ecmwf_ifs025");
+    expect(urls[0]).toMatch(/models=ecmwf_ifs(&|$)/);
     expect(f.source).toBe("ecmwf");
     expect(f.notice).toBeUndefined();
   });
@@ -441,18 +476,18 @@ describe("loadForecast", () => {
     mockFetch((url) => ({ json: body(!url.includes("models=")) }));
     const f = await loadForecast(35.2, -97.4, "nbm", "", undefined);
     expect(f.source).toBeUndefined();
-    expect(f.notice).toMatch(/NWS National Blend has no forecast for this location/);
+    expect(f.notice).toMatch(/NWS Blend has no forecast for this location/);
   });
 
   it("says the same when the service refuses the place outright, as it does for the US blend abroad", async () => {
     mockFetch((url) => (url.includes("models=") ? { status: 400, json: { error: true, reason: "No data is available for this location" } } : { json: body(true) }));
     const f = await loadForecast(48.86, 2.35, "nbm", "", undefined);
-    expect(f.notice).toBe("NWS National Blend has no forecast for this location, so this is Open-Meteo's best match.");
+    expect(f.notice).toBe("NWS Blend has no forecast for this location, so this is Open-Meteo's best match.");
   });
 
   it("a model that's down is said to be down", async () => {
     mockFetch((url) => (url.includes("models=") ? { status: 500, json: {} } : { json: body(true) }));
-    expect((await loadForecast(35.2, -97.4, "nbm", "", undefined)).notice).toMatch(/Couldn't load NWS National Blend right now/);
+    expect((await loadForecast(35.2, -97.4, "nbm", "", undefined)).notice).toMatch(/Couldn't load NWS Blend right now/);
   });
 
   it("quotes Google where it says something of its own", async () => {

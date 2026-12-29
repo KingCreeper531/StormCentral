@@ -25,6 +25,7 @@ import { useWaterAlerts } from "@/hooks/use-water-alerts";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
+import { useNowWord } from "@/hooks/use-now-word";
 import { useOpening } from "@/hooks/use-opening";
 import { useWaterHere } from "@/hooks/use-water-here";
 import { COLD_WATER_URL, isColdWater } from "@/lib/cold-water";
@@ -88,7 +89,8 @@ function AnglerMode() {
   const wide = useMediaQuery("(min-width: 64rem)");
   const loc = useAppStore((s) => s.location);
   const setRiverGauge = useAppStore((s) => s.setRiverGauge);
-  const f = forecast.data;
+  // With the word and the temperature of an airport nearby, as on Daily.
+  const f = useNowWord(forecast.data, now);
   const hatch = useId();
 
   // The index is about the fish. Whether to be out there, the warnings above this page say.

@@ -51,8 +51,15 @@ export const MAP: Record<string, string> = {
   "Move the map right": "Mover el mapa a la derecha",
   "Move the map up": "Mover el mapa hacia arriba",
   "Move the map down": "Mover el mapa hacia abajo",
-  "On the radar map when you zoom in to the streets, with or without 3D terrain. Heights are partly estimated.":
-    "En el mapa del radar, al acercarte a las calles, con o sin relieve en 3D. Las alturas son en parte estimadas.",
+  "On the radar map when you zoom in to the streets, with or without 3D terrain. Heights are partly estimated. At night some windows are lit on the dark map: which ones is made up.":
+    "En el mapa del radar, al acercarte a las calles, con o sin relieve en 3D. Las alturas son en parte estimadas. De noche hay ventanas encendidas en el mapa oscuro, elegidas al azar.",
+  Shadows: "Sombras",
+  "Of the 3D buildings on the light map, as the sun stands. Clouds aren't counted. None while rain or a warning is in view, or on a slow device.":
+    "De los edificios en 3D en el mapa claro, según dónde está el sol. Las nubes no se tienen en cuenta. No hay sombras mientras se vea lluvia o un aviso, ni en un dispositivo lento.",
+  "They show once 3D buildings are on.": "Se ven cuando los edificios en 3D están activados.",
+  "The satellite map has shadows of its own.": "El mapa satelital ya tiene sus propias sombras.",
+  "They show on the light map.": "Se ven en el mapa claro.",
+  "They show without 3D terrain.": "Se ven sin el relieve en 3D.",
   "3D terrain needs some shading to be seen.": "El relieve en 3D necesita algo de sombreado para verse.",
   "Tilt and turn the map with the right mouse button, two fingers, or Shift and the arrow keys. A button with the other tools lays it flat again.":
     "Inclina y gira el mapa con el botón derecho del mouse, con dos dedos o con Mayús y las flechas. Un botón junto a las otras herramientas lo vuelve a poner plano.",

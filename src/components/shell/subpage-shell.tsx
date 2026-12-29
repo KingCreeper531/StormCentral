@@ -17,8 +17,8 @@ import { TopBar } from "./top-bar";
 // Asked for before the page is drawn, but not in its first load: most days nobody has a red warning.
 if (typeof window !== "undefined") preloadRedBar();
 
-/** Chrome for secondary pages: same sky, rail, top bar and tab bar, with a narrower content column. */
-export function SubpageShell({ children, width = "max-w-2xl" }: { children: React.ReactNode; width?: string }) {
+/** Chrome for secondary pages: same sky, rail, top bar and tab bar, with a narrower content column. `edges`: the page goes to the frame itself, without margins. */
+export function SubpageShell({ children, width = "max-w-2xl", edges = false }: { children: React.ReactNode; width?: string; edges?: boolean }) {
   // Here too: /settings is where most synced settings change.
   useSettingsSync();
   const loc = useAppStore((s) => s.location);
@@ -42,7 +42,7 @@ export function SubpageShell({ children, width = "max-w-2xl" }: { children: Reac
       </div>
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
-      <main data-makes-room className={cn("relative mx-auto w-full", GUTTER, PAGE_PAD, width)}>{children}</main>
+      <main data-makes-room className={edges ? "relative w-full pt-[var(--topbar-h)] pb-[var(--tabbar-h)]" : cn("relative mx-auto w-full", GUTTER, PAGE_PAD, width)}>{children}</main>
       <TabBar />
     </>
   );
