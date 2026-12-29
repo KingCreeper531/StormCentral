@@ -232,7 +232,8 @@ say "Our own forecast, and the weather along a drive"
 forecast_install 9>&- 8>&-
 drive_install 9>&- 8>&-
 git -C "$SRC" rev-parse HEAD >"$FC/updated"
-rm -f "$FC/failed" "$FC/update-fails"
+cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" | sha256sum >"$FC/installed"
+rm -f "$FC/failed" "$FC/update-fails" "$FC/newer" /etc/fail2ban/jail.d/zz-stormcentral-line.local
 
 say "Its updates, by themselves"
 install -m 755 "$SRC/vps/worker-update.sh" /usr/local/bin/stormcentral-worker-update

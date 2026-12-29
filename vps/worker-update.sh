@@ -78,5 +78,15 @@ for part in serve:forecast-server:8090:8290:stormcentral-forecast drive:drive-se
   if [ "$name" = serve ]; then systemctl restart stormcentral-forecast-loader; fi
   echo "$from: now running $sha."
 done
+# The line's command and this script itself, whole and only when bash can read them. (This one runs on from the old file.)
+for tool in line:stormcentral-line worker-update:stormcentral-worker-update; do
+  if ! cmp -s "$SRC/vps/${tool%:*}.sh" "${BIN:=/usr/local/bin}/${tool#*:}"; then
+    bash -n "$SRC/vps/${tool%:*}.sh" || fail "vps/${tool%:*}.sh of $sha can't be read"
+    install -m 755 "$SRC/vps/${tool%:*}.sh" "$BIN/${tool#*:}.new" && mv -f "$BIN/${tool#*:}.new" "$BIN/${tool#*:}"
+    echo "vps/${tool%:*}.sh: now that of $sha."
+  fi
+done
+# The services and their limits are the installer's: `stormcentral-line` says when it has newer ones.
+if [ "$(cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" | sha256sum)" = "$(cat "$FC/installed" 2>/dev/null)" ]; then rm -f "$FC/newer"; else touch "$FC/newer"; fi
 echo "$sha" >"$FC/updated"
 rm -f "$FC/failed" "$FC/update-fails"

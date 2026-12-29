@@ -6,7 +6,8 @@
 #   127.0.0.1:8190 here is 127.0.0.1:8090 there (our own forecast), 8191 is 8091 (the weather along a drive)
 #
 # What each server has to know of the other is in a code of 72 characters that the other one shows: address, port and
-# public key. Nothing in it is a secret. A sum in it finds every mistake in copying.
+# public key. It's no key to anything, but the address of the app's server is nobody else's business. A sum in it finds
+# every mistake in copying.
 #
 # As a command, on either of the two servers (`sudo stormcentral-line`):
 #   (nothing)   how the line is, this server's code, and asks for the other one's
@@ -188,11 +189,13 @@ line_hang_up() {
   systemctl reset-failed stormcentral-line >/dev/null 2>&1 || true
 }
 
+# The state of a program there (or here): short, and only a short while waited for, whoever answers.
+ask_program() { curl -s -m 4 --max-filesize 100000 "http://127.0.0.1:$1/status" 2>/dev/null | head -c 100000; }
 # Whether the forecast on the second server answers through the line, for as long as it takes to come up.
 line_answers() {
   local n
   for n in $(seq "${1:-10}"); do
-    if curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")' >/dev/null 2>&1; then return 0; fi
+    if ask_program 8190 | jq -e 'has("ok")' >/dev/null 2>&1; then return 0; fi
     sleep 1
   done
   return 1
@@ -227,12 +230,11 @@ EOF
     if ! sshd -t; then rm -f "$LINE_RULES"; echo "sshd doesn't take the rules for the line." >&2; return 1; fi
     if systemctl is-active -q ssh; then systemctl reload ssh; fi
   fi
-  # It may have tried for hours before it was let in, which looks like somebody guessing.
-  if put /etc/fail2ban/jail.d/zz-stormcentral-line.local 644 root:root <<<"[sshd]
-ignoreip = 127.0.0.1/8 ::1 $1"; then systemctl reload-or-restart fail2ban >/dev/null 2>&1 9>&- || true; fi
+  # It may have tried for hours before it was let in, which looks like somebody guessing. (No standing exemption: root logs
+  # in here with a password, and with its key the line never fails.)
   fail2ban-client unban "$1" >/dev/null 2>&1 || true
 }
-line_refuse() { rm -rf "$LINE_HOME/.ssh/authorized_keys" "$LINE_RULES" /etc/fail2ban/jail.d/zz-stormcentral-line.local; pkill -u "$LINE_USER" 2>/dev/null || true; }
+line_refuse() { rm -rf "$LINE_HOME/.ssh/authorized_keys" "$LINE_RULES"; pkill -u "$LINE_USER" 2>/dev/null || true; }
 line_is_right() {
   local set
   set=$(sshd -T -C "user=$LINE_USER,host=app,addr=$1") || return 1
@@ -243,18 +245,23 @@ line_is_right() {
 line_is_up() { pgrep -u "$LINE_USER" sshd >/dev/null 2>&1; }
 
 # How our own forecast is on the second server, in a sentence. forecast_says PORT
+# (Nothing the other server says is shown as it comes: a time only if it is one, a number only as a number, and of its trouble plain letters.)
 forecast_says() {
   local said
-  said=$(curl -s -m 3 "http://127.0.0.1:$1/status" 2>/dev/null) || said=""
-  jq -r '(if .ok then "Its forecast: from \(.run), \(.ageHours * 10 | round / 10) hours old." elif .trouble == null then "Its first forecast is being loaded. That takes about ten minutes." else "It has no forecast yet." end),
-    (if .trouble != null then "The last load failed, and it tries again by itself: \(.trouble | tostring | .[0:300])\nIf this still says so in an hour, send this line." else empty end)' <<<"${said:-null}" 2>/dev/null ||
-    echo "Its forecast program doesn't answer. If this still says so in ten minutes, send this line and what this shows: journalctl -u stormcentral-forecast -n 20"
+  said=$(ask_program "$1") || said=""
+  [ -n "$said" ] || said='"nothing"'
+  jq -r '(if .ok == true and (.run | type) == "string" and (.run | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{5,12}Z$")) and (.ageHours | type) == "number" then "Its forecast: from \(.run[0:10]) \(.run[11:16]) UTC, \(.ageHours * 10 | round / 10) hours old." elif .trouble == null then "Its first forecast is being loaded. That takes about ten minutes." else "It has no forecast yet." end),
+    (if .trouble != null then "The last load failed, and it tries again by itself: \(.trouble | tostring | gsub("[^A-Za-z0-9 .,:()_-]"; "") | .[0:100])\nIf this still says so in an hour, send this line." else empty end)' <<<"$said" 2>/dev/null ||
+    echo "Its forecast program doesn't answer. If this still says so in ten minutes, send this line and what this shows on the second server: journalctl -u stormcentral-forecast -n 20"
 }
 # Whether what runs here follows main (worker-update.sh). Says something only when it doesn't.
 updates_say() {
   local fc=/usr/local/lib/stormcentral-forecast
   if [ -s "$fc/update-fails" ] && [ -n "$(find "$fc/update-fails" -mmin +60)" ]; then
     echo "New versions don't get through since $(date -u -r "$fc/update-fails" '+%F %H:%M') UTC: $(tail -c 300 "$fc/update-fails" | tail -n 1). What runs goes on. Running step 1 again may cure it:"
+    whole_command worker.sh
+  elif [ -e "$fc/newer" ]; then
+    echo "What runs here has newer settings since step 1 was run. It goes on as it is; running step 1 again brings them:"
     whole_command worker.sh
   elif [ -e "$fc/looked" ] && [ -n "$(find "$fc/looked" -mmin +720)" ]; then
     echo "This server hasn't reached GitHub for new versions for over 12 hours. What runs goes on."
@@ -273,7 +280,7 @@ line_show_worker() { # line_show_worker [asks]: the other code is asked for righ
   updates_say
   at=$(my_address) || return 0
   echo
-  echo "This server's code, for the app's server (it's no secret):"
+  echo "This server's code, for the app's server (it holds this one's address: give it to nobody else):"
   printf '\n%s\n\n' "$(make_code W "$at" "${port:-22}" "$(cat /etc/ssh/ssh_host_ed25519_key.pub)")"
   if [ -z "$OTHER" ] || ! line_is_up; then
     echo "On the app's server, paste this line, and give it the code above when it asks:"
@@ -327,7 +334,7 @@ switch_on() {
     return 1
   fi
   line_answers 10 || { echo "The second server doesn't answer right now. Nothing was changed."; return 1; }
-  if [ "$(curl -s -m 3 http://127.0.0.1:8190/status | jq -r .ok)" != true ]; then
+  if [ "$(ask_program 8190 | jq -r .ok)" != true ]; then
     echo "The second server has no recent forecast yet; the first one takes about ten minutes. Nothing was changed."
     return 1
   fi
@@ -355,15 +362,23 @@ switch_off() {
   [ -n "${1:-}" ] || echo "The app is as it was without a second server."
 }
 
-# Why the line isn't up, by what ssh last said.
+# Why the line isn't up, by what ssh said since the other server's code was taken.
 line_why() {
-  local said
-  said=$(journalctl -u stormcentral-line -n 15 -o cat --no-pager 2>/dev/null) || said=""
-  case $(grep -oE 'Host key verification failed|Permission denied|timed out|refused|No route|unreachable|Name or service' <<<"$said" | tail -n 1) in
+  local said last
+  said=$(journalctl -u stormcentral-line --since "@$(stat -c %Y "$LINE_DIR/known")" -o cat --no-pager 2>/dev/null | grep -oE 'Host key verification failed|Permission denied|timed out|refused|No route|unreachable') || said=""
+  last=$(tail -n 1 <<<"$said")
+  case $last in
     "Host key"*) echo "The server at that address isn't the one whose code was taken: it was set up again, or the address belongs to another one now. It needs its new code (below)." ;;
     "Permission"*) echo "It answers there, but doesn't let this server in yet: it needs this server's code (below)." ;;
     "") echo "It has just begun to call. Look again in a minute." ;;
-    *) echo "Nobody answers at that address. Is the second server on? If it has a new address, it needs its new code (below)." ;;
+    *)
+      if grep -q "^Permission" <<<"$said"; then
+        # What guards it against guessed passwords takes calls without the right key for that.
+        echo "It didn't let this server in, and after many tries it doesn't answer it for a while. It needs this server's code (below); then it answers again at once."
+      else
+        echo "Nobody answers at that address. Is the second server on? If it has a new address, it needs its new code (below)."
+      fi
+      ;;
   esac
 }
 
@@ -373,7 +388,7 @@ line_status() { # 1: not connected
     up=0
     echo "Connected to the second server ($CODE_IP)."
     forecast_says 8190
-    if curl -s -m 3 http://127.0.0.1:8191/status | jq -e .roads >/dev/null 2>&1; then echo "The weather along a drive answers there too."; else echo "The weather along a drive doesn't run there (yet)."; fi
+    if ask_program 8191 | jq -e .roads >/dev/null 2>&1; then echo "The weather along a drive answers there too."; else echo "The weather along a drive doesn't run there (yet)."; fi
   elif systemctl is-active -q stormcentral-line || systemctl show -p SubState --value stormcentral-line | grep -x auto-restart >/dev/null; then
     echo "Not connected to the second server ($CODE_IP). It tries again by itself every few seconds."
     line_why
@@ -387,7 +402,7 @@ line_status() { # 1: not connected
 line_show_app() {
   local at
   at=$(my_address) || return 0
-  echo "This server's code, for the second server (it's no secret):"
+  echo "This server's code, for the second server (it holds this one's address: give it to nobody else):"
   printf '\n%s\n\n' "$(make_code A "$at" 22 "$(line_key)")"
   echo "Now on the second server. Type this there, and give it the code above when it asks:"
   printf '\n  stormcentral-line\n\n'
