@@ -5,12 +5,15 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import fetch, net, score
 
-STORM = {"net": [.1, .15, .2, .25, .3, .35, .4, .5, .6], "rate": [100], "plain": [205, 210, 215, 220, 225, 230]}
+STORM = {"net": [.2, .25, .3, .325, .35, .375, .4, .45, .5, .6], "rate": [100], "plain": [200, 205, 210]}
 RAIN = {"net": [.2, .3, .4, .5, .6, .7], "rate": [5], "plain": [225, 235, 245]}
+
+# What goes to the test, chosen on the choosing days (RULES.md).
+FINAL = {"storm": {"net": [.35], "rate": [100], "plain": [200]}, "rain": {"net": [.7], "rate": [5], "plain": [225]}}
 
 def start(data, which, weights):
     global P, A, SEEN, BORDER, DATA, SET
-    P = pickle.load(open(weights, "rb")) if os.path.exists(weights) else None; A = score.Airports(f"{data}/airports-{which.removesuffix("45")}.json"); DATA, SET = data, which
+    P = net.load(weights) if os.path.exists(weights) else None; A = score.Airports(f"{data}/airports-{which.removesuffix("45")}.json"); DATA, SET = data, which
     SEEN = net.near(np.load(f"{data}/sites.npy"), 230); BORDER = SEEN & score.border(0, 0)
 
 def groups(t, s):
@@ -22,12 +25,13 @@ def groups(t, s):
 def one(t):
     p = f"{DATA}/{SET}/{t:%Y%m%d%H%M}.npz"
     if not os.path.exists(p): return None
-    z = np.load(p); r = z["radar"]; k13 = np.where(z["sat"][4] == 0, 300, z["sat"][4] / 1.5 + 170); often = score.often(z["flash"]); light = z["flash"] > 0
+    z, x = net.moment(DATA, SET, t); r = z["radar"]; k13 = np.where(z["sat"][4] == 0, 300, z["sat"][4] / 1.5 + 170); often = score.often(z["flash"]); light = z["flash"] > 0
     f = f"{DATA}/rate-{SET}/{t:%Y%m%d%H%M}.npz"; rate = np.load(f)["rate"] if os.path.exists(f) else None
     # Every method on the same moments: NOAA's rain rate is missing on a few days.
     if rate is None: return None
-    q = net.chance(P, net.inputs(z, t)) if P else None; air = list(A.moment(t)); out = collections.defaultdict(lambda: np.zeros(4))
-    for kind, cuts, dbz in (("storm", STORM, 35), ("rain", RAIN, 20)):
+    q = net.chance(P, net.inputs(x)) if P else None; air = list(A.moment(t)); out = collections.defaultdict(lambda: np.zeros(4))
+    s, r_ = (FINAL["storm"], FINAL["rain"]) if SET == "test" else (STORM, RAIN)
+    for kind, cuts, dbz in (("storm", s, 35), ("rain", r_, 20)):
         n = kind == "storm"
         for m, cs in cuts.items():
             if (m == "net" and q is None) or (m == "rate" and rate is None): continue

@@ -78,3 +78,21 @@ An airport is one point, and its report covers the minutes around it. Some repor
 - *What the first network did there* (5,000 steps, storm cut-off 0.35): near the border 60 of 100 found and 15 false, at Mexico's airports 81 found and 40 false. NOAA's rain rate: 22 and 38, 44 and 47. The plain rule at its best cut-off, 200 K: 38 and 5, 66 and 32. Rain doesn't get below 49 false at the airports at any cut-off tried.
 - *"Clearly better"* didn't say where. It is read the strict way: near the border **and** at the airports, the range of the difference has to stay above zero in both. On the choosing days the first network had that near the border (+0.17, 0.14 to 0.20) and not at the airports (+0.02, -0.04 to 0.09).
 - *One more network, and no third*: it also sees channel 5 (near infrared, by day), and learns from 8 more moments on the same training days, 90 minutes after the first ones. The better of the two on the choosing days goes to the test.
+
+**2026-12-29, what goes to the test, written before any test day was opened:**
+- *The last network* (7,000 steps, `network.npz`) on the choosing days, found / false of 100, near the border and at Mexico's airports. The first one is beside it at the same cut-off.
+
+  | storms | border | airports | hits by hits, misses and false alarms, airports |
+  |---|---|---|---|
+  | last network, 0.35 | 60 / 14 | 84 / 40 | 0.54 |
+  | first network, 0.35 | 60 / 15 | 81 / 40 | 0.53 |
+  | plain rule, 200 K or lightning | 38 / 5 | 66 / 32 | 0.51 |
+  | NOAA's rain rate, 10 mm/h | 22 / 37 | 44 / 47 | 0.31 |
+
+- *The last network at 0.35 goes in.* It is the only cut-off tried that keeps both 60 and 40 at both places, and only just (60.4 and 39.5).
+- *It isn't clearly better than the plain rule at the airports*, not on the choosing days either: +0.035, from -0.031 to +0.098. Near the border it is, by 0.15 at least.
+- *The plain rule at 200 K* (its best at the airports) and *NOAA's rain rate at 10 mm/h* are counted on the same moments. Rain goes in with the network at 0.7, for the record: on the choosing days half of it was false.
+- *What follows from the test*, with no other cut-off, network or rule afterwards:
+  1. The network is shown only if it reaches everything under "What it must reach", at the airports and near the border, the clear lead over the plain rule in both places among it.
+  2. If only that lead is missing, the plain rule is the better answer, and is shown only if it reaches 60 and 40 at both places by itself. On the choosing days it doesn't: near the border it finds 38.
+  3. Otherwise nothing is shown, and the numbers are written down here.

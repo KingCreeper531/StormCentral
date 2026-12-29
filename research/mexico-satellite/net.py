@@ -1,5 +1,5 @@
 """The network: a small U-Net that gives each cell a chance of rain (20 dBZ) and of a storm (35 dBZ). python net.py DATA OUT STEPS"""
-import glob, json, os, pickle, re, sys, time
+import json, os, pickle, sys, time
 import jax, jax.numpy as jnp, numpy as np, optax
 import fetch
 
@@ -17,13 +17,22 @@ def sun(t):
     n = t.timetuple().tm_yday; d = np.radians(-23.44 * np.cos(2 * np.pi * (n + 10) / 365)); h = np.radians((t.hour + t.minute / 60 - 12) * 15 + fetch.LONG)
     return np.sin(np.radians(fetch.LATG)) * np.sin(d) + np.cos(np.radians(fetch.LATG)) * np.cos(d) * np.cos(h)
 
-def inputs(z, t):
-    """Channels last. Pictures 0 to about 1, differences that tell a storm's top, its change, lightning, the sun."""
-    s = z["sat"].astype(np.float32); k = np.where(s == 0, 300, s / 1.5 + 170); c7, c8, c10, c11, c13, c15, a, b = k
-    x = [(300 - c13) / 60, (260 - c8) / 30, (280 - c10) / 40, (c8 - c13) / 30, (c11 - c13) / 5, (c13 - c15) / 5, np.clip(c7 - c13, -10, 40) / 20, (c13 - a) / 15, (c13 - b) / 15, np.log1p(z["flash"].astype(np.float32)), np.log1p(z["group"].astype(np.float32)) / 2, np.clip(sun(t), 0, 1)]
-    return np.stack(x, -1).astype(np.float32)
+def raw(z, t, near=None):
+    """What goes in, as whole numbers: 8 infrared pictures, flashes, groups, the sun, channel 5 (0 where there is none)."""
+    x = [*z["sat"], z["flash"], z["group"], np.clip(sun(t), 0, 1) * 255, np.zeros_like(z["flash"]) if near is None else near]
+    return np.stack([a.astype(np.uint8) for a in x], -1)
 
-def init(key, n=12):
+def inputs(x):
+    """Channels last. Pictures 0 to about 1, differences that tell a storm's top, its change, lightning, the sun, channel 5."""
+    s = x[..., :8].astype(np.float32); k = np.where(s == 0, 300, s / 1.5 + 170); c7, c8, c10, c11, c13, c15, a, b = np.moveaxis(k, -1, 0); f, g, sun, near = np.moveaxis(x[..., 8:].astype(np.float32), -1, 0)
+    return np.stack([(300 - c13) / 60, (260 - c8) / 30, (280 - c10) / 40, (c8 - c13) / 30, (c11 - c13) / 5, (c13 - c15) / 5, np.clip(c7 - c13, -10, 40) / 20, (c13 - a) / 15, (c13 - b) / 15, np.log1p(f), np.log1p(g) / 2, sun / 255, near / 250], -1).astype(np.float32)
+
+def moment(data, which, t):
+    """A moment's file and what goes into the network."""
+    z = np.load(f"{data}/{which}/{t:%Y%m%d%H%M}.npz"); n = f"{data}/near-{which}/{t:%Y%m%d%H%M}.npy"
+    return z, raw(z, t, np.load(n) if os.path.exists(n) else None)
+
+def init(key, n=13):
     p = {}
     def conv(name, a, b, zero=0.0):
         nonlocal key
@@ -59,16 +68,19 @@ def chance(p, x):
     return np.asarray(jax.nn.sigmoid(run(p, x[None])))[0, :h, :w]
 run = jax.jit(net)
 
+def load(path):
+    if path.endswith(".pkl"): return pickle.load(open(path, "rb"))
+    z = np.load(path); return {k[:-2]: (z[k], z[k[:-2] + ".1"]) for k in z.files if k.endswith(".0")}
+
 def main(data, out, steps):
-    seen = near(np.load(f"{data}/sites.npy"), 230); files = sorted(glob.glob(f"{data}/train/*.npz")); rng = np.random.default_rng(1)
+    seen = near(np.load(f"{data}/sites.npy"), 230); files = [(s, t) for s in ("train", "train90") for t in fetch.moments(s) if os.path.exists(f"{data}/{s}/{t:%Y%m%d%H%M}.npz")]; rng = np.random.default_rng(1)
     t0 = time.time()
     # On disk, not in memory: all tiles together are larger than that.
     if not os.path.exists(f"{data}/tiles.json"):
         n = 0
         with open(f"{data}/x.bin", "wb") as X, open(f"{data}/y.bin", "wb") as Y, open(f"{data}/m.bin", "wb") as M:
-            for f in files:
-                z = np.load(f); t = fetch.D.datetime.strptime(re.search(r"(\d{12})\.npz", f)[1], "%Y%m%d%H%M"); r = z["radar"]
-                x = inputs(z, t).astype(np.float16); m = seen & (r < 255)
+            for which, t in files:
+                z, x = moment(data, which, t); r = z["radar"]; m = seen & (r < 255)
                 # Tiles of 128: every one with a storm, and one in six of the others, which weigh three times as much.
                 for i in range(0, 384, 64):
                     for j in range(0, 848, 64):
@@ -79,7 +91,7 @@ def main(data, out, steps):
                         X.write(x[a].tobytes()); Y.write(r[a].tobytes()); M.write((mm * (1 if storm else 3)).astype(np.uint8).tobytes()); n += 1
         json.dump(n, open(f"{data}/tiles.json", "w"))
     n = json.load(open(f"{data}/tiles.json")); T = lambda name, kind, *more: np.memmap(f"{data}/{name}.bin", kind, "r", shape=(n, 128, 128, *more))
-    X, Y, M = T("x", np.float16, 12), T("y", np.uint8), T("m", np.uint8); print(len(files), "moments", n, "tiles", f"{X.nbytes / 1e9:.1f} GB", f"{time.time() - t0:.0f}s", flush=True)
+    X, Y, M = T("x", np.uint8, 12), T("y", np.uint8), T("m", np.uint8); print(len(files), "moments", n, "tiles", f"{X.nbytes / 1e9:.1f} GB", f"{time.time() - t0:.0f}s", flush=True)
     p = init(jax.random.PRNGKey(0)); B = 16
     est = steps; opt = optax.adamw(optax.warmup_cosine_decay_schedule(1e-4, 2e-3, 200, max(est, 400), 2e-5), weight_decay=1e-4); st = opt.init(p)
     @jax.jit
@@ -87,7 +99,7 @@ def main(data, out, steps):
         l, g = jax.value_and_grad(loss)(p, x, y, m); u, st = opt.update(g, st, p); return optax.apply_updates(p, u), st, l
     t0, ls = time.time(), []
     for n in range(est):
-        k = np.sort(rng.integers(0, len(X), B)); x, y, m = X[k].astype(np.float32), Y[k], M[k].astype(np.float32)
+        k = np.sort(rng.integers(0, len(X), B)); x, y, m = inputs(X[k]), Y[k], M[k].astype(np.float32)
         if rng.random() < 0.5: x, y, m = x[:, :, ::-1], y[:, :, ::-1], m[:, :, ::-1]
         y = np.stack([(y >= 20) & (y < 255), (y >= 35) & (y < 255)], -1).astype(np.float32)
         p, st, l = step(p, st, x, y, m); ls.append(l)

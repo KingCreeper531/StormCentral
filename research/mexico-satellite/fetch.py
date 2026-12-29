@@ -17,7 +17,7 @@ def moments(which):
         c, d = divmod(i, 12)
         day = FIRST + D.timedelta(days=i)
         if which.removesuffix("45").removesuffix("90") == {0: "train", 3: "train", 6: "choose", 9: "test"}.get(d):
-            out += [day + D.timedelta(hours=h, minutes=45) for h in range(c % 2, 24, 2)] if which in ("test", "choose45") else [day + D.timedelta(hours=h, minutes=90 if which == "train90" else 0) for h in range(c % 3, 24, 3)]
+            out += [day + D.timedelta(hours=h, minutes=45) for h in range(c % 2, 24, 2)] if which in ("test", "choose45") else [day + D.timedelta(hours=h, minutes=90 if which == "train90" else 0) for h in range(c % 3, 24 if which != "train90" else 22, 3)]
     return out
 
 def get(url):
