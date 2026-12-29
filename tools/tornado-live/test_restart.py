@@ -52,8 +52,7 @@ def main():
     e = Early(f"{setup}/early", "live", f"{work}/b")  # begun again after 20 minutes
     c = pd.concat(run(e, stop + 1200, end), ignore_index=True)
     e.stop()
-    x = a[a.said >= stop + 1500].merge(c, on=["t", "id", "lat", "lon"], how="outer", indicator=True, suffixes=("", "_2"))
-    x = x[(x.t >= c.t.min() + 1)]
+    x = a[a.said >= stop + 1500].merge(c[c.said >= stop + 1500], on=["t", "id", "lat", "lon"], how="outer", indicator=True, suffixes=("", "_2"))
     print("after a stop of 20 minutes:", len(x), "rows,", (x._merge != "both").sum(), "without a partner, chances at most", abs(x.blend - x.blend_2).max(), "apart")
     w = pd.read_parquet(whole)
     w = w[w.id.str.startswith("two")]
