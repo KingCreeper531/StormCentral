@@ -78,6 +78,7 @@ tornado-together e4ff1babe, `EYE.md`, 2026-12-29 17:25 UTC; limits 1 and 3 count
 
 - **What the low level adds to the strong one:** 10 of 693 tornadoes, 1.4 of 100, 2 of them EF2 or stronger. The price: 1.7 more marks a day, about 20 without a tornado for each tornado added [11 to 47].
 - Without the three biggest days: 17 of 100 right, 2.5 of 100 tornadoes, the same verdict. The keeper's own second count gives the same numbers. 7 tornadoes and 24 warnings lay at the days' edges and are left out, as on the used days.
+- *This count wasn't wanted any more:* the parent session had closed the lower level four minutes earlier, because its gain is too small. The keeper read that only afterwards (`LEDGER.md`).
 - **It ends here.** No other level is tried, and nothing of it is shown. The limit isn't moved because it was missed by little: it was already generous, because it counts tornadoes that strong marks have too.
 - Seen beside it, and it decides nothing: strong marks without a warning were right at 25 of 100 [19 to 32]; at 35 of 100 of them a warning followed within 30 minutes.
 
