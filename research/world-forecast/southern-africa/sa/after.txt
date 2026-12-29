@@ -1,0 +1,22 @@
+lows, mean error of best match, days 1-3: learning stations 0.52 | within 60 km of the sea 0.93 (6) | inland 0.4 (21)
+kept away: near the sea -0.28 (10) inland 0.11 (10)
+  KOKSTAD                ZA sea   98 km,  1443 m | best +0.57 ours +0.01 | nearest learning IXOPO 75 km, its error -0.85 | pull of the near ones 0.38
+  MAPUTO                 MZ sea   20 km,    44 m | best +0.01 ours -0.18 | nearest learning BABANANGO 303 km, its error +0.22 | pull of the near ones 0.10
+  PONGOLA                ZA sea  110 km,   312 m | best -0.24 ours -0.65 | nearest learning BABANANGO 112 km, its error +0.22 | pull of the near ones 0.01
+  KOINGNAAS              ZA sea    6 km,    99 m | best -0.29 ours -1.06 | nearest learning POFADDER-POL 235 km, its error +0.24 | pull of the near ones 0.83
+  GEORGE                 ZA sea   29 km,   198 m | best +0.88 ours +0.78 | nearest learning LADISMITH 116 km, its error +0.50 | pull of the near ones 0.16
+  TETE CHINGODZI         MZ sea  408 km,   160 m | best -0.51 ours -0.74 | nearest learning LICHINGA 360 km, its error -0.41 | pull of the near ones 0.01
+  PENNINGTON SOUTH       ZA sea   14 km,    98 m | best -0.86 ours -0.93 | nearest learning IXOPO 64 km, its error -0.85 | pull of the near ones 0.84
+  JOUBERTINA             ZA sea   48 km,   546 m | best -1.79 ours -1.65 | nearest learning WILLOWMORE 70 km, its error +0.16 | pull of the near ones 0.46
+  HERMANUS               ZA sea    8 km,    14 m | best +0.14 ours -1.54 | nearest learning GEELBEK 171 km, its error +3.58 | pull of the near ones 1.81
+  KURUMAN                ZA sea  671 km,  1315 m | best +0.21 ours -0.43 | nearest learning KATHU 51 km, its error +0.82 | pull of the near ones 1.29
+  NAMPULA                MZ sea  144 km,   440 m | best -0.93 ours -1.29 | nearest learning QUELIMANE 401 km, its error +0.20 | pull of the near ones 0.00
+  TWEE RIVIEREN          ZA sea  478 km,   879 m | best +2.99 ours +2.11 | nearest learning UPINGTON-WK 224 km, its error +1.92 | pull of the near ones 0.87
+  MTHATHA                ZA sea   74 km,   732 m | best +0.57 ours +0.56 | nearest learning DOHNE 157 km, its error -0.32 | pull of the near ones 1.01
+  PEMBA                  MZ sea   24 km,   101 m | best -0.79 ours -0.96 | nearest learning LICHINGA 571 km, its error -0.41 | pull of the near ones 0.00
+  ELLISRAS               ZA sea  571 km,   839 m | best +0.36 ours -0.05 | nearest learning WARMBADTOWOOMBA 150 km, its error +0.20 | pull of the near ones 0.09
+  KOPANE                 ZA sea  427 km,  1097 m | best -0.50 ours -0.72 | nearest learning WARMBADTOWOOMBA 103 km, its error +0.20 | pull of the near ones 0.96
+  CHIMOIO                MZ sea  168 km,   697 m | best -1.39 ours -1.68 | nearest learning QUELIMANE 390 km, its error +0.20 | pull of the near ones 0.00
+  CAPEAGULHAS            ZA sea   19 km,     8 m | best -1.03 ours -2.51 | nearest learning LADISMITH 189 km, its error +0.50 | pull of the near ones 1.22
+  PORTELIZABETH-         ZA sea    9 km,    60 m | best +0.52 ours -0.09 | nearest learning FORT BEAUFORT 164 km, its error +0.40 | pull of the near ones 0.01
+  BEIRA                  MZ sea   12 km,     8 m | best +0.35 ours -0.01 | nearest learning QUELIMANE 298 km, its error +0.20 | pull of the near ones 0.12

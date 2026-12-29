@@ -4,4 +4,4 @@ The live service (`api.open-meteo.com`) and the public store (`openmeteo` on AWS
 
 | Day | Live service | Public store |
 |---|---|---|
-| 29 December 2026, until 02:30 | 4: two failed tries for Canada (00:12, 00:13), one answer for Delhi, one cut off | about 165,000 reads of single grid squares, some 330,000 small requests; 200 places in one minute at the fastest test; 17 whole files (0.8 GB) for the cost of the globe |
+| 29 December 2026, until 02:40 | 4: two failed tries for Canada (00:12, 00:13), one answer for Delhi, one cut off | about 190,000 reads of single grid squares, some 380,000 small requests; 200 places in one minute at the fastest test; 17 whole files (0.8 GB) for the cost of the globe |
