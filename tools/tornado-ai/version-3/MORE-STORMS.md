@@ -40,7 +40,7 @@ Also: the finished TorNet network, learned from those ten years, is already in v
 | Work | about 9 times as much for each example. Our machines learn from 320 examples a second with the small one, so about 35 |
 | On an RTX 3060 Ti | roughly 500 to 1,200 a second (worked out from its speed, not tried). With 300,000 examples (a guess), 15 passes, five folds and three seeds: **15 to 40 hours, 2 to 5 nights.** Without a graphics card about 500 machine hours |
 | Memory | about 2 to 4 of its 8 GB |
-| Download, disk | pictures of `teach` and `old`: **about 5 GB in all** (15 kB each, measured). Python and PyTorch: about 3 GB to load, 8 on the disk. **Never the raw radar:** our machines read it and keep only the pictures |
+| Download, disk | pictures of `teach` and `old`: **about 7 GB in all** (15 kB each measured, the total worked out from the days read so far). Python and PyTorch: about 3 GB to load, 8 on the disk. **Never the raw radar:** our machines read it and keep only the pictures |
 | Not disturbing | starts only in hours the owner names and when the card is idle; lowest priority; saves after every pass; stops within seconds by a file or closing a window and goes on the next night; nothing installed outside one folder |
 
 First ten minutes on the PC would measure the real speed; if it is over a week, I'd say so and stop. **The PC isn't needed for try 2 nor for the fifth point.**
