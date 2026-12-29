@@ -95,7 +95,7 @@ A no is more likely than a yes: my guess is 1 in 10 that it passes the brake (1 
 ## 9. Added 2026-12-29, 16:50 UTC, with the keeper's yes, before any point of try 2 is known
 **Try 2b, the fifth point: do our own old days help?** Why, and why not TorNet's samples: `MORE-STORMS.md`.
 - **Days:** `teach` and the 560 days that are in both `first` and `old`. The keeper releases them after the count of `first`. Until then their pictures stay unlabelled.
-- **Learned like "all" in try 2:** network A, T alone, same settings, seeds 1, 2 and 3, their mean. Judged on the same left-out folds of `teach`, in the same pairs. The first chance of the 560 days' rows, for the last layer: for the left-out fold f the mean of the trees of part 4 that were learned without f.
+- **Learned like "all" in try 2:** network A, T alone, same settings, seeds 1, 2 and 3, their mean. Judged on the same left-out folds of `teach`, in the same pairs. The first chance of the 560 days' rows, for the last layer: for the left-out fold f from the one forest learned without f (the same that speaks for f itself).
 - **Where it stands on the line:** 1,780 more tornadoes (the keeper's count) than the 2,151 of `teach`, so 1.83 times, 0.87 doublings beyond "all". Weights of the five points 1, 2, 4, 8, 16. Read off at 1.49 doublings (2.8 times) as before.
 - **More storms go on only if both hold:** it beats "all of `teach`" by 2 pairs of 100 or more, and the line through the five points reaches +14 there. It runs once, whatever the first four points say, and after it these two conditions decide.
 - **It counts as a new try:** eight planned of ten, two left for named mistakes.
