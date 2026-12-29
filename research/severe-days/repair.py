@@ -8,6 +8,7 @@ import final, learn
 from final import HERE, diff, err, expit, files, fit_line, line, logit, one_model, say
 from learn import ALL, N, lat, lon, w
 from score import D0, climate, over
+from today import REPAIR
 
 LEADS, MAIN, BLOCK = [2, 3, 4, 5, 6, 7], [3, 4, 5], 4  # every second day: 4 runs are 8 days
 REGION, LEVELS = np.digitize(lon, [-105, -90]), np.linspace(0, 100, 201)
@@ -31,6 +32,12 @@ def quantiles(days, l, folder, cols):
     return out
 
 
+def mapped(v, own, to):
+    """By the quantiles; of several equal ones the first counts (np.interp takes the last), so that no rain stays no rain."""
+    keep = np.r_[True, np.diff(own) > 0]
+    return np.interp(v, own[keep], to[keep]) if keep.sum() > 1 else v
+
+
 def raw(days, l, clim, cols=(), own=None, to=None):
     """logit of the frozen model's chances, run x point; with the columns mapped from their own quantiles to the reforecast's"""
     out = []
@@ -40,7 +47,7 @@ def raw(days, l, clim, cols=(), own=None, to=None):
         for j, c in enumerate(cols):
             for r in range(3):
                 q = REGION == r
-                old[q, c] = np.interp(old[q, c], own[season(d, l), r][:, j], to[season(d, l), r][:, j])
+                old[q, c] = mapped(old[q, c], own[season(d, l), r][:, j], to[season(d, l), r][:, j])
         x = np.empty((N, len(ALL)), "f4")
         x[:, 0], x[:, 1:-4], x[:, -4], x[:, -3], x[:, -2], x[:, -1] = learn.logit(clim[k - 1]), old, lat, lon, np.sin(2 * np.pi * k / 366), np.cos(2 * np.pi * k / 366)
         out.append(x)
@@ -57,17 +64,31 @@ def pooled(p, y):
     return over(np.concatenate(p, 1), np.concatenate(y, 1), np.tile(w, len(p)), 0.15, BLOCK)
 
 
+def complete():
+    """Before anything is scored. Runs that NOAA's archive itself doesn't have stand in results/repair-not-there.txt, one date a line: up to 5 of 100 of a year; of the others up to 2 of 100 of all."""
+    f = f"{HERE}/results/repair-not-there.txt"
+    gone = {dt.date.fromisoformat(x.split()[0]) for x in open(f) if x.strip()} if os.path.exists(f) else set()
+    for l in LEADS:
+        have = set(there(l, "y", 2021, 2025))
+        lost = [d for d in REPAIR if d not in have]
+        other = [d for d in lost if d not in gone]
+        if len(other) > 0.02 * len(REPAIR): raise SystemExit(f"day {l}: {len(other)} of {len(REPAIR)} runs are missing, load again. Nothing was counted")
+        for v in YEARS:
+            n, all_ = sum(d.year == v for d in lost), sum(d.year == v for d in REPAIR)
+            if n > 0.05 * all_: raise SystemExit(f"day {l}: {n} of {all_} runs of {v} are missing. Nothing was counted")
+        print(f"day {l}: {len(have)} of {len(REPAIR)} runs; missing: {', '.join(str(d) + (' (not in the archive)' if d in gone else '') for d in lost) or 'none'}")
+
+
 def count():
     clim = climate(final.T["any"], lat, lon, range(2000, 2015))
     truth, d0 = (final.T["any"], D0) if TRY else (np.load("truth-today.npz")["any"], dt.date(2021, 1, 1))
     move = {} if TRY else {int(k): v for k, v in json.load(open("shifted.json")).items()}
     if TRY: move = {l: ["near pwat"] for l in LEADS}  # only so that C runs, too
     names = ["A", "B"] + (["C"] if any(move.values()) else [])
-    wanted = 910
+    if not TRY: complete()
     P, Y, K, DAYS = {}, {}, {}, {}
     for l in LEADS:
         days = DAYS[l] = there(l, FOLDER, YEARS[0], YEARS[-1])
-        if not TRY and 1 - len(days) / wanted > 0.02: print(f"day {l}: only {len(days)} of {wanted} runs")
         year = np.array([d.year for d in days])
         i = np.array([(d - d0).days for d in days])
         y = Y[l] = truth[i + l - 1].astype("f4")
@@ -124,6 +145,7 @@ def count():
 
 if __name__ == "__main__":
     if sys.argv[1] in ("count", "try"):
+        if not TRY and os.path.exists(f"{HERE}/results/repair.txt"): raise SystemExit("it was counted already: results/repair.txt")
         b = io.StringIO()
         class Two:
             def write(self, s): b.write(s); sys.__stdout__.write(s)
