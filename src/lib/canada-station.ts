@@ -13,7 +13,7 @@ import { describeCode } from "./weather/wmo";
 const STATION_KM = 30;
 const AHEAD_MS = 10 * 60_000;
 
-export interface StationNow {
+export interface StationNow extends LatLon {
   /** "Light snow", to be translated. */
   what: string;
   /** WMO code; null for what the codes have no word for. */
@@ -59,9 +59,10 @@ export function parseStation(page: CityPage, place: LatLon, now: number): Statio
   const name = seen?.station?.value?.en?.trim();
   const falls = fallsBy(seen?.condition?.en ?? "");
   if (!falls || !name || !(at - now <= AHEAD_MS)) return null;
-  const km = haversineKm(place, { lat: degrees(seen?.station?.lat?.en), lon: degrees(seen?.station?.lon?.en) });
+  const where = { lat: degrees(seen?.station?.lat?.en), lon: degrees(seen?.station?.lon?.en) };
+  const km = haversineKm(place, where);
   const tempC = seen?.temperature?.value?.en;
-  return km <= STATION_KM ? { ...falls, name, km, at, ...(typeof tempC === "number" && Number.isFinite(tempC) && { tempC }) } : null;
+  return km <= STATION_KM ? { ...falls, name, ...where, km, at, ...(typeof tempC === "number" && Number.isFinite(tempC) && { tempC }) } : null;
 }
 
 export async function fetchStation(place: LatLon, signal?: AbortSignal): Promise<StationNow | null> {

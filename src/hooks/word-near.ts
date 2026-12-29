@@ -1,6 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Forecast } from "@/lib/api/forecast-shape";
-import { DRY_KM, dryNear, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
+import { DRY_KM, dryNear, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, stationIce, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
 import { warnedByCanada } from "@/lib/canada";
 import { danger } from "@/lib/day-chance";
 import { fetchStation } from "@/lib/canada-station";
@@ -8,7 +8,7 @@ import { withIceThere } from "@/lib/ice-there";
 import { haversineKm, type LatLon } from "@/lib/geo";
 import { airportsNow } from "./use-airports-now";
 
-export { stationNear };
+export { stationIce, stationNear };
 
 /** What falls at the nearest Canadian station (lib/canada-station), for Daily and Radar. */
 export const canadaStation = (place: LatLon) =>

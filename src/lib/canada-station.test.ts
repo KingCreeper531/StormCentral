@@ -29,7 +29,7 @@ it("has its own air with it, where the page has it", () => {
 });
 
 it("counts when it's near, and never from ahead", () => {
-  expect(parseStation(page("Light Snow"), deerLake, now)).toEqual({ what: "Light snow", code: 71, name: "Deer Lake Airport", km: expect.closeTo(4, 0), at: Date.parse("2026-12-28T09:00:00Z") });
+  expect(parseStation(page("Light Snow"), deerLake, now)).toEqual({ what: "Light snow", code: 71, name: "Deer Lake Airport", lat: 49.21, lon: -57.39, km: expect.closeTo(4, 0), at: Date.parse("2026-12-28T09:00:00Z") });
   expect(parseStation(page("Light Snow"), { lat: 49.5, lon: -57.4 }, now)).toBeNull();
   expect(parseStation(page("Light Snow", "2026-12-28T10:00:00Z"), deerLake, now)).toBeNull();
   expect(parseStation(page("Light Snow", ""), deerLake, now)).toBeNull();
