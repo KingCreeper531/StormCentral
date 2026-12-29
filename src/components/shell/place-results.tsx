@@ -262,7 +262,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   const forget = (place?: RecentPlace) => {
     done.current++;
     setRecent(forgetPlaces(place));
-    setGone(place ? t("{name} was removed", { name: place.name }) : t("The recent places were removed"));
+    setGone(place ? t("{name} was removed", { name: place.name }) : t("The recent places were cleared"));
     // Its button goes with it: the keyboard goes on in the search box.
     document.querySelector<HTMLElement>("[aria-controls=palette-list]")?.focus();
   };

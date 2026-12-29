@@ -102,7 +102,7 @@ it("4. a place that the weather service doesn't warn for has no offer and no sig
 it("6. every kind of warning switched off: no sign, no offer, and it's said", () => {
   const settings = { categories: NO_KIND };
   const p = page({ home: MIAMI, settings });
-  expect([p.sentence, p.line]).toEqual(["No warnings come: every kind is switched off.", ""]);
+  expect([p.sentence, p.line]).toEqual(["You won't be notified of any warning: every kind is switched off.", ""]);
   expect(page({ home: DALLAS, settings }).sign).toBe("");
   // One kind is enough.
   expect(lacksOf({ enabled: true, categories: { ...NO_KIND, flood: true } }, "granted")).toBeNull();

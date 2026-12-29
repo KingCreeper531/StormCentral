@@ -66,7 +66,7 @@ export const SHELL: Record<string, string> = {
   "Clear all": "Borrar todo",
   "Clear all recent places": "Borrar todo: los lugares recientes",
   "Remove {name} from recent places": "Quitar {name} de los lugares recientes",
-  "The recent places were removed": "Se quitaron los lugares recientes",
+  "The recent places were cleared": "Se borraron los lugares recientes",
   "Where are you?": "¿Dónde estás?",
   "Notifications are on for {place}.": "Las notificaciones están activadas para {place}.",
   "Notifications need a place.": "Las notificaciones necesitan un lugar.",
