@@ -877,6 +877,19 @@ describe("winter rain or snow on its way", () => {
     expect(said({ storms: [{ ...echo, echo: undefined }] })).toBe("An official warning can come any minute. None is out for Norman right now.");
   });
 
+  it("nor is it said of weak rain alone, which goes on leading where it rains; of anything more it is", () => {
+    const weak = { ...echo, echo: undefined, maxDbz: 40 };
+    const can = /^An official warning can come any minute\./;
+    // Boston, December 29, 2026: 40 dBZ of steady rain, with a Flood Watch.
+    expect(said({ storms: [weak] })).toBe("No warning is out for Norman right now.");
+    expect(said({ storms: [weak], local: [alert("Flood Watch")], wet: true })).toBe("No warning is out for Norman right now.");
+    expect(open({ storms: [weak], wet: true })).toMatchObject({ kind: "storm", storm: { storm: weak } });
+    for (const storms of [[{ ...weak, maxDbz: 45 }], [{ ...weak, maxDbz: null }], [weak, { ...weak, maxDbz: 52 }], [{ ...weak, onlyRain: undefined }], [weak, ...core]]) expect(said({ storms })).toMatch(can);
+    for (const o of [{ over: true }, { stormHere: true }, { thunder: true }, { turning: rotating }, { local: [alert("Severe Thunderstorm Watch")] }] as const) expect(said({ storms: [weak], ...o }), Object.keys(o)[0]).toMatch(can);
+    // Abroad nobody counted.
+    expect(said({ storms: [weak], covered: false })).toMatch(can);
+  });
+
   it("doesn't lead where something falls already, and the page still isn't calm", () => {
     expect(open({ storms: [echo], wet: true })).toMatchObject({ kind: "quiet", calm: false, storm: null, official: null, noWarnings: { title: "No warnings for Norman" } });
     // Where it's dry, or nobody knows, it leads.

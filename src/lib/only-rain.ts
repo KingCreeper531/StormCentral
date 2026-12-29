@@ -23,6 +23,9 @@ import { stormPosition } from "./storm-position";
 
 type Warning = Pick<WeatherAlert, "event" | "geometry" | "source" | "ends" | "expires">;
 
+/** Under so many dBZ rain alone is weak (`officialNow` in lib/opening has the count). */
+export const WEAK_DBZ = 45;
+
 /** Up to this many minutes ahead a storm's minutes hold. */
 export const MINUTES_HOLD = 15;
 

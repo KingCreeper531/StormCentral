@@ -253,7 +253,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   // What is over the place is no storm: said only where none is warned, while the server's answer is new, and not where an
   // airport nearby reports thunder: near freezing the satellites miss some of the lightning (lib/storm-word).
   const airports = useAirportsHeard(place);
-  const silent = !thundery(forecast.data, airports, place, now) && !here.some((a) => PATH_EVENTS.has(a.event));
+  const thunder = thundery(forecast.data, airports, place, now);
+  const silent = !thunder && !here.some((a) => PATH_EVENTS.has(a.event));
   const rain = !!only && silent;
   // The same for those on their way.
   const tame = silent && now - tracksAt <= TRACK_FRESH_MS && echoes;
@@ -285,10 +286,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, nearby, unread, othersAt, canada, theirAt, canadaUnsure, mexico, storms, passing, turning, overhead: danger, stormHere, lookingBack, example, wet },
+        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, nearby, unread, othersAt, canada, theirAt, canadaUnsure, mexico, storms, passing, turning, overhead: danger, stormHere, over: !!overhead, thunder, lookingBack, example, wet },
         say,
       ),
-    [place, here, answered, uncovered, partial, nearby, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, danger, stormHere, lookingBack, example, wet, say],
+    [place, here, answered, uncovered, partial, nearby, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, danger, stormHere, overhead, thunder, lookingBack, example, wet, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
