@@ -47,6 +47,7 @@ const own = await import("./own/route");
 const fresh = await import("./new/route");
 const offered = await import("./offered/route");
 const account = await import("../../account/route");
+const others = await import("../logout/others/route");
 const { createResetToken } = await import("@/lib/auth/reset");
 const { createSession, getSessionUser } = await import("@/lib/auth/session");
 const { joinAccount, stillOpens } = await import("@/lib/auth/identities");
@@ -362,6 +363,31 @@ describe("a device and an account in Settings", () => {
     await owner.add(d, PW);
     expect((await owner.send(account.DELETE, { password: PW })).status).toBe(200);
     expect((await visit().open(d)).status).toBe(404);
+  });
+});
+
+describe("signing out everywhere else", () => {
+  it("leaves this browser in and other accounts alone, and takes the password", async () => {
+    const [phone, stranger] = [visit(), visit()];
+    await phone.send(login.POST, { identifier: name, password: PW });
+    await stranger.send(register.POST, { username: `${name}_s`, email: `${name}-s@example.com`, password: PW });
+    for (const pw of [undefined, "a wrong one"]) expect((await owner.send(others.POST, { password: pw })).status).toBe(400);
+    expect((await visit().send(others.POST, { password: PW })).status).toBe(401);
+    expect((await owner.send(others.POST, { password: PW }, "https://evil.test")).status).toBe(403);
+    expect(await phone.who()).toBe(name);
+    expect((await owner.send(others.POST, { password: PW })).status).toBe(200);
+    expect([await owner.who(), await phone.who(), await stranger.who()]).toEqual([name, null, `${name}_s`]);
+  });
+
+  it("asks who has no password to have signed in just now", async () => {
+    const d = new Device();
+    const v = visit();
+    const alone = `${name}_e`;
+    await v.create(d, alone);
+    await later(alone);
+    expect(await v.send(others.POST)).toMatchObject({ status: 400, again: true });
+    await v.open(d, {}, { again: true });
+    expect((await v.send(others.POST)).status).toBe(200);
   });
 });
 

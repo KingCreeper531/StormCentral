@@ -152,6 +152,12 @@ export const SETTINGS: Record<string, string> = {
   "Lost this device? Sign in with a code by email, then remove it here.": "¿Perdiste este dispositivo? Inicia sesión con un código por correo y luego quítalo aquí.",
   "Devices that share your Apple or Google account may be able to use it too.": "Es posible que también funcione en los dispositivos que comparten tu cuenta de Apple o Google.",
   "First answer whether this account is yours: sign in with a code by email.": "Primero responde si esta cuenta es tuya: inicia sesión con un código por correo.",
+  "Signed in elsewhere": "Sesiones en otros lugares",
+  "For a lost phone, or a computer you no longer use": "Para un teléfono perdido o una computadora que ya no usas",
+  "Sign out everywhere else": "Cerrar sesión en los demás lugares",
+  "You stay signed in here. Every other device and browser has to sign in again. Whoever knows your password or has one of your devices can do that too.":
+    "Aquí tu sesión sigue abierta. En los demás dispositivos y navegadores habrá que iniciarla de nuevo. También podrá hacerlo quien sepa tu contraseña o tenga uno de tus dispositivos.",
+  "Done. You're signed in only here now.": "Listo. Ahora tu sesión está abierta solo aquí.",
   "Add this device": "Agregar este dispositivo",
   "Sign in the way you unlock your device": "Inicia sesión igual que desbloqueas tu dispositivo",
   "Added {date}, last used {day}": "Agregado el {date}, usado por última vez el {day}",

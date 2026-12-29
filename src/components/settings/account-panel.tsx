@@ -18,6 +18,7 @@ import { Avatar } from "../ui/misc";
 import { Section } from "../ui/section";
 import { Again } from "./again";
 import { DevicesPanel } from "./devices-panel";
+import { ElsewherePanel } from "./elsewhere-panel";
 import { GooglePanel, type Ways } from "./google-panel";
 import { SyncPanel } from "./sync-panel";
 
@@ -338,6 +339,7 @@ export function AccountSection() {
       <GooglePanel ways={profile.data.ways} />
       <DevicesPanel ways={profile.data.ways} />
       <ChangePasswordPanel ways={profile.data.ways} />
+      <ElsewherePanel ways={profile.data.ways} />
       <BlockedAccountsPanel />
       <DeleteAccountPanel ways={profile.data.ways} username={profile.data.username} />
     </>
