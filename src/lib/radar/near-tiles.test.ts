@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { letGoFar, watchFar } from "./near-tiles";
+import { letGoFar as letGo, placeBefore, viewOf, watchFar, type View } from "./near-tiles";
 
 type Id = [z: number, x: number, y: number];
 /** A map over Oklahoma (zoom 6: a tile is 5.6 degrees wide) on a phone, with tiles that have left the view of two sources, the last one last. */
@@ -22,6 +22,9 @@ const map = (cached: Id[], view = { west: -100, east: -96, north: 37, south: 33 
     style: { tileManagers: { a: manager("a"), b: manager("b") } },
   };
 };
+
+/** On a map that hasn't been anywhere else. */
+const letGoFar = (m: unknown, frames: Parameters<typeof letGo>[1]) => letGo(m, frames, [viewOf(m)].filter((v) => v !== null));
 
 describe("radar tiles that have left the view", () => {
   const [here, beside, farther, vermont, coarse, fine]: Id[] = [[6, 14, 25], [6, 15, 25], [6, 17, 25], [6, 19, 23], [5, 7, 12], [9, 116, 202]];
@@ -56,6 +59,43 @@ describe("radar tiles that have left the view", () => {
     const m = map([[6, 63, 25], [6, 0, 25], [6, 30, 25]], { west: 177, east: 183, north: 37, south: 33 });
     letGoFar(m, [{ source: "a", anywhere: false }]);
     expect(m.kept.a).toEqual([[6, 63, 25], [6, 0, 25]]);
+  });
+
+  it("stay for the place before this one too, and go when they're older than that", () => {
+    vi.useFakeTimers();
+    try {
+      const paradise: Id = [6, 10, 24];
+      const on: Record<string, () => void> = {};
+      const view = { west: -100, east: -96, north: 37, south: 33 };
+      const m = { ...map([here!, vermont!, paradise], view), on: (t: string, f: () => void) => void (on[t] = f), off: () => {} };
+      const go = (west: number, south: number) => {
+        Object.assign(view, { west, east: west + 4, south, north: south + 4 });
+        on.moveend!();
+        vi.advanceTimersByTime(2_000);
+      };
+      watchFar(m, () => [{ id: "a", shown: false }, { id: "b", shown: true }]);
+      vi.advanceTimersByTime(2_000);
+      m.kept.a = [here!, vermont!, paradise];
+      go(-75, 42);
+      expect(m.kept.a).toEqual([here, vermont]);
+      // To and fro.
+      for (const [west, south] of [[-100, 33], [-75, 42], [-74, 42]]) go(west!, south!);
+      expect(m.kept.a).toEqual([here, vermont]);
+      m.kept.a = [here!, vermont!, paradise];
+      go(-123, 38);
+      expect(m.kept.a).toEqual([vermont, paradise]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("know the place before through a look at the whole region on the way", () => {
+    const at = (x: number, zoom: number): View => ({ zoom, west: x, east: x + 0.8 / 2 ** zoom, north: 0.4, south: 0.4 + 1.6 / 2 ** zoom });
+    const [home, moved, wide, storm] = [at(0.23, 7), at(0.232, 7), at(0.2, 3.5), at(0.28, 7)];
+    expect(placeBefore([home, moved], moved)).toBeUndefined();
+    expect(placeBefore([home, moved], wide)).toBe(moved);
+    expect(placeBefore([home, moved, wide], storm)).toBe(moved);
+    expect(placeBefore([home, wide, storm], home)).toBe(storm);
   });
 
   it("are left alone in sources that aren't given, and on a map of another make", () => {
