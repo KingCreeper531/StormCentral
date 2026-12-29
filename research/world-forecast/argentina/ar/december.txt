@@ -1,0 +1,39 @@
+kept away 20 | with 80 % of the days 20 | days 20 of 20 | odd left out 0
+== with the safeguard
+highs day 1: best match 1.54, ours 1.17 °C, smaller by 24 % (20 to 29), 399 cases ok
+highs day 3: best match 1.74, ours 1.27 °C, smaller by 27 % (25 to 30), 399 cases ok
+highs day 5: best match 2.11, ours 1.63 °C, smaller by 23 % (19 to 27), 399 cases ok
+highs day 7: best match 2.70, ours 2.25 °C, smaller by 16 % (8 to 25), 399 cases ok
+highs days 1 to 5: smaller by 25.4 % (23 to 28) ok
+   AR, 13 stations: 21 % 
+   BR, 7 stations: 23 % 
+   better at 20 of 20
+lows day 1: best match 1.49, ours 1.28 °C, smaller by 14 % (12 to 16), 399 cases ok
+lows day 3: best match 1.57, ours 1.35 °C, smaller by 14 % (11 to 17), 399 cases ok
+lows day 5: best match 1.76, ours 1.55 °C, smaller by 12 % (10 to 15), 399 cases ok
+lows day 7: best match 2.20, ours 1.92 °C, smaller by 12 % (9 to 17), 399 cases ok
+lows days 1 to 5: smaller by 14.0 % (12 to 16) ok
+   AR, 13 stations: 12 % 
+   BR, 7 stations: 16 % 
+   better at 18 of 20
+worse by more than 5 %: 0 []
+WON
+== without it
+highs day 1: best match 1.54, ours 1.16 °C, smaller by 25 % (20 to 30), 399 cases ok
+highs day 3: best match 1.74, ours 1.26 °C, smaller by 27 % (25 to 30), 399 cases ok
+highs day 5: best match 2.11, ours 1.62 °C, smaller by 23 % (19 to 28), 399 cases ok
+highs day 7: best match 2.70, ours 2.26 °C, smaller by 16 % (7 to 24), 399 cases ok
+highs days 1 to 5: smaller by 25.9 % (24 to 28) ok
+   AR, 13 stations: 21 % 
+   BR, 7 stations: 24 % 
+   better at 20 of 20
+lows day 1: best match 1.49, ours 1.25 °C, smaller by 16 % (14 to 18), 399 cases ok
+lows day 3: best match 1.57, ours 1.32 °C, smaller by 16 % (12 to 20), 399 cases ok
+lows day 5: best match 1.76, ours 1.47 °C, smaller by 17 % (11 to 21), 399 cases ok
+lows day 7: best match 2.20, ours 1.82 °C, smaller by 17 % (12 to 21), 399 cases ok
+lows days 1 to 5: smaller by 16.7 % (14 to 19) ok
+   AR, 13 stations: 16 % 
+   BR, 7 stations: 20 % 
+   better at 17 of 20
+worse by more than 5 %: 2 [(7, 'MAR DEL PLATA', 'lows'), (5, 'SALGADO FILHO', 'lows')]
+WON

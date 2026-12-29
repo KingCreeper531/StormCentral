@@ -1,0 +1,39 @@
+kept away 20 | with 80 % of the days 20 | days 30 of 34 | odd left out 0
+== with the safeguard
+highs day 1: best match 1.70, ours 1.28 °C, smaller by 25 % (19 to 31), 598 cases ok
+highs day 3: best match 1.99, ours 1.53 °C, smaller by 23 % (18 to 29), 598 cases ok
+highs day 5: best match 2.51, ours 1.91 °C, smaller by 24 % (18 to 31), 598 cases ok
+highs day 7: best match 3.11, ours 2.33 °C, smaller by 25 % (19 to 31), 578 cases ok
+highs days 1 to 5: smaller by 23.7 % (18 to 30) ok
+   AR, 13 stations: 26 % 
+   BR, 7 stations: 20 % 
+   better at 19 of 20
+lows day 1: best match 1.50, ours 1.34 °C, smaller by 10 % (7 to 14), 598 cases ok
+lows day 3: best match 1.59, ours 1.45 °C, smaller by 9 % (7 to 12), 598 cases ok
+lows day 5: best match 1.76, ours 1.63 °C, smaller by 7 % (5 to 10), 598 cases ok
+lows day 7: best match 2.21, ours 2.03 °C, smaller by 8 % (5 to 12), 578 cases ok
+lows days 1 to 5: smaller by 9.0 % (7 to 12) ok
+   AR, 13 stations: 11 % 
+   BR, 7 stations: 1 % 
+   better at 16 of 20
+worse by more than 5 %: 1 [(6, 'SALGADO FILHO', 'lows')]
+WON
+== without it
+highs day 1: best match 1.70, ours 1.27 °C, smaller by 25 % (19 to 32), 598 cases ok
+highs day 3: best match 1.99, ours 1.53 °C, smaller by 23 % (18 to 29), 598 cases ok
+highs day 5: best match 2.51, ours 1.88 °C, smaller by 25 % (18 to 32), 598 cases ok
+highs day 7: best match 3.11, ours 2.27 °C, smaller by 27 % (21 to 33), 578 cases ok
+highs days 1 to 5: smaller by 24.3 % (19 to 30) ok
+   AR, 13 stations: 27 % 
+   BR, 7 stations: 22 % 
+   better at 19 of 20
+lows day 1: best match 1.50, ours 1.30 °C, smaller by 14 % (9 to 18), 598 cases ok
+lows day 3: best match 1.59, ours 1.39 °C, smaller by 13 % (9 to 17), 598 cases ok
+lows day 5: best match 1.76, ours 1.56 °C, smaller by 11 % (4 to 18), 598 cases ok
+lows day 7: best match 2.21, ours 2.00 °C, smaller by 10 % (3 to 16), 578 cases ok
+lows days 1 to 5: smaller by 12.7 % (8 to 17) ok
+   AR, 13 stations: 12 % 
+   BR, 7 stations: 9 % 
+   better at 17 of 20
+worse by more than 5 %: 3 [(14, 'SALGADO FILHO', 'lows'), (10, 'POSADAS', 'lows'), (7, 'MAR DEL PLATA', 'lows')]
+WON
