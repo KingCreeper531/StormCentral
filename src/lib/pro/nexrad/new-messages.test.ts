@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { elevationsIn, parseLevel2, parseLevel2Volume, recordSize, unpackRecord, volumeDay, VOLUME_HEADER, wayOf } from "./level2";
 import { sectorOf } from "./sector";
@@ -187,6 +188,32 @@ describe("a message of a type we don't know", () => {
       expect(sum(parseLevel2(plain(records), "REF", 0.5))).toBe(before.sweep);
     }
   });
+
+  it("that's really damage, several frames of it in a row, costs an old unpacked volume those frames only", () => {
+    // Such a file is one long record: a wrong jump would cost the rest of the scan.
+    const file = new Uint8Array(gunzipSync(readFileSync(join(__dirname, "__fixtures__", "KTLX20050510_000351_cut12.gz"))));
+    const site = { lat: 35.333, lon: -97.278 };
+    const radials = (f: Uint8Array) => parseLevel2(f, "REF", 0.5, { site }).sweep?.nRadials ?? 0;
+    const all = radials(file);
+    expect(all).toBeGreaterThan(300);
+    const frames = Math.floor((file.length - VOLUME_HEADER) / FRAME);
+    const type = (n: number) => file[VOLUME_HEADER + n * FRAME + 15];
+    const first = Array.from({ length: frames }, (_, n) => n).find((n) => type(n) === 1)!;
+    let seed = 1;
+    const random = () => (seed = (seed * 48_271) % 2_147_483_647);
+    for (const n of [1, 2, 3, 8])
+      for (let k = 0; k < 40; k++) {
+        const bad = file.slice();
+        const at = first + 2 + ((k * 9) % (all - 20));
+        for (let i = 0; i < n; i++) {
+          const p = VOLUME_HEADER + (at + i) * FRAME;
+          for (let j = 0; j < FRAME; j++) bad[p + j] = random() >> 8;
+          // No type we know: those go as they always did.
+          bad[p + 15] = 64 + (random() % 64);
+        }
+        expect(radials(bad)).toBeGreaterThanOrEqual(all - n);
+      }
+  }, 60_000);
 
   it("in the app's download, and with a live volume's pieces", async () => {
     for (const layout of ["frame", "own"] as const) {
