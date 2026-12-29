@@ -84,7 +84,9 @@ Each point holds for all years, those that teach included, and for both lists.
    - *Why it is bigger than expected, and what it can't say:* networks A and W carry most of the weight, and "without" has no network at all, while versions 1 and 2 have TorNet. There A and W brought nothing. A and W also stopped learning at the pass that was best on the very fold they are judged on here, and the place was picked on these days. None of that is so on `first`.
 5. **Freeze:** code, both lists, weights, strength, border, with SHA-256. I read it and look for leaks.
    - *Agreed, 2026-12-29 05:15 UTC, before anything of `first` is read:* outside `teach` the mean chance of the five folds' models stands for the first step, for "without", and for networks A and W; the step is learned once on all of `teach` with strength 1,000, its scales from all of `teach`; borders 0.02049 and 0.0492. Each list's level is set on the counted days by numbers of marks alone.
-6. **Reading:** any machine makes the rows for `first` with the frozen code. No outcome is near. Days with no lists or volumes at all are named before the count and fall out for both.
+   - ***Frozen and checked, 2026-12-29 05:47 UTC:*** radar-only 23ccc22b3, `tools/radar-only/frozen/`, SHA-256 of its list of 83 files 45a45b438246c586cdd5fc38c46e8f18fa17ed411d0120c65f7b19ffbbe6d186. The keeper ran it from the raw files on 2021-06-22, 2021-12-29 and 2022-12-30 as days outside `teach`: all four lists the same as the builder's (28cac03b…, f0ad55ef…, 0b0759d7…, fd69d8cd…). It refuses `second` and `held`, and every tornado record outside `teach`.
+   - *Known before `first` is read:* on `teach`, left-out folds, networks A and W alone have +77 right marks, all 30 numbers +82, the package without the two networks +42. So the two networks carry it.
+6. **Reading:** *allowed by the keeper, 2026-12-29 05:47 UTC, the 1.5 TB by the parent session.* Any machine makes the rows for `first` with the frozen code. No outcome is near. Days with no lists or volumes at all are named before the count and fall out for both.
 7. **The count,** by me, once; path 1 counts again.
 
 ## The one number
