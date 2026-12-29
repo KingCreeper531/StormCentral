@@ -2,10 +2,11 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, CircleAlert, KeyRound, Loader2, MailCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { qk } from "@/hooks/queries";
 import { getJson } from "@/lib/api/http";
 import { useT } from "@/lib/i18n/use-t";
+import { isNativeApp } from "@/lib/platform";
 import { rememberWay } from "@/lib/sign-in-way";
 import { errorText } from "../community/moderation";
 import { Button } from "../ui/button";
@@ -14,22 +15,31 @@ import { FOOT, goStep, LEAD, LEAVING, LINK, PasswordField, post, Refusal, SignIn
 import { useOnward } from "./device";
 import { Instead } from "./instead";
 
-/** A code works for ten minutes, and as long this tab remembers who asked: a phone may throw the page away while its owner reads the mail. */
+/**
+ * A code works for ten minutes, and as long this tab remembers who asked: a phone may throw the page away while its owner
+ * reads the mail. Our app may be ended whole meanwhile, and its tab with it, so there it's kept beside it. Not in a browser:
+ * somebody else may sit there next.
+ */
 const KEY = "stormcentral:code-for";
 const LASTS_MS = 10 * 60_000;
 
+const kept = () => (isNativeApp() ? localStorage : sessionStorage);
+
+/** Who asked for a code that may still work. */
 export function codeFor(): string | null {
   try {
-    const { who, at } = JSON.parse(sessionStorage.getItem(KEY) ?? "{}") as { who?: string; at?: number };
-    return who && at && Date.now() - at < LASTS_MS ? who : null;
+    const { who, at } = JSON.parse(kept().getItem(KEY) ?? "{}") as { who?: string; at?: number };
+    if (who && at && Date.now() - at < LASTS_MS) return who;
+    kept().removeItem(KEY);
+    return null;
   } catch {
     return null;
   }
 }
-function keepWho(who: string | null) {
+export function keepWho(who: string | null) {
   try {
-    if (who) sessionStorage.setItem(KEY, JSON.stringify({ who, at: Date.now() }));
-    else sessionStorage.removeItem(KEY);
+    if (who) kept().setItem(KEY, JSON.stringify({ who, at: Date.now() }));
+    else kept().removeItem(KEY);
   } catch {
     /* site data is blocked: a page that's thrown away asks once more */
   }
@@ -63,6 +73,21 @@ export function WithCode({ step, who, next }: { step: "code" | "digits"; who: st
         goStep("digits", true);
       }}
     />
+  );
+}
+
+const never = () => () => {};
+/** On the page before: back to the digits, for whoever comes from the mail and finds the app started anew. */
+export function CodeWaits() {
+  const t = useT();
+  const waiting = useSyncExternalStore(never, codeFor, () => null);
+  if (!waiting) return null;
+  return (
+    <p className="mt-4 text-sm leading-5">
+      <button type="button" onClick={() => goStep("digits")} className={LINK}>
+        {t("Enter the code from your email")}
+      </button>
+    </p>
   );
 }
 

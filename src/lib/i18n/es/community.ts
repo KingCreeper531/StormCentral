@@ -332,6 +332,7 @@ export const COMMUNITY: Record<string, string> = {
   "Yes, keep it": "Sí, conservarla",
   "Email me a sign-in code instead": "Mejor envíame un código por correo",
   "Use your password": "Usar mi contraseña",
+  "Enter the code from your email": "Escribir el código del correo",
   "Sign in with a code": "Inicia sesión con un código",
   "We'll send six digits to your account's email address.": "Enviaremos seis dígitos al correo electrónico de tu cuenta.",
   "Email me a code": "Envíame un código",
