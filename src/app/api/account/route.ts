@@ -4,7 +4,7 @@ import { itsYou } from "@/lib/auth/its-you";
 import { destroySession, getSessionUser } from "@/lib/auth/session";
 import { deleteAccountSchema, firstIssue, profileSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
-import { automodHolds, blocks, chaserPositions, comments, flags, identities, media, passwordResets, posts, reportChecks, sessions, signInCodes, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, identities, keptNotes, media, passwordResets, posts, reportChecks, sessions, signInCodes, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
 import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
@@ -84,6 +84,7 @@ export const DELETE = unlessBusy(async (req) => {
     db.delete(media).where(eq(media.userId, user.id)),
     db.delete(identities).where(eq(identities.userId, user.id)),
     db.delete(passwordResets).where(eq(passwordResets.userId, user.id)),
+    db.delete(keptNotes).where(eq(keptNotes.userId, user.id)),
     db.delete(signInCodes).where(eq(signInCodes.userId, user.id)),
     db.delete(chaserPositions).where(eq(chaserPositions.userId, user.id)),
     db.delete(userSettings).where(eq(userSettings.userId, user.id)),

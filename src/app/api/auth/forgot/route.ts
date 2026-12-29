@@ -64,20 +64,17 @@ export async function POST(req: Request) {
   const parsed = forgotSchema.safeParse(body);
   if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400, headers: NO_STORE });
   const { email, lang } = parsed.data;
-  // By connection too: whoever knows an address could otherwise use up what its owner may ask for.
   const from = clientHome(req);
-  for (const [key, most, ms] of [["forgot-hour", RESETS_PER_HOUR, HOUR], ["forgot-day", RESETS_PER_DAY, DAY]] as const) {
-    const typed = await rateLimit(`${key}:${from} ${email}`, most, ms);
-    if (!typed.ok) return tooMany(typed.retryAfterSec);
-  }
-
   const mark = await readBriefCookie(MARK_COOKIE);
   // Looked up and sent once the answer is out: nor does the time it takes say whether the address has an account.
   afterwards(async () => {
     const [user] = await (await getDb()).select({ id: users.id, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older, deviceKey: users.deviceKey }).from(users).where(eq(users.email, email)).limit(1);
     if (!user) return;
+    // By connection too: whoever knows an address could otherwise use up what its owner may ask for. Nobody is told that it
+    // was too often: it would say that there is an account.
+    const often = !(await rateLimit(`forgot-hour:${from} ${user.id}`, RESETS_PER_HOUR, HOUR)).ok || !(await rateLimit(`forgot-day:${from} ${user.id}`, RESETS_PER_DAY, DAY)).ok;
     const unsure = user.emailConfirmedAt === null && !user.older;
-    const some = !unsure || (await rateLimit(`forgot-unsure:${from}`, RESETS_TO_UNSURE_PER_IP, DAY)).ok;
+    const some = !often && (!unsure || (await rateLimit(`forgot-unsure:${from}`, RESETS_TO_UNSURE_PER_IP, DAY)).ok);
     const crowded = !some || !(await rateLimit(`forgot-sent:${from}`, RESETS_SENT_PER_IP, DAY)).ok;
     if (!(await mayMail("reset", user, { device: deviceOf(mark, user.deviceKey), crowded }))) return;
     const link = `${origin}/reset-password?token=${await createResetToken(user.id)}`;

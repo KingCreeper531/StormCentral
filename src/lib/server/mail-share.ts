@@ -10,7 +10,8 @@ const DAY = 24 * 60 * 60_000;
  * Our mail goes out through one ordinary mailbox (Gmail's lets 500 a day through). Past that nobody gets a link for a new
  * password. So each kind has a share the others can't use up, and of each only a part is for accounts whose address nobody
  * confirmed: anybody can make those by the dozen. Codes and links have a reserve besides, for browsers that were signed in
- * to the account before (auth/known-device.ts): a stranger can't make one of those.
+ * to the account before (auth/known-device.ts): a stranger can't make one of those. Nor do accounts nobody
+ * confirmed get any of it, as their makers' browsers are known too.
  */
 export const MAILS = {
   all: 400,
@@ -19,9 +20,10 @@ export const MAILS = {
   note: { all: 60, unsure: 30 },
 } as const;
 /** To one account in a day, whoever asks: nobody can flood a mailbox, and five tries at each code are no way to guess one. */
-export const PER_ACCOUNT = { code: 30, reset: 30, note: 5, noteToUnsure: 1 } as const;
-/** Of each kind out of the reserve, for one known device in a day. */
+export const PER_ACCOUNT = { code: 30, reset: 30, note: 5, notes: 6, noteToUnsure: 1 } as const;
+/** Of each kind out of the reserve in a day, for one known device and for all of an account's. */
 export const PER_DEVICE = 2;
+export const RESERVE_PER_ACCOUNT = 4;
 
 export interface Recipient {
   id: string;
@@ -63,8 +65,9 @@ export async function mayMail(kind: string, to: Recipient, { device = null, crow
   const alike = asked ? sql`kind = ${asked} AND device IS NULL` : sql`kind NOT IN ('code', 'reset')`;
   const free = [under(share.all, alike), ...(unsure ? [under(share.unsure, sql`${alike} AND unsure = 1`)] : [])];
   const mine = asked ? PER_ACCOUNT[asked] : unsure ? PER_ACCOUNT.noteToUnsure : PER_ACCOUNT.note;
-  if (!crowded && (await send(null, [...free, under(mine, sql`kind = ${kind} AND user_id = ${to.id} AND device IS NULL`)]))) return true;
-  if (asked && device && (await send(device, [under(MAILS[asked].known, sql`kind = ${asked} AND device IS NOT NULL`), under(PER_DEVICE, sql`kind = ${asked} AND device = ${device}`)]))) return true;
+  const own = [under(mine, sql`kind = ${kind} AND user_id = ${to.id} AND device IS NULL`), ...(asked ? [] : [under(PER_ACCOUNT.notes, sql`${alike} AND user_id = ${to.id}`)])];
+  if (!crowded && (await send(null, [...free, ...own]))) return true;
+  if (asked && device && !unsure && (await send(device, [under(RESERVE_PER_ACCOUNT, sql`kind = ${asked} AND device IS NOT NULL AND user_id = ${to.id}`), under(MAILS[asked].known, sql`kind = ${asked} AND device IS NOT NULL`), under(PER_DEVICE, sql`kind = ${asked} AND device = ${device}`)]))) return true;
 
   if (!crowded && now - saidAt > 60 * 60_000) {
     const [room] = await db.all<{ free: number }>(sql`SELECT (${sql.join(free, sql` AND `)}) AS free`);

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes, randomInt } from "node:crypto";
-import { and, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { sessions, signInCodes, users } from "../db/schema";
 import { sameText } from "./google";
@@ -18,25 +18,34 @@ const COOKIE = "sc_code";
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 const codeHash = (token: string, code: string) => sha(`${token}:${code}`);
 
-/** This browser asked for a code, and its last one is over. The row is there before it's known whether anybody has that name, so nothing tells. */
-export async function expectCode(): Promise<string> {
-  const token = randomBytes(32).toString("base64url");
+/** This browser's last few questions, the newest first. */
+const asked = async () => ((await readBriefCookie(COOKIE)) ?? "").split(".").filter((t) => t && t.length <= 128).slice(0, REMEMBERED);
+/** As many as that: past a limit no new code comes, and the last one that did has to go on working meanwhile. */
+const REMEMBERED = 4;
+
+/** This browser asked for a code. The row is there before it's known whether anybody has that name, so nothing tells. Returns its questions, the new one first. */
+export async function expectCode(): Promise<string[]> {
+  const tokens = [randomBytes(32).toString("base64url"), ...(await asked())].slice(0, REMEMBERED);
   const now = Date.now();
   const db = await getDb();
-  const before = await readBriefCookie(COOKIE);
-  await db.batch([db.delete(signInCodes).where(or(lt(signInCodes.expiresAt, now), eq(signInCodes.id, sha(before ?? "")))), db.insert(signInCodes).values({ id: sha(token), userId: null, codeHash: "", tries: 0, expiresAt: now + CODE_MINUTES * 60_000 })]);
-  await setBriefCookie(COOKIE, token, CODE_MINUTES);
-  return token;
+  await db.batch([db.delete(signInCodes).where(lt(signInCodes.expiresAt, now)), db.insert(signInCodes).values({ id: sha(tokens[0]!), userId: null, codeHash: "", tries: 0, expiresAt: now + CODE_MINUTES * 60_000 })]);
+  await setBriefCookie(COOKIE, tokens.join("."), CODE_MINUTES);
+  return tokens;
 }
 
 /**
- * The digits that let that browser into the account. Those another browser waits for go on working: names are public, and
- * whoever asks for a code by one could otherwise end the one its owner is typing. Each has five tries of its own.
+ * The digits that let that browser into the account, and end those it had for the same one. Not for another: whether those
+ * still work would tell if anybody has the name that was asked for next. Those another browser waits for go on
+ * working: names are public, and whoever asks for a code by one could otherwise end the one its owner is typing. Each has
+ * five tries of its own.
  */
-export async function makeCode(token: string, userId: string): Promise<string> {
+export async function makeCode([token, ...before]: string[], userId: string): Promise<string> {
   const code = String(randomInt(1_000_000)).padStart(6, "0");
-  const id = sha(token);
-  await (await getDb()).update(signInCodes).set({ userId, codeHash: codeHash(token, code) }).where(eq(signInCodes.id, id));
+  const db = await getDb();
+  await db.batch([
+    db.update(signInCodes).set({ codeHash: "" }).where(and(inArray(signInCodes.id, before.map(sha)), eq(signInCodes.userId, userId))),
+    db.update(signInCodes).set({ userId, codeHash: codeHash(token!, code) }).where(eq(signInCodes.id, sha(token!))),
+  ]);
   return code;
 }
 
@@ -49,21 +58,23 @@ export type Checked = { userId: string } | "wrong" | "over";
  * until the owner says whether it was theirs (`answer`).
  */
 export async function checkCode(code: string): Promise<Checked> {
-  const token = await readBriefCookie(COOKIE);
-  if (!token || token.length > 128) return "over";
+  const tokens = await asked();
+  if (!tokens.length) return "over";
   const db = await getDb();
   const now = Date.now();
-  const id = sha(token);
   // Counted in the statement that looks, so that a hundred at the same moment are five tries too.
-  const [row] = await db
+  const rows = await db
     .update(signInCodes)
     .set({ tries: sql`${signInCodes.tries} + 1` })
-    .where(and(eq(signInCodes.id, id), lt(signInCodes.tries, CODE_TRIES), gt(signInCodes.expiresAt, now)))
-    .returning({ userId: signInCodes.userId, codeHash: signInCodes.codeHash, tries: signInCodes.tries });
-  if (!row) return "over";
-  const given = codeHash(token, code);
-  if (!sameText(given, row.codeHash) || !row.userId) return row.tries >= CODE_TRIES ? "over" : "wrong";
-  const { userId } = row;
+    .where(and(inArray(signInCodes.id, tokens.map(sha)), lt(signInCodes.tries, CODE_TRIES), gt(signInCodes.expiresAt, now)))
+    .returning({ id: signInCodes.id, userId: signInCodes.userId, codeHash: signInCodes.codeHash, tries: signInCodes.tries });
+  const fits = tokens.flatMap((t) => rows.filter((r) => r.id === sha(t) && r.userId && sameText(codeHash(t, code), r.codeHash)))[0];
+  if (!fits?.userId) {
+    // By the newest question alone, whether or not a mail went out for it: it's the same for a name nobody has.
+    const newest = rows.find((r) => r.id === sha(tokens[0]!));
+    return newest && newest.tries < CODE_TRIES ? "wrong" : "over";
+  }
+  const { id, userId, codeHash: given } = fits;
   const live = sql`EXISTS (SELECT 1 FROM sign_in_codes c WHERE c.id = ${id} AND c.code_hash = ${given})`;
   const [, , used] = await db.batch([
     db.delete(sessions).where(and(eq(sessions.userId, userId), live, sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.email_confirmed_at IS NULL)`)),

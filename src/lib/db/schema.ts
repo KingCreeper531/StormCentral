@@ -94,6 +94,20 @@ export const sentMails = sqliteTable(
   (t) => [index("sent_mails_at_idx").on(t.at)],
 );
 
+/** Notes to owners that didn't fit into the day's mails: sent when there's room (lib/server/owner-mail.ts). One of a kind for an account. */
+export const keptNotes = sqliteTable(
+  "kept_notes",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    /** When it happened. */
+    at: integer("at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind] })],
+);
+
 /**
  * Other ways into an account than its password (lib/auth/identities.ts): the provider's own number for the person, and
  * the address they have there. One person opens one account, and an account has at most one of each provider's.
@@ -451,6 +465,12 @@ CREATE TABLE IF NOT EXISTS sent_mails (
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sent_mails_at_idx ON sent_mails(at);
+CREATE TABLE IF NOT EXISTS kept_notes (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, kind)
+);
 CREATE TABLE IF NOT EXISTS identities (
   provider TEXT NOT NULL,
   subject TEXT NOT NULL,
@@ -627,7 +647,7 @@ CREATE TABLE IF NOT EXISTS push_registrations (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, signInCodes, sentMails, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
+export const schema = { users, sessions, passwordResets, signInCodes, sentMails, keptNotes, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS

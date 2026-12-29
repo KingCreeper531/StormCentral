@@ -1,9 +1,9 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import { after } from "next/server";
 import { getDb } from "../db/client";
 import { waysIn } from "../auth/identities";
-import { users } from "../db/schema";
+import { keptNotes, users } from "../db/schema";
 import { mayMail } from "./mail-share";
 import { mailConfigured, mailError, sendMail } from "./mailer";
 
@@ -24,18 +24,49 @@ const SAYS = {
   "no google": ["Google no longer opens your Storm Central account", "Signing in with Google was just taken off your account, and it was signed out everywhere else. Your password still works."],
 } as const;
 
+type Note = keyof typeof SAYS;
+
+/** Sends a note if the day's share has room for it. Otherwise it's kept, if the address is known to be its owner's. */
+async function note(userId: string, what: Note, at: number, kept = false): Promise<boolean> {
+  const db = await getDb();
+  const [user] = await db.select({ id: users.id, email: users.email, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!user) return false;
+  if (!(await mayMail(what, user))) {
+    if (!kept && (user.emailConfirmedAt !== null || user.older)) await db.insert(keptNotes).values({ userId, kind: what, at }).onConflictDoUpdate({ target: [keptNotes.userId, keptNotes.kind], set: { at } });
+    return false;
+  }
+  const [subject, said] = SAYS[what];
+  // A change in Settings leaves it, and whoever knew the old password may have joined their own.
+  const google = what === "password" ? (await waysIn(userId)).google : null;
+  const when = kept ? ` This happened on ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(at)} UTC.` : "";
+  const text = google ? `${said}${when} Google (${google.email}) can still sign in to it: if that isn't yours, remove it in Settings, Account.` : said + when;
+  const site = process.env.PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  const not = `If that was you, there's nothing to do. If it wasn't, set a new password right away${site ? `: ${site}/forgot-password` : ""}. That signs everybody else out.`;
+  await sendMail({ to: user.email, subject, text: `Hi ${user.username},\n\n${text}\n\n${not}\n`, html: `<p>Hi ${user.username},</p><p>${text}</p><p>${not}</p>` });
+  return true;
+}
+
 /** Tells an account's owner when a way into it changed: that's how they notice somebody else who did it. */
-export function tellOwner(userId: string, what: keyof typeof SAYS) {
+export function tellOwner(userId: string, what: Note) {
   if (!mailConfigured()) return;
+  const at = Date.now();
+  afterwards(async () => void (await note(userId, what, at)));
+}
+
+const LOOK_EVERY_MS = 10 * 60_000;
+const KEPT_MS = 7 * 24 * 60 * 60_000;
+let lookedAt = 0;
+/** Sends what was kept, a few at a time, the oldest first. Asked at any visit of somebody signed in, and does something every ten minutes at most. */
+export function sendKept(now = Date.now()) {
+  if (!mailConfigured() || now - lookedAt < LOOK_EVERY_MS) return;
+  lookedAt = now;
   afterwards(async () => {
-    const [user] = await (await getDb()).select({ id: users.id, email: users.email, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older }).from(users).where(eq(users.id, userId)).limit(1);
-    if (!user || !(await mayMail(what, user))) return;
-    const [subject, said] = SAYS[what];
-    // A change in Settings leaves it, and whoever knew the old password may have joined their own.
-    const google = what === "password" ? (await waysIn(userId)).google : null;
-    const text = google ? `${said} Google (${google.email}) can still sign in to it: if that isn't yours, remove it in Settings, Account.` : said;
-    const site = process.env.PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
-    const not = `If that was you, there's nothing to do. If it wasn't, set a new password right away${site ? `: ${site}/forgot-password` : ""}. That signs everybody else out.`;
-    await sendMail({ to: user.email, subject, text: `Hi ${user.username},\n\n${text}\n\n${not}\n`, html: `<p>Hi ${user.username},</p><p>${text}</p><p>${not}</p>` });
+    const db = await getDb();
+    await db.delete(keptNotes).where(lt(keptNotes.at, now - KEPT_MS));
+    for (const k of await db.select().from(keptNotes).orderBy(keptNotes.at).limit(10)) {
+      // Taken away before it's sent: two servers at once don't send it twice.
+      const [mine] = await db.delete(keptNotes).where(and(eq(keptNotes.userId, k.userId), eq(keptNotes.kind, k.kind), eq(keptNotes.at, k.at))).returning({ at: keptNotes.at });
+      if (mine && !(await note(k.userId, k.kind as Note, k.at, true))) await db.insert(keptNotes).values(k).onConflictDoNothing();
+    }
   });
 }
