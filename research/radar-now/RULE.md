@@ -71,3 +71,13 @@ Ranges: 1,000 draws of whole days, 95 of 100. Nothing is changed after the close
 ## Shown beside it, deciding nothing
 By strength and beam height; snow and rain by what the station reported; within 10 minutes before or after instead of the very minute; with the picture's own
 rate from its strength; the same for the airport alone; how many looks of 1,000 would change; the cost in requests.
+
+## Added on December 29, 2026, 02:05 UTC, before any closed day was loaded
+Asked for since: count the Radar page's own rule first, as it stands (`readPicture` in reading.ts, `lightRain`, `inHeat` and `FALLS` in reading-words.ts), beside a
+dry forecast: "Light rain here now", "... is probably falling here", "maybe light rain, maybe nothing at the ground". Until now it was counted without regard to the forecast.
+- Rebuilt in Python on the mosaic's own grid (word.py): echoes of 12 cells that hang together, 2 km, half of it for "broad", 4 cells of 35 dBZ within 3 km for moderate; the
+  forecast's temperature; the nearest other station up to 40 km away with a report 5 to 60 minutes old. The storm's, the alert's and the freezing rain's own sentences are left out.
+- **It comes first:** if "here now" holds on the closed days by the three conditions above, Daily takes that word where Radar has it, and the choice of my own isn't
+  built, so that the two pages can't say two things. "Probably" may be said on Daily as "probably", never as "now", where it fell in 50 of 100 or more, lower end 45, on the open and the closed days.
+- Known when this was written, from 17 of the 48 open days: 20 dBZ within 2 km beside a dry forecast fell in 64 to 90 of 100 by strength, over half of 2 km in 88. The closed days: nothing.
+- The check of the forecast (pages saved on December 28 against the HRRR): wet or dry alike on 47 of 49.
