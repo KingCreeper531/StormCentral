@@ -135,7 +135,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     defaults: { run: { shell: bash } }
-    env: { STORMCENTRAL_URL: "https://app.stormcentralwx.com", SKIP_MSIX: "1", CSC_IDENTITY_AUTO_DISCOVERY: "false", REL: 150f32419a37bc5b4dd0c7aff3ac5fea347e9b25 }
+    env: { STORMCENTRAL_URL: "https://app.stormcentralwx.com", SKIP_MSIX: "1", CSC_IDENTITY_AUTO_DISCOVERY: "false", REL: 438f1f2f2ea20bdb84c2ca92a964e9f6790ff2ee }
     steps:
       - uses: actions/checkout@v5
       - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
@@ -151,7 +151,7 @@ jobs:
         run: |
           curl -sfL -o "$RUNNER_TEMP/now.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.11.0/StormCentral-Setup-0.11.0.exe"
           new="$(cygpath -w "$(cd ../rel/dist && pwd)")"
-          node shell/test/opened-while-updating.mjs "with the cure" "$new\\0.11.1\\StormCentral-Setup-0.11.1.exe" "$new\\0.11.2" 0.11.2 1 4 6 7
+          node shell/test/opened-while-updating.mjs "with the cure" "$new\\0.11.1\\StormCentral-Setup-0.11.1.exe" "$new\\0.11.2" 0.11.2 0 2 4 12
   inside:
     name: Inside ${{ matrix.round }}
     if: contains(github.event.head_commit.message, 'inside')
