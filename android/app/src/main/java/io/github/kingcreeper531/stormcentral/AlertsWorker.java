@@ -76,6 +76,8 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERT_RUNS = "native-seen-alert-runs";
     /** Which were taken down because a list lacked them ({@link WarningRules#wasTakenDown}). */
     private static final String SEEN_ALERT_DOWN = "native-seen-alert-down";
+    /** Which of their notifications are on the phone ({@link Shown}). */
+    private static final String SHOWN_ALERTS = "native-shown-alerts";
     /** Which floods and storm surges made a sound ({@link Floods}, {@link Surges}, {@link Dams}). */
     private static final String SEEN_ALERT_RANG = "native-seen-alert-rang";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
@@ -536,7 +538,7 @@ public final class AlertsWorker extends Worker {
             for (WarningRules.News n : news) {
                 boolean quiet = Floods.isQuiet(rang, told, n, now) || Said.isMilder(n.props, told, p.id);
                 String spot = WarningRules.spotFor(spots, n.event, p.id, spot(p), watched);
-                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), quiet)) continue;
+                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), quiet, WarningRules.gravity(n.props, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
                 if (!quiet) {
@@ -582,6 +584,8 @@ public final class AlertsWorker extends Worker {
             NightAlarm.checked(ctx, cfg, p.id, all, told, now, changed == IsoTime.NONE ? changed : changed - 1_000 - System.currentTimeMillis() + SystemClock.elapsedRealtime());
             JSONObject runs = readJson(ctx, SEEN_ALERT_RUNS);
             JSONObject takenDown = readJson(ctx, SEEN_ALERT_DOWN);
+            JSONObject shownBy = prefs(ctx).contains(SHOWN_ALERTS) ? readJson(ctx, SHOWN_ALERTS) : Shown.before(told, spots);
+            String run = Notifier.run(ctx);
             WarningRules.noteRuns(runs, told, all, p.id, now);
             List<WarningRules.News> since = WarningRules.sinceTold(told, levels, all, p.id, now, runs, now + Math.max(0, off));
             for (WarningRules.News n : since) {
@@ -595,6 +599,15 @@ public final class AlertsWorker extends Worker {
                 // Cancelled. One past its end leaves the widget by itself.
                 if (n.props == null && n.ends > now) clearFromWidgets(ctx, p, n.event);
                 if (WarningRules.isAnothers(spots, n.event, p.id, watched)) continue;
+                if (n.props != null) {
+                    int id = warningId(n.event, spot, n.level);
+                    boolean there = showing.containsKey(id);
+                    // Without a sound: it was told.
+                    if (Shown.takenByAndroid(shownBy, n.event + "@" + p.id, there, run) && WarningRules.wanted(n.props, cfg.optJSONObject("settings"))) {
+                        there = Notifier.warning(ctx, id, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all, now), warningPage(cfg, n.props, p), true, WarningRules.gravity(n.props, now));
+                    }
+                    Shown.note(shownBy, n.event + "@" + p.id, there, run);
+                }
                 boolean down = true;
                 for (double level : WarningRules.LEVELS) {
                     int id = warningId(n.event, spot, level);
@@ -605,7 +618,7 @@ public final class AlertsWorker extends Worker {
                     } else if (n.props != null && (changed == IsoTime.NONE || shown.since < changed)) {
                         String body = warningBody(ctx, cfg, n.props, p, all, now);
                         String title = warningTitle(cfg, n.props, p);
-                        if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.warning(ctx, id, title, body, warningPage(cfg, n.props, p), true);
+                        if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.warning(ctx, id, title, body, warningPage(cfg, n.props, p), true, WarningRules.gravity(n.props, now));
                     } else {
                         down = false;
                     }
@@ -622,6 +635,8 @@ public final class AlertsWorker extends Worker {
             writeJson(ctx, SEEN_ALERT_MISSING, missing);
             writeJson(ctx, SEEN_ALERT_RUNS, runs);
             writeJson(ctx, SEEN_ALERT_DOWN, takenDown);
+            WarningRules.forgetOthers(shownBy, told);
+            writeJson(ctx, SHOWN_ALERTS, shownBy);
             writeTold(ctx, told, levels, spots);
         }
     }

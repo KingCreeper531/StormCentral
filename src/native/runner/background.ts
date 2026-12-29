@@ -312,9 +312,12 @@ async function check() {
   const { alerts } = await checkWarnings(native ? { ...cfg, settings: { ...cfg.settings, enabled: false } } : cfg, io);
   const { cache } = await checkRules(cfg, io);
 
-  // The widget follows the app's selected location.
+  // One's own town, as the page puts it there (widgetPlace in keep-widget.tsx). Whom no warnings are told for it any more
+  // has the town on the screen there, and keeps it.
   const prev = storedWidget();
-  const place = cfg.places.find((p) => p.id === CURRENT_PLACE_ID) ?? (prev ? { id: CURRENT_PLACE_ID, ...prev.place } : null);
+  const mine = cfg.places.find((p) => p.id === CURRENT_PLACE_ID);
+  const warned = cfg.settings.enabled && cfg.settings.watchCurrent;
+  const place = mine && (warned || !prev || samePlace(mine, prev.place)) ? mine : prev ? { id: "widget", ...prev.place } : null;
   if (!place) return;
   let f = cache.forecasts.get(place.id) ?? (await io.fetchForecast(place.lat, place.lon).catch(() => null));
   const { list, says } = await askList(place, io);

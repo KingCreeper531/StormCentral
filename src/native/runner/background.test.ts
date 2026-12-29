@@ -201,6 +201,18 @@ describe("the Android background runner", () => {
     expect(await run({ status: 503 }, null, 40, [{ geometry: null, properties: { id: "x" } }])).toBe(0);
   });
 
+  it.each([
+    ["warnings are on", { enabled: true, watchCurrent: true }, "Home"],
+    ["they were turned off", { enabled: false, watchCurrent: true }, "Troy"],
+    ["one's own town isn't watched", { enabled: true, watchCurrent: false }, "Troy"],
+  ])("leaves the town on the widget that the page put there: %s", async (_, settings, town) => {
+    const config = { ...HOME, places: [{ ...HOME.places[0], id: "current" }], settings: { ...HOME.settings, ...settings } };
+    const kv = new Map([["config", JSON.stringify(config)], ["widget", JSON.stringify({ place: { name: "Troy", lat: 36.4, lon: -95.9 }, unit: "F", now: null, alert: null })]]);
+    await start(kv, (url) => (url.includes("point=36.4") ? [tornado] : []), () => {}, () => NOW)();
+    const { place, alert } = JSON.parse(kv.get("widget")!) as { place: { name: string }; alert: { event: string } | null };
+    expect([place.name, alert?.event]).toEqual([town, town === "Troy" ? "Tornado Warning" : undefined]);
+  });
+
   it("doesn't take away what Android put on the widget while it asked", async () => {
     const widget = (alert: object | null) => JSON.stringify({ place: { name: "Home", lat: 40.1, lon: -96.1 }, unit: "F", now: null, alert });
     const put = { event: "Tornado Warning", until: "2026-05-20T21:45:00Z", rank: 120, id: "KOAX.TO.W.0029", at: NOW + 2_000 };
