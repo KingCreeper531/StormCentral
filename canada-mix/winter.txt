@@ -1,0 +1,39 @@
+TEST D: 22 days, 110 places
+ highs 4.55 -> 3.47, nearer by +1.08 (+0.87 to +1.30), 11271 cases on 22 days
+   rule 1: holds
+ lows 5.84 -> 4.51, nearer by +1.33 (+1.05 to +1.65), 11266 cases on 22 days
+   rule 2: holds
+ rain, % of days wrong (shown) 28.66 -> 23.66, nearer by +5.00 (+3.59 to +6.45), 10911 cases on 22 days
+   day 1 high: 2.89 -> 2.25, nearer by +0.64 (+0.51 to +0.76), 2254 cases on 22 days
+   day 1 low: 4.03 -> 3.33, nearer by +0.70 (+0.50 to +0.90), 2250 cases on 22 days
+   day 2 high: 3.54 -> 2.65, nearer by +0.88 (+0.71 to +1.04), 2256 cases on 22 days
+   day 2 low: 4.56 -> 3.62, nearer by +0.94 (+0.67 to +1.23), 2258 cases on 22 days
+   day 3 high: 3.70 -> 2.79, nearer by +0.91 (+0.71 to +1.11), 2255 cases on 22 days
+   day 3 low: 5.28 -> 4.03, nearer by +1.25 (+0.98 to +1.54), 2256 cases on 22 days
+   day 5 high: 5.30 -> 4.21, nearer by +1.09 (+0.82 to +1.38), 2253 cases on 22 days
+   day 5 low: 6.70 -> 5.25, nearer by +1.45 (+0.99 to +1.96), 2249 cases on 22 days
+   day 7 high: 7.31 -> 5.45, nearer by +1.87 (+1.25 to +2.61), 2253 cases on 22 days
+   day 7 low: 8.64 -> 6.32, nearer by +2.32 (+1.50 to +3.24), 2253 cases on 22 days
+   rule 3: holds
+ East: highs 3.86 -> 3.01, nearer by +0.85 (+0.59 to +1.16), 6387 cases on 22 days
+   lows 5.97 -> 4.44, nearer by +1.53 (+1.09 to +1.99), 6382 cases on 22 days
+   rule 5: holds
+ West: highs 5.45 -> 4.08, nearer by +1.37 (+1.12 to +1.62), 4884 cases on 22 days
+   lows 5.67 -> 4.60, nearer by +1.07 (+0.84 to +1.30), 4884 cases on 22 days
+   rule 5: holds
+ low under -4 F: 7.33 -> 5.23, nearer by +2.10 (+1.69 to +2.61), 2293 cases on 22 days; leans -3.04 -> -0.55
+   rule bitter: holds
+     day 1: 5.09 -> 3.96, nearer by +1.13 (+0.82 to +1.44), 499 cases on 21 days; leans -1.92 -> -0.50
+     day 3: 5.97 -> 4.61, nearer by +1.36 (+0.83 to +1.96), 439 cases on 21 days; leans -2.09 -> -0.30
+     day 5: 8.58 -> 6.33, nearer by +2.25 (+1.59 to +3.04), 471 cases on 22 days; leans -4.40 -> -1.81
+ low under -22 F: 7.73 -> 5.90, nearer by +1.83 (+1.06 to +2.70), 256 cases on 18 days; leans -4.28 -> -1.02
+   rule bitter: holds
+     day 1: 6.04 -> 4.83, nearer by +1.21 (+0.42 to +1.85), 58 cases on 7 days; leans -4.41 -> -1.98
+     day 3: 5.09 -> 5.36, nearer by -0.27 (-1.65 to +1.09), 53 cases on 13 days; leans +0.76 -> +2.93
+     day 5: 10.86 -> 7.72, nearer by +3.14 (+1.55 to +5.83), 65 cases on 9 days; leans -7.85 -> -3.35
+ high under 14 F: 4.79 -> 3.74, nearer by +1.05 (+0.79 to +1.35), 2076 cases on 22 days; leans -1.44 -> -0.78
+   rule bitter: holds
+     day 1: 2.73 -> 2.18, nearer by +0.55 (+0.27 to +0.84), 472 cases on 20 days; leans -1.19 -> -0.80
+     day 3: 3.53 -> 2.87, nearer by +0.66 (+0.37 to +0.98), 387 cases on 20 days; leans +0.22 -> -0.46
+     day 5: 5.83 -> 5.01, nearer by +0.82 (+0.48 to +1.21), 441 cases on 20 days; leans -2.52 -> -1.30
+PASSES

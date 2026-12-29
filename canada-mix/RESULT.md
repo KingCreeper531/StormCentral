@@ -20,3 +20,6 @@ Every single day ahead is nearer in highs and lows, in the East and in the West,
 **Test C, today's high seen from 12 UTC:** passes. 2.85 → 2.09 °F, nearer by 0.76 (0.62 to 0.91), 2,773 cases on 27 days; East 0.89, West 0.60 ([today.txt](today.txt)).
 
 **What is built from it** (branch `canada-mix`): temperatures only. For rain only yes or no by the amount was counted, and in the app a chance, an amount, an icon and snow belong to it, from one source; that needs its own test.
+
+**Test D, deep winter:** passes ([winter.txt](winter.txt)). December 2025 to February 2026, 22 days, 110 stations: highs 4.55 → 3.47 °F, nearer by 1.08 (0.87 to 1.30), lows 5.84 → 4.51, nearer by 1.33 (1.05 to 1.65), on every day ahead, East and West.
+Lows forecast under -4 °F: 7.33 → 5.23; the best match is 3.0 °F too cold there, the mix 0.6. Under -22 °F: 7.73 → 5.90 (256 cases on 18 days; the third day by itself isn't clear). So beside a warning of extreme cold the mix shows milder and truer numbers than today. Wind chill wasn't measured.
