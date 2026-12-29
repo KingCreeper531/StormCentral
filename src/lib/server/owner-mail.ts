@@ -108,12 +108,13 @@ async function note(userId: string, what: Note, { at, device, lang }: About, kep
   const other = lang === "es" ? "en" : "es";
   const [own, too] = [toDo(lang, link), toDo(other, link)];
   const same = WORDS[other].says[what][0];
-  await sendMail({
+  const mail = {
     to: user.email,
     subject,
     text: `${hi}\n\n${text}\n\n${own.text}\n\n---\n\n${same}.\n\n${too.text}\n`,
     html: `<p>${hi}</p><p>${text}</p>${own.html}<hr><div lang="${other}"><p>${same}.</p>${too.html}</div>`,
-  }).catch(async (err: unknown) => {
+  };
+  await sendMail(mail, { again: kept }).catch(async (err: unknown) => {
     await keep();
     throw err;
   });
