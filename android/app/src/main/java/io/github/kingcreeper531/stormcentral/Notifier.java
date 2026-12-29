@@ -10,6 +10,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 
 import androidx.annotation.RequiresApi;
@@ -94,14 +95,29 @@ final class Notifier {
         return showWithIntent(context, id, channel, title, body, openApp(context, id));
     }
 
-    /** A warning: {@code page} is what a tap opens, or null for the app as it was left. {@code silent}: without a sound or a buzz. */
-    static boolean warning(Context context, int id, String title, String body, String page, boolean silent) {
-        return post(context, id, WARNINGS, title, body, page == null ? openApp(context, id) : openPage(context, id, page), silent);
+    /**
+     * A warning: {@code page} is what a tap opens, or null for the app as it was left. {@code silent}: without a sound or a
+     * buzz. {@code rank}: how grave it is (WidgetWarning.rank). The gravest is told first, and Android puts the newest on
+     * top, so without it the gravest would stand at the bottom.
+     */
+    static boolean warning(Context context, int id, String title, String body, String page, boolean silent, double rank) {
+        return post(context, id, WARNINGS, title, body, page == null ? openApp(context, id) : openPage(context, id, page), silent, WarningRules.sortKey(rank));
     }
 
     /** The same without a sound or a buzz, whatever its channel does. */
     static boolean showSilently(Context context, int id, String channel, String title, String body) {
-        return post(context, id, channel, title, body, openApp(context, id), true);
+        return post(context, id, channel, title, body, openApp(context, id), true, null);
+    }
+
+    /** This version of the app since this start of the phone: Android takes the notifications down between two of them ({@link Shown}). */
+    static String run(Context context) {
+        long installed = 0;
+        try {
+            installed = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            // Then only a restart counts.
+        }
+        return installed + ":" + Settings.Global.getInt(context.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
     }
 
     /** A notification that's still showing: what it says, and since when. */
@@ -151,10 +167,10 @@ final class Notifier {
 
     /** Shows a notification with its own tap action. */
     static boolean showWithIntent(Context context, int id, String channel, String title, String body, PendingIntent tap) {
-        return post(context, id, channel, title, body, tap, false);
+        return post(context, id, channel, title, body, tap, false, null);
     }
 
-    private static boolean post(Context context, int id, String channel, String title, String body, PendingIntent tap, boolean silent) {
+    private static boolean post(Context context, int id, String channel, String title, String body, PendingIntent tap, boolean silent, String sortKey) {
         ensureChannels(context);
         if (TEST.equals(channel)) ensureTestChannel(context);
         if (!allowed(context)) return false;
@@ -178,7 +194,8 @@ final class Notifier {
                 .setCategory(urgent ? NotificationCompat.CATEGORY_ALARM : NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(urgent ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setGroup(channel);
+                .setGroup(channel)
+                .setSortKey(sortKey);
         try {
             NotificationManagerCompat.from(context).notify(id, b.build());
             if (!quiet) NightAlarm.sounded();

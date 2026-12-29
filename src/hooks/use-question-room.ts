@@ -9,7 +9,7 @@ type Room = ReturnType<typeof roomForQuestion>;
 /** The page can change under the question for many reasons (a warning comes, the forecast loads, larger text): it looks this often. */
 const LOOK_MS = 400;
 
-function warningLines(): WarningLine[] {
+export function warningLines(): WarningLine[] {
   return [...document.querySelectorAll<HTMLElement>("[data-warning-line]")].flatMap((el) => {
     const { top, bottom, left, right } = el.getBoundingClientRect();
     if (right <= left || bottom <= top) return [];
