@@ -8,9 +8,12 @@ Object.assign(process.env, { DATABASE_URL: `file:${path.join(dir, "t.db")}`, SMT
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 let refuses: Error | null = null;
 let tries = 0;
+/** Whether the last one was said to be tried again. */
+let again = false;
 const mails: { to: string; subject: string; text: string }[] = [];
-vi.mock("./mailer", async (orig) => ({ ...(await orig<typeof import("./mailer")>()), sendMail: async (m: { to: string; subject: string; text: string }) => {
+vi.mock("./mailer", async (orig) => ({ ...(await orig<typeof import("./mailer")>()), sendMail: async (m: { to: string; subject: string; text: string }, how?: { again?: boolean }) => {
   tries++;
+  again = !!how?.again;
   if (refuses) throw refuses;
   mails.push(m);
 } }));
@@ -82,6 +85,7 @@ it("keeps a note that the mailbox doesn't take, shows it meanwhile, and sends it
   tellOwner("kim", "password", "es");
   tellOwner("kim", "passkey", "es", "Safari, iPhone");
   await vi.waitFor(async () => expect((await notesOf("kim")).map((k) => k.kind).sort()).toEqual(["passkey", "password"]));
+  expect(again).toBe(false);
   // Tried again and refused again: one is enough to know, it stays, and it's left alone for an hour.
   const start = Date.now() + 100 * 60 * 60_000;
   const kept = await db.select().from(keptNotes);
@@ -89,7 +93,7 @@ it("keeps a note that the mailbox doesn't take, shows it meanwhile, and sends it
   await db.update(keptNotes).set({ at: start });
   sendKept(start);
   await settled();
-  expect(tries).toBe(1);
+  expect([tries, again]).toEqual([1, true]);
   expect(await db.select().from(keptNotes)).toHaveLength(kept.length);
   expect((await db.select().from(keptNotes)).every((k) => k.lang === "es")).toBe(true);
   refuses = null;

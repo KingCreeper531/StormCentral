@@ -22,14 +22,15 @@ function sender(): string {
   }
 }
 
-export async function sendMail(msg: { to: string; subject: string; text: string; html: string }) {
+/** `again`: one that was refused or had no room before. Refused, it isn't counted: one address that takes nothing, tried again and again, isn't our mailbox. */
+export async function sendMail(msg: { to: string; subject: string; text: string; html: string }, { again = false } = {}) {
   if (!mailConfigured()) throw new Error("Email isn't configured (SMTP_URL)");
   transport ??= nodemailer.createTransport(process.env.SMTP_URL);
   try {
     await transport.sendMail({ from: sender(), ...msg });
     heard(true);
   } catch (err) {
-    if (!noSuchAddress(err)) heard(false);
+    if (!again && !noSuchAddress(err)) heard(false);
     throw err;
   }
 }

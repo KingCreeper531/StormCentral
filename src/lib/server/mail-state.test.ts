@@ -73,6 +73,21 @@ it("doesn't count what's hours apart, or an address that isn't one", async () =>
   expect(mailer.mailState()).toBe("sending");
 });
 
+it("doesn't count what's only tried again", async () => {
+  await send(1, null);
+  mailbox.says = LIMIT;
+  const mail = { to: "kim@example.com", subject: "s", text: "t", html: "h" };
+  for (let i = 0; i < 6; i++) await expect(mailer.sendMail(mail, { again: true })).rejects.toBe(LIMIT);
+  expect(mailer.mailState()).toBe("sending");
+  // That one went out says the same as ever.
+  await send(4, LIMIT);
+  later(61);
+  expect(mailer.mailState()).toBe("refused");
+  mailbox.says = null;
+  await mailer.sendMail(mail, { again: true });
+  expect(mailer.mailState()).toBe("sending");
+});
+
 it("says nothing where there's no mailbox", () => {
   vi.stubEnv("SMTP_URL", "");
   expect(mailer.mailState()).toBeUndefined();
