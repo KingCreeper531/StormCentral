@@ -5,7 +5,7 @@ import { createClient } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { afterAll, describe, expect, it } from "vitest";
-import { automodHolds, blocks, chaserPositions, comments, flags, identities, media, passwordResets, pendingSignIns, posts, pushRegistrations, reportChecks, SCHEMA_SQL, schema, sessions, signInCodes, spotterWarnings, users, userSettings, verifications } from "./schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, identities, media, passwordResets, pendingSignIns, posts, pushRegistrations, reportChecks, SCHEMA_SQL, schema, sentMails, sessions, signInCodes, spotterWarnings, users, userSettings, verifications } from "./schema";
 
 const dir = mkdtempSync(path.join(tmpdir(), "sc-db-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -34,6 +34,7 @@ describe("schema drift", () => {
     await expect(db.insert(identities).values({ ...google, subject: "118", userId: "u1" })).rejects.toThrow(); // one of each provider's
     await db.insert(pendingSignIns).values({ id: "x", provider: "google", subject: "119", email: "b@x.io", next: "/", expiresAt: now });
     for (const [id, userId] of [["c1", "u1"], ["c2", "u1"], ["c3", null]] as const) await db.insert(signInCodes).values({ id, userId, codeHash: "", tries: 0, expiresAt: now });
+    await db.insert(sentMails).values({ id: "s1", kind: "reset", userId: "gone", at: now });
     await db.insert(media).values({ id: "m1", userId: "u1", mime: "image/webp", width: 10, height: 10, size: 3, bytes: Buffer.from([1, 2, 3]), createdAt: now });
     await db.insert(posts).values({ id: "p1", userId: "u1", body: "Hail!", category: "hail", severity: 2, lat: 35.2, lon: -97.4, mediaId: "m1", createdAt: now });
     await db.insert(verifications).values({ postId: "p1", userId: "u1", createdAt: now });

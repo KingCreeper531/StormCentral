@@ -74,6 +74,18 @@ export const signInCodes = sqliteTable(
   (t) => [index("sign_in_codes_user_idx").on(t.userId), index("sign_in_codes_expires_idx").on(t.expiresAt)],
 );
 
+/** One row for each mail that went out in the last day (lib/server/mail-share.ts). Not tied to the account: deleting one mustn't make room for more. */
+export const sentMails = sqliteTable(
+  "sent_mails",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    userId: text("user_id").notNull(),
+    at: integer("at").notNull(),
+  },
+  (t) => [index("sent_mails_at_idx").on(t.at)],
+);
+
 /**
  * Other ways into an account than its password (lib/auth/identities.ts): the provider's own number for the person, and
  * the address they have there. One person opens one account, and an account has at most one of each provider's.
@@ -420,6 +432,13 @@ CREATE TABLE IF NOT EXISTS sign_in_codes (
 );
 CREATE INDEX IF NOT EXISTS sign_in_codes_user_idx ON sign_in_codes(user_id);
 CREATE INDEX IF NOT EXISTS sign_in_codes_expires_idx ON sign_in_codes(expires_at);
+CREATE TABLE IF NOT EXISTS sent_mails (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sent_mails_at_idx ON sent_mails(at);
 CREATE TABLE IF NOT EXISTS identities (
   provider TEXT NOT NULL,
   subject TEXT NOT NULL,
@@ -596,7 +615,7 @@ CREATE TABLE IF NOT EXISTS push_registrations (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, signInCodes, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
+export const schema = { users, sessions, passwordResets, signInCodes, sentMails, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS
