@@ -101,12 +101,15 @@ def clean(day, t, days):
 def one_day(a):
     """Everything about one day, as counts and short lists."""
     day, lists, prob, tor, war, days = a
-    days, points = set(days), J.path(tor)
+    days, points, begin = set(days), J.path(tor), J.prepare.run.begins(day)
     own = [k for k, x in enumerate(tor) if x["day"] == day and clean(day, x["t0"], days)]
     before = {k: any(w["t0"] < tor[k]["t0"] and w["t1"] + JUST > tor[k]["t0"] and inside(w["area"], tor[k]["lat"], tor[k]["lon"]) for w in war) for k in own}
     since = {k: min((w["t0"] for w in war if w["t0"] < tor[k]["t0"] and w["t1"] + JUST > tor[k]["t0"] and inside(w["area"], tor[k]["lat"], tor[k]["lon"])), default=np.inf) for k in own}
-    out = {"tornadoes": [(tor[k]["ef"] >= 2, before[k]) for k in own], "lists": {}, "probtor": {}}
-    mine = [w for w in war if J.prepare.proof_draw.day_of(w["t0"]) == day and clean(day, w["t0"], days)]
+    mine = [w for w in war if J.prepare.proof_draw.day_of(w["t0"]) == day]
+    edge = [sum(x["day"] == day for x in tor) - len(own), len(mine)]  # left out at the day's edges: tornadoes, warnings, marks of the lowest levels
+    mine = [w for w in mine if clean(day, w["t0"], days)]
+    edge[1] -= len(mine)
+    out = {"tornadoes": [(tor[k]["ef"] >= 2, before[k]) for k in own], "lists": {}, "probtor": {}, "edge": edge}
 
     for v, (q, lev) in lists.items():
         q = J.table(q)
@@ -143,7 +146,7 @@ def one_day(a):
                 y = [any(s < h <= s + SOON for h in hit) for s in minutes]
                 ground = any(x["t0"] <= w["t0"] <= x["t1"] and apart(w["area"], x["lat"], x["lon"]) <= J.NEAR_KM for x in tor)
                 B.append((at, y, ground))
-            out["lists"][v, k] = {"marks": m, "tornadoes": T, "warnings": B}
+            out["lists"][v, k] = {"marks": m, "tornadoes": T, "warnings": B, "edge": sum(begin <= q[0][i] < begin + 86400 for i in ms) - len(m)}
 
     for s, q in prob.items():
         q = J.table(J.at_tornado(q) if s in J.LISTED else q)
@@ -321,6 +324,7 @@ def report(days, res, w, lev):
     even = dict.fromkeys(days, 1.0)
     views = {"weighted to ordinary days (decides)": Sums(days, res, w), "weighted, without the three days with the most tornadoes": Sums(days, res, w, three), "every day once": Sums(days, res, even)}
     print(f"{len(days)} days, {sum(n.values())} tornadoes in the hours that count, EF2 and stronger {sum(e for r in res for e, _ in r['tornadoes'])}; with a warning before touchdown {sum(b for r in res for _, b in r['tornadoes'])}; days with ProbSevere {sum(r['there'] for r in res)}")
+    print("Left out at the edges to days that aren't named: tornadoes, warnings", np.sum([r["edge"] for r in res], 0).tolist(), "marks", {f"{v}, {k}": sum(r["lists"][v, k]["edge"] for r in res) for v in lev for k in lev[v]})
     for name, S in views.items():
         print(f"\n# {name}\n\n## A. The keeper's three limits, marks without a warning\n")
         best, body, head = {}, [], None

@@ -57,6 +57,7 @@ def test_boxes():
     assert len(m) == 8, len(m)  # the one at the edge is out; strong "a" has its own list
     assert len(r["tornadoes"]) == 5 and len(r["lists"]["version 2", "strong"]["marks"]) == 1
     all_ = r["lists"][key]["marks"]
+    assert r["edge"] == [1, 0] and r["lists"][key]["edge"] == 1
     assert sum(x[0] for x in all_) == 1  # e
     assert sum(x[1] for x in all_) == 2  # and g
     assert sum(x[2] for x in all_) == 3  # and f
