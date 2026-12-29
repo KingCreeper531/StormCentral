@@ -445,18 +445,18 @@ describe("loadForecast", () => {
     mockFetch((url) => ({ json: body(!url.includes("models=")) }));
     const f = await loadForecast(35.2, -97.4, "nbm", "", undefined);
     expect(f.source).toBeUndefined();
-    expect(f.notice).toMatch(/National Weather Service blend has no forecast for this location/);
+    expect(f.notice).toMatch(/NWS Blend has no forecast for this location/);
   });
 
   it("says the same when the service refuses the place outright, as it does for the US blend abroad", async () => {
     mockFetch((url) => (url.includes("models=") ? { status: 400, json: { error: true, reason: "No data is available for this location" } } : { json: body(true) }));
     const f = await loadForecast(48.86, 2.35, "nbm", "", undefined);
-    expect(f.notice).toBe("National Weather Service blend has no forecast for this location, so this is Open-Meteo's best match.");
+    expect(f.notice).toBe("NWS Blend has no forecast for this location, so this is Open-Meteo's best match.");
   });
 
   it("a model that's down is said to be down", async () => {
     mockFetch((url) => (url.includes("models=") ? { status: 500, json: {} } : { json: body(true) }));
-    expect((await loadForecast(35.2, -97.4, "nbm", "", undefined)).notice).toMatch(/Couldn't load National Weather Service blend right now/);
+    expect((await loadForecast(35.2, -97.4, "nbm", "", undefined)).notice).toMatch(/Couldn't load NWS Blend right now/);
   });
 
   it("quotes Google where it says something of its own", async () => {

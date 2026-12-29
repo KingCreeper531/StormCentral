@@ -10,10 +10,10 @@
 import type { ForecastSourceId } from "./forecast-source-ids";
 
 export const FORECAST_SOURCES = [
-  { id: "auto", label: "Best match", short: "Open-Meteo", model: null, note: "The best models for this place, put together.", noteUs: "The best models put together, and corrected by how far off they have been. Nearer than any single one." },
+  { id: "auto", label: "Best match", short: "Open-Meteo", model: null, note: "The best models for this place, put together.", noteUs: "The best models put together, and corrected by how far off they have been. Closer than any single one." },
   { id: "own", label: "Storm Central (new)", short: "Storm Central", model: null, note: "Our own, made from NOAA's own files.", region: "US" },
   { id: "ecmwf", label: "European model", short: "ECMWF", model: "ecmwf_ifs", note: "Good for highs everywhere, and for the days further ahead.", maker: "ECMWF" },
-  { id: "icon", label: "German model", short: "ICON", model: "icon_seamless", note: "Often the nearest for highs today and tomorrow. Seven days.", maker: "Deutscher Wetterdienst" },
+  { id: "icon", label: "German model", short: "ICON", model: "icon_seamless", note: "Often the closest for highs today and tomorrow. Seven days.", maker: "Deutscher Wetterdienst" },
   { id: "nbm", label: "National Weather Service blend", short: "NWS Blend", model: "ncep_nbm_conus", note: "Good for the night's lows and for wind.", region: "US" },
   { id: "gem", label: "Canadian model", short: "GEM", model: "gem_seamless", note: "Good for highs and rain in Canada, for the next three days.", maker: "Environment and Climate Change Canada" },
   { id: "gfs", label: "American model", short: "GFS", model: "gfs_seamless", note: "Good for highs. Its lows are often far off later in the week." },
@@ -51,8 +51,8 @@ export const mayServe = (s: { id: ForecastSourceId; region?: string }, lat: numb
 /** The sources worth showing first for a place, in the list's order. Roughly by boxes: the others are one tap away. `in48`: null while the outline isn't sure. */
 export function sourcesFor(lat: number, lon: number, in48: boolean | null): ForecastSourceId[] {
   if (in48 !== false) return ["auto", "own", "ecmwf", "icon", "nbm", "gfs"];
-  // Alaska, Hawaii, Puerto Rico and the other islands: the Blend's map ends before them.
-  if (within(lat, lon, 51, 72, -180, -141) || within(lat, lon, 18, 23, -161, -154) || within(lat, lon, 17, 19, -68, -64)) return ["auto", "ecmwf", "icon", "gfs"];
+  // Alaska with its southeast, Hawaii, Puerto Rico, Guam and the other islands: the Blend's map ends before them.
+  if (within(lat, lon, 51, 72, -180, -141) || within(lat, lon, 18, 23, -161, -154) || within(lat, lon, 54.7, 59.6, -141, -130.1) || within(lat, lon, 17, 19, -68, -64) || within(lat, lon, 13, 21, 144, 147) || within(lat, lon, -15, -11, -172, -168)) return ["auto", "ecmwf", "icon", "gfs"];
   if (within(lat, lon, 41.6, 84, -141, -52)) return ["auto", "ecmwf", "icon", "gem", "gfs"];
   if (within(lat, lon, 49.8, 61, -11, 1.8)) return ["auto", "ecmwf", "icon", "ukmo"];
   if (within(lat, lon, 41, 51.8, -5.5, 10)) return ["auto", "ecmwf", "icon", "meteofrance"];

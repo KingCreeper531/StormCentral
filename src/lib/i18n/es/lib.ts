@@ -249,14 +249,14 @@ export const LIB: Record<string, string> = {
   // ─── forecast-sources.ts ───────────────────────────────────────────────────
   "Best match": "Mejor opción",
   "The best models for this place, put together.": "Los mejores modelos para este lugar, combinados.",
-  "The best models put together, and corrected by how far off they have been. Nearer than any single one.":
+  "The best models put together, and corrected by how far off they have been. Closer than any single one.":
     "Los mejores modelos combinados y corregidos según cuánto se han equivocado. Más acertado que cualquiera por sí solo.",
   "Storm Central (new)": "Storm Central (nuevo)",
   "Our own, made from NOAA's own files.": "El nuestro, hecho con los archivos de la NOAA.",
   "European model": "Modelo europeo",
   "Good for highs everywhere, and for the days further ahead.": "Bueno para las máximas en todas partes y para los días más lejanos.",
   "German model": "Modelo alemán",
-  "Often the nearest for highs today and tomorrow. Seven days.": "A menudo el más acertado en las máximas de hoy y mañana. Siete días.",
+  "Often the closest for highs today and tomorrow. Seven days.": "A menudo el más acertado en las máximas de hoy y mañana. Siete días.",
   "National Weather Service blend": "Combinación del Servicio Nacional de Meteorología",
   "Good for the night's lows and for wind.": "Buena para las mínimas de la noche y para el viento.",
   "American model": "Modelo estadounidense",
