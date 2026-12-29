@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { NEXRAD_SITES } from "../../radar/sites";
+import { SITES_WITH_HEIGHT } from "../../radar/site-heights";
 import { l2Time, l3Time, newest, parseKeys } from "./aws";
 import { bunzip2 } from "./bzip2";
 import { gunzipIfNeeded } from "./gzip";
@@ -271,13 +271,13 @@ describe("Level II before 2008 (Message 1)", () => {
 
   it("takes the radar's height from the site table", async () => {
     const file = await gunzipIfNeeded(read("KTLX20050510_000351_cut12.gz"));
-    const heightOf = (icao: string) => NEXRAD_SITES.find((s) => s[0] === icao)![5];
+    const heightOf = (icao: string) => SITES_WITH_HEIGHT.find((s) => s[0] === icao)![5];
     expect(heightOf("KFTG")).toBe(1675);
     expect(parseLevel2Volume(file, "REF", { site: { ...site, heightM: heightOf("KTLX") } }).sweeps[0]!.heightM).toBe(370);
     // Read from each radar's own Level II files (the source table had -99999 ft for these).
     expect(["KDGX", "KFSX", "KLWX", "KRTX", "KSRX", "KVWX"].map(heightOf)).toEqual([151, 2261, 89, 492, 200, 156]);
     // Every US radar sits between sea level and 3.5 km (KMSX, the highest, is 2394 m).
-    for (const [icao, , , , , elevM] of NEXRAD_SITES) {
+    for (const [icao, , , , , elevM] of SITES_WITH_HEIGHT) {
       expect(elevM, icao).toBeGreaterThanOrEqual(-5);
       expect(elevM, icao).toBeLessThan(3500);
     }

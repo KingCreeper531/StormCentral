@@ -8,7 +8,7 @@ import { groundRange, polarOf } from "../pro/nexrad/sweep-read";
 import { destination, type BBox, type LatLon } from "../geo";
 import { HIDDEN, LOWEST_LEVEL, levelDbz, maxAge, OVERLAP_KM, pieceName, SEES_KM, type JoinedList, type Piece } from "./joined";
 import { getSite } from "./site-utils";
-import { NEXRAD_SITES } from "./sites";
+import { SITES_WITH_HEIGHT } from "./site-heights";
 
 /** From this zoom in there's more in it than in NOAA's map, whose squares are a kilometre wide. */
 export const JOINED_ZOOM = 8;
@@ -59,7 +59,7 @@ export interface JoinedScan {
   key: string;
 }
 
-const HEIGHT = new Map(NEXRAD_SITES.map(([icao, , , , , m]) => [icao, m / 1000]));
+const HEIGHT = new Map(SITES_WITH_HEIGHT.map(([icao, , , , , m]) => [icao, m / 1000]));
 
 /** The radars of the list that are drawn at all. */
 export function drawnSites(list: JoinedList): JoinedSite[] {
