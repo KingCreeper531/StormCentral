@@ -34,8 +34,8 @@ export async function sendMail(msg: { to: string; subject: string; text: string;
   }
 }
 
-/** Refused for the address it goes to: that says nothing about our mailbox. */
-export const noSuchAddress = (err: unknown) => /\b5\.1\.\d/.test(mailError(err));
+/** Refused for the address it goes to: that says nothing about our mailbox. (5.1.7 and 5.1.8 are about the address it comes from, ours: then none goes out.) */
+export const noSuchAddress = (err: unknown) => /\b5\.1\.(?:[0-6]|10)\b/.test(mailError(err));
 
 const HOUR = 60 * 60_000;
 /** One is an accident; after more than these in an hour whoever runs the server hears of it (vps/trouble-tells.sh). */

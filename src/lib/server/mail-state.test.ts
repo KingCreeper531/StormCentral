@@ -12,6 +12,7 @@ vi.mock("nodemailer", () => ({
 }));
 const LIMIT = Object.assign(new Error("Can't send mail - all recipients were rejected: 550 5.4.5 Daily user sending limit exceeded."), { code: "EENVELOPE", responseCode: 550 });
 const NOBODY = Object.assign(new Error("Can't send mail - all recipients were rejected: 553 5.1.3 The recipient address isn't valid"), { code: "EENVELOPE", responseCode: 553 });
+const OURS = Object.assign(new Error("Mail command failed: 553 5.1.8 Sender address rejected: Domain not found"), { code: "EENVELOPE", responseCode: 553 });
 
 let mailer: typeof import("./mailer");
 /** How many of these were refused. */
@@ -75,4 +76,12 @@ it("doesn't count what's hours apart, or an address that isn't one", async () =>
 it("says nothing where there's no mailbox", () => {
   vi.stubEnv("SMTP_URL", "");
   expect(mailer.mailState()).toBeUndefined();
+});
+
+it("counts it as the mailbox's when our own address is refused: then nobody gets one", async () => {
+  await send(1, null);
+  await send(4, NOBODY);
+  expect(mailer.mailState()).not.toBe("refused");
+  await send(4, OURS);
+  expect(mailer.mailState()).toBe("refused");
 });
