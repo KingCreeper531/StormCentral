@@ -9,11 +9,12 @@
 import type { Forecast } from "../api/forecast-shape";
 import { haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
-import { isIce as isIceCode, isSnow, isStorm } from "../day-chance";
+import { isIce as isIceCode } from "../day-chance";
+import { heldTo } from "../held-to";
 import { todayIndex } from "../weather/day-view";
 import { snowsNow } from "../snow";
 import { convertDistanceKm, formatters, type UnitPrefs } from "../weather/units";
-import { AHEAD_MS, airAt, atItsHeight, EITHER_C, fallingIn, FREEZES_C, isWetThere, type AirportNow } from "./now";
+import { AHEAD_MS, airAt, atItsHeight, fallingIn, isWetThere, type AirportNow } from "./now";
 
 const HOUR = 3_600_000;
 const HEAT_KM = 20;
@@ -64,20 +65,6 @@ const says = ({ airport: { town, station, tempC }, km }: AirportHeat, held: bool
   if (station) return t("Temperature by the weather station at {station}, {distance} away.", v);
   return town && station == null ? t("Temperature by {town} airport, {distance} away.", v) : t("Temperature by a weather station {distance} away.", v);
 };
-
-/** What an airport's snow counts at, at most (`EITHER_C`), and where rain begins to freeze (`FREEZES_C`): rain stays just above it, or its hours would count as ice (`iceEnd` in lib/weather/sentences). */
-const holds = (code: number | null | undefined): [least: number, most: number] =>
-  code == null || code < 51 || isStorm(code) ? [-Infinity, Infinity] : isIceCode(code) ? [-Infinity, FREEZES_C] : code === 68 || code === 69 || isSnow(code) ? [-Infinity, EITHER_C] : [FREEZES_C + 0.01, Infinity];
-/**
- * How far a temperature may be moved beside its word, which was chosen by the forecast's own: rain not below 33 °F, snow not
- * above 37, freezing rain not above 33, or it read "30° / Light rain" without a word of ice, and "43° / Snow". Where the
- * forecast is past that line already, no further. It held 23 of 2,539 looks, and the number was as good as without.
- */
-function heldTo(codes: readonly (number | null | undefined)[], was: number, by: number): number {
-  const all = codes.map(holds);
-  const [least, most] = [Math.max(...all.map(([x]) => x)), Math.min(...all.map(([, x]) => x))];
-  return by < 0 ? Math.max(by, Math.min(0, least - was)) : Math.min(by, Math.max(0, most - was));
-}
 
 /** So long after, and up to so warm by what is left of the airport's difference (°C), an hour the forecast has as rain is snow too. */
 const [SNOWS_ON_MS, SNOWS_ON_C] = [3 * HOUR, 1];

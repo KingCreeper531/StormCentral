@@ -1,6 +1,6 @@
 import { getJson } from "./api/http";
 import { trueNow } from "./feeds/true-time";
-import { OWN_STANDS_IN, OWN_URL, ownServes, ownUrl, readOwn } from "./own-forecast";
+import { OWN_OLDEST_MS, OWN_STANDS_IN, OWN_URL, ownServes } from "./own-forecast";
 
 const KEY = "own-forecast";
 /** Whether this device may see it in the list of sources: everywhere once a build uses it, before that where the app was opened with ?own-forecast=on. */
@@ -16,12 +16,16 @@ function mayBeSeen(): boolean {
   }
 }
 
-/** Whether our server has a fresh forecast for this place right now. Asked when the list opens: nobody can pick what isn't running. */
+/** When our server's run began: a line of its own, not a forecast. A server at another address says it in its status. */
+const runUrl = (url = OWN_URL) => (url.startsWith("/") ? `${url}?run` : url.replace(/\/forecast$/, "/status"));
+
+/** Whether our server has a fresh run, for a place it serves. Asked before the list opens: nobody can pick what isn't running. */
 export async function ownThere(lat: number, lon: number, signal?: AbortSignal, seen = mayBeSeen(), serves = ownServes("own", lat, lon), ask: (url: string) => Promise<unknown> = (url) => getJson(url, { signal, timeoutMs: 5_000 })): Promise<boolean> {
   if (!seen || !serves) return false;
   try {
-    readOwn(await ask(ownUrl(lat, lon)), trueNow());
-    return true;
+    const { run } = (await ask(runUrl())) as { run?: string | null };
+    const age = trueNow() - Date.parse(run ?? "");
+    return age >= 0 && age <= OWN_OLDEST_MS;
   } catch {
     return false;
   }

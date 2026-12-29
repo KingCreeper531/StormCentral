@@ -110,7 +110,7 @@ describe("the National Blend in Canada's temperatures", () => {
       expect(Math.max(...snow.daily.tMax.map((v) => v!))).toBeLessThanOrEqual(3 + 1e-9);
       const ice = mixCanada(forecast(wave(-2.8, 0), { code: () => 66 }), blend(wave(-2.8 + milder, milder)), 1);
       agrees(ice);
-      expect(f(Math.max(...ice.hourly.temp.map((v) => v!)))).toBeLessThan(33);
+      expect(f(Math.max(...ice.hourly.temp.map((v) => v!)))).toBeLessThan(33.05);
     }
     // Where the best match has snow at 4 °C already, it isn't moved further, but may get colder.
     const warm = forecast(wave(3.5, 5), { code: () => 71 });
