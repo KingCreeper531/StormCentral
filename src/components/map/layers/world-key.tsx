@@ -2,7 +2,7 @@
 
 import { useNow } from "@/hooks/use-now";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { OLD_GERMANY } from "@/hooks/queries";
+import { hazardsOf, OLD_GERMANY } from "@/hooks/queries";
 import { TOO_OLD_MS, useWorldMap, worldPack } from "@/hooks/use-world-warnings";
 import { trueTime } from "@/lib/feeds/true-time";
 import type { BBox } from "@/lib/geo";
@@ -17,7 +17,10 @@ export function WorldKey({ bbox }: { bbox: BBox | null }) {
   const now = useNow(60_000);
   const abroad = !!bbox && now > 0 && touchesWarned(bbox);
   const { data, dataUpdatedAt, isError } = useWorldMap(abroad);
-  const broken = useQuery({ queryKey: OLD_GERMANY, enabled: false }).data === "broken";
+  const old = useQuery({ queryKey: OLD_GERMANY, enabled: false }).data;
+  const dwd = useQuery({ ...hazardsOf("dwd"), enabled: false }).data;
+  /** Germany's are drawn by the old way meanwhile: then its shapes aren't missed. */
+  const stoodIn = (id: string) => id === "de" && !!old && !!dwd && !dwd.failed.includes("dwd");
   const near = (data?.sources ?? []).filter((s) => {
     const [w, south, e, n] = sourceOf(s.id)?.within ?? [180, 90, -180, -90];
     return !!bbox && w <= bbox.east && e >= bbox.west && south <= bbox.north && n >= bbox.south;
@@ -27,11 +30,11 @@ export function WorldKey({ bbox }: { bbox: BBox | null }) {
   const undrawn = useQueries({ queries: packed.map((s) => ({ ...worldPack(s.pack!), enabled: abroad })), combine: (all) => all.map((q) => q.errorUpdateCount > 0 && !q.data) });
   if (!abroad) return null;
   const names = new Intl.DisplayNames([t.locale], { type: "region" });
-  const none = broken || (data ? data.off || now - trueTime(dataUpdatedAt) > TOO_OLD_MS : isError);
+  const none = old === "broken" || (data ? data.off || now - trueTime(dataUpdatedAt) > TOO_OLD_MS : isError);
   const lines = none
     ? [t("We can't get other countries' warnings right now. That doesn't mean there are none.")]
     : near.flatMap((s) => {
-        const says = undrawn[packed.indexOf(s)] ? t("its warnings can't be drawn right now") : shortTells(s, now, t);
+        const says = undrawn[packed.indexOf(s)] && !stoodIn(s.id) ? t("its warnings can't be shown on the map right now") : shortTells(s, now, t);
         return says ? [`${s.countries.map((c) => names.of(c) ?? c).join(", ")}: ${says}`] : [];
       });
   if (!lines.length) return null;
