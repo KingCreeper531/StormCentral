@@ -47,10 +47,25 @@ export function touchesWarned(v: { west: number; south: number; east: number; no
 
 /** Whatever goes wrong with these, the map and the US's warnings on it stay. */
 export const WorldWarningsLayer = () => (
-  <PanelBoundary name="world-warnings">
+  <PanelBoundary name="world-warnings" fallback={(again) => <Broken again={again} />}>
     <Layer />
   </PanelBoundary>
 );
+
+const AGAIN_MS = 60_000;
+/** While it's broken Germany's come by the old way, and the key says that the others are missing. A new answer may do better. */
+function Broken({ again }: { again: () => void }) {
+  const client = useQueryClient();
+  useEffect(() => {
+    client.setQueryData(OLD_GERMANY, "broken");
+    const timer = setTimeout(again, AGAIN_MS);
+    return () => {
+      clearTimeout(timer);
+      client.setQueryData(OLD_GERMANY, false);
+    };
+  }, [client, again]);
+  return null;
+}
 
 /** Other countries' official warnings on the map. Nothing is loaded while only the US and Canada are in view. */
 function Layer() {
@@ -64,25 +79,42 @@ function Layer() {
   const abroad = useMemo(() => !!view && now > 0 && touchesWarned(view), [view, now]);
   const { data, dataUpdatedAt, isError } = useWorldMap(abroad);
   const fresh = now - trueTime(dataUpdatedAt) <= TOO_OLD_MS;
-  // Germany's by the old way (hooks/radar-queries) while this one fails, or takes its time.
+  const inView = useMemo(() => {
+    if (!data || !view || !fresh) return [];
+    return data.sources.filter(({ box }) => box && box[0] <= view.east && box[2] >= view.west && box[1] <= view.north && box[3] >= view.south);
+  }, [data, view, fresh]);
+  const shapes = useQueries({
+    queries: inView.flatMap((s) => (s.pack ? [worldPack(s.pack)] : [])),
+    combine: (all) => all.map((q) => q.data),
+  });
+  /** What can be drawn of each: its list and its shapes together. While the next ones are on their way, the last, but no longer than any list of ours counts: one of them may be cancelled since. */
+  const [drawn, setDrawn] = useState<ReadonlyMap<string, { source: (typeof inView)[number]; shapes: ReadonlyMap<string, PolygonalGeometry>; at: number }>>(new Map());
+  const packs = inView.filter((s) => s.pack);
+  const came = inView.flatMap((source) => {
+    const its = source.pack ? shapes[packs.indexOf(source)] : NONE;
+    return its && (drawn.get(source.id)?.source !== source || drawn.get(source.id)?.shapes !== its) ? [[source.id, { source, shapes: its, at: now }] as const] : [];
+  });
+  if (came.length) setDrawn(new Map([...drawn, ...came]));
+  const drawable = useMemo(
+    () =>
+      inView.flatMap((s) => {
+        const last = drawn.get(s.id);
+        return last && (last.source === s || now - last.at <= TOO_OLD_MS) ? [last] : [];
+      }),
+    [inView, drawn, now],
+  );
+  // Germany's by the old way (hooks/queries) while this one fails, or takes its time: with its shapes, or nothing of it is on the map.
   const germany = data?.sources.find((s) => s.id === "de")?.tells.is;
-  const has = fresh && (germany === "whole" || germany === "partial");
+  const has = fresh && (germany === "whole" || germany === "partial") && (drawable.some((d) => d.source.id === "de") || !inView.some((s) => s.id === "de"));
   const late = useLasting(abroad && !has, LATE_MS);
   const old = !has && (late || (abroad && isError));
   useEffect(() => {
     client.setQueryData(OLD_GERMANY, old);
     return () => void client.setQueryData(OLD_GERMANY, false);
   }, [client, old]);
-  const sources = useMemo(() => {
-    if (!data || !view || !fresh) return [];
-    return data.sources.filter(({ id, box }) => !(old && id === "de") && box && box[0] <= view.east && box[2] >= view.west && box[1] <= view.north && box[3] >= view.south);
-  }, [data, view, fresh, old]);
-  const shapes = useQueries({
-    queries: sources.flatMap((s) => (s.pack ? [worldPack(s.pack)] : [])),
-    combine: (all) => all.map((q) => q.data ?? NONE),
-  });
+  const sources = useMemo(() => drawable.map((d) => d.source).filter((s) => !(old && s.id === "de")), [drawable, old]);
   const warnings = useMemo(() => sources.flatMap((s) => s.warnings).filter((w) => !w.ends || !isPast(Date.parse(w.ends), now)), [sources, now]);
-  const features = useMemo(() => worldFeatures(warnings, new Map(shapes.flatMap((m) => [...m])), now, dark), [warnings, shapes, now, dark]);
+  const features = useMemo(() => worldFeatures(warnings, new Map(drawable.flatMap((d) => [...d.shapes])), now, dark), [warnings, drawable, now, dark]);
   useGeoJsonLayers(WORLD_SRC, features, worldLayers, WORLD_SLOT);
   const [open, setOpen] = useState<readonly string[]>([]);
   useLayerClick(["world-fill", "world-dot"], (e) => {

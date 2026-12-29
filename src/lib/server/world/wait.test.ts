@@ -6,6 +6,7 @@ vi.mock("./helper", () => ({ keptHelper: () => ({ ask: () => new Promise(() => {
 import { GET } from "@/app/api/world-warnings/route";
 import { cachedJsonResponse } from "../respond";
 import type { WorldWarning } from "../../world/types";
+import { placeNow } from "./answer";
 import { put } from "./keep";
 
 /** Steps of an answer that has to be fetched first. */
@@ -66,4 +67,28 @@ it("nor at each of its steps, when it has to be fetched first", async () => {
   }
   await places;
   expect(longest).toBeLessThan(US_WAITS_MS);
+}, 60_000);
+
+/** Counts the rests from now on. */
+function setTimeoutSpy() {
+  const spy = vi.spyOn(globalThis, "setTimeout");
+  return () => {
+    const n = spy.mock.calls.length;
+    spy.mockRestore();
+    return n;
+  };
+}
+
+it("and whoever has gone makes nobody else wait", async () => {
+  largest();
+  await placeNow({ lat: 51, lon: 10 });
+  const gone = new AbortController();
+  const left = Promise.allSettled(Array.from({ length: 200 }, () => placeNow({ lat: 51, lon: 10 }, gone.signal)));
+  gone.abort();
+  const rests = setTimeoutSpy();
+  await placeNow({ lat: 51, lon: 10 });
+  const n = rests();
+  expect((await left).every((r) => r.status === "rejected")).toBe(true);
+  // A rest after the first, one after its country and one after its answer: not two hundred.
+  expect(n).toBeLessThan(10);
 }, 60_000);

@@ -253,7 +253,7 @@ function Which({ is, model, bar = false, className, also, onPress, otherwise }: 
 
 /** Whatever goes wrong with these, the page stays, with what it says without them. */
 export const WorldPart = (props: React.ComponentProps<typeof Which>) => (
-  <PanelBoundary name="world-place" fallback={() => props.otherwise}>
+  <PanelBoundary name="world-place" resetKey={`${props.model.place.lat},${props.model.place.lon}`} fallback={() => props.otherwise}>
     <Which {...props} />
   </PanelBoundary>
 );

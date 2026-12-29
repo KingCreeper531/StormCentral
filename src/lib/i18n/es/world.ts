@@ -85,6 +85,7 @@ export const WORLD: Record<string, string> = {
   "Not checked here: the same agency's warnings of rivers, tsunamis and volcanoes.": "Aquí no se comprueban los avisos de ríos, tsunamis y volcanes de la misma agencia.",
   "The issuer's own text, in {language}:": "El texto del propio emisor, en {language}:",
   "Somewhere in the country: read in the text where": "En alguna parte del país: lee en el texto dónde",
+  "its warnings can't be drawn right now": "ahora no se pueden dibujar sus avisos",
   "no list right now": "sin lista por ahora",
   "list from {ago}": "lista de {ago}",
   "nothing new for a long time": "nada nuevo desde hace mucho",

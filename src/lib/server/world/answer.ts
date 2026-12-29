@@ -86,6 +86,7 @@ const rest = () => (took >= 1 ? new Promise((r) => setTimeout(r, Math.min(took, 
 function inTurn<T>(work: () => T, asker?: AbortSignal): Promise<T> {
   const mine = line.then(async () => {
     // Whoever has gone since is not worked for: the line would only get longer.
+    took = 0;
     asker?.throwIfAborted();
     await new Promise((r) => setImmediate(r));
     const began = performance.now();

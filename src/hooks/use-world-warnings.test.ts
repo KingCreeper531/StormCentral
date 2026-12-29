@@ -9,12 +9,12 @@ it("the map and the place, asked at the same moment by an app whose own server h
     asked.push(url);
     // The map's answer comes first, the place's after it.
     await new Promise((r) => setTimeout(r, url.includes("lat") ? 20 : 5));
-    return Response.json(url.startsWith("https://") ? { sources: [], ours: true } : { off: true, sources: [] });
+    return Response.json(url.startsWith("https://") ? { sources: [], warnings: [], ours: true } : { off: true, sources: [] });
   });
   const { ask } = await import("./use-world-warnings");
   const signal = new AbortController().signal;
   const got = await Promise.all([ask("", signal), ask("?lat=1&lon=2", signal)]);
-  expect(got).toEqual([{ sources: [], ours: true }, { sources: [], ours: true }]);
+  expect(got).toEqual(Array(2).fill({ sources: [], warnings: [], ours: true }));
   expect(asked.filter((u) => u.startsWith("https://"))).toHaveLength(2);
 });
 
@@ -30,11 +30,14 @@ it("an answer of a form it doesn't know is none, whoever sends it, and never one
   const signal = new AbortController().signal;
   const source = { id: "de", countries: ["DE"], tells: { is: "whole", asOf: 1 } };
   const warning = { id: "de:1", source: "de", names: {} };
-  const said = (answer: unknown) => {
+  const said = (answer: unknown, query = "") => {
     vi.stubGlobal("fetch", async () => Response.json(answer));
-    return ask("", signal);
+    return ask(query, signal);
   };
-  for (const bad of [{}, { sources: null }, [], null, { sources: [{}] }, { sources: [null] }, { sources: [{ ...source, tells: null }] }, { sources: [{ ...source, countries: null }] }, { sources: [{ ...source, warnings: {} }] }, { sources: [{ ...source, warnings: [{ id: "de:1" }] }] }, { sources: [source], warnings: [null] }])
+  for (const bad of [{}, { sources: null }, [], null, { sources: [{}] }, { sources: [null] }, { sources: [{ ...source, tells: null }] }, { sources: [{ ...source, countries: null }] }, { sources: [source] }, { sources: [{ ...source, warnings: {} }] }, { sources: [{ ...source, warnings: [{ id: "de:1" }] }] }])
     await expect(said(bad), JSON.stringify(bad)).rejects.toThrow("not an answer this app knows");
-  for (const good of [{ sources: [] }, { sources: [source] }, { sources: [{ ...source, warnings: [warning], later: 1 }], more: true }, { sources: [source], warnings: [warning] }]) await expect(said(good)).resolves.toEqual(good);
+  for (const bad of [{ sources: [source] }, { sources: [source], warnings: [null] }]) await expect(said(bad, "?lat=1&lon=2"), JSON.stringify(bad)).rejects.toThrow("not an answer this app knows");
+  const place = { sources: [source], warnings: [warning] };
+  await expect(said(place, "?lat=1&lon=2")).resolves.toEqual(place);
+  for (const good of [{ sources: [] }, { sources: [{ ...source, warnings: [warning], later: 1 }], more: true }]) await expect(said(good)).resolves.toEqual(good);
 });
