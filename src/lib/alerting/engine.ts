@@ -44,7 +44,7 @@ import { CURRENT_PLACE_ID } from "./types";
 import { LISTED_TO_THE_END, dangerLevel, eventOf, floodLevel, isOver, LEVELS, newsFor, remember, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
 import { forgetDown, wasTakenDown } from "./told-down";
 import { forget, goneForGood, sinceTold, spotTold, noteRuns, stillListed } from "./told-more";
-import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
+import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces, heardAlready, isLookedAt } from "./watch";
 
 export interface EngineIO {
   now(): number;
@@ -310,10 +310,19 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
   takeOverTold(cfg, told, spots, now);
   const watched = watchedPlaces(cfg);
   const listAt = (place: SavedPlace) => io.listAt?.(place) ?? NaN;
-  const fresh = watchedPlaces(cfg)
+  const news = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now, dangerLevel, hasRisen).map((news) => ({ news, place })))
     .filter(({ news, place }) => !wasTakenDown(down, news.event, spotOf(place), listAt(place)))
     .sort((x, y) => byDanger(x.news.a, y.news.a));
+  const fresh = news.filter(({ news: n, place }) => {
+    if (heardAlready(told, n.event, n.level, place, watched, now)) {
+      remember(told, n);
+      spots[`${n.event}@${place.id}`] ??= spotOf(place);
+      return false;
+    }
+    // Told for another in this very check.
+    return !(isLookedAt(place) && news.some((o) => !isLookedAt(o.place) && o.news.event === n.event && o.news.level >= n.level));
+  });
 
   const rest = fresh.slice(MAX_PER_CHECK);
   const list = fresh.slice(0, MAX_PER_CHECK).map((f) => ({ n: warningNotification(f.news, alerts.get(f.place.id) ?? [], f.place, spotFor(spots, f.news.event, f.place, watched), now, cfg), about: [f] }));

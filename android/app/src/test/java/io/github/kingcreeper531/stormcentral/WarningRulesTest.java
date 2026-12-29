@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -661,6 +662,11 @@ public class WarningRulesTest {
             String here = String.format(Locale.US, "%.3f,%.3f", p.getValue()[0], p.getValue()[1]);
             List<JSONObject> list = listed == null || p.getValue()[0] > 40 ? new ArrayList<>() : Collections.singletonList(listed);
             for (WarningRules.News n : WarningRules.newsFor(told, levels, list, p.getKey(), now)) {
+                if (WarningRules.heardAlready(told, levels, n, watched.keySet(), now)) {
+                    WarningRules.remember(told, levels, n);
+                    if (!spots.has(n.event + "@" + p.getKey())) spots.put(n.event + "@" + p.getKey(), here);
+                    continue;
+                }
                 rung.add(p.getKey());
                 String spot = WarningRules.spotFor(spots, n.event, p.getKey(), here, watched);
                 WarningRules.remember(told, levels, n);
@@ -682,9 +688,67 @@ public class WarningRulesTest {
     }
 
     private static Map<String, double[]> at(Object... places) {
-        Map<String, double[]> out = new HashMap<>();
+        // In this order, as the list has them.
+        Map<String, double[]> out = new LinkedHashMap<>();
         for (int i = 0; i < places.length; i += 2) out.put((String) places[i], (double[]) places[i + 1]);
         return out;
+    }
+
+    /** As on the page (my-place.test.ts): the town on the screen is saved, becomes one's own, and one's own the one on the screen. */
+    @Test
+    public void tellsATownOnceWhateverItIsCalled() throws Exception {
+        long start = IsoTime.parse("2026-05-20T21:00:00Z");
+        double[] norman = {35.2226, -97.4392}, tulsa = {36.154, -95.993};
+        JSONObject flood = new JSONObject().put("id", "a").put("event", "Flash Flood Warning").put("sent", "2026-05-20T20:50:00Z").put("expires", "2026-05-20T23:45:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.NEW.KOUN.FF.W.0062.260520T2050Z-260520T2345Z/")));
+        List<Map<String, double[]>> steps = Arrays.asList(
+            at("current", norman, "looking", tulsa),
+            at("current", norman, "saved", tulsa),
+            at("current", tulsa, "looking", norman),
+            at("current", tulsa, "home", norman),
+            at("current", norman, "looking", tulsa));
+        JSONObject[] notes = noNotes();
+        // The town on the screen first, alone in it; then one's own rings, though that was told.
+        assertEquals("[looking]", check(notes, at("current", new double[] {42.36, -71.06}, "looking", tulsa), flood, start - 4 * MINUTE).toString());
+        assertEquals("[current]", check(notes, steps.get(0), flood, start).toString());
+        for (int i = 1; i < steps.size(); i++) {
+            assertEquals("step " + i, "[]", check(notes, steps.get(i), flood, start + 2 * i * MINUTE).toString());
+            Set<String> there = new TreeSet<>();
+            for (String id : steps.get(i).keySet()) there.add(WarningRules.spotFor(notes[2], eventIn(notes[0]), id, "", steps.get(i)));
+            assertEquals("step " + i, new TreeSet<>(Arrays.asList("35.223,-97.439", "36.154,-95.993")), there);
+        }
+    }
+
+    /** One warning rings once, wherever they look: not for a town on the screen when one's own was told of it, unless it has become worse. */
+    @Test
+    public void tellsWhatIsOnTheScreenOnlyIfNobodyWasTold() throws Exception {
+        long start = IsoTime.parse("2026-05-20T21:00:00Z");
+        double[] norman = {35.2226, -97.4392}, tulsa = {36.154, -95.993}, enid = {36.396, -97.878};
+        JSONObject flood = new JSONObject().put("id", "a").put("event", "Flash Flood Warning").put("sent", "2026-05-20T20:50:00Z").put("expires", "2026-05-20T23:45:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.NEW.KOUN.FF.W.0062.260520T2050Z-260520T2345Z/")));
+        JSONObject[] notes = noNotes();
+        assertEquals("[current]", check(notes, at("current", norman, "looking", tulsa), flood, start).toString());
+        assertEquals("[]", check(notes, at("current", norman, "looking", enid), flood, start + 2 * MINUTE).toString());
+        assertEquals("[]", check(notes, at("current", norman, "saved", tulsa, "looking", enid), flood, start + 4 * MINUTE).toString());
+    }
+
+    /** The town on the screen on a drive along one warning, with one's own elsewhere: it's told at the start, as the selected place was. */
+    @Test
+    public void tellsADriveThroughOneWarningOnce() throws Exception {
+        long start = IsoTime.parse("2026-05-20T21:00:00Z");
+        JSONObject flood = new JSONObject().put("id", "a").put("event", "Flash Flood Warning").put("sent", "2026-05-20T20:50:00Z").put("expires", "2026-05-20T23:45:00Z")
+                .put("parameters", new JSONObject().put("VTEC", new JSONArray().put("/O.NEW.KOUN.FF.W.0062.260520T2050Z-260520T2345Z/")));
+        JSONObject[] notes = noNotes();
+        for (int i = 0; i < 10; i++) {
+            // Boston, outside of it.
+            Map<String, double[]> places = at("current", new double[] {42.36, -71.06}, "looking", new double[] {35 + i * 0.25, -97.44});
+            assertEquals("stop " + i, i == 0 ? "[looking]" : "[]", check(notes, places, flood, start + 2 * i * MINUTE).toString());
+        }
+    }
+
+    private static String eventIn(JSONObject told) {
+        for (String key : told.keySet()) if (key.contains("FF.W.0062")) return key.substring(0, key.lastIndexOf('@'));
+        return "";
     }
 
     private static JSONObject[] noNotes() {

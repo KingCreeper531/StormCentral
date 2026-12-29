@@ -66,6 +66,13 @@ describe("applySettings", () => {
     expect(phone.read("stormcentral:map-style:v1")).toEqual({ state: { style: { basemap: "streets" }, presets: [{ id: "mp-1", name: "Mine", style: {} }] }, version: 1 });
   });
 
+  it("knows nothing of the place a device warns for, nor does an app from before: it's kept under a key of its own", () => {
+    const d = pc();
+    d.set("stormcentral:my-place", JSON.stringify({ state: { home: { name: "Peoria, IL", lat: 40.7, lon: -89.6 }, follow: true }, version: 1 }));
+    expect(JSON.stringify(collect(d.get))).not.toMatch(/Peoria|follow/);
+    expect(SECTIONS.map((x) => x.key)).not.toContain("stormcentral:my-place");
+  });
+
   it("changes nothing that's already the same", () => {
     const a = pc();
     expect(applySettings(collect(a.get), a.get, a.set)).toEqual([]);

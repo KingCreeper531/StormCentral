@@ -72,7 +72,7 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   { tab: "general", section: "Broadcast mode", label: "Open Broadcast mode", words: "stream obs on air tv transmitir al aire" },
 
   { ...NOTIFY, label: "Notify me", words: "notifications alerts push warnings turn on off notificaciones alertas avisos activar" },
-  { ...NOTIFY, label: "Watch my selected location", words: "place city current lugar ciudad" },
+  { ...NOTIFY, label: "Also for the town I'm looking at", words: "place city current selected location my own home change watch lugar ciudad propio cambiar" },
   { ...NOTIFY, label: "Which alerts", words: "warnings watches advisories level avisos vigilancias advertencias nivel" },
   { ...NOTIFY, label: "Tornado", words: "tornado warning watch aviso" },
   { ...NOTIFY, label: "Severe thunderstorm", words: "storm hail warning watch tormenta granizo aviso" },

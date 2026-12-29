@@ -18,7 +18,7 @@ import { clockBy, clockOf, hashId } from "../alerting/format";
 import { dangerLevel, endOf, eventOf, isOver, LEVELS, newsFor, remember, type Spots, type Told } from "../alerting/told";
 import { forget } from "../alerting/told-more";
 import type { SavedPlace, WatchConfig } from "../alerting/types";
-import { spotFor, takeOverTold, watchedPlaces } from "../alerting/watch";
+import { heardAlready, isLookedAt, spotFor, takeOverTold, watchedPlaces } from "../alerting/watch";
 import { readAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import { translator, type Translator } from "../i18n/core";
@@ -208,7 +208,17 @@ async function decide(m: Warn, cfg: PushConfig, io: TellIO, now: number, told: T
   for (const { place, a } of on) {
     heard[key(place)] = { alert: a, ends: endOf(a, now) };
     const news = isWanted(a, cfg.settings) ? newsFor(told, [a], place.id, now, dangerLevel, hasRisen)[0] : undefined;
-    if (news) {
+    const heardOf = !!news && heardAlready(told, m.event, news.level, place, places, now);
+    // One's own or a saved place says it. (Something always has to be shown: alone, the town on the screen does.)
+    if (isLookedAt(place) && on.some((x) => !isLookedAt(x.place))) {
+      if (heardOf) for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
+      continue;
+    }
+    if (news && heardOf) {
+      for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
+      quiet.push(note(m.event, a, place, news.level, true));
+      spots[key(place)] ??= spotFor(spots, m.event, place, places);
+    } else if (news) {
       // By our server's name for it: a warning without a number goes on under the id of its first message.
       for (const name of [m.event, news.event]) remember(told, { ...news, event: name });
       // Without a sound only by the list: a browser isn't told of every end, and another flood warning may be over by now.

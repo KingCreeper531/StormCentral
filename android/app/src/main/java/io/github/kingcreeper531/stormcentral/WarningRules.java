@@ -460,6 +460,22 @@ final class WarningRules {
         }
     }
 
+    /** The town on the screen, for whom that is watched beside one's own (LOOKING_PLACE_ID in src/lib/alerting/types.ts). */
+    static final String LOOKING = "looking";
+
+    /**
+     * One warning rings once for a person, wherever they look (heardAlready in src/lib/alerting/watch.ts): a town that's only
+     * on the screen doesn't ring for what one's own or a saved place was told, unless it has become worse. Never the other way.
+     */
+    static boolean heardAlready(JSONObject told, JSONObject levels, News n, Set<String> watched, long now) {
+        if (!LOOKING.equals(n.place)) return false;
+        for (String id : watched) {
+            String theirs = n.event + "@" + id;
+            if (!LOOKING.equals(id) && told.optLong(theirs, 0) > now && levels.optDouble(theirs, 0) >= n.level) return true;
+        }
+        return false;
+    }
+
     /** Where a place was when its warning's notification was shown (spotTold in told.ts): the notification's id has that spot in it, and "My location" moves on. */
     static String spotTold(JSONObject spots, String event, String place, String here) {
         return spots.optString(event + "@" + place, here);
@@ -527,6 +543,22 @@ final class WarningRules {
     /** For every watched place at once, before anything is told or taken down: the checks go place by place. */
     static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, Map<String, double[]> watched, long now) throws JSONException {
         for (Map.Entry<String, double[]> p : watched.entrySet()) takeOver(told, levels, spots, p.getKey(), p.getValue()[0], p.getValue()[1], watched, now);
+        // Two that change ids, as when the town on the screen becomes one's own: the first has its note under the other's id by
+        // now, and what the other was told here lies under one that nobody watches any more (takeOverTold in watch.ts).
+        List<String> keys = new ArrayList<>();
+        for (Iterator<String> it = told.keys(); it.hasNext(); ) keys.add(it.next());
+        for (String mine : keys) {
+            int at = mine.lastIndexOf('@');
+            double[] p = watched.get(mine.substring(at + 1));
+            if (p == null || !isAnothers(spots, mine.substring(0, at), mine.substring(at + 1), watched)) continue;
+            for (String key : keys) {
+                if (key.lastIndexOf('@') != at || !key.startsWith(mine.substring(0, at + 1)) || watched.containsKey(key.substring(at + 1)) || kmFrom(spots.optString(key), p[0], p[1]) >= HERE_KM || told.optLong(key, 0) <= now) continue;
+                told.put(mine, told.optLong(key));
+                levels.put(mine, levels.optDouble(key, 0));
+                spots.put(mine, spots.optString(key));
+                break;
+            }
+        }
     }
 
     /**

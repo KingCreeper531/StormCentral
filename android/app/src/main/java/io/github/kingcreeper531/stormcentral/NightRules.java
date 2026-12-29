@@ -42,7 +42,7 @@ final class NightRules {
     /** It came without that: it's for the place's county, and nobody knows more. */
     private static final String BARE = "storm-central:bare";
 
-    /** The place that's selected in the app, among the settings' places (CURRENT_PLACE_ID in src/lib/alerting/types.ts). */
+    /** One's own place among the settings' places (CURRENT_PLACE_ID in src/lib/alerting/types.ts). Up to app 0.10 it was the one on the screen. */
     private static final String SELECTED = "current";
     /** The level of a warning that doesn't ring for a place. */
     private static final double NONE = -1;
@@ -118,7 +118,7 @@ final class NightRules {
     static List<JSONObject> saved(JSONObject cfg) {
         List<JSONObject> out = new ArrayList<>();
         JSONArray places = cfg.optJSONArray("places");
-        if (places != null) for (JSONObject p : list(places)) if (p.has("lat") && p.has("lon") && !WarningRules.str(p, "id").isEmpty() && !SELECTED.equals(p.optString("id"))) out.add(p);
+        if (places != null) for (JSONObject p : list(places)) if (p.has("lat") && p.has("lon") && !WarningRules.str(p, "id").isEmpty() && !SELECTED.equals(p.optString("id")) && !WarningRules.LOOKING.equals(p.optString("id"))) out.add(p);
         return out;
     }
 
