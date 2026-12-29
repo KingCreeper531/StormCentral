@@ -295,7 +295,6 @@ export const DAILY: Record<string, string> = {
   "Hide key": "Ocultar clave",
   "Show key": "Mostrar clave",
   "Forecast from": "Pronóstico de",
-  "{label} ({region} only)": "{label} (solo {region})",
   Key: "Clave",
 
   // ─── severe-risk-panel.tsx ─────────────────────────────────────────────────
@@ -317,6 +316,7 @@ export const DAILY: Record<string, string> = {
     "{openMeteo}, {licence}, con la Combinación Nacional de la NOAA; ajustados por Storm Central.",
   "Google's forecast, with gaps filled from {name}, {licence}": "Pronóstico de Google, completado con datos de {name}, {licence}",
   "{openMeteo}, {licence}": "{openMeteo}, {licence}",
+  "Model data: {maker}": "Datos del modelo: {maker}",
   "Snow amounts are hard to forecast: most of the time it ends up in this range.":
     "La cantidad de nieve es difícil de pronosticar: la mayoría de las veces queda dentro de este rango.",
   "Thunder at {town}, {distance} {side}.": "Truenos en {town}, {distance} {side}.",

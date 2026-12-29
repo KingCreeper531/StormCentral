@@ -288,11 +288,11 @@ export const TOOL_GUIDE: Record<ProTool, ToolTopic> = {
       "Choose what to plot: temperature, dew point, total rain and snow, gusts, CAPE or pressure, and how many days to show.",
       "Models: tap a model's name to show or hide its line. Ensemble: pick an ensemble to see all of its runs.",
     ],
-    read: "Models: one line per model. Where the lines agree the forecast is more certain; where they split, it isn't. AI marks the machine-learning models (ECMWF's AIFS and NOAA's AI GFS). Ensemble: each faint line is one run of the same model started from slightly different conditions, the band holds the middle 80% of runs and the bold line is their average. A narrow plume is a confident forecast; a wide one means anything inside it can happen.",
+    read: "Models: one line per model. Where the lines agree the forecast is more certain; where they split, it isn't. AI marks the machine-learning models (ECMWF's AIFS). Ensemble: each faint line is one run of the same model started from slightly different conditions, the band holds the middle 80% of runs and the bold line is their average. A narrow plume is a confident forecast; a wide one means anything inside it can happen.",
     look: [
       "Before a severe weather day, compare CAPE and dew points: models that bring the moisture back sooner mean an earlier, bigger threat.",
       "For rain totals, the top of the plume is a realistic worst case, not the forecast.",
-      "The short-range model (HRRR) only runs two days ahead.",
+      "The short-range models (HRRR, RRFS) only run two or three days ahead.",
     ],
   },
   xsect: {
