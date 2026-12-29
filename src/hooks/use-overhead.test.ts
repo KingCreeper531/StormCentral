@@ -622,6 +622,41 @@ it("a storm overhead doesn't go away with the connection: only a new answer with
   client.clear();
 });
 
+it("winter rain on its way gives way to an airport's rain also with such rain over the place, but not for minutes after a storm was there", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+  const client = new QueryClient();
+  const root = createRoot(barePage());
+  let m!: OpeningModel;
+  // As on the page, which remembers what it saw.
+  const Page = () => ((m = useOpening()), useDoubt(m), null);
+  const echo = { id: "TLX-B", stormId: "B", radar: "TLX", etaMin: 32, arrivesAt: NOW + 32 * MIN, level: 0, distanceKm: 30, headingDeg: 90, speedKt: 30, maxHailIn: null, maxDbz: 52, tvs: null, meso: null, lat: HERE.lat, lon: HERE.lon - 0.33, onlyRain: true, echo: true };
+  const look = async (min: number, o: object) => {
+    await act(async () => void (await vi.advanceTimersByTimeAsync(NOW + min * MIN - Date.now())));
+    const updated = new Date(NOW + min * MIN).toISOString();
+    client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated });
+    client.setQueryData(qk.nationalAlerts, { alerts: [], updated });
+    client.setQueryData(airportsNow(HERE).queryKey, { airports: [{ id: "KXXX", town: null, lat: HERE.lat, lon: HERE.lon, at: NOW, falls: "-RA" }] });
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [echo], passing: [], turning: [], updated, ...o }, { updatedAt: NOW + min * MIN });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    return [m.opening.kind, m.opening.calm, m.tracks.map((l) => l.title).join()];
+  };
+  const over = { near: true, over: NOW - 2 * MIN };
+  const gives = ["quiet", false, "Rain or snow"];
+  expect(await look(0, { near: true })).toEqual(gives);
+  expect(await look(1, { ...over, overRain: true })).toEqual(gives);
+  expect(await look(2, { ...over, overRain: true })).toEqual(gives);
+  expect(await look(3, {})).toEqual(gives);
+  // A storm over the place: that one on its way leads, with all its words, and also for some minutes after it's gone.
+  for (const [min, o] of [[4, { near: true, over: NOW + 3 * MIN }], [6, {}]] as const) {
+    expect((await look(min, o))[0], String(min)).toBe("storm");
+    expect(officialNow(m.opening, m.place, m.say)!.now).toMatch(/^An official warning can come any minute\./);
+  }
+  expect(await look(16, {})).toEqual(gives);
+  await act(async () => root.unmount());
+  client.clear();
+});
+
 it("an ordinary storm keeps its time while the country's warnings aren't here, unless our server has asked them", async () => {
   useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
   const client = new QueryClient();

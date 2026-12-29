@@ -260,8 +260,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const lostDue = overhead || wasOver || status === "off" ? undefined : lost?.due;
   // The radar loses a storm for a scan now and then: for some minutes after it was here no answer makes the day calm.
   const justHere = useJustHere(place, now);
+  const stormJustHere = useJustHere(place, now, "storm");
   const came = useCame(place, now);
-  const danger = !!overhead || wasOver > 0 || !!near || !!lost || justHere || (status !== "off" && !recent && came > 0);
+  const stormHere = (!!overhead && !rain) || wasOver > 0 || !!lost || stormJustHere || (status !== "off" && !recent && came > 0);
+  const danger = stormHere || !!overhead || !!near || justHere;
   // One that is over the place has no arrival any more, wherever its middle is; by an old answer it has no place here at all.
   const usKnown = usList.known && country.whole;
   const canadaKnown = canadasList.known && !canadaList.data?.unsure;
@@ -280,10 +282,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, nearby, unread, othersAt, canada, theirAt, canadaUnsure, mexico, storms, passing, turning, overhead: danger, lookingBack, example, wet },
+        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, nearby, unread, othersAt, canada, theirAt, canadaUnsure, mexico, storms, passing, turning, overhead: danger, stormHere, lookingBack, example, wet },
         say,
       ),
-    [place, here, answered, uncovered, partial, nearby, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, danger, lookingBack, example, wet, say],
+    [place, here, answered, uncovered, partial, nearby, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, danger, stormHere, lookingBack, example, wet, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));

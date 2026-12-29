@@ -24,6 +24,8 @@ interface Seen {
   over?: number;
   /** The same, whatever a newer answer said. */
   had?: number;
+  /** The same, unless what is or was over it is only winter rain or snow (`overRain`). */
+  storm?: number;
   /** When the newest list of storms was made that any tab went by here. */
   asOf: number;
 }
@@ -126,7 +128,7 @@ export function useStormsSeen({ tracks, unshown, opening: { storm }, place, say:
     const coming = [...tracks, ...unshown, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
     lookAtStorms(place, coming, now, tracksAsOf);
     // Only an answer about now takes it away again, and none that is older than what another tab went by.
-    if (overAt != null) change(place, ({ until, over, asOf }) => (overAt ? { until: Math.max(until, now + HOUR_MS), over: rain ? 0 : overAt, had: overAt } : { over: tracksAsOf < asOf ? over : 0 }));
+    if (overAt != null) change(place, ({ until, over, asOf }) => (overAt ? { until: Math.max(until, now + HOUR_MS), over: rain ? 0 : overAt, had: overAt, storm: rain ? 0 : overAt } : { over: tracksAsOf < asOf ? over : 0 }));
   }, [tracks, unshown, storm, place, now, tracksAsOf, overAt, rain]);
 }
 
@@ -136,5 +138,5 @@ export const useCame = (place: LatLon, now: number) => useStore(({ seen }) => Ma
 /** When a strong storm was last known to be over the place, within the last hour and with no answer since that has none there; 0 for none. */
 export const useWasOver = (place: LatLon, now: number) => useStore(({ seen }) => Math.max(0, ...seen.filter((s) => same(s.place, place)).map((s) => s.over ?? 0).filter((at) => now - at < HOUR_MS)));
 
-/** A strong storm was overhead some minutes ago, by any answer. */
-export const useJustHere = (place: LatLon, now: number) => useStore(({ seen }) => seen.some((s) => same(s.place, place) && !!s.had && now - s.had < JUST_MS));
+/** A strong storm was overhead some minutes ago, by any answer. `storm`: one that no answer since has called mere rain. */
+export const useJustHere = (place: LatLon, now: number, by: "had" | "storm" = "had") => useStore(({ seen }) => seen.some((s) => same(s.place, place) && !!s[by] && now - s[by] < JUST_MS));
