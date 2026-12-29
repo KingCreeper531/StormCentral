@@ -65,6 +65,43 @@ jobs:
             echo "## Linux, from $old"
             xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash -c "openbox & sleep 1; node shell/test/update-linux.mjs $HOME/Apps $old 0.11.1 $PWD/../rel/dist/desktop" || true
           done
+  given:
+    name: Given ${{ matrix.on }}
+    if: contains(github.event.head_commit.message, '[given]')
+    strategy: { fail-fast: false, matrix: { on: [windows-latest, ubuntu-24.04, ubuntu-24.04-arm] } }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: From GitHub itself
+        continue-on-error: true
+        run: |
+          if [ $RUNNER_OS != Windows ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            sudo apt-get update -q > /dev/null; sudo apt-get install -y -q xvfb openbox > /dev/null
+            [ $RUNNER_ARCH = ARM64 ] && a="arm64 arm64" || a="x86_64 amd64"; set -- $a
+          fi
+          for old in 0.10.0 0.11.0; do
+            if [ $RUNNER_OS = Windows ]; then
+              curl -sfL -o "$RUNNER_TEMP/$old.exe" "$GIVEN/v$old/StormCentral-Setup-$old.exe" || { echo "## $old isn't there any more"; continue; }
+              rm -rf "$APPDATA/StormCentral" "$LOCALAPPDATA/stormcentral-desktop-updater"
+              powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/$old.exe") -ArgumentList '/S'"
+              node shell/test/update.mjs github 0.11.1 $old || echo "## $old FAILED to be tried"
+              taskkill //F //T //IM StormCentral.exe || true; sleep 3
+            else
+              echo "## $RUNNER_ARCH, AppImage from $old"
+              rm -rf "$HOME/Apps" "$HOME/.config/StormCentral" "$HOME/.cache/stormcentral-desktop-updater"; mkdir -p "$HOME/Apps"
+              curl -sfL -o "$HOME/Apps/StormCentral-$old-linux-$1.AppImage" "$GIVEN/v$old/StormCentral-$old-linux-$1.AppImage" || { echo "## $old isn't there any more"; continue; }
+              chmod +x "$HOME/Apps/"*.AppImage
+              xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash -c "openbox & sleep 1; node shell/test/update-linux.mjs $HOME/Apps $old 0.11.1" || true
+              rm -rf "$HOME/.config/StormCentral"; curl -sfL -o /tmp/old.deb "$GIVEN/v$old/StormCentral-$old-linux-$2.deb" && sudo apt-get install -y -q --allow-downgrades /tmp/old.deb > /dev/null
+              xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash -c "openbox & sleep 1; node shell/test/deb.mjs $old 0.11.1 StormCentral-0.11.1-linux-$2.deb" || true
+            fi
+          done
   memory:
     name: Memory ${{ matrix.round }}
     if: contains(github.event.head_commit.message, '[memory]')
