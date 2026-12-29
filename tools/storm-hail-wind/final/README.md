@@ -10,13 +10,15 @@ Decided 2026-12-24. What is frozen: commit b088ee5, `frozen.json`. Rule and limi
 From `tools/storm-hail-wind`, with Python 3.13 and the packages of `final/packages.txt`; about 10 GB of free disk for the storm tables is plenty.
 
 ```
-python -c "import datetime as d; print(*[d.date(2027,3,1)+d.timedelta(k) for k in range(122)], sep='\n')" > days.txt
+python -c "import datetime as d; print(*[d.date(2027,3,1)+d.timedelta(k) for k in range(122)], sep='\n')" > spring-2027.txt
 
 1. python final/hashes.py check                                  must say: unchanged
-2. FINAL=1 python final/changed.py days.txt <folder>             <folder> holds pwv3_lgb_classifier.pkl from zenodo.org/records/10891478
-3. FINAL=1 python final/marks.py days.txt out.csv 3              about an hour, stop and start again as you like: days already read are kept
-4. FINAL=1 python final/judge_wind.py work days.txt out.csv result.json      once
+2. FINAL=1 python final/changed.py spring-2027.txt <folder>             <folder> holds pwv3_lgb_classifier.pkl from zenodo.org/records/10891478
+3. FINAL=1 python final/marks.py spring-2027.txt out.csv 3              about an hour, stop and start again as you like: days already read are kept
+4. FINAL=1 python final/judge_wind.py work spring-2027.txt out.csv result.json      once
 ```
+The list of days must not be called `days.txt`: that name is a frozen file, and step 1 would say it changed.
+
 First try steps 3 and 4 on `final/three-days.txt` (without FINAL=1): `result.json` should be close to `final/three-days.json`. If newer packages are used, that shows whether they matter.
 
 The answer is `"shown": true` or `false` in `result.json`. Beside it belong: how many days had local reports (`days_with_local_reports`, should be 0), and what step 2 said. Delete out.csv.storms afterwards.
