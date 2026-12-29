@@ -163,7 +163,9 @@ export const SETTINGS: Record<string, string> = {
   "Devices that share your Apple or Google account may be able to use it too.": "Es posible que también funcione en los dispositivos que comparten tu cuenta de Apple o Google.",
   "First answer whether this account is yours: sign in with a code by email.": "Primero responde si esta cuenta es tuya: inicia sesión con un código por correo.",
   "Somebody else may have been in my account": "Puede que otra persona haya entrado en mi cuenta",
-  "Then only the new password or a code by email opens it. These are removed, and you can add yours again: {ways}.": "Entonces solo la abre la contraseña nueva o un código por correo. Se quitan estas formas de entrar, y puedes volver a agregar las tuyas: {ways}.",
+  "Tick this, and only the new password or a code by email opens your account from then on. These other ways in are removed: {ways}. Afterwards you can add your own again.":
+    "Marca esta casilla y, desde ese momento, tu cuenta solo se abrirá con la contraseña nueva o con un código por correo. Se quitan estas otras formas de entrar: {ways}. Después puedes volver a agregar las tuyas.",
+  "Password changed. Everybody else is signed out, and the other ways in are removed.": "Contraseña cambiada. Se cerró la sesión en todos los demás dispositivos y se quitaron las otras formas de entrar.",
   "Your other devices": "Tus otros dispositivos",
   "For a lost phone, or a computer you no longer use": "Para un teléfono perdido o una computadora que ya no usas",
   "Sign out everywhere else": "Cerrar sesión en los demás dispositivos",

@@ -73,7 +73,7 @@ export function ChangePasswordPanel({ ways }: { ways: Ways }) {
   const uid = useId();
   const qc = useQueryClient();
   const { error, setError, again, pending, run } = useSubmit();
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"changed" | "alone" | null>(null);
   /** The one just changed to, as long as this stays open: for what's offered right after it. */
   const [changed, setChanged] = useState<string | null>(null);
   return (
@@ -95,13 +95,13 @@ export function ChangePasswordPanel({ ways }: { ways: Ways }) {
           const f = new FormData(form);
           const password = String(f.get("password") ?? "");
           if (password !== String(f.get("confirm") ?? "")) return setError("The two new passwords don't match");
-          setDone(false);
+          setDone(null);
           setChanged(null);
           void run(async () => {
             const alone = f.get("alone") === "on";
             await post("/api/auth/password", { ...(hasPassword && { current: String(f.get("current") ?? "") }), password, alone });
             form.reset();
-            setDone(true);
+            setDone(alone ? "alone" : "changed");
             if (hasPassword && !alone) setChanged(password);
             if (!hasPassword || alone) await qc.invalidateQueries({ queryKey: ["account"] });
           });
@@ -125,13 +125,13 @@ export function ChangePasswordPanel({ ways }: { ways: Ways }) {
             <input type="checkbox" name="alone" className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" />
             <span>
               {t("Somebody else may have been in my account")}
-              <span className="mt-0.5 block note">{t("Then only the new password or a code by email opens it. These are removed, and you can add yours again: {ways}.", { ways: others.join("; ") })}</span>
+              <span className="mt-0.5 block note">{t("Tick this, and only the new password or a code by email opens your account from then on. These other ways in are removed: {ways}. Afterwards you can add your own again.", { ways: others.join("; ") })}</span>
             </span>
           </label>
         )}
         <ErrorText error={error} />
         {again && <Again ways={ways} />}
-        {done && <Done>{t("Password changed.")}</Done>}
+        {done && <Done>{done === "alone" ? t("Password changed. Everybody else is signed out, and the other ways in are removed.") : t("Password changed.")}</Done>}
         {changed !== null && google && <StillOpens google={google} password={changed} />}
         {changed !== null && passkeys.length > 0 && (
           <p role="status" className="rounded-[var(--radius-control)] border border-line bg-surface-2 p-3 text-sm text-ink-2">
