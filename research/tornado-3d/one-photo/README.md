@@ -54,7 +54,9 @@ wide layer of cloud of our own covers the rest.
 
 **Dust that widens upward** (see `andover.json`): `sheath` can hold it instead of `dust_m`, which only gets thinner with height. `funnel_from`: the
 height in metres where the funnel ends and only dust goes on; `dust_light`: how light the dust is (red, green, blue); `dust_fades`: from which height to
-which the dust fades into the cloud. Drawn dust thins out toward its edge: compare its width and darkness with the photo's, row by row. `gap_dark`: 0 when
+which the dust fades into the cloud. Drawn dust thins out toward its edge: compare its width and darkness with the photo's, row by row. `sky_change` (cosines, for a film
+`[0.955, 0.9998]`): our own sky and cloud take over slowly instead of at once, and away from the photo's side the dust reaches higher, up to the funnel.
+`gap_dark`: 0 when
 the filled-in sky behind the funnel comes out too dark. `source` and `only` change the
 label's words when it wasn't a photo.
 
