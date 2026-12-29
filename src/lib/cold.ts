@@ -111,7 +111,8 @@ export function spellOf(f: Pick<Forecast, "fetchedAt" | "hourly">, now: number, 
 export function frostbiteSpell(f: Forecast, now: number): Spell<Minutes> | null {
   const { temp, wind10 } = f.hourly;
   const spell = spellOf(f, now, (i) => {
-    const minutes = temp[i] == null || wind10[i] == null ? null : frostbiteMinutes(temp[i]!, wind10[i]!);
+    // In Canada the colder of the two forecasts: with the mix there, wind chill hasn't been measured.
+    const minutes = temp[i] == null || wind10[i] == null ? null : frostbiteMinutes(Math.min(temp[i]!, f.bare?.[i] ?? Infinity), wind10[i]!);
     return minutes && -minutes;
   });
   return spell && { ...spell, worst: -spell.worst as Minutes };

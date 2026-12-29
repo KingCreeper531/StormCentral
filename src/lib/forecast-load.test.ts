@@ -407,9 +407,20 @@ describe("the National Blend beside the best match", () => {
     expect(asked.filter(isBlend)).toHaveLength(0);
   });
 
+  it("is kept for Canada too, so that the page doesn't leap when the next one is late", async () => {
+    let late = false;
+    vi.stubGlobal("fetch", vi.fn((url: string) => (isBlend(url) && late ? new Promise(() => {}) : Promise.resolve(new Response(JSON.stringify(isBlend(url) ? { ...full(10), elevation: 100 } : { ...full(20), elevation: 100 }))))));
+    const first = await loadForecast(45.42, -75.7, "auto", "");
+    expect(first.blended).toBe(true);
+    late = true;
+    const again = loadForecast(45.42, -75.7, "auto", "");
+    await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS + 50);
+    expect((await again).hourly.temp).toEqual(first.hourly.temp);
+  });
+
   it("isn't waited for in Canada when it doesn't come", async () => {
     vi.stubGlobal("fetch", vi.fn((url: string) => (isBlend(url) ? new Promise(() => {}) : Promise.resolve(new Response(JSON.stringify({ ...full(20), elevation: 100 }))))));
-    const f = loadForecast(43.65, -79.38, "auto", "");
+    const f = loadForecast(51.05, -114.07, "auto", "");
     await vi.advanceTimersByTimeAsync(BLEND_WAIT_MS + 50);
     expect((await f).blended).toBeUndefined();
   });

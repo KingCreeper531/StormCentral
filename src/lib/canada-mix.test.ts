@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseForecast, type Forecast } from "./api/open-meteo";
 import { blendShare, canadaMixed, mixCanada } from "./canada-mix";
+import { frostbiteSpell } from "./cold";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -101,6 +102,44 @@ describe("the National Blend in Canada's temperatures", () => {
     expect(Math.min(...mixCanada(forecast(wave(0.6, 6)), blend(wave(-4, 3)), 1).daily.tMin.map((v) => v!))).toBeLessThan(-2);
   });
 
+  it("keeps snow and freezing rain at temperatures they go with", () => {
+    for (const milder of [3, 6]) {
+      const snow = mixCanada(forecast(wave(-2.8, 0), { code: () => 73 }), blend(wave(-2.8 + milder, milder)), 1);
+      agrees(snow);
+      expect(Math.max(...snow.hourly.temp.map((v) => v!))).toBeLessThanOrEqual(3 + 1e-9);
+      expect(Math.max(...snow.daily.tMax.map((v) => v!))).toBeLessThanOrEqual(3 + 1e-9);
+      const ice = mixCanada(forecast(wave(-2.8, 0), { code: () => 66 }), blend(wave(-2.8 + milder, milder)), 1);
+      agrees(ice);
+      expect(f(Math.max(...ice.hourly.temp.map((v) => v!)))).toBeLessThan(33);
+    }
+    // Where the best match has snow at 4 °C already, it isn't moved further, but may get colder.
+    const warm = forecast(wave(3.5, 5), { code: () => 71 });
+    mixCanada(warm, blend(wave(8, 12)), 1).hourly.temp.forEach((t, i) => expect(t!).toBeLessThanOrEqual(warm.hourly.temp[i]! + 1e-9));
+    // An hour whose snow only begins at its end is held too: the page shows it there.
+    const later = mixCanada(forecast(wave(-1, 0), { code: (h) => (h === 60 ? 73 : 1) }), blend(wave(6, 9)), 1);
+    expect(later.hourly.temp[59]!).toBeLessThanOrEqual(3 + 1e-9);
+    agrees(later);
+  });
+
+  it("says how soon skin freezes by the colder of the two forecasts", () => {
+    const base = forecast(wave(-31, -22));
+    base.hourly.wind10 = base.hourly.wind10.map(() => 5);
+    const m = mixCanada(base, blend(wave(-27, -18)), 1);
+    expect(m.daily.tMin[1]!).toBeGreaterThan(base.daily.tMin[1]! + 1);
+    expect(frostbiteSpell(m, now * 1000)).toEqual(frostbiteSpell(base, now * 1000));
+    expect(frostbiteSpell(m, now * 1000)).not.toBeNull();
+    // A colder Blend makes it sooner, never later.
+    const colder = frostbiteSpell(mixCanada(base, blend(wave(-37, -28)), 1), now * 1000)!;
+    expect(colder.worst).toBeLessThanOrEqual(frostbiteSpell(base, now * 1000)!.worst);
+  });
+
+  it("leaves open water alone, but not a town on the shore", () => {
+    const at = (elevation: number) => ({ ...forecast(wave(5, 6)), elevation });
+    const sea = { ...blend(wave(5, 6)), ground: 0 };
+    for (const height of [0, 74, 183]) expect(mixCanada(at(height), sea, 1).blended).toBeUndefined(); // the ocean, Lakes Ontario and Superior
+    expect(mixCanada(at(18), sea, 1).blended).toBe(true); // Halifax
+  });
+
   it("holds together for whatever comes", () => {
     let seed = 7;
     const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -108,7 +147,7 @@ describe("the National Blend in Canada's temperatures", () => {
       const [lo, d1, off] = [r() * 50 - 30, 3 + r() * 14, r() * 10 - 5];
       const noise = Array.from({ length: 400 }, () => r() * 3 - 1.5);
       const at = start + r() * 23.9 * HOUR;
-      agrees(mixCanada(forecast((h) => wave(lo, lo + d1)(h) + noise[h]!, { at, code: () => (r() < 0.3 ? 61 : 3) }), blend((h) => wave(lo + off, lo + off + d1)(h) + noise[h + 200]!, at, r() * 400), r()));
+      agrees(mixCanada(forecast((h) => wave(lo, lo + d1)(h) + noise[h]!, { at, code: () => [61, 73, 66, 3, 3, 95][Math.floor(r() * 6)]! }), blend((h) => wave(lo + off, lo + off + d1)(h) + noise[h + 200]!, at, r() * 400), r()));
     }
   });
 });

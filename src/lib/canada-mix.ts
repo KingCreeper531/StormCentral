@@ -4,21 +4,39 @@
  *
  * The US weights were tried there unchanged, by a rule written beforehand: on 27 days in the fall and 37 in spring and
  * summer 2026, at 110 stations, highs came 0.65 and 1.39 °F nearer than the best match and lows 0.78 and 0.87, on every
- * day ahead up to a week (branch forecast-proof-data, canada-mix/). Rain, snow, wind and the sky stay the best match's:
+ * day ahead up to a week (branch forecast-proof-data, canada-mix/), and 1.08 and 1.33 on 22 days of a winter. Rain, snow, wind and the sky stay the best match's:
  * their chances, amounts and icons go together and weren't measured there. What is at hand stays as it is too.
  *
  * Pure, and runs in the Android background runner too.
  */
 import type { Forecast } from "./api/forecast-shape";
+import { isIce } from "./day-chance";
 import { baseShare, BEND, type Blend, COLD_DAYS, type HighMix, humidity, inCold, LAPSE, type Mix, stepFor, TODAY, toHeight } from "./us-mix";
 
 const HOUR = 3600;
 const isNum = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 
-/** Rain and drizzle that don't freeze, thunder left aside. */
-const isRain = (code: number | null | undefined) => code != null && ((code >= 51 && code <= 55) || (code >= 61 && code <= 65) || (code >= 80 && code <= 82));
-/** °C that still read as above freezing in both units. */
-const THAWED = 0.5;
+/** °C from which snow isn't believed any more, and up to which rain freezes (33 °F). */
+const SNOWS_TO = 3;
+const FREEZES_TO = 0.5;
+/** The temperatures a word goes with: rain, freezing rain, snow. Thunder and a dry sky go with any. */
+function holds(code: number | null | undefined): [least: number, most: number] {
+  if (code == null || code < 51 || code >= 95) return [-Infinity, Infinity];
+  if (isIce(code)) return [-Infinity, FREEZES_TO];
+  return (code >= 71 && code <= 77) || code === 85 || code === 86 ? [-Infinity, SNOWS_TO] : [FREEZES_TO, Infinity];
+}
+/**
+ * How far an hour may be moved beside its words, which stay the best match's: what fell up to it, and what falls from it
+ * on, as the page shows it. Snow at 38° or freezing rain at 43° would deny itself. Where the best match is past that line
+ * already, no further.
+ */
+function heldTo(was: number, by: number, codes: readonly (number | null | undefined)[]): number {
+  for (const [least, most] of codes.map(holds)) by = by < 0 ? Math.max(by, Math.min(0, least - was)) : Math.min(by, Math.max(0, most - was));
+  return by;
+}
+/** The Blend has no height for open water: 0, on a lake far below its own. A town on the shore can lie at 0 too, but not so far above it. */
+const LAKES_FROM_M = 70;
+const onWater = (ground: number | null | undefined, height: number | null | undefined) => ground === 0 && isNum(height) && (height <= 0 || height > LAKES_FROM_M);
 
 // The Blend's grid: Lambert's projection, one parallel at 25° N, in meters around 95° W (its corners at 19.229° N 126.277° W and 54.373° N 59.043° W).
 const RADIUS = 6_371_200;
@@ -53,7 +71,8 @@ export function mixCanada(base: Forecast, nbm: Blend, share: number, now = base.
   const raw = time.map((t) => nbm.hourly.temp[at.get(t) ?? -1] ?? null);
   // A late or broken Blend isn't used at all.
   const next = time.filter((t, i) => t > now - HOUR && t <= now + 24 * HOUR && isNum(raw[i])).length;
-  if (!(share > 0) || next < 24) return base;
+  // The corrections were made on land.
+  if (!(share > 0) || next < 24 || onWater(nbm.ground, base.elevation)) return base;
   const shift = isNum(nbm.ground) && isNum(base.elevation) ? LAPSE * (nbm.ground - base.elevation) : 0;
   const own = toHeight(raw, shift);
   const has = own.map((v, i) => isNum(v) && isNum(h.temp[i]));
@@ -96,23 +115,25 @@ export function mixCanada(base: Forecast, nbm: Blend, share: number, now = base.
     }
   const part = (from: number, to: number) => from + share * (to - from);
   const hourly = { ...h, temp: moved.map((v, i) => (has[i] && isNum(v) ? part(h.temp[i]!, v) : (h.temp[i] ?? null))) };
-  // Rain in the best match's icons stays rain: it doesn't freeze by a degree of ours.
-  const kept = hourly.temp.map((v, i) => isNum(v) && v < 0 && isRain(h.code[i]) && h.temp[i]! > 0);
-  hourly.temp = hourly.temp.map((v, i) => (kept[i] ? Math.min(h.temp[i]!, THAWED) : v));
+  const free = hourly.temp;
+  hourly.temp = free.map((v, i) => (isNum(v) && isNum(h.temp[i]) ? h.temp[i]! + heldTo(h.temp[i]!, v - h.temp[i]!, [h.code[i], h.code[i + 1]]) : v));
+  const held = hourly.temp.map((v, i) => isNum(v) && Math.abs(v - free[i]!) > 1e-9);
   const by = hourly.temp.map((v, i) => (isNum(v) && isNum(h.temp[i]) ? v - h.temp[i]! : 0));
   hourly.feelsLike = h.feelsLike.map((v, i) => (isNum(v) ? v + by[i]! : v));
   // As moist as it was: the dew point stays, but never above the temperature.
   hourly.dewPoint = h.dewPoint.map((v, i) => (isNum(v) && isNum(hourly.temp[i]) ? Math.min(v, hourly.temp[i]!) : v));
   hourly.rh = h.rh.map((v, i) => (by[i] && isNum(hourly.temp[i]) && isNum(hourly.dewPoint[i]) ? humidity(hourly.temp[i]!, hourly.dewPoint[i]!) : v));
   for (const { k, hours, high, low } of plan) {
-    // A day's figures are its hours'. Today's may have been reached between two of them.
+    // A day's figures are its hours'. Today's may have been reached between two of them, unless its words hold an hour back.
     const inHours = (best: (...v: number[]) => number) => best(...hours.map((i) => hourly.temp[i]!));
-    tMax[k] = k > today ? inHours(Math.max) : Math.max(part(d.tMax[k] ?? high.v, high.v), inHours(Math.max));
-    tMin[k] = k > today ? inHours(Math.min) : Math.min(part(d.tMin[k] ?? low.v, low.v), inHours(Math.min));
+    const only = k > today || hours.some((i) => held[i]);
+    tMax[k] = only ? inHours(Math.max) : Math.max(part(d.tMax[k] ?? high.v, high.v), inHours(Math.max));
+    tMin[k] = only ? inHours(Math.min) : Math.min(part(d.tMin[k] ?? low.v, low.v), inHours(Math.min));
   }
   if (isNum(base.current.temp) && isNum(tMax[today]) && isNum(tMin[today])) {
     tMax[today] = Math.max(tMax[today]!, base.current.temp);
     tMin[today] = Math.min(tMin[today]!, base.current.temp);
   }
-  return { ...base, hourly, daily: { ...d, tMax, tMin }, blended: true };
+  // How soon skin freezes goes by the colder of the two (lib/cold): wind chill hasn't been measured with the mix.
+  return { ...base, hourly, daily: { ...d, tMax, tMin }, blended: true, bare: h.temp };
 }
