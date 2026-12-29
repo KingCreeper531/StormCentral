@@ -69,6 +69,7 @@ const say = (/** @type {string} */ expression) => new Promise((ok) => { ws.onmes
 await until(() => say(`!!localStorage.getItem("stormcentral:v1")`), (t) => t, 40);
 await wait(5000);
 console.log(`${name}: set ${await say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.mode = "severe"; s.state.location = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK" }; s.state.placeAsked = true; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); ${leaves ? `localStorage.setItem("stormcentral:alerts:watching", ${JSON.stringify(JSON.stringify(note()))});` : ""} const a = JSON.parse(localStorage.getItem("stormcentral:alerts:v1") ?? "null"); if (a) { a.state.settings.enabled = true; a.state.places = [{ id: "p1", name: "Moore, OK", lat: 35.34, lon: -97.49, country: "US" }]; a.state.rules = [{ id: "r1", placeId: "p1", metric: "temp", op: "above", value: -90, hours: 24, enabled: true }]; localStorage.setItem("stormcentral:alerts:v1", JSON.stringify(a)); } return s.state.mode + ", alerts " + (a ? "on" : "missing"); })()`)}`);
+console.log(`## ${name} | the page is of ${await say(`[...document.scripts].map((x) => /[?&]dpl=(\\w+)/.exec(x.src)?.[1]).find(Boolean) ?? "unknown"`)}`);
 if (electron) ws.send(JSON.stringify({ id: 2, method: "Browser.close" })); else spawnSync(exe, ["--quit"], { stdio: "ignore" });
 await until(async () => child.exitCode, (c) => c !== null, 30);
 await wait(3000);
