@@ -212,8 +212,9 @@ export default function RadarStage({
         {chips && <Frames loop={loop} now={now} timeZone={timeZone} thin className="absolute inset-x-0 bottom-0 z-10" />}
         {chips && (
           <div ref={buttons} className="pointer-events-none absolute inset-x-2.5 bottom-3 z-10 flex flex-wrap items-center gap-2 [&>*]:pointer-events-auto">
-            <p {...MAP_OVERLAY} className="mr-auto min-w-min rounded-[var(--radius-control)] bg-surface-1/85 px-1.5 py-0.5 text-[0.84375rem] leading-[1.125rem] text-ink" title={words.source ?? undefined}>
-              <b className={cn("font-[650] tabular", !words.none && "whitespace-nowrap")}>{words.time}</b> <span className="whitespace-nowrap text-ink-2">{words.age}</span>
+            {/* With more to say while a picture has holes, it wraps in the room it has: the buttons stay where a finger goes for them. */}
+            <p {...MAP_OVERLAY} className={cn("mr-auto min-w-min rounded-[var(--radius-control)] bg-surface-1/85 px-1.5 py-0.5 text-[0.84375rem] leading-[1.125rem] text-ink", loop.holes?.size && "grow basis-0")} title={words.source ?? undefined}>
+              <b className={cn("font-[650] tabular", !words.none && "whitespace-nowrap")}>{words.time}</b> <span className={cn("text-ink-2", !loop.holes?.size && "whitespace-nowrap")}>{words.age}</span>
               {words.source && <span className="sr-only">, {words.source}</span>}
             </p>
             <div {...MAP_OVERLAY} className="on-frame flex gap-2 bg-transparent!">

@@ -35,9 +35,10 @@
  *     within a second or two. On a weak line the one on screen keeps the line to
  *     itself until it's in, and the others come one by one.
  *  8. Pictures that failed (a connection that was gone for a moment, a busy
- *     server) are asked for again when the list of frames changes, so with the
- *     next scan. A frame stays in the loop for an hour or two, and MapLibre
- *     alone would leave it empty for as long.
+ *     server) are asked for again: tile by tile after some seconds (./mend), and
+ *     when the list of frames changes, so with the next scan. A frame stays in
+ *     the loop for an hour or two, and MapLibre alone would leave it as it is
+ *     for as long.
  *  9. Decoded radar (`RadarFrame.sweep`) skips all of that: one GPU layer
  *     (lib/pro/nexrad/sweep-layer) holds every sweep of the loop as textures
  *     and draws the one on screen, so those frames are always ready.
@@ -109,6 +110,8 @@ export interface BufferStatus {
   holed: boolean[];
   /** Per frame: a tile of it really came. Our own server has one for every place, so a frame of its that is loaded without any is empty, not dry. (Others answer 404 for a dry one.) */
   pictured: boolean[];
+  /** The frames (by id) with an empty square in view, where a tile failed and no coarser one stands in, for some seconds already. */
+  bare?: ReadonlySet<string>;
   loaded: number;
   total: number;
   /** Whether any scan's picture is in: false once those that finished only failed, null while there's no telling (or nothing to load here). */
@@ -136,6 +139,8 @@ export interface LayerManagerOptions {
 
 /** What makes the loop hold less. Comes after the page. The frames load one after the other, so it's there for nearly all of them. */
 const lighter = () => import("./lighter");
+/** What asks again for tiles that failed. */
+const mender = () => import("./mend");
 
 const SOURCE_PREFIX = "radar-src-";
 const LAYER_PREFIX = "radar-lyr-";
@@ -198,6 +203,8 @@ export class RadarLayerManager {
   /** The frames with at least one tile in, and those with one that failed (MapLibre calls both loaded). */
   private readonly pictured = new Set<string>();
   private readonly failed = new Set<string>();
+  /** See `BufferStatus`. */
+  bare: ReadonlySet<string> = new Set();
   /** The frame that was on screen when it left the loop. It goes once the next one has faded in over it. */
   private leaving: { id: string; timer: ReturnType<typeof setTimeout> } | null = null;
   /** Decoded frames (`RadarFrame.sweep`) all draw through one GPU layer; it shows one at a time. */
@@ -408,10 +415,18 @@ export class RadarLayerManager {
     if (shown >= 0) this.show(shown);
   }
 
-  /** Take out the frames with pictures that failed: they're added anew and wait their turn. The one on screen only if it's empty, or it would go away. */
+  /** ./mend at work: it asks again right away. */
+  private again: (() => void) | undefined;
+  /**
+   * Take out the frames with pictures that failed: they're added anew and wait their turn. The one on screen only if it's
+   * empty, or it would go away. Where ./mend is at work it asks for their tiles instead: taken out they'd count as
+   * loading, and as long as the server says nothing nobody would be told that they're missing.
+   */
   private retryFailed() {
+    this.again?.();
     for (const id of [...this.failed]) {
       if (id === this.visibleId && !this.onlyFailed(id)) continue;
+      if (this.again && !this.frames.find((f) => f.id === id)?.image) continue;
       this.removeFrame(id);
       if (id === this.visibleId) this.visibleId = null;
     }
@@ -661,12 +676,20 @@ export class RadarLayerManager {
 
   /** Tiles that can't be fetched are expected (offline, a busy server); don't spam the console. (404s, outside coverage, don't come here.) */
   private readonly onError = (e: unknown) => {
-    const sourceId = (e as { sourceId?: string } | undefined)?.sourceId;
+    const { sourceId, tile } = (e ?? {}) as { sourceId?: string; tile?: unknown };
     if (sourceId?.startsWith(SOURCE_PREFIX)) {
       this.failed.add(sourceId.slice(SOURCE_PREFIX.length));
+      if (tile) void mender().then((m) => (this.again = m.mend(this, tile) ?? this.again)).catch(() => {});
       this.scheduleStatus();
     } else console.error((e as { error?: unknown })?.error ?? e);
   };
+
+  /** From ./mend: the frames without a failed tile any more, and `bare`. */
+  mended(ids: readonly string[], bare: ReadonlySet<string>) {
+    for (const id of ids) this.failed.delete(id);
+    this.bare = bare;
+    this.scheduleStatus();
+  }
 
   /** Whether nothing but errors came back for a frame. */
   private onlyFailed(id: string) {
@@ -698,9 +721,9 @@ export class RadarLayerManager {
     const ready = loaded.map((l, i) => l && !failed[i]);
     this.buffer();
     const pictures = this.hasPictures(loaded);
-    const key = `${pictures}${ready.map((r, i) => +r + (failed[i] ? 2 : 0) + (holed[i] ? 4 : 0) + (pictured[i] ? 8 : 0)).join("")}${this.frames.map((f) => f.id).join("|")}`;
+    const key = `${pictures}${ready.map((r, i) => +r + (failed[i] ? 2 : 0) + (holed[i] ? 4 : 0) + (pictured[i] ? 8 : 0)).join("")}${this.frames.map((f) => f.id).join("|")}${[...this.bare]}`;
     if (key === this.lastStatusKey) return;
     this.lastStatusKey = key;
-    this.opts.onStatus?.({ ready, failed, holed, pictured, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
+    this.opts.onStatus?.({ ready, failed, holed, pictured, bare: this.bare, loaded: ready.filter(Boolean).length, total: ready.length, pictures });
   }
 }
