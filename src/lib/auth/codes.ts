@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomInt } from "node:crypto";
 import { and, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { sessions, signInCodes, users } from "../db/schema";
+import { CODES_PER_IP } from "../server/sign-in-limits";
 import { sameText } from "./google";
 import { NO_PASSWORD, waysIn } from "./identities";
 import { readBriefCookie, setBriefCookie, whileSignedIn } from "./session";
@@ -20,12 +21,13 @@ const codeHash = (token: string, code: string) => sha(`${token}:${code}`);
 
 /** This browser's last few questions, the newest first. */
 const asked = async () => ((await readBriefCookie(COOKIE)) ?? "").split(".").filter((t) => t && t.length <= 128).slice(0, REMEMBERED);
-/** As many as that: past a limit no new code comes, and the last one that did has to go on working meanwhile. */
-const REMEMBERED = 4;
+/** As many as one connection may ask for while a code lasts, and one more: the last code that came goes on working until the next one does. */
+const REMEMBERED = CODES_PER_IP + 1;
 
 /** This browser asked for a code. The row is made before the name is looked up, so that it's the same for every name. Returns its questions, the new one first. */
 export async function expectCode(): Promise<string[]> {
-  const tokens = [randomBytes(32).toString("base64url"), ...(await asked())].slice(0, REMEMBERED);
+  // (Short enough for all of them to fit into a cookie.)
+  const tokens = [randomBytes(18).toString("base64url"), ...(await asked())].slice(0, REMEMBERED);
   const now = Date.now();
   const db = await getDb();
   await db.batch([db.delete(signInCodes).where(lt(signInCodes.expiresAt, now)), db.insert(signInCodes).values({ id: sha(tokens[0]!), userId: null, codeHash: "", tries: 0, expiresAt: now + CODE_MINUTES * 60_000 })]);
@@ -33,18 +35,19 @@ export async function expectCode(): Promise<string[]> {
   return tokens;
 }
 
-/**
- * The digits that let that browser into the account, and end those it had for the same one. What another browser waits for,
- * or this one for another account, goes on working. Each has five tries of its own.
- */
-export async function makeCode([token, ...before]: string[], userId: string): Promise<string> {
+/** The digits that let that browser into the account, for its newest question. */
+export async function makeCode([token]: string[], userId: string): Promise<string> {
   const code = String(randomInt(1_000_000)).padStart(6, "0");
-  const db = await getDb();
-  await db.batch([
-    db.update(signInCodes).set({ codeHash: "" }).where(and(inArray(signInCodes.id, before.map(sha)), eq(signInCodes.userId, userId))),
-    db.update(signInCodes).set({ userId, codeHash: codeHash(token!, code) }).where(eq(signInCodes.id, sha(token!))),
-  ]);
+  await (await getDb()).update(signInCodes).set({ userId, codeHash: codeHash(token!, code) }).where(eq(signInCodes.id, sha(token!)));
   return code;
+}
+
+/**
+ * The new code is on its way: those this browser had for the same account are over. Not before, or there would be none if
+ * the mail can't be sent. What another browser waits for, or this one for another account, goes on working.
+ */
+export async function endEarlier([, ...before]: string[], userId: string) {
+  await (await getDb()).update(signInCodes).set({ codeHash: "" }).where(and(inArray(signInCodes.id, before.map(sha)), eq(signInCodes.userId, userId)));
 }
 
 /** `over`: no code is waited for here, it has run out, or that was the last try. */
