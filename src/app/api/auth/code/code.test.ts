@@ -44,7 +44,12 @@ vi.mock("@/lib/auth/password", async (orig) => ({
   verifyAgainstDummy: async () => false,
 }));
 const mails: { to: string; subject: string; text: string }[] = [];
-vi.mock("@/lib/server/mailer", async (orig) => ({ ...(await orig<typeof import("@/lib/server/mailer")>()), sendMail: async (m: (typeof mails)[number]) => void mails.push(m) }));
+vi.mock("@/lib/server/mailer", async (orig) => ({ ...(await orig<typeof import("@/lib/server/mailer")>()), sendMail: async (m: (typeof mails)[number]) => {
+    if (mailboxDown) throw new Error("451 try later");
+    mails.push(m);
+  },
+}));
+let mailboxDown = false;
 
 const register = await import("../register/route");
 const login = await import("../login/route");
@@ -211,6 +216,38 @@ describe("a sign-in code by email", () => {
     await settled();
     expect((await another.send(ask, { identifier: name })).status).toBe(200);
     await mailed(visit(), name);
+  });
+
+  it("goes on working when the mail with a newer one can't be sent", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const v = visit();
+    const code = await mailed(v, name);
+    mailboxDown = true;
+    expect((await v.send(ask, { identifier: name })).status).toBe(200);
+    await vi.waitFor(() => expect(log).toHaveBeenCalled());
+    mailboxDown = false;
+    expect((await v.send(check, { code })).status).toBe(200);
+    log.mockRestore();
+  });
+
+  it("goes on working however often this connection may ask while it lasts, in a cookie that stays small", async () => {
+    const v = visit();
+    let code = "";
+    for (let i = 0; i < 3; i++) code = await mailed(v, name);
+    for (let i = 3; i < 20; i++) expect((await v.send(ask, { identifier: name })).status).toBe(200);
+    expect((await v.send(ask, { identifier: name })).status).toBe(429);
+    await settled();
+    expect(codes()).toHaveLength(3);
+    expect(v.jar.get("sc_code")!.length).toBeLessThan(1000);
+    expect((await v.send(check, { code })).status).toBe(200);
+  });
+
+  it("takes a name with the @ it's written with, as the password does", async () => {
+    const v = visit();
+    expect((await v.send(check, { code: await mailed(v, ` @${name}`) })).status).toBe(200);
+    await v.send(keep, { keep: true });
+    expect((await visit().send(login, { identifier: `@${name}`, password: OLD })).status).toBe(200);
+    expect((await visit().send(ask, { identifier: "@" })).status).toBe(400);
   });
 
   it("is written in the language the page is read in", async () => {

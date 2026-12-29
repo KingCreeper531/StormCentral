@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { LEAVING, untilLeft } from "./form";
 import { SignInLayout } from "./layout";
 import { WaysProvider } from "./steps";
 import { CreateAccount, ForgotPassword, ResetPassword, SignIn } from "./sign-in";
@@ -51,5 +52,18 @@ describe("the pages somebody signs in on", () => {
     expect(html).toContain('data-storm="wait"');
     expect(html).not.toContain("Culbertson");
     expect(html).not.toMatch(/<img[^>]*storm/);
+  });
+
+  it("keep a button busy until the page has been left, and free it should that never come", () => {
+    vi.useFakeTimers();
+    const free = vi.fn();
+    untilLeft(free)(undefined);
+    expect(free).toHaveBeenCalledTimes(1);
+    untilLeft(free)(LEAVING);
+    vi.advanceTimersByTime(10_000);
+    expect(free).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(10_000);
+    expect(free).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 });

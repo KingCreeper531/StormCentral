@@ -46,6 +46,9 @@ export function goStep(step: "password" | "code" | "digits" | "keep" | "device" 
 export interface In {
   user?: SessionUser | null;
 }
+/** What a form's `send` ends with when the page is on its way out: its button stays busy until then. */
+export const LEAVING = "leaving";
+
 /**
  * In: what the app shows is this person's from now on. Nobody waits for that: who they are came with the answer, and the
  * rest is asked for behind the next page.
@@ -59,6 +62,7 @@ export function useSignedIn() {
     void qc.invalidateQueries({ queryKey: ["posts"] });
     router.push(safeNext(next));
     router.refresh();
+    return LEAVING;
   };
 }
 
@@ -86,6 +90,9 @@ export class Refusal extends Error {
 
 /** After this somebody hears that it's taking long, and has the button back. */
 const PATIENCE_MS = 15_000;
+
+/** For what a press did: free again at once, or if the page is on its way out, only should that never come. */
+export const untilLeft = (free: () => void) => (said: unknown) => void (said === LEAVING ? setTimeout(free, PATIENCE_MS) : free());
 
 /** JSON to our server; what it refuses is thrown, with the field it's about. Any other error: it's not known whether it got there. */
 export async function post<T = unknown>(url: string, body: unknown): Promise<T> {
@@ -121,7 +128,7 @@ export function WhatFor() {
  * One form: sends once, says a mistake beside its field and puts the cursor there (a screen reader hears it with the
  * field), and keeps its button above a phone's keyboard.
  */
-export function SignInForm({ send, go, children }: { send: (values: Record<string, string>) => Promise<void>; /** The button's words. */ go: string; children: (wrong: Wrong | null) => React.ReactNode }) {
+export function SignInForm({ send, go, children }: { send: (values: Record<string, string>) => Promise<unknown>; /** The button's words. */ go: string; children: (wrong: Wrong | null) => React.ReactNode }) {
   const t = useT();
   const runs = useRuns();
   const form = useRef<HTMLFormElement>(null);
@@ -130,7 +137,10 @@ export function SignInForm({ send, go, children }: { send: (values: Record<strin
 
   useEffect(() => {
     const field = wrong?.field && form.current?.elements.namedItem(wrong.field);
-    if (field instanceof HTMLInputElement) field.focus();
+    if (!(field instanceof HTMLInputElement)) return;
+    field.focus();
+    // The next code takes its place, typed or pasted.
+    if (field.autocomplete === "one-time-code") field.select();
   }, [wrong]);
 
   useEffect(() => {
@@ -161,8 +171,11 @@ export function SignInForm({ send, go, children }: { send: (values: Record<strin
         setWrong(null);
         setPending(true);
         send(values)
-          .catch((err: Error) => setWrong({ error: err.message, field: err instanceof Refusal && err.wrong.field && err.wrong.field in values ? err.wrong.field : undefined }))
-          .finally(() => setPending(false));
+          .then(untilLeft(() => setPending(false)))
+          .catch((err: Error) => {
+            setPending(false);
+            setWrong({ error: err.message, field: err instanceof Refusal && err.wrong.field && err.wrong.field in values ? err.wrong.field : undefined });
+          });
       }}
     >
       {children(wrong)}

@@ -1,5 +1,5 @@
 import { eq, or } from "drizzle-orm";
-import { CODE_MINUTES, expectCode, makeCode } from "@/lib/auth/codes";
+import { CODE_MINUTES, endEarlier, expectCode, makeCode } from "@/lib/auth/codes";
 import { deviceOf, MARK_COOKIE } from "@/lib/auth/known-device";
 import { readBriefCookie } from "@/lib/auth/session";
 import { codeSchema, wrongField } from "@/lib/community-schemas";
@@ -46,6 +46,7 @@ export async function POST(req: Request) {
     if (!(await mayMail("code", user, { device: deviceOf(mark, user.deviceKey), crowded }))) return;
     const code = await makeCode(questions, user.id);
     await sendMail({ to: user.email, ...codeMail(lang, user.username, code) });
+    await endEarlier(questions, user.id);
   });
   return Response.json({ ok: true }, { headers: NO_STORE });
 }
