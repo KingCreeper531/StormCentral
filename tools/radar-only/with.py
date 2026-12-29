@@ -2,11 +2,13 @@
 The list "with" of RADAR-ONLY.md: the 30 numbers in one learned step on top of "without", the marks at idea 31's place. Learned and counted on `teach` only.
 
   python with.py power    <work> <rows> <folder of without.py> <folder of ideas.py>             the rehearsal with dealt-out values, 200 rounds; the real numbers aren't counted
-  python with.py brake    <work> <rows> <folder of without.py> <folder of ideas.py> <out>       once: both lists on left-out folds, for gain.py
+                                                                                  STILL=1: numbers dealt, marks left at today's place (the keeper, 05:02 UTC)
+  python with.py brake    <work> <rows> <folder of without.py> <folder of ideas.py> <out>       once: both lists on left-out folds, for gain.py; beside it, deciding
+                                                                                  nothing, the numbers alone and the place alone
 
 The step: log odds of "without" + the sum of weight x number. A number is (value - middle) / (distance of its quartiles), cut at 3 either way, both measured
 on the days that teach; missing is 0. Loss: sum of the log loss + strength / 2 x sum of the squared weights; the strength (10, 100, 1,000, 10,000) with the
-lowest loss on left-out folds, the stronger one within 0.01 of 100. Rows: first chance at the reading border and "without" at its counting border or above.
+lowest loss on left-out folds ("right" is always learned at today's place, so that weights and place stay apart), the stronger one within 0.01 of 100. Rows: first chance at the reading border and "without" at its counting border or above.
 A round deals every storm the numbers and the found rotation (as km ahead and to the right of the expected place) of another storm of the same season
 whose highest chance lies in the same step of 0.3 log odds, row by row from its beginning; if that one is shorter, its last row again.
 """
@@ -181,7 +183,8 @@ def round_(seed):
     data = _d
     q = data.q[data.on]
     src = deal(data, seed)
-    n, score, y, s, w, _ = lists(data, q[NUMBERS].to_numpy(float)[src], q.ahead.to_numpy(float)[src], q.side.to_numpy(float)[src])
+    go = 0.0 if os.environ.get("STILL") else 1.0  # b) of the rehearsal: the marks stay at today's place
+    n, score, y, s, w, _ = lists(data, q[NUMBERS].to_numpy(float)[src], go * q.ahead.to_numpy(float)[src], go * q.side.to_numpy(float)[src])
     return marks(data, n, score, y)[0][1], s
 
 
@@ -214,5 +217,9 @@ if __name__ == "__main__":
         data.q.assign(score=data.base, id=data.q.storm.astype(str))[C].to_parquet(f"{out}/without.parquet", index=False)
         n.assign(score=score, id=n.storm.astype(str))[C].to_parquet(f"{out}/with.parquet", index=False)
         old, new = marks(data, data.q, data.base, data.q.y.to_numpy(bool))[0], marks(data, n, score, y)[0]
+        today = data.q.y.to_numpy(bool)
+        n.assign(score=data.base, id=n.storm.astype(str))[C].to_parquet(f"{out}/place-alone.parquet", index=False)
+        data.q.assign(score=score, id=data.q.storm.astype(str))[C].to_parquet(f"{out}/numbers-alone.parquet", index=False)
         json.dump({"strength": s, "loss on left-out folds": loss, "weights, mean of the folds": dict(zip(NUMBERS, w.mean(0).round(3).tolist())), "same sign in all folds": [k for k, v in zip(NUMBERS, w.T) if abs(np.sign(v).sum()) == 5]}, open(f"{out}/step.json", "w"), indent=1)
         print("without: marks, right", old.sum(1), "with:", new.sum(1), "difference", new[1].sum() - old[1].sum())
+        print("beside it: numbers alone", marks(data, data.q, score, today)[0][1].sum() - old[1].sum(), "place alone", marks(data, n, data.base, y)[0][1].sum() - old[1].sum())
