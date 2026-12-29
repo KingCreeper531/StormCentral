@@ -4,6 +4,18 @@ One line before the result is known, finished afterwards. Times from the clock (
 
 | Begun | Try | Days | What is asked | Number | What was done with it |
 |---|---|---|---|---|---|
-| 2026-12-29 03:09 | 1 | the 232 | Do path 2, network A and network W find tornadoes that the paths miss, more than a noisy twin? (`RULE.md`, "Try 1, exactly") | *not counted yet* | |
+| 2026-12-29 03:09 | 1 | the 232 | Do path 2, network A and network W find tornadoes that the paths miss, more than a noisy twin? (`RULE.md`, "Try 1, exactly") | Of 100 missed tornadoes, more than the twin: **A +0.8** [90% 0.0 to 1.5], **W +0.5** [-0.1 to 1.1]; 5 were asked. Path 2 +8.4 [6.2 to 10.4] | **No.** Models side by side aren't built again. Version 3 goes on with tries 2 to 4 once they are allowed |
 
 **Known before the first look,** from work on versions 1 and 2, as it can't be unknown: `where-lost.md`, the joining session's and tornado-early's maps of lost tornadoes (232 days), network A's gate and rehearsal, the totals of both exams and of block 1. No list of block 1's days or marks was opened.
+
+## Try 1 in full (counted 03:18 to 03:28 UTC, code a266eb36e, `try1.txt`)
+| Voice | tornadoes before touchdown, of 1,743 | its noisy twin | of the missed ones: voice, twin | difference of 100 | 90% |
+|---|---|---|---|---|---|
+| path 2 | 327 | 252 | 191 and 68 of 1,468 | +8.4 | 6.2 to 10.4 |
+| network A | 318 | 295 | 51 and 41 of 1,277 | +0.8 | 0.0 to 1.5 |
+| network W | 276 | 284 | 51 and 45 of 1,277 | +0.5 | -0.1 to 1.1 |
+
+- **A and W find hardly any tornado that the paths miss.** Made-up voices without any knowledge came to +0.4 and +0.6 in the same count (`try1-made-up.txt`).
+- **Path 2 really sees other tornadoes,** and joining it still brought little. So even a voice that passes this question isn't yet a gain.
+- **What it can't show:** A and W were only ever asked at places the two paths already found suspicious, 9,837 rows. There even a made-up voice that knows nothing has 257 tornadoes before touchdown. So the count can't see what these networks would find elsewhere, and "no" holds for a voice on top of the paths, not for a network that searches by itself.
+- That A has 318 to its twin's 295 decides nothing: it wasn't the number asked for, no range was named for it, and rows of tornado storms are more frequent in this table.

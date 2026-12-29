@@ -1,0 +1,5 @@
+rows of A and W 9837 found in the line 9837 without a score 64 241
+path 1: 1.113 right a day, 275 of 1743 before touchdown, 1133 marks; path 2: 1.004, 327, 1181
+path 2: 1.004 right a day, 327 before touchdown, 1181 marks | twin, noise 1.31: 0.992, 252, 1179 | of 1468 missed: 191 and 68.0, difference +8.4 of 100, 90% [+6.2 to +10.4], without the three biggest days +8.4
+network A: 1.103 right a day, 318 before touchdown, 1114 marks | twin, noise 0.46: 1.094, 295, 1161 | of 1277 missed: 51 and 41.1, difference +0.8 of 100, 90% [-0.0 to +1.5], without the three biggest days +0.9
+network W: 1.036 right a day, 276 before touchdown, 1128 marks | twin, noise 0.87: 1.055, 284, 1156 | of 1277 missed: 51 and 44.8, difference +0.5 of 100, 90% [-0.1 to +1.1], without the three biggest days +0.6
