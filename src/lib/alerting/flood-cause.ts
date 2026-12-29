@@ -28,7 +28,7 @@ export const CAUSES: readonly (readonly [says: RegExp, cause: string])[] = [
 ];
 const NOT = /\b(?:not|no|never|without)\b|n't\b/i;
 /** What only would be, is over, or never was. In doubt it counts: a real failure that is missed is the worse mistake. */
-const UNREAL = /\b(?:if|when|until|unless|once|should)\b[^,]{0,60}\b(?:fails?|breaks?|breach(?:es)?|collapses?|bursts?|were to)\b|\bwould (?:be )?(?:fail|break|breach|collapse|burst)|\b(?:dam|levee|dike) (?:failure|breach|collapse) would\b|\b(?:averted|prevented|rumou?rs?|false|unfounded)\b|\b(?:failed|broke|breached|collapsed|burst|failure) in (?:19|20)\d\d\b/i;
+const UNREAL = /\b(?:if|when|until|unless|once|should (?:the|an?|any|this|that|either))\b[^,]{0,60}\b(?:fails?|breaks?|breach(?:es)?|collapses?|bursts?|were to)\b(?! (?:is|has|reaches|arrives|occurred)\b)|\bwould (?:be )?(?:fail|break|breach|collapse|burst)|\b(?:dam|levee|dike) (?:failure|breach|collapse) would\b|\b(?:averted|prevented|rumou?rs?|false|unfounded)\b|\b(?:failed|broke|breached|collapsed|burst|failure) in (?:19|20)\d\d\b/i;
 const NOT_SOON = /\b(?:no|not)\b[^,;]*\bimminent\b/i;
 const MAYBE = /\b(?:possible|potential|potentially|likely|may|might|could|threat|risk)\b/i;
 const SOON = /\bimminent\b/i;

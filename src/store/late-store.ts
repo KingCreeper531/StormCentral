@@ -43,7 +43,8 @@ export interface Late {
   needed: (saved: string) => boolean;
 }
 
-const savedIn = (name: string): string | null => {
+/** What lies in storage under a name; null when nothing does, when site data is blocked, or when the browser can't read its own file (a damaged one). */
+export const savedIn = (name: string): string | null => {
   try {
     return typeof window === "undefined" ? null : window.localStorage.getItem(name);
   } catch {

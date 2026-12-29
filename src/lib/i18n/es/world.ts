@@ -2,6 +2,7 @@
 export const WORLD: Record<string, string> = {
   "Already in effect: {warning}": "Ya vigente: {warning}",
   "Its list is from {ago}.": "Su lista es de {ago}.",
+  "One of the lists is from {ago}.": "Una de las listas es de {ago}.",
   "Maybe withdrawn: {warning}": "Quizá retirado: {warning}",
   "Wind warning": "Aviso de viento",
   "Thunderstorm warning": "Aviso de tormenta eléctrica",

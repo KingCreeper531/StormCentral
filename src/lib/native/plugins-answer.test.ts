@@ -5,9 +5,11 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const asked: string[] = [];
+/** What came with the last of each. */
+const given: Record<string, unknown> = {};
 let display = "granted";
 beforeAll(() => {
   const methods = (...names: string[]) => names.map((name) => ({ name, rtype: "promise" }));
@@ -19,8 +21,9 @@ beforeAll(() => {
         { name: "CapacitorBackgroundRunner", methods: methods("checkPermissions", "requestPermissions", "dispatchEvent") },
         { name: "Preferences", methods: methods("configure", "set", "get") },
       ],
-      nativePromise: (plugin: string, method: string) => {
+      nativePromise: (plugin: string, method: string, options: unknown) => {
         asked.push(`${plugin}.${method}`);
+        given[method] = options;
         return Promise.resolve(method.endsWith("Permissions") ? { display, notifications: display } : {});
       },
     },
@@ -58,6 +61,20 @@ describe("on Android", () => {
     const { syncRunner } = await import("./sync-runner");
     expect(await inTime(syncRunner({} as never, null).then(() => "done"))).toBe("done");
     expect(asked).toEqual(expect.arrayContaining(["Preferences.set", "CapacitorBackgroundRunner.dispatchEvent"]));
+  });
+  // Said once and left out by the next copy, a phone in French got Canada's warnings in English while the app was closed.
+  it.each([
+    [["fr-CA", "en-CA"], {}, "fr"],
+    [["fr-CA"], { canadaLang: "en" }, "en"],
+    [["en-US"], {}, "en"],
+  ])("every copy says in which language Canada's warnings come: %j, chosen %j", async (languages, settings, lang) => {
+    vi.stubGlobal("navigator", { languages });
+    const { syncRunner } = await import("./sync-runner");
+    await syncRunner({ settings } as never, null);
+    vi.unstubAllGlobals();
+    expect(given.dispatchEvent).toMatchObject({ details: { config: { settings: { canadaLang: lang } } } });
+    expect(given.set).toMatchObject({ key: "config" });
+    expect(JSON.parse((given.set as { value: string }).value).settings.canadaLang).toBe(lang);
   });
 });
 

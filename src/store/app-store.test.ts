@@ -6,6 +6,7 @@ vi.stubGlobal("localStorage", {
   setItem: (k: string, v: string) => void saved.set(k, v),
   removeItem: (k: string) => void saved.delete(k),
 });
+vi.stubGlobal("window", Object.assign(new EventTarget(), { localStorage }));
 const { UNIT_PRESETS } = await import("@/lib/weather/units");
 const { APP_STORE_KEY, DEFAULT_LOCATION, DEFAULT_RADAR, normalizeRadar, useAppStore } = await import("./app-store");
 const radar = () => useAppStore.getState().radar;
@@ -207,5 +208,17 @@ describe("a browser that can't save anything", () => {
     void useAppStore.persist.rehydrate();
     full.mockRestore();
     expect(useAppStore.getState()).toMatchObject({ hydrated: true, location: { name: state ? "Tulsa, OK" : DEFAULT_LOCATION.name } });
+  });
+});
+
+describe("a browser that can't read its own storage", () => {
+  it("opens all the same, with the defaults", () => {
+    useAppStore.setState({ hydrated: false, location: DEFAULT_LOCATION });
+    const broken = vi.spyOn(localStorage, "getItem").mockImplementation(() => {
+      throw new DOMException("The file is damaged", "NS_ERROR_FILE_CORRUPTED");
+    });
+    void useAppStore.persist.rehydrate();
+    broken.mockRestore();
+    expect(useAppStore.getState()).toMatchObject({ hydrated: true, location: { name: DEFAULT_LOCATION.name } });
   });
 });

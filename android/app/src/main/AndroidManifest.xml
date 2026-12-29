@@ -36,6 +36,61 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="app.stormcentralwx.com" />
                 <data android:scheme="https" android:host="storm-central-pi.vercel.app" />
+                <!-- The start page, with and without its slash, and every page there is or may be, but nothing that begins with /ap:
+                     a link to /api/ is the browser's (Google's way back after signing in there). Android before 15 can't
+                     leave a path out, only name those that are meant. -->
+                <data android:path="" />
+                <data android:path="/" />
+                <data android:pathPrefix="/b" />
+                <data android:pathPrefix="/c" />
+                <data android:pathPrefix="/d" />
+                <data android:pathPrefix="/e" />
+                <data android:pathPrefix="/f" />
+                <data android:pathPrefix="/g" />
+                <data android:pathPrefix="/h" />
+                <data android:pathPrefix="/i" />
+                <data android:pathPrefix="/j" />
+                <data android:pathPrefix="/k" />
+                <data android:pathPrefix="/l" />
+                <data android:pathPrefix="/m" />
+                <data android:pathPrefix="/n" />
+                <data android:pathPrefix="/o" />
+                <data android:pathPrefix="/p" />
+                <data android:pathPrefix="/q" />
+                <data android:pathPrefix="/r" />
+                <data android:pathPrefix="/s" />
+                <data android:pathPrefix="/t" />
+                <data android:pathPrefix="/u" />
+                <data android:pathPrefix="/v" />
+                <data android:pathPrefix="/w" />
+                <data android:pathPrefix="/x" />
+                <data android:pathPrefix="/y" />
+                <data android:pathPrefix="/z" />
+                <data android:pathPrefix="/aa" />
+                <data android:pathPrefix="/ab" />
+                <data android:pathPrefix="/ac" />
+                <data android:pathPrefix="/ad" />
+                <data android:pathPrefix="/ae" />
+                <data android:pathPrefix="/af" />
+                <data android:pathPrefix="/ag" />
+                <data android:pathPrefix="/ah" />
+                <data android:pathPrefix="/ai" />
+                <data android:pathPrefix="/aj" />
+                <data android:pathPrefix="/ak" />
+                <data android:pathPrefix="/al" />
+                <data android:pathPrefix="/am" />
+                <data android:pathPrefix="/an" />
+                <data android:pathPrefix="/ao" />
+                <data android:pathPrefix="/aq" />
+                <data android:pathPrefix="/ar" />
+                <data android:pathPrefix="/as" />
+                <data android:pathPrefix="/at" />
+                <data android:pathPrefix="/au" />
+                <data android:pathPrefix="/av" />
+                <data android:pathPrefix="/aw" />
+                <data android:pathPrefix="/ax" />
+                <data android:pathPrefix="/ay" />
+                <data android:pathPrefix="/az" />
             </intent-filter>
 
             <!-- Tapping a notification from the background runner opens the app. -->

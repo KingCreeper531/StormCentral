@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { followAppLinks, LINK_HOSTS, linkedPage } from "./app-links";
@@ -16,6 +16,18 @@ describe("links that open the Android app", () => {
     const hosts = [...filter.matchAll(/android:scheme="https" android:host="([^"]+)"/g)].map((m) => m[1]);
     expect(hosts).toEqual(LINK_HOSTS);
     expect(hosts).toContain("app.stormcentralwx.com");
+  });
+
+  it("are those to every page, and none to /api/: that's the browser's, as Google leads back there", () => {
+    const filter = /<intent-filter android:autoVerify="true">([\s\S]*?)<\/intent-filter>/.exec(read("android/app/src/main/AndroidManifest.xml"))![1]!;
+    const prefixes = [...filter.matchAll(/android:pathPrefix="([^"]+)"/g)].map((m) => m[1]!);
+    const whole = [...filter.matchAll(/android:path="([^"]*)"/g)].map((m) => m[1]!);
+    expect(filter.match(/android:path/g)).toHaveLength(prefixes.length + whole.length);
+    const opens = (page: string) => whole.includes(page) || prefixes.some((p) => page.startsWith(p));
+    const folders = readdirSync(path.join(root, "src/app"), { withFileTypes: true }).filter((f) => f.isDirectory() && f.name !== "api");
+    expect(folders.length).toBeGreaterThan(15);
+    for (const page of ["", "/", "/radar", ...folders.map((f) => `/${f.name}`)]) expect([page, opens(page)]).toEqual([page, true]);
+    for (const other of ["/api", "/api/", "/api/auth/google/callback", "/api/media/1"]) expect([other, opens(other)]).toEqual([other, false]);
   });
 
   it("are vouched for by the file Android asks the site for", () => {

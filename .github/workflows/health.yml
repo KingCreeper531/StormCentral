@@ -1,5 +1,5 @@
 # The daily health check (shorts/health.ts): the YouTube refresh token and the latest
-# upload, the Anthropic key, the website and app with its database, whether breaking news can read the warnings, the database's backups, and failed posting runs. A
+# upload, the Anthropic key, the website and app with its database, its mailbox and its servers, whether breaking news can read the warnings, the database's backups, and failed posting runs. A
 # problem fails the run; the run's summary lists every check. Checks whose
 # secrets aren't set are skipped. Beside it, whether the page for the day our server is down shows a warning that is out
 # (shorts/lifeboat-check.ts).

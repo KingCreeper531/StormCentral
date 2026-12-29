@@ -6,6 +6,7 @@ import { clockState } from "@/lib/feeds/true-time";
 import { joinedHealth } from "@/lib/server/joined";
 import { mailState } from "@/lib/server/mailer";
 import { nextHourHealth } from "@/lib/server/next-hour";
+import { serverState } from "@/lib/server/own-trouble";
 import { workersHealth } from "@/lib/server/workers";
 import { radarHealth } from "@/lib/server/own-radar/from";
 import { questionRefused, weatherServiceState } from "@/lib/feeds/weather-service";
@@ -34,9 +35,11 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * (lib/server/workers.ts). Without one, too, all is well with this server.
  * `clock`: whether this server's own is right, or by how many seconds it isn't (lib/feeds/true-time.ts).
  * `weather`: whether the weather service answers it (lib/feeds/weather-service.ts). vps/trouble-tells.sh tells the owner.
- * `mail`: "refused" once the mailbox that sends codes and links has refused several in an hour (lib/server/mailer.ts), without
+ * `mail`: "refused" once the mailbox that sends codes and links has refused several in an hour or the last few (lib/server/mailer.ts), without
  * saying whose, and "sending" once one has gone out; left out where there is none, and while that isn't known, as after every
  * start. Told by the same script.
+ * `server`: "look" when somebody should have a look at our own server itself (lib/server/own-trouble.ts), without saying what
+ * for; left out where nothing notes that, and while it may pass by itself.
  * `load`: how busy the machine is, all its processors together, over the last minute, five and fifteen: whoever adds
  * work to the server reads here first what's left. Not on Vercel, where it says nothing.
  * `weatherQuestion`: only there, as "refused", while the weather service no longer takes our question for a place's
@@ -58,6 +61,7 @@ export function GET() {
       clock: clockState(),
       weather: weatherServiceState(),
       mail: mailState(),
+      server: serverState(),
       ...(!process.env.VERCEL && { load: loadavg().map((n) => Math.round(n * 100) / 100) }),
       ...(questionRefused("place") && { weatherQuestion: "refused" }),
       ...(questionRefused("country") && { weatherList: "refused" }),

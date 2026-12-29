@@ -10,8 +10,6 @@ import { withDaysNow } from "@/lib/alerting/asks";
 import { forPhoneClock, widgetSnapshot, type WidgetSnapshot } from "@/lib/alerting/widget";
 import { saysAll } from "@/lib/alerting/known-list";
 import { warnedByCanada } from "@/lib/canada";
-import { canadaLangOf } from "@/lib/canada-details";
-import { deviceLangs } from "@/lib/i18n/lang";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { translator, type Lang } from "@/lib/i18n/core";
 import { nativeAlerts, nativeAlertsAvailable } from "@/lib/native/storm-alerts";
@@ -98,9 +96,7 @@ export function KeepWidget({ cfg }: { cfg: WatchConfig }) {
   const unit = useAppStore((s) => s.units.temp);
   useEffect(() => {
     const t = setTimeout(() => {
-      // Android's own checks can't tell which languages the page goes by.
-      const settings = { ...cfg.settings, canadaLang: canadaLangOf(cfg.settings.canadaLang, deviceLangs()) };
-      void syncRunner({ ...cfg, settings }, ...widgetOf(qc, cfg, location, unit))
+      void syncRunner(cfg, ...widgetOf(qc, cfg, location, unit))
         .catch(() => {})
         // Native notifications (0.4.3+): reschedule and check with the new settings.
         .then(() => (nativeAlertsAvailable() ? nativeAlerts.sync() : undefined))

@@ -19,6 +19,8 @@ async function start() {
   if (process.env.VERCEL) return; // the rest is for a server of our own
   const { startPush } = await import("./lib/server/push/watch");
   startPush();
+  const { watchServer } = await import("./lib/server/own-trouble");
+  watchServer();
   // Only makes the server faster: if any of it can't start, Next.js answers everything, as it would without.
   try {
     const { answerFirst } = await import("./lib/server/shed");

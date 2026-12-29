@@ -75,6 +75,9 @@ function toDo(lang: Lang, link: string | null) {
   };
 }
 
+/** The first kept one that is tried after a start of the server tells as much about the mailbox as a new one. */
+let triedKept = false;
+
 interface About {
   at: number;
   /** Which device it was about. */
@@ -114,7 +117,9 @@ async function note(userId: string, what: Note, { at, device, lang }: About, kep
     text: `${hi}\n\n${text}\n\n${own.text}\n\n---\n\n${same}.\n\n${too.text}\n`,
     html: `<p>${hi}</p><p>${text}</p>${own.html}<hr><div lang="${other}"><p>${same}.</p>${too.html}</div>`,
   };
-  await sendMail(mail, { again: kept }).catch(async (err: unknown) => {
+  const again = kept && triedKept;
+  if (kept) triedKept = true;
+  await sendMail(mail, { again }).catch(async (err: unknown) => {
     await keep();
     throw err;
   });

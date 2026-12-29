@@ -58,7 +58,7 @@ function placeSays(data: WorldPlaceNow, t: Translator): { home: boolean; say: st
  * At a place abroad: that country's own warnings, or what can be said without any. `otherwise`: the line that stands there
  * for every country whose warnings we don't have, and while nothing is known.
  */
-function WorldPlace({ className, unanswered, otherwise }: { className?: string; /** The NWS hasn't said whether it warns here: then only where it surely doesn't. */ unanswered: boolean; otherwise: React.ReactNode }) {
+function WorldPlace({ className, unanswered, onlyOut = false, otherwise }: { className?: string; /** Before the NWS has answered: what is out, here or nearby, and not a word of there being none here. */ onlyOut?: boolean; /** The NWS hasn't said whether it warns here: then only where it surely doesn't. */ unanswered: boolean; otherwise: React.ReactNode }) {
   const t = useT();
   const now = useNow(60_000);
   const loc = useAppStore((s) => s.location);
@@ -67,6 +67,7 @@ function WorldPlace({ className, unanswered, otherwise }: { className?: string; 
   if (!data?.sources.length || now - trueTime(dataUpdatedAt) > TOO_OLD_MS) return otherwise;
   const out = data.warnings.filter((w) => !w.ends || !isPast(Date.parse(w.ends), now));
   const here = out.filter((w) => !w.near && !w.somewhere);
+  if (onlyOut && !out.length) return otherwise;
   const more = [
     { title: t("Official warnings nearby"), all: out.filter((w) => w.near) },
     { title: t("Somewhere in the country: read in the text where"), all: out.filter((w) => w.somewhere) },
@@ -80,10 +81,12 @@ function WorldPlace({ className, unanswered, otherwise }: { className?: string; 
       <Icon className="mt-0.5 size-[1.3125rem] shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         {/* With nothing here, what wasn't looked at belongs to the same words: "none" must not outweigh it. */}
-        <h2 className="font-semibold">
-          {here.length ? t("Official warnings here") : (say ?? tellsText(own, now, t))}
-          {!here.length && home && own.leavesOut && <span className="block">{t(own.leavesOut)}</span>}
-        </h2>
+        {(here.length > 0 || !onlyOut) && (
+          <h2 className="font-semibold">
+            {here.length ? t("Official warnings here") : (say ?? tellsText(own, now, t))}
+            {!here.length && home && own.leavesOut && <span className="block">{t(own.leavesOut)}</span>}
+          </h2>
+        )}
         {here.length > 0 && data.home === "unsure" && <p>{t("We can't tell which country's warnings count here. There may be some we don't have.")}</p>}
         {/* Right under it: what that country's list never has. */}
         {here.length > 0 && home && own.leavesOut && <p className="text-ink-2">{t(own.leavesOut)}</p>}
@@ -94,7 +97,7 @@ function WorldPlace({ className, unanswered, otherwise }: { className?: string; 
         </div>
         {more.map(({ title, all }) => (
           <Fragment key={title}>
-            <h2 className="mt-2 font-semibold">{title}</h2>
+            <h2 className="mt-2 font-semibold first:mt-0">{title}</h2>
             <div className="divide-y divide-line">
               {all.map((w) => (
                 <WorldWarningItem key={w.id} warning={w} near source={of(w.source)} now={now} />
@@ -133,14 +136,8 @@ function useHere(unanswered: boolean) {
 const withdrawnText = ({ issuer }: Pick<WorldSourceNow, "issuer">, t: Translator) => t("It may have been withdrawn. Until you know, act as if it's on. Check with {issuer}.", { issuer });
 
 /** Under a graver one that is still to come: "Already in effect: Wind warning · Red level. Until 6 PM". Never that for one that may have been withdrawn. `now`: null for the name alone. */
-const alreadyOn = (w: WorldWarning, source: Pick<WorldSourceNow, "issuer" | "zone">, now: number | null, t: Translator) => {
-  const warning = [titleOf(w, t), levelOf(w, source.issuer, t)].filter(Boolean).join(" · ");
-  if (now == null && w.maybeWithdrawn) return t("Maybe withdrawn: {warning}", { warning });
-  const name = w.maybeWithdrawn ? warning : t("Already in effect: {warning}", { warning });
-  if (now == null) return name;
-  const when = whenOf(w, source.zone, now, t);
-  return w.maybeWithdrawn ? `${name}. ${when}${when.endsWith(".") ? "" : "."} ${withdrawnText(source, t)}` : `${name}. ${when}`;
-};
+const alreadyOn = (w: WorldWarning, source: Pick<WorldSourceNow, "issuer" | "zone">, now: number | null, t: Translator) =>
+  [t(w.maybeWithdrawn ? "Maybe withdrawn: {warning}" : "Already in effect: {warning}", { warning: [titleOf(w, t), levelOf(w, source.issuer, t)].filter(Boolean).join(" · ") }), now != null && whenOf(w, source.zone, now, t)].filter(Boolean).join(". ");
 
 /** While our server has just started, its lists from before are minutes old, and the next ones seconds away: then nothing is said, or it would flash there at every update of ours. */
 const JUST_NOW_MS = 30 * 60_000;
@@ -177,6 +174,7 @@ function WorldLead({ unanswered, bar }: { unanswered: boolean; bar: boolean }) {
           <span className="min-w-0">{alreadyOn(holds, from, now, t)}</span>
         </p>
       )}
+      {holds?.maybeWithdrawn && from && !(lead.maybeWithdrawn && from === source) && <p>{withdrawnText(from, t)}</p>}
       {[...new Set([source, from])].map((s) => s && isOld(s.tells, now) && <p key={s.id} data-old className="text-[0.90625rem]">{tellsText(s, now, t)}</p>)}
       {!bar && text && (
         <div lang={lang} dir="auto" className="mt-1.5 space-y-1.5 text-[0.90625rem] leading-[1.3125rem] break-words whitespace-pre-line">
@@ -229,35 +227,30 @@ function WorldPeek({ model, also, onPress, otherwise }: { model: OpeningModel; /
   const source = sources.find((s) => s.id === top.source)!;
   const { lang, name, own } = leadsWith(top, source, t);
   const level = levelOf(top, source.issuer, t);
+  const [before, after] = top.maybeWithdrawn ? t("Maybe withdrawn: {warning}", { warning: "\n" }).split("\n") : [];
   // At a border the second one can be another country's.
   const lists = [...new Set([source, sources.find((s) => s.id === second?.source) ?? source])];
+  const ages = lists.flatMap(({ tells }) => (isOld(tells, now) ? [tells.asOf] : []));
   return (
-    <button type="button" onClick={onPress} className={cn("flex min-h-14 min-w-0 flex-1 items-center gap-x-2.5 pl-4 text-left", large && "flex-wrap")}>
+    <button type="button" onClick={onPress} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 pl-4 text-left">
       <span aria-hidden className="mt-4 size-3 shrink-0 self-start rounded-[3px] border border-ink/60" style={{ background: top.level?.color ?? NO_LEVEL }} />
-      {/* With large text the count goes under the names: beside them it would leave them a few letters a line. */}
-      <span className={cn("min-w-0 flex-1", large && "basis-[calc(100%-22px)]")}>
+      {/* With larger text the count goes under the names: beside them it would leave them a few letters a line. 22 px: the color's and the gap. */}
+      <span className={cn("min-w-0 flex-1", large ? "basis-[calc(100%-22px)]" : "basis-[min(8rem,calc(100%-22px))]")}>
         <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">
-          {top.maybeWithdrawn && (inBar || large) ? (
-            alreadyOn(top, source, null, t)
-          ) : (
-            <>
-              {own ? <span lang={lang}>{name}</span> : titleOf(top, t)}
-              {level && ` · ${level}`}
-            </>
-          )}
+          {/* The open page has the whole sentence. The issuer's own name keeps its language, for a screen reader. */}
+          {before}
+          {own ? <span lang={lang}>{name}</span> : titleOf(top, t)}
+          {level && ` · ${level}`}
+          {after}
         </span>
         {!inBar && !(large && second) && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{whenOf(top, source.zone, now, t)}</span>}
-        {!inBar && !large && top.maybeWithdrawn && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink">{withdrawnText(source, t)}</span>}
         {second && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{alreadyOn(second, sources.find((s) => s.id === second.source)!, large ? null : now, t)}</span>}
-        {!inBar &&
-          lists.map((s) => isOld(s.tells, now) && (
-            <span key={s.id} className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">
-              {lists.length > 1 ? tellsText(s, now, t) : t("Its list is from {ago}.", { ago: agoInText(s.tells.asOf, now, t) })}
-            </span>
-          ))}
+        {!inBar && ages.length > 0 && (
+          <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t(lists.length > 1 ? "One of the lists is from {ago}." : "Its list is from {ago}.", { ago: agoInText(Math.min(...ages), now, t) })}</span>
+        )}
         {also && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2">{t("{distance} away, from the US weather service: {name}", { distance: fmt.distanceKm(also.distanceKm), name: nameInFull(also.alert, t) })}</span>}
       </span>
-      {more > 0 && <span className={cn("shrink-0 pr-1 text-xs text-ink-2 tabular", large && "pl-[22px]")}>{t.plural(more, "and {n} more", "and {n} more")}</span>}
+      {more > 0 && <span className="ml-auto shrink-0 pr-1 text-xs text-ink-2 tabular">{t.plural(more, "and {n} more", "and {n} more")}</span>}
     </button>
   );
 }
@@ -296,6 +289,14 @@ function WorldFoot({ model, bar, className, otherwise }: { model: OpeningModel; 
   const before = useBefore(model);
   const unanswered = model.opening.kind === "unknown";
   if (before && !bar && !unanswered) return null;
+  // Near the US, before the NWS has answered: what is out stands under "Checking warnings", and nothing else does.
+  if (model.opening.notice?.about === "checking")
+    return (
+      <>
+        {otherwise}
+        <WorldPlace className={className} unanswered={false} onlyOut otherwise={null} />
+      </>
+    );
   return (
     <>
       {unanswered && <WorldLead bar={bar} unanswered />}
