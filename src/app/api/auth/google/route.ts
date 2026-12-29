@@ -2,7 +2,7 @@ import { z } from "zod";
 import { googleConfig, startTrip } from "@/lib/auth/google";
 import { leaveProvider, waysIn } from "@/lib/auth/identities";
 import { itsYou } from "@/lib/auth/its-you";
-import { getSessionUser } from "@/lib/auth/session";
+import { endOtherSessions, getSessionUser } from "@/lib/auth/session";
 import { keepTrip } from "@/lib/auth/trip";
 import { safeNext } from "@/lib/safe-next";
 import { readJson } from "@/lib/server/body";
@@ -61,7 +61,9 @@ export const DELETE = unlessBusy(async (req) => {
   if (ways.google && !ways.password && !ways.passkeys.length) return only;
   const proof = await itsYou(me.id, leaveSchema.safeParse(body).data?.password, "Your current password isn't right");
   if ("no" in proof) return Response.json(proof.no, { status: 400, headers: NO_STORE });
-  if (await leaveProvider("google", me.id)) tellOwner(me.id, "no google");
-  else if ((await waysIn(me.id)).google) return only;
+  if (await leaveProvider("google", me.id)) {
+    await endOtherSessions(me.id);
+    tellOwner(me.id, "no google");
+  } else if ((await waysIn(me.id)).google) return only;
   return Response.json({ ok: true }, { headers: NO_STORE });
 });

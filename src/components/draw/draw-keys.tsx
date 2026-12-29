@@ -2,6 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useRef, useState, type RefObject } from "react";
+import { useMapAwake } from "@/hooks/use-map-asleep";
 import type { LatLon } from "@/lib/geo";
 import { LIMITS, type DrawKind, type LonLat } from "@/lib/draw/shapes";
 import { drawBack, drawEnter, openPoint, samePoint, type DrawPoint } from "@/lib/map/key-points";
@@ -31,6 +32,7 @@ export function DrawKeys({ map, box, wide }: { map: MlMap; box: RefObject<HTMLEl
   const points = begun.tool === tool ? begun.points.filter((p) => !p.id || shapes.some((s) => s.id === p.id)) : [];
   const keep = (next: DrawPoint[]) => setBegun({ tool, points: next });
   const open = openPoint(tool, points);
+  useMapAwake(!!open || !!typing);
 
   const middle = useMapKeys({
     map,

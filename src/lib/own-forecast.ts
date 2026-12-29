@@ -3,7 +3,8 @@
  * NEXT_PUBLIC_OWN_FORECAST_FOR, which gives it to everybody in the 48 states: "stand-in" for when Open-Meteo refuses or
  * doesn't answer, before the National Weather Service, and "all" as the first choice too. The app's own server hands it
  * on (/api/own-forecast), unless NEXT_PUBLIC_OWN_FORECAST names another address. Either also puts it in the list of
- * forecast sources on a device that has opened the app once with ?own-forecast=on (=off takes it out).
+ * forecast sources, while the server has a fresh run for the place (lib/own-offered); an address alone only on a device that
+ * has opened the app once with ?own-forecast=on (=off takes it out).
  *
  * As a choice it has Open-Meteo to fall back on: outside the 48 states, when the run is too old, and when no answer
  * comes within `OWN_WAIT_MS`. Used by the page, the Android background runner and the stream's chat, so nothing here may need

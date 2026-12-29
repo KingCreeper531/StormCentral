@@ -256,13 +256,9 @@ export function KeepOld({ next }: { next: string | null }) {
   if (fresh)
     return (
       <Instead key="new" title={t("Choose a new password")} Icon={KeyRound}>
-        <p className={LEAD}>
-          {waits.google
-            ? t("The old one stops working, and {who} can't open the account any more.", { who: waits.google })
-            : waits.password && !waits.passkeys.length
-              ? t("The old one stops working.")
-              : t("What opened the account before stops working.")}
-        </p>
+        {waits.password && <p className={LEAD}>{waits.google ? t("The old one stops working, and {who} can't open the account any more.", { who: waits.google }) : t("The old one stops working.")}</p>}
+        {!waits.password && waits.google && <p className={LEAD}>{t("{who} can't open the account any more.", { who: waits.google })}</p>}
+        {waits.passkeys.length > 0 && <p className={LEAD}>{t("These won't open the account any more: {devices}.", { devices: waits.passkeys.join("; ") })}</p>}
         <SignInForm go={t("Save new password")} send={async ({ password }) => (await answer({ password }), signedIn(next, {}))}>
           {(wrong) => <PasswordField name="password" label={t("New password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />}
         </SignInForm>
@@ -275,10 +271,10 @@ export function KeepOld({ next }: { next: string | null }) {
     );
   return (
     <Instead key="ask" title={waits.password ? t("Did you choose this account's password?") : t("Did you make this account?")} Icon={KeyRound}>
-      <p className={LEAD}>{waits.password ? t("You're signed in. The password was set before we knew that this email address is yours, so we ask once.") : t("You're signed in. It was made before we knew that this email address is yours, so we ask once.")}</p>
-      {waits.passkeys.length > 0 && <p className={LEAD}>{t("These devices can open it too: {devices}. If one isn't yours, set a new password: that removes them.", { devices: waits.passkeys.join("; ") })}</p>}
+      <p className={LEAD}>{waits.password ? t("You're signed in. The password was set before we knew that this email address is yours, so we ask once.") : t("You're signed in. We ask once, because this is the first time we know that this email address is yours.")}</p>
+      {waits.passkeys.length > 0 && <p className={LEAD}>{t("These can open it too: {devices}. If you don't know one, or have lost it, set a password: that removes them all.", { devices: waits.passkeys.join("; ") })}</p>}
       {waits.google && <p className={LEAD}>{t("This Google account can open it too: {who}. If it isn't yours, set a new password: that removes it.", { who: waits.google })}</p>}
-      <p className={LEAD}>{waits.password ? t("If it wasn't you, or you aren't sure, set a new password. Until you answer, the old one doesn't work.") : t("If it wasn't you, or you aren't sure, set a password. Until you answer, only a code by email opens it.")}</p>
+      <p className={LEAD}>{waits.password ? t("If it wasn't you, or you aren't sure, set a new password. Until you answer, the old one doesn't work.") : t("Until you answer, only a code by email opens the account.")}</p>
       <SignInForm go={t("Yes, keep it")} send={async () => (await answer({ keep: true }), signedIn(next, {}))}>
         {() => null}
       </SignInForm>

@@ -6,6 +6,7 @@ const at = (f: Partial<Forecast>) => creditText({ lat: 35.2, lon: -97.4, us: tru
 
 describe("the credit under the forecast", () => {
   it("names Open-Meteo and its licence, the National Blend where it's in, and what was changed", () => {
+    expect(at({ blended: true })).toMatch(/with NOAA's National Blend; combined and adjusted/); // Canada
     expect(at({ mixed: true })).toMatch(/^\{openMeteo\}, \{licence\}, with NOAA's National Blend; combined and adjusted/);
     expect(at({ source: "gfs" })).toMatch(/National Blend; adjusted by/);
     expect(at({ source: "ecmwf" })).toBe("{openMeteo}, {licence}");

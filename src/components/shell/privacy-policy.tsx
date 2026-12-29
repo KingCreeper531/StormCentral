@@ -135,7 +135,7 @@ export function PrivacyPolicy({ google, passkeys }: { /** This server signs peop
           {passkeys && (
             <li>
               {t(
-                "If you sign in with Face ID, a fingerprint or a PIN, we keep the public half of a key your device made for it, the kind of device and browser, and when it was added and last used. Your face, fingerprint and PIN never leave your device. You can remove it in Settings → Account.",
+                "If you sign in with Face ID, a fingerprint or a PIN, we keep the public half of a key your device made for it, the kind of device and browser, and when it was added and last used. Nobody can sign in with that half. Your face, fingerprint and PIN never leave your device. You can remove it in Settings → Account.",
               )}
             </li>
           )}

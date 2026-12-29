@@ -46,15 +46,15 @@ export function deviceWords(t: Translator): string {
   if (/iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return t("Use Face ID or Touch ID");
   if (/Macintosh/.test(ua)) return t("Use Touch ID");
   if (/Windows/.test(ua)) return t("Use Windows Hello");
-  return t("Use fingerprint, face or PIN");
+  return t("Use this device's fingerprint, face or PIN");
 }
 
 /** The browser's refusals in our words. */
-function inWords(err: unknown): Error {
+function inWords(err: unknown, adding: boolean): Error {
   if (err instanceof Refusal) return err;
   const { name, code } = (err ?? {}) as { name?: string; code?: string };
   if (code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED" || name === "InvalidStateError") return new Error("This device opens your account already.");
-  if (name === "NotAllowedError" || name === "AbortError") return new Error("It was cancelled, or took too long. Try again, or use another way.");
+  if (name === "NotAllowedError" || name === "AbortError") return new Error(adding ? "It was cancelled, or took too long. Try again, or use another way." : "That didn't sign you in. If you haven't set this up on this device yet, sign in another way first.");
   if (code || name === "SecurityError" || name === "NotSupportedError") return new Error("This browser can't do that here. Use another way.");
   return err instanceof Error ? err : new Error("Something went wrong. Try again.");
 }
@@ -76,7 +76,7 @@ export async function signInWithDevice(again = false): Promise<In> {
     const [{ startAuthentication }, { options }] = await Promise.all([library(), post<Asked<"startAuthentication">>("/api/auth/passkey/in", {})]);
     return await answer(await startAuthentication({ optionsJSON: options }), again);
   } catch (err) {
-    throw inWords(err);
+    throw inWords(err, false);
   }
 }
 
@@ -87,7 +87,7 @@ export async function addDevice(why: "own" | "new", body: object = {}): Promise<
     const response = await startRegistration({ optionsJSON: options });
     return await post<In>(`/api/auth/passkey/${why}`, { ...(why === "new" && body), response });
   } catch (err) {
-    throw inWords(err);
+    throw inWords(err, true);
   }
 }
 

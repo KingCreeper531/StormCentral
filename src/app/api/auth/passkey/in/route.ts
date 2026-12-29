@@ -32,14 +32,14 @@ export async function POST(req: Request) {
   if (!parsed.success) return no("Something went wrong. Try again.", 400);
   const opened = await openWith(config, parsed.data.response);
   if (opened === "late") return no("That took too long. Try again.", 410);
-  if (opened === "unknown") return no("No account here is opened by that any more. Sign in another way.", 404, { unknown: { rpId: config.rpID, credentialId: parsed.data.response.id } });
+  if (opened === "unknown") return no("This doesn't open an account here any more. Sign in another way; you can add it again in Settings.", 404, { unknown: { rpId: config.rpID, credentialId: parsed.data.response.id } });
   if (opened === "no") return no("That didn't work. Sign in another way.", 401);
   if (parsed.data.again) {
     if ((await getSessionUser())?.id !== opened.userId) return no("That opens another account, not this one.", 409);
     await destroySession();
   }
   if (!(await createSession(opened.userId, keyOpens(opened.id))))
-    return (await waysIn(opened.userId)).paused ? no("This doesn't open your account yet. Sign in with a code by email, and we'll ask if it's yours.", 403) : no("That didn't work. Sign in another way.", 401);
+    return (await waysIn(opened.userId)).paused ? no("This doesn't work yet for your account. Sign in with a code by email, and we'll ask if the account is yours.", 403) : no("That didn't work. Sign in another way.", 401);
   await uncount(from);
   return Response.json({ user: await getSessionUser() }, { headers: NO_STORE });
 }

@@ -351,7 +351,23 @@ describe("Google and an account in Settings", () => {
     await google(jamie, { to: { why: "join", password: "their password", next: "/settings" } });
     await password.POST(ask({ current: "their password", password: "a different one" }));
     await vi.waitFor(() => expect(mails).toHaveLength(2));
-    expect(mails[1]!.text).toContain("Google (jamie@example.com) can still sign in to it");
+    expect(mails[1]!.text).toContain("These can still sign in to it: Google (jamie@example.com).");
+  });
+
+  it("takes along whoever is still signed in elsewhere when it's removed, and not who removes it", async () => {
+    await signUp("jamie_ok", "jamie@example.com");
+    const thief = { sub: "g-thief", email: "thief@example.com" };
+    await google(thief, { to: { why: "join", password: "their password", next: "/settings" } });
+    const mine = jar;
+    signOut();
+    await google(thief);
+    const theirs = jar;
+    expect(await who()).toBe("jamie_ok");
+    jar = mine;
+    expect((await start.DELETE(ask({ password: "their password" }, "DELETE"))).status).toBe(200);
+    expect(await who()).toBe("jamie_ok");
+    jar = theirs;
+    expect(await who()).toBeNull();
   });
 
   it("isn't joined to whoever is signed in by the time they're back", async () => {

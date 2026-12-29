@@ -7,23 +7,24 @@ import { saidNote } from "../map/layers/said-note";
 import { MapNotes } from "./map-notes";
 import { UnseenNote } from "./unseen-note";
 
-const page = vi.hoisted(() => ({ lang: "en", index: 0, frames: [] as object[], loop: {} as object, told: [] as string[], said: {} as object, part: undefined as object | undefined, temp: null as number | null }));
+const page = vi.hoisted(() => ({ lang: "en", index: 0, frames: [] as object[], loop: {} as object, told: [] as string[], said: {} as object, part: undefined as object | undefined, abroad: undefined as object | undefined, far: "here", temp: null as number | null }));
 const frame = { time: 1_760_000_000_000, nowcast: true, forecast: true, unknown: 0.2 };
 vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
 vi.mock("@/hooks/radar-queries", () => ({ useIntlTimes: () => [] }));
+vi.mock("@/hooks/use-far-radars", () => ({ useFarRadars: () => page.far }));
 vi.mock("@/hooks/use-safe-colors", () => ({ useCanRecolor: () => true }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ said: page.said, loop: { frames: page.frames, index: page.index, liveCount: 0, area: "conus", drawn: { frames: [] }, beside: [], without: [], missing: [], ...page.loop } }) }));
 // What the region for a screen reader is given at each picture.
 vi.mock("../ui/told-once", () => ({ ToldOnce: ({ notes }: { notes: { about: string; text: string }[] }) => (page.told.push(notes.map((n) => `${n.about}: ${n.text}`).join(" ")), null) }));
 vi.mock("@/hooks/queries", () => ({ useForecast: () => ({ data: page.temp == null ? undefined : { current: { temp: page.temp } } }) }));
-vi.mock("../map/layers/layer-part", () => ({ LayerPart: ({ on = true, props }: { on?: boolean; props: object }) => (on && "past" in props && (page.part = props), null) }));
+vi.mock("../map/layers/layer-part", () => ({ LayerPart: ({ on = true, props, says }: { on?: boolean; props: object; says?: object }) => (on && "past" in props && (page.part = props), on && Object.keys(props).join() === "data" && says && (page.abroad = says), null) }));
 
 const strip = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'");
 
 const loc = { lat: 35.2, lon: -97.4 };
 const data = { loc, zoom: () => 7, bbox: { west: -99, east: -96, south: 34, north: 37 }, placeName: "Norman", layers: { satellite: "off", modelField: "off" }, radar: { snow: "off" }, product: {}, alerts: { all: [] }, now: frame.time };
 const notes = (led: boolean) => renderToStaticMarkup(createElement(MapNotes, { data, legends: false, led, onPickDate: () => {} } as unknown as React.ComponentProps<typeof MapNotes>));
-beforeEach(() => void Object.assign(page, { lang: "en", index: 0, frames: [frame], loop: {}, told: [], said: {} }));
+beforeEach(() => void Object.assign(page, { lang: "en", index: 0, frames: [frame], loop: {}, told: [], said: {}, far: "here", abroad: undefined }));
 
 it("under a warning, the note on the stripes is a few words: eight lines of large text lay over the place", () => {
   expect(notes(false)).toContain("Striped: what moves in there comes from beyond what the radar shows. It may rain.");
@@ -138,5 +139,24 @@ describe("where no radar looks", () => {
     expect(past).toContain("The radar archive has the lower 48 states only.");
     expect(past).not.toContain("It may rain");
     expect(page.part).toBeUndefined();
+  });
+});
+
+describe("when the file of the radars abroad can't be had", () => {
+  // Boston, zoomed out: Newfoundland is on the map, and a corner of Europe's part of the world.
+  const boston = { ...data, loc: { lat: 42.36, lon: -71.06 }, placeName: "Boston", bbox: { west: -100, east: -30, south: 20, north: 58 }, layers: { ...data.layers, intlRadar: true } };
+  const said = (loop: object, on: object = boston) => {
+    Object.assign(page, { frames: [], loop, far: "failed" });
+    return strip(renderToStaticMarkup(createElement(MapNotes, { data: on, legends: false, led: false, onPickDate: () => {} } as unknown as React.ComponentProps<typeof MapNotes>)));
+  };
+  it("nothing is said of the radar here while NOAA's is on the map, only of Canada's own", () => {
+    expect(said({ area: "conus" })).not.toMatch(/The radar here|Loading radar|picture couldn't/);
+    expect(page.abroad).toMatchObject({ loading: "", failed: "The radar for Canada couldn't be loaded." });
+    // One radar's own picture counts as well.
+    expect(said({ area: null, frames: [{ time: frame.time }] })).not.toContain("The radar here");
+  });
+  it("it is said where no other radar is drawn", () => {
+    const iceland = { ...boston, loc: { lat: 64, lon: -22 }, bbox: { west: -26, east: -12, south: 62, north: 67 } };
+    expect(said({ area: null, unavailable: "unknown" }, iceland)).toContain("The radar here can't be shown right now.");
   });
 });

@@ -69,7 +69,7 @@ export async function checkCode(code: string): Promise<Checked> {
     db.delete(sessions).where(and(eq(sessions.userId, userId), live, sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.email_confirmed_at IS NULL)`)),
     db
       .update(users)
-      .set({ emailConfirmedAt: now, pausedAt: sql`CASE WHEN ${users.passwordHash} <> ${NO_PASSWORD} OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = ${userId}) THEN ${now} ELSE NULL END` })
+      .set({ emailConfirmedAt: now, pausedAt: sql`CASE WHEN ${users.passwordHash} <> ${NO_PASSWORD} OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = ${userId}) OR EXISTS (SELECT 1 FROM identities i WHERE i.user_id = ${userId} AND lower(i.email) <> lower(${users.email})) THEN ${now} ELSE NULL END` })
       .where(and(eq(users.id, userId), live, isNull(users.emailConfirmedAt))),
     db.delete(signInCodes).where(and(eq(signInCodes.id, id), eq(signInCodes.codeHash, given))).returning({ id: signInCodes.id }),
   ]);

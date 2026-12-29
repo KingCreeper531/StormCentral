@@ -128,7 +128,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     queryFn: async () => {
       const m = await import("./word-near");
       const seen = await qc.fetchQuery(m.canadaStation({ lat, lon }));
-      return { said: (at: number, warm: number | null) => m.stationNear(seen, at, warm), ice: (at: number, warm: number | null) => m.stationIce(seen, { lat, lon }, at, warm) };
+      return { said: (at: number, warm: number | null) => m.stationNear(seen, at, warm), ice: (at: number) => m.stationIce(seen, { lat, lon }, at) };
     },
     enabled: !archived && abroad,
     retry: false,
@@ -140,10 +140,10 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const reports = useMemo(() => {
     // In Canada an airport across the border doesn't say by its own air that its snow is this place's (as in word-near).
     const near = reportsNear(abroad ? airports.data?.airports.map((a) => ({ ...a, tempC: undefined })) : airports.data?.airports, { lat, lon, elevM }, now);
-    const ice = station?.ice(now, temp ?? null);
+    const ice = station?.ice(now);
     const nearer = (r: typeof near.ice) => !r || ice!.km < r.km;
     return ice ? { ...near, ice: nearer(near.ice) ? ice : near.ice, nearest: nearer(near.nearest) ? ice : near.nearest } : near;
-  }, [airports.data, abroad, lat, lon, elevM, now, station, temp]);
+  }, [airports.data, abroad, lat, lon, elevM, now, station]);
   // Nor is it told aloud by a clock that changes a moment later: until the forecast has named the place's. But a storm doesn't wait long for that.
   const unnamed = timeZone === null && forecast.isLoading;
   const late = useLasting(unnamed, ZONE_MS);

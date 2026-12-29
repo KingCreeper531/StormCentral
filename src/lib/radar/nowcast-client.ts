@@ -1,79 +1,37 @@
-/**
- * Runs future-radar jobs on one shared worker (nowcast.worker.ts). Only the
- * newest job matters: starting one supersedes the rest.
- */
-import { sees } from "./eyes";
-import type { NowcastJob, NowcastLayer, NowcastResponse, ReadingJob, ReadingResponse } from "./nowcast-view";
+/** The way to the future radar's worker. What runs it (nowcast-run.ts) comes with the first job: its answers take a while anyway, and the page starts without it. */
+import type { NowcastResponse } from "./nowcast-view";
 import type { Reading } from "./reading";
 
-let worker: Worker | null = null;
+type Run = typeof import("./nowcast-run");
+const code = (): Promise<Run> => import("./nowcast-run");
+
 /** Set when the worker can't start here: no more attempts this session. */
 let broken = false;
-let nextId = 1;
-const waiting = new Map<number, (r: NowcastResponse) => void>();
-const reading = new Map<number, (r: Reading | null) => void>();
-
+export const nowcastBroke = () => void (broken = true);
 /** Workers that can draw (OffscreenCanvas) are needed; without them there's no future radar. */
 export const nowcastSupported = () => !broken && typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined";
 
-function getWorker(): Worker | null {
-  if (worker || !nowcastSupported()) return worker;
-  try {
-    // A classic worker: Turbopack's worker bootstrap loads its chunks with importScripts.
-    const w = new Worker(new URL("./nowcast.worker.ts", import.meta.url));
-    w.onmessage = (e: MessageEvent<NowcastResponse | ReadingResponse>) => {
-      if ("reading" in e.data) {
-        reading.get(e.data.id)?.(e.data.reading);
-        reading.delete(e.data.id);
-        return;
-      }
-      waiting.get(e.data.id)?.(e.data);
-      waiting.delete(e.data.id);
-    };
-    w.onerror = (e) => {
-      e.preventDefault();
-      for (const [id, resolve] of waiting) resolve({ id, ok: false, gap: "failed", error: e.message || "Future radar failed" });
-      waiting.clear();
-      for (const resolve of reading.values()) resolve(null);
-      reading.clear();
-      w.terminate();
-      worker = null;
-      broken = true;
-    };
-    worker = w;
-  } catch {
-    broken = true;
-  }
-  return worker;
-}
-
 /** Starts a job, superseding any other; `cancel` stops it. */
-export function runNowcast(job: Omit<NowcastJob, "type" | "id" | "layers"> & { layers: NowcastLayer[] }): { promise: Promise<NowcastResponse>; cancel: () => void } {
-  const id = nextId++;
-  const w = getWorker();
-  if (!w) return { promise: Promise.resolve({ id, ok: false, gap: "none" }), cancel: () => {} };
-  // The worker drops superseded jobs without answering: settle them here.
-  for (const [other, resolve] of waiting) resolve({ id: other, ok: false });
-  waiting.clear();
-  const promise = new Promise<NowcastResponse>((resolve) => waiting.set(id, resolve));
-  w.postMessage({ ...job, layers: job.layers.map((l) => ({ ...l, sees: sees(l.sees) })), type: "run", id } satisfies NowcastJob);
+export function runNowcast(...job: Parameters<Run["runNowcast"]>): { promise: Promise<NowcastResponse>; cancel: () => void } {
+  let cancel: (() => void) | null = null;
+  let over = false;
   return {
-    promise,
+    promise: code().then(
+      (m) => {
+        if (over) return { id: 0, ok: false };
+        const run = m.runNowcast(...job);
+        ({ cancel } = run);
+        return run.promise;
+      },
+      // Tried again later, as when the pictures don't come.
+      () => ({ id: 0, ok: false, gap: "failed" }),
+    ),
     cancel: () => {
-      waiting.get(id)?.({ id, ok: false });
-      waiting.delete(id);
-      w.postMessage({ type: "cancel", id });
+      over = true;
+      cancel?.();
     },
   };
 }
 
 /** What the picture shows around a place; null when it couldn't be read. */
-export function runReading(job: Omit<ReadingJob, "type" | "id">): Promise<Reading | null> {
-  const w = getWorker();
-  if (!w) return Promise.resolve(null);
-  const id = nextId++;
-  return new Promise((resolve) => {
-    reading.set(id, resolve);
-    w.postMessage({ ...job, type: "read", id } satisfies ReadingJob);
-  });
-}
+export const runReading = (...job: Parameters<Run["runReading"]>): Promise<Reading | null> => code().then((m) => m.runReading(...job), () => null);

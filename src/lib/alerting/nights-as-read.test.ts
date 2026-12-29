@@ -123,7 +123,7 @@ describe("the phone's list, the next morning", () => {
       "Fri 12:00 AM  now  Flood Warning | Major flooding forecast: Swannanoa River at Biltmore. Highest early this afternoon. Many buildings and roads can be under water. Until Sun 2:30 AM. Never drive or walk through water on a road.",
       "Fri 12:00 AM  now  Flash Flood Warning | Move to higher ground now. Until 2 AM. Flash flooding caused by heavy rain.",
       "Fri 1:38 AM  now  Flash Flood Warning | Move to higher ground now. Until 4 AM. Flash flooding caused by heavy rain.",
-      "Fri 3:16 AM  SOUND  Flash Flood Warning | Move to higher ground now. Until 8:15 AM. Considerable flash flooding. Life threatening flash flooding. Thunderstorms producing flash flooding.",
+      "Fri 3:16 AM  SOUND  Flash Flood Warning | Move to higher ground now. Until 8:15 AM. Life threatening flash flooding caused by thunderstorms.",
       "Fri 3:30 AM  gone  Flash Flood Warning",
       "Fri 4:34 AM  now  Tropical Storm Warning | Until further notice. Winds 30 to 40 mph with gusts to 75 mph.",
       "Fri 5:30 AM  SOUND  Flash Flood Emergency | Move to higher ground now. Until 1:15 PM. Particularly dangerous situation. FLASH FLOOD EMERGENCY FOR SWANNANOA RIVER VALLEY BELOW NORTH FORK RESERVOIR",

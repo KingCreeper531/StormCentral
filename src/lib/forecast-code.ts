@@ -24,6 +24,8 @@ export async function forecastCode(): Promise<Code> {
 
 /** After this long without an answer from Open-Meteo the National Weather Service is asked as well. */
 export const OTHER_MS = 2_500;
+/** A National Blend this old still goes into a forecast when the next one doesn't come, on the page as in the background: the numbers don't change for that. */
+export const BLEND_KEEP_MS = 3 * 3_600_000;
 
 /** Whether this came because Open-Meteo has nothing. It says so itself, and that matters more than any other notice. */
 export const standsIn = (f: Pick<Forecast, "source">): boolean => f.source === "nws" || f.source === "own" || f.source === "eccc";

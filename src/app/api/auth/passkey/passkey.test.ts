@@ -2,7 +2,7 @@ import { createHash, generateKeyPairSync, randomBytes, sign, type KeyObject } fr
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { eq } from "drizzle-orm";
+import { eq, isNotNull } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The real routes and the real checks over a throwaway database, and a device that really signs.
@@ -48,7 +48,8 @@ const fresh = await import("./new/route");
 const offered = await import("./offered/route");
 const account = await import("../../account/route");
 const { createResetToken } = await import("@/lib/auth/reset");
-const { getSessionUser } = await import("@/lib/auth/session");
+const { createSession, getSessionUser } = await import("@/lib/auth/session");
+const { joinAccount, stillOpens } = await import("@/lib/auth/identities");
 const { deviceName, passkeyConfig, PASSKEYS_PER_ACCOUNT } = await import("@/lib/auth/passkeys");
 const { getDb } = await import("@/lib/db/client");
 const { passkeyChallenges, passkeys, sessions, users } = await import("@/lib/db/schema");
@@ -317,6 +318,7 @@ describe("a device and an account in Settings", () => {
     expect((await owner.send(own.DELETE, { id: id(a) })).status).toBe(400);
     expect((await owner.send(own.DELETE, { id: id(a), password: PW })).status).toBe(200);
     expect((await visit().open(a)).status).toBe(404);
+    await vi.waitFor(() => expect(mails.at(-1)!.text).toMatch(/taken off .* The device: Safari, iPhone, on .* UTC\./));
 
     const v = visit();
     const alone = `${name}_c`;
@@ -328,11 +330,20 @@ describe("a device and an account in Settings", () => {
     expect(await keysOf(alone)).toHaveLength(1);
   });
 
+  it("takes along whoever is still signed in with it", async () => {
+    const d = new Device();
+    await owner.add(d, PW);
+    const thief = visit();
+    await thief.open(d);
+    expect((await owner.send(own.DELETE, { id: d.id.toString("base64url"), password: PW })).status).toBe(200);
+    expect([await thief.who(), await owner.who()]).toEqual([null, name]);
+  });
+
   it("is named in the mail about a changed password, which leaves it, while a reset ends it", async () => {
     const d = new Device();
     await owner.add(d, PW);
     expect((await owner.send(password.POST, { current: PW, password: "a different one" })).status).toBe(200);
-    await vi.waitFor(() => expect(mails.at(-1)!.text).toContain("Safari, iPhone can still sign in to it"));
+    await vi.waitFor(() => expect(mails.at(-1)!.text).toContain("These can still sign in to it: Safari, iPhone."));
     expect((await visit().open(d)).status).toBe(200);
     expect(await visit().send(reset.POST, { token: await createResetToken(await idOf(name)), password: "the owner's own" })).toMatchObject({ status: 200, left: "all" });
     expect((await visit().open(d)).status).toBe(404);
@@ -394,6 +405,27 @@ describe("an account made with a device alone", () => {
     expect((await box.send(checkCode.POST, { code })).waits).toBe(true);
     expect([await maker.who(), (await visit().open(d)).status, (await box.add(new Device())).status]).toEqual([null, 403, 409]);
     expect(await browser.now.run(box.jar, async () => (await (await keep.GET()).json()) as unknown)).toEqual({ waits: { password: false, passkeys: ["Safari, iPhone"], google: null } });
+  });
+
+  it("waits too when its maker put their own Google in the device's place", async () => {
+    const d = new Device();
+    const maker = visit();
+    const alone = `${name}_g`;
+    await maker.create(d, alone);
+    const id = await idOf(alone);
+    const theirs = `g-${alone}`;
+    expect(await joinAccount("google", { subject: theirs, email: "maker@example.com" }, id, isNotNull(users.id))).toBe(true);
+    expect((await maker.send(own.DELETE, { id: d.id.toString("base64url") })).status).toBe(200);
+    const box = visit();
+    await box.send(askCode.POST, { identifier: alone });
+    const code = await vi.waitFor(() => /code is (\d{6})/.exec(mails.at(-1)?.text ?? "")![1]!);
+    expect((await box.send(checkCode.POST, { code })).waits).toBe(true);
+    const comes = () => browser.now.run(new Map(), () => createSession(id, stillOpens("google", theirs)));
+    expect(await comes()).toBe(false);
+    // Not around the question by setting one in Settings.
+    expect((await box.send(password.POST, { password: "the mailbox's own" })).status).toBe(409);
+    await box.send(keep.POST, { password: "the mailbox's own" });
+    expect(await comes()).toBe(false);
   });
 
   it.each([true, false])("then opens or not, as they say (kept: %s)", async (kept) => {

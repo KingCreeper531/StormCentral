@@ -256,7 +256,7 @@ export function ResetPassword() {
         <p className={LEAD}>
           {left === "google"
             ? t("From now on it's the only way into your account: Google doesn't open it any more. If you want it to, add it again in Settings.")
-            : t("From now on it's the only way into your account: your devices' Face ID, fingerprint or PIN and Google don't open it any more. You can add them again in Settings.")}
+            : t("From now on you sign in with it, or with a code by email: Google and your devices' Face ID, fingerprint or PIN don't open the account any more. You can add them again in Settings.")}
         </p>
         <Button variant="primary" onClick={() => signedIn(null, {})} className="mt-5 min-h-11 w-full text-[0.9375rem] font-semibold">
           {t("Go on")}

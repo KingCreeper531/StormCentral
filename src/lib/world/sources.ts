@@ -1,6 +1,5 @@
 /**
  * Who warns where, one entry each: a new country is an entry, a small real sample and a test (docs/WORLD-WARNINGS.md).
- * What we know of each and its terms, with quotes: research/world-warnings/SOURCES.md.
  */
 import type { Bounds } from "./shape";
 import type { Level, Severity, Urgency } from "./types";

@@ -5,6 +5,7 @@ import { TOO_OLD_MS, useWorldMap } from "@/hooks/use-world-warnings";
 import { trueTime } from "@/lib/feeds/true-time";
 import type { WorldMapNow } from "@/lib/world/answers";
 import { useT } from "@/lib/i18n/use-t";
+import { counts } from "@/lib/world/tells";
 import { tellsText } from "@/lib/world/words";
 import { PageHead } from "../ui/section";
 import { SourceCredit } from "./warning-item";
@@ -26,7 +27,7 @@ export function WorldCountries() {
       </PageHead>
       {!data && <p role="status">{isError ? t("The list couldn't be loaded.") : t("Loading")}</p>}
       {data?.off && <p className="font-semibold text-ink">{t("We can't get other countries' warnings right now. That doesn't mean there are none.")}</p>}
-      {data && !data.off && <p className="mb-2 font-semibold text-ink">{t("Countries besides the US and Canada: {n}", { n: rows.length })}</p>}
+      {data && !data.off && <p className="mb-2 font-semibold text-ink">{t("Countries besides the US and Canada: {n}", { n: rows.filter(({ s }) => counts(s.tells, now)).length })}</p>}
       <ul className="divide-y divide-line border-t border-line">
         {rows.map(({ s, name }) => (
           <li key={s.id} className="space-y-1 py-3 text-sm text-ink-2">

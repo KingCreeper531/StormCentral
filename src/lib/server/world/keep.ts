@@ -18,6 +18,8 @@ const FILE = path.join(process.cwd(), "src/lib/server/data/world-worker.mjs");
 const WANTED_MS = 30 * 60_000;
 /** One source, with all its files. */
 const PATIENCE_MS = 90_000;
+/** All of them for the first time takes a good minute. What hasn't come by then counts as one we can't get. */
+const FIRST_ROUND_MS = 3 * 60_000;
 /** After one that failed. Each time twice as long, up to its usual interval four times over. */
 const AGAIN_MS = 15_000;
 /** Its memory, in MB. What's over it ends that process, not the app. */
@@ -35,6 +37,8 @@ interface State {
   wantedAt: number;
   helper: ReturnType<typeof keptHelper>;
   busy: boolean;
+  /** When the asking began, at the start or after a time without anybody. */
+  since?: number;
   timer?: ReturnType<typeof setTimeout>;
   /** Whose place somebody waits for. */
   first: Set<string>;
@@ -63,7 +67,9 @@ function tell(what: string) {
 export function want(ids: readonly string[] = []): void {
   s.wantedAt = Date.now();
   for (const id of ids) if (!s.known.has(id)) s.first.add(id);
-  if (!s.timer && !s.busy && kept()) next();
+  if (s.timer || s.busy || !kept()) return;
+  s.since = Date.now();
+  next();
 }
 
 function next(): void {
@@ -125,5 +131,7 @@ export async function soon(ids: readonly string[], ms: number): Promise<void> {
   for (const until = Date.now() + ms; kept() && Date.now() < until && ids.some((id) => !s.known.has(id) && !s.due.get(id)?.failures); ) await new Promise((r) => setTimeout(r, 100));
 }
 
+/** Its first answer is still on its way: neither here nor refused. */
+export const looking = (id: string) => !s.known.has(id) && !s.due.get(id)?.failures && Date.now() - (s.since ?? 0) < FIRST_ROUND_MS;
 export const knownOf = (id: string) => s.known.get(id);
 export const packOf = (id: string) => s.packs.get(id)?.bytes;

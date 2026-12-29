@@ -51,6 +51,7 @@ export function DeviceButton({ act, disabled, primary }: { act: () => Promise<vo
 export function CreateWithDevice({ next }: { next: string | null }) {
   const t = useT();
   const signedIn = useSignedIn();
+  const { code } = useWays();
   const box = useRef<HTMLDivElement>(null);
   // From the button that brought them here, which has just gone.
   useEffect(() => box.current?.querySelector("input")?.focus({ preventScroll: true }), []);
@@ -61,7 +62,7 @@ export function CreateWithDevice({ next }: { next: string | null }) {
         {t("Other ways to sign in")}
       </button>
       <h1 className={TITLE}>{t("Create an account")}</h1>
-      <p className={LEAD}>{t("Without a password: you sign in the way you unlock this device.")}</p>
+      <p className={LEAD}>{t("Without a password: you sign in the way you unlock this device. Your face, fingerprint and PIN never leave it. Your device may call this a “passkey”.")}</p>
       <SignInForm
         go={deviceWords(t)}
         send={async ({ email, username }) => {
@@ -72,7 +73,7 @@ export function CreateWithDevice({ next }: { next: string | null }) {
       >
         {(wrong) => (
           <>
-            <TextField name="email" label={t("Email")} hint={t("Gets you in on another device, or if you lose this one.")} wrong={wrong} type="email" inputMode="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+            <TextField name="email" label={t("Email")} hint={code ? t("Check it's right: if you lose this device, we send a code there to let you in. With a mistake in it, the account would be lost.") : t("Check it's right: it's the only way back in if you lose this device.")} wrong={wrong} type="email" inputMode="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
             <TextField name="username" label={t("Username")} hint={t("This is the name others see on your reports.")} wrong={wrong} required maxLength={24} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
           </>
         )}
@@ -102,7 +103,8 @@ export function Offer({ next }: { next: string | null }) {
   const on = () => signedIn(next, { user });
   return (
     <Instead title={t("Sign in faster next time?")} Icon={Fingerprint}>
-      <p className={LEAD}>{t("Then you sign in on this device the way you unlock it, without typing anything. Your face or fingerprint never leaves the device.")}</p>
+      <p className={LEAD}>{t("Then you sign in on this device the way you unlock it, without typing anything. Your face, fingerprint and PIN never leave it. Your device may call this a “passkey”.")}</p>
+      <p className={LEAD}>{t("Only do this on a device that's yours.")}</p>
       <div className="mt-5 space-y-2.5">
         <DeviceButton
           primary

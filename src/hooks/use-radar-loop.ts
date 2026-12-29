@@ -69,7 +69,7 @@ export interface RadarLoop {
   /** The line is weak, and no picture is in yet: whatever else is to be loaded can wait. */
   busy: boolean;
   /** Why there are no frames: they can't be loaded, no radar sees anything of the map, or the archive has only the lower 48. */
-  unavailable: "offline" | "failed" | "nowhere" | "no-archive" | null;
+  unavailable: "offline" | "failed" | "nowhere" | "no-archive" | /* whether a radar sees it couldn't be learned */ "unknown" | null;
   /** The mosaic's area; null for a single radar, and where there's none. */
   area: MosaicAreaId | null;
   /** The loop only gives other countries' radar on the map its times: no NOAA radar sees any of it. */
@@ -494,8 +494,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const named = !veiled && mayNameScans({ pictures, approximate: usingFallback, online: !onLast });
   const shown = named ? frames : NO_FRAMES;
   // Nobody says "no radar here" before it's known. The clock's times wait for the first picture; with a connection it's either on its way or it fails.
-  const isLoading = !gone && (areas.asking || noaaPending || (useIem && scans.isLoading) || (!named && (veiled || (pictures == null && !ready.some(Boolean))) && frames.length > 0));
-  const unavailable = shown.length || isLoading ? null : nowhere ? "nowhere" : noArchive ? "no-archive" : gone ? "offline" : frames.length || (!lower48 && noaaFailed) ? "failed" : null;
+  const isLoading = !gone && (areas.asking === "loading" || noaaPending || (useIem && scans.isLoading) || (!named && (veiled || (pictures == null && !ready.some(Boolean))) && frames.length > 0));
+  const unavailable = shown.length || isLoading ? null : areas.asking && !gone ? "unknown" : nowhere ? "nowhere" : noArchive ? "no-archive" : gone ? "offline" : frames.length || (!lower48 && noaaFailed) ? "failed" : null;
 
   const offline = gone && shown.length > 0;
   // One whose pictures never came isn't the last there is.

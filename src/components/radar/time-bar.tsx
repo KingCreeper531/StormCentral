@@ -350,7 +350,7 @@ export function TimeScale({ size, now, timeZone, archived = false, className }: 
         <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} loading={loading} gap={gap} missing={missing} onNow={toNow} />
       ) : (
         <>
-          {(size === "slim" || loop.unavailable === "nowhere") && <span className="absolute left-0 font-semibold text-ink" style={{ top: u(g.name) }}>{loop.unavailable === "nowhere" ? t("No radar here") : noTimeLabel(loop, t)}</span>}
+          {(size === "slim" || loop.unavailable === "nowhere" || loop.unavailable === "unknown") && <span className="absolute left-0 font-semibold text-ink" style={{ top: u(g.name) }}>{loop.unavailable === "nowhere" ? t("No radar here") : loop.unavailable === "unknown" ? t("Can't be shown right now") : noTimeLabel(loop, t)}</span>}
           <span aria-hidden className={cn("absolute inset-x-0 rounded-full bg-surface-3", loop.isLoading && "animate-pulse")} style={{ top: below(g.top), height: u(g.fh) }} />
         </>
       )}

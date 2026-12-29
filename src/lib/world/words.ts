@@ -100,6 +100,8 @@ export function tellsText({ tells, issuer }: Pick<WorldSourceNow, "tells" | "iss
   switch (tells.is) {
     case "without":
       return t("We don't get this country's official warnings. There may be some.");
+    case "looking":
+      return t("Getting the warnings of {issuer}. There may be some.", { issuer });
     case "silent":
       return t("We can't get the warnings of {issuer} right now.", { issuer });
     case "old":
@@ -116,6 +118,8 @@ export function tellsText({ tells, issuer }: Pick<WorldSourceNow, "tells" | "iss
 /** The same in a few words, to go after the country's name in the map's key: only what an empty map would keep to itself. */
 export function shortTells({ tells }: Pick<WorldSourceNow, "tells">, now: number, t: Translator): string | null {
   switch (tells.is) {
+    case "looking":
+      return t("getting its list");
     case "without":
     case "silent":
       return t("no list right now");
