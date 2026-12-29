@@ -11,6 +11,10 @@ import { touchesItaly } from "./own/italy";
 import { ownOn } from "./own/on";
 import { ownTimesUrl, type OwnSourceId } from "./own/tiles";
 
+/** So long a map waits to hear which there are, before it shows what doesn't depend on that: Germany's, the Netherlands' and Japan's. */
+const KNOW_MS = 2_000;
+/** What doesn't come is asked for again after so long. */
+const RETRY_MS = 20_000;
 /** So long a map of Italy waits for the answer before it shows Europe's. */
 const WAIT_MS = 2_500;
 const GIVE_UP_MS = 20_000;
@@ -20,11 +24,13 @@ const AGAIN_MS = 5 * 60_000;
 const OLD_MS = 30 * 60_000;
 
 let on: readonly OwnSourceId[] = [];
+/** Our server has said which it makes. Until then nobody says that there's no radar (`farUnknown`). */
+let sure = false;
 let italy = false;
 let here = false;
 let asked = -Infinity;
 
-const put = () => addRadars(tableOf(on, italy), look);
+const put = () => addRadars(tableOf(on, italy), look, !sure);
 function turn(to: boolean) {
   if (to === italy) return;
   italy = to;
@@ -49,10 +55,22 @@ export function italyFailed() {
   turn(false);
 }
 
-/** Rejects when our server doesn't say what it has: then it's asked again (`wantFar`), and nobody says that there's no radar. */
+/** Until it's answered. */
+async function ask() {
+  try {
+    on = await ownOn();
+    sure = true;
+    if (here) put();
+  } catch {
+    setTimeout(() => void ask(), RETRY_MS);
+  }
+}
+
+const within = (work: Promise<void>, ms: number) => Promise.race([work, new Promise<void>((r) => setTimeout(r, ms))]);
+
 export async function arrive(view: readonly number[]) {
-  on = await ownOn();
-  await Promise.race([look(view), new Promise((r) => setTimeout(r, on.includes("italy") && touchesItaly(view) ? WAIT_MS : 0))]);
+  await within(ask(), KNOW_MS);
+  if (on.includes("italy") && touchesItaly(view)) await within(look(view), WAIT_MS);
   here = true;
   put();
 }

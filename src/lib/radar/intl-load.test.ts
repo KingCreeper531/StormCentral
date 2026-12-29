@@ -108,9 +108,25 @@ it("leaves Germany's and the Netherlands' own on the map while our server makes 
   expect(asked).toEqual([]);
 });
 
-it("says nothing while our server doesn't answer which it makes", async () => {
-  vi.stubGlobal("fetch", () => Promise.reject(new Error("away")));
-  const { intl, at } = await start(ROME);
-  await expect(at).rejects.toThrow("away");
-  expect(intl.farUnknown(ROME)).toBe(true);
+const BERLIN = [13.4, 52.5, 13.4, 52.5];
+const REYKJAVIK = [-22, 64, -22, 64];
+it.each([
+  // (The page gives up after ten seconds: own/on.ts.)
+  ["never answers", () => new Promise<Response>((_done, no) => setTimeout(() => no(new Error("timeout")), 10_000)), 2_000],
+  ["is down", () => Promise.reject(new Error("away")), 0],
+  ["answers with an error", () => Promise.resolve(new Response(null, { status: 503 })), 0],
+])("draws Germany's when our server %s, says of no place that it has no radar, and has Europe's once it answers", async (_, away, ms) => {
+  let answer: () => Promise<Response> = away;
+  vi.stubGlobal("fetch", (url: string) => (url.includes("src=on") ? answer() : italy()));
+  const { intl, at } = await start(BERLIN);
+  await vi.advanceTimersByTimeAsync(ms);
+  await at;
+  const ids = (v: number[]) => intl.intlRadarsInView(v).map((r) => r.id);
+  expect([ids(BERLIN), intl.farUnknown(BERLIN)]).toEqual([["dwd"], false]);
+  expect([ids(REYKJAVIK), intl.farUnknown(REYKJAVIK)]).toEqual([[], true]);
+  const { noRadarSees } = await import("./unseen");
+  expect(noRadarSees({ lat: 64, lon: -22 }, true)).toBe(false);
+  answer = () => Promise.resolve(Response.json({ on: ["opera"] }));
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect([ids(BERLIN), ids(REYKJAVIK), intl.farUnknown(REYKJAVIK)]).toEqual([["opera"], ["opera"], false]);
 });

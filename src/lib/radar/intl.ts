@@ -240,9 +240,11 @@ function become(state: FarState) {
   for (const tell of listeners) tell();
 }
 let look: ((view: readonly number[]) => void) | undefined;
-/** For intl-load.ts and intl-far.ts. `then` is told of every view that's asked about from now on. */
-export function addRadars(more: Partial<typeof INTL_RADARS>, then?: typeof look) {
+let unsure = false;
+/** For intl-load.ts and intl-far.ts. `then` is told of every view that's asked about from now on. `some`: there may be more of them. */
+export function addRadars(more: Partial<typeof INTL_RADARS>, then?: typeof look, some = false) {
   look = then;
+  unsure = some;
   Object.assign(INTL_RADARS, more);
   become("here");
 }
@@ -263,4 +265,4 @@ export function wantFar(view: readonly number[]) {
   });
 }
 /** Whether there may be a radar here that isn't known yet: then nobody may say that there's none. */
-export const farUnknown = (view: readonly number[]) => far !== "here" && isOutside(view);
+export const farUnknown = (view: readonly number[]) => isOutside(view) && (far !== "here" || (unsure && !intlRadarsInView(view).length));
