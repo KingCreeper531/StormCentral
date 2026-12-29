@@ -927,6 +927,8 @@ export const RADAR: Record<string, string> = {
   "forecast, HRRR": "pronóstico, HRRR",
   "forecast, HRRR from {time}": "pronóstico, HRRR de las {time}",
   "forecast from {time}": "pronóstico de las {time}",
+  "Part of the radar picture didn't load. An empty area there doesn't mean it's dry.": "Falta una parte de la imagen de radar. Que una zona se vea vacía no significa que esté seca.",
+  "Part of the forecast picture didn't load. An empty area there doesn't mean it stays dry.": "Falta una parte de la imagen del pronóstico. Que una zona se vea vacía no significa que vaya a seguir seca.",
   "The forecast pictures couldn't be loaded. Trying again automatically.": "No se pudieron cargar las imágenes del pronóstico. Se vuelve a intentar automáticamente.",
   "Show all": "Ver todo",
   "NOAA {source} mosaic, with Environment and Climate Change Canada's radars": "Mosaico {source} de la NOAA, con los radares de Environment and Climate Change Canada",
