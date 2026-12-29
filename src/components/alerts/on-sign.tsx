@@ -37,7 +37,7 @@ export function OnSign() {
   const on =
     hydrated && settings.enabled && perm === "granted" && !example && !noneCome(shown, usOnly ?? native) &&
     watchedPlaces({ settings, places: placesFor({ shown, example, exampleWatched: false, settings, mine, saved, rules: [] }).places }).some((p) => isSameSpot(p, shown));
-  return on && <Sign label={t("Notifications are on for {place}. Settings", { place: name })} words={[t("Notifications on"), t("On")]} />;
+  return on && <Sign label={t("Notifications are on for {place}. Settings", { place: name })} words={[t("Notifications are on"), t("We'll notify you")]} />;
 }
 
 function Sign({ label, words }: { label: string; words: string[] }) {

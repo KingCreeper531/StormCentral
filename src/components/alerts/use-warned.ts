@@ -25,9 +25,11 @@ export function useWarned() {
   useOutlineHere(); // a border town is known once it's there
   const which = warnedFor({ shown, example: isExample(shown), exampleWatched, settings, mine, saved }, (p) => noneCome(p, usOnly));
   const text = warnedText(which, t);
-  // Not alone where nobody has answered for it: it would say that all is well.
-  const { failed } = useOwnList(settings.enabled && which.own ? mine.home : undefined);
-  return { which, text: text && failed && mine.home ? `${text} ${t("The warnings for {place} can't be checked right now.", { place: mine.home.name === NAMELESS ? t("My location") : mine.home.name })}` : text };
+  // Not alone where nobody answers for it: it would say that all is well.
+  const { failed, uncovered } = useOwnList(settings.enabled && which.own ? mine.home : undefined);
+  const place = mine.home?.name === NAMELESS ? t("My location") : (mine.home?.name ?? "");
+  const but = uncovered ? t("But the National Weather Service says that it doesn't warn for {place}.", { place }) : failed && t("But the warnings for {place} can't be checked right now, so one may be missing. Look at your weather service's website too.", { place });
+  return { which, text: text && but ? `${text} ${but}` : text };
 }
 
 /** A link led to this part of the settings: it's shown, and the keyboard goes on there. The part may be there only after a moment. */

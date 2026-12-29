@@ -214,7 +214,7 @@ function Offers({ below }: { below: boolean }) {
                 <b className="block font-semibold">{t("Warnings are on for {place}.", { place: name })}</b>
               ) : (
                 <>
-                  <b className="block font-semibold">{t("Notify me is on, but no place is being watched.")}</b>
+                  <b className="block font-semibold">{t("Notifications are on, but not for any place.")}</b>
                   <span className="text-ink-2">{t("So no warnings are sent.")}</span>
                 </>
               )}
@@ -228,7 +228,7 @@ function Offers({ below }: { below: boolean }) {
                   setDone({ at: here, what: "none" });
                 }}
               >
-                {t("Warn me here")}
+                {t("Get warnings for {place}", { place: name })}
               </Button>
             )}
           </>
