@@ -8,6 +8,7 @@ import { automodHolds, blocks, chaserPositions, comments, flags, identities, kep
 import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
+import { notesOf } from "@/lib/server/owner-mail";
 import { rateLimit } from "@/lib/server/rate-limit";
 
 const noStore = { "Cache-Control": "no-store" };
@@ -42,8 +43,8 @@ export async function GET() {
   const user = await getSessionUser();
   if (!user) return unauthorized();
   const db = await getDb();
-  const [[row], ways] = await Promise.all([db.select({ displayName: users.displayName, bio: users.bio, email: users.email }).from(users).where(eq(users.id, user.id)), waysIn(user.id)]);
-  return Response.json({ ...row, ways, username: user.username, avatarUrl: user.avatarUrl }, { headers: noStore });
+  const [[row], ways, notes] = await Promise.all([db.select({ displayName: users.displayName, bio: users.bio, email: users.email }).from(users).where(eq(users.id, user.id)), waysIn(user.id), notesOf(user.id)]);
+  return Response.json({ ...row, ways, notes, username: user.username, avatarUrl: user.avatarUrl }, { headers: noStore });
 }
 
 /** Delete the account and everything it posted. Needs the password, or without one a sign-in just now and the username. */

@@ -17,6 +17,7 @@ import { Button, TEXT_LINK } from "../ui/button";
 import { Avatar } from "../ui/misc";
 import { Section } from "../ui/section";
 import { AgainWithGoogle, GooglePanel, type Ways } from "./google-panel";
+import { OwnerNotes, type OwnerNote } from "./owner-notes";
 import { SyncPanel } from "./sync-panel";
 
 interface Profile {
@@ -26,6 +27,7 @@ interface Profile {
   bio: string | null;
   avatarUrl: string | null;
   ways: Ways;
+  notes: OwnerNote[];
 }
 
 const SIZE = 256;
@@ -329,6 +331,7 @@ export function AccountSection() {
           {suspensionText(session.data.suspendedUntil, t)} {t("You can still read reports, but you can't post, comment, confirm or edit your profile.")}
         </p>
       )}
+      <OwnerNotes notes={profile.data.notes} />
       {session.data.moderator && <ModerationLink />}
       <ProfilePanel profile={profile.data} hue={session.data.avatarHue} />
       <SyncPanel />
