@@ -883,7 +883,6 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   // Winter rain or snow isn't news where it's falling already. It keeps its row and its line on the map, and the page isn't calm.
   const mild = coming?.from === "arriving" && !input.stormHere && !input.turning?.length && !alerts.some(isStormWatch);
   const echo = mild && !!coming.storm?.echo;
-  const tame = echo || (mild && covered && !!input.weak && !!input.storms?.every((s) => s.onlyRain));
   const storm = example || (input.wet && echo) ? null : coming;
   const name = placeInSentence(place.name);
 
@@ -898,6 +897,10 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const near = inEffect([...(input.country?.all ?? input.national ?? [])], now).some((a) => a.geometry && slabLevel(a) && !isOver(a) && distanceToGeometryKm(a.geometry, place) <= NEAR_KM);
   const atPoint = near && t("No warnings at the point we check for {place}", { place: name ?? t("your place") });
   const none = out.is === "none" || out.is === "was" || (out.is === "unknown" && out.own);
+  /** What can be said of warnings beside a storm that leads. */
+  const official: NoneOut = near && none ? { is: "unknown", own: false } : out;
+  // Weak plain rain only where it's known that no warning is out, here or nearby: a watch or a message nobody could read may say more.
+  const tame = echo || (mild && (official.is === "none" || official.is === "was") && !!input.weak && !!input.storms?.every((s) => s.onlyRain));
   // Its own warning has ended, and nobody has asked since: that isn't an answer either.
   const ended = fresh && covered && !input.partial && !input.unread && !none && out.is !== "beside" && !alerts.some(isOfficialWarning);
 
@@ -977,7 +980,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     storm,
     tame,
     notice,
-    official: kind === "storm" ? (near && none ? { is: "unknown", own: false } : out) : null,
+    official: kind === "storm" ? official : null,
     noWarnings:
       check === "quiet" && !alerts.length && !example && none && !(kind === "storm" && out.is === "unknown")
         ? input.lookingBack

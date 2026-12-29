@@ -889,6 +889,21 @@ describe("winter rain or snow on its way", () => {
     for (const storms of [[{ ...weak, onlyRain: undefined }], [weak, ...core]]) expect(said({ storms, weak: true })).toMatch(can);
     expect([allWeak([weak]), allWeak([weak, { ...weak, maxDbz: 45 }]), allWeak([{ ...weak, maxDbz: null }]), allWeak([weak, ...core])]).toEqual([true, false, false, false]);
     for (const o of [{ stormHere: true }, { turning: rotating }, { local: [alert("Severe Thunderstorm Watch")] }] as const) expect(said({ storms: [weak], weak: true, ...o }), Object.keys(o)[0]).toMatch(can);
+    // Nor while it isn't known that none is out, or with one to act on nearby.
+    const beyond = (event: string, km: number) => {
+      const south = NORMAN.lat - km / 111.2;
+      return alert(event, { geometry: { type: "Polygon", coordinates: [[[NORMAN.lon - 0.2, south - 0.2], [NORMAN.lon + 0.2, south - 0.2], [NORMAN.lon + 0.2, south], [NORMAN.lon - 0.2, south], [NORMAN.lon - 0.2, south - 0.2]]] } });
+    };
+    const unsure = [
+      { national: [beyond("Tornado Warning", 5)] }, { national: [beyond("Severe Thunderstorm Warning", 8)] }, { national: [beyond("Flash Flood Warning", 6)] },
+      { partial: true }, { unread: 1 }, { old: true }, { checkedAt: NOW - FRESH_MS - 1 }, { country: undefined },
+    ] as unknown as Partial<OpeningInput>[];
+    for (const o of unsure) {
+      expect(said({ storms: [weak], weak: true, ...o }), JSON.stringify(o).slice(0, 60)).toMatch(can);
+      // Winter rain on its way was counted by itself.
+      expect(said(o), JSON.stringify(o).slice(0, 60)).not.toMatch(can);
+    }
+    expect(said({ storms: [weak], weak: true, national: [beyond("Tornado Warning", 30)] })).toBe("No warning is out for Norman right now.");
     // Abroad nobody counted.
     expect(said({ storms: [weak], weak: true, covered: false })).toMatch(can);
   });
