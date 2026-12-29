@@ -59,6 +59,16 @@ describe("that the place's warnings can't be checked", () => {
     expect(heard.said).toBe(false);
   });
 
+  it("isn't taken back when the next question starts, only by an answer", async () => {
+    const old = { ...waiting, data: { alerts: [], updated: "" }, dataUpdatedAt: NOW - 3 * 60_000 } as unknown as Local;
+    await show({ ...old, failureCount: 2 } as Local, true);
+    expect(heard.said).toBe(true);
+    await show({ ...old, failureCount: 0 } as Local, true);
+    expect(heard.said).toBe(true);
+    await show({ ...old, dataUpdatedAt: NOW, fetchStatus: "idle" } as unknown as Local, true);
+    expect(heard.said).toBe(false);
+  });
+
   it("is said sooner when two tries have failed", async () => {
     await show({ ...waiting, failureCount: 2 } as unknown as Local);
     expect(heard.said).toBe(true);

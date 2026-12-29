@@ -348,6 +348,80 @@
           </details>
         </article>
 
+        <article class="find" id="radar-says-now" aria-labelledby="radar-says-now-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, counted on 48 days kept closed until the end</span></p>
+            <h3 id="radar-says-now-t">The forecast said dry, the radar said &ldquo;here now&rdquo;. Rain or snow really was falling 87 times in 100</h3>
+            <p>
+              Sometimes a forecast has a dry quarter of an hour while the radar shows rain over you. Which one should you believe? Our Radar page has
+              fixed rules for when it says that rain or snow is &ldquo;here now&rdquo;. When it said so and the forecast was dry, it really was falling at
+              87 of 100 looks.
+            </p>
+            <p>
+              When the forecast itself had rain or snow for that quarter of an hour, it was falling at 72 of 100. With both together, 49 of 100 moments with
+              rain or snow were noticed. The forecast alone noticed 32.
+            </p>
+            <p>
+              The other way round, it depends on the weather. When the forecast had rain, and the radar saw the place well and had nothing there, it was
+              dry at 87 of 100 looks. When it was near freezing or colder, it was dry at only 38. A clear radar doesn't mean that no snow is falling.
+            </p>
+            <p class="find-known">That the radar is a better guide than a forecast to what's falling this minute is no discovery. We wanted to know how often.</p>
+          </div>
+          <figure class="fig">
+            <figcaption>How often rain or snow really was falling at that minute</figcaption>
+            <p class="bars-of" id="radar-says-now-dry">The forecast was dry, and our Radar page said</p>
+            <ul class="bars whole" aria-labelledby="radar-says-now-dry">
+              <li class="hit"><span>&ldquo;Here now&rdquo;</span> <b>87 of 100</b><i style="--w: 87.1%"></i></li>
+              <li><span>&ldquo;Probably falling here&rdquo;</span> <b>64 of 100</b><i style="--w: 64%"></i></li>
+              <li><span>&ldquo;Maybe&rdquo;</span> <b>31 of 100</b><i style="--w: 31.3%"></i></li>
+              <li><span>Nothing</span> <b>1 of 100</b><i style="--w: 1.3%"></i></li>
+            </ul>
+            <p class="bars-of" id="radar-says-now-wet">Without a look at the radar</p>
+            <ul class="bars whole" aria-labelledby="radar-says-now-wet">
+              <li><span>The forecast had rain or snow</span> <b>72 of 100</b><i style="--w: 71.5%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: the radar and a dry forecast</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We drew 96 days by lot, four from each month from November 2023 to October 2025, and four moments on each. At every moment we asked three things for
+                827 airports in the lower 48 states: what NOAA's radar map showed, what NOAA's HRRR model had for that quarter of an hour, and what the airport's
+                sensor noted, to the minute. &ldquo;Dry&rdquo; means less than 0.1 mm in the 15 minutes. The rules and the bar, 85 of 100, were written down first.
+                Half of the days stayed closed until then and were counted once. The numbers here are from those 48 days, 151,766 looks.
+              </dd>
+              <dt>When the page says &ldquo;here now&rdquo;</dt>
+              <dd>
+                It isn't any color on the map. It goes by how strong the echo is and how wide, how warm the air is, and what the nearest other airport reports. In
+                hot air, for instance, light rain can dry up on the way down, and then the page says less.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                &ldquo;Here now&rdquo; beside a dry forecast: 87.1 of 100 (95% range 85 to 89), 1,994 looks. November to March 88, April to October 86, east of 104° west longitude 87, west of it
+                89. The forecast's own rain or snow: 71.5 (67 to 76), 4,353 looks. &ldquo;Probably&rdquo;: 64 (61 to 67). &ldquo;Maybe&rdquo;: 31 (28 to 34). Rain in the forecast and nothing on the
+                radar within 2 km (1¼ miles), where the beam is no higher than 2 km: dry at 87.4 (84 to 90), 756 looks. At 2&nbsp;°C (36&nbsp;°F) and colder, at any height of the beam:
+                38 (25 to 52), only 119 looks.
+              </dd>
+              <dt>Where it was weaker</dt>
+              <dd>
+                At 2&nbsp;°C (36&nbsp;°F) and colder, &ldquo;here now&rdquo; was right at 81 of 100 (70 to 88). When another airport within 25 miles had just reported nothing, it was 77, from only 56
+                looks.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                The radar and the forecast weren't asked at the same looks: the 87 are looks where the forecast was dry, the 72 are those where it wasn't. Only NOAA's HRRR
+                was tested. Other forecasts can do better or worse. The airports' sensors count as the truth here, and they often miss drizzle and very light snow. All places are airports, so the
+                slopes and passes between them weren't tested. It's about this minute, not about the next hour. And it says nothing about how dangerous a storm is.
+              </dd>
+              <dt>The code and all numbers</dt>
+              <dd>
+                They are <a href="https://github.com/KingCreeper531/StormCentral/tree/radar-now-count/research/radar-now">in our folder on GitHub</a>.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="first-lightning" aria-labelledby="first-lightning-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 60 days kept closed until the end</span></p>

@@ -1,5 +1,6 @@
 "use client";
 
+import { WarnLine } from "../alerts/warn-line";
 import { dailyPage } from "@/lib/daily-page";
 import { inSamoa } from "@/lib/office-forecast";
 import { useAppStore } from "@/store/app-store";
@@ -36,6 +37,7 @@ export function Below({ page, width, columns, c, quiet, outlook, underDays, sour
   return (
     <>
       {c.failed && !c.f && inSamoa({ lat, lon }) && <OfficeWords key={`${lat},${lon}`} at={{ lat, lon }} now={c.now} className="mx-4 md:mx-6" />}
+      {phone && !quiet && <WarnLine below />}
       {page.designed ? (
         <Chapters shown={page.designed} width={width} quiet={quiet} outlook={outlook} source={underDays} c={{ ...c, feels: phone && !quiet }} />
       ) : (

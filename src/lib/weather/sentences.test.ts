@@ -525,6 +525,13 @@ describe("hoursHeading", () => {
   });
 });
 
+it("the bars don't give heavy snow a shorter time than the headline", () => {
+  // Two hours of heavy snow, of whose quarters only one is wet enough to be called heavy.
+  const from = MIDNIGHT + 9.1 * HOUR;
+  const f = forecast({ now: from, hourly: { temp: () => -3, code: (x) => (x >= 11 && x <= 12 ? 75 : x >= 9 && x < 16 ? 73 : 3), precip: (x) => (x >= 9 && x < 16 ? 2 : 0), snowfall: (x) => (x >= 11 && x <= 12 ? 3 : x >= 9 && x < 16 ? 1.5 : 0), precipProb: () => 100 }, quarters: [MIDNIGHT + 9 * HOUR, [...Array(11).fill(0.6), 2.8, ...Array(8).fill(0.6)]] });
+  expect(plain(rainHeading(f, say(9.1))!.title)).toBe("Heavy snow 10 AM to noon");
+});
+
 describe("nextRain", () => {
   const n = (hour: number, f = {}, s = {}) => {
     const x = nextRain(forecast({ now: MIDNIGHT + hour * HOUR, ...f }), say(hour, s));

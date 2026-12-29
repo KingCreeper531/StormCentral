@@ -863,6 +863,47 @@ describe("an ordinary storm, told for its rain alone (lib/only-rain)", () => {
   });
 });
 
+describe("winter rain or snow on its way", () => {
+  const echo = { ...core[0]!, level: 0 as const, maxHailIn: null, tvs: null, meso: null, onlyRain: true as const, echo: true as const };
+  const said = (o: Partial<OpeningInput>, s = say) => {
+    const w = officialNow(open({ storms: [echo], ...o }), NORMAN, s)!;
+    return plain(`${w.now} ${w.more}`.trim());
+  };
+
+  it("leads without a word that a warning can come any minute, but says what's known of them", () => {
+    expect(said({})).toBe("No warning is out for Norman right now.");
+    expect(said({}, { ...say, t: es })).not.toMatch(/en cualquier momento/);
+    expect(said({ country: undefined })).toBe("Follow official warnings.");
+    expect(said({ storms: [{ ...echo, echo: undefined }] })).toBe("An official warning can come any minute. None is out for Norman right now.");
+  });
+
+  it("doesn't lead where something falls already, and the page still isn't calm", () => {
+    expect(open({ storms: [echo], wet: true })).toMatchObject({ kind: "quiet", calm: false, storm: null, official: null, noWarnings: { title: "No warnings for Norman" } });
+    // Where it's dry, or nobody knows, it leads.
+    for (const wet of [false, undefined]) expect(open({ storms: [echo], wet }), String(wet)).toMatchObject({ kind: "storm", calm: false, storm: { storm: echo } });
+  });
+
+  it("is as before beside a storm over the place, one that turns nearby or a watch for storms, which weren't counted", () => {
+    const can = /^An official warning can come any minute\./;
+    for (const o of [{ overhead: true }, { turning: rotating }, { local: [alert("Tornado Watch")] }, { local: [alert("Severe Thunderstorm Watch")] }] as const) {
+      expect(said(o), Object.keys(o)[0]).toMatch(can);
+      expect(open({ storms: [echo], ...o, wet: true }).storm, Object.keys(o)[0]).toMatchObject({ storm: echo });
+    }
+    // Another alert takes nothing back.
+    expect(said({ local: [alert("Winter Weather Advisory")] })).toBe("No warning is out for Norman right now.");
+  });
+
+  it("takes nothing from any other storm", () => {
+    for (const other of [core, rotating, [{ ...echo, echo: undefined }], [echo, ...core], [echo, ...rotating]]) expect(open({ storms: other, wet: true })).toEqual(open({ storms: other }));
+    expect(open({ storms: [echo], passing, wet: true }).storm!.from).toBe("passing");
+    // One in an official warning's path is that warning's.
+    const coming = alert("Severe Thunderstorm Warning", { geometry: ELSEWHERE, motion: { time: new Date(NOW).toISOString(), headingDeg: 90, speedKt: 40, positions: [[NORMAN.lon - 0.3, NORMAN.lat]] } as WeatherAlert["motion"] });
+    const warned = open({ storms: [echo], national: [coming], wet: true });
+    expect(warned.storm!.from).toBe("warning");
+    expect(officialNow(warned, NORMAN, say)!.now).toMatch(/^An official warning can come any minute\./);
+  });
+});
+
 describe("with a warning to act on nearby, as for a county or a large town whose other end may be in it", () => {
   const beyond = (km: number) => {
     const south = NORMAN.lat + km / 111.2;

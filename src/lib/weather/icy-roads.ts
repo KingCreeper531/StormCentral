@@ -17,7 +17,7 @@ export function icyUntil(f: Forecast, now: number): number | null {
   if (!code.some((c) => isIce(c ?? 0))) return null;
   const ends = time.map((s) => s * 1000);
   const next = ends.findIndex((to) => to > now);
-  if (next < 0 || isIce(code[next] ?? 0) || (f.current.temp ?? 99) > COLD_C) return null;
+  if (next < 0 || isIce(code[next] ?? 0) || isIce(f.current.code ?? 0) || (f.current.temp ?? 99) > COLD_C) return null;
   const last = ends.findLastIndex((to, i) => to <= now && now - to <= BACK && isIce(code[i] ?? 0) && (precipProb[i] ?? 100) >= FELL);
   return last >= 0 && temp.slice(last, next).every((c) => c != null && c <= COLD_C) ? ends[last]! : null;
 }

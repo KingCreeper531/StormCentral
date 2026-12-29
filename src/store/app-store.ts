@@ -173,6 +173,8 @@ export interface AppState {
   timeZoneMode: ZonePref;
   /** With My location on, keep updating it as you move. */
   followLocation: boolean;
+  /** The saved place as this visit began, unchecked: before a link or anybody went elsewhere (components/alerts/notify-me). */
+  began?: unknown;
   /** Android home-screen widgets: on a solid panel, or transparent over the wallpaper. */
   widgetBackground: WidgetBackground;
   /** Where the forecast comes from (chosen at the top of the Daily page). */
@@ -482,6 +484,7 @@ export const useAppStore = create<AppState>()(
           // Someone who had chosen a place before there was a question has answered it.
           placeAsked: p.placeAsked === true || choseTheirPlace(cleanLocation(p.location) ?? undefined),
           exampleWatched: p.exampleWatched === true,
+          began: p.location,
           radar: normalizeRadar({ ...current.radar, ...withPhotos(p.radar) }),
           location: cleanLocation(p.location) ?? current.location,
           drone: {

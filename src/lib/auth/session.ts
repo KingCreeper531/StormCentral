@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, eq, lt, ne, sql, type SQL } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db/client";
 import { avatarUrl } from "../community";
@@ -19,6 +19,13 @@ const DAY = 86_400_000;
 const secureCookie = process.env.NODE_ENV === "production" && process.env.SESSION_COOKIE_SECURE !== "false";
 // `__Host-` binds the cookie to this exact origin, HTTPS-only, path=/.
 export const SESSION_COOKIE = secureCookie ? "__Host-sc_session" : "sc_session";
+
+/** A small cookie of the same kind for the minutes somebody is on the way through a sign-in. Null: takes it away. */
+export async function setBriefCookie(name: string, value: string | null, minutes = 0) {
+  (await cookies()).set(briefCookie(name), value ?? "", { httpOnly: true, secure: secureCookie, sameSite: "lax", path: "/", maxAge: value === null ? 0 : minutes * 60 });
+}
+export const readBriefCookie = async (name: string) => (await cookies()).get(briefCookie(name))?.value || undefined;
+const briefCookie = (name: string) => (secureCookie ? `__Host-${name}` : name);
 
 export interface SessionUser {
   id: string;
@@ -83,21 +90,21 @@ async function setCookie(token: string, expiresAt: number) {
 }
 
 /**
- * `passwordHash`: the one that was checked, for somebody who came with a password. Checking takes a while, longer in a
- * line, and if the password was changed or reset in the meantime there's no session, asked and written in one statement.
- * False then.
+ * Signs somebody in, if what lets them in still does. Checking it takes a while, longer in a line, and meanwhile the
+ * account may have been taken back: so it's asked for in the statement that writes. False then. `still`: the password
+ * hash that was checked, or a condition on the row of `users`; left out for an account that was made just now.
  */
-export async function createSession(userId: string, passwordHash?: string): Promise<boolean> {
+export async function createSession(userId: string, still?: string | SQL): Promise<boolean> {
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
   const expiresAt = now + SESSION_DAYS * DAY;
   const db = await getDb();
   const id = hashToken(token);
-  if (passwordHash === undefined) await db.insert(sessions).values({ id, userId, expiresAt, createdAt: now });
+  if (still === undefined) await db.insert(sessions).values({ id, userId, expiresAt, createdAt: now });
   else {
-    const still = and(eq(users.id, userId), eq(users.passwordHash, passwordHash));
+    const lets = and(eq(users.id, userId), typeof still === "string" ? eq(users.passwordHash, still) : still);
     const row = { id: sql<string>`${id}`.as("id"), userId: users.id, expiresAt: sql<number>`${expiresAt}`.as("expires_at"), createdAt: sql<number>`${now}`.as("created_at") };
-    const made = await db.insert(sessions).select(db.select(row).from(users).where(still)).returning({ id: sessions.id });
+    const made = await db.insert(sessions).select(db.select(row).from(users).where(lets)).returning({ id: sessions.id });
     if (!made.length) return false;
   }
   await setCookie(token, expiresAt);
@@ -153,6 +160,27 @@ export async function getSessionUser(opts: { refresh?: boolean } = {}): Promise<
     moderator: (isModerator(row.username) || Number(row.grantedModerator) === 1) && suspendedUntil == null,
     suspendedUntil,
   };
+}
+
+/** This browser's session, as a condition on the account: it's still there, and it's that account's. */
+export async function whileSignedIn(userId: string): Promise<SQL> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+  return sql`EXISTS (SELECT 1 FROM sessions s WHERE s.id = ${hashToken(token)} AND s.user_id = ${userId})`;
+}
+
+/** An account without a password shows that it's still the same person by having signed in just now. */
+const JUST_NOW_MS = 10 * 60_000;
+export async function signedInJustNow(): Promise<boolean> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token || token.length > 128) return false;
+  const [row] = await (await getDb()).select({ createdAt: sessions.createdAt }).from(sessions).where(eq(sessions.id, hashToken(token))).limit(1);
+  return !!row && Date.now() - row.createdAt < JUST_NOW_MS;
+}
+
+/** Signs the account out everywhere but in this browser: when a way in is taken away, whoever came by it goes too. */
+export async function endOtherSessions(userId: string) {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+  await (await getDb()).delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, hashToken(token))));
 }
 
 export async function destroySession() {

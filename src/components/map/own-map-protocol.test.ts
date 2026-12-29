@@ -108,6 +108,7 @@ describe("the land of a map", () => {
     return {
       on: (type: string, f: (e: object) => void) => void (on[type] = f),
       off: (type: string) => void delete on[type],
+      once: () => {},
       getSource: (id: string) => (id in LAND ? { tiles: [LAND[id as keyof typeof LAND]] } : undefined),
       style: { tileManagers: Object.fromEntries(Object.keys(LAND).map((id) => [id, { getIds: () => tiles(id).map((_, i) => `${i}`), getTileByID: (i: string) => tiles(id)[Number(i)], getSource: () => ({ maxzoom: 15 }) }])) },
       refreshTiles: vi.fn(),

@@ -353,8 +353,9 @@ function record() {
   const frame = () => {
     if (window.record !== lines) return;
     const { minHeight, overflowAnchor } = document.documentElement.style;
+    const bar = getComputedStyle(document.documentElement).scrollPaddingTop;
     const parts = [...document.querySelectorAll("main section, main [data-block]")].filter((e) => !e.querySelector("section, [data-block]") && e.getClientRects().length).map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.bottom > 0 && r.top < innerHeight);
-    const now = `y ${Math.round(scrollY)} of ${document.documentElement.scrollHeight}${overflowAnchor === "none" ? ` held ${minHeight}` : ""}: ${parts.map(([e, r]) => `${name(e)} ${Math.round(r.top)}+${Math.round(r.height)}`).join(", ")}`;
+    const now = `bar ${bar}, y ${Math.round(scrollY)} of ${document.documentElement.scrollHeight}${overflowAnchor === "none" ? ` held ${minHeight}` : ""}: ${parts.map(([e, r]) => `${name(e)} ${Math.round(r.top)}+${Math.round(r.height)}`).join(", ")}`;
     if (now !== last) lines.push(`${Math.round(performance.now())} ${(last = now)}`);
     requestAnimationFrame(frame);
   };
@@ -397,7 +398,7 @@ async function reading(browser) {
           // Between the page's bars, as the page itself measures it (lib/stay-put).
           const { scrollPaddingTop: over, scrollPaddingBottom: under } = getComputedStyle(document.documentElement);
           const [from, to] = [parseFloat(over) || 0, innerHeight - (parseFloat(under) || 0)];
-          return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: (Math.max(0, Math.min(r.bottom, to) - Math.max(r.top, from)) * r.width) / innerWidth }]));
+          return { from, parts: Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, bottom: Math.min(r.bottom, to), wide: r.width / innerWidth }])) };
         });
       let before = await at();
       await page.evaluate(record);
@@ -411,14 +412,20 @@ async function reading(browser) {
       }
       await page.waitForTimeout(2500);
       const after = await at();
-      const kept = { stays: 0 };
-      for (const [name, { top, sight }] of Object.entries(before)) {
-        if (!sight || !after[name]) continue;
-        const by = Math.round((after[name].top - top) / 5) * 5;
-        kept[by ? by : "stays"] = (kept[by ? by : "stays"] ?? 0) + Math.round(sight);
-      }
-      const right = kept.stays > 0 && kept.stays === Math.max(...Object.values(kept));
-      check(`scrolled to ${y}, as it ${warned ? "comes" : "goes"}, most of the page stays where it is`, right, right ? "" : `${JSON.stringify(kept)}\n    ${(await page.evaluate(() => window.record)).slice(-30).join("\n    ")}`);
+      // The warning's bar goes a moment before the rest or with it: the page weighs what's in sight with it or without. Two parts about as big, and that decides which one stays.
+      const keptFrom = (from) => {
+        const kept = { from, stays: 0 };
+        for (const [name, { top, bottom, wide }] of Object.entries(before.parts)) {
+          const sight = Math.max(0, bottom - Math.max(top, from)) * wide;
+          if (!sight || !after.parts[name]) continue;
+          const by = Math.round((after.parts[name].top - top) / 5) * 5;
+          kept[by ? `by ${by}` : "stays"] = (kept[by ? `by ${by}` : "stays"] ?? 0) + Math.round(sight);
+        }
+        return kept;
+      };
+      const ways = [before.from, after.from].map(keptFrom);
+      const right = ways.some(({ from, ...kept }) => from >= 0 && kept.stays > 0 && kept.stays === Math.max(...Object.values(kept)));
+      check(`scrolled to ${y}, as it ${warned ? "comes" : "goes"}, most of the page stays where it is`, right, right ? "" : `${JSON.stringify(ways)}\n    ${(await page.evaluate(() => window.record)).slice(-30).join("\n    ")}`);
     }
   // Whoever scrolls on meanwhile isn't pulled back.
   sky.warned = true;
@@ -449,12 +456,21 @@ async function archive(browser) {
   await press(page.getByRole("button", { name: "Live", exact: true }));
   check("the way back leaves the focus on the map", await until(async () => /: Map/.test(await focus())), await focus());
   // The device takes the map's graphics away, and soon again: a new map, then the box that says there's none.
-  const lose = () => page.evaluate(() => document.querySelector(".maplibregl-canvas")?.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
-  await page.evaluate(() => (window.first = document.querySelector(".maplibregl-canvas")));
-  await lose();
+  // Without any tiles of our own map the first one is soon built anew: taken from it just then, the loss reaches nobody and doesn't count. So until one has arrived.
+  const lose = () =>
+    until(() =>
+      page.evaluate(async () => {
+        const map = (window.first = document.querySelector(".maplibregl-canvas"));
+        if (!map) return false;
+        const arrives = new Promise((done) => (map.addEventListener("webglcontextlost", () => done(map.isConnected), { once: true }), setTimeout(done, 2000, false)));
+        map.getContext("webgl2").getExtension("WEBGL_lose_context")?.loseContext();
+        return arrives;
+      }),
+    );
+  check("a map's graphics are taken away", await lose());
   const next = await until(() => page.evaluate(() => { const map = document.querySelector(".maplibregl-canvas"); return !!map && map !== window.first; }));
   check("a new map has the focus of the one before", next && (await until(async () => /: Map/.test(await focus()))), await focus());
-  await lose();
+  check("and the next one's", await lose());
   await comes("no map comes any more, and it's said", page.locator("[data-no-map]"));
   check("the box in the map's place has its focus", await until(async () => /^region: Map/.test(await focus()) && page.evaluate(() => document.activeElement.matches("[data-no-map]"))), await focus());
   await p.close();

@@ -200,7 +200,8 @@ describe("what it says", () => {
     Object.assign(flood.properties, { ends: null, headline: "Flood Warning issued by NWS Mount Holly NJ", parameters: { VTEC: ["/O.CON.KPHI.FL.W.0015.000000T0000Z-000000T0000Z/"] } });
     const until = (f: unknown) => untilOf(readAlerts([f as RawAlertFeature], NOW).alerts[0]!, "America/New_York" as never, NOW, translator("en"));
     expect(until(flood)).toBe("until further notice");
-    expect(until(alert("Tornado Warning"))).toMatch(/^until \d/);
+    // Half an hour before midnight in New York the end is on another day, and then the day is named: "until Tue 12:10 AM EST".
+    expect(until(alert("Tornado Warning"))).toMatch(/^until (?:[A-Z][a-z]{2} )?\d/);
     const later = alert("Winter Storm Warning") as unknown as { properties: Record<string, unknown> };
     Object.assign(later.properties, { onset: time(20) });
     expect(until(later)).toMatch(/^from .+ until /);

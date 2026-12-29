@@ -222,6 +222,9 @@ export function withIce(said: ReadingSaid, around: Around): ReadingSaid {
   return ice ? { ...said, text: `${ice.text} ${said.text}`, meaning: `${ice.meaning}-${said.meaning}`, weather: ice.weather, danger: ice.danger } : said;
 }
 
+/** From here on the forecast's snow is taken for rain; from 2 °C to here for either. */
+const WARM_C = 4;
+
 /** What falls at the place by what's known besides the picture. */
 function kindAt({ temp, elevM, code, airports }: Around, storm: boolean): PrecipKind {
   const nearest = airports?.nearest;
@@ -231,7 +234,9 @@ function kindAt({ temp, elevM, code, airports }: Around, storm: boolean): Precip
   const cold = !storm && theirs && reported!.phenomena.some((p) => p === "SN" || p === "SG") && temp != null && !(temp <= 2 && fitsMix("snow", temp)) ? snowHere(nearest!, elevM, temp) : null;
   if (cold) return cold === "snow" && !reported!.phenomena.some((p) => p === "RA" || p === "DZ") ? "snow" : "mix";
   const here = precipKind(temp);
-  const daily = fallsNow(code);
+  const forecast = fallsNow(code);
+  // The forecast's snow at 10 °C is a mountain's in the same square of its model.
+  const daily = forecast === "snow" && temp != null && temp > 2 ? (temp > WARM_C ? "rain" : "mix") : forecast;
   // Where it's warmer than 2 °C an airport's snow, 40 km off or up a mountain, isn't the place's: counted, 22 times in 236.
   // And between 0 and 2 °C snow or rain that doesn't fit the place's own heat leaves both open.
   const said = here === "mix" && (theirs === "snow" || theirs === "rain") && !fitsMix(theirs, temp!) ? "mix" : theirs;

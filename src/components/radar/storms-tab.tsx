@@ -2,6 +2,7 @@
 
 import { memo, useMemo } from "react";
 import { useForecast, useIncomingStorms } from "@/hooks/queries";
+import { useAirportsHeard } from "@/hooks/use-airports-now";
 import { useIn48 } from "@/hooks/use-in48";
 import { trueTime } from "@/lib/feeds/true-time";
 import { thundery } from "@/lib/only-rain";
@@ -43,7 +44,8 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
   // Asked for by the storm tracking on this page, where it hangs on that (hooks/use-opening).
   const told = useIncomingStorms(false);
   const forecast = useForecast().data;
-  const tame = !thundery(forecast, now) && now - trueTime(told.dataUpdatedAt) <= 3 * 60_000 ? told.data : undefined;
+  const airports = useAirportsHeard(loc);
+  const tame = !thundery(forecast, airports, loc, now) && now - trueTime(told.dataUpdatedAt) <= 3 * 60_000 ? told.data : undefined;
   const echoes = useMemo(() => tame?.storms.filter((s) => s.echo).flatMap((s) => [s.id, ...(s.also ?? [])]), [tame]);
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   // The storms overhead first: "No active tropical cyclones" at the top read as "no storm". One out near the place leads.

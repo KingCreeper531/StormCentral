@@ -1,6 +1,7 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -56,9 +57,13 @@ const daysAgo = (kept: string, days: number, folder = "static") => {
   const at = Date.now() / 1000 - days * 86_400;
   utimesSync(path.join(app, folder, kept), at, at);
 };
+/** So long a run of the next hour's chance may take here. One that doesn't hang has to come through also when the machine is busy: with a second it was cut off now and then before it had begun. */
+const RUN_S = 5;
+/** Each of these runs the script up to eight times, with all the programs it starts: the longest took 4 seconds alone, and once 29 beside other test runs. */
+const TIME_LIMIT = { timeout: 120_000 };
 const placesOf = (sha = running()) => readdirSync(path.join(app, "releases", sha, "public/places")).sort();
 
-describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every version's files for three days", () => {
+describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every version's files for three days", TIME_LIMIT, () => {
   const sha: Record<string, string> = {};
 
   beforeAll(() => {
@@ -70,7 +75,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       ["SVC_USER=stormcentral", `SVC_USER=${userInfo().username}`],
       ["ENV_FILE=/etc/stormcentral/app.env", `ENV_FILE=${dir}/app.env`],
       ["/run/stormcentral-app-deploy.lock", `${dir}/lock`],
-      ["timeout -k 5 60 systemctl", "timeout -k 5 1 systemctl"],
+      ["timeout -k 5 60 systemctl", `timeout -k 5 ${RUN_S} systemctl`],
     ] as const) {
       expect(script).toContain(from);
       script = script.replace(from, to);
@@ -83,7 +88,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; if [ -f off-while-packed ]; then touch "$APP/../map-off"; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; echo build >> "$APP/../order"; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map, and the chance for the next hour, are there when a test says so.
       systemctl:
-        'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) case "${!#}" in *next-hour*) [ -f "$APP/../next-hour-installed" ] ;; *) [ -f "$APP/../map-installed" ] && ! { [ "$1" = is-enabled ] && [ -f "$APP/../map-off" ]; } ;; esac; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} $([ "$2" = --no-block ] && echo goes on || echo runs)" >> "$APP/../paused"; case "${!#}" in *next-hour.service) echo run >> "$APP/../order"; if [ -f "$APP/../run-fails" ]; then exit 1; fi; if [ "$2" != --no-block ] && [ -f "$APP/../run-hangs" ]; then exec /bin/sleep 30; fi ;; esac; exit ;; esac; echo restart >> "$APP/../order"; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
+        'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) case "${!#}" in *next-hour*) [ -f "$APP/../next-hour-installed" ] ;; *) [ -f "$APP/../map-installed" ] && ! { [ "$1" = is-enabled ] && [ -f "$APP/../map-off" ]; } ;; esac; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} $([ "$2" = --no-block ] && echo goes on || echo runs)" >> "$APP/../paused"; case "${!#}" in *next-hour.service) echo run >> "$APP/../order"; if [ -f "$APP/../run-fails" ]; then exit 1; fi; if [ "$2" != --no-block ] && [ -f "$APP/../run-hangs" ]; then exec /bin/sleep 300; fi ;; esac; exit ;; esac; echo restart >> "$APP/../order"; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -423,7 +428,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       const next = commit(`${trouble} ${extra ?? ""}`, extra);
       const began = Date.now();
       expect(deploy().status, trouble).toBe(status);
-      expect(Date.now() - began, trouble).toBeLessThan(25_000);
+      expect(Date.now() - began, trouble).toBeLessThan(150_000);
       expect(running() === next, trouble).toBe(status === 0);
       expect(readFileSync(path.join(dir, "paused"), "utf8"), trouble).toBe(AROUND);
       rmSync(path.join(dir, trouble));
@@ -473,8 +478,8 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(deploy().status).toBe(0);
     expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe("stormcentral-next-hour.service runs\nstormcentral-next-hour.timer stops\n");
     rmSync(path.join(dir, "switch-off"));
-    // Several runs of the script, each with programs of its own: half a minute on a busy machine.
-  }, 90_000);
+    // The script runs some fifteen times here: 38 seconds beside four busy test runs.
+  }, 240_000);
 
   it("never writes to the app's folder as root: its user could put a link there to any file of the server", () => {
     // Through all of the updates above: good and bad ones, rolled back, cleaned up after.
@@ -510,7 +515,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       rmSync(pipe, { force: true });
       spawnSync("mkfifo", [pipe]);
     }
-    const { status, stdout } = spawnSync("bash", [path.join(dir, "deploy.sh")], { env, encoding: "utf8", timeout: 20_000, killSignal: "SIGKILL" });
+    const { status, stdout } = spawnSync("bash", [path.join(dir, "deploy.sh")], { env, encoding: "utf8", timeout: 60_000, killSignal: "SIGKILL" });
     expect([status, stdout]).toEqual([0, `Now running ${running()}.\n`]);
     expect(readFileSync(pipes[0]!, "utf8")).toBe(`${running()}\n`);
     // A link isn't followed, whatever it points to, also when it comes in the file's place just as that is read.
@@ -521,14 +526,21 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(lstatSync(pipes[0]!).isSymbolicLink()).toBe(false);
   });
 
-  it("waits for another update when somebody asked for one, and then does its own", () => {
+  it("waits for another update when somebody asked for one, and then does its own", async () => {
     const next = commit("waited for");
     const lock = path.join(dir, "lock");
-    const other = spawn("flock", [lock, "sleep", "1"]);
+    // The other one goes on until this one says that it waits.
+    const other = spawn("flock", [lock, "cat"], { stdio: ["pipe", "ignore", "ignore"] });
     spawnSync("bash", ["-c", `until ! flock -n ${lock} true; do sleep 0.02; done`]);
-    expect(deploy("--force")).toMatchObject({ status: 0, stdout: expect.stringMatching(/already; waiting[^]*Now running/) as string });
+    const mine = spawn("bash", [path.join(dir, "deploy.sh"), "--force"], { env });
+    let said = "";
+    mine.stdout.setEncoding("utf8").on("data", (text: string) => {
+      said += text;
+      if (said.includes("already; waiting")) other.stdin.end();
+    });
+    const [status] = (await once(mine, "close")) as [number];
+    expect([status, said]).toEqual([0, expect.stringMatching(/already; waiting[^]*Now running/)]);
     expect(running()).toBe(next);
-    other.kill();
   });
 
   it("doesn't build on a disk that's nearly full, and pauses nothing for it; the oldest version makes room first", () => {

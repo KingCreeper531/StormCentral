@@ -36,8 +36,10 @@ const outlookLegend = () => import("./outlook-legend").then((m) => m.OutlookLege
 const snowLegend = () => import("./snow-legend").then((m) => m.SnowLegend);
 /** Nothing of its own to say once the satellite map's code is here (radar-map draws with it): only that it's late or didn't come. */
 const photosThere = () => import("../map/layers/satellite-map-layer").then(() => () => null);
-/** The same of the layers in ./few-parts: without a word a map that has none of them would read as "nothing here". */
-const fewThere = () => import("./few-parts").then(() => () => null);
+/** The same of the layers in ./few-parts, and of lightning and reports beside them: without a word a map that has none of them would read as "nothing here". */
+const fewThere = () => Promise.all([import("./few-parts"), import("./feed-marks")]).then(() => () => null);
+/** Of lightning and reports alone, which most have on. Not before there is a map (`bbox`): asked for here, they would take a slow line away from it. */
+const marksThere = () => import("./feed-marks").then(() => () => null);
 /** What only a close look needs. */
 const scanNote = () => import("./scan-note").then((m) => m.ScanNote);
 const groundNote = () => import("./scan-note").then((m) => m.GroundNote);
@@ -262,7 +264,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
   const { layers, timeZone, waves, model } = d;
   const drawn = useDrawStore((s) => s.open || s.shapes.length > 0);
   const few = drawn || layers.showOutlook || layers.satellite !== "off" || layers.showAviation || layers.showAutoOutlook || (!calm && layers.showWaves) || (!d.archived && !calm && d.radar.snow !== "off");
-  const fewComing = (card?: string) => <LayerPart load={fewThere} on={few} props={{}} says={{ loading: t("Loading map layers"), failed: t("Some layers of the map didn't load. Trying again."), card }} />;
+  const fewComing = (card?: string) => <LayerPart key={+few} load={few ? fewThere : marksThere} on={few || (!!d.bbox && (layers.showLightning || layers.showStormReports || layers.showReports))} props={{}} says={{ loading: t("Loading map layers"), failed: t("Some layers of the map didn't load. Trying again."), card }} />;
   // Asked again with every move of the map, which changes `d`.
   const streets = (brief = false) => <LayerPart load={scanNote} on={(d.zoom() ?? 0) >= SCAN_NOTE_ZOOM} props={{ data: d, brief }} />;
   const ground = (brief = false) => <LayerPart load={groundNote} on={d.radar.satelliteMap} props={{ data: d, brief }} />;

@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, lt, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { passwordResets, sessions, users } from "../db/schema";
+import { identities, passwordResets, sessions, users } from "../db/schema";
 
 /** Reset links work once, for 30 minutes. */
 export const RESET_MINUTES = 30;
@@ -33,9 +33,9 @@ export async function consumeResetToken(token: string): Promise<string | null> {
  * checked for this, if one was. When that isn't the account's any more, somebody reset or changed it while this was
  * under way, and theirs stays: false.
  *
- * Without one it's a reset, and no other mailed link works after it. A change in Settings leaves them alone: a link only
- * ever goes to the owner's mailbox, and a thief who knows the password could otherwise change it again and again, and
- * keep the owner out for good.
+ * Without one it's a reset: it's the only way in from now on, no other mailed link works and no provider opens the
+ * account. A change in Settings leaves those alone: a link only ever goes to the owner's mailbox, and a thief who knows
+ * the password could otherwise change it again and again, and keep the owner out for good.
  */
 export async function setPassword(userId: string, passwordHash: string, instead?: string): Promise<boolean> {
   const db = await getDb();
@@ -44,6 +44,7 @@ export async function setPassword(userId: string, passwordHash: string, instead?
   const done = sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.password_hash = ${passwordHash})`;
   const [changed] = await db.batch([
     db.update(users).set({ passwordHash }).where(mine).returning({ id: users.id }),
+    ...(instead === undefined ? [db.delete(identities).where(and(eq(identities.userId, userId), done))] : []),
     db.delete(sessions).where(and(eq(sessions.userId, userId), done)),
     ...(instead === undefined ? [db.delete(passwordResets).where(and(eq(passwordResets.userId, userId), done))] : []),
   ]);
