@@ -288,11 +288,18 @@ export const COMMUNITY: Record<string, string> = {
     "Las cuentas de este servidor se guardan solo en esta computadora. Actualiza la app para usar la Red de observadores compartida.",
   "Account server: {host}": "Servidor de cuentas: {host}",
   "Create an account": "Crear una cuenta",
-  "Post weather reports and confirm observations from other spotters.":
-    "Publica reportes del tiempo y confirma las observaciones de otros observadores.",
-  "An account lets you post weather reports and confirm other spotters' observations.":
-    "Con una cuenta puedes publicar reportes del tiempo y confirmar las observaciones de otros observadores.",
-  "3 to 24 letters, numbers or underscores.": "De 3 a 24 letras, números o guiones bajos.",
+  "For sending weather reports, confirming other people's, and the same settings on every device.":
+    "Para enviar reportes del tiempo, confirmar los de otras personas y tener la misma configuración en todos tus dispositivos.",
+  "Warnings, radar and the forecast work without an account.": "Los avisos, el radar y el pronóstico funcionan sin cuenta.",
+  "Storm near Culbertson, Nebraska, May 17, 2019": "Tormenta cerca de Culbertson, Nebraska, 17 de mayo de 2019",
+  "This is the name others see on your reports.": "Es el nombre que los demás ven en tus reportes.",
+  "Show the password": "Mostrar la contraseña",
+  "Hide the password": "Ocultar la contraseña",
+  "Check your email": "Revisa tu correo electrónico",
+  "Use another email": "Usar otro correo electrónico",
+  "Enter your account's email and we'll send you a link to choose a new one.": "Escribe el correo electrónico de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.",
+  "If an account uses {email}, a link is on its way. It works once, for 30 minutes. Look in your spam folder too.":
+    "Si hay una cuenta con {email}, el enlace va en camino. Funciona una sola vez, durante 30 minutos. Mira también en tu carpeta de spam.",
   "Display name": "Nombre para mostrar",
   "At least 10 characters.": "Al menos 10 caracteres.",
   "Username or email": "Nombre de usuario o correo electrónico",
@@ -300,10 +307,6 @@ export const COMMUNITY: Record<string, string> = {
   "No account yet?": "¿Todavía no tienes cuenta?",
   "Already have an account?": "¿Ya tienes una cuenta?",
   "Reset your password": "Restablece tu contraseña",
-  "Enter the email you signed up with and we'll send you a link to choose a new password.":
-    "Ingresa el correo electrónico con el que te registraste y te enviaremos un enlace para elegir una contraseña nueva.",
-  "If an account uses that email, a reset link is on its way. It works once, for 30 minutes. Check your spam folder too.":
-    "Si hay una cuenta con ese correo electrónico, el enlace para restablecer la contraseña va en camino. Funciona una sola vez, durante 30 minutos. Revisa también tu carpeta de spam.",
   "Send reset link": "Enviar enlace",
   "Remembered it?": "¿La recordaste?",
   "Reset link missing": "Falta el enlace para restablecer",
@@ -314,7 +317,6 @@ export const COMMUNITY: Record<string, string> = {
   "New password": "Contraseña nueva",
   "Type it again": "Escríbela otra vez",
   "Save new password": "Guardar contraseña nueva",
-  "The two passwords don't match": "Las dos contraseñas no coinciden",
   "The two new passwords don't match": "Las dos contraseñas nuevas no coinciden",
   "Changing it signs you out on your other devices": "Al cambiarla se cierra la sesión en tus otros dispositivos",
   "Current password": "Contraseña actual",

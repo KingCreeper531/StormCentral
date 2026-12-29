@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq, or } from "drizzle-orm";
 import { hashPassword } from "@/lib/auth/password";
 import { createSession, isReservedUsername } from "@/lib/auth/session";
-import { firstIssue, registerSchema } from "@/lib/community-schemas";
+import { registerSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
@@ -27,12 +27,12 @@ export const POST = unlessBusy(async (req) => {
   const body = await readJson(req);
   if (body instanceof Response) return body;
   const parsed = registerSchema.safeParse(body);
-  if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400 });
+  if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400 });
   const { username, email, password, displayName } = parsed.data;
-  if (isReservedUsername(username)) return Response.json({ error: "That username is reserved" }, { status: 409 });
+  if (isReservedUsername(username)) return Response.json({ error: "That username is reserved", field: "username" }, { status: 409 });
 
   const checked = await reviewProfile({ names: displayName ? [username, displayName] : [username] });
-  if (checked.refused) return Response.json({ error: checked.refused, reason: checked.reason }, { status: 400 });
+  if (checked.refused) return Response.json({ error: checked.refused, reason: checked.reason, field: "username" }, { status: 400 });
 
   const db = await getDb();
   const clash = await db
@@ -42,7 +42,7 @@ export const POST = unlessBusy(async (req) => {
     .limit(1);
   if (clash.length) {
     const field = clash[0]!.username.toLowerCase() === username.toLowerCase() ? "username" : "email";
-    return Response.json({ error: `That ${field} is already registered` }, { status: 409 });
+    return Response.json({ error: `That ${field} is already registered`, field }, { status: 409 });
   }
 
   // Only what would make an account counts as one.
