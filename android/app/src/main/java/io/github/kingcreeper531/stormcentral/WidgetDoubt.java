@@ -4,7 +4,7 @@ import org.json.JSONObject;
 
 /**
  * Whether a widget without a warning has to say that nobody knows of one: beside a fresh temperature its silence reads
- * like "none". From {@code "warnings"} in its snapshot (widgetWarnings in src/lib/alerting/engine.ts), without anything of
+ * like "none". From {@code "warnings"} in its snapshot (widgetWarnings in src/components/alerts/keep-widget.tsx), without anything of
  * Android in it.
  */
 final class WidgetDoubt {

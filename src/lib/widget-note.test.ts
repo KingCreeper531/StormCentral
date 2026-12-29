@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import "./i18n/all";
 import type { Forecast } from "./api/open-meteo";
-import { carryNote, type WidgetSnapshot } from "./alerting/engine";
+import { carryNote, type WidgetSnapshot } from "./alerting/widget";
 import type { ClimateTable } from "./climate";
 import { slotOf } from "./climate-normals";
 import type { ForecasterNotesResponse } from "./feeds/forecaster-notes";
