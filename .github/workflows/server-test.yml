@@ -81,6 +81,8 @@ jobs:
           test ! -e /etc/systemd/system/stormcentral-forecast.service
           test "$(app "/api/own-forecast?lat=40&lon=-90" | jq -r .error)" = "Our own forecast isn't answering."
           code=$(grep -oE '^SCA[A-Z2-7]{69}$' /tmp/first.txt)
+          # (On two servers, the line's user has a home on each. Here it's one and the same.)
+          sudo systemctl stop stormcentral-line; sudo usermod -d /var/lib/stormcentral-line stormcentral-line; sudo systemctl start stormcentral-line
           sudo bash -c 'set -euo pipefail; eval "$(sed -n "/^tidy()/p; /^read_code()/,/^}$/p" vps/setup.sh)"; . vps/line.sh; read_code A "$1"; line_answer "$CODE_IP" "$CODE_KEY"' bash "$code"
           for _ in $(seq 30); do if curl -s -m 2 http://127.0.0.1:8190/status | jq -e .ok; then break; fi; sleep 1; done
           sleep 61 # The app asks again after a minute.

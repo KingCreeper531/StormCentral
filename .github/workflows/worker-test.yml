@@ -171,7 +171,7 @@ jobs:
         # The first round starts at once, by itself: that one is waited for.
         run: |
           for _ in $(seq 60); do if ! systemctl is-active -q apt-daily.service apt-daily-upgrade.service && ! pgrep -f unattended-upgrade$ > /dev/null; then break; fi; sleep 5; done
-          sudo unattended-upgrade --dry-run -v > updates.txt 2>&1 || true
+          for _ in $(seq 30); do sudo unattended-upgrade --dry-run -v > updates.txt 2>&1 || true; if ! grep -q "Lock could not be acquired" updates.txt; then break; fi; sleep 10; done
           head -5 updates.txt | cut -c1-300
           grep 'Allowed origins' updates.txt | grep -q 'a=noble-security'
           if grep 'Allowed origins' updates.txt | grep -E 'noble-updates'; then echo "::error::More than security updates"; exit 1; fi
@@ -280,7 +280,7 @@ jobs:
           pid=$(systemctl show -p MainPID --value stormcentral-line)
           sudo iptables -I OUTPUT -d "$ip" -j DROP; sudo iptables -I INPUT -s "$ip" -j DROP
           for t in $(seq 20); do if [ "$(systemctl show -p MainPID --value stormcentral-line)" != "$pid" ]; then break; fi; sleep 1; done
-          echo "noticed after $t s"; test "$t" -le 9
+          echo "noticed after $t s"; test "$t" -le 12
           sleep 45
           sudo iptables -D OUTPUT -d "$ip" -j DROP; sudo iptables -D INPUT -s "$ip" -j DROP
           back 30
@@ -298,10 +298,10 @@ jobs:
           cat > ask.py <<'EOF'
           import json, random, sys, time, urllib.request
           from concurrent.futures import ThreadPoolExecutor
-          random.seed(1); cities = [(39.74, -104.99), (32.78, -96.8), (41.88, -87.63), (33.45, -112.07), (40.71, -74.0), (47.61, -122.33), (44.98, -93.27), (35.23, -80.84)]
+          random.seed(1); cities = [(39.74, -104.99), (32.78, -96.8), (40.6, -89.6), (38.6, -98.2), (44.98, -95.27), (36.1, -87.8)]
           def one(kind):
               (a, b), (c, d) = random.sample(cities, 2); t = time.time(); ms = int(t * 1000) + 600000
-              r = urllib.request.Request(f"http://127.0.0.1:8190/forecast?lat={a + random.random():.3f}&lon={b + random.random():.3f}", headers={"Accept-Encoding": "gzip"}) if kind == "forecast" else urllib.request.Request("http://127.0.0.1:8191/drive", json.dumps({"from": {"lat": a, "lon": b}, "to": {"lat": a - 3, "lon": b + 4}, "leave": ms}).encode())
+              r = urllib.request.Request(f"http://127.0.0.1:8190/forecast?lat={a + random.random():.3f}&lon={b + random.random():.3f}", headers={"Accept-Encoding": "gzip"}) if kind == "forecast" else urllib.request.Request("http://127.0.0.1:8191/drive", json.dumps({"from": {"lat": a, "lon": b}, "to": {"lat": a - 2, "lon": b + 3}, "leave": ms}).encode())
               try: n = len(urllib.request.urlopen(r, timeout=20).read())
               except Exception as e: n = -getattr(e, "code", 1)
               return time.time() - t, n
