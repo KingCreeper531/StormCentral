@@ -203,12 +203,12 @@ describe("an airport nearby reports what the forecast doesn't have", () => {
   });
   it("tells of a Canadian station's freezing rain by its own air, within 10 miles, whatever the forecast's", () => {
     const ice = { what: "Freezing rain", code: 66, name: "Deer Lake Airport", lat: 49.21, lon: -57.39, km: 5, at: NOW - 10 * 60_000, tempC: -0.5 };
-    const near = (over: object, temp = 3) => [stationNear({ ...ice, ...over }, NOW, temp)?.what, stationIce({ ...ice, ...over }, PLACE, NOW, temp)?.airport.town, stationWord({ ...ice, ...over }, temp)?.ice];
+    const near = (over: object, temp = 3) => [stationNear({ ...ice, ...over }, NOW, temp)?.what, stationIce({ ...ice, ...over }, PLACE, NOW)?.airport.town, stationWord({ ...ice, ...over }, temp)?.ice];
     expect([near({}), near({ tempC: 0.5 })]).toEqual([["Freezing rain", "Deer Lake", true], ["Freezing rain", "Deer Lake", true]]);
-    // Too warm there, no word of its air, or too far off: by the forecast's, as before.
-    for (const over of [{ tempC: 0.6 }, { tempC: undefined }, { km: 17 }]) expect([near(over), near(over, 1)[0]]).toEqual([[undefined, undefined, undefined], "Freezing rain"]);
-    expect(stationIce({ ...ice, code: 61 }, PLACE, NOW, 3)).toBeNull();
-    expect([56, 57, 66, 67].map((code) => stationIce({ ...ice, code, name: "Halifax Dockyard" }, PLACE, NOW, 3)).map((r) => [r?.falls?.descriptor, r?.falls?.phenomena[0], r?.falls?.intensity, r?.airport.station])).toEqual([["FZ", "DZ", null, "Halifax Dockyard"], ["FZ", "DZ", "heavy", "Halifax Dockyard"], ["FZ", "RA", null, "Halifax Dockyard"], ["FZ", "RA", "heavy", "Halifax Dockyard"]]);
+    // Too warm there, no word of its air, or too far off: by the forecast's, but Radar quotes it.
+    for (const over of [{ tempC: 0.6 }, { tempC: undefined }, { km: 17 }]) expect([near(over), near(over, 1)[0]]).toEqual([[undefined, "Deer Lake", undefined], "Freezing rain"]);
+    expect(stationIce({ ...ice, code: 61 }, PLACE, NOW)).toBeNull();
+    expect([56, 57, 66, 67].map((code) => stationIce({ ...ice, code, name: "Halifax Dockyard" }, PLACE, NOW)).map((r) => [r?.falls?.descriptor, r?.falls?.phenomena[0], r?.falls?.intensity, r?.airport.station])).toEqual([["FZ", "DZ", null, "Halifax Dockyard"], ["FZ", "DZ", "heavy", "Halifax Dockyard"], ["FZ", "RA", null, "Halifax Dockyard"], ["FZ", "RA", "heavy", "Halifax Dockyard"]]);
   });
   it("says the same of a Canadian station, and names one that is no airport", () => {
     const station = { what: "Light snow", code: 71, name: "Deer Lake Airport", lat: 49.21, lon: -57.39, km: 4, at: NOW - 14 * 60_000 };
