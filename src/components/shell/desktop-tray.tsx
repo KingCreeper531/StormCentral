@@ -133,7 +133,7 @@ export function DesktopTray() {
 function useWatchNote() {
   const cfg = useWatchConfig();
   const t = useT();
-  const { location, units, clock, forecastSource, googleKey, radiusKm, riverGauges } = useAppStore();
+  const { location, units, clock, forecastSource, googleKey, radiusKm, riverGauges, followLocation } = useAppStore();
   const note = useMemo(
     (): WatchNote | null =>
       cfg && {
@@ -142,9 +142,11 @@ function useWatchNote() {
         canadaLang: canadaLangOf(cfg.settings.canadaLang, deviceLangs()),
         tray: { place: location, example: isExample(location), unit: units.temp, h24: clock === "24", source: forecastSource, googleKey: forecastSource === "google" ? googleKey.trim() : "" },
         lang: t.lang,
+        appTells: !!desktopBridge()?.notifications,
+        follows: followLocation && location.source === "gps",
         gauges: { radiusKm, picks: riverGauges },
       },
-    [cfg, location, units.temp, clock, forecastSource, googleKey, radiusKm, riverGauges, t.lang],
+    [cfg, location, units.temp, clock, forecastSource, googleKey, radiusKm, riverGauges, followLocation, t.lang],
   );
   useEffect(() => {
     if (!note) return;
