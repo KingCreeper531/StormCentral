@@ -11,7 +11,6 @@ import { forecastSource } from "@/lib/forecast-sources";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { dataFrom } from "@/lib/own-age";
-import { ownOffered } from "@/lib/own-offered";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
@@ -43,7 +42,6 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const [keyOpen, setKeyOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const { Part: Picker, failed: noPicker } = useDialogPart(loadPicker, open);
-  const [offered] = useState(ownOffered);
   // While another source or key loads, the page keeps the last forecast. What that one had to say isn't about this one.
   const loading = useForecast().isPlaceholderData;
   const checking = loading && source === "google" && hasKey && f.source !== "google";
@@ -86,7 +84,6 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
           lat={place.lat}
           lon={place.lon}
           chosen={source}
-          offered={offered}
           onPick={(id) => {
             setSource(id);
             setKeyOpen(false);

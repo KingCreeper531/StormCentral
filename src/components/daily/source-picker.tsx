@@ -1,22 +1,29 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ForecastSourceId } from "@/lib/forecast-source-ids";
 import { FORECAST_SOURCES, mayServe, sourcesFor } from "@/lib/forecast-sources";
 import { useT } from "@/lib/i18n/use-t";
+import { ownThere } from "@/lib/own-offered";
 import { in48 } from "@/lib/us-outline";
 import { cn } from "@/lib/utils";
 
 /**
  * The forecast sources, each with what it's good for: first those worth picking at this place, the others after "Show
- * all". The chosen one is always among the first.
+ * all". The chosen one is always among the first, and our own is only there while our server has a fresh run for the place.
  */
-export function SourcePicker({ id, lat, lon, chosen, offered, onPick }: { id: string; lat: number; lon: number; chosen: ForecastSourceId; offered: boolean; onPick: (id: ForecastSourceId) => void }) {
+export function SourcePicker({ id, lat, lon, chosen, onPick }: { id: string; lat: number; lon: number; chosen: ForecastSourceId; onPick: (id: ForecastSourceId) => void }) {
   const t = useT();
   const [all, setAll] = useState(false);
   const us = in48(lat, lon);
-  const there = FORECAST_SOURCES.filter((s) => s.id === chosen || (mayServe(s, lat, lon, us) && (s.id !== "own" || offered)));
+  const [own, setOwn] = useState(false);
+  useEffect(() => {
+    const stop = new AbortController();
+    void ownThere(lat, lon, stop.signal).then((there) => !stop.signal.aborted && setOwn(there));
+    return () => stop.abort();
+  }, [lat, lon]);
+  const there = FORECAST_SOURCES.filter((s) => s.id === chosen || (mayServe(s, lat, lon, us) && (s.id !== "own" || own)));
   const here = sourcesFor(lat, lon, us);
   const first = there.filter((s) => here.includes(s.id) || s.id === chosen);
   const rest = there.filter((s) => !first.includes(s));
