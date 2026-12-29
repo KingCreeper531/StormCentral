@@ -21,7 +21,7 @@ Days 3 to 5 together, the main question: 7.1 against SPC's 3.1, 4.0 more (95 %: 
 
 ## Does it hold for today's ensemble? 2021 to 2025, counted once on December 29, 2026 (`results/repair.txt`)
 
-All 910 runs asked for were in NOAA's archive, no broken map; truth from Storm Events. 0 to 3 of 102 inputs have shifted, depending on the day ahead: the 18 UTC temperature (warmer), and how far the members lie apart in moisture and low wind shear (more) (`results/shifted-today.txt`).
+All 910 runs asked for were in NOAA's archive; in 96 of them a broken map was replaced (103 maps, as in change 14); truth from Storm Events. 0 to 3 of 102 inputs have shifted, depending on the day ahead: the 18 UTC temperature (warmer), and how far the members lie apart in moisture and low wind shear (more) (`results/shifted-today.txt`).
 **It holds, nearly as it was.** Days 3 to 5 together, without any repair: +9.22 points of skill against the climate (8.26 to 10.15), between +8.6 and +10.2 in each of the five years; "15 % or more" was said as 23.3 and came true in 23.2 of 100.
 By the rule repair C is taken (the shifted inputs mapped): +9.30, better by 0.08 (0.03 to 0.13). That is clear, but tiny. All days from 2 to 7 stay: +14.4, +11.1, +10.1, +6.7, +5.5, +3.1.
 Not clear for themselves: day 7 in winter (-0.25 to 7.35) and in fall (-0.02 to 1.32).
