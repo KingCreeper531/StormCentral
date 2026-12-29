@@ -1,5 +1,6 @@
 "use client";
 
+import { useOffered } from "@/hooks/use-offered";
 import { Play, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
@@ -74,15 +75,17 @@ export function GuidePanel({ onTour, onHide }: { onTour: () => void; onHide: () 
   const [section, setSection] = useState<Section>("start");
   const [query, setQuery] = useState("");
   const q = query.trim();
+  const offered = useOffered();
   const tools = TOOLS.map((x) => x.id);
 
   const products = useMemo(
     () =>
       PRO_PRODUCT_IDS.filter((id) => {
+        if (!offered(id)) return false;
         const g = PRODUCT_GUIDE[id];
         return matchesQuery(q, PRO_PRODUCTS[id].short, t(PRO_PRODUCTS[id].label), t(g.what), g.read ? t(g.read) : "", ...(g.look ?? []).map((s) => t(s)));
       }),
-    [q, t],
+    [q, t, offered],
   );
   const toolHits = tools.filter((id) => {
     const g = TOOL_GUIDE[id];

@@ -24,7 +24,7 @@ import { warngenDragging } from "./warngen-overlay";
  * hidden a while it keeps only the frame on screen (like the radar map's
  * loop), unless other windows need to know when this pane's frames are ready.
  */
-export function ProFrames({ frames, opacity, crisp, onStatus }: { frames: readonly RadarFrame[]; opacity: number; crisp: boolean; onStatus?: (s: BufferStatus) => void }) {
+export function ProFrames({ frames, opacity, crisp, onStatus, onPictures }: { frames: readonly RadarFrame[]; opacity: number; crisp: boolean; onStatus?: (s: BufferStatus) => void; /** The same for the panel's own words: it doesn't keep a hidden window loading. */ onPictures?: (s: BufferStatus) => void }) {
   const { map } = useMapContext();
   const { sync, followed } = usePro();
   const hidden = usePageHidden(RELEASE_HIDDEN_MS);
@@ -32,8 +32,10 @@ export function ProFrames({ frames, opacity, crisp, onStatus }: { frames: readon
   const mgr = useRef<RadarLayerManager | null>(null);
   const statusCb = useRef(onStatus);
   const lastStatus = useRef<BufferStatus | null>(null);
+  const pictures = useRef(onPictures);
   useEffect(() => {
     statusCb.current = onStatus;
+    pictures.current = onPictures;
   });
   // The manager only reports changes: hand a newly attached listener (this pane just became the time basis) the current state.
   useEffect(() => {
@@ -47,6 +49,7 @@ export function ProFrames({ frames, opacity, crisp, onStatus }: { frames: readon
       onStatus: (s) => {
         lastStatus.current = s;
         statusCb.current?.(s);
+        pictures.current?.(s);
       },
     });
     mgr.current = m;

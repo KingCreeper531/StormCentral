@@ -61,10 +61,10 @@ export const GUIDE: Record<string, string> = {
     "De 0 a cerca de 1. 0.97 o más: solo lluvia o nieve. 0.80–0.97: una mezcla, como granizo con lluvia o nieve derritiéndose. Por debajo de unos 0.80: cosas que no son meteorológicas, como aves, insectos, humo y escombros de tornados.",
   "In dB. Near 0: round or tumbling targets (small drops, hail, dry snow). 1–4 dB: big, flattened raindrops. Very high values in weak echo: insects or birds.":
     "En dB. Cerca de 0: blancos redondos o que giran (gotas pequeñas, granizo, nieve seca). 1–4 dB: gotas de lluvia grandes y aplanadas. Valores muy altos en eco débil: insectos o aves.",
-  "Another country's national radar composite, from its weather service: Canada (ECCC), Germany (DWD), Finland (FMI), the Netherlands (KNMI) and Japan (JMA), matched to the loop's times.":
-    "El compuesto nacional de radar de otro país, de su servicio meteorológico: Canadá (ECCC), Alemania (DWD), Finlandia (FMI), Países Bajos (KNMI) y Japón (JMA), sincronizado con los tiempos del bucle.",
-  "In that service's own colors and units: reflectivity for Germany and Finland, precipitation rate for the others. The panel's color bar shows the scale.":
-    "En los colores y unidades de ese servicio: reflectividad para Alemania y Finlandia, intensidad de precipitación para los demás. La barra de colores del panel muestra la escala.",
+  "Another country's national radar composite, from its weather service: Canada (ECCC), Germany (DWD), the Netherlands (KNMI) and Japan (JMA), matched to the loop's times.":
+    "El compuesto nacional de radar de otro país, de su servicio meteorológico: Canadá (ECCC), Alemania (DWD), Países Bajos (KNMI) y Japón (JMA), sincronizado con los tiempos del bucle.",
+  "In that service's own colors and units: reflectivity for Germany, precipitation rate for the others. The panel's color bar shows the scale.":
+    "En los colores y unidades de ese servicio: reflectividad para Alemania, intensidad de precipitación para los demás. La barra de colores del panel muestra la escala.",
   "Step up through the tilts to see a storm's structure: rotation from the ground to mid levels, a core leaning over its updraft, hail high up.":
     "Sube por los ángulos para ver la estructura de una tormenta: rotación desde el suelo hasta niveles medios, un núcleo inclinado sobre su corriente ascendente, granizo en lo alto.",
   "The live volume arrives in pieces as the radar scans, so the newest tilts fill in first at the bottom.":
