@@ -14,6 +14,7 @@
  * The WMS sources take a TIME parameter; JMA publishes XYZ tiles per time.
  */
 import { haversineKm, type LatLon } from "../geo";
+import { askAgain } from "../until-there";
 import { MOSAIC_AREAS, NOAA_BLIND } from "./areas";
 import type { RadarFrame } from "./frames";
 
@@ -248,9 +249,8 @@ export function addRadars(more: Partial<typeof INTL_RADARS>, then?: typeof look,
   Object.assign(INTL_RADARS, more);
   become("here");
 }
-const FAR_AGAIN_MS = 20_000;
 let asking = false;
-/** Gets the others for a view outside, and keeps trying. */
+/** Gets the others for a view outside. A file that doesn't come is asked for again after a few seconds, when somebody comes back to the page, and so on (until-there.ts). */
 export function wantFar(view: readonly number[]) {
   if (far === "here") look?.(view);
   if (asking || far === "here") return;
@@ -258,10 +258,10 @@ export function wantFar(view: readonly number[]) {
   if (far === "no") become("loading");
   import("./intl-load").then((m) => m.arrive(view)).catch(() => {
     become("failed");
-    setTimeout(() => {
+    askAgain(() => {
       asking = false;
       wantFar(view);
-    }, FAR_AGAIN_MS);
+    });
   });
 }
 /** Whether there may be a radar here that isn't known yet: then nobody may say that there's none. */
