@@ -1,4 +1,4 @@
-import { haversineKm } from "../geo";
+import { haversineKm, type LatLon } from "../geo";
 import { PUBLIC_APP_URL } from "../platform";
 import type { StormCell, StormCellsResponse } from "./storm-cells";
 import { trueNow } from "./true-time";
@@ -19,6 +19,7 @@ const WAIT_MS = 3_000;
 const OLD_MS = 5 * 60_000;
 /** The radar gives a storm's name to another one now and then. In that time none goes farther than this. */
 const SAME_KM = 30;
+export const sameStorm = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_KM;
 
 export async function askedLook(cells: StormCell[]): Promise<StormCell[]> {
   if (!cells.some((c) => c.tvs === "TVS")) return cells;
@@ -28,7 +29,7 @@ export async function askedLook(cells: StormCell[]): Promise<StormCell[]> {
   // A server that doesn't know the question yet answers with its whole list.
   if (!Array.isArray(said?.small) || !(trueNow() - Date.parse(said.updated ?? "") <= OLD_MS)) return cells;
   const small = said.small.filter(Array.isArray);
-  return cells.map((c) => (c.tvs === "TVS" && small.some(([id, lat, lon]) => id === c.id && haversineKm({ lat, lon }, c) <= SAME_KM) ? { ...c, small: true as const } : c));
+  return cells.map((c) => (c.tvs === "TVS" && small.some(([id, lat, lon]) => id === c.id && sameStorm({ lat, lon }, c)) ? { ...c, small: true as const } : c));
 }
 export const withLook = askedLook;
 /** The list has it already. */

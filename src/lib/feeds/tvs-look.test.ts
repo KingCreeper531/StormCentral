@@ -66,6 +66,17 @@ describe("on our server", () => {
     vi.useRealTimers();
   });
 
+  it("doesn't give one storm's word to another that the radar calls the same", async () => {
+    known(["TLX-A3"]);
+    await server.withLook(cells);
+    await settled();
+    judge.mockReturnValue(new Promise(() => {}));
+    const at = (lat: number) => small(server.looked(list([{ ...cells[0]!, lat }])).cells);
+    await server.withLook(cells);
+    expect(at(35.05)).toEqual(["TLX-A3"]);
+    expect(at(37.7)).toEqual([]);
+  });
+
   it("has every triangle large once the rule says so or can't be asked", async () => {
     const said = vi.spyOn(console, "error").mockImplementation(() => {});
     for (const then of [() => known([]), () => judge.mockRejectedValue(new Error("no"))]) {

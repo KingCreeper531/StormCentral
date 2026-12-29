@@ -1,5 +1,6 @@
+import type { LatLon } from "../geo";
 import type { StormCell, StormCellsResponse } from "./storm-cells";
-import { askedLook } from "./tvs-look.browser";
+import { askedLook, sameStorm } from "./tvs-look.browser";
 
 /**
  * Which rotations have a small triangle (lib/tvs-rule), put into the storm list where it's made. Our own server asks the
@@ -11,7 +12,8 @@ import { askedLook } from "./tvs-look.browser";
  * that's new is large.
  */
 interface Word {
-  small: ReadonlySet<string>;
+  /** By id, where each was: a radar gives the same id to another storm later. */
+  small: ReadonlyMap<string, LatLon>;
   at: number;
 }
 let last: Word | null = null;
@@ -27,7 +29,7 @@ export async function withLook(cells: StormCell[]): Promise<StormCell[]> {
   if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile" && !process.env.VERCEL)
     void import("../server/tvs-judge")
       .then(({ judge }) => judge(cells))
-      .then((small) => void (last = { small, at: Date.now() }))
+      .then((small) => void (last = { small: new Map(cells.flatMap((c) => (small.has(c.id) ? [[c.id, c]] : []))), at: Date.now() }))
       .catch((err: unknown) => {
         last = null;
         console.error("[tvs]", err instanceof Error ? err.message : err);
@@ -43,7 +45,11 @@ export function looked(list: StormCellsResponse): StormCellsResponse {
   if (!word?.small.size || Math.abs(Date.now() - word.at) > WORD_MS) return list;
   const before = said.get(list);
   if (before?.word === word) return before.list;
-  const now = { ...list, cells: list.cells.map((c) => (c.tvs === "TVS" && word.small.has(c.id) ? { ...c, small: true as const } : c)) };
+  const isSmall = (c: StormCell) => {
+    const was = c.tvs === "TVS" && word.small.get(c.id);
+    return !!was && sameStorm(was, c);
+  };
+  const now = { ...list, cells: list.cells.map((c) => (isSmall(c) ? { ...c, small: true as const } : c)) };
   said.set(list, { word, list: now });
   return now;
 }
