@@ -82,6 +82,10 @@
   {"name": "Flash flooding from heavy rain at Glacier Lake.", "event": "Flash Flood Warning", "considerable": false, "line": "Flash flooding from heavy rain at Glacier Lake.", "es": ""},
   {"name": "The dam is holding and has not failed.", "event": "Flash Flood Warning", "considerable": false, "line": "The dam is holding and has not failed.", "es": ""},
   {"name": "Flash flooding from the release of a glacier dammed lake.", "event": "Flash Flood Warning", "considerable": false, "line": "Flash flooding from the release of a glacier dammed lake.", "es": "Inundaciones repentinas por el vaciado repentino de un lago glaciar.", "says": "from a glacial lake"},
-  {"name": "A dam failure would flood the town of Norman.", "event": "Flash Flood Warning", "considerable": false, "line": "A dam failure would flood the town of Norman.", "es": ""}
+  {"name": "A dam failure would flood the town of Norman.", "event": "Flash Flood Warning", "considerable": false, "line": "A dam failure would flood the town of Norman.", "es": ""},
+  {"name": "Flash flooding from the imminent failure of Miller Dam, which would flood Norman.", "event": "Flash Flood Warning", "considerable": false, "line": "Flash flooding from the imminent failure of Miller Dam, which would flood Norman.", "es": "Inundaciones repentinas por la rotura inminente de una presa.", "says": "from a dam failure"},
+  {"name": "Flash flooding from the failure of Miller Dam built in 1931.", "event": "Flash Flood Warning", "considerable": false, "line": "Flash flooding from the failure of Miller Dam built in 1931.", "es": "Inundaciones repentinas por la rotura de una presa.", "says": "from a dam failure"},
+  {"name": "Flash flooding from the failure of Miller Dam, which would reach Norman by noon.", "event": "Flash Flood Warning", "considerable": false, "line": "Flash flooding from the failure of Miller Dam, which would reach Norman by noon.", "es": "Inundaciones repentinas por la rotura de una presa.", "says": "from a dam failure"},
+  {"name": "Miller Dam would fail with more rain.", "event": "Flash Flood Warning", "considerable": false, "line": "Miller Dam would fail with more rain.", "es": ""}
  ]
 }
