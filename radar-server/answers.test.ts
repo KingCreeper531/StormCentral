@@ -118,6 +118,19 @@ describe("on a server of its own", () => {
     expect([ok, typeof cannot]).toEqual([false, "string"]);
   });
 
+  it("doesn't let whoever installs it wait for sources that hang", async () => {
+    await open(radarServer());
+    const was = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (url.startsWith("http://127.0.0.1:") ? was(url, init) : new Promise(() => {})));
+    vi.useRealTimers();
+    const timer = globalThis.setTimeout;
+    // Its thirty seconds are three tenths of one here.
+    vi.stubGlobal("setTimeout", (f: () => void, ms?: number) => timer(f, ms === 30_000 ? 300 : ms));
+    const began = performance.now();
+    expect(await (await net(`${process.env.ABROAD_RADAR_SERVER}/try`)).json()).toEqual({ made: true, real: false });
+    expect(performance.now() - began).toBeLessThan(5_000);
+  });
+
   it("goes by the app's clock", async () => {
     await open(radarServer());
     const list = async (now: number) => (await net(`${process.env.ABROAD_RADAR_SERVER}/times?src=opera&minutes=60&now=${now}`)).json();

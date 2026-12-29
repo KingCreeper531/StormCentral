@@ -32,6 +32,7 @@ export const resting = () => existsSync(REST_FILE());
 
 /** Always an answer: silence would count as this server being away (src/lib/server/workers.ts). The list comes meanwhile, for the next one. */
 const TIMES_MS = 10_000;
+const REAL_MS = 30_000;
 
 export function radarServer(): Server {
   const server = createServer((req, res) => {
@@ -53,7 +54,9 @@ export function radarServer(): Server {
       }
       if (pathname === "/try") {
         const wrong = await tryOut();
-        const real = await ownTimes("opera", 60).then(async (all) => !!(await ownPicture("opera", all.at(-1)!)), () => false).catch(() => false);
+        // Whoever asks waits a minute, and mustn't take a good version back because the sources hang.
+        const late = new Promise<boolean>((done) => setTimeout(() => done(false), REAL_MS).unref());
+        const real = await Promise.race([ownTimes("opera", 60).then(async (all) => !!(await ownPicture("opera", all.at(-1)!))).catch(() => false), late]);
         return say(200, { made: !wrong, ...(wrong && { wrong }), real });
       }
       if (pathname === "/times") {

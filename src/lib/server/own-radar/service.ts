@@ -163,6 +163,8 @@ function looked(src: OwnSourceId): Watched {
     delete s.watched[src];
     for (const [key, e] of s.pictures) if (e.src === src && !s.wanted.has(key)) s.pictures.delete(key);
     if (!s.making && !Object.keys(s.watched).length) s.room = null;
+    // An old reason says nothing of now, when nobody tries any more.
+    if (!Object.keys(s.watched).length) s.bad = [];
   }, IDLE_MS);
   w.idle.unref();
   return w;
