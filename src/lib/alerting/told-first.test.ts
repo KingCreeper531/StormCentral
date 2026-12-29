@@ -66,3 +66,9 @@ it.each(file.cases)("$name", async ({ listed, told }) => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   expect(await toldFirst(readAlerts(listed, NOW).alerts)).toEqual(told);
 });
+
+it("a tsunami warning before Canada's red rain", () => {
+  const rain = { id: "r", event: "Rainfall Warning", severity: "Extreme", source: "eccc", tags: [], advice: { level: "red", kind: "flashFlood" }, rank: 83 } as unknown as WeatherAlert;
+  const tsunami = kinds.find((k) => k.name === "Tsunami Warning, nothing")!.a;
+  expect([urgency(rain), urgency(tsunami)]).toEqual([2083, 2118]);
+});

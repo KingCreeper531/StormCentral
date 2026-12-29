@@ -230,6 +230,18 @@ final class WarningRules {
         return event.toLowerCase(Locale.US).contains("tornado") || extremeWind(props) || dangerousSituation(props) || is(props, "thunderstormDamageThreat", "DESTRUCTIVE");
     }
 
+    /** Red only by "a particularly dangerous situation", of a kind that runs for days: after all that asks to act now (urgency in src/lib/warning-advice.ts). */
+    static boolean onlyInWords(JSONObject props) {
+        String event = str(props, "event");
+        return leads(props) && props.optJSONObject("advice") == null && !tornadoEmergency(props) && !floodEmergency(props) && !AlertReader.unknownDanger(event)
+                && dangerousSituation(props) && !is(props, "thunderstormDamageThreat", "DESTRUCTIVE") && !ACT_NOW.matcher(event).find();
+    }
+
+    /** As urgent as a red one, though it's orange. */
+    static boolean tsunami(JSONObject props) {
+        return leads(props) && props.optJSONObject("advice") == null && !tornadoEmergency(props) && !floodEmergency(props) && str(props, "event").toLowerCase(Locale.US).contains("tsunami");
+    }
+
     /** A tornado or thunderstorm watch (isStormWatch in src/lib/warning-advice.ts). */
     static boolean watches(JSONObject props) {
         return str(props, "event").matches("(?i)(tornado|severe thunderstorm) watch");

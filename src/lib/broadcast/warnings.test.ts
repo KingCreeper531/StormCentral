@@ -50,6 +50,7 @@ describe("what else is out for the place", () => {
   });
   it("includes orders, whatever they are called, before anything else", () => {
     expect(out("Evacuation Immediate").other).toBe("Evacuation Immediate");
+    expect(out("Tornado Watch", "Shelter In Place Warning").other).toBe("Shelter In Place Warning");
     expect(out("Tornado Watch", "Civil Emergency Message").other).toBe("Civil Emergency Message");
     // That 911 can't be called is told too, by its own name: before an advisory, after a warning.
     expect(out("911 Telephone Outage")).toEqual({ other: "911 Telephone Outage", none: false });

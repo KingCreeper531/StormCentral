@@ -72,6 +72,10 @@ public class WidgetWarningTest {
         // The same one, lowered; as grave, the newer, but not one still to begin.
         assertEquals(true, WidgetWarning.givesWay(shown("Tornado Warning", 1130, "KOUN.TO.W.0029"), tornado, true, NOW));
         assertEquals(true, WidgetWarning.givesWay(storm, shown("Tornado Watch", 85, "KWNS.TO.A.0200"), true, NOW));
+        // "urgency": null says as little as none.
+        JSONObject none = shown("Severe Thunderstorm Warning", 85, "KOUN.SV.W.0085").put("urgency", JSONObject.NULL);
+        assertEquals(true, WidgetWarning.givesWay(none, shown("Tornado Warning", 120, "KOUN.TO.W.0031").put("urgency", 2120), true, NOW));
+        assertEquals(false, WidgetWarning.givesWay(none, shown("Tornado Watch", 84, "KWNS.TO.A.0201").put("urgency", 84), true, NOW));
         assertEquals(false, WidgetWarning.givesWay(storm, shown("Tornado Watch", 85, "KWNS.TO.A.0200").put("from", "2026-05-20T22:00:00Z"), true, NOW));
         // Without a rank nobody knows what stands there: only for the worst.
         JSONObject old = new JSONObject().put("event", "Aviso de tornado").put("until", "2026-05-20T21:45:00Z");
