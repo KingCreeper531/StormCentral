@@ -1,6 +1,133 @@
 {
- "updated": "2026-12-29T11:27:12.680Z",
+ "updated": "2026-12-29T22:27:02.344Z",
  "stories": [
+  {
+   "headline": "Heavy rain and flash flood risk build over California through Thursday",
+   "dek": "The Weather Prediction Center has placed parts of the state under a Moderate Risk, level 3 of 4, for excessive rainfall.",
+   "topic": "flood",
+   "region": "California",
+   "importance": 4,
+   "paragraphs": [
+    "The Weather Prediction Center has placed parts of California under a Moderate Risk (level 3 of 4) of excessive rainfall from Tuesday through Thursday morning. The center said numerous flash flooding events are possible, and many streams may flood, potentially affecting larger rivers.",
+    "Rain with embedded thunderstorms is expected to develop over parts of California Tuesday night into Thursday. The flooding may include debris flows in or near recently burned areas, the center said.",
+    "Flood warnings are in effect in 16 places across the country today, with 8 more starting later, according to National Weather Service alerts. California is among the states listed. In the 24 hours ending this morning, preliminary local storm reports included one tornado in California."
+   ],
+   "id": "2026-12-29-heavy-rain-and-flash-flood-risk-build-over-california-through-thursday",
+   "published": "2026-12-29T22:25:43.422Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    },
+    {
+     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
+     "url": "https://mesonet.agron.iastate.edu/lsr/"
+    }
+   ]
+  },
+  {
+   "headline": "Blizzard warnings cover the Sierras through Thursday",
+   "dek": "The Weather Prediction Center said heavy snow could total 2 to 6 feet over the Sierra range.",
+   "topic": "winter",
+   "region": "the Sierras",
+   "importance": 4,
+   "paragraphs": [
+    "Blizzard warnings are posted over the Sierras through Thursday, according to the Weather Prediction Center. Heavy snow will persist there through Thursday.",
+    "The center said heavy snow will develop over the Sierras, with 2 to 6 feet possible. The same upper-level trough over the Northwest and California is also driving rain and embedded thunderstorms over the region.",
+    "National Weather Service alerts show 10 winter storm warnings starting later across Montana, Idaho, Wyoming, California and Nevada, and 7 winter storm watches starting later in Alaska, Idaho, Nevada and California."
+   ],
+   "id": "2026-12-29-blizzard-warnings-cover-the-sierras-through-thursday",
+   "published": "2026-12-29T22:25:43.422Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "winter-77e3341657a9",
+     "width": 1200,
+     "height": 800,
+     "caption": "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
+     "alt": "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
+     "credit": "Storm Central, data NOAA/NWS Weather Prediction Center",
+     "creditUrl": "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php",
+     "vars": {
+      "time": "2026-12-29T18:00:00.000Z",
+      "end": "2026-12-30T18:00:00.000Z",
+      "risk": "Extreme impacts"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Snow totals reach 24.5 inches in West Virginia and New York",
+   "dek": "Snowshoe, West Virginia, reported the largest total in the window, ahead of 24 inches at Keene Valley, New York.",
+   "topic": "winter",
+   "region": "the Appalachians and Northeast",
+   "importance": 3,
+   "paragraphs": [
+    "Snowshoe, West Virginia, reported 24.5 inches of snow and Keene Valley, New York, reported 24 inches in the 24 hours covered by the briefing. Keene, New York, had 22 inches, Lake Placid, New York, had 20.5 inches and Bloomingdale, New York, had 18.3 inches.",
+    "In all, 307 places reported at least an inch of snow, 100 reported six inches or more and 30 reported a foot or more.",
+    "The Weather Prediction Center said low pressure over the Northeast will bring higher-elevation snow and lower-elevation rain through Wednesday evening. Snow is forecast in higher elevations of Tennessee, Kentucky and West Virginia on Tuesday. Rain is expected over the Virginia Piedmont and parts of Maryland, Pennsylvania and Delaware Tuesday evening, turning to snow over Pennsylvania and Delaware by early Wednesday."
+   ],
+   "id": "2026-12-29-snow-totals-reach-24-5-inches-in-west-virginia-and-new-york",
+   "published": "2026-12-29T22:25:43.422Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    }
+   ]
+  },
+  {
+   "headline": "Heavy mountain snow forecast for Idaho and Wyoming ranges this week",
+   "dek": "The Weather Prediction Center expects heavy snow over the Salmon River and Sawtooth mountains on Tuesday and the Wind River Mountains on Wednesday.",
+   "topic": "winter",
+   "region": "the Northern Intermountain Region",
+   "importance": 3,
+   "paragraphs": [
+    "Heavy snow will develop over the Salmon River Mountains and Sawtooth Mountains on Tuesday, and over the Wind River Mountains on Wednesday, the Weather Prediction Center said.",
+    "National Weather Service alerts show one winter weather advisory in effect now and 20 starting later across Alaska, Washington, Idaho, Wyoming, Virginia, Montana, Utah and Oregon. Winter storm warnings are not yet in effect but 10 are set to begin later."
+   ],
+   "id": "2026-12-29-heavy-mountain-snow-forecast-for-idaho-and-wyoming-ranges-this-week",
+   "published": "2026-12-29T22:25:43.422Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "winter-77e3341657a9",
+     "width": 1200,
+     "height": 800,
+     "caption": "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
+     "alt": "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
+     "credit": "Storm Central, data NOAA/NWS Weather Prediction Center",
+     "creditUrl": "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php",
+     "vars": {
+      "time": "2026-12-29T18:00:00.000Z",
+      "end": "2026-12-30T18:00:00.000Z",
+      "risk": "Extreme impacts"
+     }
+    }
+   ]
+  },
   {
    "headline": "Heavy rain and Sierra snow bring flood and blizzard threats to California",
    "dek": "The Weather Prediction Center has a Moderate Risk of excessive rainfall for the Bay Area today into tonight.",
@@ -1546,89 +1673,77 @@
      "url": "https://www.weather.gov/alerts"
     }
    ]
-  },
-  {
-   "headline": "Moderate flash flood risk for Southeast and Tennessee Valley on Wednesday",
-   "dek": "The Weather Prediction Center says numerous flash flooding events are possible.",
-   "topic": "flood",
-   "region": "the Southeast and the Tennessee Valley",
-   "importance": 4,
-   "paragraphs": [
-    "The NOAA Weather Prediction Center has issued a Moderate Risk, level 3 of 4, of excessive rainfall over parts of the Southeast and the Tennessee Valley on Wednesday. Numerous flash flooding events are possible, the agency said.",
-    "Showers and thunderstorms are expected over the Gulf Coast States and the Southeast, and rain will spread from the Great Lakes, Ohio Valley and Tennessee Valley. Heavy rain will develop over parts of the Central Gulf Coast on Tuesday, and the agency has issued a Slight Risk, level 2 of 4, there through Wednesday morning.",
-    "The Weather Prediction Center said many streams may flood, potentially affecting larger rivers, and the flooding may include debris flows in or near recently burned areas. National Weather Service alerts currently include 16 flood watches in states including Georgia, New York, Florida, Mississippi, North Carolina and Virginia. Residents should follow their local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-22-moderate-flash-flood-risk-for-southeast-and-tennessee-valley-on-wednes",
-   "published": "2026-12-22T18:04:54.635Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Severe storms possible across the southern and central Plains and Gulf Coast",
-   "dek": "The Storm Prediction Center has a Slight Risk for large hail, damaging winds and a few tornadoes.",
-   "topic": "severe",
-   "region": "the southern and central Plains and the Gulf Coast",
-   "importance": 3,
-   "paragraphs": [
-    "The NOAA Storm Prediction Center has placed parts of the southern and central Plains, the Ozarks, the lower Mississippi Valley and the central Gulf Coast under a Slight Risk for severe thunderstorms this afternoon through tonight.",
-    "The agency said the storms could produce large hail, damaging winds and a few tornadoes, a couple of which could be strong. The outlook gives a 5 percent chance of tornadoes, a 30 percent chance of damaging wind and a 30 percent chance of hail within the risk area.",
-    "Preliminary local storm reports for the 24 hours ending Tuesday show no tornadoes and no hail, and four wind reports, with the strongest gust at 60 mph at Buford, Wyoming. Follow your local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-22-severe-storms-possible-across-the-southern-and-central-plains-and-gulf",
-   "published": "2026-12-22T18:04:54.635Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Storm Prediction Center",
-     "url": "https://www.spc.noaa.gov/products/outlook/"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy snow hits Montana, and winter storm warnings span the Upper Midwest",
-   "dek": "Logan Pass, Montana, reported 13 inches of snow in the past 24 hours.",
-   "topic": "winter",
-   "region": "Montana and the Upper Midwest",
-   "importance": 3,
-   "paragraphs": [
-    "Snowfall in the 24 hours ending Tuesday was heaviest in Montana. Logan Pass reported 13 inches, Lakeside 10 inches, and Kalispell, Libby and Heart Butte 9 inches each, according to the National Weather Service snow data in the briefing.",
-    "A band of snow extends from the Upper Mississippi Valley into the Central Plains on Tuesday, and the Weather Prediction Center expects heavy snow over the Upper Midwest on Wednesday. National Weather Service alerts include Winter Storm Warnings in Iowa, Minnesota, Wisconsin, Kansas and Michigan, and a Winter Storm Watch in Montana.",
-    "Follow your local National Weather Service office and local officials."
-   ],
-   "id": "2026-12-22-heavy-snow-hits-montana-and-winter-storm-warnings-span-the-upper-midwe",
-   "published": "2026-12-22T18:04:54.635Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    },
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    }
-   ]
   }
  ],
  "offices": [
+  {
+   "id": "nws-cys-1425243c0cec",
+   "office": "CYS",
+   "publisher": "NWS Cheyenne, WY",
+   "title": "Cheyenne, WY: High Wind Warning and Watches",
+   "paragraphs": [
+    "A High Wind Warning is now in place for Arlington/Elk Mountain from 5AM Wednesday through 11AM Thursday, where wind gusts up to 65 mph will be possible. A High Wind Watch remains in effect for the I-80 Summit and Bordeaux, where there is higher uncertainty of seeing gusts greater than 58 mph."
+   ],
+   "published": "2026-12-29T20:32:55.000Z",
+   "ends": "2026-12-31T18:00:00.000Z",
+   "url": "https://www.weather.gov/cys",
+   "picture": null
+  },
+  {
+   "id": "nws-rev-44e92ac563c4",
+   "office": "REV",
+   "publisher": "NWS Reno, NV",
+   "title": "Reno, NV: Winter Storm Warning Western Nevada",
+   "paragraphs": [
+    "Winter Storm Warnings for the Reno-Carson City-Minden area, N Washoe county, and the Surprise Valley in CA from 4 PM Tuesday until 4 PM Friday. For Reno/Carson, low confidence in rain vs. snow. Snow accumulations could range from 2-10 inches. Higher confidence in snow of 12-18” for foothills above 5500 ft. For N Washoe and the Surprise Valley, heavy wet snow with accumulations of 5-15”."
+   ],
+   "published": "2026-12-29T19:17:24.000Z",
+   "ends": "2026-12-31T19:17:24.000Z",
+   "url": "https://www.weather.gov/rev",
+   "picture": null
+  },
+  {
+   "id": "nws-jax-204ad7d19d95",
+   "office": "JAX",
+   "publisher": "NWS Jacksonville, FL",
+   "title": "Jacksonville, FL: Major Flooding Along the Satilla River in GA",
+   "paragraphs": [
+    "MAJOR FLOODING CONTINUES ALONG THE SATILLA RIVER IN SOUTHEAST GEORGIA  Water levels along lower portions of the Satilla River near the gauge at Atkinson in Brantley County, GA have risen to a major flood stage. Crest forecast on Wednesday, December 30th. Never Drive or Walk into Flood Waters - Turn Around Don’t Drown! Monitor river levels here: water.noaa.gov"
+   ],
+   "published": "2026-12-29T17:17:43.000Z",
+   "ends": "2026-12-31T17:17:43.000Z",
+   "url": "https://www.weather.gov/jax",
+   "picture": {
+    "file": "nws-jax-204ad7d19d95",
+    "width": 1200,
+    "height": 675,
+    "alt": "⚠️MAJOR FLOODING CONTINUES ALONG THE SATILLA RIVER IN SOUTHEAST GEORGIA 🚧 Water levels along lower portions of the Satilla River near the gauge at Atkinson in Brantley County, GA have risen to a major flood stage. Crest forecast on Wednesday, December 30th. 🚗Never Drive or Walk into Flood Waters - Turn Around Don’t Drown! 💻Monitor river levels here: water.noaa.gov",
+    "caption": null,
+    "credit": "National Weather Service, Jacksonville, FL",
+    "creditUrl": "https://www.weather.gov/jax"
+   }
+  },
+  {
+   "id": "nws-riw-2075bb5577ab",
+   "office": "RIW",
+   "publisher": "NWS Western and Central Wyoming",
+   "title": "Western and Central Wyoming: Today's Weather",
+   "paragraphs": [
+    "Another quiet weather day overall with high clouds overhead and no chance of precipitation. Wind will be gusty across eastern portions of the area today. Winter Storm Watches have been issued for western Wyoming as a winter storm arrives Wednesday."
+   ],
+   "published": "2026-12-29T11:35:26.000Z",
+   "ends": "2026-12-30T14:00:00.000Z",
+   "url": "https://www.weather.gov/riw",
+   "picture": {
+    "file": "nws-riw-2075bb5577ab",
+    "width": 1200,
+    "height": 675,
+    "alt": "Daily weather story graphic with a blue gray background. A maximum wind gust image is on the left and a map showing Winter Storm Watches for western Wyoming is on the right with white text beneath it.",
+    "caption": null,
+    "credit": "National Weather Service, Western and Central Wyoming",
+    "creditUrl": "https://www.weather.gov/riw"
+   }
+  },
   {
    "id": "nws-phi-880bf6ced518",
    "office": "PHI",
@@ -1648,6 +1763,27 @@
     "caption": null,
     "credit": "National Weather Service, Philadelphia/Mt Holly",
     "creditUrl": "https://www.weather.gov/phi"
+   }
+  },
+  {
+   "id": "nws-tfx-47dc5937ab90",
+   "office": "TFX",
+   "publisher": "NWS Great Falls, MT",
+   "title": "Great Falls, MT: Wed/Thu Winter Storm on MT/ID Border",
+   "paragraphs": [
+    "An extended period of snowfall will likely affect travel over Monida, Raynolds, and Targhee passes beginning Wednesday. Stay tuned to updated forecasts for further details if travel or outdoor activities in far Southwest MT are on your schedule for later this week."
+   ],
+   "published": "2026-12-29T10:35:19.000Z",
+   "ends": "2026-12-30T10:33:00.000Z",
+   "url": "https://www.weather.gov/tfx",
+   "picture": {
+    "file": "nws-tfx-47dc5937ab90",
+    "width": 1200,
+    "height": 675,
+    "alt": "An extended period of snowfall will likely affect travel over Monida, Raynolds, and Targhee passes beginning Wednesday. Stay tuned to updated forecasts for further details if travel or outdoor activities in far Southwest MT are on your schedule for later this week.",
+    "caption": null,
+    "credit": "National Weather Service, Great Falls, MT",
+    "creditUrl": "https://www.weather.gov/tfx"
    }
   },
   {
@@ -1693,7 +1829,7 @@
    }
   },
   {
-   "id": "nws-afc-f66f37a39e8a",
+   "id": "nws-afc-e41d8cf8cb08",
    "office": "AFC",
    "publisher": "NWS Anchorage, AK",
    "title": "Anchorage, AK: Blizzard Warning for Thompson Pass",
@@ -1704,7 +1840,7 @@
    "ends": "2026-12-30T13:00:00.000Z",
    "url": "https://www.weather.gov/afc",
    "picture": {
-    "file": "nws-afc-f66f37a39e8a",
+    "file": "nws-afc-e41d8cf8cb08",
     "width": 1200,
     "height": 675,
     "alt": "Graphic showing a Blizzard Warning in effect for Thompson Pass from 11 AM today to 3 AM Wednesday. Widespread blowing snow may reduce visibilities down to one quarter mile or less. Travel may be very difficult. #blizzard",
@@ -1714,28 +1850,28 @@
    }
   },
   {
-   "id": "nws-tae-79ddd6389c15",
-   "office": "TAE",
-   "publisher": "NWS Tallahassee, FL",
-   "title": "Tallahassee, FL: Significant River Flooding",
+   "id": "nws-cae-883eae30947a",
+   "office": "CAE",
+   "publisher": "NWS Columbia, SC",
+   "title": "Columbia, SC: Chilly Low Temperatures This Week",
    "paragraphs": [
-    "Major flooding is occurring on the Withlacoochee from Quitman downstream. Minor to moderate flooding on the Choctawhatchee, Chipola, Ochlockonee, and Suwannee Rivers. For the latest river information, please visit water.noaa.gov"
+    "Patchy freezing fog is possible this morning with temps just below freezing, but roads should remain warm enough to prevent issues. The next few mornings, but especially Friday morning, will be rather chilly with temps starting in the mid 20s to lower 30s."
    ],
-   "published": "2026-12-29T08:46:32.000Z",
-   "ends": "2026-12-29T17:00:00.000Z",
-   "url": "https://www.weather.gov/tae",
+   "published": "2026-12-29T06:18:57.000Z",
+   "ends": "2026-12-30T18:13:00.000Z",
+   "url": "https://www.weather.gov/cae",
    "picture": {
-    "file": "nws-tae-79ddd6389c15",
+    "file": "nws-cae-883eae30947a",
     "width": 1200,
     "height": 675,
-    "alt": "Major flooding is occurring on the Withlacoochee from Quitman downstream. Minor to moderate flooding on the Choctawhatchee, Chipola, Ochlockonee, and Suwannee Rivers. For the latest river information, please visit water.noaa.gov",
+    "alt": "Overnight lows this week ranging from the mid 20s to the lower 30s.",
     "caption": null,
-    "credit": "National Weather Service, Tallahassee, FL",
-    "creditUrl": "https://www.weather.gov/tae"
+    "credit": "National Weather Service, Columbia, SC",
+    "creditUrl": "https://www.weather.gov/cae"
    }
   },
   {
-   "id": "nws-eka-bbc4b0227a28",
+   "id": "nws-eka-cd24f5a68fce",
    "office": "EKA",
    "publisher": "NWS Eureka, CA",
    "title": "Eureka, CA: Weekly Flood Watch Outlook",
@@ -1746,7 +1882,7 @@
    "ends": "2026-12-31T00:17:20.000Z",
    "url": "https://www.weather.gov/eka",
    "picture": {
-    "file": "nws-eka-bbc4b0227a28",
+    "file": "nws-eka-cd24f5a68fce",
     "width": 1200,
     "height": 675,
     "alt": "The image shows a map of the area where the flood watch is in effect. The text on the right shows more insight about the flood watch.",
@@ -1775,53 +1911,6 @@
     "credit": "National Weather Service, Sacramento, CA",
     "creditUrl": "https://www.weather.gov/sto"
    }
-  },
-  {
-   "id": "nws-rev-3834e0471b4d",
-   "office": "REV",
-   "publisher": "NWS Reno, NV",
-   "title": "Reno, NV: Winter Storm Watches",
-   "paragraphs": [
-    "Winter Storm Watches for the Reno-Carson City-Minden area, N Washoe county, and the Surprise Valley in CA from 4 PM Tuesday until 4 AM Friday. For Reno/Carson, low confidence in rain vs. snow. Snow accumulations could range from 2-12 inches. Higher confidence in snow of 18-36” for foothills above 5500 ft. For N Washoe and the Surprise Valley, heavy wet snow with accumulations of 6-18”."
-   ],
-   "published": "2026-12-28T20:24:15.000Z",
-   "ends": "2026-12-30T20:24:15.000Z",
-   "url": "https://www.weather.gov/rev",
-   "picture": null
-  },
-  {
-   "id": "nws-mfr-3ed66bf8d2cb",
-   "office": "MFR",
-   "publisher": "NWS Medford, OR",
-   "title": "Medford, OR: Monday Snow",
-   "paragraphs": [
-    "More snow is on its way for today, with the heaviest snowfall expected for the high terrain of Siskiyou County and light amounts in the Cascades. Minor travel impacts are expected for I-5 near Mt. Shasta City, Sawyers Bar Road west of Etna, and Highways 3, 89, and 97."
-   ],
-   "published": "2026-12-28T14:18:03.000Z",
-   "ends": "2026-12-29T12:00:00.000Z",
-   "url": "https://www.weather.gov/mfr",
-   "picture": {
-    "file": "nws-mfr-3ed66bf8d2cb",
-    "width": 1200,
-    "height": 675,
-    "alt": "Graphic showing snowfall totals for Northern California and Southern Oregon. Largest snowfall will be for the mountains in Siskiyou county with accumulations up to 10”, while Mount Shasta city is expecting 1-2”. Then light to moderate snowfall (<1-4\") is expected in the Cascades.",
-    "caption": null,
-    "credit": "National Weather Service, Medford, OR",
-    "creditUrl": "https://www.weather.gov/mfr"
-   }
-  },
-  {
-   "id": "nws-lwx-96b1ecd3946e",
-   "office": "LWX",
-   "publisher": "NWS Baltimore/Washington",
-   "title": "Baltimore/Washington: Powerful Coastal Low Brings Heavy Snow, Rain, Wind",
-   "paragraphs": [
-    "A powerful coastal storm will continue to affect the region throughout today. The effects of heavy snow in the Alleghenies, Shenandoah Valley, Virginia Piedmont, and Blue Ridge, heavy rain east and northeast of the Blue Ridge to the Chesapeake Bay, and very strong winds not only over land but over the Potomac and Chesapeake Bay waters as well. Saturated ground will lead to the increase threat of falling trees due to more heavy rain and strong winds. River and stream flooding also expected after the worst of the snow and rain come to an end."
-   ],
-   "published": "2026-12-28T09:23:04.000Z",
-   "ends": "2026-12-29T12:00:00.000Z",
-   "url": "https://www.weather.gov/lwx",
-   "picture": null
   },
   {
    "id": "nws-mtr-2cdfb63f217d",
@@ -1855,40 +1944,6 @@
     "caption": null,
     "credit": "National Weather Service, New York, NY",
     "creditUrl": "https://www.weather.gov/okx"
-   }
-  },
-  {
-   "id": "nws-hnx-c54cad9facab",
-   "office": "HNX",
-   "publisher": "NWS San Joaquin Valley, CA",
-   "title": "San Joaquin Valley, CA: Flood Watch For the Central Valley",
-   "paragraphs": [
-    "A Flood Watch has been issued for the entire Central Valley for elevations below 6,000 feet. An incoming storm system will bring prolonged rainfall to the Central Valley Tuesday evening through Saturday morning. Pay close attention to the forecast and be prepared to move to higher ground."
-   ],
-   "published": "2026-12-27T23:40:56.000Z",
-   "ends": "2026-12-29T23:40:56.000Z",
-   "url": "https://www.weather.gov/hnx",
-   "picture": null
-  },
-  {
-   "id": "nws-ajk-f3ceffb6383d",
-   "office": "AJK",
-   "publisher": "NWS Juneau, AK",
-   "title": "Juneau, AK: Winter Storm Warning Haines/Skagway",
-   "paragraphs": [
-    "Sunday night into Monday a stronger storm system will move into the panhandle, bringing another round of heavy snow to Haines, Skagway and the northern highways. Heaviest snowfall rates will be late Sunday night into early Monday morning."
-   ],
-   "published": "2026-12-27T20:18:51.000Z",
-   "ends": "2026-12-29T12:00:00.000Z",
-   "url": "https://www.weather.gov/ajk",
-   "picture": {
-    "file": "nws-ajk-f3ceffb6383d",
-    "width": 1200,
-    "height": 675,
-    "alt": "Graphic showing a winter storm warning for Haines, Skagway and the northern highways.",
-    "caption": null,
-    "credit": "National Weather Service, Juneau, AK",
-    "creditUrl": "https://www.weather.gov/ajk"
    }
   }
  ]
