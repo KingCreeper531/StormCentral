@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { breakingNews, failuresCheck, pushCheck, report, runChecks, settled, uploadCheck, type Check } from "./health";
+import { breakingNews, failuresCheck, mailCheck, pushCheck, report, runChecks, settled, uploadCheck, type Check } from "./health";
 
 const NOW = Date.parse("2026-10-23T12:40:00Z");
 
@@ -167,6 +167,23 @@ describe("health check", () => {
     expect(await at(set, { artifacts: [days(4.5), days(1, true)] })).toMatchObject({ level: "problem", detail: expect.stringContaining("No backup for 4 days") });
     expect(await at(set, { artifacts: [] })).toMatchObject({ level: "problem", detail: expect.stringContaining("There is no backup") });
     expect(await at(set, {}, 502)).toMatchObject({ level: "warn" });
+  });
+
+  it("fails while the app's mailbox refuses its mails, and says what to do", async () => {
+    const app = async (mail?: string) => {
+      const f = async (url: string | URL | Request) => (String(url).endsWith("/api/health") ? Response.json({ ok: true, mail }) : new Response("ok"));
+      return runChecks({}, f as typeof fetch, NOW);
+    };
+    const checks = await app("refused");
+    const told = checks.find((c) => c.name === "The app's mails")!;
+    expect(told).toMatchObject({ level: "problem", detail: expect.stringMatching(/refuses its mails.*passwords still work.*journalctl.*SMTP_URL/) });
+    // A table's cell, where a "|" would become something else.
+    expect(told.detail).not.toContain("|");
+    expect(checks.find((c) => c.name === "app.stormcentralwx.com")?.level).toBe("ok");
+    expect(report(checks)).toMatch(/^## 1 problem needs attention/);
+    expect((await app("sending")).find((c) => c.name === "The app's mails")).toMatchObject({ level: "ok" });
+    // Just started, or without a mailbox.
+    expect(mailCheck(undefined).level).toBe("skip");
   });
 
   it("fails when the warnings for closed phones are late, refused or missed", async () => {
