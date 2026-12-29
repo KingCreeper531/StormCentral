@@ -109,3 +109,56 @@ No number says "enough" here. That is for the parent session and the owner, with
 - **The marks moved to other days** (`eye.py noskill`): no mark was right, no limit was met. For B this check can't say anything: of 3,684 warnings only 1 to 3 held such a mark. By the letter it failed there, because 2 of 2 warnings with a mark at the deciding level had a touchdown ("12 times"). Groups under 20 aren't interpreted, but a check that can't tell is no check.
 - **So another one was added** (`eye_random.py`): marks at random minutes inside the real warnings, about 1,000 warnings with one. Twenty times over, the fair way says 1.00 in the middle (0.89 to 1.15) and never reaches the bar; the simple way says 0.72. No mark of either version was read for it, and `eye.py` wasn't changed.
 - ProbTor's rows are there for all 232 days, no file broken.
+
+# What came out (2026-12-29, 17:25 UTC, one count, program 511516b26)
+Everything: `counted/eye.txt`. 232 used days, 1,722 tornadoes in the hours that count, 238 of them EF2 and stronger. 21 tornadoes and 45 warnings lay at the edges and are left out. Weighted to ordinary days; 90% ranges in brackets.
+
+**By the keeper's limits: yes for one level, version 2 at 0.214 (low 1). What this level adds to the strong marks is very little.**
+
+## The three limits, marks without a warning
+| | right of 100 | more than ProbTor at listed storms (99%) | tornadoes only such a mark had in time, of 100 | all three |
+|---|---|---|---|---|
+| version 1, 0.189 | **14.6** [11.7 to 17.6] | 7.5 [4.3 to 10.9] | 3.6 [2.6 to 4.6] | no |
+| version 1, 0.093 * | **8** [7 to 10] | 3.4 [1.7 to 5.2] | 6.5 [5.2 to 8.0] | no |
+| version 1, 0.05 * | **5** [5 to 6] | 1.9 [1.1 to 2.7] | 8.8 [7.3 to 10.3] | no |
+| **version 2, 0.214** | 16.7 [13.9 to 19.5] | 9.2 [5.4 to 13.2] | 3.5 [2.6 to 4.6] | **yes** |
+| version 2, 0.107 * | **10** [9 to 12] | 5.5 [3.3 to 7.2] | 7.5 [5.9 to 9.1] | no |
+| version 2, 0.066 * | **7** [6 to 8] | 3.6 [2.6 to 4.6] | 11.5 [9.9 to 13.3] | no |
+| to compare: version 2, strong | 20.4 [16.3 to 24.6] | 11.6 [5.0 to 19.2] | **2.9** [2.0 to 3.8] | no |
+
+(*) 0.093 and 0.05 come from results on these very days and look a little too good.
+
+Version 2 at 0.214 also passes without the three biggest days and with every day counted once. With every day counted once version 1 at 0.189 would pass too; the weighted numbers decide.
+
+## What the level that passed is worth
+- **Of its 3.5 tornadoes, 2.6 had a strong mark in time as well. The low level alone adds 1.0 [0.6 to 1.5] of 100:** 16 tornadoes on 232 days. (C counts 18, because it takes marks under a warning too.) The strong level misses the third limit by a hair, 2.9 instead of 3.
+- **The price:** 2.5 more marks a day, 75 of 100 of them without a tornado, about 45 such marks for each tornado added. Of EF2 and stronger it adds 2.
+- One level out of six passed, on days that were used many times, and its third number isn't safe: the range goes from 2.6 to 4.6.
+
+## Of 100 tornadoes, what a person would get before touchdown
+| | an official warning | no warning, a strong mark | neither, a low mark | nothing | more marks a day | such marks without a tornado for each one added |
+|---|---|---|---|---|---|---|
+| version 2, 0.214 | 53 | 4 | **1** [1 to 2] | 42 | 2.5 | 45 [31 to 70] |
+| version 2, 0.107 * | 53 | 4 | **6** [5 to 7] | 38 | 8.4 | 31 [26 to 38] |
+| version 2, 0.066 * | 53 | 4 | **10** [9 to 11] | 33 | 16.5 | 37 [32 to 45] |
+
+The lower levels do add tornadoes, but 83 and 89 of 100 of their extra marks have none. That is what the first limit is for.
+
+## A warning after our mark
+Where version 2's mark at 0.214 stood without a warning, one followed within 30 minutes at 19 of 100 [15 to 22], after 7 minutes in the middle. At 27 of 100 a warning came or the mark was right. Most stay without either.
+
+## Warnings with and without our mark (goes nowhere into the app)
+| | warnings with a mark | touchdown in the next 30 min, with | without, at the same minute | times |
+|---|---|---|---|---|
+| **version 2, 0.107 (decides)** | 2,129 of 3,684 | 29 [26 to 31] | 17 [15 to 18] | **1.74** [1.60 to 1.93] |
+| version 2, 0.214 | 1,535 | 31 [28 to 33] | 17 [15 to 19] | 1.81 [1.68 to 1.96] |
+| version 2, strong | 1,280 | 33 [30 to 35] | 17 [15 to 19] | 1.92 [1.77 to 2.09] |
+
+It reaches the bar of 1.5, also without the three biggest days (1.81 [1.64 to 2.01]). But:
+- **17 of 100 warnings without our mark still had a touchdown** in the next 30 minutes. That alone forbids any sentence that such a warning is weaker.
+- 71 of 100 with a mark had none.
+- **Not told apart:** in some warnings a tornado was already on the ground, and where there was one, another is more likely. Our marks stand at such places too. So part of the 1.74 may be "a tornado is there already" and not foresight. At 550 of all 3,684 warnings one was on the ground at the issue.
+- Stronger storms are surveyed more. It is no verdict on the Weather Service.
+
+## What follows
+By the rule the keeper counts version 2 at 0.214 once on block 1's days, by the same three limits. No other level is tried, and nothing is shown.

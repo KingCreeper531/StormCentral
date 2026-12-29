@@ -1,0 +1,401 @@
+232 days, 1722 tornadoes in the hours that count, EF2 and stronger 238; with a warning before touchdown 937; days with ProbSevere 232
+Left out at the edges to days that aren't named: tornadoes, warnings [21, 45] marks {'version 1, strong': np.int64(18), 'version 1, low 1': np.int64(25), 'version 1, low 2': np.int64(47), 'version 1, low 3': np.int64(83), 'version 2, strong': np.int64(18), 'version 2, low 1': np.int64(21), 'version 2, low 2': np.int64(41), 'version 2, low 3': np.int64(90)}
+
+# weighted to ordinary days (decides)
+
+## A. The keeper's three limits, marks without a warning
+
+| list | level | right of 100 | 1 | right of 100 more than ProbTor, all its storms | right of 100 more than ProbTor, listed storms | 2 | of 100 tornadoes only such a mark before touchdown | their number | 3 | all three |
+|---|---|---|---|---|---|---|---|---|---|---|
+| version 1 | strong | 17 [14 to 21] | yes | 10.2 [4.7 to 15.3] (99%) | 8.6 [3.7 to 14.3] (99%) | yes | 2.3 [1.5 to 3.1] | 42 | no | no |
+| version 1 | low 1 | 15 [12 to 18] | no | 9.7 [5.9 to 13.3] (99%) | 7.5 [4.3 to 10.9] (99%) | yes | 3.6 [2.6 to 4.6] | 64 | yes | no |
+| version 1 | low 2 * | 8 [7 to 10] | no | 5.1 [3.2 to 7.0] (99%) | 3.4 [1.7 to 5.2] (99%) | yes | 6.5 [5.2 to 8.0] | 116 | yes | no |
+| version 1 | low 3 * | 5 [5 to 6] | no | 3.2 [2.3 to 4.2] (99%) | 1.9 [1.1 to 2.7] (99%) | yes | 8.8 [7.3 to 10.3] | 155 | yes | no |
+| version 2 | strong | 20 [16 to 25] | yes | 13.2 [6.7 to 19.4] (99%) | 11.6 [5.0 to 19.2] (99%) | yes | 2.9 [2.0 to 3.8] | 51 | no | no |
+| version 2 | low 1 | 17 [14 to 19] | yes | 11.1 [6.9 to 15.0] (99%) | 9.2 [5.4 to 13.2] (99%) | yes | 3.5 [2.6 to 4.6] | 61 | yes | yes |
+| version 2 | low 2 * | 10 [9 to 12] | no | 6.8 [4.6 to 8.9] (99%) | 5.5 [3.3 to 7.2] (99%) | yes | 7.5 [5.9 to 9.1] | 131 | yes | no |
+| version 2 | low 3 * | 7 [6 to 8] | no | 5.0 [3.8 to 6.2] (99%) | 3.6 [2.6 to 4.6] (99%) | yes | 11.5 [9.9 to 13.3] | 198 | yes | no |
+
+* 0.093 comes from results on these days: the middle of the highest chances of the tornadoes version 1 scored too low. It looks a little too good; 0.05 comes from results on these days: the middle chance 22 min before touchdown of the tornadoes version 1 found too late. It looks a little too good
+
+Meets all three: ('version 2', 'low 1')
+
+### version 1, strong (0.25)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 1570 | 3.6 [2.6 to 4.8] | 36 [31 to 40] | 18 [15 to 20] | 15 [11 to 18] |  |  |
+| under a warning | 927 | 2.1 [1.4 to 2.9] | 50 [46 to 54] | 24 [21 to 26] | 22 [18 to 27] |  |  |
+| no warning, then or in the 10 min before | 643 | 1.6 [1.2 to 2.0] | 17 [14 to 21] | 10 [8 to 13] | 5 [3 to 7] | 19 [16 to 23], middle 6 min | 27 [22 to 31] |
+| none within 10 km either | 501 | 1.3 [0.9 to 1.6] | 13 [9 to 17] | 9 [7 to 13] | 3 [1 to 4] | 16 [13 to 19], middle 6 min | 21 [17 to 26] |
+| none in force as the mark begins | 670 | 1.6 [1.2 to 2.1] | 17 [14 to 21] | 11 [8 to 14] | 5 [3 to 6] | 19 [15 to 22], middle 5 min | 27 [22 to 31] |
+
+### version 1, low 1 (0.189)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 2169 | 5.1 [3.7 to 6.7] | 29 [26 to 33] | 16 [13 to 18] | 11 [8 to 14] |  |  |
+| under a warning | 1143 | 2.5 [1.7 to 3.5] | 44 [41 to 48] | 22 [19 to 25] | 18 [15 to 22] |  |  |
+| no warning, then or in the 10 min before | 1026 | 2.5 [1.9 to 3.2] | 15 [12 to 18] | 9 [7 to 12] | 4 [2 to 6] | 16 [13 to 19], middle 7 min | 23 [19 to 27] |
+| none within 10 km either | 821 | 2.1 [1.6 to 2.6] | 11 [8 to 15] | 8 [6 to 11] | 3 [1 to 4] | 14 [11 to 17], middle 7 min | 18 [15 to 23] |
+| none in force as the mark begins | 1063 | 2.6 [2.0 to 3.3] | 15 [12 to 18] | 9 [7 to 12] | 4 [2 to 6] | 16 [13 to 19], middle 7 min | 23 [19 to 27] |
+
+### version 1, low 2 (0.093)
+
+0.093 comes from results on these days: the middle of the highest chances of the tornadoes version 1 scored too low. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 4534 | 11.0 [8.2 to 14.1] | 17 [15 to 20] | 10 [9 to 12] | 6 [4 to 7] |  |  |
+| under a warning | 1723 | 3.8 [2.6 to 5.3] | 34 [31 to 38] | 18 [16 to 21] | 13 [10 to 15] |  |  |
+| no warning, then or in the 10 min before | 2811 | 7.1 [5.5 to 9.0] | 8 [7 to 10] | 6 [5 to 7] | 2 [1 to 2] | 12 [10 to 15], middle 9 min | 16 [14 to 19] |
+| none within 10 km either | 2382 | 6.2 [4.8 to 7.7] | 7 [5 to 8] | 5 [4 to 7] | 1 [1 to 2] | 11 [9 to 13], middle 9 min | 14 [12 to 17] |
+| none in force as the mark begins | 2894 | 7.3 [5.7 to 9.2] | 9 [7 to 10] | 6 [5 to 7] | 2 [1 to 2] | 13 [10 to 15], middle 8 min | 17 [14 to 19] |
+
+### version 1, low 3 (0.05)
+
+0.05 comes from results on these days: the middle chance 22 min before touchdown of the tornadoes version 1 found too late. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 7837 | 19.4 [14.8 to 24.6] | 11 [10 to 13] | 7 [6 to 8] | 3 [2 to 4] |  |  |
+| under a warning | 2236 | 5.0 [3.4 to 6.9] | 28 [26 to 31] | 15 [13 to 18] | 10 [8 to 12] |  |  |
+| no warning, then or in the 10 min before | 5601 | 14.4 [11.2 to 17.8] | 5 [5 to 6] | 4 [3 to 5] | 1 [1 to 1] | 9 [8 to 11], middle 9 min | 12 [10 to 14] |
+| none within 10 km either | 4896 | 12.8 [10.1 to 15.8] | 4 [4 to 5] | 4 [3 to 4] | 1 [0 to 1] | 8 [7 to 10], middle 9 min | 10 [8 to 12] |
+| none in force as the mark begins | 5748 | 14.7 [11.5 to 18.3] | 6 [5 to 6] | 4 [4 to 5] | 1 [1 to 1] | 10 [8 to 11], middle 9 min | 12 [10 to 14] |
+
+### version 2, strong (0.279)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 1586 | 3.6 [2.6 to 4.9] | 38 [34 to 42] | 21 [18 to 24] | 15 [11 to 19] |  |  |
+| under a warning | 1037 | 2.3 [1.5 to 3.2] | 49 [46 to 52] | 26 [23 to 28] | 21 [17 to 26] |  |  |
+| no warning, then or in the 10 min before | 549 | 1.3 [1.0 to 1.7] | 20 [16 to 25] | 14 [11 to 18] | 5 [3 to 7] | 19 [16 to 23], middle 6 min | 29 [24 to 34] |
+| none within 10 km either | 421 | 1.0 [0.8 to 1.4] | 16 [12 to 22] | 13 [9 to 17] | 3 [1 to 5] | 17 [13 to 21], middle 7 min | 23 [19 to 29] |
+| none in force as the mark begins | 574 | 1.4 [1.0 to 1.8] | 21 [17 to 25] | 14 [11 to 18] | 5 [3 to 7] | 19 [16 to 23], middle 6 min | 29 [25 to 34] |
+
+### version 2, low 1 (0.214)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 2185 | 5.1 [3.6 to 6.7] | 32 [28 to 35] | 18 [16 to 20] | 12 [9 to 15] |  |  |
+| under a warning | 1285 | 2.9 [1.9 to 4.0] | 43 [40 to 47] | 23 [21 to 26] | 19 [15 to 22] |  |  |
+| no warning, then or in the 10 min before | 900 | 2.2 [1.6 to 2.8] | 17 [14 to 19] | 11 [9 to 14] | 4 [2 to 6] | 19 [15 to 22], middle 7 min | 27 [23 to 31] |
+| none within 10 km either | 706 | 1.8 [1.3 to 2.3] | 13 [10 to 16] | 10 [7 to 12] | 2 [1 to 4] | 17 [14 to 21], middle 7 min | 22 [18 to 27] |
+| none in force as the mark begins | 934 | 2.3 [1.7 to 3.0] | 17 [14 to 19] | 11 [9 to 14] | 4 [2 to 5] | 18 [15 to 22], middle 7 min | 26 [23 to 30] |
+
+### version 2, low 2 (0.10706)
+
+0.093 comes from results on these days: the middle of the highest chances of the tornadoes version 1 scored too low. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 4540 | 10.9 [8.1 to 14.1] | 21 [18 to 24] | 13 [11 to 14] | 7 [5 to 9] |  |  |
+| under a warning | 2034 | 4.5 [3.1 to 6.2] | 36 [33 to 39] | 20 [18 to 23] | 14 [12 to 17] |  |  |
+| no warning, then or in the 10 min before | 2506 | 6.4 [4.9 to 8.0] | 10 [9 to 12] | 8 [6 to 9] | 2 [1 to 3] | 15 [13 to 18], middle 9 min | 20 [17 to 24] |
+| none within 10 km either | 2095 | 5.4 [4.2 to 6.8] | 8 [7 to 10] | 7 [5 to 8] | 2 [1 to 2] | 13 [11 to 16], middle 9 min | 17 [14 to 21] |
+| none in force as the mark begins | 2601 | 6.6 [5.1 to 8.3] | 10 [9 to 12] | 8 [6 to 9] | 2 [1 to 3] | 15 [13 to 18], middle 9 min | 21 [17 to 23] |
+
+### version 2, low 3 (0.0658)
+
+0.05 comes from results on these days: the middle chance 22 min before touchdown of the tornadoes version 1 found too late. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 7830 | 19.4 [14.8 to 24.6] | 14 [12 to 16] | 9 [8 to 10] | 5 [3 to 6] |  |  |
+| under a warning | 2668 | 6.0 [4.1 to 8.2] | 30 [27 to 33] | 17 [15 to 19] | 11 [9 to 14] |  |  |
+| no warning, then or in the 10 min before | 5162 | 13.4 [10.5 to 16.6] | 7 [6 to 8] | 6 [5 to 7] | 2 [1 to 2] | 12 [10 to 14], middle 10 min | 16 [13 to 18] |
+| none within 10 km either | 4404 | 11.7 [9.2 to 14.4] | 6 [5 to 7] | 5 [4 to 6] | 1 [1 to 2] | 11 [9 to 13], middle 9 min | 13 [11 to 16] |
+| none in force as the mark begins | 5308 | 13.7 [10.8 to 17.0] | 7 [6 to 8] | 6 [5 to 7] | 2 [1 to 2] | 12 [10 to 14], middle 10 min | 16 [14 to 18] |
+
+## B. Warnings with and without our mark
+
+| list | level | four boxes, numbers | simple, times | fair, with a mark | fair, without | fair, times | at 1.5 or more | middle | a tornado on the ground at the issue |
+|---|---|---|---|---|---|---|---|---|---|
+| version 1 | strong | with a mark 419 of 1248 had a touchdown, without 453 of 2436 | 1.90 [1.67 to 2.16] | 32 [29 to 35] | 18 [16 to 19] | 1.84 [1.69 to 2.02] | True | 1.84 | 550 |
+| version 1 | low 1 | with a mark 473 of 1484 had a touchdown, without 388 of 2200 | 1.93 [1.70 to 2.21] | 31 [28 to 33] | 17 [15 to 19] | 1.79 [1.64 to 1.98] | True | 1.79 | 550 |
+| version 1 | low 2 * | with a mark 602 of 2042 had a touchdown, without 263 of 1642 | 1.98 [1.71 to 2.31] | 28 [26 to 31] | 17 [15 to 19] | 1.69 [1.52 to 1.90] | True | 1.69 | 550 |
+| version 1 | low 3 * | with a mark 640 of 2434 had a touchdown, without 200 of 1250 | 1.78 [1.49 to 2.15] | 25 [23 to 27] | 17 [15 to 19] | 1.45 [1.31 to 1.65] | False | 1.45 | 550 |
+| version 2 | strong | with a mark 434 of 1280 had a touchdown, without 437 of 2404 | 2.00 [1.79 to 2.26] | 33 [30 to 35] | 17 [15 to 19] | 1.92 [1.77 to 2.09] | True | 1.92 | 550 |
+| version 2 | low 1 | with a mark 488 of 1535 had a touchdown, without 376 of 2149 | 1.94 [1.73 to 2.21] | 31 [28 to 33] | 17 [15 to 19] | 1.81 [1.68 to 1.96] | True | 1.81 | 550 |
+| version 2 | low 2 * | with a mark 641 of 2129 had a touchdown, without 224 of 1555 | 2.24 [1.95 to 2.62] | 29 [26 to 31] | 17 [15 to 18] | 1.74 [1.60 to 1.93] | True | 1.74 | 550 |
+| version 2 | low 3 * | with a mark 710 of 2524 had a touchdown, without 147 of 1160 | 2.40 [2.02 to 2.93] | 27 [25 to 29] | 16 [14 to 18] | 1.65 [1.51 to 1.84] | True | 1.65 | 550 |
+
+Decides: version 2 low 2 True
+
+## C. Of 100 tornadoes
+
+| list | level | a warning before touchdown | no warning, a strong mark | neither, a low mark | nothing | low mark 5 min or more before | warned, but the low mark came first and no strong one | more marks a day | of 100 of them without a tornado | such marks for each tornado of the low mark | more marks a day without a warning | such without a tornado for each | EF2+: neither, a low mark | tornadoes | EF2+ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| version 1 | low 1 | 53 [49 to 57] | 3 [2 to 4] | 1 [1 to 2] | 42 [39 to 47] | 1 [0 to 1] | 1 [1 to 2], middle 6 min | 2.4 [1.8 to 3.1] | 79 [76 to 82] | 33 [24 to 54] | 1.4 [1.1 to 1.8] | 22 [15 to 37] | 3 [1 to 4] | 25 | 7 |
+| version 1 | low 2 * | 53 [49 to 57] | 3 [2 to 4] | 5 [4 to 6] | 39 [35 to 44] | 3 [2 to 4] | 4 [3 to 5], middle 5 min | 8.6 [6.5 to 10.9] | 87 [85 to 89] | 39 [31 to 52] | 6.2 [4.8 to 7.8] | 30 [23 to 41] | 3 [2 to 5] | 87 | 8 |
+| version 1 | low 3 * | 53 [49 to 57] | 3 [2 to 4] | 8 [6 to 9] | 36 [32 to 41] | 5 [4 to 6] | 6 [4 to 7], middle 7 min | 16.8 [13.0 to 21.1] | 92 [91 to 93] | 53 [46 to 63] | 13.4 [10.5 to 16.6] | 44 [37 to 53] | 5 [4 to 7] | 132 | 13 |
+| version 2 | low 1 | 53 [49 to 57] | 4 [3 to 5] | 1 [1 to 2] | 42 [39 to 47] | 1 [0 to 1] | 1 [1 to 2], middle 8 min | 2.5 [1.8 to 3.3] | 75 [72 to 78] | 45 [31 to 70] | 1.3 [1.0 to 1.7] | 27 [18 to 42] | 1 [0 to 2] | 18 | 2 |
+| version 2 | low 2 * | 53 [49 to 57] | 4 [3 to 5] | 6 [5 to 7] | 38 [34 to 42] | 4 [3 to 5] | 4 [3 to 6], middle 9 min | 8.4 [6.3 to 10.7] | 83 [81 to 85] | 31 [26 to 38] | 5.5 [4.3 to 6.9] | 22 [18 to 28] | 6 [4 to 9] | 103 | 15 |
+| version 2 | low 3 * | 53 [49 to 57] | 4 [3 to 5] | 10 [9 to 11] | 33 [30 to 38] | 7 [6 to 9] | 7 [6 to 9], middle 7 min | 16.5 [12.7 to 20.7] | 89 [87 to 90] | 37 [32 to 45] | 12.3 [9.7 to 15.3] | 30 [25 to 36] | 12 [9 to 15] | 174 | 29 |
+
+# weighted, without the three days with the most tornadoes
+
+## A. The keeper's three limits, marks without a warning
+
+| list | level | right of 100 | 1 | right of 100 more than ProbTor, all its storms | right of 100 more than ProbTor, listed storms | 2 | of 100 tornadoes only such a mark before touchdown | their number | 3 | all three |
+|---|---|---|---|---|---|---|---|---|---|---|
+| version 1 | strong | 16 [13 to 20] | yes | 9.7 [3.8 to 15.3] (99%) | 8.4 [3.4 to 14.2] (99%) | yes | 2.4 [1.5 to 3.4] | 37 | no | no |
+| version 1 | low 1 | 14 [11 to 17] | no | 9.1 [5.3 to 13.0] (99%) | 7.1 [3.9 to 10.7] (99%) | yes | 3.6 [2.5 to 4.9] | 55 | yes | no |
+| version 1 | low 2 * | 8 [7 to 10] | no | 5.0 [3.0 to 7.0] (99%) | 3.4 [1.5 to 5.4] (99%) | yes | 6.8 [5.2 to 8.6] | 103 | yes | no |
+| version 1 | low 3 * | 5 [4 to 6] | no | 3.0 [2.1 to 4.1] (99%) | 1.7 [0.9 to 2.6] (99%) | yes | 9.0 [7.4 to 10.8] | 135 | yes | no |
+| version 2 | strong | 19 [15 to 23] | yes | 11.8 [5.3 to 18.4] (99%) | 10.3 [3.9 to 17.8] (99%) | yes | 2.8 [1.8 to 4.0] | 42 | no | no |
+| version 2 | low 1 | 16 [13 to 19] | yes | 10.2 [6.0 to 14.2] (99%) | 8.6 [4.8 to 12.6] (99%) | yes | 3.6 [2.5 to 4.9] | 52 | yes | yes |
+| version 2 | low 2 * | 10 [8 to 12] | no | 6.3 [4.1 to 8.5] (99%) | 5.1 [2.8 to 7.1] (99%) | yes | 7.5 [5.8 to 9.4] | 112 | yes | no |
+| version 2 | low 3 * | 7 [6 to 8] | no | 4.8 [3.6 to 5.9] (99%) | 3.4 [2.4 to 4.3] (99%) | yes | 11.5 [9.6 to 13.5] | 167 | yes | no |
+
+* 0.093 comes from results on these days: the middle of the highest chances of the tornadoes version 1 scored too low. It looks a little too good; 0.05 comes from results on these days: the middle chance 22 min before touchdown of the tornadoes version 1 found too late. It looks a little too good
+
+Meets all three: ('version 2', 'low 1')
+
+### version 1, strong (0.25)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 1269 | 3.0 [2.2 to 3.9] | 34 [30 to 38] | 17 [14 to 19] | 12 [9 to 14] |  |  |
+| under a warning | 696 | 1.6 [1.1 to 2.1] | 50 [46 to 54] | 23 [21 to 26] | 19 [15 to 23] |  |  |
+| no warning, then or in the 10 min before | 573 | 1.4 [1.1 to 1.9] | 16 [13 to 20] | 10 [7 to 13] | 3 [2 to 5] | 18 [15 to 21], middle 6 min | 25 [21 to 30] |
+| none within 10 km either | 457 | 1.2 [0.9 to 1.5] | 12 [8 to 16] | 9 [6 to 12] | 2 [1 to 3] | 14 [12 to 18], middle 6 min | 20 [15 to 24] |
+| none in force as the mark begins | 595 | 1.5 [1.1 to 1.9] | 17 [13 to 21] | 10 [7 to 13] | 3 [2 to 5] | 17 [14 to 21], middle 6 min | 25 [21 to 30] |
+
+### version 1, low 1 (0.189)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 1767 | 4.3 [3.2 to 5.5] | 28 [24 to 31] | 14 [12 to 16] | 9 [7 to 11] |  |  |
+| under a warning | 857 | 2.0 [1.4 to 2.6] | 44 [41 to 48] | 21 [19 to 23] | 16 [13 to 19] |  |  |
+| no warning, then or in the 10 min before | 910 | 2.3 [1.8 to 2.9] | 14 [11 to 17] | 8 [6 to 11] | 3 [2 to 4] | 15 [12 to 18], middle 7 min | 21 [18 to 25] |
+| none within 10 km either | 739 | 1.9 [1.5 to 2.4] | 11 [8 to 14] | 7 [5 to 10] | 2 [1 to 3] | 12 [10 to 15], middle 8 min | 17 [13 to 21] |
+| none in force as the mark begins | 939 | 2.4 [1.8 to 3.0] | 14 [11 to 17] | 9 [7 to 11] | 3 [2 to 4] | 15 [12 to 18], middle 7 min | 21 [18 to 25] |
+
+### version 1, low 2 (0.093)
+
+0.093 comes from results on these days: the middle of the highest chances of the tornadoes version 1 scored too low. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 3802 | 9.5 [7.3 to 11.9] | 17 [14 to 19] | 10 [8 to 11] | 4 [3 to 6] |  |  |
+| under a warning | 1304 | 3.0 [2.1 to 3.9] | 35 [33 to 38] | 18 [16 to 19] | 11 [9 to 13] |  |  |
+| no warning, then or in the 10 min before | 2498 | 6.5 [5.1 to 8.1] | 8 [7 to 10] | 6 [5 to 7] | 1 [1 to 2] | 11 [9 to 13], middle 8 min | 15 [13 to 17] |
+| none within 10 km either | 2156 | 5.7 [4.5 to 7.1] | 6 [5 to 8] | 5 [4 to 6] | 1 [1 to 2] | 10 [8 to 12], middle 8 min | 13 [11 to 15] |
+| none in force as the mark begins | 2561 | 6.7 [5.2 to 8.3] | 8 [7 to 10] | 6 [5 to 7] | 1 [1 to 2] | 11 [10 to 13], middle 8 min | 15 [13 to 18] |
+
+### version 1, low 3 (0.05)
+
+0.05 comes from results on these days: the middle chance 22 min before touchdown of the tornadoes version 1 found too late. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 6724 | 17.2 [13.4 to 21.3] | 11 [9 to 12] | 7 [6 to 7] | 3 [2 to 3] |  |  |
+| under a warning | 1726 | 4.0 [2.8 to 5.2] | 28 [26 to 31] | 15 [14 to 17] | 9 [7 to 10] |  |  |
+| no warning, then or in the 10 min before | 4998 | 13.2 [10.5 to 16.2] | 5 [4 to 6] | 4 [3 to 5] | 1 [0 to 1] | 9 [7 to 10], middle 9 min | 11 [9 to 13] |
+| none within 10 km either | 4432 | 11.9 [9.5 to 14.6] | 4 [3 to 5] | 3 [3 to 4] | 0 [0 to 1] | 7 [6 to 8], middle 9 min | 9 [8 to 10] |
+| none in force as the mark begins | 5115 | 13.5 [10.7 to 16.5] | 5 [5 to 6] | 4 [3 to 5] | 1 [0 to 1] | 9 [7 to 10], middle 9 min | 11 [10 to 13] |
+
+### version 2, strong (0.279)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 1246 | 2.9 [2.2 to 3.8] | 37 [33 to 41] | 20 [17 to 23] | 12 [9 to 15] |  |  |
+| under a warning | 765 | 1.7 [1.2 to 2.3] | 49 [46 to 53] | 25 [22 to 28] | 18 [14 to 22] |  |  |
+| no warning, then or in the 10 min before | 481 | 1.2 [0.9 to 1.6] | 19 [15 to 23] | 12 [9 to 16] | 4 [2 to 5] | 18 [15 to 22], middle 6 min | 27 [23 to 32] |
+| none within 10 km either | 376 | 1.0 [0.7 to 1.2] | 15 [11 to 20] | 12 [8 to 16] | 2 [1 to 4] | 16 [12 to 20], middle 7 min | 22 [17 to 28] |
+| none in force as the mark begins | 501 | 1.3 [0.9 to 1.6] | 20 [16 to 24] | 13 [10 to 17] | 4 [2 to 5] | 19 [15 to 22], middle 5 min | 28 [24 to 33] |
+
+### version 2, low 1 (0.214)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 1736 | 4.1 [3.1 to 5.4] | 31 [27 to 33] | 17 [15 to 19] | 10 [8 to 12] |  |  |
+| under a warning | 951 | 2.2 [1.5 to 2.9] | 44 [41 to 47] | 23 [20 to 26] | 16 [13 to 19] |  |  |
+| no warning, then or in the 10 min before | 785 | 2.0 [1.4 to 2.5] | 16 [13 to 19] | 10 [8 to 13] | 3 [2 to 4] | 17 [14 to 20], middle 7 min | 25 [21 to 29] |
+| none within 10 km either | 631 | 1.6 [1.2 to 2.1] | 12 [9 to 15] | 9 [6 to 12] | 2 [1 to 3] | 15 [13 to 18], middle 6 min | 20 [17 to 24] |
+| none in force as the mark begins | 810 | 2.0 [1.5 to 2.6] | 16 [13 to 19] | 10 [8 to 13] | 3 [2 to 4] | 17 [14 to 20], middle 7 min | 25 [21 to 28] |
+
+### version 2, low 2 (0.10706)
+
+0.093 comes from results on these days: the middle of the highest chances of the tornadoes version 1 scored too low. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 3730 | 9.2 [7.1 to 11.7] | 20 [17 to 23] | 12 [11 to 14] | 6 [4 to 7] |  |  |
+| under a warning | 1522 | 3.5 [2.5 to 4.6] | 37 [34 to 40] | 21 [19 to 23] | 13 [11 to 15] |  |  |
+| no warning, then or in the 10 min before | 2208 | 5.8 [4.5 to 7.2] | 10 [8 to 12] | 7 [6 to 9] | 2 [1 to 2] | 14 [12 to 16], middle 9 min | 19 [16 to 21] |
+| none within 10 km either | 1879 | 5.0 [3.9 to 6.3] | 8 [6 to 10] | 6 [5 to 8] | 1 [1 to 2] | 12 [10 to 14], middle 9 min | 16 [13 to 18] |
+| none in force as the mark begins | 2279 | 5.9 [4.6 to 7.4] | 10 [8 to 12] | 7 [6 to 9] | 2 [1 to 2] | 14 [12 to 16], middle 9 min | 19 [16 to 21] |
+
+### version 2, low 3 (0.0658)
+
+0.05 comes from results on these days: the middle chance 22 min before touchdown of the tornadoes version 1 found too late. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 6609 | 16.9 [13.3 to 21.1] | 13 [11 to 15] | 9 [8 to 10] | 3 [3 to 4] |  |  |
+| under a warning | 2006 | 4.6 [3.3 to 6.1] | 30 [28 to 33] | 17 [16 to 19] | 9 [8 to 11] |  |  |
+| no warning, then or in the 10 min before | 4603 | 12.3 [9.8 to 15.2] | 7 [6 to 8] | 6 [5 to 6] | 1 [1 to 2] | 11 [9 to 13], middle 9 min | 14 [12 to 16] |
+| none within 10 km either | 3993 | 10.9 [8.7 to 13.3] | 6 [5 to 7] | 5 [4 to 6] | 1 [1 to 1] | 10 [8 to 11], middle 9 min | 12 [10 to 14] |
+| none in force as the mark begins | 4716 | 12.6 [10.0 to 15.5] | 7 [6 to 8] | 6 [5 to 6] | 1 [1 to 2] | 11 [10 to 13], middle 9 min | 14 [13 to 16] |
+
+## B. Warnings with and without our mark
+
+| list | level | four boxes, numbers | simple, times | fair, with a mark | fair, without | fair, times | at 1.5 or more | middle | a tornado on the ground at the issue |
+|---|---|---|---|---|---|---|---|---|---|
+| version 1 | strong | with a mark 305 of 926 had a touchdown, without 405 of 2141 | 1.83 [1.60 to 2.11] | 31 [28 to 34] | 17 [15 to 19] | 1.83 [1.65 to 2.04] | True | 1.83 | 468 |
+| version 1 | low 1 | with a mark 353 of 1126 had a touchdown, without 347 of 1941 | 1.87 [1.64 to 2.16] | 30 [27 to 32] | 17 [15 to 19] | 1.78 [1.62 to 1.98] | True | 1.78 | 468 |
+| version 1 | low 2 * | with a mark 466 of 1578 had a touchdown, without 238 of 1489 | 1.98 [1.71 to 2.33] | 28 [26 to 30] | 16 [14 to 18] | 1.72 [1.55 to 1.94] | True | 1.72 | 468 |
+| version 1 | low 3 * | with a mark 502 of 1924 had a touchdown, without 182 of 1143 | 1.77 [1.47 to 2.17] | 25 [22 to 27] | 17 [15 to 19] | 1.48 [1.32 to 1.68] | False | 1.48 | 468 |
+| version 2 | strong | with a mark 316 of 950 had a touchdown, without 391 of 2117 | 1.94 [1.72 to 2.22] | 32 [29 to 35] | 17 [15 to 18] | 1.91 [1.74 to 2.11] | True | 1.91 | 468 |
+| version 2 | low 1 | with a mark 363 of 1156 had a touchdown, without 342 of 1911 | 1.88 [1.67 to 2.16] | 30 [27 to 33] | 17 [15 to 18] | 1.80 [1.65 to 1.97] | True | 1.8 | 468 |
+| version 2 | low 2 * | with a mark 508 of 1645 had a touchdown, without 209 of 1422 | 2.25 [1.92 to 2.65] | 29 [27 to 32] | 16 [14 to 18] | 1.81 [1.64 to 2.01] | True | 1.81 | 468 |
+| version 2 | low 3 * | with a mark 565 of 2000 had a touchdown, without 138 of 1067 | 2.36 [1.97 to 2.90] | 27 [24 to 29] | 16 [14 to 18] | 1.68 [1.51 to 1.89] | True | 1.68 | 468 |
+
+Decides: version 2 low 2 True
+
+## C. Of 100 tornadoes
+
+| list | level | a warning before touchdown | no warning, a strong mark | neither, a low mark | nothing | low mark 5 min or more before | warned, but the low mark came first and no strong one | more marks a day | of 100 of them without a tornado | such marks for each tornado of the low mark | more marks a day without a warning | such without a tornado for each | EF2+: neither, a low mark | tornadoes | EF2+ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| version 1 | low 1 | 51 [46 to 55] | 3 [2 to 4] | 1 [1 to 2] | 44 [41 to 49] | 1 [0 to 2] | 1 [1 to 1], middle 6 min | 2.0 [1.6 to 2.6] | 81 [78 to 83] | 35 [23 to 64] | 1.3 [1.0 to 1.6] | 24 [16 to 45] | 2 [1 to 4] | 20 | 4 |
+| version 1 | low 2 * | 51 [46 to 55] | 3 [2 to 4] | 5 [4 to 6] | 41 [37 to 46] | 3 [2 to 5] | 4 [3 to 5], middle 6 min | 7.5 [5.8 to 9.4] | 87 [85 to 89] | 38 [30 to 52] | 5.7 [4.4 to 7.0] | 30 [23 to 42] | 3 [1 to 5] | 77 | 5 |
+| version 1 | low 3 * | 51 [46 to 55] | 3 [2 to 4] | 8 [6 to 9] | 38 [34 to 43] | 5 [4 to 7] | 6 [4 to 7], middle 6 min | 15.1 [11.9 to 18.6] | 92 [91 to 93] | 54 [45 to 66] | 12.3 [9.8 to 15.1] | 45 [38 to 57] | 6 [4 to 8] | 115 | 10 |
+| version 2 | low 1 | 51 [46 to 55] | 4 [2 to 5] | 1 [1 to 2] | 44 [41 to 49] | 1 [0 to 1] | 1 [1 to 1], middle 10 min | 2.1 [1.6 to 2.8] | 76 [73 to 79] | 45 [30 to 75] | 1.2 [0.9 to 1.5] | 29 [19 to 48] | 1 [0 to 3] | 15 | 2 |
+| version 2 | low 2 * | 51 [46 to 55] | 4 [2 to 5] | 6 [5 to 7] | 39 [36 to 44] | 4 [3 to 5] | 5 [3 to 6], middle 9 min | 7.2 [5.6 to 9.1] | 83 [81 to 86] | 30 [24 to 38] | 5.0 [3.9 to 6.3] | 23 [18 to 30] | 6 [3 to 9] | 91 | 10 |
+| version 2 | low 3 * | 51 [46 to 55] | 4 [2 to 5] | 10 [9 to 12] | 35 [32 to 40] | 7 [6 to 9] | 7 [6 to 9], middle 7 min | 14.6 [11.6 to 18.1] | 89 [88 to 91] | 39 [33 to 47] | 11.4 [9.1 to 14.0] | 32 [26 to 39] | 12 [9 to 16] | 148 | 21 |
+
+# every day once
+
+## A. The keeper's three limits, marks without a warning
+
+| list | level | right of 100 | 1 | right of 100 more than ProbTor, all its storms | right of 100 more than ProbTor, listed storms | 2 | of 100 tornadoes only such a mark before touchdown | their number | 3 | all three |
+|---|---|---|---|---|---|---|---|---|---|---|
+| version 1 | strong | 19 [16 to 23] | yes | 12.1 [7.7 to 16.5] (99%) | 10.0 [5.0 to 15.9] (99%) | yes | 2.4 [1.6 to 3.3] | 42 | no | no |
+| version 1 | low 1 | 16 [14 to 19] | yes | 11.0 [6.9 to 14.6] (99%) | 8.8 [5.6 to 12.2] (99%) | yes | 3.7 [2.7 to 4.7] | 64 | yes | yes |
+| version 1 | low 2 * | 10 [8 to 11] | no | 5.9 [3.9 to 7.9] (99%) | 4.0 [2.2 to 5.9] (99%) | yes | 6.7 [5.4 to 8.2] | 116 | yes | no |
+| version 1 | low 3 * | 6 [5 to 7] | no | 3.7 [2.7 to 4.6] (99%) | 2.1 [1.3 to 2.9] (99%) | yes | 9.0 [7.5 to 10.5] | 155 | yes | no |
+| version 2 | strong | 22 [19 to 27] | yes | 15.0 [9.6 to 20.5] (99%) | 13.0 [6.0 to 20.8] (99%) | yes | 3.0 [2.1 to 3.9] | 51 | no | no |
+| version 2 | low 1 | 18 [15 to 21] | yes | 11.8 [7.9 to 15.4] (99%) | 9.8 [6.3 to 13.6] (99%) | yes | 3.5 [2.6 to 4.6] | 61 | yes | yes |
+| version 2 | low 2 * | 12 [10 to 13] | no | 7.8 [5.4 to 10.0] (99%) | 6.3 [4.1 to 7.8] (99%) | yes | 7.6 [6.1 to 9.3] | 131 | yes | no |
+| version 2 | low 3 * | 8 [7 to 9] | no | 5.7 [4.5 to 6.8] (99%) | 4.0 [3.0 to 4.9] (99%) | yes | 11.5 [9.9 to 13.3] | 198 | yes | no |
+
+* 0.093 comes from results on these days: the middle of the highest chances of the tornadoes version 1 scored too low. It looks a little too good; 0.05 comes from results on these days: the middle chance 22 min before touchdown of the tornadoes version 1 found too late. It looks a little too good
+
+Meets all three: ('version 1', 'low 1')
+
+### version 1, strong (0.25)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 1570 | 6.8 [4.9 to 8.7] | 38 [33 to 42] | 19 [17 to 22] | 16 [12 to 20] |  |  |
+| under a warning | 927 | 4.0 [2.7 to 5.4] | 50 [46 to 55] | 24 [22 to 27] | 23 [19 to 28] |  |  |
+| no warning, then or in the 10 min before | 643 | 2.8 [2.1 to 3.5] | 19 [16 to 23] | 12 [9 to 15] | 5 [3 to 7] | 21 [18 to 24], middle 6 min | 30 [25 to 34] |
+| none within 10 km either | 501 | 2.2 [1.6 to 2.7] | 15 [11 to 19] | 11 [8 to 14] | 3 [1 to 5] | 18 [14 to 21], middle 6 min | 24 [19 to 29] |
+| none in force as the mark begins | 670 | 2.9 [2.2 to 3.6] | 19 [16 to 22] | 12 [9 to 15] | 5 [3 to 7] | 21 [18 to 24], middle 5 min | 29 [25 to 33] |
+
+### version 1, low 1 (0.189)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 2169 | 9.3 [6.9 to 12.0] | 31 [28 to 35] | 17 [15 to 20] | 12 [9 to 15] |  |  |
+| under a warning | 1143 | 4.9 [3.4 to 6.6] | 45 [41 to 48] | 23 [20 to 26] | 19 [15 to 23] |  |  |
+| no warning, then or in the 10 min before | 1026 | 4.4 [3.4 to 5.5] | 16 [14 to 19] | 11 [8 to 13] | 5 [3 to 7] | 18 [15 to 21], middle 7 min | 26 [22 to 29] |
+| none within 10 km either | 821 | 3.5 [2.7 to 4.4] | 13 [10 to 17] | 10 [7 to 12] | 3 [2 to 5] | 15 [12 to 19], middle 7 min | 21 [17 to 25] |
+| none in force as the mark begins | 1063 | 4.6 [3.5 to 5.7] | 16 [14 to 19] | 11 [9 to 13] | 5 [3 to 7] | 18 [15 to 21], middle 7 min | 25 [22 to 29] |
+
+### version 1, low 2 (0.093)
+
+0.093 comes from results on these days: the middle of the highest chances of the tornadoes version 1 scored too low. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 4534 | 19.5 [14.7 to 24.7] | 19 [17 to 21] | 11 [10 to 13] | 6 [5 to 8] |  |  |
+| under a warning | 1723 | 7.4 [5.1 to 9.9] | 35 [32 to 38] | 19 [16 to 21] | 13 [11 to 16] |  |  |
+| no warning, then or in the 10 min before | 2811 | 12.1 [9.4 to 15.0] | 10 [8 to 11] | 7 [6 to 8] | 2 [1 to 3] | 14 [12 to 16], middle 9 min | 18 [16 to 21] |
+| none within 10 km either | 2382 | 10.3 [7.9 to 12.7] | 8 [6 to 9] | 6 [5 to 7] | 2 [1 to 2] | 13 [10 to 15], middle 9 min | 16 [13 to 18] |
+| none in force as the mark begins | 2894 | 12.5 [9.6 to 15.5] | 10 [8 to 11] | 7 [6 to 8] | 2 [1 to 3] | 14 [12 to 16], middle 8 min | 18 [16 to 21] |
+
+### version 1, low 3 (0.05)
+
+0.05 comes from results on these days: the middle chance 22 min before touchdown of the tornadoes version 1 found too late. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 7837 | 33.8 [25.8 to 42.1] | 13 [11 to 14] | 8 [7 to 9] | 4 [3 to 5] |  |  |
+| under a warning | 2236 | 9.6 [6.7 to 12.8] | 29 [27 to 32] | 16 [14 to 18] | 11 [9 to 13] |  |  |
+| no warning, then or in the 10 min before | 5601 | 24.1 [18.9 to 29.6] | 6 [5 to 7] | 5 [4 to 5] | 1 [1 to 1] | 11 [9 to 12], middle 9 min | 14 [12 to 15] |
+| none within 10 km either | 4896 | 21.1 [16.6 to 25.7] | 5 [4 to 6] | 4 [3 to 5] | 1 [1 to 1] | 9 [8 to 11], middle 9 min | 11 [9 to 13] |
+| none in force as the mark begins | 5748 | 24.8 [19.3 to 30.5] | 6 [6 to 7] | 5 [4 to 5] | 1 [1 to 1] | 11 [9 to 12], middle 9 min | 14 [12 to 15] |
+
+### version 2, strong (0.279)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 1586 | 6.8 [4.9 to 9.0] | 40 [36 to 43] | 22 [20 to 25] | 16 [12 to 20] |  |  |
+| under a warning | 1037 | 4.5 [3.0 to 6.1] | 49 [46 to 53] | 26 [23 to 29] | 22 [17 to 27] |  |  |
+| no warning, then or in the 10 min before | 549 | 2.4 [1.8 to 3.0] | 22 [19 to 27] | 16 [12 to 19] | 5 [3 to 8] | 21 [18 to 25], middle 6 min | 32 [27 to 36] |
+| none within 10 km either | 421 | 1.8 [1.4 to 2.3] | 19 [14 to 24] | 15 [11 to 19] | 4 [2 to 6] | 18 [14 to 23], middle 7 min | 26 [21 to 32] |
+| none in force as the mark begins | 574 | 2.5 [1.9 to 3.1] | 22 [19 to 26] | 16 [12 to 19] | 5 [3 to 8] | 21 [18 to 24], middle 6 min | 32 [28 to 36] |
+
+### version 2, low 1 (0.214)
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 2185 | 9.4 [6.8 to 12.3] | 33 [30 to 36] | 19 [17 to 21] | 13 [10 to 16] |  |  |
+| under a warning | 1285 | 5.5 [3.8 to 7.5] | 44 [40 to 48] | 24 [21 to 26] | 19 [16 to 23] |  |  |
+| no warning, then or in the 10 min before | 900 | 3.9 [2.9 to 4.9] | 18 [15 to 21] | 12 [10 to 15] | 4 [3 to 6] | 20 [16 to 23], middle 7 min | 28 [24 to 32] |
+| none within 10 km either | 706 | 3.0 [2.3 to 3.8] | 14 [11 to 17] | 11 [8 to 13] | 3 [1 to 4] | 18 [15 to 22], middle 7 min | 24 [19 to 28] |
+| none in force as the mark begins | 934 | 4.0 [3.0 to 5.1] | 18 [15 to 20] | 12 [10 to 15] | 4 [3 to 6] | 19 [16 to 23], middle 7 min | 28 [24 to 32] |
+
+### version 2, low 2 (0.10706)
+
+0.093 comes from results on these days: the middle of the highest chances of the tornadoes version 1 scored too low. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 4540 | 19.6 [14.6 to 24.9] | 23 [21 to 25] | 14 [12 to 16] | 8 [6 to 10] |  |  |
+| under a warning | 2034 | 8.8 [6.0 to 11.8] | 37 [34 to 40] | 21 [18 to 23] | 15 [12 to 17] |  |  |
+| no warning, then or in the 10 min before | 2506 | 10.8 [8.3 to 13.4] | 12 [10 to 13] | 9 [7 to 10] | 3 [2 to 3] | 17 [14 to 20], middle 9 min | 23 [19 to 26] |
+| none within 10 km either | 2095 | 9.0 [7.0 to 11.1] | 10 [8 to 12] | 8 [6 to 9] | 2 [1 to 3] | 15 [12 to 17], middle 9 min | 19 [16 to 23] |
+| none in force as the mark begins | 2601 | 11.2 [8.6 to 13.9] | 12 [10 to 13] | 9 [7 to 10] | 3 [2 to 3] | 17 [14 to 19], middle 9 min | 23 [20 to 25] |
+
+### version 2, low 3 (0.0658)
+
+0.05 comes from results on these days: the middle chance 22 min before touchdown of the tornadoes version 1 found too late. It looks a little too good.
+
+| marks | number | a day | right of 100 | touchdown still to come | EF2+ | a warning follows within 30 min | a warning follows or right |
+|---|---|---|---|---|---|---|---|
+| all | 7830 | 33.8 [25.7 to 42.3] | 16 [14 to 18] | 10 [9 to 12] | 5 [4 to 7] |  |  |
+| under a warning | 2668 | 11.5 [7.9 to 15.4] | 32 [29 to 35] | 18 [16 to 20] | 12 [10 to 14] |  |  |
+| no warning, then or in the 10 min before | 5162 | 22.2 [17.4 to 27.2] | 8 [7 to 9] | 7 [6 to 7] | 2 [1 to 2] | 14 [12 to 16], middle 10 min | 18 [15 to 20] |
+| none within 10 km either | 4404 | 19.0 [15.0 to 23.1] | 7 [6 to 8] | 6 [5 to 7] | 1 [1 to 2] | 12 [10 to 14], middle 9 min | 15 [13 to 17] |
+| none in force as the mark begins | 5308 | 22.9 [17.9 to 28.0] | 8 [8 to 9] | 7 [6 to 7] | 2 [1 to 2] | 14 [12 to 16], middle 10 min | 18 [15 to 20] |
+
+## B. Warnings with and without our mark
+
+| list | level | four boxes, numbers | simple, times | fair, with a mark | fair, without | fair, times | at 1.5 or more | middle | a tornado on the ground at the issue |
+|---|---|---|---|---|---|---|---|---|---|
+| version 1 | strong | with a mark 419 of 1248 had a touchdown, without 453 of 2436 | 1.81 [1.61 to 2.03] | 34 [31 to 36] | 19 [18 to 20] | 1.76 [1.62 to 1.91] | True | 1.76 | 550 |
+| version 1 | low 1 | with a mark 473 of 1484 had a touchdown, without 388 of 2200 | 1.81 [1.61 to 2.05] | 32 [29 to 34] | 19 [17 to 20] | 1.70 [1.56 to 1.85] | True | 1.7 | 550 |
+| version 1 | low 2 * | with a mark 602 of 2042 had a touchdown, without 263 of 1642 | 1.84 [1.63 to 2.11] | 29 [27 to 32] | 18 [17 to 20] | 1.60 [1.46 to 1.77] | False | 1.6 | 550 |
+| version 1 | low 3 * | with a mark 640 of 2434 had a touchdown, without 200 of 1250 | 1.64 [1.42 to 1.93] | 26 [24 to 28] | 19 [17 to 21] | 1.38 [1.26 to 1.53] | False | 1.38 | 550 |
+| version 2 | strong | with a mark 434 of 1280 had a touchdown, without 437 of 2404 | 1.87 [1.68 to 2.07] | 34 [31 to 36] | 19 [17 to 20] | 1.81 [1.69 to 1.95] | True | 1.81 | 550 |
+| version 2 | low 1 | with a mark 488 of 1535 had a touchdown, without 376 of 2149 | 1.82 [1.63 to 2.03] | 32 [29 to 34] | 19 [17 to 20] | 1.71 [1.61 to 1.84] | True | 1.71 | 550 |
+| version 2 | low 2 * | with a mark 641 of 2129 had a touchdown, without 224 of 1555 | 2.09 [1.85 to 2.38] | 30 [28 to 32] | 18 [17 to 19] | 1.66 [1.54 to 1.81] | True | 1.66 | 550 |
+| version 2 | low 3 * | with a mark 710 of 2524 had a touchdown, without 147 of 1160 | 2.22 [1.91 to 2.63] | 28 [26 to 30] | 18 [16 to 19] | 1.57 [1.45 to 1.71] | False | 1.57 | 550 |
+
+Decides: version 2 low 2 True
+
+## C. Of 100 tornadoes
+
+| list | level | a warning before touchdown | no warning, a strong mark | neither, a low mark | nothing | low mark 5 min or more before | warned, but the low mark came first and no strong one | more marks a day | of 100 of them without a tornado | such marks for each tornado of the low mark | more marks a day without a warning | such without a tornado for each | EF2+: neither, a low mark | tornadoes | EF2+ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| version 1 | low 1 | 54 [50 to 58] | 3 [2 to 4] | 1 [1 to 2] | 41 [37 to 45] | 1 [0 to 1] | 1 [1 to 2], middle 6 min | 4.3 [3.2 to 5.5] | 77 [74 to 80] | 31 [23 to 48] | 2.4 [1.9 to 3.0] | 19 [14 to 32] | 3 [1 to 4] | 25 | 7 |
+| version 1 | low 2 * | 54 [50 to 58] | 3 [2 to 4] | 5 [4 to 6] | 37 [34 to 42] | 3 [2 to 4] | 4 [3 to 5], middle 5 min | 15.0 [11.4 to 18.8] | 85 [84 to 87] | 34 [27 to 45] | 10.5 [8.1 to 13.0] | 26 [20 to 34] | 3 [2 to 5] | 87 | 8 |
+| version 1 | low 3 * | 54 [50 to 58] | 3 [2 to 4] | 8 [7 to 9] | 35 [31 to 39] | 6 [4 to 7] | 5 [4 to 6], middle 7 min | 29.0 [22.3 to 35.9] | 91 [90 to 92] | 46 [40 to 54] | 22.4 [17.6 to 27.4] | 37 [32 to 44] | 5 [4 to 7] | 132 | 13 |
+| version 2 | low 1 | 54 [50 to 58] | 4 [3 to 5] | 1 [1 to 1] | 41 [37 to 45] | 1 [0 to 1] | 1 [1 to 2], middle 8 min | 4.6 [3.3 to 5.8] | 74 [71 to 77] | 43 [32 to 63] | 2.3 [1.7 to 2.9] | 25 [19 to 37] | 1 [0 to 2] | 18 | 2 |
+| version 2 | low 2 * | 54 [50 to 58] | 4 [3 to 5] | 6 [5 to 7] | 36 [32 to 40] | 4 [3 to 5] | 4 [3 to 5], middle 9 min | 14.7 [11.1 to 18.6] | 81 [79 to 83] | 27 [23 to 32] | 9.3 [7.2 to 11.5] | 19 [16 to 23] | 6 [4 to 9] | 103 | 15 |
+| version 2 | low 3 * | 54 [50 to 58] | 4 [3 to 5] | 10 [9 to 11] | 32 [28 to 36] | 7 [6 to 9] | 7 [6 to 8], middle 7 min | 28.2 [21.7 to 34.9] | 87 [86 to 88] | 33 [28 to 38] | 20.4 [16.0 to 24.9] | 25 [21 to 30] | 12 [9 to 16] | 174 | 29 |
