@@ -129,7 +129,7 @@ const io: EngineIO = {
       if (!/^Error: HTTP 400 /.test(String(err)) || !warnedByCanada({ lat, lon }, null)) throw err;
       const server = readConfig()?.server?.replace(/\/+$/, "");
       if (!server) throw new Error("no server to ask for Canada's warnings");
-      const list = (await getJson(`${server}/api/canada-alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`)) as AlertsResponse;
+      const list = (await getJson(`${server}/api/canada-alerts?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&lang=${readConfig()?.settings.canadaLang === "fr" ? "fr" : "en"}`)) as AlertsResponse;
       if (!Array.isArray(list?.alerts)) throw new Error("no list of alerts");
       return list;
     }
@@ -331,7 +331,12 @@ async function check() {
   const changed = Date.parse(list?.listChanged ?? "") - (now - own);
   const got = { alerts: says !== "some", listAt: changed < began ? changed : began };
   // Android's own check and our server's messages may have put a warning there since this check began.
-  const put = (s: WidgetSnapshot, forecast: boolean) => CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(s, now, own), storedWidget(), { forecast, ...got }, Date.now())));
+  const put = (s: WidgetSnapshot, forecast: boolean) => {
+    const last = storedWidget();
+    // And the page another town: nothing else would bring that one back while the app is closed.
+    if (!(mine && warned) && last && !samePlace(last.place, place)) return;
+    CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(s, now, own), last, { forecast, ...got }, Date.now())));
+  };
 
   // Google chosen: its forecast over the model one, hourly at most; in between, keep the last forecast and refresh only the warning.
   const key = kvGet("forecastSource") === "google" ? kvGet("googleKey") : null;

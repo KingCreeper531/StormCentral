@@ -186,7 +186,7 @@ describe("the Android background runner", () => {
       return told.length;
     };
     expect(await run({ status: 200, json: { alerts: [warning] } })).toBe(0);
-    expect(asked).toEqual(["https://app.example.com/api/canada-alerts?lat=50.450&lon=-104.600"]);
+    expect(asked).toEqual(["https://app.example.com/api/canada-alerts?lat=50.450&lon=-104.600&lang=en"]);
     expect(await run({ status: 200, json: { alerts: [] } })).toBe(1);
     // It may lack one, doesn't answer, has no list, or there's no server to ask.
     expect(await run({ status: 200, json: { alerts: [], partial: true } })).toBe(0);
@@ -211,6 +211,13 @@ describe("the Android background runner", () => {
     await start(kv, (url) => (url.includes("point=36.4") ? [tornado] : []), () => {}, () => NOW)();
     const { place, alert } = JSON.parse(kv.get("widget")!) as { place: { name: string }; alert: { event: string } | null };
     expect([place.name, alert?.event]).toEqual([town, town === "Troy" ? "Tornado Warning" : undefined]);
+  });
+
+  it("leaves the town that the page put there while it asked, too", async () => {
+    const widget = (name: string, lat: number) => JSON.stringify({ place: { name, lat, lon: -95.9 }, unit: "F", now: null, alert: null });
+    const kv = new Map([["config", JSON.stringify({ ...HOME, settings: { ...HOME.settings, enabled: false } })], ["widget", widget("Troy", 36.4)]]);
+    await start(kv, (url) => (url.includes("point=36.4") && kv.set("widget", widget("Lima", 38.2)), []), () => {}, () => NOW)();
+    expect(kv.get("widget")).toBe(widget("Lima", 38.2));
   });
 
   it("doesn't take away what Android put on the widget while it asked", async () => {
