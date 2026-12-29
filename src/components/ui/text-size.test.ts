@@ -37,7 +37,7 @@ it("wraps them under a finger whatever the window's width says: its rem hears ne
 
 it("makes a phone's sheet shorter for a warning's bar only where it reaches that: at rest it went down behind the tab bar", () => {
   const sheet = readFileSync(path.join(root, "ui/sheet.tsx"), "utf8");
-  expect(sheet).toContain("var(--over-h, 0px) - ${Math.max(12, vh - top - bottom - heights[detent])}px");
+  expect(sheet).toContain("var(--over-h, 0px) - ${vh - top - bottom - full}px - var(--sheet-y, ${rest}px))");
   expect(sheet.match(/--over-h/g)).toHaveLength(1);
 });
 
@@ -62,6 +62,9 @@ it("keeps titles, verdicts and rows on a small phone at twice the text size", ()
   const has = (f: string, c: string) => expect(readFileSync(path.join(root, f), "utf8"), f).toContain(c);
   has("ui/section.tsx", "max-[12rem]:text-[min(1.4375rem,12vw)]");
   has("ui/status.tsx", "whitespace-nowrap max-[17rem]:whitespace-normal");
+  // Under a finger wherever the line is full: Android's larger letters, and ours, aren't heard by that rem.
+  has("ui/status.tsx", "inline-flex max-w-full ");
+  has("ui/status.tsx", "pointer-coarse:whitespace-normal");
   has("settings/addons-panel.tsx", "py-2.5 max-[17rem]:flex-wrap");
   has("daily/radar-bar.tsx", "size-[0.9375rem] max-[12rem]:hidden");
   has("daily/chapter.tsx", "break-words hyphens-auto");

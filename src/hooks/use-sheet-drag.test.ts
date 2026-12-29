@@ -19,6 +19,7 @@ beforeEach(() => {
   vi.stubGlobal("window", Object.assign(win, { matchMedia: () => ({ matches: less }) }));
   vi.stubGlobal("requestAnimationFrame", (f: (time: number) => void) => frames.push(f));
   vi.stubGlobal("cancelAnimationFrame", () => {});
+  vi.stubGlobal("document", { documentElement: { dataset: {} } });
   vi.stubGlobal("setTimeout", (f: () => void) => f());
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -27,8 +28,8 @@ afterEach(() => vi.unstubAllGlobals());
 const useSheet = () => useSheetDrag({ rest: 600, end: 600, letGo: () => ({ to: 300 }) });
 
 /** Takes it, moves it by `dy` and lets go. */
-function drag({ ref, grab }: ReturnType<typeof useSheetDrag>, dy: number) {
-  const el = { style: { transform: "" } };
+function drag({ ref, grab }: ReturnType<typeof useSheetDrag>, dy: number, lower = 0) {
+  const el = { dataset: { sheet: "700" }, offsetHeight: 700 - lower, style: { transform: "", setProperty: () => {}, removeProperty: () => {} } };
   ref.current = el as unknown as HTMLDivElement;
   const at = (y: number) => ({ isPrimary: true, button: 0, pointerId: 1, pageX: 0, pageY: y });
   grab({ ...at(0), timeStamp: performance.now() } as unknown as React.PointerEvent);
@@ -51,4 +52,13 @@ it("is there at once for people who asked for less motion, and still follows the
   const { held, el } = drag(useSheet(), -100);
   expect([held, el.style.transform]).toEqual(["translateY(500px)", "translateY(300px)"]);
   expect(frames).toEqual([]);
+});
+
+it("starts from where a warning's bar keeps its upper edge, and goes by how far the finger pulled", function useLowered() {
+  less = false;
+  const letGo = vi.fn(() => ({ to: 0 }));
+  const { held } = drag(useSheetDrag({ rest: 0, end: 600, letGo }), 100, 150);
+  // Without: 100 px, all of them behind the bar.
+  expect(held).toBe("translateY(250px)");
+  expect(letGo).toHaveBeenCalledWith(100, expect.any(Number));
 });

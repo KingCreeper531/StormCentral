@@ -24,10 +24,15 @@ export function useSheetDrag({ rest, end, letGo }: { rest: number; end: number; 
     now.current = { rest, end, letGo };
   });
 
+  /** Where it is, for its height beside a warning's bar (ui/sheet). Only while there is one: on a slow phone every frame paid for it. */
+  const tell = useCallback(() => {
+    ref.current?.style.setProperty("--sheet-y", document.documentElement.dataset.over == null ? "" : `${place.current.y}px`);
+  }, []);
   const put = useCallback((y: number, speed: number) => {
     place.current = { y, speed, at: performance.now() };
     if (ref.current) ref.current.style.transform = `translateY(${y}px)`;
-  }, []);
+    tell();
+  }, [tell]);
   const stop = useCallback(() => {
     cancelAnimationFrame(frame.current);
     goal.current = null;
@@ -58,6 +63,8 @@ export function useSheetDrag({ rest, end, letGo }: { rest: number; end: number; 
   useLayoutEffect(() => {
     put(place.current.y, 0);
   }, [put]);
+  // Sent elsewhere: before that is painted, or it would have the height of where it goes for a moment.
+  useLayoutEffect(tell, [rest, tell]);
   useEffect(() => {
     if (!holding.current) glideTo(rest);
   }, [rest, glideTo]);
@@ -76,6 +83,10 @@ export function useSheetDrag({ rest, end, letGo }: { rest: number; end: number; 
       // A finger on it stops it where it is.
       stop();
       const id = e.pointerId;
+      // From where its top edge is seen: a warning's bar keeps that lower (ui/sheet), and the finger pulled for nothing until it was clear of it.
+      const el = ref.current!;
+      const lower = Number(el.dataset.sheet) - el.offsetHeight;
+      put(place.current.y + lower, 0);
       const from = place.current.y;
       const trace: Trace[] = [{ x: e.pageX, y: e.pageY, at: e.timeStamp }];
       let latest: Trace | null = null;
@@ -114,7 +125,7 @@ export function useSheetDrag({ rest, end, letGo }: { rest: number; end: number; 
         release();
         const { rest, letGo } = now.current;
         if (!dragging) return glideTo(rest);
-        const { to, then } = letGo(place.current.y, fingerSpeed(trace, u.timeStamp));
+        const { to, then } = letGo(place.current.y - lower, fingerSpeed(trace, u.timeStamp));
         glideTo(to);
         // In a frame of its own: told within the touch itself, React would draw the whole page before the sheet moves on.
         if (then) requestAnimationFrame(then);

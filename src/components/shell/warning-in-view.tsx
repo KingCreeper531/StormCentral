@@ -84,6 +84,7 @@ const front = () => [...document.querySelectorAll<HTMLElement>(DIALOG)].at(-1) ?
 export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
   const { innerHeight: h, innerWidth: w } = window;
   const sheet = document.querySelector<HTMLElement>("[data-sheet]");
+  // Also for the sheet's own lines, which never count: with two tornado warnings its line can name the far one, and its open list scrolls past the near one.
   const edge = sheet ? sheet.getBoundingClientRect().top + sheet.offsetHeight - Number(sheet.dataset.sheet) : h;
   for (const block of blocks) {
     const words = block.querySelector("[role=heading]");
@@ -96,8 +97,13 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
       const at = document.elementsFromPoint(x, y).find((e) => !e.closest(OWN));
       if (at && block.contains(at)) seen += 4;
     }
-    const todo = block.querySelector("[data-todo]")?.getBoundingClientRect();
-    if (seen >= enough && !(sheet && todo && (todo.top + 3 * todo.bottom) / 4 > edge)) return true;
+    // The unseen strip over the sheet's handle (ui/sheet) takes some of the button too, where it is over it. There are two buttons, and one is hidden.
+    const strip = sheet?.firstElementChild!.getBoundingClientRect();
+    const under = (todo: Element) => {
+      const b = todo.getBoundingClientRect();
+      return strip && (b.top + 3 * b.bottom) / 4 > edge - (b.left < strip.right && b.right > strip.left ? strip.height : 0);
+    };
+    if (seen >= enough && ![...block.querySelectorAll("[data-todo]")].some(under)) return true;
   }
   return false;
 }
