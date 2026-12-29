@@ -17,6 +17,7 @@ In `tornado/tools/tornado-live`, with `MALLOC_ARENA_MAX=1 OMP_NUM_THREADS=1`:
 | Replay an open day | `python proof.py replay ../../setup 2023-03-31 <folder>` |
 | and lay it beside the frozen version | `python compare_both.py <folder>/2023-03-31.rows.parquet ../../setup/frozen-rows.csv 2023-03-31` |
 | The live program on an open day's clock, hours 8 to 14 after 12 UTC, at real speed | `python proof.py rehearse ../../setup 2023-03-31 <folder> 8 14` |
+| One single request to a time-stamping service, over a made-up text | `python stamps.py try freetsa <folder>` |
 | The seven days of trial | `python proof.py trial ../../setup <folder> trial.json` |
 | The counted run | `python proof.py run ../../setup <folder> registration.json` |
 
@@ -24,8 +25,9 @@ The open days are 2023-03-31 (very stormy), 2024-05-26 and 2025-04-17.
 
 `trial.json` and `registration.json` come from the keeper. Without them, or before their first day, nothing is fetched:
 ```
-{"kind": "trial" or "run", "version 1": "<SHA-256>", "version 2": "<SHA-256>", "first day": "2027-..", "last day": "2027-.."}
+{"kind": "trial" or "run", "version 1": "<SHA-256>", "version 2": "<SHA-256>", "first day": "2027-..", "last day": "2027-..", "stamps": ["freetsa", "sectigo"]}
 ```
+A trial may leave `stamps` out, a run may not.
 A trial ends by itself after its last day. A run doesn't: it goes on until it is stopped.
 
 ## What it writes into `<folder>`
@@ -47,5 +49,6 @@ Standard output says only started, stopped and waiting. Standard error is shut w
 - **After a restart:** the first file says "started" and how long the gap was. Nothing is made up for the gap.
 
 ## Still open
-- **The time-stamping services.** Which ones allow a request every 20 minutes each, and whether the server reaches them, can't be found out from the machine this was built on: their hosts are closed there. Until two are named in `stamps.py`, there are no stamps.
+- **The time-stamping services,** chosen by the parent session from a web search, their pages not opened: freeTSA first (one request a second for each address is allowed), Sectigo as the second, *to be tried*: only if one single request from the server is answered and its page says nothing against it. DigiCert is left out; its stamps are for customers. Neither was asked from here, their hosts are closed on this machine.
+- **If one refuses or is silent,** it is skipped and noted in `stamps/missed.csv`, and nobody is asked more often because of it. So with one service down there is a stamp only every 20 minutes. If only one is left, the keeper has to change "two in turn" in `LIVE-PROOF.md` before the start.
 - **Memory, delays and the restart** are being measured.

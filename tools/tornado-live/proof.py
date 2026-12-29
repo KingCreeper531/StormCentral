@@ -302,7 +302,7 @@ def rehearse(setup, day, folder, lo, hi):
     b = W.O.begins(day)
     back = time.time() - (b + float(lo) * 3600)
     clock = lambda: time.time() - back
-    live(setup, folder, day, False, clock, Rehearsal(day, f"{setup}/lists/{day}.parquet", clock), b + float(hi) * 3600, outside=False)
+    live(setup, folder, day, False, clock, Rehearsal(day, f"{setup}/lists/{day}.parquet", clock), b + float(hi) * 3600)
 
 
 class Tried:
@@ -396,7 +396,7 @@ class Shut:
         pass
 
 
-def live(setup, folder, first, trial, clock=time.time, feed=None, until=None, outside=True):
+def live(setup, folder, first, trial, clock=time.time, feed=None, until=None, clocks=()):
     """The run. clock, feed and until are for the tests on open days."""
     journal = lambda *x: print(*x, file=sys.__stdout__, flush=True)
     said, state = f"{folder}/said", f"{folder}/state"
@@ -426,8 +426,8 @@ def live(setup, folder, first, trial, clock=time.time, feed=None, until=None, ou
     journal("started")
     H.write()
     threading.Thread(target=watch, daemon=True).start()
-    if outside and not trial:
-        stamps.start(f"{folder}/stamps", lambda: {k: (b.n, b.last) for k, b in books.items()}, end)
+    if clocks:
+        stamps.start(f"{folder}/stamps", clocks, lambda: {k: (b.n, b.last) for k, b in books.items()}, end)
     try:
         B.L.catch_up(clock())
     except Exception as e:
@@ -507,12 +507,15 @@ def main():
             q = json.load(i)
         if q.get("kind") != what or [q.get("version 1"), q.get("version 2")] != [VERSIONS["1"], VERSIONS["2"]]:
             raise SystemExit(f"{os.path.basename(f)} isn't a registration of these versions for this")
+        clocks = q.get("stamps", [])
+        if [k for k in clocks if k not in stamps.SERVICES] or what == "run" and not clocks:
+            raise SystemExit("the registration has to name the time-stamping services")
         begins = W.O.begins(q["first day"])
         if time.time() < begins:
             print("waiting for the first day", flush=True)
             time.sleep(begins - time.time() + 1)
         sys.stderr = Shut()
-        live(setup, os.path.abspath(folder), q["first day"], what == "trial", until=W.O.begins(q["last day"]) + 86400 if what == "trial" else None)
+        live(setup, os.path.abspath(folder), q["first day"], what == "trial", until=W.O.begins(q["last day"]) + 86400 if what == "trial" else None, clocks=clocks)
     else:
         raise SystemExit(__doc__)
 

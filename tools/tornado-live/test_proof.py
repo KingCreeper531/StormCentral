@@ -66,7 +66,11 @@ def stamp(d):
     os.environ["NO_PROXY"] = "127.0.0.1"
     a = f"http://127.0.0.1:{s.server_port}"
     stamps.SERVICES = {"broken": a + "/broken", "good": a + "/good"}
-    assert stamps.one(f"{d}/stamps", {"1": (3, "aa"), "2": (5, "bb")}, 1e9, ["broken", "good"]) == "good", "the other one takes over"
+    text = b"version 1, file 3, aa\n"
+    assert stamps.one(f"{d}/stamps", text, 1e9, "broken") == "status 503"
+    assert open(f"{d}/stamps/missed.csv").read() == "2001-09-09T01:46:40Z,broken,status 503\n", "a refusal is noted"
+    assert not [f for _, _, x in os.walk(f"{d}/stamps") for f in x if "good" in f], "and no other service is asked for it"
+    assert stamps.one(f"{d}/stamps", text, 1e9, "good") == ""
     f = f"{d}/stamps/2001-09-09/20010909T014640Z-good"
     out = sh("ts", "-verify", "-data", f + ".txt", "-in", f + ".tsr", "-CAfile", "c.pem")
     assert b"OK" in out.stdout + out.stderr
