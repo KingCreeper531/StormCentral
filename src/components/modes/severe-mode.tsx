@@ -86,9 +86,6 @@ const mapMinPx = (large: boolean) => (large ? window.innerHeight * 0.34 : Math.m
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
 const MAP_GIVES = 64;
 
-/** "Show all" over the zoom buttons, with letters of 130 %. */
-const FOOT_ROOM = 136;
-
 /** What the page wants back when it loads itself again (lib/keep-view). */
 interface RadarView {
   open: boolean;
@@ -218,8 +215,12 @@ export function SevereMode() {
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH + (barCovered ? over : 0)) : 0;
   /** So much of the map's foot lies under the sheet at rest, where not even the time bar has room above it. The 3D button gives way then. */
   const footUnder = barCovered && !sheetOver ? Math.max(0, over - barH) : 0;
-  // The zoom buttons go up above it where "Show all" and they have room; else they're away, as under a half open sheet.
-  const footUp = footUnder > 0 && mapMinPx(large) - footUnder >= FOOT_ROOM ? footUnder : 0;
+  /** A row of the map's buttons with the gap under it: 2.75rem, but never more than 54 px (radar/tools: ZOOM_BUTTON). */
+  const row = desktop || !sheet || !pageH ? 1 : 8 + Math.min(54, 2.75 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+  /** What is left of the map in sight when "Show all", the buttons that move it and zoom stand one above the other. */
+  const left = mapMinPx(large) - (barCovered ? footUnder : over) - 4 - row * (1 + +!!toggleAll + +radar.moveButtons);
+  // They go up above it where they have room; else they're away, as under a half open sheet, or for who has the buttons that move the map the page is scrolled to them.
+  const footUp = left < 0 ? 0 : footUnder;
   // Half open under a warning it leaves a phone a low strip of map, and the zoom buttons lay over the place's name there.
   // Not for who has buttons to move the map: two fingers may be what they can't use.
   const zoomAway = ((sheetOver > 0 && !!opening.opening.warning && pageH - sheet!.half - slabH < ZOOM_ROOM) || (footUnder > 0 && !footUp)) && !radar.moveButtons;
@@ -379,7 +380,7 @@ export function SevereMode() {
     </KeyButton>
   );
   /** On a phone the 3D button and its line give way to an open warning, and to a sheet that leaves the map no room. */
-  const tilts = !sheetOver && !footUnder && !(large && barCovered) && active?.kind !== "alert";
+  const tilts = !sheetOver && !footUnder && left >= row && !(large && barCovered) && active?.kind !== "alert";
   const beside = desktop || frame.view;
   const says = tilts && <div ref={setLine} className="basis-full" />;
   const wideView = { view: frame.view, onWide: frame.showWide, onWarning: frame.showWarning, back: near ? t("Storm area") : undefined };
@@ -497,7 +498,7 @@ export function SevereMode() {
             )}
 
             {toggleAll && !wanted && (
-              <button type="button" {...MAP_OVERLAY} data-chrome aria-pressed={all} onClick={toggleAll} className="on-frame map-card absolute top-[calc(var(--slab-h,0px)+10px)] right-2.5 z-[33] min-h-[min(2.75rem,54px)] px-3.5 text-[min(0.875rem,18px)] font-semibold">
+              <button type="button" {...MAP_OVERLAY} data-chrome aria-pressed={all} onClick={toggleAll} className="on-frame map-card absolute top-[calc(var(--slab-h,0px)+10px)] right-2.5 z-[34] min-h-[min(2.75rem,54px)] px-3.5 text-[min(0.875rem,18px)] font-semibold">
                 {all ? t("Show less") : t("Show all")}
               </button>
             )}
@@ -516,7 +517,7 @@ export function SevereMode() {
                 <MapNotes data={data} legends={!small} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {small && (
-                <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
+                <div className={cn("ml-auto flex shrink-0 items-end gap-2", (sheetOver || left >= 0 || row > 55) && "flex-col")}>
                   {Move && <Move map={map ?? early} onTouch={touched} className="pointer-events-auto" />}
                   {/* Not in the zoom box, which is away on a calm map. */}
                   {tilts && (
