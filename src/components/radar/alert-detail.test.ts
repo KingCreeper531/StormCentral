@@ -249,6 +249,26 @@ describe("what is happening", () => {
     expect(radar).toMatch(/\|\* WHERE\.\.\.Areas above/);
     vi.useRealTimers();
   });
+  const SAFETY = "Persons should delay all travel if possible. If travel is absolutely\nnecessary, drive with extreme caution.";
+  const FLOWING = "Persons should delay all travel if possible. If travel is absolutely necessary, drive with extreme caution.";
+  it("is followed by what to do, before the agency's long text, and that once", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const said = words({ instruction: SAFETY }, { whole: true, hideTitle: true });
+    expect(said).toContain(`|${WHAT}|Safety instructions|${FLOWING}|`);
+    expect(said.split(FLOWING)).toHaveLength(2);
+    expect(said.indexOf(FLOWING)).toBeLessThan(said.indexOf("WILL EXPIRE"));
+    // Radar's card has the other warnings there first, and opens with a press.
+    expect(words({ instruction: SAFETY })).toContain("Full text and safety instructions");
+    expect(words({ instruction: SAFETY }, { whole: true }, "es").split(FLOWING)).toHaveLength(2);
+    vi.useRealTimers();
+  });
+  it("where our own line says what to do, the agency's stays below its text: not twice in a row", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const tornado = { event: "Tornado Warning", headline: null, hazards: { tornado: "RADAR INDICATED" }, description: "At 838 AM PST, a storm was over Chico.\n\nHAZARD...Tornado.", instruction: "TAKE COVER NOW! Move to a basement." };
+    const said = words(tornado, { whole: true, hideTitle: true }, "es");
+    expect(said.indexOf("Move to a basement.")).toBeGreaterThan(said.indexOf("a storm was over Chico"));
+    vi.useRealTimers();
+  });
   it("is said to be in English once, before the first English words", () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     const said = words({}, { whole: true, hideTitle: true }, "es");

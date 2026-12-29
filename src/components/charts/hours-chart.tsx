@@ -10,7 +10,7 @@ import { monotonePath, segments } from "@/lib/charts";
 import { chanceIn, someChance } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { fallsIn, skyName } from "@/lib/weather/hour-row";
+import { fallsIn, hourCode, skyName } from "@/lib/weather/hour-row";
 import { maySnow } from "@/lib/weather/sentences";
 import { fmtIn, pick } from "@/lib/weather/view";
 import { hourRange } from "@/lib/weather/day-view";
@@ -213,7 +213,7 @@ export function HoursChart({ f, now, look = "band", stern, warned, under, classN
             {idx.map((i, k) => {
               const pop = f.hourly.precipProb[fallsIn(f, i)] ?? 0;
               const temp = f.hourly.temp[i];
-              const code = f.hourly.code[fallsIn(f, i)];
+              const code = hourCode(f, i, now);
               const sky = t(skyName(code));
               const time = hourFmt.format(f.hourly.time[i]! * 1000);
               const plotted = look !== "flat" && temp != null;

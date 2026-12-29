@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.1.578.0.20261228200218.070</identifier>
+  <sender>meteorologi@met.no</sender>
+  <sent>2026-12-28T20:02:18+00:00</sent>
+  <status>Actual</status>
+  <msgType>Cancel</msgType>
+  <scope>Public</scope>
+  <code>profile:cap:https://git.smhi.se/metcoop/metcoop-cap-profile/blob/version-1.0/metcoop-cap-profile.md</code>
+  <references>meteorologi@met.no,2.49.0.1.578.0.20261228195035.020,2026-12-28T19:54:05+00:00</references>
+  <info>
+    <language>no</language>
+    <category>Met</category>
+    <event>Kuling</event>
+    <responseType>None</responseType>
+    <urgency>Future</urgency>
+    <severity>Minor</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+        <valueName>OET:v1.0</valueName>
+        <value>OET-221</value>
+    </eventCode>
+    <eventCode>
+        <valueName>eventType</valueName>
+        <value>gale</value>
+    </eventCode>
+    <onset>2026-12-28T20:02:00+00:00</onset>
+    <expires>2026-12-28T21:02:00+00:00</expires>
+    <senderName>Meteorologisk Institutt</senderName>
+    <headline>Kansellert varsel for kuling, Ona - Frøya</headline>
+    <description>Farevarselet er kansellert. </description>
+    <web>https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/kuling-stormvarsel-for-kyst-og-naere-fiskebanker</web>
+    <contact>https://www.met.no/kontakt-oss</contact>
+    <parameter>
+        <valueName>eventAwarenessName</valueName>
+        <value>Kansellert kulingvarsel</value>
+    </parameter>
+    <parameter>        
+        <valueName>awareness_level</valueName>
+        <value>1; green; Minor</value>
+    </parameter>
+    <parameter>
+    <valueName>riskMatrixColor</valueName>
+    <value>Green</value>
+    </parameter>
+    <parameter>
+        <valueName>awareness_type</valueName>
+        <value>1; Wind</value>
+    </parameter>
+    <parameter>
+        <valueName>triggerLevel</valueName>
+        <value>17.2m/s</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessResponse</valueName>
+        <value>Ingen</value>
+    </parameter>
+    <parameter>
+        <valueName>geographicDomain</valueName>
+        <value>marine</value>
+    </parameter>
+    <area>
+      <areaDesc>Ona - Frøya</areaDesc>
+      
+          <polygon>62.927155,6.473299 62.921072,6.454767 62.909842,6.475423 62.9098,6.4753 62.8382,6.6072 62.9522,7.0817 63.0378,7.471 63.1437,7.7712 63.2637,7.8767 63.3897,7.8462 63.449,7.9983 63.5052,8.3647 63.5922,8.5632 63.74476,8.276642 63.638888,7.945367 63.553403,7.677884 63.553321,7.677672 63.553217,7.677471 63.40906,7.435101 63.408928,7.434906 63.299293,7.291642 63.297013,7.299619 63.296999,7.299661 63.296977,7.299623 63.160355,7.040375 63.160315,7.040289 62.927181,6.473367 62.927155,6.473299 62.927155,6.473299</polygon>
+    <altitude>0</altitude>
+    <ceiling>900</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <event>Gale</event>
+    <responseType>None</responseType>
+    <urgency>Future</urgency>
+    <severity>Minor</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+        <valueName>OET:v1.0</valueName>
+        <value>OET-221</value>
+    </eventCode>
+    <eventCode>
+        <valueName>eventType</valueName>
+        <value>gale</value>
+    </eventCode>
+    <onset>2026-12-28T20:02:00+00:00</onset>
+    <expires>2026-12-28T21:02:00+00:00</expires>
+    <senderName>MET Norway</senderName>
+    <headline>Cancelled alert warning for gale, Ona - Froeya</headline>
+    <description>The warning has been cancelled.</description>
+    <web>https://www.met.no/vaer-og-klima/ekstremvaervarsler-og-andre-farevarsler/vaerfenomener-som-kan-gi-farevarsel-fra-met/kuling-stormvarsel-for-kyst-og-naere-fiskebanker</web>
+    <contact>https://www.met.no/en/contact-us</contact>
+    <parameter>
+        <valueName>eventAwarenessName</valueName>
+        <value>Cancelled gale Warning</value>
+    </parameter>
+    <parameter>        
+        <valueName>awareness_level</valueName>
+        <value>1; green; Minor</value>
+    </parameter>
+    <parameter>
+    <valueName>riskMatrixColor</valueName>
+    <value>Green</value>
+    </parameter>
+    <parameter>
+        <valueName>awareness_type</valueName>
+        <value>1; Wind</value>
+    </parameter>
+    <parameter>
+        <valueName>triggerLevel</valueName>
+        <value>17.2m/s</value>
+    </parameter>
+    <parameter>
+        <valueName>awarenessResponse</valueName>
+        <value>None</value>
+    </parameter>
+    <parameter>
+        <valueName>geographicDomain</valueName>
+        <value>marine</value>
+    </parameter>
+    <area>
+      <areaDesc>Ona - Froeya</areaDesc>
+      
+          <polygon>62.927155,6.473299 62.921072,6.454767 62.909842,6.475423 62.9098,6.4753 62.8382,6.6072 62.9522,7.0817 63.0378,7.471 63.1437,7.7712 63.2637,7.8767 63.3897,7.8462 63.449,7.9983 63.5052,8.3647 63.5922,8.5632 63.74476,8.276642 63.638888,7.945367 63.553403,7.677884 63.553321,7.677672 63.553217,7.677471 63.40906,7.435101 63.408928,7.434906 63.299293,7.291642 63.297013,7.299619 63.296999,7.299661 63.296977,7.299623 63.160355,7.040375 63.160315,7.040289 62.927181,6.473367 62.927155,6.473299 62.927155,6.473299</polygon>
+    <altitude>0</altitude>
+    <ceiling>900</ceiling>
+    </area>
+  </info>
+</alert>

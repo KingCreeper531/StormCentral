@@ -1,10 +1,10 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { Bell, CloudHail, LogIn, LogOut, Newspaper, User, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
 import Link from "@/components/ui/link";
-import { qk, type useSession } from "@/hooks/queries";
+import type { useSession } from "@/hooks/queries";
+import { useSignOut } from "@/hooks/use-sign-out";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -25,27 +25,17 @@ export interface UserMenuPanelProps {
 /** What the account menu has in it (user-menu.tsx). Its code comes once the page is quiet, or with the first touch. */
 export function UserMenuPanel({ rail, user, pathname, close }: UserMenuPanelProps) {
   const t = useT();
-  const qc = useQueryClient();
   const [signOutFailed, setSignOutFailed] = useState(false);
   const onLogin = pathname.startsWith("/login");
   const onRegister = pathname.startsWith("/register");
   // Return to the current page after signing in (auth pages keep their own `next`).
   const next = onLogin || onRegister ? "" : `?next=${encodeURIComponent(pathname)}`;
 
+  const leave = useSignOut();
   const signOut = async () => {
-    const ok = await fetch("/api/auth/logout", { method: "POST" }).then(
-      (r) => r.ok,
-      () => false,
-    );
-    // Still signed in on the server: saying otherwise would leave the account open on a shared computer.
-    if (!ok) return setSignOutFailed(true);
-    qc.setQueryData(qk.session, null);
-    // Members-only map layers go with the session.
-    void qc.resetQueries({ queryKey: qk.chasers });
-    void qc.resetQueries({ queryKey: qk.spotterWarnings });
-    void qc.invalidateQueries({ queryKey: ["posts"] });
-    setSignOutFailed(false);
-    close();
+    const out = await leave();
+    setSignOutFailed(!out);
+    if (out) close();
   };
 
   // Up/down arrows move between the panel's controls, before the units switch sees them: there they'd pick the other

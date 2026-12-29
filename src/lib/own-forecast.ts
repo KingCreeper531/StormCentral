@@ -1,9 +1,10 @@
 /**
  * Our own US forecast (forecast-server/): where it is, when it may be used, and asking for it. Off unless a build has
  * NEXT_PUBLIC_OWN_FORECAST_FOR, which gives it to everybody in the 48 states: "stand-in" for when Open-Meteo refuses or
- * doesn't answer, before the National Weather Service; "choice": in the list of sources too; and "all": as the first
- * choice as well. The app's own server hands it on (/api/own-forecast), unless NEXT_PUBLIC_OWN_FORECAST names another address. Either also puts it in the list of
- * forecast sources on a device that has opened the app once with ?own-forecast=on (=off takes it out).
+ * doesn't answer, before the National Weather Service; "choice": in the list of forecast sources too, while the server
+ * has a fresh run for the place (lib/own-offered); and "all": as the first choice as well. Before "choice", only a device that
+ * has opened the app once with ?own-forecast=on has it in the list (=off takes it out). The app's own server hands it on
+ * (/api/own-forecast), unless NEXT_PUBLIC_OWN_FORECAST names another address.
  *
  * As a choice it has Open-Meteo to fall back on: outside the 48 states, when the run is too old, and when no answer
  * comes within `OWN_WAIT_MS`. Used by the page, the Android background runner and the stream's chat, so nothing here may need
@@ -24,7 +25,6 @@ const FOR = setting(() => process.env.NEXT_PUBLIC_OWN_FORECAST_FOR);
 /** Where a forecast is asked for, without the place. */
 export const OWN_URL = setting(() => process.env.NEXT_PUBLIC_OWN_FORECAST).replace(/\/*$/, "/forecast").replace(/^\/forecast$/, FOR ? "/api/own-forecast" : "");
 export const OWN_FOR_ALL = FOR === "all";
-/** With each of the three words. */
 export const OWN_STANDS_IN = FOR !== "";
 
 /** Its answer takes milliseconds; a connection that needs longer than this has Open-Meteo asked as well. */

@@ -125,7 +125,7 @@ export function ProToolbar({
       <label data-tour="site" className="flex min-w-0 items-center gap-1.5 max-md:flex-1">
         <Layers className="size-3.5 shrink-0 text-ink-2 max-md:hidden" aria-hidden />
         <span className="sr-only">{t("Radar site")}</span>
-        <select value={pinned ?? ""} onChange={(e) => setSite(e.target.value || null)} className="max-w-[12rem] min-w-0 rounded-[4px] border border-line bg-surface-2 px-1.5 py-1 font-mono text-ink max-md:w-full pointer-coarse:h-11">
+        <select value={pinned ?? ""} onChange={(e) => setSite(e.target.value || null)} className="max-w-[11rem] min-w-0 rounded-[4px] border border-line bg-surface-2 px-1.5 py-1 font-mono text-ink max-md:w-full pointer-coarse:h-11">
           <option value="">{t("Nearest ({site})", { site: nearestSites(loc, 1)[0]!.icao })}</option>
           {sites.map((s) => (
             <option key={s.icao} value={s.icao}>

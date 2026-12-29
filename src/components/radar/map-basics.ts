@@ -2,13 +2,14 @@
 
 import { useMemo } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
-import { preloadPart } from "@/hooks/use-part";
+import { preloadPart, usePart } from "@/hooks/use-part";
 import type { DressedStyle, NamedPlace } from "@/lib/map/dress";
 import { stands } from "@/lib/map/stands";
 import { placeLabel, type StormMark } from "@/lib/map-marks";
 import { calmRotations, type CalmMap } from "@/lib/radar/calm";
 import { FAMILIES } from "@/lib/radar/products";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
+import type { paleOnes } from "@/lib/tvs-warned";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import type { Map as MlMap } from "maplibre-gl";
@@ -36,13 +37,22 @@ const NO_ROTATIONS: readonly TvsDetection[] = [];
 export const marksOf = (d: RadarData, opening: OpeningModel | null, broadcasting = false): readonly StormMark[] => (broadcasting || !d.radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS));
 export const arrowsOf = (marks: readonly StormMark[]) => new Set(marks.flatMap((m) => m.cell ?? []));
 
+/** Not a part of the page but a sum, needed only with a small triangle: which of them are. Late, and all are large until it's here. */
+const pale = (() => import("@/lib/tvs-warned").then((m) => m.paleOnes)) as unknown as () => Promise<React.ComponentType>;
+
 /** The storms with rotation. On air they're part of the picture's own marks (AirMarks), in the picture's own size. */
-export function useRotations({ layers, cellList }: RadarData, calm: CalmMap | null, arrows: ReadonlySet<string>, broadcasting = false): readonly TvsDetection[] {
+export function useRotations({ layers, cellList, cells, lsrList, posts, now, alerts: { all } }: RadarData, opening: OpeningModel | null, calm: CalmMap | null, arrows: ReadonlySet<string>, broadcasting = false): readonly TvsDetection[] {
+  const { Part } = usePart(pale, cellList.some((c) => c.small));
+  const palest = Part as unknown as typeof paleOnes | undefined;
+  const made = cells.data?.updated;
+  const lines = opening?.tracks;
+  const lead = opening?.opening.storm;
   return useMemo(() => {
     if (!layers.showTvs || broadcasting) return NO_ROTATIONS;
-    const found = tvsCells(cellList);
+    const tvs = tvsCells(cellList);
+    const found = palest ? palest(tvs, all, [...lsrList, ...posts], { lines, lead }, made, now) : tvs;
     return calm ? calmRotations(found, calm, arrows) : found;
-  }, [layers.showTvs, broadcasting, cellList, calm, arrows]);
+  }, [layers.showTvs, broadcasting, cellList, palest, made, now, all, lsrList, posts, lines, lead, calm, arrows]);
 }
 
 /**

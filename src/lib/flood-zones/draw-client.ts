@@ -1,3 +1,4 @@
+import { restWorker } from "../worker-rest";
 import { addSquare, drawSquare } from "./drawer";
 import type { Look } from "./shown";
 
@@ -10,8 +11,11 @@ let worker: Worker | null = null;
 let broken = false;
 let nextId = 1;
 const waiting = new Map<number, { job: Job; done: (a: Answer) => void }>();
-/** Every square's bytes, to hand to the page if the worker breaks. They are a few KB each. */
+/** Every square's bytes, to hand to the next worker after a rest, or to the page if the worker breaks. They are a few KB each. */
 const given = new Map<string, Uint8Array>();
+/** The worker has every square that was there before it. Drawn sooner, a flood zone would be missing. */
+let ready: Promise<unknown> = Promise.resolve();
+let rest: ReturnType<typeof restWorker> | undefined;
 
 async function here(job: Job): Promise<Answer> {
   try {
@@ -24,6 +28,7 @@ async function here(job: Job): Promise<Answer> {
 
 async function giveUp() {
   broken = true;
+  rest?.stop();
   worker?.terminate();
   worker = null;
   const left = [...waiting.values()];
@@ -40,7 +45,15 @@ function getWorker(): Worker | null {
   }
   try {
     const w = new Worker(new URL("./draw.worker.ts", import.meta.url));
+    rest = restWorker(
+      () => {
+        w.terminate();
+        if (worker === w) worker = null;
+      },
+      () => waiting.size > 0,
+    );
     w.onmessage = (e: MessageEvent<Answer>) => {
+      rest?.used();
       waiting.get(e.data.id)?.done(e.data);
       waiting.delete(e.data.id);
     };
@@ -49,21 +62,26 @@ function getWorker(): Worker | null {
       void giveUp();
     };
     worker = w;
+    ready = Promise.all([...given].map(([key, bytes]) => ask(w, { type: "add", key, bytes })));
   } catch {
     broken = true;
   }
   return worker;
 }
 
+const ask = (w: Worker, job: Job) =>
+  new Promise<Answer>((done) => {
+    const id = nextId++;
+    waiting.set(id, { job, done });
+    w.postMessage({ ...job, id });
+  });
+
 async function run(job: Job): Promise<Answer> {
+  getWorker();
+  if (job.type === "draw") await ready;
+  // It may have broken meanwhile.
   const w = getWorker();
-  const answer = await (w
-    ? new Promise<Answer>((done) => {
-        const id = nextId++;
-        waiting.set(id, { job, done });
-        w.postMessage({ ...job, id });
-      })
-    : here(job));
+  const answer = await (w ? ask(w, job) : here(job));
   if (answer.error) throw new Error(answer.error);
   return answer;
 }

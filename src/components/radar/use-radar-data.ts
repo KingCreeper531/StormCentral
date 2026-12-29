@@ -8,14 +8,13 @@ import { useCallback, useMemo, useState } from "react";
 import { useCanadaWarnings, useLocalAlerts } from "@/hooks/queries";
 import { useOutlook } from "@/hooks/use-outlook";
 import { useChasers, useChaserStreams, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/radar-queries";
-import { useAutoOutlook } from "@/hooks/use-auto-outlook";
+import type { AutoOutlookState } from "@/hooks/use-auto-outlook";
 import type { NextHourState } from "@/hooks/use-next-hour";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useHere, useMapAlerts } from "@/hooks/use-map-alerts";
 import type { NowcastMap } from "@/hooks/use-nowcast";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
-import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
 import { usePlaceUnknown } from "@/hooks/use-place-unknown";
 import { usePlaceZone } from "@/hooks/use-place-zone";
@@ -36,6 +35,7 @@ import type { BBox, LatLon } from "@/lib/geo";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useT } from "@/lib/i18n/use-t";
 import { boxAround, holdsBox, LSR_HOURS, nearbyReports } from "@/lib/nearby-reports";
+import { MODEL_OFF } from "@/lib/model-fields/state";
 import { FRESH_MS } from "@/lib/opening";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
@@ -55,6 +55,8 @@ import type { RankedAlert } from "./alert-list";
 const NO_ALERTS: WeatherAlert[] = [];
 
 const NEXT_HOUR_OFF: NextHourState = { status: "off", map: null };
+const AUTO_OFF: AutoOutlookState = { status: "off", outlook: null, areas: [] };
+const AUTO_COMING: AutoOutlookState = { ...AUTO_OFF, status: "loading" };
 
 /** What an archived moment doesn't have: only the national mosaic, warnings and storm reports go back. */
 const NOT_ARCHIVED = {
@@ -217,7 +219,7 @@ export function useRadarData({ map, early = null, chasersOpen, onAir = false, si
 
   // ── Warnings ──────────────────────────────────────────────────────────────
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
-  const { national, warnings, drawn: holding, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, listed, isOver, list, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
+  const { national, warnings, drawn: holding, noOutline, lacking, warningsFailed: nationalFailed, warningsOld, hazards, listed, isOver, list, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts(undefined, onAir);
   const local = useLocalAlerts();
   const { here, answered } = useHere(local);
   // An empty list then means "unknown", not "none".
@@ -253,8 +255,9 @@ export function useRadarData({ map, early = null, chasersOpen, onAir = false, si
 
   // ── Overlays ──────────────────────────────────────────────────────────────
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);
-  // An experiment has no place in the live picture.
-  const autoOutlook = useAutoOutlook(layers.showAutoOutlook && !onAir);
+  // Got by layer-feeds, whose code comes with the switch. An experiment has no place in the live picture.
+  const [autoSaid, setAutoOutlook] = useState<AutoOutlookState | null>(null);
+  const autoOutlook = layers.showAutoOutlook && !onAir ? (autoSaid ?? AUTO_COMING) : AUTO_OFF;
   // The part of the map that draws it loads it and says what may be shown (next-hour-map).
   const [nextHour, setNextHour] = useState<NextHourState>(NEXT_HOUR_OFF);
   // Also feeds the spotter reports shown on each warning.
@@ -303,8 +306,8 @@ export function useRadarData({ map, early = null, chasersOpen, onAir = false, si
   const airportList = useMemo(() => aviation.data?.airports ?? [], [aviation.data]);
   const advisories = useAviationAdvisories(layers.showAviation);
   const advisoryList = useMemo(() => advisories.data?.advisories ?? [], [advisories.data]);
-  // Forecast fields (wind, temperature, CAPE…) under the radar: fetched only while on.
-  const model = useModelField(layers.modelField, bbox);
+  // Forecast fields (wind, temperature, CAPE…) under the radar: fetched only while on, by layer-feeds.
+  const [model, setModel] = useState(MODEL_OFF);
   // Live storm chaser streams: the Chasers tab, and LIVE on the chasers layer.
   const streams = useChaserStreams(chasersOpen || layers.showChasers);
   const liveByKey = useMemo(() => liveIndex(streams.data?.live ?? []), [streams.data]);
@@ -341,6 +344,7 @@ export function useRadarData({ map, early = null, chasersOpen, onAir = false, si
     alerts: { national, warnings, holding, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, listed, isOver, list, reportsFor },
     outlook,
     autoOutlook,
+    setAutoOutlook,
     nextHour,
     setNextHour,
     lsr,
@@ -372,6 +376,7 @@ export function useRadarData({ map, early = null, chasersOpen, onAir = false, si
     airportList,
     advisoryList,
     model,
+    setModel,
     streams,
     liveOf,
     chaserForStream,

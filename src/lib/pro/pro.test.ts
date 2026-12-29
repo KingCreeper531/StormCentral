@@ -102,7 +102,7 @@ describe("products", () => {
     expect(satelliteFrames("sat-airmass", "west", loop, 10, base, have)[0]!.tileUrl).toContain("GOES-East_ABI_Air_Mass");
     // One NASA doesn't have isn't asked for: it would send an empty picture. The last before it stands in, with its own time.
     const holed = satelliteFrames("sat-ir", "east", [loop[5]!], 10, base, have.filter((h) => h < base - 600_000));
-    expect(holed.map((f) => f.tileUrl.slice(-20))).toEqual(["2026-10-19T17:40:00Z"]);
+    expect(holed.map((f) => f.tileUrl.split("/")[8])).toEqual(["2026-10-19T17:40:00Z"]);
     expect(satelliteFrames("sat-ir", "east", loop, 10, base, [])).toEqual([]);
     expect(satelliteFrames("sat-ir", "east", [], 3, base, have)).toHaveLength(3);
   });

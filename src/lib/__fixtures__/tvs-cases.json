@@ -1,0 +1,1380 @@
+{
+ "about": "Ten made-up cases for the TVS rule (README.md). No real radar, storm, warning or day. `expect`: is the triangle lighter? `warnings` are rings of Tornado Warnings in effect; null: the list isn't here.",
+ "cases": [
+  {
+   "name": "no storm near",
+   "because": "The file is good. Its only storm (35%) begins 12 km north of the TVS, and only 10 km count.",
+   "now": "2031-06-01T22:08:00Z",
+   "scans": [
+    {
+     "radar": "AAA",
+     "lat": 40.0,
+     "lon": -100.0,
+     "scan": "2031-06-01T22:00:00Z"
+    },
+    {
+     "radar": "BBB",
+     "lat": 40.0,
+     "lon": -97.0,
+     "scan": "2031-06-01T21:58:00Z"
+    }
+   ],
+   "warnings": [],
+   "fileTime": "2031-06-01T22:06:00Z",
+   "file": {
+    "product": "ProbSevere 3.0",
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          -99.5589,
+          40.4083
+         ],
+         [
+          -99.2641,
+          40.4083
+         ],
+         [
+          -99.2641,
+          40.5702
+         ],
+         [
+          -99.5589,
+          40.5702
+         ],
+         [
+          -99.5589,
+          40.4083
+         ]
+        ]
+       ]
+      },
+      "models": {
+       "probtor": {
+        "PROB": "35"
+       }
+      },
+      "properties": {
+       "ID": "900001"
+      }
+     }
+    ]
+   },
+   "tvs": [
+    {
+     "id": "AAA-A1",
+     "kind": "TVS",
+     "lat": 40.3004,
+     "lon": -99.4999,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 54,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    }
+   ],
+   "expect": {
+    "AAA-A1": true
+   }
+  },
+  {
+   "name": "a storm at 0%",
+   "because": "The TVS lies in a storm with a ProbTor of 0%.",
+   "now": "2031-06-01T22:08:00Z",
+   "scans": [
+    {
+     "radar": "AAA",
+     "lat": 40.0,
+     "lon": -100.0,
+     "scan": "2031-06-01T22:00:00Z"
+    },
+    {
+     "radar": "BBB",
+     "lat": 40.0,
+     "lon": -97.0,
+     "scan": "2031-06-01T21:58:00Z"
+    }
+   ],
+   "warnings": [],
+   "fileTime": "2031-06-01T22:06:00Z",
+   "file": {
+    "product": "ProbSevere 3.0",
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          -99.5589,
+          40.2285
+         ],
+         [
+          -99.323,
+          40.2285
+         ],
+         [
+          -99.323,
+          40.3723
+         ],
+         [
+          -99.5589,
+          40.3723
+         ],
+         [
+          -99.5589,
+          40.2285
+         ]
+        ]
+       ]
+      },
+      "models": {
+       "probtor": {
+        "PROB": "0"
+       }
+      },
+      "properties": {
+       "ID": "900001"
+      }
+     }
+    ]
+   },
+   "tvs": [
+    {
+     "id": "AAA-A1",
+     "kind": "TVS",
+     "lat": 40.3004,
+     "lon": -99.4999,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 54,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    }
+   ],
+   "expect": {
+    "AAA-A1": true
+   }
+  },
+  {
+   "name": "a storm at 1%",
+   "because": "1% isn't 0%. There is no other threshold.",
+   "now": "2031-06-01T22:08:00Z",
+   "scans": [
+    {
+     "radar": "AAA",
+     "lat": 40.0,
+     "lon": -100.0,
+     "scan": "2031-06-01T22:00:00Z"
+    },
+    {
+     "radar": "BBB",
+     "lat": 40.0,
+     "lon": -97.0,
+     "scan": "2031-06-01T21:58:00Z"
+    }
+   ],
+   "warnings": [],
+   "fileTime": "2031-06-01T22:06:00Z",
+   "file": {
+    "product": "ProbSevere 3.0",
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          -99.5589,
+          40.2285
+         ],
+         [
+          -99.323,
+          40.2285
+         ],
+         [
+          -99.323,
+          40.3723
+         ],
+         [
+          -99.5589,
+          40.3723
+         ],
+         [
+          -99.5589,
+          40.2285
+         ]
+        ]
+       ]
+      },
+      "models": {
+       "probtor": {
+        "PROB": "1"
+       }
+      },
+      "properties": {
+       "ID": "900001"
+      }
+     }
+    ]
+   },
+   "tvs": [
+    {
+     "id": "AAA-A1",
+     "kind": "TVS",
+     "lat": 40.3004,
+     "lon": -99.4999,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 54,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    }
+   ],
+   "expect": {
+    "AAA-A1": false
+   }
+  },
+  {
+   "name": "the highest one counts",
+   "because": "It lies in a storm at 0%, but one with 12% ends 6 km south of it.",
+   "now": "2031-06-01T22:08:00Z",
+   "scans": [
+    {
+     "radar": "AAA",
+     "lat": 40.0,
+     "lon": -100.0,
+     "scan": "2031-06-01T22:00:00Z"
+    },
+    {
+     "radar": "BBB",
+     "lat": 40.0,
+     "lon": -97.0,
+     "scan": "2031-06-01T21:58:00Z"
+    }
+   ],
+   "warnings": [],
+   "fileTime": "2031-06-01T22:06:00Z",
+   "file": {
+    "product": "ProbSevere 3.0",
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          -99.5589,
+          40.2285
+         ],
+         [
+          -99.323,
+          40.2285
+         ],
+         [
+          -99.323,
+          40.3723
+         ],
+         [
+          -99.5589,
+          40.3723
+         ],
+         [
+          -99.5589,
+          40.2285
+         ]
+        ]
+       ]
+      },
+      "models": {
+       "probtor": {
+        "PROB": "0"
+       }
+      },
+      "properties": {
+       "ID": "900001"
+      }
+     },
+     {
+      "type": "Feature",
+      "geometry": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          -99.4999,
+          40.0306
+         ],
+         [
+          -99.323,
+          40.0306
+         ],
+         [
+          -99.323,
+          40.2464
+         ],
+         [
+          -99.4999,
+          40.2464
+         ],
+         [
+          -99.4999,
+          40.0306
+         ]
+        ]
+       ]
+      },
+      "models": {
+       "probtor": {
+        "PROB": "12"
+       }
+      },
+      "properties": {
+       "ID": "900002"
+      }
+     }
+    ]
+   },
+   "tvs": [
+    {
+     "id": "AAA-A1",
+     "kind": "TVS",
+     "lat": 40.3004,
+     "lon": -99.4999,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 54,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    }
+   ],
+   "expect": {
+    "AAA-A1": false
+   }
+  },
+  {
+   "name": "the storm has moved on",
+   "because": "The storm with 20% begins 12 km east of the scanned place. In the 6 minutes up to the file the TVS has moved 7.4 km that way, so it is 4.6 km.",
+   "now": "2031-06-01T22:08:00Z",
+   "scans": [
+    {
+     "radar": "AAA",
+     "lat": 40.0,
+     "lon": -100.0,
+     "scan": "2031-06-01T22:00:00Z"
+    },
+    {
+     "radar": "BBB",
+     "lat": 40.0,
+     "lon": -97.0,
+     "scan": "2031-06-01T21:58:00Z"
+    }
+   ],
+   "warnings": [],
+   "fileTime": "2031-06-01T22:06:00Z",
+   "file": {
+    "product": "ProbSevere 3.0",
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          -99.3584,
+          40.2285
+         ],
+         [
+          -99.1461,
+          40.2285
+         ],
+         [
+          -99.1461,
+          40.3723
+         ],
+         [
+          -99.3584,
+          40.3723
+         ],
+         [
+          -99.3584,
+          40.2285
+         ]
+        ]
+       ]
+      },
+      "models": {
+       "probtor": {
+        "PROB": "20"
+       }
+      },
+      "properties": {
+       "ID": "900001"
+      }
+     }
+    ]
+   },
+   "tvs": [
+    {
+     "id": "AAA-A1",
+     "kind": "TVS",
+     "lat": 40.3004,
+     "lon": -99.4999,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 54,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    }
+   ],
+   "expect": {
+    "AAA-A1": false
+   }
+  },
+  {
+   "name": "the file is too old",
+   "because": "The newest file is of 21:57, 11 minutes ago. Even if it shows nothing.",
+   "now": "2031-06-01T22:08:00Z",
+   "scans": [
+    {
+     "radar": "AAA",
+     "lat": 40.0,
+     "lon": -100.0,
+     "scan": "2031-06-01T22:00:00Z"
+    },
+    {
+     "radar": "BBB",
+     "lat": 40.0,
+     "lon": -97.0,
+     "scan": "2031-06-01T21:58:00Z"
+    }
+   ],
+   "warnings": [],
+   "fileTime": "2031-06-01T21:57:00Z",
+   "file": {
+    "product": "ProbSevere 3.0",
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          -99.5589,
+          40.4083
+         ],
+         [
+          -99.2641,
+          40.4083
+         ],
+         [
+          -99.2641,
+          40.5702
+         ],
+         [
+          -99.5589,
+          40.5702
+         ],
+         [
+          -99.5589,
+          40.4083
+         ]
+        ]
+       ]
+      },
+      "models": {
+       "probtor": {
+        "PROB": "35"
+       }
+      },
+      "properties": {
+       "ID": "900001"
+      }
+     }
+    ]
+   },
+   "tvs": [
+    {
+     "id": "AAA-A1",
+     "kind": "TVS",
+     "lat": 40.3004,
+     "lon": -99.4999,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 54,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    }
+   ],
+   "expect": {
+    "AAA-A1": false
+   }
+  },
+  {
+   "name": "under a tornado warning",
+   "because": "0%, but a Tornado Warning is in effect where the TVS is now, 9.9 km east of the scanned place. The scanned place itself is outside.",
+   "now": "2031-06-01T22:08:00Z",
+   "scans": [
+    {
+     "radar": "AAA",
+     "lat": 40.0,
+     "lon": -100.0,
+     "scan": "2031-06-01T22:00:00Z"
+    },
+    {
+     "radar": "BBB",
+     "lat": 40.0,
+     "lon": -97.0,
+     "scan": "2031-06-01T21:58:00Z"
+    }
+   ],
+   "warnings": [
+    [
+     [
+      -99.4291,
+      40.2105
+     ],
+     [
+      -99.0282,
+      40.2105
+     ],
+     [
+      -99.0282,
+      40.3903
+     ],
+     [
+      -99.4291,
+      40.3903
+     ],
+     [
+      -99.4291,
+      40.2105
+     ]
+    ]
+   ],
+   "fileTime": "2031-06-01T22:06:00Z",
+   "file": {
+    "product": "ProbSevere 3.0",
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          -99.5589,
+          40.2285
+         ],
+         [
+          -99.323,
+          40.2285
+         ],
+         [
+          -99.323,
+          40.3723
+         ],
+         [
+          -99.5589,
+          40.3723
+         ],
+         [
+          -99.5589,
+          40.2285
+         ]
+        ]
+       ]
+      },
+      "models": {
+       "probtor": {
+        "PROB": "0"
+       }
+      },
+      "properties": {
+       "ID": "900001"
+      }
+     }
+    ]
+   },
+   "tvs": [
+    {
+     "id": "AAA-A1",
+     "kind": "TVS",
+     "lat": 40.3004,
+     "lon": -99.4999,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 54,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    }
+   ],
+   "expect": {
+    "AAA-A1": false
+   }
+  },
+  {
+   "name": "nobody knows the warnings",
+   "because": "The list of warnings couldn't be loaded.",
+   "now": "2031-06-01T22:08:00Z",
+   "scans": [
+    {
+     "radar": "AAA",
+     "lat": 40.0,
+     "lon": -100.0,
+     "scan": "2031-06-01T22:00:00Z"
+    },
+    {
+     "radar": "BBB",
+     "lat": 40.0,
+     "lon": -97.0,
+     "scan": "2031-06-01T21:58:00Z"
+    }
+   ],
+   "warnings": null,
+   "fileTime": "2031-06-01T22:06:00Z",
+   "file": {
+    "product": "ProbSevere 3.0",
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          -99.5589,
+          40.2285
+         ],
+         [
+          -99.323,
+          40.2285
+         ],
+         [
+          -99.323,
+          40.3723
+         ],
+         [
+          -99.5589,
+          40.3723
+         ],
+         [
+          -99.5589,
+          40.2285
+         ]
+        ]
+       ]
+      },
+      "models": {
+       "probtor": {
+        "PROB": "0"
+       }
+      },
+      "properties": {
+       "ID": "900001"
+      }
+     }
+    ]
+   },
+   "tvs": [
+    {
+     "id": "AAA-A1",
+     "kind": "TVS",
+     "lat": 40.3004,
+     "lon": -99.4999,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 54,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    }
+   ],
+   "expect": {
+    "AAA-A1": false
+   }
+  },
+  {
+   "name": "what was never tested",
+   "because": "An ETVS, a TVS 165 km from its radar, and one that another working radar is nearer to. The file shows no storm near any of them.",
+   "now": "2031-06-01T22:08:00Z",
+   "scans": [
+    {
+     "radar": "AAA",
+     "lat": 40.0,
+     "lon": -100.0,
+     "scan": "2031-06-01T22:00:00Z"
+    },
+    {
+     "radar": "BBB",
+     "lat": 40.0,
+     "lon": -97.0,
+     "scan": "2031-06-01T21:58:00Z"
+    }
+   ],
+   "warnings": [],
+   "fileTime": "2031-06-01T22:06:00Z",
+   "file": {
+    "product": "ProbSevere 3.0",
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          -99.5589,
+          40.4083
+         ],
+         [
+          -99.2641,
+          40.4083
+         ],
+         [
+          -99.2641,
+          40.5702
+         ],
+         [
+          -99.5589,
+          40.5702
+         ],
+         [
+          -99.5589,
+          40.4083
+         ]
+        ]
+       ]
+      },
+      "models": {
+       "probtor": {
+        "PROB": "35"
+       }
+      },
+      "properties": {
+       "ID": "900001"
+      }
+     }
+    ]
+   },
+   "tvs": [
+    {
+     "id": "AAA-B1",
+     "kind": "ETVS",
+     "lat": 40.3004,
+     "lon": -99.4999,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 54,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    },
+    {
+     "id": "AAA-C1",
+     "kind": "TVS",
+     "lat": 41.4839,
+     "lon": -100.0,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 165,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    },
+    {
+     "id": "AAA-D1",
+     "kind": "TVS",
+     "lat": 40.0,
+     "lon": -98.2977,
+     "scan": "2031-06-01T22:00:00Z",
+     "radar": "AAA",
+     "rangeKm": 145,
+     "motion": {
+      "fromDeg": 270,
+      "speedKt": 40
+     }
+    }
+   ],
+   "expect": {
+    "AAA-B1": false,
+    "AAA-C1": false,
+    "AAA-D1": false
+   }
+  },
+  {
+   "name": "over time",
+   "because": "The first answer holds for 30 minutes and can only become strong. After that the storm is looked at anew. After a restart nothing is known, so everything stays strong.",
+   "steps": [
+    {
+     "now": "2031-06-01T22:08:00Z",
+     "scans": [
+      {
+       "radar": "AAA",
+       "lat": 40.0,
+       "lon": -100.0,
+       "scan": "2031-06-01T22:00:00Z"
+      }
+     ],
+     "warnings": [],
+     "fileTime": "2031-06-01T22:06:00Z",
+     "file": {
+      "product": "ProbSevere 3.0",
+      "type": "FeatureCollection",
+      "features": [
+       {
+        "type": "Feature",
+        "geometry": {
+         "type": "Polygon",
+         "coordinates": [
+          [
+           [
+            -99.7357,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.2105
+           ]
+          ]
+         ]
+        },
+        "models": {
+         "probtor": {
+          "PROB": "0"
+         }
+        },
+        "properties": {
+         "ID": "900001"
+        }
+       }
+      ]
+     },
+     "tvs": [
+      {
+       "id": "AAA-A1",
+       "kind": "TVS",
+       "lat": 40.3004,
+       "lon": -99.4999,
+       "scan": "2031-06-01T22:00:00Z",
+       "radar": "AAA",
+       "rangeKm": 54,
+       "motion": {
+        "fromDeg": 270,
+        "speedKt": 40
+       }
+      }
+     ],
+     "expect": {
+      "AAA-A1": true
+     },
+     "note": "0%: lighter"
+    },
+    {
+     "now": "2031-06-01T22:13:00Z",
+     "scans": [
+      {
+       "radar": "AAA",
+       "lat": 40.0,
+       "lon": -100.0,
+       "scan": "2031-06-01T22:05:00Z"
+      }
+     ],
+     "warnings": [],
+     "fileTime": "2031-06-01T22:11:00Z",
+     "file": {
+      "product": "ProbSevere 3.0",
+      "type": "FeatureCollection",
+      "features": [
+       {
+        "type": "Feature",
+        "geometry": {
+         "type": "Polygon",
+         "coordinates": [
+          [
+           [
+            -99.7357,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.2105
+           ]
+          ]
+         ]
+        },
+        "models": {
+         "probtor": {
+          "PROB": "0"
+         }
+        },
+        "properties": {
+         "ID": "900001"
+        }
+       }
+      ]
+     },
+     "tvs": [
+      {
+       "id": "AAA-A1",
+       "kind": "TVS",
+       "lat": 40.3004,
+       "lon": -99.4271,
+       "scan": "2031-06-01T22:05:00Z",
+       "radar": "AAA",
+       "rangeKm": 54,
+       "motion": {
+        "fromDeg": 270,
+        "speedKt": 40
+       }
+      }
+     ],
+     "expect": {
+      "AAA-A1": true
+     },
+     "note": "still 0%"
+    },
+    {
+     "now": "2031-06-01T22:18:00Z",
+     "scans": [
+      {
+       "radar": "AAA",
+       "lat": 40.0,
+       "lon": -100.0,
+       "scan": "2031-06-01T22:10:00Z"
+      }
+     ],
+     "warnings": [],
+     "fileTime": "2031-06-01T22:16:00Z",
+     "file": {
+      "product": "ProbSevere 3.0",
+      "type": "FeatureCollection",
+      "features": [
+       {
+        "type": "Feature",
+        "geometry": {
+         "type": "Polygon",
+         "coordinates": [
+          [
+           [
+            -99.7357,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.2105
+           ]
+          ]
+         ]
+        },
+        "models": {
+         "probtor": {
+          "PROB": "3"
+         }
+        },
+        "properties": {
+         "ID": "900001"
+        }
+       }
+      ]
+     },
+     "tvs": [
+      {
+       "id": "AAA-A1",
+       "kind": "TVS",
+       "lat": 40.3004,
+       "lon": -99.3543,
+       "scan": "2031-06-01T22:10:00Z",
+       "radar": "AAA",
+       "rangeKm": 54,
+       "motion": {
+        "fromDeg": 270,
+        "speedKt": 40
+       }
+      }
+     ],
+     "expect": {
+      "AAA-A1": false
+     },
+     "note": "3%: strong at once"
+    },
+    {
+     "now": "2031-06-01T22:23:00Z",
+     "scans": [
+      {
+       "radar": "AAA",
+       "lat": 40.0,
+       "lon": -100.0,
+       "scan": "2031-06-01T22:15:00Z"
+      }
+     ],
+     "warnings": [],
+     "fileTime": "2031-06-01T22:21:00Z",
+     "file": {
+      "product": "ProbSevere 3.0",
+      "type": "FeatureCollection",
+      "features": [
+       {
+        "type": "Feature",
+        "geometry": {
+         "type": "Polygon",
+         "coordinates": [
+          [
+           [
+            -99.7357,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.2105
+           ]
+          ]
+         ]
+        },
+        "models": {
+         "probtor": {
+          "PROB": "0"
+         }
+        },
+        "properties": {
+         "ID": "900001"
+        }
+       }
+      ]
+     },
+     "tvs": [
+      {
+       "id": "AAA-A1",
+       "kind": "TVS",
+       "lat": 40.3004,
+       "lon": -99.2815,
+       "scan": "2031-06-01T22:15:00Z",
+       "radar": "AAA",
+       "rangeKm": 54,
+       "motion": {
+        "fromDeg": 270,
+        "speedKt": 40
+       }
+      }
+     ],
+     "expect": {
+      "AAA-A1": false
+     },
+     "note": "0% again: stays strong"
+    },
+    {
+     "now": "2031-06-01T22:33:00Z",
+     "scans": [
+      {
+       "radar": "AAA",
+       "lat": 40.0,
+       "lon": -100.0,
+       "scan": "2031-06-01T22:27:00Z"
+      }
+     ],
+     "warnings": [],
+     "fileTime": "2031-06-01T22:31:00Z",
+     "file": {
+      "product": "ProbSevere 3.0",
+      "type": "FeatureCollection",
+      "features": [
+       {
+        "type": "Feature",
+        "geometry": {
+         "type": "Polygon",
+         "coordinates": [
+          [
+           [
+            -99.7357,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.2105
+           ]
+          ]
+         ]
+        },
+        "models": {
+         "probtor": {
+          "PROB": "0"
+         }
+        },
+        "properties": {
+         "ID": "900001"
+        }
+       }
+      ]
+     },
+     "tvs": [
+      {
+       "id": "AAA-A1",
+       "kind": "TVS",
+       "lat": 40.3004,
+       "lon": -99.1068,
+       "scan": "2031-06-01T22:27:00Z",
+       "radar": "AAA",
+       "rangeKm": 54,
+       "motion": {
+        "fromDeg": 270,
+        "speedKt": 40
+       }
+      }
+     ],
+     "expect": {
+      "AAA-A1": false
+     },
+     "note": "25 minutes after the first answer: still strong"
+    },
+    {
+     "now": "2031-06-01T22:39:00Z",
+     "scans": [
+      {
+       "radar": "AAA",
+       "lat": 40.0,
+       "lon": -100.0,
+       "scan": "2031-06-01T22:32:00Z"
+      }
+     ],
+     "warnings": [],
+     "fileTime": "2031-06-01T22:37:00Z",
+     "file": {
+      "product": "ProbSevere 3.0",
+      "type": "FeatureCollection",
+      "features": [
+       {
+        "type": "Feature",
+        "geometry": {
+         "type": "Polygon",
+         "coordinates": [
+          [
+           [
+            -99.7357,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.2105
+           ]
+          ]
+         ]
+        },
+        "models": {
+         "probtor": {
+          "PROB": "0"
+         }
+        },
+        "properties": {
+         "ID": "900001"
+        }
+       }
+      ]
+     },
+     "tvs": [
+      {
+       "id": "AAA-A1",
+       "kind": "TVS",
+       "lat": 40.3004,
+       "lon": -99.034,
+       "scan": "2031-06-01T22:32:00Z",
+       "radar": "AAA",
+       "rangeKm": 54,
+       "motion": {
+        "fromDeg": 270,
+        "speedKt": 40
+       }
+      }
+     ],
+     "expect": {
+      "AAA-A1": true
+     },
+     "note": "31 minutes after the first answer: looked at anew"
+    },
+    {
+     "now": "2031-06-01T22:44:00Z",
+     "scans": [
+      {
+       "radar": "AAA",
+       "lat": 40.0,
+       "lon": -100.0,
+       "scan": "2031-06-01T22:37:00Z"
+      }
+     ],
+     "warnings": [],
+     "fileTime": "2031-06-01T22:42:00Z",
+     "file": {
+      "product": "ProbSevere 3.0",
+      "type": "FeatureCollection",
+      "features": [
+       {
+        "type": "Feature",
+        "geometry": {
+         "type": "Polygon",
+         "coordinates": [
+          [
+           [
+            -99.7357,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.2105
+           ],
+           [
+            -98.7924,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.3903
+           ],
+           [
+            -99.7357,
+            40.2105
+           ]
+          ]
+         ]
+        },
+        "models": {
+         "probtor": {
+          "PROB": "0"
+         }
+        },
+        "properties": {
+         "ID": "900001"
+        }
+       }
+      ]
+     },
+     "tvs": [
+      {
+       "id": "AAA-A1",
+       "kind": "TVS",
+       "lat": 40.3004,
+       "lon": -98.9612,
+       "scan": "2031-06-01T22:37:00Z",
+       "radar": "AAA",
+       "rangeKm": 54,
+       "motion": {
+        "fromDeg": 270,
+        "speedKt": 40
+       }
+      }
+     ],
+     "expect": {
+      "AAA-A1": false
+     },
+     "restart": true,
+     "note": "the program has just been restarted"
+    }
+   ]
+  }
+ ]
+}

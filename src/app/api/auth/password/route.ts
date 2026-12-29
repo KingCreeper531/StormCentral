@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { endAllSessions } from "@/lib/auth/reset";
+import { setPassword } from "@/lib/auth/reset";
 import { createSession, getSessionUser } from "@/lib/auth/session";
 import { changePasswordSchema, firstIssue } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
@@ -26,8 +26,9 @@ export const POST = unlessBusy(async (req) => {
   if (!row || !(await verifyPassword(parsed.data.current, row.passwordHash))) {
     return Response.json({ error: "Your current password isn't right" }, { status: 400 });
   }
-  await db.update(users).set({ passwordHash: await hashPassword(parsed.data.password) }).where(eq(users.id, me.id));
-  await endAllSessions(me.id);
-  await createSession(me.id);
+  const passwordHash = await hashPassword(parsed.data.password);
+  if (!(await setPassword(me.id, passwordHash, row.passwordHash)))
+    return Response.json({ error: "The password was changed somewhere else in the meantime. Sign in with that one." }, { status: 409 });
+  await createSession(me.id, passwordHash);
   return Response.json({ ok: true });
 });

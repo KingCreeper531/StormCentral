@@ -1,0 +1,698 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.0.276.0.DWD.PVW.1798383180000.2a8743c7-a56f-4c06-b72d-4b9ec231395e.MUL</identifier>
+  <sender>opendata@dwd.de</sender>
+  <sent>2026-12-27T15:53:00+01:00</sent>
+  <status>Actual</status>
+  <msgType>Alert</msgType>
+  <source>PVW</source>
+  <scope>Public</scope>
+  <code>id:2.49.0.0.276.0.DWD.PVW.1798383180000.2a8743c7-a56f-4c06-b72d-4b9ec231395e</code>
+  <info>
+    <language>de-DE</language>
+    <category>Met</category>
+    <event>STURMBÖEN</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-27T15:53:00+01:00</effective>
+    <onset>2026-12-28T00:00:00+01:00</onset>
+    <expires>2026-12-29T00:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>Amtliche WARNUNG vor STURMBÖEN</headline>
+    <description>Es treten oberhalb 800 m Sturmböen mit Geschwindigkeiten zwischen 65 km/h (18 m/s, 35 kn, Bft 8) und 85 km/h (24 m/s, 47 kn, Bft 9) anfangs aus südwestlicher, später aus westlicher Richtung auf.</description>
+    <instruction>Gefahr durch: einzelne herabstürzende Äste; umherfliegende Gegenstände. 
+Handlungsempfehlungen: 
+frei stehende Objekte sichern (z.B. Leinwände und Möbel); z.B. Zelte und Abdeckungen befestigen; im Freien auf herabfallende Gegenstände (z.B. Äste) achten</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>65-85 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>49.982184,11.69986 50.026093,11.747797 50.049067,11.74893 50.09484,11.782871 50.088014,11.81821 50.126786,11.775646 50.152685,11.784483 50.171536,11.821484 50.198517,11.858447 50.188094,11.893104 50.144488,11.885768 50.105023,11.835714 50.0836,11.872804 50.043208,11.886759 50.017169,11.913429 49.996909,11.953988 49.994748,11.873007 50.013301,11.835335 49.965063,11.845733 49.940663,11.858731 49.899227,11.882596 49.903225,11.82176 49.900258,11.753109 49.92627,11.709179 49.900363,11.673205 49.924184,11.629588 49.955788,11.6399 49.982184,11.69986</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>50.058424,11.774077 50.044844,11.784309 50.043895,11.798344 50.055852,11.823748 50.06387,11.807311 50.063397,11.785888 50.058424,11.774077 50.058424,11.774077</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>50.850284,10.411182 50.852385,10.518481 50.793061,10.600492 50.84248,10.705444 50.838942,10.858254 50.769849,10.781799 50.67649,10.807895 50.596129,10.828406 50.609324,10.894116 50.627848,11.061189 50.553231,11.107722 50.568571,11.165491 50.518412,11.223119 50.453949,11.233966 50.320451,11.180878 50.344381,11.044164 50.444714,11.003848 50.392868,10.93283 50.424353,10.874266 50.504586,10.841486 50.505045,10.698859 50.563717,10.671378 50.600413,10.55155 50.660536,10.536818 50.738411,10.492594 50.75645,10.382595 50.8057,10.379233 50.850284,10.411182</polygon>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeinde Sandberg</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>809673162</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>en</language>
+    <category>Met</category>
+    <event>gale-force gusts</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-27T15:53:00+01:00</effective>
+    <onset>2026-12-28T00:00:00+01:00</onset>
+    <expires>2026-12-29T00:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>Official WARNING of GALE-FORCE GUSTS</headline>
+    <description>There is a risk of gale-force gusts (level 2 of 4).
+Height range: &gt; 800 m; Max. gusts: 65-85 km/h; Wind direction: south-west then west</description>
+    <instruction>Hazard(s) caused by: single branches falling; objects flying through the air. 
+Recommendations for what to do: 
+Secure free-standing objects (e.g. screens and furniture). For example, fasten tents and coverings. Watch out for falling objects outdoors (e.g. branches).</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>65-85 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>49.982184,11.69986 50.026093,11.747797 50.049067,11.74893 50.09484,11.782871 50.088014,11.81821 50.126786,11.775646 50.152685,11.784483 50.171536,11.821484 50.198517,11.858447 50.188094,11.893104 50.144488,11.885768 50.105023,11.835714 50.0836,11.872804 50.043208,11.886759 50.017169,11.913429 49.996909,11.953988 49.994748,11.873007 50.013301,11.835335 49.965063,11.845733 49.940663,11.858731 49.899227,11.882596 49.903225,11.82176 49.900258,11.753109 49.92627,11.709179 49.900363,11.673205 49.924184,11.629588 49.955788,11.6399 49.982184,11.69986</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>50.058424,11.774077 50.044844,11.784309 50.043895,11.798344 50.055852,11.823748 50.06387,11.807311 50.063397,11.785888 50.058424,11.774077 50.058424,11.774077</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>50.850284,10.411182 50.852385,10.518481 50.793061,10.600492 50.84248,10.705444 50.838942,10.858254 50.769849,10.781799 50.67649,10.807895 50.596129,10.828406 50.609324,10.894116 50.627848,11.061189 50.553231,11.107722 50.568571,11.165491 50.518412,11.223119 50.453949,11.233966 50.320451,11.180878 50.344381,11.044164 50.444714,11.003848 50.392868,10.93283 50.424353,10.874266 50.504586,10.841486 50.505045,10.698859 50.563717,10.671378 50.600413,10.55155 50.660536,10.536818 50.738411,10.492594 50.75645,10.382595 50.8057,10.379233 50.850284,10.411182</polygon>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeinde Sandberg</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>809673162</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>fr</language>
+    <category>Met</category>
+    <event>Rafales de force fort coup de vent</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-27T15:53:00+01:00</effective>
+    <onset>2026-12-28T00:00:00+01:00</onset>
+    <expires>2026-12-29T00:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>ALERTE officielle INTEMPÉRIES PRONONCÉES pour RAFALES DE FORCE FORT COUP DE VENT</headline>
+    <description>Il y a un risque de rafales de force fort coup de vent (Niveau 2 sur 4).
+Altitude  : &gt; 800 m ; Rafale maximale: 65-85 km/h ; Direction du vent  : sud-ouest puis ouest</description>
+    <instruction>Danger en raison de : chute isolée de branches ; objets emportés par le vent. 
+Recommandations d'action : 
+Rangez ou fixez les objets isolés (écrans, meubles, etc.) ; Fixez p. ex. les tentes et les bâches ; Faites attention à l'extérieur aux chutes d'objets (branches, etc.)</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>65-85 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>49.982184,11.69986 50.026093,11.747797 50.049067,11.74893 50.09484,11.782871 50.088014,11.81821 50.126786,11.775646 50.152685,11.784483 50.171536,11.821484 50.198517,11.858447 50.188094,11.893104 50.144488,11.885768 50.105023,11.835714 50.0836,11.872804 50.043208,11.886759 50.017169,11.913429 49.996909,11.953988 49.994748,11.873007 50.013301,11.835335 49.965063,11.845733 49.940663,11.858731 49.899227,11.882596 49.903225,11.82176 49.900258,11.753109 49.92627,11.709179 49.900363,11.673205 49.924184,11.629588 49.955788,11.6399 49.982184,11.69986</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>50.058424,11.774077 50.044844,11.784309 50.043895,11.798344 50.055852,11.823748 50.06387,11.807311 50.063397,11.785888 50.058424,11.774077 50.058424,11.774077</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>50.850284,10.411182 50.852385,10.518481 50.793061,10.600492 50.84248,10.705444 50.838942,10.858254 50.769849,10.781799 50.67649,10.807895 50.596129,10.828406 50.609324,10.894116 50.627848,11.061189 50.553231,11.107722 50.568571,11.165491 50.518412,11.223119 50.453949,11.233966 50.320451,11.180878 50.344381,11.044164 50.444714,11.003848 50.392868,10.93283 50.424353,10.874266 50.504586,10.841486 50.505045,10.698859 50.563717,10.671378 50.600413,10.55155 50.660536,10.536818 50.738411,10.492594 50.75645,10.382595 50.8057,10.379233 50.850284,10.411182</polygon>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeinde Sandberg</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>809673162</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>es</language>
+    <category>Met</category>
+    <event>turbonada</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-27T15:53:00+01:00</effective>
+    <onset>2026-12-28T00:00:00+01:00</onset>
+    <expires>2026-12-29T00:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>AVISO oficial de TURBONADA</headline>
+    <description>Existe el riesgo de que se produzca turbonada. (Nivel 2 de 4)
+Altitud: &gt; 800 m; Rachas máximas de viento: 65-85 km/h; Dirección del viento: suroeste luego oeste</description>
+    <instruction>Peligro por: caídas puntuales de ramas; objetos que vuelan por el aire. 
+Recomendaciones de acción: 
+asegurar objetos sueltos (p. ej. pantallas o muebles); p. ej. fijar las tiendas de campaña y lonas; al aire libre, estar atentos a la caída de objetos (p. ej. ramas)</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>65-85 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>49.982184,11.69986 50.026093,11.747797 50.049067,11.74893 50.09484,11.782871 50.088014,11.81821 50.126786,11.775646 50.152685,11.784483 50.171536,11.821484 50.198517,11.858447 50.188094,11.893104 50.144488,11.885768 50.105023,11.835714 50.0836,11.872804 50.043208,11.886759 50.017169,11.913429 49.996909,11.953988 49.994748,11.873007 50.013301,11.835335 49.965063,11.845733 49.940663,11.858731 49.899227,11.882596 49.903225,11.82176 49.900258,11.753109 49.92627,11.709179 49.900363,11.673205 49.924184,11.629588 49.955788,11.6399 49.982184,11.69986</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>50.058424,11.774077 50.044844,11.784309 50.043895,11.798344 50.055852,11.823748 50.06387,11.807311 50.063397,11.785888 50.058424,11.774077 50.058424,11.774077</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>50.850284,10.411182 50.852385,10.518481 50.793061,10.600492 50.84248,10.705444 50.838942,10.858254 50.769849,10.781799 50.67649,10.807895 50.596129,10.828406 50.609324,10.894116 50.627848,11.061189 50.553231,11.107722 50.568571,11.165491 50.518412,11.223119 50.453949,11.233966 50.320451,11.180878 50.344381,11.044164 50.444714,11.003848 50.392868,10.93283 50.424353,10.874266 50.504586,10.841486 50.505045,10.698859 50.563717,10.671378 50.600413,10.55155 50.660536,10.536818 50.738411,10.492594 50.75645,10.382595 50.8057,10.379233 50.850284,10.411182</polygon>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeinde Sandberg</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>809673162</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>ar</language>
+    <category>Met</category>
+    <event>هبوب عواصف</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-27T15:53:00+01:00</effective>
+    <onset>2026-12-28T00:00:00+01:00</onset>
+    <expires>2026-12-29T00:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>تحذير رسمي من هبوب عواصف</headline>
+    <description>هناك خطر من حدوث  هبوب عواصف (الدرجة 2 من 4)
+مجال العلو: &gt; 800 م; عصفات قسوة: 65-85 كم/ساعة; اتجاه الرياح: الجنوب الغربي, ثم  الغرب</description>
+    <instruction>الخطر (المخاطر) الناجمة عن: سقوط الأغصان بشكل فردي; تطاير الأجسام في الهواء. 
+التوصيات التي يجب اتباعها: 
+قم بتأمين الأجسام القائمة بذاتها (الشاشات والأثاث مثلًا).; على سبيل المثال ، ربط الخيام والأغطية; انتبه من الأجسام المتساقطة (أغصان الأشجار).</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>65-85 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>49.982184,11.69986 50.026093,11.747797 50.049067,11.74893 50.09484,11.782871 50.088014,11.81821 50.126786,11.775646 50.152685,11.784483 50.171536,11.821484 50.198517,11.858447 50.188094,11.893104 50.144488,11.885768 50.105023,11.835714 50.0836,11.872804 50.043208,11.886759 50.017169,11.913429 49.996909,11.953988 49.994748,11.873007 50.013301,11.835335 49.965063,11.845733 49.940663,11.858731 49.899227,11.882596 49.903225,11.82176 49.900258,11.753109 49.92627,11.709179 49.900363,11.673205 49.924184,11.629588 49.955788,11.6399 49.982184,11.69986</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>50.058424,11.774077 50.044844,11.784309 50.043895,11.798344 50.055852,11.823748 50.06387,11.807311 50.063397,11.785888 50.058424,11.774077 50.058424,11.774077</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>50.850284,10.411182 50.852385,10.518481 50.793061,10.600492 50.84248,10.705444 50.838942,10.858254 50.769849,10.781799 50.67649,10.807895 50.596129,10.828406 50.609324,10.894116 50.627848,11.061189 50.553231,11.107722 50.568571,11.165491 50.518412,11.223119 50.453949,11.233966 50.320451,11.180878 50.344381,11.044164 50.444714,11.003848 50.392868,10.93283 50.424353,10.874266 50.504586,10.841486 50.505045,10.698859 50.563717,10.671378 50.600413,10.55155 50.660536,10.536818 50.738411,10.492594 50.75645,10.382595 50.8057,10.379233 50.850284,10.411182</polygon>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeinde Sandberg</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>809673162</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>ru</language>
+    <category>Met</category>
+    <event>Шквалы штормового ветра</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-27T15:53:00+01:00</effective>
+    <onset>2026-12-28T00:00:00+01:00</onset>
+    <expires>2026-12-29T00:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>Официальное предупреждение о значительных погодных явлениях: Шквалы штормового ветра</headline>
+    <description>Существует риск от: Шквалы штормового ветра (уровень 2 из 4).
+Диапазон высот: &gt; 800 м; Максимальные порывы ветра: 65-85 км / ч; Направление ветра: юго-западное позже западное</description>
+    <instruction>Опасность из-за: отдельных падающих ветвей; летающих предметов. 
+Поведенческие рекомендации: 
+обеспечить надежность свободно стоящих объектов (напр., полотен, мебели); укрепить, напр., палатки или защитные покрытия; следить на открытом воздухе за падающими предметами (напр., ветками)</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>65-85 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>49.982184,11.69986 50.026093,11.747797 50.049067,11.74893 50.09484,11.782871 50.088014,11.81821 50.126786,11.775646 50.152685,11.784483 50.171536,11.821484 50.198517,11.858447 50.188094,11.893104 50.144488,11.885768 50.105023,11.835714 50.0836,11.872804 50.043208,11.886759 50.017169,11.913429 49.996909,11.953988 49.994748,11.873007 50.013301,11.835335 49.965063,11.845733 49.940663,11.858731 49.899227,11.882596 49.903225,11.82176 49.900258,11.753109 49.92627,11.709179 49.900363,11.673205 49.924184,11.629588 49.955788,11.6399 49.982184,11.69986</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>50.058424,11.774077 50.044844,11.784309 50.043895,11.798344 50.055852,11.823748 50.06387,11.807311 50.063397,11.785888 50.058424,11.774077 50.058424,11.774077</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>50.850284,10.411182 50.852385,10.518481 50.793061,10.600492 50.84248,10.705444 50.838942,10.858254 50.769849,10.781799 50.67649,10.807895 50.596129,10.828406 50.609324,10.894116 50.627848,11.061189 50.553231,11.107722 50.568571,11.165491 50.518412,11.223119 50.453949,11.233966 50.320451,11.180878 50.344381,11.044164 50.444714,11.003848 50.392868,10.93283 50.424353,10.874266 50.504586,10.841486 50.505045,10.698859 50.563717,10.671378 50.600413,10.55155 50.660536,10.536818 50.738411,10.492594 50.75645,10.382595 50.8057,10.379233 50.850284,10.411182</polygon>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeinde Sandberg</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>809673162</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>tr</language>
+    <category>Met</category>
+    <event>fırtına esintileri</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-27T15:53:00+01:00</effective>
+    <onset>2026-12-28T00:00:00+01:00</onset>
+    <expires>2026-12-29T00:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>FIRTINA ESİNTİLERİNE karşı resmi UYARI</headline>
+    <description>Fırtına esintileri bekleniyor (Seviye 2 / 4).
+Yükseklik alanı: &gt; 800 m; Maksimum rüzgar: 65-85 km/s; Rüzgar yönü: Güneybatı sonra Batı</description>
+    <instruction>…kaynaklı tehlike(ler): Birkaç dal kopması; Havada uçuşan nesneler. 
+Ne yapılması gerektiğine dair tavsiyeler: 
+Bağımsız duran nesneleri (örn. monitörler ve mobilyalar) emniyete alın. Örneğin, çadırları ve örtüleri sabitleyin. Dışarıda düşen nesnelere dikkat edin (örn. dallar).</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>65-85 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>49.982184,11.69986 50.026093,11.747797 50.049067,11.74893 50.09484,11.782871 50.088014,11.81821 50.126786,11.775646 50.152685,11.784483 50.171536,11.821484 50.198517,11.858447 50.188094,11.893104 50.144488,11.885768 50.105023,11.835714 50.0836,11.872804 50.043208,11.886759 50.017169,11.913429 49.996909,11.953988 49.994748,11.873007 50.013301,11.835335 49.965063,11.845733 49.940663,11.858731 49.899227,11.882596 49.903225,11.82176 49.900258,11.753109 49.92627,11.709179 49.900363,11.673205 49.924184,11.629588 49.955788,11.6399 49.982184,11.69986</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>50.058424,11.774077 50.044844,11.784309 50.043895,11.798344 50.055852,11.823748 50.06387,11.807311 50.063397,11.785888 50.058424,11.774077 50.058424,11.774077</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>50.850284,10.411182 50.852385,10.518481 50.793061,10.600492 50.84248,10.705444 50.838942,10.858254 50.769849,10.781799 50.67649,10.807895 50.596129,10.828406 50.609324,10.894116 50.627848,11.061189 50.553231,11.107722 50.568571,11.165491 50.518412,11.223119 50.453949,11.233966 50.320451,11.180878 50.344381,11.044164 50.444714,11.003848 50.392868,10.93283 50.424353,10.874266 50.504586,10.841486 50.505045,10.698859 50.563717,10.671378 50.600413,10.55155 50.660536,10.536818 50.738411,10.492594 50.75645,10.382595 50.8057,10.379233 50.850284,10.411182</polygon>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeinde Sandberg</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>809673162</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+  <info>
+    <language>pl</language>
+    <category>Met</category>
+    <event>Wichura</event>
+    <responseType>Prepare</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <eventCode>
+      <valueName>PROFILE_VERSION</valueName>
+      <value>2.1.14</value>
+    </eventCode>
+    <eventCode>
+      <valueName>LICENSE</valueName>
+      <value>© GeoBasis-DE / BKG 2021 (Daten modifiziert)</value>
+    </eventCode>
+    <eventCode>
+      <valueName>II</valueName>
+      <value>52</value>
+    </eventCode>
+    <eventCode>
+      <valueName>GROUP</valueName>
+      <value>WIND</value>
+    </eventCode>
+    <eventCode>
+      <valueName>AREA_COLOR</valueName>
+      <value>251 140 0</value>
+    </eventCode>
+    <effective>2026-12-27T15:53:00+01:00</effective>
+    <onset>2026-12-28T00:00:00+01:00</onset>
+    <expires>2026-12-29T00:00:00+01:00</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>Oficjalne OSTRZEŻENIE METEOROLOGICZNE (2. STOPNIA) przed WICHURAMI</headline>
+    <description>Istnieje ryzyko wystąpienia: wichura (stopień 2 z 4).
+Zakres wysokości (n.p.m): &gt; 800 m; Maksymalne porywy wiatru: 65-85 km/h; Kierunek wiatru: południowo-zachodni, potem zachodni</description>
+    <instruction>Zagrożenie: pojedyncze spadające gałęzie; latające w powietrzu przedmioty. 
+Zalecenia, jak się zachować: 
+Zabezpiecz wolnostojące obiekty (np. ekrany i meble). Np. zabezpiecz namioty i pokrywy. Uważaj na zewnątrz na spadające przedmioty (np. gałęzie).</instruction>
+    <web>https://dwd.de/warnungen</web>
+    <contact>Deutscher Wetterdienst</contact>
+    <parameter>
+      <valueName>gusts</valueName>
+      <value>65-85 [km/h]</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>subsequent wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>south-west</value>
+    </parameter>
+    <parameter>
+      <valueName>wind direction</valueName>
+      <value>west</value>
+    </parameter>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>49.982184,11.69986 50.026093,11.747797 50.049067,11.74893 50.09484,11.782871 50.088014,11.81821 50.126786,11.775646 50.152685,11.784483 50.171536,11.821484 50.198517,11.858447 50.188094,11.893104 50.144488,11.885768 50.105023,11.835714 50.0836,11.872804 50.043208,11.886759 50.017169,11.913429 49.996909,11.953988 49.994748,11.873007 50.013301,11.835335 49.965063,11.845733 49.940663,11.858731 49.899227,11.882596 49.903225,11.82176 49.900258,11.753109 49.92627,11.709179 49.900363,11.673205 49.924184,11.629588 49.955788,11.6399 49.982184,11.69986</polygon>
+      <geocode>
+        <valueName>EXCLUDE_POLYGON</valueName>
+        <value>50.058424,11.774077 50.044844,11.784309 50.043895,11.798344 50.055852,11.823748 50.06387,11.807311 50.063397,11.785888 50.058424,11.774077 50.058424,11.774077</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>polygonal event area</areaDesc>
+      <polygon>50.850284,10.411182 50.852385,10.518481 50.793061,10.600492 50.84248,10.705444 50.838942,10.858254 50.769849,10.781799 50.67649,10.807895 50.596129,10.828406 50.609324,10.894116 50.627848,11.061189 50.553231,11.107722 50.568571,11.165491 50.518412,11.223119 50.453949,11.233966 50.320451,11.180878 50.344381,11.044164 50.444714,11.003848 50.392868,10.93283 50.424353,10.874266 50.504586,10.841486 50.505045,10.698859 50.563717,10.671378 50.600413,10.55155 50.660536,10.536818 50.738411,10.492594 50.75645,10.382595 50.8057,10.379233 50.850284,10.411182</polygon>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+    <area>
+      <areaDesc>Gemeinde Sandberg</areaDesc>
+      <geocode>
+        <valueName>WARNCELLID</valueName>
+        <value>809673162</value>
+      </geocode>
+      <altitude>2624.67192</altitude>
+      <ceiling>9842.5197</ceiling>
+    </area>
+  </info>
+</alert>

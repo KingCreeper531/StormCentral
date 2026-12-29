@@ -9,6 +9,7 @@
  * same, by zone.
  */
 import type { WeatherAlert } from "../api/types";
+import { damSince, noteDam } from "./dam-again";
 import { surgeIn } from "./said";
 import type { News, Rang, Told } from "./told";
 
@@ -26,6 +27,7 @@ export const isMuchHigher = (feet: number, [highest, at]: Rang, now: number) =>
 
 /** For `newsFor`: whether it's news again. `known`: the names, with the place, that it was told under. */
 export function hasRisen(told: Told, a: WeatherAlert, known: readonly string[], now: number): boolean {
+  if (damSince(told, a, known)) return true;
   const feet = feetIn(a);
   if (!feet) return false;
   const rang = known.map((k) => told.rang?.[k]).filter((r) => r != null).sort((x, y) => y[1] - x[1])[0];
@@ -35,8 +37,10 @@ export function hasRisen(told: Told, a: WeatherAlert, known: readonly string[], 
   return false;
 }
 
-/** Notes that this one had a sound. `named`: it was told by itself, with how high the water comes. */
-export function noteSurge(told: Told, { a, event, place }: News, now: number, named = true) {
+/** Notes that this one had a sound (a flash flood's: dam-again.ts). `named`: it was told by itself, with how high the water comes. */
+export function noteSurge(told: Told, news: News, now: number, named = true) {
+  noteDam(told, news, now);
+  const { a, event, place } = news;
   if (a.event !== "Storm Surge Warning") return;
   const key = `${event}@${place}`;
   (told.rang ??= {})[key] = [Math.max(named ? feetIn(a) : 0, told.rang?.[key]?.[0] ?? 0), now];

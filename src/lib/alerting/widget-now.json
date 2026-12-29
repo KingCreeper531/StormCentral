@@ -1,0 +1,245 @@
+{
+ "about": "What it is now on the widget at 2026-12-29T00:50Z when a refresh has only the forecast (next): the page's word (was) as long as the airport's report in it is good. keepAirport in engine.ts and in StoredForecast.java must say the same.",
+ "cases": [
+  {
+   "name": "the airport's word is still good",
+   "was": {
+    "tempC": 1.1,
+    "code": 71,
+    "text": "Light snow",
+    "hiC": 4,
+    "loC": 1,
+    "isDay": true,
+    "time": "2026-12-29T00:15:00Z",
+    "until": "2026-12-29T01:11:00Z"
+   },
+   "next": {
+    "tempC": 3.3,
+    "code": 61,
+    "text": "Light rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   },
+   "out": {
+    "tempC": 1.1,
+    "code": 71,
+    "text": "Light snow",
+    "hiC": 3.9,
+    "loC": 1.1,
+    "isDay": false,
+    "time": "2026-12-29T00:15:00Z",
+    "until": "2026-12-29T01:11:00Z"
+   }
+  },
+  {
+   "name": "its hour is over",
+   "was": {
+    "tempC": 1.1,
+    "code": 71,
+    "text": "Light snow",
+    "hiC": 4,
+    "loC": 1,
+    "isDay": true,
+    "time": "2026-12-29T00:15:00Z",
+    "until": "2026-12-29T00:50:00Z"
+   },
+   "next": {
+    "tempC": 3.3,
+    "code": 61,
+    "text": "Light rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   },
+   "out": {
+    "tempC": 3.3,
+    "code": 61,
+    "text": "Light rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   }
+  },
+  {
+   "name": "the forecast's own word",
+   "was": {
+    "tempC": 1.1,
+    "code": 71,
+    "text": "Light snow",
+    "hiC": 4,
+    "loC": 1,
+    "isDay": true,
+    "time": "2026-12-29T00:15:00Z"
+   },
+   "next": {
+    "tempC": 3.3,
+    "code": 61,
+    "text": "Light rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   },
+   "out": {
+    "tempC": 3.3,
+    "code": 61,
+    "text": "Light rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   }
+  },
+  {
+   "name": "an until nobody could have written: another clock",
+   "was": {
+    "tempC": 1.1,
+    "code": 71,
+    "text": "Light snow",
+    "hiC": 4,
+    "loC": 1,
+    "isDay": true,
+    "time": "2026-12-29T00:15:00Z",
+    "until": "2026-12-29T09:00:00Z"
+   },
+   "next": {
+    "tempC": 3.3,
+    "code": 61,
+    "text": "Light rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   },
+   "out": {
+    "tempC": 3.3,
+    "code": 61,
+    "text": "Light rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   }
+  },
+  {
+   "name": "thunder comes first",
+   "was": {
+    "tempC": 1.1,
+    "code": 71,
+    "text": "Light snow",
+    "hiC": 4,
+    "loC": 1,
+    "isDay": true,
+    "time": "2026-12-29T00:15:00Z",
+    "until": "2026-12-29T01:11:00Z"
+   },
+   "next": {
+    "tempC": 3.3,
+    "code": 95,
+    "text": "Thunderstorm",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   },
+   "out": {
+    "tempC": 3.3,
+    "code": 95,
+    "text": "Thunderstorm",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   }
+  },
+  {
+   "name": "freezing rain comes first",
+   "was": {
+    "tempC": 1.1,
+    "code": 71,
+    "text": "Light snow",
+    "hiC": 4,
+    "loC": 1,
+    "isDay": true,
+    "time": "2026-12-29T00:15:00Z",
+    "until": "2026-12-29T01:11:00Z"
+   },
+   "next": {
+    "tempC": 3.3,
+    "code": 66,
+    "text": "Freezing rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   },
+   "out": {
+    "tempC": 3.3,
+    "code": 66,
+    "text": "Freezing rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   }
+  },
+  {
+   "name": "nothing there before",
+   "was": null,
+   "next": {
+    "tempC": 3.3,
+    "code": 61,
+    "text": "Light rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   },
+   "out": {
+    "tempC": 3.3,
+    "code": 61,
+    "text": "Light rain",
+    "hiC": 3.9,
+    "loC": 2.8,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   }
+  },
+  {
+   "name": "no high and low",
+   "was": {
+    "tempC": 1.1,
+    "code": 71,
+    "text": "Light snow",
+    "hiC": 4,
+    "loC": 1,
+    "isDay": true,
+    "time": "2026-12-29T00:15:00Z",
+    "until": "2026-12-29T01:11:00Z"
+   },
+   "next": {
+    "tempC": 3.3,
+    "code": 61,
+    "text": "Light rain",
+    "hiC": null,
+    "loC": null,
+    "isDay": false,
+    "time": "2026-12-29T00:45:00Z"
+   },
+   "out": {
+    "tempC": 1.1,
+    "code": 71,
+    "text": "Light snow",
+    "hiC": null,
+    "loC": null,
+    "isDay": false,
+    "time": "2026-12-29T00:15:00Z",
+    "until": "2026-12-29T01:11:00Z"
+   }
+  }
+ ]
+}

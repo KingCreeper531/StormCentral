@@ -1,0 +1,74 @@
+<?xml version="1.0" ?>
+<?xml-stylesheet type="text/xsl" href="https://ametvigilance.meteo.dz/CAPs/cap-viewer.xsl"?>
+
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>urn:oid:2.49.0.1.12.0.2026.12.28.15.55.12.858354</identifier>
+  <sender>communication@meteo.dz</sender>
+  <sent>2026-12-28T15:55:12+00:00</sent>
+  <status>Actual</status>
+  <msgType>Alert</msgType>
+  <scope>Public</scope>
+  <info>
+    <language>fr-FR</language>
+    <category>Met</category>
+    <event>PLUIE</event>
+    <urgency>Immediate</urgency>
+    <severity>Severe</severity>
+    <certainty>Observed</certainty>
+    <effective>2026-12-28T15:55:12+00:00</effective>
+    <onset>2026-12-28T18:00:00+00:00</onset>
+    <expires>2026-12-29T06:00:00+00:00</expires>
+    <senderName>Office National de la Météorologie - Algérie</senderName>
+    <headline>Avertissement de PLUIE Sévère pour la wilaya : Souk Ahras</headline>
+    <description>Pluies fréquentes pouvant provoquer des inondations, des crues rapides et perturber les déplacements.</description>
+    <instruction>Limitez vos déplacements. Évitez les zones inondées et les cours d'eau. Protégez vos biens et préparez-vous à une éventuelle évacuation.</instruction>
+    <web>https://www.meteo.dz/</web>
+    <contact>Tél/Fax : 023 67 37 86 / E-mail : prevision_meteo@meteo.dz</contact>
+    <area>
+      <areaDesc>Souk Ahras</areaDesc>
+      <polygon>36.138542,7.316150 36.047115,7.366310 35.938079,7.432600 35.869031,7.563450 35.821943,7.648710 35.882441,7.704350 35.937159,7.778250 35.899860,7.909810 35.958128,8.008030 35.984317,8.169430 35.955208,8.273270 36.068564,8.313580 36.183320,8.326720 36.293727,8.382450 36.379474,8.396750 36.429652,8.316650 36.462801,8.166580 36.389674,8.046340 36.450972,7.938190 36.390294,7.810160 36.297997,7.837330 36.288717,7.724000 36.228679,7.611030 36.200600,7.446070 36.206390,7.291610 36.138542,7.316150</polygon>
+    </area>
+  </info>
+  <info>
+    <language>en-US</language>
+    <category>Met</category>
+    <event>Rain</event>
+    <urgency>Immediate</urgency>
+    <severity>Severe</severity>
+    <certainty>Observed</certainty>
+    <effective>2026-12-28T15:55:12+00:00</effective>
+    <onset>2026-12-28T18:00:00+00:00</onset>
+    <expires>2026-12-29T06:00:00+00:00</expires>
+    <senderName>National Meteorology Office - Algeria</senderName>
+    <headline>Rain Severe warning for the wilaya: Souk Ahras</headline>
+    <description>Frequent rainfall may cause flooding, flash floods and disrupt travel.</description>
+    <instruction>Limit your travel. Avoid flooded areas and waterways. Protect your property and prepare for possible evacuation.</instruction>
+    <web>https://www.meteo.dz/</web>
+    <contact>Tel/Fax: 023 67 37 86 / E-mail: prevision_meteo@meteo.dz</contact>
+    <area>
+      <areaDesc>Souk Ahras</areaDesc>
+      <polygon>36.138542,7.316150 36.047115,7.366310 35.938079,7.432600 35.869031,7.563450 35.821943,7.648710 35.882441,7.704350 35.937159,7.778250 35.899860,7.909810 35.958128,8.008030 35.984317,8.169430 35.955208,8.273270 36.068564,8.313580 36.183320,8.326720 36.293727,8.382450 36.379474,8.396750 36.429652,8.316650 36.462801,8.166580 36.389674,8.046340 36.450972,7.938190 36.390294,7.810160 36.297997,7.837330 36.288717,7.724000 36.228679,7.611030 36.200600,7.446070 36.206390,7.291610 36.138542,7.316150</polygon>
+    </area>
+  </info>
+  <info>
+    <language>ar-AR</language>
+    <category>Met</category>
+    <event>أمطار</event>
+    <urgency>Immediate</urgency>
+    <severity>Severe</severity>
+    <certainty>Observed</certainty>
+    <effective>2026-12-28T15:55:12+00:00</effective>
+    <onset>2026-12-28T18:00:00+00:00</onset>
+    <expires>2026-12-29T06:00:00+00:00</expires>
+    <senderName>الـديــــوان الوطنـــي للأرصــــاد الجويـــــة</senderName>
+    <headline>تنبيه جوي: أمطار شديدة على ولاية سوق أهراس</headline>
+    <description>أمطار غزيرة قد تسبب في فيضانات وسيول سريعة تعيق حركة التنقل</description>
+    <instruction>قللوا من تنقلاتكم. تجنبوا المناطق المنكوبة والمجاري المائية. احمِوا ممتلكاتكم واستعدوا لإمكانية الإجلاء</instruction>
+    <web>https://www.meteo.dz/</web>
+    <contact>Tel/Fax: 023 67 37 86 / E-mail: prevision_meteo@meteo.dz</contact>
+    <area>
+      <areaDesc>سوق أهراس</areaDesc>
+      <polygon>36.138542,7.316150 36.047115,7.366310 35.938079,7.432600 35.869031,7.563450 35.821943,7.648710 35.882441,7.704350 35.937159,7.778250 35.899860,7.909810 35.958128,8.008030 35.984317,8.169430 35.955208,8.273270 36.068564,8.313580 36.183320,8.326720 36.293727,8.382450 36.379474,8.396750 36.429652,8.316650 36.462801,8.166580 36.389674,8.046340 36.450972,7.938190 36.390294,7.810160 36.297997,7.837330 36.288717,7.724000 36.228679,7.611030 36.200600,7.446070 36.206390,7.291610 36.138542,7.316150</polygon>
+    </area>
+  </info>
+</alert>

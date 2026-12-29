@@ -250,7 +250,7 @@ jobs:
           grep "Now on the second server" app.txt
           grep -oE '^SCA[A-Z2-7]{69}$' app.txt > app.code
           sleep 90
-          test "$(sudo journalctl -u stormcentral-line --no-pager | grep -c 'Permission denied')" -gt 5
+          test "$(sudo journalctl -u stormcentral-line -u stormcentral-line-radar --no-pager | grep -c 'Permission denied')" -gt 5
           sudo stormcentral-line < /dev/null | tee status.txt; grep "Not connected" status.txt; grep "needs this server's code" status.txt
           # By now it's shut out, as somebody who guesses. The right code ends that.
           docker exec second fail2ban-client status sshd | grep 172.17.0.1

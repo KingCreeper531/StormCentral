@@ -85,7 +85,7 @@ const riverOf = (a) => (a.event === "Flood Warning" ? /\* WHERE\.\.\.((?:(?!\.\.
 function compare(alerts, rows, zone, now) {
   const wrong = [];
   // What isn't the place's own says so.
-  const own = rows.filter((r) => !/right beside your area|Its edge is|Show this storm|^No warnings for/.test(r));
+  const own = rows.filter((r) => !/right beside your area|Its edge is|Show it on the map|^No warnings for/.test(r));
   const quiet = rows.some((r) => /^No warnings for/.test(r));
   if (quiet && alerts.length) wrong.push("says there are none");
   if (!quiet && !alerts.length && rows.length === 0) wrong.push("doesn't say that there are none");

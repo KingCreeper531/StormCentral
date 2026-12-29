@@ -1,10 +1,11 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { BBox } from "@/lib/geo";
 import type { GridPlan } from "@/lib/model-fields/grid";
 import type { ModelFieldSetting } from "@/lib/model-fields/scales";
+import type { ModelFieldState } from "@/lib/model-fields/state";
 import { trueNow } from "@/lib/feeds/true-time";
 import { untilThere } from "@/lib/until-there";
 import { useNow } from "./use-now";
@@ -20,9 +21,10 @@ const planKey = (p: GridPlan) => ["modelGrid", p.bbox.west, p.bbox.south, p.bbox
 /**
  * The model map's data and time slider (lib/model-fields): nothing is
  * fetched while it's off. The grid follows the map once it has settled, and
- * a pan or zoom the current grid still covers fetches nothing.
+ * a pan or zoom the current grid still covers fetches nothing. The answer is a
+ * new object only when something in it is (the page keeps it: radar/layer-feeds).
  */
-export function useModelField(field: ModelFieldSetting, view: BBox | null) {
+export function useModelField(field: ModelFieldSetting, view: BBox | null): ModelFieldState {
   const on = field !== "off";
   const [code, setCode] = useState<Awaited<ReturnType<typeof gridCode>> | null>(null);
   useEffect(() => {
@@ -77,22 +79,27 @@ export function useModelField(field: ModelFieldSetting, view: BBox | null) {
     return () => clearInterval(id);
   }, [playing, count, times, code]);
 
-  return {
-    on,
-    grid,
-    index,
-    times,
-    /** Show hour `i` (stops playback). */
-    setIndex: (i: number) => {
+  const setIndex = useCallback(
+    (i: number) => {
       setPlaying(false);
       setAt(times[i] ?? null);
     },
-    playing: playing && on,
-    togglePlay: () => setPlaying((p) => !p),
-    isFetching: on && (!code || query.isFetching),
-    error: on ? query.error : null,
-    retry: () => void query.refetch(),
-  };
+    [times],
+  );
+  const togglePlay = useCallback(() => setPlaying((p) => !p), []);
+  const { refetch } = query;
+  const retry = useCallback(() => void refetch(), [refetch]);
+  const isFetching = on && (!code || query.isFetching);
+  const error = on ? query.error : null;
+  return useMemo(
+    () => ({ on, grid, index, times, setIndex, playing: playing && on, togglePlay, isFetching, error, retry }),
+    [on, grid, index, times, setIndex, playing, togglePlay, isFetching, error, retry],
+  );
 }
 
-export type ModelFieldState = ReturnType<typeof useModelField>;
+/** Tells the page (`onState`) what it reads. Here for the file of the model's map, which it comes in. */
+export function ModelFieldFeed({ field, view, onState }: { field: ModelFieldSetting; view: BBox | null; onState: (state: ModelFieldState) => void }) {
+  const state = useModelField(field, view);
+  useEffect(() => onState(state), [onState, state]);
+  return null;
+}

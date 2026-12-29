@@ -1,6 +1,8 @@
 /**
  * The best match for the contiguous US: NOAA's National Blend of Models mixed with what Open-Meteo's best match gives
- * there (HRRR for two days, then GFS), and each day's high, low and strongest wind corrected for the errors both share.
+ * there (HRRR for two days, then GFS; since November 2026 the RRFS for three and a half), and each day's high, low and
+ * strongest wind corrected for the errors both share. With the RRFS the mix is as near as it was: 0.06 °F at most in a high,
+ * on 30 days from September to December 2026.
  *
  * The weights of the days ahead (`STEPS`) were fitted on 82 days from December 2024 to December 2026 at 168 airports and
  * checked on 41 others: highs, lows and hourly temperatures came closer than the best match alone on every day tested, up
@@ -27,12 +29,12 @@ export type Blend = Pick<Forecast, "hourly" | "daily"> & { ground?: number | nul
  */
 export const MIX_FORMULA = 2;
 
-interface Mix {
+export interface Mix {
   nbm: number;
   base: number;
   add: number;
 }
-interface HighMix extends Mix {
+export interface HighMix extends Mix {
   /** The part of `add` that fades in the cold. */
   warmer: number;
 }
@@ -61,14 +63,14 @@ const STEPS: readonly Step[] = [
   { high: highOf(0.863, 0.129, 2.365), low: temp(1.03, 0, -3.441), wind: speed(0.778, 0.228, 3.68), gust: speed(1.104, 0.22, -1.399) },
   { high: highOf(0.918, 0.072, 2.677), low: temp(1.033, 0, -3.721), wind: speed(0.82, 0.149, 4.368), gust: speed(1.149, 0.167, -0.319) },
 ];
-const stepFor = (ahead: number) => STEPS[ahead <= 1 ? 0 : ahead <= 3 ? ahead - 1 : ahead <= 5 ? 3 : 4]!;
+export const stepFor = (ahead: number) => STEPS[ahead <= 1 ? 0 : ahead <= 3 ? ahead - 1 : ahead <= 5 ? 3 : 4]!;
 
 /**
  * Today's high and low go by how far off they are. One that has already been, or is at hand, the best match knows about
  * as well: its newest run has seen the hours before. From four hours ahead the Blend leads. Fitted on 41 of those days
  * at 6 AM, noon and 6 PM Central, and checked on 42 days nothing else had used.
  */
-const TODAY = {
+export const TODAY = {
   high: { been: highOf(0.416, 0.587, 1.136), ahead: highOf(0.755, 0.249, 1.161) },
   low: { been: temp(0.576, 0.45, -2.25), ahead: temp(0.895, 0.106, -1.808) },
 };
@@ -86,11 +88,11 @@ const STRONG_GUST = 40 * MPH;
  * both sources run less too cool. Chosen on the 82 days (1,352 highs under 32 °F, on 33 of them). Further ahead the
  * cold needs it too.
  */
-const COLD_DAYS = 2;
-const inCold = (c: number) => Math.min(1, Math.max(0, (c * 1.8 + 32) / 38));
+export const COLD_DAYS = 2;
+export const inCold = (c: number) => Math.min(1, Math.max(0, (c * 1.8 + 32) / 38));
 
 /** How much the best match counts in an hour's temperature: half now, as its newest run knows the weather best, and nothing after a day. */
-function baseShare(hoursAhead: number): number {
+export function baseShare(hoursAhead: number): number {
   if (hoursAhead <= 0) return 0.5;
   if (hoursAhead <= 3) return 0.5 - (0.2 * hoursAhead) / 3;
   if (hoursAhead <= 6) return 0.3 - (0.1 * (hoursAhead - 3)) / 3;
@@ -103,7 +105,7 @@ const baseWindShare = (hoursAhead: number) => (hoursAhead <= 48 ? 0.3 : 0.15);
 const BASE_SNOW = 0.3;
 
 /** °C for each metre a place lies above or below the square of a forecast's grid, as Open-Meteo moves temperatures. */
-const LAPSE = 0.0065;
+export const LAPSE = 0.0065;
 /** A night's lowest and a day's highest hour are the ones within this many hours. */
 const AROUND = 12;
 
@@ -113,7 +115,7 @@ const AROUND = 12;
  * 2,171 airports and mountain stations that had no part in choosing it, a low left alone was nearer, by 1.4 °F for tomorrow
  * where the place is 200 m or more above the grid and by 0.9 where it is that far below.
  */
-function toHeight(raw: Series, shift: number): Series {
+export function toHeight(raw: Series, shift: number): Series {
   if (!shift) return raw;
   return raw.map((v, i) => {
     if (!isNum(v)) return v;
@@ -158,7 +160,7 @@ export function valleyCold(deep: number, ahead: number, midnight: number, time: 
 }
 
 /** Hours on either side of a day's top or bottom that are bent towards it. */
-const BEND = 3;
+export const BEND = 3;
 
 /** Under this chance (%) nothing falls in an icon, and from `SURE` on something does. */
 const SLIGHT = 20;
@@ -182,7 +184,7 @@ const OLDEST_RUN_H = 12;
 export const runTooOld = (began: number | null, now: number) => began != null && now - began > OLDEST_RUN_H * HOUR * 1000;
 
 /** Relative humidity (%) from the temperature and the dew point (°C). */
-const humidity = (t: number, dew: number) => {
+export const humidity = (t: number, dew: number) => {
   const vapour = (x: number) => Math.exp((17.625 * x) / (243.04 + x));
   return Math.min(100, Math.round((100 * vapour(dew)) / vapour(t)));
 };

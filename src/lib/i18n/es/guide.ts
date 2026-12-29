@@ -61,10 +61,10 @@ export const GUIDE: Record<string, string> = {
     "De 0 a cerca de 1. 0.97 o más: solo lluvia o nieve. 0.80–0.97: una mezcla, como granizo con lluvia o nieve derritiéndose. Por debajo de unos 0.80: cosas que no son meteorológicas, como aves, insectos, humo y escombros de tornados.",
   "In dB. Near 0: round or tumbling targets (small drops, hail, dry snow). 1–4 dB: big, flattened raindrops. Very high values in weak echo: insects or birds.":
     "En dB. Cerca de 0: blancos redondos o que giran (gotas pequeñas, granizo, nieve seca). 1–4 dB: gotas de lluvia grandes y aplanadas. Valores muy altos en eco débil: insectos o aves.",
-  "Another country's national radar composite, from its weather service: Canada (ECCC), Germany (DWD), Finland (FMI), the Netherlands (KNMI) and Japan (JMA), matched to the loop's times.":
-    "El compuesto nacional de radar de otro país, de su servicio meteorológico: Canadá (ECCC), Alemania (DWD), Finlandia (FMI), Países Bajos (KNMI) y Japón (JMA), sincronizado con los tiempos del bucle.",
-  "In that service's own colors and units: reflectivity for Germany and Finland, precipitation rate for the others. The panel's color bar shows the scale.":
-    "En los colores y unidades de ese servicio: reflectividad para Alemania y Finlandia, intensidad de precipitación para los demás. La barra de colores del panel muestra la escala.",
+  "Another country's national radar composite, from its weather service: Canada (ECCC), Germany (DWD), the Netherlands (KNMI) and Japan (JMA), matched to the loop's times.":
+    "El compuesto nacional de radar de otro país, de su servicio meteorológico: Canadá (ECCC), Alemania (DWD), Países Bajos (KNMI) y Japón (JMA), sincronizado con los tiempos del bucle.",
+  "In that service's own colors and units: reflectivity for Germany, precipitation rate for the others. The panel's color bar shows the scale.":
+    "En los colores y unidades de ese servicio: reflectividad para Alemania, intensidad de precipitación para los demás. La barra de colores del panel muestra la escala.",
   "Step up through the tilts to see a storm's structure: rotation from the ground to mid levels, a core leaning over its updraft, hail high up.":
     "Sube por los ángulos para ver la estructura de una tormenta: rotación desde el suelo hasta niveles medios, un núcleo inclinado sobre su corriente ascendente, granizo en lo alto.",
   "The live volume arrives in pieces as the radar scans, so the newest tilts fill in first at the bottom.":
@@ -239,8 +239,8 @@ export const GUIDE: Record<string, string> = {
   "Choose the parcel to lift: surface, mixed layer or most unstable.": "Elige la parcela que se eleva: superficie, capa de mezcla o más inestable.",
   "Skew-T: the red line is temperature, green is dew point and the dashed line is the rising parcel, with its cloud base (LCL) and level of free convection (LFC) marked on the right. The gap between the parcel and the red line is CAPE. Hodograph: the wind at each height, colored 0–1 km pink, 1–3 km red, 3–6 km green, 6–9 km yellow and 9–12 km cyan. RM and LM are the expected right- and left-moving supercell motions, MW the mean wind and OBS the motion from your storm vector. A long, curved hodograph means strong, turning wind shear, which favors supercells. The numbers under it are explained in the glossary.":
     "Skew-T: la línea roja es la temperatura, la verde el punto de rocío y la discontinua la parcela que asciende, con su base de nube (LCL) y su nivel de convección libre (LFC) marcados a la derecha. El espacio entre la parcela y la línea roja es el CAPE. Hodógrafa: el viento a cada altura, en rosa de 0–1 km, rojo de 1–3 km, verde de 3–6 km, amarillo de 6–9 km y cian de 9–12 km. RM y LM son los movimientos esperados de una supercelda derecha e izquierda, MW el viento medio y OBS el movimiento de tu vector de tormenta. Una hodógrafa larga y curva indica cizalladura fuerte y con giro, que favorece las superceldas. Los números de abajo se explican en el glosario.",
-  "It's a model forecast for this hour (Open-Meteo's HRRR/NAM/GFS blend), not a weather balloon.":
-    "Es un pronóstico del modelo para esta hora (la combinación HRRR/NAM/GFS de Open-Meteo), no un globo sonda.",
+  "It's a model forecast for this hour (Open-Meteo's best models for the place), not a weather balloon.":
+    "Es un pronóstico del modelo para esta hora (los mejores modelos de Open-Meteo para el lugar), no un globo sonda.",
   "A vertical slice of the model atmosphere along a line you draw.": "Un corte vertical de la atmósfera del modelo a lo largo de una línea que trazas.",
   "Pick Cross-section and click the start (A) on any panel.": "Elige Corte vertical y haz clic en el inicio (A) en cualquier panel.",
   "Click the end (A′). Clicking again starts a new line.": "Haz clic en el final (A′). Otro clic empieza una línea nueva.",
@@ -480,13 +480,13 @@ export const GUIDE: Record<string, string> = {
     "Elige qué graficar: temperatura, punto de rocío, lluvia y nieve totales, ráfagas, CAPE o presión, y cuántos días mostrar.",
   "Models: tap a model's name to show or hide its line. Ensemble: pick an ensemble to see all of its runs.":
     "Modelos: toca el nombre de un modelo para mostrar u ocultar su línea. Ensamble: elige un ensamble para ver todas sus corridas.",
-  "Models: one line per model. Where the lines agree the forecast is more certain; where they split, it isn't. AI marks the machine-learning models (ECMWF's AIFS and NOAA's AI GFS). Ensemble: each faint line is one run of the same model started from slightly different conditions, the band holds the middle 80% of runs and the bold line is their average. A narrow plume is a confident forecast; a wide one means anything inside it can happen.":
-    "Modelos: una línea por modelo. Donde las líneas coinciden, el pronóstico es más seguro; donde se separan, no lo es. IA marca los modelos de aprendizaje automático (AIFS del ECMWF y el GFS con IA de la NOAA). Ensamble: cada línea tenue es una corrida del mismo modelo iniciada con condiciones ligeramente distintas, la banda contiene el 80 % central de las corridas y la línea gruesa es su promedio. Una pluma estrecha es un pronóstico seguro; una ancha significa que puede pasar cualquier cosa dentro de ella.",
+  "Models: one line per model. Where the lines agree the forecast is more certain; where they split, it isn't. AI marks the machine-learning models (ECMWF's AIFS). Ensemble: each faint line is one run of the same model started from slightly different conditions, the band holds the middle 80% of runs and the bold line is their average. A narrow plume is a confident forecast; a wide one means anything inside it can happen.":
+    "Modelos: una línea por modelo. Donde las líneas coinciden, el pronóstico es más seguro; donde se separan, no lo es. IA marca los modelos de aprendizaje automático (AIFS del ECMWF). Ensamble: cada línea tenue es una corrida del mismo modelo iniciada con condiciones ligeramente distintas, la banda contiene el 80 % central de las corridas y la línea gruesa es su promedio. Una pluma estrecha es un pronóstico seguro; una ancha significa que puede pasar cualquier cosa dentro de ella.",
   "Before a severe weather day, compare CAPE and dew points: models that bring the moisture back sooner mean an earlier, bigger threat.":
     "Antes de un día de tiempo severo, compara el CAPE y los puntos de rocío: los modelos que traen la humedad antes indican una amenaza más temprana y mayor.",
   "For rain totals, the top of the plume is a realistic worst case, not the forecast.":
     "En los totales de lluvia, la parte alta de la pluma es el peor caso realista, no el pronóstico.",
-  "Short-range models (HRRR, NAM 3 km) only run two or three days ahead.": "Los modelos de corto plazo (HRRR, NAM 3 km) solo pronostican dos o tres días.",
+  "The short-range models (HRRR, RRFS) only run two or three days ahead.": "Los modelos de corto plazo (HRRR, RRFS) solo pronostican dos o tres días.",
   Ensemble: "Ensamble",
   "The same model run many times from slightly different starting conditions. How far the runs spread shows how certain the forecast is.":
     "El mismo modelo corrido muchas veces con condiciones iniciales ligeramente distintas. Cuánto se separan las corridas muestra qué tan seguro es el pronóstico.",

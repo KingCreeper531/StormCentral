@@ -1,9 +1,8 @@
 /**
  * GOES satellite imagery from NASA GIBS, looped in step with the radar.
  *
- * Tiles come from GIBS's Web Mercator WMS rather than WMTS: MapLibre fills in
- * `{bbox-epsg-3857}` per 256 px tile, so we never need each layer's WMTS
- * tile-matrix set. The ABI layers update every 10 minutes and appear some 30
+ * Tiles come from GIBS's Web Mercator WMTS. Its WMS has the same pictures some minutes later and
+ * sends a see-through one for a time it hasn't got (./satellite-there). The ABI layers update every 10 minutes and appear some 30
  * to 50 minutes after scan time, with holes, so each radar frame gets the
  * newest image there is (./satellite-there) from at least a fixed margin before it. Several radar frames share a slot, which is
  * what keeps a 12-frame loop down to ~6 satellite images.
@@ -15,7 +14,6 @@ import { clockIn } from "../weather/view";
 export type SatBand = "infrared" | "visible";
 export type GoesSat = "east" | "west";
 
-export const GIBS_WMS = "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi";
 export const SATELLITE_ATTRIBUTION = "GOES imagery: NASA GIBS / NOAA";
 /** ABI full-disk / CONUS imagery cadence in GIBS. */
 export const SLOT_MS = 10 * 60_000;
@@ -50,33 +48,13 @@ export function gibsTime(ms: number): string {
   return new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
-/**
- * WMS GetMap template for a MapLibre raster source. Built by hand: URL
- * encoding would turn `{bbox-epsg-3857}` into `%7B…%7D` and MapLibre would no
- * longer substitute it.
- */
-export function satelliteTileUrl(band: SatBand, sat: GoesSat, slotMs: number): string {
-  const params = [
-    "SERVICE=WMS",
-    "REQUEST=GetMap",
-    "VERSION=1.3.0",
-    `LAYERS=${satelliteLayerName(band, sat)}`,
-    "STYLES=",
-    "FORMAT=image/png",
-    "TRANSPARENT=TRUE",
-    "CRS=EPSG:3857",
-    "WIDTH=256",
-    "HEIGHT=256",
-    "BBOX={bbox-epsg-3857}",
-    `TIME=${gibsTime(slotMs)}`,
-  ];
-  return `${GIBS_WMS}?${params.join("&")}`;
-}
+/** The layers with pictures of up to 1 km (7 zoom levels) in GIBS's own table; the others have 6. */
+export const gibsLevels = (layer: string) => (/Band2|Dust|FireTemp|GeoColor/.test(layer) ? 7 : 6);
 
-/** Highest zoom worth requesting: Band 13 is 2 km data, Band 2 is 1 km (0.5 km native). */
-export function satelliteMaxzoom(band: SatBand): number {
-  return band === "visible" ? 8 : 7;
-}
+/** The tiles of a GIBS layer at a time, for a MapLibre raster source. */
+export const tileUrlFor = (layer: string, slotMs: number) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${layer}/default/${gibsTime(slotMs)}/GoogleMapsCompatible_Level${gibsLevels(layer)}/{z}/{y}/{x}.png`;
+
+export const satelliteTileUrl = (band: SatBand, sat: GoesSat, slotMs: number) => tileUrlFor(satelliteLayerName(band, sat), slotMs);
 
 /**
  * GOES-West for views centred west of ~115°W (and across the date line),

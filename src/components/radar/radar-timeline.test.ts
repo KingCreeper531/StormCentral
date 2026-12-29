@@ -8,6 +8,7 @@ describe("what stands in for the time without scans", () => {
     expect(label("offline")).toBe("Offline");
     expect(label("nowhere")).toBe("No radar");
     expect(label("failed")).toBe("No scans");
+    expect(label("unknown")).toBe("Radar unavailable");
     expect(label(null, true)).toBe("Loading scans");
   });
 });

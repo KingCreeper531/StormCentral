@@ -38,6 +38,18 @@ final class WarningText {
         // A river's flood says which one, how bad it gets and when it's highest (floodLead in src/lib/rivers.ts).
         String river = Rivers.lead(props, now, es);
         String lead = (Rivers.says(props) ? river : says(props, es) + " " + river).trim();
+        // A flash flood called considerable, said once: in English with the bulletin's own line, unless that has the stronger word.
+        String said = Said.detail(props);
+        String tag = considerable(es);
+        boolean flash = lead.contains(tag);
+        if (flash) lead = lead.replace(tag + ", ", "").replace(tag + ".", "").replaceAll(" {2,}", " ").trim();
+        boolean tagged = flash && !es && !Said.graveFlood(said);
+        if (es && river.isEmpty() && event(props).toLowerCase(Locale.US).contains("flood")) {
+            String flood = FloodCause.says(Said.floodLine(props), WarningRules.str(props, "event"), flash);
+            // Behind that it's a particularly dangerous situation.
+            int at = lead.startsWith(DANGEROUS) ? DANGEROUS.length() : 0;
+            lead = (lead.substring(0, at) + " " + flood + " " + lead.substring(at).trim()).replaceAll(" {2,}", " ").trim();
+        }
         String[] also = also(props, all, now, es);
         String danger = WarningRules.danger(props);
         // On a locked phone some forty letters are read, so what to do comes first, and where, if water is there too:
@@ -66,9 +78,11 @@ final class WarningText {
         else if (!water.isEmpty()) detail = act.isEmpty() ? (own + " " + water).trim() : "";
         else if (!own.isEmpty()) detail = own.trim();
         else {
-            detail = Said.detail(props);
+            detail = said;
             if (es && !detail.isEmpty() && !detail.equals(Said.areas(props))) detail = "En inglés: " + detail;
-            detail = Said.cutTo(detail, DETAIL);
+            detail = !es && event(props).toLowerCase(Locale.US).contains("flood") ? FloodCause.with(detail, Said.floodLine(props), WarningRules.str(props, "event"), DETAIL) : Said.cutTo(detail, DETAIL);
+            // Once it's cut, or the tag would count as a whole sentence and the place be cut off.
+            if (tagged) detail = detail.toLowerCase(Locale.US).startsWith("flash flooding") ? tag + detail.substring(14) : (tag + ". " + detail).trim();
         }
         // The NWS's headlines end without a period.
         parts.add(example && detail.matches(".*\\w") ? detail + "." : detail);
@@ -76,6 +90,12 @@ final class WarningText {
         StringBuilder body = new StringBuilder();
         for (String part : parts) if (!part.isEmpty()) body.append(body.length() > 0 ? " " : "").append(part);
         return body.toString();
+    }
+
+    private static final String DANGEROUS = "Situación particularmente peligrosa.";
+
+    private static String considerable(boolean es) {
+        return es ? "Inundaciones repentinas considerables" : "Considerable flash flooding";
     }
 
     /** The longest that the weather service's own words get. */
@@ -199,11 +219,11 @@ final class WarningText {
     static String says(JSONObject props, boolean es) {
         StringBuilder s = new StringBuilder();
         boolean emergency = WarningRules.tornadoEmergency(props);
-        if (!emergency && WarningRules.dangerousSituation(props)) s.append(es ? "Situación particularmente peligrosa." : "Particularly dangerous situation.");
+        if (!emergency && WarningRules.dangerousSituation(props)) s.append(es ? DANGEROUS : "Particularly dangerous situation.");
         StringBuilder tags = new StringBuilder();
         if (WarningRules.floodEmergency(props)) {
             if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundaciones repentinas" : "Flash flood emergency");
-        } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, es ? "Inundaciones repentinas considerables" : "Considerable flash flooding");
+        } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, considerable(es));
         if (WarningRules.is(props, "tornadoDetection", "OBSERVED")) tag(tags, es ? "Tornado observado" : "Tornado observed");
         else if (WarningRules.tornadoPossible(props)) tag(tags, es ? "Posible tornado" : "Tornado possible");
         if (WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE")) tag(tags, es ? "Destructivo" : "Destructive");

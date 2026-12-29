@@ -4,6 +4,7 @@
  * pixels. Whatever it can't look into counts as weather.
  */
 import type { Map as MlMap } from "maplibre-gl";
+import { BUILDINGS_FROM } from "./buildings-3d";
 import { SLOTS } from "./dress";
 import { groundBox } from "./ground-in-view";
 
@@ -13,6 +14,8 @@ const DRAWN = new Set(["fill", "line", "circle", "symbol", "heatmap"]);
 /** Signs stand over the buildings and are never hidden. Only these say that there is weather: a webcam or an airport doesn't. */
 const SIGNS = new Set(["circle", "symbol"]);
 const WEATHER_SIGNS = /^(warnings|storm-(?!chasers)|spotter-reports|tvs|tropical|lightning|pro-tds|air-)/;
+/** From this much of its color on (of 255) a pixel is seen. */
+const SEEN = 24;
 /** A tile of the radar is as wide as a state, and the picture shows a few streets of it: it's kept as so many squares a side, wet or dry. */
 const SQUARES = 64;
 
@@ -43,11 +46,28 @@ interface PictureTiles {
   getTileByID: (id: string) => PictureTile | undefined;
 }
 /** Each tile is looked at one time after it was loaded. Not by its texture: MapLibre uses those again for other tiles. */
-const wetTiles = new WeakMap<PictureTile, { squares: Uint8Array; loaded: number | undefined }>();
-const knownOf = (tile: PictureTile): Uint8Array | null => {
+interface Wet {
+  squares: Uint8Array;
+  painted: Painted;
+  loaded: number | undefined;
+}
+const wetTiles = new WeakMap<PictureTile, Wet>();
+const knownOf = (tile: PictureTile): Wet | null => {
   const known = wetTiles.get(tile);
-  return known && known.loaded === tile.timeAdded ? known.squares : null;
+  return known && known.loaded === tile.timeAdded ? known : null;
 };
+
+/** Every pixel of a tile that has any color, a bit each. */
+export interface Painted {
+  bits: Uint8Array;
+  w: number;
+  h: number;
+}
+export function paintedOf(px: Uint8Array, w: number, h: number): Painted {
+  const bits = new Uint8Array(Math.ceil((w * h) / 8));
+  for (let i = 0; i < w * h; i++) if (px[i * 4 + 3]! > SEEN) bits[i >> 3]! |= 1 << (i & 7);
+  return { bits, w, h };
+}
 
 /**
  * Which of a tile's squares have rain on them, from the northwest on. A pixel counts as part of a patch of three by three:
@@ -59,7 +79,7 @@ export function wetSquares(px: Uint8Array, w: number, h: number): Uint8Array {
   // With a border around it, which counts as painted. Plain loops: this runs while the map moves.
   const across = w + 2;
   const on = new Uint8Array(across * (h + 2)).fill(1);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) on[(y + 1) * across + x + 1] = px[(y * w + x) * 4 + 3]! > 24 ? 1 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) on[(y + 1) * across + x + 1] = px[(y * w + x) * 4 + 3]! > SEEN ? 1 : 0;
   // Painted, and its neighbors in the row too.
   const three = new Uint8Array(on.length);
   for (let i = 1; i < on.length - 1; i++) three[i] = on[i - 1]! & on[i]! & on[i + 1]!;
@@ -90,8 +110,18 @@ export function wetIn(squares: Uint8Array, { wrap, canonical: { x, y, z } }: Pic
   return { wet, all: Math.max(0, x1 - x0 + 1) * Math.max(0, y1 - y0 + 1) };
 }
 
+/** Whether any pixel of a tile is painted in the box, or so near to it that its color runs into it. */
+export function paintedIn({ bits, w, h }: Painted, { wrap, canonical: { x, y, z } }: PictureTile["tileID"], [west, north, east, south]: WorldBox): boolean {
+  const n = 2 ** z;
+  const on = (part: number, tile: number, wide: number, more: number) => Math.min(wide - 1, Math.max(0, Math.floor((part * n - tile) * wide + more)));
+  if ((east - wrap) * n < x || (west - wrap) * n > x + 1 || south * n < y || north * n > y + 1) return false;
+  const [x0, x1, y0, y1] = [on(west - wrap, x, w, -0.5), on(east - wrap, x, w, 0.5), on(north, y, h, -0.5), on(south, y, h, 0.5)];
+  for (let j = y0; j <= y1; j++) for (let i = j * w + x0; i <= j * w + x1; i++) if (bits[i >> 3]! & (1 << (i & 7))) return true;
+  return false;
+}
+
 /** Null: it can't be read. */
-function squaresOf(gl: WebGL2RenderingContext, tile: PictureTile): Uint8Array | null {
+function wetOf(gl: WebGL2RenderingContext, tile: PictureTile): Wet | null {
   const known = knownOf(tile);
   if (known) return known;
   const { texture, size: [w, h] } = tile.texture!;
@@ -99,16 +129,16 @@ function squaresOf(gl: WebGL2RenderingContext, tile: PictureTile): Uint8Array | 
   const frame = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-  let squares: Uint8Array | null = null;
+  let wet: Wet | null = null;
   if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
     const px = new Uint8Array(w * h * 4);
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    squares = wetSquares(px, w, h);
-    wetTiles.set(tile, { squares, loaded: tile.timeAdded });
+    wet = { squares: wetSquares(px, w, h), painted: paintedOf(px, w, h), loaded: tile.timeAdded };
+    wetTiles.set(tile, wet);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, before);
   gl.deleteFramebuffer(frame);
-  return squares;
+  return wet;
 }
 
 /** Areas, lines and signs only: quick enough to ask while the map moves. */
@@ -117,11 +147,15 @@ export function drawnInView(map: MlMap, layers: readonly Layer[]): boolean {
   return ids.length > 0 && map.queryRenderedFeatures(groundBox(map), { layers: ids }).length > 0;
 }
 
-export type Rain = "none" | "some" | "over";
+export type Rain = "none" | "dots" | "some" | "over";
+/** The loop's pictures (lib/radar/layer-manager): all of them are on the map, and all but one are at 0. */
+const LOOP_PICTURE = /^radar-lyr-/;
 /** So many new pictures of rain are looked at each time while the map moves: each makes the graphics chip wait. */
 const MOVING_READS = 2;
 /** Rain lies over the place from this share of it on. */
 const OVER = 0.5;
+/** Close in, single pixels are looked for so many times as far as the place reaches: about what a tilted map shows of them. */
+const DOTS_WITHIN = 3;
 
 /** Whether a tile's picture is there to be read: not while it loads, nor where there was none. Null: the parts have other names now. */
 function readable(tile: PictureTile): boolean | null {
@@ -132,11 +166,13 @@ function readable(tile: PictureTile): boolean | null {
 }
 
 /**
- * Rain on any of the loop's pictures, also on those between two looks at the bar: or it would change with every scan.
- * "some": in sight. "over": over most of the place itself, as much around the middle of the picture as fits on the
+ * While the loop `plays`: rain on any of its pictures, or it would change with every scan. While it stands only the one
+ * that is seen counts, not what is forecast for an hour nobody has gone to.
+ * "dots": close in, single pixels of it. Where one looks at houses the scan's own pixel fills a quarter of the picture, and a
+ * small shower is no patch (wetSquares). "some": in sight. "over": over most of the place itself, as much around the middle of the picture as fits on the
  * screen without a tilt. `reads`: so many new pictures may be looked at now, each takes a moment; the others wait for the next time.
  */
-export function rainInView(map: MlMap, layers: readonly Layer[], reads = Infinity): Rain {
+export function rainInView(map: MlMap, layers: readonly Layer[], reads = Infinity, plays = true): Rain {
   const gl = map.getCanvas().getContext("webgl2");
   const { lng, lat } = map.getCenter();
   const { clientWidth, clientHeight } = map.getContainer();
@@ -145,45 +181,51 @@ export function rainInView(map: MlMap, layers: readonly Layer[], reads = Infinit
   const place: WorldBox = [lonPart(lng) - half, latPart(lat) - half, lonPart(lng) + half, latPart(lat) + half];
   const b = map.getBounds();
   const sight: WorldBox = [lonPart(b.getWest()), latPart(b.getNorth()), lonPart(b.getEast()), latPart(b.getSouth())];
+  const near = half * DOTS_WITHIN;
+  const close: WorldBox | null = map.getZoom() < BUILDINGS_FROM ? null : [Math.max(sight[0], lonPart(lng) - near), Math.max(sight[1], latPart(lat) - near), Math.min(sight[2], lonPart(lng) + near), Math.min(sight[3], latPart(lat) + near)];
   let left = reads;
   let found: Rain = "none";
   for (const l of layers) {
     if (DRAWN.has(l.type) || map.getLayoutProperty(l.id, "visibility") === "none") continue;
+    if (!plays && LOOP_PICTURE.test(l.id) && map.getPaintProperty(l.id, "raster-opacity") === 0) continue;
     const tiles = l.type === "raster" && l.source ? (map.style.tileManagers?.[l.source] as unknown as PictureTiles | undefined) : undefined;
     if (!gl || typeof tiles?.getRenderableIds !== "function" || typeof tiles.getTileByID !== "function") {
       found = "some";
       continue;
     }
-    const near = { wet: 0, all: 0 };
+    const all = { wet: 0, all: 0, painted: !close };
     for (const id of tiles.getRenderableIds()) {
       const tile = tiles.getTileByID(id);
       const there = tile ? readable(tile) : null;
       if (there === false || (there && !knownOf(tile!) && left-- <= 0)) continue;
-      const squares = there ? squaresOf(gl, tile!) : null;
-      if (!squares) {
+      const wet = there ? wetOf(gl, tile!) : null;
+      if (!wet) {
         found = "some";
         continue;
       }
-      if (wetIn(squares, tile!.tileID, sight).wet) found = "some";
-      const here = wetIn(squares, tile!.tileID, place);
-      near.wet += here.wet;
-      near.all += here.all;
+      if (wetIn(wet.squares, tile!.tileID, sight).wet) found = "some";
+      else if (found === "none" && close && paintedIn(wet.painted, tile!.tileID, close)) found = "dots";
+      const here = wetIn(wet.squares, tile!.tileID, place);
+      all.wet += here.wet;
+      all.all += here.all;
+      all.painted ||= paintedIn(wet.painted, tile!.tileID, place);
     }
-    if (near.wet && near.wet >= near.all * OVER) return "over";
+    // Close in one square is wider than the place: a shower beside it isn't over it.
+    if (all.painted && all.wet && all.wet >= all.all * OVER) return "over";
   }
   return found;
 }
 
 export interface InView {
-  /** Rain, a warning, a watch, a storm's outline or a report: nothing else lights up beside it. */
+  /** Rain, be it a single pixel close in, a warning, a watch, a storm's outline or a report: no light and no shadow stands beside it. */
   any: boolean;
-  /** The buildings give way to it: on terrain to all of that, on flat ground only to rain over the place itself. */
+  /** The buildings give way to it: on terrain to all of that but single pixels, on flat ground only to rain over the place itself. */
   weather: boolean;
 }
-/** `moves`: only quick looks, and what they don't find may be there all the same. */
-export function weatherInView(map: MlMap, layers: readonly Layer[], terrain: boolean, moves: boolean): InView {
+/** `moves`: only quick looks, and what they don't find may be there all the same. `plays`: as for rainInView. */
+export function weatherInView(map: MlMap, layers: readonly Layer[], terrain: boolean, moves: boolean, plays = true): InView {
   // Before any rain: whatever the radar has, nobody's warning is hidden behind a house.
-  if (drawnInView(map, layers)) return { any: true, weather: terrain || (!moves && rainInView(map, layers) === "over") };
-  const rain = rainInView(map, layers, moves ? MOVING_READS : Infinity);
-  return { any: rain !== "none", weather: terrain ? rain !== "none" : rain === "over" };
+  if (drawnInView(map, layers)) return { any: true, weather: terrain || (!moves && rainInView(map, layers, Infinity, plays) === "over") };
+  const rain = rainInView(map, layers, moves ? MOVING_READS : Infinity, plays);
+  return { any: rain !== "none", weather: terrain ? rain === "some" || rain === "over" : rain === "over" };
 }

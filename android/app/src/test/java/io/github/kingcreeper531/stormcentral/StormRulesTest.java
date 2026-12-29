@@ -24,6 +24,14 @@ public class StormRulesTest {
         return new JSONObject("{\"storms\":[" + String.join(",", list) + "]}").optJSONArray("storms");
     }
 
+    @Test
+    public void whatIsMostLikelyOnlyRainIsNotTold() throws JSONException {
+        JSONArray loud = StormRules.loud(storms("{\"id\":\"TLX-Q1\",\"level\":0,\"quiet\":true}", RAIN));
+        assertEquals(1, loud.length());
+        assertEquals("TLX-A0", loud.optJSONObject(0).optString("id"));
+        assertEquals(0, StormRules.loud(null).length());
+    }
+
     /** What is told of these, and named beside it: "TLX-C1 TLX-A0"; null for nothing. All of it counts as told then. */
     private String tell(long now, String... list) throws JSONException {
         return tell("home", 35.4, now, list);
