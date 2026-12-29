@@ -26,3 +26,9 @@ If a season part alone fails 2, nothing is changed for that season, and the rest
 **Shown, never the reason:** the HRRR alone, the Blend alone, the part since May 10, 2026, each place, and how often the number on the page would change by 1 °F or more.
 
 A pass is a proposal, not a change: the day's highs and lows, wind and rain keep their own shares, and the airport heat in rain and snow (`../us-heat-rrfs`) would have to be counted again with the new number.
+
+## The choice, December 29, 2026, 09:35 UTC (`choosing.txt`): today's shares stay, it ends here
+
+240 of 240 hours, 58 places (KPJC and KHLC have too few reports), 94,319 cases. Right now: 1.027 °C off with half and half, 1.032 with 0.65, 1.060 with 0.80, 1.133 with the HRRR alone, 1.166 with the Blend alone.
+At 1 to 6 hours ahead today's shares were the best of all that were tried, too (1.077 to 1.180). None was better anywhere by a hundredth, let alone the 0.02 asked for. **Nothing is changed, and the closed half stays unread.**
+What was seen in the wet hours of November and December was a matter of those hours: over a whole year, dry and wet, half and half is as good as it gets with these two.
