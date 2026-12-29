@@ -56,13 +56,18 @@ function closeWindow() {
 /** What the system itself has of the app's notifications. */
 function there() {
   if (WIN) return ps(`[void][Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]; [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('${ID}') | % { ($_.Content.GetElementsByTagName('text') | % { $_.InnerText }) -join ' / ' }`).stdout.trim();
-  const r = osa(`tell application "System Events" to tell process "NotificationCenter"\nset out to ""\nrepeat with w in windows\nrepeat with e in (entire contents of w)\ntry\nset out to out & (value of e as text) & " / "\nend try\nend repeat\nend repeat\nreturn out\nend tell`);
-  return (r.stdout || r.stderr).trim();
+  // Where the Mac keeps what lies in its notification center: a property list for each.
+  const dir = spawnSync("getconf", ["DARWIN_USER_DIR"], { encoding: "utf8" }).stdout.trim();
+  const db = [path.join(process.env.HOME ?? "", "Library/Group Containers/group.com.apple.usernoted/db2/db"), path.join(dir, "com.apple.notificationcenter/db2/db")].find(existsSync);
+  if (!db) return "no list found";
+  const r = spawnSync("sqlite3", ["-readonly", db, `select hex(r.data) from record r join app a on a.app_id = r.app_id where lower(a.identifier) = '${ID}'`], { encoding: "utf8" });
+  if (r.status) return `can't be read: ${r.stderr}`;
+  return r.stdout.trim().split("\n").filter(Boolean).map((h) => { const t = Buffer.from(h, "hex"); return /Tornado Warning/.test(t.toString("latin1") + t.toString("utf16le")) ? "Tornado Warning" : "another"; }).join(" / ");
 }
 /** As a person presses it, on the screen. */
 function press() {
   if (!WIN) {
-    const r = osa(`tell application "System Events" to tell process "NotificationCenter"\nrepeat with w in windows\nrepeat with e in (entire contents of w)\ntry\nif (role of e is "AXGroup") and ((subrole of e) starts with "AXNotificationCenter") then\nperform action "AXPress" of e\nreturn "pressed"\nend if\nend try\nend repeat\nend repeat\nreturn "nothing to press"\nend tell`);
+    const r = osa(`tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui")\nrepeat with w in windows\nrepeat with e in (entire contents of w)\ntry\nif (role of e is "AXGroup") and ((subrole of e) starts with "AXNotificationCenter") then\nperform action "AXPress" of e\nreturn "pressed"\nend if\nend try\nend repeat\nend repeat\nreturn "nothing to press"\nend tell`);
     return (r.stdout || r.stderr).trim();
   }
   return ps(`Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes; Add-Type 'using System; using System.Runtime.InteropServices; public class M { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e); }'
@@ -93,6 +98,7 @@ check(await away(1), "put away", logged().split("\n").slice(-4));
 await wait(1000);
 const still = there();
 check(/Tornado Warning/.test(still), "it's still there", still);
+console.log(`## failed ones in the log: ${logged().split("\\n").filter((l) => /notification failed/.test(l)).join(" / ") || "none"}`);
 console.log(`## ${press()}`);
 check(await until(async () => visible(), (v) => v, 15), "pressed, the window is there");
 await wait(1500);
@@ -103,7 +109,7 @@ await wait(2500);
 closeWindow();
 check(await away(2), "put away");
 web.alerts = [tornado("urn:oid:t.21")];
-check(await until(async () => there(), (t) => /Tornado Warning/.test(t), 100), "told of", there());
+check(/Tornado Warning/.test(await until(async () => there(), (t) => /Tornado Warning/.test(t), 100)), "told of", there());
 console.log(`## the system has: ${there() || "nothing"}`);
 run();
 await until(app, (x) => x, 30);
