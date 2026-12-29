@@ -1,4 +1,4 @@
-import { withLook } from "#tvs-look";
+import { looked, withLook } from "#tvs-look";
 import { HttpError } from "../api/http";
 import { cached } from "./cache";
 import { parseNexradAttr } from "./storm-parse";
@@ -57,7 +57,7 @@ export const stormCellsFeed: Feed<StormCellsResponse> = {
   path: "/api/storm-cells",
   maxAge: 60,
   async load() {
-    return cached("nexrad-attr", 120_000, async (): Promise<StormCellsResponse> => {
+    return looked(await cached("nexrad-attr", 120_000, async (): Promise<StormCellsResponse> => {
       let raw: unknown;
       try {
         raw = await upstreamJson(`${IEM}/nexrad_attr.geojson`, REQ);
@@ -67,6 +67,6 @@ export const stormCellsFeed: Feed<StormCellsResponse> = {
         raw = await upstreamJson(`${IEM}/nexrad_attr.py`, REQ);
       }
       return { cells: await withLook(parseNexradAttr(raw, { now: trueNow() })), updated: new Date(trueNow()).toISOString() };
-    }, { aheadMs: 30_000 });
+    }, { aheadMs: 30_000 }));
   },
 };

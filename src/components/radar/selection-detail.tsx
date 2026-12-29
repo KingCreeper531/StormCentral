@@ -76,7 +76,7 @@ export function SelectionBody({
     case "cell": {
       const known = !(d.alerts.warningsFailed || d.alerts.warningsLoading);
       // As its triangle on the map (./map-basics).
-      const drawn = (cells: readonly StormCell[]) => paleOnes(cells, d.alerts.all, [...d.lsrList, ...d.posts], d.cells.data?.updated, now);
+      const drawn = (cells: readonly StormCell[]) => paleOnes(cells, d.alerts.all, [...d.lsrList, ...d.posts], { lines: opening.tracks, lead: opening.opening?.storm }, d.cells.data?.updated, now);
       const warned = warnedAt(d.alerts.ranked, d.archived || known);
       // Not in the archive: that sky is gone. All storms, drawn or not: one may be overhead whose radar has stopped sending.
       const look = whereToLook(a.cell, { cells: d.allCells, near: d.alerts.ranked, known: known && !d.archived && !d.alerts.warningsOld, place: loc, now }, t);

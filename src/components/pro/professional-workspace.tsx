@@ -251,7 +251,7 @@ export function ProfessionalWorkspace({
   // In front of the warning, which stays picked: its motion may be the one storm-relative velocity takes out.
   const [selectedCell, setSelectedCell] = useState<string | null>(null);
   const made = cellsQ.data?.updated;
-  const drawnCells = useMemo(() => paleOnes(cells, alerts, [], made, now), [cells, alerts, made, now]);
+  const drawnCells = useMemo(() => paleOnes(cells, alerts, [], {}, made, now), [cells, alerts, made, now]);
   const activeCell = selectedCell ? knownCells.find((c) => c.id === selectedCell) : undefined;
   const atCell = useAtStorm(mapped, activeCell, now);
   // Gone from every radar's list: it doesn't open again by itself when it comes back.
@@ -568,7 +568,7 @@ export function ProfessionalWorkspace({
           onClearPoints={clearToaPoints}
         />
       );
-    if (activeCell) return <StormCellDetail cell={paleOnes([activeCell], alerts, [], cellsQ.data?.updated, now)[0]!} cells={drawnCells} soft={cellOnlyRain(home, mapped.drawn, now, placeWarned.warned)(activeCell)} warned={placeWarned.warned} at={atCell} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
+    if (activeCell) return <StormCellDetail cell={paleOnes([activeCell], alerts, [], {}, cellsQ.data?.updated, now)[0]!} cells={drawnCells} soft={cellOnlyRain(home, mapped.drawn, now, placeWarned.warned)(activeCell)} warned={placeWarned.warned} at={atCell} now={now} timeZone={timeZone} location={home} onSelect={(c) => tools.selectCell(c.id)} onClose={() => setSelectedCell(null)} className="p-3" />;
     if (activeAlert)
       // Storm-based NWS warnings carry IBW tags; everything else (watches, advisories, discussions, other countries) gets the plain text.
       return !activeAlert.area && !activeAlert.lean && (activeAlert.source ?? "nws") === "nws" ? (

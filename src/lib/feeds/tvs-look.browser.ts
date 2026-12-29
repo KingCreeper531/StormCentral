@@ -1,6 +1,6 @@
 import { haversineKm } from "../geo";
 import { PUBLIC_APP_URL } from "../platform";
-import type { StormCell } from "./storm-cells";
+import type { StormCell, StormCellsResponse } from "./storm-cells";
 import { trueNow } from "./true-time";
 import { upstreamJson } from "./upstream";
 
@@ -31,3 +31,5 @@ export async function askedLook(cells: StormCell[]): Promise<StormCell[]> {
   return cells.map((c) => (c.tvs === "TVS" && small.some(([id, lat, lon]) => id === c.id && haversineKm({ lat, lon }, c) <= SAME_KM) ? { ...c, small: true as const } : c));
 }
 export const withLook = askedLook;
+/** The list has it already. */
+export const looked = (list: StormCellsResponse) => list;

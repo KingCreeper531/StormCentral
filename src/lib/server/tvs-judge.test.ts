@@ -16,13 +16,13 @@ const ago = (min: number, at = NOW) => new Date(at - min * 60_000).toISOString()
 const TLX = radarSite("TLX")!;
 const spot = destination(TLX, 90, 60);
 const cell = (o: Partial<StormCell> = {}): StormCell => ({ id: "TLX-A3", radar: "TLX", stormId: "A3", ...spot, time: ago(3), tvs: "TVS", rangeKm: 60, motion: { fromDeg: 270, speedKt: 20 }, hailProb: 0, severeHailProb: 0, maxHailIn: 0, meso: null, vil: 40, maxDbz: 55, topKft: 40, ...o });
-const small = (cells: readonly StormCell[]) => cells.filter((c) => c.small).map((c) => c.id);
+const small = (ids: ReadonlySet<string>) => [...ids];
 
 const square = ({ lat, lon }: { lat: number; lon: number }, r: number) => ({ type: "Polygon" as const, coordinates: [[[lon - r, lat - r], [lon + r, lat - r], [lon + r, lat + r], [lon - r, lat + r], [lon - r, lat - r]]] });
 const storm = (pct: string, at = spot) => ({ geometry: square(at, 0.05), models: { probtor: { PROB: pct } } });
 const file = (features: object[], product = "ProbSevere 3.0") => JSON.stringify({ product, features });
 const us = (o: Partial<AlertsResponse> = {}): AlertsResponse => ({ alerts: [], updated: ago(0), ...o });
-const warning = (o: Partial<WeatherAlert> = {}) => ({ id: "w", event: "Tornado Warning", source: "nws", geometry: square(spot, 0.4), ends: ago(-30), expires: ago(-30), ...o }) as WeatherAlert;
+const warning = (o: Partial<WeatherAlert> = {}) => ({ id: "w", event: "Tornado Warning", tags: [], source: "nws", geometry: square(spot, 0.4), ends: ago(-30), expires: ago(-30), ...o }) as WeatherAlert;
 
 /** The bucket at `min` minutes before now. */
 const key = (min = 2, at = NOW) => {
@@ -58,15 +58,13 @@ afterEach(() => {
 });
 
 describe("which triangles our server calls small", () => {
-  it("is one where NOAA's newest file sees nothing, and nothing else in the list changes", async () => {
+  it("is one where NOAA's newest file sees nothing", async () => {
     const cells = [cell(), cell({ id: "TLX-B1", stormId: "B1", tvs: null }), cell({ id: "TLX-C1", tvs: "ETVS", ...destination(TLX, 0, 60) })];
-    const got = await judge(cells);
-    expect(small(got)).toEqual(["TLX-A3"]);
-    expect(got.map((c) => ({ ...c, small: undefined }))).toEqual(cells);
+    expect(small(await judge(cells))).toEqual(["TLX-A3"]);
     expect(asked).toHaveLength(2);
     expect(asked[1]).toBe(`${BUCKET}/${key()}`);
     // The night before is asked for too: it's three minutes past midnight.
-    expect(decodeURIComponent(asked[0]!)).toContain("start-after=ProbSevere/20310503/MRMS_PROBSEVERE_20310503_235300.json");
+    expect(decodeURIComponent(asked[0]!)).toContain("start-after=ProbSevere/20310503/MRMS_PROBSEVERE_20310503_235800.json");
   });
 
   it("asks nobody without a TVS, nor right after a start", async () => {
@@ -105,11 +103,12 @@ describe("which triangles our server calls small", () => {
     ["the file is too large and says so", () => bucket(() => new Response("{}", { headers: { "content-length": String(MOST_BYTES + 1) } }))],
     ["the file is too large and doesn't say so", () => bucket(() => new Response(file([storm("0")]) + " ".repeat(MOST_BYTES)))],
     ["the file isn't there", () => bucket(() => new Response("no", { status: 404 }))],
-    ["the newest is 11 minutes old", () => bucket(file([storm("0")]), [key(11)])],
+    ["the newest is 6 minutes old", () => bucket(file([storm("0")]), [key(6)])],
     ["the list has none", () => bucket(file([storm("0")]), [])],
     ["the list is something else", () => bucket(file([storm("0")]), [], "<html>sorry</html>")],
     ["nobody can be reached", () => vi.stubGlobal("fetch", async () => Promise.reject(new TypeError("fetch failed")))],
     ["a Tornado Warning holds there", () => (lists.us = us({ alerts: [warning()] }))],
+    ["a Severe Thunderstorm Warning there says that a tornado is possible", () => (lists.us = us({ alerts: [warning({ event: "Severe Thunderstorm Warning", tags: ["TORNADO POSSIBLE"] })] }))],
     ["a Tornado Warning's end can't be read", () => (lists.us = us({ alerts: [warning({ ends: "soon" })] }))],
     ["the warnings can't be had", () => (lists.us = new Error("no"))],
     ["the warnings are old", () => (lists.us = us({ updated: ago(6) }))],
@@ -139,6 +138,16 @@ describe("which triangles our server calls small", () => {
     lists.reports = [{ kind: "tornado", time: ago(5), ...spot }];
     expect(small(await judge([fast]))).toEqual([]);
     lists.reports = [];
+    expect(small(await judge([fast]))).toEqual([]);
+  });
+
+  it("finds a fast storm where it was reported, however long NOAA takes", async () => {
+    const fast = cell({ motion: { fromDeg: 270, speedKt: 70 } });
+    lists.reports = [{ kind: "tornado", time: ago(1), ...destination(spot, 90, 6.5) }];
+    bucket(() => {
+      vi.setSystemTime(NOW + 3_700);
+      return new Response(file([storm("0")]));
+    });
     expect(small(await judge([fast]))).toEqual([]);
   });
 

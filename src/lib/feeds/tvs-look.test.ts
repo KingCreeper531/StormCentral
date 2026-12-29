@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as look from "#tvs-look";
-import type { StormCell } from "./storm-cells";
+import type { StormCell, StormCellsResponse } from "./storm-cells";
 import * as server from "./tvs-look";
 import * as browser from "./tvs-look.browser";
 
@@ -26,24 +26,67 @@ afterEach(() => {
 
 it("is what our server has, and an app has its own", () => {
   expect(look.withLook).toBe(server.withLook);
+  expect(Object.keys(browser)).toEqual(expect.arrayContaining(Object.keys(server)));
   const { imports } = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../../../package.json"), "utf8")) as { imports: Record<string, unknown> };
   expect(imports["#tvs-look"]).toEqual({ browser: "./src/lib/feeds/tvs-look.browser.ts", default: "./src/lib/feeds/tvs-look.ts" });
   expect(readFileSync(path.join(import.meta.dirname, "tvs-look.browser.ts"), "utf8")).not.toMatch(/server\/|probsevere\//);
 });
 
-it("asks the rule on our server, and never keeps the list back", async () => {
-  judge.mockResolvedValue([]);
-  expect(await server.withLook(cells)).toEqual([]);
-  const said = vi.spyOn(console, "error").mockImplementation(() => {});
-  judge.mockRejectedValue(new Error("no"));
-  expect(await server.withLook(cells)).toBe(cells);
-  said.mockRestore();
-});
+describe("on our server", () => {
+  const list = (all = cells): StormCellsResponse => ({ cells: all, updated: "2031-05-04T00:00:00.000Z" });
+  const settled = () => new Promise((r) => setTimeout(r));
+  const known = (ids: string[]) => judge.mockResolvedValue(new Set(ids));
 
-it("has every triangle large on Vercel, which remembers nothing", async () => {
-  vi.stubEnv("VERCEL", "1");
-  expect(await server.withLook(cells)).toBe(cells);
-  expect(judge).not.toHaveBeenCalled();
+  it("gives the list out without waiting for the rule, and says it from the next answer on", async () => {
+    let answered: (ids: ReadonlySet<string>) => void = () => {};
+    judge.mockReturnValue(new Promise((r) => (answered = r)));
+    const made = list(await server.withLook(cells));
+    await settled();
+    expect(judge).toHaveBeenCalledWith(cells);
+    expect(server.looked(made)).toBe(made);
+    answered(new Set(["TLX-A3", "TLX-B1"]));
+    await settled();
+    const next = server.looked(made);
+    // An ETVS never is.
+    expect(small(next.cells)).toEqual(["TLX-A3"]);
+    expect(next.cells.map((c) => ({ ...c, small: undefined }))).toEqual(cells);
+    // The same object as long as nothing changes: it's compressed once for everybody.
+    expect(server.looked(made)).toBe(next);
+  });
+
+  it("keeps a storm's word until the next one is there, for three minutes at most, and has a new one large", async () => {
+    known(["TLX-A3"]);
+    await server.withLook(cells);
+    await settled();
+    judge.mockReturnValue(new Promise(() => {}));
+    const newer = list([...(await server.withLook(cells)), { ...cells[0]!, id: "TLX-N1" }]);
+    expect(small(server.looked(newer).cells)).toEqual(["TLX-A3"]);
+    vi.useFakeTimers({ now: Date.now() + 3 * 60_000 + 1_000, toFake: ["Date"] });
+    expect(server.looked(newer)).toBe(newer);
+    vi.useRealTimers();
+  });
+
+  it("has every triangle large once the rule says so or can't be asked", async () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const then of [() => known([]), () => judge.mockRejectedValue(new Error("no"))]) {
+      known(["TLX-A3"]);
+      await server.withLook(cells);
+      await settled();
+      expect(small(server.looked(list()).cells)).toEqual(["TLX-A3"]);
+      then();
+      await server.withLook(cells);
+      await settled();
+      expect(small(server.looked(list()).cells)).toEqual([]);
+    }
+    said.mockRestore();
+  });
+
+  it("asks nobody on Vercel, which remembers nothing", async () => {
+    vi.stubEnv("VERCEL", "1");
+    expect(await server.withLook(cells)).toBe(cells);
+    await settled();
+    expect(judge).not.toHaveBeenCalled();
+  });
 });
 
 it("asks our server from the Windows and the Android app, and only with a TVS", async () => {

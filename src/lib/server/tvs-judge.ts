@@ -10,22 +10,21 @@ import { LSR_HOURS } from "../early";
 import { stormReportsFeed } from "../feeds/storm-reports";
 import { radarSite } from "../radar/site-utils";
 import { decide, moved, type Held, type Motion, type RadarScan, type RuleTvs } from "../tvs-rule";
-import { REPORT_KM, REPORT_MS } from "../tvs-warned";
+import { REPORT_KM, REPORT_MS, speaksOfTornado } from "../tvs-warned";
 import { newestProbSevere } from "./prob-severe";
 
 /**
  * Asks the rule (lib/tvs-rule) about every rotation of a storm list and marks those whose triangle may be small. Here is
  * only what it needs to know: the storms' ways, the radars, the Tornado Warnings and NOAA's ProbSevere. Whatever of that
- * isn't here leaves the triangles as large as ever. The list waits for it four seconds at most (./prob-severe).
+ * isn't here leaves the triangles as large as ever. The storm list never waits for any of it (feeds/tvs-look).
  */
 
 /** A list older than this doesn't say what holds now (as for /api/storm-eta). */
 const OLD_MS = 5 * 60_000;
-/** The storm list doesn't wait longer than this for the warnings. */
+/** The warnings and reports aren't waited for longer than this. */
 const WARNINGS_MS = 3_000;
 /** The tested radars are those of the 48 states. */
 const ELSEWHERE = new Set(["AK", "HI", "PR", "GU"]);
-const TORNADO = /^tornado warning/i;
 
 const middle = (sorted: readonly number[]) => (sorted[(sorted.length - 1) >> 1]! + sorted[sorted.length >> 1]!) / 2;
 /** The middle direction and the middle speed. Directions are counted from their mean, or 359° and 1° would make 180°. */
@@ -59,8 +58,8 @@ export function scansOf(cells: readonly StormCell[]): RadarScan[] {
 type Warned = (at: LatLon) => boolean | null;
 const nobodyKnows: Warned = () => null;
 
-/** Whether the country's list can say that no Tornado Warning holds: it's the weather service's own, recent, and all of it could be read and drawn. */
-const says = (l: AlertsResponse, now: number) => now - Date.parse(l.updated) <= OLD_MS && !l.old && !l.from && !l.unread && !l.noOutline?.some((a) => TORNADO.test(a.event));
+/** Whether the country's list can say that no warning speaks of a tornado: it's the weather service's own, recent, and all of it could be read and drawn. */
+const says = (l: AlertsResponse, now: number) => now - Date.parse(l.updated) <= OLD_MS && !l.old && !l.from && !l.unread && !l.noOutline?.some(speaksOfTornado);
 
 /**
  * Where the rotations are now beside which somebody saw a tornado or a funnel cloud. The rule doesn't know of reports; one
@@ -73,12 +72,12 @@ async function reported(tvs: readonly RuleTvs[], now: number): Promise<LatLon[]>
   return tvs.filter((x) => seen.some((r) => near(x, now, r) || near(x, x.scan, r) || near(x, Date.parse(r.time), r))).map((x) => moved(x, x.motion, now - x.scan));
 }
 
-/** The Tornado Warnings in effect, near the border Canada's too, and the reports. */
+/** The warnings in effect that speak of a tornado, near the border Canada's too, and the reports. */
 async function tornadoWarnings(tvs: readonly RuleTvs[], now: number): Promise<Warned> {
   const border = tvs.some((x) => nearCanada(moved(x, x.motion, now - x.scan)));
   const [spots, us, canada] = await Promise.all([reported(tvs, now), national(), border ? hazardsFeed.load(new URLSearchParams("sources=eccc")).catch(() => null) : null]);
   if (!says(us, now)) return nobodyKnows;
-  const holds = (a: WeatherAlert) => TORNADO.test(a.event) && a.source !== "spotter" && !(Date.parse(a.ends ?? a.expires) <= now);
+  const holds = (a: WeatherAlert) => speaksOfTornado(a) && !(Date.parse(a.ends ?? a.expires) <= now);
   const areas = [...us.alerts, ...(canada?.alerts ?? [])].filter(holds);
   return (at) => spots.some((p) => haversineKm(p, at) < 0.1) || areas.some((a) => geometryContains(a.geometry, at)) || (nearCanada(at) && !(canada && !canada.failed.length && !canada.unsure) ? null : false);
 }
@@ -95,13 +94,15 @@ const s = (g.__stormcentralTvs ??= { held: null });
 /** As after a restart, or as if nothing had been on the list so far. For tests. */
 export const forget = (held: Held[] | null = null) => void (s.held = held);
 
-export async function judge(cells: StormCell[]): Promise<StormCell[]> {
+/** The ids of the rotations whose triangle may be small. */
+export async function judge(cells: readonly StormCell[]): Promise<ReadonlySet<string>> {
+  // One moment for all of it: while NOAA is slow a fast storm goes on, and wouldn't be found any more where it was reported.
+  const now = trueNow();
   const tvs = rotationsOf(cells);
   // Nothing to ask about, or everything stays large anyway: then nobody is asked.
   const ask = s.held && tvs.some((x) => x.kind === "TVS");
-  const [prob, warned] = ask ? await Promise.all([newestProbSevere(trueNow()), inTime(tornadoWarnings(tvs, trueNow()))]) : [null, nobodyKnows];
-  const { answers, held } = decide(tvs, { now: trueNow(), scans: scansOf(cells), warned, file: prob?.json, fileTime: prob?.time ?? null }, s.held);
+  const [prob, warned] = ask ? await Promise.all([newestProbSevere(now), inTime(tornadoWarnings(tvs, now))]) : [null, nobodyKnows];
+  const { answers, held } = decide(tvs, { now, scans: scansOf(cells), warned, file: prob?.json, fileTime: prob?.time ?? null }, s.held);
   s.held = held;
-  const small = new Set(answers.flatMap((a) => (a.lighter ? [a.id] : [])));
-  return small.size ? cells.map((c) => (small.has(c.id) ? { ...c, small: true as const } : c)) : cells;
+  return new Set(answers.flatMap((a) => (a.lighter ? [a.id] : [])));
 }

@@ -35,12 +35,14 @@ it("keeps a storm's minutes while the warnings aren't known", () => {
 
 it("says why a rotation's triangle is small only where the map draws it so", () => {
   const cell = { ...storm("GLD-N1", 30, 4), tvs: "TVS", small: true } as StormCell;
-  const card = (made: number, lsrList: object[] = []) => {
+  const card = (made: number, lsrList: object[] = [], opening: object = {}) => {
     const alerts = { ranked: [], holding: [], all: [], warningsFailed: false, warningsLoading: false, warningsOld: false };
     const data = { now: NOW, timeZone: "America/Chicago", loc, archived: false, alerts, cells: { data: { updated: new Date(NOW - made * 60_000).toISOString() } }, lsrList, posts: [], cellList: [cell], allCells: [cell] };
-    return renderToString(createElement(SelectionBody, { active: { kind: "cell", id: cell.id, cell }, data, opening: {} } as unknown as React.ComponentProps<typeof SelectionBody>));
+    return renderToString(createElement(SelectionBody, { active: { kind: "cell", id: cell.id, cell }, data, opening } as unknown as React.ComponentProps<typeof SelectionBody>));
   };
   expect(card(1)).toContain("ProbSevere sees no sign");
   expect(card(17)).not.toContain("ProbSevere");
+  // The page speaks of that storm.
+  expect(card(1, [], { tracks: [{ storm: { id: cell.id } }] })).not.toContain("ProbSevere");
   expect(card(1, [{ kind: "tornado", time: cell.time, lat: cell.lat, lon: cell.lon }])).not.toContain("ProbSevere");
 });

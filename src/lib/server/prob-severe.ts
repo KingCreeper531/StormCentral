@@ -1,6 +1,4 @@
 import "server-only";
-import { FILE_MAX_MS } from "../tvs-rule";
-
 /**
  * NOAA's ProbSevere, for the triangles of a rotation (./tvs-judge): how likely each storm of the 48 states is to make a
  * tornado. A public file every two minutes, some 300 KB, up to 1.6 MB. Our server reads the newest, once for everybody
@@ -10,6 +8,8 @@ export const BUCKET = "https://noaa-mrms-pds.s3.amazonaws.com";
 /** More than twice the largest seen: that isn't the file we know. */
 export const MOST_BYTES = 4_000_000;
 const LIST_BYTES = 200_000;
+/** The rule would take one twice as old: here every triangle is large by then. One is out a minute and a half after its own time. */
+const FILE_MS = 5 * 60_000;
 /** For the list and the file together. */
 const WAIT_MS = 4_000;
 
@@ -71,9 +71,9 @@ async function text(url: string, most: number, signal: AbortSignal): Promise<str
 async function read(now: number, have: ProbFile | null): Promise<ProbFile> {
   const signal = AbortSignal.timeout(WAIT_MS);
   // Only the names since the oldest that may be used, also past midnight: the days follow each other in the list.
-  const list = await text(`${BUCKET}/?list-type=2&prefix=${encodeURIComponent("ProbSevere/")}&start-after=${encodeURIComponent(nameOf(now - FILE_MAX_MS))}`, LIST_BYTES, signal);
-  const newest = [...list.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) => ({ key: m[1]!, time: timeOf(m[1]!) })).filter((f) => Number.isFinite(f.time)).sort((a, b) => b.time - a.time)[0];
-  if (!newest) throw new Error("none of the last 10 minutes");
+  const list = await text(`${BUCKET}/?list-type=2&prefix=${encodeURIComponent("ProbSevere/")}&start-after=${encodeURIComponent(nameOf(now - FILE_MS))}`, LIST_BYTES, signal);
+  const newest = [...list.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) => ({ key: m[1]!, time: timeOf(m[1]!) })).filter((f) => f.time >= now - FILE_MS).sort((a, b) => b.time - a.time)[0];
+  if (!newest) throw new Error("none of the last 5 minutes");
   if (newest.key === have?.key) return have;
   const json: unknown = JSON.parse(await text(`${BUCKET}/${newest.key}`, MOST_BYTES, signal));
   if (!readable(json)) throw new Error("a storm that can't be read");

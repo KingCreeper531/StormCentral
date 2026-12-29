@@ -37,20 +37,22 @@ const NO_ROTATIONS: readonly TvsDetection[] = [];
 export const marksOf = (d: RadarData, opening: OpeningModel | null, broadcasting = false): readonly StormMark[] => (broadcasting || !d.radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS));
 export const arrowsOf = (marks: readonly StormMark[]) => new Set(marks.flatMap((m) => m.cell ?? []));
 
-/** The storms with rotation. On air they're part of the picture's own marks (AirMarks), in the picture's own size. */
 /** Not a part of the page but a sum, needed only with a small triangle: which of them are. Late, and all are large until it's here. */
 const pale = (() => import("@/lib/tvs-warned").then((m) => m.paleOnes)) as unknown as () => Promise<React.ComponentType>;
 
-export function useRotations({ layers, cellList, cells, lsrList, posts, now, alerts: { all } }: RadarData, calm: CalmMap | null, arrows: ReadonlySet<string>, broadcasting = false): readonly TvsDetection[] {
+/** The storms with rotation. On air they're part of the picture's own marks (AirMarks), in the picture's own size. */
+export function useRotations({ layers, cellList, cells, lsrList, posts, now, alerts: { all } }: RadarData, opening: OpeningModel | null, calm: CalmMap | null, arrows: ReadonlySet<string>, broadcasting = false): readonly TvsDetection[] {
   const { Part } = usePart(pale, cellList.some((c) => c.small));
   const palest = Part as unknown as typeof paleOnes | undefined;
   const made = cells.data?.updated;
+  const lines = opening?.tracks;
+  const lead = opening?.opening.storm;
   return useMemo(() => {
     if (!layers.showTvs || broadcasting) return NO_ROTATIONS;
     const tvs = tvsCells(cellList);
-    const found = palest ? palest(tvs, all, [...lsrList, ...posts], made, now) : tvs;
+    const found = palest ? palest(tvs, all, [...lsrList, ...posts], { lines, lead }, made, now) : tvs;
     return calm ? calmRotations(found, calm, arrows) : found;
-  }, [layers.showTvs, broadcasting, cellList, palest, made, now, all, lsrList, posts, calm, arrows]);
+  }, [layers.showTvs, broadcasting, cellList, palest, made, now, all, lsrList, posts, lines, lead, calm, arrows]);
 }
 
 /**
