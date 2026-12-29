@@ -27,7 +27,11 @@ SETTINGS=/etc/stormcentral/worker.env
 STEP="" PROBLEMS=()
 say() { STEP=$*; printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
-[ "$(id -u)" = 0 ] || { echo "Run it as root: curl -fsSL … | sudo bash" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || {
+  echo "This has to run as root. Paste this instead:" >&2
+  printf '\n  curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/%s/vps/worker.sh | sudo bash\n\n' "$BRANCH" >&2
+  exit 1
+}
 . /etc/os-release
 [ "${ID:-}" = ubuntu ] || { echo "This is made for Ubuntu 24.04, and here is ${PRETTY_NAME:-something else}. Nothing was changed." >&2; exit 1; }
 [ "${VERSION_ID:-}" = 24.04 ] || warn "Made for Ubuntu 24.04; this is ${PRETTY_NAME:-another one}. Carrying on."
@@ -209,13 +213,14 @@ if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split("."
   curl -fsSL --retry 3 https://deb.nodesource.com/setup_22.x | bash - >/dev/null 9>&-
   again apt-get install -y -q nodejs
 fi
-if git -C "$SRC" rev-parse -q --verify HEAD >/dev/null 2>&1; then
-  git -C "$SRC" fetch -q --depth 1 origin "$BRANCH"
-  git -C "$SRC" reset -q --hard FETCH_HEAD
-else
-  # (One that was broken off is only half there.)
+# Its updates (below) use the same folder: one of them is waited for, and none begins before this is through.
+exec 8>/run/stormcentral-worker-update.lock
+flock -w 900 8 || { echo "An update of what runs here has been under way for 15 minutes. Try again later." >&2; exit 1; }
+# A git that was killed leaves locks behind, and nobody else has a right to them now. Whatever else is wrong with the folder: a new one.
+find "$SRC/.git" -name '*.lock' -delete 2>/dev/null || true
+if ! { git -C "$SRC" fetch -q --depth 1 origin "$BRANCH" && git -C "$SRC" reset -q --hard FETCH_HEAD; } 2>/dev/null 8>&-; then
   rm -rf "$SRC"
-  git clone -q --depth 1 -b "$BRANCH" "$REPO" "$SRC"
+  git clone -q --depth 1 -b "$BRANCH" "$REPO" "$SRC" 8>&-
 fi
 # shellcheck source=vps/line.sh
 . "$SRC/vps/line.sh"
@@ -224,10 +229,11 @@ fi
 
 say "Our own forecast, and the weather along a drive"
 [ "$(df --output=avail -BG /var/lib | tail -n 1 | tr -dc 0-9)" -ge 8 ] || warn "Less than 8 GB of disk is free; the forecast takes up to 5."
-forecast_install 9>&-
-drive_install 9>&-
+forecast_install 9>&- 8>&-
+drive_install 9>&- 8>&-
 git -C "$SRC" rev-parse HEAD >"$FC/updated"
-rm -f "$FC/failed"
+cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" | sha256sum >"$FC/installed"
+rm -f "$FC/failed" "$FC/update-fails" "$FC/newer" /etc/fail2ban/jail.d/zz-stormcentral-line.local
 
 say "Its updates, by themselves"
 install -m 755 "$SRC/vps/worker-update.sh" /usr/local/bin/stormcentral-worker-update
@@ -257,6 +263,7 @@ WantedBy=timers.target
 EOF
 systemctl daemon-reload
 systemctl enable --now stormcentral-worker-update.timer >/dev/null 2>&1
+exec 8>&-
 
 # The line to the app's server: what is there stays, and is brought up to date.
 [ -s /etc/ssh/ssh_host_ed25519_key.pub ] || ssh-keygen -q -t ed25519 -N "" -f /etc/ssh/ssh_host_ed25519_key
@@ -310,11 +317,11 @@ fi
 if [ "${#PROBLEMS[@]}" -gt 0 ]; then
   say "NOT DONE: ${#PROBLEMS[@]} of these isn't as it should be"
   echo "Run the same command again. If the same line still says NO, send the lines above."
+  echo "This server's code, for the app's server, comes with: stormcentral-line"
   STEP=""
   exit 1
 fi
 say "Done"
-if [ "$(curl -s -m 3 http://127.0.0.1:8090/status | jq -r .ok 2>/dev/null)" != true ]; then echo "The first forecast is being loaded. It's there in about ten minutes."; fi
 line_show_worker
 STEP=""
 }

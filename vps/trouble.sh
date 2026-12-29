@@ -8,6 +8,7 @@
 #   forecast        it's installed
 #   forecast-old    its data is over 9 hours old, or it doesn't answer
 #   forecast-load   its last load failed
+#   forecast-line   it runs on the second server (vps/line.sh), and nothing comes from there
 # Caddy hands the file only to the watcher and to this server itself (vps/setup.sh).
 set -uo pipefail
 APP=${APP:-/opt/stormcentral/app}
@@ -36,8 +37,10 @@ says=$(
     echo forecast
     if [ -f "$WORKERS" ]; then at=8190; else at=8090; fi
     # (Without -f: while it has nothing recent it answers with a 503 that says so.)
-    own=$(curl -s -m 5 "http://127.0.0.1:$at/status") || own=""
-    jq -e '.ageHours != null and .ageHours <= 9' <<<"${own:-null}" >/dev/null 2>&1 || echo forecast-old
+    own=$(curl -s -m 5 --max-filesize 100000 "http://127.0.0.1:$at/status" | head -c 100000) || own=""
+    if [ -f "$WORKERS" ] && ! jq -e 'type == "object"' <<<"${own:-null}" >/dev/null 2>&1; then echo forecast-line; else
+      jq -e '.ageHours != null and .ageHours <= 9' <<<"${own:-null}" >/dev/null 2>&1 || echo forecast-old
+    fi
     if jq -e '.trouble != null' <<<"${own:-null}" >/dev/null 2>&1; then echo forecast-load; fi
   fi
 )

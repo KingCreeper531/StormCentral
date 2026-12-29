@@ -128,6 +128,9 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     there("forecast-load", 38);
     expect(told(3, { notes: ["forecast", "forecast-load"] })).toEqual([expect.stringContaining("has failed for over half an hour")]);
     expect(told(11, { notes: ["forecast"] })).toEqual(["Our own forecast loads again."]);
+    expect(told(14, { notes: ["forecast", "forecast-line"] })).toEqual([]);
+    expect(told(1, { notes: ["forecast", "forecast-line"] })).toEqual([expect.stringContaining("Nothing has come from the second server")]);
+    expect(told(11, { notes: ["forecast"] })).toEqual([expect.stringContaining("answers again")]);
   }, 60_000);
 
   it("is noted on the app server: memory, disk and a version that wouldn't build", () => {
@@ -137,7 +140,7 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
       writeFileSync(path.join(dir, "meminfo"), `MemTotal: 4000000 kB\nMemFree: 1 kB\nMemAvailable: ${free} kB\n`);
       writeFileSync(path.join(dir, "bin/df"), `#!/bin/bash\necho "Filesystem 1024-blocks Used Available Capacity Mounted on"\necho "/dev/x 100 ${use} 1 ${use}% /"\n`);
       chmodSync(path.join(dir, "bin/df"), 0o755);
-      const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, APP: app, TROUBLE_DIR: out, MEMINFO: path.join(dir, "meminfo"), DIR: dir, FORECAST_UNIT: path.join(dir, "unit") };
+      const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, APP: app, TROUBLE_DIR: out, MEMINFO: path.join(dir, "meminfo"), DIR: dir, FORECAST_UNIT: path.join(dir, "unit"), WORKERS: path.join(dir, "workers.env") };
       expect(spawnSync("bash", [script("trouble.sh")], { env, encoding: "utf8" })).toMatchObject({ status: 0, stderr: "" });
       const [at, ...rest] = readFileSync(path.join(out, "status"), "utf8").trim().split("\n");
       expect(Math.abs(Number(at) - Date.now() / 1000)).toBeLessThan(10);
@@ -187,5 +190,11 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(says({ ageHours: null, trouble: null })).toEqual(["forecast", "forecast-old"]);
     rmSync(path.join(dir, "forecast"));
     expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-old"]);
+    // On the second server: nothing from there is a line that is down, not an old forecast.
+    rmSync(path.join(dir, "unit"));
+    writeFileSync(path.join(dir, "workers.env"), "");
+    expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-line"]);
+    expect(says({ ageHours: 9.1, trouble: null })).toEqual(["forecast", "forecast-old"]);
+    expect(says({ ageHours: 4, trouble: null })).toEqual(["forecast"]);
   });
 });

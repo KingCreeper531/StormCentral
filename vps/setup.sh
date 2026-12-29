@@ -949,7 +949,7 @@ if [ -n "$APP_DOMAIN" ] && [ -s "$LINE_STATE" ]; then
   line_load
   # One that works isn't touched.
   if [ -n "$OTHER" ] && read_code W "$OTHER"; then line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY"; fi
-  if [ "$FORECAST" = on ]; then
+  if switched; then
     # Its line was taken out of the settings: then the switch goes back as well.
     if [ -n "$FC_FOR" ]; then FC_SECOND=yes; else ADDED="" && switch_off quietly; fi
   fi

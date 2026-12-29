@@ -86,7 +86,8 @@ jobs:
           sudo cp -p /etc/stormcentral/app.env /tmp/app.env.before
           # Its code is taken: nothing changes for the app.
           started=$(systemctl show -p MainPID --value stormcentral-app)
-          sudo bash vps/line.sh "$(cat /tmp/second/code)" | tee /tmp/line.txt
+          sudo bash vps/line.sh "$(cat /tmp/second/code)"
+          sudo bash vps/line.sh address "$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')" < /dev/null | tee /tmp/line.txt
           if sudo bash vps/line.sh on > /tmp/on.txt; then exit 1; fi
           cat /tmp/on.txt; grep "Nothing was changed" /tmp/on.txt
           # (On two servers the line's user has a home on each. Here it's one and the same.)
@@ -112,6 +113,10 @@ jobs:
           test "$(sudo stat -c '%U:%G %a' /etc/stormcentral/app.env)" = "$(sudo stat -c '%U:%G %a' /tmp/app.env.before)"
           systemctl is-active stormcentral-mosaic stormcentral-next-hour.timer
           app "/api/own-forecast?lat=40&lon=-90" | jq -e '.source == "own"'
+          # Once more: nothing to do, and nobody is interrupted.
+          started=$(systemctl show -p MainPID --value stormcentral-app)
+          sudo STORMCENTRAL_BRANCH="$BRANCH" stormcentral-line on | grep "on already"
+          test "$(systemctl show -p MainPID --value stormcentral-app)" = "$started"
           workers | jq -e '.forecast.on == "second" and .forecast.use == "stand-in" and .forecast.answers and .forecast.ageMinutes == 120'
           # Gone: noticed, and the app itself is well and answers at once.
           sudo systemctl stop second-server; sleep 61
@@ -130,11 +135,14 @@ jobs:
           test ! -e /etc/systemd/system/stormcentral-forecast.service
           grep "sudo stormcentral-line off" /tmp/again.txt; if grep "stormcentral-forecast-loader" /tmp/again.txt; then exit 1; fi
           # What looks for trouble asks there too: the small program is stopped, so it's told.
-          sudo /usr/local/bin/stormcentral-trouble; grep forecast-old /var/lib/stormcentral/trouble/status
+          sudo /usr/local/bin/stormcentral-trouble; grep forecast-line /var/lib/stormcentral/trouble/status
           sudo stormcentral-line off
           app /api/health | jq -e '.workers.forecast.on == "here"'
           sudo /usr/local/bin/stormcentral-trouble; if grep forecast /var/lib/stormcentral/trouble/status; then exit 1; fi
           sudo cmp /etc/stormcentral/app.env /tmp/app.env.before
+          started=$(systemctl show -p MainPID --value stormcentral-app)
+          sudo stormcentral-line off | grep "off already"
+          test "$(systemctl show -p MainPID --value stormcentral-app)" = "$started"
           # One that somebody runs on this server gives its place while the other works, and gets it back.
           echo NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in | sudo tee -a /etc/stormcentral/app.env
           setup /tmp/here.txt
@@ -147,8 +155,11 @@ jobs:
           sudo stormcentral-line off
           systemctl is-active stormcentral-forecast stormcentral-forecast-loader
           sudo grep '^NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in$' /etc/stormcentral/app.env
+          # Broken off in the middle of the switch: the files point the app there, and what was noted says off. "none" clears both.
+          printf 'OWN_FORECAST_SERVER=http://127.0.0.1:8190\n' | sudo tee /etc/stormcentral/workers.env
           sudo stormcentral-line none
-          test ! -e /etc/systemd/system/stormcentral-line.service
+          test ! -e /etc/stormcentral/workers.env
+          test ! -e /etc/systemd/system/stormcentral-line.service && test ! -e /etc/systemd/system/stormcentral-line-radar.service
           # And without its line in the settings all of the forecast goes.
           sudo sed -i '/^NEXT_PUBLIC_OWN_FORECAST_FOR=/d' /etc/stormcentral/app.env
           setup /tmp/without.txt
