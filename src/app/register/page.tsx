@@ -1,22 +1,13 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { AuthForm } from "@/components/community/auth-form";
-import { CommunityUnavailable } from "@/components/community/community-unavailable";
-import { SubpageShell } from "@/components/shell/subpage-shell";
-import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { SignInPage } from "@/components/sign-in/page";
+import { CreateAccount } from "@/components/sign-in/sign-in";
 
 export const metadata: Metadata = { title: "Create account", alternates: { canonical: "/register" } };
 
 export default function RegisterPage() {
   return (
-    <SubpageShell width="max-w-md">
-      {COMMUNITY_ENABLED ? (
-        <Suspense>
-          <AuthForm mode="register" />
-        </Suspense>
-      ) : (
-        <CommunityUnavailable />
-      )}
-    </SubpageShell>
+    <SignInPage long>
+      <CreateAccount />
+    </SignInPage>
   );
 }
