@@ -1,0 +1,39 @@
+kept away 20 | with 80 % of the days 17 | days 29 of 34 | odd left out 0
+== with the safeguard
+highs day 1: best match 1.54, ours 1.21 °C, smaller by 21 % (18 to 24), 574 cases ok
+highs day 3: best match 1.70, ours 1.38 °C, smaller by 19 % (14 to 24), 574 cases ok
+highs day 5: best match 1.95, ours 1.66 °C, smaller by 15 % (7 to 21), 574 cases ok
+highs day 7: best match 2.54, ours 2.12 °C, smaller by 17 % (7 to 25), 554 cases ok
+highs days 1 to 5: smaller by 18.5 % (14 to 22) ok
+   MZ, 6 stations: 30 % 
+   ZA, 14 stations: 13 % 
+   better at 20 of 20
+lows day 1: best match 1.22, ours 1.32 °C, smaller by -8 % (-11 to -5), 574 cases NOT MET
+lows day 3: best match 1.36, ours 1.40 °C, smaller by -2 % (-7 to 3), 574 cases NOT MET
+lows day 5: best match 1.60, ours 1.53 °C, smaller by 5 % (-1 to 11), 574 cases NOT MET
+lows day 7: best match 1.82, ours 1.79 °C, smaller by 2 % (-12 to 13), 554 cases ok
+lows days 1 to 5: smaller by -2.0 % (-6 to 2) NOT MET
+   MZ, 6 stations: -25 % NOT MET
+   ZA, 14 stations: 7 % 
+   better at 11 of 20
+worse by more than 5 %: 7 [(86, 'NAMPULA', 'lows'), (76, 'CAPEAGULHAS', 'lows'), (73, 'CHIMOIO', 'lows'), (64, 'HERMANUS', 'lows'), (36, 'PEMBA', 'lows'), (20, 'KOINGNAAS', 'lows'), (12, 'PENNINGTON SOUTH', 'lows')]
+NOT WON
+== without it
+highs day 1: best match 1.54, ours 1.19 °C, smaller by 23 % (19 to 26), 574 cases ok
+highs day 3: best match 1.70, ours 1.35 °C, smaller by 21 % (15 to 26), 574 cases ok
+highs day 5: best match 1.95, ours 1.64 °C, smaller by 16 % (7 to 23), 574 cases ok
+highs day 7: best match 2.54, ours 2.09 °C, smaller by 18 % (8 to 27), 554 cases ok
+highs days 1 to 5: smaller by 19.8 % (15 to 24) ok
+   MZ, 6 stations: 32 % 
+   ZA, 14 stations: 14 % 
+   better at 19 of 20
+lows day 1: best match 1.22, ours 1.32 °C, smaller by -8 % (-12 to -5), 574 cases NOT MET
+lows day 3: best match 1.36, ours 1.40 °C, smaller by -2 % (-7 to 3), 574 cases NOT MET
+lows day 5: best match 1.60, ours 1.54 °C, smaller by 4 % (-2 to 11), 574 cases NOT MET
+lows day 7: best match 1.82, ours 1.78 °C, smaller by 2 % (-13 to 15), 554 cases ok
+lows days 1 to 5: smaller by -2.3 % (-6 to 2) NOT MET
+   MZ, 6 stations: -28 % NOT MET
+   ZA, 14 stations: 8 % 
+   better at 12 of 20
+worse by more than 5 %: 8 [(90, 'NAMPULA', 'lows'), (78, 'CAPEAGULHAS', 'lows'), (74, 'CHIMOIO', 'lows'), (64, 'HERMANUS', 'lows'), (37, 'PEMBA', 'lows'), (20, 'KOINGNAAS', 'lows'), (18, 'PENNINGTON SOUTH', 'lows'), (13, 'BEIRA', 'lows')]
+NOT WON
