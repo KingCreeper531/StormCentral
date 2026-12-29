@@ -1224,7 +1224,8 @@ html:is([data-opening="severe"], [data-opening="professional"]) main::before {
     max-height: none;
     overflow: visible;
   }
-  #palette-list > [role="presentation"] {
+  /* The headings, but for the one with a button in it ("Clear all"). */
+  #palette-list > [role="presentation"][aria-hidden] {
     display: none;
   }
   #palette-list > [role="option"] {

@@ -1,7 +1,7 @@
 "use client";
 
 import { onlineManager, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, BookmarkCheck, Crosshair, History, MapPin } from "lucide-react";
+import { Bookmark, BookmarkCheck, Crosshair, History, MapPin, X } from "lucide-react";
 import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import type { Place } from "@/lib/api/open-meteo";
@@ -9,7 +9,7 @@ import { PLACE_HOSTS, searchPlaces } from "@/lib/api/open-meteo-more";
 import { useGeolocate } from "@/hooks/use-geolocate";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
-import { type RecentPlace, recentPlaces, rememberPlaces, SHOWN } from "@/lib/recent-places";
+import { forgetPlaces, type RecentPlace, recentPlaces, rememberPlaces, SHOWN } from "@/lib/recent-places";
 import { isSameSpot } from "@/lib/same-spot";
 import { US_STATES } from "@/lib/us-states";
 import { cn } from "@/lib/utils";
@@ -173,8 +173,10 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   const q = useDebounced(term.trim(), 120);
   const here = useAppStore((s) => s.location);
   const refused = useAppStore((s) => s.paletteOpen === "denied");
-  /** As they were when it opened. */
-  const [recent] = useState(recentPlaces);
+  /** As they were when it opened, without those taken out since. */
+  const [recent, setRecent] = useState(recentPlaces);
+  /** What was taken out, for screen readers. */
+  const [gone, setGone] = useState("");
   const places = useQuery({ ...geocode(q, here), enabled: q.length >= 2 });
 
   /** Counts up when a GPS fix still on its way isn't wanted any more: a place was typed. */
@@ -184,6 +186,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     setShownFor(term);
     setPicked(null);
     setFull(false);
+    setGone("");
   }
   useEffect(() => {
     asked.current++;
@@ -256,6 +259,13 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
 
   /** Counts up with everything that is done here: an Enter still waiting for its answer isn't wanted any more then. */
   const done = useRef(0);
+  const forget = (place?: RecentPlace) => {
+    done.current++;
+    setRecent(forgetPlaces(place));
+    setGone(place ? t("{name} was removed", { name: place.name }) : t("The recent places were removed"));
+    // Its button goes with it: the keyboard goes on in the search box.
+    document.querySelector<HTMLElement>("[aria-controls=palette-list]")?.focus();
+  };
   const offline = places.fetchStatus === "paused";
   useEffect(() => void done.current++, [offline]);
   /** Enter: the marked row, or the first match for what is typed. */
@@ -278,6 +288,8 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     if (e.key === "ArrowDown") move(1);
     else if (e.key === "ArrowUp") move(-1);
     else if (e.key === "Enter") void enter();
+    // In an empty box there's nothing else to delete.
+    else if (e.key === "Delete" && !term && items[cursor]?.kind === "recent") forget(items[cursor].place);
     else return;
     e.preventDefault();
   });
@@ -322,6 +334,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
       {/* Always mounted so screen readers announce changes. With something typed its line is kept free, so that it moves no row away from the finger. */}
       <p role="status" aria-live="polite" className={cn("shrink-0 px-4 text-xs text-ink-2", (status || term.trim()) && "min-h-[1.875rem] pt-2.5 pb-1")}>
         {status}
+        {!status && gone && <span className="sr-only">{gone}</span>}
         {!status && answered && term.trim() && places.data?.length ? <span className="sr-only">{t(places.data.length === 1 ? "{n} place found" : "{n} places found", { n: places.data.length })}</span> : null}
       </p>
 
@@ -354,14 +367,22 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
           return (
             <Fragment key={keyOf(item)}>
               {heading && (
-                <li role="presentation" aria-hidden className="label px-2.5 pt-2 pb-1">
-                  {heading}
+                <li role="presentation" aria-hidden={item.kind !== "recent" || undefined} className="flex items-end justify-between gap-3 px-2.5 pt-2 pb-1">
+                  <span aria-hidden className="label">
+                    {heading}
+                  </span>
+                  {item.kind === "recent" && (
+                    <button type="button" aria-label={t("Clear all recent places")} onMouseDown={(e) => e.preventDefault()} onClick={() => forget()} className="relative text-xs font-medium text-accent before:absolute before:-inset-x-2.5 before:-inset-y-1.5 before:content-[''] pointer-coarse:before:-inset-y-3">
+                      {t("Clear all")}
+                    </button>
+                  )}
                 </li>
               )}
               <li
                 id={`pal-${keyOf(item)}`}
                 role="option"
                 aria-selected={selected}
+                aria-keyshortcuts={item.kind === "recent" ? "Delete" : undefined}
                 // Without it the name of a row takes in its bookmark: "Moore Oklahoma Save Moore".
                 aria-label={item.kind === "gps" ? undefined : item.kind !== "place" ? `${item.place.name}, ${t(HEADINGS[item.kind])}` : [item.place.name, ...details(item.place, t)].join(", ")}
                 // Only when it's the mouse that moves, not the rows under it.
@@ -370,7 +391,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(item)}
                 className={cn(
-                  "flex min-h-10 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] px-2.5 text-sm pointer-coarse:min-h-12",
+                  "flex min-h-10 cursor-pointer items-center gap-3 max-[17rem]:flex-wrap max-[17rem]:justify-end rounded-[var(--radius-control)] px-2.5 text-sm pointer-coarse:min-h-12",
                   selected ? "bg-surface-2 text-ink" : "text-ink-2",
                   // On a fast line nothing flickers.
                   !canMark(item) && "opacity-55 transition-opacity delay-200",
@@ -385,10 +406,25 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
                   </>
                 ) : item.kind !== "place" ? (
                   <>
-                    <span className="grid w-7 shrink-0 place-items-center text-ink-2">
+                    <span className="grid w-7 shrink-0 place-items-center text-ink-2 max-[17rem]:hidden">
                       {item.kind === "saved" ? <MapPin className="size-4" aria-hidden /> : <History className="size-4" aria-hidden />}
                     </span>
-                    <span className="min-w-0 flex-1 truncate font-medium text-ink">{item.place.name}</span>
+                    {/* With very large text on a small phone it has a line of its own, over its buttons. */}
+                    <span className="min-w-0 flex-1 py-1.5 font-medium break-words text-ink max-[17rem]:basis-full max-[17rem]:pb-0">{item.place.name}</span>
+                    {item.kind === "recent" && (
+                      <button
+                        type="button"
+                        aria-label={t("Remove {name} from recent places", { name: item.place.name })}
+                        title={t("Remove")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          forget(item.place);
+                        }}
+                        className="-mr-3 grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-ink-2 hover:bg-surface-3 hover:text-ink pointer-coarse:size-11"
+                      >
+                        <X className="size-4" aria-hidden />
+                      </button>
+                    )}
                     <BookmarkButton saved={item.kind === "saved"} label={item.place.name} onToggle={() => (item.kind === "saved" ? removePlace(item.place.id) : toggleSave(item.place))} />
                   </>
                 ) : (
