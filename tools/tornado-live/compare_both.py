@@ -37,6 +37,8 @@ def pairs(x, y, km=0.3, seconds=APART):
         d = np.hypot((g.lat.to_numpy()[:, None] - z.lat.to_numpy()) * 111.2, (g.lon.to_numpy()[:, None] - z.lon.to_numpy()) * 111.2 * np.cos(np.radians(g.lat.to_numpy()))[:, None])
         for k in np.argsort(d, axis=None):
             i, j = np.unravel_index(k, d.shape)
+            if d[i, j] == np.inf:
+                continue  # one of the two has its partner already
             if not d[i, j] <= km:
                 break
             out.append((g.index[i], i0 + j))

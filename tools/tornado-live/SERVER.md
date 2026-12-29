@@ -15,7 +15,9 @@ In `tornado/tools/tornado-live`, with `MALLOC_ARENA_MAX=1 OMP_NUM_THREADS=1`:
 | Are all files the frozen ones? | `python proof.py check ../../setup` |
 | The parts that need no weather | `python test_proof.py` (needs openssl) |
 | Replay an open day | `python proof.py replay ../../setup 2023-03-31 <folder>` |
-| and lay it beside the frozen version | `python compare_both.py <folder>/2023-03-31.rows.parquet ../../setup/frozen-rows.csv 2023-03-31` |
+| When all three are there: does version 1 pass? | `python passes.py 1 ../../setup/frozen-rows-1.csv - 2023-03-31=<folder>/2023-03-31.rows.parquet 2024-05-26=... 2025-04-17=...` |
+| and version 2? | `python passes.py 2 ../../setup/frozen-rows-2.csv ../../setup/late.csv` and the same three days |
+| Which marks differ | `python compare_both.py <folder>/2023-03-31.rows.parquet ../../setup/frozen-rows-2.csv 2023-03-31` |
 | The live program on an open day's clock, hours 8 to 14 after 12 UTC, at real speed | `python proof.py rehearse ../../setup 2023-03-31 <folder> 8 14` |
 | One single request to a time-stamping service, over a made-up text | `python stamps.py try freetsa <folder>` |
 | The seven days of trial | `python proof.py trial ../../setup <folder> trial.json` |
@@ -50,5 +52,6 @@ Standard output says only started, stopped and waiting. Standard error is shut w
 
 ## Still open
 - **The time-stamping services,** chosen by the parent session from a web search, their pages not opened: freeTSA first (one request a second for each address is allowed), Sectigo as the second, *to be tried*: only if one single request from the server is answered and its page says nothing against it. DigiCert is left out; its stamps are for customers. Neither was asked from here, their hosts are closed on this machine.
-- **If one refuses or is silent,** it is skipped and noted in `stamps/missed.csv`, and nobody is asked more often because of it. So with one service down there is a stamp only every 20 minutes. If only one is left, the keeper has to change "two in turn" in `LIVE-PROOF.md` before the start.
+- **If one refuses or is silent,** it is skipped and noted in `stamps/missed.csv`, and nobody is asked more often because of it. So with one service down there is a stamp every 20 minutes, and one alone is asked every 20 minutes too. The keeper's rule allows both: a stamp counts within 25 minutes.
+- **The services' certificates** belong beside the registration, so that anybody can check the stamps years later. They can't be fetched on this machine either. Whoever makes the first request also takes the service's root certificate from its page, and its SHA-256 goes into the registration. Every answer itself holds the certificate that signed it, because the question asks for it. The check: `openssl ts -verify -data X.txt -in X.tsr -CAfile <root certificate>`.
 - **Memory, delays and the restart** are being measured.

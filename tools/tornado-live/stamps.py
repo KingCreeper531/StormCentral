@@ -69,13 +69,16 @@ def one(folder, text, now, who):
 
 
 def start(folder, names, heads, end):
-    """In a thread of its own: at every full ten minutes, the services in turn."""
+    """In a thread of its own: at every full ten minutes, the services in turn; one alone at every second."""
 
     def run():
         while not end.wait(EVERY_S - time.time() % EVERY_S):
+            k = int((time.time() + 5) // EVERY_S)
+            if len(names) == 1 and k % 2:
+                continue
             try:
                 text = "".join(f"version {k}, file {n}, {last}\n" for k, (n, last) in sorted(heads().items())).encode()
-                one(folder, text, time.time(), names[int((time.time() + 5) // EVERY_S) % len(names)])
+                one(folder, text, time.time(), names[k % len(names)])
             except Exception:
                 pass
 

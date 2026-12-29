@@ -1,9 +1,10 @@
 """
-Whether version 2's replays pass, by LIVE-PROOF.md part 2 as the keeper fixed it on 2026-12-28 (branch tornado-look-test, d20338fa4).
+Whether a version's replays pass, by LIVE-PROOF.md part 2 as the keeper fixed it on 2026-12-28 (branch tornado-look-test, d20338fa4).
 
-  python passes.py <frozen rows.csv> <late.csv from late_grids.py> <day>=<rows.parquet> ...
+  python passes.py 1 <frozen rows.csv> - <day>=<rows.parquet> ...                        version 1: path 1's own chance, all rows clean
+  python passes.py 2 <frozen rows.csv> <late.csv from late_grids.py> <day>=<rows.parquet> ...
 
-A row counts with a joined chance of 0.02 or more on either side. Its partner has the same path and the same scan or step and lies within 1 km.
+A row counts with a chance (version 2: the joined one) of 0.02 or more on either side. Its partner has the same path and the same scan or step and lies within 1 km.
 Path 2's step is told by the row's moment: a step's rows come 75 s to 315 s after it. Path 1's row stands apart if the newest step by then does.
 """
 import datetime as dt
@@ -31,6 +32,8 @@ def partners(a, b):
             d = far(g, h)
             for x in np.argsort(d, axis=None):
                 i, j = np.unravel_index(x, d.shape)
+                if d[i, j] == np.inf:
+                    continue  # one of the two has its partner already
                 if not d[i, j] <= NEAR_KM:
                     break
                 out[g.index[i]] = h.index[j]
@@ -39,18 +42,24 @@ def partners(a, b):
 
 
 def main():
-    frozen, late, *days = sys.argv[1:]
-    f, clean = pd.read_csv(frozen, dtype={"day": str, "id": str}), pd.read_csv(late).set_index("step").clean
-    with open(f"{HERE}/../tornado-together/version-2/levels.json") as i:
+    version, frozen, late, *days = sys.argv[1:]
+    f = pd.read_csv(frozen, dtype={"day": str, "id": str})
+    clean = pd.read_csv(late).set_index("step").clean if version == "2" else pd.Series(dtype=float)
+    with open(f"{HERE}/../tornado-together/version-2/" + ("levels.json" if version == "2" else "path-1/tornado-ai/both-places/levels.json")) as i:
         level = json.load(i)["strong"]
+    print(f"version {version}, strong level {level}")
     lines, marks = [], []
     for x in days:
         day, file = x.split("=")
         b = dt.datetime.fromisoformat(day + "T12:00+00:00").timestamp()
         two = []
-        for q in (pd.read_parquet(file), f):
+        live = pd.read_parquet(file)
+        if version == "1":  # path 1 by itself, its ids as version 1 writes them
+            live = live[live.id.str.startswith("one")]
+            live = live.assign(score=live.alone, id=live.id.str[4:])
+        for q in (live, f):
             q = q[(q.day == day) & (q.t >= b) & (q.t < b + 86400)].sort_values(["t", "score", "id"], ascending=[True, False, True], kind="stable").reset_index(drop=True)
-            q["who"] = q.id.str[:3]
+            q["who"] = q.id.str[:3] if version == "2" else "one"
             back = np.where(q.who == "two", 75, 0)
             q["step"] = (b + (q.t - back - b) // 240 * 240).astype(int)
             q["when"] = np.where(q.who == "two", q.step, q.t.round())

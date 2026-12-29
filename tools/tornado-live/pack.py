@@ -1,7 +1,7 @@
 """
 The one archive for the server: code, both versions' frozen files, the models, and three open days to replay.
 
-  python pack.py <setup> <frozen rows.csv> <out folder>
+  python pack.py <setup> <version 1's frozen rows.csv> <version 2's> <late.csv from late_grids.py> <out folder>
 
 The same files give the same archive, byte for byte. Its SHA-256 is what the registration names; it stands beside it in SHA256.
 """
@@ -23,7 +23,7 @@ TAKE = ("tornado-live/*.py", "tornado-live/*.json", "tornado-live/README.md", "t
 
 
 def main():
-    setup, rows, out = sys.argv[1:]
+    setup, one, two, late, out = sys.argv[1:]
     files = {}
     for t in TAKE:
         for f in glob.glob(f"{TOOLS}/{t}", recursive=True):
@@ -33,8 +33,9 @@ def main():
         files["tornado/setup/" + f] = f"{setup}/{f}"
     for f in glob.glob(f"{setup}/early/*"):
         files["tornado/setup/early/" + os.path.basename(f)] = f
-    q = pd.read_csv(rows, dtype=str, keep_default_na=False)
-    files["tornado/setup/frozen-rows.csv"] = q[q.day.isin(DAYS)].to_csv(index=False).encode()
+    for name, rows in (("frozen-rows-1.csv", one), ("frozen-rows-2.csv", two), ("late.csv", late)):
+        q = pd.read_csv(rows, dtype=str, keep_default_na=False)
+        files["tornado/setup/" + name] = q[q.day.isin(DAYS)].to_csv(index=False).encode()
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as t:
         for name in sorted(files):
