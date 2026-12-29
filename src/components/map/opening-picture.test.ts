@@ -125,9 +125,16 @@ beforeEach(() => {
       fetchPriority = "auto";
       onload = () => {};
       onerror = () => {};
+      complete = false;
+      naturalWidth = 0;
       set src(url: string) {
         this.name = url.split("/").slice(3).join("/");
-        if (url && this.fetchPriority === "high") asked.push({ url, come: (good = true) => (good ? this.onload() : this.onerror()) });
+        if (url && this.fetchPriority === "high") asked.push({ url, come: (good = true) => {
+              this.complete = true;
+              this.naturalWidth = good ? 512 : 0;
+              if (good) this.onload();
+              else this.onerror();
+            } });
       }
     },
   );
@@ -157,6 +164,26 @@ const mapHasIt = (map: ReturnType<typeof fakeMap>) => {
   for (const id of ["land", "warnings", "radar-src-a"]) map.has.add(id);
   map.paint.set("radar-lyr-a", 0.85);
 };
+
+it("has a scan's tiles for the next opening, but only of an address that says which scan it is", async () => {
+  for (const [tileUrl, again] of [["https://noaa.test/{z}/{x}/{y}?time=2026-12-28T20:00Z", 0], ["https://noaa.test/newest/{z}/{x}/{y}", 1]] as const) {
+    const look = () => {
+      const o = open();
+      o.p.setStyle(DRESSED);
+      o.p.setScan({ ...SCAN, tileUrl }, { opacity: 0.85, crisp: false, on: { id: "a", safe: false } });
+      return o;
+    };
+    const first = look();
+    await settle();
+    expect(asked.filter((a) => a.url.startsWith("https://noaa")).length).toBeGreaterThan(0);
+    await tiles(/./);
+    first.p.remove();
+    look();
+    await settle();
+    expect(asked.filter((a) => a.url.startsWith("https://noaa")).length > 0).toBe(!!again);
+    asked = [];
+  }
+});
 
 it("keeps the warnings until its scan has faded out: under that the map's own can't be seen", async () => {
   const { map, said } = await whole();

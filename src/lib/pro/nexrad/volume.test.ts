@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { bzip2 as bzip2Program } from "@/lib/stormy/kernels/bzip2";
 import { parseLevel2, parseLevel2Volume, type Level2Result, type Moment } from "./level2";
 import { bzip2 } from "./testing";
 import { RadarVolume, VolumeShelf, type Get } from "./volume";
@@ -437,7 +438,76 @@ describe("a volume that's still being scanned", () => {
   });
 });
 
+describe("two moments in one go", () => {
+  const all = (m: Moment) => parseLevel2Volume(FILE, m);
+
+  it("gives both as if each had been asked for alone, whenever the second question comes", async () => {
+    for (const file of [FILE, new Uint8Array(gzipSync(FILE))]) {
+      const { get, log } = serve({ file, piece: 700 });
+      const volume = new VolumeShelf({ get }).file("a");
+      // While the first is on its way, and after it.
+      expect(await Promise.all([volume.all("REF", undefined, "VEL"), volume.all("VEL")])).toEqual([all("REF"), all("VEL")]);
+      expect(await volume.all("REF", undefined, "VEL")).toEqual(all("REF"));
+      const once = await volume.all("VEL");
+      expect(once).toEqual(all("VEL"));
+      // They're the asker's now, so the next one gets others.
+      const again = await volume.all("VEL");
+      expect(again).toEqual(all("VEL"));
+      expect(again.sweeps[0]!.data).not.toBe(once.sweeps[0]!.data);
+      expect(log.asked).toHaveLength(1);
+    }
+  });
+
+  it("doesn't unpack the records again for the second", async () => {
+    const run = vi.spyOn(bzip2Program, "run");
+    const volume = new VolumeShelf({ get: serve({ file: FILE }).get, unpackedBytes: 1 }).file("a");
+    await volume.all("REF", undefined, "VEL");
+    const unpacked = run.mock.calls.length;
+    expect(unpacked).toBe(RECORDS.length);
+    await volume.all("VEL");
+    expect(run.mock.calls).toHaveLength(unpacked);
+    run.mockRestore();
+  });
+
+  it("lets go of what nobody asks for, and of what's old", async () => {
+    vi.useFakeTimers();
+    const volume = RadarVolume.of(FILE);
+    const kept = (volume as unknown as { beside: Map<string, unknown> }).beside;
+    await volume.all("REF", undefined, "VEL");
+    expect(kept.size).toBe(1);
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(kept.size).toBe(0);
+    await volume.all("REF", undefined, "VEL");
+    volume.grown();
+    expect(kept.size).toBe(0);
+    vi.useRealTimers();
+  });
+
+  it("tries again after a failure", async () => {
+    let bad = true;
+    const { get } = serve({ file: FILE });
+    const volume = new VolumeShelf({ get: async (url, init) => (bad ? new Response("no", { status: 503 }) : get(url, init)) }).file("a");
+    await expect(volume.all("REF", undefined, "VEL")).rejects.toThrow("503");
+    bad = false;
+    expect(await volume.all("VEL")).toEqual(all("VEL"));
+    expect(await volume.all("REF", undefined, "VEL")).toEqual(all("REF"));
+  });
+});
+
 describe("the shelf", () => {
+  it("keeps old zipped files zipped, but for the one on the screen", async () => {
+    const zipped = new Uint8Array(gzipSync(FILE));
+    const { get, log } = serve({ file: zipped });
+    const shelf = new VolumeShelf({ get });
+    shelf.look(shelf.file("c"));
+    for (const f of ["c", "b", "a"]) expect(await shelf.file(f).tilt("REF", 0.5)).toEqual(parseLevel2(FILE, "REF", 0.5));
+    expect(shelf.bytes.packed).toBe(3 * zipped.length + FILE.length);
+    // Several questions at once about one that's zipped again.
+    expect(await Promise.all(WANTED.map(([m, a]) => shelf.file("a").tilt(m, a)))).toEqual(WANTED.map(([m, a]) => parseLevel2(FILE, m, a)));
+    expect(shelf.bytes.packed).toBe(3 * zipped.length + FILE.length);
+    expect(log.asked).toHaveLength(3);
+  });
+
   it("keeps to its limits, and still answers", async () => {
     const shelf = new VolumeShelf({ get: serve({ file: FILE }).get, newest: 1, packedBytes: 3 * FILE.length, unpackedBytes: 20_000 });
     for (let i = 0; i < 12; i++) {
@@ -451,15 +521,16 @@ describe("the shelf", () => {
   it("keeps the last few volumes whatever their size", async () => {
     // Unzipped, one of these is over the limit alone, like the 45 MB files of 2013.
     const { get, log } = serve({ file: new Uint8Array(gzipSync(FILE)), piece: 5000 });
-    const shelf = new VolumeShelf({ get, packedBytes: FILE.length / 2 });
+    const zipped = gzipSync(FILE).length;
+    const shelf = new VolumeShelf({ get, packedBytes: zipped / 2 });
     const loop = ["a", "b", "c", "d"];
     for (const [m, a] of WANTED) for (const f of loop) expect(await shelf.file(f).tilt(m, a)).toEqual(parseLevel2(FILE, m, a));
     expect(await shelf.file("a").all("REF")).toEqual(parseLevel2Volume(FILE, "REF"));
     expect(log.asked).toHaveLength(4);
-    expect(shelf.bytes.packed).toBe(4 * FILE.length);
+    expect(shelf.bytes.packed).toBe(4 * zipped);
     // Another scan takes the place of the one nobody asked for the longest.
     await shelf.file("e").tilt("REF", 0.5);
-    expect(shelf.bytes.packed).toBe(4 * FILE.length);
+    expect(shelf.bytes.packed).toBe(4 * zipped);
     for (const f of ["a", "c", "d", "e"]) await shelf.file(f).tilt("REF", 0.5);
     expect(log.asked).toHaveLength(5);
     await shelf.file("b").tilt("REF", 0.5);
@@ -468,7 +539,7 @@ describe("the shelf", () => {
     const bad = new VolumeShelf({ get: async (url, init) => (url === "x" ? new Response("no", { status: 404 }) : get(url, init)), packedBytes: 1 });
     for (const f of loop) await bad.file(f).tilt("REF", 0.5);
     await expect(bad.file("x").tilt("REF", 0.5)).rejects.toThrow("HTTP 404");
-    expect(bad.bytes.packed).toBe(4 * FILE.length);
+    expect(bad.bytes.packed).toBe(4 * zipped);
   });
 
   it("refuses files a server shouldn't open", async () => {
