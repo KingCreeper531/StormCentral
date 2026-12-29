@@ -237,7 +237,7 @@ drive_install 9>&- 8>&-
 say "The radar pictures of other countries"
 europe_install 9>&- 8>&-
 git -C "$SRC" rev-parse HEAD >"$FC/updated"
-cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" | sha256sum >"$FC/installed"
+cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" "$SRC/vps/europe.sh" | sha256sum >"$FC/installed"
 rm -f "$FC/failed" "$FC/update-fails" "$FC/newer" /etc/fail2ban/jail.d/zz-stormcentral-line.local
 
 say "Its updates, by themselves"

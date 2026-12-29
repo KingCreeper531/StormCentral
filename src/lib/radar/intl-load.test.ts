@@ -130,3 +130,18 @@ it.each([
   await vi.advanceTimersByTimeAsync(30_000);
   expect([ids(BERLIN), ids(REYKJAVIK), intl.farUnknown(REYKJAVIK)]).toEqual([["opera"], ["opera"], false]);
 });
+
+it("doesn't ask in vain while the program rests, and never takes it for a country without radar", async () => {
+  let resting = true;
+  let times = 0;
+  vi.stubGlobal("fetch", async () => (times++, Response.json(resting ? { resting: true } : { on: ["opera"] })));
+  const { intl, at } = await start(BERLIN);
+  await at;
+  const ids = (v: number[]) => intl.intlRadarsInView(v).map((r) => r.id);
+  expect([ids(BERLIN), ids(REYKJAVIK), intl.farUnknown(REYKJAVIK)]).toEqual([["dwd"], [], true]);
+  await vi.advanceTimersByTimeAsync(9 * 60_000);
+  expect(times).toBe(1);
+  resting = false;
+  await vi.advanceTimersByTimeAsync(2 * 60_000);
+  expect([times, ids(BERLIN), ids(REYKJAVIK)]).toEqual([2, ["opera"], ["opera"]]);
+});

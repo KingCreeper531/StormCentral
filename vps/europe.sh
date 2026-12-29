@@ -4,6 +4,7 @@
 #
 # From whoever reads it: SRC (the code) and FC (forecast.sh), whose esbuild it uses. jsfive reads the
 # files of OPERA and INPE. It has no settings, no key and no data:
+# it rests while there is a file /run/stormcentral-europe-rests (some 50 MB then), for when the server needs the room;
 # which countries there are is the app's to say (ABROAD_RADAR in its app.env); here it makes whatever it's asked for.
 EU=/usr/local/lib/stormcentral-europe
 EU_USER=stormcentral-europe

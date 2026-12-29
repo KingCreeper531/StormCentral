@@ -3,14 +3,20 @@
  * an app that has this one's address (own-radar/from.ts). Only the app's server asks, and tells nothing of who looks or
  * where they are. It works while somebody looks at one of these countries, and nothing is written to the disk.
  *
- *   GET /status                             how it's doing; `run`: the time of the newest picture somebody asked about
+ *   GET /status                             how it's doing; `run`: the time of the newest picture somebody asked about;
+ *                                           `resting`: it makes none for now, by order of the server (REST_FILE)
  *   GET /times?src=opera&minutes=60         when there are pictures, in ms
  *   GET /tile/opera/20261228T1940/6/32/22.png   200 with a PNG, 204 nothing on it, 404 no such picture, 503 not now
  */
+import { existsSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { madeTile, readTile } from "../src/lib/server/own-radar/answer";
 import { isOn, ownRadarHealth, ownTimes } from "../src/lib/server/own-radar/service";
 import { isOwnSource, OWN_SOURCES } from "../src/lib/radar/own/tiles";
+
+/** While this file is there the program rests: something else on the server needs the room. Whoever decides that makes it and takes it away again. */
+const REST_FILE = () => process.env.RADAR_REST_FILE || "/run/stormcentral-europe-rests";
+export const resting = () => existsSync(REST_FILE());
 
 /** Always an answer: silence would count as this server being away (src/lib/server/workers.ts). The list comes meanwhile, for the next one. */
 const TIMES_MS = 10_000;
@@ -26,6 +32,7 @@ export function radarServer(): Server {
     const answer = async () => {
       if (req.method !== "GET") return say(405);
       const { pathname, searchParams } = new URL(req.url ?? "/", "http://radar");
+      if (resting()) return pathname === "/status" ? say(200, { ok: true, run: null, resting: true, memoryMb: Math.round(process.memoryUsage().rss / 2 ** 20) }) : say(503);
       if (pathname === "/status") {
         const radar = ownRadarHealth();
         const run = Object.values(radar ?? {}).flatMap((r) => r.newest ?? []).sort().at(-1) ?? null;

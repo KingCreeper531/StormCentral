@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { isStriped } from "@/lib/radar/frames";
 import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
-import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
+import { farState, INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { lookedAt, noRadarSees } from "@/lib/radar/unseen";
 import { REACH_KM } from "@/lib/radar/areas";
 import { haversineKm } from "@/lib/geo";
@@ -157,6 +157,9 @@ function CoverageNote({ data: d, brief }: { data: RadarData; /** A phone under a
             ? t("The radar for {places} couldn't be loaded.", { places: list(unpainted.map((r) => r.country)) })
           : loop.missing.length
             ? t("The radar for {places} couldn't be loaded.", { places: names(loop.missing) })
+          // Which countries they'd be is in the file that didn't come. (Canada's own note says it for Canada.)
+          : known === "failed" && farState() === "failed" && !abroadIn(bbox).length
+            ? t("Other countries' radar couldn't be loaded.")
             : null;
   const seen = text ?? lacks(loop.frames[loop.index])?.text;
   // These come and go with the pictures. Spoken where they stand they'd be heard again on every pass of the loop, also

@@ -91,6 +91,6 @@ for tool in line:stormcentral-line worker-update:stormcentral-worker-update; do
   fi
 done
 # The services and their limits are the installer's: `stormcentral-line` says when it has newer ones.
-if [ "$(cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" | sha256sum)" = "$(cat "$FC/installed" 2>/dev/null)" ]; then rm -f "$FC/newer"; else touch "$FC/newer"; fi
+if [ "$(cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" "$SRC/vps/europe.sh" | sha256sum)" = "$(cat "$FC/installed" 2>/dev/null)" ]; then rm -f "$FC/newer"; else touch "$FC/newer"; fi
 echo "$sha" >"$FC/updated"
 rm -f "$FC/failed" "$FC/update-fails"
