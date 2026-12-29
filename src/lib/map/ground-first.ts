@@ -96,9 +96,9 @@ export class GroundFirst {
   private next() {
     if (!this.heads.size) for (const go of this.waiting.splice(0)) go();
   }
-  /** A fine tile, when it's its turn. */
+  /** A fine tile, when it's its turn. Each waits no longer than that itself: on a map that keeps moving there is always a new coarse one on its way. */
   private async close(key: string, signal: AbortSignal): Promise<Pixels> {
-    if (this.heads.size) await new Promise<void>((go) => this.waiting.push(go));
+    if (this.heads.size) await Promise.race([new Promise<void>((go) => this.waiting.push(go)), this.wait(HEAD_START_MS)]);
     signal.throwIfAborted();
     return this.setup.tiles.get(key, signal);
   }
