@@ -9,7 +9,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const mails: { to: string; text: string }[] = [];
 vi.mock("./mailer", async (orig) => ({ ...(await orig<typeof import("./mailer")>()), sendMail: async (m: { to: string; text: string }) => void mails.push(m) }));
 
-const { sendKept, tellOwner } = await import("./owner-mail");
+const { notesOf, sendKept, tellOwner } = await import("./owner-mail");
 const { MAILS } = await import("./mail-share");
 const { getDb } = await import("../db/client");
 const { keptNotes, sentMails, users } = await import("../db/schema");
@@ -25,12 +25,13 @@ it("keeps a note that finds no room, and sends it once when there is some, with 
   tellOwner("stranger", "google");
   await settled();
   expect(mails).toEqual([]);
-  expect((await db.select().from(keptNotes)).map((k) => [k.userId, k.kind])).toEqual([["kim", "google"]]);
+  expect((await db.select().from(keptNotes)).map((k) => [k.userId, k.kind])).toEqual([["kim", "google"], ["stranger", "google"]]);
+  expect(await notesOf("kim")).toMatchObject([{ kind: "google" }]);
   // Still no room: it stays.
   const now = Date.now();
   sendKept(now);
   await settled();
-  expect([mails.length, (await db.select().from(keptNotes)).length]).toEqual([0, 1]);
+  expect([mails.length, (await db.select().from(keptNotes)).length]).toEqual([0, 2]);
 
   await db.delete(sentMails);
   sendKept(now + 60_000); // looked a minute ago
@@ -42,5 +43,6 @@ it("keeps a note that finds no room, and sends it once when there is some, with 
   expect(mails).toHaveLength(1);
   expect(mails[0]).toMatchObject({ to: "kim@example.com" });
   expect(mails[0]!.text).toMatch(/Signing in with Google was just added to your account\. This happened on .* UTC\./);
-  expect(await db.select().from(keptNotes)).toEqual([]);
+  // An address nobody confirmed gets none later either: its account shows it.
+  expect([await notesOf("kim"), (await notesOf("stranger")).length]).toEqual([[], 1]);
 });

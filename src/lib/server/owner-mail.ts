@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, or } from "drizzle-orm";
 import { after } from "next/server";
 import { getDb } from "../db/client";
 import { waysIn } from "../auth/identities";
@@ -30,11 +30,14 @@ type Note = keyof typeof SAYS;
 
 /** Sends a note if the day's share has room for it. Otherwise it's kept, if the address is known to be its owner's. */
 async function note(userId: string, what: Note, at: number, device: string | null, kept = false): Promise<boolean> {
+/** Sends a note if the day's share has room for it. Otherwise it's kept: Settings, Account shows it meanwhile. */
+async function note(userId: string, what: Note, at: number, kept = false): Promise<boolean> {
   const db = await getDb();
   const [user] = await db.select({ id: users.id, email: users.email, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older }).from(users).where(eq(users.id, userId)).limit(1);
   if (!user) return false;
   if (!(await mayMail(what, user))) {
     if (!kept && (user.emailConfirmedAt !== null || user.older)) await db.insert(keptNotes).values({ userId, kind: what, at, device }).onConflictDoUpdate({ target: [keptNotes.userId, keptNotes.kind], set: { at, device } });
+    if (!kept) await db.insert(keptNotes).values({ userId, kind: what, at }).onConflictDoUpdate({ target: [keptNotes.userId, keptNotes.kind], set: { at } });
     return false;
   }
   const [subject, said] = SAYS[what];
@@ -58,7 +61,7 @@ export function tellOwner(userId: string, what: Note, device?: string) {
 }
 
 const LOOK_EVERY_MS = 10 * 60_000;
-const KEPT_MS = 7 * 24 * 60 * 60_000;
+const KEPT_MS = 14 * 24 * 60 * 60_000;
 let lookedAt = 0;
 /** Sends what was kept, a few at a time, the oldest first. Asked at any visit of somebody signed in, and does something every ten minutes at most. */
 export function sendKept(now = Date.now()) {
@@ -67,10 +70,15 @@ export function sendKept(now = Date.now()) {
   afterwards(async () => {
     const db = await getDb();
     await db.delete(keptNotes).where(lt(keptNotes.at, now - KEPT_MS));
-    for (const k of await db.select().from(keptNotes).orderBy(keptNotes.at).limit(10)) {
+    // Where nobody confirmed the address it's only shown: accounts made by the dozen would stand in the owners' way here.
+    const sure = db.select({ id: users.id }).from(users).where(or(isNotNull(users.emailConfirmedAt), eq(users.older, 1)));
+    for (const k of await db.select().from(keptNotes).where(inArray(keptNotes.userId, sure)).orderBy(keptNotes.at).limit(10)) {
       // Taken away before it's sent: two servers at once don't send it twice.
       const [mine] = await db.delete(keptNotes).where(and(eq(keptNotes.userId, k.userId), eq(keptNotes.kind, k.kind), eq(keptNotes.at, k.at))).returning({ at: keptNotes.at });
       if (mine && !(await note(k.userId, k.kind as Note, k.at, k.device, true))) await db.insert(keptNotes).values(k).onConflictDoNothing();
     }
   });
 }
+
+/** What an account's owner hasn't been told by mail yet, the newest first. */
+export const notesOf = async (userId: string) => (await getDb()).select({ kind: keptNotes.kind, at: keptNotes.at, device: keptNotes.device }).from(keptNotes).where(eq(keptNotes.userId, userId)).orderBy(desc(keptNotes.at));

@@ -131,7 +131,7 @@ export const sentMails = sqliteTable(
   (t) => [index("sent_mails_at_idx").on(t.at)],
 );
 
-/** Notes to owners that didn't fit into the day's mails: sent when there's room (lib/server/owner-mail.ts). One of a kind for an account. */
+/** Notes to owners that didn't fit into the day's mails: sent when there's room, and shown in Settings until then (lib/server/owner-mail.ts). One of a kind for an account. */
 export const keptNotes = sqliteTable(
   "kept_notes",
   {
