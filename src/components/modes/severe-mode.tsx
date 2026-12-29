@@ -218,11 +218,11 @@ export function SevereMode() {
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH + (barCovered ? over : 0)) : 0;
   /** So much of the map's foot lies under the sheet at rest, where not even the time bar has room above it. The 3D button gives way then. */
   const footUnder = barCovered && !sheetOver ? Math.max(0, over - barH) : 0;
-  // The zoom buttons go up above it where "Show all" and they have room; else the page is scrolled to them.
+  // The zoom buttons go up above it where "Show all" and they have room; else they're away, as under a half open sheet.
   const footUp = footUnder > 0 && mapMinPx(large) - footUnder >= FOOT_ROOM ? footUnder : 0;
   // Half open under a warning it leaves a phone a low strip of map, and the zoom buttons lay over the place's name there.
   // Not for who has buttons to move the map: two fingers may be what they can't use.
-  const zoomAway = sheetOver > 0 && !!opening.opening.warning && pageH - sheet!.half - slabH < ZOOM_ROOM && !radar.moveButtons;
+  const zoomAway = ((sheetOver > 0 && !!opening.opening.warning && pageH - sheet!.half - slabH < ZOOM_ROOM) || (footUnder > 0 && !footUp)) && !radar.moveButtons;
   const padding = useMemo<Padding>(() => {
     // On the low map of very large text the place would lie under "Show all".
     // Where all of it is taller than the screen, the sheet at rest lies over the map's foot too. With hardly any map left in
