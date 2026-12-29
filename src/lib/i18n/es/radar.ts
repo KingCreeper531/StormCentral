@@ -1045,6 +1045,7 @@ export const RADAR: Record<string, string> = {
   "These pictures too:": "Estas imágenes también:",
   "How strong the rain is there is our estimate.": "La intensidad de la lluvia allí es una estimación nuestra.",
   "Radar unavailable": "Radar no disponible",
+  "Other countries' radar couldn't be loaded.": "No se pudo cargar el radar de otros países.",
   "Can't be shown right now": "No se puede mostrar ahora",
   "The radar here can't be shown right now.": "El radar de aquí no se puede mostrar en este momento.",
   "This radar doesn't reach here.": "Este radar no llega hasta aquí.",

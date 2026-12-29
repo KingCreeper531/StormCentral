@@ -1,7 +1,7 @@
 import { type IntlTimesResponse, intlTimesFeed } from "@/lib/feeds/radar";
 import { isOwnSource } from "@/lib/radar/own/tiles";
 import { feedRoute } from "@/lib/server/feed-route";
-import { radarsOn, radarTimes } from "@/lib/server/own-radar/from";
+import { radarsOn, radarTimes, Resting } from "@/lib/server/own-radar/from";
 import { errorResponse, jsonResponse } from "@/lib/server/respond";
 
 const others = feedRoute(intlTimesFeed);
@@ -17,6 +17,7 @@ export async function GET(req: Request) {
     try {
       return jsonResponse({ on: await radarsOn() }, 60, { headers: ANYONE });
     } catch (err) {
+      if (err instanceof Resting) return jsonResponse({ resting: true }, 60, { headers: ANYONE });
       return errorResponse(err);
     }
   }

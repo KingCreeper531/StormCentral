@@ -14,6 +14,8 @@ const elsewhere = () => !process.env.VERCEL && !!process.env.ABROAD_RADAR_SERVER
 /** So long it has to say that it's there, and so long its word stands: a tile may take half a minute, and nobody should wait that long for a server that hangs. */
 const HELLO_MS = 2_500;
 const STANDS_MS = 10_000;
+/** When it rests, that takes a while: so long nobody asks. */
+const RESTS_MS = 60_000;
 /** A little more than it takes itself for a list and for a tile at most (radar-server/answers.ts, TILE_WAIT_MS in service.ts). */
 const TIMES_MS = 12_000;
 const TILE_MS = 28_000;
@@ -28,15 +30,23 @@ const isOurs = (b: Buffer) => b.length > 33 && b.toString("latin1", 0, 8) === "\
 const AT_ONCE = 300;
 
 /** One per process: Next.js has this module more than once. */
-const g = globalThis as typeof globalThis & { __stormcentralRadarThere?: { at: number; asking: Promise<void> | null; open: number } };
-const s = (g.__stormcentralRadarThere ??= { at: -Infinity, asking: null, open: 0 });
+const g = globalThis as typeof globalThis & { __stormcentralRadarThere?: { at: number; rests: number; asking: Promise<void> | null; open: number } };
+const s = (g.__stormcentralRadarThere ??= { at: -Infinity, rests: -Infinity, asking: null, open: 0 });
 
-/** Rejects when it's away. */
+/** It's well, but makes no pictures for now (radar-server/answers.ts). */
+export class Resting extends Error {}
+
+/** Rejects when it's away or rests. */
 function there(): Promise<void> {
   if (performance.now() - s.at < STANDS_MS) return Promise.resolve();
+  if (performance.now() - s.rests < RESTS_MS) return Promise.reject(new Resting("Own radar: resting"));
   return (s.asking ??= askWorker("radar", "/status", { ms: HELLO_MS, most: 10_000 })
-    .then(({ status }) => {
+    .then(({ status, body }) => {
       if (status !== 200) throw new WorkerAway("radar isn't well");
+      if ((body as { resting?: unknown } | null)?.resting === true) {
+        s.rests = performance.now();
+        throw new Resting("Own radar: its server needs the room for something else");
+      }
       s.at = performance.now();
     })
     .finally(() => (s.asking = null)));
@@ -45,7 +55,8 @@ function there(): Promise<void> {
 async function asked<T>(work: () => Promise<T>): Promise<T> {
   await there();
   return work().catch((err: unknown) => {
-    if (err instanceof WorkerAway) s.at = -Infinity;
+    // (Also when it began to rest in between.)
+    s.at = -Infinity;
     throw err;
   });
 }

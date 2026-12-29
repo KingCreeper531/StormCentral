@@ -1,6 +1,7 @@
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetOwnRadar } from "../src/lib/server/own-radar/service";
@@ -134,6 +135,29 @@ describe("the second server away", () => {
     await close();
     await broken((_, res) => res.end("<html>"));
     await nothing();
+  });
+
+  it("at rest by its server's order: the page is told so, hardly anybody asks, and nothing is fetched", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "rests-"));
+    vi.stubEnv("RADAR_REST_FILE", path.join(dir, "rests"));
+    writeFileSync(path.join(dir, "rests"), "");
+    try {
+      await open(radarServer());
+      expect(await (await on()).json()).toEqual({ resting: true });
+      for (let i = 0; i < 20; i++) expect([(await times()).status, (await tile()).status]).toEqual([502, 503]);
+      expect([asked, outside]).toEqual([["/status"], []]);
+      const { workersHealth } = await import("@/lib/server/workers");
+      let look: Promise<void> | undefined;
+      workersHealth((work) => void (look = work()));
+      await look;
+      expect(workersHealth(() => {})!.radar).toMatchObject({ on: "second", answers: true, resting: true });
+      // It's over, and a minute later the app knows.
+      rmSync(path.join(dir, "rests"));
+      vi.spyOn(performance, "now").mockReturnValue(performance.now() + 61_000);
+      expect(await (await on()).json()).toEqual({ on: ["opera", "brazil"] });
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   });
 
   it("isn't asked for what is switched off here", async () => {

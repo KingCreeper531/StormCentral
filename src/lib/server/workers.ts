@@ -35,7 +35,7 @@ interface State {
   /** Nobody is asked before then. */
   until: number;
   /** What it said of itself, and when. */
-  seen: { at: number; answers: boolean; newest: number | null } | null;
+  seen: { at: number; answers: boolean; newest: number | null; resting?: boolean } | null;
   lookedAt: number;
 }
 /** One per process: Next.js has this module more than once, and the health page is to know what the others found out. */
@@ -121,9 +121,9 @@ async function look(name: WorkerName): Promise<void> {
   try {
     // Past the pause and without counting for it: this one keeps nobody waiting.
     const res = await fetch(`${addressOf(name)}/status`, { ...plain(), signal: AbortSignal.timeout(LOOK_MS) });
-    const said = (await readBody(res, 50_000)) as { run?: string | null; runs?: string[] } | null;
+    const said = (await readBody(res, 50_000)) as { run?: string | null; runs?: string[]; resting?: unknown } | null;
     const newest = Math.max(...[said?.run, ...(Array.isArray(said?.runs) ? said.runs : [])].map((t) => (typeof t === "string" ? Date.parse(t) : NaN)).filter((t) => !Number.isNaN(t)));
-    state.seen = { at: performance.now(), answers: true, newest: Number.isFinite(newest) ? newest : null };
+    state.seen = { at: performance.now(), answers: true, newest: Number.isFinite(newest) ? newest : null, ...(said?.resting === true && { resting: true }) };
   } catch {
     state.seen = { at: performance.now(), answers: false, newest: state.seen?.newest ?? null };
   }
@@ -134,6 +134,8 @@ export interface WorkerHealth {
   on: "here" | "second";
   /** null: not known yet. */
   answers: boolean | null;
+  /** It answers, and does nothing for now: its server needs the room for something else. */
+  resting?: true;
   /** The time its newest result's data is from. */
   newest: string | null;
   ageMinutes: number | null;
@@ -161,7 +163,13 @@ export function workersHealth(later: (work: () => Promise<void>) => void): Recor
       later(() => look(name));
     }
     const seen = state.seen && now - state.seen.at < TRUST_MS ? state.seen : null;
-    out[name] = { on: addressOf(name) === WORKERS[name].here ? "here" : "second", answers: seen?.answers ?? null, ...aged(seen?.newest ?? null), ...(name === "forecast" && { use: process.env.OWN_FORECAST_BUILT_FOR ?? "" }) };
+    out[name] = {
+      on: addressOf(name) === WORKERS[name].here ? "here" : "second",
+      answers: seen?.answers ?? null,
+      ...(seen?.resting && { resting: true as const }),
+      ...aged(seen?.newest ?? null),
+      ...(name === "forecast" && { use: process.env.OWN_FORECAST_BUILT_FOR ?? "" }),
+    };
   }
   const nextHour = nextHourHealth();
   if (nextHour) out.nextHour = { on: "here", answers: true, ...aged(Date.parse(nextHour.newest)) };
