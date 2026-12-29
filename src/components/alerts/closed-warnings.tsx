@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, BellRing } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useOutlineHere } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { useThisDevice } from "@/hooks/use-this-device";
@@ -20,6 +20,8 @@ import { Button, buttonClass } from "../ui/button";
 import { cn } from "@/lib/utils";
 import { NeedsPlace, useWatchesNowhere } from "../shell/needs-place";
 import { useWatchConfig } from "./alert-checks";
+import { notifyMe, placesNow } from "./notify-me";
+import { useArrival } from "./use-warned";
 import { IphoneSteps } from "./iphone-steps";
 
 /** How long a test may take before the page stops saying that it's on its way. */
@@ -40,17 +42,36 @@ const RESULT: Record<Exclude<TestResult, "sent">, string> = {
 };
 
 /** Our server's key, once it's known that it serves browsers; null when it doesn't. Asked for only where it can lead somewhere. */
-export function usePushOffer(ask: boolean): string | null | undefined {
+export const usePushOffer = (ask: boolean): string | null | undefined => usePushKey(ask).key;
+
+const KEY_AGAIN_MS = 15_000;
+/** The same, and whether our server didn't answer: then it's asked again, by itself. */
+export function usePushKey(ask: boolean): { key: string | null | undefined; failed: boolean } {
   const [key, setKey] = useState<string | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!ask) return;
     let live = true;
-    void serverKey().then((k) => live && setKey(k));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const get = async () => {
+      clearTimeout(timer);
+      const k = await serverKey();
+      if (!live) return;
+      setKey((was) => (k === undefined ? was : k));
+      setFailed(k === undefined);
+      clearTimeout(timer);
+      if (k === undefined) timer = setTimeout(get, KEY_AGAIN_MS);
+      else window.removeEventListener("online", get);
+    };
+    void get();
+    window.addEventListener("online", get);
     return () => {
       live = false;
+      clearTimeout(timer);
+      window.removeEventListener("online", get);
     };
   }, [ask]);
-  return key;
+  return { key, failed };
 }
 
 const usePermission = () => useSyncExternalStore((cb) => (typeof window === "undefined" ? () => {} : subscribePermission(cb)), webPermission, () => "default" as const);
@@ -58,7 +79,6 @@ const usePermission = () => useSyncExternalStore((cb) => (typeof window === "und
 /** "Warn me": Apple's question, then a test that can be seen on the locked phone. */
 export function useWarnMe(key: string | null | undefined) {
   const cfg = useWatchConfig();
-  const setSettings = useAlertsStore((s) => s.setSettings);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TestResult | null>(null);
   const test = async (delay: 0 | 20) => {
@@ -70,9 +90,9 @@ export function useWarnMe(key: string | null | undefined) {
   const warnMe = async () => {
     if (!key || !cfg) return;
     setBusy(true);
-    setSettings({ enabled: true });
+    notifyMe(true);
     try {
-      if ((await switchOn(key, { ...cfg, settings: { ...cfg.settings, enabled: true } })) === "granted" && !useWebPush.getState().state?.problem) await test(20);
+      if ((await switchOn(key, { ...cfg, settings: useAlertsStore.getState().settings, places: placesNow().places })) === "granted" && !useWebPush.getState().state?.problem) await test(20);
     } catch {
       await readState();
     }
@@ -186,17 +206,20 @@ export function ClosedWarnings() {
   const permission = usePermission();
   const { warnMe, test, busy, result, places, left } = useWarnMe(key);
   const nowhere = useWatchesNowhere();
+  const box = useRef<HTMLDivElement>(null);
+  const there = device !== "no" && !(!key && !state?.on && !state?.leaving);
+  useArrival(box, "#closed-warnings", there);
   useEffect(() => {
     if (device === "can") void readState();
   }, [device]);
   // One that is on says how it is, also when our server doesn't answer.
-  if (device === "no" || (!key && !state?.on && !state?.leaving)) return null;
+  if (!there) return null;
 
   const on = !!state?.on && permission === "granted";
   const android = device === "can" && isAndroid();
 
   return (
-    <div className="mt-4 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-3 note" data-closed-warnings>
+    <div ref={box} tabIndex={-1} className="mt-4 scroll-mt-20 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-3 note outline-none" data-closed-warnings>
       <h3 className="mb-1.5 text-[0.9375rem] font-semibold text-ink">{t("Warnings while the app is closed")}</h3>
       {device === "add" && <IphoneSteps />}
       {device === "update" && <p>{t("This needs iOS 16.4 or newer. You can update in the Settings app, under General.")}</p>}

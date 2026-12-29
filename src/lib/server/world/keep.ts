@@ -6,7 +6,7 @@ import { trueNow } from "../../feeds/true-time";
 import { SOURCES, type WorldSource } from "../../world/sources";
 import type { IssuerWords } from "../../world/types";
 import { keptHelper } from "./helper";
-import type { Answered, Asked } from "./worker";
+import type { Answered, Asked } from "./answered";
 
 /**
  * Other countries' warnings, ready for everybody. A process beside the app asks one source after the other, each as often as its entry
@@ -115,7 +115,7 @@ async function one(source: WorldSource): Promise<void> {
 }
 
 export function put(id: string, { pack, words, read, warnings, box, exact, boxes }: Read): void {
-  const drawn = box !== null;
+  const drawn = warnings.some((w) => w.area);
   const name = drawn ? createHash("sha1").update(pack).digest("base64url").slice(0, 16) : null;
   const now = Date.now();
   const before = s.known.get(id)?.pack;

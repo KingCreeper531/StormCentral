@@ -55,11 +55,12 @@ describe("database backup", () => {
     await src.executeMultiple(SCHEMA_SQL);
     await src.execute("CREATE INDEX phones ON push_registrations (seen_day)");
     await src.execute("INSERT INTO push_registrations VALUES ('p1', 'https://fcm.googleapis.com/fcm/send/secret-address', 'p', 'a', '[\"135:-325\"]', 511, 1, 20810)");
+    await src.execute("INSERT INTO pending_sign_ins VALUES ('x', 'google', '1', 'on-the-way@example.com', '/', 1)");
     await src.execute("INSERT INTO users (id, username, email, password_hash, display_name, avatar_hue, created_at) VALUES ('u1', 'kim', 'k@example.com', 'h', 'Kim', 1, 1)");
     const { tables, indexes } = await readTables(src);
     const sql = dumpSql(tables, indexes);
-    for (const word of ["push_registrations", "secret-address", "135:-325"]) expect(sql).not.toContain(word);
-    const all = await src.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name <> 'push_registrations' AND name NOT LIKE 'sqlite_%'");
+    for (const word of ["pending_sign_ins", "on-the-way", "push_registrations", "secret-address", "135:-325"]) expect(sql).not.toContain(word);
+    const all = await src.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('push_registrations', 'pending_sign_ins') AND name NOT LIKE 'sqlite_%'");
     expect(tables.map((t) => t.name).sort()).toEqual(all.rows.map((r) => r.name).sort());
     expect(tables.find((t) => t.name === "users")?.rows).toHaveLength(1);
     const dst = createClient({ url: ":memory:" });

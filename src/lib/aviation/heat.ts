@@ -14,7 +14,7 @@ import { heldTo } from "../held-to";
 import { todayIndex } from "../weather/day-view";
 import { snowsNow } from "../snow";
 import { convertDistanceKm, formatters, type UnitPrefs } from "../weather/units";
-import { AHEAD_MS, airAt, atItsHeight, fallingIn, isWetThere, type AirportNow } from "./now";
+import { AHEAD_MS, FREEZES_C, airAt, atItsHeight, fallingIn, isWetThere, type AirportNow } from "./now";
 
 const HOUR = 3_600_000;
 const HEAT_KM = 20;
@@ -66,6 +66,9 @@ const says = ({ airport: { town, station, tempC }, km }: AirportHeat, held: bool
   return town && station == null ? t("Temperature by {town} airport, {distance} away.", v) : t("Temperature by a weather station {distance} away.", v);
 };
 
+/** A lower number alone beside "36° / Freezing rain" doesn't say why it matters. (Not "below freezing": 33° counts, too.) */
+const icy = (heat: AirportHeat) => (o: { t: Translator; units: UnitPrefs }) => `${says(heat, true)(o)} ${o.t("Cold enough for ice on the roads.")}`;
+
 /** So long after, and up to so warm by what is left of the airport's difference (°C), an hour the forecast has as rain is snow too. */
 const [SNOWS_ON_MS, SNOWS_ON_C] = [3 * HOUR, 1];
 const AS_SNOW: Record<number, number> = { 51: 71, 53: 71, 55: 73, 61: 71, 63: 73, 65: 75, 80: 85, 81: 85, 82: 86 };
@@ -80,11 +83,15 @@ function snowsOn(f: Forecast, now: number, { airport }: AirportHeat, moved: (k: 
   return on.some((c, k) => c !== code[k]) ? on : code;
 }
 
-/** The forecast with the airport's heat in it, for now and the hours after. Only NOAA's mix, which this was counted with. */
+/**
+ * The forecast with the airport's heat in it, for now and the hours after. Only NOAA's mix, which this was counted with.
+ * Elsewhere (Canada) the number stays, but "36° / Freezing rain" sounds harmless: what the airport has is told of beside it.
+ */
 export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Forecast {
   const { temp } = f.current;
   const { time } = f.hourly;
-  if (!heat || !f.mixed || temp == null || now - heat.airport.at > OLDEST_MS) return f;
+  if (!heat || temp == null || now - heat.airport.at > OLDEST_MS) return f;
+  if (!f.mixed) return isIceCode(f.current.code ?? 0) && temp > FREEZES_C && heat.airport.tempC! <= FREEZES_C ? { ...f, current: { ...f.current, heat: icy(heat) } } : f;
   const at = heat.airport.at / 1000;
   const i = time.findIndex((s, k) => s <= at && at < (time[k + 1] ?? -Infinity));
   const [a, b] = [f.hourly.temp[i], f.hourly.temp[i + 1]];

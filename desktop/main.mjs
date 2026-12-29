@@ -27,9 +27,13 @@ import { parseOutsideRequest } from "./outside-url.mjs";
 import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { FRAME, offlinePage, SPLASH } from "./start-pages.mjs";
+import { isBlocked, SETTING } from "./blocked.mjs";
+import { createNotes, isTag, parseNote } from "./notes.mjs";
+import { createRest, OURS_IS_THERE, seenScript } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
 import { appIcon, createTray, parseTrayStatus, windowIcon } from "./tray.mjs";
 import { checkForUpdatesFromMenu, checkForUpdatesFromPage, initAutoUpdates, installUpdateFromPage } from "./updater.mjs";
+import { askWhere } from "./where.mjs";
 import { loadWindowState, trackWindowState } from "./window-state.mjs";
 
 const require = createRequire(import.meta.url);
@@ -44,6 +48,7 @@ const REMOTE_URL = httpsUrl(meta.stormcentral?.remoteUrl);
 /** Permissions the UI may use: "Use my location", copying share links, map fullscreen, warning notifications. */
 const ALLOWED_PERMISSIONS = new Set(["geolocation", "clipboard-sanitized-write", "fullscreen", "notifications"]);
 const PRELOAD = fileURLToPath(new URL("./preload.cjs", import.meta.url));
+const AGAIN_MS = 30_000;
 /** Passed by the sign-in login item: start in the tray, without a window. */
 const START_HIDDEN = process.argv.includes("--hidden");
 /** Must match between set- and getLoginItemSettings for `openAtLogin` to read back correctly. */
@@ -57,6 +62,11 @@ const IPC = {
   checkUpdates: "stormcentral:check-updates",
   installUpdate: "stormcentral:install-update",
   openOutsidePage: "stormcentral:open-outside-page",
+  kept: "stormcentral:kept",
+  notify: "stormcentral:notify",
+  showing: "stormcentral:showing",
+  closeNote: "stormcentral:close-note",
+  notificationSetting: "stormcentral:notification-setting",
 };
 
 const log = createLog(path.join(app.getPath("logs"), "main.log"));
@@ -81,6 +91,43 @@ let openedFromLink = false;
 const popouts = new Set();
 /** Broadcast mode's picture: it's on air, so it doesn't go away with the main window. @type {Set<BrowserWindow>} */
 const pictures = new Set();
+
+const notes = createNotes({ open: () => showWindow(), refused: () => void lookIfBlocked(), log });
+/** Puts the page away while the window is hidden in the tray, and watches meanwhile. */
+const rest = createRest({
+  window: () => mainWindow,
+  // Without a window an app that doesn't stay in the tray ends.
+  mayGo: () => !isQuitting && keepsRunningInTray() && popouts.size === 0 && pictures.size === 0,
+  origin: () => appOrigin,
+  putAway() {
+    if (!mainWindow) return;
+    const url = mainWindow.webContents.getURL();
+    if (isAppUrl(url)) lastUrl = url;
+    mainWindow.destroy();
+  },
+  on: () => settings.get().putAway,
+  bringBack: () => openAgain({ hidden: true }),
+  notes,
+  where: () => askWhere(log),
+  flush: () => session.defaultSession.flushStorageData(),
+  tray: (status) => tray?.setStatus(status),
+  log,
+  file: path.join(app.getPath("userData"), "told.json"),
+  // For the measurements and tests.
+  after: Number(process.env.STORMCENTRAL_REST_AFTER_MS) || undefined,
+  whereAfter: Number(process.env.STORMCENTRAL_WHERE_AFTER_MS) || undefined,
+});
+/** Windows is set to block the app's notifications: said in the tray's menu and in Settings → Alerts, never in a box. */
+async function lookIfBlocked() {
+  if (process.platform !== "win32") return false;
+  const is = await isBlocked({ id: APP_ID, store: !!process.windowsStore });
+  tray?.setBlocked(is);
+  return is;
+}
+const openNotificationSetting = () => void shell.openExternal(SETTING);
+
+/** Where the page was when it was put away. */
+let lastUrl = "";
 
 /** @param {unknown} value */
 function httpsUrl(value) {
@@ -162,6 +209,19 @@ function createWindow({ hidden }) {
   // Pop-out panels follow the workspace that drives them: hidden with it, back with it, gone with it. The picture on air doesn't.
   win.on("hide", () => popouts.forEach((w) => !w.isDestroyed() && w.hide()));
   win.on("show", () => popouts.forEach((w) => !w.isDestroyed() && w.showInactive()));
+  // Its page rests while nobody can see it, but for the checks.
+  const tellSeen = () => {
+    if (win.isDestroyed() || !isAppUrl(win.webContents.getURL())) return;
+    win.webContents.executeJavaScript(seenScript(win.isVisible() && !win.isMinimized())).catch(() => {});
+  };
+  for (const e of /** @type {const} */ (["minimize", "restore", "hide", "show"])) win.on(/** @type {any} */ (e), tellSeen);
+  win.webContents.on("did-finish-load", tellSeen);
+  win.webContents.on("did-finish-load", () => {
+    if (!isAppUrl(win.webContents.getURL())) return;
+    win.webContents.executeJavaScript(OURS_IS_THERE).then((is) => is === false && !win.isDestroyed() && rest.notOurs(), () => {});
+  });
+  win.on("hide", () => rest.hidden());
+  win.on("show", () => rest.shown());
   win.on("closed", () => popouts.forEach((w) => !w.isDestroyed() && w.close()));
   if (IS_LINUX) win.on("focus", () => void trayHost().then((is) => (trayShown = is)));
   // Windows sign-out or shutdown: let the window close, or it would hold up the session ending.
@@ -169,7 +229,10 @@ function createWindow({ hidden }) {
   win.on("session-end", () => (isQuitting = true));
   win.webContents.on("did-fail-load", (_e, code, description, url, isMainFrame) => {
     // -3 is ERR_ABORTED: a navigation replaced by another, not a failure.
-    if (isMainFrame && code !== -3 && isAppUrl(url)) void win.loadURL(offlinePage(url, description, app.getPreferredSystemLanguages()[0]));
+    if (isMainFrame && code !== -3 && isAppUrl(url)) {
+      void win.loadURL(offlinePage(url, description, app.getPreferredSystemLanguages()[0]));
+      tryAgain(win, url);
+    }
   });
   win.webContents.on("render-process-gone", (_e, details) => {
     log(`renderer gone: ${details.reason}`);
@@ -179,16 +242,40 @@ function createWindow({ hidden }) {
   return win;
 }
 
+/** Out of sight nobody presses "Try again", and without its page an app that doesn't watch yet never would. @param {BrowserWindow} win @param {string} url */
+function tryAgain(win, url) {
+  setTimeout(() => {
+    if (win.isDestroyed() || isAppUrl(win.webContents.getURL())) return;
+    if (win.isVisible()) tryAgain(win, url);
+    else loadApp(win, url);
+  }, AGAIN_MS);
+}
+
 /** Shows and focuses the window, recreating it if it was ever really closed. */
 function showWindow() {
   if (!mainWindow || mainWindow.isDestroyed()) {
-    mainWindow = openMainWindow({ hidden: false });
-    if (appUrl) loadApp(mainWindow, appUrl);
+    openAgain({ hidden: false });
     return;
   }
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
+}
+
+/** The page's address (use-url-sync) but for its place: that is in its settings. @param {string} url */
+function withoutPlace(url) {
+  if (!url) return url;
+  const u = new URL(url);
+  for (const k of ["lat", "lon", "name"]) u.searchParams.delete(k);
+  return u.href;
+}
+
+/** A new window with the page where it was. @param {{ hidden: boolean }} opts */
+function openAgain(opts) {
+  mainWindow = openMainWindow(opts);
+  if (appUrl) loadApp(mainWindow, (rest.moved() ? withoutPlace(lastUrl) : lastUrl) || appUrl);
+  if (opts.hidden) rest.hidden();
+  else rest.shown();
 }
 
 /** @param {{ hidden: boolean }} opts */
@@ -197,7 +284,7 @@ function openMainWindow(opts) {
   win.on("closed", () => {
     if (mainWindow === win) mainWindow = null;
     // macOS keeps running without a window, but nothing updates the menu bar icon then; don't leave a stale temperature.
-    if (IS_MAC && !isQuitting) tray?.setStatus({ text: "", tooltip: "" });
+    if (IS_MAC && !isQuitting && !rest.isResting()) tray?.setStatus({ text: "", tooltip: "" });
   });
   return win;
 }
@@ -306,6 +393,9 @@ function fromApp(event) {
   );
 }
 
+/** With what only Windows knows, and the page can't find out. */
+const withBlocked = async () => ({ ...currentSettings(), ...(process.platform === "win32" && { notificationsBlocked: await lookIfBlocked() }) });
+
 function registerIpc() {
   ipcMain.on(IPC.trayStatus, (event, payload) => {
     if (!fromApp(event)) return;
@@ -313,18 +403,41 @@ function registerIpc() {
     if (status) tray?.setStatus(status);
     else log("ipc: ignored an invalid tray status");
   });
+  // Before the page reads its storage: what was told while it was put away.
+  ipcMain.on(IPC.kept, (event) => {
+    if (!fromApp(event)) return void (event.returnValue = null);
+    lastUrl = "";
+    // The page waits for this.
+    rest.take().then((kept) => (event.returnValue = kept), (err) => (log(`rest: ${err}`), (event.returnValue = {})));
+  });
+  ipcMain.handle(IPC.notify, (event, payload) => {
+    const note = fromApp(event) && parseNote(payload);
+    if (!note) throw new Error("Not allowed");
+    return rest.tell(note);
+  });
+  ipcMain.handle(IPC.showing, (event) => {
+    if (!fromApp(event)) throw new Error("Not allowed");
+    return notes.list();
+  });
+  ipcMain.on(IPC.closeNote, (event, tag) => {
+    if (fromApp(event) && isTag(tag)) notes.close(tag);
+  });
   ipcMain.on(IPC.showWindow, (event) => {
     if (fromApp(event)) showWindow();
   });
   ipcMain.handle(IPC.getSettings, (event) => {
     if (!fromApp(event)) throw new Error("Not allowed");
-    return currentSettings();
+    return withBlocked();
   });
   ipcMain.handle(IPC.setSettings, (event, payload) => {
     if (!fromApp(event)) throw new Error("Not allowed");
     const patch = parseSettingsPatch(payload);
     if (!patch) throw new Error("Invalid settings");
-    return applySettings(patch);
+    applySettings(patch);
+    return withBlocked();
+  });
+  ipcMain.on(IPC.notificationSetting, (event) => {
+    if (fromApp(event) && process.platform === "win32") openNotificationSetting();
   });
   ipcMain.handle(IPC.checkUpdates, (event) => {
     if (!fromApp(event)) throw new Error("Not allowed");
@@ -598,7 +711,7 @@ async function start() {
   const startHidden = (START_HIDDEN || (IS_MAC && app.getLoginItemSettings().wasOpenedAtLogin)) && !openedFromLink;
   mainWindow = openMainWindow({ hidden: startHidden });
   try {
-    tray = createTray({ onOpen: showWindow, onCheckForUpdates: checkForUpdatesFromMenu, onQuit: () => app.quit(), log });
+    tray = createTray({ onOpen: showWindow, onCheckForUpdates: checkForUpdatesFromMenu, onNotifications: openNotificationSetting, onQuit: () => app.quit(), log });
   } catch (err) {
     // No tray (some Linux desktops): closing quits, and a hidden start would leave no way back in.
     log(`tray unavailable: ${err instanceof Error ? err.message : err}`);
@@ -629,6 +742,10 @@ async function start() {
   appOrigin = new URL(url).origin;
   appUrl = url;
   if (mainWindow) loadApp(mainWindow, url);
+  if (startHidden) rest.hidden();
+  // Somebody may change it any time, and Windows doesn't say so.
+  void lookIfBlocked();
+  setInterval(() => void lookIfBlocked(), 10 * 60_000);
   initAutoUpdates({ log, repo: REPO });
 }
 

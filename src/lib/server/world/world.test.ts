@@ -8,6 +8,10 @@ vi.mock("server-only", () => ({}));
 vi.mock("node:child_process", async (original) => ({ ...(await original<typeof import("node:child_process")>()), fork: vi.fn() }));
 import type { WorldSource } from "../../world/sources";
 import { sourceOf } from "../../world/sources";
+import { placeIn } from "../../world/shape";
+import { placeNow } from "./answer";
+import { answered } from "./answered";
+import { knownOf, put } from "./keep";
 import { countriesOf, countryAt } from "./country-at";
 import { gather, limited, load, newMemory, type Ask } from "./gather";
 import { unzip } from "./zip";
@@ -125,7 +129,58 @@ describe("one source", () => {
     const de = sourceOf("de") as WorldSource;
     const url = (de.feed as { url: string }).url;
     const { out, read } = await gather(de, newMemory(), NOW, from({ [url]: zip([fixture("de-gusts-with-hole-above-800m"), Buffer.from("<x"), fixture("de-coast-no-end-no-shape")]) }).how);
-    expect([out.length, read.unread, read.undrawn]).toEqual([2, 1, 1]);
+    expect([out.length, read.unread, read.undrawn]).toEqual([2, 1, 0]);
+  });
+
+  it("Germany's coasts, seas and lakes come by a number: in its own outlines, on the shore and never inland; a number we don't know stays undrawn", async () => {
+    const de = sourceOf("de") as WorldSource;
+    const url = (de.feed as { url: string }).url;
+    const of = async (...numbers: string[]) => {
+      const file = fixture("de-coast-no-end-no-shape").toString().replace(/<area>.*?<\/area>/gs, (area) => numbers.map((n) => area.replace("501000007", n)).join(""));
+      const { out, read } = await gather(de, newMemory(), NOW, from({ [url]: zip([Buffer.from(file)]) }).how);
+      return { ...out[0]!, undrawn: read.undrawn };
+    };
+    const baltic = await of("501000007");
+    expect(baltic.warning.area?.by).toBe("regions");
+    const at = { Warnemünde: [54.18, 12.08], Kiel: [54.32, 10.14], Frankfurt: [50.11, 8.68] } as const;
+    expect(Object.values(at).map(([lat, lon]) => placeIn(baltic.exact, { lat, lon }, 10))).toEqual(["near", null, null]);
+    // The island itself is cut out of its sea.
+    const sea = (await of("501000002")).exact;
+    expect([[54.18, 7.89], [54.2, 7.7]].map(([lat, lon]) => placeIn(sea, { lat: lat!, lon: lon! }, 10))).toEqual(["near", "inside"]);
+    expect(placeIn((await of("208438000")).exact, { lat: 47.6, lon: 9.35 }, 10)).toBe("inside");
+    // Beside drawn ones too, where the towns' numbers say nothing more.
+    const mixed = async (number: string) => {
+      const file = fixture("de-gusts-with-hole-above-800m").toString().replaceAll("</info>", `<area><areaDesc>x</areaDesc><geocode><valueName>WARNCELLID</valueName><value>${number}</value></geocode></area></info>`);
+      const { out, read } = await gather(de, newMemory(), NOW, from({ [url]: zip([Buffer.from(file)]) }).how);
+      return [read.undrawn, out[0]!.warning.area?.by, placeIn(out[0]!.exact, { lat: 54.2, lon: 7.7 }, 10)];
+    };
+    expect([await mixed("501000002"), await mixed("501999999"), await mixed("808111000")]).toEqual([[0, "drawn", "inside"], [1, "drawn", null], [0, "drawn", null]]);
+    expect(await of("constructor")).toMatchObject({ undrawn: 1, warning: { area: null } });
+    expect(await of("501999999")).toMatchObject({ undrawn: 1, warning: { area: null } });
+    expect(await of("501000007", "501999999")).toMatchObject({ undrawn: 1, warning: { area: { by: "regions", lacking: true } } });
+  });
+});
+
+describe("what the helper hands over", () => {
+  it("tells who stands in a splinter, far from all that is drawn or a warning's only shape", async () => {
+    const no = sourceOf("no") as WorldSource;
+    const list = (no.feed as { urls: readonly string[] }).urls[0]!;
+    const file = "https://api.met.no/a";
+    const large = "60,8 60,9 61,9 61,8 60,8";
+    // 30 m, some 60 km south of it.
+    const splinter = "59.45,8.5 59.4503,8.5 59.4503,8.5003 59.45,8.5";
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const told = async (...polygons: string[]) => {
+      const cap = fixture("no-blowing-snow").toString().replace(/<polygon>[^<]*<\/polygon>/g, polygons.map((p) => `<polygon>${p}</polygon>`).join(""));
+      const got = await gather(no, newMemory(), NOW, async (url) => ({ body: Buffer.from(url === list ? `<rss version="2.0"><channel><item><link>${file}</link></item></channel></rss>` : cap), tag: null }));
+      put("no", answered("no", got));
+      const { warnings, empty } = await placeNow({ lat: 59.4501, lon: 8.5001 });
+      return { is: warnings.map((w) => !w.near), empty, pack: knownOf("no")!.pack !== null };
+    };
+    expect(await told(large, splinter)).toEqual({ is: [true], empty: false, pack: true });
+    expect(await told(splinter)).toEqual({ is: [true], empty: false, pack: false });
+    expect(await told(large)).toEqual({ is: [], empty: true, pack: true });
+    vi.useRealTimers();
   });
 });
 

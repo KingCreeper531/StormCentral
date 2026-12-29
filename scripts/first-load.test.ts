@@ -44,7 +44,8 @@ const PAGES = {
   // The same with its map, which comes right behind it and knows what the page has (modes/severe-mode-file).
   radarMap: { start: HOME, beside: [FEED, [SEVERE, "src/components/radar/radar-map.tsx"]], limit: 422.4 },
   // Daily with notifications on, and always in the Android app: the checks' code comes with the page's own (alerts/alert-watcher).
-  told: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx", "src/components/alerts/alert-checks.tsx"], limit: 158.3 },
+  // Only what a warning needs: custom alerts, lightning, rain and the briefing (alerts/more-checks) and Android's widgets (alerts/keep-widget) come after it.
+  told: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx", "src/components/alerts/alert-checks.tsx"], limit: 141.5 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -122,7 +123,7 @@ const ADDONS = [/store\/addons-store/, /addons\/manifest/, /layers\/plugin-layer
 const FORECAST = [/lib\/(forecast-load|own-forecast|nws-point|nws-stand-in|border-forecast)/, /lib\/api\/(open-meteo|forecast-shape)\.ts/];
 /** And out of these pages'. */
 const NOT_AT_FIRST: Record<Page, RegExp[]> = {
-  told: [/hooks\/later-queries/, /lib\/sea-(near|grid)/, /lib\/map\/(style|preset)/, /node_modules\/(motion|framer-motion|maplibre-gl)\//, /us-outline-(data|exact)/, /lib\/i18n\/es\//],
+  told: [/alerts\/(more-checks|keep-widget)/, /lib\/alerting\/(extras|rules|metrics|widget)/, /lib\/stored-forecast/, /store\/addons-store/, /hooks\/later-queries/, /lib\/sea-(near|grid)/, /lib\/map\/(style|preset)/, /node_modules\/(motion|framer-motion|maplibre-gl)\//, /us-outline-(data|exact)/, /lib\/i18n\/es\//],
   news: [
     ...NOWHERE_AT_FIRST,
     ...FORECAST,

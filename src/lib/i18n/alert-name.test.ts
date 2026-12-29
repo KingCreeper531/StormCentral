@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { warningNotification, widgetSnapshot } from "../alerting/engine";
+import { warningNotification } from "../alerting/engine";
+import { widgetSnapshot } from "../alerting/widget";
 import type { WatchConfig } from "../alerting/types";
 import type { WeatherAlert } from "../api/types";
 import { airName } from "../broadcast/model";

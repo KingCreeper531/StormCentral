@@ -182,7 +182,7 @@ final class StoredForecast {
 
     /**
      * What it is now: {@code was} as long as the airport's word in it is good ("until", written by the page), not what the
-     * forecast alone says then. Thunder and freezing rain come first. As keepAirport in lib/alerting/engine.ts; both run
+     * forecast alone says then. Thunder and freezing rain come first. As keepAirport in lib/alerting/widget.ts; both run
      * widget-now.json.
      */
     static JSONObject keepAirport(JSONObject was, JSONObject next, long now) throws JSONException {

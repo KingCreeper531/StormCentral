@@ -15,7 +15,8 @@ vi.mock("@/lib/server/mailer", async (orig) => ({
     });
   },
 }));
-vi.mock("@/lib/db/client", () => ({ getDb: async () => ({ select: () => ({ from: () => ({ where: () => ({ limit: async () => [{ id: "u1", username: "bob" }] }) }) }) }) }));
+const db = vi.hoisted(() => ({ slow: null as Promise<never> | null }));
+vi.mock("@/lib/db/client", () => ({ getDb: async () => (await db.slow, { select: () => ({ from: () => ({ where: () => ({ limit: async () => [{ id: "u1", username: "bob" }] }) }) }) }) }));
 vi.mock("@/lib/auth/reset", () => ({ createResetToken: async () => "t".repeat(32), RESET_MINUTES: 30 }));
 
 const { POST } = await import("./route");
@@ -46,10 +47,18 @@ describe("/api/auth/forgot", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const res = await forgot("198.51.100.1", JSON.stringify({ email: "bob@example.com" }));
     expect(res.status).toBe(200);
+    await vi.waitFor(() => expect(log).toHaveBeenCalled());
     expect(mail.sent).toBe(1);
     const line = log.mock.calls.flat().map(String).join(" ");
     expect(line).toMatch(/EENVELOPE 550/);
     expect(line).not.toMatch(/bob@example\.com/);
+  });
+
+  it("answers before it has looked whether there is such an account", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.slow = new Promise(() => {}); // a database that never says
+    expect((await forgot("198.51.100.4", JSON.stringify({ email: "slow@example.com" }))).status).toBe(200);
+    db.slow = null;
   });
 
   it("throttles per IP before reading the body", async () => {
@@ -64,6 +73,7 @@ describe("/api/auth/forgot", () => {
     // Host and Origin agree, so sameOrigin() lets it through, but both come from the client.
     const res = await forgot("198.51.100.10", JSON.stringify({ email: "bob@example.com" }), "evil.test");
     expect(res.status).toBe(200);
+    await vi.waitFor(() => expect(mail.sent).toBe(1));
     expect(mail.last).toContain(`https://app.storm.test/reset-password?token=${"t".repeat(32)}`);
     expect(mail.last).not.toContain("evil.test");
   });
@@ -89,6 +99,7 @@ describe("/api/auth/forgot", () => {
     vi.stubEnv("ALLOWED_HOST", "127.0.0.1:47613");
     const res = await forgot("127.0.0.1", JSON.stringify({ email: "bob@example.com" }), "127.0.0.1:47613", "http://127.0.0.1:47613");
     expect(res.status).toBe(200);
+    await vi.waitFor(() => expect(mail.sent).toBe(1));
     expect(mail.last).toContain("http://127.0.0.1:47613/reset-password?token=");
     // A rebinding page with another Host is still turned away by the pinned host.
     expect((await forgot("127.0.0.1", JSON.stringify({ email: "bob@example.com" }), "evil.test")).status).toBe(403);

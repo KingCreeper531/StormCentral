@@ -5,7 +5,8 @@ import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
-import { mailConfigured, mailError, sendMail } from "@/lib/server/mailer";
+import { mailConfigured, sendMail } from "@/lib/server/mailer";
+import { afterwards } from "@/lib/server/owner-mail";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -60,21 +61,17 @@ export async function POST(req: Request) {
   const acct = await rateLimit(`forgot-acct:${email}`, 3, 60 * 60_000);
   if (!acct.ok) return tooMany(acct.retryAfterSec);
 
-  const db = await getDb();
-  const [user] = await db.select({ id: users.id, username: users.username }).from(users).where(eq(users.email, email)).limit(1);
-  if (user) {
+  // Looked up and sent once the answer is out: nor does the time it takes say whether the address has an account.
+  afterwards(async () => {
+    const [user] = await (await getDb()).select({ id: users.id, username: users.username }).from(users).where(eq(users.email, email)).limit(1);
+    if (!user) return;
     const link = `${origin}/reset-password?token=${await createResetToken(user.id)}`;
-    try {
-      await sendMail({
-        to: email,
-        subject: "Reset your Storm Central password",
-        text: `Hi ${user.username},\n\nUse this link to choose a new password. It works once, for ${RESET_MINUTES} minutes:\n\n${link}\n\nIf you didn't ask for this, you can ignore this email; your password stays the same.\n`,
-        html: `<p>Hi ${user.username},</p><p>Use this link to choose a new password. It works once, for ${RESET_MINUTES} minutes:</p><p><a href="${link}">Reset my password</a></p><p>If you didn't ask for this, you can ignore this email; your password stays the same.</p>`,
-      });
-    } catch (err) {
-      // Not reported to the client: that would reveal the address has an account.
-      console.error("[forgot] sending the reset email failed:", mailError(err));
-    }
-  }
+    await sendMail({
+      to: email,
+      subject: "Reset your Storm Central password",
+      text: `Hi ${user.username},\n\nUse this link to choose a new password. It works once, for ${RESET_MINUTES} minutes:\n\n${link}\n\nIf you didn't ask for this, you can ignore this email; your password stays the same.\n`,
+      html: `<p>Hi ${user.username},</p><p>Use this link to choose a new password. It works once, for ${RESET_MINUTES} minutes:</p><p><a href="${link}">Reset my password</a></p><p>If you didn't ask for this, you can ignore this email; your password stays the same.</p>`,
+    });
+  });
   return Response.json({ ok: true }, { headers: NO_STORE });
 }

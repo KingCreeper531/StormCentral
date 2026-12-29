@@ -32,8 +32,14 @@ export const resetSchema = z.object({
   password: newPassword,
 });
 
+/** For the one who comes from a provider and has no account here yet. */
+export const chooseNameSchema = z.object({ username });
+
+export const joinSchema = z.object({ password: z.string().min(1, "Enter your password").max(200) });
+
+/** `current` is missing for an account that has no password yet. */
 export const changePasswordSchema = z.object({
-  current: z.string().min(1, "Enter your current password").max(200),
+  current: z.string().max(200).optional(),
   password: newPassword,
 });
 
@@ -43,7 +49,9 @@ export const profileSchema = z.object({
 });
 
 export const deleteAccountSchema = z.object({
-  password: z.string().min(1, "Enter your password").max(200),
+  /** Missing for an account without one: that types its username instead. */
+  password: z.string().max(200).optional(),
+  username: z.string().max(100).optional(),
 });
 
 export const loginSchema = z.object({

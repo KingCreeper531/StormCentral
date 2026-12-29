@@ -16,6 +16,7 @@ import { ChangePasswordPanel } from "../community/change-password";
 import { Button, TEXT_LINK } from "../ui/button";
 import { Avatar } from "../ui/misc";
 import { Section } from "../ui/section";
+import { AgainWithGoogle, GooglePanel, type Ways } from "./google-panel";
 import { SyncPanel } from "./sync-panel";
 
 interface Profile {
@@ -24,6 +25,7 @@ interface Profile {
   displayName: string;
   bio: string | null;
   avatarUrl: string | null;
+  ways: Ways;
 }
 
 const SIZE = 256;
@@ -45,10 +47,17 @@ async function squareAvatar(file: File): Promise<Blob> {
   return blob;
 }
 
+/** `again`: an account without a password has to sign in once more first. */
+class Refused extends Error {
+  constructor(message: string, readonly again = false) {
+    super(message);
+  }
+}
+
 async function send(url: string, init: RequestInit): Promise<unknown> {
   const res = await fetch(url, init);
-  const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
+  const data = (await res.json().catch(() => ({}))) as { error?: string; again?: boolean };
+  if (!res.ok) throw new Refused(data.error ?? "Something went wrong. Try again.", data.again);
   return data;
 }
 
@@ -239,13 +248,13 @@ function ModerationLink() {
   );
 }
 
-function DeleteAccountPanel() {
+function DeleteAccountPanel({ hasPassword, username }: { hasPassword: boolean; username: string }) {
   const uid = useId();
   const router = useRouter();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Refused | null>(null);
   const t = useT();
   return (
     <Section title={t("Delete account")} subtitle={t("Removes your account, reports, photos and comments for good")}>
@@ -260,27 +269,34 @@ function DeleteAccountPanel() {
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            const password = String(new FormData(e.currentTarget).get("password") ?? "");
+            const typed = String(new FormData(e.currentTarget).get("typed") ?? "");
             setError(null);
             setBusy(true);
-            void send("/api/account", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) })
+            void send("/api/account", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(hasPassword ? { password: typed } : { username: typed }) })
               .then(async () => {
                 await qc.invalidateQueries({ queryKey: qk.session });
                 await qc.invalidateQueries({ queryKey: ["posts"] });
                 router.push("/");
               })
-              .catch((err: Error) => setError(err.message))
+              .catch((err: Error) => setError(err instanceof Refused ? err : new Refused(err.message)))
               .finally(() => setBusy(false));
           }}
         >
-          <Field id={`${uid}-pw`} label={t("Type your password to confirm")}>
-            <input id={`${uid}-pw`} name="password" type="password" required autoComplete="current-password" className={INPUT} />
-          </Field>
+          {hasPassword ? (
+            <Field id={`${uid}-pw`} label={t("Type your password to confirm")}>
+              <input id={`${uid}-pw`} name="typed" type="password" required autoComplete="current-password" className={INPUT} />
+            </Field>
+          ) : (
+            <Field id={`${uid}-name`} label={t("Type your username ({name}) to confirm", { name: username })}>
+              <input id={`${uid}-name`} name="typed" required autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={INPUT} />
+            </Field>
+          )}
           {error && (
             <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 note">
-              {t(error)}
+              {t(error.message)}
             </p>
           )}
+          {error?.again && <AgainWithGoogle />}
           <div className="flex gap-2">
             <Button type="submit" variant="danger" disabled={busy}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
@@ -316,9 +332,10 @@ export function AccountSection() {
       {session.data.moderator && <ModerationLink />}
       <ProfilePanel profile={profile.data} hue={session.data.avatarHue} />
       <SyncPanel />
-      <ChangePasswordPanel />
+      <GooglePanel ways={profile.data.ways} />
+      <ChangePasswordPanel hasPassword={profile.data.ways.password} google={profile.data.ways.google} />
       <BlockedAccountsPanel />
-      <DeleteAccountPanel />
+      <DeleteAccountPanel hasPassword={profile.data.ways.password} username={profile.data.username} />
     </>
   );
 }

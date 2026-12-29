@@ -5,7 +5,7 @@ import { createClient } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { afterAll, describe, expect, it } from "vitest";
-import { automodHolds, blocks, chaserPositions, comments, flags, media, passwordResets, posts, pushRegistrations, reportChecks, SCHEMA_SQL, schema, sessions, spotterWarnings, users, userSettings, verifications } from "./schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, identities, media, passwordResets, pendingSignIns, posts, pushRegistrations, reportChecks, SCHEMA_SQL, schema, sessions, spotterWarnings, users, userSettings, verifications } from "./schema";
 
 const dir = mkdtempSync(path.join(tmpdir(), "sc-db-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -28,6 +28,11 @@ describe("schema drift", () => {
     await db.insert(userSettings).values({ userId: "u1", data: '{"v":1}', changedAt: now + 1, updatedAt: now + 1 }).onConflictDoUpdate({ target: userSettings.userId, set: { data: '{"v":1}', changedAt: now + 1, updatedAt: now + 1 } });
     expect((await db.select().from(userSettings)).map((r) => r.data)).toEqual(['{"v":1}']);
     await db.insert(passwordResets).values({ id: "r1", userId: "u1", expiresAt: now + 1000, createdAt: now });
+    const google = { provider: "google", subject: "117", email: "a@x.io", createdAt: now, usedAt: now };
+    await db.insert(identities).values({ ...google, userId: "u1" });
+    await expect(db.insert(identities).values({ ...google, userId: "u9" })).rejects.toThrow(); // one person opens one account
+    await expect(db.insert(identities).values({ ...google, subject: "118", userId: "u1" })).rejects.toThrow(); // one of each provider's
+    await db.insert(pendingSignIns).values({ id: "x", provider: "google", subject: "119", email: "b@x.io", next: "/", expiresAt: now });
     await db.insert(media).values({ id: "m1", userId: "u1", mime: "image/webp", width: 10, height: 10, size: 3, bytes: Buffer.from([1, 2, 3]), createdAt: now });
     await db.insert(posts).values({ id: "p1", userId: "u1", body: "Hail!", category: "hail", severity: 2, lat: 35.2, lon: -97.4, mediaId: "m1", createdAt: now });
     await db.insert(verifications).values({ postId: "p1", userId: "u1", createdAt: now });
