@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { recentPlaces, rememberPlaces } from "./recent-places";
+import { forgetPlaces, recentPlaces, rememberPlaces } from "./recent-places";
 
 const kept = new Map<string, string>();
 beforeEach(() => {
@@ -36,4 +36,14 @@ it("is empty with something else in the storage, or none", () => {
   vi.stubGlobal("localStorage", undefined);
   expect(names()).toEqual([]);
   rememberPlaces(at("Boston, MA", 42));
+});
+
+it("lets go of one, or of all, and of nothing else that's kept", () => {
+  kept.set("stormcentral:my-place", "mine");
+  for (const [name, lat] of [["Boston, MA", 42], ["Peoria, IL", 40], ["Tulsa, OK", 36]] as const) rememberPlaces(at("X", 0, "gps"), at(name, lat));
+  expect(forgetPlaces(at("Peoria", 40.001)).map((p) => p.name)).toEqual(["Tulsa, OK", "Boston, MA"]);
+  expect(names()).toEqual(["Tulsa, OK", "Boston, MA"]);
+  expect(forgetPlaces()).toEqual([]);
+  expect(names()).toEqual([]);
+  expect(kept.get("stormcentral:my-place")).toBe("mine");
 });

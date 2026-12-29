@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LOCATION } from "@/store/app-store";
 import { sunTheme } from "./sun-theme";
 import { computedToHex, paletteOf } from "./theme";
+import { TEXT_SIZE_KEY, TEXT_SIZES } from "./text-size";
 import { FRAME_COLOR, THEME_BOOT_SCRIPT } from "./theme-boot";
 
 /** Runs the pre-paint boot script against a stand-in document and storage; returns <html>'s state. */
@@ -20,6 +23,15 @@ const withTheme = (theme: Record<string, unknown>) => ({
 });
 
 describe("THEME_BOOT_SCRIPT", () => {
+  it("puts the letters' size on <html> before the page paints, also when nothing else is saved", () => {
+    const root = { dataset: {} as Record<string, string>, style: { setProperty() {} } };
+    new Function("localStorage", "window", "document", THEME_BOOT_SCRIPT)({ getItem: (k: string) => (k === TEXT_SIZE_KEY ? "larger" : null) }, {}, { documentElement: root, querySelectorAll: () => [] });
+    expect(root.dataset).toEqual({ text: "larger", theme: "dark" });
+    // The page's own style has every size that can be chosen.
+    const css = readFileSync(path.resolve(import.meta.dirname, "../app/globals.css"), "utf8");
+    for (const size of TEXT_SIZES) if (size !== "normal") expect(css).toContain(`html[data-text="${size}"]`);
+  });
+
   it("puts a dot-matrix theme's font, icons and corners on <html> before the page paints", () => {
     const { dataset, props } = boot(withTheme({ base: "dark", font: "dot", icons: "dot", corners: "pill", colors: { canvas: "#000000", accent: "#ff3b3f" } }));
     expect(dataset).toMatchObject({ theme: "dark", font: "dot", icons: "dot", corners: "pill" });

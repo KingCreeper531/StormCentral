@@ -372,6 +372,19 @@ body {
   text-size-adjust: 100%;
 }
 
+/* Larger letters (lib/text-size). What asks for the window's width in rem doesn't hear of them: on a tablet held upright, where the wide page is at its narrowest, the larger ones would break the town's name on Radar. */
+html[data-text="large"] {
+  font-size: 115%;
+}
+html[data-text="larger"] {
+  font-size: 130%;
+}
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  html[data-text="larger"] {
+    font-size: 115%;
+  }
+}
+
 /* What the page scrolls to (a link to a part of it, the next field with Tab) stops clear of the fixed bars. */
 html {
   scroll-padding: calc(var(--topbar-h) + var(--red-h, 0px) + var(--over-h, 0px) + 16px) 0 calc(var(--tabbar-h) + 16px);
@@ -1224,7 +1237,8 @@ html:is([data-opening="severe"], [data-opening="professional"]) main::before {
     max-height: none;
     overflow: visible;
   }
-  #palette-list > [role="presentation"] {
+  /* The headings, but for the one with a button in it ("Clear all"). */
+  #palette-list > [role="presentation"][aria-hidden] {
     display: none;
   }
   #palette-list > [role="option"] {
