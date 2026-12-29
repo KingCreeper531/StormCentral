@@ -6,7 +6,7 @@
     <title>One photo, turned into 3D | Storm Central</title>
     <meta
       name="description"
-      content="Two tornadoes you can go around, each worked out by a computer from a single photo. A photo shows one side only; the back is a guess."
+      content="Three tornadoes you can go around, each worked out by a computer from a single photo or one moment of a video. A photo or a moment of video shows one side only; the back is a guess."
     />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
@@ -18,16 +18,16 @@
     <meta property="og:url" content="https://www.stormcentralwx.com/one-photo" />
     <meta property="og:site_name" content="Storm Central" />
     <meta property="og:title" content="One photo, turned into 3D | Storm Central" />
-    <meta property="og:description" content="Two tornadoes you can go around, each worked out by a computer from a single photo. A photo shows one side only; the back is a guess." />
+    <meta property="og:description" content="Three tornadoes you can go around, each worked out by a computer from a single photo or one moment of a video. A photo or a moment of video shows one side only; the back is a guess." />
     <meta property="og:image" content="https://www.stormcentralwx.com/assets/og-4.jpg" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" href="assets/fonts/geist.woff2?v=d92afc1a" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=b36db1fb" />
+    <link rel="stylesheet" href="styles.css?v=272fe300" />
     <script src="menu.js?v=5b4805b8" defer></script>
-    <script src="turn.js?v=cf786351" defer></script>
+    <script src="turn.js?v=1f609857" defer></script>
   </head>
 
   <body>
@@ -76,7 +76,7 @@
       <div class="disc-top">
         <h1>One photo, turned into 3D</h1>
         <p>
-          From one photo of each of these two tornadoes, a computer worked out a tornado you can go around. The back is a guess.
+          From one photo or one moment of a video, a computer worked out each of these three tornadoes, and you can go around them. The back is a guess.
         </p>
       </div>
 
@@ -139,24 +139,61 @@
         </div>
       </section>
 
+      <section aria-labelledby="video-title">
+        <div class="one-text">
+          <h2 id="video-title">One from a city camera: Andover, Kansas, April 29, 2022</h2>
+          <p>
+            City Hall's camera filmed it over the town. It hurt three people and damaged or destroyed many homes, by NOAA's record. We used one moment of
+            that video, so a lean toward the camera or away from it doesn't show here either. One camera can't show how far away it was, so we don't say
+            how big it was. Turn it even a little, and the sky and the cloud above it are our own. Our picture shows empty grassland instead of the town.
+          </p>
+        </div>
+        <div class="one-pair">
+          <figure>
+            <figcaption>Our computer picture</figcaption>
+            <div class="turn" data-pictures="assets/one-photo/andover-turn.bin?v=b8901724" data-sky="ours" data-from="video">
+              <canvas width="1280" height="720" role="img" aria-label="Computer picture of a pale tornado with a cone of dust and debris at its foot, made from one moment of a video" hidden></canvas>
+              <img loading="lazy" src="assets/one-photo/andover-front.webp?v=0a8eca5f" alt="Computer picture of a pale tornado with a cone of dust and debris at its foot, made from one moment of a video" width="1280" height="720" />
+              <button class="btn btn-primary btn-lg" type="button" hidden>Turn the Andover tornado <span>(1.8 MB)</span></button>
+            </div>
+            <p class="turn-side" hidden></p>
+            <input class="turn-slide" type="range" min="0" value="0" aria-label="Go around the Andover tornado" hidden />
+            <p class="turn-help" aria-live="polite" data-how="Swipe over the picture, or move the slider."></p>
+            <noscript><p class="turn-help">Turning the tornado needs JavaScript.</p></noscript>
+            <p class="turn-help">Video: City of Andover, Kansas.</p>
+          </figure>
+          <figure>
+            <figcaption>The moment it came from</figcaption>
+            <img loading="lazy" src="assets/one-photo/andover-photo.webp?v=737b1295" alt="Pale tornado with a cone of dust and debris at its foot behind a row of trees, under a dark cloud" width="700" height="392" />
+            <p class="turn-help">
+              Video: City of Andover, Kansas (<a href="https://www.youtube.com/watch?v=hBB_yOXU4QA">watch the city's video on YouTube</a>). Shown
+              with the city's permission. This is the part around the tornado, enlarged.
+            </p>
+          </figure>
+        </div>
+      </section>
+
       <section class="one-text" aria-labelledby="wrong-title">
         <h2 id="wrong-title">How far off can it be?</h2>
         <p>
-          We tried the method on 2,000 made-up tornadoes whose real shape we knew. Seen from the sides the photo doesn't show, the width was usually off
-          by 9 to 14 percent, and in the worst tenth by 20 to 30 percent or more.
+          We tried the method on 2,000 made-up tornadoes whose real shape we knew. Seen from the sides a photo doesn't show, the width was usually off
+          by 9 to 14 percent, and in the worst tenth by 20 to 30 percent or more. In that test we knew the size to within 15 percent. For
+          Lakeview and Andover we don't know it, so this is only about their shape.
         </p>
         <h2>What's real, and what's a guess</h2>
         <dl>
-          <dt>From the photo</dt>
-          <dd>Each tornado's outline, the dust at its foot, and the sky on that side: near Dimmitt also when you turn a little, near Lakeview only in the first picture.</dd>
+          <dt>From the photo or video</dt>
+          <dd>Each tornado's outline, the dust at its foot (near Andover dust and debris), and the sky on that side: near Dimmitt also when you turn a little, near Lakeview and Andover only in the first picture.</dd>
           <dt>From another picture</dt>
           <dd>
-            The ground. It comes from aerial photos of the land south of Dimmitt and southwest of Lakeview by the U.S. Geological Survey, taken many years
-            later. We don't claim the tornadoes stood right there.
+            The ground. It comes from aerial photos by the U.S. Geological Survey, taken at another time: farmland south of Dimmitt
+            and southwest of Lakeview, and grassland about 30 miles east of Andover. We don't claim the first two stood right there. The Andover tornado didn't: it went through the
+            town.
           </dd>
           <dt>A guess</dt>
           <dd>
-            How deep each tornado is, its back, and the sky, clouds and light there. Near Dimmitt we left out the road, the sign and the poles.
+            How deep each tornado is, its back, and the sky, clouds, light and far trees there. Near Dimmitt we left out the road, the sign and the poles, and near Andover the trees and buildings in the video. The ground
+            is flat, as seen from a plane.
           </dd>
         </dl>
         <p class="one-safe">Never go near a tornado to take a picture. In a warning, take shelter.</p>
