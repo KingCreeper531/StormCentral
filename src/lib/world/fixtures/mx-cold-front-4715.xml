@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+    <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+        <identifier>avisossmn-frentefrio-4715</identifier>
+        <sender>webmaster.smn@conagua.gob.mx</sender>
+        <sent>2026-12-27T22:00:00-06:00</sent>
+        <status>Actual</status>
+        <msgType>Alert</msgType>
+        <scope>Public</scope>
+        <code>4715</code>
+        <info>
+            <language>es-MX</language>
+            <category>Met</category>
+            <event>Aviso de Frente Frío </event>
+            <responseType>Execute</responseType>
+            <urgency>Future</urgency>
+            <severity>Severe</severity>
+            <certainty>Possible</certainty>
+            <effective>2026-12-27T22:00:00-06:00</effective>
+            <expires>2026-12-28T10:00:00-06:00</expires>
+            <senderName>Servicio Meteorológico Nacional</senderName>
+            <headline>FRENTE FRÍO NÚM. 15 Y LA MASA DE AIRE FRÍO QUE LO ACOMPAÑA GENERAN EVENTO DE NORTE EN EL GOLFO DE MÉXICO, ISTMO Y GOLFO DE TEHUANTEPEC</headline>
+            <description>Evento de “Norte” de 80 a 90 km/h con rachas de 100 a 120 km/h en el istmo y golfo de Tehuantepec, y de 50 a 60 km/h con rachas de 70 a 90 km/h en Veracruz.</description>
+            <instruction>Extremar precauciones a la población en general en las zonas de los estados mencionados y atender las recomendaciones emitidas por las autoridades del Sistema Nacional de Protección Civil, en cada entidad.</instruction>
+            <web>https://smn.conagua.gob.mx/</web>
+            <contact>webmaster.smn@conagua.gob.mx</contact>
+            <parameter>
+                <valueName>Elaboró</valueName>
+                <value>Private Name</value>
+            </parameter>
+            <parameter>
+                <valueName>Revisó</valueName>
+                <value>Private Name</value>
+            </parameter>
+            <parameter>
+                <valueName>layer:Google:Region:0.1</valueName>
+                <value>Golfo de México, Pacifico Sur, Mesa de Norte</value>
+            </parameter>
+            <parameter>
+                <valueName>WEA</valueName>
+                <value>NO</value>
+            </parameter>
+            <area>
+               <areaDesc>CHIS, OAX, VER</areaDesc>
+                <polygon>18.71054,-95.39858 18.33105,-94.66581 18.35199,-94.68366 18.39115,-94.73432 18.45266,-94.77486 18.48183,-94.78127 18.52876,-94.80832 18.54875,-94.87412 18.55127,-94.95446 18.55794,-94.97498 18.55940,-94.99729 18.59869,-95.04991 18.61545,-95.06214 18.62812,-95.07784 18.64254,-95.08431 18.64669,-95.09635 18.65213,-95.12090 18.67170,-95.13012 18.67612,-95.14420 18.68503,-95.15401 18.69293,-95.17609 18.70810,-95.18686 18.70376,-95.21030 18.70403,-95.24935 18.71355,-95.30414 18.71050,-95.39754 18.71054,-95.39858</polygon>
+<polygon>15.91923,-95.65143 15.93089,-95.61405 15.94443,-95.58542 15.95915,-95.56024 16.02885,-95.37185 16.09236,-95.31903 16.10801,-95.27651 16.13243,-95.25341 16.15213,-95.24092 16.15253,-95.21287 16.14928,-95.19878 16.17019,-95.20324 16.16143,-95.19555 16.16585,-95.16408 16.16710,-95.15625 16.17720,-95.15679 16.20307,-94.63863 16.18578,-94.50497 16.17533,-94.45180 15.98736,-93.95182 15.98290,-93.91710 15.85788,-93.68936 15.83958,-93.66237 15.82399,-93.63922 15.80524,-93.61175 15.77111,-93.55957 15.91923,-95.65143</polygon>
+<polygon>15.94140,-95.57689 15.94122,-95.57634 15.94110,-95.57641 15.94097,-95.57653 15.94077,-95.57644 15.94045,-95.57611 15.94028,-95.57559 15.94025,-95.57507 15.94046,-95.57466 15.94035,-95.57428 15.94050,-95.57414 15.94065,-95.57431 15.94082,-95.57439 15.94104,-95.57440 15.94119,-95.57435 15.94137,-95.57431 15.94159,-95.57438 15.94161,-95.57476 15.94162,-95.57498 15.94174,-95.57510 15.94188,-95.57522 15.94180,-95.57538 15.94174,-95.57550 15.94186,-95.57579 15.94191,-95.57612 15.94188,-95.57628 15.94167,-95.57665 15.94140,-95.57689</polygon>
+            </area>
+            </info>
+            </alert>

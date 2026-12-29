@@ -1,7 +1,7 @@
 /** What of a source's messages is in effect: with those that take others back, and what has ended. */
 import type { Message } from "./cap";
 import { gravity } from "./order";
-import type { Exact } from "./shape";
+import { shareIn, type Exact } from "./shape";
 import type { WorldSource } from "./sources";
 import type { IssuerWords, WorldWarning } from "./types";
 
@@ -13,14 +13,16 @@ export interface Out {
 
 /**
  * One without an end that can be used, from a list that also keeps what's over: so long after it was sent, or began, it
- * still shows, with its "end time unclear". Longer and Guyana's of Dec 8 would stand there for as long as the list has it. From then on the list counts as one we don't know all of.
+ * still shows, with its "end time unclear". Longer and Guyana's of Dec 8 would stand there for as long as the list has it. From then on the list counts as one we don't know all of, unless the service spoke of the same again (`spokeAgain`).
  */
 const UNCLEAR_MS = 48 * 3_600_000;
+/** So much of an area is "part of it". Less can be two outlines of the same border that don't quite meet. */
+const SHARED = 0.05;
 
 const low = (m: Message) => m.id.toLowerCase();
 
 /** `messages`: all the source's list names now, and what was read of it before that these speak about. */
-export function inEffect(messages: readonly Message[], source: Pick<WorldSource, "lists">, now: number): { out: Out[]; undrawn: number; /** Left out though nobody said that they're over. */ lapsed: number } {
+export function inEffect(messages: readonly Message[], source: Pick<WorldSource, "lists">, now: number): { out: Out[]; undrawn: number; /** Left out though nobody said that they're over, nor spoke of the same again. */ lapsed: number } {
   const gone = new Set<string>();
   const doubted = new Set<string>();
   for (const m of messages) {
@@ -36,6 +38,11 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
     if (m.status !== "Actual" || !(m.type === "Cancel" || (m.type === "Update" && source.lists === "sent")) || m.about.some((id) => known.has(id))) continue;
     for (const o of messages) if (o !== m && o.sent <= m.sent && o.subject && o.subject === m.subject) doubted.add(low(o));
   }
+  // The service has spoken again, later, of the same kind of weather in part of the same area, with an end that can be
+  // used, whether that is still to come or past, but after the old one's beginning: it doesn't mean the old one any more. That's assumed, not said, so it
+  // only tells whether the list is whole, and never takes one from the map sooner. What can't be compared stays unknown.
+  const spokeAgain = (m: Message, w: Message["warnings"][number]) =>
+    messages.some((o) => o.sent > m.sent && !gone.has(low(o)) && !doubted.has(low(o)) && o.warnings.some((v) => v.ends != null && v.ends > (Date.parse(w.warning.begins ?? "") || 0) && w.kind && v.kind === w.kind && v.warning.danger === w.warning.danger && shareIn(w.exact, v.exact) >= SHARED));
   const seen = new Set<string>();
   const out: Out[] = [];
   let undrawn = 0;
@@ -46,7 +53,7 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
     for (const w of m.warnings) {
       if (w.ends != null && w.ends <= now) continue;
       if (w.ends == null && source.lists === "sent" && now - Math.max(m.sent, Date.parse(w.warning.begins ?? "") || 0) > UNCLEAR_MS) {
-        lapsed++;
+        if (!spokeAgain(m, w)) lapsed++;
         continue;
       }
       if (w.undrawn) undrawn++;

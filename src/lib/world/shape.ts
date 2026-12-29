@@ -188,3 +188,42 @@ export function placeIn(shape: Exact, { lat, lon }: { lat: number; lon: number }
   }
   return nearest <= INSIDE_KM ? "inside" : nearest <= nearKm ? "near" : null;
 }
+
+const ROWS = 64;
+/** Where a shape lies on one latitude, west to east: [from, to, from, to ...], none of them twice. */
+function along(shape: Exact, y: number): number[] {
+  const parts: [number, number][] = [];
+  for (const rings of shape) {
+    const at: number[] = [];
+    for (const r of rings)
+      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+        const [ax, ay, bx, by] = [r[i]!, r[i + 1]!, r[j]!, r[j + 1]!];
+        if (ay > y !== by > y) at.push(((bx - ax) * (y - ay)) / (by - ay) + ax);
+      }
+    at.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < at.length; i += 2) parts.push([at[i]!, at[i + 1]!]);
+  }
+  const out: number[] = [];
+  for (const [from, to] of parts.sort((a, b) => a[0] - b[0])) {
+    if (out.length && from <= out.at(-1)!) out[out.length - 1] = Math.max(out.at(-1)!, to);
+    else out.push(from, to);
+  }
+  return out;
+}
+/** How much of `a` lies in `b`, from 0 to 1, measured along some rows: neighbours share a border, and that's nothing. */
+export function shareIn(a: Exact, b: Exact): number {
+  let [south, north] = [Infinity, -Infinity];
+  for (const rings of a) for (const r of rings) for (let i = 1; i < r.length; i += 2) [south, north] = [Math.min(south, r[i]!), Math.max(north, r[i]!)];
+  let [all, both] = [0, 0];
+  for (let n = 0; n < ROWS && north > south; n++) {
+    const y = south + ((n + 0.5) / ROWS) * (north - south);
+    const [p, q] = [along(a, y), along(b, y)];
+    for (let i = 0; i < p.length; i += 2) all += p[i + 1]! - p[i]!;
+    for (let i = 0, j = 0; i < p.length && j < q.length; ) {
+      both += Math.max(0, Math.min(p[i + 1]!, q[j + 1]!) - Math.max(p[i]!, q[j]!));
+      if (p[i + 1]! < q[j + 1]!) i += 2;
+      else j += 2;
+    }
+  }
+  return all ? both / all : 0;
+}
