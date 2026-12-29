@@ -1,35 +1,47 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import Link from "@/components/ui/link";
 import { useId, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { Button, TEXT_LINK } from "../ui/button";
 import { Section } from "../ui/section";
+import { AgainWithGoogle } from "../settings/google-panel";
 import { Field, INPUT } from "./field";
 import { errorText } from "./moderation";
 
+/** `again`: an account without a password has to sign in once more first. */
+class Refused extends Error {
+  constructor(message: string, readonly again = false) {
+    super(message);
+  }
+}
+
 async function post(url: string, body: unknown): Promise<void> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
+  const data = (await res.json().catch(() => ({}))) as { error?: string; again?: boolean };
+  if (!res.ok) throw new Refused(data.error ?? "Something went wrong. Try again.", data.again);
 }
 
 function useSubmit() {
   const [error, setError] = useState<string | null>(null);
+  const [again, setAgain] = useState(false);
   const [pending, setPending] = useState(false);
   const run = async (fn: () => Promise<void>) => {
     setError(null);
+    setAgain(false);
     setPending(true);
     try {
       await fn();
     } catch (err) {
       setError((err as Error).message);
+      setAgain(err instanceof Refused && err.again);
     } finally {
       setPending(false);
     }
   };
-  return { error, setError, pending, run };
+  return { error, setError, again, pending, run };
 }
 
 function ErrorText({ error }: { error: string | null }) {
@@ -51,14 +63,15 @@ function Done({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Settings → Account: change password while signed in. */
-export function ChangePasswordPanel() {
+/** Settings → Account: change password while signed in, or set the first one. */
+export function ChangePasswordPanel({ hasPassword }: { hasPassword: boolean }) {
   const t = useT();
   const uid = useId();
-  const { error, setError, pending, run } = useSubmit();
+  const qc = useQueryClient();
+  const { error, setError, again, pending, run } = useSubmit();
   const [done, setDone] = useState(false);
   return (
-    <Section title={t("Password")} subtitle={t("Changing it signs you out on your other devices")}>
+    <Section title={t("Password")} subtitle={hasPassword ? t("Changing it signs you out on your other devices") : t("This account has none yet")}>
       <form
         className="space-y-4"
         noValidate
@@ -70,15 +83,18 @@ export function ChangePasswordPanel() {
           if (password !== String(f.get("confirm") ?? "")) return setError("The two new passwords don't match");
           setDone(false);
           void run(async () => {
-            await post("/api/auth/password", { current: String(f.get("current") ?? ""), password });
+            await post("/api/auth/password", hasPassword ? { current: String(f.get("current") ?? ""), password } : { password });
             form.reset();
             setDone(true);
+            if (!hasPassword) await qc.invalidateQueries({ queryKey: ["account"] });
           });
         }}
       >
-        <Field id={`${uid}-current`} label={t("Current password")}>
-          <input id={`${uid}-current`} name="current" type="password" required autoComplete="current-password" className={INPUT} />
-        </Field>
+        {hasPassword && (
+          <Field id={`${uid}-current`} label={t("Current password")}>
+            <input id={`${uid}-current`} name="current" type="password" required autoComplete="current-password" className={INPUT} />
+          </Field>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id={`${uid}-password`} label={t("New password")} hint={t("At least 10 characters.")}>
             <input id={`${uid}-password`} name="password" type="password" required minLength={10} autoComplete="new-password" className={INPUT} />
@@ -88,15 +104,18 @@ export function ChangePasswordPanel() {
           </Field>
         </div>
         <ErrorText error={error} />
+        {again && <AgainWithGoogle />}
         {done && <Done>{t("Password changed.")}</Done>}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={pending}>
             {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {t("Change password")}
+            {hasPassword ? t("Change password") : t("Set a password")}
           </Button>
-          <Link href="/forgot-password" className={TEXT_LINK}>
-            {t("Forgot your current password?")}
-          </Link>
+          {hasPassword && (
+            <Link href="/forgot-password" className={TEXT_LINK}>
+              {t("Forgot your current password?")}
+            </Link>
+          )}
         </div>
       </form>
     </Section>

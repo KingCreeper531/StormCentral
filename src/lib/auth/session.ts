@@ -20,6 +20,13 @@ const secureCookie = process.env.NODE_ENV === "production" && process.env.SESSIO
 // `__Host-` binds the cookie to this exact origin, HTTPS-only, path=/.
 export const SESSION_COOKIE = secureCookie ? "__Host-sc_session" : "sc_session";
 
+/** A small cookie of the same kind for the minutes somebody is on the way through a sign-in. Null: takes it away. */
+export async function setBriefCookie(name: string, value: string | null, minutes = 0) {
+  (await cookies()).set(briefCookie(name), value ?? "", { httpOnly: true, secure: secureCookie, sameSite: "lax", path: "/", maxAge: value === null ? 0 : minutes * 60 });
+}
+export const readBriefCookie = async (name: string) => (await cookies()).get(briefCookie(name))?.value || undefined;
+const briefCookie = (name: string) => (secureCookie ? `__Host-${name}` : name);
+
 export interface SessionUser {
   id: string;
   username: string;
@@ -140,6 +147,15 @@ export async function getSessionUser(opts: { refresh?: boolean } = {}): Promise<
     moderator: (isModerator(row.username) || Number(row.grantedModerator) === 1) && suspendedUntil == null,
     suspendedUntil,
   };
+}
+
+/** An account without a password shows that it's still the same person by having signed in just now. */
+const JUST_NOW_MS = 10 * 60_000;
+export async function signedInJustNow(): Promise<boolean> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token || token.length > 128) return false;
+  const [row] = await (await getDb()).select({ createdAt: sessions.createdAt }).from(sessions).where(eq(sessions.id, hashToken(token))).limit(1);
+  return !!row && Date.now() - row.createdAt < JUST_NOW_MS;
 }
 
 export async function destroySession() {

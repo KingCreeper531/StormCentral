@@ -5,6 +5,7 @@ import { Bell, CloudHail, LogIn, LogOut, Newspaper, User, UserPlus, Users } from
 import { useState } from "react";
 import Link from "@/components/ui/link";
 import { qk, type useSession } from "@/hooks/queries";
+import { forgetWay } from "@/lib/sign-in-way";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ export function UserMenuPanel({ rail, user, pathname, close }: UserMenuPanelProp
   const next = onLogin || onRegister ? "" : `?next=${encodeURIComponent(pathname)}`;
 
   const signOut = async () => {
+    forgetWay();
     const ok = await fetch("/api/auth/logout", { method: "POST" }).then(
       (r) => r.ok,
       () => false,

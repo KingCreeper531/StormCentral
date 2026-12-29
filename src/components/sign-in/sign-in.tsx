@@ -1,25 +1,14 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { MailCheck } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { qk } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { safeNext } from "@/lib/safe-next";
+import { rememberWay } from "@/lib/sign-in-way";
 import Link from "../ui/link";
-import { FOOT, LEAD, LINK, PasswordField, post, ServerNote, SignInForm, TextField, TITLE, useQueryString, useRuns, WhatFor } from "./form";
+import { AfterGoogle } from "./after-google";
+import { FOOT, LEAD, LINK, PasswordField, post, ServerNote, SignInForm, TextField, TITLE, useQueryString, useRuns, useSignedIn, WhatFor } from "./form";
+import { Steps } from "./steps";
 
-/** In: what the page shows is this person's from now on. */
-function useSignedIn() {
-  const qc = useQueryClient();
-  const router = useRouter();
-  return async (next: string | null) => {
-    await Promise.all([qc.invalidateQueries({ queryKey: qk.session }), qc.invalidateQueries({ queryKey: ["posts"] })]);
-    router.push(safeNext(next));
-    router.refresh();
-  };
-}
 const nextOf = (query: string) => new URLSearchParams(query).get("next");
 /** To the page beside this one, with where somebody wants to go afterwards. */
 const withNext = (path: string, query: string) => (nextOf(query) ? `${path}?next=${encodeURIComponent(nextOf(query)!)}` : path);
@@ -31,35 +20,39 @@ export function SignIn() {
   const t = useT();
   const query = useQueryString();
   const signedIn = useSignedIn();
+  if (new URLSearchParams(query).get("step") === "google") return <AfterGoogle />;
   return (
     <>
       <h1 className={TITLE}>{t("Sign in")}</h1>
       <WhatFor />
-      <SignInForm
-        go={t("Sign in")}
-        send={async ({ identifier, password }) => {
-          await post("/api/auth/login", { identifier, password });
-          await signedIn(nextOf(query));
-        }}
-      >
-        {(wrong) => (
-          <>
-            <TextField first name="identifier" label={t("Username or email")} wrong={wrong} required autoComplete="username" {...NAME} />
-            <PasswordField
-              name="password"
-              label={t("Password")}
-              wrong={wrong}
-              required
-              autoComplete="current-password"
-              beside={
-                <Link href="/forgot-password" className="text-sm font-semibold text-accent hover:underline pointer-coarse:-my-3 pointer-coarse:py-3">
-                  {t("Forgot your password?")}
-                </Link>
-              }
-            />
-          </>
-        )}
-      </SignInForm>
+      <Steps plain={t("Use username or email")}>
+        <SignInForm
+          go={t("Sign in")}
+          send={async ({ identifier, password }) => {
+            await post("/api/auth/login", { identifier, password });
+            rememberWay("password");
+            await signedIn(nextOf(query));
+          }}
+        >
+          {(wrong) => (
+            <>
+              <TextField first name="identifier" label={t("Username or email")} wrong={wrong} required autoComplete="username" {...NAME} />
+              <PasswordField
+                name="password"
+                label={t("Password")}
+                wrong={wrong}
+                required
+                autoComplete="current-password"
+                beside={
+                  <Link href="/forgot-password" className="text-sm font-semibold text-accent hover:underline pointer-coarse:-my-3 pointer-coarse:py-3">
+                    {t("Forgot your password?")}
+                  </Link>
+                }
+              />
+            </>
+          )}
+        </SignInForm>
+      </Steps>
       <p className={FOOT}>
         {t("No account yet?")}{" "}
         <Link href={withNext("/register", query)} className={LINK}>
@@ -80,21 +73,24 @@ export function CreateAccount() {
     <>
       <h1 className={TITLE}>{t("Create an account")}</h1>
       <WhatFor />
-      <SignInForm
-        go={t("Create account")}
-        send={async ({ email, username, password }) => {
-          await post("/api/auth/register", { email, username, password });
-          await signedIn(nextOf(query));
-        }}
-      >
-        {(wrong) => (
-          <>
-            <TextField first name="email" label={t("Email")} wrong={wrong} type="email" inputMode="email" required autoComplete="email" {...NAME} />
-            <TextField name="username" label={t("Username")} hint={t("This is the name others see on your reports.")} wrong={wrong} required maxLength={24} autoComplete="username" {...NAME} />
-            <PasswordField name="password" label={t("Password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />
-          </>
-        )}
-      </SignInForm>
+      <Steps plain={t("Use an email and password")}>
+        <SignInForm
+          go={t("Create account")}
+          send={async ({ email, username, password }) => {
+            await post("/api/auth/register", { email, username, password });
+            rememberWay("password");
+            await signedIn(nextOf(query));
+          }}
+        >
+          {(wrong) => (
+            <>
+              <TextField first name="email" label={t("Email")} wrong={wrong} type="email" inputMode="email" required autoComplete="email" {...NAME} />
+              <TextField name="username" label={t("Username")} hint={t("This is the name others see on your reports.")} wrong={wrong} required maxLength={24} autoComplete="username" {...NAME} />
+              <PasswordField name="password" label={t("Password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />
+            </>
+          )}
+        </SignInForm>
+      </Steps>
       <p className={FOOT}>
         {t("Already have an account?")}{" "}
         <Link href={withNext("/login", query)} className={LINK}>
@@ -190,11 +186,12 @@ export function ResetPassword() {
         go={t("Save new password")}
         send={async ({ password }) => {
           setLate(false);
-          await post("/api/auth/reset", { token, password }).catch((err: Error) => {
+          const { next } = await post<{ next?: string }>("/api/auth/reset", { token, password }).catch((err: Error) => {
             setLate(err.message.includes("expired"));
             throw err;
           });
-          await signedIn(null);
+          rememberWay("password");
+          await signedIn(next ?? null);
         }}
       >
         {(wrong) => <PasswordField first name="password" label={t("New password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />}

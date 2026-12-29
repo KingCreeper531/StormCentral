@@ -10,6 +10,7 @@ export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
   username: text("username").notNull().unique(),
   email: text("email").notNull().unique(),
+  /** Empty: the account has no password, only another way in (`identities`). */
   passwordHash: text("password_hash").notNull(),
   displayName: text("display_name").notNull(),
   avatarHue: integer("avatar_hue").notNull(),
@@ -47,6 +48,39 @@ export const passwordResets = sqliteTable(
     createdAt: integer("created_at").notNull(),
   },
   (t) => [index("password_resets_user_idx").on(t.userId)],
+);
+
+/**
+ * Other ways into an account than its password (lib/auth/identities.ts): the provider's own number for the person, and
+ * the address they have there. One person opens one account, and an account has at most one of each provider's.
+ */
+export const identities = sqliteTable(
+  "identities",
+  {
+    provider: text("provider").notNull(),
+    subject: text("subject").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    createdAt: integer("created_at").notNull(),
+    usedAt: integer("used_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.subject] }), uniqueIndex("identities_user_idx").on(t.userId, t.provider)],
+);
+
+/** Known to a provider, but without an account here yet: for an hour, and only for the browser with the token (its SHA-256 is the id). */
+export const pendingSignIns = sqliteTable(
+  "pending_sign_ins",
+  {
+    id: text("id").primaryKey(),
+    provider: text("provider").notNull(),
+    subject: text("subject").notNull(),
+    email: text("email").notNull(),
+    next: text("next").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (t) => [index("pending_sign_ins_expires_idx").on(t.expiresAt)],
 );
 
 export const media = sqliteTable("media", {
@@ -351,6 +385,25 @@ CREATE TABLE IF NOT EXISTS password_resets (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS password_resets_user_idx ON password_resets(user_id);
+CREATE TABLE IF NOT EXISTS identities (
+  provider TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  used_at INTEGER NOT NULL,
+  PRIMARY KEY (provider, subject)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS identities_user_idx ON identities(user_id, provider);
+CREATE TABLE IF NOT EXISTS pending_sign_ins (
+  id TEXT PRIMARY KEY,
+  provider TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  email TEXT NOT NULL,
+  next TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pending_sign_ins_expires_idx ON pending_sign_ins(expires_at);
 CREATE TABLE IF NOT EXISTS media (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -508,7 +561,7 @@ CREATE TABLE IF NOT EXISTS push_registrations (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
+export const schema = { users, sessions, passwordResets, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS

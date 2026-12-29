@@ -3,6 +3,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { SignInLayout } from "./layout";
+import { WaysProvider } from "./steps";
 import { CreateAccount, ForgotPassword, ResetPassword, SignIn } from "./sign-in";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, refresh() {} }) }));
@@ -25,6 +26,15 @@ describe("the pages somebody signs in on", () => {
     // Sent before our code runs, a password would be in the address: so not by GET, and the button waits.
     expect(html).toMatch(/<form[^>]* method="post"/i);
     expect(/<button[^>]*type="submit"[^>]*>/.exec(html)![0]).toContain("disabled");
+  });
+
+  it("show the buttons first where the server has Google's keys, and the fields alone where it doesn't", () => {
+    const seen = (google: boolean) => {
+      const html = page(() => h(WaysProvider, { value: { google } }, h(SignIn)));
+      return { google: html.includes("Continue with Google"), fields: !/data-step="fields" hidden/.test(html), inPage: html.includes('name="password"') };
+    };
+    expect(seen(false)).toEqual({ google: false, fields: true, inPage: true });
+    expect(seen(true)).toEqual({ google: true, fields: false, inPage: true });
   });
 
   it("get to the form before the picture, which isn't fetched with the page", () => {

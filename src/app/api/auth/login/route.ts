@@ -1,4 +1,5 @@
 import { eq, or } from "drizzle-orm";
+import { NO_PASSWORD } from "@/lib/auth/identities";
 import { verifyAgainstDummy, verifyPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
 import { loginSchema, wrongField } from "@/lib/community-schemas";
@@ -7,9 +8,7 @@ import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany, unlessBusy } from "@/lib/server/guard";
 import { clientIp, rateLimit, uncount } from "@/lib/server/rate-limit";
-
-/** Wrong tries from one address. A school or a phone network can be thousands of people behind one, so signing in isn't counted. */
-const FAILED_PER_IP = 40;
+import { FAILED_PER_ACCOUNT, FAILED_PER_IP, LOGIN_WINDOW_MS } from "@/lib/server/sign-in-limits";
 
 export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
@@ -17,14 +16,14 @@ export const POST = unlessBusy(async (req) => {
   // comes first, before the body is read, and a refused IP never reaches the
   // account counters (so can't flood them with made-up names).
   const from = `login-ip:${clientIp(req)}`;
-  const ip = await rateLimit(from, FAILED_PER_IP, 15 * 60_000);
+  const ip = await rateLimit(from, FAILED_PER_IP, LOGIN_WINDOW_MS);
   if (!ip.ok) return tooMany(ip.retryAfterSec);
   const body = await readJson(req);
   if (body instanceof Response) return body;
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400 });
   const { identifier, password } = parsed.data;
-  const acct = await rateLimit(`login-acct:${identifier.toLowerCase()}`, 8, 15 * 60_000);
+  const acct = await rateLimit(`login-acct:${identifier.toLowerCase()}`, FAILED_PER_ACCOUNT, LOGIN_WINDOW_MS);
   if (!acct.ok) return tooMany(acct.retryAfterSec);
 
   const db = await getDb();
@@ -35,7 +34,8 @@ export const POST = unlessBusy(async (req) => {
     .limit(1);
 
   const turn = { tries: FAILED_PER_IP - ip.remaining };
-  const ok = user ? await verifyPassword(password, user.passwordHash, turn) : await verifyAgainstDummy(password, turn);
+  // An account without a password takes as long to say no as one with it, and one that isn't there.
+  const ok = user && user.passwordHash !== NO_PASSWORD ? await verifyPassword(password, user.passwordHash, turn) : await verifyAgainstDummy(password, turn);
   if (!user || !ok) {
     // Private (Vercel logs only) and without the identifier or password: tells a wrong
     // password apart from an account this server doesn't have.

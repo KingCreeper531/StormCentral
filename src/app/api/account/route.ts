@@ -1,9 +1,10 @@
 import { and, eq, inArray, or } from "drizzle-orm";
-import { verifyPassword } from "@/lib/auth/password";
+import { waysIn } from "@/lib/auth/identities";
+import { notYou } from "@/lib/auth/its-you";
 import { destroySession, getSessionUser } from "@/lib/auth/session";
 import { deleteAccountSchema, firstIssue, profileSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
-import { automodHolds, blocks, chaserPositions, comments, flags, media, passwordResets, posts, reportChecks, sessions, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, identities, media, passwordResets, posts, reportChecks, sessions, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
 import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
@@ -41,11 +42,11 @@ export async function GET() {
   const user = await getSessionUser();
   if (!user) return unauthorized();
   const db = await getDb();
-  const [row] = await db.select({ displayName: users.displayName, bio: users.bio, email: users.email }).from(users).where(eq(users.id, user.id));
-  return Response.json({ ...row, username: user.username, avatarUrl: user.avatarUrl }, { headers: noStore });
+  const [[row], ways] = await Promise.all([db.select({ displayName: users.displayName, bio: users.bio, email: users.email }).from(users).where(eq(users.id, user.id)), waysIn(user.id)]);
+  return Response.json({ ...row, ways, username: user.username, avatarUrl: user.avatarUrl }, { headers: noStore });
 }
 
-/** Delete the account and everything it posted. Needs the password. */
+/** Delete the account and everything it posted. Needs the password, or without one a sign-in just now and the username. */
 export const DELETE = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   const user = await getSessionUser();
@@ -58,10 +59,11 @@ export const DELETE = unlessBusy(async (req) => {
   if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400, headers: noStore });
 
   const db = await getDb();
-  const [row] = await db.select({ hash: users.passwordHash }).from(users).where(eq(users.id, user.id));
-  if (!row || !(await verifyPassword(parsed.data.password, row.hash))) {
-    return Response.json({ error: "That password isn't right" }, { status: 400, headers: noStore });
-  }
+  const no = await notYou(user.id, parsed.data.password, "That password isn't right");
+  if (no) return Response.json(no, { status: 400, headers: noStore });
+  // Without a password to type, one press must not be enough.
+  if (!(await waysIn(user.id)).password && parsed.data.username?.trim().replace(/^@/, "").toLowerCase() !== user.username.toLowerCase())
+    return Response.json({ error: "Type your username to confirm" }, { status: 400, headers: noStore });
 
   // Explicit cascade: libSQL's pool doesn't guarantee PRAGMA foreign_keys.
   const own = (await db.select({ id: posts.id }).from(posts).where(eq(posts.userId, user.id))).map((p) => p.id);
@@ -80,6 +82,7 @@ export const DELETE = unlessBusy(async (req) => {
     db.delete(reportChecks).where(inArray(reportChecks.postId, own.length ? own : [""])),
     db.delete(posts).where(eq(posts.userId, user.id)),
     db.delete(media).where(eq(media.userId, user.id)),
+    db.delete(identities).where(eq(identities.userId, user.id)),
     db.delete(passwordResets).where(eq(passwordResets.userId, user.id)),
     db.delete(chaserPositions).where(eq(chaserPositions.userId, user.id)),
     db.delete(userSettings).where(eq(userSettings.userId, user.id)),
