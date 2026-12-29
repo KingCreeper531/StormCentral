@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readCap, timeOf } from "./cap";
 import { inEffect } from "./in-effect";
-import { placeIn, shapeOf } from "./shape";
+import { placeIn, shapeOf, shareIn } from "./shape";
 import { sourceOf } from "./sources";
 import { readXml } from "./xml";
 
@@ -146,6 +146,63 @@ describe("a real file of each kind", () => {
   });
   it("one left out without a word that it's over is counted", () => {
     expect(inEffect([read("gy-ends-before-sent")], sourceOf("gy")!, EVENING)).toMatchObject({ out: [], lapsed: 1 });
+  });
+  describe("Mexico's cold front whose end lies in August, and what the service sent after it", () => {
+    const old = read("mx-ends-in-august");
+    // The first of them was sent in the same minute, with a right end; the last had ended at 16:00 on Dec 29.
+    const [same, next, last] = [4715, 4716, 4717].map((n) => read(`mx-cold-front-${n}`)) as [typeof old, typeof old, typeof old];
+    const [DURING, AFTER] = [at("2026-12-30T03:59:00Z"), at("2026-12-30T04:01:00Z")];
+    const of = (now: number, ...messages: (typeof old)[]) => {
+      const { out, lapsed } = inEffect(messages, sourceOf("mx")!, now);
+      return [out.map((o) => o.warning.id), lapsed];
+    };
+    const changed = (name: string, ...changes: [string | RegExp, string][]) => readCap(changes.reduce((x, [from, to]) => {
+      expect(x.replace(from, to)).not.toBe(x);
+      return x.replace(from, to);
+    }, file(name)), sourceOf("mx")!);
+
+    it("stays for its 48 hours, its end unclear, whatever came after it", () => {
+      expect(of(DURING, old, same, next, last)).toEqual([["mx:avisossmn-frentefrio-4714"], 0]);
+      expect(inEffect([old, same, next, last], sourceOf("mx")!, DURING).out[0]!.warning).toMatchObject({ ends: null, endUnclear: true });
+    });
+    it("is dropped then, and the list is whole, for the service has spoken of the same again", () => {
+      expect(of(AFTER, old, same, next, last)).toEqual([[], 0]);
+      expect(of(AFTER, last, old)).toEqual([[], 0]);
+      // One that still runs says the same, and is shown itself.
+      const running = changed("mx-cold-front-4717", ["2026-12-29T10:00:00", "2026-12-31T10:00:00"]);
+      expect(of(AFTER, old, running)).toEqual([["mx:avisossmn-frentefrio-4717"], 0]);
+    });
+    it("without a later one the list isn't whole", () => {
+      expect(of(AFTER, old)).toEqual([[], 1]);
+      expect(of(AFTER, old, same)).toEqual([[], 1]);
+    });
+    it("nor with a later one of another kind, or whose kind can't be read", () => {
+      expect(of(AFTER, old, changed("mx-cold-front-4717", ["Aviso de Frente Frío", "Aviso de Lluvias"]))).toEqual([[], 1]);
+      expect(of(AFTER, old, changed("mx-cold-front-4717", ["<severity>", "<eventCode><valueName>kind</valueName><value>2</value></eventCode><severity>"]))).toEqual([[], 1]);
+      expect(of(AFTER, changed("mx-ends-in-august", ["Aviso de Frente Frío", ""]), changed("mx-cold-front-4717", ["Aviso de Frente Frío", ""]))).toEqual([[], 1]);
+    });
+    it("nor with a later one elsewhere, or one that doesn't say where", () => {
+      expect(of(AFTER, old, changed("mx-cold-front-4717", [/<polygon>[^<]*/, "<polygon>30,-110 31,-110 31,-109 30,-110"]))).toEqual([[], 1]);
+      expect(of(AFTER, old, changed("mx-cold-front-4717", [/<polygon>[^<]*<\/polygon>/, ""]))).toEqual([[], 1]);
+    });
+    it("nor with a later one whose own end can't be, or that was withdrawn", () => {
+      const wrong = changed("mx-cold-front-4717", ["2026-12-29T10:00:00", "2026-08-29T10:00:00"]);
+      // That one has its own 48 hours still.
+      expect(of(AFTER, old, wrong)).toEqual([["mx:avisossmn-frentefrio-4717"], 1]);
+      expect(of(AFTER, old, last, { ...last, id: "x", type: "Cancel", about: [last.id.toLowerCase()], warnings: [] })).toEqual([[], 1]);
+    });
+    it("nor with one sent earlier, though its number is higher", () => {
+      expect(of(AFTER, old, changed("mx-cold-front-4717", ["<sent>2026-12-28T22", "<sent>2026-12-27T21"]))).toEqual([[], 1]);
+    });
+  });
+  it("how much of an area lies in another: a border they share is nothing, a hole isn't covered", () => {
+    const box = (w: number, s: number, e: number, n: number) => Float32Array.from([w, s, e, s, e, n, w, n, w, s]);
+    const a = [[box(0, 0, 2, 2)]];
+    expect(shareIn(a, [[box(2, 0, 4, 2)]])).toBe(0);
+    expect(shareIn(a, [[box(1, 0, 4, 2)]])).toBeCloseTo(0.5);
+    expect(shareIn(a, [[box(1, 0, 4, 2)], [box(1, 0, 3, 2)]])).toBeCloseTo(0.5);
+    expect(shareIn(a, [[box(-1, -1, 3, 3), box(0, 0, 1, 2)]])).toBeCloseTo(0.5);
+    expect([shareIn(a, []), shareIn([], a)]).toEqual([0, 0]);
   });
   for (const status of ["Test", "Exercise", "Draft", "System"]) it(`shows none marked "${status}"`, () => expect(readCap(file("bw-heat-2").replace("Actual", status), sourceOf("bw")!).warnings).toEqual([]));
   it("shows none that is private, over, or all clear", () => {
