@@ -25,7 +25,8 @@ jobs:
       - name: The check, pasted as a person does it, with that one still open
         shell: powershell
         run: |
-          function State { Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Directory | Where-Object Name -match 'storm' | ForEach-Object { "$($_.Parent.Name)\$($_.Name)" }; (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').PSObject.Properties.Name | Where-Object { $_ -match 'storm' }; (Get-ItemProperty 'HKCU:\Software\Classes\stormcentral\shell\open\command' -ErrorAction SilentlyContinue).'(default)' }
+          $ErrorActionPreference = 'Continue'
+          function State { Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Directory | Where-Object Name -match 'storm' | ForEach-Object { "$($_.Parent.Name)\$($_.Name)" }; (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).PSObject.Properties.Name | Where-Object { $_ -match 'storm' }; (Get-ItemProperty 'HKCU:\Software\Classes\stormcentral\shell\open\command' -ErrorAction SilentlyContinue).'(default)' }
           $own = "$env:APPDATA\StormCentral"; $before = State; $was = @(Get-Process StormCentral).Id
           "own profile: $(Test-Path $own)"; $settings = Get-ChildItem $own -File -Recurse -Include settings.json, window-state.json, told.json | Get-FileHash
           Invoke-RestMethod "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/engine/map-check.ps1" | Invoke-Expression

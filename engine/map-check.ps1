@@ -1,7 +1,7 @@
 <#
   What today's map costs on a real Windows computer: whether an engine of our own could win anything a person notices.
-  It starts the installed app twice with a folder of its own, looks at Settings, then moves Radar's map for two minutes with the
-  loop playing, and writes a report. It sends nothing anywhere; the app itself loads its weather as always.
+  It starts the installed app twice with a folder of its own, looks at Settings, then for two minutes moves Radar's map and lets
+  the loop play in turn, and writes a report. It sends nothing anywhere; the app itself loads its weather as always.
 
   THE BAR, set before anybody ran it. No engine is worth building if in both runs
     1. fewer than 1 in 100 frames are missed at the screen's own rate, and
@@ -57,20 +57,22 @@ $inPage = @'
   C.beat = (ms) => new Promise((ok) => { const d = []; let last; const end = performance.now() + ms; const f = (t) => { if (last !== undefined) d.push(t - last); last = t; if (performance.now() < end) requestAnimationFrame(f); else ok(d.sort((a, b) => a - b)[d.length >> 1] || 0); }; requestAnimationFrame(f); });
   C.move = async (ms, rate) => {
     const m = C.find(); if (!m) return null;
-    const spent = [], gaps = [], render = m._render; let on = true, last, seen = new Set(), before = "";
+    const spent = [], gaps = [], moving = [], playing = [], render = m._render; let on = true, moves = true, last, seen = new Set(), before = "";
     m._render = function (...a) { const t = performance.now(); try { return render.apply(this, a); } finally { spent.push(performance.now() - t); } };
-    const f = (t) => { if (last !== undefined) gaps.push(t - last); last = t; for (const l of frames(m)) if (m.getPaintProperty(l, "raster-opacity") > 0.05 && l !== before) { seen.add(l); before = l; } if (on) requestAnimationFrame(f); };
+    const f = (t) => { if (last !== undefined) { gaps.push(t - last); (moves ? moving : playing).push(t - last); } last = t; for (const l of frames(m)) if (m.getPaintProperty(l, "raster-opacity") > 0.05 && l !== before) { seen.add(l); before = l; } if (on) requestAnimationFrame(f); };
     requestAnimationFrame(f);
     const end = performance.now() + ms, way = [[600, 0], [0, 350], [-600, 0], [0, -350]];
-    for (let i = 0; performance.now() < end; i++) await new Promise((ok) => { const to = setTimeout(ok, 4000); m.once("moveend", () => { clearTimeout(to); ok(); }); m.panBy(way[i % 4], { duration: 2500, easing: (x) => x, essential: true }); });
+    // Once around, then a rest of the same length: the app holds the loop while the map moves.
+    for (let i = 0; performance.now() < end; i++) { moves = true; await new Promise((ok) => { const to = setTimeout(ok, 4000); m.once("moveend", () => { clearTimeout(to); ok(); }); m.panBy(way[i % 4], { duration: 2500, easing: (x) => x, essential: true }); });
+      if (i % 4 === 3) { moves = false; await new Promise((ok) => setTimeout(ok, 10000)); } }
     on = false; delete m._render;
-    const p = 1000 / rate, missed = gaps.reduce((n, g) => n + Math.max(0, Math.round(g / p) - 1), 0), due = gaps.reduce((n, g) => n + g, 0) / p;
+    const p = 1000 / rate, lost = (a) => a.reduce((n, g) => n + Math.max(0, Math.round(g / p) - 1), 0), dues = (a) => a.reduce((n, g) => n + g, 0) / p, share = (a) => 100 * lost(a) / (dues(a) || 1), missed = lost(gaps), due = dues(gaps);
     const at = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * q))] || 0; };
     const all = frames(m).flatMap((l) => tiles(m, l)).filter((t) => t.texture);
-    return { due: Math.round(due), missed, longest: Math.max(0, ...gaps), late: at(gaps, 0.99), drawn: spent.length, mean: spent.reduce((a, b) => a + b, 0) / (spent.length || 1), p95: at(spent, 0.95), most: Math.max(0, ...spent), shown: seen.size, loop: frames(m).length, tiles: all.length, rain: all.filter((t) => t.texture.size && t.texture.size[0] > 1).length, canvas: m._canvas.width + " x " + m._canvas.height };
+    return { due: Math.round(due), missed, longest: Math.max(0, ...gaps), moving: share(moving), playing: share(playing), late: at(gaps, 0.99), drawn: spent.length, mean: spent.reduce((a, b) => a + b, 0) / (spent.length || 1), p95: at(spent, 0.95), most: Math.max(0, ...spent), shown: seen.size, loop: frames(m).length, tiles: all.length, rain: all.filter((t) => t.texture.size && t.texture.size[0] > 1).length, canvas: m._canvas.width + " x " + m._canvas.height };
   };
   C.card = () => { const g = document.createElement("canvas").getContext("webgl2"); if (!g) return "no WebGL"; const x = g.getExtension("WEBGL_debug_renderer_info"); const r = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : "not told"; const l = g.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return r; };
-  if (location.pathname === "/" && document.readyState !== "complete") C.watch(); else if (location.pathname === "/") C.watch();
+  if (location.pathname === "/") C.watch();
 })();
 '@
 
@@ -99,6 +101,7 @@ function Js([string]$code, [int]$within = 30) {
   return $r.result.value
 }
 function Stop-App {
+  $ErrorActionPreference = 'Continue'   # taskkill grumbles about what has ended already
   if ($state.ws) { try { $state.ws.Dispose() } catch {}; $state.ws = $null }
   if ($state.app) { & "$env:SystemRoot\System32\taskkill.exe" /F /T /PID $state.app.Id 2>&1 | Out-Null; $state.app = $null; Start-Sleep 2 }
 }
@@ -186,14 +189,14 @@ try {
     for ($i = 0; $i -lt 120 -and $null -eq (Js '__check.first'); $i++) { Start-Sleep -Milliseconds 500 }
     $scan = Js '__check.scan'; $first = Js '__check.first'
     $whole = Js '__check.ready(45000)' 60; $plays = Js '__check.play()'
-    Start-Sleep 5; Show-App; Write-Host "  The map moves for two minutes..."
+    Start-Sleep 5; Show-App; Write-Host "  The map moves and the loop plays, for two minutes..."
     $r = Js "__check.move($($seconds * 1000), $hz).then((r) => JSON.stringify(r))" ($seconds + 60) | ConvertFrom-Json
     if (-not $r) { throw 'No map to measure' }
     Start-Sleep 5; $radar = Get-Memory; Say-Memory 'Radar' $radar
     $more = $radar.page + $radar.graphics - $calm.page - $calm.graphics; $share = 100 * $r.missed / [Math]::Max(1, $r.due)
     Say ('  Radar holds {0:0} MB more than Settings (page and graphics process)' -f $more)
     Say ('  First radar picture: {0} after the page was asked for; on the map itself: {1}' -f $(if ($null -eq $scan) { 'not seen before the map' } else { '{0:0.0} s' -f ($scan / 1000) }), $(if ($null -eq $first) { 'not within a minute' } else { '{0:0.0} s' -f ($first / 1000) }))
-    Say ('  Frames at {0:0.0} Hz: {1} due, {2} missed ({3:0.00}%), 99 of 100 within {4:0.0} ms, longest {5:0} ms' -f $hz, $r.due, $r.missed, $share, $r.late, $r.longest)
+    Say ('  Frames at {0:0.0} Hz: {1} due, {2} missed ({3:0.00}%), 99 of 100 within {4:0.0} ms, longest {5:0} ms; missed while it moves {6:0.00}%, while the loop plays {7:0.00}%' -f $hz, $r.due, $r.missed, $share, $r.late, $r.longest, $r.moving, $r.playing)
     Say ('  MapLibre per frame: {0:0.0} ms on average, 95 of 100 within {1:0.0} ms, longest {2:0} ms ({3} drawn)' -f $r.mean, $r.p95, $r.most, $r.drawn)
     Say ('  Map {0} pixels; loop of {1} pictures, {2} of them shown, all there before it began: {3}, playing: {4}; {5} radar tiles, {6} with rain' -f $r.canvas, $r.loop, $r.shown, $whole, $plays, $r.tiles, $r.rain)
     if ([Math]::Abs($hz - $rate) -gt 0.5) { Say ('  (The screen says {0} Hz, but a page at rest gets {1:0.0}: counted by that.)' -f $rate, $hz) }
