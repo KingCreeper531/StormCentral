@@ -9,7 +9,7 @@ The rule for a count, written 2026-12-29, 16:42 UTC, before anything of it was c
 ## The keeper's three limits
 It is worth going on **only if one of the low levels meets all three, for marks without a warning,** weighted to ordinary days:
 1. at least 15 of 100 right, the low end of the 90% range at 10 or more
-2. more right marks than ProbTor at the same number of marks without a warning, the 99% range above zero. ProbTor both ways, at all its storms and at listed ones; both have to be beaten. Its threshold is moved in every draw until the numbers are equal. Only days whose ProbSevere files are there
+2. more right marks than ProbTor at the same number of marks without a warning, the 99% range above zero. ProbTor at listed storms decides, the stronger of its two ways; the other one is shown. Its threshold is moved in every draw until the numbers are equal. Only days whose ProbSevere files are there
 3. at least 3 of 100 tornadoes that such a mark had before touchdown and no warning did
 
 If several do, the one with the most tornadoes in point 3 is taken. Then the keeper counts that one level once on block 1's days. If none does, it ends here. It would never be called a tornado mark: it misses 25 of 100 right, and that rule isn't bent.

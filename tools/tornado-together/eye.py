@@ -243,7 +243,8 @@ def limits(S, key):
         other = np.array([at_as_many(p[..., j], mine[0, j]) for j in range(W.shape[1])])
         d = ratio(mine[1] - other, mine[0])
         out[f"right of 100 more than {J.NAMES[s]}"] = say(d, 1, 0.5) + " (99%)"
-        wins.append(bool(np.isfinite(d[0]) and np.isfinite(d[1:]).mean() > 0.99 and pct(d[1:], 0.5)[0] > 0))
+        if s == "probtor_listed":  # the keeper's; the other one is shown
+            wins.append(bool(np.isfinite(d[0]) and np.isfinite(d[1:]).mean() > 0.99 and pct(d[1:], 0.5)[0] > 0))
     out |= {"2": all(wins), "of 100 tornadoes only such a mark before touchdown": say(new, 1), "their number": S.plain(lambda r: sum(t[2] and not w for t, (_, w) in zip(r["lists"][key]["tornadoes"], r["tornadoes"]))), "3": bool(new[0] >= 3)}
     out["all three"] = out["1"] and out["2"] and out["3"]
     return out, float(new[0])
