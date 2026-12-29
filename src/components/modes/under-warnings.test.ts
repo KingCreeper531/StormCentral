@@ -443,10 +443,11 @@ describe("a warning of another country's", () => {
 
   it("calls no hour under it good at the water, says why, and leaves those after it", () => {
     expect(abroad(AnglerModePage, [])).toMatch(good);
-    for (const one of [w({}), w({ level: { word: "Orange", step: 2, color: "#fb8c00" } }), w(NO_LEVEL), w({ maybeWithdrawn: true }), w({ danger: "snow-ice" }), w({ danger: "other" }), w({ begins: iso(4), ends: iso(9) })]) expect(abroad(AnglerModePage, [one])).not.toMatch(good);
+    for (const one of [w({}), w({ level: { word: "Orange", step: 2, color: "#fb8c00" } }), w(NO_LEVEL), w({ maybeWithdrawn: true }), w({ danger: "snow-ice" }), w({ danger: "other" }), w({ level: null, severity: "Unknown" }), w({ danger: "thunderstorm", level: { word: "Yellow", step: 1, color: "#ffeb3b" } }), w({ danger: "thunderstorm", level: null, severity: "Minor" }), w({ danger: "rain", level: null, severity: "Moderate", names: { es: "lluvia tormenta eléctrica" } }), w({ begins: iso(4), ends: iso(9) })]) expect(abroad(AnglerModePage, [one])).not.toMatch(good);
     expect(abroad(AnglerModePage, [w({})])).toMatch(/Wind warning · Red level until 3:00 PM: stay off the water\./);
+    expect(abroad(AnglerModePage, [w({ above: 1000 })])).toMatch(/Wind warning · Red level · Only above [\d,]+ ft until 3:00 PM: stay off/);
     // Tomorrow evening's leaves today alone, and so does what isn't about being out there, is milder, for the next town, or over.
-    for (const one of [w({ begins: iso(30), ends: iso(40) }), w({ danger: "heat" }), w({ level: { word: "Yellow", step: 1, color: "#ffeb3b" } }), w({ level: null, severity: "Moderate" }), w({ near: true }), w({ somewhere: true }), w({ ends: iso(-0.5) })]) expect(abroad(AnglerModePage, [one])).toMatch(good);
+    for (const one of [w({ begins: iso(30), ends: iso(40) }), w({ danger: "heat" }), w({ level: { word: "Yellow", step: 1, color: "#ffeb3b" } }), w({ level: null, severity: "Moderate" }), w({ level: null, severity: "Minor" }), w({ danger: "heat", level: null, severity: "Unknown" }), w({ near: true }), w({ somewhere: true }), w({ ends: iso(-0.5) })]) expect(abroad(AnglerModePage, [one])).toMatch(good);
   });
   it("grounds the hours it covers, and with an open end the rest of them", () => {
     const s = abroad(DroneModePage, [w({})]);
