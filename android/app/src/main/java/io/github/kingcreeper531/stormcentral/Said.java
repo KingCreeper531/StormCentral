@@ -48,7 +48,7 @@ final class Said {
     }
 
     /** One line for several products, as those for hurricanes have it: "HURRICANE WARNING IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT". */
-    private static final Pattern LISTED = Pattern.compile("^[a-z][a-z ]*? (?:warning|watch|advisory)\\b(.*)$");
+    private static final Pattern LISTED = Pattern.compile("^[a-z][a-z ]*? (?:warning|watch|advisory|statement)\\b(.*)$");
 
     private static boolean onlyLists(String h) {
         int parts = 0;

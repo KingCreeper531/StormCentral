@@ -13,7 +13,7 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 const TIMES = /^(?:[^a-z]|(?:in|effect|remains?|is|now|issued|until|from|to|through|at|on|and|has|been|extended|this|today|tonight|tomorrow|early|late|evening|morning|afternoon|night|midnight|noon|further|notice|am|pm|[aecmph][sd]t|ak[sd]t|chst|(?:mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december)\b)*$/;
 
 /** One line for several products, as those for hurricanes have it: "HURRICANE WARNING IN EFFECT... ...STORM SURGE WARNING REMAINS IN EFFECT". */
-const LISTED = /^[a-z][a-z ]*? (?:warning|watch|advisory)\b(.*)$/;
+const LISTED = /^[a-z][a-z ]*? (?:warning|watch|advisory|statement)\b(.*)$/;
 const onlyLists = (h: string) => {
   const parts = h.split(/\.{2,}/).map((s) => s.trim()).filter(Boolean);
   return parts.length > 1 && parts.every((p) => TIMES.test((LISTED.exec(p)?.[1] ?? "more").replace(/ is cancelled$/, "")));

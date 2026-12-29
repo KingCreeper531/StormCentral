@@ -38,9 +38,9 @@ describe("usListTells", () => {
 });
 
 it("nobodyWarns: neither for a place the US or Canada warns for, nor while that isn't sure", () => {
-  const far = { cancun: { lat: 21.16, lon: -86.85 }, mexico: { lat: 19.43, lon: -99.13 }, nassau: { lat: 25.05, lon: -77.35 }, london: { lat: 51.5, lon: -0.1 }, tokyo: { lat: 35.7, lon: 139.7 } };
+  const far = { cancun: { lat: 21.16, lon: -86.85 }, mexico: { lat: 19.43, lon: -99.13 }, nassau: { lat: 25.05, lon: -77.35 }, london: { lat: 51.5, lon: -0.1 }, tokyo: { lat: 35.7, lon: 139.7 }, apia: { lat: -13.83, lon: -171.77 } };
   for (const [k, p] of Object.entries({ ...far, tijuana: P.tijuana, juarez: P.juarez })) expect([k, nobodyWarns(p)]).toEqual([k, true]);
-  const theirs = { ...P, anchorage: { lat: 61.2, lon: -149.9 }, juneau: { lat: 58.3, lon: -134.4 }, adak: { lat: 51.88, lon: -176.65 }, sanJuan: { lat: 18.45, lon: -66.1 }, pagoPago: { lat: -14.28, lon: -170.7 }, iqaluit: { lat: 63.75, lon: -68.52 }, offshore: { lat: 32, lon: -78 } };
+  const theirs = { ...P, anchorage: { lat: 61.2, lon: -149.9 }, juneau: { lat: 58.3, lon: -134.4 }, adak: { lat: 51.88, lon: -176.65 }, sanJuan: { lat: 18.45, lon: -66.1 }, pagoPago: { lat: -14.28, lon: -170.7 }, swains: { lat: -11.05, lon: -171.08 }, iqaluit: { lat: 63.75, lon: -68.52 }, offshore: { lat: 32, lon: -78 } };
   for (const [k, p] of Object.entries(theirs)) if (!["tijuana", "juarez", "matamoros"].includes(k)) expect([k, nobodyWarns(p)]).toEqual([k, false]);
 });
 
