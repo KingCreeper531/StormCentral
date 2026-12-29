@@ -55,6 +55,10 @@ it.each([["phone", NowLine], ["wide", NowBlock]] as const)("the snow of tomorrow
 it("the bars say that they're water when it snows, and only then", () => {
   expect(show(RainChart, forecast(0, 0.4))).toContain("of water every 15 min");
   expect(show(RainChart, forecast(0))).toMatch(/(Inches|mm) every 15 min/);
+  // By an airport's word too, where the forecast has rain.
+  const now = (code: number, falls = true) => show(RainChart, { ...forecast(0), current: { ...forecast(0).current, code, falls } });
+  for (const code of [68, 69, 71, 75, 77, 85, 86]) expect(now(code), `${code}`).toContain("of water every 15 min");
+  expect([now(61), now(66), now(80), now(95), now(71, false)].filter((x) => x.includes("of water"))).toEqual([]);
 });
 
 it("the likeliest amount first, in both languages and units", () => {

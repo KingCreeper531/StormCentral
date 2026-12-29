@@ -323,6 +323,20 @@ describe("storms heading your way", () => {
     expect(sent).toHaveLength(2);
   });
 
+  it("says nothing of what is most likely only rain or snow, and tells the storm behind it", async () => {
+    let storms = [storm({ id: "q", level: 0, quiet: true })];
+    const { io: x } = io({ fetchIncomingStorms: async () => storms });
+    const c = cfg({ storms: { enabled: true } });
+    expect(await checkStorms(c, x)).toHaveLength(0);
+    storms = [...storms, storm({ id: "b", level: 0, etaMin: 40 })];
+    const out = await checkStorms(c, x);
+    expect(out.length).toBeGreaterThan(0);
+    expect(out[0]!.body).not.toMatch(/first/);
+    // Once lightning is seen in it, it's told.
+    storms = [storm({ id: "q2", level: 0 })];
+    expect((await checkStorms(cfg({ storms: { enabled: true } }), io({ fetchIncomingStorms: async () => storms }).io)).length).toBeGreaterThan(0);
+  });
+
   it("tells about a more dangerous storm behind one already announced, but not an ordinary one", async () => {
     let storms = [storm({ id: "a", level: 2 })];
     const { io: x } = io({ fetchIncomingStorms: async () => storms });

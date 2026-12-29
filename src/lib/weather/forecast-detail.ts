@@ -12,7 +12,7 @@ import { compassWord } from "../geo";
 import type { Translator } from "../i18n/core";
 import { convertBack, dayLimit, IN, rough, under } from "./amounts";
 import { dayFalls, dayWords, kindAt, maybeWet, type Falls } from "./day-rain";
-import { fallsIn, skyName } from "./hour-row";
+import { fallsIn, hourCode, skyName } from "./hour-row";
 import { forceWords, harms } from "./rain-total";
 import { hourWord } from "./hour-word";
 import { intensityOf, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
@@ -102,7 +102,7 @@ export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const h = f.hourly;
   const at = h.time[i]! * 1000;
   const r = fallsIn(f, i);
-  const code = h.code[r];
+  const code = hourCode(f, i, now);
   const name = at <= now ? t("Now") : fmtIn(f.timezone, { hour: "numeric" }, t.locale).format(at);
   const lines: (string | null)[] = [];
   const pop = h.precipProb[r];

@@ -117,7 +117,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
   const heightM = NEXRAD_SITES.find((s) => s[0] === site.icao)?.[5];
   const volume = useQuery({
     queryKey: ["vol3d", name],
-    queryFn: () => decodeVolume(file!.files, "REF", { lat: site.lat, lon: site.lon, heightM }),
+    queryFn: () => decodeVolume(file!.files, "REF", { lat: site.lat, lon: site.lon, heightM }, undefined, "VEL"),
     enabled: !!file,
     staleTime: Infinity,
     // Tens of megabytes: let go soon after the panel closes (the decoder keeps the last four).

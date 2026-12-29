@@ -70,8 +70,11 @@ export const pictureLayers = (layers: readonly BaseLayer[]) => layers.filter((l)
 export const TILE_FADE_MS = 220;
 /** The picture's scan stays until the map has painted its own whole: what came in last is still fading in there. */
 export const SETTLE_MS = TILE_FADE_MS + 20;
-/** The map gets this long for a thing, from when it has its style. Then whatever is there shows. */
-export const LONGEST_MS = { land: 30_000, scan: 10_000, warnings: 30_000 };
+/**
+ * The map gets this long for a thing, from when it has its style. Then whatever is there shows. The land lies under the
+ * map's own and hides nothing: it stays until that is drawn. So do warnings the map hasn't (components/map/opening-picture).
+ */
+export const LONGEST_MS = { land: Infinity, scan: 10_000, warnings: 30_000 };
 
 /**
  * Whether a part of the picture goes. `drawn`: since when the map has drawn the same (null: not yet), `styled`: since when
@@ -80,6 +83,10 @@ export const LONGEST_MS = { land: 30_000, scan: 10_000, warnings: 30_000 };
  */
 export const partGoes = (part: keyof typeof LONGEST_MS, now: number, styled: number | null, drawn: number | null, painted: boolean) =>
   drawn != null ? part !== "scan" || (painted && now - drawn >= SETTLE_MS) : styled != null && now - styled >= LONGEST_MS[part];
+
+/** The scan that came out after this one: the same radar and product, a few minutes later. */
+export const isNextScan = (a: RadarFrame, b: RadarFrame) =>
+  !a.forecast && !b.forecast && b.time > a.time && b.time - a.time <= 15 * 60_000 && a.id.slice(0, a.id.lastIndexOf("-")) === b.id.slice(0, b.id.lastIndexOf("-"));
 
 /** How a picture drawn for one view has to be moved and stretched to lie right in another. */
 export function shift(from: FlatView, to: FlatView): { x: number; y: number; scale: number } {

@@ -44,18 +44,17 @@ export interface CompareModel {
  * model keeps its colour whatever else is shown).
  */
 export const COMPARE_MODELS: readonly CompareModel[] = [
-  { id: "ecmwf_ifs025", label: "ECMWF", note: "The European Centre's global model (IFS), 15 days." },
+  { id: "ecmwf_ifs", label: "ECMWF", note: "The European Centre's global model (IFS) at its full 9 km, 15 days." },
   { id: "gfs_seamless", label: "GFS", note: "NOAA's global model, 16 days." },
   { id: "ecmwf_aifs025_single", label: "ECMWF AI", note: "ECMWF's machine-learning model (AIFS), 15 days. No gusts or CAPE.", ai: true },
   { id: "ncep_hrrr_conus", label: "HRRR", note: "NOAA's 3 km storm-scale model, about 2 days.", region: "US" },
   { id: "icon_seamless", label: "ICON", note: "The German Weather Service's model, about 7 days." },
   { id: "gem_seamless", label: "GEM", note: "Environment Canada's model, 10 days." },
-  { id: "ncep_aigfs025", label: "NOAA AI", note: "NOAA's machine-learning GFS, 16 days. No dew point, gusts or CAPE.", ai: true },
-  { id: "ncep_nam_conus", label: "NAM 3 km", note: "NOAA's 3 km NAM, about 3 days.", region: "US" },
+  { id: "ncep_rrfs_conus", label: "RRFS", note: "NOAA's new 3 km storm-scale model, 3 days.", region: "US" },
 ];
 
 /** Shown until someone picks their own. */
-export const DEFAULT_COMPARE = ["ecmwf_ifs025", "gfs_seamless", "ecmwf_aifs025_single", "ncep_hrrr_conus", "icon_seamless"];
+export const DEFAULT_COMPARE = ["ecmwf_ifs", "gfs_seamless", "ecmwf_aifs025_single", "ncep_hrrr_conus", "icon_seamless"];
 
 export interface Ensemble {
   id: string;

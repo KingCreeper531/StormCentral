@@ -7,7 +7,7 @@
 
 import type { LatLon } from "../geo";
 import type { MosaicAreaId } from "./areas";
-import type { IntlRadarId } from "./intl";
+import type { MapRadarId } from "./intl";
 import type { Reading } from "./reading";
 
 /** Minutes between future frames, and how far ahead they go. */
@@ -134,7 +134,7 @@ export interface NowcastSource {
 }
 
 /** Where a radar picture shows rain: NOAA's mosaic of an area, one radar's surroundings, or another country's. */
-export type Eye = { area: MosaicAreaId } | { at: LatLon; km: number } | { abroad: IntlRadarId };
+export type Eye = { area: MosaicAreaId } | { at: LatLon; km: number } | { abroad: MapRadarId };
 
 /** The same in places, which is all the worker needs to know: near enough to one of these radars and in none of the boxes `without` ([w, s, e, n]), or inside of `box`. */
 export type Sight = { radars: readonly (LatLon & { km: number })[]; without?: readonly Bounds[] } | { box: Bounds };

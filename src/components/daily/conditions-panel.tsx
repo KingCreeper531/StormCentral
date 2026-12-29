@@ -10,7 +10,7 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { usAqiCategory } from "@/lib/science/air";
 import { tendencyAt } from "@/lib/science/pressure";
-import { snowIn } from "@/lib/snow";
+import { snowIn, snowsNow } from "@/lib/snow";
 import { cn } from "@/lib/utils";
 import { isLittle, rainToCome } from "@/lib/weather/rain-to-come";
 import { currentHourIndex, dayFmtIn } from "@/lib/weather/view";
@@ -88,10 +88,12 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   /** With a small chance too, only what tomorrow brings is left to say. */
   const onlyNext = unsaid && (chance ?? 0) < 50;
   // "0.40 in" of melted snow reads like less than half an inch of snow. Said once: with today's figure, or with tomorrow's when only that one is snow.
-  const snowy = nextDay != null && snowIn(f, now, nextDay * 1000);
+  const snowy = snowsNow(f) || (nextDay != null && snowIn(f, now, nextDay * 1000));
   const nextSnows = nextDay != null && snowIn(f, nextDay * 1000, (f.daily.time[d + 2] ?? nextDay + 86_400) * 1000);
+  /** An amount, "as water" when it's snow; not beside a nothing. */
+  const amount = (mm: number | null | undefined, snows: boolean, unit = true) => `${fmt.precip(mm, unit)}${snows && fmt.precip(mm, false) !== fmt.precip(0, false) ? ` ${t("as water")}` : ""}`;
   const snowNext = !snowy && nextSnows;
-  const tomorrow = nextDay != null && later != null && !(unsaid && isLittle(later)) ? `${fmt.precip(later, false)}${snowNext ? ` ${t("as water")}` : ""} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(middayOf(nextDay))}` : null;
+  const tomorrow = nextDay != null && later != null && !(unsaid && isLittle(later)) ? `${amount(later, snowNext, false)} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(middayOf(nextDay))}` : null;
   const frozen = f.hourly.time.some((s, k) => s * 1000 > now && nextDay != null && s <= nextDay && (f.hourly.temp[k] ?? 99) <= 2);
   const cell = "@min-[66rem]:border-l @min-[66rem]:border-line @min-[66rem]:px-3.5";
   const dew = f.hourly.dewPoint[i] == null ? null : t("Dew point {temp}", { temp: fmt.temp(f.hourly.dewPoint[i]) });
@@ -156,8 +158,8 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
           />
           {!(onlyNext && (later == null || isLittle(later))) && <Fact
             className={cn(cell, "@min-[66rem]:pr-0")}
-            label={onlyNext ? t("Precipitation tomorrow") : onlyChance ? t("Chance of precipitation today") : toCome == null ? t("Precipitation today") : frozen ? t("Rain or snow still to come") : t("Rain still to come")}
-            value={onlyNext ? `${fmt.precip(later)}${nextSnows ? ` ${t("as water")}` : ""}` : onlyChance ? fmt.percent(chance) : unsaid ? t("{pct} chance", { pct: fmt.percent(chance) }) : snowy ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
+            label={onlyNext ? t("Precipitation tomorrow") : onlyChance ? t("Chance of precipitation today") : toCome == null ? t("Precipitation today") : frozen || snowsNow(f) ? t("Rain or snow still to come") : t("Rain still to come")}
+            value={onlyNext ? amount(later, nextSnows) : onlyChance ? fmt.percent(chance) : unsaid ? t("{pct} chance", { pct: fmt.percent(chance) }) : amount(toCome ?? total, snowy)}
             sub={[
               chance != null && chance >= NO_CHANCE && !unsaid && !onlyChance ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
               toCome != null && !unsaid && fmt.precip(toCome) !== fmt.precip(total) ? t("{amount} all day", { amount: fmt.precip(total) }) : null,

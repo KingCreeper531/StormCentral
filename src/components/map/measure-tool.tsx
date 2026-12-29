@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useFormat } from "@/hooks/use-format";
 import { useHotkeys } from "@/hooks/use-hotkeys";
+import { useMapAwake } from "@/hooks/use-map-asleep";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { IconButton } from "../ui/button";
@@ -114,6 +115,7 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   useHotkeys({ Escape: () => (ends.a ? setEnds({ a: null, b: null }) : onClose()) });
 
   const { a } = ends;
+  useMapAwake(!!a);
   const b = ends.b ?? middle ?? (mouse ? hover : null);
   const m = a && b && (a.lat !== b.lat || a.lon !== b.lon) ? measure(a, b) : null;
   const text = m ? t("{distance} at {bearing} {compass}", { distance: fmt.distanceKm(m.km), bearing: bearingLabel(m.bearing), compass: t(m.compass) }) : null;

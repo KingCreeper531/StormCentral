@@ -71,9 +71,9 @@ async function askNationalNow(client: QueryClient): Promise<void> {
  * `listed` are the hazard map's whatever kinds are drawn, and `list` the state of the U.S. ones: null while they're switched off.
  * `isOver` tells whether a storm's warning from another list is over by the country's: undefined while that can't tell.
  * `shown` says whether the caller draws them at all, when that isn't the
- * radar page's own switch (Professional mode's panels have theirs).
+ * radar page's own switch (Professional mode's panels have theirs). `germany`: as for `useHazards`.
  */
-export function useMapAlerts(shown?: boolean) {
+export function useMapAlerts(shown?: boolean, germany = true) {
   const { showWarnings: onRadar, alertKinds, intlAlerts, showSpotter } = useAppStore(
     useShallow((s) => ({ showWarnings: s.radar.showWarnings, alertKinds: s.radar.alertKinds, intlAlerts: s.radar.intlAlerts, showSpotter: s.radar.showSpotterWarnings })),
   );
@@ -119,7 +119,7 @@ export function useMapAlerts(shown?: boolean) {
     if (missing) void askNationalNow(client);
   }, [client, missing]);
   const hazardsOn = archiveAt == null && showWarnings && (alertKinds.length > 0 || intlAlerts);
-  const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0);
+  const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0, germany);
   // The country's own list, when it can tell what is over: here, new, from the weather service, and read whole.
   const says = archiveAt == null && live.data && !live.data.from && !live.data.unread && !warningsFailed && !liveOld ? live.data : undefined;
   const isOver = useMemo(() => says && ((a: WeatherAlert) => cancelledSince(a, says)), [says]);

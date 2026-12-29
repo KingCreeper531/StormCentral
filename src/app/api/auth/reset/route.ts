@@ -1,10 +1,7 @@
-import { eq } from "drizzle-orm";
 import { hashPassword } from "@/lib/auth/password";
 import { consumeResetToken, setPassword } from "@/lib/auth/reset";
-import { createSession } from "@/lib/auth/session";
-import { firstIssue, resetSchema } from "@/lib/community-schemas";
-import { getDb } from "@/lib/db/client";
-import { users } from "@/lib/db/schema";
+import { createSession, getSessionUser } from "@/lib/auth/session";
+import { resetSchema, wrongField } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
@@ -17,15 +14,13 @@ export async function POST(req: Request) {
   const body = await readJson(req);
   if (body instanceof Response) return body;
   const parsed = resetSchema.safeParse(body);
-  if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400 });
+  if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400 });
 
   const userId = await consumeResetToken(parsed.data.token);
   if (!userId) return Response.json({ error: "This reset link has expired or was already used. Ask for a new one." }, { status: 400 });
 
-  const db = await getDb();
   const passwordHash = await hashPassword(parsed.data.password, { mustRun: true });
   await setPassword(userId, passwordHash);
   await createSession(userId, passwordHash);
-  const [user] = await db.select({ id: users.id, username: users.username, displayName: users.displayName }).from(users).where(eq(users.id, userId)).limit(1);
-  return Response.json({ user });
+  return Response.json({ user: await getSessionUser() });
 }

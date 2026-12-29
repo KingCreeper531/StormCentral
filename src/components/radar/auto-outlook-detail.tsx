@@ -70,7 +70,7 @@ function Author() {
 function Official({ areas, alerts, alertsFailed, onAlert, now, timeZone }: Pick<DetailProps, "alerts" | "alertsFailed" | "onAlert" | "now" | "timeZone"> & { areas: readonly AutoArea[] }) {
   const t = useT();
   // The discussions and watches, also when the map doesn't draw them.
-  const hazards = usOnly(useHazards(true));
+  const hazards = usOnly(useHazards(true, true, false));
   const official = useMemo(() => inEffect(officialFor(areas, [...alerts, ...(hazards.data?.alerts ?? [])]), now), [areas, alerts, hazards.data, now]);
   // The first load takes a few seconds: until then it says so, and after that that something is missing.
   const slow = useLasting(hazards.waiting, 10_000);

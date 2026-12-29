@@ -5,6 +5,7 @@ import { Info, Maximize2, Pause, Play } from "lucide-react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useT } from "@/lib/i18n/use-t";
 import { useCanDraw } from "@/lib/map/can-draw";
+import { useFarRadars } from "@/hooks/use-far-radars";
 import { intlRadarsInView } from "@/lib/radar/intl";
 import { agoInText } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -18,11 +19,11 @@ export function useScanWords(loop: RadarLoop, now: number, timeZone: PlaceZone) 
   const none = !frame && !loop.isLoading;
   // The Radar page has some other countries' radar; this map doesn't.
   const { lat, lon } = useAppStore((s) => s.location);
-  const foreign = intlRadarsInView([lon, lat, lon, lat]).length > 0;
+  const foreign = useFarRadars([lon, lat, lon, lat]) !== "here" || intlRadarsInView([lon, lat, lon, lat]).length > 0;
   return {
     none,
     time: frameTimeLabel(loop, timeZone, t) ?? (loop.unavailable === "nowhere" ? (foreign ? t("No U.S. radar here") : t("No radar here")) : loop.unavailable === "offline" ? t("No connection for the radar") : none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
-    age: frame && loop.going >= 0 && !loop.lost ? t("Loading radar") : frame ? [!frame.forecast && frame.time > now + 300_000 ? null : agoInText(frame.time, now, t), loop.offline && t("no connection")].filter(Boolean).join(", ") : null,
+    age: frame && loop.going >= 0 && !loop.lost ? t("Loading radar") : frame ? [!frame.forecast && frame.time > now + 300_000 ? null : agoInText(frame.time, now, t), loop.offline && t("no connection")].filter(Boolean).join(", ") : loop.unavailable === "nowhere" ? t("It may rain all the same.") : null,
     source: none ? null : loop.canada && loop.sourceLabel ? t("NOAA and Environment Canada") : loop.area === "conus" && !loop.sourceLabel ? t("NEXRAD national mosaic") : t("NOAA {source} mosaic", { source: "MRMS" }),
   };
 }
@@ -152,7 +153,7 @@ export function RadarBar({
           <span className="text-ink-2">
             {age && <span className="whitespace-nowrap">{age}</span>}
             <span className="@max-[46rem]:sr-only">
-              {age && ", "}
+              {age && source && ", "}
               {source}
             </span>
           </span>

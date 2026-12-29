@@ -29,6 +29,16 @@ final class StormRules {
         return level < 2 && s.optBoolean("hailUnseen") && !s.isNull("maxDbz") && s.optDouble("maxDbz", 0) >= LIKE_HAIL_DBZ ? 2 : level;
     }
 
+    /** Those worth a notification: not one that is most likely only rain (the server says which, lib/storm-word.ts). */
+    static JSONArray loud(JSONArray storms) {
+        JSONArray loud = new JSONArray();
+        for (int i = 0; storms != null && i < storms.length(); i++) {
+            JSONObject s = storms.optJSONObject(i);
+            if (s != null && !s.optBoolean("quiet")) loud.put(s);
+        }
+        return loud;
+    }
+
     /** Its minutes don't hold: a storm told for its rain alone (the server says which), more than 15 minutes off (isVague in lib/only-rain.ts). */
     static boolean vague(JSONObject s) {
         return s.optBoolean("onlyRain") && s.optInt("etaMin", 0) > 15;
