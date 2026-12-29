@@ -1,0 +1,28 @@
+import { NEXRAD_SITES, type RadarSiteTuple } from "./sites";
+
+/** Elevation of the ground at each radar of ./sites, in metres above sea level (from the same sources). */
+const HEIGHT_M: Readonly<Record<string, number>> = {
+  KABR: 397, KABX: 1789, KAKQ: 34, KAMA: 1093, KAMX: 4, KAPX: 446, KARX: 389, KATX: 151,
+  KBBX: 53, KBGM: 490, KBHX: 732, KBIS: 505, KBLX: 1097, KBMX: 197, KBOX: 36, KBRO: 7,
+  KBUF: 211, KBYX: 2, KCAE: 70, KCBW: 227, KCBX: 933, KCCX: 733, KCLE: 233, KCLX: 30,
+  KCRP: 14, KCXX: 97, KCYS: 1868, KDAX: 9, KDDC: 789, KDFX: 345, KDGX: 151, KDIX: 45,
+  KDLH: 435, KDMX: 299, KDOX: 15, KDTX: 327, KDVN: 230, KDYX: 462, KEAX: 303, KEMX: 1586,
+  KENX: 557, KEOX: 132, KEPZ: 1251, KESX: 1483, KEVX: 43, KEWX: 193, KEYX: 840, KFCX: 874,
+  KFDR: 386, KFDX: 1417, KFFC: 262, KFSD: 436, KFSX: 2261, KFTG: 1675, KFWS: 208, KGGW: 694,
+  KGJX: 3046, KGLD: 1113, KGRB: 208, KGRK: 164, KGRR: 237, KGSP: 287, KGWX: 145, KGYX: 125,
+  KHDC: 13, KHDX: 1287, KHGX: 5, KHNX: 74, KHPX: 176, KHTX: 536, KICT: 407, KICX: 3231,
+  KILN: 322, KILX: 177, KIND: 241, KINX: 204, KIWA: 412, KIWX: 293, KJAX: 10, KJGX: 159,
+  KJKL: 416, KLBB: 993, KLCH: 4, KLGX: 77, KLIX: 7, KLNX: 905, KLOT: 202, KLRX: 2056,
+  KLSX: 185, KLTX: 20, KLVX: 219, KLWX: 89, KLZK: 173, KMAF: 874, KMAX: 2290, KMBX: 455,
+  KMHX: 9, KMKX: 292, KMLB: 30, KMOB: 63, KMPX: 288, KMQT: 430, KMRX: 408, KMSX: 2394,
+  KMTX: 1969, KMUX: 1057, KMVX: 301, KMXX: 122, KNKX: 291, KNQA: 86, KOAX: 350, KOHX: 176,
+  KOKX: 26, KOTX: 727, KPAH: 119, KPBZ: 361, KPDT: 462, KPOE: 124, KPUX: 1600, KRAX: 106,
+  KRGX: 2530, KRIW: 1697, KRLX: 329, KRTX: 492, KSFX: 1364, KSGF: 390, KSHV: 83, KSJT: 576,
+  KSOX: 923, KSRX: 200, KTBW: 12, KTFX: 1132, KTLH: 19, KTLX: 370, KTWX: 417, KTYX: 563,
+  KUDX: 919, KUEX: 602, KVAX: 54, KVBX: 376, KVNX: 369, KVTX: 831, KVWX: 156, KYUX: 53,
+  PABC: 49, PACG: 82, PAEC: 16, PAHG: 74, PAIH: 20, PAKC: 19, PAPD: 790, PGUA: 80,
+  PHKI: 55, PHKM: 1162, PHMO: 415, PHWA: 418, TJUA: 852,
+};
+
+/** The radars with their heights: [icao, place, state, lat, lon, height]. For volumes, 3D and the mosaic; the radar's page starts without it. */
+export const SITES_WITH_HEIGHT: readonly (readonly [...RadarSiteTuple, heightM: number])[] = NEXRAD_SITES.map((s) => [...s, HEIGHT_M[s[0]]!]);

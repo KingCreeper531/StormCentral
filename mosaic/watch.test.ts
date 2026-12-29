@@ -4,7 +4,7 @@ import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HIDDEN, maxAge, pieceName, readPiece, type JoinedList, type Piece } from "@/lib/radar/joined";
-import { NEXRAD_SITES } from "@/lib/radar/sites";
+import { SITES_WITH_HEIGHT } from "@/lib/radar/site-heights";
 import type { Site } from "./area";
 import { Bucket, keyOf } from "./bucket";
 import type { Forecast } from "./forecast";
@@ -32,7 +32,7 @@ const MIN = 60_000;
 const START = Date.UTC(2026, 11, 23, 20, 0, 0);
 /** Kentucky and around it. One of five may go off without it looking like the bucket's fault. */
 const sites: Site[] = ["JKL", "LVX", "RLX", "MRX", "ILN"].map((id) => {
-  const [, , , lat, lon, heightM] = NEXRAD_SITES.find((s) => s[0] === `K${id}`)!;
+  const [, , , lat, lon, heightM] = SITES_WITH_HEIGHT.find((s) => s[0] === `K${id}`)!;
   return { id, lat, lon, heightM };
 });
 

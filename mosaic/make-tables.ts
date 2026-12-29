@@ -12,7 +12,7 @@ import sharp from "sharp";
 import { L3_BUCKET } from "@/lib/pro/nexrad/aws";
 import { parseLevel3 } from "@/lib/pro/nexrad/level3";
 import { azimuthIndex, R_EARTH_KM } from "@/lib/pro/nexrad/sweep";
-import { NEXRAD_SITES } from "@/lib/radar/sites";
+import { SITES_WITH_HEIGHT } from "@/lib/radar/site-heights";
 import { DIRECTIONS } from "./area";
 import { Bucket } from "./bucket";
 import { hiddenShare } from "./hidden";
@@ -144,7 +144,7 @@ async function habits(bucket: Bucket, id: string, product: string, end: number) 
 }
 
 await mkdir(folder, { recursive: true });
-for (const [icao, , , lat0, lon0, heightM] of NEXRAD_SITES.filter(([id]) => id.startsWith("K"))) {
+for (const [icao, , , lat0, lon0, heightM] of SITES_WITH_HEIGHT.filter(([id]) => id.startsWith("K"))) {
   const id = icao.slice(1);
   if (only && !only.split(",").includes(id)) continue;
   const file = path.join(folder, `${id}.bin`);

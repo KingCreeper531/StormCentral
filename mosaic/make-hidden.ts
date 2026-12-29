@@ -8,7 +8,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import { NEXRAD_SITES } from "@/lib/radar/sites";
+import { SITES_WITH_HEIGHT } from "@/lib/radar/site-heights";
 import { SEES_KM } from "@/lib/radar/joined";
 import { DIRECTIONS } from "./area";
 import { seesUntil } from "./hidden";
@@ -56,8 +56,8 @@ function pixel(lat: number, lon: number, z: number) {
 
 if (folder) await mkdir(folder, { recursive: true });
 const names: string[] = [];
-const km = new Uint8Array(NEXRAD_SITES.length * DIRECTIONS);
-for (const [id, , , lat0, lon0, heightM] of NEXRAD_SITES.filter(([id]) => id.startsWith("K"))) {
+const km = new Uint8Array(SITES_WITH_HEIGHT.length * DIRECTIONS);
+for (const [id, , , lat0, lon0, heightM] of SITES_WITH_HEIGHT.filter(([id]) => id.startsWith("K"))) {
   const lat = lat0 * DEG;
   const lon = lon0 * DEG;
   const steps = Math.round(SEES_KM / STEP_KM);

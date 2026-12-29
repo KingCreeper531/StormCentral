@@ -61,6 +61,7 @@ function useToolList(tools: RadarTools, map: MlMap | null) {
     { id: "export", Icon: Clapperboard, short: "Export", label: "Export loop", on: undefined, press: () => tools.setExporting(true), disabled: !map },
   ] as const;
 }
+export type ToolList = ReturnType<typeof useToolList>;
 
 /** What the zoom buttons move, and those that move the map: the map, or the camera before there's one (./map-stage). */
 export interface Zooms {
@@ -178,28 +179,7 @@ export function ToolsMenu({ map, tools }: { map: MlMap | null; tools: RadarTools
           button,
           barTop,
           onClose: () => setMenu(false),
-          children: (
-            <>
-              {list.map(({ id, Icon, label, on, press, disabled }) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={disabled}
-                  onClick={() => {
-                    // Focus goes back to "Tools" first, so what opens next returns there when it closes.
-                    button.current?.focus({ preventScroll: true });
-                    setMenu(false);
-                    press();
-                  }}
-                  className="flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-3 disabled:opacity-45 aria-pressed:text-accent [--focus-offset:-3px]"
-                >
-                  <Icon className="size-5 shrink-0" aria-hidden />
-                  {t(label)}
-                </button>
-              ))}
-            </>
-          ),
+          list,
         }}
       />
     </>
