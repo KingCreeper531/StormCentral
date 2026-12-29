@@ -33,7 +33,8 @@ let inFlight = null;
 let announced = "";
 
 const current = () => app.getVersion();
-const newer = () => (latest && compareVersions(latest.version, current()) > 0 ? latest : null);
+/** One that has no file for this system yet isn't there: "Download" would lead to a page without it. The next check asks again. @returns {{ version: string, downloadUrl: string } | null} */
+const newer = () => (latest?.downloadUrl && compareVersions(latest.version, current()) > 0 ? { version: latest.version, downloadUrl: latest.downloadUrl } : null);
 /** @param {unknown} err */
 const reason = (err) => (err instanceof Error ? err.message : String(err));
 
@@ -59,7 +60,8 @@ async function fetchLatest() {
   });
   if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
   const info = parseRelease(await res.json(), downloadName(process.platform, process.arch, !!appImage()));
-  if (!info) throw new Error("the latest release has no version or download");
+  if (!info) throw new Error("the latest release has no version");
+  if (!info.downloadUrl) log(`updates: ${info.version} has no file for this system yet`);
   return info;
 }
 
@@ -83,7 +85,7 @@ const HOW =
       ? "Download the new AppImage and put it in place of this one."
       : "Download the new .deb and install it over this one.";
 
-/** @param {ReleaseInfo} release */
+/** @param {{ version: string, downloadUrl: string }} release */
 async function announce(release) {
   announced = release.version;
   const { response } = await show({
@@ -137,7 +139,7 @@ export async function checkReleasesFromMenu() {
   }
   const release = newer();
   if (release) await announce(release);
-  else void show({ type: "info", message: "Storm Central is up to date", detail: `Version ${current()} is the latest release.` });
+  else void show({ type: "info", message: "Storm Central is up to date", detail: `Version ${current()} is the latest for this computer.` });
 }
 
 /**
@@ -155,7 +157,7 @@ export async function checkReleasesFromPage() {
   }
   const release = newer();
   if (release) return { state: "available", current: current(), latest: release.version, downloadUrl: release.downloadUrl };
-  return { state: "current", current: current(), latest: latest?.version ?? current() };
+  return { state: "current", current: current(), latest: current() };
 }
 
 /** Opens the newer version's download in the browser. Returns false when there's none. */
