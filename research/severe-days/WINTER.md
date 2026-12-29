@@ -14,17 +14,21 @@ What isn't said here goes as in `TODAY.md` and `RULES.md`.
 
 **A season passes** when both hold for days 3, 4 and 5 together: the skill against the climate is above 0 with its whole 95 % range (blocks of 8 days), and "15 % or more" comes true between 0.8 and 1.25 times as often as said.
 **A day ahead** is opened in a season only if the season passes and the day passes both marks by itself.
-**Too few days:** if "15 % or more" is said on fewer than 20 days (for a season: by fewer than 20 of its runs on any of days 3 to 5; for a day ahead: by fewer than 20 runs on that one), the answer is "not shown", and it isn't opened.
+**Too few days:** a run counts here when it says "15 % or more" anywhere on at least one of days 3, 4 and 5. A season needs 20 such runs; a day ahead needs 20 runs that say it on that day. With fewer the answer is "not shown", and it isn't opened.
 **A pass opens** the months of its own season, nothing else. The highest steps (change 16), day 2 when SPC draws nothing (17) and a day clearly worse than SPC (15) stay in force. No significant storms.
-**A season that doesn't pass, or isn't shown, stays closed.** "Not shown" isn't "it doesn't work", and is told that way. To ask again takes days that don't exist yet and rules written before they begin. The two seasons are never put together afterwards to save one.
+**A season that doesn't pass, or isn't shown, stays closed.** "Not shown" isn't "it doesn't work", and is told that way. The two seasons are never put together afterwards to save one.
+**"Not clear"** is a season whose skill is above 0 but whose range reaches 0. With one winter of 85 runs that may well happen, even if the chances are good. It stays closed as well, and is told as "not clear". It may be asked **once more**, a year later: both years of that season together, with the same frozen version on the same ensemble, the same mark for "15 % or more", and a 97.5 % range instead of the 95 % one, because it is the second look. Never a third time.
+Any other season that didn't pass may only be asked again with rules of its own and with days that don't exist yet, the first year not counted along.
 
 **Truth:** NOAA's Storm Events, once it has February 2027, at the earliest in June 2027. The newest file of that day, kept with its checksum.
-**Are the reports complete?** Counted by month as in `months.py`, before any run is scored. A winter month can really be that quiet. So if a month has less than half of the lowest of the five years before, its reports are held against SPC's own list of that month: with fewer than 70 of 100 of those it stops, and the reader is told. Otherwise it goes on.
+**Are the reports complete?** Counted by month as in `months.py`, before any run is scored. A winter month can really be that quiet. So if a month has less than half of the lowest of the five years before, its reports are held against SPC's early list: the daily reports of that month, the filtered ones without doubles, of the same kinds (tornadoes, hail from 1 inch, wind). Not SPC's final file, which is made from Storm Events and would only confirm itself. With fewer than 70 of 100 of the early ones it stops, and the reader is told. Otherwise it goes on.
 
 **Missing runs** as before: more than 2 of 100 of a season, load again; holes in NOAA's archive up to 5 of 100, named in a list that is pushed before the count.
 **If NOAA changes the ensemble** (version 13) before the end of February, a season ends with the last run of the old one. It is counted if it has at least 60 runs then. If not, it is put off to the next year, and needs the frozen version to have been counted for the new ensemble first.
 
 **Once.** All runs are loaded again from NOAA's archive with the counted program, also those the shadow run has seen. The program refuses without these rules and the frozen file pushed, and refuses a second time. It is rehearsed on September 2024 to February 2025, which belong to the years the repair was fitted on.
+
+*Made exact on December 29, 2026, 09:49 UTC, after the reader of the rules had read it and before anything was looked at: which list of SPC's, how the 20 runs are counted, and what "not clear" means.*
 
 ## Until then
 
