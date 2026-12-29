@@ -249,7 +249,7 @@
         <article class="find" id="severe-days" aria-labelledby="severe-days-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 177 forecasts of 2026 kept closed until the end</span></p>
-            <h3 id="severe-days-t">Severe storms days ahead: our chances came true about as often as they said. Most places that were hit had a low one</h3>
+            <h3 id="severe-days-t">Severe storms days ahead: our chances came true about as often as they said. But most places that got severe weather had been given less than 15%</h3>
             <p>
               Can a computer say days ahead where severe storms are likely? Ours learned from 15 years of NOAA forecasts and storm reports. Then it
               was tested on forecasts for March to August 2026 that it had never seen.
@@ -266,9 +266,10 @@
               <a href="https://www.spc.noaa.gov/products/outlook/">Storm Prediction Center's outlooks</a> first, and act on every warning.
             </p>
             <p class="find-known">
-              The idea isn't ours. Researchers at Colorado State University and the Storm Prediction Center
-              <a href="https://arxiv.org/abs/2208.02383">showed in 2022</a> that a computer can learn this from the same kind of NOAA forecasts, four to eight days
-              ahead by their count. From them we took the way of averaging the weather around a place.
+              The idea isn't ours. Researchers at Colorado State University
+              <a href="https://doi.org/10.1175/MWR-D-19-0344.1">did it for the first three days in 2020</a>, and in 2022, with the Storm Prediction Center,
+              <a href="https://arxiv.org/abs/2208.02383">for four to eight days ahead</a> by their count, from the same kind of NOAA forecasts. Theirs, too, helped most on
+              the first of those days. From them we took the way of averaging the weather around a place.
             </p>
           </div>
           <figure class="fig">
@@ -287,8 +288,7 @@
             <dl>
               <dt>The test</dt>
               <dd>
-                Severe means a tornado, hail of 1 inch or more, or a damaging thunderstorm wind, reported within 25 miles, from 7 AM to 7 AM Central
-                time. We asked that for points half a degree apart all over the lower 48 states. The computer learned from forecasts of 2000 to 2014, made
+                Severe means a tornado, hail of 1 inch or more, or a damaging thunderstorm wind, reported within 25 miles, from 7 AM to 7 AM Central daylight time. We asked that for points half a degree apart all over the lower 48 states. The computer learned from forecasts of 2000 to 2014, made
                 again later with one and the same NOAA model. We chose its form on 2015 and 2016 and counted once on 2017 to 2019. Then we checked it on the forecasts NOAA really made
                 from 2021 to 2025, where a tiny correction was taken. Last, it was frozen, and March to August 2026 was opened and counted once. All numbers above are from there.
               </dd>
@@ -303,14 +303,15 @@
               <dt>Beside the official outlook</dt>
               <dd>
                 The Storm Prediction Center draws smaller areas, and they're mostly hit more often. Three days ahead, its areas of 15% or more covered 1.6% of the country on
-                average, and 31 of 100 places in them came true. Ours covered 4.9%, and 24 did. Ours finds more places because it draws wider. Its forecasters also
-                don't mean an empty map as a chance.
+                average, and 31 of 100 places in them came true. Ours covered 4.9%, and 24 did. Ours finds more places because it draws wider. When its map is empty, that doesn't mean there's no chance. Colorado State's
+                computer forecasts were made to help its forecasters, so such a forecast may already be in the official areas.
               </dd>
               <dt>What it doesn't tell you</dt>
               <dd>
                 It's the chance of a report within 25 miles, not of being hit. Where few people live, fewer storms are reported. For September to February the forecasts NOAA makes today haven't had
                 this last check yet. On the older ones it was weaker in fall, and in winter we couldn't show for every day that it helps. On the older forecasts its highest chances were too high for the later days, so from 4 days ahead on it should say no more than &ldquo;15% or more&rdquo;.
-                Tornadoes by themselves weren't tested. It hasn't run live, and it isn't in the app.
+                Tornadoes by themselves weren't tested. NOAA changes its forecasts now and then, and then it has to be
+                tested again. It hasn't run live, and it isn't in the app.
               </dd>
               <dt>The code and all numbers</dt>
               <dd>
