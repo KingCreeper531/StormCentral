@@ -147,6 +147,8 @@ function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSour
     description: plain(textOf(g, "description"), WORDS_MOST),
     instruction: plain(textOf(g, "instruction"), WORDS_MOST) || null,
   }));
+  // Each from its own language's part: without one there, the event's name in that language stays.
+  const exactNames = group.map((g) => (source.exactName ? plain(named(g, "parameter").find(([name]) => name === source.exactName)?.[1] ?? "", NAME_MOST) : ""));
   const codes = [...kids(info, "eventCode"), ...kids(info, "parameter")].map((k) => [textOf(k, "valueName"), textOf(k, "value")] as const);
   const severity = one<Severity>(textOf(info, "severity"), ["Extreme", "Severe", "Moderate", "Minor"], "Unknown");
   const level = source.level(codes, { severity, urgency, event: words[0]!.event });
@@ -169,7 +171,7 @@ function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSour
     ...(above >= 50 && { above }),
     where: where.slice(0, 200),
     area: geometry && { by: drawn.length ? "drawn" : "regions", geometry, ...(lacking && { lacking }) },
-    names: Object.fromEntries(words.map((w) => [w.lang, (source.ownTitle && w.headline) || w.event])),
+    names: Object.fromEntries(words.map((w, i) => [w.lang, (source.ownTitle && w.headline) || exactNames[i] || w.event])),
     // Only a plain address of the web: never "javascript:".
     url: /^https?:\/\/[^\s"'<>]{1,500}$/i.test(web) ? web : null,
   };
