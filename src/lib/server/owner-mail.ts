@@ -6,7 +6,7 @@ import { waysIn } from "../auth/identities";
 import { keptNotes, users } from "../db/schema";
 import { localeFor, type Lang } from "../i18n/lang";
 import { mayMail } from "./mail-share";
-import { mailConfigured, mailError, sendMail } from "./mailer";
+import { mailConfigured, mailError, noSuchAddress, sendMail } from "./mailer";
 
 /** Goes on after the answer is out: nobody waits for the mail server, and how long it takes tells nobody anything. */
 export function afterwards(work: () => Promise<void>) {
@@ -82,13 +82,16 @@ interface About {
   lang: Lang;
 }
 
-/** Sends a note if the day's share has room for it. Otherwise it's kept: Settings, Account shows it meanwhile. */
+/** Sends a note if the day's share has room for it. Otherwise, and when the mailbox doesn't take it, it's kept: Settings, Account shows it meanwhile. */
 async function note(userId: string, what: Note, { at, device, lang }: About, kept = false): Promise<boolean> {
   const db = await getDb();
   const [user] = await db.select({ id: users.id, email: users.email, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older }).from(users).where(eq(users.id, userId)).limit(1);
   if (!user) return false;
-  if (!(await mayMail(what, user))) {
+  const keep = async () => {
     if (!kept) await db.insert(keptNotes).values({ userId, kind: what, at, device, lang }).onConflictDoUpdate({ target: [keptNotes.userId, keptNotes.kind], set: { at, device, lang } });
+  };
+  if (!(await mayMail(what, user))) {
+    await keep();
     return false;
   }
   const w = WORDS[lang];
@@ -110,6 +113,9 @@ async function note(userId: string, what: Note, { at, device, lang }: About, kep
     subject,
     text: `${hi}\n\n${text}\n\n${own.text}\n\n---\n\n${same}.\n\n${too.text}\n`,
     html: `<p>${hi}</p><p>${text}</p>${own.html}<hr><div lang="${other}"><p>${same}.</p>${too.html}</div>`,
+  }).catch(async (err: unknown) => {
+    await keep();
+    throw err;
   });
   return true;
 }
@@ -122,6 +128,8 @@ export function tellOwner(userId: string, what: Note, lang: Lang, device?: strin
 }
 
 const LOOK_EVERY_MS = 10 * 60_000;
+/** After the mailbox didn't take one: each try counts as one of the day's mails. */
+const REFUSED_MS = 60 * 60_000;
 const KEPT_MS = 14 * 24 * 60 * 60_000;
 let lookedAt = 0;
 /** Sends what was kept, a few at a time, the oldest first. Asked at any visit of somebody signed in, and does something every ten minutes at most. */
@@ -136,7 +144,17 @@ export function sendKept(now = Date.now()) {
     for (const k of await db.select().from(keptNotes).where(inArray(keptNotes.userId, sure)).orderBy(keptNotes.at).limit(10)) {
       // Taken away before it's sent: two servers at once don't send it twice.
       const [mine] = await db.delete(keptNotes).where(and(eq(keptNotes.userId, k.userId), eq(keptNotes.kind, k.kind), eq(keptNotes.at, k.at))).returning({ at: keptNotes.at });
-      if (mine && !(await note(k.userId, k.kind as Note, { ...k, lang: k.lang === "es" ? "es" : "en" }, true))) await db.insert(keptNotes).values(k).onConflictDoNothing();
+      if (!mine) continue;
+      const back = () => db.insert(keptNotes).values(k).onConflictDoNothing();
+      try {
+        if (!(await note(k.userId, k.kind as Note, { ...k, lang: k.lang === "es" ? "es" : "en" }, true))) await back();
+      } catch (err) {
+        await back();
+        if (noSuchAddress(err)) continue;
+        // The others wouldn't get through either.
+        lookedAt = now + REFUSED_MS - LOOK_EVERY_MS;
+        throw err;
+      }
     }
   });
 }

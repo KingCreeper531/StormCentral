@@ -6,8 +6,14 @@ import { afterAll, expect, it, vi } from "vitest";
 const dir = mkdtempSync(path.join(tmpdir(), "sc-notes-"));
 Object.assign(process.env, { DATABASE_URL: `file:${path.join(dir, "t.db")}`, SMTP_URL: "smtp://x" });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
+let refuses: Error | null = null;
+let tries = 0;
 const mails: { to: string; subject: string; text: string }[] = [];
-vi.mock("./mailer", async (orig) => ({ ...(await orig<typeof import("./mailer")>()), sendMail: async (m: { to: string; subject: string; text: string }) => void mails.push(m) }));
+vi.mock("./mailer", async (orig) => ({ ...(await orig<typeof import("./mailer")>()), sendMail: async (m: { to: string; subject: string; text: string }) => {
+  tries++;
+  if (refuses) throw refuses;
+  mails.push(m);
+} }));
 
 const { notesOf, sendKept, tellOwner } = await import("./owner-mail");
 const { MAILS } = await import("./mail-share");
@@ -65,4 +71,45 @@ it("is written in the language of the page, also when it's sent later", async ()
   await vi.waitFor(() => expect(mails).toHaveLength(2));
   expect(mails.map((m) => m.subject).sort()).toEqual(["Google was removed from your Storm Central account", "Se agregó Google a tu cuenta de Storm Central"]);
   expect(mails.find((m) => m.text.startsWith("Hola"))!.text).toMatch(/ Fecha y hora: .* UTC\./);
+});
+
+it("keeps a note that the mailbox doesn't take, shows it meanwhile, and sends it once the mailbox takes mails again", async () => {
+  const db = await getDb();
+  await db.delete(keptNotes);
+  await db.delete(sentMails);
+  mails.length = tries = 0;
+  refuses = new Error("535 5.7.8 Username and Password not accepted");
+  tellOwner("kim", "password", "es");
+  tellOwner("kim", "passkey", "es", "Safari, iPhone");
+  await vi.waitFor(async () => expect((await notesOf("kim")).map((k) => k.kind).sort()).toEqual(["passkey", "password"]));
+  // Tried again and refused again: one is enough to know, it stays, and it's left alone for an hour.
+  const start = Date.now() + 100 * 60 * 60_000;
+  const kept = await db.select().from(keptNotes);
+  tries = 0;
+  await db.update(keptNotes).set({ at: start });
+  sendKept(start);
+  await settled();
+  expect(tries).toBe(1);
+  expect(await db.select().from(keptNotes)).toHaveLength(kept.length);
+  expect((await db.select().from(keptNotes)).every((k) => k.lang === "es")).toBe(true);
+  refuses = null;
+  sendKept(start + 30 * 60_000);
+  await settled();
+  expect(mails).toEqual([]);
+  sendKept(start + 61 * 60_000);
+  await vi.waitFor(() => expect(mails).toHaveLength(2));
+  await settled();
+  expect(await notesOf("kim")).toEqual([]);
+});
+
+it("goes on to the others where only one's address is refused", async () => {
+  const db = await getDb();
+  await db.delete(sentMails);
+  tries = 0;
+  refuses = new Error("553 5.1.3 The recipient address isn't valid");
+  const start = Date.now() + 200 * 60 * 60_000;
+  await db.insert(keptNotes).values([{ userId: "kim", kind: "google", at: start - 2 }, { userId: "kim", kind: "no google", at: start - 1 }]);
+  sendKept(start);
+  await settled();
+  expect([tries, (await notesOf("kim")).length]).toEqual([2, 2]);
 });
