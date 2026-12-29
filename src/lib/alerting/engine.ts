@@ -15,7 +15,7 @@ import { translate, translatePlural, translator, type Lang } from "../i18n/core"
 import { tagLabel } from "../alerts";
 import { alertName, tagsBeside } from "../i18n/alert-name";
 import { eventName } from "../i18n/nws-events";
-import { actionFor, BOTH_ADVICE, byDanger, slabLevel, warningKind } from "../warning-advice";
+import { actionFor, BOTH_ADVICE, slabLevel, urgency, warningKind } from "../warning-advice";
 import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
 import type { LatLon } from "../geo";
 import { canadaNotification } from "./canada-words";
@@ -302,7 +302,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
   const news = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now, dangerLevel, hasRisen).map((news) => ({ news, place })))
     .filter(({ news, place }) => !wasTakenDown(down, news.event, spotOf(place), listAt(place)))
-    .sort((x, y) => byDanger(x.news.a, y.news.a));
+    .sort((x, y) => urgency(y.news.a) - urgency(x.news.a));
   const fresh = news.filter(({ news: n, place }) => {
     if (heardAlready(told, n.event, n.level, place, watched, now)) {
       // Without a spot: saved now, the town is told for itself (./watch `takeOverTold` goes by the spot).

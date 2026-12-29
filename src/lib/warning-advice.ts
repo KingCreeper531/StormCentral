@@ -13,7 +13,7 @@ import { isUnknownDanger } from "./alerts";
 import { DO_SO, newestTells } from "./hurricane-says";
 import type { WeatherAlert } from "./api/types";
 import type { Translator } from "./i18n/core";
-import { categoryOf, dangerRank, warningKind, type Named, type WarningKind } from "./warning-kind";
+import { categoryOf, dangerRank, isTornadoNow, warningKind, type Named, type WarningKind } from "./warning-kind";
 
 export { dangerRank, isStormWatch, isTornadoNow, warningKind, type WarningKind } from "./warning-kind";
 
@@ -241,6 +241,22 @@ export function slabLevel(a: Named & Pick<WeatherAlert, "source" | "severity">):
   return "orange";
 }
 
+const LEVEL_ORDER = { red: 2, orange: 1 } as const;
+type Leveled = Parameters<typeof slabLevel>[0];
+/** 3 a tornado that is there, 2 red, 1 orange, 0 the rest. */
+export const levelRank = (a: Leveled): number => {
+  const level = slabLevel(a);
+  if (level && isTornadoNow(a)) return 3;
+  return level ? LEVEL_ORDER[level] : 0;
+};
+/**
+ * How urgent a warning is, as one number (no rank comes near a thousand): red or orange first, then the rank. The page's
+ * head goes by it, and so does all that names one of several or has to begin with one: the widget, notifications, our
+ * server's messages, the line for one's own town and the desktop's tray. By the rank alone a tornado watch stood above an
+ * order to leave. In Android: `WidgetWarning.urgency`.
+ */
+export const urgency = (a: Leveled & { rank: number }): number => levelRank(a) * 1_000 + a.rank;
+
 /** Warnings of rain or snow that lead no page (a hurricane's and a flash flood's do: `slabLevel`). In Android: `WarningRules.noDry`. */
 const WET_WARNING = /(winter storm|ice storm|tropical storm|snowstorm|blizzard|squall|snow|snowfall|rain|rainfall) warning$/i;
 /** Until when a warning's beginning counts for the day at hand: to the end of the place's day, and for 18 hours at least. `offset`: seconds its clocks are ahead of UTC. */
@@ -267,7 +283,7 @@ export function actionFor(a: Hurricane & Pick<WeatherAlert, "source" | "severity
   return t(adviceOf(a, alerts).action);
 }
 
-/** The order of every list that goes by danger: a tornado that is there, then the rank. */
+/** The order of the lists of many places' warnings: a tornado that is there, then the rank. For those of one place: `urgency`. */
 export const byDanger = (a: Named & { rank: number }, b: Named & { rank: number }) => dangerRank(b) - dangerRank(a);
 
 /** Water that rises fast is among these alerts: a flash flood warning or emergency, or a storm surge warning. */

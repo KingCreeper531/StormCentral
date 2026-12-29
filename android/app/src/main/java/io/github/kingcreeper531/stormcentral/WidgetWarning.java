@@ -59,26 +59,40 @@ final class WidgetWarning {
     private static final Pattern LATER = Pattern.compile("(?:Winter Storm|Avalanche|(?:Coastal |Lakeshore )?Flood|High Wind|(?:Extreme|Excessive) Heat|Extreme Cold|Wind Chill|(?:Hard )?Freeze|Fire Weather|Gale|Hazardous Seas|Heavy Freezing Spray) Watch");
     private static final long LATER_MS = 12 * HOUR;
     private static final Pattern FLASH_FLOOD = Pattern.compile("(?i)flash\\s+flood");
-    /** An emergency's at least, or a tornado's that is there; no other warning's comes near. */
+    /** By its rank an emergency's at least, or a tornado's that is there; no other warning's comes near. */
     private static final int WORST = 150;
     /** The weather service's severity of these is Extreme, of the other grave ones Severe: a message of our server doesn't say it. */
     private static final Pattern EXTREME = Pattern.compile("(?:Tornado|Extreme Wind|Hurricane|Typhoon|Storm Surge|Tsunami|Blizzard) Warning|Tornado Watch");
 
     private WidgetWarning() {}
 
+    static boolean atSea(String event) {
+        return AT_SEA.matcher(event).matches();
+    }
+
     /** By the name alone: its own rank, or its kind's (baseRank and alertCategory in src/lib/alerts.ts). */
     static int base(String event) {
         Integer own = RANKS.get(event);
         if (own != null) return own;
         if (event.endsWith("Discussion")) return DISCUSSION;
-        if (AT_SEA.matcher(event).matches()) return MARINE;
+        if (atSea(event)) return MARINE;
         if (event.endsWith("Warning") || event.endsWith("Emergency") || event.contains("Evacuation Immediate")) return WARNING;
         if (event.endsWith("Watch")) return WATCH;
         if (event.endsWith("Advisory") || event.contains("Air Quality Alert") || event.contains("Extreme Fire Danger")) return ADVISORY;
         return AlertReader.unknownDanger(event) ? WARNING : STATEMENT;
     }
 
-    /** A tornado that is there comes before everything, then the rank (dangerRank in src/lib/warning-advice.ts). Canada's come with theirs, by their color. {@code now}: the right time. */
+    /**
+     * How urgent it is, as one number: a tornado that is there, red, orange, the rest; then the rank (urgency in
+     * src/lib/warning-advice.ts). By the rank alone a tornado watch stood above an order to leave. {@code now}: the right time.
+     */
+    static double urgency(JSONObject props, long now) {
+        double rank = rank(props, now);
+        // A tornado that is there has its thousand already: three with these two.
+        return rank + (!WarningRules.leads(props) ? 0 : rank >= 1_000 || WarningRules.red(props) ? 2_000 : 1_000);
+    }
+
+    /** The rank of the lists (dangerRank in src/lib/warning-advice.ts), a thousand more for a tornado that is there. Canada's come with theirs, by their color. */
     static double rank(JSONObject props, long now) {
         if (CanadaText.is(props)) return props.optDouble("rank", 0);
         String event = WarningRules.str(props, "event"), severity = WarningRules.str(props, "severity");
@@ -123,7 +137,7 @@ final class WidgetWarning {
         if (open || vague) alert.put("open", iso(now + OPEN_SHOWN_MS));
         else alert.put("until", WarningRules.endText(top));
         if (vague) alert.put("vague", true);
-        alert.put("rank", (int) rank(top, now)).put("id", number(WarningRules.namesOf(top, new JSONObject(), "").get(0)));
+        alert.put("urgency", (int) urgency(top, now)).put("rank", (int) rank(top, now)).put("id", number(WarningRules.namesOf(top, new JSONObject(), "").get(0)));
         // With a phone's clock that is ahead, one in effect would be gone (WarningRules.widgetNow).
         return own - now > 60_000 ? alert.put("fast", own - now) : alert;
     }
@@ -146,13 +160,15 @@ final class WidgetWarning {
      */
     static boolean givesWay(JSONObject shown, JSONObject next, boolean alone, long own) {
         if (shown == null || !shows(shown, own)) return true;
-        int rank = next.optInt("rank");
-        if (!alone) return !(newer(shown, next.optLong("at", own), own) && shown.optInt("rank", -1) >= rank);
+        // Without it, it's by an older page or runner: then by what both have.
+        String by = shown.has("urgency") && next.has("urgency") ? "urgency" : "rank";
+        int rank = next.optInt(by);
+        if (!alone) return !(newer(shown, next.optLong("at", own), own) && shown.optInt(by, -1) >= rank);
         // The same one, lowered.
         if (shown.has("id") && shown.optString("id").equals(next.optString("id"))) return true;
         // From before the ranks were noted.
-        if (!shown.has("rank")) return rank >= WORST;
-        if (rank != shown.optInt("rank")) return rank > shown.optInt("rank");
+        if (!shown.has(by)) return rank >= WORST;
+        if (rank != shown.optInt(by)) return rank > shown.optInt(by);
         return !next.has("from") || shown.has("from");
     }
 
@@ -170,7 +186,7 @@ final class WidgetWarning {
 
     /** The graver, then the one that has begun, then the newer: a thunderstorm warning often weighs what the tornado watch it's in does. */
     private static boolean before(JSONObject a, JSONObject b, long now) {
-        int graver = Double.compare(rank(a, now), rank(b, now));
+        int graver = Double.compare(urgency(a, now), urgency(b, now));
         if (graver != 0) return graver > 0;
         if (begins(a, now) != begins(b, now)) return begins(a, now) < begins(b, now);
         return IsoTime.parse(WarningRules.str(a, "sent")) > IsoTime.parse(WarningRules.str(b, "sent"));

@@ -24,7 +24,7 @@ import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
 import { anyMinute, isSoon } from "./path-words";
 import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES, pathTimed } from "./storm-path-rules";
-import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlooding, isStormWatch, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep, isOver } from "./warning-advice";
+import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlooding, isStormWatch, levelRank, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep, isOver, urgency } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
 import { dayUnlessToday, endIn, issuedIn, untilIn } from "./weather/view";
@@ -66,21 +66,14 @@ const TEST_TEXT = /\bthis is (only |just )?an? (test|drill|exercise)\b|\btest\s*
 export const isTest = (a: Pick<WeatherAlert, "event" | "headline" | "description">) =>
   TEST_EVENT.test(a.event.trim()) || TEST_TEXT.test(a.headline ?? "") || TEST_TEXT.test(a.description);
 
-export { isOver };
+export { isOver, levelRank };
 
 /** Outlooks, watch boxes (the NWS sends the watch itself for the place) and the unofficial spotter network: on the map, never the place's own warnings. */
 const NOT_FOR_PLACES = new Set<WeatherAlert["source"]>(["spc", "wpc", "spotter"]);
 
-const LEVEL_ORDER = { red: 2, orange: 1 } as const;
-export const levelRank = (a: WeatherAlert) => {
-  const level = slabLevel(a);
-  if (level && isTornadoNow(a)) return 3;
-  return level ? LEVEL_ORDER[level] : 0;
-};
-
 /** Most urgent first: a tornado that's there, red, orange, the rest; then the app's usual rank; then the newest. */
 export const byUrgency = (a: WeatherAlert, b: WeatherAlert) =>
-  levelRank(b) - levelRank(a) || b.rank - a.rank || Date.parse(b.sent) - Date.parse(a.sent) || a.id.localeCompare(b.id);
+  urgency(b) - urgency(a) || Date.parse(b.sent) - Date.parse(a.sent) || a.id.localeCompare(b.id);
 
 /**
  * The alerts in effect at the place, most urgent first: the ones the NWS gave

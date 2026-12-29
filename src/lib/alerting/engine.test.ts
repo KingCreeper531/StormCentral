@@ -944,6 +944,14 @@ describe("widget snapshot", () => {
     expect(some(saying(svr), saying(tor))?.event).toBe("Tornado Warning");
     expect(some(saying(tor), saying(svr))?.event).toBe("Tornado Warning");
     expect(some(saying(tor), saying({ ...tor, rank: 130 }))?.rank).toBe(120);
+    // An order stands above a watch, whichever of them was there. Older apps note the rank alone, and are compared by it.
+    const [order, watch] = [alert("leave", "Evacuation Immediate", { rank: 52 }), alert("watch", "Tornado Watch", { rank: 85 })];
+    expect(saying(watch, order).alert?.event).toBe("Evacuation Immediate");
+    expect(says(saying(watch), put(order, after), before)).toBe("Evacuation Immediate");
+    const older = (a: WeatherAlert) => ({ ...put(a, after), alert: { ...put(a, after).alert!, urgency: undefined } });
+    expect(says(saying(svr), older(tor), before)).toBe("Tornado Warning");
+    expect(says(saying(tor), older(svr), before)).toBe("Tornado Warning");
+    expect(says(saying(), older(svr), before)).toBe("Severe Thunderstorm Warning");
     // What the page or the runner wrote itself has no time.
     expect(says(saying(), saying(tor), before)).toBeUndefined();
     // Over by now.

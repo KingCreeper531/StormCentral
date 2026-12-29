@@ -97,7 +97,7 @@ final class Notifier {
 
     /**
      * A warning: {@code page} is what a tap opens, or null for the app as it was left. {@code silent}: without a sound or a
-     * buzz. {@code rank}: how grave it is (WidgetWarning.rank). The gravest is told first, and Android puts the newest on
+     * buzz. {@code rank}: how grave it is (WidgetWarning.urgency). The gravest is told first, and Android puts the newest on
      * top, so without it the gravest would stand at the bottom.
      */
     static boolean warning(Context context, int id, String title, String body, String page, boolean silent, double rank) {
