@@ -19,20 +19,37 @@ if [ -f "$CONF" ]; then . "$CONF"; fi
 exec 9>"${LOCK:-/run/stormcentral-worker-update.lock}"
 flock -n 9 || exit 0
 
-sha=$(git -C "$SRC" ls-remote origin "refs/heads/$BRANCH" 2>/dev/null | cut -f1) || sha=""
-[ -n "$sha" ] || { echo "Couldn't reach GitHub; trying again next time."; exit 0; }
-[ "$sha" != "$(cat "$FC/updated" 2>/dev/null)" ] || exit 0
-# One that didn't work gets another try after an hour, then only when main has moved on.
-if [ "$(cat "$FC/failed" 2>/dev/null)" = "$sha" ] && [ -z "$(find "$FC/failed" -mmin +60)" ]; then exit 0; fi
-git -C "$SRC" fetch -q --depth 1 origin "$BRANCH"
-git -C "$SRC" reset -q --hard FETCH_HEAD
-sha=$(git -C "$SRC" rev-parse HEAD)
-
+# What goes wrong is kept with the time it began, until an update goes through: `stormcentral-line` shows it.
 new=$(mktemp -d)
 chmod 755 "$new"
 pid=""
-trap 'if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi; rm -rf "$new"' EXIT
-fail() { echo "$1; what runs stays."; echo "$sha" >"$FC/failed"; exit 1; }
+ended() {
+  local code=$?
+  if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
+  rm -rf "$new"
+  if [ "$code" = 0 ]; then return; fi
+  [ -s "$FC/update-fails" ] || echo "${WHY:-git or the build ended with $code (journalctl -u stormcentral-worker-update -n 20)}" >"$FC/update-fails"
+}
+trap ended EXIT
+
+from=$(git -C "$SRC" remote get-url origin 2>/dev/null) || from=https://github.com/KingCreeper531/StormCentral.git
+sha=$(git ls-remote "$from" "refs/heads/$BRANCH" 2>/dev/null | cut -f1) || sha=""
+[ -n "$sha" ] || { echo "Couldn't reach GitHub; trying again next time."; exit 0; }
+touch "$FC/looked"
+[ "$sha" != "$(cat "$FC/updated" 2>/dev/null)" ] || { rm -f "$FC/update-fails"; exit 0; }
+# One that didn't work gets another try after an hour, then only when main has moved on.
+if [ "$(cat "$FC/failed" 2>/dev/null)" = "$sha" ] && [ -z "$(find "$FC/failed" -mmin +60)" ]; then exit 0; fi
+# A git that was killed leaves locks behind; nobody else works in this folder now. Whatever else is wrong with it: a new one.
+find "$SRC/.git" -name '*.lock' -delete 2>/dev/null || true
+if ! { git -C "$SRC" fetch -q --depth 1 origin "$BRANCH" && git -C "$SRC" reset -q --hard FETCH_HEAD; } 9>&-; then
+  rm -rf "$SRC.new"
+  git clone -q --depth 1 -b "$BRANCH" "$from" "$SRC.new" 9>&-
+  rm -rf "$SRC"
+  mv "$SRC.new" "$SRC"
+fi
+sha=$(git -C "$SRC" rev-parse HEAD)
+
+fail() { WHY=$1; echo "$1; what runs stays."; echo "$sha" >"$FC/failed"; exit 1; }
 answers() { # answers PORT SECONDS
   local n
   for n in $(seq "$2"); do if curl -s -m 2 "http://127.0.0.1:$1/status" | jq -e 'type == "object"' >/dev/null 2>&1; then return 0; fi; sleep 1; done
@@ -65,5 +82,15 @@ for part in serve:forecast-server:8090:8290:stormcentral-forecast drive:drive-se
   if [ "$name" = serve ]; then systemctl restart stormcentral-forecast-loader; fi
   echo "$from: now running $sha."
 done
+# The line's command and this script itself, whole and only when bash can read them. (This one runs on from the old file.)
+for tool in line:stormcentral-line worker-update:stormcentral-worker-update; do
+  if ! cmp -s "$SRC/vps/${tool%:*}.sh" "${BIN:=/usr/local/bin}/${tool#*:}"; then
+    bash -n "$SRC/vps/${tool%:*}.sh" || fail "vps/${tool%:*}.sh of $sha can't be read"
+    install -m 755 "$SRC/vps/${tool%:*}.sh" "$BIN/${tool#*:}.new" && mv -f "$BIN/${tool#*:}.new" "$BIN/${tool#*:}"
+    echo "vps/${tool%:*}.sh: now that of $sha."
+  fi
+done
+# The services and their limits are the installer's: `stormcentral-line` says when it has newer ones.
+if [ "$(cat "$SRC/vps/worker.sh" "$SRC/vps/forecast.sh" | sha256sum)" = "$(cat "$FC/installed" 2>/dev/null)" ]; then rm -f "$FC/newer"; else touch "$FC/newer"; fi
 echo "$sha" >"$FC/updated"
-rm -f "$FC/failed"
+rm -f "$FC/failed" "$FC/update-fails"

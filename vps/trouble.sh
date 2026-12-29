@@ -36,7 +36,7 @@ says=$(
     echo forecast
     if [ -f "$WORKERS" ]; then at=8190; else at=8090; fi
     # (Without -f: while it has nothing recent it answers with a 503 that says so.)
-    own=$(curl -s -m 5 "http://127.0.0.1:$at/status") || own=""
+    own=$(curl -s -m 5 --max-filesize 100000 "http://127.0.0.1:$at/status" | head -c 100000) || own=""
     jq -e '.ageHours != null and .ageHours <= 9' <<<"${own:-null}" >/dev/null 2>&1 || echo forecast-old
     if jq -e '.trouble != null' <<<"${own:-null}" >/dev/null 2>&1; then echo forecast-load; fi
   fi
