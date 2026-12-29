@@ -953,7 +953,7 @@ EOF
 fi
 
 # ── Our own forecast ────────────────────────────────────────────────────────
-# Only for the web app on this server, and only while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR (stand-in or all; .env.example).
+# Only for the web app on this server, and only while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR (stand-in, choice or all; .env.example).
 # Without that line, running this again takes everything of it away.
 # While a second server does it (vps/line.sh says how that's switched), nothing of it is changed here.
 # shellcheck source=vps/forecast.sh
@@ -967,12 +967,15 @@ if [ -n "$APP_DOMAIN" ] && [ -s "$LINE_STATE" ]; then
   line_load
   # One that works isn't touched.
   if [ -n "$OTHER" ] && read_code W "$OTHER"; then line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY" || true; fi
-  if [ "$FORECAST" = on ] && [ -n "$FC_FOR" ]; then FC_SECOND=yes; fi
+  if switched; then
+    # Its line was taken out of the settings: then the switch goes back as well.
+    if [ -n "$FC_FOR" ]; then FC_SECOND=yes; else ADDED="" && switch_off quietly; fi
+  fi
 fi
 case $FC_FOR in
-"" | stand-in | all) ;;
+"" | stand-in | choice | all) ;;
 *)
-  warn "NEXT_PUBLIC_OWN_FORECAST_FOR in $APP_ENV is \"$FC_FOR\"; it can be stand-in or all. The forecast server stays off."
+  warn "NEXT_PUBLIC_OWN_FORECAST_FOR in $APP_ENV is \"$FC_FOR\"; it can be stand-in, choice or all. The forecast server stays off."
   FC_FOR=""
   ;;
 esac
@@ -1181,7 +1184,13 @@ Chance of rain in the next hour (an experiment):  every 10 minutes, in /var/lib/
 EOF
   fi
 fi
-if [ -n "$FC_FOR" ]; then
+if [ -n "$FC_SECOND" ]; then
+  cat <<EOF
+Own forecast ($FC_FOR):  comes from the second server.
+  How it is:  sudo stormcentral-line
+  Off:        sudo stormcentral-line off
+EOF
+elif [ -n "$FC_FOR" ]; then
   cat <<EOF
 Own forecast ($FC_FOR):  the first run takes some 15 minutes to load, and longer while the app is being built.
   How it is:  curl -s http://127.0.0.1:8090/status

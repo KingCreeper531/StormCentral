@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { ownThere } from "./own-offered";
 
 const HOUR = 3_600_000;
@@ -20,4 +20,19 @@ it("doesn't even ask where it can't be", async () => {
   expect(await there(ask, false)).toBe(false);
   expect(await there(ask, true, false)).toBe(false);
   expect(asked).toBe(0);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it.each([["", false], ["stand-in", false], ["choice", true], ["all", true]])("with NEXT_PUBLIC_OWN_FORECAST_FOR=%s everybody may find it in the list: %s", async (setting, seen) => {
+  vi.stubEnv("NEXT_PUBLIC_OWN_FORECAST_FOR", setting);
+  vi.stubGlobal("window", { location: { search: "" } });
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+  vi.resetModules();
+  expect((await import("./own-offered")).mayBeSeen()).toBe(seen);
+  const { OWN_STANDS_IN, OWN_FOR_ALL } = await import("./own-forecast");
+  expect([OWN_STANDS_IN, OWN_FOR_ALL]).toEqual([setting !== "", setting === "all"]);
 });

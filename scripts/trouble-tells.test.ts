@@ -128,6 +128,19 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     there("forecast-load", 38);
     expect(told(3, { notes: ["forecast", "forecast-load"] })).toEqual([expect.stringContaining("has failed for over half an hour")]);
     expect(told(11, { notes: ["forecast"] })).toEqual(["Our own forecast loads again."]);
+    expect(told(14, { notes: ["forecast", "forecast-line"] })).toEqual([]);
+    expect(told(1, { notes: ["forecast", "forecast-line"] })).toEqual([expect.stringContaining("Nothing has come from the second server")]);
+    expect(told(11, { notes: ["forecast"] })).toEqual([expect.stringContaining("answers again")]);
+  });
+
+  it("doesn't call our own forecast well again because the line to it is down", () => {
+    const [bad, down] = [["forecast", "forecast-old", "forecast-load"], ["forecast", "forecast-line", "forecast-old"]];
+    const first = told(95, { notes: bad });
+    expect(first).toHaveLength(2);
+    expect(told(200, { notes: down })).toEqual([expect.stringContaining("Nothing has come from the second server")]);
+    // Back, and as bad as before: only the line is well again.
+    expect(told(30, { notes: bad })).toEqual(["The second server answers again."]);
+    expect(told(11, { notes: ["forecast"] })).toEqual(["Our own forecast has recent data again.\nOur own forecast loads again."]);
   }, 60_000);
 
   it("is noted on the app server: memory, disk and a version that wouldn't build", () => {
@@ -137,7 +150,7 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
       writeFileSync(path.join(dir, "meminfo"), `MemTotal: 4000000 kB\nMemFree: 1 kB\nMemAvailable: ${free} kB\n`);
       writeFileSync(path.join(dir, "bin/df"), `#!/bin/bash\necho "Filesystem 1024-blocks Used Available Capacity Mounted on"\necho "/dev/x 100 ${use} 1 ${use}% /"\n`);
       chmodSync(path.join(dir, "bin/df"), 0o755);
-      const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, APP: app, TROUBLE_DIR: out, MEMINFO: path.join(dir, "meminfo"), DIR: dir, FORECAST_UNIT: path.join(dir, "unit") };
+      const env = { ...process.env, PATH: `${path.join(dir, "bin")}:${process.env.PATH}`, APP: app, TROUBLE_DIR: out, MEMINFO: path.join(dir, "meminfo"), DIR: dir, FORECAST_UNIT: path.join(dir, "unit"), WORKERS: path.join(dir, "workers.env") };
       expect(spawnSync("bash", [script("trouble.sh")], { env, encoding: "utf8" })).toMatchObject({ status: 0, stderr: "" });
       const [at, ...rest] = readFileSync(path.join(out, "status"), "utf8").trim().split("\n");
       expect(Math.abs(Number(at) - Date.now() / 1000)).toBeLessThan(10);
@@ -187,5 +200,20 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(says({ ageHours: null, trouble: null })).toEqual(["forecast", "forecast-old"]);
     rmSync(path.join(dir, "forecast"));
     expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-old"]);
+    // On the second server: nothing from there is a line that is down, not an old forecast.
+    rmSync(path.join(dir, "unit"));
+    writeFileSync(path.join(dir, "workers.env"), "");
+    expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-line", "forecast-old"]);
+    expect(says({ ageHours: 9.1, trouble: null })).toEqual(["forecast", "forecast-old"]);
+    // Down after a load that failed: that isn't well again because nobody can ask.
+    // (Once it has lasted: a watcher that doesn't know of the line would call a minute half an hour.)
+    const down = () => (rmSync(path.join(dir, "forecast"), { force: true }), note(2_000_000, 90));
+    expect(says({ ageHours: 4, trouble: "x" })).toEqual(["forecast", "forecast-load"]);
+    expect(down()).toEqual(["forecast", "forecast-line", "forecast-old"]);
+    for (let i = 1; i < 40; i++) says({ ageHours: 4, trouble: "x" });
+    for (let i = 0; i < 2; i++) expect(down()).toEqual(["forecast", "forecast-line", "forecast-old", "forecast-load"]);
+    expect(says({ ageHours: 4, trouble: null })).toEqual(["forecast"]);
+    expect(down()).toEqual(["forecast", "forecast-line", "forecast-old"]);
+    expect(says({ ageHours: 4, trouble: null })).toEqual(["forecast"]);
   });
 });

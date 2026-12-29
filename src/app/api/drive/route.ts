@@ -9,6 +9,7 @@ import { crossings } from "@/lib/server/crossings";
 import { airports, nwsMap, stormList } from "@/lib/server/nws-map";
 import { clientIp, memoryRateLimit } from "@/lib/server/rate-limit";
 import { townNear } from "@/lib/server/town-near";
+import { driveFrom } from "@/lib/server/worker-answers";
 import { askWorker, isRecent } from "@/lib/server/workers";
 import { exactOf } from "@/lib/server/zone-shapes";
 
@@ -54,23 +55,42 @@ export async function POST(req: Request) {
   }
 }
 
+/** What the drive server says when there's no way to tell of, and with what status. Anything else is no answer. */
+const SAYS: Record<string, number> = { "no way": 404, "too long": 422, outside: 422, busy: 503, "leave is too early or too late": 400 };
+/** It works on one at a time. The others wait here, so that a rush never looks as if it were away. */
+const OUT = 4;
+let out = 0;
+const queue: (() => void)[] = [];
+async function askDrive(question: object): Promise<DriveAnswer | string | null> {
+  if (out >= OUT) await new Promise<void>((go) => queue.push(go));
+  else out++;
+  try {
+    const { status, body } = await askWorker("drive", "/drive", { ms: WAIT_MS, most: 1_000_000, init: { method: "POST", body: JSON.stringify(question) } });
+    const error = (body as { error?: unknown } | null)?.error;
+    if (status !== 200) return typeof error === "string" && Object.hasOwn(SAYS, error) ? error : null;
+    // The drive server looks at the age itself, by its own clock. This is the app's: the way is still right then, the weather isn't.
+    return driveFrom(body, (run) => isRecent(run, STAND_IN_OLDEST_MS));
+  } finally {
+    // Whoever is next takes this one's place.
+    const next = queue.shift();
+    if (next) next();
+    else out--;
+  }
+}
+
 async function tripFor(from: { lat: number; lon: number }, to: { lat: number; lon: number }, wanted: number): Promise<Response> {
   // Somebody who leaves "now" pressed a moment ago.
   const leave = Math.max(wanted, trueNow());
   const within = <T>(ms: number, asked: Promise<T>): Promise<T | null> => Promise.race([asked.catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), ms))]);
   const [answer, map, storms, reports] = await Promise.all([
-    askWorker("drive", "/drive", WAIT_MS, { method: "POST", body: JSON.stringify({ from, to, leave }) })
-      .then(({ status, body }) => ({ status, body: body as DriveAnswer | { error: string } }))
-      .catch(() => null),
+    askDrive({ from, to, leave }).catch(() => null),
     nwsMap().catch(() => ({ alerts: [], missing: null, asOf: undefined })),
     within(STORMS_MS, stormList()),
     // An extra: nobody waits long for it. It's there most of the time.
     within(AIRPORTS_MS, airports()),
   ]);
   if (!answer) return say(503, "away");
-  if ("error" in answer.body) return say(answer.status, answer.body.error);
-  // The drive server looks itself, by its own clock. This is the app's: the way is still right then, the weather isn't.
-  if (answer.body.weather && !isRecent(answer.body.weather.run, STAND_IN_OLDEST_MS)) answer.body.weather = null;
+  if (typeof answer === "string") return say(SAYS[answer]!, answer);
   const now = trueNow();
   const old = map.asOf !== undefined && now - map.asOf > OLD_MS;
   // The map's list has a storm's warning up to ten minutes late while the weather service itself doesn't answer. The
@@ -80,6 +100,6 @@ async function tripFor(from: { lat: number; lon: number }, to: { lat: number; lo
   const sure = !!storms && !storms.from && !storms.old && !storms.unread && !storms.noOutline?.length;
   // Neither the list nor a single warning: nothing was looked at.
   const none = map.missing === null && !alerts.length;
-  const trip = await makeTrip(answer.body, [from, to], leave, { alerts, incomplete: old || !sure || map.missing === null || map.missing.length > 0, checked: none ? null : (map.asOf ?? now), age: now - (map.asOf ?? now), exact: exactOf, airports: reports, crossings }, (p) => townNear(p).catch(() => null));
+  const trip = await makeTrip(answer, [from, to], leave, { alerts, incomplete: old || !sure || map.missing === null || map.missing.length > 0, checked: none ? null : (map.asOf ?? now), age: now - (map.asOf ?? now), exact: exactOf, airports: reports, crossings }, (p) => townNear(p).catch(() => null));
   return Response.json(trip, { headers: { "Cache-Control": "no-store" } });
 }
