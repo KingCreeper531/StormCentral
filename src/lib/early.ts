@@ -102,12 +102,13 @@ export async function takeEarly(url: string, signal?: AbortSignal | null): Promi
  * until then. The place's own warnings and the country's storm warnings come another way, and never wait.
  */
 let turn: Promise<unknown> = Promise.resolve();
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** They wait this long at most. */
 const MOST_MS = 8_000;
 
 /** `code` settles once the map's code is here, or can't be had. */
 export function mapFirst(code: Promise<unknown>) {
-  turn = Promise.race([code.catch(() => {}), new Promise((r) => setTimeout(r, MOST_MS))]);
+  turn = Promise.race([code.catch(() => {}), pause(MOST_MS)]);
 }
 export const afterMap = () => turn;
 
@@ -117,6 +118,6 @@ const WITHOUT_MAP_MS = 60_000;
 const ITS_OWN_MS = 5_000;
 let opened: Promise<unknown> = Promise.resolve();
 /** The page opens with the radar: what nobody needs yet leaves the line to its map. `map` settles once that has started. */
-export const opensWithMap = (map: Promise<unknown>) => void (opened = Promise.race([map.then(() => new Promise((r) => setTimeout(r, ITS_OWN_MS))), new Promise((r) => setTimeout(r, WITHOUT_MAP_MS))]));
+export const opensWithMap = (map: Promise<unknown>) => void (opened = Promise.race([map.then(() => pause(ITS_OWN_MS)), pause(WITHOUT_MAP_MS)]));
 /** Once that map is there and has what it asks for itself; at once on every other page. */
 export const afterOpening = () => opened;
