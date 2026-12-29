@@ -148,8 +148,8 @@ export function createRest(around) {
     }
   }
 
-  /** @param {string} saved */
-  function watch(saved) {
+  /** @param {string} saved @param {boolean} [stale] Where the computer is was asked some time ago. */
+  function watch(saved, stale = false) {
     // The page's storage has everything from before.
     clearTimeout(written);
     kept = {};
@@ -252,7 +252,7 @@ export function createRest(around) {
     if (!world.start(around.origin(), saved)) return null;
     powerMonitor.on("resume", awake);
     turn();
-    if (follows) looking = setTimeout(look, around.whereAfter ?? WHERE_MS);
+    if (follows) looking = setTimeout(look, stale ? 0 : (around.whereAfter ?? WHERE_MS));
     return {
       stop() {
         try {
@@ -337,7 +337,7 @@ export function createRest(around) {
     notOurs() {
       if (watching || failed || !left) return;
       try {
-        watching = watch(JSON.stringify({ ...JSON.parse(left), ...kept }));
+        watching = watch(JSON.stringify({ ...JSON.parse(left), ...kept }), true);
         log("rest: the page that came isn't the app's: the watcher goes on");
       } catch (err) {
         log(`rest: ${err}`);
