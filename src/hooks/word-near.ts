@@ -49,6 +49,6 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   const heat = heatNear(all, here, now);
   // How long that's good, for who isn't there to ask again (the widget).
   const until = Math.min(word?.code != null ? word.at + goodFor(word.code) : Infinity, heat ? heat.airport.at + 4_500_000 : Infinity);
-  // The words go by the forecast's own heat, as they were counted: the airport's comes last.
-  return { until, onto: (f: Forecast, at: number) => withHeat(withIceThere(withSkyNear(beside(withReported(withAirport(f, at, word), f, at, reported, dry), at), at, sky)), at, heat) };
+  // The words go by the forecast's own heat, as they were counted: the airport's comes last, after the radar's word too, and is held to them all.
+  return { until, onto: (f: Forecast, at: number, radar = (named: Forecast) => named) => withHeat(radar(withIceThere(withSkyNear(beside(withReported(withAirport(f, at, word), f, at, reported, dry), at), at, sky))), at, heat) };
 }

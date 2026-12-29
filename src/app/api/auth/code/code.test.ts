@@ -44,7 +44,12 @@ vi.mock("@/lib/auth/password", async (orig) => ({
   verifyAgainstDummy: async () => false,
 }));
 const mails: { to: string; subject: string; text: string }[] = [];
-vi.mock("@/lib/server/mailer", async (orig) => ({ ...(await orig<typeof import("@/lib/server/mailer")>()), sendMail: async (m: (typeof mails)[number]) => void mails.push(m) }));
+vi.mock("@/lib/server/mailer", async (orig) => ({ ...(await orig<typeof import("@/lib/server/mailer")>()), sendMail: async (m: (typeof mails)[number]) => {
+    if (mailboxDown) throw new Error("451 try later");
+    mails.push(m);
+  },
+}));
+let mailboxDown = false;
 
 const register = await import("../register/route");
 const login = await import("../login/route");
@@ -170,17 +175,17 @@ describe("a sign-in code by email", () => {
     const old = await mailed(v, name);
     const cookie = v.jar.get("sc_code")!;
     const fresh = await mailed(v, name);
-    const thief = visit();
-    thief.jar.set("sc_code", cookie);
-    expect((await thief.send(check, { code: old })).status).toBe(401);
+    const elsewhere = visit();
+    elsewhere.jar.set("sc_code", cookie);
+    expect((await elsewhere.send(check, { code: old })).status).toBe(401);
     expect((await v.send(check, { code: fresh })).status).toBe(200);
   });
 
-  it("goes on working where too many were asked for and no newer one comes", async () => {
+  it("goes on working while no newer one comes", async () => {
     const v = visit();
     let code = "";
     for (let i = 0; i < 3; i++) code = await mailed(v, name);
-    // Its account has no reserve: nobody confirmed the address.
+    // The address isn't confirmed: no reserve.
     for (let i = 0; i < 2; i++) expect((await v.send(ask, { identifier: name })).status).toBe(200);
     await settled();
     expect(codes()).toHaveLength(3);
@@ -188,7 +193,7 @@ describe("a sign-in code by email", () => {
     expect((await v.send(check, { code })).status).toBe(200);
   });
 
-  it("doesn't tell by one's own code whether anybody has the name asked for next", async () => {
+  it("goes on working when one is asked for by another name, whether or not there is one", async () => {
     const other = `${name}_other`;
     await visit().send(register, { username: other, email: `${other}@example.com`, password: OLD });
     for (const next of [other, "nobody-at-all"]) {
@@ -200,17 +205,49 @@ describe("a sign-in code by email", () => {
     }
   });
 
-  it("goes on working when strangers ask for one by the same name", async () => {
+  it("goes on working when another browser asks for one by the same name", async () => {
     const v = visit();
     const code = await mailed(v, name);
     for (let i = 0; i < 4; i++) await mailed(visit(), name);
     expect((await v.send(check, { code })).status).toBe(200);
-    // Nor does one connection use up what its owner may ask for.
-    const stranger = visit();
-    for (let i = 0; i < 12; i++) await stranger.send(ask, { identifier: i % 2 ? name : `${name}@example.com` });
+    // Each connection has a count of its own.
+    const another = visit();
+    for (let i = 0; i < 12; i++) await another.send(ask, { identifier: i % 2 ? name : `${name}@example.com` });
     await settled();
-    expect((await stranger.send(ask, { identifier: name })).status).toBe(200);
+    expect((await another.send(ask, { identifier: name })).status).toBe(200);
     await mailed(visit(), name);
+  });
+
+  it("goes on working when the mail with a newer one can't be sent", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const v = visit();
+    const code = await mailed(v, name);
+    mailboxDown = true;
+    expect((await v.send(ask, { identifier: name })).status).toBe(200);
+    await vi.waitFor(() => expect(log).toHaveBeenCalled());
+    mailboxDown = false;
+    expect((await v.send(check, { code })).status).toBe(200);
+    log.mockRestore();
+  });
+
+  it("goes on working however often this connection may ask while it lasts, in a cookie that stays small", async () => {
+    const v = visit();
+    let code = "";
+    for (let i = 0; i < 3; i++) code = await mailed(v, name);
+    for (let i = 3; i < 20; i++) expect((await v.send(ask, { identifier: name })).status).toBe(200);
+    expect((await v.send(ask, { identifier: name })).status).toBe(429);
+    await settled();
+    expect(codes()).toHaveLength(3);
+    expect(v.jar.get("sc_code")!.length).toBeLessThan(1000);
+    expect((await v.send(check, { code })).status).toBe(200);
+  });
+
+  it("takes a name with the @ it's written with, as the password does", async () => {
+    const v = visit();
+    expect((await v.send(check, { code: await mailed(v, ` @${name}`) })).status).toBe(200);
+    await v.send(keep, { keep: true });
+    expect((await visit().send(login, { identifier: `@${name}`, password: OLD })).status).toBe(200);
+    expect((await visit().send(ask, { identifier: "@" })).status).toBe(400);
   });
 
   it("is written in the language the page is read in", async () => {
@@ -243,7 +280,7 @@ describe("a sign-in code by email", () => {
     expect((await v.send(check, { code })).status).toBe(200);
   });
 
-  it("answers for a name nobody has as for one somebody has, all the way", async () => {
+  it("answers the same for every name, all the way", async () => {
     const all = async (identifier: string) => {
       const [first, second] = [visit(), visit()];
       const said: unknown[] = [await first.send(ask, { identifier }), await second.send(ask, { identifier })];
@@ -258,7 +295,7 @@ describe("a sign-in code by email", () => {
     expect(mails.every((m) => m.to === `${name}@example.com`)).toBe(true);
   });
 
-  it("answers before it looks who that is", async () => {
+  it("answers before the name is looked up", async () => {
     const db = await getDb();
     const look = vi.spyOn(db, "select");
     await visit().send(ask, { identifier: name });
@@ -271,7 +308,7 @@ describe("a sign-in code by email", () => {
     look.mockRestore();
   });
 
-  it("floods no mailbox: three an hour and six a day from one connection, thirty a day from all", async () => {
+  it("is sent three times an hour and six a day for one connection, thirty a day in all", async () => {
     const v = visit();
     const hours = async (h: number, who: () => ReturnType<typeof visit>, times: number) => {
       vi.useFakeTimers({ now: Date.now() + h * 3_600_000, toFake: ["Date"] });
@@ -288,7 +325,7 @@ describe("a sign-in code by email", () => {
     expect(mails).toHaveLength(30);
   });
 
-  it("says nothing of it when the day's share of mails is used up, and a link for a new password still goes out", async () => {
+  it("has a share of the day's mails, and links for a new password another", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const db = await getDb();
     await db.delete(sentMails);
@@ -302,7 +339,7 @@ describe("a sign-in code by email", () => {
     log.mockRestore();
   });
 
-  it("keeps a few codes and links for a browser that was in the account before, which others can't use up", async () => {
+  it("has a reserve, like the links, for browsers that were in the account before", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const db = await getDb();
     const full = async () => {
@@ -311,7 +348,7 @@ describe("a sign-in code by email", () => {
     };
     await full();
     const email = `${name}@example.com`;
-    // Not for an address nobody confirmed: whoever makes accounts by the dozen has their marks too.
+    // Only for confirmed addresses.
     await maker.send(ask, { identifier: name });
     await maker.send(forgot, { email });
     await settled();
@@ -323,7 +360,7 @@ describe("a sign-in code by email", () => {
     for (let i = 0; i < 3; i++) await maker.send(forgot, { email });
     await settled();
     expect(mails.map((m) => m.subject)).toEqual([...Array<string>(2).fill("Your Storm Central sign-in code"), ...Array<string>(2).fill("Reset your Storm Central password")]);
-    // Nobody else's mark helps, nor one made up, nor none; and all of them hear the same.
+    // Only with the account's own mark; the answer is the same for all.
     mails.length = 0;
     const other = visit();
     await other.send(register, { username: `${name}_o`, email: `${name}-o@example.com`, password: OLD });
@@ -350,22 +387,22 @@ describe("a sign-in code by email", () => {
   it("doesn't end a link for a new password when somebody asks for another, and one that's used ends them all", async () => {
     const [first, second] = [await createResetToken(id), await createResetToken(id)];
     expect((await visit().send(reset, { token: first, password: "the owner's own" })).status).toBe(200);
-    expect((await visit().send(reset, { token: second, password: "a stranger's" })).status).toBe(400);
+    expect((await visit().send(reset, { token: second, password: "another one" })).status).toBe(400);
   });
 
-  it("leaves an owner their links for a new password too, whoever else asks for some by that address", async () => {
-    const stranger = visit();
+  it("counts links for a new password by connection too", async () => {
+    const another = visit();
     const email = `${name}@example.com`;
     await (await getDb()).update(users).set({ emailConfirmedAt: 1 }).where(eq(users.id, id));
     for (let h = 0; h < 12; h++) {
       vi.useFakeTimers({ now: Date.now() + 3_600_000, toFake: ["Date"] });
-      for (let i = 0; i < 4; i++) await stranger.send(forgot, { email });
+      for (let i = 0; i < 4; i++) await another.send(forgot, { email });
       await settled();
     }
     expect(mails).toHaveLength(5);
-    // Nor for somebody new on the same connection, who hears nothing of it; a browser that was here before still gets one.
-    expect((await stranger.send(forgot, { email })).status).toBe(200);
-    maker.on(stranger.ip);
+    // A browser that was here before has the reserve, on whatever connection.
+    expect((await another.send(forgot, { email })).status).toBe(200);
+    maker.on(another.ip);
     await maker.send(forgot, { email });
     await vi.waitFor(() => expect(mails).toHaveLength(6));
     expect((await visit().send(forgot, { email })).status).toBe(200);
@@ -413,19 +450,19 @@ describe("the first code, and the password from before", () => {
     expect(await owner.who()).toBe(name);
   });
 
-  it("lets them set a new one: then whoever made the account is out for good", async () => {
+  it("lets them set a new one, which ends the old", async () => {
     const { owner } = await first();
     expect((await owner.send(keep, { password: "short" })).status).toBe(400);
     expect((await owner.send(keep, {})).status).toBe(400);
     expect((await owner.send(keep, { password: "the owner's own" })).status).toBe(200);
     expect([await signsIn(OLD), await signsIn("the owner's own"), await owner.who()]).toEqual([401, 200, name]);
-    // Answered: somebody who finds it signed in can't set one without the password.
+    // Answered: from now on a change takes the password.
     expect((await owner.send(keep, { password: "somebody else's" })).status).toBe(409);
     expect(await signsIn("the owner's own")).toBe(200);
     await vi.waitFor(() => expect(mails.at(-1)!.subject).toBe("Your Storm Central password was changed"));
   });
 
-  it("comes before a change in Settings, which would let everything from before in again", async () => {
+  it("comes before a change in Settings", async () => {
     const { owner } = await first();
     expect((await owner.send(password, { current: OLD, password: "a different one" })).status).toBe(409);
     expect(await signsIn(OLD)).toBe(403);
@@ -441,7 +478,7 @@ describe("the first code, and the password from before", () => {
   it.each([
     ["signing in", async () => maker.send(login, { identifier: name, password: OLD })],
     ["changing the password", async () => maker.send(password, { current: OLD, password: "the maker's next" })],
-  ])("isn't got past by %s that was under way", async (_, act) => {
+  ])("holds for %s that was under way", async (_, act) => {
     let go = () => {};
     const until = new Promise<void>((ok) => (go = ok));
     const there = new Promise<void>((reached) => (hold = { pw: OLD, reached, until }));
@@ -477,7 +514,7 @@ describe("the first code, and the password from before", () => {
     expect(await comes()).toBe(true);
   });
 
-  it("joins it once somebody else's is gone from its place", async () => {
+  it("joins it once another one is gone from its place", async () => {
     await joinAccount("google", { subject: `m-${name}`, email: "maker@example.com" }, id, { passwordHash: (await account()).passwordHash });
     const owner = visit();
     const mine = { subject: `own-${name}`, email: `${name}@example.com` };

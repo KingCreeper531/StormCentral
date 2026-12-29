@@ -10,7 +10,7 @@ import { rememberWay } from "@/lib/sign-in-way";
 import { errorText } from "../community/moderation";
 import { Button } from "../ui/button";
 import Link from "../ui/link";
-import { FOOT, goStep, LEAD, LINK, PasswordField, post, Refusal, SignInForm, TextField, TITLE, useSignedIn, type In } from "./form";
+import { FOOT, goStep, LEAD, LEAVING, LINK, PasswordField, post, Refusal, SignInForm, TextField, TITLE, useSignedIn, type In } from "./form";
 import { useOnward } from "./device";
 import { Instead } from "./instead";
 
@@ -134,7 +134,9 @@ function Digits({ who, next, other }: { who: string; next: string | null; other:
           if (mine.waits) {
             if (mine.user) qc.setQueryData(qk.session, mine.user);
             goStep("keep", true, mine.next);
-          } else await onward(mine.next ?? next, mine);
+            return LEAVING;
+          }
+          return onward(mine.next ?? next, mine);
         }}
       >
         {(wrong) => (
@@ -277,6 +279,8 @@ export function KeepOld({ next }: { next: string | null }) {
             : t("These can open it too: {devices}. If you don't know one, or have lost it, set a password: that removes them all.", { devices: waits.passkeys.join("; ") })}</p>}
       {waits.google && <p className={LEAD}>{t("This Google account can open it too: {who}. If it isn't yours, set a new password: that removes it.", { who: waits.google })}</p>}
       <p className={LEAD}>{waits.password ? t("If it wasn't you, or you aren't sure, set a new password. Until you answer, the old one doesn't work.") : t("Until you answer, only a code by email opens the account.")}</p>
+      {/* The first code signed them out (lib/auth/codes.ts), and nothing else says so there. */}
+      <p className={LEAD}>{t("If you were signed in on other devices, sign in there again.")}</p>
       <SignInForm go={t("Yes, keep it")} send={async () => (await answer({ keep: true }), signedIn(next, {}))}>
         {() => null}
       </SignInForm>

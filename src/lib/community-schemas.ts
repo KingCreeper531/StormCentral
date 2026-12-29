@@ -45,6 +45,8 @@ export const joinSchema = z.object({ password: z.string().min(1, "Enter your pas
 export const changePasswordSchema = z.object({
   current: z.string().max(200).optional(),
   password: newPassword,
+  /** Nothing else opens the account from then on. */
+  alone: z.boolean().optional(),
 });
 
 export const profileSchema = z.object({
@@ -59,7 +61,12 @@ export const deleteAccountSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  identifier: z.string().trim().min(1, "Enter your username or email").max(254),
+  // With or without the @ that names are written with here.
+  identifier: z
+    .string()
+    .trim()
+    .transform((s) => s.replace(/^@/, ""))
+    .pipe(z.string().min(1, "Enter your username or email").max(254)),
   password: z.string().min(1, "Enter your password").max(200),
 });
 

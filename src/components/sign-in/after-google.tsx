@@ -55,7 +55,7 @@ export function AfterGoogle({ byCode }: { /** Asks for a sign-in code for an add
 
   const done = (mine: In & { next?: string }) => {
     rememberWay("google");
-    signedIn(mine.next ?? who.next, mine);
+    return signedIn(mine.next ?? who.next, mine);
   };
   const another = (
     <p className={FOOT}>

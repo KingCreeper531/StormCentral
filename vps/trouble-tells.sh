@@ -29,7 +29,7 @@ get() {
 
 # How many minutes in a row it has to be there first. (The weather service has been silent for five by then. A new forecast
 # server needs up to an hour for its first data, and a failed load is tried again after 15 minutes.)
-patience() { case "$1" in weather-silent | build) echo 1 ;; weather-refusing) echo 3 ;; forecast-old) echo 90 ;; forecast-load) echo 40 ;; *) echo 5 ;; esac; }
+patience() { case "$1" in weather-silent | build) echo 1 ;; weather-refusing) echo 3 ;; forecast-old) echo 90 ;; forecast-load) echo 40 ;; forecast-line) echo 15 ;; *) echo 5 ;; esac; }
 words() {
   case "$1" in
     weather-silent) echo "The weather service hasn't answered our server for 5 minutes. People see the last warnings with their time, then that they can't be checked." ;;
@@ -38,7 +38,8 @@ words() {
     memory) echo "The app server is short of memory: less than a tenth is left." ;;
     disk) echo "A disk on the app server is over 90 % full. With less than 2 GB left, updates stop." ;;
     build) echo "The newest version of the app wouldn't build or start. The one before goes on running. Why: journalctl -u stormcentral-app-deploy" ;;
-    forecast-old) echo "Our own forecast has no data from the last 9 hours. From 14 hours on the Weather Service's stands in instead. Why: journalctl -u stormcentral-forecast-loader (on the second server, if it runs there; the line to that one: sudo stormcentral-line)" ;;
+    forecast-old) echo "Our own forecast has no data from the last 9 hours. From 14 hours on the Weather Service's stands in instead. Why: journalctl -u stormcentral-forecast-loader (on the second server, if it runs there)" ;;
+    forecast-line) echo "Nothing has come from the second server for 15 minutes, so the app does without our own forecast. The app itself is well. Why, on the app server: sudo stormcentral-line" ;;
     forecast-load) echo "Loading our own forecast has failed for over half an hour. The last good one goes on. Why: journalctl -u stormcentral-forecast-loader (on the second server, if it runs there)" ;;
   esac
 }
@@ -51,6 +52,7 @@ over() {
     disk) echo "The app server's disk has room again." ;;
     build) echo "The app is up to date again." ;;
     forecast-old) echo "Our own forecast has recent data again." ;;
+    forecast-line) echo "The second server answers again." ;;
     forecast-load) echo "Our own forecast loads again." ;;
   esac
 }
@@ -71,7 +73,11 @@ if notes=$(ask /trouble) && at=$(head -1 <<<"$notes") && [[ $at =~ ^[0-9]+$ ]]; 
   if [ $((now - at)) -lt 900 ] && [ $((at - now)) -lt 900 ]; then
     known+=" memory disk build"
     kinds="memory disk build"
-    if grep -qx forecast <<<"$notes"; then known+=" forecast-old forecast-load" kinds+=" forecast-old forecast-load"; fi
+    if grep -qx forecast <<<"$notes"; then
+      # While nothing comes from the second server, nobody knows how its forecast is: neither bad nor well again.
+      if grep -qx forecast-line <<<"$notes"; then own=" forecast-line"; else own=" forecast-old forecast-load forecast-line"; fi
+      known+=$own kinds+=$own
+    fi
     for t in $kinds; do if grep -qx -- "$t" <<<"$notes"; then there+=" $t"; fi; done
   fi
 fi

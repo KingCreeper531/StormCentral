@@ -52,7 +52,7 @@ const ways = await import("../ways/route");
 const attempt = await import("./try/route");
 const { createResetToken } = await import("@/lib/auth/reset");
 const { createSession, getSessionUser } = await import("@/lib/auth/session");
-const { joinAccount, stillOpens } = await import("@/lib/auth/identities");
+const { joinAccount, stillOpens, waysIn } = await import("@/lib/auth/identities");
 const { deviceName, passkeyConfig, PASSKEYS_PER_ACCOUNT } = await import("@/lib/auth/passkeys");
 const { getDb } = await import("@/lib/db/client");
 const { passkeyChallenges, passkeys, sentMails, sessions, users } = await import("@/lib/db/schema");
@@ -198,18 +198,18 @@ describe("where it works", () => {
   it("isn't there at all unless the server says so, and for trying only in browsers that asked for it", async () => {
     const d = new Device();
     await owner.add(d, PW);
-    const routes = [signIn.POST, own.POST, own.DELETE, fresh.POST, offered.POST];
+    const routes = [signIn.POST, own.POST, fresh.POST, offered.POST];
     const seen = async (v: ReturnType<typeof visit>) => v.as(async () => ((await (await ways.GET()).json()) as { passkeys: string | null }).passkeys);
     const listed = async () => owner.as(async () => ((await (await account.GET()).json()) as { ways: { passkeys: unknown[] } }).ways.passkeys.length);
     const go = (v: ReturnType<typeof visit>, how = "") => v.as(() => attempt.GET(new Request(`${SITE}/api/auth/passkey/try${how}`)));
     for (const mode of ["", "off", "yes"]) {
       vi.stubEnv("PASSKEYS", mode);
       for (const h of routes) expect((await owner.send(h, { password: PW })).status).toBe(404);
-      expect([await seen(owner), await listed(), (await go(owner)).status, owner.jar.has("sc_try")]).toEqual([null, 0, 404, false]);
+      expect([await seen(owner), await listed(), (await go(owner)).status, owner.jar.has("sc_try")]).toEqual([null, 1, 404, false]);
     }
     vi.stubEnv("PASSKEYS", "try");
     const v = visit();
-    expect([await seen(v), (await v.send(signIn.POST)).status, await listed()]).toEqual([null, 404, 0]);
+    expect([await seen(v), (await v.send(signIn.POST)).status, await listed()]).toEqual([null, 404, 1]);
     const res = await go(v);
     expect([res.status, res.headers.get("location")]).toEqual([303, "/login"]);
     expect(await seen(v)).toBe(SITE);
@@ -312,7 +312,7 @@ describe("signing in with a device", () => {
 });
 
 describe("a device and an account in Settings", () => {
-  it("is added with the password, or right after signing in, and not by who only finds it signed in", async () => {
+  it("is added with the password, or right after signing in", async () => {
     expect((await owner.add(new Device(), "a wrong one")).status).toBe(400);
     expect((await owner.add(new Device())).status).toBe(200);
     await later(name);
@@ -361,13 +361,13 @@ describe("a device and an account in Settings", () => {
     expect(await keysOf(alone)).toHaveLength(1);
   });
 
-  it("takes along whoever is still signed in with it", async () => {
+  it("ends the sessions elsewhere when it's removed", async () => {
     const d = new Device();
     await owner.add(d, PW);
-    const thief = visit();
-    await thief.open(d);
+    const elsewhere = visit();
+    await elsewhere.open(d);
     expect((await owner.send(own.DELETE, { id: d.id.toString("base64url"), password: PW })).status).toBe(200);
-    expect([await thief.who(), await owner.who()]).toEqual([null, name]);
+    expect([await elsewhere.who(), await owner.who()]).toEqual([null, name]);
   });
 
   it("is named in the mail about a changed password, which leaves it, while a reset ends it", async () => {
@@ -378,6 +378,34 @@ describe("a device and an account in Settings", () => {
     expect((await visit().open(d)).status).toBe(200);
     expect(await visit().send(reset.POST, { token: await createResetToken(await idOf(name)), password: "the owner's own" })).toMatchObject({ status: 200, left: "all" });
     expect((await visit().open(d)).status).toBe(404);
+  });
+
+  it.each(["off", "try", "on"])("can always be seen and removed by its owner (%s)", async (mode) => {
+    const d = new Device();
+    await owner.add(d, PW);
+    vi.stubEnv("PASSKEYS", mode);
+    const id = d.id.toString("base64url");
+    const shown = () => owner.as(async () => ((await (await account.GET()).json()) as { ways: { passkeys: { id: string }[] } }).ways.passkeys.map((k) => k.id));
+    expect(await shown()).toEqual([id]);
+    expect((await owner.send(own.DELETE, { id })).status).toBe(400);
+    expect((await owner.send(own.DELETE, { id, password: PW })).status).toBe(200);
+    expect(await shown()).toEqual([]);
+  });
+
+  it("goes with a change of password where that's asked for, and only then", async () => {
+    const d = new Device();
+    await owner.add(d, PW);
+    const id = await idOf(name);
+    expect(await joinAccount("google", { subject: `a-${name}`, email: "x@example.com" }, id, isNotNull(users.id))).toBe(true);
+    expect((await owner.send(password.POST, { current: PW, password: "the second one" })).status).toBe(200);
+    expect((await visit().open(d)).status).toBe(200);
+    expect((await owner.send(password.POST, { current: "a wrong one", password: "the third one", alone: true })).status).toBe(400);
+    expect((await visit().open(d)).status).toBe(200);
+    expect((await owner.send(password.POST, { current: "the second one", password: "the third one", alone: true })).status).toBe(200);
+    expect((await visit().open(d)).status).toBe(404);
+    await vi.waitFor(() => expect(mails.at(-1)!.text).toContain("the other ways to sign in to it (Google, devices) were removed"));
+    expect(await waysIn(id)).toMatchObject({ password: true, google: null, passkeys: [] });
+    expect(await owner.who()).toBe(name);
   });
 
   it("is offered once, whatever the answer, and never to who has one", async () => {
@@ -398,15 +426,15 @@ describe("a device and an account in Settings", () => {
 
 describe("signing out everywhere else", () => {
   it("leaves this browser in and other accounts alone, and takes the password", async () => {
-    const [phone, stranger] = [visit(), visit()];
+    const [phone, another] = [visit(), visit()];
     await phone.send(login.POST, { identifier: name, password: PW });
-    await stranger.send(register.POST, { username: `${name}_s`, email: `${name}-s@example.com`, password: PW });
+    await another.send(register.POST, { username: `${name}_s`, email: `${name}-s@example.com`, password: PW });
     for (const pw of [undefined, "a wrong one"]) expect((await owner.send(others.POST, { password: pw })).status).toBe(400);
     expect((await visit().send(others.POST, { password: PW })).status).toBe(401);
     expect((await owner.send(others.POST, { password: PW }, "https://evil.test")).status).toBe(403);
     expect(await phone.who()).toBe(name);
     expect((await owner.send(others.POST, { password: PW })).status).toBe(200);
-    expect([await owner.who(), await phone.who(), await stranger.who()]).toEqual([name, null, `${name}_s`]);
+    expect([await owner.who(), await phone.who(), await another.who()]).toEqual([name, null, `${name}_s`]);
   });
 
   it("asks who has no password to have signed in just now", async () => {
@@ -463,7 +491,7 @@ describe("an account made with a device alone", () => {
     expect(await browser.now.run(box.jar, async () => (await (await keep.GET()).json()) as unknown)).toEqual({ waits: { password: false, passkeys: ["Safari, iPhone"], google: null } });
   });
 
-  it("waits too when its maker put their own Google in the device's place", async () => {
+  it("waits too when it has a Google account with another address", async () => {
     const d = new Device();
     const maker = visit();
     const alone = `${name}_g`;
@@ -478,7 +506,7 @@ describe("an account made with a device alone", () => {
     expect((await box.send(checkCode.POST, { code })).waits).toBe(true);
     const comes = () => browser.now.run(new Map(), () => createSession(id, stillOpens("google", theirs)));
     expect(await comes()).toBe(false);
-    // Not around the question by setting one in Settings.
+    // The question comes before a change in Settings.
     expect((await box.send(password.POST, { password: "the mailbox's own" })).status).toBe(409);
     await box.send(keep.POST, { password: "the mailbox's own" });
     expect(await comes()).toBe(false);

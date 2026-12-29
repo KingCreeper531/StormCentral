@@ -9,6 +9,7 @@ import { fallsHere, readingWords } from "@/lib/radar/reading-words";
 import { withNowWord } from "@/lib/weather/now-word";
 import { quietHeading, rainHeading } from "@/lib/weather/sentences";
 import { UNIT_PRESETS } from "@/lib/weather/units";
+import { wordNear } from "./word-near";
 import { lowestBeam, radarNear, withRadar } from "./radar-near";
 
 const asked = vi.hoisted(() => ({ urls: [] as string[], jobs: [] as object[], airports: [] as unknown[], reading: null as unknown, scans: [] as string[] }));
@@ -36,7 +37,7 @@ const forecast = ({ temp = 8, mm = 0, code = 3, chance = 1, hour = code }: { tem
     ...HERE, elevation: 10, timezone: "America/New_York", utcOffsetSeconds: -18_000, fetchedAt: NOW - MIN, source: "open-meteo",
     current: { time: NOW / 1000 - 180, code, temp, feelsLike: temp, cloud: 100, isDay: 0 },
     minutely15: { time: n.slice(0, 12).map((i) => Date.parse("2026-12-29T00:45:00Z") / 1000 + i * 900), precip: n.slice(0, 12).map(() => mm) },
-    hourly: { time: n.map((i) => start + (i + 1) * 3600), temp: n.map(() => temp), precip: n.map(() => mm * 4), precipProb: n.map(() => chance), snowfall: n.map(() => 0), code: n.map(() => hour), isDay: n.map(() => 0) },
+    hourly: { time: n.map((i) => start + (i + 1) * 3600), temp: n.map(() => temp), feelsLike: n.map(() => temp), dewPoint: n.map(() => temp), precip: n.map(() => mm * 4), precipProb: n.map(() => chance), snowfall: n.map(() => 0), code: n.map(() => hour), isDay: n.map(() => 0) },
     daily: { time: [start, start + 86_400], tMin: [5, 5], tMax: [9, 9], code: [3, 3], precipProbMax: [3, 3], precipSum: [0, 0], windMax: [], gustMax: [] },
   }) as unknown as Forecast;
 const airport = (falls: string, minutes = 20): AirportNow => ({ id: "KBWI", town: "Baltimore", lat: 39.18, lon: -76.67, at: NOW - minutes * MIN, falls, elevM: 45 });
@@ -71,6 +72,60 @@ describe("where the forecast is dry", () => {
       expect(said.current.falls ?? false, words).toBe(false);
       expect(heading(said)?.startsWith(words), `${words} / ${heading(said)}`).toBe(true);
     }
+  });
+
+  it("the word alone, under a storm that leads, is Radar's too", () => {
+    const alone = (f: Forecast) => f.current.reported?.alone?.({ t: translator("en"), now: NOW });
+    // Boston, December 29, 2026: "47° Overcast" stood beside Radar's "Light rain is probably falling here."
+    const boston = put(forecast({ hour: 61 }), { ...NONE, over: 15 }, { airports: [airport("-RA")] });
+    expect([alone(boston), heading(boston)]).toEqual(["Probably light rain", expect.stringMatching(/^Light rain is probably falling here\./)]);
+    expect(put(forecast(), RAIN).current.code).toBe(61);
+  });
+
+  /** The whole page's word: the airports', the radar's, and last the airport's heat. */
+  const whole = async (f: Forecast, near: AirportNow[], reading: Reading) => {
+    asked.airports = near;
+    const mixed = { ...f, mixed: true } as Forecast;
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const { onto } = await wordNear(new QueryClient(), HERE, mixed).finally(() => vi.useRealTimers());
+    return onto(mixed, NOW, (named) => withRadar(named, mixed, NOW, { reading, at: NOW - 5 * MIN, sees: true, airports: near, place: HERE }));
+  };
+  const aloneOf = (f: Forecast) => f.current.reported?.alone?.({ t: translator("en"), now: NOW });
+
+  it("the airport's heat is held to the radar's word, also to a probable one", async () => {
+    const at = (falls: string, tempC: number, minutes = 20): AirportNow => ({ ...airport(falls, minutes), lat: 39.25, tempC });
+    // 37 °F, an airport 3 miles off with 30 °F: "30° / Light rain here now." without a word of ice.
+    const now = await whole(forecast({ temp: 2.8 }), [at("-RA", -1)], RAIN);
+    expect([now.current.code, now.current.falls]).toEqual([61, true]);
+    expect(now.current.temp).toBeGreaterThan(0.56);
+    // What the airport has stands beside it.
+    expect(now.current.heat!({ t: translator("en"), units: UNIT_PRESETS.imperial })).toMatch(/^30° at Baltimore airport/);
+    // 31 °F, the airport 41: "41° / Probably rain or snow".
+    const cold = await whole(forecast({ temp: -0.6 }), [at("RA", 5)], RAIN);
+    expect(aloneOf(cold)).toMatch(/^Probably .*snow/);
+    expect(cold.current.temp).toBeLessThanOrEqual(3);
+    // The airports' own "Probably light rain" holds it as well.
+    const own = await whole(forecast({ temp: 2.8 }), [at("-RA", -1, 9)], NONE);
+    expect(aloneOf(own)).toBe("Probably light rain");
+    expect(own.current.temp).toBeGreaterThan(0.56);
+  });
+
+  it("freezing rain or thunder of this very hour is what stands alone, never a milder word", async () => {
+    for (const [hour, word] of [[66, "Maybe freezing rain"], [95, "Maybe thunderstorm"]] as const)
+      for (const [near, reading] of [[[{ ...airport("-RA", 9), lat: 39.25 }], NONE], [[], RAIN], [[], { ...RAIN, broad: false }]] as const) expect(aloneOf(await whole(forecast({ temp: 2.2, hour }), [...near], reading)), `${hour}`).toBe(word);
+  });
+
+  it("with snow in the forecast's hour it isn't plain rain", () => {
+    const f = put(forecast({ temp: 2.8, hour: 71 }), RAIN);
+    expect(heading(f)).toMatch(/^Light rain or snow is probably falling here\./);
+    expect(f.current.falls).toBeFalsy();
+  });
+
+  it("without a connection a picture counts for 6 minutes, as on Radar", () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    expect(put(forecast(), RAIN, { at: NOW - 5 * MIN }).current.falls).toBe(true);
+    expect(put(forecast(), RAIN, { at: NOW - 7 * MIN })).toEqual(withNowWord(forecast(), NOW));
+    vi.unstubAllGlobals();
   });
 
   it("nothing of a maybe, of an old picture, or without the 15 minutes", () => {

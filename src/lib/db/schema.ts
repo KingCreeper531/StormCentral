@@ -65,7 +65,7 @@ export const passwordResets = sqliteTable(
 
 /**
  * Sign-in codes sent by email (lib/auth/codes.ts). The id is the SHA-256 of a token only the browser that asked has, and
- * the code is hashed together with it. One is kept for a name nobody has too, so that both get the same answers.
+ * the code is hashed together with it. A row is made for every question, before the name is looked up.
  */
 export const signInCodes = sqliteTable(
   "sign_in_codes",
@@ -115,7 +115,7 @@ export const passkeyChallenges = sqliteTable(
   (t) => [index("passkey_challenges_expires_idx").on(t.expiresAt)],
 );
 
-/** One row for each mail that went out in the last day (lib/server/mail-share.ts). Not tied to the account: deleting one mustn't make room for more. */
+/** One row for each mail that went out in the last day (lib/server/mail-share.ts). */
 export const sentMails = sqliteTable(
   "sent_mails",
   {

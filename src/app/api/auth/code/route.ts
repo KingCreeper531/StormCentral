@@ -1,5 +1,5 @@
 import { eq, or } from "drizzle-orm";
-import { CODE_MINUTES, expectCode, makeCode } from "@/lib/auth/codes";
+import { CODE_MINUTES, endEarlier, expectCode, makeCode } from "@/lib/auth/codes";
 import { deviceOf, MARK_COOKIE } from "@/lib/auth/known-device";
 import { readBriefCookie } from "@/lib/auth/session";
 import { codeSchema, wrongField } from "@/lib/community-schemas";
@@ -40,12 +40,13 @@ export async function POST(req: Request) {
       .where(or(eq(users.username, identifier), eq(users.email, identifier.toLowerCase())))
       .limit(1);
     if (!user) return;
-    // Nobody is told that it was too often: it would say that somebody has that name. A browser that was here before has its reserve.
+    // The answer is out already and the same for all. A browser that was here before has its reserve.
     const hour = await rateLimit(`code-hour:${from} ${user.id}`, CODES_PER_HOUR, HOUR);
     const crowded = !hour.ok || !(await rateLimit(`code-day:${from} ${user.id}`, CODES_PER_DAY, DAY)).ok;
     if (!(await mayMail("code", user, { device: deviceOf(mark, user.deviceKey), crowded }))) return;
     const code = await makeCode(questions, user.id);
     await sendMail({ to: user.email, ...codeMail(lang, user.username, code) });
+    await endEarlier(questions, user.id);
   });
   return Response.json({ ok: true }, { headers: NO_STORE });
 }

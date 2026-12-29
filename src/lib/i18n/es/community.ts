@@ -323,6 +323,7 @@ export const COMMUNITY: Record<string, string> = {
   "You're signed in. We ask once, because this is the first time we know that this email address is yours.": "Ya iniciaste sesión. Lo preguntamos una vez, porque hasta ahora no sabíamos que este correo es tuyo.",
   "These can open it too: {devices}. If you don't know one, or have lost it, set a new password: that removes them all.": "También pueden abrirla: {devices}. Si no reconoces alguno o lo perdiste, elige una contraseña nueva: así se quitan todos.",
   "These can open it too: {devices}. If you don't know one, or have lost it, set a password: that removes them all.": "También pueden abrirla: {devices}. Si no reconoces alguno o lo perdiste, crea una contraseña: así se quitan todos.",
+  "If you were signed in on other devices, sign in there again.": "Si habías iniciado sesión en otros dispositivos, vuelve a iniciarla ahí.",
   "Until you answer, only a code by email opens the account.": "Hasta que respondas, la cuenta solo se abre con un código por correo.",
   "{who} won't be able to open the account any more.": "{who} ya no podrá abrir la cuenta.",
   "That didn't sign you in. If you haven't set this up on this device yet, sign in another way first.": "No se pudo iniciar sesión. Si todavía no lo activaste en este dispositivo, entra primero de otra forma.",

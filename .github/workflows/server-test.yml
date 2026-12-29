@@ -47,10 +47,15 @@ jobs:
           sudo systemctl enable --now ssh
           mkdir -p /tmp/second && cat > /tmp/second/serve.py <<'EOF'
           import http.server, json, time
+          H0 = "rh dewPoint feelsLike precipProb precip snowfall code pressureMsl surfacePressure cloud cloudLow cloudMid cloudHigh visibility wind10 wind80 wind120 wind180 dir10 dir80 dir120 dir180 gust10 uv isDay cape".split()
+          D0 = "code tMax tMin sunrise sunset uvMax precipSum precipProbMax windMax gustMax windDir daylight".split()
+          def forecast(run):
+              hours = {k: [None] * 72 for k in H0} | {"time": list(range(72)), "temp": [i / 4 for i in range(72)]}
+              return {"source": "own", "run": run, "lat": 40, "lon": -90, "elevation": 1, "timezone": "America/Chicago", "utcOffsetSeconds": -21600, "fetchedAt": run, "current": {"time": 1, "temp": 1}, "hourly": hours, "daily": {k: [1] for k in D0} | {"time": [0]}}
           class H(http.server.BaseHTTPRequestHandler):
               def do_GET(self):
                   run = int(time.time() * 1000) - 7200000
-                  body = json.dumps({"ok": True, "run": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(run / 1000))} if self.path == "/status" else {"source": "own", "run": run}).encode()
+                  body = json.dumps({"ok": True, "run": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(run / 1000))} if self.path == "/status" else forecast(run)).encode()
                   self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(body)
               def log_message(self, *a): pass
           http.server.ThreadingHTTPServer(("127.0.0.1", 8090), H).serve_forever()
@@ -58,7 +63,7 @@ jobs:
           ip=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
           bash -c '. vps/line.sh; make_code W "$1" 22 "$(cat /etc/ssh/ssh_host_ed25519_key.pub)"' bash "$ip" > /tmp/second/code
           printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nNEXT_HOUR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
-          printf 'DATABASE_URL=file:/opt/stormcentral/test.db\nNEXT_PUBLIC_OWN_FORECAST_FOR=stand-in\n' | sudo tee /etc/stormcentral/app.env > /dev/null
+          echo 'DATABASE_URL=file:/opt/stormcentral/test.db' | sudo tee /etc/stormcentral/app.env > /dev/null
       - name: Ubuntu's daily updates have just been
         # The machine's image is weeks old, so they'd start as soon as setup.sh switches their timers on, beside everything below.
         run: sudo mkdir -p /var/lib/systemd/timers && sudo touch /var/lib/systemd/timers/stamp-apt-daily.timer /var/lib/systemd/timers/stamp-apt-daily-upgrade.timer
@@ -71,31 +76,62 @@ jobs:
           grep -q '==> Done' /tmp/first.txt
           # Nobody can get to app.test from outside, and it says so.
           grep -q "https://app.test doesn't answer from outside" /tmp/first.txt
-      - name: Our own forecast moves to the second server and back, with one word each
+      - name: Our own forecast comes from a second server with one word, and the app goes on meanwhile
         run: |
           app() { curl -sk -m 10 --resolve app.test:443:127.0.0.1 "https://app.test$1"; }
           workers() { app /api/health > /dev/null; sleep 4; app /api/health | jq -c .workers | tee /dev/stderr; }
           # (Or it would bring main's version in between.)
           sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
-          workers | jq -e '.forecast.on == "here" and .nextHour.on == "here"'
+          workers | jq -e 'has("forecast") | not'
+          sudo cp -p /etc/stormcentral/app.env /tmp/app.env.before
           # Its code is taken: nothing changes for the app.
           started=$(systemctl show -p MainPID --value stormcentral-app)
           sudo bash vps/line.sh "$(cat /tmp/second/code)"
           sudo bash vps/line.sh address "$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')" < /dev/null | tee /tmp/line.txt
           if sudo bash vps/line.sh on > /tmp/on.txt; then exit 1; fi
-          grep "Nothing was changed" /tmp/on.txt
+          cat /tmp/on.txt; grep "Nothing was changed" /tmp/on.txt
           # (On two servers the line's user has a home on each. Here it's one and the same.)
           sudo systemctl stop stormcentral-line; sudo usermod -d /var/lib/stormcentral-line stormcentral-line; sudo systemctl start stormcentral-line
           sudo bash -c 'set -euo pipefail; . vps/line.sh; read_code A "$1"; line_answer "$CODE_IP" "$CODE_KEY"' bash "$(grep -oE '^SCA[A-Z2-7]{69}$' /tmp/line.txt)"
-          for _ in $(seq 30); do if curl -s -m 2 http://127.0.0.1:8190/status | jq -e 'has("ok")'; then break; fi; sleep 1; done
+          sudo systemd-run --unit second-server -q python3 /tmp/second/serve.py
+          for _ in $(seq 30); do if curl -s -m 2 http://127.0.0.1:8190/status | jq -e .ok; then break; fi; sleep 1; done
           test "$(systemctl show -p MainPID --value stormcentral-app)" = "$started"
-          # The forecast that runs here gives its place to the small program, and with that the other one has something recent.
-          sudo systemctl stop stormcentral-forecast stormcentral-forecast-loader
-          sudo systemd-run --unit second-server -q python3 /tmp/second/serve.py; sleep 2
-          sudo bash vps/line.sh on
+          sudo cmp /etc/stormcentral/app.env /tmp/app.env.before
+          sudo sed -i 's/forecast-line//g' /usr/local/bin/stormcentral-trouble # as the one from before it
+          # Somebody asks the app every second all the while.
+          (while sleep 1; do curl -sk -m 20 -o /dev/null -w '%{http_code} %{time_total}\n' --resolve app.test:443:127.0.0.1 https://app.test/; done > /tmp/visits.txt) & visits=$!
+          # The window is closed after 25 seconds. It goes on, and a second look shows it.
+          sudo STORMCENTRAL_BRANCH="$BRANCH" timeout 25 stormcentral-line on || true
+          systemctl is-active stormcentral-switch
+          # Nothing else is taken meanwhile, and it says so.
+          for other in off none "address 198.51.100.7" "on choice" "$(cat /tmp/second/code)"; do
+            if sudo stormcentral-line $other < /dev/null > /tmp/not.txt; then exit 1; fi; grep "this was NOT done" /tmp/not.txt
+          done
+          sudo stormcentral-line < /dev/null | grep "being switched right now"
+          sudo stormcentral-line on | tee /tmp/on.txt
+          kill $visits
+          grep forecast-line /usr/local/bin/stormcentral-trouble
+          grep "under way already" /tmp/on.txt; grep "^Done" /tmp/on.txt
+          sort /tmp/visits.txt | cut -d' ' -f1 | uniq -c; sort -k2 -n -r /tmp/visits.txt | head -3
+          test "$(grep -vc '^200' /tmp/visits.txt)" = 0
+          sudo grep '^NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in$' /etc/stormcentral/app.env
+          test "$(sudo stat -c '%U:%G %a' /etc/stormcentral/app.env)" = "$(sudo stat -c '%U:%G %a' /tmp/app.env.before)"
+          systemctl is-active stormcentral-mosaic stormcentral-next-hour.timer
           app "/api/own-forecast?lat=40&lon=-90" | jq -e '.source == "own"'
-          workers | jq -e '.forecast.on == "second" and .forecast.answers and .forecast.ageMinutes == 120'
-          if systemctl is-enabled stormcentral-forecast-loader; then exit 1; fi
+          # Once more: nothing to do, and nobody is interrupted.
+          started=$(systemctl show -p MainPID --value stormcentral-app)
+          sudo STORMCENTRAL_BRANCH="$BRANCH" stormcentral-line on | grep "on already"
+          test "$(systemctl show -p MainPID --value stormcentral-app)" = "$started"
+          workers | jq -e '.forecast.on == "second" and .forecast.use == "stand-in" and .forecast.answers and .forecast.ageMinutes == 120'
+          # A setting that the pages weren't built with isn't taken for one that is on. And a step up that fails goes back to what was, not to "off".
+          sudo mv /usr/local/bin/stormcentral-app-deploy /tmp/deploy; printf '#!/bin/bash\nexit 1\n' | sudo tee /usr/local/bin/stormcentral-app-deploy; sudo chmod 755 /usr/local/bin/stormcentral-app-deploy
+          if sudo STORMCENTRAL_BRANCH="$BRANCH" stormcentral-line on choice > /tmp/choice.txt; then exit 1; fi
+          grep "goes on as before (stand-in)" /tmp/choice.txt
+          sudo test ! -e /opt/stormcentral/app/failed
+          sudo grep '^NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in$' /etc/stormcentral/app.env
+          sudo mv /tmp/deploy /usr/local/bin/stormcentral-app-deploy
+          for _ in $(seq 40); do if workers | jq -e '.forecast.on == "second" and .forecast.use == "stand-in" and .forecast.answers'; then break; fi; sleep 1; done
+          workers | jq -e '.forecast.on == "second" and .forecast.use == "stand-in" and .forecast.answers'
           # Gone: noticed, and the app itself is well and answers at once.
           sudo systemctl stop second-server; sleep 61
           workers | jq -e '.forecast.answers == false'
@@ -104,22 +140,43 @@ jobs:
       - name: Running setup.sh again keeps the switch and the line, and back is one word
         run: |
           app() { curl -sk -m 10 --resolve app.test:443:127.0.0.1 "https://app.test$1"; }
+          setup() { sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null > "$1" 2>&1 || { tail -40 "$1"; exit 1; }; sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service; }
           line=$(systemctl show -p MainPID --value stormcentral-line)
-          sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null > /tmp/again.txt 2>&1 || { tail -40 /tmp/again.txt; exit 1; }
-          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
+          setup /tmp/again.txt
           grep "runs on the second server" /tmp/again.txt
           test "$(systemctl show -p MainPID --value stormcentral-line)" = "$line"
           app /api/health | jq -e '.workers.forecast.on == "second"'
-          if systemctl is-active stormcentral-forecast; then exit 1; fi
+          test ! -e /etc/systemd/system/stormcentral-forecast.service
+          grep "sudo stormcentral-line off" /tmp/again.txt; if grep "stormcentral-forecast-loader" /tmp/again.txt; then exit 1; fi
+          # What looks for trouble asks there too: the small program is stopped, so it's told.
+          sudo /usr/local/bin/stormcentral-trouble; grep forecast-line /var/lib/stormcentral/trouble/status
           sudo stormcentral-line off
           app /api/health | jq -e '.workers.forecast.on == "here"'
+          sudo /usr/local/bin/stormcentral-trouble; if grep forecast /var/lib/stormcentral/trouble/status; then exit 1; fi
+          sudo cmp /etc/stormcentral/app.env /tmp/app.env.before
+          started=$(systemctl show -p MainPID --value stormcentral-app)
+          sudo stormcentral-line off | grep "off already"
+          test "$(systemctl show -p MainPID --value stormcentral-app)" = "$started"
+          # One that somebody runs on this server gives its place while the other works, and gets it back.
+          echo NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in | sudo tee -a /etc/stormcentral/app.env
+          setup /tmp/here.txt
           systemctl is-active stormcentral-forecast stormcentral-forecast-loader
+          sudo systemctl stop stormcentral-forecast; sudo systemd-run --unit second-server -q python3 /tmp/second/serve.py; sleep 3
+          sudo stormcentral-line on | tee /tmp/on.txt; grep "^Done" /tmp/on.txt
+          if grep "built once more" /tmp/on.txt; then exit 1; fi
+          if systemctl is-enabled stormcentral-forecast-loader; then exit 1; fi
+          sudo systemctl stop second-server
+          sudo stormcentral-line off
+          systemctl is-active stormcentral-forecast stormcentral-forecast-loader
+          sudo grep '^NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in$' /etc/stormcentral/app.env
+          # Broken off in the middle of the switch: the files point the app there, and what was noted says off. "none" clears both.
+          printf 'OWN_FORECAST_SERVER=http://127.0.0.1:8190\n' | sudo tee /etc/stormcentral/workers.env
           sudo stormcentral-line none
-          test ! -e /etc/systemd/system/stormcentral-line.service
+          test ! -e /etc/stormcentral/workers.env
+          test ! -e /etc/systemd/system/stormcentral-line.service && test ! -e /etc/systemd/system/stormcentral-line-radar.service
           # And without its line in the settings all of the forecast goes.
           sudo sed -i '/^NEXT_PUBLIC_OWN_FORECAST_FOR=/d' /etc/stormcentral/app.env
-          sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null > /tmp/without.txt 2>&1 || { tail -40 /tmp/without.txt; exit 1; }
-          sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
+          setup /tmp/without.txt
           test ! -e /etc/systemd/system/stormcentral-forecast.service && test ! -d /var/lib/stormcentral-forecast
       - name: Ubuntu installs its security updates and nothing else, and everything of ours starts with the server
         run: |

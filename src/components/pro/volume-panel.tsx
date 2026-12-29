@@ -20,7 +20,7 @@ import { asStormMotion, type StormMotion } from "@/lib/pro/wind/motion";
 import { focusFromRadar, formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf } from "@/lib/pro/volume3d";
 import { saveExport } from "@/lib/radar/export-loop";
 import type { RadarSite } from "@/lib/radar/site-utils";
-import { NEXRAD_SITES } from "@/lib/radar/sites";
+import { SITES_WITH_HEIGHT } from "@/lib/radar/site-heights";
 import { cn } from "@/lib/utils";
 import { usePalette } from "@/store/palette-store";
 import { useProStore, VOLUME_RADII } from "@/store/pro-store";
@@ -114,7 +114,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
   const file = list.data?.at(-1);
   const name = file && volumeName(file.files);
   // Volumes from before 2008 don't say where the radar is, or how high: the site table's ground height stands in.
-  const heightM = NEXRAD_SITES.find((s) => s[0] === site.icao)?.[5];
+  const heightM = SITES_WITH_HEIGHT.find((s) => s[0] === site.icao)?.[5];
   const volume = useQuery({
     queryKey: ["vol3d", name],
     queryFn: () => decodeVolume(file!.files, "REF", { lat: site.lat, lon: site.lon, heightM }, undefined, "VEL"),

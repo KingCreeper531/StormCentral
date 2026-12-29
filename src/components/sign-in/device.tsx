@@ -9,12 +9,12 @@ import { rememberWay } from "@/lib/sign-in-way";
 import { errorText } from "../community/moderation";
 import { addDevice, deviceWords, useDevice } from "../community/passkey";
 import { Button } from "../ui/button";
-import { FOOT, goStep, LEAD, post, SignInForm, TextField, TITLE, useSignedIn, type In } from "./form";
+import { FOOT, goStep, LEAD, LEAVING, post, SignInForm, TextField, TITLE, untilLeft, useSignedIn, type In } from "./form";
 import { Instead } from "./instead";
 import { useWays } from "./steps";
 
 /** One press for the device's own question. Says below it when nothing came of it. */
-export function DeviceButton({ act, disabled, primary }: { act: () => Promise<void>; disabled?: boolean; primary?: boolean }) {
+export function DeviceButton({ act, disabled, primary }: { act: () => Promise<unknown>; disabled?: boolean; primary?: boolean }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,8 +30,8 @@ export function DeviceButton({ act, disabled, primary }: { act: () => Promise<vo
           setError(null);
           setBusy(true);
           act()
-            .catch((err: Error) => setError(err.message))
-            .finally(() => setBusy(false));
+            .then(untilLeft(() => setBusy(false)))
+            .catch((err: Error) => (setBusy(false), setError(err.message)));
         }}
       >
         {busy ? <Loader2 className="size-[1.125rem] animate-spin" aria-hidden /> : <Fingerprint className="size-[1.125rem]" aria-hidden />}
@@ -68,7 +68,7 @@ export function CreateWithDevice({ next }: { next: string | null }) {
         send={async ({ email, username }) => {
           const mine = await addDevice("new", { email, username });
           rememberWay("passkey");
-          signedIn(next, mine);
+          return signedIn(next, mine);
         }}
       >
         {(wrong) => (
@@ -93,6 +93,7 @@ export function useOnward() {
     if (mine.user) qc.setQueryData(qk.session, mine.user);
     else void qc.invalidateQueries({ queryKey: qk.session });
     goStep("offer", true, next ?? undefined);
+    return LEAVING;
   };
 }
 
@@ -111,7 +112,7 @@ export function Offer({ next }: { next: string | null }) {
           act={async () => {
             await addDevice("own");
             rememberWay("passkey");
-            on();
+            return on();
           }}
         />
         <Button onClick={on} className="min-h-11 w-full border-line-strong text-[0.9375rem]">

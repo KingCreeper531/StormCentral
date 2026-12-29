@@ -88,7 +88,7 @@ No row's win, tie or loss against the app's mix changes on those days. The secon
 
 Written on 29 December 2026, before the server that will carry it gave its first number. It doesn't move from here on.
 
-The proofs above were against a mix whose best match was made from the HRRR and the GFS. Since 3 November 2026 Open-Meteo takes the RRFS instead of the HRRR in the US, so ours has to beat, or be level with, the mix people get today, and on the machine that will really give it.
+The proofs above were against a mix whose best match was made from the HRRR and the GFS. Asked on 29 December 2026, Open-Meteo's best match in the US was still made that way, though its documentation names the RRFS in place of the HRRR (this said until then that it had changed on 3 November). Whichever it is on a day, ours has to beat, or be level with, the mix people get on that day, and on the machine that will really give it.
 
 1. **28 days in a row on that server**, against the app's mix as it is shown on the same days, at the same airports, judged as in the second proof (`scripts/verdict.py`: a loss is a whole 90 % range on the wrong side and at least 0.05 °F, 0.1 mph, 0.1 °F for hot and cold days, or 0.002 of the Brier score). One loss in a row that counts, and it stays a choice in the list.
 2. **Fresh:** in 95 of 100 hours of those days the run in use is at most 5.5 hours old, the oldest the proof tested. The server notes it every hour (`log/hours.jsonl`).

@@ -100,7 +100,8 @@ export function withHeat(f: Forecast, now: number, heat: AirportHeat | null): Fo
   const since = now - lastWet(heat.airport)!;
   const all = (heat.air - then) * Math.min(1, Math.max(0, (SOME_MS - since) / (SOME_MS - WHOLE_MS)));
   // Freezing rain in the word holds it too while the 15 minutes have nothing.
-  const off = heldTo([f.current.falls || isIceCode(f.current.code ?? 0) ? f.current.code : null], temp, all);
+  // And so does a word that says "probably" or "maybe": "30°" beside "Probably light rain" had no word of ice.
+  const off = heldTo([f.current.falls || isIceCode(f.current.code ?? 0) ? f.current.code : null, f.current.reported?.likely?.(now)], temp, all);
   if (Math.abs(heat.air - then) > MOST_C || !all) return f;
 
   const left = (k: number) => (time[k]! * 1000 > now ? all * along(LEFT, (time[k]! * 1000 - now) / HOUR) : 0);

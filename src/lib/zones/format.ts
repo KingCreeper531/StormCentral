@@ -334,13 +334,13 @@ function ringsAround(s: Shapes, cells: Iterable<number>): number[][] {
 
 /** The outline of some cells together, as GeoJSON; null when nothing of them is wide enough to have one. */
 export function outlineOf(s: Shapes, cells: Iterable<number>): PolygonalGeometry | null {
-  const rings = ringsAround(s, cells).map((ring): Line => ring.flatMap((l, i) => pointsOf(s, l).slice(i ? 1 : 0)));
-  const sized = rings.map((ring) => ({ ring, area: areaOf(ring) })).filter((r) => r.area !== 0);
+  const rings = ringsAround(s, cells).map((lines) => ({ lines, ring: lines.flatMap((l, i) => pointsOf(s, l).slice(i ? 1 : 0)) as Line }));
+  const sized = rings.map((r) => ({ ...r, area: areaOf(r.ring) })).filter((r) => r.area !== 0);
   if (!sized.length) return null;
   // Cells go one way around and their holes the other. The larger ones are outside.
   const way = Math.sign(sized.reduce((most, r) => (Math.abs(r.area) > Math.abs(most.area) ? r : most)).area);
   const outer = sized.filter((r) => Math.sign(r.area) === way).sort((a, b) => Math.abs(a.area) - Math.abs(b.area));
-  const polygons = outer.map((r) => [r.ring]);
+  const polygons = outer.map((r) => [r.lines]);
   const boxes: ReturnType<typeof boxOf>[] = [];
   for (const hole of sized.filter((r) => Math.sign(r.area) !== way)) {
     const middle = hole.ring[0]!;
@@ -350,12 +350,22 @@ export function outlineOf(s: Shapes, cells: Iterable<number>): PolygonalGeometry
       const [w, e, b, t] = (boxes[n] ??= boxOf(r.ring));
       return on[0] >= w && on[0] <= e && on[1] >= b && on[1] <= t && Math.abs(r.area) > Math.abs(hole.area) && (holds(r.ring, on) || holds(r.ring, middle));
     });
-    if (i >= 0) polygons[i]!.push(hole.ring);
+    if (i >= 0) polygons[i]!.push(hole.lines);
   }
-  const degrees = (r: Line): Ring => r.map(([x, y]) => [x / s.scale, y / s.scale]);
+  const degrees = (lines: number[]): Ring => lines.flatMap((l, i) => (l & 1 ? degreesOf(s, l >> 1).toReversed() : degreesOf(s, l >> 1)).slice(i ? 1 : 0) as Ring);
   const coordinates = polygons.map((p) => p.map(degrees));
   return coordinates.length === 1 ? { type: "Polygon", coordinates: coordinates[0]! } : { type: "MultiPolygon", coordinates };
 }
 
-/** Lines as GeoJSON coordinates. */
-export const degreesOf = (s: Shapes, line: number): Position[] => s.lines[line]!.map(([x, y]) => [x / s.scale, y / s.scale]);
+const inDegrees = new WeakMap<Line, Position[]>();
+/**
+ * Lines as GeoJSON coordinates: the same points for everybody, which nobody may change. A border is in the outlines of
+ * both its zones, of every alert for them, in their washes and their edges: with points of its own in each, the country's
+ * warnings held every one of them seven times over.
+ */
+export function degreesOf(s: Shapes, line: number): Position[] {
+  const l = s.lines[line]!;
+  let got = inDegrees.get(l);
+  if (!got) inDegrees.set(l, (got = l.map(([x, y]) => [x / s.scale, y / s.scale])));
+  return got;
+}

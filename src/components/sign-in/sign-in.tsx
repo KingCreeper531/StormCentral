@@ -69,7 +69,7 @@ export function SignIn() {
   const [failed, setFailed] = useState<string | null>(null);
   const byDevice = (mine: In) => {
     rememberWay("passkey");
-    signedIn(nextOf(query), mine);
+    return signedIn(nextOf(query), mine);
   };
   useSuggestion(passkeys, "identifier", byDevice, setFailed);
   /** Typed here already when somebody asks for a code instead. */
@@ -83,7 +83,7 @@ export function SignIn() {
   };
   if (step === "google") return <AfterGoogle byCode={code ? byCode : undefined} />;
   if (step === "keep") return <KeepOld next={nextOf(query)} />;
-  if (step === "offer") return <Offer next={nextOf(query)} />;
+  if (step === "offer" && passkeys) return <Offer next={nextOf(query)} />;
   return (
     <AlreadyIn next={nextOf(query)}>
       {away && <WithCode step={away} who={who} next={nextOf(query)} />}
@@ -102,7 +102,7 @@ export function SignIn() {
             send={async ({ identifier, password }) => {
               const mine = await post<In>("/api/auth/login", { identifier, password });
               rememberWay("password");
-              await onward(nextOf(query), mine);
+              return onward(nextOf(query), mine);
             }}
           >
             {(wrong) => (
@@ -162,7 +162,7 @@ export function CreateAccount() {
             send={async ({ email, username, password }) => {
               const mine = await post<In>("/api/auth/register", { email, username, password });
               rememberWay("password");
-              signedIn(nextOf(query), mine);
+              return signedIn(nextOf(query), mine);
             }}
           >
             {(wrong) => (
@@ -297,7 +297,7 @@ export function ResetPassword() {
           });
           rememberWay("password");
           if (saved.left) setLeft(saved.left);
-          else signedIn(saved.next ?? null, saved);
+          else return signedIn(saved.next ?? null, saved);
         }}
       >
         {(wrong) => <PasswordField first name="password" label={t("New password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />}

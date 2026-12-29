@@ -58,6 +58,7 @@ const NOWHERE_AT_FIRST = [
   /weather\/facts/,
   /shell\/(user-menu-panel|units-toggle)/,
   /shell\/pro-off-notice/,
+  /shell\/modes-ahead/,
   /lib\/native\/(system-bars|app-links)/,
   /node_modules\/(clsx|tailwind-merge)\//,
   /weather\/dot-icons/,

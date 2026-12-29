@@ -2,7 +2,7 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { slantRange } from "@/lib/pro/nexrad/sweep";
 import { HIDDEN, levelDbz, NOTHING, OVERLAP_KM, readPiece, SEES_KM, writePiece, type Piece } from "@/lib/radar/joined";
-import { NEXRAD_SITES } from "@/lib/radar/sites";
+import { SITES_WITH_HEIGHT } from "@/lib/radar/site-heights";
 import { areaNumber, canMeet, DIRECTIONS, ownArea, type Site } from "./area";
 import { CANT_TELL } from "./clean";
 import { levelOf, product, SCAN, type Echo } from "./fixtures/level3";
@@ -11,10 +11,10 @@ import { agreed, motion } from "./motion";
 import { cut, gatesWithin, pack } from "./pack";
 
 const site = (id: string): Site => {
-  const [, , , lat, lon, heightM] = NEXRAD_SITES.find((s) => s[0] === `K${id}`)!;
+  const [, , , lat, lon, heightM] = SITES_WITH_HEIGHT.find((s) => s[0] === `K${id}`)!;
   return { id, lat, lon, heightM };
 };
-const mainland = NEXRAD_SITES.filter(([id]) => id.startsWith("K")).map(([id]) => site(id.slice(1)));
+const mainland = SITES_WITH_HEIGHT.filter(([id]) => id.startsWith("K")).map(([id]) => site(id.slice(1)));
 
 describe("a radar's own area", () => {
   /** Two radars at the same height, 200 km apart, east and west. */

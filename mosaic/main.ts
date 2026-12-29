@@ -8,7 +8,7 @@
  */
 import path from "node:path";
 import { L3_BUCKET } from "@/lib/pro/nexrad/aws";
-import { NEXRAD_SITES } from "@/lib/radar/sites";
+import { SITES_WITH_HEIGHT } from "@/lib/radar/site-heights";
 import { Bucket } from "./bucket";
 import { Forecast } from "./forecast";
 import { Scores } from "./score";
@@ -24,7 +24,7 @@ if (!dir) {
   process.exit(2);
 }
 /** The mainland's radars. Alaska, Hawaii, Puerto Rico and Guam have no neighbours to join with. */
-const sites = NEXRAD_SITES.filter(([id]) => id.startsWith("K")).map(([id, , , lat, lon, heightM]) => ({ id: id.slice(1), lat, lon, heightM }));
+const sites = SITES_WITH_HEIGHT.filter(([id]) => id.startsWith("K")).map(([id, , , lat, lon, heightM]) => ({ id: id.slice(1), lat, lon, heightM }));
 const ticks = () => performance.now();
 const store = new Store(dir, sites, ticks);
 await store.start();

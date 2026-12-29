@@ -8,7 +8,7 @@ import { rateLimit } from "@/lib/server/rate-limit";
 const NO_STORE = { "Cache-Control": "no-store" };
 const schema = z.object({ password: z.string().max(200).optional() });
 
-/** Signs the account out everywhere but here. Takes the password too: whoever finds it signed in mustn't put its owner out. */
+/** Signs the account out everywhere but here. Takes the password too. */
 export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   const me = await getSessionUser();

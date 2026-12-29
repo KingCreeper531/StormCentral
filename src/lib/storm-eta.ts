@@ -11,6 +11,7 @@ import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
 import type { StormWarned } from "./rotation-rule";
 import { isClear, isRotating, placeNow, rotationTold } from "./rotation-told";
 import { oneEach } from "./one-each";
+import { mayBeNone } from "./storm-word";
 
 /** A cell this strong (dBZ) counts as a thunderstorm worth knowing about even without hail or rotation. */
 export const STRONG_DBZ = 50;
@@ -118,6 +119,8 @@ export interface StormEtaResponse {
   overRain?: true;
   /** A strong storm is within `PASS_KM` of the place now: one that was due here may still be. */
   near?: boolean;
+  /** All that are so near may be no storm by the radars' list alone (`mayBeNone`), and by the server's word no flash was seen within 10 miles of the place. Without it one of them may be more. */
+  nearRain?: true;
   /** A strong storm was over the place (then), due here (then), or near it by the last scan of a radar that has stopped sending (lib/silent-radar). */
   lost?: { over?: number; due?: number };
   /** When the radar data was fetched. */
@@ -143,9 +146,10 @@ const lastSeen = (cells: readonly StormCell[]) => Math.max(...cells.map((c) => D
 export const overCells = (cells: readonly StormCell[], p: LatLon, now: number) => cells.filter((c) => isOver(c, p, now));
 
 /** The strong storms over the place, and whether one is near: those parts of an answer (`StormEtaResponse`). */
-export function overhead(cells: readonly StormCell[], p: LatLon, now: number): Pick<StormEtaResponse, "over" | "overAt" | "near"> {
+export function overhead(cells: readonly StormCell[], p: LatLon, now: number): Pick<StormEtaResponse, "over" | "overAt" | "near" | "nearRain"> {
   const over = overCells(cells, p, now);
-  return { ...(over.length > 0 && { over: lastSeen(over), overAt: over.map((c) => placeNow(c, now)).map(({ lat, lon }) => ({ lat, lon })) }), near: cells.some((c) => isOver(c, p, now, PASS_KM)) };
+  const near = cells.filter((c) => isOver(c, p, now, PASS_KM));
+  return { ...(over.length > 0 && { over: lastSeen(over), overAt: over.map((c) => placeNow(c, now)).map(({ lat, lon }) => ({ lat, lon })) }), near: near.length > 0, ...(near.length > 0 && near.every(mayBeNone) && { nearRain: true as const }) };
 }
 
 /** Farther than this no storm comes within the hour. */

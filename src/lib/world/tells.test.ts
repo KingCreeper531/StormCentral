@@ -32,6 +32,9 @@ describe("what can be said of a country's warnings", () => {
   it("takes a list without a word for weeks for nobody's silence: Albania's has been empty since 2020", () => {
     expect(tells(read({ newestAt: null }))).toBe("quiet");
     expect(tells(read({ newestAt: NOW - 31 * 86_400_000 }))).toBe("quiet");
+    // Something is in it, though nobody could read what, nor of when: not empty.
+    expect(tellsOf(read({ newestAt: null, unread: 1 }), LIST, NOW)).toEqual({ is: "partial", asOf: NOW - 2 * MIN, unread: true, undrawn: false });
+    expect(tells(read({ newestAt: NOW - 31 * 86_400_000, unread: 1 }))).toBe("quiet");
     // One that says itself that it was made anew, and is empty, is an answer.
     expect(tellsOf(read({ newestAt: null }), { ...LIST, quietDays: null }, NOW).is).toBe("whole");
   });

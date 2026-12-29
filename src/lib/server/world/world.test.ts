@@ -9,6 +9,7 @@ vi.mock("node:child_process", async (original) => ({ ...(await original<typeof i
 import type { WorldSource } from "../../world/sources";
 import { sourceOf } from "../../world/sources";
 import { placeIn } from "../../world/shape";
+import { tellsOf } from "../../world/tells";
 import { placeNow } from "./answer";
 import { answered } from "./answered";
 import { knownOf, put } from "./keep";
@@ -261,6 +262,24 @@ describe("a source that behaves badly", () => {
     await gather(no, memory, NOW + 66_000, how);
     await gather(no, memory, NOW + 67_000, how);
     expect(asked.filter((u) => u === LIST)).toHaveLength(3);
+  });
+
+  it("one with an entry that has no time and can't be read isn't called empty, one with nothing in it is", async () => {
+    const nz = sourceOf("nz")!;
+    const feed = (entry: string) => Buffer.from(`<feed xmlns="http://www.w3.org/2005/Atom">${entry}</feed>`);
+    const tells = async (entry: string, body: Buffer | null) => {
+      const { read } = await gather(nz, newMemory(), NOW, async (url) => {
+        if (url === "https://alerts.metservice.com/cap/atom") return { body: feed(entry), tag: null };
+        if (!body) throw new Error("refused");
+        return { body, tag: null };
+      });
+      return tellsOf(read, nz, NOW).is;
+    };
+    const entry = '<entry><title>Heavy Rain Warning</title><link href="https://alerts.metservice.com/cap/alert?id=1"/></entry>';
+    expect(await tells(entry, null)).toBe("partial");
+    expect(await tells(entry, Buffer.from("<html></html>"))).toBe("partial");
+    expect(await tells(entry.replace("alerts.metservice.com", "elsewhere.example"), null)).toBe("partial");
+    expect(await tells("", null)).toBe("quiet");
   });
 
   it("one that sends its body byte by byte is given up in time", async () => {

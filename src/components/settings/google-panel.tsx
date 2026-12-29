@@ -46,8 +46,8 @@ const useJoined = (google: Ways["google"]) => {
 };
 
 /**
- * Right after the password was changed: Google still opens the account, and whoever knew the old password may have joined
- * their own. `password`: the new one, typed a moment ago.
+ * Right after the password was changed: Google still opens the account, and its owner may
+ * want to check that it's theirs. `password`: the new one, typed a moment ago.
  */
 export function StillOpens({ google, password }: { google: NonNullable<Ways["google"]>; password: string }) {
   const t = useT();

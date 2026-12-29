@@ -13,7 +13,7 @@ import { drawnFor, followed, isClear, motionFromEcho, type Found, type StormMoti
 import { choosePair, isPair, windPairs, type NoWind, type WindPair } from "@/lib/pro/wind/radars";
 import type { StormWind, WindShells } from "@/lib/pro/wind/storm-wind";
 import { windOffThread, windShellsOffThread } from "@/lib/pro/wind/wind-client";
-import { NEXRAD_SITES } from "@/lib/radar/sites";
+import { SITES_WITH_HEIGHT } from "@/lib/radar/site-heights";
 
 /** The echo on screen, which the wind has to go with. */
 export interface ShownEcho {
@@ -54,7 +54,7 @@ const HALF_VOLUME_S = 150;
 const LOWEST_TILT = 1 / 8;
 
 const siteOf = (icao: string) => {
-  const s = NEXRAD_SITES.find((x) => x[0] === icao)!;
+  const s = SITES_WITH_HEIGHT.find((x) => x[0] === icao)!;
   return { lat: s[3], lon: s[4], heightM: s[5] };
 };
 const KEPT = { staleTime: Infinity, gcTime: 30_000, retry: 1 } as const;
