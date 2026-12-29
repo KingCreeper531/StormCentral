@@ -169,7 +169,10 @@ function Digits({ who, next, other }: { who: string; next: string | null; other:
         >
           {t("Send a new code")}
         </button>
-        <span role="status">{again === "busy" ? <Loader2 className="ml-1.5 inline size-4 animate-spin" aria-label={t("Loading")} /> : again === "sent" && ` ${t("If it can be sent, it's on its way. Only the newest one works.")}`}</span>
+        {again === "busy" && <Loader2 className="ml-1.5 inline size-4 animate-spin" aria-label={t("Loading")} />}
+      </p>
+      <p role="status" className="note mt-1 empty:hidden">
+        {again === "sent" && t("If it can be sent, it's on its way. Only the newest one works.")}
       </p>
       {/* Said to everybody, whether a mail went out or not: past a limit none does, and why would say too much. */}
       <p className="mt-3 text-sm leading-5 text-ink-2">
