@@ -131,6 +131,16 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(told(14, { notes: ["forecast", "forecast-line"] })).toEqual([]);
     expect(told(1, { notes: ["forecast", "forecast-line"] })).toEqual([expect.stringContaining("Nothing has come from the second server")]);
     expect(told(11, { notes: ["forecast"] })).toEqual([expect.stringContaining("answers again")]);
+  });
+
+  it("doesn't call our own forecast well again because the line to it is down", () => {
+    const [bad, down] = [["forecast", "forecast-old", "forecast-load"], ["forecast", "forecast-line", "forecast-old"]];
+    const first = told(95, { notes: bad });
+    expect(first).toHaveLength(2);
+    expect(told(200, { notes: down })).toEqual([expect.stringContaining("Nothing has come from the second server")]);
+    // Back, and as bad as before: only the line is well again.
+    expect(told(30, { notes: bad })).toEqual(["The second server answers again."]);
+    expect(told(11, { notes: ["forecast"] })).toEqual(["Our own forecast has recent data again.\nOur own forecast loads again."]);
   }, 60_000);
 
   it("is noted on the app server: memory, disk and a version that wouldn't build", () => {
@@ -193,7 +203,7 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     // On the second server: nothing from there is a line that is down, not an old forecast.
     rmSync(path.join(dir, "unit"));
     writeFileSync(path.join(dir, "workers.env"), "");
-    expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-line"]);
+    expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-line", "forecast-old"]);
     expect(says({ ageHours: 9.1, trouble: null })).toEqual(["forecast", "forecast-old"]);
     expect(says({ ageHours: 4, trouble: null })).toEqual(["forecast"]);
   });

@@ -1,6 +1,7 @@
 "use client";
 
 import { DRIVES } from "@/lib/drive/setting";
+import { OWN_STANDS_IN } from "@/lib/own-forecast";
 import { useT } from "@/lib/i18n/use-t";
 import { GITHUB_REPO, PUSH_OFFERED } from "@/lib/platform";
 import { PAGE_TITLE } from "../ui/section";
@@ -191,10 +192,17 @@ export function PrivacyPolicy() {
             "The Storm Central web app runs on a server we operate, rented from a hosting company, behind Cloudflare, which also hosts the stormcentralwx.com website; Vercel may stand in for the web app if that server is down. The database is hosted by Turso. They store and process data only to run the service. Password reset emails are sent through Google's Gmail. Like most web hosts, these providers may keep basic technical logs, such as IP addresses and request times, for security and reliability.",
           )}
         </p>
+        {OWN_STANDS_IN && (
+          <p className={P}>
+            {t(
+              "Our own forecast may be worked out on a second server of ours, in Europe. It gets the place, over an encrypted connection, but not who asks, and it doesn't keep it.",
+            )}
+          </p>
+        )}
         {DRIVES && (
           <p className={P}>
             {t(
-              "The weather along a drive is worked out on a second server of ours, in Europe. It gets where the drive begins and ends and when you leave, over an encrypted connection, but not who asks, and it doesn't keep any of it.",
+              "The weather along a drive may be worked out on a second server of ours, in Europe. It gets where the drive begins and ends and when you leave, over an encrypted connection, but not who asks, and it doesn't keep any of it.",
             )}
           </p>
         )}

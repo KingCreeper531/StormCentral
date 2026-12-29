@@ -90,6 +90,23 @@ describe.skipIf(process.platform !== "linux")("what the other server says of its
     expect(lines).toHaveLength(5);
   });
 
+  it("isn't called the first one while an older one is only too old", () => {
+    expect(said(JSON.stringify({ ...good, ok: false, ageHours: 31.4 }))).toBe("Its newest forecast is 31 hours old, too old to be used. It goes on looking for a new one.\n");
+    expect(said(JSON.stringify({ ok: false, run: null, ageHours: null, trouble: null }))).toContain("first forecast is being loaded");
+  });
+
+  it("is counted by the hour before the switch", () => {
+    const hour = (ago: number, age: number | null) => [new Date(Date.now() - ago * 3_600_000).toISOString(), "2026-12-28T18:00:00.000Z", age];
+    const count = (...hours: unknown[]) => bash("answer=$(cat); curl() { printf %s \"$answer\"; }; hours_say", JSON.stringify({ hours })).stdout.split("\n");
+    const all = Array.from({ length: 60 }, (_, i) => hour(60 - i, 4));
+    expect(count(...all)).toEqual(["It has run well for 48 of the last 48 hours.", ""]);
+    // Half as long, an hour twice, one too old, one without a run, and one from a clock that is wrong.
+    const some = count(...Array.from({ length: 24 }, (_, i) => hour(24 - i, 4)), hour(1, 5), hour(30, 6), hour(31, null), hour(-5, 3));
+    expect(some[0]).toBe("It has run well for 24 of the last 48 hours.");
+    expect(some[1]).toMatch(/^Better wait until about \d{4}-\d\d-\d\d \d\d:00 UTC\./);
+    expect(count("nonsense")).toEqual([""]);
+  });
+
   it("is only its first answer", () => {
     expect(said('{"ok":false}'.repeat(5000)).split("\n")).toHaveLength(2);
   });

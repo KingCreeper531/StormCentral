@@ -52,7 +52,7 @@ over() {
     disk) echo "The app server's disk has room again." ;;
     build) echo "The app is up to date again." ;;
     forecast-old) echo "Our own forecast has recent data again." ;;
-    forecast-line) echo "The second server answers again, and with it our own forecast." ;;
+    forecast-line) echo "The second server answers again." ;;
     forecast-load) echo "Our own forecast loads again." ;;
   esac
 }
@@ -73,7 +73,11 @@ if notes=$(ask /trouble) && at=$(head -1 <<<"$notes") && [[ $at =~ ^[0-9]+$ ]]; 
   if [ $((now - at)) -lt 900 ] && [ $((at - now)) -lt 900 ]; then
     known+=" memory disk build"
     kinds="memory disk build"
-    if grep -qx forecast <<<"$notes"; then known+=" forecast-old forecast-load forecast-line" kinds+=" forecast-old forecast-load forecast-line"; fi
+    if grep -qx forecast <<<"$notes"; then
+      # While nothing comes from the second server, nobody knows how its forecast is: neither bad nor well again.
+      if grep -qx forecast-line <<<"$notes"; then own=" forecast-line"; else own=" forecast-old forecast-load forecast-line"; fi
+      known+=$own kinds+=$own
+    fi
     for t in $kinds; do if grep -qx -- "$t" <<<"$notes"; then there+=" $t"; fi; done
   fi
 fi

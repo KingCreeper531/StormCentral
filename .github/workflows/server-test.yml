@@ -103,6 +103,11 @@ jobs:
           # The window is closed after 25 seconds. It goes on, and a second look shows it.
           sudo STORMCENTRAL_BRANCH="$BRANCH" timeout 25 stormcentral-line on || true
           systemctl is-active stormcentral-switch
+          # Nothing else is taken meanwhile, and it says so.
+          for other in off none "address 198.51.100.7" "on choice" "$(cat /tmp/second/code)"; do
+            if sudo stormcentral-line $other < /dev/null > /tmp/not.txt; then exit 1; fi; grep "this was NOT done" /tmp/not.txt
+          done
+          sudo stormcentral-line < /dev/null | grep "being switched right now"
           sudo stormcentral-line on | tee /tmp/on.txt
           kill $visits
           grep workers.env /usr/local/bin/stormcentral-trouble
@@ -122,6 +127,7 @@ jobs:
           sudo mv /usr/local/bin/stormcentral-app-deploy /tmp/deploy; printf '#!/bin/bash\nexit 1\n' | sudo tee /usr/local/bin/stormcentral-app-deploy; sudo chmod 755 /usr/local/bin/stormcentral-app-deploy
           if sudo STORMCENTRAL_BRANCH="$BRANCH" stormcentral-line on choice > /tmp/choice.txt; then exit 1; fi
           grep "goes on as before (stand-in)" /tmp/choice.txt
+          sudo test ! -e /opt/stormcentral/app/failed
           sudo grep '^NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in$' /etc/stormcentral/app.env
           sudo mv /tmp/deploy /usr/local/bin/stormcentral-app-deploy
           for _ in $(seq 40); do if workers | jq -e '.forecast.on == "second" and .forecast.use == "stand-in" and .forecast.answers'; then break; fi; sleep 1; done
