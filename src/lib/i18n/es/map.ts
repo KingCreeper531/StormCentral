@@ -54,8 +54,8 @@ export const MAP: Record<string, string> = {
   "On the radar map when you zoom in to the streets, with or without 3D terrain. Heights are partly estimated. At night some windows are lit on the dark map: which ones is made up.":
     "En el mapa del radar, al acercarte a las calles, con o sin relieve en 3D. Las alturas son en parte estimadas. De noche hay ventanas encendidas en el mapa oscuro, elegidas al azar.",
   Shadows: "Sombras",
-  "Of the 3D buildings on the light map, as the sun stands. Clouds aren't counted. None while rain or a warning is in view, or on a slow device.":
-    "De los edificios en 3D en el mapa claro, según dónde está el sol. Las nubes no se tienen en cuenta. No hay sombras mientras se vea lluvia o un aviso, ni en un dispositivo lento.",
+  "Of the 3D buildings on the light map, as the sun stands. Clouds aren't counted. None while rain or a warning is in view. On phones only fast ones show them, after the map was moved a little.":
+    "De los edificios en 3D en el mapa claro, según dónde está el sol. Las nubes no se tienen en cuenta. No hay sombras mientras se vea lluvia o un aviso. En los teléfonos solo salen en los rápidos, después de mover un poco el mapa.",
   "They show once 3D buildings are on.": "Se ven cuando los edificios en 3D están activados.",
   "The satellite map has shadows of its own.": "El mapa satelital ya tiene sus propias sombras.",
   "They show on the light map.": "Se ven en el mapa claro.",

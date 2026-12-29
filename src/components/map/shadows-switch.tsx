@@ -16,7 +16,7 @@ export function ShadowsSwitch({ light, covered }: { /** The light map is on. */ 
   return (
     <>
       <Toggle label={t("Shadows")} checked={shadows} onChange={(shadows) => set({ shadows })} waiting={waiting && t(waiting)} />
-      <p className="label">{t("Of the 3D buildings on the light map, as the sun stands. Clouds aren't counted. None while rain or a warning is in view, or on a slow device.")}</p>
+      <p className="label">{t("Of the 3D buildings on the light map, as the sun stands. Clouds aren't counted. None while rain or a warning is in view. On phones only fast ones show them, after the map was moved a little.")}</p>
     </>
   );
 }
