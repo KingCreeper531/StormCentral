@@ -246,6 +246,79 @@
           </details>
         </article>
 
+        <article class="find" id="severe-days" aria-labelledby="severe-days-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 177 forecasts of 2026 kept closed until the end</span></p>
+            <h3 id="severe-days-t">Severe storms days ahead: our chances came true about as often as they said. Most places that were hit had a low one</h3>
+            <p>
+              Can a computer say days ahead where severe storms are likely? Ours learned from 15 years of NOAA forecasts and storm reports. Then it
+              was tested on forecasts for March to August 2026 that it had never seen.
+            </p>
+            <p>
+              For the day after tomorrow, it gave some places a chance of 15% or more, 24% on average. At 25 of 100 of them, severe weather was then reported
+              within 25 miles. For those places and dates, about 5 of 100 is usual. Six days ahead its chances still held: 18% on average, and 20 of 100 came true.
+            </p>
+            <p>
+              But it misses a lot. Of the places that got severe weather, 58 of 100 had been given less than 15% two days before, and 93 of 100 six days before.
+            </p>
+            <p class="find-note">
+              A low chance, or an empty map, never means that no severe storm will come. Look at the
+              <a href="https://www.spc.noaa.gov/products/outlook/">Storm Prediction Center's outlooks</a> first, and act on every warning.
+            </p>
+            <p class="find-known">
+              The idea isn't ours. Researchers at Colorado State University and the Storm Prediction Center
+              <a href="https://arxiv.org/abs/2208.02383">showed in 2022</a> that a computer can learn this from the same kind of NOAA forecasts, four to eight days
+              ahead by their count. From them we took the way of averaging the weather around a place.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Of 100 places that got severe weather within 25 miles, how many had been given a chance of 15% or more</figcaption>
+            <ul class="bars whole">
+              <li class="hit"><span>Tomorrow</span> <b>49 of 100</b><i style="--w: 49.0%"></i></li>
+              <li class="hit"><span>In 2 days</span> <b>42 of 100</b><i style="--w: 41.6%"></i></li>
+              <li class="hit"><span>In 3 days</span> <b>39 of 100</b><i style="--w: 39.4%"></i></li>
+              <li class="hit"><span>In 4 days</span> <b>24 of 100</b><i style="--w: 24.1%"></i></li>
+              <li class="hit"><span>In 5 days</span> <b>17 of 100</b><i style="--w: 16.7%"></i></li>
+              <li class="hit"><span>In 6 days</span> <b>7 of 100</b><i style="--w: 7.4%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: severe storms days ahead</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                Severe means a tornado, hail of 1 inch or more, or a damaging thunderstorm wind, reported within 25 miles, from 7 AM to 7 AM Central
+                time. We asked that for points half a degree apart all over the lower 48 states. The computer learned from forecasts of 2000 to 2014, made
+                again later with one and the same NOAA model. We chose its form on 2015 and 2016 and counted once on 2017 to 2019. Then we checked it on the forecasts NOAA really made
+                from 2021 to 2025, where a tiny correction was taken. Last, it was frozen, and March to August 2026 was opened and counted once. All numbers above are from there.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Where it said 15% or more, the average chance and how many of 100 came true (90% range): tomorrow 25 and 26 (24 to 29), in 2 days 24 and 25 (23 to 28), in 3
+                days 23 and 24 (21 to 27), in 4 days 21 and 23 (20 to 26), in 5 days 19 and 20 (17 to 23), in 6 days 18 and 20 (16 to 25). Against what's usual for the
+                place and date, its score was 15% better for tomorrow (95% range 12 to 18), 12% in 2 days (9 to 15), 7% in 4 days (5 to 9) and 3% in 6 days (2 to 4). Chances under
+                5% aren't nothing either: 24 of 100 places that got severe weather had been given less than that two days before, and 43 of 100 six days before.
+              </dd>
+              <dt>Beside the official outlook</dt>
+              <dd>
+                The Storm Prediction Center draws smaller areas, and they're mostly hit more often. Three days ahead, its areas of 15% or more covered 1.6% of the country on
+                average, and 31 of 100 places in them came true. Ours covered 4.9%, and 24 did. Ours finds more places because it draws wider. Its forecasters also
+                don't mean an empty map as a chance.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                It's the chance of a report within 25 miles, not of being hit. Where few people live, fewer storms are reported. For September to February the forecasts NOAA makes today haven't had
+                this last check yet. On the older ones it was weaker in fall, and in winter we couldn't show for every day that it helps. On the older forecasts its highest chances were too high for the later days, so from 4 days ahead on it should say no more than &ldquo;15% or more&rdquo;.
+                Tornadoes by themselves weren't tested. It hasn't run live, and it isn't in the app.
+              </dd>
+              <dt>The code and all numbers</dt>
+              <dd>
+                They are <a href="https://github.com/KingCreeper531/StormCentral/tree/severe-days-ahead/research/severe-days">in our folder on GitHub</a>.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="snow-on-radar" aria-labelledby="snow-on-radar-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, counted twice, at different moments</span></p>
