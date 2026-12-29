@@ -124,6 +124,40 @@ jobs:
             (cd ../at-$one && npm ci --ignore-scripts --no-audit --no-fund && npm ci --prefix desktop --no-audit --no-fund && npx electron-builder --config electron-builder.config.mjs --mac dir --$to --publish never -c.extraMetadata.version=0.10.9) > build.txt 2>&1 || tail -20 build.txt
             node shell/test/mac-box.mjs "$([ $one = 639078b40 ] && echo 'as in 0.11.1' || echo cured)" "$(ls -d $PWD/../at-$one/dist/desktop/mac*/StormCentral.app | head -1)"
           done
+  boxes:
+    name: Boxes ${{ matrix.on }}
+    if: contains(github.event.head_commit.message, '[boxes]')
+    strategy: { fail-fast: false, matrix: { on: [windows-latest, macos-latest, macos-15-intel, ubuntu-24.04] } }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 60
+    continue-on-error: true
+    env:
+      THIS: 8d5d09c72e7161a099ffd40d44542d13e9dc2c2c
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Build exactly that commit, every kind of box
+        continue-on-error: true
+        run: |
+          git fetch -q --depth=1 origin $THIS && git worktree add -q ../rel $THIS && cd ../rel && echo "## $(git log -1 --format='%H %s')"
+          npm ci --ignore-scripts --no-audit --no-fund && npm ci --prefix desktop --no-audit --no-fund
+          case $RUNNER_OS in Windows) to="--win nsis --x64" ;; macOS) to="--mac dir --$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)" ;; *) to="--linux deb --x64" ;; esac
+          npx electron-builder --config electron-builder.config.mjs $to --publish never > build.txt 2>&1 || tail -30 build.txt
+          cd "$GITHUB_WORKSPACE"
+          case $RUNNER_OS in
+            Windows)
+              powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$(ls $PWD/../rel/dist/desktop/StormCentral-Setup-*.exe)") -ArgumentList '/S'"
+              sleep 5; taskkill //F //IM StormCentral.exe || true
+              node shell/test/boxes.mjs Windows "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" "$APPDATA/StormCentral" 10 ;;
+            macOS)
+              cp -R "$(ls -d ../rel/dist/desktop/mac*/StormCentral.app | head -1)" /Applications/
+              node shell/test/boxes.mjs "Mac $(uname -m) $(sw_vers -productVersion)" /Applications/StormCentral.app/Contents/MacOS/StormCentral "$HOME/Library/Application Support/StormCentral" 10 ;;
+            *)
+              sudo apt-get install -y -q xvfb openbox xdotool ../rel/dist/desktop/*.deb > /dev/null
+              xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session -- bash -c "openbox & sleep 1; node shell/test/boxes.mjs Linux /opt/StormCentral/storm-central $HOME/.config/StormCentral 10" ;;
+          esac
   memory:
     name: Memory ${{ matrix.round }}
     if: contains(github.event.head_commit.message, '[memory]')
