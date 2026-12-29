@@ -80,3 +80,12 @@ So the check the rule asks for hasn't been made. It is made now, on the same 100
 **It is offered for building for November to March only if, against H and against L each, the gain over all looks wet or after has its whole range above 0, and there is no loss** in East, West, under 0 °C, 0 °C or more, or any hour after that is moved. An hour after whose own range isn't above 0 against both isn't moved.
 April to October passed against the HRRR in the closed part; L can't be counted there yet, and that is told beside it. If H or L fails, `JANUARY.md` goes on, with the best match that is in use then.
 The same is counted for the US (`../us-heat-rrfs`), by the marks of its `RULE.md`.
+
+## Counted against the HRRR and the RRFS as Open-Meteo has it, December 29, 2026, 09:00 UTC (`results/today-hrrr.txt`, `results/today-late.txt`)
+
+100 of 100 hours, 19 places, 2,098 looks on 41 days, wet or up to six hours after.
+- **H, what the page uses today:** 0.71 °C off without, 0.66 with the airport: 0.05 less (-0.02 to 0.12). No loss, but not clear. Clear is again only what is left under 0 °C (0.20, 0.09 to 0.31) and with an airport under 10 km away (0.12, 0.03 to 0.21).
+- **L, if Open-Meteo changed to its older RRFS:** 0.91 and 0.67: 0.24 less (0.15 to 0.35), clear everywhere.
+
+**H fails the mark, so nothing is offered for building; `JANUARY.md` goes on.** The answer is the one from before, but the reason given then was wrong: it isn't the new model that is nearer. The HRRR itself was 0.71 off in these hours of November and early December, and 1.02 in the closed winter, which had all five months.
+For the page it also means: with Open-Meteo's RRFS in place of the HRRR its temperature right now would be 0.20 °C further off in these hours in Canada, and 0.13 in the US (0.97 and 1.10, `../us-heat-rrfs`).

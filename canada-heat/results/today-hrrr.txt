@@ -1,0 +1,45 @@
+today: 100 of 100 hours with a forecast, 19 places, 5682 looks. Left out: {'EDMONTON BLATCHFORD': "not on the forecast's map", 'CLINTON': "not on the forecast's map", 'HOLLAND ROCK': "not on the forecast's map", 'PRINCE GEORGE MASSEY AUTO': "not on the forecast's map", 'VICTORIA GONZALES CS': '65 hours only', 'VICTORIA UNIVERSITY CS': '65 hours only', 'FREDERICTON': '30 hours only', 'GAGETOWN': '23 hours only', 'HALIFAX DOCKYARD': '36 hours only', 'HALIFAX KOOTENAY': '37 hours only', 'HALIFAX WINDSOR PARK': '36 hours only', 'PEMBROKE': '37 hours only', 'PORT WELLER (AUT)': '63 hours only', 'QUEBEC JEAN LESAGE INTL': '26 hours only', 'VALCARTIER': '21 hours only'}
+
+winter: wet or up to six hours after
+  1. all: F 0.71, C 0.66, less by 0.05 (-0.02 to 0.12); 2098 looks, 41 days, 19 places
+  2. 1 °C or more apart: C nearer in 58 (50 to 67) of 100, 404 looks
+  3. East: F 0.71, C 0.66, less by 0.04 (-0.05 to 0.15); 1416 looks, 38 days, 13 places
+  3. West: F 0.72, C 0.65, less by 0.07 (-0.03 to 0.16); 682 looks, 39 days, 6 places
+  3. without the place that helps most: 0.04 (-0.03 to 0.10)
+  4. forecast under 0 °C: F 0.83, C 0.63, less by 0.20 (0.09 to 0.31); 461 looks, 31 days, 12 places
+  4. forecast 0 °C or more: F 0.68, C 0.67, less by 0.01 (-0.06 to 0.08); 1637 looks, 41 days, 19 places
+  5. +1 h: without 0.70, with 0.6 of it less by 0.08 (0.04 to 0.12): used
+  5. +2 h: without 0.73, with 0.5 of it less by 0.05 (0.02 to 0.09): used
+  5. +3 h: without 0.76, with 0.4 of it less by 0.03 (0.00 to 0.06): used
+  5. +6 h: without 0.85, with 0.3 of it less by 0.00 (-0.02 to 0.03): not moved
+  marks 1 to 4: ['FAILS', 'FAILS', 'FAILS', 'holds']
+  shown:
+  freezing rain at the airport: F 0.41, C 0.30, less by 0.11 (-0.05 to 0.37); 19 looks, 5 days, 5 places
+    mean F -1.0, C -1.0, truth -1.0
+  dry, as if moved in full: F 1.24, C 1.07, less by 0.16 (0.09 to 0.24); 3584 looks, 41 days, 19 places
+  0 to 10 km: F 0.71, C 0.58, less by 0.12 (0.03 to 0.21); 699 looks, 34 days, 8 places
+  10 to 20 km: F 0.72, C 0.70, less by 0.02 (-0.05 to 0.09); 1399 looks, 39 days, 11 places
+  report 0 to 20 min old: F 0.68, C 0.63, less by 0.05 (-0.02 to 0.12); 1072 looks, 41 days, 19 places
+  report 20 to 40 min old: F 0.72, C 0.67, less by 0.05 (-0.03 to 0.13); 611 looks, 40 days, 19 places
+  report 40 to 76 min old: F 0.78, C 0.72, less by 0.06 (-0.03 to 0.16); 415 looks, 40 days, 19 places
+  the airport's number as reported: F 0.71, C 0.77, less by -0.06 (-0.15 to 0.02); 2098 looks, 41 days, 19 places
+  5 °C or more apart: F 1.57, C 2.82, less by -1.25 (-1.25 to -1.25); 3 looks, 1 days, 1 places
+  place BAIE-COMEAU: F 1.09, C 1.19, less by -0.10 (-0.46 to 0.23); 111 looks, 19 days, 1 places
+  place BURLINGTON PIER: F 0.68, C 0.73, less by -0.04 (-0.34 to 0.22); 78 looks, 15 days, 1 places
+  place DELTA BURNS BOG: F 0.68, C 0.61, less by 0.07 (-0.03 to 0.18); 168 looks, 31 days, 1 places
+  place FREDERICTON CDA CS: F 0.81, C 0.50, less by 0.31 (0.13 to 0.48); 107 looks, 19 days, 1 places
+  place HAMILTON RBG CS: F 0.67, C 0.58, less by 0.09 (-0.17 to 0.37); 78 looks, 15 days, 1 places
+  place HARRINGTON CDA CS: F 0.48, C 0.44, less by 0.04 (-0.09 to 0.19); 115 looks, 22 days, 1 places
+  place JONQUIERE: F 0.65, C 0.51, less by 0.14 (-0.03 to 0.30); 185 looks, 31 days, 1 places
+  place LETHBRIDGE CDA: F 0.78, C 0.75, less by 0.03 (-0.35 to 0.56); 51 looks, 13 days, 1 places
+  place OTTAWA CDA RCS: F 0.52, C 0.39, less by 0.13 (-0.03 to 0.32); 115 looks, 18 days, 1 places
+  place ROUYN: F 0.67, C 0.48, less by 0.19 (0.06 to 0.31); 172 looks, 30 days, 1 places
+  place STE-FOY (U. LAVAL): F 0.72, C 0.59, less by 0.12 (-0.12 to 0.42); 106 looks, 18 days, 1 places
+  place SWIFT CURRENT CDA: F 0.84, C 0.45, less by 0.38 (0.20 to 0.59); 64 looks, 13 days, 1 places
+  place TORONTO BILLY BISHOP TORONTO CITY AIRPORT: F 0.86, C 0.90, less by -0.04 (-0.29 to 0.26); 83 looks, 13 days, 1 places
+  place TORONTO CITY: F 0.98, C 1.08, less by -0.10 (-0.53 to 0.34); 78 looks, 15 days, 1 places
+  place TORONTO LESTER B. PEARSON INTL: F 0.60, C 0.99, less by -0.39 (-0.81 to 0.01); 78 looks, 15 days, 1 places
+  place TROIS-RIVIERES: F 0.64, C 0.73, less by -0.10 (-0.38 to 0.11); 110 looks, 18 days, 1 places
+  place VANCOUVER HARBOUR CS: F 0.75, C 0.66, less by 0.09 (-0.05 to 0.23); 168 looks, 31 days, 1 places
+  place WEST VANCOUVER AUT: F 0.66, C 0.71, less by -0.05 (-0.28 to 0.18); 168 looks, 31 days, 1 places
+  place WINNIPEG THE FORKS: F 0.72, C 0.68, less by 0.04 (-0.18 to 0.26); 63 looks, 11 days, 1 places

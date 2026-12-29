@@ -13,3 +13,8 @@ A place needs 134 of the 200 hours.
 4. An hour after is moved only if its error is smaller with it, the whole range above 0.
 
 If it doesn't pass, it ends there: no third form from the same idea. The line beside freezing rain stays in any case. It holds for November to March only; for April to October there is nothing with the RRFS yet.
+
+## Changed on December 29, 2026, 09:00 UTC, still before January
+
+The page's best match is the HRRR, not the RRFS (`RULES.md`, "A mistake"). So F is made with the HRRR two hours old, and 1 to 4 are asked of that. If Open-Meteo's best match has changed by the day of the count (asked live, not read in its documentation), F is made with what it has then, at the age it has there.
+The parts and marks stay. Against the HRRR in November and December the two parts looked the same as against the RRFS (0.20 less under 0 °C, 0.12 with an airport under 10 km away).

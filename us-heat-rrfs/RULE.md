@@ -26,3 +26,11 @@ Under 0 °C it isn't clear for itself (0.29 less, -0.04 to 0.61; 14 days only). 
 Freezing rain was reported in 2 looks only: nothing can be said about it. It is November and December: the cold half of the winter, and summer, aren't in it.
 
 Seen beside it, not asked for: in these hours the RRFS alone was 0.90 °C off, the Blend alone 1.29, the page's half and half 0.99. Whether the page should take more of the RRFS for now is a question of its own, with its own rule, and on all hours, not only the wet ones.
+
+## The same with the model the page really has, December 29, 2026, 09:00 UTC
+
+"The best match has been NOAA's RRFS since November 3" was wrong: it is still the HRRR (`../canada-heat/RULES.md`, "A mistake"). Counted again on the same looks, by the same marks:
+- **HRRR, two hours old, as the page has it** (`counted-hrrr.txt`): 0.97 °C off without, 0.72 with the airport, 0.25 less (0.17 to 0.32). 1 and 2 hold: **it stays as it is.**
+- **RRFS as Open-Meteo has it, 10 to 15 hours old** (`counted-late.txt`): 1.10 and 0.75, 0.35 less (0.23 to 0.46). 1 and 2 hold there, too.
+
+The count above, with an RRFS two hours old, is right for that, but nobody gets it from Open-Meteo.
