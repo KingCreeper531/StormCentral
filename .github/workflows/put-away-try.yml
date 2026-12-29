@@ -1,5 +1,5 @@
 # The desktop app as it's about to go out, tried on GitHub's machines. Only on this branch; a job starts by its word in [brackets].
-# It ends green whatever comes out: it's in the log after ##.
+# It ends green whatever comes out: it is in the log after ##.
 name: Desktop, tried
 on:
   push:
