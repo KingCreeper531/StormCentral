@@ -14,12 +14,14 @@ const NOT_OUT_THERE = new Set<Danger>(["heat", "cold", "fog", "drought", "air", 
 
 /** Lightning over the water, or beside a drone, leaves no hour good, however mild the country calls it; nor do these two. */
 const AT_ANY_LEVEL = new Set<Danger>(["thunderstorm", "tornado", "tsunami"]);
+/** Also by the issuer's own name: Ecuador's "lluvia tormenta eléctrica" is one of rain by its code. */
+const THUNDER = /thunder|lightning|gewitter|tormentas? el[eé]ctrica|orage|雷/i;
 
 /**
  * One to stay off the water and out of the air for: orange or worse by the country's own level; where it gives none, whatever
  * its issuer doesn't call minor or moderate, for without a word nobody knows that it's harmless. One that may have been withdrawn counts as on.
  */
-export const spoilsHours = (w: Pick<WorldWarning, "danger" | "level" | "severity">): boolean => AT_ANY_LEVEL.has(w.danger) || (!NOT_OUT_THERE.has(w.danger) && (w.level ? w.level.step >= 2 : !/^(?:Minor|Moderate)$/.test(w.severity)));
+export const spoilsHours = (w: Pick<WorldWarning, "danger" | "level" | "severity" | "names">): boolean => AT_ANY_LEVEL.has(w.danger) || Object.values(w.names).some((name) => THUNDER.test(name)) || (!NOT_OUT_THERE.has(w.danger) && (w.level ? w.level.step >= 2 : !/^(?:Minor|Moderate)$/.test(w.severity)));
 
 type Said = Pick<OpeningModel["say"], "t" | "units">;
 
