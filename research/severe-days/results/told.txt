@@ -1,0 +1,6 @@
+2 15+: said 25.4 came 26.2 usual 5.3 area 5.5; all: came 2.92 usual 2.56; share of places with report 49.0; under 5%: area 85, came 0.7, share 20; under 2: came 0.33 share 9
+3 15+: said 24.1 came 25.4 usual 5.4 area 4.8; all: came 2.93 usual 2.56; share of places with report 41.6; under 5%: area 84, came 0.8, share 24; under 2: came 0.37 share 9
+4 15+: said 23.3 came 23.9 usual 5.5 area 4.9; all: came 2.95 usual 2.57; share of places with report 39.4; under 5%: area 83, came 0.9, share 25; under 2: came 0.44 share 10
+5 15+: said 21.2 came 23.2 usual 5.9 area 3.1; all: came 2.95 usual 2.58; share of places with report 24.1; under 5%: area 83, came 1.1, share 31; under 2: came 0.52 share 12
+6 15+: said 19.3 came 19.8 usual 6.5 area 2.5; all: came 2.96 usual 2.58; share of places with report 16.7; under 5%: area 81, came 1.3, share 36; under 2: came 0.63 share 14
+7 15+: said 18.3 came 20.2 usual 6.5 area 1.1; all: came 2.95 usual 2.59; share of places with report 7.4; under 5%: area 82, came 1.5, share 43; under 2: came 0.67 share 14
