@@ -900,7 +900,7 @@ public final class AlertsWorker extends Worker {
 
         // What the app says about today; a forecast of our own only when it has stored none lately.
         JSONObject stored = WeatherWidgetData.storedForecast(ctx, place.lat, place.lon, now);
-        StoredForecast.Today day = stored != null ? StoredForecast.briefing(stored, now) : fetchToday(place, prefs.getString("forecastModel", ""));
+        StoredForecast.Today day = stored != null ? StoredForecast.briefing(stored, now) : fetchToday(place, StoredForecast.modelToday(prefs.getString("forecastModel", "")));
         String body = BriefingText.of(cfg, day, WeatherWidgetData.use24Hour(ctx), warned);
         prefs.edit().putString(BRIEFING_DAY, today).apply();
         return Notifier.show(ctx, id("briefing:" + today), Notifier.BRIEFING,
@@ -912,7 +912,7 @@ public final class AlertsWorker extends Worker {
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(p.lat) + "&longitude=" + fmt(p.lon)
                 + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,cloud_cover_mean,wind_gusts_10m_max,uv_index_max"
                 + "&hourly=precipitation_probability,weather_code,precipitation,snowfall&timezone=auto&forecast_days=1&timeformat=unixtime"
-                + (model != null && model.matches("[a-z0-9_]{1,40}") ? "&models=" + model : "");
+                + (model != null ? "&models=" + model : "");
         JSONObject res = new JSONObject(get(url, "application/json"));
         JSONObject d = res.getJSONObject("daily");
         StoredForecast.Today t = new StoredForecast.Today();

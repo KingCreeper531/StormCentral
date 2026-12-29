@@ -6,6 +6,7 @@
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { modelToday } from "@/lib/forecast-source-ids";
 import { isLayerId } from "@/lib/pro/layers/saved";
 import { isProProductId, type ProProductId } from "@/lib/pro/products";
 import { WEAKEST_AIR } from "@/lib/pro/wind/wind-look";
@@ -276,7 +277,8 @@ function normalizePanes(raw: unknown): PaneConfig[] {
 /** The saved picks that still exist. Null when none was saved, or none of them is left (NOAA ended the NAM in November 2026). */
 function keptModels(saved: unknown): string[] | null {
   if (!Array.isArray(saved)) return null;
-  const kept = saved.filter(isCompareModel);
+  // The European model is asked for at its full resolution now, under another name.
+  const kept = [...new Set(saved.map((m) => (typeof m === "string" ? modelToday(m) : m)))].filter(isCompareModel);
   return kept.length || !saved.length ? kept : null;
 }
 

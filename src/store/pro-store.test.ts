@@ -32,4 +32,6 @@ it("leaves a comparison's model out that no longer exists, and never opens with 
   expect(await open(["ncep_nam_conus", "gfs_seamless"])).toEqual(["gfs_seamless"]);
   expect(await open(["ncep_nam_conus"])).toEqual(DEFAULT_COMPARE);
   expect(await open([])).toEqual([]);
+  // The European model under its older name is the same one, sharper; NOAA's AI model left the list.
+  expect(await open(["ecmwf_ifs025", "ncep_aigfs025"])).toEqual(["ecmwf_ifs"]);
 });
