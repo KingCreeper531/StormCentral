@@ -278,10 +278,10 @@ async function changePlace(browser, warned) {
   check("the arrow keys go through them", (await page.getByRole("listbox", { name: "Results" }).getByRole("option", { selected: true }).getAttribute("aria-label")) === "Moore, Texas, United States");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
-  check("Enter takes it, and the new place is read out", await until(async () => /^button: Location: Moore, Oklahoma/.test(await focus())), await focus());
+  check("Enter takes it, and the new place is read out", await until(async () => /^button: Location: Moore, OK/.test(await focus())), await focus());
   await press(page.getByRole("button", { name: /^Location: Moore/ }));
   await page.keyboard.press("Escape");
-  check("Escape leaves without a change", await until(async () => /^button: Location: Moore, Oklahoma/.test(await focus())), await focus());
+  check("Escape leaves without a change", await until(async () => /^button: Location: Moore, OK/.test(await focus())), await focus());
   await p.close();
 }
 
@@ -389,7 +389,7 @@ async function reading(browser) {
         return y;
       }, part);
       await page.waitForTimeout(300);
-      // Every part in sight, by its name: some are made anew. Two that change places can't both stay, but most of the screen can.
+      // Every part in sight, by its name and how much of the screen it fills, as the page weighs them: some are made anew. Two that change places can't both stay, but most of the screen can.
       const at = () =>
         page.evaluate(() => {
           const name = (e) => e.getAttribute("data-block") ?? e.getAttribute("aria-label") ?? e.getAttribute("aria-labelledby") ?? e.querySelector("h2, h3, [role=heading]")?.textContent;
@@ -397,7 +397,7 @@ async function reading(browser) {
           // Between the page's bars, as the page itself measures it (lib/stay-put).
           const { scrollPaddingTop: over, scrollPaddingBottom: under } = getComputedStyle(document.documentElement);
           const [from, to] = [parseFloat(over) || 0, innerHeight - (parseFloat(under) || 0)];
-          return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: Math.max(0, Math.min(r.bottom, to) - Math.max(r.top, from)) }]));
+          return Object.fromEntries(parts.map((e) => [name(e), e.getBoundingClientRect()]).map(([n, r]) => [n, { top: r.top, sight: (Math.max(0, Math.min(r.bottom, to) - Math.max(r.top, from)) * r.width) / innerWidth }]));
         });
       let before = await at();
       await page.evaluate(record);
@@ -444,6 +444,8 @@ async function archive(browser) {
   check("the arrow keys go through them without leaving", (await storms.count()) === 1 && (await storms.evaluate((e) => e.selectedIndex)) === 3);
   await page.keyboard.press("Enter");
   await comes("Enter shows it", page.getByRole("button", { name: /^April 27, 2011|^Apr 27, 2011/ }));
+  // This reader is through the list before the map has begun, as nobody is.
+  await comes("the map is there", page.locator("canvas.maplibregl-canvas"));
   await press(page.getByRole("button", { name: "Live", exact: true }));
   check("the way back leaves the focus on the map", await until(async () => /: Map/.test(await focus())), await focus());
   await p.close();

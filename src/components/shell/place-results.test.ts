@@ -105,13 +105,56 @@ const waiting = async (earlier = [OTHER, BOSTON]) => {
 const MASS = expect.stringContaining("Massachusetts");
 const CALIFORNIA = expect.stringContaining("California");
 
+describe("the last places chosen", () => {
+  const at = (name: string, lat: number) => ({ name, lat, lon: -71, country: "US", source: "search" as const });
+  const kept = new Map<string, string>();
+  beforeEach(() => {
+    kept.clear();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+    useAlertsStore.setState({ places: [] });
+  });
+  /** The search is opened anew. */
+  const again = async () => {
+    await act(async () => root.unmount());
+    root = createRoot(page);
+    await type("");
+  };
+
+  it("lead back to one's own town after a look at another", async () => {
+    useAppStore.setState({ location: at("Peoria, IL", 40.7) });
+    await type("boston");
+    await answer("boston", [BOSTON]);
+    await key("Enter");
+    expect(chosen()).toBe("Boston, MA");
+    await again();
+    // Not the place on screen, and Enter still takes the first row.
+    expect(rows()).toEqual([expect.stringContaining("current location"), expect.stringContaining("Peoria, IL")]);
+    await wait(1000);
+    await down(1);
+    await up(1);
+    expect(useAppStore.getState().location).toMatchObject({ name: "Peoria, IL", lat: 40.7, source: "search" });
+    await again();
+    expect(rows()[1]).toContain("Boston, MA");
+  });
+
+  it("are there once: not when they're saved, nor while something is typed", async () => {
+    kept.set("stormcentral:recent-places", JSON.stringify([at("Peoria, IL", 40.7), at("Boston, MA", 42.36)]));
+    useAlertsStore.setState({ places: [{ id: "1", ...at("Home", 42.36) }] });
+    await type("");
+    expect(rows().slice(1)).toEqual([expect.stringContaining("Home"), expect.stringContaining("Peoria, IL")]);
+    await type("peo");
+    expect(rows()).toEqual([]);
+    useAlertsStore.setState({ places: [] });
+  });
+});
+
 describe("1. rows from earlier letters stand there dimmed, and only a press takes one", () => {
   it("stay until the answer comes, and a press finds what is seen", async () => {
     await waiting([BOSTON]);
     expect(dimmed()).toEqual([MASS]);
     await down(0);
     await up(0);
-    expect(useAppStore.getState().location).toMatchObject({ name: "Boston, Massachusetts", source: "search" });
+    expect(useAppStore.getState().location).toMatchObject({ name: "Boston, MA", source: "search" });
     expect(closed).toHaveBeenCalledOnce();
   });
 
@@ -124,7 +167,7 @@ describe("1. rows from earlier letters stand there dimmed, and only a press take
     await key("Enter");
     expect(chosen()).toBe("Norman, OK");
     await answer("boston", [BOSTON, OTHER]);
-    expect(chosen()).toBe("Boston, Massachusetts");
+    expect(chosen()).toBe("Boston, MA");
   });
 
   it("make room for the answer, and its rows are marked as ever", async () => {
@@ -135,7 +178,7 @@ describe("1. rows from earlier letters stand there dimmed, and only a press take
     await key("ArrowDown");
     expect(marked()).toEqual([CALIFORNIA]);
     await key("Enter");
-    expect(chosen()).toBe("Bostonia, California");
+    expect(chosen()).toBe("Bostonia, CA");
   });
 
   it("don't stand under other words, nor under a single letter", async () => {
@@ -165,7 +208,7 @@ describe("2. what is under a finger doesn't change", () => {
     await answer("boston", [OTHER, BOSTON]);
     expect(rows()).toEqual([MASS]);
     await up(0);
-    expect(chosen()).toBe("Boston, Massachusetts");
+    expect(chosen()).toBe("Boston, MA");
   });
 
   it("and is there after it, when the press chose nothing", async () => {
@@ -194,7 +237,7 @@ describe("2. what is under a finger doesn't change", () => {
     }
     await wait(200);
     await tap(0);
-    expect(chosen()).toBe("Bostonia, California");
+    expect(chosen()).toBe("Bostonia, CA");
   });
 
   it.each([100, 200, 300, 450, 600])("taps every %d ms end in a choice about a second after the change", async (every) => {
@@ -204,7 +247,7 @@ describe("2. what is under a finger doesn't change", () => {
       await wait(every);
       await tap(0);
     } while (chosen() === "Norman, OK" && performance.now() - start < 5000);
-    expect(chosen()).toBe("Bostonia, California");
+    expect(chosen()).toBe("Bostonia, CA");
     expect(performance.now() - start).toBeLessThanOrEqual(1050 + every);
   });
 
@@ -213,7 +256,7 @@ describe("2. what is under a finger doesn't change", () => {
     await wait(300);
     await tap(1);
     await key("Enter");
-    expect(chosen()).toBe("Boston, Massachusetts");
+    expect(chosen()).toBe("Boston, MA");
   });
 
   it("a click that comes late, on another place than was pressed, only marks it; a screen reader's needs no press", async () => {
@@ -226,7 +269,7 @@ describe("2. what is under a finger doesn't change", () => {
     expect([chosen(), marked()]).toEqual(["Norman, OK", [CALIFORNIA]]);
     await down(1);
     await click(0, 0);
-    expect(chosen()).toBe("Bostonia, California");
+    expect(chosen()).toBe("Bostonia, CA");
   });
 
   it("a right click holds nothing, nor does a press that never ends once other words are typed", async () => {
@@ -246,7 +289,7 @@ it("says it when there's no room for one more saved place", async () => {
   useAlertsStore.setState({ places: Array.from({ length: MAX_PLACES }, (_, i) => ({ id: `${i}`, name: `Town ${i}`, lat: 30 + i, lon: -100 })) });
   await type("bosto");
   await answer("bosto", [BOSTON]);
-  await act(async () => find((p) => p["aria-label"] === "Save Boston, Massachusetts").onClick!({ stopPropagation() {} }));
+  await act(async () => find((p) => p["aria-label"] === "Save Boston, MA").onClick!({ stopPropagation() {} }));
   expect(useAlertsStore.getState().places).toHaveLength(MAX_PLACES);
   expect(status()).toBe("Up to 10 places");
   await type("boston");
@@ -272,7 +315,7 @@ describe("3. Enter means the marked row, or what is typed now", () => {
     await waiting();
     await key("Enter");
     await answer("boston", [BOSTON, OTHER]);
-    expect(chosen()).toBe("Boston, Massachusetts");
+    expect(chosen()).toBe("Boston, MA");
   });
 
   it.each([

@@ -125,6 +125,8 @@ export function BasemapChoice() {
   );
 }
 
+/** The switch for the shadows of the 3D buildings, and what they wait for. */
+const ShadowsSwitch = later(() => import("./shadows-switch").then((m) => m.ShadowsSwitch));
 /** The living map's switch (lib/living), what it is made of, and of when. */
 const LivingSwitch = later(() => import("./living-now").then((m) => m.LivingSwitch));
 
@@ -217,8 +219,13 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
       <Found is="3D buildings">
       <div className="-mt-2">
         <Toggle label={t("3D buildings")} checked={style.buildings3d} onChange={(buildings3d) => set({ buildings3d })} />
-        <p className="label">{t("On the radar map when you zoom in to the streets, with or without 3D terrain. Heights are partly estimated.")}</p>
+        <p className="label">{t("On the radar map when you zoom in to the streets, with or without 3D terrain. Heights are partly estimated. At night some windows are lit on the dark map: which ones is made up.")}</p>
       </div>
+      </Found>
+      <Found is="Shadows">
+        <div className="-mt-2 min-h-16">
+          <ShadowsSwitch light={!covered && !dark} covered={covered} />
+        </div>
       </Found>
 
       <Found is="Buttons to move the map">

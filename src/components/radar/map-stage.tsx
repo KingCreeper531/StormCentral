@@ -8,6 +8,7 @@ import { useStreetKinds } from "@/hooks/use-street-kinds";
 import { dressStyle, type DressedStyle } from "@/lib/map/dress";
 import { FlatCamera, placeAt, type Spot } from "@/lib/map/flat-camera";
 import { mapFirst } from "@/lib/early";
+import { SLOW_AFTER_MS, SLOW_WORDS, WORDS_AFTER_MS } from "@/lib/loading-words";
 import { useCanDraw } from "@/lib/map/can-draw";
 import { loadStyle } from "@/lib/map/load-style";
 import type { NowcastMap } from "@/hooks/use-nowcast";
@@ -126,7 +127,7 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
   const mapMade = useCallback((map: MlMap) => onMap(map, !!before?.onMade), [onMap, before]);
   const marks = marksOf(data, opening);
   const arrows = useMemo(() => arrowsOf(marks), [marks]);
-  const rotations = useRotations(data, calm, arrows);
+  const rotations = useRotations(data, opening, calm, arrows);
   const { onSelect, measuring } = props;
   // A tap is answered from the picture itself: the map may be a while, and hears nothing of what came before it.
   const onTap = (spot: Spot, heard: boolean) => {
@@ -146,6 +147,13 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
   const { ground, dressed, dark } = useEarlyLand(data, !!early && !over);
   const { onReady } = props;
   const [there, setThere] = useState(!first);
+  // As without a picture (shell/map-loading): it says so when the map takes long.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (there) return;
+    const id = setTimeout(setSlow, WORDS_AFTER_MS + SLOW_AFTER_MS, true);
+    return () => clearTimeout(id);
+  }, [there]);
   const ready = useCallback(
     (map: MlMap) => {
       mapThere.current();
@@ -163,7 +171,7 @@ export function MapStage({ onMap, framed, reframe, tilted, ...props }: Props) {
           load={radarMap}
           urgent
           props={{ ...props, onReady: ready, onMap: mapMade, before, onNoMap: end }}
-          says={{ loading: t("Loading map"), failed: t(over ? "This couldn't be loaded. Check your connection." : "The map couldn't be loaded, this is only a picture of it. Check your connection."), card: "label pointer-events-none absolute top-[calc(var(--map-tools-top,12px)_+_2.25rem)] left-[var(--map-tools-left,10px)] z-[33] max-w-72 rounded-md bg-surface-2 px-2.5 py-1.5" }}
+          says={{ loading: t(slow ? SLOW_WORDS : "Loading map"), failed: t(over ? "This couldn't be loaded. Check your connection." : "The map couldn't be loaded, this is only a picture of it. Check your connection."), card: "label pointer-events-none absolute top-[calc(var(--map-tools-top,12px)_+_2.25rem)] left-[var(--map-tools-left,10px)] z-[33] max-w-72 rounded-md bg-surface-2 px-2.5 py-1.5" }}
         />
       )}
       {!over && camera && <EarlyPlace on={made?.map ?? camera} place={loc} storms={marks} dark={dark} there={there} />}

@@ -3,14 +3,19 @@
 # branch, which holds only them and two vercel.json files that turn Vercel off for it: a run never touches main or
 # starts a deploy. The app reads record.json from there.
 # A source that is down is a warning on the run's page and a gap in the record, and mails nobody. The run fails only when
-# nothing could be saved three days in a row.
+# nothing could be saved three days in a row; a day with too few airports says "short" in its file.
 name: Forecast record
 on:
   schedule:
     # 9:20 AM and 12:50 PM Eastern in winter (an hour later in summer). The second one adds only what the first one missed.
+    # GitHub starts them hours late or not at all: an outside timer starts it at 9:20 AM, 2:20 and 4:20 PM too (shorts/cron-job-org.ts).
     - cron: "20 14 * * *"
     - cron: "50 17 * * *"
   workflow_dispatch:
+    inputs:
+      scheduled:
+        description: Set by the outside timer; makes no difference here
+        default: "false"
 permissions:
   contents: write
 concurrency:

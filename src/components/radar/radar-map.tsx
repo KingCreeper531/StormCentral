@@ -139,6 +139,7 @@ const snowLayer = () => import("./few-parts").then((m) => m.SnowLayer);
 const wavesLayer = () => import("./few-parts").then((m) => m.WavesLayer);
 const drawingLayer = () => import("./few-parts").then((m) => m.DrawingLayer);
 const crossings = () => import("./few-parts").then((m) => m.CrossingsLayer);
+const worldWarnings = () => import("../map/layers/world-warnings-layer").then((m) => m.WorldWarningsLayer);
 const dams = () => import("./few-parts").then((m) => m.DamsLayer);
 const floodLayer = () => import("./few-parts").then((m) => m.FloodLayer);
 const floodTicks = () => import("./few-parts").then((m) => m.FloodTicks);
@@ -303,7 +304,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
     if (calm) return calmReports(d.lsrList, calm);
     return keep ? d.lsrList.filter(keep.report) : d.lsrList;
   }, [radar.showStormReports, calm, keep, d.lsrList]);
-  const rotations = useRotations(d, calm, arrows, broadcasting);
+  const rotations = useRotations(d, opening, calm, arrows, broadcasting);
   const signs = useMemo(
     () => [...reports, ...(posts ?? []), ...(cells?.filter((c) => cellSeverity(c) > 0 && !arrows.has(c.id)) ?? [])],
     [reports, posts, cells, arrows],
@@ -382,6 +383,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           }}
         />
       )}
+      <LayerPart load={worldWarnings} on={!broadcasting && !archived && radar.worldAlerts} urgent props={{}} />
       <LayerPart load={floodTicks} on={d.alerts.drawn && !broadcasting && radar.safeColors} props={{ alerts: d.alerts.map }} />
       {broadcasting && <AirMarks others={radar.showWarnings} rotations={layers.showTvs} />}
       {!broadcasting && !calm && radar.showWarnings && radar.showTracks && (

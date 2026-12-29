@@ -103,25 +103,30 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
   const down = on && !shared && (usable === false || times.isError);
   // What the nearest airports report: asked last, once there's a sentence, which stands without it. Also when that only says why there's no picture.
   const airports = useQuery({ ...airportsNow({ lat, lon }), refetchInterval: 5 * 60_000, enabled: !archived && nowcastSupported() && !!area && (!near || read?.place === place || broken || down) });
-  // Where no words can be made of a radar, a Canadian station's report stands in for them.
+  // Where no words can be made of a radar, a Canadian station's report stands in for them. Its freezing rain is told beside a picture too.
   const zone = forecast.data?.timezone;
+  const abroad = !!zone && warnedByCanada({ lat, lon }, zone);
   const { data: station } = useQuery({
     queryKey: ["aviation", "station", lat, lon],
     queryFn: async () => {
       const m = await import("./word-near");
       const seen = await qc.fetchQuery(m.canadaStation({ lat, lon }));
-      return (at: number, warm: number | null) => m.stationNear(seen, at, warm);
+      return { said: (at: number, warm: number | null) => m.stationNear(seen, at, warm), ice: (at: number, warm: number | null) => m.stationIce(seen, { lat, lon }, at, warm) };
     },
-    enabled: !archived && !near && !!zone && warnedByCanada({ lat, lon }, zone),
+    enabled: !archived && abroad,
     retry: false,
     refetchInterval: 5 * 60_000,
   });
-  const there = station?.(now, temp ?? null)?.say({ t, units, now });
+  const there = station?.said(now, temp ?? null)?.say({ t, units, now });
   const elevM = forecast.data?.elevation;
   const more = !!forecast.data && moreLater(forecast.data, now);
-  // In Canada an airport across the border doesn't say by its own air that its snow is this place's (as in word-near).
-  const abroad = !!zone && warnedByCanada({ lat, lon }, zone);
-  const reports = useMemo(() => reportsNear(abroad ? airports.data?.airports.map((a) => ({ ...a, tempC: undefined })) : airports.data?.airports, { lat, lon, elevM }, now), [airports.data, abroad, lat, lon, elevM, now]);
+  const reports = useMemo(() => {
+    // In Canada an airport across the border doesn't say by its own air that its snow is this place's (as in word-near).
+    const near = reportsNear(abroad ? airports.data?.airports.map((a) => ({ ...a, tempC: undefined })) : airports.data?.airports, { lat, lon, elevM }, now);
+    const ice = station?.ice(now, temp ?? null);
+    const nearer = (r: typeof near.ice) => !r || ice!.km < r.km;
+    return ice ? { ...near, ice: nearer(near.ice) ? ice : near.ice, nearest: nearer(near.nearest) ? ice : near.nearest } : near;
+  }, [airports.data, abroad, lat, lon, elevM, now, station, temp]);
   // Nor is it told aloud by a clock that changes a moment later: until the forecast has named the place's. But a storm doesn't wait long for that.
   const unnamed = timeZone === null && forecast.isLoading;
   const late = useLasting(unnamed, ZONE_MS);

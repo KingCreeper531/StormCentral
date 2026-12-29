@@ -361,7 +361,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       </p>
       {canada && <CanadaPart watched={watched} native={native} />}
       <div className="mt-3">
-        {unwarned.length > 0 && <p className="note mb-3 text-ink">{t("No warnings come for {places}, whatever is switched on below.", { places: namesOf(unwarned, t.locale) })}</p>}
+        {unwarned.length > 0 && <p className="note mb-3 text-ink">{t("No notifications come for {places}, whatever is switched on below.", { places: namesOf(unwarned, t.locale) })}</p>}
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented
           ariaLabel={t("Which alerts")}
@@ -544,7 +544,7 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
           label={t("Storms heading your way")}
           hint={
             <>
-              {t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time")}
+              {t("A strong storm on radar (hail, rotation or heavy core) due to reach a watched place within the hour, with its arrival time. In mild weather, one that looks like only rain isn't told, so a storm can be missed.")}
               {noRadar.length > 0 && <span className="block text-ink">{t("None come for {places}: no US radar reaches there.", { places: namesOf(noRadar, t.locale) })}</span>}
             </>
           }
@@ -689,7 +689,7 @@ function PlacesPanel() {
               <IconButton label={t("Remove {name}", { name: p.name })} size="sm" onClick={(e) => remove(e, i)}>
                 <Trash2 className="size-4" aria-hidden />
               </IconButton>
-              {nobodyWarns(p) ? <p className="note basis-full pl-6">{t("No warnings come for this place: only the US and Canada have theirs here.")}</p> : <RecentWarnings place={p} />}
+              {nobodyWarns(p) ? <p className="note basis-full pl-6">{t("No notifications come for this place: only warnings of the US and Canada bring them.")}</p> : <RecentWarnings place={p} />}
             </li>
           ))}
         </ul>

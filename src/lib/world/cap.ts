@@ -1,0 +1,165 @@
+/**
+ * One CAP 1.2 file as what it says: a message that may warn, replace, or take back. What is in effect follows only from
+ * all of a source's messages together (./in-effect). No requests in here.
+ *
+ * http://docs.oasis-open.org/emergency/cap/v1.2/CAP-v1.2-os.html
+ */
+import { dangerOf } from "./dangers";
+import { shapeOf, type Exact } from "./shape";
+import type { WorldSource } from "./sources";
+import type { Certainty, IssuerWords, ResponseType, Severity, Urgency, WorldWarning } from "./types";
+import { kids, readXml, textOf, type Node } from "./xml";
+
+/** The largest real one so far (Malawi's) had 3.7 MB. */
+export const CAP_MOST = 5_000_000;
+const STATUS = ["Actual", "Exercise", "System", "Test", "Draft"];
+const TYPES = ["Alert", "Update", "Cancel", "Ack", "Error"];
+const [INFOS_MOST, WORDS_MOST, NAME_MOST] = [400, 20_000, 200];
+
+export interface Message {
+  /** CAP's identifier. */
+  id: string;
+  status: string;
+  type: string;
+  /** Epoch ms. */
+  sent: number;
+  /** Identifiers of earlier messages it replaces or takes back. */
+  about: string[];
+  /** What it is about and where, in the issuer's words: to tell what a message means whose reference fits none. */
+  subject: string;
+  warnings: { warning: WorldWarning; exact: Exact; words: IssuerWords[]; /** Epoch ms; the ends as they count, unclear ones null. */ ends: number | null; /** Not in the shape, wholly or in part. */ undrawn: boolean }[];
+}
+
+const one = <T extends string>(value: string, of: readonly T[], or: T): T => of.find((v) => v === value) ?? or;
+/** A time with its zone, by the source's correction. One without a zone could be anybody's: null. */
+export function timeOf(text: string): number | null {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)$/i.test(text)) return null;
+  const t = Date.parse(text);
+  return Number.isFinite(t) ? t : null;
+}
+const iso = (t: number) => new Date(t).toISOString();
+/** Plain text: a tag that came as text goes, and what's left is never read as HTML by the page. */
+const plain = (s: string, most: number) =>
+  s
+    .replace(/<\/?[a-z][^<>]{0,200}>/gi, " ")
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, most);
+const named = (n: Node, tag: string) => kids(n, tag).map((k) => [textOf(k, "valueName"), textOf(k, "value")] as const);
+
+/** Throws for one that can't be read: it's counted, and the country isn't called complete. */
+export function readCap(xml: string, source: WorldSource): Message {
+  if (xml.length > CAP_MOST) throw new Error("too large");
+  const alert = readXml(xml);
+  if (alert.tag !== "alert") throw new Error(`<${alert.tag}>, not <alert>`);
+  const [id, sent] = [textOf(alert, "identifier").slice(0, 300), timeOf(textOf(alert, "sent"))];
+  if (!id || sent == null) throw new Error("no identifier or time");
+  const status = textOf(alert, "status");
+  const type = textOf(alert, "msgType");
+  // One we don't know might be a real warning: counted as unread, never passed over in silence.
+  if (!STATUS.includes(status) || !TYPES.includes(type)) throw new Error(`status "${status}", type "${type}"`);
+  const first = kids(alert, "info")[0];
+  const message: Message = {
+    id,
+    status,
+    type,
+    sent,
+    // "sender,identifier,time" each. By the identifier alone: China's name a wrong time.
+    about: textOf(alert, "references").split(/\s+/).flatMap((r) => r.split(",")[1]?.trim().toLowerCase() || (r.includes(",") ? [] : r.toLowerCase())).slice(0, 500),
+    subject: first ? JSON.stringify([textOf(first, "event").toLowerCase(), kids(first, "area").map((a) => textOf(a, "areaDesc").toLowerCase()).sort()]) : "",
+    warnings: [],
+  };
+  if (status !== "Actual" || (type !== "Alert" && type !== "Update") || (textOf(alert, "scope") || "Public") !== "Public") return message;
+  const infos = kids(alert, "info");
+  if (!infos.length || infos.length > INFOS_MOST) throw new Error(`${infos.length} <info>`);
+
+  // The same in several languages is one warning: alike in all that isn't words.
+  const groups = new Map<string, Node[]>();
+  const seen = new Map<string, number>();
+  for (const info of infos) {
+    const areas = kids(info, "area").map((a) => [...kids(a, "polygon"), ...kids(a, "circle")].map((p) => p.text.trim()).join(";"));
+    const key = JSON.stringify([...["onset", "expires", "severity", "urgency", "certainty"].map((tag) => textOf(info, tag)), kids(info, "responseType").map((r) => r.text), named(info, "eventCode"), areas]);
+    const lang = langOf(info, source);
+    // The second one in a language is another warning.
+    const same = `${lang} ${key}`;
+    const n = seen.get(same) ?? 0;
+    seen.set(same, n + 1);
+    const at = `${n} ${key}`;
+    const group = groups.get(at);
+    if (group) group.push(info);
+    else groups.set(at, [info]);
+  }
+  const several = groups.size > 1;
+  let n = 0;
+  for (const group of groups.values()) {
+    const got = warningOf(group, message, source, several ? `#${++n}` : "");
+    if (got) message.warnings.push(got);
+  }
+  return message;
+}
+
+/** CAP's own default is en-US; a source that says one and writes another has it corrected in its entry. */
+const langOf = (info: Node, source: WorldSource) => {
+  const said = textOf(info, "language") || "en-US";
+  return source.lang ?? (/^[a-z]{2,3}(-[\w-]{1,20})?$/i.test(said) ? said : "und");
+};
+
+function warningOf(group: Node[], { id, sent, type }: Message, source: WorldSource, place: string): Message["warnings"][number] | null {
+  const info = group[0]!;
+  const asks = kids(info, "responseType").map((r) => r.text.trim()) as ResponseType[];
+  const urgency = one<Urgency>(textOf(info, "urgency"), ["Immediate", "Expected", "Future", "Past"], "Unknown");
+  // Both say that it's over.
+  if ((asks.includes("AllClear") && !(source.clearsFalsely && type === "Alert")) || urgency === "Past") return null;
+  const [begins, end] = [timeOf(textOf(info, "onset")) ?? timeOf(textOf(info, "effective")), timeOf(textOf(info, "expires"))];
+  const endUnclear = textOf(info, "expires") !== "" && (end == null || end <= sent || (begins != null && end <= begins));
+  const ends = endUnclear ? null : end;
+
+  const areas = kids(info, "area");
+  const drawn = areas.filter((a) => kids(a, "polygon").length || kids(a, "circle").length);
+  const all = (tag: string) => areas.flatMap((a) => kids(a, tag).map((p) => p.text));
+  const holes = areas.flatMap((a) => named(a, "geocode").flatMap(([name, value]) => (name === "EXCLUDE_POLYGON" ? [value] : [])));
+  const { geometry, exact, bad } = shapeOf(all("polygon"), all("circle"), holes, source.within);
+  // Places it only names lie in the shape where the source is known to do so; anywhere else it holds in more than is drawn.
+  const lacking = bad > 0 || (!source.namesWithin && drawn.length < areas.length);
+  // CAP's heights are in feet, but Norway writes 1000 for its mountains: only where it's known to be so. Of several the lowest.
+  const heights = areas.map((a) => Number(textOf(a, "altitude")) || 0);
+  const above = source.heights && heights.length ? Math.round((Math.min(...heights) * 0.3048) / 10) * 10 : 0;
+
+  const words = group.map((g): IssuerWords => ({
+    lang: langOf(g, source),
+    event: plain(textOf(g, "event"), NAME_MOST),
+    headline: plain(textOf(g, "headline"), 500) || null,
+    description: plain(textOf(g, "description"), WORDS_MOST),
+    instruction: plain(textOf(g, "instruction"), WORDS_MOST) || null,
+  }));
+  const codes = [...kids(info, "eventCode"), ...kids(info, "parameter")].map((k) => [textOf(k, "valueName"), textOf(k, "value")] as const);
+  const severity = one<Severity>(textOf(info, "severity"), ["Extreme", "Severe", "Moderate", "Minor"], "Unknown");
+  const level = source.level(codes, { severity, urgency, event: words[0]!.event });
+  const web = textOf(info, "web");
+  const where = [...new Set(areas.map((a) => plain(textOf(a, "areaDesc"), NAME_MOST)))].filter((w) => w && !source.emptyNames?.test(w));
+  const warning: WorldWarning = {
+    id: `${source.id}:${id}${place}`,
+    source: source.id,
+    danger: dangerOf(codes, words[0]!.event),
+    level,
+    ...(source.leadsFrom && level && level.step >= source.leadsFrom && { leads: true as const }),
+    severity,
+    urgency,
+    certainty: one<Certainty>(textOf(info, "certainty"), ["Observed", "Likely", "Possible", "Unlikely"], "Unknown"),
+    asks: asks.filter((a) => ["Shelter", "Evacuate", "Prepare", "Execute", "Avoid", "Monitor", "Assess"].includes(a)),
+    sent: iso(sent),
+    begins: begins != null && begins > sent ? iso(begins) : null,
+    ends: ends == null ? null : iso(ends),
+    ...(endUnclear && { endUnclear }),
+    ...(above >= 50 && { above }),
+    where: where.slice(0, 200),
+    area: geometry && { by: "drawn", geometry, ...(lacking && { lacking }) },
+    names: Object.fromEntries(words.map((w) => [w.lang, (source.ownTitle && w.headline) || w.event])),
+    // Only a plain address of the web: never "javascript:".
+    url: /^https?:\/\/[^\s"'<>]{1,500}$/i.test(web) ? web : null,
+  };
+  return { warning, exact, words, ends, undrawn: !geometry || lacking };
+}

@@ -239,8 +239,8 @@ export const GUIDE: Record<string, string> = {
   "Choose the parcel to lift: surface, mixed layer or most unstable.": "Elige la parcela que se eleva: superficie, capa de mezcla o más inestable.",
   "Skew-T: the red line is temperature, green is dew point and the dashed line is the rising parcel, with its cloud base (LCL) and level of free convection (LFC) marked on the right. The gap between the parcel and the red line is CAPE. Hodograph: the wind at each height, colored 0–1 km pink, 1–3 km red, 3–6 km green, 6–9 km yellow and 9–12 km cyan. RM and LM are the expected right- and left-moving supercell motions, MW the mean wind and OBS the motion from your storm vector. A long, curved hodograph means strong, turning wind shear, which favors supercells. The numbers under it are explained in the glossary.":
     "Skew-T: la línea roja es la temperatura, la verde el punto de rocío y la discontinua la parcela que asciende, con su base de nube (LCL) y su nivel de convección libre (LFC) marcados a la derecha. El espacio entre la parcela y la línea roja es el CAPE. Hodógrafa: el viento a cada altura, en rosa de 0–1 km, rojo de 1–3 km, verde de 3–6 km, amarillo de 6–9 km y cian de 9–12 km. RM y LM son los movimientos esperados de una supercelda derecha e izquierda, MW el viento medio y OBS el movimiento de tu vector de tormenta. Una hodógrafa larga y curva indica cizalladura fuerte y con giro, que favorece las superceldas. Los números de abajo se explican en el glosario.",
-  "It's a model forecast for this hour (Open-Meteo's HRRR/NAM/GFS blend), not a weather balloon.":
-    "Es un pronóstico del modelo para esta hora (la combinación HRRR/NAM/GFS de Open-Meteo), no un globo sonda.",
+  "It's a model forecast for this hour (Open-Meteo's best models for the place), not a weather balloon.":
+    "Es un pronóstico del modelo para esta hora (los mejores modelos de Open-Meteo para el lugar), no un globo sonda.",
   "A vertical slice of the model atmosphere along a line you draw.": "Un corte vertical de la atmósfera del modelo a lo largo de una línea que trazas.",
   "Pick Cross-section and click the start (A) on any panel.": "Elige Corte vertical y haz clic en el inicio (A) en cualquier panel.",
   "Click the end (A′). Clicking again starts a new line.": "Haz clic en el final (A′). Otro clic empieza una línea nueva.",
@@ -486,7 +486,7 @@ export const GUIDE: Record<string, string> = {
     "Antes de un día de tiempo severo, compara el CAPE y los puntos de rocío: los modelos que traen la humedad antes indican una amenaza más temprana y mayor.",
   "For rain totals, the top of the plume is a realistic worst case, not the forecast.":
     "En los totales de lluvia, la parte alta de la pluma es el peor caso realista, no el pronóstico.",
-  "Short-range models (HRRR, NAM 3 km) only run two or three days ahead.": "Los modelos de corto plazo (HRRR, NAM 3 km) solo pronostican dos o tres días.",
+  "The short-range model (HRRR) only runs two days ahead.": "El modelo de corto plazo (HRRR) solo pronostica dos días.",
   Ensemble: "Ensamble",
   "The same model run many times from slightly different starting conditions. How far the runs spread shows how certain the forecast is.":
     "El mismo modelo corrido muchas veces con condiciones iniciales ligeramente distintas. Cuánto se separan las corridas muestra qué tan seguro es el pronóstico.",

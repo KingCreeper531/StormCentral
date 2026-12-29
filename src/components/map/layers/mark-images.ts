@@ -1,7 +1,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { GLYPHS, type GlyphId } from "@/lib/map-glyphs";
 import { wordColors, type MapLook, type MarkColors } from "@/lib/map-mark-colors";
-import { triangle, TVS_BADGES, TVS_PINK, TVS_SHAPE, type TvsKind } from "@/lib/tvs-marks";
+import { triangle, TVS_BADGES, TVS_PALE, TVS_PINK, TVS_SHAPE, TVS_SMALL, type TvsKind } from "@/lib/tvs-marks";
 import { SELECTED_SITE_ICON } from "./sites-style";
 
 /**
@@ -127,11 +127,12 @@ function trianglePath(g: CanvasRenderingContext2D, w: number, h: number) {
 /**
  * The rotation triangle: filled for a TVS, open for an ETVS, so the shape alone tells them apart. A dark line and a
  * light one around it keep it apart from pink hail cores, white ones and any map. Also drawn on air, larger
- * (components/broadcast/air-marks-control). `g` is centred on the triangle's middle.
+ * (components/broadcast/air-marks-control). `g` is centred on the triangle's middle. `pale`: smaller too (lib/tvs-rule).
  */
-export function paintTvs(g: CanvasRenderingContext2D, kind: TvsKind, c: Pick<MarkColors, "frame" | "ink">, scale = 1) {
+export function paintTvs(g: CanvasRenderingContext2D, kind: TvsKind, c: Pick<MarkColors, "frame" | "ink">, scale = 1, pale = false) {
   const { w, h, dark, light, ring } = TVS_SHAPE;
   g.save();
+  if (pale) scale *= TVS_SMALL;
   g.scale(scale, scale);
   g.lineJoin = "round";
   for (const [color, out] of [[c.ink, light], [c.frame, dark]] as const) {
@@ -140,7 +141,7 @@ export function paintTvs(g: CanvasRenderingContext2D, kind: TvsKind, c: Pick<Mar
     g.strokeStyle = color;
     g.stroke();
   }
-  g.fillStyle = kind === "TVS" ? TVS_PINK : c.ink;
+  g.fillStyle = kind === "TVS" ? (pale ? TVS_PALE : TVS_PINK) : c.ink;
   g.fill();
   if (kind === "ETVS") {
     // The ring lies inside the edge, so both kinds are the same size.
@@ -153,9 +154,16 @@ export function paintTvs(g: CanvasRenderingContext2D, kind: TvsKind, c: Pick<Mar
   g.restore();
 }
 
+/** `count` "" for one alone; `side`: where its number stands (TVS_BADGES). */
+export interface TvsLook {
+  tvs: TvsKind;
+  count: string;
+  side: number;
+  pale?: boolean;
+}
 /** The triangle with its number, where it stands for more than one (`side`: which of TVS_BADGES). */
-export function paintTvsMark(g: CanvasRenderingContext2D, { tvs, count, side }: { tvs: TvsKind; count: string; side: number }, c: MarkColors) {
-  paintTvs(g, tvs, c);
+export function paintTvsMark(g: CanvasRenderingContext2D, { tvs, count, side, pale }: TvsLook, c: MarkColors) {
+  paintTvs(g, tvs, c, 1, pale);
   const { x, y } = TVS_BADGES[side]!;
   if (count) badge(g, count, x, y, c);
 }
@@ -243,8 +251,7 @@ function siteRing(c: MarkColors): Draw {
 
 /** The triangle's image, with room around it so it's easier to tap and for its number: its middle is the triangle's. */
 export const TVS_BOX = { one: 32, more: 44 } as const;
-/** `count` "" for one alone; `side`: where its number stands (TVS_BADGES). */
-export const tvsIcon = (kind: TvsKind, count: string, side: number) => `mark-${kind}-${count}${count && `-${side}`}`;
+export const tvsIcon = (s: TvsLook) => `mark-${s.tvs}-${s.count}${s.count && `-${s.side}`}${s.pale ? "-pale" : ""}`;
 export const tvsWordIcon = (kind: TvsKind) => `mark-word-${kind}`;
 export const TVS_RING = "mark-ring-tvs";
 const WORD_BOX: Record<TvsKind, { w: number; h: number }> = { TVS: { w: 32, h: 18 }, ETVS: { w: 40, h: 18 } };
@@ -276,8 +283,8 @@ export const ensureSmallSquares = (map: MlMap, squares: Iterable<{ color: string
 export const ensureArrowHead = (map: MlMap, c: MarkColors) => ensure(map, HEAD_ICON, colorKey(c), HEAD_BOX, head(c));
 
 /** The rotation triangles, their words in the map's colours, and the selected one's ring. */
-export const ensureTvs = (map: MlMap, icons: Iterable<{ tvs: TvsKind; count: string; side: number }>, look: MapLook, c: MarkColors) => {
-  for (const s of icons) ensure(map, tvsIcon(s.tvs, s.count, s.side), s.count ? colorKey(c) + fontKey() : colorKey(c), s.count ? TVS_BOX.more : TVS_BOX.one, (g) => paintTvsMark(g, s, c));
+export const ensureTvs = (map: MlMap, icons: Iterable<TvsLook>, look: MapLook, c: MarkColors) => {
+  for (const s of icons) ensure(map, tvsIcon(s), s.count ? colorKey(c) + fontKey() : colorKey(c), s.count ? TVS_BOX.more : TVS_BOX.one, (g) => paintTvsMark(g, s, c));
   for (const kind of ["TVS", "ETVS"] as const) ensure(map, tvsWordIcon(kind), `${colorKey(c)}${look}${fontKey()}`, WORD_BOX[kind], tvsWord(kind, look, c));
   ensure(map, TVS_RING, colorKey(c), 58, tvsRing(c));
 };

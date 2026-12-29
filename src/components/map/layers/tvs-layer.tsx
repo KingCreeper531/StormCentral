@@ -18,7 +18,8 @@ const MARKS: readonly Strength[] = [[TVS_LAYER, "icon-opacity", 1], ["tvs-word",
 
 /**
  * Where a radar detected a tight, fast rotation in a storm (tornado vortex signature): the usual upside-down triangle,
- * filled for a TVS and open for an ETVS, higher up in the storm. It's there at every zoom and on top of everything,
+ * filled for a TVS and open for an ETVS, higher up in the storm; smaller and paler where NOAA's ProbSevere sees
+ * nothing at the storm (lib/tvs-rule), and as easy to tap. It's there at every zoom and on top of everything,
  * also of our own arrow, which starts at the same spot: the triangle is where the radar found the rotation at its
  * scan, the arrow says where the storm has gone since. A detection isn't a warning, and most happen without a tornado
  * (2 to 3 of 100 had one within 10 km and 30 minutes on 72 storm days of 2021 and 2022); what opens with a tap says so.

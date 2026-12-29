@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://cap-sources.s3.amazonaws.com/gy-hms-en/alert-style.xsl" ?>
+<cap:alert xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <cap:identifier>urn:oid:2.49.0.1.328.0.2026.12.8.13.39.9</cap:identifier>
+  <cap:sender>forecaster@example.org</cap:sender>
+  <cap:sent>2026-12-08T09:39:09-04:00</cap:sent>
+  <cap:status>Actual</cap:status>
+  <cap:msgType>Alert</cap:msgType>
+  <cap:scope>Public</cap:scope>
+  <cap:info>
+    <cap:language>en</cap:language>
+    <cap:category>Met</cap:category>
+    <cap:event>rain thunderstorm lightning</cap:event>
+    <cap:responseType>Avoid</cap:responseType>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:eventCode>
+      <cap:valueName>OET:v1.2</cap:valueName>
+      <cap:value>OET-122</cap:value>
+    </cap:eventCode>
+    <cap:expires>2026-12-08T11:00:00-00:00</cap:expires>
+    <cap:senderName>Forecaster Hydrometeorologiocal Service</cap:senderName>
+    <cap:headline>Moderate showers and thundershowers over Regions 1 and 2</cap:headline>
+    <cap:description>Cloudy skies with moderate to heavy showers and thundershowers are currently affecting Regions 1 and 2.
+These conditions are expected to persist during morning.
+
+There is the potential for strong wind gusts and lightning during thundershowers and periods of heavy rainfall.</cap:description>
+    <cap:instruction>Residents are advised to exercise caution, avoid flooded roadways, secure loose outdoor items, and remain indoors during periods of lightning activity where possible. The Hydrometeorological Service is monitoring the situation and will provide updates as necessary</cap:instruction>
+    <cap:web>http://hydromet.gov.gy/</cap:web>
+    <cap:contact>Forecaster  261-2216</cap:contact>
+    <cap:area>
+      <cap:areaDesc>Regions 1 and 2</cap:areaDesc>
+      <cap:polygon>8.2822,-59.7272 7.9559,-59.9908 7.8416,-60.0952 7.4060,-60.1941 7.2208,-60.1941 7.1063,-60.1282 6.7137,-59.7491 6.4518,-59.5239 6.4409,-59.3481 6.4682,-59.0955 6.5336,-58.8702 6.5282,-58.7054 6.5828,-58.6230 6.7083,-58.5901 6.8555,-58.5022 6.9646,-58.4967 7.1499,-58.5626 7.3189,-58.6230 7.4496,-58.6890 7.6184,-58.8757 7.7600,-59.0570 7.9504,-59.2328 8.0592,-59.2657 8.1734,-59.5679 8.2822,-59.7272</cap:polygon>
+    </cap:area>
+  </cap:info>
+</cap:alert>
+

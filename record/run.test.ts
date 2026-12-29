@@ -86,19 +86,20 @@ describe("a run", () => {
   });
 
   it("the second run adds only what is missing, and nothing when all is there", async () => {
+    const many = (airports as Station[]).slice(0, 2 * TOGETHER + 2);
     const first = net({ meteo: (url, n) => (n > 2 ? down() : each(url.searchParams.get("latitude")!.split(","), place)) });
-    const a = await runOnce(stations, empty(), first.tools);
+    const a = await runOnce(many, empty(), first.tools);
     expect(Object.keys(a.forecasts!.ours)).toHaveLength(TOGETHER);
     expect(a.forecasts!.trouble![0]).toContain("Open-Meteo: 503");
     const second = net({ now: AT + 3.5 * HOUR * 1000 });
-    const b = await runOnce(stations, { saved: [a.forecasts!], measured: [] }, second.tools);
-    expect(Object.keys(b.forecasts!.ours)).toHaveLength(30);
-    expect(b.forecasts!.ours.A00).toEqual(a.forecasts!.ours.A00);
+    const b = await runOnce(many, { saved: [a.forecasts!], measured: [] }, second.tools);
+    expect(Object.keys(b.forecasts!.ours)).toHaveLength(many.length);
+    expect(b.forecasts!.ours[many[0]!.id]).toEqual(a.forecasts!.ours[many[0]!.id]);
     expect(b.forecasts!.saved).toHaveLength(2);
     expect(b.forecasts!.calls).toBe(first.calls() + second.calls());
     expect(second.json.mock.calls.some(([u]) => u.includes("api.weather.gov"))).toBe(false);
     const third = net({ now: AT + 4 * HOUR * 1000 });
-    expect((await runOnce(stations, { saved: [b.forecasts!], measured: [] }, third.tools)).forecasts).toBeNull();
+    expect((await runOnce(many, { saved: [b.forecasts!], measured: [] }, third.tools)).forecasts).toBeNull();
     expect(third.calls()).toBe(0);
   });
 
@@ -112,7 +113,7 @@ describe("a run", () => {
     const r = await runOnce(many, empty(), tools);
     expect(Object.keys(r.forecasts!.ours)).toHaveLength(many.length);
     expect(r.forecasts!.trouble).toEqual(["Open-Meteo: fetch failed (UND_ERR_CONNECT_TIMEOUT)"]);
-    expect(wait.mock.calls.map(([ms]) => ms).filter((ms) => ms >= 60_000)).toEqual([60_000, 120_000, 60_000, 60_000]);
+    expect(wait.mock.calls.map(([ms]) => ms).filter((ms) => ms >= 60_000)).toEqual([180_000, 360_000, 180_000, 180_000]);
   });
 
   it("asks again where the nearest square is the sea or far above the place, and only there", async () => {
@@ -175,6 +176,58 @@ describe("a run", () => {
     expect((await run([day(4, true), day(3, true)], true)).failed).toBe(false);
     const r = await run([day(1, true)]);
     expect(r.forecasts).toMatchObject({ ours: {}, trouble: [expect.stringContaining("503")] });
+  });
+
+  it("says which airports came from a later run, and which from none", async () => {
+    const many = (airports as Station[]).slice(0, 2 * TOGETHER + 2);
+    const some = (upTo: number, now: number) => net({ now, meteo: (url, n) => (n > upTo ? down() : each(url.searchParams.get("latitude")!.split(","), place)) }).tools;
+    const a = (await runOnce(many, empty(), some(2, AT))).forecasts!;
+    expect(a).not.toHaveProperty("later");
+    const b = (await runOnce(many, { saved: [a], measured: [] }, some(2, AT + 3 * HOUR * 1000))).forecasts!;
+    const c = (await runOnce(many, { saved: [b], measured: [] }, net({ now: AT + 5 * HOUR * 1000 }).tools)).forecasts!;
+    expect(c.saved).toHaveLength(3);
+    expect(Object.keys(c.ours).filter((id) => !(id in c.later!))).toEqual(Object.keys(a.ours));
+    expect(Object.keys(c.later!).filter((id) => c.later![id] === 1)).toEqual(Object.keys(b.ours).filter((id) => !(id in a.ours)));
+    expect(Object.values(c.later!).filter((n) => n === 2)).toHaveLength(2);
+  });
+
+  it("a day with too few airports says that it's short, until a later run fills it", async () => {
+    const some = (count: number) => Object.fromEntries(stations.slice(0, count).map((s) => [s.id, [[41, 40, 0]]])) as SavedDay["ours"];
+    const after = async (had: number, meteo?: () => never) => (await runOnce(stations, { saved: [{ ...savedOn(TODAY), ours: some(had), saved: ["x"], short: true }], measured: [] }, net({ meteo }).tools)).forecasts!;
+    expect((await after(26, down)).short).toBe(true);
+    expect(await after(27, down)).not.toHaveProperty("short");
+    expect(await after(5)).not.toHaveProperty("short");
+  });
+
+  it("waits minutes after a refusal, and doesn't go on when the hour's or the day's allowance is used up", async () => {
+    const refused = (text: string) => async () => {
+      const { tools, json } = net({ meteo: () => { throw new Error(text); } });
+      const wait = vi.spyOn(tools, "wait");
+      const r = await runOnce(stations, empty(), tools);
+      return { asked: json.mock.calls.filter(([u]) => u.includes("latitude=")).length, waits: wait.mock.calls.map(([ms]) => ms).filter((ms) => ms > 60_000), calls: r.forecasts!.calls };
+    };
+    expect(await refused("429 from api.open-meteo.com: Minutely API request limit exceeded. Please try again in one minute.")()).toEqual({ asked: 4, waits: [180_000, 360_000, 720_000], calls: 121 });
+    expect(await refused("429 from api.open-meteo.com: Daily API request limit exceeded. Please try again tomorrow.")()).toEqual({ asked: 1, waits: [], calls: 31 });
+  });
+
+  it("asks only for the Blend again when only that failed", async () => {
+    const asked: string[] = [];
+    const { tools } = net({ meteo: (url, n) => (asked.push(url.searchParams.get("models") ? "Blend" : "base"), n === 2 ? down() : each(url.searchParams.get("latitude")!.split(","), place)) });
+    expect(Object.keys((await runOnce(stations, empty(), tools)).forecasts!.ours)).toHaveLength(30);
+    expect(asked).toEqual(["base", "Blend", "Blend"]);
+  });
+
+  it("a connection that was never made is no call", async () => {
+    const { tools } = net({ meteo: () => { throw new TypeError("fetch failed", { cause: Object.assign(new Error(), { code: "UND_ERR_CONNECT_TIMEOUT" }) }); } });
+    expect((await runOnce(stations, empty(), tools)).forecasts!.calls).toBe(1);
+  });
+
+  it("asks for all 280 airports in ten requests, each short enough for an address", async () => {
+    const { tools, json } = net({ meteo: (url) => each(url.searchParams.get("latitude")!.split(","), place) });
+    expect(Object.keys((await runOnce(airports as Station[], empty(), tools)).forecasts!.ours)).toHaveLength(280);
+    const asked = json.mock.calls.map(([u]) => u).filter((u) => u.includes("latitude="));
+    expect(asked).toHaveLength(10);
+    expect(Math.max(...asked.map((u) => u.length))).toBeLessThan(4_000);
   });
 
   it("the Weather Service being down leaves ours saved", async () => {

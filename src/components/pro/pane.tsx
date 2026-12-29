@@ -57,7 +57,7 @@ interface Props {
   tool: ProTool;
   alerts: WeatherAlert[];
   selectedAlert: string | null;
-  cells: StormCell[];
+  cells: readonly StormCell[];
   /** When the list of them was made that is too old to draw (hooks/use-live-cells). */
   cellsOld?: number | null;
   selectedCell: string | null;

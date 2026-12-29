@@ -46,6 +46,8 @@ export const SLOTS = {
   storm: "slot-storm",
   signs: "slot-signs",
   tropical: "slot-tropical",
+  /** Other countries' warnings: over the hurricanes' cones, under every one of the US's and Canada's. */
+  abroad: "slot-abroad",
   warnings: "slot-warnings",
   /** Names that give way to every other word (counties, exits): over the warnings' color, but whatever stands higher gets its room first. */
   quiet: "slot-quiet",
@@ -63,7 +65,7 @@ export const SLOTS = {
   /** Tornado debris (Pro): the more serious sign, over the detected rotation it comes with. */
   debris: "slot-debris",
 } as const;
-const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.buildings, SLOTS.storm, SLOTS.signs, SLOTS.tropical, SLOTS.warnings, SLOTS.quiet, SLOTS.words];
+const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.buildings, SLOTS.storm, SLOTS.signs, SLOTS.tropical, SLOTS.abroad, SLOTS.warnings, SLOTS.quiet, SLOTS.words];
 const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris];
 /** The layers of our own map that name the states and islands (../own-map/style). */
 const STATE_NAMES = ["place_state", "place_island"];

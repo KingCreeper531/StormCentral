@@ -14,9 +14,16 @@ export interface Tapped {
   /** Everything on the map, as new as the map has it. */
   alerts: readonly WeatherAlert[];
   open: (id: string) => void;
+  /** Another country's warning at the same spot, that this one was opened instead of. */
+  abroad?: Abroad;
 }
-/** `told`: the opened warning, which hears of a new one. */
-export const tapped: { last?: Tapped; told?: () => void } = {};
+export interface Abroad {
+  /** ISO 3166-1, two letters. */
+  country: string;
+  open: () => void;
+}
+/** `told`: the opened warning, which hears of a new one. `abroad`: what the layer of other countries' warnings has at a spot, while it's on. */
+export const tapped: { last?: Tapped; told?: () => void; abroad?: (at: Tapped["at"]) => Abroad | undefined } = {};
 export function setTapped(last?: Tapped): void {
   tapped.last = last;
   tapped.told?.();
