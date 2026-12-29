@@ -65,9 +65,11 @@ function press() {
     const r = osa(`tell application "System Events" to tell process "NotificationCenter"\nrepeat with w in windows\nrepeat with e in (entire contents of w)\ntry\nif (role of e is "AXGroup") and ((subrole of e) starts with "AXNotificationCenter") then\nperform action "AXPress" of e\nreturn "pressed"\nend if\nend try\nend repeat\nend repeat\nreturn "nothing to press"\nend tell`);
     return (r.stdout || r.stderr).trim();
   }
-  return ps(`Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes; Add-Type 'using System; using System.Runtime.InteropServices; public class M { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e); }'
+  return ps(`Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes; Add-Type 'using System; using System.Runtime.InteropServices; public class M { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e); }'
+# Off the screen after some seconds, it lies in the notification center: Windows and N.
+[M]::keybd_event(0x5B,0,0,0); [M]::keybd_event(0x4E,0,0,0); [M]::keybd_event(0x4E,0,2,0); [M]::keybd_event(0x5B,0,2,0); Start-Sleep 3
 $root=[System.Windows.Automation.AutomationElement]::RootElement; $all=[System.Windows.Automation.Condition]::TrueCondition
-foreach($w in $root.FindAll('Children',$all)) { if($w.Current.ClassName -ne 'Windows.UI.Core.CoreWindow') { continue }
+foreach($w in $root.FindAll('Children',$all)) { if($w.Current.ClassName -match 'CASCADIA|Progman') { continue }
   foreach($e in $w.FindAll('Descendants',$all)) { if($e.Current.Name -like '*Tornado Warning*') { $r=$e.Current.BoundingRectangle; [void][M]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2)); Start-Sleep -Milliseconds 300; [M]::mouse_event(2,0,0,0,0); [M]::mouse_event(4,0,0,0,0); "pressed: $($e.Current.Name)"; exit } } }
 'nothing to press; windows: ' + (($root.FindAll('Children',$all) | % { $_.Current.ClassName + ':' + $_.Current.Name }) -join ', ')`).stdout.trim();
 }
