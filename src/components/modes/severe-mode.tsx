@@ -216,7 +216,7 @@ export function SevereMode() {
   /** So much of the map's foot lies under the sheet at rest, where not even the time bar has room above it. The 3D button gives way then. */
   const footUnder = barCovered && !sheetOver ? Math.max(0, over - barH) : 0;
   /** A row of the map's buttons with the gap under it: 2.75rem, but never more than 54 px (radar/tools: ZOOM_BUTTON). */
-  const row = desktop || !sheet || !pageH ? 1 : 8 + Math.min(54, 2.75 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const row = !sheet || !pageH ? 1 : 8 + Math.min(54, 2.75 * parseFloat(getComputedStyle(document.documentElement).fontSize));
   /** What is left of the map in sight when "Show all", the buttons that move it and zoom stand one above the other. */
   const left = mapMinPx(large) - (barCovered ? footUnder : over) - 4 - row * (1 + +!!toggleAll + +radar.moveButtons);
   // They go up above it where they have room; else they're away, as under a half open sheet, or for who has the buttons that move the map the page is scrolled to them.

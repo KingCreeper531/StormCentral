@@ -65,12 +65,12 @@ export function PlayButton({ loop, className, iconClass = "size-[calc(24*var(--u
   );
 }
 
-function StepButton({ loop, by, className }: { loop: RadarLoop; by: 1 | -1; className?: string }) {
+function StepButton({ loop, by }: { loop: RadarLoop; by: 1 | -1 }) {
   const t = useT();
   const Icon = by < 0 ? ChevronLeft : ChevronRight;
   const label = t(by < 0 ? "Previous frame" : "Next frame");
   return (
-    <button type="button" aria-label={label} title={label} onClick={() => loop.step(by)} className={cn("grid h-[calc(44*var(--u))] w-[calc(34*var(--u))] shrink-0 place-items-center rounded-[var(--radius-control)] text-ink transition-colors hover:bg-surface-2 pointer-coarse:w-11", className)}>
+    <button type="button" aria-label={label} title={label} onClick={() => loop.step(by)} className="grid h-[calc(44*var(--u))] w-[calc(34*var(--u))] shrink-0 place-items-center rounded-[var(--radius-control)] text-ink transition-colors hover:bg-surface-2 pointer-coarse:w-11">
       <Icon className="size-[calc(22*var(--u))]" aria-hidden />
     </button>
   );
@@ -440,11 +440,11 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arc
     <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 border-t border-line", BAR_UNIT)}>
       {/* "20.6em" is 330 px at the usual text size, and grows with everything in here. Four speeds for a finger need 358 px. */}
       <div className={cn("@container shrink-0 text-[calc(16*var(--u))]", !columnWidth && "w-[calc(340*var(--u))]")} style={columnWidth ? { width: columnWidth } : undefined}>
-        <div className="flex h-full items-center gap-[calc(6*var(--u))] pl-[18px]">
-          {/* With larger letters in the narrowest column the time and what it is need their room; the bar beside it steps too. */}
-          <StepButton loop={loop} by={-1} className="@max-[18em]:hidden" />
+        {/* With larger letters in the narrowest column the time and what it is need the step buttons' room; the bar beside it steps too. */}
+        <div className="flex h-full items-center gap-[calc(6*var(--u))] pl-[18px] @max-[18em]:[&>button:not(:nth-child(2))]:hidden">
+          <StepButton loop={loop} by={-1} />
           <PlayButton loop={loop} className="size-[calc(52*var(--u))]" />
-          <StepButton loop={loop} by={1} className="@max-[18em]:hidden" />
+          <StepButton loop={loop} by={1} />
           <div className="ml-[calc(10*var(--u))] min-w-0 flex-1 text-[calc(13.5*var(--u))] leading-[calc(18*var(--u))] text-ink-2 @max-[20.6em]:ml-1">
             {/* What the frame is has a line of its own: beside the time "forecast" and "our estimate" were cut, and they say that nobody measured it. */}
             <p className="overflow-hidden">
