@@ -24,6 +24,7 @@ let zoom: number;
 let moved: () => void;
 const map = {
   getBounds: () => ({ getWest: () => bounds[0], getSouth: () => bounds[1], getEast: () => bounds[2], getNorth: () => bounds[3] }),
+  getCenter: () => ({ lng: (bounds[0]! + bounds[2]!) / 2, lat: (bounds[1]! + bounds[3]!) / 2 }),
   getZoom: () => zoom,
   on: (type: string, f: () => void) => void (type === "moveend" && (moved = f)),
   off: () => {},

@@ -19,8 +19,8 @@ map.on("load", () => { drawOutlines(map); globalThis.ready = true; });
 globalThis.far = async (pitch) => {
   map.setTerrain(null);
   map.setMaxPitch(70);
-  map.jumpTo({ center: [0, -0.25], zoom: 12.5, pitch });
-  map.getSource("warnings").setData(warningFeatures([{ id: "t", event: "Tornado Warning", color: "#ff0000", rank: 1, tags: [], source: "nws", geometry: box(-0.1, -0.1, 0.1, 0) }]));
+  map.jumpTo({ center: [0, -0.2], zoom: 11, pitch });
+  map.getSource("warnings").setData(warningFeatures([{ id: "t", event: "Tornado Warning", color: "#ff0000", rank: 1, tags: [], source: "nws", geometry: box(-0.1, -0.1, 0.1, 5) }]));
   await new Promise((r) => setTimeout(r, 1200));
   return new Promise((done) => {
     map.once("render", () => {
@@ -80,9 +80,15 @@ describe.skipIf(!CHROME)("the edge two warnings share, on 3D terrain", () => {
     // The band's dark edge, which nothing else here has.
     expect([await wide(), await wide("Tornado Warning")]).toEqual([false, true]);
   }, 30_000);
-  it("is whole toward the horizon of flat ground, and nothing is added up to a phone's tilt", async () => {
+  it("is whole toward the horizon of flat ground, grows into that without a jump, and nothing is added to a map tilted a little", async () => {
     // The map has none of the warnings' own lines here: all red is this layer's.
-    expect(await page.evaluate("far(60)")).toBe(0);
+    const red: number[] = [];
+    for (const pitch of [50, 52, 54, 56, 58, 60, 60.5, 60.7]) red.push((await page.evaluate(`far(${pitch})`)) as number);
+    expect(red[0]).toBe(0);
+    // Where a phone's tilt ends it's as wide as right after that.
+    expect(red.at(-2)).toBeGreaterThan(8);
+    expect(Math.abs(red.at(-1)! - red.at(-2)!)).toBeLessThanOrEqual(1);
+    for (let i = 2; i < red.length; i++) expect(Math.abs(red[i]! - red[i - 1]!), red.join()).toBeLessThanOrEqual(3);
     expect(await page.evaluate("far(70)")).toBeGreaterThan(8);
-  }, 30_000);
+  }, 60_000);
 });

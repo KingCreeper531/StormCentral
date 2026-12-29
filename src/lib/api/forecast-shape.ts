@@ -2,6 +2,7 @@
  * An Open-Meteo forecast: what is asked for, and its answer in the shape every page reads. No requests and no
  * packages in here: the Android background runner uses it too.
  */
+import type { Opening } from "../opening";
 import type { NowWord, Reported } from "../aviation/word";
 import { trueNow } from "../feeds/true-time";
 import { sunAllDay } from "../weather/daylight";
@@ -100,8 +101,8 @@ export interface Forecast {
   utcOffsetSeconds: number;
   fetchedAt: number;
   /** Epoch seconds of the observation-time model snapshot. */
-  /** `falls`: something falls now, whatever the 15 minutes have (lib/weather/now-word); `thunder`: at an airport too far off to be heard; `reported`: what an airport nearby has while nothing falls by the forecast: then nothing says that it's dry. */
-  current: Record<CurrentKey, number | null> & { time: number; falls?: boolean; thunder?: NowWord["thunder"]; reported?: Reported };
+  /** `falls`: something falls now, whatever the 15 minutes have (lib/weather/now-word); `thunder`: at an airport too far off to be heard; `reported`: what an airport nearby has while nothing falls by the forecast: then nothing says that it's dry; `led`: puts the alert of the snow or ice that falls into what leads (lib/ice-there). */
+  current: Record<CurrentKey, number | null> & { time: number; falls?: boolean; thunder?: NowWord["thunder"]; reported?: Reported; led?: <M extends { opening: Opening }>(model: M, now: number) => M };
   hourly: Record<HourlyKey, Series> & { time: number[] };
   /** `precipProbMax`: the chance that it rains at some time of the day (lib/day-chance); outside the US the largest hourly one. */
   daily: Record<DailyKey, Series> & { time: number[] };

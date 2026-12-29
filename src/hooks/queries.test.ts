@@ -600,6 +600,19 @@ describe("what the page asks for again by itself", () => {
     for (const mode of MODE_IDS) expect([mode, await asked(useLocalAlerts, answer(), 4, mode)]).toEqual([mode, 5]);
   });
 
+  it("is the place's warnings also while the desktop app's window is out of sight: its icon tells them. Nowhere else", () => {
+    const rests = () => {
+      const client = new QueryClient();
+      const Page = () => (useLocalAlerts(), null);
+      renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+      return (client.getQueryCache().findAll({ queryKey: ["alerts", "local"] })[0]!.options as QueryObserverOptions).refetchIntervalInBackground;
+    };
+    expect(rests()).toBe(false);
+    const does = () => {};
+    vi.stubGlobal("window", { stormcentralDesktop: { platform: "win32", setTrayStatus: does, showWindow: does, getSettings: does, setSettings: does } });
+    expect(rests()).toBe(true);
+  });
+
   it("is the place's warnings, sooner after a failure, and at once when the page is looked at again or the connection is back", async () => {
     vi.stubGlobal("window", {});
     environmentManager.setIsServer(() => false);

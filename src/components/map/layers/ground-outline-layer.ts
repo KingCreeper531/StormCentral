@@ -1,18 +1,20 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { allPieces, edgesOf, TIERS, type Edge, type View } from "@/lib/map/ground-outline";
 import { buildings3dBefore } from "@/lib/map/buildings-3d";
-import { MAX_PITCH } from "@/lib/map/style";
 import { parseColor } from "@/lib/map-mark-colors";
 import { compiled, type Program } from "@/lib/living/gl";
 import { NEAR, WARNINGS_SRC } from "./warnings-style";
 
 /** Named as the map's own: it isn't what the buildings look for as weather (lib/map/weather-in-view). */
 export const GROUND_OUTLINE = "terrain-ground-outline";
-/** Lying flat nothing hides a line on terrain. */
-const FROM_PITCH = 15;
-/** On flat ground a line painted there is nothing but dots toward the horizon, and only there it needs this. */
-const FLAT_FROM = MAX_PITCH + 0.1;
-const needed = (map: MlMap) => map.getPitch() >= (map.getTerrain()?.exaggeration ? FROM_PITCH : FLAT_FROM);
+/**
+ * From this tilt on they grow out of the lines on the ground, and are as wide everywhere as seen from above GROWS degrees
+ * further: on terrain a slope soon hides a line, on flat ground one far off gets thin first, and then breaks into dashes,
+ * which mean "not official" here.
+ */
+const FROM = { terrain: 15, flat: 50 } as const;
+const GROWS = 10;
+const grown = (map: MlMap) => Math.min(1, Math.max(0, (map.getPitch() - (map.getTerrain()?.exaggeration ? FROM.terrain : FROM.flat)) / GROWS));
 /** A piece of the edge is about this long on the screen, pixels. */
 const PIECE_PX = 10;
 /**
@@ -26,8 +28,14 @@ const SET_MS = 1500;
 /** One piece is one instance: its two ends, and the line's look. */
 const VERTEX = `#version 300 es
 in vec3 a_from; in vec3 a_to; in vec3 a_color; in vec3 a_casing; in vec2 a_wide;
-uniform mat4 u_matrix; uniform vec2 u_size; uniform float u_ratio;
-out vec2 v_at; flat out vec3 v_color; flat out vec3 v_casing; flat out vec2 v_wide; flat out float v_long;
+uniform mat4 u_matrix; uniform vec2 u_size; uniform float u_ratio; uniform float u_pixel; uniform float u_grown;
+out vec2 v_at; flat out vec3 v_color; flat out vec3 v_casing; out vec2 v_wide; out float v_edge; flat out float v_long;
+/** So wide a line on the ground is seen here, against one looked at from above: across it on the ground, then on the screen. */
+float lying(vec4 p, vec2 across) {
+  vec2 way = normalize(a_to.xy - a_from.xy);
+  vec4 d = u_matrix * vec4(-way.y, way.x, 0.0, 0.0) * u_pixel;
+  return min(2.0, abs(dot((d.xy - p.xy / p.w * d.w) / p.w * u_size * 0.5, across)) / u_ratio);
+}
 void main() {
   vec4 a = u_matrix * vec4(a_from, 1.0), b = u_matrix * vec4(a_to, 1.0);
   bool end = gl_VertexID > 1; float side = float(gl_VertexID % 2) * 2.0 - 1.0;
@@ -37,20 +45,23 @@ void main() {
   vec2 from = a.xy / a.w * u_size * 0.5, to = b.xy / b.w * u_size * 0.5;
   float far = length(to - from);
   vec2 along = far > 0.01 ? (to - from) / far : vec2(1.0, 0.0);
-  float half_px = (a_wide.x * 0.5 + 1.5) * u_ratio + 1.0;
+  // Never narrower than the line under it, or that would show on both sides.
+  float lies = a_from.xy == a_to.xy ? 1.0 : lying(end ? b : a, vec2(-along.y, along.x));
+  float wide = max(lies, mix(lies, 1.0, u_grown)) * u_ratio;
+  float half_px = (a_wide.x * 0.5 + 1.5) * wide + 1.0;
   vec2 at = (end ? to + along * half_px : from - along * half_px) + vec2(-along.y, along.x) * side * half_px;
   gl_Position = vec4(at / (u_size * 0.5), 0.0, 1.0);
   v_at = vec2(end ? far + half_px : -half_px, side * half_px);
-  v_color = a_color; v_casing = a_casing; v_wide = a_wide * u_ratio; v_long = far;
+  v_color = a_color; v_casing = a_casing; v_wide = a_wide * wide; v_edge = 1.5 * wide; v_long = far;
 }`;
 const FRAGMENT = `#version 300 es
 precision highp float;
-in vec2 v_at; flat in vec3 v_color; flat in vec3 v_casing; flat in vec2 v_wide; flat in float v_long;
-uniform float u_ratio; uniform float u_casing; out vec4 color;
+in vec2 v_at; flat in vec3 v_color; flat in vec3 v_casing; in vec2 v_wide; in float v_edge; flat in float v_long;
+uniform float u_casing; out vec4 color;
 void main() {
   // Round ends, so that pieces meet without a notch.
   float off = length(vec2(v_at.x - clamp(v_at.x, 0.0, v_long), v_at.y));
-  float covers = clamp(v_wide.x * 0.5 + u_casing * 1.5 * u_ratio - off + 0.5, 0.0, 1.0);
+  float covers = clamp(v_wide.x * 0.5 + u_casing * v_edge - off + 0.5, 0.0, 1.0);
   if (covers <= 0.0) discard;
   // Between a tornado warning's two lines, whatever lies under it; across the round ends too, or each piece would put a dot there.
   float between = v_wide.y > 0.0 ? clamp(v_wide.y * 0.5 + 0.5 - abs(v_at.y), 0.0, 1.0) : 0.0;
@@ -69,7 +80,7 @@ const EARTH_M = 40_075_016.68;
 const outlinesBefore = (map: MlMap) =>
   buildings3dBefore(map.getLayersOrder().filter((id) => id !== GROUND_OUTLINE).map((id) => ({ id, type: map.getLayer(id)?.type ?? "" })), true, true);
 
-/** The outlines, for as long as there is 3D terrain or the map can tilt to the horizon. Returns how to take them away. */
+/** The outlines, for as long as the map can tilt. Returns how to take them away. */
 export function drawOutlines(map: MlMap): () => void {
   const place = () => {
     const before = outlinesBefore(map);
@@ -84,7 +95,10 @@ export function drawOutlines(map: MlMap): () => void {
     return () => {};
   }
   map.on("styledata", place);
-  return () => void map.off("styledata", place);
+  return () => {
+    map.off("styledata", place);
+    if (map.getLayer(GROUND_OUTLINE)) map.removeLayer(GROUND_OUTLINE);
+  };
 }
 
 /**
@@ -184,7 +198,7 @@ export class GroundOutline implements CustomLayerInterface {
     if (!map || !gl || !this.buffer) return false;
     this.stood = this.standing(map);
     const open = this.stood.slice(this.stood.indexOf(" ") + 1);
-    const shown = needed(map) && map.getZoom() >= NEAR && this.edges.length > 0;
+    const shown = grown(map) > 0 && map.getZoom() >= NEAR && this.edges.length > 0;
     const b = map.getBounds();
     const [mx, my] = [(b.getEast() - b.getWest()) * 0.1, (b.getNorth() - b.getSouth()) * 0.1];
     this.set = performance.now();
@@ -234,7 +248,7 @@ export class GroundOutline implements CustomLayerInterface {
       void this.read();
     }
     if (this.edges.length && this.stood !== this.standing(map)) this.place();
-    if (!this.count || !needed(map)) return;
+    if (!this.count || !grown(map)) return;
     // In 64 bits, before it goes to the graphics chip.
     const m = Array.from(defaultProjectionData.mainMatrix as unknown as ArrayLike<number>);
     for (let r = 0; r < 4; r++) m[12 + r] = m[r]! * this.origin[0] + m[4 + r]! * this.origin[1] + m[12 + r]!;
@@ -242,6 +256,8 @@ export class GroundOutline implements CustomLayerInterface {
     gl.uniformMatrix4fv(program.loc("u_matrix"), false, m);
     gl.uniform2f(program.loc("u_size"), gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.uniform1f(program.loc("u_ratio"), map.getPixelRatio());
+    gl.uniform1f(program.loc("u_pixel"), map.getPixelRatio() / (512 * 2 ** map.getZoom()));
+    gl.uniform1f(program.loc("u_grown"), grown(map));
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.STENCIL_TEST);

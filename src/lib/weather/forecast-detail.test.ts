@@ -78,6 +78,11 @@ describe("a tapped hour", () => {
     f.hourly.precipProb[13] = 30;
     const at = { ...say(), now: NOW + 25 * 60_000 };
     expect(text(hourDetail(f, 12, at))).toMatch(/^Now: Rain \| 30% chance of rain from noon to 1 PM\./);
+    // By the page's own word where something falls, and only the hour we're in.
+    const now = (code: number, i = 12) => text(hourDetail({ ...f, current: { ...f.current, code, falls: true } }, i, at));
+    expect(now(66)).toMatch(/^Now: Freezing rain \| 30% chance of freezing rain/);
+    expect(now(69)).toMatch(/^Now: Rain or wet snow \| 30% chance of rain or snow/);
+    expect(now(66, 13)).not.toMatch(/freezing/i);
   });
   it("in Spanish and in millimetres", () => {
     expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 3 a 4 p\.\s?m\. \| De ligera a moderada, según el pronóstico\. \| Si llueve, por lo general no más de 5 mm\. .*desde el sur/);
