@@ -33,19 +33,22 @@ export function OwnerNotes({ notes }: { notes: OwnerNote[] }) {
   const t = useT();
   if (!notes.length) return null;
   return (
-    <div role="status" className="mb-4 rounded-[var(--radius-control)] border border-line bg-surface-2 p-3 text-sm text-ink-2">
-      <p className="font-medium text-ink">{t("Changes to your account we couldn't email you about yet")}</p>
-      <ul className="mt-1 space-y-0.5">
-        {notes.map((n) => (
-          <li key={n.kind}>{line(t, n)}</li>
-        ))}
-      </ul>
-      <p className="mt-1">
-        {t("If one of them wasn't you, set a new password right away.")}{" "}
-        <Link href="/forgot-password" className={TEXT_LINK}>
-          {t("Reset your password")}
-        </Link>
-      </p>
+    // The page takes the space above its first part away: from this frame, not from the box.
+    <div className="pb-4">
+      <div role="status" className="rounded-[var(--radius-control)] border border-line bg-surface-2 p-3 text-sm text-ink-2">
+        <p className="font-medium text-ink">{t("Changes to your account we couldn't email you about yet")}</p>
+        <ul className="mt-1 space-y-0.5">
+          {notes.map((n) => (
+            <li key={n.kind}>{line(t, n)}</li>
+          ))}
+        </ul>
+        <p className="mt-1">
+          {t("If one of them wasn't you, set a new password right away.")}{" "}
+          <Link href="/forgot-password" className={TEXT_LINK}>
+            {t("Reset your password")}
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
