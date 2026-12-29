@@ -53,9 +53,12 @@ check(ready === `ready ${next}`, "it found the new version on GitHub and has it"
 // As a person does it: "Restart now" is the button chosen in the box that came by itself.
 if (process.env.BY_BOX) {
   await wait(5000);
-  const names = spawnSync("sh", ["-c", "for w in $(xdotool search --onlyvisible --name .); do xdotool getwindowname $w; done"], { encoding: "utf8" }).stdout.trim().split("\n").join(" / ");
-  console.log(`## windows: ${names}; in front: ${spawnSync("xdotool", ["getactivewindow", "getwindowname"], { encoding: "utf8" }).stdout.trim()}`);
-  spawnSync("xdotool", ["key", "Return"]);
+  // The box has no name, or another than the window.
+  const all = spawnSync("sh", ["-c", `for w in $(xdotool search --onlyvisible --class storm; xdotool search --onlyvisible --class StormCentral); do echo "$w|$(xdotool getwindowname $w)|$(xdotool getwindowgeometry $w | tr '\\n' ' ')"; done | sort -u`], { encoding: "utf8" }).stdout.trim().split("\n");
+  console.log(`## windows: ${all.join(" / ")}`);
+  const box = all.find((l) => l && !/Open-data/.test(l))?.split("|")[0];
+  check(box, "the box is there", all);
+  if (box) { spawnSync("xdotool", ["windowactivate", "--sync", box], { timeout: 5000 }); await wait(500); spawnSync("xdotool", ["key", "Return"]); }
 } else console.log(`installs: ${await say(`stormcentralDesktop.installUpdate()`)}`);
 first = false;
 check(await until(async () => logged().slice(from).includes(`Storm Central ${next} starting`), (v) => v, 120), "the new version has started by itself", logged().slice(from).split("\n").slice(-12));
@@ -72,7 +75,7 @@ if (process.env.BY_BOX) {
   await say(`stormcentralDesktop.setSettings({ closeToTray: true }).then(JSON.stringify)`);
   const at = logged().length;
   spawnSync("wmctrl", ["-c", "Storm"]);
-  await wait(130_000);
+  await wait(300_000);
   const lines = logged().slice(at).split("\n").filter((l) => /rest:|watch:/.test(l)).map((l) => l.slice(25)).join(" / ");
   check(/page is put away/.test(lines) && /looked for warnings/.test(lines), "closed to the tray, the watcher looks", logged().split("\n").slice(-8));
   console.log(`## closed to the tray: ${lines}`);

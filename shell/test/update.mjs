@@ -90,7 +90,7 @@ check(!existsSync(path.join(home, "resources", "server")), "the old server is go
 check((await say(`typeof stormcentralDesktop.notifications.show`)) === "function", "the page can leave its notifications to the app");
 const at = logged().length;
 spawnSync("powershell", ["-NoProfile", "-Command", "Get-Process StormCentral | ? { $_.MainWindowHandle -ne 0 } | % { $_.CloseMainWindow() }"], { stdio: "ignore" });
-await wait(80_000);
+await wait(300_000);
 console.log(`## closed to the tray with the site as it is: ${logged().slice(at).split("\n").filter((l) => /rest:|watch:/.test(l)).map((l) => l.slice(25)).join(" / ") || "nothing"}`);
 check(spawnSync("tasklist", ["/FI", "IMAGENAME eq StormCentral.exe"], { encoding: "utf8" }).stdout.includes("StormCentral.exe"), "still running");
 await stop();
