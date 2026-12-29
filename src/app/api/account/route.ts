@@ -1,10 +1,11 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { waysIn } from "@/lib/auth/identities";
 import { itsYou } from "@/lib/auth/its-you";
+import { passkeysHere } from "@/lib/auth/passkeys";
 import { destroySession, getSessionUser } from "@/lib/auth/session";
 import { deleteAccountSchema, firstIssue, profileSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
-import { automodHolds, blocks, chaserPositions, comments, flags, identities, keptNotes, media, passwordResets, posts, reportChecks, sessions, signInCodes, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
+import { automodHolds, blocks, chaserPositions, comments, flags, identities, keptNotes, media, passkeys, passwordResets, posts, reportChecks, sessions, signInCodes, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
 import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
@@ -44,6 +45,8 @@ export async function GET() {
   if (!user) return unauthorized();
   const db = await getDb();
   const [[row], ways, notes] = await Promise.all([db.select({ displayName: users.displayName, bio: users.bio, email: users.email }).from(users).where(eq(users.id, user.id)), waysIn(user.id), notesOf(user.id)]);
+  // Shown where they work, like the button.
+  if (!(await passkeysHere())) ways.passkeys = [];
   return Response.json({ ...row, ways, notes, username: user.username, avatarUrl: user.avatarUrl }, { headers: noStore });
 }
 
@@ -85,6 +88,7 @@ export const DELETE = unlessBusy(async (req) => {
     db.delete(media).where(eq(media.userId, user.id)),
     db.delete(identities).where(eq(identities.userId, user.id)),
     db.delete(passwordResets).where(eq(passwordResets.userId, user.id)),
+    db.delete(passkeys).where(eq(passkeys.userId, user.id)),
     db.delete(keptNotes).where(eq(keptNotes.userId, user.id)),
     db.delete(signInCodes).where(eq(signInCodes.userId, user.id)),
     db.delete(chaserPositions).where(eq(chaserPositions.userId, user.id)),

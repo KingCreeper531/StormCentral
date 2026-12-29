@@ -4,7 +4,7 @@
  */
 const KEY = "stormcentral:sign-in-way";
 
-export function rememberWay(way: "password" | "code" | "google") {
+export function rememberWay(way: "password" | "code" | "passkey" | "google") {
   try {
     localStorage.setItem(KEY, way);
   } catch {
@@ -28,4 +28,4 @@ export function usesFields(): boolean {
 }
 
 /** The same in the page itself, so that on a slow line nothing changes under a finger once our code runs. In our apps' windows Google signs nobody in. Opened anew while somebody was reading their code, neither of the two is shown. */
-export const WAY_BOOT_SCRIPT = `try{var s=location.search;if(/[?&]step=(code|digits|keep|google)(&|$)/.test(s))document.documentElement.dataset.elsewhere="";else if(window.stormcentralDesktop||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||(/[?&]step=password(&|$)/.test(s)||(!/[?&]step=/.test(s)&&/^(password|code)$/.test(localStorage.getItem("${KEY}")))))document.documentElement.dataset.fields=""}catch(e){}`;
+export const WAY_BOOT_SCRIPT = `try{var s=location.search;if(/[?&]step=(code|digits|keep|device|offer|google)(&|$)/.test(s))document.documentElement.dataset.elsewhere="";else if(window.stormcentralDesktop||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||(/[?&]step=password(&|$)/.test(s)||(!/[?&]step=/.test(s)&&/^(password|code)$/.test(localStorage.getItem("${KEY}")))))document.documentElement.dataset.fields=""}catch(e){}`;

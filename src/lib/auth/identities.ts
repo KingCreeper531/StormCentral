@@ -1,8 +1,8 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { identities, pendingSignIns, users } from "../db/schema";
+import { identities, passkeys, pendingSignIns, users } from "../db/schema";
 
 /**
  * Other ways into an account than its password: today Google. Whose it is comes from the provider's own number for the
@@ -68,16 +68,19 @@ export interface WaysIn {
   password: boolean;
   /** `since`: when it was joined, epoch ms. */
   google: { email: string; since: number } | null;
-  /** Both wait until whoever has the mailbox says whether they're theirs (lib/auth/codes.ts). */
+  /** Devices that open it with a face, finger or PIN; times in epoch ms. */
+  passkeys: { id: string; name: string; since: number; used: number }[];
+  /** All of them wait until whoever has the mailbox says whether they're theirs (lib/auth/codes.ts). */
   paused: boolean;
 }
 export async function waysIn(userId: string): Promise<WaysIn> {
   const db = await getDb();
-  const [[user], [google]] = await Promise.all([
+  const [[user], [google], keys] = await Promise.all([
     db.select({ hash: users.passwordHash, pausedAt: users.pausedAt }).from(users).where(eq(users.id, userId)).limit(1),
     db.select({ email: identities.email, since: identities.createdAt }).from(identities).where(and(eq(identities.userId, userId), eq(identities.provider, "google"))).limit(1),
+    db.select({ id: passkeys.id, name: passkeys.name, since: passkeys.createdAt, used: passkeys.usedAt }).from(passkeys).where(eq(passkeys.userId, userId)).orderBy(desc(passkeys.usedAt)),
   ]);
-  return { password: !!user && user.hash !== NO_PASSWORD, google: google ?? null, paused: user?.pausedAt != null };
+  return { password: !!user && user.hash !== NO_PASSWORD, google: google ?? null, passkeys: keys, paused: user?.pausedAt != null };
 }
 
 /** Takes a provider away from an account, unless it's the only way in: asked and done in one step, so that two requests can't take both. */
@@ -88,7 +91,7 @@ export async function leaveProvider(provider: Provider, userId: string): Promise
       and(
         eq(identities.provider, provider),
         eq(identities.userId, userId),
-        sql`(EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.password_hash <> ${NO_PASSWORD}) OR EXISTS (SELECT 1 FROM identities o WHERE o.user_id = ${userId} AND o.provider <> ${provider}))`,
+        sql`(EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.password_hash <> ${NO_PASSWORD}) OR EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = ${userId}) OR EXISTS (SELECT 1 FROM identities o WHERE o.user_id = ${userId} AND o.provider <> ${provider}))`,
       ),
     )
     .returning({ userId: identities.userId });

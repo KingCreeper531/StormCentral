@@ -27,6 +27,8 @@ export const users = sqliteTable("users", {
    * address. Whoever has the mailbox says whether that was them (lib/auth/codes.ts). Null: nothing waits.
    */
   pausedAt: integer("paused_at"),
+  /** When its owner was offered to sign in with a face, finger or PIN: once, on whichever device that was. */
+  passkeyOfferedAt: integer("passkey_offered_at"),
   /** What the marks of its devices are made with (lib/auth/known-device.ts). Null until the next sign-in; a reset takes it away, and with it all of them. */
   deviceKey: text("device_key"),
   /** 1: here since before addresses were ever confirmed. What's new has to be; these can't be blamed for it. */
@@ -78,6 +80,41 @@ export const signInCodes = sqliteTable(
   (t) => [index("sign_in_codes_user_idx").on(t.userId), index("sign_in_codes_expires_idx").on(t.expiresAt)],
 );
 
+/** Keys on somebody's devices that open their account with a face, finger or PIN (lib/auth/passkeys.ts). The id is the browser's own (base64url). */
+export const passkeys = sqliteTable(
+  "passkeys",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    publicKey: blob("public_key", { mode: "buffer" }).notNull(),
+    /** How often it was used, where the device counts that. */
+    counter: integer("counter").notNull(),
+    /** How a browser can reach it (JSON list). */
+    transports: text("transports").notNull(),
+    /** The device it was made on: "Safari, iPhone". */
+    name: text("name").notNull(),
+    createdAt: integer("created_at").notNull(),
+    usedAt: integer("used_at").notNull(),
+  },
+  (t) => [index("passkeys_user_idx").on(t.userId)],
+);
+
+/** What a device was asked to sign: good for one answer, within a minute. */
+export const passkeyChallenges = sqliteTable(
+  "passkey_challenges",
+  {
+    challenge: text("challenge").primaryKey(),
+    /** For what: "in", "own" (one more for an account) or "new" (a new account). */
+    why: text("why").notNull(),
+    /** Whose it will be; not of somebody yet for a new account. */
+    userId: text("user_id"),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (t) => [index("passkey_challenges_expires_idx").on(t.expiresAt)],
+);
+
 /** One row for each mail that went out in the last day (lib/server/mail-share.ts). Not tied to the account: deleting one mustn't make room for more. */
 export const sentMails = sqliteTable(
   "sent_mails",
@@ -104,6 +141,8 @@ export const keptNotes = sqliteTable(
     kind: text("kind").notNull(),
     /** When it happened. */
     at: integer("at").notNull(),
+    /** Which device it was about. */
+    device: text("device"),
   },
   (t) => [primaryKey({ columns: [t.userId, t.kind] })],
 );
@@ -430,6 +469,7 @@ CREATE TABLE IF NOT EXISTS users (
   suspended_until INTEGER,
   email_confirmed_at INTEGER,
   paused_at INTEGER,
+  passkey_offered_at INTEGER,
   device_key TEXT,
   older INTEGER NOT NULL DEFAULT 0
 );
@@ -456,6 +496,24 @@ CREATE TABLE IF NOT EXISTS sign_in_codes (
 );
 CREATE INDEX IF NOT EXISTS sign_in_codes_user_idx ON sign_in_codes(user_id);
 CREATE INDEX IF NOT EXISTS sign_in_codes_expires_idx ON sign_in_codes(expires_at);
+CREATE TABLE IF NOT EXISTS passkeys (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  public_key BLOB NOT NULL,
+  counter INTEGER NOT NULL,
+  transports TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  used_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS passkeys_user_idx ON passkeys(user_id);
+CREATE TABLE IF NOT EXISTS passkey_challenges (
+  challenge TEXT PRIMARY KEY,
+  why TEXT NOT NULL,
+  user_id TEXT,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS passkey_challenges_expires_idx ON passkey_challenges(expires_at);
 CREATE TABLE IF NOT EXISTS sent_mails (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,
@@ -469,6 +527,7 @@ CREATE TABLE IF NOT EXISTS kept_notes (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   kind TEXT NOT NULL,
   at INTEGER NOT NULL,
+  device TEXT,
   PRIMARY KEY (user_id, kind)
 );
 CREATE TABLE IF NOT EXISTS identities (
@@ -647,7 +706,7 @@ CREATE TABLE IF NOT EXISTS push_registrations (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, signInCodes, sentMails, keptNotes, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
+export const schema = { users, sessions, passwordResets, signInCodes, sentMails, keptNotes, passkeys, passkeyChallenges, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS
@@ -658,9 +717,11 @@ export const COLUMN_MIGRATIONS: readonly { table: string; column: string; sql: s
   { table: "users", column: "suspended_until", sql: "ALTER TABLE users ADD COLUMN suspended_until INTEGER" },
   { table: "users", column: "email_confirmed_at", sql: "ALTER TABLE users ADD COLUMN email_confirmed_at INTEGER" },
   { table: "users", column: "paused_at", sql: "ALTER TABLE users ADD COLUMN paused_at INTEGER" },
+  { table: "users", column: "passkey_offered_at", sql: "ALTER TABLE users ADD COLUMN passkey_offered_at INTEGER" },
   { table: "users", column: "device_key", sql: "ALTER TABLE users ADD COLUMN device_key TEXT" },
   // Only accounts that are there when the column comes get the 1.
   { table: "users", column: "older", sql: "ALTER TABLE users ADD COLUMN older INTEGER NOT NULL DEFAULT 1" },
+  { table: "kept_notes", column: "device", sql: "ALTER TABLE kept_notes ADD COLUMN device TEXT" },
   { table: "posts", column: "hidden", sql: "ALTER TABLE posts ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0" },
   { table: "comments", column: "hidden", sql: "ALTER TABLE comments ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0" },
   { table: "posts", column: "nws_report", sql: "ALTER TABLE posts ADD COLUMN nws_report TEXT" },

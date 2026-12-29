@@ -9,10 +9,12 @@ export interface OwnerNote {
   kind: string;
   /** Epoch ms. */
   at: number;
+  /** Which device it was about. */
+  device: string | null;
 }
 
 /** What server/owner-mail.ts tells by mail, in one line. */
-function line(t: Translator, { kind, at }: OwnerNote): string {
+function line(t: Translator, { kind, at, device }: OwnerNote): string {
   const when = new Intl.DateTimeFormat(t.locale, { dateStyle: "medium", timeStyle: "short" }).format(at);
   switch (kind) {
     case "password":
@@ -23,6 +25,10 @@ function line(t: Translator, { kind, at }: OwnerNote): string {
       return t("{when}: your password was changed, and signing in with Google was added.", { when });
     case "no google":
       return t("{when}: signing in with Google was removed.", { when });
+    case "passkey":
+      return t("{when}: a device was added: {device}.", { when, device: device ?? "?" });
+    case "no passkey":
+      return t("{when}: a device was removed: {device}.", { when, device: device ?? "?" });
     default:
       return t("{when}: how you sign in was changed.", { when });
   }

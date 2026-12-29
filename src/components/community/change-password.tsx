@@ -7,7 +7,8 @@ import { useId, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { Button, TEXT_LINK } from "../ui/button";
 import { Section } from "../ui/section";
-import { AgainWithGoogle, StillOpens, type Ways } from "../settings/google-panel";
+import { Again } from "../settings/again";
+import { StillOpens, type Ways } from "../settings/google-panel";
 import { Field, INPUT } from "./field";
 import { errorText } from "./moderation";
 
@@ -64,7 +65,8 @@ function Done({ children }: { children: React.ReactNode }) {
 }
 
 /** Settings → Account: change password while signed in, or set the first one. */
-export function ChangePasswordPanel({ hasPassword, google, paused }: { hasPassword: boolean; google: Ways["google"]; paused: boolean }) {
+export function ChangePasswordPanel({ ways }: { ways: Ways }) {
+  const { password: hasPassword, google, passkeys, paused } = ways;
   const t = useT();
   const uid = useId();
   const qc = useQueryClient();
@@ -116,9 +118,14 @@ export function ChangePasswordPanel({ hasPassword, google, paused }: { hasPasswo
           </Field>
         </div>
         <ErrorText error={error} />
-        {again && <AgainWithGoogle />}
+        {again && <Again ways={ways} />}
         {done && <Done>{t("Password changed.")}</Done>}
         {changed !== null && google && <StillOpens google={google} password={changed} />}
+        {changed !== null && passkeys.length > 0 && (
+          <p role="status" className="rounded-[var(--radius-control)] border border-line bg-surface-2 p-3 text-sm text-ink-2">
+            {t("These devices can still sign in here: {devices}. If one isn't yours, remove it above.", { devices: passkeys.map((k) => k.name).join("; ") })}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={pending}>
             {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}

@@ -17,7 +17,10 @@ import { Button, TEXT_LINK } from "../ui/button";
 import { LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { Avatar } from "../ui/misc";
 import { Section } from "../ui/section";
-import { AgainWithGoogle, GooglePanel, type Ways } from "./google-panel";
+import { Again } from "./again";
+import { DevicesPanel } from "./devices-panel";
+import { ElsewherePanel } from "./elsewhere-panel";
+import { GooglePanel, type Ways } from "./google-panel";
 import { OwnerNotes, type OwnerNote } from "./owner-notes";
 import { SyncPanel } from "./sync-panel";
 
@@ -253,7 +256,8 @@ function ModerationLink() {
   );
 }
 
-function DeleteAccountPanel({ hasPassword, username }: { hasPassword: boolean; username: string }) {
+function DeleteAccountPanel({ ways, username }: { ways: Ways; username: string }) {
+  const hasPassword = ways.password;
   const uid = useId();
   const router = useRouter();
   const qc = useQueryClient();
@@ -301,7 +305,7 @@ function DeleteAccountPanel({ hasPassword, username }: { hasPassword: boolean; u
               {t(error.message)}
             </p>
           )}
-          {error?.again && <AgainWithGoogle />}
+          {error?.again && <Again ways={ways} />}
           <div className="flex gap-2">
             <Button type="submit" variant="danger" disabled={busy}>
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
@@ -341,9 +345,11 @@ export function AccountSection() {
       <ProfilePanel profile={profile.data} hue={session.data.avatarHue} />
       <SyncPanel />
       <GooglePanel ways={profile.data.ways} />
-      <ChangePasswordPanel hasPassword={profile.data.ways.password} google={profile.data.ways.google} paused={profile.data.ways.paused} />
+      <DevicesPanel ways={profile.data.ways} />
+      <ChangePasswordPanel ways={profile.data.ways} />
+      <ElsewherePanel ways={profile.data.ways} />
       <BlockedAccountsPanel />
-      <DeleteAccountPanel hasPassword={profile.data.ways.password} username={profile.data.username} />
+      <DeleteAccountPanel ways={profile.data.ways} username={profile.data.username} />
     </>
   );
 }

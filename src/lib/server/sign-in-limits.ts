@@ -47,3 +47,6 @@ export const RESETS_PER_DAY = 5;
  */
 export const RESETS_SENT_PER_IP = 30;
 export const RESETS_TO_UNSURE_PER_IP = 5;
+
+/** Times a device is asked to sign for one address in a quarter of an hour. A page that offers it beside the name asks anew every minute. */
+export const PASSKEYS_ASKED_PER_IP = 400;

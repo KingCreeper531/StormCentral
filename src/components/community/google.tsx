@@ -21,12 +21,19 @@ export async function goToGoogle(body: { why: "in" | "join" | "again"; next: str
   return new Promise(() => {}); // the page is on its way out
 }
 
-/** Whether this server has Google's keys. Null until it says so. */
-export function useHasGoogle(): boolean | null {
-  const [has, setHas] = useState<boolean | null>(null);
+export interface ServerWays {
+  google: boolean;
+  /** Six digits by mail. */
+  code: boolean;
+  /** The address a face, finger or PIN works at. */
+  passkeys: string | null;
+}
+/** Which ways of signing in this server has. Undefined until it says so. */
+export function useServerWays(): ServerWays | undefined {
+  const [has, setHas] = useState<ServerWays>();
   useEffect(() => {
     const stop = new AbortController();
-    getJson<{ google: boolean }>("/api/auth/ways", { signal: stop.signal }).then((w) => setHas(w.google), () => !stop.signal.aborted && setHas(false));
+    getJson<ServerWays>("/api/auth/ways", { signal: stop.signal }).then(setHas, () => !stop.signal.aborted && setHas({ google: false, code: false, passkeys: null }));
     return () => stop.abort();
   }, []);
   return has;

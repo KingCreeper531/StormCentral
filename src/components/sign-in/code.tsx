@@ -11,6 +11,7 @@ import { errorText } from "../community/moderation";
 import { Button } from "../ui/button";
 import Link from "../ui/link";
 import { FOOT, goStep, LEAD, LINK, PasswordField, post, Refusal, SignInForm, TextField, TITLE, useSignedIn, type In } from "./form";
+import { useOnward } from "./device";
 import { Instead } from "./instead";
 
 /** A code works for ten minutes, and as long this tab remembers who asked: a phone may throw the page away while its owner reads the mail. */
@@ -107,7 +108,7 @@ function Ask({ who, sent }: { who: string; sent: (to: string) => void }) {
 function Digits({ who, next, other }: { who: string; next: string | null; other: () => void }) {
   const t = useT();
   const qc = useQueryClient();
-  const signedIn = useSignedIn();
+  const onward = useOnward();
   const [again, setAgain] = useState<"no" | "busy" | "sent">("no");
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -133,7 +134,7 @@ function Digits({ who, next, other }: { who: string; next: string | null; other:
           if (mine.waits) {
             if (mine.user) qc.setQueryData(qk.session, mine.user);
             goStep("keep", true, mine.next);
-          } else signedIn(mine.next ?? next, mine);
+          } else await onward(mine.next ?? next, mine);
         }}
       >
         {(wrong) => (
@@ -196,6 +197,12 @@ function Digits({ who, next, other }: { who: string; next: string | null; other:
   );
 }
 
+interface Waiting {
+  password: boolean;
+  passkeys: string[];
+  google: string | null;
+}
+
 /**
  * After the first code: the account has a password from before anybody knew whose address it is. It waits until this is
  * answered, and is asked again with the next code or in Settings.
@@ -203,7 +210,7 @@ function Digits({ who, next, other }: { who: string; next: string | null; other:
 export function KeepOld({ next }: { next: string | null }) {
   const t = useT();
   const signedIn = useSignedIn();
-  const [waits, setWaits] = useState<{ google: string | null } | null>(null);
+  const [waits, setWaits] = useState<Waiting | null>(null);
   const [failed, setFailed] = useState(false);
   const [fresh, setFresh] = useState(false);
   const [round, setRound] = useState(0);
@@ -213,7 +220,7 @@ export function KeepOld({ next }: { next: string | null }) {
   });
   useEffect(() => {
     const stop = new AbortController();
-    getJson<{ waits: { google: string | null } | null }>("/api/auth/code/keep", { signal: stop.signal }).then(
+    getJson<{ waits: Waiting | null }>("/api/auth/code/keep", { signal: stop.signal }).then(
       (r) => (r.waits ? setWaits(r.waits) : on.current()),
       () => !stop.signal.aborted && setFailed(true),
     );
@@ -249,7 +256,9 @@ export function KeepOld({ next }: { next: string | null }) {
   if (fresh)
     return (
       <Instead key="new" title={t("Choose a new password")} Icon={KeyRound}>
-        <p className={LEAD}>{waits.google ? t("The old one stops working, and {who} won't be able to open the account any more.", { who: waits.google }) : t("The old one stops working.")}</p>
+        {waits.password && <p className={LEAD}>{waits.google ? t("The old one stops working, and {who} won't be able to open the account any more.", { who: waits.google }) : t("The old one stops working.")}</p>}
+        {!waits.password && waits.google && <p className={LEAD}>{t("{who} won't be able to open the account any more.", { who: waits.google })}</p>}
+        {waits.passkeys.length > 0 && <p className={LEAD}>{t("These won't open the account any more: {devices}.", { devices: waits.passkeys.join("; ") })}</p>}
         <SignInForm go={t("Save new password")} send={async ({ password }) => (await answer({ password }), signedIn(next, {}))}>
           {(wrong) => <PasswordField name="password" label={t("New password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />}
         </SignInForm>
@@ -261,15 +270,18 @@ export function KeepOld({ next }: { next: string | null }) {
       </Instead>
     );
   return (
-    <Instead key="ask" title={t("Did you choose this account's password?")} Icon={KeyRound}>
-      <p className={LEAD}>{t("You're signed in. The password was set before we knew that this email address is yours, so we ask once.")}</p>
+    <Instead key="ask" title={waits.password ? t("Did you choose this account's password?") : t("Did you make this account?")} Icon={KeyRound}>
+      <p className={LEAD}>{waits.password ? t("You're signed in. The password was set before we knew that this email address is yours, so we ask once.") : t("You're signed in. We ask once, because this is the first time we know that this email address is yours.")}</p>
+      {waits.passkeys.length > 0 && <p className={LEAD}>{waits.password
+            ? t("These can open it too: {devices}. If you don't know one, or have lost it, set a new password: that removes them all.", { devices: waits.passkeys.join("; ") })
+            : t("These can open it too: {devices}. If you don't know one, or have lost it, set a password: that removes them all.", { devices: waits.passkeys.join("; ") })}</p>}
       {waits.google && <p className={LEAD}>{t("This Google account can open it too: {who}. If it isn't yours, set a new password: that removes it.", { who: waits.google })}</p>}
-      <p className={LEAD}>{t("If it wasn't you, or you aren't sure, set a new password. Until you answer, the old one doesn't work.")}</p>
+      <p className={LEAD}>{waits.password ? t("If it wasn't you, or you aren't sure, set a new password. Until you answer, the old one doesn't work.") : t("Until you answer, only a code by email opens the account.")}</p>
       <SignInForm go={t("Yes, keep it")} send={async () => (await answer({ keep: true }), signedIn(next, {}))}>
         {() => null}
       </SignInForm>
       <Button onClick={() => setFresh(true)} className="mt-2.5 min-h-11 w-full border-line-strong text-[0.9375rem] whitespace-normal">
-        {t("Set a new one")}
+        {waits.password ? t("Set a new one") : t("Set a password")}
       </Button>
     </Instead>
   );
