@@ -1,11 +1,11 @@
 /** What the 3D button by the zoom buttons does, and when somebody seems to want it. Pure; components/radar/three-d.tsx has the button. */
 
-/** `say`: nothing would stand on the map from here, so it says to zoom in. */
-export type AfterTap = "buildings" | "tilt" | "flatten" | "say";
+/** `wait`: nothing would stand on the map from here, so the buildings come once somebody is close. `forget` takes that back. */
+export type AfterTap = "buildings" | "tilt" | "flatten" | "wait" | "forget";
 
-export function afterTap({ on, flat, terrain, near }: { /** 3D buildings or terrain are on. */ on: boolean; flat: boolean; terrain: boolean; /** Close enough to see buildings. */ near: boolean }): AfterTap {
+export function afterTap({ on, flat, terrain, near, waits }: { /** 3D buildings or terrain are on. */ on: boolean; flat: boolean; terrain: boolean; /** Close enough to see buildings. */ near: boolean; /** 3D is on, or asked for, and the buildings show closer in. */ waits: boolean }): AfterTap {
   if (on && !flat) return "flatten";
-  if (!near && !terrain) return "say";
+  if (!near && !terrain) return waits ? "forget" : "wait";
   return on ? "tilt" : "buildings";
 }
 
