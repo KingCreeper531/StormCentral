@@ -57,6 +57,6 @@ Standard output says only started, stopped and waiting. Standard error is shut w
 - **Delays at real speed** are being measured.
 
 ## Measured so far (2026-12-29, on the machine this was built on)
-- **Memory of everything together:** at most 2.05 GB over three whole open days, one of them very stormy. The files in `/dev/shm` come on top, about 20 MB when looked at.
+- **Memory of everything together:** at most 2.05 GB over three whole open days, one of them very stormy. In the busiest four hours of 2025-04-02, the heaviest open day tried, at most 1.90 GB. The files in `/dev/shm` come on top, about 20 MB when looked at.
 - **Restart:** with `state/` path 2's chances are the same to the last digit after a stop of 20 minutes. Without it, two hours are read back; then some chances were off in the first hour, at most by 0.26.
 - **Both versions pass the keeper's rule** on the three open days. The replays that count are the ones on the server.
