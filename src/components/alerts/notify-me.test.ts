@@ -17,7 +17,7 @@ beforeEach(() => useAppStore.setState({ began: undefined, location: DEFAULT_LOCA
 
 it("the update: the town they had becomes their own, also when a link has led elsewhere, and the screen's stays watched", () => {
   open({ enabled: true }, BOSTON, { ...PEORIA, source: "url" });
-  expect(settings()).toMatchObject({ enabled: true, watchCurrent: true, follow: true, home: { name: "Boston, MA" } });
+  expect(settings()).toMatchObject({ enabled: true, watchCurrent: true, follow: true, home: { name: "Boston, MA", adopted: true } });
   // Once: the next visit begins elsewhere.
   useAppStore.setState({ began: PEORIA, location: PEORIA });
   adoptPlace();
@@ -46,6 +46,8 @@ it("turned on from now on: for the town on the screen, and only that", () => {
   open({}, BOSTON);
   notifyMe(true);
   expect(settings()).toMatchObject({ enabled: true, follow: false, home: { name: "Boston, MA" } });
+  // Chosen by themselves: there's nothing to tell.
+  expect(settings().home).not.toHaveProperty("adopted");
   useAppStore.setState({ location: PEORIA });
   keepMyPlace();
   expect(settings().home).toMatchObject({ name: "Boston, MA" });

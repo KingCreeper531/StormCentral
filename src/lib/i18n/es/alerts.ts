@@ -125,6 +125,7 @@ export const ALERTS: Record<string, string> = {
   "This device gets the warnings for {places}.": "Este dispositivo recibe los avisos para {places}.",
   "{n} places": "{n} lugares",
   "There's no room for another: {n} places are saved.": "No hay espacio para otro: hay {n} lugares guardados.",
+  "Also when you look at another town.": "También cuando miras otra ciudad.",
   "Warn me here too": "Avísame aquí también",
   "You get the warnings for {place} too now.": "Ahora también recibes los avisos para {place}.",
   "Saved places": "Lugares guardados",

@@ -12,7 +12,7 @@ export function adoptPlace() {
   const { settings } = useAlertsStore.getState();
   const began = cleanLocation(useAppStore.getState().began);
   if (!settings.enabled || !settings.watchCurrent || settings.follow != null) return;
-  useAlertsStore.setState({ settings: { ...settings, follow: true, ...(began && !isExample(began) && { home: { ...began, at: Date.now() } }) } });
+  useAlertsStore.setState({ settings: { ...settings, follow: true, ...(began && !isExample(began) && { home: { ...began, at: Date.now(), adopted: true as const } }) } });
 }
 
 /** One's own place, once warnings are on: the one on the screen now, unless there is one or it's only the example. A phone's goes on with it. */
