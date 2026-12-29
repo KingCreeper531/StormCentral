@@ -78,3 +78,10 @@ Beside it, deciding nothing: numbers alone +74, the place alone +8.
 - The place was picked on these very days. The networks A and W stopped learning at the pass that was best on the left-out fold, so they look a little too good on it.
 - By weight it is mostly the two networks (W 0.46, A 0.36; the next ones 0.16 and less). This plain list has no network at all. Versions 1 and 2 have TorNet and know what follows from ProbSevere, and there A and W brought nothing that showed. **So this is no gain over version 1 or 2, and no promise for version 3.**
 - Looked for a leak because it is so large, found none: same folds and same distance of days as the networks' own learning, checksums right, one day calculated again the same, useless numbers win nothing.
+
+## Frozen (2026-12-29)
+`frozen/`: the models, the three steps, network A's scale, the decoder, and `SHA256` over every file the lists run on (`frozen.py sums check`). `bash days.sh <days.txt> <folder>` goes from the raw files to the four lists, reads no outcome and starts again where it stopped.
+- **On days outside `teach`** the first step, "without", A and W are the mean of their five models; the step was learned once on all of `teach`.
+- **Beside the count, deciding nothing** (`frozen.py beside`, on `teach`, left-out folds): the package without A and W +42 right marks, A and W alone +77, all of it +82.
+- **Tried** on 2021-06-22, 2021-12-29 and 2022-12-30 from the raw files: every number, chance and place as the brake was counted on (`frozen-try/` on radar-only-data). `OUTSIDE=1` tries the way of the old days on them.
+- Whatever comes out begins with: "without" has no network. If only A and W carry it, it says that a network helps a list that has none, and nothing more.

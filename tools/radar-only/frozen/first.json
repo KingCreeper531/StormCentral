@@ -1,0 +1,26 @@
+{
+ "days": 663,
+ "rows": 4904378,
+ "days learned from in each fold": [
+  462,
+  476,
+  479,
+  473,
+  474
+ ],
+ "level": 0.16392,
+ "marks at the level": 1790,
+ "reading border": 0.02049,
+ "rows above, of 1,000": {
+  "0.0112": 65.4,
+  "0.02049": 34.1,
+  "0.04098": 15.6
+ },
+ "sha256": {
+  "first-fold0.txt": "5804a8df6c331468df195f59cbd6df2d7fdeb663e45db6d90a114e6867c16ce9",
+  "first-fold1.txt": "3d52b560a5bd7225e4cc4b39ad3924352d77d73bbfdbf31baed1db58361bec4e",
+  "first-fold2.txt": "54972afb86cc31eee08ce06a6502592b2dab0c7014d66e3f829bc2f829d6289a",
+  "first-fold3.txt": "97fd686ef6dbe4542f87376aed01c11d7d36b517b60e22c325619c09c23f16b6",
+  "first-fold4.txt": "02009e715e101c6e1967c3ba5f244c1118c15a0917bf761b4c8c9d765f0912fe"
+ }
+}

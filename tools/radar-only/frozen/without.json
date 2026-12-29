@@ -1,0 +1,21 @@
+{
+ "days": 663,
+ "rows": 818809,
+ "level": 0.19682,
+ "counting border": 0.0492,
+ "marks": 1790,
+ "of 100 marks begin under a first chance of": {
+  "0.0112": 0.1,
+  "0.010245": 0.0,
+  "0.02049": 0.7,
+  "0.03": 3.4,
+  "0.041": 9.6
+ },
+ "sha256": {
+  "second-fold0.txt": "8885dab4a3cc9d51e2fcb782eeb84f93003717c28685764d3ad5a55faf5dab95",
+  "second-fold1.txt": "c8dd1b6d8b1b117e2057b06f38babd7da91a934651ca7a765e3c67fbcc8f9f89",
+  "second-fold2.txt": "83bdd3e90c7907c91b0e98be401c272b4800c4a896c5beed6033f34eba2873e3",
+  "second-fold3.txt": "583282743e9b1cc2086b3141030d3025c64177d323e91e415033d4baff9db04a",
+  "second-fold4.txt": "2e5b99caac36eb0e98a32b4151d09acce44054caca64f459f6dc1acc2603b636"
+ }
+}

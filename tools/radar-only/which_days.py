@@ -5,11 +5,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FROM = "2020-10-14"
 _read = lambda n: set(open(os.path.join(HERE, "..", "tornado-proof", "radar-only-days", f"{n}.txt")).read().split())
 TEACH, FIRST, SECOND, HELD, TRIAL = (_read(n) for n in ("teach", "first", "second", "held", "trial"))
+EVERY_TEACH = TEACH
+if os.environ.get("OUTSIDE"):  # treats a day of `teach` like any other: the mean of the five models speaks; and no outcome can be read at all
+    TEACH = set()
 
 
 def may_read(days, second=False):
     """Radar, lists and the hourly model."""
-    bad = [d for d in days if d in HELD or d in SECOND and not second or d not in TEACH | FIRST | SECOND]
+    bad = [d for d in days if d in HELD or d in SECOND and not second or d not in EVERY_TEACH | FIRST | SECOND]
     if bad:
         raise SystemExit(f"these days aren't read: {bad[:3]}")
     return sorted(days)
