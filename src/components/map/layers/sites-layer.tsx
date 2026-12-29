@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { mapLook } from "@/lib/map-mark-colors";
 import { sitesGeoJson } from "@/lib/radar/site-utils";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { ensureSiteRing } from "./mark-images";
 import { sitePaint, SITES_SRC, siteLayers } from "./sites-style";
 import { useLayerClick } from "./use-layer-click";

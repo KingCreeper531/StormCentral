@@ -2,7 +2,7 @@
  * Asks a worker of its own whether a radar's scans show the ground (sick-radar.ts). Every scan is looked at once,
  * however many views show it. Loaded with the line that says so (components/radar/sick-radar-note.tsx), not before.
  */
-import { nearAlerts } from "../abroad";
+import { nearAlerts } from "../near-alerts";
 import type { WeatherAlert } from "../api/types";
 import { areaAt } from "./areas";
 import { noaaFrame, noaaLayerFor, noaaTilesUsable } from "./noaa";

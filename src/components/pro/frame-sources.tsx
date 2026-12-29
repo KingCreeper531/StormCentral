@@ -11,7 +11,7 @@ import { listLevel3, newest } from "@/lib/pro/nexrad/aws";
 import { decodedFrame, decodedVersion, hasTrail, holdDecodes, jobKey, liveJob, maxTrailSweeps, peekDecoded, subscribeDecoded, type DecodeJob } from "@/lib/pro/nexrad/client";
 import type { TdsMark } from "@/lib/pro/nexrad/derive";
 import type { DeriveSpec } from "@/lib/pro/nexrad/protocol";
-import { archiveNote, l3CodeFor, mrmsLayer, PRO_PRODUCTS, satelliteFrames, type ProProductId } from "@/lib/pro/products";
+import { archiveNote, l3CodeFor, mrmsLayer, PRO_PRODUCTS, satelliteFrames, satelliteAsk, type ProProductId } from "@/lib/pro/products";
 import type { Sweep } from "@/lib/pro/nexrad/sweep";
 import { sweepColors } from "@/lib/pro/nexrad/sweep-colors";
 import { paletteScale, type Palette } from "@/lib/pro/palettes";
@@ -23,6 +23,7 @@ import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { INTL_RADARS, intlFrame } from "@/lib/radar/intl";
 import { noaaFrames, noaaTilesUsable } from "@/lib/radar/noaa";
 import { FAMILIES, resolveTilts, TILTS, type ProductFamily, type ResolvedTilt, type TiltPrefix } from "@/lib/radar/products";
+import { useSatelliteThere } from "@/hooks/use-satellite-there";
 import { pickSatellite } from "@/lib/radar/satellite";
 import { getSite } from "@/lib/radar/site-utils";
 import { PROBLEM_WORDS } from "@/lib/pro/layers/words";
@@ -490,16 +491,19 @@ function SatelliteSource({ product, frameCount, basis, onFeed }: SourceProps) {
     const id = setInterval(() => setTick(Date.now()), 5 * 60_000);
     return () => clearInterval(id);
   }, []);
-  const frames = useMemo(() => satelliteFrames(product, sat, timeline, frameCount, tick), [product, sat, timeline, frameCount, tick]);
+  const ask = satelliteAsk(product, sat, timeline, frameCount, tick);
+  const { have, known } = useSatelliteThere(ask?.layer ?? null, ask?.slots ?? NO_TIMES);
+  const frames = useMemo(() => satelliteFrames(product, sat, timeline, frameCount, tick, have), [product, sat, timeline, frameCount, tick, have]);
   const def = PRO_PRODUCTS[product];
+  const waits = !!ask && !frames.length && !known;
   useReport(onFeed, {
     frames,
     family: null,
     tilts: noTilts,
     tilt: null,
     source: def.kind === "nowcoast" ? "NOAA nowCOAST" : `GIBS GOES-${sat === "west" ? "West" : "East"}`,
-    loading: false,
-    empty: !frames.length,
+    loading: waits,
+    empty: !waits && !frames.length,
   });
   return null;
 }

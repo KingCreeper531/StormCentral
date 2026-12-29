@@ -1,6 +1,6 @@
 import type { ExpressionSpecification, Map as MlMap, MapSourceDataEvent } from "maplibre-gl";
 import { PAINTS, type Ink } from "@/lib/map/street-lines";
-import { mapAlive } from "../map-view";
+import { mapAlive } from "../map-context";
 
 const FREEWAYS = "street-highway-line";
 /** Between these zooms, where otherwise only freeways are drawn over the radar; past it the streets come. */

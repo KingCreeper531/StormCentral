@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { KT_TO_MS } from "@/lib/weather/units";
 import { clockIn, untilIn } from "@/lib/weather/view";
+import { LSR_SINCE } from "@/lib/nearby-reports";
 import { CELL_COLORS, CELL_LEVEL_LABEL } from "../map/layers/storm-cells-layer";
 import { TvsIcon } from "../map/layers/mark-icons";
 import { REPORT_COLORS, REPORT_GROUP_COLORS } from "../map/layers/storm-reports-layer";
@@ -324,7 +325,7 @@ export function StormCellDetail({
         ) : (
           <Fact label={t("Rotation")} tech={t("Too far from the radar to tell.")}>{t("Not known")}</Fact>
         )}
-        <Fact label={t("Height of the storm")} tech={c.topKft != null && t("Echo top")}>{c.topKft == null ? "—" : (c.rangeKm ?? Infinity) <= OVER_BEAM_KM ? t("At least {height}", { height: fmt.height(c.topKft * 304.8) }) : fmt.height(c.topKft * 304.8)}</Fact>
+        <Fact label={t("Top of its strong core")} tech={c.topKft != null && t("The whole storm reaches higher")}>{c.topKft == null ? "—" : (c.rangeKm ?? Infinity) <= OVER_BEAM_KM ? t("At least {height}", { height: fmt.height(c.topKft * 304.8) }) : fmt.height(c.topKft * 304.8)}</Fact>
         {/* A word, not a depth: "1.77 in" would read as the rain that falls here. */}
         <Fact label={t("Rain and ice inside the storm")} tech={c.vil != null && (tooFar ? t("Too far from the radar to tell.") : `VIL ${Math.round(c.vil)}\u00a0kg/m²`)}>{c.vil == null ? "—" : tooFar ? t("Not known") : t(waterWord(c.vil))}</Fact>
       </dl>
@@ -367,6 +368,7 @@ export function StormReportsList({
   const { lat, lon } = location;
   const byDistance = useMemo(() => reports.map((r) => ({ r, km: haversineKm({ lat, lon }, r) })).sort((a, b) => a.km - b.km || Date.parse(b.r.time) - Date.parse(a.r.time)), [reports, lat, lon]);
   if (waits && !(byDistance[0] && byDistance[0].km <= NEAR_CELL_KM) && !shown) return waits;
+  if (!reports.length && now < LSR_SINCE) return <EmptyState title={t("Storm reports don't go back this far.")} />;
   if (!reports.length) {
     return <EmptyState title={t("No storm reports")}>{t.plural(hours, "No NWS local storm reports in the last hour.", "No NWS local storm reports in the last {n} hours.")}</EmptyState>;
   }

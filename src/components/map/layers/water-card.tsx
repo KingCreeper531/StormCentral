@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useT } from "@/lib/i18n/use-t";
 import { IconButton } from "../../ui/button";
-import { mapAlive, useMapContext } from "../map-view";
+import { mapAlive, useMapContext } from "../map-context";
 import { MAP_OVERLAY } from "./mark-dom";
 
 /** The few words behind a small mark on the map, where the map's tools open. A tap on the map closes it: `onClose` has to leave another mark's card open that the same tap opened. */

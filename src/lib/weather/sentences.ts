@@ -248,9 +248,14 @@ function readingNow(f: Forecast, now: number): number | null {
   return Math.abs(now - f.current.time * 1000) <= HOUR && finite(f.current.temp) ? f.current.temp : null;
 }
 
+/** Hours of a day that can be missing before its high, and how far its warmest hour stays below that, °C. */
+const [MORNING_H, SHORT_C] = [9, 2];
+
 /**
  * The warmest (or coldest) of these hours; when no other hour of its day goes further, the day's own high (or low). In the
  * last three hours before it the hour is a little short of that (lib/us-mix), and the day's figure stands right below.
+ * Where the hours of the day don't go back to midnight (the weather service's own grid begins this morning), the day's low
+ * may be last night's, and its high one that has been: those aren't still to come.
  */
 function extremeOf(f: Forecast, list: readonly number[], warm: boolean): number {
   const best = warm ? Math.max : Math.min;
@@ -262,6 +267,9 @@ function extremeOf(f: Forecast, list: readonly number[], warm: boolean): number 
   if (!finite(figure)) return value;
   const end = days[k + 1] ?? days[k]! + 86_400;
   const day = f.hourly.temp.filter((c, i) => finite(c) && f.hourly.time[i]! >= days[k]! && f.hourly.time[i]! < end) as number[];
+  const gone = Math.round((end - days[k]!) / 3600) - day.length;
+  // From the morning on they have the day's high, but not one far above it, which was a warm front's at midnight.
+  if (gone > 0 && !(warm && gone <= MORNING_H && figure - value <= SHORT_C)) return value;
   return best(...day) === value ? best(figure, value) : value;
 }
 
@@ -702,13 +710,13 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const [from, to] = [q[a]!.from, q[b]!.to];
   // What falls now has the heading's own word: "Light snow now." isn't followed by "Light rain until 9 PM".
   const word = a === 0 ? wordNow(f, now, hours(f, now, now + 1) ?? []) : null;
-  const first = word == null || isStormCode(word) ? null : FALLS[describeCode(word).scene]!;
-  // Only as long as the hours stay with what they have now. Ice to come is named with its time, rain and snow in turn together.
+  const first = word == null || isStormCode(word) ? null : word === 68 || word === 69 ? "mix" : FALLS[describeCode(word).scene]!;
+  // Only as long as the hours stay with what they have now, and an airport's snow isn't taken into hours too warm for it. Ice to come is named with its time, rain and snow in turn together.
   const spell = f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.to > Math.max(from, now) && h.from < to);
   const kinds = spell.map((h) => fallingAt(f, h.from, h.to));
   const icy = spell.filter((_, k) => kinds[k] === "freezing");
   const ice = first === "freezing" || kinds[0] === "freezing" ? undefined : (icy.find(isLikely) ?? icy[0]);
-  const turns = first != null && first !== "freezing" && kinds.some((k) => k !== kinds[0]);
+  const turns = first != null && first !== "freezing" && (kinds.some((k) => k !== kinds[0]) || (first === "snow" && spell.some((h, k) => kinds[k] === "rain" && precipKind(f.hourly.temp[h.i]) === "rain")));
   const falls = first == null ? fallingAt(f, from, to) : ice ? "freezing" : turns ? "mix" : first;
   const force = intensityOf(q[peak]!.mm);
   const own = first != null && !turns && !heavy(q[peak]!.mm) && (force === "light" || !/^Light|drizzle/i.test(describeCode(word).label));

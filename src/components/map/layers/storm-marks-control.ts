@@ -5,7 +5,7 @@ import { placeLabels, sceneKey, type Insets, type LabelForm, type LabelScene, ty
 import { kmPerPx, stormArrow, type StormArrow, type StormMark } from "@/lib/map-marks";
 import type { MapLook, MarkColors } from "@/lib/map-mark-colors";
 import { tvsBox, TVS_SHAPE, type TvsDetection } from "@/lib/tvs-marks";
-import { mapAlive, SLOTS } from "../map-view";
+import { mapAlive, SLOTS } from "../map-context";
 import { isSmallMap, labelBox, labelRoot, leaderLine, nameBlockers } from "./mark-dom";
 import { ensureArrowHead } from "./mark-images";
 import { STORM_MARKS_SRC, stormMarkLayers, stormMarkPaint } from "./storm-marks-style";

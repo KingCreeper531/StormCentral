@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { addonSearchUrl, resolveManifest } from "./github";
 import { FEATURED_PLUGINS, FEATURED_THEMES } from "./featured";
-import { AddonError, expandTileUrl, parseAddon, themeVars, type PluginAddon, type RasterLayer } from "./manifest";
+import { AddonError, parseAddon, themeVars, type PluginAddon, type RasterLayer } from "./manifest";
+import { expandTileUrl } from "./tile-url";
 import { ES } from "@/lib/i18n/es";
 import { newerVersion, withBundled } from "./featured-plugins";
 

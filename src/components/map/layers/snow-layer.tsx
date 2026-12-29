@@ -3,7 +3,7 @@
 import type { RasterTileSource } from "maplibre-gl";
 import { useEffect } from "react";
 import { SNOW_REFRESH_MS, snowSource, snowTileUrl, type SnowMap, type SnowThreshold } from "@/lib/radar/snow";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 
 const SRC = "snow";
 const slotNow = () => Math.floor(Date.now() / SNOW_REFRESH_MS);

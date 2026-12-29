@@ -28,7 +28,7 @@ import { basemapSource } from "../basemap-places";
 import { GrayRadar } from "../../radar/gray-radar";
 import type { RadarData } from "../../radar/use-radar-data";
 import { PanelBoundary } from "../../ui/panel-boundary";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { warningFeatures } from "./warnings-style";
 

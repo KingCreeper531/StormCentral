@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import { shapesToGeoJSON } from "@/lib/draw/features";
 import { DRAW_COLORS, type Shape } from "@/lib/draw/shapes";
 import { useAirShared, type AirShared } from "../broadcast/air-shared";
-import { mapAlive, useMapContext } from "../map/map-view";
+import { mapAlive, useMapContext } from "../map/map-context";
 
 /** An arrowhead pointing up, drawn at 2× with a dark rim; the map turns it to the line's direction. */
 function headImage(color: string): ImageData | null {

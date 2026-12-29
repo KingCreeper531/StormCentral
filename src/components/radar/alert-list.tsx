@@ -2,8 +2,8 @@
 
 import { CircleAlert } from "lucide-react";
 import { alertMeaning } from "@/lib/alert-meaning";
-import { whenLine } from "@/lib/alert-when";
-import type { NearAlert } from "@/lib/abroad";
+import { whenLine } from "@/lib/alert-when-line";
+import type { NearAlert } from "@/lib/near-alerts";
 import { isOrder, lacksOutline, tagLabel } from "@/lib/alerts";
 import type { Where } from "@/lib/first-place";
 import type { WeatherAlert } from "@/lib/api/types";

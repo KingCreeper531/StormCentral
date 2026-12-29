@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import checks from "./alerting/reader-checks.json";
 import { asAlert, baseRank, HAZARD_COLORS, isUnknownDanger, lacksOutline, messageId, normalizeAlerts, readable, readAlerts } from "./alerts";
-import { nearAlerts } from "./abroad";
+import { nearAlerts } from "./near-alerts";
 import type { WeatherAlert } from "./api/types";
 import { parseStormPolygons } from "./feeds/hazards";
 import { openingState, type OpeningInput, type Speaking } from "./opening";

@@ -4,8 +4,9 @@ import { RotateCcw } from "lucide-react";
 import { useContext, useEffect, useId } from "react";
 import { useProSatellite } from "@/hooks/use-pro-satellite";
 import { colorName } from "@/lib/color-names";
+import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useT } from "@/lib/i18n/use-t";
-import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode, TERRAIN_SOURCE } from "@/lib/map/style";
+import { changeCounties, DARK_LAND, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode, TERRAIN_SOURCE } from "@/lib/map/style";
 import { later } from "../ui/later";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
@@ -23,6 +24,9 @@ export const LINE_COLORS = ["#ffffff", "#6b7280", "#facc15", "#38bdf8", "#f472b6
 export const ROAD_COLORS = ["#4b5563", "#9ca3af", "#ffffff", "#facc15", "#f97316"];
 export const WATER_COLORS = ["#070b12", "#0b1d33", "#1f3b57", "#9cc3e6", "#d6e4f0"];
 export const LAND_COLORS = ["#030406", "#111827", "#2a2f38", "#e5e7eb", "#f3eee3"];
+
+/** The land the dark map has by itself (lib/map/night-land). */
+const NIGHT = "night";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const times = (n: number) => `×${Number(n.toFixed(2))}`;
@@ -137,6 +141,8 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
   const set = useMapStyleStore((s) => s.setStyle);
   const reset = useMapStyleStore((s) => s.reset);
   const searched = !!useContext(FoundContext);
+  const theme = useResolvedTheme();
+  const dark = !onAir && (style.basemap === "auto" ? theme === "dark" : style.basemap === "dark");
   // The satellite map hides the basemap's own land, water, parks and buildings.
   const onRadar = useAppStore((s) => s.radar.satelliteMap);
   const onPanel = useProSatellite();
@@ -340,6 +346,18 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
       <Found is="Land color">
       <div className="space-y-1.5">
         <p className="label">{t("Land")}</p>
+        {dark && (
+          <Segmented<string>
+            ariaLabel={t("Land of the dark map")}
+            size="sm"
+            value={style.land ?? NIGHT}
+            onChange={(land) => set({ land: land === NIGHT ? null : land })}
+            options={[
+              { value: NIGHT, label: t("Night blue"), title: t("From afar, with the lights of towns. Rain and warnings lie on black.") },
+              { value: DARK_LAND, label: t("Black") },
+            ]}
+          />
+        )}
         <ColorChoice label={t("Land color")} value={style.land} presets={LAND_COLORS} onChange={(land) => set({ land })} />
       </div>
       </Found>
