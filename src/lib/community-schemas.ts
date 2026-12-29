@@ -59,6 +59,9 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password").max(200),
 });
 
+/** A new account that's opened with a face, finger or PIN. */
+export const passkeyAccountSchema = registerSchema.pick({ email: true, username: true });
+
 /** Who wants a sign-in code by email. */
 export const codeSchema = loginSchema.pick({ identifier: true });
 

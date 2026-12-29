@@ -29,7 +29,7 @@ export const useQueryString = () => useSyncExternalStore(onUrl, () => window.loc
  * place (`instead`). Null: the buttons. `late`: what somebody came back with from Google is over. `next`: where to
  * afterwards, if that's new.
  */
-export function goStep(step: "password" | "code" | "digits" | "keep" | "late" | null, instead = step === "late", next?: string) {
+export function goStep(step: "password" | "code" | "digits" | "keep" | "device" | "offer" | "late" | null, instead = step === "late", next?: string) {
   const url = new URL(window.location.href);
   url.searchParams.delete("problem");
   if (next) url.searchParams.set("next", next);
@@ -73,6 +73,10 @@ export interface Wrong {
   known?: boolean;
   /** Answered already (api/auth/code/keep). */
   over?: boolean;
+  /** Has to sign in once more first (api/auth/passkey/own). */
+  again?: boolean;
+  /** A key that opens nothing here any more, for the browser to forget (api/auth/passkey/in). */
+  unknown?: object;
 }
 export class Refusal extends Error {
   constructor(readonly wrong: Wrong) {
@@ -91,7 +95,7 @@ export async function post<T = unknown>(url: string, body: unknown): Promise<T> 
     throw navigator.onLine === false ? new Error("No connection. Sign in when you're online again.") : err;
   });
   const data = (await res.json().catch(() => ({}))) as T & Partial<Wrong>;
-  if (!res.ok) throw new Refusal({ error: data.error ?? "Something went wrong. Try again.", field: data.field, known: data.known, over: data.over });
+  if (!res.ok) throw new Refusal({ error: data.error ?? "Something went wrong. Try again.", field: data.field, known: data.known, over: data.over, unknown: data.unknown, again: data.again });
   return data;
 }
 

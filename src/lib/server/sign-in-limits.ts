@@ -33,3 +33,6 @@ export const CODES_PER_IP = 20;
 /** And to one mailbox: nobody can flood it, and five tries at each are no way to guess one. */
 export const CODES_PER_HOUR = 5;
 export const CODES_PER_DAY = 10;
+
+/** Times a device is asked to sign for one address in a quarter of an hour. A page that offers it beside the name asks anew every minute. */
+export const PASSKEYS_ASKED_PER_IP = 400;

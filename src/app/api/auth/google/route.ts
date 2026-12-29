@@ -58,7 +58,7 @@ export const DELETE = unlessBusy(async (req) => {
   if (body instanceof Response) return body;
   const only = Response.json({ error: "Google is the only way into this account. Set a password first." }, { status: 409, headers: NO_STORE });
   const ways = await waysIn(me.id);
-  if (ways.google && !ways.password) return only;
+  if (ways.google && !ways.password && !ways.passkeys.length) return only;
   const proof = await itsYou(me.id, leaveSchema.safeParse(body).data?.password, "Your current password isn't right");
   if ("no" in proof) return Response.json(proof.no, { status: 400, headers: NO_STORE });
   if (await leaveProvider("google", me.id)) tellOwner(me.id, "no google");

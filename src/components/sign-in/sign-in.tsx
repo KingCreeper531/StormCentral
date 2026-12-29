@@ -8,10 +8,13 @@ import { useSignOut } from "@/hooks/use-sign-out";
 import { useT } from "@/lib/i18n/use-t";
 import { safeNext } from "@/lib/safe-next";
 import { rememberWay } from "@/lib/sign-in-way";
+import { errorText } from "../community/moderation";
 import { Button } from "../ui/button";
 import Link from "../ui/link";
 import { AfterGoogle } from "./after-google";
+import { signInWithDevice, useSuggestion } from "../community/passkey";
 import { KeepOld, WithCode } from "./code";
+import { CreateWithDevice, DeviceButton, Offer, useOnward } from "./device";
 import { FOOT, goStep, LEAD, LINK, PasswordField, post, Refusal, ServerNote, SignInForm, TextField, TITLE, useQueryString, useRuns, useSignedIn, WhatFor, type In } from "./form";
 import { Instead } from "./instead";
 import { Steps, useWays } from "./steps";
@@ -60,7 +63,15 @@ export function SignIn() {
   const t = useT();
   const query = useQueryString();
   const signedIn = useSignedIn();
-  const { code } = useWays();
+  const { code, passkeys } = useWays();
+  const onward = useOnward();
+  /** Nothing came of the browser's own suggestion. */
+  const [failed, setFailed] = useState<string | null>(null);
+  const byDevice = (mine: In) => {
+    rememberWay("passkey");
+    signedIn(nextOf(query), mine);
+  };
+  useSuggestion(passkeys, "identifier", byDevice, setFailed);
   /** Typed here already when somebody asks for a code instead. */
   const [who, setWho] = useState("");
   const box = useRef<HTMLDivElement>(null);
@@ -72,6 +83,7 @@ export function SignIn() {
   };
   if (step === "google") return <AfterGoogle byCode={code ? byCode : undefined} />;
   if (step === "keep") return <KeepOld next={nextOf(query)} />;
+  if (step === "offer") return <Offer next={nextOf(query)} />;
   return (
     <AlreadyIn next={nextOf(query)}>
       {away && <WithCode step={away} who={who} next={nextOf(query)} />}
@@ -79,18 +91,23 @@ export function SignIn() {
       <div ref={box} data-step="all" hidden={!!away}>
         <h1 className={TITLE}>{t("Sign in")}</h1>
         <WhatFor />
-        <Steps plain={t("Use username or email")} away={!!away}>
+        <Steps plain={t("Use username or email")} away={!!away} device={<DeviceButton act={async () => byDevice(await signInWithDevice())} />}>
+          {failed && (
+            <p role="alert" className="note mt-4">
+              {errorText(t, failed)}
+            </p>
+          )}
           <SignInForm
             go={t("Sign in")}
             send={async ({ identifier, password }) => {
               const mine = await post<In>("/api/auth/login", { identifier, password });
               rememberWay("password");
-              signedIn(nextOf(query), mine);
+              await onward(nextOf(query), mine);
             }}
           >
             {(wrong) => (
               <>
-                <TextField first name="identifier" label={t("Username or email")} wrong={wrong} required autoComplete="username" {...NAME} />
+                <TextField first name="identifier" label={t("Username or email")} wrong={wrong} required autoComplete="username webauthn" {...NAME} />
                 <PasswordField
                   name="password"
                   label={t("Password")}
@@ -131,35 +148,40 @@ export function CreateAccount() {
   const t = useT();
   const query = useQueryString();
   const signedIn = useSignedIn();
+  const { passkeys } = useWays();
+  const device = new URLSearchParams(query).get("step") === "device" && passkeys !== null;
   return (
     <AlreadyIn next={nextOf(query)}>
-      <h1 className={TITLE}>{t("Create an account")}</h1>
-      <WhatFor />
-      <Steps plain={t("Use an email and password")}>
-        <SignInForm
-          go={t("Create account")}
-          send={async ({ email, username, password }) => {
-            const mine = await post<In>("/api/auth/register", { email, username, password });
-            rememberWay("password");
-            signedIn(nextOf(query), mine);
-          }}
-        >
-          {(wrong) => (
-            <>
-              <TextField first name="email" label={t("Email")} wrong={wrong} type="email" inputMode="email" required autoComplete="email" {...NAME} />
-              <TextField name="username" label={t("Username")} hint={t("This is the name others see on your reports.")} wrong={wrong} required maxLength={24} autoComplete="username" {...NAME} />
-              <PasswordField name="password" label={t("Password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />
-            </>
-          )}
-        </SignInForm>
-      </Steps>
-      <p className={FOOT}>
-        {t("Already have an account?")}{" "}
-        <Link href={withNext("/login", query)} className={LINK}>
-          {t("Sign in")}
-        </Link>
-      </p>
-      <ServerNote />
+      {device && <CreateWithDevice next={nextOf(query)} />}
+      <div data-step="all" hidden={device}>
+        <h1 className={TITLE}>{t("Create an account")}</h1>
+        <WhatFor />
+        <Steps plain={t("Use an email and password")} away={device} device={<DeviceButton act={async () => goStep("device")} />}>
+          <SignInForm
+            go={t("Create account")}
+            send={async ({ email, username, password }) => {
+              const mine = await post<In>("/api/auth/register", { email, username, password });
+              rememberWay("password");
+              signedIn(nextOf(query), mine);
+            }}
+          >
+            {(wrong) => (
+              <>
+                <TextField first name="email" label={t("Email")} wrong={wrong} type="email" inputMode="email" required autoComplete="email" {...NAME} />
+                <TextField name="username" label={t("Username")} hint={t("This is the name others see on your reports.")} wrong={wrong} required maxLength={24} autoComplete="username" {...NAME} />
+                <PasswordField name="password" label={t("Password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />
+              </>
+            )}
+          </SignInForm>
+        </Steps>
+        <p className={FOOT}>
+          {t("Already have an account?")}{" "}
+          <Link href={withNext("/login", query)} className={LINK}>
+            {t("Sign in")}
+          </Link>
+        </p>
+        <ServerNote />
+      </div>
     </AlreadyIn>
   );
 }
@@ -208,8 +230,8 @@ export function ResetPassword() {
   const token = new URLSearchParams(useQueryString()).get("token");
   const signedIn = useSignedIn();
   const [late, setLate] = useState(false);
-  /** Google opened the account until now, and doesn't any more. */
-  const [left, setLeft] = useState(false);
+  /** What opened the account until now, and doesn't any more. */
+  const [left, setLeft] = useState<"google" | "all" | null>(null);
   const unsure = useRef(false);
   const another = (
     <p className={FOOT}>
@@ -231,7 +253,11 @@ export function ResetPassword() {
   if (left)
     return (
       <Instead title={t("Your new password is saved")} Icon={KeyRound}>
-        <p className={LEAD}>{t("From now on it's the only way into your account: Google doesn't open it any more. If you want it to, add it again in Settings.")}</p>
+        <p className={LEAD}>
+          {left === "google"
+            ? t("From now on it's the only way into your account: Google doesn't open it any more. If you want it to, add it again in Settings.")
+            : t("From now on it's the only way into your account: your devices' Face ID, fingerprint or PIN and Google don't open it any more. You can add them again in Settings.")}
+        </p>
         <Button variant="primary" onClick={() => signedIn(null, {})} className="mt-5 min-h-11 w-full text-[0.9375rem] font-semibold">
           {t("Go on")}
         </Button>
@@ -250,7 +276,7 @@ export function ResetPassword() {
         go={t("Save new password")}
         send={async ({ password }) => {
           setLate(false);
-          const saved = await post<In & { next?: string; left?: boolean }>("/api/auth/reset", { token, password }).catch((err: Error) => {
+          const saved = await post<In & { next?: string; left?: "google" | "all" }>("/api/auth/reset", { token, password }).catch((err: Error) => {
             const over = err.message.includes("expired");
             // Its answer got lost on the way: the link is used up, and the password may well be the new one.
             if (over && unsure.current) throw new Error("Your new password may be saved already. Try to sign in with it.");
@@ -259,7 +285,7 @@ export function ResetPassword() {
             throw err;
           });
           rememberWay("password");
-          if (saved.left) setLeft(true);
+          if (saved.left) setLeft(saved.left);
           else signedIn(saved.next ?? null, saved);
         }}
       >

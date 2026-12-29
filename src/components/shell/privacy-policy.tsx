@@ -23,7 +23,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 /** The privacy policy in plain words, in the person's language. */
-export function PrivacyPolicy({ google }: { /** This server signs people in with Google. */ google: boolean }) {
+export function PrivacyPolicy({ google, passkeys }: { /** This server signs people in with Google. */ google: boolean; /** And with a face, finger or PIN. */ passkeys: boolean }) {
   const t = useT();
   const issues = `https://github.com/${GITHUB_REPO}/issues`;
   // The marked word and the links sit inside translated sentences.
@@ -132,6 +132,13 @@ export function PrivacyPolicy({ google }: { /** This server signs people in with
         <ul className={UL}>
           <li>{t("Your username, display name, email address, and optional bio and profile photo.")}</li>
           <li>{t("Your password as a secure one-way hash. We never store or see your actual password.")}</li>
+          {passkeys && (
+            <li>
+              {t(
+                "If you sign in with Face ID, a fingerprint or a PIN, we keep the public half of a key your device made for it, the kind of device and browser, and when it was added and last used. Your face, fingerprint and PIN never leave your device. You can remove it in Settings → Account.",
+              )}
+            </li>
+          )}
           {google && (
             <li>
               {t(

@@ -69,7 +69,7 @@ export async function checkCode(code: string): Promise<Checked> {
     db.delete(sessions).where(and(eq(sessions.userId, userId), live, sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.email_confirmed_at IS NULL)`)),
     db
       .update(users)
-      .set({ emailConfirmedAt: now, pausedAt: sql`CASE WHEN ${users.passwordHash} = ${NO_PASSWORD} THEN NULL ELSE ${now} END` })
+      .set({ emailConfirmedAt: now, pausedAt: sql`CASE WHEN ${users.passwordHash} <> ${NO_PASSWORD} OR EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = ${userId}) THEN ${now} ELSE NULL END` })
       .where(and(eq(users.id, userId), live, isNull(users.emailConfirmedAt))),
     db.delete(signInCodes).where(and(eq(signInCodes.id, id), eq(signInCodes.codeHash, given))).returning({ id: signInCodes.id }),
   ]);
@@ -82,6 +82,9 @@ export async function checkCode(code: string): Promise<Checked> {
 export const confirmed = isNotNull(users.emailConfirmedAt);
 
 export interface Waiting {
+  password: boolean;
+  /** Devices it was opened with by a face, finger or PIN. */
+  passkeys: string[];
   /** A Google account with another address that was joined before, and waits too. */
   google: string | null;
 }
@@ -90,7 +93,7 @@ export async function whatWaits(userId: string): Promise<Waiting | null> {
   const ways = await waysIn(userId);
   if (!ways.paused) return null;
   const [user] = await (await getDb()).select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
-  return { google: ways.google && ways.google.email.toLowerCase() !== user?.email.toLowerCase() ? ways.google.email : null };
+  return { password: ways.password, passkeys: ways.passkeys.map((k) => k.name), google: ways.google && ways.google.email.toLowerCase() !== user?.email.toLowerCase() ? ways.google.email : null };
 }
 
 /** "It's mine, keep it", from somebody who is signed in: while it waits, only the mailbox or a provider that confirmed the address lets anybody in. */

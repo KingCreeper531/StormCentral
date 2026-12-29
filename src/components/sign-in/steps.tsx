@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useRef, useState, useSyncExternal
 import { useT } from "@/lib/i18n/use-t";
 import { usesFields, WAY_BOOT_SCRIPT } from "@/lib/sign-in-way";
 import { GoogleButton, googleWord, goToGoogle, inOurApp } from "../community/google";
+import { useDevice } from "../community/passkey";
 import { errorText } from "../community/moderation";
 import { Button } from "../ui/button";
 import { goStep, useQueryString, useRuns } from "./form";
@@ -14,8 +15,10 @@ export interface Ways {
   google: boolean;
   /** Six digits by mail. */
   code: boolean;
+  /** Face, finger or PIN: the address it works at. */
+  passkeys: string | null;
 }
-const WaysContext = createContext<Ways>({ google: false, code: false });
+const WaysContext = createContext<Ways>({ google: false, code: false, passkeys: null });
 export const useWays = () => useContext(WaysContext);
 export const WaysProvider = WaysContext.Provider;
 
@@ -23,14 +26,16 @@ const never = () => () => {};
 const onlyFields = () => inOurApp();
 
 /** Asks for one thing at a time; the browser's own way back goes back. Both parts stay on the page, so what was typed stays. */
-export function Steps({ plain, away = false, children }: { /** The words of the button that opens the fields. */ plain: string; /** Another part of the page has taken its place. */ away?: boolean; children: React.ReactNode }) {
+export function Steps({ plain, away = false, device, children }: { /** The words of the button that opens the fields. */ plain: string; /** Another part of the page has taken its place. */ away?: boolean; /** What this device's own way does. */ device: React.ReactNode; children: React.ReactNode }) {
   const t = useT();
   const ways = useWays();
   const query = new URLSearchParams(useQueryString());
   const runs = useRuns();
   const app = useSyncExternalStore(never, onlyFields, () => false);
   const last = useSyncExternalStore(never, usesFields, () => false);
-  const any = ways.google && !app;
+  const able = useDevice(ways.passkeys);
+  const canDevice = ways.passkeys !== null && !app;
+  const any = (ways.google || (canDevice && able !== false)) && !app;
   const step = query.get("step");
   const fields = !any || step === "password" || (step === null && last);
 
@@ -59,7 +64,7 @@ export function Steps({ plain, away = false, children }: { /** The words of the 
 
   return (
     <>
-      {(ways.google || ways.code) && (
+      {(ways.google || ways.code || ways.passkeys) && (
         <>
           <script dangerouslySetInnerHTML={{ __html: WAY_BOOT_SCRIPT }} />
           <style href="sign-in-steps" precedence="low">{`[data-fields] [data-step="ways"]{display:none}[data-fields] [data-step="fields"]{display:block}[data-elsewhere] [data-step="all"]{display:none}`}</style>
@@ -73,8 +78,10 @@ export function Steps({ plain, away = false, children }: { /** The words of the 
       )}
       {any && (
         <div ref={buttons} data-step="ways" hidden={fields} className="mt-5 space-y-2.5">
-          <WithGoogle next={query.get("next")} />
-          <Button disabled={!runs} onClick={() => goStep("password")} className="min-h-11 w-full border-line-strong text-[0.9375rem] whitespace-normal">
+          {ways.google && <WithGoogle next={query.get("next")} />}
+          {able && device}
+          {/* Not before it's known whether the one above comes: nothing moves under a finger. */}
+          <Button disabled={!runs || (canDevice && able === null)} onClick={() => goStep("password")} className="min-h-11 w-full border-line-strong text-[0.9375rem] whitespace-normal">
             {plain}
           </Button>
         </div>

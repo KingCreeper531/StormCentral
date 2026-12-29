@@ -256,7 +256,7 @@ describe("the first code, and the password from before", () => {
     expect(said.waits).toBe(true);
     expect([await owner.who(), await maker.who(), await signsIn(OLD)]).toEqual([name, null, 403]);
     expect(await signsIn("a wrong one here")).toBe(401);
-    expect(await open(owner)).toEqual({ google: null });
+    expect(await open(owner)).toEqual({ password: true, passkeys: [], google: null });
     // Left open: asked again with the next one.
     const later = visit();
     expect((await later.send(check, { code: await mailed(later, name) })).waits).toBe(true);
@@ -304,7 +304,7 @@ describe("the first code, and the password from before", () => {
     const { owner } = await first();
     go();
     expect((await under).status).toBeGreaterThanOrEqual(400);
-    expect([await maker.who(), await signsIn(OLD), await signsIn("the maker's next"), await open(owner)]).toEqual([null, 403, 401, { google: null }]);
+    expect([await maker.who(), await signsIn(OLD), await signsIn("the maker's next"), await open(owner)]).toEqual([null, 403, 401, { password: true, passkeys: [], google: null }]);
   });
 
   it("pauses a Google account with another address too, and ends it with a new password", async () => {
@@ -313,7 +313,7 @@ describe("the first code, and the password from before", () => {
     const comes = () => visit().as(() => createSession(id, stillOpens("google", theirs.subject)));
     expect(await comes()).toBe(true);
     const { owner } = await first();
-    expect([await comes(), await open(owner)]).toEqual([false, { google: "maker@example.com" }]);
+    expect([await comes(), await open(owner)]).toEqual([false, { password: true, passkeys: [], google: "maker@example.com" }]);
     await owner.send(keep, { password: "the owner's own" });
     expect(await comes()).toBe(false);
     expect(await (await getDb()).select().from(identities).where(eq(identities.userId, id))).toEqual([]);

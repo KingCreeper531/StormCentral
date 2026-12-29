@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { PrivacyPolicy } from "@/components/shell/privacy-policy";
 import { SubpageShell } from "@/components/shell/subpage-shell";
 import { googleConfig } from "@/lib/auth/google";
+import { passkeyConfig } from "@/lib/auth/passkeys";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default async function PrivacyPage() {
   if (COMMUNITY_ENABLED) await connection();
   return (
     <SubpageShell width="max-w-[760px]">
-      <PrivacyPolicy google={COMMUNITY_ENABLED && googleConfig() !== null} />
+      <PrivacyPolicy google={COMMUNITY_ENABLED && googleConfig() !== null} passkeys={COMMUNITY_ENABLED && passkeyConfig() !== null} />
     </SubpageShell>
   );
 }

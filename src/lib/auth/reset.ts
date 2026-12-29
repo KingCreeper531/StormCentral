@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, isNotNull, lt, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { identities, passwordResets, sessions, signInCodes, users } from "../db/schema";
+import { identities, passkeys, passwordResets, sessions, signInCodes, users } from "../db/schema";
 
 /** Reset links work once, for 30 minutes. */
 export const RESET_MINUTES = 30;
@@ -43,7 +43,7 @@ export interface NewPassword {
  * under way, and theirs stays: false.
  *
  * Without one it's a reset, by who has the mailbox: it's the only way in from now on, no other mailed link or code works
- * and no provider opens the account. A change in Settings leaves those alone: a link only ever goes to the owner's mailbox, and a thief who knows
+ * and no provider or device opens the account. A change in Settings leaves those alone: a link only ever goes to the owner's mailbox, and a thief who knows
  * the password could otherwise change it again and again, and keep the owner out for good.
  */
 export async function setPassword(userId: string, passwordHash: string, { instead, still, paused }: NewPassword = {}): Promise<boolean> {
@@ -54,6 +54,7 @@ export async function setPassword(userId: string, passwordHash: string, { instea
   const [changed] = await db.batch([
     db.update(users).set({ passwordHash, pausedAt: null, ...(instead === undefined && { emailConfirmedAt: sql`COALESCE(${users.emailConfirmedAt}, ${Date.now()})` }) }).where(mine).returning({ id: users.id }),
     ...(instead === undefined ? [db.delete(identities).where(and(eq(identities.userId, userId), done, ...(paused ? [sql`lower(${identities.email}) <> (SELECT lower(u.email) FROM users u WHERE u.id = ${userId})`] : [])))] : []),
+    ...(instead === undefined ? [db.delete(passkeys).where(and(eq(passkeys.userId, userId), done))] : []),
     db.delete(sessions).where(and(eq(sessions.userId, userId), done)),
     ...(instead === undefined ? [db.delete(passwordResets).where(and(eq(passwordResets.userId, userId), done)), db.delete(signInCodes).where(and(eq(signInCodes.userId, userId), done))] : []),
   ]);
