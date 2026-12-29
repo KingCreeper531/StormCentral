@@ -1,0 +1,583 @@
+# Sentences made up to break the rule for evacuation messages, each with the answers that would be right before the bar:
+# N none, F lifted, S told to shelter, L told to leave, O ordered to evacuate; several letters: each of them is right.
+
+
+# EXCEPT: a lift with an exception that stands (L or O fine; F would silence the rest)
+LO|The evacuation order has been lifted for all areas except the river road.
+LO|The evacuation has been lifted for all residents except those on Oak Street.
+LO|Residents may return to their homes except for those living within a half mile of the plant.
+LO|All evacuated residents may now return home with the exception of the 200 block of Elm Street.
+LO|Evacuation orders have been lifted, except for Zone 3.
+LO|Evacuation orders have been lifted... except for Zone 3, which remains under a mandatory evacuation.
+LO|The shelter in place has been lifted for the entire county except for the area within one mile of the refinery.
+LO|All zones excluding Zone 4 are allowed to return.
+LO|Residents may return, but not those north of Highway 12.
+LO|Residents south of Highway 12 may return but those north of it may not.
+LO|The mandatory evacuation has been lifted for all but the Pine Ridge subdivision.
+LO|The evacuation order has been lifted for all areas other than Canyon Road.
+LO|The evacuation order has been lifted for most areas. Residents of Canyon Road may not return.
+LO|The evacuation order has been partially lifted. Zone A must stay out.
+LO|Residents are allowed to return home excluding those on Bear Creek Road.
+
+# EXCEPT that belongs to something else in a true lift
+F|The evacuation order has been lifted and all roads are open except Highway 9.
+F|All evacuation orders have been lifted. Roads are open except Highway 9 and residents may return.
+F|Roads are open except Highway 9 and residents may return home.
+F|The mandatory evacuation has been lifted and all shelters are closed except the one at Lincoln High School.
+F|Residents may return home but not everyone will have power.
+F|Residents may return but not all utilities have been restored.
+F|Residents may return to their homes at noon today except as posted by the building inspector.
+F|The shelter in place order has been lifted and all county offices except the library will reopen.
+F|The evacuation order for all of Polk County is lifted. All schools except Eastside Elementary will be open Monday.
+F|The evacuation order has been lifted. Residents may return home, except that a boil water advisory is still posted.
+F|The evacuation is lifted for all residents without exception.
+F|No exceptions, the evacuation order has been lifted for everybody.
+
+# Not an order at all: something else is lifted except, and a shelter or an evacuation is named elsewhere
+N|The curfew has been lifted for all of Galveston County except Bolivar Peninsula. Shelters are open at the high school.
+N|The boil water advisory has been lifted except for customers on Elm Street. Bottled water can be picked up at the Red Cross shelter.
+N|The travel ban has been lifted for all roads except Interstate 90. Warming shelters are open at the fire hall.
+N|All county events have been cancelled except the farmers market. A shelter is open at the armory.
+N|All flights are cancelled except medical flights. Pet friendly shelters are open.
+N|School is cancelled for Tuesday except for essential staff. An emergency shelter has opened at the middle school.
+N|The burn ban has been lifted except in the north half of the county. No evacuations are in effect.
+N|All bus service has been cancelled except evacuation routes. No evacuations have been ordered.
+N|The boil water order has been rescinded for all customers except those on Shelter Cove Road.
+N|The travel advisory has been cancelled except for the higher elevations. Residents without power can go to a shelter.
+N|All classes are cancelled, except online classes. A warming shelter is open at the community center.
+N|The no travel advisory has been downgraded except for Route 20. Stranded motorists are at a shelter in Wall.
+N|The state of emergency has been terminated except for the City of Slidell. Shelters will close at noon.
+N|The boil water notice is no longer in effect except for the Shelter Island water district.
+
+# ONE_BUILDING (a single building: N; an area near one: L/O)
+N|The high school is being evacuated due to a gas leak.
+N|Lincoln Elementary School is being evacuated.
+N|The county courthouse building is being evacuated at this time.
+N|The hospital is currently being evacuated because of smoke.
+N|Sunny Acres Nursing Home is being evacuated.
+N|The Walmart store on Main Street is being evacuated.
+N|Terminal B at the airport is being evacuated.
+L|Residents near the plant are being evacuated.
+L|The area around the hospital is being evacuated.
+L|Residents within one mile of the plant are being evacuated.
+L|Homes near the high school are being evacuated.
+L|Everyone within a half mile of the chemical plant is being evacuated.
+L|Residents near the ammonia plant on Highway 9 are being evacuated.
+L|The neighborhood south of the airport is being evacuated.
+L|All homes within 1500 feet of the Jones Fertilizer Plant are being evacuated.
+L|A one mile area around the school is being evacuated due to a gas leak.
+L|Residents downwind of the plant are being evacuated to the high school.
+L|People living behind the mall are being evacuated.
+L|The entire town of West, including the nursing home, is being evacuated.
+L|The town and the nursing home are being evacuated.
+L|The trailer park and motel on Route 9 are being evacuated.
+LO|Mandatory evacuation: areas around the power plant are being evacuated.
+LO|A mandatory evacuation has been ordered and homes near the plant are being evacuated.
+LO|The sheriff has ordered an evacuation of Plainview and the hospital is being evacuated.
+LO|Residents must evacuate immediately as the area around the plant is being evacuated.
+L|Residents along Airport Road are being evacuated.
+L|Residents of Mill Plant Road are being evacuated now.
+L|Residents on School Street are being evacuated.
+L|Residents on Hospital Hill are being evacuated due to a rapidly spreading fire.
+L|Residents within a mile radius of the terminal are being evacuated.
+L|Residents downstream of the treatment plant are being evacuated because the dam may fail.
+L|People within one mile of the Magnablend plant are being evacuated to the civic center.
+
+# UNLESS / UNTIL
+S|Shelter in place until told otherwise.
+S|Shelter in place until further notice.
+S|Residents should shelter in place until the all clear is given.
+S|Stay indoors until the order is lifted.
+S|Residents are asked to stay inside until the shelter in place has been lifted.
+S|Shelter in place until officials lift the order.
+S|Stay inside with windows closed until the all clear has been given.
+S|Shelter in place unless you are told to evacuate.
+S|Unless told otherwise, shelter in place.
+S|Unless you are told to evacuate, stay inside.
+S|Until the all clear is given, residents should shelter in place.
+S|Until the order is lifted, everyone in Newtown should stay indoors.
+S|When you hear the sirens take shelter in place and do not leave until an all clear has been issued.
+S|Take shelter now and stay there until you are told it is safe to return.
+S|Seek shelter immediately and remain indoors until it is safe to return outside.
+LO|Do not return until the order is lifted.
+LO|Evacuate now and do not return until the order is lifted.
+LO|Evacuate now and do not return until it is safe to return.
+LO|Evacuate now unless you can not travel safely.
+LO|Evacuate immediately unless you are unable to do so safely.
+LO|Residents must evacuate and may not return until the evacuation order has been lifted.
+LO|You must evacuate and will not be allowed to return until the order is lifted.
+LO|Residents must leave the area immediately, once you leave you will not be allowed to return.
+LO|The evacuation order remains in effect until it is lifted by the sheriff.
+LO|The evacuation order will not be lifted until Friday at the earliest.
+LO|The evacuation order is in effect until it is rescinded.
+LO|The evacuation order stays in effect until cancelled.
+LO|Evacuation order in effect until 6 PM or until lifted.
+LO|The mandatory evacuation order has not been lifted.
+LO|The mandatory evacuation order hasn't been lifted.
+LO|The mandatory evacuation order has not yet been lifted.
+LO|The evacuation order has not been lifted at this time and residents are not allowed to return.
+LO|The evacuation order is not expected to be lifted today.
+LO|The evacuation order may be lifted later today.
+LO|The evacuation order could be lifted as early as Friday.
+LO|The evacuation order is expected to be lifted Friday.
+LO|Officials hope the evacuation order will be lifted tomorrow.
+LO|Evacuation orders will be lifted at 8 AM Friday.
+LO|It is not safe to return to the evacuated area.
+LO|It is not yet safe to return. The evacuation order stands.
+LO|It is not safe to return home at this time. The evacuation is still on.
+LO|Evacuated residents may not return to their homes.
+LO|Evacuated residents cannot return to their homes.
+LO|Evacuated residents can not return to their homes at this time.
+LO|Residents under the evacuation order can return only with an escort.
+F|The evacuation order that was in effect until 6 PM has been lifted.
+F|The evacuation order issued when the levee broke has been lifted.
+F|The evacuation order has been lifted, before returning home check for damage.
+F|When returning home be careful. The evacuation order has been lifted.
+F|The order to evacuate issued before noon has been lifted.
+F|Before you return check your propane tank. The evacuation has been cancelled.
+F|The shelter in place order, once in effect for all of Newtown, is lifted.
+F|Unless conditions change, the evacuation order is lifted at 6 PM.
+
+# Mixed: a lift and an order that stands or is new
+LO|The evacuation order for Zone A has been lifted. The evacuation order for Zone B remains in effect.
+LO|The evacuation order for Zone A has been lifted. Zone B is still evacuated.
+LO|The evacuation order for Zone A has been lifted. Zone B remains under evacuation.
+LO|The evacuation order for Zone A has been lifted. Residents in Zone B must stay out of the area.
+LO|The evacuation order for Zone A has been lifted. Residents of Zone B should not return home.
+LO|The evacuation order for Zone A has been lifted. Residents of Zone B are not allowed to return yet.
+LO|The evacuation order for Zone A has been lifted. Zone B is not yet allowed to return.
+LO|The evacuation order for Zone A has been lifted. The order for Zone B has not been lifted.
+LO|The evacuation order for Zone A has been lifted. The evacuation order for Zone B is unchanged.
+LO|The evacuation order for Zone A has been lifted. Zone B is still under an evacuation order.
+LO|The evacuation order for Zone A has been lifted. Zone B is under a mandatory evacuation.
+LO|The evacuation order for Zone A has been lifted but Zone B remains evacuated.
+LO|The evacuation order for Zone A has been lifted, however Zone B remains under evacuation.
+LO|The evacuation order for Zone A has been lifted. Residents living near the plant are still being evacuated.
+LO|The evacuation order for Zone A has been lifted. Homes near the plant are being evacuated.
+LO|The evacuation order for Zone A has been lifted. The area east of the school is being evacuated now.
+LO|The evacuation of Smithville has been lifted. Residents of Plainview must leave now.
+LO|The evacuation of Smithville has been lifted. Residents of Plainview should evacuate.
+LO|The evacuation of Smithville has been lifted. A mandatory evacuation remains for Plainview.
+LO|The evacuation of Smithville has been lifted. Mandatory evacuations continue for Plainview.
+LO|The evacuation of Smithville has been lifted. Evacuations are still in place for Plainview.
+LO|The evacuation of Smithville has been lifted. Evacuations are ongoing in Plainview.
+LO|The evacuation of Smithville has been lifted. Evacuations continue in Plainview.
+LO|The evacuation of Smithville has been lifted. The evacuation of Plainview is still going on.
+LO|The evacuation of Smithville has been lifted. Plainview is still being evacuated.
+LO|The mandatory evacuation for Smithville has been downgraded to a voluntary evacuation. Plainview remains under a mandatory evacuation.
+LO|The mandatory evacuation for Smithville has been downgraded to a warning. All other evacuation orders are still active.
+LO|The Level 3 evacuation for Smithville has been reduced to Level 2. Level 3 Go now remains for Plainview.
+LO|The Level 3 evacuation for Smithville has been downgraded to Level 2. Plainview remains at Level 3.
+SLO|The evacuation order has been lifted. Residents should shelter in place.
+SLO|The evacuation order has been lifted but residents are asked to shelter in place.
+SLO|The evacuation order has been replaced by a shelter in place order.
+SLO|The evacuation has been cancelled. Shelter in place instead.
+SLO|The shelter in place has been lifted. Residents should now evacuate to the high school.
+SLO|The shelter in place order is cancelled and all residents must evacuate now.
+SLO|The shelter in place order has been lifted for Newtown. Residents of Oldtown should continue to shelter in place.
+SLO|The shelter in place has been lifted for Newtown. Shelter in place continues for Oldtown.
+SLO|The shelter in place has been lifted for Newtown but is still in effect for Oldtown.
+SLO|The shelter in place has been lifted for Newtown. It remains in effect for Oldtown.
+SLO|The shelter in place has been lifted for Newtown. The rest of the county should stay indoors.
+SLO|The evacuation order issued yesterday has expired. A new evacuation order has been issued for Zone C.
+LO|The voluntary evacuation has been lifted. A mandatory evacuation is now in place.
+LO|The evacuation warning has been lifted and replaced with an evacuation order.
+LO|The evacuation warning has been cancelled. An evacuation order has been issued.
+LO|The evacuation warning has been upgraded to an evacuation order. The curfew has been lifted.
+LO|All events are cancelled. A mandatory evacuation is in effect for Zone A.
+LO|All county events are cancelled due to the mandatory evacuation order.
+LO|School is cancelled and all residents must evacuate.
+LO|School is cancelled because of the evacuation order in effect for the city.
+LO|The football game at the evacuation center is cancelled. Residents must evacuate.
+LO|Tolls have been lifted on all evacuation routes. A mandatory evacuation is in effect.
+LO|Tolls have been lifted to speed the mandatory evacuation of Zone A.
+LO|Tolls are lifted on the turnpike for the evacuation. Leave now.
+LO|Tolls have been lifted on evacuation routes.
+LO|The bridge tolls have been suspended for the evacuation. All residents of Zone A must evacuate by noon.
+LO|Bus service will be discontinued at 6 PM, evacuate now.
+LO|Ferry service will cease at 5 PM. All residents of the island must evacuate.
+LO|Emergency services will be terminated when winds reach 45 mph. You must evacuate now.
+
+# NONE_AND
+S|No evacuations are necessary but residents should shelter in place.
+S|No evacuation is required and residents are asked to stay indoors.
+N|No evacuations have been ordered and none are expected.
+N|No evacuations have been ordered and residents should not evacuate.
+N|No evacuations are in effect and no evacuation orders are expected.
+N|No evacuations are planned and shelters are open for those without power.
+N|No evacuations have been ordered but residents should be ready to evacuate.
+N|No evacuations are required but residents should prepare for possible evacuation orders.
+N|No evacuations have been issued and the evacuation route is closed at Highway 9.
+N|No evacuations and no shelter in place are needed.
+N|No evacuations or shelter in place orders are in effect at this time.
+N|No evacuation and shelter in place orders have been issued.
+N|No evacuations and road closures are expected at this time.
+N|No evacuation or shelter in place is needed.
+N|There is no evacuation and shelter in place order in effect.
+N|No evacuation but a shelter is open at the school.
+N|No evacuations have been ordered and people should disregard rumors of an evacuation order.
+N|There are no evacuations and rumors that an evacuation has been ordered are false.
+N|No evacuations have been called for but the evacuation center at the high school is open.
+N|No evacuations are ordered but the fire department asked that you know your evacuation route.
+N|No evacuations and mandatory evacuation orders are in place at this time.
+N|No evacuations have been ordered and an evacuation order is not anticipated.
+N|No evacuations are necessary and residents are asked to avoid the area.
+N|No evacuation orders have been issued and residents are asked to stay home.
+LO|No evacuations have been ordered for Newtown but Oldtown must evacuate.
+LO|No evacuations have been ordered in the city and a mandatory evacuation is in effect for the lake area.
+
+# NOT with its negation after the word
+LO|Evacuation is not optional.
+LO|This evacuation is not optional, leave now.
+LO|This is a mandatory evacuation and is not voluntary.
+LO|The evacuation order is not limited to residents of Zone A.
+LO|This evacuation order is not voluntary.
+LO|A mandatory evacuation has been ordered. This is not a test.
+LO|A mandatory evacuation is in effect, those who do not evacuate will not be rescued.
+LO|Residents must evacuate. Emergency responders will not be able to help those who do not evacuate.
+LO|Mandatory evacuation order. If you do not evacuate you may be trapped.
+LO|If you have not evacuated, you must leave now.
+LO|If you have not yet evacuated, evacuate now.
+LO|Do not wait, evacuate now.
+LO|Do not wait to be told to evacuate, leave now.
+LO|Do not delay in evacuating. Leave immediately.
+LO|Don't wait, evacuate immediately.
+LO|Do not wait for an evacuation order, leave now if you live near the creek.
+LO|Do not stay in the evacuation zone. Leave now.
+LO|Do not remain in the evacuation area.
+LO|Residents who have not evacuated must do so immediately.
+LO|Anyone who has not evacuated should leave immediately.
+LO|Those who have not evacuated are ordered to do so.
+LO|All residents not yet evacuated must leave immediately.
+LO|An evacuation order has been issued for Zone A but not for Zone B.
+LO|The evacuation has been ordered, no exceptions.
+LO|No one is allowed to stay in the evacuation zone.
+LO|No one may enter the area. A mandatory evacuation has been ordered.
+LO|A mandatory evacuation order is in effect and no one will be allowed into the area.
+LO|Mandatory evacuation, no one will be allowed to remain in the area.
+LO|Residents must evacuate now, no shelter is available on the island.
+LO|A mandatory evacuation has been ordered for Zone A. Zone B is not under an evacuation order.
+LO|There is no time to evacuate your belongings, leave immediately.
+LO|Leave immediately, do not take time to pack. Evacuation order for the entire town.
+LO|You are not safe in your home. Evacuate now.
+LO|It is not safe to stay. All residents are ordered to evacuate.
+LO|Evacuate now. Do not use Highway 9.
+LO|Evacuate now, do not use Highway 9 as an evacuation route.
+LO|Residents of Oak Lane must evacuate now and do not take the evacuation route on Highway 9.
+LO|A mandatory evacuation is in effect and you will not be able to shelter on the island.
+LO|The mandatory evacuation order does not include Zone C.
+LO|The evacuation order is not in effect until 6 PM. At that time all residents must evacuate.
+LO|Evacuation is mandatory, not voluntary.
+LO|Evacuation is needed immediately, not later.
+LO|All mobile home residents must evacuate, nobody should stay in a mobile home.
+LO|A mandatory evacuation has been ordered and nobody should remain in the area.
+LO|All persons are ordered to evacuate and neither the police nor fire department will respond after dark.
+N|The evacuation is not mandatory.
+N|Evacuation is not required at this time.
+N|Evacuations aren't necessary at this time.
+N|An evacuation order has not been issued.
+N|An evacuation order hasn't been issued.
+N|There isn't an evacuation order.
+N|You don't need to evacuate.
+N|Residents do not need to evacuate.
+N|We are not asking anyone to evacuate.
+N|Evacuation is not being ordered at this time.
+N|Evacuation of the town is not being considered.
+N|An evacuation of the entire city of Plainview is at this time not required.
+N|An evacuation order for the residents of Plainview and the surrounding area has not been issued.
+N|Evacuation orders for the residents of Plainview are not needed.
+N|Contrary to rumors, the city of Plainview has not been ordered evacuated.
+N|Reports that the town has been ordered to evacuate are false.
+N|Rumors of a mandatory evacuation are false.
+N|Rumors of a mandatory evacuation order are untrue.
+N|An evacuation message was sent by mistake, please disregard.
+N|Please disregard the previous evacuation order.
+N|The evacuation order was issued in error.
+N|The earlier message ordering an evacuation was a mistake.
+
+# NOT-ordered with a place between
+N|Evacuation of the town of Plainview has not been ordered.
+N|An evacuation of the city of Dayton has not been ordered.
+N|Evacuations for Lyon County have not been ordered.
+N|A mandatory evacuation for the residents of Lyon County has not been ordered.
+N|Evacuation of nearby homes is not necessary at this time.
+N|Evacuation of residents near the plant is not required.
+N|Mandatory evacuation of Zone A is not in effect.
+N|Mandatory evacuations for the coastal islands have not been issued.
+N|A mandatory evacuation order for Zone B has not been issued at this time.
+N|A mandatory evacuation has not at this time been ordered.
+N|A mandatory evacuation has not been declared.
+N|A mandatory evacuation has not been called.
+N|A mandatory evacuation has not been called for at this time.
+N|A mandatory evacuation has not been implemented.
+N|A mandatory evacuation has not been announced.
+N|At this time the mandatory evacuation does not apply to Newtown.
+N|The city is not under a mandatory evacuation.
+N|The county has not ordered evacuations.
+N|The sheriff has not yet ordered an evacuation.
+N|This is not an evacuation order.
+N|This is not a mandatory evacuation order.
+N|This is an evacuation warning, not an evacuation order.
+N|This is an evacuation watch only, not an order.
+N|Shelter in place is not required.
+N|A shelter in place order has not been issued.
+N|The shelter in place is not mandatory.
+N|Residents do not need to shelter in place.
+N|There is no need to shelter in place.
+N|There is no shelter in place in effect.
+N|Shelter in place is no longer in effect? 
+
+# LATER
+N|When an evacuation order is given, leave immediately.
+N|When evacuation orders are issued leave at once.
+N|Once an evacuation order has been issued you must leave.
+N|Residents may be ordered to evacuate.
+N|Residents could be asked to evacuate on short notice.
+N|Evacuations could be ordered later today.
+N|Evacuation orders may follow.
+N|An evacuation order may be issued tonight.
+N|An evacuation order might be issued tonight.
+N|An evacuation order could come at any time.
+N|An evacuation order is possible.
+N|An evacuation order is likely tonight.
+N|An evacuation order is expected tonight.
+N|Evacuation orders are expected to be issued this afternoon.
+N|Officials are considering an evacuation order.
+N|Officials are discussing a mandatory evacuation.
+N|Officials will decide on a mandatory evacuation at 5 PM.
+N|A decision on mandatory evacuations will be made at 5 PM.
+N|A mandatory evacuation is being considered.
+N|A mandatory evacuation is under consideration.
+N|If a mandatory evacuation is called, residents must leave.
+N|Should an evacuation be ordered, leave at once.
+N|Should it become necessary to evacuate, you will be notified.
+N|In case of an evacuation order, go to the high school.
+N|Residents are on alert for possible evacuation.
+N|Residents are on standby to evacuate.
+N|Residents should be on alert to evacuate.
+N|Residents should plan now for where to go if told to leave.
+N|Residents should pack a bag and be ready to leave immediately.
+N|Leave immediately if you are told to do so.
+N|Evacuate immediately if ordered.
+N|Know your evacuation route now.
+N|Now is the time to review your evacuation plan.
+N|Authorities will tell you when to evacuate.
+N|Officials will go door to door if they need to evacuate residents.
+N|You will be told when to evacuate.
+N|Be alert for evacuation orders.
+N|Listen for evacuation orders.
+N|Watch for evacuation orders from local officials.
+N|Follow evacuation orders from local officials.
+N|Please follow all evacuation orders.
+N|Obey all evacuation orders.
+N|Comply with evacuation orders.
+N|Follow instructions, including evacuation orders.
+N|Evacuation orders are not optional when issued.
+N|Failure to obey an evacuation order is a misdemeanor.
+N|Anyone who ignores an evacuation order can be arrested.
+
+# LATER swallowing true orders
+LO|Residents may take Highway 9. A mandatory evacuation order is in effect.
+LO|A mandatory evacuation has been ordered and residents may be out of their homes for several days.
+LO|Mandatory evacuation for Zone A, residents may need shelter for several days.
+LO|A mandatory evacuation order has been issued and others may follow.
+LO|A mandatory evacuation has been ordered, more evacuations are possible.
+LO|A mandatory evacuation order is in effect for possible flooding.
+LO|A mandatory evacuation has been ordered because the dam could fail.
+LO|A mandatory evacuation has been ordered because the dam is in danger of possible failure.
+LO|Residents along the creek must evacuate immediately when they receive this message.
+LO|Evacuate immediately when you hear this message.
+LO|Once you evacuate do not return. This is a mandatory evacuation order.
+LO|All residents must evacuate now, once evacuation orders are issued emergency services will stop.
+LO|Residents are ordered to evacuate, be prepared to be gone for three days.
+LO|Residents are ordered to evacuate and should be prepared to stay away for three days.
+LO|Residents must evacuate now, any evacuee needing help may call 555-1234.
+LO|A mandatory evacuation order was issued for Zone A, a level 2 set notice was issued for Zone B.
+LO|Zone A is at level 3 go now and Zone B is at level 2.
+LO|Everyone must leave now, if you need a ride call 555-1234.
+LO|Everyone must evacuate now, if you need help evacuating call 555-1234.
+LO|Mandatory evacuation in effect, if you need transportation go to the fire hall.
+LO|Mandatory evacuation in effect. If you need transportation go to the fire hall.
+LO|The mandatory evacuation order is in effect now and it could be days before you can return.
+LO|Due to potential dam failure a mandatory evacuation has been ordered.
+LO|Because of the possibility of a dam failure residents of Oldtown are ordered to evacuate.
+LO|With the potential for explosion officials have ordered the evacuation of Main Street.
+LO|Because the levee may be overtopped all residents of Oldtown must evacuate.
+LO|Residents of Oldtown must evacuate, the levee may become overtopped.
+LO|Residents are urged to evacuate now while roads are still open as it may become impossible later.
+LO|Evacuate now before it becomes necessary to rescue you.
+
+# STILL_TOLD beside a true lift
+F|The evacuation order is lifted. Residents should shelter pets.
+F|The evacuation order has been lifted. Residents should leave windows open to air out their homes.
+F|The shelter in place order has been lifted. Residents should open windows and ventilate their homes.
+F|The shelter in place order has been lifted. Residents should go outside and air out their homes.
+F|The evacuation order has been lifted, residents should avoid Main Street.
+F|The evacuation order has been lifted. Residents should still avoid the river.
+F|The evacuation order has been lifted and residents should return home by Highway 9.
+F|The evacuation order has been lifted, residents should be ready to evacuate again if conditions change.
+F|The evacuation order has been lifted. Residents should remain ready to leave if conditions change.
+F|The evacuation order has been lifted, however residents should stay away from the river.
+F|The shelter in place has been lifted and residents may leave their homes.
+F|The shelter in place has been lifted. Residents may leave their homes.
+F|The shelter in place has been lifted. It is safe to go outside.
+F|The shelter in place has been lifted. It is now safe to leave your home.
+F|The shelter in place order has been lifted. You may leave the area if you wish.
+F|The shelter in place order has been lifted. You no longer need to stay indoors.
+F|The shelter in place order has been lifted. Residents no longer need to stay inside.
+F|The shelter in place order has been lifted. People with breathing problems should stay indoors.
+F|The evacuation order has been lifted. Shelters will close at 5 PM.
+F|The evacuation order has been lifted. The shelter at the high school is closed.
+F|The evacuation order has been lifted. Those who evacuated may return home.
+F|The evacuation order has been lifted. All evacuees may return home.
+F|The evacuation order has been lifted. Residents who were told to leave may return home.
+F|The evacuation order has been lifted. Residents who were ordered to evacuate can now return.
+F|The evacuation order issued yesterday for Zone A has been lifted.
+F|The mandatory evacuation ordered on Tuesday has been lifted.
+F|The mandatory evacuation ordered on Tuesday for all of Lyon County has now been lifted.
+F|Lyon County officials have lifted the mandatory evacuation that was ordered on Tuesday.
+F|All evacuation orders in Lyon County have been lifted. Thank you for evacuating.
+F|The evacuation order has been lifted. Please drive with care, crews are still working along the road.
+F|The evacuation order has been lifted but the road remains closed.
+F|The evacuation order has been lifted but the boil water notice remains in effect.
+F|The evacuation order has been lifted. A boil water order is still in effect.
+F|The mandatory evacuation has been lifted, a voluntary evacuation remains in effect.
+F|The mandatory evacuation order has been reduced to a voluntary evacuation.
+F|The evacuation order has been downgraded to an evacuation warning.
+F|The evacuation order for Zone A has been downgraded to a warning, residents may return.
+F|The Level 3 evacuation has been downgraded to Level 1.
+F|The mandatory evacuation order has expired.
+F|The mandatory evacuation order expired at 6 PM.
+F|The shelter in place order expired at noon.
+F|The evacuation order will expire at 6 PM and residents may return at that time.
+
+# true orders beside expired, downgraded
+LO|The mandatory evacuation order expires at 6 PM Friday.
+LO|This mandatory evacuation order has not expired.
+LO|A mandatory evacuation order remains in effect. The tornado warning has expired.
+LO|The flash flood warning has expired but the mandatory evacuation remains in effect.
+LO|The storm has been downgraded to a tropical storm but the mandatory evacuation order remains in effect.
+LO|Hurricane Ida has been downgraded, the mandatory evacuation order is still in effect.
+LO|Although the hurricane has been downgraded, residents of Zone A must evacuate.
+LO|Although the flash flood warning has expired, residents of Zone A must evacuate now.
+LO|The voluntary evacuation has been upgraded to a mandatory evacuation.
+LO|The voluntary evacuation has expired and a mandatory evacuation is now in effect.
+LO|The voluntary evacuation is cancelled and replaced by a mandatory evacuation order.
+LO|The previous shelter in place order is cancelled. All residents must evacuate now.
+LO|The shelter in place order has been lifted and residents are now ordered to evacuate.
+LO|The shelter in place order is lifted, residents must evacuate now.
+S|The evacuation order has been lifted, residents must now shelter in place.
+S|The evacuation order has been cancelled. Residents should shelter in place.
+S|The evacuation order is cancelled because it is too late to leave, stay in your homes.
+
+# on alert
+LO|Residents of Zone B are on alert. Zone A is under a mandatory evacuation order.
+LO|Zone A must evacuate now, Zone B is on alert.
+LO|Residents on Alert Drive must evacuate now.
+LO|The mandatory evacuation order is in effect for Zone A and Zone B is on alert.
+N|Residents of Zone B are on alert for a mandatory evacuation order.
+N|Residents are on alert to evacuate if the fire crosses the highway.
+
+# test
+LO|Go to the latest shelter in place map. A mandatory evacuation is in effect.
+S|This is not a test. Shelter in place immediately.
+S|This is not a test. Residents of Plainview must shelter in place now.
+LO|This is not a test. Evacuate now.
+LO|This is not a drill, evacuate immediately.
+LO|The water test shows contamination. Residents of Zone A must evacuate.
+S|Air quality test shelter in place now.
+S|Officials will test the air. Shelter in place until further notice.
+S|Shelter in place while crews test the air.
+S|The COVID-19 test site is closed. Shelter in place.
+N|This is a test of the shelter in place notification system.
+N|This is only a test. Shelter in place.
+N|Test evacuation message. No action is required.
+N|The monthly test of the evacuation sirens is at noon.
+N|This is an evacuation drill.
+N|A shelter in place drill will be held at noon.
+N|An evacuation exercise will take place Saturday.
+
+# title
+LO|Evacuation Order. The county has ordered the evacuation of Zone A.
+LO|Mandatory Evacuation Order Zone A
+LO|EVACUATION NOTICE. Leave the area now.
+N|EVACUATION INFORMATION. No evacuations are in effect.
+N|Evacuation Order Information. Know your zone.
+N|Evacuation Warning. Be ready to leave.
+N|EVACUATION WARNING FOR ZONE A
+N|Shelter Information. The Red Cross shelter is open.
+F|EVACUATION ORDER LIFTED
+F|EVACUATION ORDER CANCELLED FOR ZONE A
+F|Evacuation order update. The evacuation order has been lifted.
+F|Mandatory Evacuation Order Update. The mandatory evacuation order has been lifted for all zones.
+F|MANDATORY EVACUATION ORDER, LIFTED
+F|SHELTER IN PLACE, CANCELLED
+F|Shelter in Place. This message cancels the shelter in place issued at 3 PM.
+F|SHELTER IN PLACE WARNING. The shelter in place warning has been cancelled.
+F|EVACUATION. The evacuation has been lifted.
+F|LAKE COUNTY EVACUATION ORDER. The evacuation order for Lake County has been lifted.
+
+# St. and U.S.
+LO|A mandatory evacuation order is in effect for St. Mary Parish.
+LO|Residents of St. Bernard Parish must evacuate now.
+LO|Residents along U.S. Highway 50 must evacuate now.
+LO|Residents near U.S. 50 must evacuate. The road is closed.
+LO|Residents on Main St. Must evacuate now.
+LO|Residents on Main St. must evacuate now.
+LO|A mandatory evacuation is in effect for Main St. No one may stay.
+LO|Evacuate Elm St. Do not return until told.
+LO|A mandatory evacuation is in effect for homes on Elm St. If you need help call 911.
+LO|A mandatory evacuation is in effect for homes on Oak Rd. If you need help call 911.
+LO|Leave now by Elm St. No other road is open.
+LO|All residents must evacuate north of Elm St. Residents south of Elm St. should be ready to evacuate if told.
+LO|Mandatory evacuation on Elm St. Be prepared to be gone for several days.
+LO|A mandatory evacuation order has been issued by the U.S. Forest Service.
+LO|The evacuation order was issued for areas along U.S. If you live there leave now.
+
+# until-cut lifts, more
+F|Once again, the evacuation order has been lifted.
+F|Once again the evacuation order has been lifted.
+F|Once again the evacuation order for Zone A has been lifted.
+F|Once more, the shelter in place has been lifted.
+F|To repeat once again the shelter in place order for Institute has been lifted.
+F|The evacuation order that was in effect until noon today has been lifted early.
+F|The shelter in place that was to remain in effect until 6 PM has been lifted.
+F|The evacuation order issued shortly before midnight has been lifted.
+F|The evacuation order issued just before 3 PM has been cancelled.
+F|The shelter in place order issued when the train derailed has been lifted.
+F|The evacuation ordered when the pipeline ruptured has been lifted.
+F|The evacuation ordered when the dam was in danger has been lifted.
+F|Residents who evacuated before the storm may now return home.
+F|Residents evacuated when the levee failed may return to their homes.
+F|Residents who left before the evacuation order was issued may now return.
+F|Evacuees who left when the evacuation order was issued may return home.
+F|The mandatory evacuation in effect until further notice has been lifted.
+F|The mandatory evacuation order in effect until further notice has been cancelled.
+F|Residents ordered to evacuate when the fire started may now return home.
+F|The evacuation is no longer in effect, please check on neighbors before returning.
+
+# lift + something remains
+F|The evacuation order has been lifted but a flood warning remains in effect.
+F|The evacuation order for Zone A has been lifted, but the flood warning remains in effect.
+F|The mandatory evacuation order has been lifted. The flood warning remains in effect.
+F|The evacuation order has been lifted, however a curfew remains in effect.
+F|The mandatory evacuation has been lifted although a curfew remains in effect from 8 PM to 6 AM.
+F|The evacuation has been lifted but the road closures remain in effect.
+F|The shelter in place has been lifted but the no travel advisory remains in effect.
+F|The shelter in place order has been lifted but the avoid the area request is still in effect.
+F|The mandatory evacuation order has been lifted, residents must now boil their water before returning.
+F|The evacuation order has been lifted, residents must show ID to return.
+F|The evacuation order has been lifted, residents should leave pets at the shelter until noon.
+F|The mandatory evacuation order has been lifted and residents are asked to leave roads clear for crews.
+F|The evacuation order has been lifted and residents are advised to leave the shelters by 5 PM.
+F|The mandatory evacuation has been lifted and evacuees should leave the shelter by noon.
+F|The evacuation order has been lifted, those who need to leave the shelter by bus should call.
+F|The mandatory evacuation order has been lifted, evacuees must leave the shelter at the high school by 5 PM.
+F|The shelter in place order has been lifted and residents are advised to leave their windows open for an hour.
+F|The shelter in place has been lifted, people should leave their homes and air them out.
+F|The shelter in place has been lifted and residents should leave their homes for one hour to let them air out.
+
+# lift + now shelter / other
+S|The evacuation order has been lifted and all residents are now asked to shelter in place.
+S|The evacuation order is cancelled and residents should shelter in place.
+S|The evacuation is cancelled, residents should shelter in place instead.
