@@ -30,7 +30,7 @@ export interface Tools {
 /** Open-Meteo calls a day, over all runs. One place in one request is one call: all airports take 561, the rest is for requests that failed. */
 export const MOST_CALLS = 900;
 /** Places in one request: five requests for all airports and five for the Blend, 561 calls. Open-Meteo allows 600 a minute; when others on GitHub's address have used them, it says so and the run waits. */
-export const TOGETHER = 56;
+export const TOGETHER = 55;
 /** Under the 4 seconds that Node keeps a connection for the next request. On December 29, 2026, with 20 seconds between them, each request made a connection of its own, and all 12 for the Blend got none. */
 export const PAUSE_MS = 2_000;
 /** The pauses after a request that failed. After as many in a row, or when the next would end later than this after the start, the next run goes on: the job has 45 minutes. */
