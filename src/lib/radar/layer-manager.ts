@@ -43,7 +43,7 @@
  *     and draws the one on screen, so those frames are always ready.
  */
 import type { CustomLayerInterface } from "maplibre-gl";
-import { SweepLayer, type SweepImageData } from "../pro/nexrad/sweep-layer";
+import type { SweepImageData, SweepLayer } from "../pro/nexrad/sweep-layer";
 import type { RadarFrame } from "./frames";
 import { keepTiles } from "./keep-tiles";
 import { pictureCovers, type PictureCorners } from "./nowcast-view";
@@ -128,6 +128,8 @@ export interface LayerManagerOptions {
   onStatus?: (status: BufferStatus) => void;
   /** Whether the line is weak now (lib/weak-line): then one frame loads at a time, and none beside the one on screen. */
   weak?: () => boolean;
+  /** Makes the layer for decoded frames (`RadarFrame.sweep`). Only Professional mode has any, and brings its code. */
+  sweepLayer?: (id: string) => SweepLayer;
   /** Injected for tests; defaults to requestAnimationFrame. */
   schedule?: (fn: () => void) => void;
 }
@@ -259,7 +261,7 @@ export class RadarLayerManager {
 
     const sweeps = new Map<string, SweepImageData>();
     for (const f of next) if (f.sweep) sweeps.set(f.id, f.sweep);
-    if (sweeps.size || this.sweeps) this.sweepLayer().setFrames(sweeps);
+    if (sweeps.size || this.sweeps) this.sweepLayer()?.setFrames(sweeps);
 
     // The same frame with another picture (future radar made anew for the view): it takes the place of the one there is, which stays until it's in.
     const pictures = new Map(this.frames.map((f) => [f.id, f.image?.url]));
@@ -482,9 +484,9 @@ export class RadarLayerManager {
     this.slowTimer = waiting.length > next.length ? setTimeout(() => this.buffer(), wait > 0 ? wait : starting ? ALONE_MS : SLOW_FRAME_MS) : null;
   }
 
-  private sweepLayer(): SweepLayer {
-    if (!this.sweeps) {
-      this.sweeps = new SweepLayer(`radar-sweeps-${++sweepLayers}`);
+  private sweepLayer(): SweepLayer | null {
+    if (!this.sweeps && this.opts.sweepLayer) {
+      this.sweeps = this.opts.sweepLayer(`radar-sweeps-${++sweepLayers}`);
       this.sweeps.setOpacity(this.opacity);
       const beforeId = this.opts.beforeId?.();
       this.map.addLayer(this.sweeps, beforeId && this.map.getLayer(beforeId) ? beforeId : undefined);
@@ -500,8 +502,8 @@ export class RadarLayerManager {
     if (!this.sweeps || this.map.getLayer(this.sweeps.id)) return;
     this.sweeps = null;
     const layer = this.sweepLayer();
-    layer.setFrames(new Map(this.frames.flatMap((f) => (f.sweep ? [[f.id, f.sweep] as const] : []))));
-    layer.show(this.frames.find((f) => f.id === this.visibleId)?.sweep ? this.visibleId : null);
+    layer?.setFrames(new Map(this.frames.flatMap((f) => (f.sweep ? [[f.id, f.sweep] as const] : []))));
+    layer?.show(this.frames.find((f) => f.id === this.visibleId)?.sweep ? this.visibleId : null);
   }
 
   /** Decoded frames are on the GPU as soon as they're in the loop (uploaded on the next draw). */
