@@ -80,7 +80,10 @@ Each point holds for all years, those that teach included, and for both lists.
    - *Added 2026-12-29 05:02 UTC, before the rehearsal and before any of the 30 numbers met a tornado:* **a second rehearsal of 200 rounds with the marks left at today's place.** Another storm's rotation puts a mark somewhere wrong, so the first rehearsal loses by the place alone and can hardly show whether 30 useless numbers would win. At most 5 of 100 may win in each of the two.
    - *How path 1 reads the rule, agreed at the same time (radar-only d3745b27d, 5fb49f3e1):* two strengths are level if their loss differs by at most 0.01 of 100; the loss has half the strength times the sum of the squared weights; the found rotation is dealt as km ahead and to the right of the expected place; a storm alone in its step of chance gets the nearest one of its season; a win is counted by the 99.7% and by the 95% range, and 5 of 100 has to hold for the laxer one. The step learns whether a mark at **today's** place would be right, in the real run too, so that weights and place stay two things.
 4. **The brake.** The real ideas on `teach`, left-out folds: if "with" isn't at least **1 of 100 marks** ahead in the middle (18 right marks on 663 days), the old days stay shut. Less couldn't be seen there anyway. A pass here proves nothing, as the place was found on these days.
+   - *Passed, 2026-12-29 05:12 UTC, run once (radar-only 49c744144): **533 right marks to 451 of 1,790, +82 where 18 were asked;** still to come +49, found 623 to 509 of 2,077. Counted again by the keeper with a script of its own: 534 to 452. It lies in all three years and all five folds; 53 days are better, 14 worse.* Without the place +74, the place alone +8. Both rehearsals before it: useless numbers win in 1 and 0 of 100.
+   - *Why it is bigger than expected, and what it can't say:* networks A and W carry most of the weight, and "without" has no network at all, while versions 1 and 2 have TorNet. There A and W brought nothing. A and W also stopped learning at the pass that was best on the very fold they are judged on here, and the place was picked on these days. None of that is so on `first`.
 5. **Freeze:** code, both lists, weights, strength, border, with SHA-256. I read it and look for leaks.
+   - *Agreed, 2026-12-29 05:15 UTC, before anything of `first` is read:* outside `teach` the mean chance of the five folds' models stands for the first step, for "without", and for networks A and W; the step is learned once on all of `teach` with strength 1,000, its scales from all of `teach`; borders 0.02049 and 0.0492. Each list's level is set on the counted days by numbers of marks alone.
 6. **Reading:** any machine makes the rows for `first` with the frozen code. No outcome is near. Days with no lists or volumes at all are named before the count and fall out for both.
 7. **The count,** by me, once; path 1 counts again.
 
@@ -102,12 +105,13 @@ Each point holds for all years, those that teach included, and for both lists.
 
 All that the single ideas once showed would be about +3; half of it is more likely. **So a no means "not shown".**
 
-**Beside it, deciding nothing:** both lists with their marks at the measured rotation, so that one sees what is place and what is forecast (GAIN.md, point 6); the weights; the package without each group; found, EF2 and stronger, early; by year and by distance; 5 marks a day.
+**Beside it, deciding nothing** (the first line fixed 2026-12-29 05:15 UTC, before the freeze): the package **without networks A and W**, and **A and W alone.** Then: both lists with their marks at the measured rotation, so that one sees what is place and what is forecast (GAIN.md, point 6); the weights; the package without each group; found, EF2 and stronger, early; by year and by distance; 5 marks a day.
 
 ## What a win means
 *Since 2026-12-29 03:03 UTC `VERSION-3.md` counts wherever something about a version 3, its block or the days of `held` differs here: a win still brings all of it into version 3, version 3's block is block 2, and 714 days of `held` (2015 to October 2020) are its gate. Asked by the parent session.*
 
 - **All of it goes into version 3, or nothing.** Version 3 is version 2's list with the same 30 numbers in the same kind of step, the weights learned on days that are used up, and the marks at the measured rotation. One version, no choice by result.
+- **The first sentence of any result says that "without" has no network,** and what is left without A and W (fixed 2026-12-29 05:15 UTC). If only A and W carry it, it says: "a network helps a list that has none", and nothing more.
 - It says: "on 1,396 days of 2015 to 2020 all our extra ideas together gave a radar-only list X more right marks". It doesn't say that version 3 is better than version 2, as that one knows ProbSevere, MRMS and TorNet already. That can only be shown beside, on used days.
 - **Block 3 only says whether version 3 is good enough,** by the four limits.
 - After the count `first` and `second` are used up, for judging. They may teach later versions, 3 days clear of `held`.
