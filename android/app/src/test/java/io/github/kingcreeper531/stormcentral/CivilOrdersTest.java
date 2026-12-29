@@ -35,11 +35,11 @@ public class CivilOrdersTest {
         assertEquals(WidgetWarning.urgency(message("Evacuation Immediate", "", ""), now), WidgetWarning.urgency(ordered, now), 0);
         assertEquals(35, WidgetWarning.urgency(lifted, now), 0);
         assertEquals("Evacuation Ordered", WarningText.event(ordered));
-        assertEquals("Evacuación ordenada", Lang.event(true, WarningText.event(ordered)));
+        assertEquals("Orden de evacuación", Lang.event(true, WarningText.event(ordered)));
         assertEquals("Civil Emergency Message", WarningText.event(lifted));
         assertEquals(2, WarningRules.dangerLevel(ordered), 0);
         assertEquals(0, WarningRules.dangerLevel(lifted), 0);
         assertEquals(false, Said.isMilder(ordered, new JSONObject(), "home"));
-        assertEquals(true, Said.isMilder(lifted, new JSONObject(), "home"));
+        assertEquals(false, Said.isMilder(lifted, new JSONObject(), "home"));
     }
 }

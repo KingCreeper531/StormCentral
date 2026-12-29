@@ -159,10 +159,8 @@ final class Said {
         return oneLine(own.isEmpty() ? WarningRules.str(props, "headline") : own);
     }
 
-    /** Whether it takes the place of a worse one that was told of here, and the bulletin says so: then nobody has to be woken, it got better. Nor for an order that is lifted. In doubt it rings. */
+    /** Whether it takes the place of a worse one that was told of here, and the bulletin says so: then nobody has to be woken, it got better. (An order that is lifted rings: a sentence misread must never cost the sound.) In doubt it rings. */
     static boolean isMilder(JSONObject props, JSONObject told, String place) {
-        CivilOrders order = CivilOrders.in(props);
-        if (order != null && order.is == CivilOrders.Is.LIFTED) return true;
         String event = WarningRules.str(props, "event");
         String text = oneLine(headline(props) + " " + WarningRules.str(props, "description"));
         if (!SNOW.matcher(event).find() || event.equals("Blizzard Warning") || GRAVE.matcher(text).find() || !MILDER.matcher(text).find()) return false;

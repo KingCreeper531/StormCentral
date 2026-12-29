@@ -6,7 +6,7 @@ Iowa Environmental Mesonet has from January 2010 to December 23, 2026: 1,496, of
 words of evacuating, sheltering, leaving or higher ground were read; the other 940 were gone through by word search and first lines.
 December 29, 2026.
 
-Of the 1,496 the rule has 78 as ordered, 89 as told to leave, 34 as told to shelter, 27 as lifted, and 1,268 as none of these.
+Of the 1,496 the rule has 78 as ordered, 89 as told to leave, 36 as told to shelter, 25 as lifted, and 1,268 as none of these.
 
 | Texts | | Missed | Wrongly |
 |---|---|---|---|
@@ -15,14 +15,22 @@ Of the 1,496 the rule has 78 as ordered, 89 as told to leave, 34 as told to shel
 | Fire, Civil Danger and Hazardous Materials Warnings, 582 | not made from them, first try | none seen; not all read | 9 of about 250 |
 | 911 Telephone Outage, 409 | not made from them | | 0 |
 
-Both lots showed sentences that the rule has learned since. So of new messages it will miss a few in a hundred, and those keep
+**The older ones.** A second reader, who hadn't seen the rule, went through the two kinds from before 2010 (1,632 by their count): the
+rule as it was then missed 23 of 251 orders (9%) and had 33 wrongly. The worst were "evacuation has NOT been ordered", told as an
+order, and an order that still stood, taken for lifted ("may return except those living on Salter Pond Road"). It was mended with
+these texts, and every message that changed was read: 56 of all 3,323 from 1995 to 2026, and 17 of the 1,422 of other kinds. Of the 1,827 of them as the archive sends them (some twice) it now has 87
+as ordered, 90 as told to leave, 105 as told to shelter and 38 as lifted. How many of that reader's 251 it still misses
+wasn't counted again. Known to be wrong still: two old lifts with a stray digit in the word ("0LIFTED"), and a level 2 notice that ends in
+"if you are in danger, leave immediately".
+
+All of these lots showed sentences that the rule has learned since. So of new messages it will miss a few in a hundred, and those keep
 their own name and rank. The one it gets wrong tells people to take pets inside in a winter storm.
 
 - *Ordered* is only what says so: mandatory, ordered, must leave, Go. An "evacuation notice" isn't: two of them only recommended it. Only what is ordered is called "Evacuation Ordered".
-- *Told to leave*: "asked", "advised", "urged" or "recommended" to, "evacuate immediately", "evacuation notice", "move to higher ground now". Same rank, but the
+- *Told to leave*: "asked", "advised", "urged" or "recommended" to, "evacuate immediately", "evacuation notice", "is being evacuated" (a place, not one building), "move to higher ground now". Same rank, but the
   message keeps its own name. *Told to shelter* likewise.
 - *Not*: voluntary, "be ready to", "if you're told to", evacuation warnings and advisories, levels 1 and 2, shelters that open, tests,
   and places only to be avoided because others are leaving them.
-- *Lifted*: no rank, and no sound. Where one part is lifted and another isn't, the order stands (Kimble County, April 29, 2011).
+- *Lifted*: no rank. It rings like any other message, for a sentence misread may cost a place in the list but never the sound. Where one part is lifted and another isn't, the order stands (Kimble County, April 29, 2011).
 - Not known: other languages than English; lists that come without the text; a message that lifts an order without naming the
   one that gave it leaves that one up until it runs out, as it could be about another fire.

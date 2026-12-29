@@ -36,7 +36,7 @@ it("stands with the orders, by a name of its own only where the text says that i
     ["Civil Emergency Message", null],
     ["Civil Emergency Message", null],
   ]);
-  expect(nameInFull(ordered, translator("es"))).toBe("Evacuación ordenada");
+  expect(nameInFull(ordered, translator("es"))).toBe("Orden de evacuación");
   expect(urgency(ordered)).toBe(urgency(alert("e", "Evacuation Immediate")));
   const all = [alert("w", "Tornado Watch", "", { severity: "Extreme" }), lifted!, ordered, alert("s", "Severe Thunderstorm Warning", "", { severity: "Severe" })];
   expect([...all].sort(byUrgency).map((a) => a.id)).toEqual(["s", "c0", "w", "c3"]);
@@ -45,7 +45,7 @@ it("stands with the orders, by a name of its own only where the text says that i
   expect([o.warning?.alert.id, o.warning?.action]).toEqual(["c0", "Follow local officials now"]);
 });
 
-it("is told again once it orders people to leave, and without a sound when that is lifted", async () => {
+it("is told again once it orders people to leave, and with a sound when that is lifted: a sentence misread must never cost it", async () => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   const kv = new Map<string, string>(), notes: string[] = [];
   const cfg = { settings: { enabled: true, level: "warnings", watchCurrent: false, custom: false }, places: [HOME], rules: [], units: UNIT_PRESETS.imperial, drone: { altitudeM: 0, profileId: "" } } as unknown as WatchConfig;
@@ -61,7 +61,7 @@ it("is told again once it orders people to leave, and without a sound when that 
   expect(notes[1]).toContain("A MANDATORY EVACUATION HAS BEEN ORDERED FOR SOUTHTOWN.");
   // A message of its own that names none before it.
   await look(then("9", "THE EVACUATION ORDER HAS BEEN LIFTED."));
-  expect(notes[2]).toMatch(/^Civil Emergency Message: Home.*LIFTED\. \(silent\)$/);
+  expect(notes[2]).toMatch(/^Civil Emergency Message: Home.*LIFTED\.$/);
 });
 
 it("is known wherever alerts are read", () => {

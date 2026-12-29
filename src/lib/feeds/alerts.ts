@@ -10,6 +10,7 @@ import { hearList } from "../device-clock";
 import type { Feed } from "./types";
 import { badParams, featuresOf, parseLatLon, upstreamJson } from "./upstream";
 import { trueNow } from "./true-time";
+import { inTime } from "../in-time";
 import { noteQuestionRefused } from "./weather-service";
 import { OLD_MS } from "../warnings-age";
 
@@ -156,6 +157,9 @@ async function askPoint(point: string) {
   }
 }
 
+/** (A file can hang without failing, and the place's list, a tornado warning in it, would wait for it.) */
+const knownOrders = inTime(() => import("../civil-orders-known"), 1_500);
+
 /** One place's own list: every alert for it. */
 export async function ownList(p: LatLon, ttlMs = 60_000): Promise<AlertsResponse> {
   const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
@@ -163,10 +167,9 @@ export async function ownList(p: LatLon, ttlMs = 60_000): Promise<AlertsResponse
     if (crowded("api.weather.gov").waiting >= LONG_LINE) throw new HttpError("Too many requests to api.weather.gov at the moment", 503);
     const raw = await askPoint(point);
     hearList(raw.updated);
-    const features = featuresOf(raw);
     // What one of these orders is only in its text. Without the code for it, it stands in the list by its name.
-    if (features.some((f) => /^(Civil Em|Local A)/.test((f as Partial<RawAlertFeature> | null)?.properties?.event ?? ""))) await import("../civil-orders-known").catch(() => {});
-    const { alerts, unread } = readAlerts(features, listNow(raw.updated));
+    if (/Civil Em|Local Ar/.test(JSON.stringify(raw))) await knownOrders();
+    const { alerts, unread } = readAlerts(featuresOf(raw), listNow(raw.updated));
     return fresh({ alerts, ...(unread.length && { unread: unread.length }), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, STALE));
 }

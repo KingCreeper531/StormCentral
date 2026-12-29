@@ -85,8 +85,8 @@ export function milderIn(a: Pick<WeatherAlert, "event" | "headline" | "descripti
   return SNOW.test(a.event) && a.event !== "Blizzard Warning" && !GRAVE.test(text) ? (MILDER.exec(text)?.[0] ?? "") : "";
 }
 
-/** Whether it takes the place of a worse one that was told of here (`told`: the events, "2022.KBUF.BZ.W.0001@home"). Then nobody has to be woken: it got better. Nor for an order that is lifted. */
-export const isMilder = (a: Parameters<typeof milderIn>[0] & Pick<WeatherAlert, "order">, told: Record<string, number>, place: string): boolean => a.order?.level === 0 || (!!milderIn(a) && Object.keys(told).some((k) => k.includes(".BZ.W.") && k.endsWith(`@${place}`)));
+/** Whether it takes the place of a worse one that was told of here (`told`: the events, "2022.KBUF.BZ.W.0001@home"). Then nobody has to be woken: it got better. (An order that is lifted rings: a sentence misread must never cost the sound.) */
+export const isMilder = (a: Parameters<typeof milderIn>[0], told: Record<string, number>, place: string): boolean => !!milderIn(a) && Object.keys(told).some((k) => k.includes(".BZ.W.") && k.endsWith(`@${place}`));
 
 /** What a warning's notification says after the times. */
 export function detailOf(a: Pick<WeatherAlert, "event" | "tags" | "headline" | "description" | "areaDesc" | "order">): string {
