@@ -41,6 +41,9 @@ export const noSuchAddress = (err: unknown) => /\b5\.1\.(?:[0-6]|10)\b/.test(mai
 const HOUR = 60 * 60_000;
 /** One is an accident; after more than these in an hour whoever runs the server hears of it (vps/trouble-tells.sh). */
 const REFUSALS = 3;
+/** Or when the last so many were all refused, however far apart: on some days few people ask for one. */
+const IN_A_ROW = 3;
+let inARow = 0;
 let refusals: number[] = [];
 /** The last one did. False from a start of the server until the first has gone out. */
 let wentOut = false;
@@ -48,6 +51,7 @@ let refusing = false;
 
 function heard(ok: boolean, now = Date.now()) {
   wentOut = ok;
+  inARow = ok ? 0 : inARow + 1;
   if (!ok) refusals.push(now);
   mailState(now);
 }
@@ -59,7 +63,7 @@ function heard(ok: boolean, now = Date.now()) {
 export function mailState(now = Date.now()): "sending" | "refused" | undefined {
   if (!mailConfigured()) return undefined;
   refusals = refusals.filter((t) => now - t < HOUR);
-  if (refusals.length > REFUSALS) refusing = true;
+  if (refusals.length > REFUSALS || inARow >= IN_A_ROW) refusing = true;
   else if (wentOut) refusing = false;
   return refusing ? "refused" : wentOut ? "sending" : undefined;
 }
