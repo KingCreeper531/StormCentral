@@ -1,6 +1,6 @@
 # What is in the server's archive, and where it is public
 
-The archive (`pack.py`, 44.8 MB) doesn't go into the repository. Anybody can build it: `setup_from_public.py` takes the models from a fixed commit of `tornado-tables` (ad2ceb6f3) and the storm lists from Iowa State, checks 39 files against `SETUP-SHA256`, and `pack.py` then gives the same archive, byte for byte. Tried on 2026-12-29 from a fresh clone: the same SHA-256 as from the folder it was first built from.
+The archive (`pack.py`, 44.8 MB) doesn't go into the repository. Anybody can build it with one file and an empty folder: `python get_archive.py <commit> <SHA-256> <folder>`. It fetches every file from fixed commits and the three storm lists from Iowa State, checks each against `SOURCES`, packs them, and compares the archive's SHA-256. If anything differs, nothing is put in place.
 
 **Code:** every file under `tools/` is on this branch in exactly this form. The archive's own SHA-256 belongs to one commit, because the code is in it.
 

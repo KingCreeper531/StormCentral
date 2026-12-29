@@ -3,7 +3,7 @@
 **Not finished and not released** (2026-12-29). The rules are the keeper's: `LIVE-PROOF.md` and `LIVE-RUNNER.md` in `tools/tornado-proof` on the branch tornado-look-test. Nothing here may touch real weather before the keeper's registration.
 
 ## What comes
-One archive, `tornado-<12 characters>.tar.gz`, with its SHA-256: the code, both versions' frozen files, the models, and three open days to replay. `pack.py` makes it; the same files give the same archive. It isn't in the repository: `setup_from_public.py` and `pack.py` build it from what is public, byte for byte (`ARCHIVE.md`, commands at the head of `setup_from_public.py`).
+One archive, `tornado-<12 characters>.tar.gz`, with its SHA-256: the code, both versions' frozen files, the models, and three open days to replay. `pack.py` makes it; the same files give the same archive. It isn't in the repository: `get_archive.py` builds it on the server from what is public and checks every file (`ARCHIVE.md`): `python get_archive.py <commit> <SHA-256> <folder>`. Commit and SHA-256 come from the session that built it; the counted ones stand in the keeper's registration.
 
 Needed beside it: Python 3.13, Node 22 (called `node`), and the packages of `tools/tornado-together/version-2/packages.txt`, torch without a graphics card.
 
