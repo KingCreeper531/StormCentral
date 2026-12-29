@@ -101,7 +101,6 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   { tab: "account", section: "Profile", label: "Profile", words: "name bio picture photo avatar username email sign out log out password nombre foto usuario correo salir contraseña", only: "signed-in" },
   { tab: "account", section: "Sync settings", label: "Sync settings on this device", words: "computer phone account computadora teléfono cuenta", only: "signed-in" },
   { tab: "account", section: "Storm chasing", label: "Share my location as a storm chaser", words: "live stream youtube map transmisión mapa", only: "signed-in" },
-  { tab: "account", section: "Sign in with Google", label: "Sign in with Google", words: "login gmail account entrar cuenta iniciar", only: "signed-in" },
   { tab: "account", section: "Delete account", label: "Delete account", words: "remove erase close borrar cerrar", only: "signed-in" },
 
   { tab: "addons", section: "Install from GitHub", label: "Install from GitHub", words: "add plugin theme download agregar complemento tema" },
@@ -113,7 +112,7 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
 ];
 
 /** On the page, but only while something else is on or chosen: people find them under the setting they belong to. */
-export const SHOWN_WITH_OTHERS = ["Height", "Line width", "Road color", "Guide button", "Install updates automatically", "Blocked accounts", "Featured", "Show on maps", "Map style"];
+export const SHOWN_WITH_OTHERS = ["Sign in with Google", "Height", "Line width", "Road color", "Guide button", "Install updates automatically", "Blocked accounts", "Featured", "Show on maps", "Map style"];
 
 
 /** The settings that fit every word typed, best first: in their name, then in their heading, then in other words for them. */

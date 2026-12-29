@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { Button, TEXT_LINK } from "../ui/button";
 import { Section } from "../ui/section";
-import { AgainWithGoogle } from "../settings/google-panel";
+import { AgainWithGoogle, StillOpens, type Ways } from "../settings/google-panel";
 import { Field, INPUT } from "./field";
 import { errorText } from "./moderation";
 
@@ -64,12 +64,14 @@ function Done({ children }: { children: React.ReactNode }) {
 }
 
 /** Settings → Account: change password while signed in, or set the first one. */
-export function ChangePasswordPanel({ hasPassword }: { hasPassword: boolean }) {
+export function ChangePasswordPanel({ hasPassword, google }: { hasPassword: boolean; google: Ways["google"] }) {
   const t = useT();
   const uid = useId();
   const qc = useQueryClient();
   const { error, setError, again, pending, run } = useSubmit();
   const [done, setDone] = useState(false);
+  /** The one just changed to, as long as this stays open: for what's offered right after it. */
+  const [changed, setChanged] = useState<string | null>(null);
   return (
     <Section title={t("Password")} subtitle={hasPassword ? t("Changing it signs you out on your other devices") : t("This account has none yet")}>
       <form
@@ -82,10 +84,12 @@ export function ChangePasswordPanel({ hasPassword }: { hasPassword: boolean }) {
           const password = String(f.get("password") ?? "");
           if (password !== String(f.get("confirm") ?? "")) return setError("The two new passwords don't match");
           setDone(false);
+          setChanged(null);
           void run(async () => {
             await post("/api/auth/password", hasPassword ? { current: String(f.get("current") ?? ""), password } : { password });
             form.reset();
             setDone(true);
+            if (hasPassword) setChanged(password);
             if (!hasPassword) await qc.invalidateQueries({ queryKey: ["account"] });
           });
         }}
@@ -106,6 +110,7 @@ export function ChangePasswordPanel({ hasPassword }: { hasPassword: boolean }) {
         <ErrorText error={error} />
         {again && <AgainWithGoogle />}
         {done && <Done>{t("Password changed.")}</Done>}
+        {changed !== null && google && <StillOpens google={google} password={changed} />}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={pending}>
             {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}

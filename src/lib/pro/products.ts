@@ -12,12 +12,12 @@
  *    Dust and Fire Temperature RGBs), 10-minute slots;
  *  - GOES water vapor from NOAA nowCOAST (latest image only: no time
  *    dimension);
- *  - other countries' national radar composites (Canada, Germany, Finland,
- *    the Netherlands, Japan) from their weather services (lib/radar/intl).
+ *  - other countries' radar composites (Canada, Germany, the Netherlands, Japan, and
+ *    Europe and Brazil where our server makes them; lib/radar/intl).
  */
 import { FAMILIES, type ProductFamily } from "../radar/products";
 import type { NoaaLayer } from "../radar/noaa";
-import { INTL_RADARS, type IntlRadarId } from "../radar/intl";
+import { PRO_RADARS, type ProRadarId } from "../radar/intl-pro";
 import { DEFAULT_LATENCY_MIN, gibsLevels, SATELLITE_ATTRIBUTION, SLOT_MS, satelliteSlot, tileUrlFor, type GoesSat } from "../radar/satellite";
 import { picturesFor, slotsToAsk } from "../radar/satellite-there";
 import type { RadarFrame } from "../radar/frames";
@@ -51,8 +51,9 @@ export const PRO_PRODUCT_IDS = [
   "mrms-rotation",
   "mrms-vil",
   "intl-eccc",
+  "intl-opera",
+  "intl-brazil",
   "intl-dwd",
-  "intl-fmi",
   "intl-knmi",
   "intl-jma",
   "sat-vis",
@@ -93,7 +94,7 @@ export type ProProduct =
   /** Rendered by the Pro data server (pro-server/), once one is set in Settings. */
   | (Base & { kind: "server"; serverId: string })
   /** Another country's national radar composite (lib/radar/intl). */
-  | (Base & { kind: "intl"; source: IntlRadarId })
+  | (Base & { kind: "intl"; source: ProRadarId })
   | (Base & { kind: "gibs"; layer: string })
   | (Base & { kind: "nowcoast"; layer: string });
 
@@ -119,12 +120,12 @@ const vol = (id: ProProductId, label: string, short: string, moment: Moment, sca
   ...derive,
 });
 
-const intl = (id: ProProductId, source: IntlRadarId, short: string): ProProduct => ({
+const intl = (id: ProProductId, source: ProRadarId, short: string): ProProduct => ({
   id,
   kind: "intl",
   source,
   short,
-  label: `${INTL_RADARS[source].country} (${INTL_RADARS[source].short}, ${INTL_RADARS[source].measures})`,
+  label: `${PRO_RADARS[source].country} (${PRO_RADARS[source].short}, ${PRO_RADARS[source].measures})`,
   group: "Radar (other countries)",
 });
 
@@ -153,8 +154,9 @@ export const PRO_PRODUCTS: Record<ProProductId, ProProduct> = {
   "mrms-rotation": { id: "mrms-rotation", kind: "server", serverId: "mrms-rotation", label: "Rotation track, 60 min (MRMS)", short: "ROT", group: "Radar (national)" },
   "mrms-vil": { id: "mrms-vil", kind: "server", serverId: "mrms-vil", label: "VIL (MRMS)", short: "VIL", group: "Radar (national)" },
   "intl-eccc": intl("intl-eccc", "eccc", "CAN"),
+  "intl-opera": intl("intl-opera", "opera", "EUR"),
+  "intl-brazil": intl("intl-brazil", "brazil", "BRA"),
   "intl-dwd": intl("intl-dwd", "dwd", "DEU"),
-  "intl-fmi": intl("intl-fmi", "fmi", "FIN"),
   "intl-knmi": intl("intl-knmi", "knmi", "NLD"),
   "intl-jma": intl("intl-jma", "jma", "JPN"),
   "sat-vis": { id: "sat-vis", kind: "gibs", layer: "ABI_Band2_Red_Visible_1km", label: "Visible (ABI band 2)", short: "VIS", group: "Satellite" },

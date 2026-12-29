@@ -12,7 +12,7 @@ import { Section } from "../ui/section";
 
 export interface Ways {
   password: boolean;
-  google: { email: string } | null;
+  google: { email: string; since: number } | null;
 }
 
 const HERE = "/settings#account";
@@ -55,6 +55,56 @@ export function AgainWithGoogle() {
   );
 }
 
+async function leaveGoogle(password: string) {
+  const res = await fetch("/api/auth/google", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
+}
+
+const useJoined = (google: Ways["google"]) => {
+  const t = useT();
+  return google && t("{email}, added on {date}", { email: google.email, date: new Intl.DateTimeFormat(t.locale, { dateStyle: "medium" }).format(google.since) });
+};
+
+/**
+ * Right after the password was changed: Google still opens the account, and whoever knew the old password may have joined
+ * their own. `password`: the new one, typed a moment ago.
+ */
+export function StillOpens({ google, password }: { google: NonNullable<Ways["google"]>; password: string }) {
+  const t = useT();
+  const qc = useQueryClient();
+  const joined = useJoined(google);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div role="status" className="space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 p-3">
+      <p className="text-sm text-ink-2 [overflow-wrap:anywhere]">
+        {t("Google still opens this account: {who}. If that isn't yours, take it away.", { who: joined! })}
+      </p>
+      <Button
+        size="sm"
+        disabled={busy}
+        onClick={() => {
+          setError(null);
+          setBusy(true);
+          void leaveGoogle(password)
+            .then(() => qc.invalidateQueries({ queryKey: ["account"] }))
+            .catch((err: Error) => setError(err.message))
+            .finally(() => setBusy(false));
+        }}
+      >
+        {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+        {t("Take away")}
+      </Button>
+      {error && (
+        <p role="alert" className="note">
+          {errorText(t, error)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Settings → Account: whether Google opens this account too. */
 export function GooglePanel({ ways }: { ways: Ways }) {
   const t = useT();
@@ -65,6 +115,7 @@ export function GooglePanel({ ways }: { ways: Ways }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [app] = useState(inOurApp);
+  const joined = useJoined(ways.google);
   if (!ways.google && !has) return null;
   const said = word === "joined" ? (ways.google ? t("Google opens this account from now on.") : null) : word === "again" ? t("Thank you. You can go on now.") : word && googleWord(t, word);
 
@@ -72,9 +123,7 @@ export function GooglePanel({ ways }: { ways: Ways }) {
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/auth/google", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
+      await leaveGoogle(password);
       await qc.invalidateQueries({ queryKey: ["account"] });
     } catch (err) {
       setError((err as Error).message);
@@ -84,7 +133,7 @@ export function GooglePanel({ ways }: { ways: Ways }) {
   };
 
   return (
-    <Section title={t("Sign in with Google")} subtitle={ways.google?.email}>
+    <Section title={t("Sign in with Google")} subtitle={joined ?? undefined}>
       <div className="space-y-3">
         {ways.google ? (
           <>

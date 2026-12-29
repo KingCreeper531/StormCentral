@@ -55,7 +55,9 @@ export function AlsoHere({ alert, now, timeZone }: { alert: WeatherAlert; now: n
   const t = useT();
   const tap = useSyncExternalStore(listen, last, last);
   const others = othersHere(tap, alert, now);
-  if (!others.length) return null;
+  // Only for what was opened by that tap.
+  const abroad = tap?.ids.some((id) => id === alert.id || nowOf(tap, id, [])?.id === alert.id) ? tap.abroad : undefined;
+  if (!others.length && !abroad) return null;
   const show = (id: string) => {
     tap!.open(id);
     // The button is gone with the press. Where the page doesn't take the keyboard to the new one (Pro), it stays in this list.
@@ -77,6 +79,13 @@ export function AlsoHere({ alert, now, timeZone }: { alert: WeatherAlert; now: n
             </button>
           </li>
         ))}
+        {abroad && (
+          <li>
+            <button type="button" onClick={abroad.open} className="py-1.5 text-left text-sm leading-5 font-medium text-ink hover:underline pointer-coarse:min-h-11">
+              {t("{country} has a warning here too", { country: new Intl.DisplayNames([t.locale], { type: "region" }).of(abroad.country)! })}
+            </button>
+          </li>
+        )}
       </ul>
     </div>
   );

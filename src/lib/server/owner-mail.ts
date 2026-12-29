@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { getDb } from "../db/client";
+import { waysIn } from "../auth/identities";
 import { users } from "../db/schema";
 import { mailConfigured, mailError, sendMail } from "./mailer";
 
@@ -28,7 +29,10 @@ export function tellOwner(userId: string, what: keyof typeof SAYS) {
   afterwards(async () => {
     const [user] = await (await getDb()).select({ email: users.email, username: users.username }).from(users).where(eq(users.id, userId)).limit(1);
     if (!user) return;
-    const [subject, text] = SAYS[what];
+    const [subject, said] = SAYS[what];
+    // A change in Settings leaves it, and whoever knew the old password may have joined their own.
+    const google = what === "password" ? (await waysIn(userId)).google : null;
+    const text = google ? `${said} Google (${google.email}) still opens it: if that isn't yours, take it away in Settings, Account.` : said;
     const site = process.env.PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
     const not = `If that was you, there's nothing to do. If it wasn't, set a new password right away${site ? `: ${site}/forgot-password` : ""}. That puts everybody else out.`;
     await sendMail({ to: user.email, subject, text: `Hi ${user.username},\n\n${text}\n\n${not}\n`, html: `<p>Hi ${user.username},</p><p>${text}</p><p>${not}</p>` });

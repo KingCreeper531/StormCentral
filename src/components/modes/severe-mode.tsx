@@ -24,6 +24,7 @@ import { WideViewButton } from "../map/layers/wide-view-button";
 import { PhoneLead, VERY_LARGE } from "../opening/brief-lead";
 import { KeyButton, LegendCard, ScaleWords } from "../radar/legend-card";
 import { namesRiver } from "@/lib/flood-part";
+import { LayerFeeds } from "../radar/layer-feeds";
 import { LoopProvider, useLater, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
 import { CloudsKey, FloodZonesKey, LayerLegends, MapNotes, RoadsNote, SurgeMapKey } from "../radar/map-notes";
@@ -384,6 +385,7 @@ export function SevereMode() {
   return (
     <LoopProvider options={{ ...data.loopOptions, playsTo, autoplay: !still }}>
       <LoopKeys />
+      <LayerFeeds data={data} />
       <RadarReading archived={archived} model={opening} />
       <Page
         ref={pageRef}

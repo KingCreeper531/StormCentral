@@ -134,6 +134,8 @@ export function useAirQuality(force = false) {
 
 /** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
+/** Whether anybody has answered this page for any place. What the device kept is no answer. */
+export const hasAnswered = (client: QueryClient) => lastAnswers.has(client);
 
 /** An answer for the place, as the newest that is known of it. */
 export const takeLocal = (client: QueryClient, loc: LatLon) => (answer: AlertsResponse) => {
@@ -182,7 +184,14 @@ export const putLocal = (client: QueryClient, loc: LatLon) => (data: AlertsRespo
 
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
-  queryFn: async ({ signal }: { signal: AbortSignal }) => keepLocal(client, loc)(await askLocalAlerts(client, loc, { signal, late: putLocal(client, loc) })),
+  queryFn: async ({ signal }: { signal: AbortSignal }) =>
+    keepLocal(client, loc)(
+      await askLocalAlerts(client, loc, { signal, late: putLocal(client, loc) }).catch((err) => {
+        // Refused as the page opens: what the device kept is there before the page says that nobody can check. (While they're only slow, app/providers waits.)
+        if (!signal.aborted && !hasAnswered(client)) showKeptWarnings(client, loc);
+        throw err;
+      }),
+    ),
   // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
   staleTime: () => (`${qk.localAlerts(lastAnswers.get(client)?.asked ?? loc)}` !== `${qk.localAlerts(loc)}` ? 0 : 60_000),
 });
@@ -225,10 +234,9 @@ export function useLocalAlerts() {
 
 /**
  * Opened without a signal, the page shows the warnings it had for the place when it was closed, with their age: only
- * while it has no list yet (app/providers waits for one).
+ * while it has no list yet (app/providers waits three seconds for one, or until the first question is refused).
  */
-export function showKeptWarnings(client: QueryClient) {
-  const { location } = useAppStore.getState();
+export function showKeptWarnings(client: QueryClient, location: LatLon = useAppStore.getState().location) {
   const key = qk.localAlerts(location);
   const kept = !client.getQueryData(key) && readKeptWarnings(key, location, Date.now());
   if (kept) client.setQueryData<AlertsResponse>(key, kept.data, { updatedAt: kept.at });
@@ -310,6 +318,14 @@ export function useNationalAlerts(force = false) {
 
 export const US_HAZARDS = ["nws", "spc", "wpc"] as const;
 export const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
+/**
+ * Whether Germany's warnings come to Radar by the old way (feeds/hazards.ts): only while the new one, by which every other
+ * country's come (lib/world), can't be had. The map's layer of those says so. On the maps without that layer (Daily's,
+ * Professional's, on air) they always come by the old way. No version of the app, no bad hour of our server and no map may
+ * be without warnings that were there before.
+ */
+export const OLD_GERMANY = ["old"];
+export const useOldGermany = () => useQuery({ queryKey: OLD_GERMANY, enabled: false }).data;
 /** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
 export const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
 
@@ -347,15 +363,16 @@ export function useCanadaWarnings(enabled: boolean) {
 }
 
 /**
- * Canada's and Germany's warnings as Radar's map left them: nothing is asked for here. The US ones stay out: the
+ * Canada's and Germany's warnings as Radar's map left them: nothing is asked for here. Germany's only while they come by the old way there: a place's page has them from lib/world, and once is enough. The US ones stay out: the
  * place's own answer and the national list have those.
  */
 export function useForeignHazards(): { data?: Pick<HazardsResponse, "alerts" | "kept">; dataUpdatedAt: number } {
   const shown = useAppStore((s) => s.radar.intlAlerts);
   const canada = useQuery({ ...hazardsOf("eccc"), enabled: false });
   const germany = useQuery({ ...hazardsOf("dwd"), enabled: false });
-  const here = [canada, germany].filter((q) => shown && q.data);
-  const [ours, theirs] = shown ? [canada.data, germany.data] : [];
+  const old = useOldGermany();
+  const here = [canada, germany].filter((q) => shown && q.data && (old || q === canada));
+  const [ours, theirs] = shown ? [canada.data, old ? germany.data : null] : [];
   const data = useMemo(() => {
     const lists = [ours, theirs].filter((d) => d != null);
     return lists.length ? { alerts: lists.flatMap((d) => d.alerts).sort((a, b) => b.rank - a.rank), kept: Object.assign({}, ...lists.map((d) => d.kept)) as HazardsResponse["kept"] } : undefined;

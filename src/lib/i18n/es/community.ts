@@ -312,7 +312,7 @@ export const COMMUNITY: Record<string, string> = {
   "From now on it's the only way into your account: Google doesn't open it any more. If you want it to, add it again in Settings.":
     "Desde ahora es la única forma de entrar en tu cuenta: Google ya no la abre. Si quieres que la abra, agrégalo otra vez en Configuración.",
   "This is taking long. The connection may be weak. Try again.": "Está tardando mucho. Puede que la conexión sea débil. Inténtalo de nuevo.",
-  "No connection. Sign in when you're online again.": "Sin conexión. Inicia sesión cuando vuelvas a tenerla.",
+  "No connection. Sign in when you're online again.": "Sin conexión. Inicia sesión cuando vuelva la conexión.",
   "Your new password may be saved already. Try to sign in with it.": "Puede que tu contraseña nueva ya esté guardada. Intenta iniciar sesión con ella.",
   "Signed in as {name}": "Sesión iniciada como {name}",
   "Go on": "Continuar",

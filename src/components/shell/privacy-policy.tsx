@@ -23,7 +23,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 /** The privacy policy in plain words, in the person's language. */
-export function PrivacyPolicy() {
+export function PrivacyPolicy({ google }: { /** This server signs people in with Google. */ google: boolean }) {
   const t = useT();
   const issues = `https://github.com/${GITHUB_REPO}/issues`;
   // The marked word and the links sit inside translated sentences.
@@ -132,11 +132,13 @@ export function PrivacyPolicy() {
         <ul className={UL}>
           <li>{t("Your username, display name, email address, and optional bio and profile photo.")}</li>
           <li>{t("Your password as a secure one-way hash. We never store or see your actual password.")}</li>
-          <li>
-            {t(
-              "If you sign in with Google, Google tells us the number of your Google account and its email address, and we keep both so that it opens your account here. We don't get your name, photo, contacts or anything else, and Google learns that you signed in to Storm Central. You can stop using it in Settings → Account.",
-            )}
-          </li>
+          {google && (
+            <li>
+              {t(
+                "If you sign in with Google, Google tells us the number of your Google account and its email address, and we keep both so that it opens your account here. We don't get your name, photo, contacts or anything else, and Google learns that you signed in to Storm Central. You can stop using it in Settings → Account.",
+              )}
+            </li>
+          )}
           <li>{t("A sign-in cookie that keeps you signed in. It is used for nothing else.")}</li>
         </ul>
         <p className={P}>

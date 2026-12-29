@@ -13,6 +13,8 @@ export function useSignOut(): () => Promise<boolean> {
     );
     if (!ok) return false;
     qc.setQueryData(qk.session, null);
+    // The next one to sign in here mustn't see whose account it was before.
+    qc.removeQueries({ queryKey: ["account"] });
     // Members-only map layers go with the session.
     void qc.resetQueries({ queryKey: qk.chasers });
     void qc.resetQueries({ queryKey: qk.spotterWarnings });

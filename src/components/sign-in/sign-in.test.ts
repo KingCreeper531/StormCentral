@@ -33,6 +33,7 @@ describe("the pages somebody signs in on", () => {
       const html = page(() => h(WaysProvider, { value: { google } }, h(SignIn)));
       return { google: html.includes("Continue with Google"), fields: !/data-step="fields" hidden/.test(html), inPage: html.includes('name="password"') };
     };
+    for (const form of [SignIn, CreateAccount, ForgotPassword, ResetPassword]) expect(page(form)).not.toMatch(/google|<script/i);
     expect(seen(false)).toEqual({ google: false, fields: true, inPage: true });
     expect(seen(true)).toEqual({ google: true, fields: false, inPage: true });
   });

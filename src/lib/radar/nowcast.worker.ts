@@ -9,7 +9,9 @@ import { advectFrames, echoCover, echoIntensity, hatch, layOver, leadFade, motio
 import { NOWCAST_STEP_MIN, VIEW_MARGIN, type Grid, type NowcastJob, type NowcastRequest, type NowcastResponse, type NowcastSource, type ReadingJob, type ReadingResponse, type SeenLayer } from "./nowcast-view";
 import { kmPerPixel, motionFactor, tileUrl, tileZoom, tilesFor, wmsTileUrl, wmsUrl } from "./nowcast-tiles";
 import { fromMap, piecesFor, sheetOf, type Piece, type Worth } from "./from-map";
-import { readingGrid, readPicture } from "./reading";
+import { liftStripes } from "./own/stripes";
+import { isOwnPicture } from "./own/tiles";
+import { readingGrid, readPicture, unseenAround } from "./reading";
 import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";
 import { scaleOf } from "./picture-colors";
 import { dbzOf, keepBeyondNoaa, recolor } from "./recolor";
@@ -64,6 +66,8 @@ interface Scan {
   whole: boolean;
   /** A tile is missing from it: its ground is `UNKNOWN`. */
   holed: boolean;
+  /** A picture our server made: where no radar looks, or only one far away (own/stripes.ts). */
+  marks?: Uint8Array;
 }
 
 /** A scan drawn onto the grid (nearest-pixel, so its palette colours stay exact), or null when it didn't load. `view`: what the map shows, whose tiles are here. */
@@ -77,10 +81,11 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
   const scan = (): Scan => {
     const picture = ctx.getImageData(0, 0, g.width, g.height);
     if (canada) recolor(picture.data, "canada", "noaa");
+    const marks = isOwnPicture(src.template) ? liftStripes(picture.data) : undefined;
     const echoes = echoIntensity(picture.data, g.width, g.height);
     // As on the map (recolor.worker.ts): only where NOAA's end, and in NOAA's colours.
     if (canada) keepBeyondNoaa(picture.data, g.width, [g.west, g.south, g.east, g.north]);
-    return { picture, echoes, whole: canada, holed: false };
+    return { picture, echoes, whole: canada, holed: false, marks };
   };
   /** One picture of it all. */
   const whole = async () => {
@@ -348,6 +353,8 @@ async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promi
   const key = `${src.template}|${g.west}|${g.north}`;
   const scan = small.get(key) ?? (await draw(src, g, null, signal));
   if (!scan) return null;
+  // One with holes is asked for again.
+  if (scan.marks && scan.holed) return scan;
   small.set(key, scan);
   if (small.size > KEEP) small.delete(small.keys().next().value!);
   return scan;
@@ -359,7 +366,10 @@ async function read(job: ReadingJob, signal: AbortSignal): Promise<ReadingRespon
   if (!older || !newer) return { id: job.id, reading: null };
   const m = motionField(older.echoes, newer.echoes, g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) });
   const perMin = m && { ...m, u: m.u.map((x) => x / job.gapMin), v: m.v.map((x) => x / job.gapMin) };
-  return { id: job.id, reading: readPicture(dbzOf(newer.picture.data), g.width, perMin) };
+  // Its server has a picture for every tile: one that's missing would read as dry.
+  if (newer.marks && (newer.holed || older.holed)) return { id: job.id, reading: null };
+  const reading = readPicture(dbzOf(newer.picture.data), g.width, perMin);
+  return { id: job.id, reading: newer.marks ? { ...reading, unseen: unseenAround(newer.marks, g.width) } : reading };
 }
 
 self.onmessage = (e: MessageEvent<NowcastRequest>) => {

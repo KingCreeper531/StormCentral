@@ -52,8 +52,12 @@ export function Steps({ plain, children }: { /** The words of the button that op
 
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: WAY_BOOT_SCRIPT }} />
-      <style href="sign-in-steps" precedence="low">{`[data-fields] [data-step="ways"]{display:none}[data-fields] [data-step="fields"]{display:block}`}</style>
+      {ways.google && (
+        <>
+          <script dangerouslySetInnerHTML={{ __html: WAY_BOOT_SCRIPT }} />
+          <style href="sign-in-steps" precedence="low">{`[data-fields] [data-step="ways"]{display:none}[data-fields] [data-step="fields"]{display:block}`}</style>
+        </>
+      )}
       {said && (
         <p role="alert" className="mt-4 flex items-start gap-1.5 text-sm leading-5 text-ink">
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-nogo" aria-hidden />

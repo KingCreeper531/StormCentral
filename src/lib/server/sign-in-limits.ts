@@ -22,5 +22,8 @@ export async function accountMade(ip: string): Promise<Response | null> {
 
 /** Wrong passwords from one address. A school or a phone network can be thousands of people behind one, so signing in isn't counted. */
 export const FAILED_PER_IP = 40;
+/** And for one account, from anywhere. */
 export const FAILED_PER_ACCOUNT = 8;
+/** Right ones for one account. */
+export const RIGHT_PER_ACCOUNT = 60;
 export const LOGIN_WINDOW_MS = 15 * 60_000;

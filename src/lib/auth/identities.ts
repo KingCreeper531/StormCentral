@@ -63,13 +63,14 @@ export async function createAccount(provider: Provider, person: Person, account:
 
 export interface WaysIn {
   password: boolean;
-  google: { email: string } | null;
+  /** `since`: when it was joined, epoch ms. */
+  google: { email: string; since: number } | null;
 }
 export async function waysIn(userId: string): Promise<WaysIn> {
   const db = await getDb();
   const [[user], [google]] = await Promise.all([
     db.select({ hash: users.passwordHash }).from(users).where(eq(users.id, userId)).limit(1),
-    db.select({ email: identities.email }).from(identities).where(and(eq(identities.userId, userId), eq(identities.provider, "google"))).limit(1),
+    db.select({ email: identities.email, since: identities.createdAt }).from(identities).where(and(eq(identities.userId, userId), eq(identities.provider, "google"))).limit(1),
   ]);
   return { password: !!user && user.hash !== NO_PASSWORD, google: google ?? null };
 }

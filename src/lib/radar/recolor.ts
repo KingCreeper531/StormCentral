@@ -42,8 +42,8 @@ function lookUp(color: number, scale: PictureScale, paint: Paint, table: Map<num
   return to;
 }
 
-/** Repaints RGBA pixels in place. How see-through each one is stays. */
-export function recolor(rgba: Uint8ClampedArray, scale: PictureScale, paint: Paint = "safe") {
+/** Repaints RGBA pixels in place. How see-through each one is stays. What is more see-through than `solid` isn't an echo, and stays as it is. */
+export function recolor(rgba: Uint8ClampedArray, scale: PictureScale, paint: Paint = "safe", solid = 1) {
   const key = `${scale}-${paint}`;
   const table = known.get(key) ?? new Map<number, number>();
   known.set(key, table);
@@ -53,7 +53,7 @@ export function recolor(rgba: Uint8ClampedArray, scale: PictureScale, paint: Pai
   let to = 0;
   for (let i = 0; i < px.length; i++) {
     const p = px[i]!;
-    if (p >>> 24 === 0) continue;
+    if (p >>> 24 < solid) continue;
     const color = p & 0xffffff;
     // Neighbours are often alike.
     if (color !== last) {

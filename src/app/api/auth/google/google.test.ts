@@ -288,7 +288,7 @@ describe("Google and an account in Settings", () => {
     expect((await start.POST(ask({ why: "join" }))).status).toBe(400);
     expect((await start.POST(ask({ why: "join", password: "wrong" }))).status).toBe(400);
     expect((await google(jamie, { to: { why: "join", password: "their password", next: "/settings?tab=account" } })).to).toBe("/settings?tab=account&google=joined");
-    expect(await ways()).toEqual({ password: true, google: { email: "jamie@example.com" } });
+    expect(await ways()).toMatchObject({ password: true, google: { email: "jamie@example.com" } });
     expect((await google({ sub: "g-2", email: "b@example.com" }, { to: { why: "join", password: "their password", next: "/settings" } })).to).toBe("/settings?google=taken");
     signOut();
     await signUp("tulsa", "tulsa@example.com");
@@ -344,6 +344,14 @@ describe("Google and an account in Settings", () => {
     expect(mails.map((m) => m.to)).toEqual(Array(3).fill("norman@example.com"));
     expect(mails.map((m) => m.text).join()).not.toContain("jamie");
     expect(mails[0]!.text).toMatch(/Google was just added[\s\S]*https:\/\/storm\.test\/forgot-password/);
+  });
+
+  it("is named in the mail about a changed password while it still opens the account", async () => {
+    await signUp("norman", "norman@example.com");
+    await google(jamie, { to: { why: "join", password: "their password", next: "/settings" } });
+    await password.POST(ask({ current: "their password", password: "a different one" }));
+    await vi.waitFor(() => expect(mails).toHaveLength(2));
+    expect(mails[1]!.text).toContain("Google (jamie@example.com) still opens it");
   });
 
   it("isn't joined to whoever is signed in by the time they're back", async () => {
