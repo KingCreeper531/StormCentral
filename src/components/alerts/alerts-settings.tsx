@@ -301,10 +301,18 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           {unwatched && !nowhere && (
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
               <p className="note">{t("No place is being watched now.")}</p>
-              <Button size="sm" onClick={() => addPlace(useAppStore.getState().location)}>
-                <Plus className="size-4" aria-hidden />
-                {t("Save {name}", { name: here.name })}
-              </Button>
+              {/* Saved, a place that no notifications come for cures nothing. */}
+              {noneCome(here, usOnly) ? (
+                <Button size="sm" onClick={() => document.getElementById("place-search")?.focus()}>
+                  <Search className="size-4" aria-hidden />
+                  {t("Add a place")}
+                </Button>
+              ) : (
+                <Button size="sm" onClick={() => addPlace(useAppStore.getState().location)}>
+                  <Plus className="size-4" aria-hidden />
+                  {t("Save {name}", { name: here.name })}
+                </Button>
+              )}
             </div>
           )}
         </div>
