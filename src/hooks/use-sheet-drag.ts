@@ -26,7 +26,11 @@ export function useSheetDrag({ rest, end, letGo }: { rest: number; end: number; 
 
   const put = useCallback((y: number, speed: number) => {
     place.current = { y, speed, at: performance.now() };
-    if (ref.current) ref.current.style.transform = `translateY(${y}px)`;
+    const style = ref.current?.style;
+    if (!style) return;
+    style.transform = `translateY(${y}px)`;
+    // For its height beside a warning's bar (ui/sheet).
+    style.setProperty("--sheet-y", `${y}px`);
   }, []);
   const stop = useCallback(() => {
     cancelAnimationFrame(frame.current);
@@ -130,5 +134,5 @@ export function useSheetDrag({ rest, end, letGo }: { rest: number; end: number; 
     },
     [glideTo, put, stop],
   );
-  return { ref, grab, style: { transform: `translateY(${first}px)` } };
+  return { ref, grab, style: { transform: `translateY(${first}px)`, "--sheet-y": `${first}px` } as React.CSSProperties };
 }

@@ -372,6 +372,12 @@ body {
   text-size-adjust: 100%;
 }
 
+/* Where a phone's sheet is (hooks/use-sheet-drag), written with every frame it moves: handed down, all its rows would be styled anew each time. */
+@property --sheet-y {
+  syntax: "*";
+  inherits: false;
+}
+
 /* Larger letters (lib/text-size). What asks for the window's width in rem doesn't hear of them: on a tablet held upright, where the wide page is at its narrowest, the larger ones would break the town's name on Radar, and on a phone held sideways, which has the wide page too (hooks/use-media-query: WIDE_PAGE), they left its time bar no room. */
 html[data-text="large"] {
   font-size: 115%;
