@@ -206,9 +206,14 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-line", "forecast-old"]);
     expect(says({ ageHours: 9.1, trouble: null })).toEqual(["forecast", "forecast-old"]);
     // Down after a load that failed: that isn't well again because nobody can ask.
+    // (Once it has lasted: a watcher that doesn't know of the line would call a minute half an hour.)
+    const down = () => (rmSync(path.join(dir, "forecast"), { force: true }), note(2_000_000, 90));
     expect(says({ ageHours: 4, trouble: "x" })).toEqual(["forecast", "forecast-load"]);
-    rmSync(path.join(dir, "forecast"));
-    for (let i = 0; i < 2; i++) expect(note(2_000_000, 90)).toEqual(["forecast", "forecast-line", "forecast-old", "forecast-load"]);
+    expect(down()).toEqual(["forecast", "forecast-line", "forecast-old"]);
+    for (let i = 1; i < 40; i++) says({ ageHours: 4, trouble: "x" });
+    for (let i = 0; i < 2; i++) expect(down()).toEqual(["forecast", "forecast-line", "forecast-old", "forecast-load"]);
+    expect(says({ ageHours: 4, trouble: null })).toEqual(["forecast"]);
+    expect(down()).toEqual(["forecast", "forecast-line", "forecast-old"]);
     expect(says({ ageHours: 4, trouble: null })).toEqual(["forecast"]);
   });
 });

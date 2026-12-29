@@ -19,6 +19,13 @@ WORKERS=${WORKERS:-/etc/stormcentral/workers.env}
 FORECAST_UNIT=${FORECAST_UNIT:-/etc/systemd/system/stormcentral-forecast.service}
 mkdir -p "$OUT"
 chmod 755 "$OUT"
+# How many looks in a row found a load that failed.
+looks() {
+  local n
+  n=$(cat "$OUT/load-fails" 2>/dev/null)
+  [[ $n =~ ^[0-9]{1,9}$ ]] || n=0
+  echo "$((10#$n))"
+}
 says=$(
   date +%s
   awk '/^MemTotal:/ { all = $2 } /^MemAvailable:/ { left = $2 } END { if (all && left < all / 10) print "memory" }' "$MEMINFO"
@@ -41,12 +48,15 @@ says=$(
     own=$(curl -s -m 5 --max-filesize 100000 "http://127.0.0.1:$at/status" | head -c 100000) || own=""
     if [ -f "$WORKERS" ] && ! jq -e 'type == "object"' <<<"${own:-null}" >/dev/null 2>&1; then
       printf '%s\n' forecast-line forecast-old
-      # Nobody knows whether it loads again: what was known stays.
-      grep -sx forecast-load "$OUT/status"
+      # Nobody knows whether it loads again: one that had failed for long (as long as the watcher waits before it tells) stays.
+      [ "$(looks)" -lt 40 ] || echo forecast-load
     else
       jq -e '.ageHours != null and .ageHours <= 9' <<<"${own:-null}" >/dev/null 2>&1 || echo forecast-old
     fi
-    if jq -e '.trouble != null' <<<"${own:-null}" >/dev/null 2>&1; then echo forecast-load; fi
+    if jq -e '.trouble != null' <<<"${own:-null}" >/dev/null 2>&1; then
+      echo forecast-load
+      echo "$(($(looks) + 1))" 2>/dev/null >"$OUT/load-fails"
+    elif jq -e 'type == "object"' <<<"${own:-null}" >/dev/null 2>&1; then rm -f "$OUT/load-fails"; fi
   fi
 )
 if printf '%s\n' "$says" 2>/dev/null >"$OUT/new" && chmod 644 "$OUT/new" && mv -f "$OUT/new" "$OUT/status"; then exit 0; fi

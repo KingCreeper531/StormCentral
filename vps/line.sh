@@ -378,14 +378,16 @@ line_save() {
 CONF=${CONF:-/etc/stormcentral}
 DROP_IN=/etc/systemd/system/stormcentral-app.service.d/workers.conf
 LOCAL_UNITS=(stormcentral-forecast.service stormcentral-forecast-loader.service stormcentral-drive.service stormcentral-drive-roads.timer)
+now() { date +%s; }
 app_health() { curl -s -m 5 http://127.0.0.1:3000/api/health; }
 # Starts the app anew and waits until it says so itself. Caddy keeps visitors waiting meanwhile.
 app_again() { # app_again here|second [started]: it has just been started
-  local n
+  local until
   systemctl daemon-reload
   [ -n "${2:-}" ] || systemctl restart stormcentral-app
   # (The app looks at the second server once a minute.)
-  for n in $(seq "$([ "$1" = second ] && echo 75 || echo 40)"); do
+  until=$(($(now) + $([ "$1" = second ] && echo 75 || echo 40)))
+  while [ "$(now)" -lt "$until" ]; do
     if app_health | jq -e --arg on "$1" '.ok and (($on == "here" and .workers.forecast.on != "second") or (.workers.forecast.on == $on and .workers.forecast.answers))' >/dev/null 2>&1; then return 0; fi
     sleep 1
   done
@@ -404,12 +406,13 @@ as_app_user() { runuser -u "$APP_USER" -- "$@"; }
 # How the app that runs now uses our own forecast: that's built into it. Nothing: not at all.
 # (It is silent for some seconds whenever it's started anew: asked for SECONDS, and 1 when it never says anything.)
 app_use() { # app_use [SECONDS]
-  local n
-  for n in $(seq "${1:-10}"); do
+  local until
+  until=$(($(now) + ${1:-10}))
+  while :; do
     if app_health | jq -er 'if type == "object" and has("ok") then .workers.forecast.use // "" else error end' 2>/dev/null; then return 0; fi
-    [ "$n" = "${1:-10}" ] || sleep 1
+    sleep 1
+    [ "$(now)" -lt "$until" ] || return 1
   done
-  return 1
 }
 # Whether the app is pointed at the second server: by the files it starts with, whatever a broken-off run has written down.
 switched() { [ "$FORECAST" = on ] || [ -e "$CONF/workers.env" ] || [ -e "$DROP_IN" ]; }
@@ -498,7 +501,10 @@ switch_on() { # switch_on [stand-in|choice|all]
   case $use in stand-in | choice | all) ;; *) echo "It can be: on stand-in, on choice, or on all. Nothing was changed."; return 1 ;; esac
   if [ -z "$OTHER" ]; then echo "There's no second server yet. Take its code first: sudo stormcentral-line"; return 1; fi
   # What the app that runs was built with. If it's on already, a step that fails goes back to that, and never to "off".
-  before=$(app_use 60) || { echo "The app doesn't answer right now; it may just be starting. Nothing was changed. Try again in a few minutes."; return 1; }
+  if ! before=$(app_use 1); then
+    echo "The app doesn't answer; waiting up to a minute. This goes on when the window is closed."
+    before=$(app_use 60) || { echo "The app doesn't answer right now; it may just be starting. Nothing was changed. Try again in a few minutes."; return 1; }
+  fi
   line_answers 10 || { echo "The second server doesn't answer right now. Nothing was changed."; return 1; }
   if [ "$(ask_program 8190 | jq -r .ok)" != true ]; then
     echo "The second server has no recent forecast yet; the first one takes about ten minutes. Nothing was changed."
@@ -560,7 +566,7 @@ switch_on() { # switch_on [stand-in|choice|all]
     fi
     started=yes
   fi
-  if app_again second "$started" && [ "$(app_use)" = "$use" ]; then has=all; elif has=$(app_use) && [ "$has" = "$use" ]; then has=app; else has=""; fi
+  if app_again second "$started" && [ "$(app_use)" = "$use" ]; then has=all; elif ! has=$(app_use); then has=silent; elif [ "$has" = "$use" ]; then has=app; else has=""; fi
   if [ "$has" = all ]; then
     # Never on both.
     local_units disable
@@ -569,6 +575,14 @@ switch_on() { # switch_on [stand-in|choice|all]
     echo "Done. The app uses the forecast of the second server ($use). Back again: sudo stormcentral-line off"
     if [ -n "$drives" ]; then echo "The weather along a drive comes from there too."; else echo "The weather along a drive is off, as before (NEXT_PUBLIC_DRIVES)."; fi
     [ -z "$watcher" ] || echo "One thing more, on the server that watches this one ($watcher): run vps/setup.sh there once again, so that it can tell you about the second server."
+  elif [ "$has" = app ] && line_answers 3; then
+    local_units disable
+    echo "The app is built with it ($use) and has only just come back. How it is: sudo stormcentral-line"
+  elif [ "$has" = silent ] && { [ -n "$started" ] || [ "$on" = on ]; }; then
+    # The version in place was built with it, so that is what the settings go on saying.
+    local_units disable
+    echo "The app is built with it ($use), but it doesn't answer right now. Why: journalctl -u stormcentral-app -n 40"
+    return 1
   elif [ "$has" = app ] && { [ -n "$started" ] || [ "$on" = on ]; }; then
     local_units disable
     echo "The app is built with it ($use), but the second server doesn't answer at the moment. That stays so: the app does without it, and uses it as soon as it answers. How it is: sudo stormcentral-line"
@@ -611,7 +625,9 @@ switch_apart() {
   fi
   tail -n +1 -f "$said" &
   shows=$!
-  while systemctl is-active -q "$SWITCH"; do sleep 1; done
+  trap 'kill "$shows" 2>/dev/null; printf "\nOnly the looking has ended: the switch goes on by itself. To watch it again: sudo stormcentral-line %s\n" "$(under_way_with)"; exit 130' INT
+  while under_way; do sleep 1; done
+  trap - INT
   sleep 1
   kill "$shows" 2>/dev/null || true
   wait "$shows" 2>/dev/null || true
