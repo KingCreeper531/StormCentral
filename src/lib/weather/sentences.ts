@@ -419,7 +419,7 @@ function fromThen(f: Forecast, now: number, h: Hour, t: Translator): string {
   const time = hourAhead(f, now, h.from, t);
   // Behind "Freezing rain at Millbrook airport, 40 min ago." it comes again.
   const { reported } = f.current;
-  const again = kind === "freezing" && !!reported && now <= reported.named && /^Freezing rain/.test(reported.what);
+  const again = kind === "freezing" && ((!!f.current.falls && isIce(f.current.code ?? 0)) || (!!reported && now <= reported.named && /^Freezing rain/.test(reported.what)));
   if (isLikely(h)) return t(again ? "{what} again from {time}" : "{what} from {time}", { what: t(NOUN[kind]), time });
   // No hour of it is likely, all of them together are: "80% chance of freezing rain" is neither certain nor just "possible".
   if ((h.own ?? 0) >= LIKELY) return t("{p}% chance of {what} from {time}", { p: Math.round(h.own!), what: t(NOUN[kind]), time });
@@ -556,7 +556,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     // Ice or thunder still to come, where what falls now is milder: with its time, and before any end.
     const kind = word == null ? kindOf(f, here) : sceneOf(word) === "snow" ? "snow" : "rain";
     const later = list.filter((h) => h.from > now);
-    dangers = dangersIn(f, now, later, word == null ? dangerOf(f, ...here) : isStormCode(word) ? "storm" : isIce(word) ? "freezing" : isHeavySnow(word) ? "heavy" : null);
+    dangers = isIce(word ?? 0) ? dangersIn(f, now, pastIce(f, now, later), null) : dangersIn(f, now, later, word == null ? dangerOf(f, ...here) : isStormCode(word) ? "storm" : isHeavySnow(word) ? "heavy" : null);
     // Rain that turns to snow, or snow to rain, isn't "over by" the end of both. Not where only an airport says it snows.
     // Both at once count from the second such hour on: "snow from 8 AM" was one mixed hour in a day of rain.
     const other = kind === "snow" ? "rain" : "snow";
@@ -627,14 +627,21 @@ function onUntil(f: Forecast, from: number, falls: Falling): number {
  * hours of rain at 36 °F.
  */
 function iceEnd(f: Forecast, now: number): number {
+  const list = f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.to > now);
+  const cold = (h: Hour | undefined, most = 0.56) => !!h && (kindOf(f, [h]) === "freezing" || (h.falls && kindOf(f, [h]) === "rain" && (f.hourly.temp[h.i] ?? 99) <= most));
   let end = 0;
-  for (const h of f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.to > now)) {
-    const kind = kindOf(f, [h]);
-    if (kind === "freezing" || (h.falls && kind === "rain" && (f.hourly.temp[h.i] ?? 99) <= 0.56)) end = h.to;
-    else if (h.from > now) break;
+  for (const [k, h] of list.entries()) {
+    if (cold(h)) end = h.to;
+    // An hour a hair warmer between two of them ends nothing.
+    else if (h.from > now && !(cold(h, 1) && cold(list[k + 1]))) break;
   }
   return end;
 }
+/** What of the hours after is behind that: the report of now may add to the forecast's ice, never hide its next. */
+const pastIce = (f: Forecast, now: number, list: readonly Hour[]): Hour[] => {
+  const end = iceEnd(f, now);
+  return list.filter((h) => h.from > now && h.from >= end);
+};
 
 /** When the rain that falls now ends by the 15-minute figures; null when they don't have its end. */
 function spellEnd(f: Forecast, now: number): number | null {
@@ -745,12 +752,13 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const toEnd = b === q.length - 1 || (!isHeavy && goesOn(f, to));
   let title: string;
   const iced = first === "freezing" ? iceEnd(f, now) : Infinity;
+  const again = first === "freezing" ? dangersIn(f, now, pastIce(f, now, hours(f, now, period(f, now).end) ?? []), null).find((h) => dangerOf(f, h) === "freezing") : undefined;
   // More than an hour of dry figures after it: then the hours don't know better.
   const on = a === 0 && toEnd && !ice && !isHeavy && q.length - b <= 5 && hourNow(f, now) >= 0 ? onUntil(f, to, falls) : to;
   // These figures see three hours, or one: the hours after them say how long it really rains, not how hard.
   if (ice) title = !isLikely(ice) ? upper(t("freezing rain possible from {time}", { time: time(ice.from) })) : t("{what} from {time}", { what: t(FORCE.freezing[force === "heavy" ? force : "moderate"]), time: time(ice.from) });
   else if (a > 0 && falls === "freezing" && !icy.some(isLikely)) title = upper(t("freezing rain possible from {time}", { time: time(from) }));
-  else if (iced <= on && iced < at(f, f.hourly.time.length - 1)) title = iced ? t("{what} until {time}", { what, time: time(iced) }) : t("{what} now", { what });
+  else if (iced <= on && iced < at(f, f.hourly.time.length - 1)) title = [iced ? t("{what} until {time}", { what, time: time(iced) }) : t("{what} now", { what }), again && fromThen(f, now, again, t)].filter(Boolean).join(", ");
   else if (on > to) {
     const { night, end: morning } = period(f, now);
     const vars = { what: t(FORCE[falls].moderate), time: time(on) };
@@ -766,7 +774,7 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const stop = q[lastWet]!.to;
   // "Over" speaks for what comes after too: the rest of these figures, and the hours up to three later.
   const after = hours(f, stop, stop + 3 * HOUR);
-  const isOver = !say.noDry && stop <= iced && lastWet < q.length - 1 && !wetQuarter(f, stop, Infinity) && !!after?.every((h) => h.from < stop || (!h.falls && h.state !== "unknown" && (h.chance ?? 0) < someChance(f)));
+  const isOver = !say.noDry && stop <= iced && !again && lastWet < q.length - 1 && !wetQuarter(f, stop, Infinity) && !!after?.every((h) => h.from < stop || (!h.falls && h.state !== "unknown" && (h.chance ?? 0) < someChance(f)));
   const when = { time: time(stop) };
   const falling = firstWet === 0 && a === 0 ? falls : fallingAt(f, q[firstWet]!.from, stop);
   return {
