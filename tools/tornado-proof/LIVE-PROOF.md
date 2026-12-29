@@ -26,7 +26,7 @@ No third one joins. Both are reported, whatever comes out, each always together 
   - *Which days:* 2023-03-31, 2024-05-26 and 2025-04-17, the three the joining session works with; they aren't exchanged.
   - *Which rows:* all rows inside the day's 24 hours whose chance is 0.02 or more on at least one side; below that nothing comes near a mark. A row belongs to the one with the same path, the same scan or step, and a place within 1 km. A row that only one side has is unequal.
   - *Equal:* the chances differ by at most 0.001 (for version 2 the joined chance).
-  - *Clean hours, version 2:* NOAA's grids sometimes come late or never. The frozen program works from the archive and knows afterwards which ones still come; a live one can't. So the rows at steps with such a grid, and in the 44 minutes after it, stand apart. `late_grids.py` finds them from names and upload times alone. The live program waits at most 6 minutes for a grid, or until the next one of its kind is there.
+  - *Clean hours, version 2:* NOAA's grids sometimes come late or never. The frozen program works from the archive and knows afterwards which ones still come; a live one can't. So the rows at steps with such a grid, and in the 44 minutes after it, stand apart. `late_grids.py` finds them from names and upload times alone. The live program waits at most 6 minutes for a grid, or until the next one of its kind is there. Version 2's rows from path 1 stand apart when the newest step by then does, because path 2's word is in their chance. Two grids for the same time are no reason to stand apart.
   - **At least 99 of 100 equal,** the clean rows of the three days together. For version 1 all rows are clean, also where a radar falls silent.
   - **At least 95 of 100 strong marks,** over the whole of the three days, late hours included and both ways: each mark has one on the other side within 10 km that begins at most 5 minutes apart.
   - The late rows are told beside it, with their share and the largest difference. If a replay fails, the reason is looked for and the program repaired; these numbers aren't changed.
@@ -36,14 +36,14 @@ No third one joins. Both are reported, whatever comes out, each always together 
 
 ## 3. What is written down
 One file for each calculation and version, also when there is no storm and when a source is missing, as in `LIVE.md`, part 2: chained, numbered, with every storm from a first chance of 0.004 on, the files used and the clock's error.
-- **An outside clock.** Every 10 minutes, always at the same rhythm, the newest checksum of both chains goes to a public time-stamping service (RFC 3161), to two different ones in turn. The signed answers are kept beside the files. The rhythm never follows the weather or a mark, so the stamps tell nothing.
-- **Once a week the daily checksums go public** (`live/heads.csv`: day, version, number of files, last checksum). The number of files only shows how long it was running.
+- **An outside clock.** Every 10 minutes, always at the same rhythm, the newest checksum of both chains goes to a public time-stamping service (RFC 3161), to two different ones in turn, so each is asked every 20 minutes. If one refuses or is silent, that is noted, and the other isn't asked more often. If only one can be used from the start, it is asked every 20 minutes. Which ones they are stands in the registration, with their certificates. The signed answers are kept beside the files. The rhythm never follows the weather or a mark, so the stamps tell nothing.
+- **Once a week the daily checksums go public** (`live/heads.csv`: day, version, number of files, last checksum). The number of files only shows how long it was running. GitHub's own record of when that arrived is a third, coarse clock.
 - **Once a day a packed copy** goes to a second machine, unopened.
-- This takes the place of the locked bucket in `LIVE.md`, part 3. It needs no new account. What it can't exclude is a change within the ten minutes before the next stamp; part 4 shows how much could hang on that.
+- This takes the place of the locked bucket in `LIVE.md`, part 3. It needs no new account. What it can't exclude is a change in the 10 or 20 minutes before the next stamp; part 4 shows how much could hang on that.
 
 ## 4. What counts
 - **The judge is the one of the exam and the block:** the same `judge.py`, the same 30 minutes, the strong level for the limits.
-- **A mark begins when its file is written,** by the server's clock. That needs the clock to be less than 2 seconds off and a stamp within 15 minutes after it. Otherwise it begins at the next stamp that covers it. Beside the result the same count is shown with every mark beginning at its stamp.
+- **A mark begins when its file is written,** by the server's clock. That needs the clock to be less than 2 seconds off and a stamp within 25 minutes after it. Otherwise it begins at the next stamp that covers it. Beside the result the same count is shown with every mark beginning at its stamp.
 - **Right:** a tornado of NOAA's Storm Events within 10 km of the moved mark, from 5 minutes before to 30 minutes after it begins. All tornadoes in the 48 states on the counted days count, seen by the program or not.
 - ProbTor, TVS and the warnings come from the public archives as always.
 - Nothing is calculated again, filled in or left out later.
@@ -60,7 +60,7 @@ One file for each calculation and version, also when there is no storm and when 
 All of this, for each version by itself, strong level:
 1. **The four limits of `RULES.md`, with the live marks:** at least 25 of 100 right with the low end at 18 or more; at least 20 of 100 tornadoes and 40 of 100 of EF2 and stronger found; more right marks than ProbTor (both ways) and TVS at the same number of marks, whole range above zero; at least a tenth of its right marks before a warning or without one.
 2. **At least 90 of 100 as many right marks as the frozen program has on the same days from the archives,** outages and late grids included, although the archive knows a little more than anybody could live. This is the point the live run is for.
-3. **The book is whole:** no break in the chain, the public checksums fit, and at least 95 of 100 calculations are covered by a stamp within 15 minutes.
+3. **The book is whole:** no break in the chain, the public checksums fit, and at least 95 of 100 calculations are covered by a stamp within 25 minutes.
 
 **The first point is expected to be met, and proves little by itself:** February to June has many tornadoes, and in stormy times version 1 meets the four limits in about 99 of 100 made-up blocks (`LEDGER.md`). A miss there would be a surprise and is told as one.
 
@@ -90,3 +90,4 @@ Every file, stamp, mark and tornado is published with the result, right or wrong
 - 2026-12-28 23:51 UTC: part 2 says when a replay passes, and part 6 that late grids are no excuse. Asked for by the joining session, before the keeper had seen a replay of the finished program. Known by then: with an unfinished one 97 (path 1's rows) and 89 of 100 (path 2's) were equal on 2023-03-31, a day with many late grids, and 96 to 100 on two others.
 - 2026-12-28 23:52 UTC: part 5 names two more reasons that count as missed time, the app's right of way on the server and restarts for security updates. Asked for by the parent session.
 - 2026-12-29 00:12 UTC: part 1 says what happens if there is room for one version only.
+- 2026-12-29 00:33 UTC: a stamp counts within 25 minutes instead of 15, because with one of the two services down there is one only every 20 minutes. Known by then: nothing about any live run. Part 2 says which of path 1's rows stand apart, as the joining session read it, and that double grids don't. Known by then: replays of the program before it was finished met the rule (99.4 of 100 rows, 98 and 99 of 100 marks); only the finished one counts.
