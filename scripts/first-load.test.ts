@@ -42,7 +42,7 @@ const PAGES = {
   // And by 0.5 KB for what the future radar's worker had again of the page (radar/eyes): 6 KB less there, 11 KB in all beside it.
   radar: { start: HOME, beside: [FEED, SEVERE], limit: 178.1 },
   // The same with its map, which comes right behind it and knows what the page has (modes/severe-mode-file).
-  radarMap: { start: HOME, beside: [FEED, [SEVERE, "src/components/radar/radar-map.tsx"]], limit: 422.4 },
+  radarMap: { start: HOME, beside: [FEED, [SEVERE, "src/components/radar/radar-map.tsx"]], limit: 418.4 },
   // Daily with notifications on, and always in the Android app: the checks' code comes with the page's own (alerts/alert-watcher).
   // Only what a warning needs: custom alerts, lightning, rain and the briefing (alerts/more-checks) and Android's widgets (alerts/keep-widget) come after it.
   told: { start: HOME, beside: [FEED, "src/components/modes/daily-mode.tsx", "src/components/alerts/alert-checks.tsx"], limit: 141.5 },
@@ -182,7 +182,8 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /store\/chaser-store/,
       /lib\/chasers\.ts/,
   ],
-  radarMap: [/lib\/own-map\/(style|tiles|pmtiles)/, /own-map-protocol/, ...NOWHERE_AT_FIRST],
+  // Lightning and reports come from feeds of their own (radar/feed-marks); decoded scans are Professional mode's.
+  radarMap: [/layers\/(lightning|reports|storm-reports)-layer/, /nexrad\/sweep/, /lib\/own-map\/(style|tiles|pmtiles)/, /own-map-protocol/, ...NOWHERE_AT_FIRST],
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
     ...NOWHERE_AT_FIRST,

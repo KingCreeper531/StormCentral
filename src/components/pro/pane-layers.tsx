@@ -8,6 +8,7 @@ import { frameAt, sameCamera, syncTime } from "@/lib/pro/sync";
 import { toaFan, type Motion } from "@/lib/pro/storm-tools";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "@/lib/radar/layer-manager";
+import { SweepLayer } from "@/lib/pro/nexrad/sweep-layer";
 import { circleRing } from "@/lib/draw/features";
 import { destination, type LatLon } from "@/lib/geo";
 import type { ProTool } from "@/store/pro-store";
@@ -46,6 +47,7 @@ export function ProFrames({ frames, opacity, crisp, onStatus, onPictures }: { fr
     if (!map) return;
     const m = new RadarLayerManager(map as unknown as RadarMap, {
       beforeId: () => SLOTS.radar,
+      sweepLayer: (id) => new SweepLayer(id),
       onStatus: (s) => {
         lastStatus.current = s;
         statusCb.current?.(s);
