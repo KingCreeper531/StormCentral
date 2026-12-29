@@ -16,3 +16,7 @@ Every single day ahead is nearer in highs and lows, in the East and in the West,
 - **Where the Blend ends:** in the north at about 54° on the Pacific coast, 56.5° in Alberta, 57° in Manitoba, 56° in Quebec and 54.5° in Labrador; in the east on a line from Labrador (59° W) to just east of Halifax (63° W): Prince Edward Island and Halifax are in,
   Cape Breton and Newfoundland aren't. Fort McMurray lies just beyond the edge and was counted with the last square, a few kilometers away.
 - **With ECMWF's 9 km model averaged in** (shown, didn't count): highs another 0.09 °F nearer (0.02 to 0.15), lows the same.
+
+**Test C, today's high seen from 12 UTC:** passes. 2.85 → 2.09 °F, nearer by 0.76 (0.62 to 0.91), 2,773 cases on 27 days; East 0.89, West 0.60 ([today.txt](today.txt)).
+
+**What is built from it** (branch `canada-mix`): temperatures only. For rain only yes or no by the amount was counted, and in the app a chance, an amount, an icon and snow belong to it, from one source; that needs its own test.

@@ -1,0 +1,6 @@
+missing 2026-10-16 ncep_rrfs_conus
+missing 2026-10-19 ncep_rrfs_conus
+today's high, all: 2.85 -> 2.09, nearer by +0.76 (+0.62 to +0.91), 2773 cases on 27 days
+today's high, East: 2.74 -> 1.85, nearer by +0.89 (+0.65 to +1.13), 1567 cases on 27 days
+today's high, West: 2.99 -> 2.39, nearer by +0.60 (+0.34 to +0.86), 1206 cases on 27 days
+PASSES
