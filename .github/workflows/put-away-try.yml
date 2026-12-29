@@ -60,6 +60,30 @@ jobs:
             hdiutil attach -nobrowse -mountpoint /tmp/sc ../rel/dist/desktop/StormCentral-*.dmg > /dev/null && cp -R /tmp/sc/StormCentral.app /Applications/
             node shell/test/notes.mjs /Applications/StormCentral.app/Contents/MacOS/StormCentral "$HOME/Library/Application Support/StormCentral"
           fi
+  live:
+    name: Live ${{ matrix.round }}
+    if: contains(github.event.head_commit.message, 'real site')
+    strategy: { fail-fast: false, matrix: { round: [1, 2, 3] } }
+    runs-on: windows-latest
+    timeout-minutes: 50
+    defaults: { run: { shell: bash } }
+    env: { STORMCENTRAL_URL: "https://app.stormcentralwx.com", SKIP_MSIX: "1", CSC_IDENTITY_AUTO_DISCOVERY: "false", REL: 0a30e1b864ddedaacbc2b4b818d69921886c07d6 }
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Build exactly that commit
+        run: |
+          git fetch -q --depth=1 origin $REL && git worktree add -q ../rel $REL && cd ../rel && echo "## $(git log -1 --format='%H %s')"
+          npm ci --ignore-scripts --no-audit --no-fund && npm ci --prefix desktop --no-audit --no-fund
+          npx electron-builder --config electron-builder.config.mjs --win --x64 --publish never
+      - name: Try it
+        continue-on-error: true
+        run: |
+          powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$(ls $PWD/../rel/dist/desktop/StormCentral-Setup-*.exe)") -ArgumentList '/S'"
+          sleep 5; taskkill //F //IM StormCentral.exe || true
+          node shell/test/memory.mjs live "$LOCALAPPDATA/Programs/stormcentral-desktop/StormCentral.exe" --electron --only tray --minutes 10
   position:
     name: Position
     if: contains(github.event.head_commit.message, 'position')

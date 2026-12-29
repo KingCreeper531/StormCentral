@@ -112,9 +112,11 @@ if (!onlyOpen) {
   spawnSync(exe, [], { stdio: "ignore", timeout: 20_000 });
   await until(async () => Number(look(root, "windows")), (n) => n > 0, 20);
   console.log(`${name}: a window ${Date.now() - began} ms after opening it from the tray (looking takes about a second itself)`);
+  await wait(30_000);
+  console.log(`## ${name} | back half a minute later: ${ours(root).map((p) => `${p.kind} ${Math.round(p.mb)}`).join(", ")}`);
 }
 console.log(`## ${name} | ${Object.entries(table).map(([k, v]) => `${k} ${v.mb} MB (commit ${v.commit}), ${v.cpu} s of processor${v.mean ? `, on average ${v.mean}, at most ${v.most} of ${v.looks} looks` : ""}`).join(" | ")}`);
-if (only === "tray") console.log(readFileSync(path.join(process.env.APPDATA ?? "", "StormCentral", "logs", "main.log"), "utf8").split("\n").filter((l) => /rest:|where:|moved|broken|fail/.test(l)).slice(-14).join("\n"));
+if (only === "tray") console.log(readFileSync(path.join(process.env.APPDATA ?? "", "StormCentral", "logs", "main.log"), "utf8").split("\n").filter((l) => /starting|rest:|where:|moved|broken|fail|watch:/.test(l)).slice(-24).join("\n"));
 spawnSync("taskkill", ["/F", "/T", "/PID", String(root)]);
 await wait(1000);
 rmSync(dir, { recursive: true, force: true });
