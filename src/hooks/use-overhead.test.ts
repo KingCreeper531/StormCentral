@@ -656,6 +656,9 @@ it("an ordinary storm keeps its time while the country's warnings aren't here, u
   }
   report("TS", 9, 17);
   expect(await title(echo)).toBe("Rain or snow near you within the hour");
+  // Too far off to be heard here, but near enough to tell of rain: no storm gives way to it.
+  report("TSRA", 9, 18);
+  expect(await title(echo)).toBe("Rain or snow near you within the hour");
   // Hail there isn't "only raining" either.
   report("GS");
   expect(await title(echo)).toBe("Rain or snow near you within the hour");
