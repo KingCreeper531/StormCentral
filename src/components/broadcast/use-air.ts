@@ -7,6 +7,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useTimePrefs } from "@/hooks/use-time-prefs";
 import { useInsets } from "@/hooks/use-insets";
+import { hasEnded } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { airFormat, layoutAir, type AirFormat, type AirLayout, type Measure } from "@/lib/broadcast/layout";
 import { keepPicture, readyToKeep } from "@/lib/broadcast/held";
@@ -236,7 +237,9 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const near = useMemo(() => (lead ? 0 : nearWarnings({ warnings, place, own: local.bare, view: scene ? view : null }).length), [lead, warnings, place, local.bare, scene, view]);
   const covered = useMemo(() => (scene ? nearestSites(scene, 1)[0]!.distanceKm <= ABROAD_KM : local.covered), [scene, local.covered]);
   const beyond = useMemo(() => (across ? acrossBorder(across, { place, view: scene ? view : null }) : null), [across, place, scene, view]);
-  const nearby = useMemo<Nearby>(() => ({ standsIn, old: old || (!scene && local.unread), warnings: near, other: scene ? null : local.other, color: local.color, all: !scene && local.all, covered, across: beyond, ...(canada && { canada }) }), [standsIn, old, near, scene, local.unread, local.other, local.color, local.all, covered, beyond, canada]);
+  // The only one of these countries whose warnings this map draws (hooks/queries: OLD_GERMANY).
+  const theirs = useMemo(() => covered === false && !scene && timeZone === "Europe/Berlin" && !!all?.some((a) => a.source === "dwd" && !hasEnded(a, now)), [covered, scene, timeZone, all, now]);
+  const nearby = useMemo<Nearby>(() => ({ standsIn, old: old || (!scene && local.unread), warnings: near, other: scene ? null : local.other, color: local.color, all: !scene && local.all, covered, across: beyond, ...(theirs && { theirs }), ...(canada && { canada }) }), [standsIn, old, near, scene, local.unread, local.other, local.color, local.all, covered, beyond, theirs, canada]);
   const radarFailed = !!loop?.unavailable;
   const noRadar = loop?.unavailable === "nowhere";
   const tileUrl = loop?.frames[loop.index]?.tileUrl ?? null;
