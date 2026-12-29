@@ -28,16 +28,13 @@ const SAYS = {
 
 type Note = keyof typeof SAYS;
 
-/** Sends a note if the day's share has room for it. Otherwise it's kept, if the address is known to be its owner's. */
-async function note(userId: string, what: Note, at: number, device: string | null, kept = false): Promise<boolean> {
 /** Sends a note if the day's share has room for it. Otherwise it's kept: Settings, Account shows it meanwhile. */
-async function note(userId: string, what: Note, at: number, kept = false): Promise<boolean> {
+async function note(userId: string, what: Note, at: number, device: string | null, kept = false): Promise<boolean> {
   const db = await getDb();
   const [user] = await db.select({ id: users.id, email: users.email, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older }).from(users).where(eq(users.id, userId)).limit(1);
   if (!user) return false;
   if (!(await mayMail(what, user))) {
-    if (!kept && (user.emailConfirmedAt !== null || user.older)) await db.insert(keptNotes).values({ userId, kind: what, at, device }).onConflictDoUpdate({ target: [keptNotes.userId, keptNotes.kind], set: { at, device } });
-    if (!kept) await db.insert(keptNotes).values({ userId, kind: what, at }).onConflictDoUpdate({ target: [keptNotes.userId, keptNotes.kind], set: { at } });
+    if (!kept) await db.insert(keptNotes).values({ userId, kind: what, at, device }).onConflictDoUpdate({ target: [keptNotes.userId, keptNotes.kind], set: { at, device } });
     return false;
   }
   const [subject, said] = SAYS[what];
