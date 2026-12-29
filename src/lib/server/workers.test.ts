@@ -132,7 +132,7 @@ describe("a worker in trouble", () => {
 
   it("stale: an old run is never handed on, whatever the worker's own clock says of it", async () => {
     for (const run of [Date.now() - 15 * HOUR, Date.now() + HOUR, undefined, "today"]) {
-      const { ask } = await app(await second(says(ours(run))));
+      const { ask } = await app(await second(says({ ...ours(), run })));
       expect(await ask(), String(run)).toMatchObject(NOTHING);
       await stop();
     }
