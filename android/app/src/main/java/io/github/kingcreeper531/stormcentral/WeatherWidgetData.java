@@ -501,7 +501,7 @@ final class WeatherWidgetData {
         if (Double.isNaN(tempC) || Double.isInfinite(tempC)) {
             throw new JSONException("temperature_2m is not a number");
         }
-        int code = StoredForecast.sky(current.isNull("weather_code") ? -1 : current.optInt("weather_code", -1), current.optDouble("cloud_cover", Double.NaN));
+        int code = StoredForecast.sky(current.isNull("weather_code") ? -1 : StoredForecast.snowAt(current.optInt("weather_code", -1), tempC), current.optDouble("cloud_cover", Double.NaN));
 
         // With timezone=auto, times are the place's local wall time without an
         // offset; utc_offset_seconds turns them back into an instant.
@@ -539,7 +539,8 @@ final class WeatherWidgetData {
             int code = at(daily, "weather_code", i) >= 0 ? (int) at(daily, "weather_code", i) : -1;
             // Today's from its hours, which are here from now on. The other days' hours aren't.
             if (i == 0 && code >= 0) code = codeToday(body, date.substring(0, 10), code);
-            code = StoredForecast.sky(code, at(daily, "cloud_cover_mean", i));
+            // By its coldest hour: none of its snow falls where that is too warm for any.
+            code = StoredForecast.sky(StoredForecast.snowAt(code, at(daily, "temperature_2m_min", i)), at(daily, "cloud_cover_mean", i));
             if (code >= 0) day.put("code", code);
             double hi = at(daily, "temperature_2m_max", i);
             double lo = at(daily, "temperature_2m_min", i);
@@ -558,7 +559,7 @@ final class WeatherWidgetData {
         // The first hour's code is for what fell up to now.
         for (int i = 1; i < times.length() && times.optString(i, "").startsWith(date); i++) {
             double code = at(hourly, "weather_code", i);
-            left.add(new StoredForecast.Hour(i * 3_600_000L, Double.isNaN(code) ? -1 : (int) code, at(hourly, "precipitation_probability", i), at(hourly, "precipitation", i), at(hourly, "snowfall", i)));
+            left.add(StoredForecast.hour(i * 3_600_000L, Double.isNaN(code) ? -1 : (int) code, at(hourly, "precipitation_probability", i), at(hourly, "precipitation", i), at(hourly, "snowfall", i), coldIn(hourly, i)));
         }
         return StoredForecast.dayCode(own, left);
     }
@@ -580,10 +581,15 @@ final class WeatherWidgetData {
             // An hour's code is for what falls up to its time: the hour that begins here has the next one (lib/weather/hour-row.ts).
             int k = Double.isNaN(at(hourly, "weather_code", i + 1)) ? i : i + 1;
             double code = at(hourly, "weather_code", k);
-            if (!Double.isNaN(code)) hour.put("code", StoredForecast.sky((int) code, at(hourly, "cloud_cover", k)));
+            if (!Double.isNaN(code)) hour.put("code", StoredForecast.sky(StoredForecast.snowAt((int) code, coldIn(hourly, k)), at(hourly, "cloud_cover", k)));
             out.put(hour);
         }
         return out;
+    }
+
+    /** The colder end of the hour that ends at {@code i}. */
+    private static double coldIn(JSONObject hourly, int i) {
+        return StoredForecast.colder(i > 0 ? at(hourly, "temperature_2m", i - 1) : Double.NaN, at(hourly, "temperature_2m", i));
     }
 
     /** values[key][i] as a finite number, or NaN. */
