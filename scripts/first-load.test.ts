@@ -111,11 +111,12 @@ const NOWHERE_AT_FIRST = [
   /daily\/(forecast-source|ten-days)\.tsx/,
   /charts\/(rain-chart|hour-marks)/,
   /lib\/forecast-(sources|chosen)/,
+  /lib\/nws-(point|forecast)/,
 ];
 /** Themes and plugins from elsewhere come for who has one (store/late). The settings list them. */
 const ADDONS = [/store\/addons-store/, /addons\/manifest/, /layers\/plugin-layers/, /lib\/sync\/status/];
 /** What gets the forecast (lib/forecast-code). */
-const FORECAST = [/lib\/(forecast-load|own-forecast|nws-point|border-forecast)/, /lib\/api\/(open-meteo|forecast-shape)\.ts/];
+const FORECAST = [/lib\/(forecast-load|own-forecast|nws-point|nws-stand-in|border-forecast)/, /lib\/api\/(open-meteo|forecast-shape)\.ts/];
 /** And out of these pages'. */
 const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   told: [/hooks\/later-queries/, /lib\/sea-(near|grid)/, /lib\/map\/(style|preset)/, /node_modules\/(motion|framer-motion|maplibre-gl)\//, /us-outline-(data|exact)/, /lib\/i18n\/es\//],
