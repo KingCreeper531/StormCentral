@@ -48,14 +48,14 @@ const files = http.createServer((q, r) => {
   createReadStream(f, { start: from, end: to }).pipe(r);
 }).listen(8123, "127.0.0.1");
 
-console.log(`## 0.10.0 installed: ${Math.round(size())} MB, server inside: ${existsSync(path.join(home, "resources", "server"))}`);
+console.log(`## ${process.argv[4] ?? "0.10.0"} installed: ${Math.round(size())} MB, server inside: ${existsSync(path.join(home, "resources", "server"))}`);
 start();
 await until(() => say(`!!localStorage.getItem("stormcentral:v1") && !!localStorage.getItem("stormcentral:alerts:v1")`), (v) => v, 60);
 await wait(5000);
 await say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")); s.state.location = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" }; s.state.placeAsked = true; s.state.units.temp = "C"; localStorage.setItem("stormcentral:v1", JSON.stringify(s)); const a = JSON.parse(localStorage.getItem("stormcentral:alerts:v1")); a.state.places = [{ id: "p1", name: "Moore, OK", lat: 35.34, lon: -97.49, country: "US" }]; a.state.rules = [{ id: "r1", placeId: "p1", metric: "temp", op: "above", value: 45, hours: 24, enabled: true }]; localStorage.setItem("stormcentral:alerts:v1", JSON.stringify(a)); document.cookie = "tried=yes; max-age=864000; path=/; secure"; location.reload(); })()`);
 await wait(8000);
 const asked = await say(`stormcentralDesktop.setSettings({ closeToTray: true, launchAtLogin: true }).then(JSON.stringify)`);
-console.log(`0.10.0's settings: ${asked}`);
+console.log(`its settings: ${asked}`);
 await wait(35_000);
 console.log(`set: ${brief(await has())}`);
 /** From where everybody gets it; it looks there by itself as soon as it's started, so it isn't closed before. */
@@ -72,7 +72,7 @@ if (!github) {
   console.log(`## started again, before the update: ${brief(await until(has, (v) => v, 60))}`);
 }
 const ready = await until(() => say(`stormcentralDesktop.checkForUpdates().then((s) => s.state + " " + s.latest)`), (v) => /^ready/.test(String(v)), 240);
-check(ready === `ready ${version}`, "0.10.0 has got the new version", ready);
+check(ready === `ready ${version}`, "it has got the new version", ready);
 console.log(`installs: ${await say(`stormcentralDesktop.installUpdate()`)}`);
 const began = Date.now();
 check(await until(async () => logged().slice(from).includes(`Storm Central ${version} starting`), (v) => v, 240), "the new version is installed and has started by itself", logged().slice(from).split("\n").slice(-12));
