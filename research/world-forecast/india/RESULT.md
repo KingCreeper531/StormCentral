@@ -42,3 +42,5 @@ python in/trial.py   in/final.npz 2027-01-11 2027-02-07
 ```
 
 Needed: Python with numpy, scipy, pandas, pyarrow, requests, s3fs, omfiles. The stored runs are kept for about 95 days, so not after 17 February. "WON" at the end, and it may become the default in these countries; "NOT WON", and best match stays. Whatever it says is reported.
+
+**How it is run:** `../second/setup.sh` makes this count together with the second recipe's, without reading wind, which it never used, and within the limit of requests a day (`../CALLS.md`). The count itself, its stations, days and recipe are unchanged.

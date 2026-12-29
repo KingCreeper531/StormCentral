@@ -33,3 +33,5 @@ python ar/trial.py   ar/final.npz 2027-01-11 2027-02-07
 ```
 
 The part "with the safeguard" decides.
+
+**How it is run:** `../second/setup.sh` makes this count together with the second recipe's, without reading wind, which it never used, and within the limit of requests a day (`../CALLS.md`). The count itself, its stations, days and recipe are unchanged.

@@ -1,0 +1,73 @@
+
+=== India and its neighbours, 20 kept-away stations
+highs: stations with 80 % of the days 18, days 30 of 34, odd left out 0
+  day 1: best match 1.49, ours 1.05 °C, smaller by 30 % (26 to 34), 580 cases ok
+  day 3: best match 1.52, ours 1.14 °C, smaller by 25 % (20 to 29), 580 cases ok
+  day 5: best match 1.53, ours 1.25 °C, smaller by 18 % (13 to 23), 580 cases ok
+  day 7: best match 2.03, ours 1.45 °C, smaller by 29 % (22 to 35), 560 cases ok
+  days 1 to 5: 24.1 % (20 to 28) ok
+  AF, 1 stations: 15 % 
+  BD, 1 stations: 29 % 
+  IN, 16 stations: 29 % 
+  MV, 2 stations: 15 % 
+  better at 19 of 20; worse by more than 15 %: 1 ok; by more than 5 %: [(19, 'BHOPAL')]
+  HIGHS WON
+lows: stations with 80 % of the days 18, days 30 of 34, odd left out 0
+  day 1: best match 1.29, ours 1.22 °C, smaller by 6 % (3 to 8), 580 cases ok
+  day 3: best match 1.41, ours 1.27 °C, smaller by 10 % (6 to 14), 580 cases ok
+  day 5: best match 1.49, ours 1.35 °C, smaller by 9 % (5 to 13), 580 cases ok
+  day 7: best match 1.65, ours 1.47 °C, smaller by 11 % (7 to 15), 560 cases ok
+  days 1 to 5: 7.7 % (5 to 11) ok
+  AF, 1 stations: -1 % 
+  BD, 1 stations: 16 % 
+  IN, 16 stations: 9 % 
+  MV, 2 stations: 12 % 
+  better at 15 of 20; worse by more than 15 %: 2 ok; by more than 5 %: [(92, 'SURAT'), (19, 'AMRITSAR')]
+  LOWS WON
+-> highs and lows won
+
+=== Argentina with southern Brazil, 20 kept-away stations
+highs: stations with 80 % of the days 20, days 30 of 34, odd left out 0
+  day 1: best match 1.70, ours 1.31 °C, smaller by 23 % (17 to 29), 598 cases ok
+  day 3: best match 1.99, ours 1.57 °C, smaller by 21 % (15 to 27), 598 cases ok
+  day 5: best match 2.51, ours 1.94 °C, smaller by 23 % (16 to 30), 598 cases ok
+  day 7: best match 3.11, ours 2.37 °C, smaller by 24 % (18 to 30), 578 cases ok
+  days 1 to 5: 21.9 % (17 to 28) ok
+  AR, 13 stations: 24 % 
+  BR, 7 stations: 19 % 
+  better at 19 of 20; worse by more than 15 %: 0 ok; by more than 5 %: []
+  HIGHS WON
+lows: stations with 80 % of the days 20, days 30 of 34, odd left out 0
+  day 1: best match 1.50, ours 1.35 °C, smaller by 10 % (7 to 13), 598 cases ok
+  day 3: best match 1.59, ours 1.45 °C, smaller by 9 % (6 to 11), 598 cases ok
+  day 5: best match 1.76, ours 1.62 °C, smaller by 8 % (5 to 10), 598 cases ok
+  day 7: best match 2.21, ours 2.03 °C, smaller by 8 % (5 to 11), 578 cases ok
+  days 1 to 5: 8.7 % (6 to 11) ok
+  AR, 13 stations: 10 % 
+  BR, 7 stations: 3 % 
+  better at 16 of 20; worse by more than 15 %: 0 ok; by more than 5 %: []
+  LOWS WON
+-> highs and lows won
+
+=== Southern Africa, 20 kept-away stations
+highs: stations with 80 % of the days 17, days 29 of 34, odd left out 0
+  day 1: best match 1.54, ours 1.21 °C, smaller by 21 % (18 to 25), 574 cases ok
+  day 3: best match 1.70, ours 1.36 °C, smaller by 20 % (15 to 25), 574 cases ok
+  day 5: best match 1.95, ours 1.65 °C, smaller by 16 % (8 to 22), 574 cases ok
+  day 7: best match 2.54, ours 2.11 °C, smaller by 17 % (8 to 25), 554 cases ok
+  days 1 to 5: 19.1 % (15 to 23) ok
+  MZ, 6 stations: 30 % 
+  ZA, 14 stations: 14 % 
+  better at 20 of 20; worse by more than 15 %: 0 ok; by more than 5 %: []
+  HIGHS WON
+lows: stations with 80 % of the days 17, days 29 of 34, odd left out 0
+  day 1: best match 1.22, ours 1.24 °C, smaller by -1 % (-5 to 2), 574 cases NOT MET
+  day 3: best match 1.36, ours 1.32 °C, smaller by 3 % (-2 to 8), 574 cases NOT MET
+  day 5: best match 1.60, ours 1.46 °C, smaller by 9 % (4 to 14), 574 cases ok
+  day 7: best match 1.82, ours 1.70 °C, smaller by 6 % (-4 to 15), 554 cases ok
+  days 1 to 5: 3.5 % (-0 to 7) NOT MET
+  MZ, 6 stations: -14 % NOT MET
+  ZA, 14 stations: 11 % 
+  better at 13 of 20; worse by more than 15 %: 5 NOT MET; by more than 5 %: [(61, 'NAMPULA'), (56, 'CAPEAGULHAS'), (53, 'CHIMOIO'), (44, 'HERMANUS'), (22, 'PEMBA'), (9, 'KOINGNAAS'), (6, 'PENNINGTON SOUTH')]
+  LOWS NOT WON
+-> highs won
