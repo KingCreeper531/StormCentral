@@ -28,7 +28,9 @@ export function tellsOf(read: CountryRead | undefined, { lateMs, quietDays }: Pi
   // A list that was old already when we got it is as old as it says. A time still to come is a wrong clock, not a newer list.
   const asOf = Math.min(read.readAt, read.madeAt ?? Infinity);
   if (kept || now - asOf > lateMs) return { is: "old", asOf, ...(kept && looking && { looking: true as const }) };
-  if (quietDays != null && !(now - (read.newestAt ?? -Infinity) < quietDays * 86_400_000)) return { is: "quiet", asOf, newestAt: read.newestAt };
+  // With something in it that couldn't be read, not even its time, it's neither empty nor quiet: "partial".
+  const noWord = read.newestAt == null && read.unread > 0;
+  if (quietDays != null && !noWord && !(now - (read.newestAt ?? -Infinity) < quietDays * 86_400_000)) return { is: "quiet", asOf, newestAt: read.newestAt };
   return read.unread || read.undrawn ? { is: "partial", asOf, unread: read.unread > 0, undrawn: read.undrawn > 0 } : { is: "whole", asOf };
 }
 
