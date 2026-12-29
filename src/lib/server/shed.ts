@@ -26,12 +26,12 @@ const EXTRAS_AT_ONCE = 24;
 const MEMBERS = /^\/api\/(auth\/me|moderation(\/roles)?)(\?|$)/;
 /**
  * What spotters report, read near a warning: refused after all the other extras. They cost a tenth of what a page does, so
- * there's room for more of them, and news or place searches never take it. Fewer than the connections Caddy has for them
- * (96, vps/setup.sh): else none is ever refused, all wait there for ten seconds, and with 50,000 people a minute those who
+ * there's room for more of them, and news or place searches never take it. With the visitors' "who am I" (24) still fewer
+ * than the connections Caddy has for all that (96, vps/setup.sh), so that who is signed in gets through as well: else none is ever refused, all wait there for ten seconds, and with 50,000 people a minute those who
  * wait took 2 GB of memory.
  */
 const REPORTS = /^\/api\/posts(\?|$)/;
-const REPORTS_AT_ONCE = 60;
+const REPORTS_AT_ONCE = 48;
 /** How much of the last moments the processor was busy, from which the server counts as full. */
 const FULL = 0.95;
 const LOOK_EVERY_MS = 250;
