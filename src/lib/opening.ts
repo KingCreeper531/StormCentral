@@ -653,6 +653,8 @@ export interface OpeningInput {
   lookingBack?: boolean;
   /** Nobody chose the place (lib/first-visit): nothing here may read as the reader's own answer. */
   example?: boolean;
+  /** Rain or snow falls at the place already (`fallsAlready` in lib/only-rain). Left out where that isn't known. */
+  wet?: boolean;
 }
 
 /**
@@ -738,19 +740,26 @@ function ranLines({ alert, until, at }: Extract<NoneOut, { is: "ran" }>, name: s
   ];
 }
 
+/** One on its way that is only winter rain or snow (`echo`, lib/storm-word), and no official warning's. */
+const isTame = (s: StormWords | null) => s?.from === "arriving" && s.storm?.echo;
+
 /**
  * Beside a storm that leads: what is known of official warnings for the place, for "Follow official warnings" reads as if
  * one were out. What may be said decides `noneOut` alone. `detail`: whose word it is, where there's room.
+ * That one can come any minute isn't said of winter rain or snow: within the hour one for a tornado, a thunderstorm or a
+ * flash flood came at 0.02 of 100 places (0 to 0.05), one for a snow squall at 0.05 (0 to 0.18), against 2.5 beside other
+ * storms (401 days of the winters 2019/20 to 2021/22; branch cold-rain-lead-count, research/cold-rain-lead).
  */
-export function officialNow({ official, noWarnings, alerts }: Pick<Opening, "official" | "noWarnings" | "alerts">, place: Place, say: Speaking): { now: string; more: string; detail?: string } | null {
+export function officialNow({ official, noWarnings, alerts, storm }: Pick<Opening, "official" | "noWarnings" | "alerts" | "storm">, place: Place, say: Speaking): { now: string; more: string; detail?: string } | null {
   if (!official) return null;
   const { t, now } = say;
   const name = placeInSentence(place.name);
   const follow = t("Follow official warnings.");
   // In this order, and both alike: with "none" first a hurried reader relaxed, with it in thinner letters one was thought to be out.
-  const can = t("An official warning can come any minute.");
-  // With a watch or an advisory right below, "none" read as if that weren't there.
-  const others = alerts.length > 0;
+  const tame = isTame(storm);
+  const can = tame ? "" : t("An official warning can come any minute.");
+  // With a watch or an advisory right below, "none" read as if that weren't there. Without a sentence before it, it's said in full too.
+  const others = tame || alerts.length > 0;
   switch (official.is) {
     case "beside":
       return { now: `${besideLine(official.alerts, name, t)}.`, more: follow };
@@ -759,13 +768,13 @@ export function officialNow({ official, noWarnings, alerts }: Pick<Opening, "off
       return { now: ran, more: `${since} ${follow}` };
     }
     case "none":
-      return { now: `${can} ${others ? (name ? t("No warning is out for {place} right now.", { place: name }) : t("No warning is out for your area right now.")) : name ? t("None is out for {place} right now.", { place: name }) : t("None is out for your area right now.")}`, more: "", detail: `${noWarnings?.detail ?? checkedLine(official.at, say)}.` };
+      return { now: `${can} ${others ? (name ? t("No warning is out for {place} right now.", { place: name }) : t("No warning is out for your area right now.")) : name ? t("None is out for {place} right now.", { place: name }) : t("None is out for your area right now.")}`.trim(), more: "", detail: `${noWarnings?.detail ?? checkedLine(official.at, say)}.` };
     case "was": {
       const n = Math.floor((now - official.at) / MIN);
-      return { now: `${can} ${others ? (name ? t("No warning was out for {place} at the last check, {n} min ago.", { place: name, n }) : t("No warning was out for your area at the last check, {n} min ago.", { n })) : name ? t("None was out for {place} at the last check, {n} min ago.", { place: name, n }) : t("None was out for your area at the last check, {n} min ago.", { n })}`, more: "" };
+      return { now: `${can} ${others ? (name ? t("No warning was out for {place} at the last check, {n} min ago.", { place: name, n }) : t("No warning was out for your area at the last check, {n} min ago.", { n })) : name ? t("None was out for {place} at the last check, {n} min ago.", { place: name, n }) : t("None was out for your area at the last check, {n} min ago.", { n })}`.trim(), more: "" };
     }
     case "unknown":
-      return { now: can, more: follow };
+      return { now: can || follow, more: can && follow };
   }
 }
 
@@ -865,7 +874,8 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const level = alerts[0] && !example ? slabLevel(alerts[0]) : null;
   const fresh = !input.unknown && answered && !input.old && checkedAt > 0 && !isOldList(checkedAt, now);
   const coming = leadingStorm(input, alerts, say);
-  const storm = example ? null : coming;
+  // Winter rain or snow isn't news where it's falling already. It keeps its row and its line on the map, and the page isn't calm.
+  const storm = example || (input.wet && isTame(coming)) ? null : coming;
   const name = placeInSentence(place.name);
 
   // The one word on whether a warning is out, for the storm's line, "No warnings" and the calm sky alike.

@@ -15,6 +15,7 @@ import { useAppStore } from "@/store/app-store";
 import { qk } from "./queries";
 import { PageMode } from "./poll-as";
 import { barePage } from "./test-page";
+import { airportsNow } from "./use-airports-now";
 import { useOpening, type OpeningModel } from "./use-opening";
 import { lookAtStorms, setOverhead, useCame } from "./use-overhead";
 
@@ -651,6 +652,35 @@ it("an ordinary storm keeps its time while the country's warnings aren't here, u
     expect(await title(echo), String(at)).toMatch(says);
   }
   client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { code: 71 } });
+  // It doesn't lead where an airport nearby reports rain or snow already: it keeps its row, and the page isn't calm.
+  const report = (falls: string, min = 9) => client.setQueryData(airportsNow(HERE).queryKey, { airports: [{ id: "KXXX", town: null, lat: HERE.lat, lon: HERE.lon, at: NOW - min * MIN, falls }] });
+  report("");
+  expect(await title(echo)).toMatch(/^Rain or snow/);
+  report("-RA");
+  await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+  expect([m.opening.kind, m.opening.storm, m.opening.calm, m.tone, m.tracks.map((l) => l.title)]).toEqual(["quiet", null, false, "frame", ["Rain or snow"]]);
+  // Whatever the airport says, one that is more a minute later leads at once: with lightning, hail, rotation or a warning.
+  const quietly = async () => {
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [{ ...storm, ...echo }], passing: [], turning: [], updated: new Date(NOW).toISOString() });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    return m.opening.kind;
+  };
+  for (const [more, says] of [[{ onlyRain: true }, /^Storm with rain/], [{ ...echo, maxHailIn: 1.5 }, /^Rain and hail/], [{ ...echo, tvs: "TVS", level: 3 }, /^Rotating storm/]] as const) {
+    expect(await quietly()).toBe("quiet");
+    expect(await title(more), String(says)).toMatch(says);
+  }
+  expect(await quietly()).toBe("quiet");
+  expect(await title(echo, [warning])).toMatch(/^Strong storm/);
+  await title({ onlyRain: true }, []);
+  // A report that is over an hour old, or none, changes nothing.
+  expect(await quietly()).toBe("quiet");
+  report("-RA", 61);
+  expect(await title(echo)).toMatch(/^Rain or snow/);
+  report("-RA");
+  expect(await quietly()).toBe("quiet");
+  client.removeQueries({ queryKey: airportsNow(HERE).queryKey });
+  await act(async () => root.render(null));
+  expect(await title(echo)).toMatch(/^Rain or snow/);
   // Behind it a storm comes: that one leads, and what is only rain or snow stands in the list.
   const both = async (o: object) => {
     const key = ["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100];
