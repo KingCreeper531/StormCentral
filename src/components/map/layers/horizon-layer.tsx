@@ -28,7 +28,8 @@ export function HorizonLayer() {
       if (map.getPitch() < 60) return setWeather(true);
       const layers = weatherLayers(map.getLayersOrder().map((id) => ({ id, type: (map.getLayer(id)?.type ?? "") as string, source: map.getLayer(id)?.source })), basemap);
       const moves = map.isMoving();
-      const { any } = weatherInView(map, layers, true, moves);
+      // Not the radar's stray dots: far out there is one on nearly every day.
+      const { weather: any } = weatherInView(map, layers, true, moves);
       // Haze only comes back once the map rests.
       if (any || !moves) setWeather(any);
     };
