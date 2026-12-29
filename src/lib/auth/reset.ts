@@ -29,20 +29,25 @@ export async function consumeResetToken(token: string): Promise<string | null> {
 }
 
 /**
- * A new password, and with it nobody is signed in any more and no reset link works. All of it or nothing. `alone`:
- * it's the only way in from now on, no provider opens the account any more. `instead`: the password that was checked for this, if one was. When that isn't the account's any more, somebody reset or changed it
- * while this was under way, and theirs stays: false.
+ * A new password, and with it nobody is signed in any more. All of it or nothing. `instead`: the password that was
+ * checked for this, if one was. When that isn't the account's any more, somebody reset or changed it while this was
+ * under way, and theirs stays: false.
+ *
+ * Without one it's a reset: it's the only way in from now on, no other mailed link works and no provider opens the
+ * account. A change in Settings leaves them alone: a link only
+ * ever goes to the owner's mailbox, and a thief who knows the password could otherwise change it again and again, and
+ * keep the owner out for good.
  */
-export async function setPassword(userId: string, passwordHash: string, { instead, alone = false }: { instead?: string; alone?: boolean } = {}): Promise<boolean> {
+export async function setPassword(userId: string, passwordHash: string, instead?: string): Promise<boolean> {
   const db = await getDb();
   const mine = and(eq(users.id, userId), ...(instead === undefined ? [] : [eq(users.passwordHash, instead)]));
   // Every hash has a salt of its own, so an account with this one has just got it here.
   const done = sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.password_hash = ${passwordHash})`;
   const [changed] = await db.batch([
     db.update(users).set({ passwordHash }).where(mine).returning({ id: users.id }),
-    ...(alone ? [db.delete(identities).where(and(eq(identities.userId, userId), done))] : []),
+    ...(instead === undefined ? [db.delete(identities).where(and(eq(identities.userId, userId), done))] : []),
     db.delete(sessions).where(and(eq(sessions.userId, userId), done)),
-    db.delete(passwordResets).where(and(eq(passwordResets.userId, userId), done)),
+    ...(instead === undefined ? [db.delete(passwordResets).where(and(eq(passwordResets.userId, userId), done))] : []),
   ]);
   return changed.length > 0;
 }

@@ -23,7 +23,7 @@ export const POST = unlessBusy(async (req) => {
   const proof = await itsYou(me.id, parsed.data.current, "Your current password isn't right");
   if ("no" in proof) return Response.json(proof.no, { status: 400 });
   const passwordHash = await hashPassword(parsed.data.password);
-  if (!(await setPassword(me.id, passwordHash, { instead: proof.hash })))
+  if (!(await setPassword(me.id, passwordHash, proof.hash)))
     return Response.json({ error: "The password was changed somewhere else in the meantime. Sign in with that one." }, { status: 409 });
   await createSession(me.id, passwordHash);
   tellOwner(me.id, "password");

@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   const passwordHash = await hashPassword(parsed.data.password, { mustRun: true });
   const had = (await waysIn(userId)).google;
   // Whoever else had got in is out, whatever way: nobody ever confirmed our addresses, and a provider's may have been given to somebody new.
-  await setPassword(userId, passwordHash, { alone: true });
+  await setPassword(userId, passwordHash);
   const [found] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
   if (!found) return Response.json({ error: "This reset link has expired or was already used. Ask for a new one." }, { status: 400 });
   // On the way in with Google when the account turned out to exist: now both our mail and Google say the address is theirs.

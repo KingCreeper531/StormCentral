@@ -101,14 +101,39 @@ describe("a link for a new password", () => {
     }
   });
 
-  it("doesn't work once it has run out, nor after the password was changed in Settings", async () => {
+  it("doesn't work once it has run out, nor after another one was used", async () => {
     const late = await createResetToken(id);
     await (await getDb()).update(passwordResets).set({ expiresAt: Date.now() - 1 });
     expect(await visit().ask(reset, { token: late, password: NEW })).toBe(400);
-    const open = await createResetToken(id);
-    expect(await squatter.ask(password, { current: OLD, password: "changed in Settings" })).toBe(200);
-    expect(await visit().ask(reset, { token: open, password: NEW })).toBe(400);
-    expect([await signsIn("changed in Settings"), await squatter.who()]).toEqual([true, name]);
+    const db = await getDb();
+    const first = await createResetToken(id);
+    const [kept] = await db.select().from(passwordResets).where(eq(passwordResets.userId, id));
+    const second = await createResetToken(id);
+    await db.insert(passwordResets).values(kept!); // both asked for at the same moment
+    expect(await visit().ask(reset, { token: second, password: NEW })).toBe(200);
+    expect(await visit().ask(reset, { token: first, password: "too late" })).toBe(400);
+  });
+
+  it("can't be stopped by somebody who knows the password and changes it again and again", async () => {
+    let known = OLD;
+    let link = "";
+    for (let i = 0; i < 3; i++) {
+      link = await createResetToken(id);
+      expect(await squatter.ask(password, { current: known, password: `the thief's ${i}` })).toBe(200);
+      known = `the thief's ${i}`;
+      if (i < 2) continue;
+      const owner = visit();
+      expect(await owner.ask(reset, { token: link, password: NEW })).toBe(200);
+      expect([await owner.who(), await squatter.who(), await signsIn(known), await signsIn(NEW)]).toEqual([name, null, false, true]);
+    }
+  });
+
+  it("works after a change in Settings: the one that was mailed before it", async () => {
+    const link = await createResetToken(id);
+    for (const [current, next] of [[OLD, "the thief's 1"], ["the thief's 1", "the thief's 2"], ["the thief's 2", "the thief's 3"]] as const) expect(await squatter.ask(password, { current, password: next })).toBe(200);
+    const owner = visit();
+    expect(await owner.ask(reset, { token: link, password: NEW })).toBe(200);
+    expect([await owner.who(), await squatter.who(), await signsIn("the thief's 3")]).toEqual([name, null, false]);
   });
 });
 

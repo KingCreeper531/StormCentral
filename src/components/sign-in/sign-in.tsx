@@ -1,6 +1,7 @@
 "use client";
 
 import { KeyRound, MailCheck, type LucideIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/hooks/queries";
 import { useSignOut } from "@/hooks/use-sign-out";
