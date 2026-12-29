@@ -50,6 +50,10 @@ export const PRIVACY: Record<string, string> = {
   "If you sign in with Google, Google tells us the number of your Google account and its email address, and we keep both so that it opens your account here. We don't get your name, photo, contacts or anything else, and Google learns that you signed in to Storm Central. You can stop using it in Settings → Account.":
     "Si inicias sesión con Google, Google nos dice el número de tu cuenta de Google y su correo electrónico, y guardamos los dos para que abra tu cuenta aquí. No recibimos tu nombre, tu foto, tus contactos ni nada más, y Google sabe que iniciaste sesión en Storm Central. Puedes dejar de usarlo en Configuración → Cuenta.",
   "A sign-in cookie that keeps you signed in. It is used for nothing else.": "Una cookie que mantiene tu sesión iniciada. No se usa para nada más.",
+  "A cookie for up to 10 minutes while you sign in with a code by email, so that the code works only in your browser.":
+    "Una cookie de hasta 10 minutos mientras inicias sesión con un código por correo, para que el código funcione solo en tu navegador.",
+  "Cookies for up to an hour while you sign in with Google, so that the answer from Google works only in your browser.":
+    "Cookies de hasta una hora mientras inicias sesión con Google, para que la respuesta de Google funcione solo en tu navegador.",
   "When you post to the Spotter Network, the following is {public} and visible to anyone using Storm Central:":
     "Cuando publicas en la Red de observadores, lo siguiente es {public} y lo puede ver cualquiera que use Storm Central:",
   public: "público",

@@ -66,7 +66,7 @@ export const signInCodes = sqliteTable(
   {
     id: text("id").primaryKey(),
     userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
-    /** Empty: no code opens anything here (nobody has that name, or a newer one was sent). */
+    /** Empty: no code opens anything here (nobody has that name, or no mail went out). */
     codeHash: text("code_hash").notNull(),
     tries: integer("tries").notNull(),
     expiresAt: integer("expires_at").notNull(),

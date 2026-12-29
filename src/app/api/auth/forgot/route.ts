@@ -57,7 +57,7 @@ export async function POST(req: Request) {
   if (body instanceof Response) return body;
   const parsed = forgotSchema.safeParse(body);
   if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400, headers: NO_STORE });
-  const { email } = parsed.data;
+  const { email, lang } = parsed.data;
   const acct = await rateLimit(`forgot-acct:${email}`, 3, 60 * 60_000);
   if (!acct.ok) return tooMany(acct.retryAfterSec);
 
@@ -66,12 +66,32 @@ export async function POST(req: Request) {
     const [user] = await (await getDb()).select({ id: users.id, username: users.username }).from(users).where(eq(users.email, email)).limit(1);
     if (!user) return;
     const link = `${origin}/reset-password?token=${await createResetToken(user.id)}`;
-    await sendMail({
-      to: email,
-      subject: "Reset your Storm Central password",
-      text: `Hi ${user.username},\n\nUse this link to choose a new password. It works once, for ${RESET_MINUTES} minutes:\n\n${link}\n\nIf you didn't ask for this, you can ignore this email; your password stays the same.\n`,
-      html: `<p>Hi ${user.username},</p><p>Use this link to choose a new password. It works once, for ${RESET_MINUTES} minutes:</p><p><a href="${link}">Reset my password</a></p><p>If you didn't ask for this, you can ignore this email; your password stays the same.</p>`,
-    });
+    await sendMail({ to: email, ...linkMail(lang, user.username, link) });
   });
   return Response.json({ ok: true }, { headers: NO_STORE });
+}
+
+/** In the language the page was read in. */
+function linkMail(lang: "en" | "es", username: string, link: string) {
+  const w =
+    lang === "es"
+      ? {
+          subject: "Elige una contraseña nueva para Storm Central",
+          hi: `Hola, ${username}:`,
+          use: `Usa este enlace para elegir una contraseña nueva. Funciona una sola vez, durante ${RESET_MINUTES} minutos:`,
+          link: "Elegir una contraseña nueva",
+          not: "Si no lo pediste, puedes ignorar este correo; tu contraseña sigue igual.",
+        }
+      : {
+          subject: "Reset your Storm Central password",
+          hi: `Hi ${username},`,
+          use: `Use this link to choose a new password. It works once, for ${RESET_MINUTES} minutes:`,
+          link: "Reset my password",
+          not: "If you didn't ask for this, you can ignore this email; your password stays the same.",
+        };
+  return {
+    subject: w.subject,
+    text: `${w.hi}\n\n${w.use}\n\n${link}\n\n${w.not}\n`,
+    html: `<p>${w.hi}</p><p>${w.use}</p><p><a href="${link}">${w.link}</a></p><p>${w.not}</p>`,
+  };
 }

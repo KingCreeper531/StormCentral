@@ -1,3 +1,4 @@
+import { waysIn } from "@/lib/auth/identities";
 import { itsYou } from "@/lib/auth/its-you";
 import { hashPassword } from "@/lib/auth/password";
 import { setPassword } from "@/lib/auth/reset";
@@ -20,6 +21,7 @@ export const POST = unlessBusy(async (req) => {
   const parsed = changePasswordSchema.safeParse(json);
   if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400 });
 
+  if ((await waysIn(me.id)).paused) return Response.json({ error: "First say whether you chose your old password." }, { status: 409 });
   const proof = await itsYou(me.id, parsed.data.current, "Your current password isn't right");
   if ("no" in proof) return Response.json(proof.no, { status: 400 });
   const passwordHash = await hashPassword(parsed.data.password);

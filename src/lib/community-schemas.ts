@@ -23,7 +23,11 @@ export const registerSchema = z.object({
 
 const newPassword = z.string().min(10, "Use at least 10 characters").max(200, "Password is too long");
 
+/** The language a page is read in, for the mail it asks for. */
+const lang = z.enum(["en", "es"]).catch("en");
+
 export const forgotSchema = z.object({
+  lang,
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")).pipe(z.string().max(254)),
 });
 
@@ -60,10 +64,10 @@ export const loginSchema = z.object({
 });
 
 /** Who wants a sign-in code by email. */
-export const codeSchema = loginSchema.pick({ identifier: true });
+export const codeSchema = loginSchema.pick({ identifier: true }).extend({ lang });
 
-/** What takes the place of a password from before the address was confirmed; nothing keeps it. */
-export const firstPasswordSchema = z.object({ password: newPassword.optional() });
+/** What takes the place of a password from before the address was confirmed, or that it stays. */
+export const firstPasswordSchema = z.union([z.object({ keep: z.literal(true) }), z.object({ password: newPassword })]);
 
 export const conditionsSchema = z
   .object({

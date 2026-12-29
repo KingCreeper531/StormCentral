@@ -21,7 +21,7 @@ export async function GET() {
   return Response.json({ waits: me && (await whatWaits(me.id)) }, { headers: NO_STORE });
 }
 
-/** The answer: nothing in it keeps them, a password takes their place. */
+/** The answer: they stay, or a password takes their place. */
 export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   const me = await getSessionUser();
@@ -32,13 +32,13 @@ export const POST = unlessBusy(async (req) => {
   if (body instanceof Response) return body;
   const parsed = firstPasswordSchema.safeParse(body);
   if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400, headers: NO_STORE });
-  const { password } = parsed.data;
-  if (password === undefined) {
+  if ("keep" in parsed.data) {
     if (!(await keepOld(me.id))) return unauthorized();
     await clearPending();
     return Response.json({ ok: true }, { headers: NO_STORE });
   }
 
+  const { password } = parsed.data;
   const over = Response.json({ error: "This was answered already. You can change your password in Settings.", over: true }, { status: 409, headers: NO_STORE });
   const waits = await whatWaits(me.id);
   if (!waits) return over;

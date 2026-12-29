@@ -27,12 +27,12 @@ export async function POST(req: Request) {
   if (code.length !== 6) return no("Enter the six digits from the email", 400);
   const checked = await checkCode(code);
   if (checked === "wrong") return no("That isn't the code. Use the one from the newest email.", 401);
-  if (checked === "over") return no("That code doesn't work any more. Ask for a new one.", 410);
+  if (checked === "over") return no("That code doesn't work any more. Press “Send a new code”.", 410);
   const { userId } = checked;
 
   const [user] = await (await getDb()).select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
   // Gone in the meantime.
-  if (!user || !(await createSession(userId, confirmed))) return no("That code doesn't work any more. Ask for a new one.", 410);
+  if (!user || !(await createSession(userId, confirmed))) return no("That code doesn't work any more. Press “Send a new code”.", 410);
   await uncount(from);
   // On the way in with Google when the account turned out to exist: now our mail says too that the address is theirs.
   const person = await whoIsPending();
