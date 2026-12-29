@@ -1,18 +1,12 @@
 "use client";
 
 import { Bell, X } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useOutlineHere } from "@/hooks/use-in48";
+import { useEffect, useRef, useState } from "react";
 import { usePart } from "@/hooks/use-part";
 import { useThisDevice } from "@/hooks/use-this-device";
-import { subscribePermission, webPermission } from "@/lib/alerting/notify-web";
-import { placesFor, type MyPlace } from "@/lib/alerting/my-place";
-import { watchedPlaces, watchesNothing } from "@/lib/alerting/watch";
-import { isExample } from "@/lib/first-visit";
+import type { MyPlace } from "@/lib/alerting/my-place";
 import { useT } from "@/lib/i18n/use-t";
-import { useUsOnly } from "@/lib/native/us-only";
 import { outsideUs } from "@/lib/outside-us";
-import { isNativeApp } from "@/lib/platform";
 import { isApple } from "@/lib/push/device";
 import { hintDue } from "@/lib/push/visits";
 import { isSameSpot } from "@/lib/same-spot";
@@ -24,7 +18,8 @@ import { usePlaceName } from "../shell/place-header";
 import { FOCUS_MS, toPlace } from "../shell/to-place";
 import { Button, buttonClass, IconButton } from "../ui/button";
 import Link from "../ui/link";
-import { noneCome, warnHere } from "./notify-me";
+import { useCanCome } from "./can-come";
+import { warnHere } from "./notify-me";
 import { OWN_LINE, OwnWarning } from "./own-warning";
 import { useWarned } from "./use-warned";
 
@@ -55,7 +50,6 @@ const loadTurnOn = () => import("./warn-line-on").then((m) => m.TurnOn);
 
 const phone = () => /iPhone|iPod|Android.*Mobile/.test(navigator.userAgent);
 const computer = () => navigator.maxTouchPoints < 2 && !/Android/.test(navigator.userAgent);
-const noSubscribe = () => () => {};
 /** The page moved under a finger is worse than no line: the town that somebody was using the page with as this code came has none, until the next time. */
 const late = typeof navigator !== "undefined" && navigator.userActivation?.hasBeenActive ? spot(useAppStore.getState().location) : null;
 
@@ -72,11 +66,8 @@ export function WarnLine({ below = false }: { below?: boolean }) {
   const own = useAlertsStore((s) => s.hydrated && s.settings.enabled && s.settings.watchCurrent) ? home : undefined;
   const shown = useAppStore((s) => s.location);
   const [telling, setTelling] = useState(updated);
-  const permission = useSyncExternalStore((cb) => subscribePermission(cb), webPermission, () => "default" as const);
-  const native = useSyncExternalStore(noSubscribe, isNativeApp, () => false);
-  useOutlineHere(); // a border town is known once it's there
-  const usOnly = useUsOnly((s) => s.usOnly);
-  const tells = (own?.adopted || telling) && own && spot(shown) !== late && (native || permission === "granted") && !noneCome(own, usOnly ?? native);
+  const { silent, lacks } = useCanCome();
+  const tells = (own?.adopted || telling) && own && spot(shown) !== late && !lacks && !silent(own);
   return (
     <>
       {own && !isSameSpot(own, shown) && <OwnWarning key={spot(own)} own={own} className={cn(BOX, below && "mx-4 md:mx-6")} />}
@@ -159,31 +150,30 @@ function Updated({ below, onRead, onClose }: { below: boolean; onRead: () => voi
 
 function Offers({ below }: { below: boolean }) {
   const t = useT();
-  const ready = useAlertsStore((s) => s.hydrated);
-  const { settings, places: saved, rules } = useAlertsStore();
-  const mine = useMyPlaceStore();
-  const shown = useAppStore((s) => s.location);
-  const example = isExample(shown);
+  const { hydrated: ready, saved, mine, shown, example, native, perm, silent, watched, lacks, nothing } = useCanCome();
   const name = usePlaceName();
   const device = useThisDevice();
-  const native = useSyncExternalStore(noSubscribe, isNativeApp, () => false);
-  const usOnly = useUsOnly((s) => s.usOnly);
-  const permission = useSyncExternalStore((cb) => subscribePermission(cb), webPermission, () => "default" as const);
   const [closed, setClosed] = useState<Closed>(readClosed);
   /** What was pressed here, and where: it says how that went until another town is shown. */
   const [done, setDone] = useState<{ at: string; what: "on" | "too" | "none"; /** The place they were warned for until then. */ was?: string } | null>(null);
+  const shut = useRef<HTMLButtonElement>(null);
+  // The button that was pressed is gone, and the keyboard would start over at the top.
+  useEffect(() => {
+    if (done && done.what !== "on" && done.at && document.activeElement === document.body) shut.current?.focus({ preventScroll: true });
+  }, [done]);
   // The iPhone has a card of its own for this, once (./push-hint).
   const [card] = useState(() => device === "can" && isApple() && hintDue("button"));
 
   const here = spot(shown);
-  const said = done?.at === here ? done.what : null;
   const step = device === "add" || device === "ipad";
-  const silent = !native && !step && permission !== "granted" && permission !== "default";
-  if (!ready || (!said && (example || late === here || silent || noneCome(shown, usOnly ?? native)))) return null;
+  // What was pressed holds only while it can come: not once notifications are taken back.
+  const said = done?.at === here && (done.what === "on" || !lacks) ? done.what : null;
+  const refused = !native && !step && perm !== "granted" && perm !== "default";
+  if (!ready || silent(shown) || lacks === "kinds" || (!said && (example || late === here || refused))) return null;
 
-  const watched = watchedPlaces({ settings, places: placesFor({ shown, example, exampleWatched: false, settings, mine, saved, rules: [] }).places });
-  const nothing = watchesNothing({ settings, watched, rules }) && (native || permission === "granted");
-  const offer = said ?? (nothing ? (noneClosed ? null : "none") : !settings.enabled ? (closed.on || card || device === "update" || device === "safari" ? null : "on") : watched.length && !watched.some((p) => isSameSpot(p, shown)) && !closed.towns?.includes(here) ? "too" : null);
+  // On, but not allowed: nothing comes, so it's offered as if it were off, and the button asks.
+  const off = lacks === "off" || lacks === "permission" || lacks === "blocked";
+  const offer = said ?? (nothing ? (noneClosed ? null : "none") : off ? (closed.on || card || device === "update" || device === "safari" ? null : "on") : watched.length && !watched.some((p) => isSameSpot(p, shown)) && !closed.towns?.includes(here) ? "too" : null);
   if (!offer) return null;
 
   const close = () => {
@@ -239,7 +229,7 @@ function Offers({ below }: { below: boolean }) {
             }} />
         )}
       </div>
-      <IconButton label={t("Close")} onClick={close} className="-mr-2 shrink-0 pointer-coarse:size-11">
+      <IconButton ref={shut} label={t("Close")} onClick={close} className="-mr-2 shrink-0 pointer-coarse:size-11">
         <X className="size-4" aria-hidden />
       </IconButton>
     </section>
