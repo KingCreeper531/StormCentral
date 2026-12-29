@@ -4,14 +4,13 @@ import { create } from "zustand";
 import { readEarlyStorms } from "@/hooks/queries";
 import { isLoaded, preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
-import type { Connection } from "@/lib/connection";
-import { askRest, mapFirst } from "@/lib/early";
+import { afterOpening, askRest, mapFirst, opensWithMap } from "@/lib/early";
 import { awaitForecastCode } from "@/lib/forecast-code";
 import { savedLang } from "@/lib/i18n/lang";
 import { loadWords } from "@/lib/i18n/words";
-import { modesAhead, openingMode } from "@/modes/ahead";
+import { openingMode } from "@/modes/ahead";
 import type { ModeId } from "@/modes/registry";
-import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
+import { APP_STORE_KEY } from "@/store/app-store";
 import { loadOwnMap } from "../map/own-map-code";
 import { radarMapCame } from "../radar/radar-map-came";
 
@@ -36,7 +35,7 @@ export const warningSaid = () => saw();
 const within = (ms: number, it: Promise<unknown>) => Promise.race([it, new Promise((r) => setTimeout(r, ms))]);
 
 let severeCode: Promise<typeof import("../modes/severe-mode-file")> | null = null;
-function severePage() {
+export function severePage() {
   severeCode ??= warningsFirst.then(() => import("../modes/severe-mode-file"));
   severeCode.catch(() => (severeCode = null)); // the next one asks again
   return severeCode;
@@ -63,7 +62,7 @@ export const MODE_CODE: Record<ModeId, () => Promise<React.ComponentType>> = {
 };
 
 /** The typeface of the figures on the radar, the rivers and the like. Daily starts without it (app/layout), so it comes with the other modes' code. */
-function loadFiguresFont() {
+export function loadFiguresFont() {
   const family = getComputedStyle(document.documentElement).getPropertyValue("--font-geist-mono");
   if (family) void document.fonts?.load(`1em ${family}`).catch(() => {}); // the text that needs it asks again
 }
@@ -84,6 +83,7 @@ export function loadOpeningCode() {
   warningsFirst = afterWarnings([warmBrowserFeeds(), loadWords(savedLang(saved))], performance.now());
   if (mode === "severe") {
     said = new Promise<void>((ok) => (saw = ok));
+    opensWithMap(radarMapCame);
     // Right behind the page's own code: later it would share the line with all the country's warnings.
     const file = severePage().then((m) => m.radarMapFile());
     file.catch(() => {}); // the page asks again
@@ -91,14 +91,16 @@ export function loadOpeningCode() {
   }
   const code = preloadPart(MODE_CODE[mode]);
   void code.then(askRest);
-  if (mode === "daily") awaitForecastCode(code);
+  // On a slow line the radar's page comes before the forecast, 80 KB with its code: the picture of the rain is drawn with that page's.
+  if (mode === "daily" || (mode === "severe" && performance.now() >= SLOW_START_MS)) awaitForecastCode(code);
   if (window.__ownMap) {
     void warningsFirst.then(loadOwnMap).catch(() => {}); // the map asks again
     // Its map comes a moment later on these pages too. The radar has its own time for it (radarMapFile).
     // Never import("maplibre-gl") itself: whoever asks for all of the library gets it all, and everybody else with them, 5 KB more.
     if (mode !== "severe") void warningsFirst.then(() => import("../map/own-map-start")).catch(() => {});
   }
-  if (mode !== "daily") void warningsFirst.then(loadFiguresFont);
+  // Nothing on the radar's first screen is set in it.
+  if (mode !== "daily") void warningsFirst.then(afterOpening).then(loadFiguresFont);
 }
 
 /** What decides the radar's first tab is read while the radar's code comes in. */
@@ -107,12 +109,7 @@ export function useEarlyStorms() {
   useEffect(() => readEarlyStorms(qc), [qc]);
 }
 
-/** The screen in front has this long to itself before other modes' code is asked for. */
-const FIRST_SCREEN_MS = 4000;
-/** While its feeds are still on their way, look again after this. */
-const BUSY_MS = 1000;
-
-const useQuiet = create(() => ({ quiet: false }));
+export const useQuiet = create(() => ({ quiet: false }));
 /** For <Link prefetch>: the page behind a link that's always there waits for the same quiet moment, or its code would share a slow line with the first screen's. */
 export const useLinkAhead = () => (useQuiet((s) => s.quiet) ? null : false);
 
@@ -125,42 +122,4 @@ export function onceOpen(open: ModeId, begin: () => void): () => void {
     if (on) begin();
   });
   return () => void (on = false);
-}
-
-/** Once the open mode has settled, the others' code comes in while nothing else goes on: the first switch to each is as quick as the next. */
-export function useModesAhead(mode: ModeId, ready: boolean) {
-  const qc = useQueryClient();
-  const professional = useAppStore((s) => s.professional);
-  useEffect(() => {
-    if (!ready) return;
-    let stopped = false;
-    const left = modesAhead(mode, professional, (navigator as { connection?: Connection }).connection);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let idle: number | undefined;
-    const next = async () => {
-      useQuiet.setState({ quiet: true });
-      const id = left.shift();
-      if (!id) return;
-      loadFiguresFont();
-      await preloadPart(MODE_CODE[id]);
-      if (id === "severe") await severePage().then((m) => preloadPart(m.radarMap), () => {});
-      wait(0);
-    };
-    // One at a time, each in a quiet moment (Safari has no idle callback).
-    const wait = (ms: number) => {
-      if (stopped) return;
-      timer = setTimeout(() => {
-        if (qc.isFetching()) wait(BUSY_MS);
-        else if ("requestIdleCallback" in window) idle = requestIdleCallback(() => void next(), { timeout: 5000 });
-        else void next();
-      }, ms);
-    };
-    const callOff = onceOpen(mode, () => wait(FIRST_SCREEN_MS));
-    return () => {
-      stopped = true;
-      callOff();
-      clearTimeout(timer);
-      if (idle != null) cancelIdleCallback(idle);
-    };
-  }, [mode, professional, ready, qc]);
 }
