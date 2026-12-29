@@ -92,11 +92,16 @@ A no is more likely than a yes: my guess is 1 in 10 that it passes the brake (1 
 6. The gate says less than it seems: its plain list knows neither TorNet, ProbSevere nor MRMS. Try 5 and the brake ask whether version 2 already knows it.
 7. **No entry for the season from February.** "Better" is counted on block 2 and the 150 days after the freeze.
 
-## 9. Added 2026-12-29, 16:50 UTC, with the keeper's yes, before any point of try 2 is known
-**Try 2b, the fifth point: do our own old days help?** Why, and why not TorNet's samples: `MORE-STORMS.md`.
-- **Days:** `teach` and the 560 days that are in both `first` and `old`. The keeper releases them after the count of `first`. Until then their pictures stay unlabelled.
-- **Learned like "all" in try 2:** network A, T alone, same settings, seeds 1, 2 and 3, their mean. Judged on the same left-out folds of `teach`, in the same pairs. The first chance of the 560 days' rows, for the last layer: for the left-out fold f from the one forest learned without f (the same that speaks for f itself).
-- **Where it stands on the line:** 1,780 more tornadoes (the keeper's count) than the 2,151 of `teach`, so 1.83 times, 0.87 doublings beyond "all". Weights of the five points 1, 2, 4, 8, 16. Read off at 1.49 doublings (2.8 times) as before.
-- **More storms go on only if both hold:** it beats "all of `teach`" by 2 pairs of 100 or more, and the line through the five points reaches +14 there. It runs once, whatever the first four points say, and after it these two conditions decide.
-- **It counts as a new try:** eight planned of ten, two left for named mistakes.
-- **A larger network** isn't part of it. It would need a rule of its own, pushed before try 5.
+## 9. Added 2026-12-29, 16:46 UTC, before any point of try 2 is known: the one extra try
+The keeper's final form (`tornado-proof/THREE-TESTS.md`, 2, dd41289f5). It replaces a first one that stood here for a minute. Why our own days and not TorNet's samples: `MORE-STORMS.md`.
+- **Try 2b:** network A, T alone, seeds 1 to 3, from `teach` plus the days of `old` whose pictures the radar-only reading has made when that question is over; judged on the left-out folds of `teach`; run once, whatever try 2 says, no look in between; the eighth planned try of ten.
+- **If `second` was read** (1,132 days, 2.8 times): it goes on only at +14 near the marks, less the old line's share, **and** 2 more than from `teach` alone.
+- **If `first` decided alone** (560 days, 1,780 tornadoes, 1.8 times): it goes on only at 2 more than from `teach` alone **and** if the line through five points (weights 1, 2, 4, 8, 16) is at +14 at 2.8 times. Then the other 572 days are read before try 5.
+- 2013 and 2014 stay shut.
+
+How it is done, by the builder:
+- Same settings and pairs as "all" in try 2; "from `teach` alone" is that point, the mean of its three seeds.
+- The fifth point lies 0.87 doublings beyond "all" (1.83 times: 1,780 more than 2,151), read off at 1.49 as before.
+- The first chance of the old days' rows, for the last layer, comes for a left-out fold f from the one forest learned without f (the same that speaks for f itself).
+- The old days' pictures stay unlabelled until the keeper's word in the ledger.
+- A larger network isn't part of it. It would need a rule of its own, pushed before try 5.
