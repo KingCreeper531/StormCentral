@@ -36,3 +36,9 @@ If one doesn't hold, everything stays as it is there. If the days don't suffice,
 Never touched: X, hail, rotation, warned storms, a watch, 50 °F and above, storms with lightning or more liquid, thunder at an airport, and whatever isn't known.
 
 Shown beside it, deciding nothing: how often V stands compared with E, V by arrival up to 15 minutes and later, by temperature, and whether an airport within 20 km had rain or snow.
+
+# Added on December 29, 2026, 06:00 UTC, before any outcome was looked at
+
+`look.py` has said how often it stands, nothing else: V at 510 looks at 173 moments on 129 days, before lightning and the freezing level (E had 24,995 on 363 days). With 129 days "none at all" has an upper end of 2.3 of 100, so the bound of 2 for
+W and Q couldn't be met whatever came. The bounds stay. So **five more moments a day** on the same 401 days, by lot in each fifth of the day (seed 20261232). As V's are then more than 200 moments, the lot of 200 falls away: **all** moments with V are
+taken, for the days are what counts. U is taken at V's moments. E, wet already, is shown from the first three moments a day alone.
