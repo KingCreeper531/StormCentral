@@ -8,6 +8,7 @@ def km(a, b, c, d): p = math.radians; x = math.sin(p(c - a) / 2) ** 2 + math.cos
 def beam(la, lo, el): return min((d * math.sin(math.radians(.5)) + d * d / (2 * 4 / 3 * 6371) + (e - el) / 1000, d) for _, a, b, e in R for d in [km(la, lo, a, b)] if d < 460)
 B = [beam(s[1], s[2], s[3] or 0) for s in S]
 NEAR = [[j for j, u in enumerate(S) if j != i and abs(u[1] - s[1]) < .4 and abs(u[2] - s[2]) < .6 and km(s[1], s[2], u[1], u[2]) <= 40] for i, s in enumerate(S)]
+NEAR = [sorted(n, key=lambda j: km(S[i][1], S[i][2], S[j][1], S[j][2])) for i, n in enumerate(NEAR)]
 def kinds(body):
     o = set()
     for t in body.split()[2:]:
@@ -47,9 +48,9 @@ if __name__ == "__main__":
             m = C.Counter(x[0] // 60 % 60 for x in r).most_common(1)[0][0]; h = [x for x in r if abs(x[0] // 60 % 60 - m) <= 1]
             if len(h) >= 20: G[s] = (h, [x[0] for x in h], [x for x in r if not x[3]])
         for f in sorted(glob.glob(f"x/{o['day']}T*.json")):
-            d = json.load(open(f)); t = int(D.datetime.fromisoformat(d["t"]).replace(tzinfo=U).timestamp()); fc = d["hrrr"]; k = fc["slot"]; last = {}
+            d = json.load(open(f)); wd = json.load(open("w" + f[1:])); t = int(D.datetime.fromisoformat(d["t"]).replace(tzinfo=U).timestamp()); fc = d["hrrr"]; k = fc["slot"]; last = {}
             for s, (h, T, r) in G.items():
-                q = [x for x in r if t - 3600 <= x[0] <= t - 300]; last[s] = bool(q and q[-1][1])
+                q = [x for x in r if t - 3600 <= x[0] <= t - 300]; last[s] = bool(q[-1][1]) if q else None
             for i, s in enumerate(S):
                 if s[0] not in G: gone["no reports"] += 1; continue
                 h, T, _ = G[s[0]]; w = falls(h, T, t)
@@ -57,5 +58,5 @@ if __name__ == "__main__":
                 p = [x[i] for x in d["dbz"]]
                 if any(x is None for x in p): gone["no radar cover"] += 1; continue
                 near = any(falls(h, T, t + n) for n in (-600, -300, 300, 600)) or bool(w); j = bisect.bisect_left(T, t)
-                out.append([t, i, bool(w), bool(w & {"SN", "SG", "PL", "IC", "GS"}), near, h[j][4], *[y for x in p for y in x], d["rqi"][i], B[i][0], B[i][1], fc["mm"][k][i], max(m[i] for m in fc["mm"]), fc["tempC"][i], fc["tempC"][i] - fc["dewC"][i], any(last.get(S[j][0]) for j in NEAR[i]), last[s[0]]])
+                out.append([t, i, bool(w), bool(w & {"SN", "SG", "PL", "IC", "GS"}), near, h[j][4], *[y for x in p for y in x], d["rqi"][i], B[i][0], B[i][1], fc["mm"][k][i], max(m[i] for m in fc["mm"]), fc["tempC"][i], fc["tempC"][i] - fc["dewC"][i], any(last.get(S[j][0]) for j in NEAR[i]), bool(last[s[0]]), *wd[i], next((1 if last[S[j][0]] else 2 for j in NEAR[i] if last.get(S[j][0]) is not None), 0)])
     a = np.array(out, float); np.savez_compressed(f"cases-{sys.argv[1]}.npz", a=a); print(a.shape, dict(gone), "stations", len(set(a[:, 1])), "days", len(set(a[:, 0] // 86400)))

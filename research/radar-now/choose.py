@@ -3,7 +3,7 @@ import itertools, json, sys
 import numpy as np
 from cases import S
 a = np.load("cases-open.npz")["a"]
-N = "t i wet snow near gauge  c0 m0 h0 k0 x0 y0  c1 m1 h1 k1 x1 y1  c2 m2 h2 k2 x2 y2  rqi beam dist mm around temp dep airport own".split(); A = {n: a[:, k] for k, n in enumerate(N)}
+N = "t i wet snow near gauge  c0 m0 h0 k0 x0 y0  c1 m1 h1 k1 x1 y1  c2 m2 h2 k2 x2 y2  rqi beam dist mm around temp dep airport own here broad over nearest".split(); A = {n: a[:, k] for k, n in enumerate(N)}
 day = (A["t"] // 86400).astype(int); D = np.unique(day); rng = np.random.default_rng(3)
 def share(sel, hit, n=1000):
     """Of 100, with the range by days, cases and days."""

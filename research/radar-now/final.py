@@ -4,7 +4,7 @@ import numpy as np
 from cases import S
 which = sys.argv[1] if len(sys.argv) > 1 else "closed"
 a = np.load(f"cases-{which}.npz")["a"]; best = json.load(open("choice.json"))
-N = "t i wet snow near gauge  c0 m0 h0 k0 x0 y0  c1 m1 h1 k1 x1 y1  c2 m2 h2 k2 x2 y2  rqi beam dist mm around temp dep airport own".split(); A = {n: a[:, k] for k, n in enumerate(N)}
+N = "t i wet snow near gauge  c0 m0 h0 k0 x0 y0  c1 m1 h1 k1 x1 y1  c2 m2 h2 k2 x2 y2  rqi beam dist mm around temp dep airport own here broad over nearest".split(); A = {n: a[:, k] for k, n in enumerate(N)}
 day = (A["t"] // 86400).astype(int); D = np.unique(day); rng = np.random.default_rng(5); month = np.array([int(str(np.datetime64(int(t), "s"))[5:7]) for t in A["t"]]); winter = np.isin(month, (11, 12, 1, 2, 3)); west = np.array([S[int(i)][2] < -104 for i in A["i"]])
 def share(sel, hit):
     if not sel.any(): return "no case"

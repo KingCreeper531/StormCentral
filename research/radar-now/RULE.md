@@ -81,3 +81,8 @@ dry forecast: "Light rain here now", "... is probably falling here", "maybe ligh
   built, so that the two pages can't say two things. "Probably" may be said on Daily as "probably", never as "now", where it fell in 50 of 100 or more, lower end 45, on the open and the closed days.
 - Known when this was written, from 17 of the 48 open days: 20 dBZ within 2 km beside a dry forecast fell in 64 to 90 of 100 by strength, over half of 2 km in 88. The closed days: nothing.
 - The check of the forecast (pages saved on December 28 against the HRRR): wet or dry alike on 47 of 49.
+
+## The choice, pushed before any closed day was loaded
+From the 48 open days (open.txt, open-choice.txt): the Radar page's word as it stands is asked first; the choice of my own for rain is 20 dBZ over half of what's within 5 km on the
+newest picture, with the air at most 10 °C drier than the dew point's (choice.json). For cold nothing had enough cases. For B: nothing within 2 km, beam up to 2 km, rain only.
+On the closed days `radarword.py closed` and `final.py closed` are run once, as they lie here.

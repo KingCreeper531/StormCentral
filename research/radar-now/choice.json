@@ -1,0 +1,16 @@
+{
+ "rain": {
+  "dbz": 20,
+  "where": "k",
+  "scans": 1,
+  "beam": null,
+  "rqi": null,
+  "dry": 10,
+  "witness": "none"
+ },
+ "B rain": {
+  "within": 2,
+  "scans": 1,
+  "beam": 2
+ }
+}
