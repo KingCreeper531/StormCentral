@@ -9,7 +9,7 @@
  * an agency's name on it. Each entry says which weather.gov page it was taken
  * from; change the words only together with the page (read December 2026).
  */
-import { isUnknownDanger } from "./alerts";
+import { isOrder, isUnknownDanger } from "./alerts";
 import { DO_SO, newestTells } from "./hurricane-says";
 import type { WeatherAlert } from "./api/types";
 import type { Translator } from "./i18n/core";
@@ -254,8 +254,18 @@ export const levelRank = (a: Leveled): number => {
  * head goes by it, and so does all that names one of several or has to begin with one: the widget, notifications, our
  * server's messages, the line for one's own town and the desktop's tray. By the rank alone a tornado watch stood above an
  * order to leave. In Android: `WidgetWarning.urgency`.
+ *
+ * Three stand elsewhere than their color says. A warning that runs for days and is red only by its words (a red flag
+ * warning, "a particularly dangerous situation") comes after all that asks to act now, an order to leave among them, and
+ * before what leads nothing. A tsunami warning is as urgent as a red one. And a civil emergency message, which says
+ * nothing of what to do, comes before the advisories.
  */
-export const urgency = (a: Leveled & { rank: number }): number => levelRank(a) * 1_000 + a.rank;
+export const urgency = (a: Leveled & { rank: number }): number => {
+  const level = levelRank(a);
+  if (!level) return /^(Civil Em|Local A)/.test(a.event) ? Math.max(a.rank, 35) : a.rank;
+  return (a.advice ? level : warningKind(a) === "tsunami" ? 2 : onlyInWords(a) ? 0.5 : level) * 1_000 + a.rank;
+};
+const onlyInWords = (a: Leveled): boolean => a.tags.includes("PDS") && /^(other|flood)$/.test(warningKind(a)) && !isEmergency(a) && !isUnknownDanger(a.event) && !isOrder(a.event);
 
 /** Warnings of rain or snow that lead no page (a hurricane's and a flash flood's do: `slabLevel`). In Android: `WarningRules.noDry`. */
 const WET_WARNING = /(winter storm|ice storm|tropical storm|snowstorm|blizzard|squall|snow|snowfall|rain|rainfall) warning$/i;

@@ -12,7 +12,7 @@ import "../i18n/all";
 import { alertsAt, canadaAlertsFeed, inZone } from "./canada-alerts";
 import { readCanadaList, type CanadaList, type EcccFeature } from "./canada-list";
 import { parseEccc } from "./hazards";
-import { slabLevel } from "../warning-advice";
+import { slabLevel, urgency } from "../warning-advice";
 
 // Entries of December 24, 2026 as Canada sent them, at 04:52 and at 07:27 UTC.
 // A phone in most of Ontario and Quebec.
@@ -34,6 +34,12 @@ describe("Canada's warnings at a place", () => {
     expect(at("rain", 1, "fr")[0]!.said!.text).toBe(F.alerts.rain!.after.properties.alert_text_fr);
     expect(at("accent")[0]!.event).toBe("Les Suêtes Wind Warning");
     expect(alertsAt(list(1), { lat: 43.65, lon: -79.38 }, "en", Date.parse(F.times[1]))).toEqual([]);
+  });
+  it("on the coast of British Columbia: a tsunami before red rain, as urgent as a red one", () => {
+    const { at: [lat, lon], after } = F.alerts.rain!;
+    const as = (name: string): EcccFeature => ({ ...after, properties: { ...after.properties, alert_name_en: name, risk_colour_en: "Red" } as EcccFeature["properties"] });
+    const on = alertsAt({ ...list(1), features: ["rainfall warning", "tsunami warning"].map(as) }, { lat, lon }, "en", Date.parse(F.times[1])).sort((a, b) => urgency(b) - urgency(a));
+    expect(on.map((a) => [a.event, slabLevel(a), Math.round(urgency(a) * 10) / 10])).toEqual([["Tsunami Warning", "orange", 2088], ["Rainfall Warning", "red", 2083.2]]);
   });
   it("keep their number when they're published anew", () => {
     const [then, now] = [at("republished", 0)[0]!, at("republished", 1)[0]!];

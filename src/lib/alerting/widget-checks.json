@@ -698,6 +698,386 @@
     "rank": 85,
     "id": "Severe Thunderstorm Warning"
    }
+  },
+  {
+   "name": "an order to leave before a red flag warning that is called a particularly dangerous situation (Kansas, March 5, 2022: a fire warning)",
+   "listed": [
+    {
+     "id": "Red Flag Warning",
+     "event": "Red Flag Warning",
+     "severity": "Severe",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-21T03:00:00Z",
+     "ends": "2026-05-21T03:00:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Red Flag Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "THIS IS A PARTICULARLY DANGEROUS SITUATION.",
+     "references": [],
+     "parameters": {}
+    },
+    {
+     "id": "Evacuation Immediate",
+     "event": "Evacuation Immediate",
+     "severity": "Extreme",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Evacuation Immediate",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "references": [],
+     "parameters": {}
+    }
+   ],
+   "says": {
+    "event": "Evacuation Immediate",
+    "zone": "America/Chicago",
+    "until": "2026-05-20T21:45:00Z",
+    "urgency": 1062,
+    "rank": 62,
+    "id": "Evacuation Immediate"
+   }
+  },
+  {
+   "name": "a fire warning before such a red flag warning",
+   "listed": [
+    {
+     "id": "Red Flag Warning",
+     "event": "Red Flag Warning",
+     "severity": "Severe",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-21T03:00:00Z",
+     "ends": "2026-05-21T03:00:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Red Flag Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "THIS IS A PARTICULARLY DANGEROUS SITUATION.",
+     "references": [],
+     "parameters": {}
+    },
+    {
+     "id": "Fire Warning",
+     "event": "Fire Warning",
+     "severity": "Unknown",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Fire Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "references": [],
+     "parameters": {}
+    }
+   ],
+   "says": {
+    "event": "Fire Warning",
+    "zone": "America/Chicago",
+    "until": "2026-05-20T21:45:00Z",
+    "urgency": 1032,
+    "rank": 32,
+    "id": "Fire Warning"
+   }
+  },
+  {
+   "name": "an order to take shelter before such a red flag warning",
+   "listed": [
+    {
+     "id": "Red Flag Warning",
+     "event": "Red Flag Warning",
+     "severity": "Severe",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-21T03:00:00Z",
+     "ends": "2026-05-21T03:00:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Red Flag Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "THIS IS A PARTICULARLY DANGEROUS SITUATION.",
+     "references": [],
+     "parameters": {}
+    },
+    {
+     "id": "Shelter In Place Warning",
+     "event": "Shelter In Place Warning",
+     "severity": "Unknown",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Shelter In Place Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "references": [],
+     "parameters": {}
+    }
+   ],
+   "says": {
+    "event": "Shelter In Place Warning",
+    "zone": "America/Chicago",
+    "until": "2026-05-20T21:45:00Z",
+    "urgency": 1032,
+    "rank": 32,
+    "id": "Shelter In Place Warning"
+   }
+  },
+  {
+   "name": "a flash flood warning before such a wind warning for tomorrow",
+   "listed": [
+    {
+     "id": "High Wind Warning",
+     "event": "High Wind Warning",
+     "severity": "Extreme",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-21T18:00:00Z",
+     "expires": "2026-05-22T03:00:00Z",
+     "ends": "2026-05-22T03:00:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "High Wind Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "THIS IS A PARTICULARLY DANGEROUS SITUATION.",
+     "references": [],
+     "parameters": {}
+    },
+    {
+     "id": "Flash Flood Warning",
+     "event": "Flash Flood Warning",
+     "severity": "Severe",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Flash Flood Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "references": [],
+     "parameters": {}
+    }
+   ],
+   "says": {
+    "event": "Flash Flood Warning",
+    "zone": "America/Chicago",
+    "until": "2026-05-20T21:45:00Z",
+    "urgency": 1090,
+    "rank": 90,
+    "id": "Flash Flood Warning"
+   }
+  },
+  {
+   "name": "a thunderstorm warning before such a red flag warning for tomorrow",
+   "listed": [
+    {
+     "id": "Red Flag Warning",
+     "event": "Red Flag Warning",
+     "severity": "Severe",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-21T18:00:00Z",
+     "expires": "2026-05-22T03:00:00Z",
+     "ends": "2026-05-22T03:00:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Red Flag Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "THIS IS A PARTICULARLY DANGEROUS SITUATION.",
+     "references": [],
+     "parameters": {}
+    },
+    {
+     "id": "Severe Thunderstorm Warning",
+     "event": "Severe Thunderstorm Warning",
+     "severity": "Severe",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Severe Thunderstorm Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "references": [],
+     "parameters": {}
+    }
+   ],
+   "says": {
+    "event": "Severe Thunderstorm Warning",
+    "zone": "America/Chicago",
+    "until": "2026-05-20T21:45:00Z",
+    "urgency": 1085,
+    "rank": 85,
+    "id": "Severe Thunderstorm Warning"
+   }
+  },
+  {
+   "name": "a tsunami warning before a destructive thunderstorm",
+   "listed": [
+    {
+     "id": "Severe Thunderstorm Warning",
+     "event": "Severe Thunderstorm Warning",
+     "severity": "Severe",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Severe Thunderstorm Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "references": [],
+     "parameters": {
+      "thunderstormDamageThreat": [
+       "DESTRUCTIVE"
+      ]
+     }
+    },
+    {
+     "id": "Tsunami Warning",
+     "event": "Tsunami Warning",
+     "severity": "Extreme",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Tsunami Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "references": [],
+     "parameters": {}
+    }
+   ],
+   "says": {
+    "event": "Tsunami Warning",
+    "zone": "America/Chicago",
+    "until": "2026-05-20T21:45:00Z",
+    "urgency": 2118,
+    "rank": 118,
+    "id": "Tsunami Warning"
+   }
+  },
+  {
+   "name": "a tsunami warning before such a red flag warning",
+   "listed": [
+    {
+     "id": "Red Flag Warning",
+     "event": "Red Flag Warning",
+     "severity": "Severe",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-21T03:00:00Z",
+     "ends": "2026-05-21T03:00:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Red Flag Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "THIS IS A PARTICULARLY DANGEROUS SITUATION.",
+     "references": [],
+     "parameters": {}
+    },
+    {
+     "id": "Tsunami Warning",
+     "event": "Tsunami Warning",
+     "severity": "Extreme",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Tsunami Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "references": [],
+     "parameters": {}
+    }
+   ],
+   "says": {
+    "event": "Tsunami Warning",
+    "zone": "America/Chicago",
+    "until": "2026-05-20T21:45:00Z",
+    "urgency": 2118,
+    "rank": 118,
+    "id": "Tsunami Warning"
+   }
+  },
+  {
+   "name": "such a red flag warning before a tornado watch",
+   "listed": [
+    {
+     "id": "Tornado Watch",
+     "event": "Tornado Watch",
+     "severity": "Extreme",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-21T03:00:00Z",
+     "ends": "2026-05-21T03:00:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Tornado Watch",
+     "areaDesc": "Cleveland, OK",
+     "description": "",
+     "references": [],
+     "parameters": {}
+    },
+    {
+     "id": "Red Flag Warning",
+     "event": "Red Flag Warning",
+     "severity": "Severe",
+     "sent": "2026-05-20T20:50:00Z",
+     "effective": "2026-05-20T20:50:00Z",
+     "onset": "2026-05-20T20:55:00Z",
+     "expires": "2026-05-21T03:00:00Z",
+     "ends": "2026-05-21T03:00:00Z",
+     "status": "Actual",
+     "messageType": "Alert",
+     "headline": "Red Flag Warning",
+     "areaDesc": "Cleveland, OK",
+     "description": "THIS IS A PARTICULARLY DANGEROUS SITUATION.",
+     "references": [],
+     "parameters": {}
+    }
+   ],
+   "says": {
+    "event": "Red Flag Warning",
+    "zone": "America/Chicago",
+    "until": "2026-05-21T03:00:00Z",
+    "urgency": 579,
+    "rank": 79,
+    "id": "Red Flag Warning"
+   }
   }
  ]
 }

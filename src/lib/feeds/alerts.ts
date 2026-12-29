@@ -165,7 +165,7 @@ export async function ownList(p: LatLon, ttlMs = 60_000): Promise<AlertsResponse
     hearList(raw.updated);
     const features = featuresOf(raw);
     // What one of these orders is only in its text. Without the code for it, it stands in the list by its name.
-    if (features.some((f) => /Civil Emergency|Local Area/.test((f as Partial<RawAlertFeature> | null)?.properties?.event ?? ""))) await import("../civil-orders-known").catch(() => {});
+    if (features.some((f) => /^(Civil Em|Local A)/.test((f as Partial<RawAlertFeature> | null)?.properties?.event ?? ""))) await import("../civil-orders-known").catch(() => {});
     const { alerts, unread } = readAlerts(features, listNow(raw.updated));
     return fresh({ alerts, ...(unread.length && { unread: unread.length }), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, STALE));

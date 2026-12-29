@@ -6,6 +6,8 @@ Iowa Environmental Mesonet has from January 2010 to December 23, 2026: 1,496, of
 words of evacuating, sheltering, leaving or higher ground were read; the other 940 were gone through by word search and first lines.
 December 29, 2026.
 
+Of the 1,496 the rule has 78 as ordered, 89 as told to leave, 34 as told to shelter, 27 as lifted, and 1,268 as none of these.
+
 | Texts | | Missed | Wrongly |
 |---|---|---|---|
 | The two kinds, read: 171 order something, 15 can be read either way (not counted) | the rule was made from them | 0 | 1 |
@@ -16,8 +18,8 @@ December 29, 2026.
 Both lots showed sentences that the rule has learned since. So of new messages it will miss a few in a hundred, and those keep
 their own name and rank. The one it gets wrong tells people to take pets inside in a winter storm.
 
-- *Ordered* is only what says so: mandatory, ordered, must leave, Go. Only that is called "Evacuation Ordered".
-- *Told to leave*: "asked", "advised", "urged" or "recommended" to, "evacuate immediately", "move to higher ground now". Same rank, but the
+- *Ordered* is only what says so: mandatory, ordered, must leave, Go. An "evacuation notice" isn't: two of them only recommended it. Only what is ordered is called "Evacuation Ordered".
+- *Told to leave*: "asked", "advised", "urged" or "recommended" to, "evacuate immediately", "evacuation notice", "move to higher ground now". Same rank, but the
   message keeps its own name. *Told to shelter* likewise.
 - *Not*: voluntary, "be ready to", "if you're told to", evacuation warnings and advisories, levels 1 and 2, shelters that open, tests,
   and places only to be avoided because others are leaving them.

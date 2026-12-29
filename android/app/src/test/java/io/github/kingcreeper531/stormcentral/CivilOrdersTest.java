@@ -33,7 +33,7 @@ public class CivilOrdersTest {
         long now = IsoTime.parse("2026-05-20T21:00:00Z");
         JSONObject ordered = message("Civil Emergency Message", "", "A MANDATORY EVACUATION HAS BEEN ORDERED FOR SOUTHTOWN."), lifted = message("Civil Emergency Message", "", "THE EVACUATION ORDER HAS BEEN LIFTED.");
         assertEquals(WidgetWarning.urgency(message("Evacuation Immediate", "", ""), now), WidgetWarning.urgency(ordered, now), 0);
-        assertEquals(8, WidgetWarning.urgency(lifted, now), 0);
+        assertEquals(35, WidgetWarning.urgency(lifted, now), 0);
         assertEquals("Evacuation Ordered", WarningText.event(ordered));
         assertEquals("Evacuación ordenada", Lang.event(true, WarningText.event(ordered)));
         assertEquals("Civil Emergency Message", WarningText.event(lifted));

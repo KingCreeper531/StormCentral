@@ -4,10 +4,9 @@
  */
 import { alertCategory } from "./alerts";
 import type { WeatherAlert } from "./api/types";
-import type { CivilOrder } from "./civil-orders";
 
 /** Whether it's an order now, not one taken back. */
-export const isOrdered = (a: { order?: { is: CivilOrder } | null }): boolean => (a.order?.is ?? "lifted") !== "lifted";
+export const isOrdered = (a: Pick<WeatherAlert, "order">): boolean => !!a.order?.level;
 
 /** Warnings that need different things from people. */
 export type WarningKind = "tornado" | "wind" | "thunderstorm" | "flashFlood" | "flood" | "squall" | "dust" | "marine" | "tsunami" | "hurricane" | "surge" | "official" | "watch" | "other";

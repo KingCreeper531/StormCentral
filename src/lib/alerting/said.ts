@@ -86,7 +86,7 @@ export function milderIn(a: Pick<WeatherAlert, "event" | "headline" | "descripti
 }
 
 /** Whether it takes the place of a worse one that was told of here (`told`: the events, "2022.KBUF.BZ.W.0001@home"). Then nobody has to be woken: it got better. Nor for an order that is lifted. */
-export const isMilder = (a: Parameters<typeof milderIn>[0] & Pick<WeatherAlert, "order">, told: Record<string, number>, place: string): boolean => a.order?.is === "lifted" || (!!milderIn(a) && Object.keys(told).some((k) => k.includes(".BZ.W.") && k.endsWith(`@${place}`)));
+export const isMilder = (a: Parameters<typeof milderIn>[0] & Pick<WeatherAlert, "order">, told: Record<string, number>, place: string): boolean => a.order?.level === 0 || (!!milderIn(a) && Object.keys(told).some((k) => k.includes(".BZ.W.") && k.endsWith(`@${place}`)));
 
 /** What a warning's notification says after the times. */
 export function detailOf(a: Pick<WeatherAlert, "event" | "tags" | "headline" | "description" | "areaDesc" | "order">): string {

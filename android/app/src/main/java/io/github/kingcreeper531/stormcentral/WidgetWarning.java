@@ -88,6 +88,10 @@ final class WidgetWarning {
      */
     static double urgency(JSONObject props, long now) {
         double rank = rank(props, now);
+        String event = WarningRules.str(props, "event");
+        if ((event.equals("Civil Emergency Message") || event.equals("Local Area Emergency")) && !WarningRules.leads(props)) return Math.max(rank, 35);
+        if (WarningRules.onlyInWords(props)) return rank + 500;
+        if (WarningRules.tsunami(props)) return rank + 2_000;
         // A tornado that is there has its thousand already: three with these two.
         return rank + (!WarningRules.leads(props) ? 0 : rank >= 1_000 || WarningRules.red(props) ? 2_000 : 1_000);
     }
@@ -161,7 +165,7 @@ final class WidgetWarning {
     static boolean givesWay(JSONObject shown, JSONObject next, boolean alone, long own) {
         if (shown == null || !shows(shown, own)) return true;
         // Without it, it's by an older page or runner: then by what both have.
-        String by = shown.has("urgency") && next.has("urgency") ? "urgency" : "rank";
+        String by = !shown.isNull("urgency") && !next.isNull("urgency") ? "urgency" : "rank";
         int rank = next.optInt(by);
         if (!alone) return !(newer(shown, next.optLong("at", own), own) && shown.optInt(by, -1) >= rank);
         // The same one, lowered.

@@ -13,7 +13,7 @@ import { hearList } from "../lib/device-clock";
 import { trueNow } from "../lib/feeds/true-time";
 import { outsideUs } from "../lib/outside-us";
 import { underName, withRiver } from "../lib/rivers";
-import { byDanger, slabLevel } from "../lib/warning-advice";
+import { slabLevel, urgency } from "../lib/warning-advice";
 
 /** A spot, or a county as the weather service names it ("OKC109"). */
 export type Where = { lat: number; lon: number } | { county: string; name: string };
@@ -95,7 +95,7 @@ export async function ask(w: Where): Promise<Answer> {
     hearList(list.updated);
     const features = isSpot(w) ? list.features : forCounty(list.features, w.county);
     const { alerts, unread } = readAlerts(features, trueNow());
-    return { alerts: alerts.sort(byDanger), unread: unread.length + (list.pagination?.next ? 1 : 0), at: Date.now() };
+    return { alerts: alerts.sort((a, b) => urgency(b) - urgency(a)), unread: unread.length + (list.pagination?.next ? 1 : 0), at: Date.now() };
   } finally {
     clearTimeout(timer);
   }

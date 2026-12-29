@@ -9,7 +9,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { trueTime } from "@/lib/feeds/true-time";
 import { BESIDE_KM, NEAR_KM } from "@/lib/none-out";
 import { alertRow, isOldList, isOver, isTest, lastChecked, placeInSentence } from "@/lib/opening";
-import { byDanger, dangerRank, slabLevel, warningKind } from "@/lib/warning-advice";
+import { slabLevel, urgency, warningKind } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { atSide } from "@/lib/weather/say-time";
 import { formatters } from "@/lib/weather/units";
@@ -62,10 +62,10 @@ export function warningsBeside({ opening: o, around, place, say }: Pick<OpeningM
   // Of those from the older list nothing has been said.
   const told = o.notice?.about === "beside" || o.official?.is === "beside" ? near.filter((n) => n.km <= BESIDE_KM && around.some((a) => a.id === n.alert.id)) : [];
   const known = [...o.alerts.filter((a) => slabLevel(a)), ...told.map((n) => n.alert)];
-  const [rank, kinds] = [Math.max(-1, ...known.map(dangerRank)), new Set(known.map(warningKind))];
+  const [rank, kinds] = [Math.max(-1, ...known.map(urgency)), new Set(known.map(warningKind))];
   const news = near
-    .filter((n) => !told.includes(n) && !kinds.has(warningKind(n.alert)) && (TORNADO.test(warningKind(n.alert)) || dangerRank(n.alert) > rank))
-    .sort((a, b) => Number(TORNADO.test(warningKind(b.alert))) - Number(TORNADO.test(warningKind(a.alert))) || byDanger(a.alert, b.alert));
+    .filter((n) => !told.includes(n) && !kinds.has(warningKind(n.alert)) && (TORNADO.test(warningKind(n.alert)) || urgency(n.alert) > rank))
+    .sort((a, b) => Number(TORNADO.test(warningKind(b.alert))) - Number(TORNADO.test(warningKind(a.alert))) || urgency(b.alert) - urgency(a.alert));
   const first = news.filter((n) => warningKind(n.alert) === warningKind(news[0]!.alert)).sort((a, b) => a.km - b.km)[0];
   if (!first) return [];
   const second = worst(first.alert) ? undefined : news.filter((n) => worst(n.alert)).sort((a, b) => a.km - b.km)[0];

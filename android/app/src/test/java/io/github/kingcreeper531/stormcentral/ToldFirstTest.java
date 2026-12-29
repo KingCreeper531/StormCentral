@@ -108,6 +108,15 @@ public class ToldFirstTest {
         assertEquals("minor", after.get(after.size() - 1).props.getString("id"));
     }
 
+    /** On the coast of British Columbia: as urgent as a red one, and by its rank before red rain (src/lib/feeds/canada-alerts.test.ts). */
+    @Test
+    public void canadasTsunamiBeforeRedRain() throws Exception {
+        JSONObject tsunami = new JSONObject().put("source", "eccc").put("said", new JSONObject()).put("event", "Tsunami Warning").put("severity", "Extreme").put("rank", 88);
+        JSONObject rain = new JSONObject().put("source", "eccc").put("said", new JSONObject()).put("event", "Rainfall Warning").put("severity", "Extreme").put("rank", 83.2).put("advice", new JSONObject().put("level", "red").put("kind", "flashFlood"));
+        assertEquals(2088, WidgetWarning.urgency(tsunami, 0), 0);
+        assertEquals(2083.2, WidgetWarning.urgency(rain, 0), 1e-9);
+    }
+
     /** By the rank they come with, whatever their names are. */
     @Test
     public void canadasByTheirColor() throws Exception {

@@ -26,9 +26,8 @@ let log = () => {};
 /** Set while a check started from the menu is running, so its result is reported. */
 let manualCheck = false;
 let promptedFor = "";
-/** Newest version seen, and whether it has finished downloading (for the Settings page). */
-/** @type {{ latest: string | null, ready: boolean, downloading: boolean }} */
-const state = { latest: null, ready: false, downloading: false };
+/** The newest version seen, and the one that has finished downloading, which can be an older one. @type {{ latest: string | null, ready: string | null, downloading: boolean }} */
+const state = { latest: null, ready: null, downloading: false };
 
 const parent = () => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
 
@@ -81,6 +80,8 @@ export function initAutoUpdates(opts) {
     void show({ type: "info", message: "Storm Central is up to date", detail: `Version ${app.getVersion()} is the latest release.` });
   });
   autoUpdater.on("error", (err) => {
+    // A download that breaks off has cleared the file of the one before. (An error while only asking hasn't.)
+    if (state.downloading) state.ready = null;
     state.downloading = false;
     log(`updates: ${err.message}`);
     if (!manualCheck) return;
@@ -89,7 +90,7 @@ export function initAutoUpdates(opts) {
   });
   autoUpdater.on("update-downloaded", async (info) => {
     state.latest = info.version;
-    state.ready = true;
+    state.ready = info.version;
     state.downloading = false;
     if (promptedFor === info.version) return;
     promptedFor = info.version;
@@ -107,6 +108,9 @@ export function initAutoUpdates(opts) {
   void check();
   setInterval(() => void check(), CHECK_EVERY_MS);
 }
+
+/** The version that is installed when the app closes. */
+export const installsOnQuit = () => state.ready;
 
 /** Help → Check for updates… */
 export function checkForUpdatesFromMenu() {
@@ -136,7 +140,7 @@ function status() {
   const current = app.getVersion();
   if (!app.isPackaged) return { state: "unsupported", current, latest: null };
   if (storeBuild) return { state: "store", current, latest: null };
-  if (state.ready) return { state: "ready", current, latest: state.latest };
+  if (state.ready) return { state: "ready", current, latest: state.ready };
   if (state.downloading) return { state: "downloading", current, latest: state.latest };
   return { state: "current", current, latest: state.latest ?? current };
 }

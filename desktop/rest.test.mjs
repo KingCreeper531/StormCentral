@@ -233,6 +233,19 @@ it("looks where the computer is, and lets the page follow it when nobody can say
   expect(a.did.filter((d) => d === "away")).toHaveLength(2);
 });
 
+it("asks at once where the computer is when a page came that isn't the app's: what that page left is from before", async () => {
+  answer.mockImplementation(async () => list());
+  const a = app({ [KEY]: JSON.stringify({ ...note(), follows: true }) });
+  a.rest.hidden();
+  await wait(() => a.did.includes("away"));
+  a.again("https://storm.test/");
+  await a.rest.take();
+  expect(a.where).not.toHaveBeenCalled();
+  a.rest.notOurs();
+  await wait(() => a.where.mock.calls.length === 1);
+  await wait(() => a.rest.moved());
+});
+
 it("takes a place only from an answer that's new and near enough", async () => {
   const { usable } = await import("./where.mjs");
   const at = { lat: 35.2, lon: -97.4, within: 10_000, at: 1_000_000 };

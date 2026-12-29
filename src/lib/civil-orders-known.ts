@@ -5,4 +5,9 @@
 import { knowOrders } from "./alerts";
 import { civilOrder } from "./civil-orders";
 
-knowOrders(civilOrder);
+const LEVEL = { ordered: 2, leave: 1, shelter: 1, lifted: 0 } as const;
+
+knowOrders((event, headline, description) => {
+  const order = civilOrder(event, headline, description);
+  return order && { level: LEVEL[order.is], says: order.says, ...(order.is === "ordered" && { name: "Evacuation Ordered" }) };
+});

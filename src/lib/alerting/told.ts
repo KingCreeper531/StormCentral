@@ -8,7 +8,6 @@
  * same is the event's number, so a warning is remembered by that, and by the message's id.
  */
 import { isPast } from "../feeds/true-time";
-import { isOrdered } from "../warning-kind";
 import type { WeatherAlert } from "../api/types";
 
 /** Kept this long past the last end known: the message that extends a warning can be missed or late. */
@@ -66,7 +65,7 @@ export const NAMED_ONLY = 2.75;
 export function dangerLevel(a: WeatherAlert): number {
   // Canada says it by color.
   if (a.source === "eccc") return ["Severe", "Extreme"].indexOf(a.severity) + 1;
-  if (isOrdered(a)) return a.order!.is === "ordered" ? 2 : 1;
+  if (a.order?.level) return a.order.level;
   const has = (tag: string) => a.tags.includes(tag);
   const emergencies = ["TORNADO EMERGENCY", "FLASH FLOOD EMERGENCY"].filter(has);
   if (emergencies.length) return emergencies.every((tag) => a.onlyNamed?.includes(tag)) ? NAMED_ONLY : 3;
