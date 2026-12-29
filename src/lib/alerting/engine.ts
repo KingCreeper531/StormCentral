@@ -33,7 +33,7 @@ import { knownList, type WarnedList } from "./known-list";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import { ownLine } from "../own-advice";
 import { zoneInUS } from "../us-clocks";
-import { floodSays } from "./flood-cause";
+import { floodSays, withCause } from "./flood-cause";
 import { cutTo, detailOf, floodLine, isMilder, nearAt, surgeIn, surgeSays } from "./said";
 import { DO_SO, newestTells } from "../hurricane-says";
 import { hasRisen, noteSurge } from "./surge-again";
@@ -225,7 +225,7 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
   const surge = surgeIn(a);
   const water = surge ? translate(lang, surgeSays(surge), surge) : "";
   const detail = (flood ? translate(lang, NOT_THROUGH) : water ? (act ? "" : `${own} ${water}`) : lang === "en" ? said : own || (said && said !== a.areaDesc ? `${translate(lang, "In English:")} ${said}` : said)).replace(/\s+/g, " ").trim();
-  const words = own.trim() && lang !== "en" ? detail : flood || water ? cutTo(detail, DETAIL) : tagged(cutTo(detail, DETAIL));
+  const words = own.trim() && lang !== "en" ? detail : flood || water ? cutTo(detail, DETAIL) : tagged(lang === "en" && /flood/i.test(a.event) ? withCause(detail, floodLine(a), a.event, DETAIL) : cutTo(detail, DETAIL));
   return {
     id: hashId(idOf(news, spot)),
     title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: alertName(lang, a), place: place.name }),

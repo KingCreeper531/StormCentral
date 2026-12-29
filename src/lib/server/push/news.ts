@@ -183,7 +183,7 @@ function bulletinLines(a: WeatherAlert): string {
 function hiddenLine(a: WeatherAlert, headline: string): string {
   if (!/flood/i.test(a.event)) return "";
   const says = (text: string) => floodSays(text, a.event, false, "en");
-  return says(floodLine(a)) === says(headline) ? "" : `HAZARD...${floodLine(a, false)}`;
+  return says(floodLine(a)) === says(headline) ? "" : `HAZARD...${floodLine(a, false).replace("\n", " ")}`;
 }
 
 /**

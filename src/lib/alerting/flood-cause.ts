@@ -1,4 +1,5 @@
 import { translate, type Lang } from "../i18n/core";
+import { cutTo } from "./said";
 
 /**
  * What the bulletin says of a flood, for those who don't read English: whether it threatens lives, and where the water
@@ -47,6 +48,19 @@ function causeIn(text: string, watch: boolean): string | undefined {
 
 /** Whether a dam or a levee has failed by these words, or is about to: water that comes faster and further than rain brings it. One that only may isn't one yet. */
 export const damFails = (text: string): boolean => /^from (?:an imminent|a) (?:dam|levee)\b.*failure$/.test(causeIn(text, false) ?? "");
+
+/**
+ * For English readers, who have the bulletin's own words: those, no longer than `max`, and behind them the cause where they
+ * don't name it (an emergency's headline does not, nor a line whose title says it). When there isn't room for both, the
+ * words are cut.
+ */
+export function withCause(said: string, text: string, event: string, max: number): string {
+  const [shown, cause] = [cutTo(said, max), causeIn(text, / Watch$/.test(event))];
+  if (!cause || causeIn(shown, false)) return shown;
+  const from = `${cause[0]!.toUpperCase()}${cause.slice(1)}.`;
+  const before = cutTo(said, max - from.length - 2);
+  return `${before}${/[.!…]$/.test(before) || !before ? "" : "."} ${from}`.trim();
+}
 
 /** One sentence, or "" where there's nothing to say beside the warning's name. `text`: the bulletin's line of what's coming, and its headline. */
 export function floodSays(text: string, event: string, considerable: boolean, lang: Lang): string {

@@ -80,7 +80,7 @@ final class WarningText {
         else {
             detail = said;
             if (es && !detail.isEmpty() && !detail.equals(Said.areas(props))) detail = "En inglés: " + detail;
-            detail = Said.cutTo(detail, DETAIL);
+            detail = !es && event(props).toLowerCase(Locale.US).contains("flood") ? FloodCause.with(detail, Said.floodLine(props), WarningRules.str(props, "event"), DETAIL) : Said.cutTo(detail, DETAIL);
             // Once it's cut, or the tag would count as a whole sentence and the place be cut off.
             if (tagged) detail = detail.toLowerCase(Locale.US).startsWith("flash flooding") ? tag + detail.substring(14) : (tag + ". " + detail).trim();
         }

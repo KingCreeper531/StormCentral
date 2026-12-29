@@ -169,11 +169,11 @@ final class Said {
     /** "Flash Flood Warning for... An Ice Jam Break in... Southwestern Valley County": what it is for, where that's more than a place. */
     private static final Pattern TITLE = Pattern.compile("(?i)\\bflood warning for\\.\\.\\. ?(an? [^.*]{3,90}?) in\\.\\.\\.");
 
-    /** All that a flood's bulletin says of what's coming: its title, its own line, and the headline, which an emergency has in its place. */
+    /** All that a flood's bulletin says of what's coming: its own line, the headline, which an emergency has in its place, and last its title: that says "A Dam Failure" also of one that is only about to. */
     static String floodLine(JSONObject props) {
         String what = whatIn(WarningRules.str(props, "description"), WarningRules.str(props, "event")), said = detail(props);
         Matcher title = TITLE.matcher(oneLine(WarningRules.str(props, "description")));
-        return ((title.find() ? title.group(1) + ". " : "") + what + (said.equals(what) ? "" : " " + said)).trim();
+        return (what + (said.equals(what) ? "" : "\n" + said) + (title.find() ? "\n" + title.group(1) + "." : "")).trim();
     }
 
     static String areas(JSONObject props) {
