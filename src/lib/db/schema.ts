@@ -81,6 +81,8 @@ export const sentMails = sqliteTable(
     id: text("id").primaryKey(),
     kind: text("kind").notNull(),
     userId: text("user_id").notNull(),
+    /** What was known of the account then: "new", "unconfirmed" or "known". */
+    standing: text("standing").notNull(),
     at: integer("at").notNull(),
   },
   (t) => [index("sent_mails_at_idx").on(t.at)],
@@ -436,6 +438,7 @@ CREATE TABLE IF NOT EXISTS sent_mails (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,
   user_id TEXT NOT NULL,
+  standing TEXT NOT NULL,
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sent_mails_at_idx ON sent_mails(at);

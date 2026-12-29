@@ -320,7 +320,7 @@ export const COMMUNITY: Record<string, string> = {
   "This Google account can open it too: {who}. If it isn't yours, set a new password: that removes it.": "Esta cuenta de Google también puede abrirla: {who}. Si no es tuya, elige una contraseña nueva: así se quita.",
   "If it wasn't you, or you aren't sure, set a new password. Until you answer, the old one doesn't work.": "Si no fuiste tú, o tienes dudas, elige una contraseña nueva. Hasta que respondas, la anterior no funciona.",
   "Yes, keep it": "Sí, conservarla",
-  "The old one stops working, and {who} can't open the account any more.": "La anterior deja de funcionar y {who} ya no podrá abrir la cuenta.",
+  "The old one stops working, and {who} won't be able to open the account any more.": "La anterior deja de funcionar y {who} ya no podrá abrir la cuenta.",
   "Use another name or email": "Usar otro nombre o correo",
   "First say whether you chose your old password.": "Primero di si elegiste tú la contraseña anterior.",
   "The old one stops working.": "La anterior deja de funcionar.",

@@ -38,6 +38,12 @@ export const CODES_PER_IP_DAY = 60;
 export const CODES_PER_HOUR = 3;
 export const CODES_PER_DAY = 6;
 
-/** Links for a new password in a day: from one address, and to one mailbox. */
-export const RESETS_PER_IP_DAY = 20;
-export const RESETS_PER_MAILBOX = 10;
+/** Links for a new password for one address that was typed, from one connection: in an hour and in a day. */
+export const RESETS_PER_HOUR = 3;
+export const RESETS_PER_DAY = 5;
+/**
+ * Links that really went out for one connection in a day, and of those the ones to accounts made just now, which whoever
+ * wants to use up our mails would make. Asking alone isn't counted: a phone network is one address for thousands.
+ */
+export const RESETS_SENT_PER_IP = 30;
+export const RESETS_TO_NEW_PER_IP = 5;

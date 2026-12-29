@@ -267,7 +267,7 @@ describe("a sign-in code by email", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const db = await getDb();
     await db.delete(sentMails);
-    await db.insert(sentMails).values(Array.from({ length: MAILS.codes }, (_, i) => ({ id: `x${i}`, kind: "code", userId: `u${i}`, at: Date.now() })));
+    await db.insert(sentMails).values(Array.from({ length: MAILS.codes.all }, (_, i) => ({ id: `x${i}`, kind: "code", userId: `u${i}`, standing: "known", at: Date.now() })));
     expect((await visit().send(ask, { identifier: name })).status).toBe(200);
     await vi.waitFor(() => expect(log).toHaveBeenCalled());
     expect(mails).toEqual([]);
@@ -275,6 +275,20 @@ describe("a sign-in code by email", () => {
     await vi.waitFor(() => expect(mails.map((m) => m.subject)).toEqual(["Reset your Storm Central password"]));
     await db.delete(sentMails);
     log.mockRestore();
+  });
+
+  it("leaves an owner their links for a new password too, whoever else asks for some by that address", async () => {
+    const stranger = visit();
+    const email = `${name}@example.com`;
+    await (await getDb()).update(users).set({ createdAt: Date.now() - 48 * 3_600_000 }).where(eq(users.id, id));
+    for (let h = 0; h < 12; h++) {
+      vi.useFakeTimers({ now: Date.now() + 3_600_000, toFake: ["Date"] });
+      for (let i = 0; i < 4; i++) await stranger.send(forgot, { email });
+      await settled();
+    }
+    expect(mails).toHaveLength(5);
+    expect((await visit().send(forgot, { email })).status).toBe(200);
+    await vi.waitFor(() => expect(mails).toHaveLength(6));
   });
 
   it("isn't there where the server can't send mail", async () => {

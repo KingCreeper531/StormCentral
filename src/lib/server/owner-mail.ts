@@ -28,14 +28,14 @@ const SAYS = {
 export function tellOwner(userId: string, what: keyof typeof SAYS) {
   if (!mailConfigured()) return;
   afterwards(async () => {
-    const [user] = await (await getDb()).select({ email: users.email, username: users.username, confirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.id, userId)).limit(1);
-    if (!user || !(await mayMail(what, userId, user.confirmedAt !== null))) return;
+    const [user] = await (await getDb()).select({ id: users.id, email: users.email, username: users.username, createdAt: users.createdAt, emailConfirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.id, userId)).limit(1);
+    if (!user || !(await mayMail(what, user))) return;
     const [subject, said] = SAYS[what];
     // A change in Settings leaves it, and whoever knew the old password may have joined their own.
     const google = what === "password" ? (await waysIn(userId)).google : null;
     const text = google ? `${said} Google (${google.email}) can still sign in to it: if that isn't yours, remove it in Settings, Account.` : said;
     const site = process.env.PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
-    const not = `If that was you, there's nothing to do. If it wasn't, set a new password right away${site ? `: ${site}/forgot-password` : ""}. That puts everybody else out.`;
+    const not = `If that was you, there's nothing to do. If it wasn't, set a new password right away${site ? `: ${site}/forgot-password` : ""}. That signs everybody else out.`;
     await sendMail({ to: user.email, subject, text: `Hi ${user.username},\n\n${text}\n\n${not}\n`, html: `<p>Hi ${user.username},</p><p>${text}</p><p>${not}</p>` });
   });
 }

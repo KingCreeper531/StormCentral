@@ -249,7 +249,7 @@ export function KeepOld({ next }: { next: string | null }) {
   if (fresh)
     return (
       <Instead key="new" title={t("Choose a new password")} Icon={KeyRound}>
-        <p className={LEAD}>{waits.google ? t("The old one stops working, and {who} can't open the account any more.", { who: waits.google }) : t("The old one stops working.")}</p>
+        <p className={LEAD}>{waits.google ? t("The old one stops working, and {who} won't be able to open the account any more.", { who: waits.google }) : t("The old one stops working.")}</p>
         <SignInForm go={t("Save new password")} send={async ({ password }) => (await answer({ password }), signedIn(next, {}))}>
           {(wrong) => <PasswordField name="password" label={t("New password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />}
         </SignInForm>
