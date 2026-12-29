@@ -9,7 +9,7 @@ export interface Shown {
 }
 
 /** The app around it: time stands still but for `pass`. */
-export function around(script: vm.Script, answer: (url: string, now: number) => unknown, saved: Record<string, string>, { site, at = Date.UTC(2026, 11, 28, 22, 11), showing = new Map(), said = () => {}, refuses = () => false }: { site: string; at?: number; showing?: Map<string, Shown>; said?: (what: string, n: Shown, now: number) => void; refuses?: () => boolean }) {
+export function around(script: vm.Script, answer: (url: string, now: number) => unknown, saved: Record<string, string>, { site, at = Date.UTC(2026, 11, 28, 22, 11), showing = new Map(), said = () => {}, refuses = () => false, follows = false }: { site: string; at?: number; showing?: Map<string, Shown>; said?: (what: string, n: Shown, now: number) => void; refuses?: () => boolean; follows?: boolean }) {
   let now = at;
   const told: { title: string; body: string; tag: string; silent: boolean; stays: boolean }[] = [];
   const seen = { told, urls: [] as string[], kept: { ...saved } as Record<string, string | null>, tray: [] as { tooltip: string; badge?: string; iconDataUrl?: string }[], closed: [] as string[], log: [] as string[], broken: [] as string[] };
@@ -44,6 +44,7 @@ export function around(script: vm.Script, answer: (url: string, now: number) => 
       tray: (w: string) => seen.tray.push(JSON.parse(w)),
       log: (l: string) => seen.log.push(l),
       even: () => now,
+      follows,
       broken: (why: string) => seen.broken.push(why),
     },
     clock: () => now,
@@ -74,5 +75,5 @@ export function around(script: vm.Script, answer: (url: string, now: number) => 
       now = Math.min(until, now + Math.max(1, wait), ...waiting.map(([, , due]) => Math.max(now + 1, due)));
     }
   }
-  return { ...seen, began, pass, sleep: (ms: number) => void (now += ms), now: () => now };
+  return { ...seen, began, pass, moved: (lat: number, lon: number) => context.moved(lat, lon) as void, sleep: (ms: number) => void (now += ms), now: () => now };
 }

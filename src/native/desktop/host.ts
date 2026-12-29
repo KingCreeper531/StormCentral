@@ -23,6 +23,8 @@ export interface Host {
   even(): number;
   /** What `Date.getTimezoneOffset` says of a moment (ms), where the engine doesn't know when the clocks change. */
   offset?(ms: number): number;
+  /** It looks where the computer is every few minutes and says so (`moved`). Without that a page whose place moves with it stays. */
+  follows?: boolean;
   /** Something here doesn't work: the app brings its page back, which does. */
   broken(why: string): void;
 }

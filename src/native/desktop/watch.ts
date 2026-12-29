@@ -10,17 +10,24 @@ import "../../lib/i18n/all";
 import { checkAsks, withDaysNow } from "../../lib/alerting/asks";
 import { checkRules, checkWarnings, type EngineIO } from "../../lib/alerting/engine";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "../../lib/alerting/extras";
+import { CURRENT_PLACE_ID } from "../../lib/alerting/types";
 import { oneAtATime } from "../../lib/alerting/watch";
 import { getJson, HttpError } from "../../lib/api/http";
 import type { AlertsResponse, RiversResponse, WeatherAlert } from "../../lib/api/types";
+import { MIN_MOVE_KM } from "../../lib/device-position";
 import { hearAnswer } from "../../lib/device-clock";
 import { ownTime, trueNow } from "../../lib/feeds/true-time";
+import { haversineKm } from "../../lib/geo";
 import { loadForecast } from "../../lib/forecast-load";
 import { translator } from "../../lib/i18n/core";
 import { measuredFrom } from "../../lib/measured-from";
+import { NAMELESS } from "../../lib/nameless";
 import type { TrayStatus } from "../../lib/native/desktop";
 import { topWarning, trayWords, type TrayWords } from "../../lib/native/tray-words";
 import { WATCH_NOTE_KEY, type WatchNote } from "../../lib/native/watch-note";
+import { nameOf } from "../../lib/place-search/naming";
+import { squareAt } from "../../lib/place-search/square-at";
+import { squareOf } from "../../lib/place-search/squares";
 import type { WaterTempsResponse } from "../../lib/science/water-gauges";
 import { haveOutline } from "../../lib/us-outline";
 import { insideOutline } from "../../lib/us-outline-exact";
@@ -42,6 +49,8 @@ const AGAIN_MS = 30_000;
 const LOOK_MS = 2_000;
 
 const KV_PREFIX = "stormcentral:alerts:kv:";
+/** As the page (lib/follow-phone): the place moves without its town's name after this long. */
+const NAME_WAIT_MS = 4_000;
 const WATER_FRESH_MS = 25 * 60_000;
 const tagOf = (id: number) => `stormcentral-${id}`;
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -72,8 +81,8 @@ function tell(note: HostNote): boolean | Promise<boolean> {
 }
 
 function watch(note: WatchNote) {
-  const cfg = note.watch;
-  const { tray } = note;
+  let cfg = note.watch;
+  let { tray } = note;
   const t = translator(note.lang);
   const asks = checkAsks({ canadaLang: () => note.canadaLang });
   let failed = false;
@@ -137,10 +146,12 @@ function watch(note: WatchNote) {
   };
 
   const warnings = oneAtATime(async () => {
-    if (!cfg) return;
+    // A round goes by what was so when it began, also when the place moves meanwhile.
+    const c = cfg;
+    if (!c) return;
     failed = false;
     try {
-      await checkWarnings(cfg, io);
+      await checkWarnings(c, io);
     } catch (err) {
       failed = true;
       ours(err);
@@ -151,16 +162,17 @@ function watch(note: WatchNote) {
     }
   });
   const extras = oneAtATime(async () => {
-    const s = cfg?.settings;
-    if (!cfg || !s) return;
+    const c = cfg;
+    if (!c) return;
+    const s = c.settings;
     const x: ExtrasIO = { now: io.now, fetchForecast: io.fetchForecast, fetchWarned: io.fetchWarned, ...asks.extras, kvGet: io.kvGet, kvSet: io.kvSet, notify: io.notify };
     const said = (err: unknown) => host.log(`a check failed: ${String(ours(err))}`);
-    if (s.lightning?.enabled) await checkLightning(cfg, x).catch(said);
-    if (s.spotter?.enabled && cfg.community) await checkSpotterReports(cfg, x).catch(said);
-    if (s.briefing?.enabled) await checkBriefing(cfg, x).catch(said);
-    if (s.rain?.enabled) await checkRainSoon(cfg, x).catch(said);
-    if (s.storms?.enabled && cfg.server) await checkStorms(cfg, x).catch(said);
-    if (s.activity?.enabled && cfg.community?.username) await checkActivity(cfg, x).catch(said);
+    if (s.lightning?.enabled) await checkLightning(c, x).catch(said);
+    if (s.spotter?.enabled && c.community) await checkSpotterReports(c, x).catch(said);
+    if (s.briefing?.enabled) await checkBriefing(c, x).catch(said);
+    if (s.rain?.enabled) await checkRainSoon(c, x).catch(said);
+    if (s.storms?.enabled && c.server) await checkStorms(c, x).catch(said);
+    if (s.activity?.enabled && c.community?.username) await checkActivity(c, x).catch(said);
   });
   const rules = oneAtATime(async () => {
     if (cfg && cfg.settings.custom !== false && cfg.rules.some((r) => r.enabled)) await checkRules(cfg, { ...io, fetchWater }).catch(ours);
@@ -169,10 +181,13 @@ function watch(note: WatchNote) {
   /* ---------- The icon in the tray ---------- */
 
   let here: AlertsResponse | null = null;
+  /** Whether anybody warns there, and of what. Until then the icon stays as it was: a temperature alone would take a warning away. */
+  let known = false;
   let current: { temp: number | null; code: number | null } | null = null;
   let shown = "";
   function show() {
     const now = trueNow();
+    if (!known) return;
     // Until the first forecast is here the icon stays as the page left it, but for a warning.
     const warning = tray.example ? null : topWarning(here?.alerts, now);
     if (!current && !warning) return;
@@ -183,22 +198,28 @@ function watch(note: WatchNote) {
     host.tray(JSON.stringify({ text, tooltip, ...(label && { iconDataUrl: temperatureIcon(label, badge) }), ...(badge && { badge }) } satisfies TrayStatus));
   }
   const place = oneAtATime(async () => {
+    const at = tray.place;
     try {
-      const { lat, lon } = tray.place;
-      const list = (await io.fetchWarned!(lat, lon)) as AlertsResponse;
+      const list = (await io.fetchWarned!(at.lat, at.lon)) as AlertsResponse;
+      if (at !== tray.place) return;
       const isNew = (a: WeatherAlert) => !here?.alerts.some((b) => b.id === a.id);
       // Just issued: told now, not with the next round.
       if (here && list.alerts.some(isNew)) warnings();
       here = list;
+      known = true;
       next.place = Date.now() + PLACE_MS;
     } catch (err) {
-      if (!(err instanceof HttpError && err.status === 400)) next.place = Math.min(next.place, Date.now() + AGAIN_MS);
+      if (at !== tray.place) return;
+      if (err instanceof HttpError && err.status === 400) known = true;
+      else next.place = Math.min(next.place, Date.now() + AGAIN_MS);
     }
     show();
   });
   const forecast = oneAtATime(async () => {
+    const at = tray.place;
     try {
-      const f = withDaysNow(await loadForecast(tray.place.lat, tray.place.lon, tray.source, tray.googleKey, undefined, t));
+      const f = withDaysNow(await loadForecast(at.lat, at.lon, tray.source, tray.googleKey, undefined, t));
+      if (at !== tray.place) return;
       current = { temp: f.current.temp ?? null, code: f.current.code ?? null };
     } catch (err) {
       ours(err);
@@ -225,6 +246,30 @@ function watch(note: WatchNote) {
       rounds[k]();
     }
   };
+  /** As the page names it (lib/api/place-names), by our own outlines only. */
+  const named = async (p: { lat: number; lon: number }) => nameOf(p, await squareAt(squareOf(p.lat, p.lon)), { metric: cfg?.units.distance === "km", spanish: note.lang === "es" }) ?? NAMELESS;
+  /** The computer is here now. */
+  let moves = 0;
+  async function moved(lat: number, lon: number) {
+    const far = haversineKm(tray.place, { lat, lon }) >= MIN_MOVE_KM;
+    if (!far && tray.place.name !== NAMELESS) return;
+    const mine = ++moves;
+    const name = await Promise.race([named({ lat, lon }).catch(() => NAMELESS), new Promise<string>((r) => setTimeout(r, NAME_WAIT_MS, NAMELESS))]);
+    if (mine !== moves || (!far && name === NAMELESS)) return;
+    const spot = far ? { lat: Math.round(lat * 1e4) / 1e4, lon: Math.round(lon * 1e4) / 1e4 } : { lat: tray.place.lat, lon: tray.place.lon };
+    tray = { ...tray, example: false, place: { ...spot, name, source: "gps" } };
+    if (cfg) cfg = { ...cfg, places: cfg.places.map((p) => (p.id === CURRENT_PLACE_ID ? { id: p.id, name, ...spot } : p)) };
+    if (far) {
+      here = current = null;
+      known = false;
+      host.log("the place moved");
+    }
+    shown = "";
+    for (const k of Object.keys(rounds) as (keyof typeof rounds)[]) next[k] = 0;
+    look();
+  }
+  Object.assign(globalThis, { moved: (lat: number, lon: number) => void moved(lat, lon) });
+
   heardAt = host.even();
   look();
   setInterval(look, LOOK_MS);
@@ -240,7 +285,7 @@ Object.assign(globalThis, {
   start(site: string, saved: string): boolean {
     begin(site, JSON.parse(saved) as Record<string, string>);
     const note = JSON.parse(localStorage.getItem(WATCH_NOTE_KEY) ?? "null") as WatchNote | null;
-    if (note?.v !== 1 || !note.appTells || note.follows) return false;
+    if (note?.v !== 1 || !note.appTells || (note.follows && !host.follows)) return false;
     watch(note);
     return true;
   },

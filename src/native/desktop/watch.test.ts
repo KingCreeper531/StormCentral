@@ -206,6 +206,43 @@ describe("the desktop app's watcher", () => {
     expect(a.told.length).toBe(before + 1);
   });
 
+  it("goes with the computer: the new place is asked for at once, by its own name, and the old one no more", async () => {
+    const n = note({ watchCurrent: true });
+    n.follows = true;
+    n.watch!.places = [{ ...HOME, id: "current" }];
+    n.tray.place = { ...HOME, source: "gps" };
+    // An app that can't look keeps the page.
+    expect(app(() => null, saved(n)).began).toBe(false);
+    const there = (url: string) => url.startsWith("https://api.weather.gov/alerts/active?") && url.includes("point=36.15");
+    const a = around(script, (url, now) => (there(url) ? list(now, tornado()) : isPoint(url) ? list(now) : url.startsWith(`${SITE}/api/places/names?`) ? { towns: [["Tulsa", "OK", [[0, 0, 2048, 0, 0, 2048, -2048, 0]]]], counties: [], waters: [], near: [] } : null), saved(n), { site: SITE, follows: true });
+    expect(a.began).toBe(true);
+    await a.pass(3 * MIN);
+    a.moved(35.225, -97.44);
+    await a.pass(MIN);
+    expect(a.urls.some(there)).toBe(false);
+    a.moved(36.15398, -95.99277);
+    await a.pass(10_000);
+    expect(a.told.map((t) => t.title)).toEqual([expect.stringMatching(/^Tornado Warning: Tulsa/)]);
+    expect(a.tray.at(-1)?.badge).toBe("red");
+    const before = a.urls.filter(isPoint).length;
+    await a.pass(3 * MIN);
+    expect(a.urls.filter(isPoint).length).toBe(before);
+    expect(a.told).toHaveLength(1);
+    expect(a.broken).toEqual([]);
+  });
+
+  it("leaves the icon as the page had it until it knows whether there's a warning", async () => {
+    let answers = false;
+    const forecast = (now: number) => ({ latitude: 35.22, longitude: -97.44, utc_offset_seconds: -21_600, timezone: "America/Chicago", current: { time: Math.floor(now / 1000), temperature_2m: 12, weather_code: 0 }, hourly: { time: [Math.floor(now / 1000)] }, daily: { time: [Math.floor(now / 1000)] } });
+    const a = app((url, now) => (isPoint(url) ? (answers ? list(now, tornado()) : [503, "{}"]) : url.includes("open-meteo") ? forecast(now) : null), saved(note()));
+    await a.pass(2 * MIN);
+    expect(a.tray).toEqual([]);
+    answers = true;
+    await a.pass(MIN);
+    expect(a.tray.length).toBeGreaterThan(0);
+    expect(a.tray.every((t) => t.badge === "red")).toBe(true);
+  });
+
   it("isn't for a page that left no note", () => {
     expect(app(() => null, {}).began).toBe(false);
   });

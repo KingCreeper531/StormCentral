@@ -9,6 +9,7 @@ import { note } from "./note.testing.mjs";
 /** @type {{ title: string, on: Record<string, () => void> }[]} */
 const told = [];
 const answer = vi.fn();
+let awake = () => {};
 vi.mock("electron", () => {
   class Notification {
     static isSupported = () => true;
@@ -19,7 +20,7 @@ vi.mock("electron", () => {
     show() {}
     close() { this.on_.close?.(); }
   }
-  return { Notification, net: { fetch: (/** @type {any[]} */ ...a) => answer(...a) }, powerMonitor: { on() {}, off() {} }, nativeImage: { createFromPath: () => ({}) }, Menu: {}, Tray: class {} };
+  return { Notification, net: { fetch: (/** @type {any[]} */ ...a) => answer(...a) }, powerMonitor: { on: (/** @type {string} */ _, /** @type {() => void} */ f) => (awake = f), off() {} }, BrowserWindow: class {}, session: {}, nativeImage: { createFromPath: () => ({}) }, Menu: {}, Tray: class {} };
 });
 const { createRest, HANDED, READ, STAYS } = await import("./rest.mjs");
 const { createNotes, parseNote } = await import("./notes.mjs");
@@ -40,11 +41,12 @@ function app(/** @type {Record<string, string>} */ saved, more = {}) {
   const win = { isDestroyed: () => gone, isVisible: () => visible, webContents: { isLoading: () => false, isCurrentlyAudible: () => false, getURL: () => "https://storm.test/", executeJavaScript: async () => (saved[KEY] ? JSON.stringify(saved) : null), ...more } };
   const file = path.join(dir, "told.json");
   let may = true;
+  const where = vi.fn(async () => /** @type {{ lat: number, lon: number } | null} */ ({ lat: 36.154, lon: -95.9928 }));
   const notes = createNotes({ open: () => did.push("open"), refused: () => did.push("refused"), log: (l) => did.push(l) });
-  const make = () => createRest({ window: () => (gone ? null : /** @type {any} */ (win)), mayGo: () => may, origin: () => "https://storm.test", putAway: () => ((gone = true), did.push("away")), bringBack: () => did.push("back"), notes, flush: () => did.push("flush"), tray: () => did.push("tray"), log: (l) => did.push(l), file, after: 5 });
+  const make = () => createRest({ window: () => (gone ? null : /** @type {any} */ (win)), mayGo: () => may, origin: () => "https://storm.test", putAway: () => ((gone = true), did.push("away")), bringBack: () => did.push("back"), notes, where, flush: () => did.push("flush"), tray: () => did.push("tray"), log: (l) => did.push(l), file, after: 5 });
   const rest = make();
   end = () => rest.end();
-  return { rest, notes, make, did, file, show: () => (visible = true), may: (/** @type {boolean} */ is) => (may = is), /** The window made anew. @param {string} url */ again: (url) => ((win.webContents.getURL = () => url), (gone = false)) };
+  return { rest, notes, where, make, did, file, show: () => (visible = true), may: (/** @type {boolean} */ is) => (may = is), /** The window made anew. @param {string} url */ again: (url) => ((win.webContents.getURL = () => url), (gone = false)) };
 }
 const wait = (/** @type {() => unknown} */ is) => vi.waitFor(() => expect(is()).toBeTruthy(), { timeout: 5000, interval: 10 });
 const list = (/** @type {object[]} */ ...features) => new Response(JSON.stringify({ type: "FeatureCollection", updated: new Date(Date.now() - 20_000).toISOString(), features }));
@@ -190,24 +192,46 @@ it("what the page told of can be pressed, changed and taken down when it's put a
   expect([parseNote(n), parseNote({ ...n, tag: "x" }), parseNote({ ...n, stays: 1 }), parseNote(null)]).toEqual([n, null, null, null]);
 });
 
-it("a page that follows the computer stays, also when that was switched on after it had been put away", async () => {
+it("looks where the computer is, and lets the page follow it when nobody can say", async () => {
   answer.mockImplementation(async () => list());
-  /** @type {Record<string, string>} */
-  const saved = { [KEY]: JSON.stringify(note()) };
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const saved = { [KEY]: JSON.stringify({ ...note(), follows: true }) };
   const a = app(saved);
+  const pass = async (/** @type {number} */ ms) => { for (let i = 0; i < 20; i++) { await vi.advanceTimersByTimeAsync(ms / 20); await new Promise((r) => setImmediate(r)); } };
   a.rest.hidden();
-  await wait(() => a.did.includes("away"));
-  // Only the page has the switch: opened, it takes over, and leaves another note.
+  await pass(1000);
+  expect(a.did).toContain("away");
+  expect(a.where).toHaveBeenCalledTimes(0);
+  await pass(181_000);
+  expect(a.where).toHaveBeenCalledTimes(1);
+  // After a sleep it may be anywhere.
+  awake();
+  await pass(100);
+  expect(a.where).toHaveBeenCalledTimes(2);
+  a.where.mockResolvedValue(null);
+  await pass(181_000);
+  await pass(60_000);
+  expect(a.did).not.toContain("back");
+  await pass(61_000);
+  expect(a.did).toContain("back");
+  expect(a.rest.isResting()).toBe(true);
   a.again("https://storm.test/");
-  await a.rest.take();
-  saved[KEY] = JSON.stringify({ ...note(), follows: true });
+  await vi.waitFor(() => a.rest.take());
   a.rest.hidden();
-  await wait(() => a.did.some((l) => /so it stays/.test(l)));
-  expect(a.rest.isResting()).toBe(false);
-  expect(await a.rest.tell({ tag: "stormcentral-7", title: "x", body: "", silent: false, stays: true })).toBe(true);
-  // Switched off again, it goes.
-  saved[KEY] = JSON.stringify(note());
-  await wait(() => a.did.filter((d) => d === "away").length === 2);
+  await pass(1000);
+  expect(a.did.filter((d) => d === "away")).toHaveLength(1);
+  // Opened and closed by somebody: it's tried anew.
+  a.rest.shown();
+  a.rest.hidden();
+  await pass(1000);
+  expect(a.did.filter((d) => d === "away")).toHaveLength(2);
+});
+
+it("takes a place only from an answer that's new and near enough", async () => {
+  const { usable } = await import("./where.mjs");
+  const at = { lat: 35.2, lon: -97.4, within: 10_000, at: 1_000_000 };
+  expect(usable(at, 1_060_000)).toEqual({ lat: 35.2, lon: -97.4 });
+  for (const bad of [{ ...at, within: 10_001 }, { ...at, at: 1 }, { ...at, lat: 95 }, { ...at, lon: "x" }, "code 2", null]) expect(usable(bad, 1_060_000)).toBe(null);
 });
 
 it("brings the page back when the watcher can't go on, and doesn't try again", async () => {

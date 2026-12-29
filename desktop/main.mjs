@@ -33,6 +33,7 @@ import { createRest, OURS_IS_THERE, seenScript } from "./rest.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
 import { appIcon, createTray, parseTrayStatus, windowIcon } from "./tray.mjs";
 import { checkForUpdatesFromMenu, checkForUpdatesFromPage, initAutoUpdates, installUpdateFromPage } from "./updater.mjs";
+import { askWhere } from "./where.mjs";
 import { loadWindowState, trackWindowState } from "./window-state.mjs";
 
 const require = createRequire(import.meta.url);
@@ -107,12 +108,14 @@ const rest = createRest({
   on: () => settings.get().putAway,
   bringBack: () => openAgain({ hidden: true }),
   notes,
+  where: () => askWhere(log),
   flush: () => session.defaultSession.flushStorageData(),
   tray: (status) => tray?.setStatus(status),
   log,
   file: path.join(app.getPath("userData"), "told.json"),
   // For the measurements and tests.
   after: Number(process.env.STORMCENTRAL_REST_AFTER_MS) || undefined,
+  whereAfter: Number(process.env.STORMCENTRAL_WHERE_AFTER_MS) || undefined,
 });
 /** Windows is set to block the app's notifications: said in the tray's menu and in Settings → Alerts, never in a box. */
 async function lookIfBlocked() {

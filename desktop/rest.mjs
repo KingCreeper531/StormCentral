@@ -24,6 +24,11 @@ const MOST_BYTES = 32 << 20;
 const NOTED_MS = 2_000;
 /** Chromium keeps a page's storage in memory for a while: told to write it after the first, it has after the second. */
 const FLUSH_MS = 10_000, WRITTEN_MS = 20_000;
+/** Somebody on the road is watched where they were at most this long ago. */
+const WHERE_MS = 3 * 60_000;
+const WHERE_AGAIN_MS = 60_000;
+/** So often without an answer the page has to follow, as before. */
+const MISSES = 3;
 /** The part of the page's storage that is about warnings. */
 const OURS = "stormcentral:alerts:";
 const NOTE = `${OURS}watching`;
@@ -58,12 +63,14 @@ export const seenScript = (seen) =>
  * @property {() => void} putAway Destroys the window.
  * @property {() => void} bringBack Loads the page again, out of sight.
  * @property {ReturnType<typeof import("./notes.mjs").createNotes>} notes
+ * @property {() => Promise<{ lat: number, lon: number } | null>} where Where the computer is.
  * @property {() => void} flush Has the page's storage written.
  * @property {(status: import("./tray.mjs").TrayStatus) => void} tray
  * @property {(line: string) => void} log
  * @property {string} file Where what was told is kept until the page has it.
  * @property {() => boolean} [on] Switched off in settings.json ("putAway": false) the page stays, as before.
  * @property {number} [after]
+ * @property {number} [whereAfter]
  */
 
 /** @param {Around} around */
@@ -78,6 +85,8 @@ export function createRest(around) {
   let toldAt = -Infinity;
   /** What the last page left, for when the next one isn't ours. @type {string | null} */
   let left = null;
+  /** Nobody could say where the computer is: a page that follows it stays, until it's opened again. */
+  let lost = false;
   /** Said once. */
   let stays = false;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -143,6 +152,32 @@ export function createRest(around) {
     clearTimeout(written);
     kept = {};
     write();
+    const { [NOTE]: note } = JSON.parse(saved);
+    const { follows = false } = JSON.parse(note);
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let looking;
+    let misses = 0;
+    let asking = false;
+    async function look() {
+      clearTimeout(looking);
+      if (over || asking) return;
+      asking = true;
+      const at = await around.where().catch(() => null);
+      asking = false;
+      if (over) return;
+      misses = at ? 0 : misses + 1;
+      try {
+        if (at) world.moved(at.lat, at.lon);
+        turn();
+      } catch (err) {
+        return broken(err);
+      }
+      looking = setTimeout(look, at ? WHERE_MS : WHERE_AGAIN_MS);
+      if (misses < MISSES) return;
+      lost = true;
+      log("rest: nobody can say where the computer is, so the page has to follow it");
+      if (!around.window()) around.bringBack();
+    }
     const handed = `${Date.now()}`;
     /** @type {Map<number, AbortController>} */
     const asked = new Map();
@@ -181,6 +216,7 @@ export function createRest(around) {
         if (status) around.tray(status);
       },
       log: (/** @type {string} */ line) => log(`watch: ${line.slice(0, 300)}`),
+      follows: !lost,
       even: () => performance.now(),
       broken: (/** @type {string} */ why) => setImmediate(() => !over && broken(why)),
     };
@@ -206,10 +242,14 @@ export function createRest(around) {
       }
       setImmediate(turn);
     }
-    const awake = () => turn();
+    const awake = () => {
+      turn();
+      if (follows) void look();
+    };
     if (!world.start(around.origin(), saved)) return null;
     powerMonitor.on("resume", awake);
     turn();
+    if (follows) looking = setTimeout(look, around.whereAfter ?? WHERE_MS);
     return {
       stop() {
         try {
@@ -220,6 +260,7 @@ export function createRest(around) {
         }
         over = true;
         clearTimeout(timer);
+        clearTimeout(looking);
         powerMonitor.off("resume", awake);
         for (const s of asked.values()) s.abort();
         asked.clear();
@@ -255,7 +296,10 @@ export function createRest(around) {
     /** The window was hidden. */
     hidden,
     /** It's shown, or about to be: its page isn't put away. */
-    shown: () => clearTimeout(soon),
+    shown() {
+      clearTimeout(soon);
+      lost = false;
+    },
     isResting: () => watching !== null,
     /** The page tells of something. False when the system won't show it, or the watcher has taken over. @param {import("./notes.mjs").Note} n @returns {Promise<boolean>} */
     tell(n) {
