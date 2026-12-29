@@ -58,8 +58,8 @@ const [owner, name] = repo.split("/");
  * lives outside the asar. Copied via its parent folder: electron-builder
  * always drops the *top-level* node_modules of an extraResources source,
  * which would gut the server. Listed per platform because platform
- * extraResources add to the top-level list rather than replace it, and the
- * hosted Mac app leaves it out.
+ * extraResources add to the top-level list rather than replace it. An app that
+ * opens the hosted site never starts it, so those leave it out.
  * @type {import("electron-builder").FileSet[]}
  */
 const serverResources = [{ from: "build/desktop", to: ".", filter: ["server/**/*"] }];
@@ -88,7 +88,7 @@ const config = {
     target: [{ target: "nsis", arch: ["x64"] }, ...(buildMsix ? [{ target: "appx", arch: ["x64"] }] : [])],
     // Drawn for every size from 16 to 256 px, not scaled down from one picture.
     icon: "icon.ico",
-    extraResources: serverResources,
+    extraResources: remoteUrl ? [] : serverResources,
     // Optional signing: set CSC_LINK / CSC_KEY_PASSWORD secrets and electron-builder signs automatically.
   },
   nsis: {
