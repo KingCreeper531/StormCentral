@@ -35,3 +35,14 @@ count warnings of the next hour, nor squalls, nor whether it was raining. Nothin
 5. **Never touched:** hail, rotation, warned storms, 50 °F and above, storms with lightning or more liquid (O), and whatever isn't known: the temperature, the lightning, the warnings, or whether it's raining.
 
 What is proposed is written to the coordinating session first. Nothing is built before.
+
+# Changed before anything was counted (December 29, 2026, 03:45 UTC)
+
+Iowa State's archive of radar pictures sends one on to a host (`iem.weather.im`) that this machine may not reach. So "already raining or snowing" goes by two others:
+
+- **Radar:** NOAA's own national picture (MRMS, the strongest echo over each spot, from Amazon's open data; the newest at the moment, at most 6 minutes old), 20 dBZ or more within 2 km. It begins in October 2020, so it covers the
+  winters 2020/21 and 2021/22; beside it 15 dBZ. **It decides points 2 and 4**, on those two winters.
+- **Airports**, all three winters, for E and up to as many places of N drawn by lot on the same moments: the nearest within 20 km that tells rain from snow (AO2), its newest report up to an hour old: something falls or not. Shown beside it.
+  If the two disagree on whether point 4's 25 of 100 is reached, the lower one counts.
+
+Points 1 and 3 need neither and are counted on all three winters. By now is known only that 397 moments on 128 days were drawn and that 250 of the satellites' quarter hours are needed for them.
