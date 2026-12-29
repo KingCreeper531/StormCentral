@@ -72,7 +72,7 @@ export function DevicesPanel({ ways }: { ways: Ways }) {
     <Section title={t("Face ID, fingerprint or PIN")} subtitle={t("Sign in the way you unlock your device")}>
       <div className="space-y-4">
         {ways.passkeys.length > 0 && (
-          <ul className="-my-2 divide-y divide-line">
+          <ul className="-mt-2 divide-y divide-line">
             {ways.passkeys.map((k) => (
               <li key={k.id} className="space-y-3 py-2">
                 <div className="flex items-center gap-3">
@@ -91,7 +91,8 @@ export function DevicesPanel({ ways }: { ways: Ways }) {
             ))}
           </ul>
         )}
-        {can && !ways.paused && <Sure ways={ways} go={deviceWords(t)} act={(password) => addDevice("own", { password })} />}
+        {can && !ways.paused && open !== "new" && <Button onClick={() => setOpen("new")}>{t("Add this device")}</Button>}
+        {can && !ways.paused && open === "new" && <Sure ways={ways} go={deviceWords(t)} close={() => setOpen(null)} act={(password) => addDevice("own", { password }).then(() => setOpen(null))} />}
       </div>
     </Section>
   );

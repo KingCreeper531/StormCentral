@@ -148,6 +148,7 @@ export const SETTINGS: Record<string, string> = {
   "Then you can sign in here with Google too.": "Así puedes iniciar sesión aquí también con Google.",
   "We get your Google account's email address and number, nothing else.": "Recibimos el correo electrónico y el número de tu cuenta de Google, nada más.",
   "Face ID, fingerprint or PIN": "Face ID, huella o PIN",
+  "Add this device": "Agregar este dispositivo",
   "Sign in the way you unlock your device": "Inicia sesión como desbloqueas tu dispositivo",
   "Added {date}, last used {day}": "Agregado el {date}, usado por última vez el {day}",
   "Remove {name}": "Quitar {name}",

@@ -2,7 +2,7 @@
 
 import { ChevronLeft, CircleAlert, Fingerprint, Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { qk, useSession } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { rememberWay } from "@/lib/sign-in-way";
@@ -51,8 +51,11 @@ export function DeviceButton({ act, disabled, primary }: { act: () => Promise<vo
 export function CreateWithDevice({ next }: { next: string | null }) {
   const t = useT();
   const signedIn = useSignedIn();
+  const box = useRef<HTMLDivElement>(null);
+  // From the button that brought them here, which has just gone.
+  useEffect(() => box.current?.querySelector("input")?.focus({ preventScroll: true }), []);
   return (
-    <>
+    <div ref={box}>
       <button type="button" onClick={() => goStep(null)} className="-mt-1 mb-2 flex min-h-8 items-center gap-0.5 text-sm font-semibold text-accent hover:underline pointer-coarse:min-h-11">
         <ChevronLeft className="-ml-1 size-4" aria-hidden />
         {t("Other ways to sign in")}
@@ -69,12 +72,12 @@ export function CreateWithDevice({ next }: { next: string | null }) {
       >
         {(wrong) => (
           <>
-            <TextField first name="email" label={t("Email")} hint={t("Gets you in on another device, or if you lose this one.")} wrong={wrong} type="email" inputMode="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+            <TextField name="email" label={t("Email")} hint={t("Gets you in on another device, or if you lose this one.")} wrong={wrong} type="email" inputMode="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
             <TextField name="username" label={t("Username")} hint={t("This is the name others see on your reports.")} wrong={wrong} required maxLength={24} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
           </>
         )}
       </SignInForm>
-    </>
+    </div>
   );
 }
 
