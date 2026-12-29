@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { getDb } from "../db/client";
 import { avatarUrl } from "../community";
 import { sessions, users } from "../db/schema";
+import { deviceOf, MARK_COOKIE, MARK_MINUTES, newDeviceKey, newMark } from "./known-device";
 
 /**
  * Opaque bearer-token sessions (the approach Lucia's authors now recommend
@@ -109,9 +110,21 @@ export async function createSession(userId: string, still?: string | SQL): Promi
     if (!made.length) return false;
   }
   await setCookie(token, expiresAt);
+  await markDevice(userId);
   // Opportunistic cleanup of this user's expired sessions.
   await db.delete(sessions).where(and(eq(sessions.userId, userId), lt(sessions.expiresAt, now)));
   return true;
+}
+
+/** This browser was in this account: remembered for asking for mails, see known-device.ts. */
+async function markDevice(userId: string) {
+  const [user] = await (await getDb())
+    .update(users)
+    .set({ deviceKey: sql`COALESCE(${users.deviceKey}, ${newDeviceKey()})` })
+    .where(eq(users.id, userId))
+    .returning({ key: users.deviceKey });
+  const mark = await readBriefCookie(MARK_COOKIE);
+  if (user?.key) await setBriefCookie(MARK_COOKIE, deviceOf(mark, user.key) ? mark! : newMark(user.key), MARK_MINUTES);
 }
 
 /**
@@ -150,6 +163,8 @@ export async function getSessionUser(opts: { refresh?: boolean } = {}): Promise<
     await db.update(sessions).set({ expiresAt }).where(eq(sessions.id, id));
     await setCookie(token, expiresAt);
   }
+  // Signed in since before browsers were marked.
+  if (opts.refresh && !(await readBriefCookie(MARK_COOKIE))) await markDevice(row.id);
   const suspendedUntil = row.suspendedUntil != null && row.suspendedUntil > now ? row.suspendedUntil : null;
   return {
     id: row.id,

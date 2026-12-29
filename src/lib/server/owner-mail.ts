@@ -31,7 +31,7 @@ export function tellOwner(userId: string, what: keyof typeof SAYS, device?: stri
   if (!mailConfigured()) return;
   const when = Date.now();
   afterwards(async () => {
-    const [user] = await (await getDb()).select({ id: users.id, email: users.email, username: users.username, createdAt: users.createdAt, emailConfirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.id, userId)).limit(1);
+    const [user] = await (await getDb()).select({ id: users.id, email: users.email, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older }).from(users).where(eq(users.id, userId)).limit(1);
     if (!user || !(await mayMail(what, user))) return;
     const [subject, said] = SAYS[what];
     // A change in Settings leaves it, and whoever knew the old password may have joined their own.

@@ -8,12 +8,11 @@ import { identities, passkeys, passwordResets, sessions, signInCodes, users } fr
 export const RESET_MINUTES = 30;
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
-/** New single-use token for `userId`; earlier unused ones stop working. */
+/** New single-use token for `userId`. Earlier ones go on working until one is used (setPassword): otherwise whoever asks for one by somebody's address could end theirs. */
 export async function createResetToken(userId: string): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
   const db = await getDb();
-  await db.delete(passwordResets).where(eq(passwordResets.userId, userId));
   await db.insert(passwordResets).values({ id: hash(token), userId, expiresAt: now + RESET_MINUTES * 60_000, createdAt: now });
   return token;
 }
@@ -52,7 +51,7 @@ export async function setPassword(userId: string, passwordHash: string, { instea
   // Every hash has a salt of its own, so an account with this one has just got it here.
   const done = sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.password_hash = ${passwordHash})`;
   const [changed] = await db.batch([
-    db.update(users).set({ passwordHash, ...(instead === undefined && { pausedAt: null, emailConfirmedAt: sql`COALESCE(${users.emailConfirmedAt}, ${Date.now()})` }) }).where(mine).returning({ id: users.id }),
+    db.update(users).set({ passwordHash, ...(instead === undefined && { pausedAt: null, deviceKey: null, emailConfirmedAt: sql`COALESCE(${users.emailConfirmedAt}, ${Date.now()})` }) }).where(mine).returning({ id: users.id }),
     ...(instead === undefined ? [db.delete(identities).where(and(eq(identities.userId, userId), done, ...(paused ? [sql`lower(${identities.email}) <> (SELECT lower(u.email) FROM users u WHERE u.id = ${userId})`] : [])))] : []),
     ...(instead === undefined ? [db.delete(passkeys).where(and(eq(passkeys.userId, userId), done))] : []),
     db.delete(sessions).where(and(eq(sessions.userId, userId), done)),

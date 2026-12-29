@@ -29,6 +29,10 @@ export const users = sqliteTable("users", {
   pausedAt: integer("paused_at"),
   /** When its owner was offered to sign in with a face, finger or PIN: once, on whichever device that was. */
   passkeyOfferedAt: integer("passkey_offered_at"),
+  /** What the marks of its devices are made with (lib/auth/known-device.ts). Null until the next sign-in; a reset takes it away, and with it all of them. */
+  deviceKey: text("device_key"),
+  /** 1: here since before addresses were ever confirmed. What's new has to be; these can't be blamed for it. */
+  older: integer("older").notNull().default(0),
 });
 
 export const sessions = sqliteTable(
@@ -118,8 +122,10 @@ export const sentMails = sqliteTable(
     id: text("id").primaryKey(),
     kind: text("kind").notNull(),
     userId: text("user_id").notNull(),
-    /** What was known of the account then: "new", "unconfirmed" or "known". */
-    standing: text("standing").notNull(),
+    /** 1: nobody had confirmed the account's address. */
+    unsure: integer("unsure").notNull(),
+    /** The known device that asked, if it went out of the reserve for those. */
+    device: text("device"),
     at: integer("at").notNull(),
   },
   (t) => [index("sent_mails_at_idx").on(t.at)],
@@ -447,7 +453,9 @@ CREATE TABLE IF NOT EXISTS users (
   suspended_until INTEGER,
   email_confirmed_at INTEGER,
   paused_at INTEGER,
-  passkey_offered_at INTEGER
+  passkey_offered_at INTEGER,
+  device_key TEXT,
+  older INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
@@ -494,7 +502,8 @@ CREATE TABLE IF NOT EXISTS sent_mails (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,
   user_id TEXT NOT NULL,
-  standing TEXT NOT NULL,
+  unsure INTEGER NOT NULL,
+  device TEXT,
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sent_mails_at_idx ON sent_mails(at);
@@ -686,6 +695,9 @@ export const COLUMN_MIGRATIONS: readonly { table: string; column: string; sql: s
   { table: "users", column: "email_confirmed_at", sql: "ALTER TABLE users ADD COLUMN email_confirmed_at INTEGER" },
   { table: "users", column: "paused_at", sql: "ALTER TABLE users ADD COLUMN paused_at INTEGER" },
   { table: "users", column: "passkey_offered_at", sql: "ALTER TABLE users ADD COLUMN passkey_offered_at INTEGER" },
+  { table: "users", column: "device_key", sql: "ALTER TABLE users ADD COLUMN device_key TEXT" },
+  // Only accounts that are there when the column comes get the 1.
+  { table: "users", column: "older", sql: "ALTER TABLE users ADD COLUMN older INTEGER NOT NULL DEFAULT 1" },
   { table: "posts", column: "hidden", sql: "ALTER TABLE posts ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0" },
   { table: "comments", column: "hidden", sql: "ALTER TABLE comments ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0" },
   { table: "posts", column: "nws_report", sql: "ALTER TABLE posts ADD COLUMN nws_report TEXT" },

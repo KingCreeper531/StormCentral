@@ -148,6 +148,7 @@ export function PrivacyPolicy({ google, passkeys }: { /** This server signs peop
           )}
           <li>{t("A sign-in cookie that keeps you signed in. It is used for nothing else.")}</li>
           <li>{t("A cookie for up to 10 minutes while you sign in with a code by email, so that the code works only in your browser.")}</li>
+          <li>{t("A cookie for up to a year, also after you sign out, that marks this browser as one that was signed in here. It only lets you ask for a code or a new password by email when others have asked too often. It can't sign anybody in, and it doesn't say whose account it was.")}</li>
           {google && <li>{t("Cookies for up to an hour while you sign in with Google, so that the answer from Google works only in your browser.")}</li>}
         </ul>
         <p className={P}>

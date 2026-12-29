@@ -189,11 +189,18 @@ export function CreateAccount() {
 /** /forgot-password: a link by mail that works once. */
 export function ForgotPassword() {
   const t = useT();
+  const { code } = useWays();
   const [sent, setSent] = useState<string | null>(null);
   if (sent)
     return (
       <Instead title={t("Check your email")}>
-        <p className={LEAD}>{t("If an account uses {email}, a link is on its way. It works once, for 30 minutes. Look in your spam folder too.", { email: sent })}</p>
+        <p className={LEAD}>{t("If an account uses {email}, we've sent a link there. It works once, for 30 minutes.", { email: sent })}</p>
+        <p className={LEAD}>
+          {code ? t("No email after a few minutes? Look in your spam or junk folder, or sign in with a code by email.") : t("No email after a few minutes? Look in your spam or junk folder, or try again later.")}{" "}
+          <Link href="/login" className={LINK}>
+            {t("Sign in")}
+          </Link>
+        </p>
         <p className={FOOT}>
           <button type="button" onClick={() => setSent(null)} className={LINK}>
             {t("Use another email")}
