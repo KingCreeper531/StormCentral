@@ -1,0 +1,7 @@
+day 2: 0 of 102 shifted (28 in a third of the cells)
+day 3: 0 of 102 shifted (23 in a third of the cells)
+day 4: 0 of 102 shifted (23 in a third of the cells)
+day 5: 0 of 102 shifted (30 in a third of the cells)
+day 6: 0 of 102 shifted (32 in a third of the cells)
+day 7: 1 of 102 shifted (28 in a third of the cells)
+    pwat 06 (up 8/7, down 0/0)
