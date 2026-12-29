@@ -231,6 +231,8 @@ const nextConfig: NextConfig = {
     // Whether the website offers warnings while it's closed (lib/server/push/keys.ts). Built in, so that where it's off no page
     // loads or asks anything for it: once it's switched on, the next version of the app has it. Off again is off at once.
     NEXT_PUBLIC_PUSH_WEB: !isStaticExport && process.env.PUSH_WEB === "on" && process.env.PUSH_WATCH === "send" ? "on" : "",
+    // What this build was made with. (A NEXT_PUBLIC_ setting that isn't there while building is read anew when the server starts.)
+    OWN_FORECAST_BUILT_FOR: process.env.NEXT_PUBLIC_OWN_FORECAST_FOR ?? "",
     NEXT_PUBLIC_GITHUB_REPO: process.env.GITHUB_REPOSITORY ?? "",
   },
   // Our own place search reads its three files from the disk (lib/server/place-search), and the hazard map its zones (server/zone-shapes).

@@ -30,7 +30,7 @@ ProtectSystem=strict
 EOF
     [ -z "${APP_ENV:-}" ] || cat <<EOF
 # Not without its line in the app's settings, also after a restart of the server. (+: read as root.)
-ExecCondition=+/bin/grep -qE "^NEXT_PUBLIC_OWN_FORECAST_FOR=[\"']?(stand-in|all)" $APP_ENV
+ExecCondition=+/bin/grep -qE "^NEXT_PUBLIC_OWN_FORECAST_FOR=[\"']?(stand-in|choice|all)" $APP_ENV
 EOF
     cat
     printf '\n[Install]\nWantedBy=multi-user.target\n'

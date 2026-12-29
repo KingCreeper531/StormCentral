@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 /** The codes by which the app's server and the second one learn of each other (vps/line.sh), made and read by its own lines. */
 const KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJWAQEDECxMU/34KTf6kakW4RGYMKTAVf6R9Xu0JQ6/o";
@@ -90,6 +90,23 @@ describe.skipIf(process.platform !== "linux")("what the other server says of its
     expect(lines).toHaveLength(5);
   });
 
+  it("isn't called the first one while an older one is only too old", () => {
+    expect(said(JSON.stringify({ ...good, ok: false, ageHours: 31.4 }))).toBe("Its newest forecast is 31 hours old, too old to be used. It goes on looking for a new one.\n");
+    expect(said(JSON.stringify({ ok: false, run: null, ageHours: null, trouble: null }))).toContain("first forecast is being loaded");
+  });
+
+  it("is counted by the hour before the switch", () => {
+    const hour = (ago: number, age: number | null) => [new Date(Date.now() - ago * 3_600_000).toISOString(), "2026-12-28T18:00:00.000Z", age];
+    const count = (...hours: unknown[]) => bash("answer=$(cat); curl() { printf %s \"$answer\"; }; hours_say", JSON.stringify({ hours })).stdout.split("\n");
+    const all = Array.from({ length: 60 }, (_, i) => hour(60 - i, 4));
+    expect(count(...all)).toEqual(["It has run well for 48 of the last 48 hours.", ""]);
+    // Half as long, an hour twice, one too old, one without a run, and one from a clock that is wrong.
+    const some = count(...Array.from({ length: 24 }, (_, i) => hour(24 - i, 4)), hour(1, 5), hour(30, 6), hour(31, null), hour(-5, 3));
+    expect(some[0]).toBe("It has run well for 24 of the last 48 hours.");
+    expect(some[1]).toMatch(/^Better wait until about \d{4}-\d\d-\d\d \d\d:00 UTC\./);
+    expect(count("nonsense")).toEqual([""]);
+  });
+
   it("is only its first answer", () => {
     expect(said('{"ok":false}'.repeat(5000)).split("\n")).toHaveLength(2);
   });
@@ -128,5 +145,84 @@ describe.skipIf(process.platform !== "linux")("a file of its settings", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe.skipIf(process.platform !== "linux")("the app's settings", () => {
+  it("get one line more or less, and stay whole when there's no room", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "line-env-"));
+    const file = `${dir}/app.env`;
+    try {
+      writeFileSync(file, "KEY='a $b `c` \\d'\nNEXT_PUBLIC_OWN_FORECAST_FOR=stand-in\nLAST=1", { mode: 0o640 });
+      const set = (value: string, before = "") => bash(`CONF=${dir}; ${before} set_app_setting "${value}"`);
+      expect(set("choice").status).toBe(0);
+      const with1 = "KEY='a $b `c` \\d'\nLAST=1\nNEXT_PUBLIC_OWN_FORECAST_FOR=choice\n";
+      expect([readFileSync(file, "utf8"), statSync(file).mode & 0o777]).toEqual([with1, 0o640]);
+      expect(set("", "ulimit -f 0; trap '' XFSZ;").status).not.toBe(0);
+      expect([readFileSync(file, "utf8"), readdirSync(dir)]).toEqual([with1, ["app.env"]]);
+      expect(set("").status).toBe(0);
+      expect(readFileSync(file, "utf8")).toBe("KEY='a $b `c` \\d'\nLAST=1\n");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe.skipIf(process.platform !== "linux")("the switch", () => {
+  let dir = "";
+  beforeEach(() => (dir = mkdtempSync(path.join(tmpdir(), "line-switch-"))));
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  const HAS = "NEXT_PUBLIC_OWN_FORECAST_FOR";
+  /** The app (what it was built with; null: silent), its settings and whether it's on, then a command with everything around it made up. */
+  const run = (command: string, { built, setting, on = false, added = "", more = "" }: { built: string | null; setting: string; on?: boolean; added?: string; more?: string }) => {
+    writeFileSync(`${dir}/app.env`, `KEY=1\n${setting && `${HAS}=${setting}\n`}`);
+    for (const f of ["workers.env", "drop.conf"]) {
+      rmSync(`${dir}/${f}`, { force: true });
+      if (on) writeFileSync(`${dir}/${f}`, "x");
+    }
+    const got = bash(`CONF=${dir}; DROP_IN=${dir}/drop.conf; APP=${dir}; OTHER=x; CODE_IP=y; FORECAST=${on ? "on" : "off"}; ADDED="${added}"; BUILT="${built ?? "silent"}"
+      T=0; now() { echo "$T"; }; sleep() { T=$((T + 1)); }; systemctl() { :; }; line_save() { :; }; local_units() { :; }; line_answers() { :; }; trouble_knows() { :; }; as_app_user() { :; }; room() { echo 9000; }; room_says() { :; }; under_way() { false; }
+      ask_program() { echo '{"ok":true}'; }; wanted_env() { echo new; }; forecast_says() { :; }; line_is_there() { true; }
+      put() { cat >"$1"; }
+      app_health() { [ "$BUILT" != silent ] && echo "{\\"ok\\":true,\\"workers\\":{\\"forecast\\":{\\"on\\":\\"second\\",\\"use\\":\\"$BUILT\\",\\"answers\\":\${ANSWERS:-true}}}}"; }
+      rebuild() { echo rebuilt; BUILT=$(app_setting); }
+      ${more}
+      ${command}`);
+    const now = /^NEXT_PUBLIC_OWN_FORECAST_FOR=(.*)$/m.exec(readFileSync(`${dir}/app.env`, "utf8"))?.[1] ?? "";
+    return { status: got.status, said: got.stdout, setting: now, on: readdirSync(dir).includes("workers.env") };
+  };
+
+  it("goes on, up, and back to what stood there", () => {
+    expect(run("switch_on", { built: "", setting: "" })).toMatchObject({ status: 0, setting: "stand-in", on: true, said: expect.stringContaining("Done.") });
+    expect(run("switch_on choice >/dev/null; app_health() { echo '{\"ok\":true}'; }; switch_off", { built: "all", setting: "all" })).toMatchObject({ setting: "all", on: false });
+    expect(run("switch_on >/dev/null; switch_on all >/dev/null; app_health() { echo '{\"ok\":true}'; }; switch_off", { built: "", setting: "" })).toMatchObject({ setting: "", on: false });
+  });
+
+  it("changes nothing while the app is silent, and doesn't take that for a build without it", () => {
+    for (const on of [true, false]) {
+      const got = run("switch_on", { built: null, setting: on ? "stand-in" : "", on });
+      expect(got).toMatchObject({ status: 1, setting: on ? "stand-in" : "", on });
+      expect(got.said).toMatch(/^The app doesn't answer; waiting up to a minute\. .*\n.*Nothing was changed/);
+      expect(got.said).not.toContain("rebuilt");
+    }
+    expect(run("line_status", { built: null, setting: "stand-in", on: true }).said).toContain("The app doesn't answer right now");
+    expect(run("line_status", { built: "", setting: "stand-in", on: true }).said).toContain("doesn't have it yet. Finish it");
+    expect(run("line_status", { built: "stand-in", setting: "stand-in", on: true }).said).toContain("uses its forecast (stand-in)");
+  });
+
+  it("never goes off because a step up fails", () => {
+    const from = { built: "stand-in", setting: "stand-in", on: true };
+    const still = { status: 1, setting: "stand-in", on: true };
+    expect(run("switch_on all", { ...from, more: "rebuild() { false; }" })).toMatchObject({ ...still, said: expect.stringContaining("goes on as before (stand-in)") });
+    // Built, and in place: the settings say what runs, whatever is silent.
+    const built = { status: 1, setting: "all", on: true };
+    expect(run("switch_on all", { ...from, more: "rebuild() { BUILT=silent; }" })).toMatchObject({ ...built, said: expect.stringContaining("built with it (all), but it doesn't answer right now") });
+    const away = "ANSWERS=false; line_answers() { [ \"$1\" = 10 ]; }";
+    expect(run("switch_on all", { ...from, more: away })).toMatchObject({ ...built, said: expect.stringContaining("uses it as soon as it answers") });
+    expect(run("switch_on all", { ...from, more: "ANSWERS=false" })).toMatchObject({ ...built, status: 0, said: expect.stringContaining("has only just come back") });
+    // A build that isn't what was asked for.
+    expect(run("switch_on all", { ...from, more: "rebuild() { :; }" })).toMatchObject({ ...still, said: expect.stringContaining("set to stand-in as before") });
+    // For the first time: as it was before.
+    expect(run("switch_on", { built: "", setting: "", more: "rebuild() { false; }" })).toMatchObject({ status: 1, setting: "", on: false });
   });
 });
