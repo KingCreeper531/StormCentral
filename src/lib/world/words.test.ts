@@ -33,6 +33,7 @@ describe("words for other countries' warnings", () => {
     expect(say({ is: "quiet", asOf: NOW, newestAt: null })).toContain("doesn't mean there are no warnings");
     expect(say({ is: "old", asOf: NOW - 3_600_000 })).toContain("There may be newer ones");
     expect(say({ is: "silent" })).toBe("We can't get the warnings of X right now.");
+    expect(say({ is: "looking" })).toBe("Getting the warnings of X. There may be some.");
   });
   it("the map's key names a list that is old, missing or not whole, and is quiet about the others", () => {
     const say = (tells: Parameters<typeof shortTells>[0]["tells"], t = en) => shortTells({ tells }, NOW, t);

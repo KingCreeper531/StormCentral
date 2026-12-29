@@ -51,6 +51,7 @@ One question to our server, with the place. **Who is asked:** the sources of all
 | all new and whole | No **weather** warning from {issuer} here right now. In the same bold words, what else is warned of there that we don't read (`leavesOut`): Japan's rivers, tsunamis and volcanoes, New Zealand's sea, Germany's and Norway's floods; "other warnings of the same service" wherever we can't tell whether its list holds all it warns of (Iceland's office has a second list, "geo", empty when looked at). A phone's closed bar says the same |
 | some couldn't be read, or ended without a word | We may be missing a warning here: not all could be read |
 | some have no shape | Some warnings of {issuer} can't be placed. There may be one here |
+| still on its way (the server has just started) | Getting the warnings of {issuer}. There may be some. "We can't get them" is only said after a refusal, or when three minutes brought nothing; the page asks again every 8 seconds until then |
 | old, silent, quiet for 30 days | how old, or that we can't get them |
 | one country of two is none of ours | We can't tell which country's warnings count here |
 | none of ours | We don't get this country's official warnings. There may be some |
