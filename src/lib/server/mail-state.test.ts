@@ -37,9 +37,9 @@ afterEach(() => {
 it("says that the mailbox refuses our mails after more than three in an hour, and until one goes out again", async () => {
   await send(1, null);
   expect(mailer.mailState()).toBe("sending");
-  expect(await send(3, LIMIT)).toBe(3);
+  expect(await send(2, LIMIT)).toBe(2);
   expect(mailer.mailState()).toBeUndefined();
-  await send(1, LIMIT);
+  await send(2, LIMIT);
   expect(mailer.mailState()).toBe("refused");
   // Nobody asked for one since: that says nothing.
   later(120);
@@ -65,10 +65,11 @@ it("says that they go out only once one has: a server that has just started does
 it("doesn't count what's hours apart, or an address that isn't one", async () => {
   for (let i = 0; i < 8; i++) {
     await send(1, LIMIT);
-    later(25);
+    later(12);
+    await send(1, null);
+    later(13);
   }
-  expect(mailer.mailState()).toBeUndefined();
-  await send(1, null);
+  expect(mailer.mailState()).toBe("sending");
   expect(await send(20, NOBODY)).toBe(20);
   expect(mailer.mailState()).toBe("sending");
 });
@@ -86,6 +87,22 @@ it("doesn't count what's only tried again", async () => {
   mailbox.says = null;
   await mailer.sendMail(mail, { again: true });
   expect(mailer.mailState()).toBe("sending");
+});
+
+it("says it too when the last three were refused, however far apart, until one goes out", async () => {
+  await send(1, null);
+  for (const [i, state] of [undefined, undefined, "refused", "refused"].entries()) {
+    later(26 * 60);
+    // The address' own fault says nothing, neither way.
+    await send(2, NOBODY);
+    await send(1, LIMIT);
+    expect([i, mailer.mailState()]).toEqual([i, state]);
+  }
+  later(26 * 60);
+  await send(1, null);
+  expect(mailer.mailState()).toBe("sending");
+  await send(2, LIMIT);
+  expect(mailer.mailState()).toBeUndefined();
 });
 
 it("says nothing where there's no mailbox", () => {

@@ -76,7 +76,9 @@ export function sharedSettings<S, P>({ upgrade = (saved) => saved, tells, ...opt
     storage: {
       ...json,
       getItem: (name) => {
-        // Also when it can't be read: there is nothing to keep then.
+        // Throws where the browser can't read its own file. What lies there may come back on another visit: the defaults of this one don't go over it.
+        localStorage.getItem(name);
+        // Also when it makes no sense: there is nothing to keep then.
         unread.delete(name);
         const saved = json.getItem(name);
         loading = true;

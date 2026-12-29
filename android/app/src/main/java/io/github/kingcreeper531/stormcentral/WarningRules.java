@@ -410,6 +410,20 @@ final class WarningRules {
         return news.values();
     }
 
+    /** How grave a warning is; -1 when that can't be told: it's told all the same. */
+    static double gravity(JSONObject props, long now) {
+        try {
+            return WidgetWarning.rank(props, now);
+        } catch (RuntimeException e) {
+            return -1;
+        }
+    }
+
+    /** Android sorts the notifications of an app by these, from A to Z: the graver, the smaller. */
+    static String sortKey(double gravity) {
+        return String.format(Locale.US, "%07d", 5_000_000 - Math.round(Math.max(-1, Math.min(gravity, 9_999)) * 100));
+    }
+
     /**
      * News in the order it's told: the gravest first, as the page has it (byDanger in src/lib/warning-advice.ts), then the
      * newest; a phone may end the check at any moment, and of two sounds within a second Android plays only one. After them
@@ -422,13 +436,7 @@ final class WarningRules {
         List<News> floods = new ArrayList<>();
         for (News n : news) {
             (Floods.is(n.props) ? floods : others).add(n);
-            double rank = -1;
-            try {
-                rank = WidgetWarning.rank(n.props, now);
-            } catch (RuntimeException e) {
-                // It's told all the same.
-            }
-            ranks.put(n, rank);
+            ranks.put(n, gravity(n.props, now));
         }
         Collections.sort(others, (a, b) -> {
             int graver = Double.compare(ranks.get(b), ranks.get(a));

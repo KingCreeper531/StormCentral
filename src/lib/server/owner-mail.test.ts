@@ -117,3 +117,22 @@ it("goes on to the others where only one's address is refused", async () => {
   await settled();
   expect([tries, (await notesOf("kim")).length]).toEqual([2, 2]);
 });
+
+it("lets the first kept one after a start tell of the mailbox, and no other that's tried again", async () => {
+  const db = await getDb();
+  await db.delete(sentMails);
+  await db.delete(keptNotes);
+  refuses = new Error("535 5.7.8 Username and Password not accepted");
+  const start = Date.now() + 300 * 60 * 60_000;
+  await db.insert(keptNotes).values({ userId: "kim", kind: "google", at: start });
+  vi.resetModules();
+  const anew = await import("./owner-mail");
+  tries = 0;
+  const told: boolean[] = [];
+  for (const hours of [0, 2, 4]) {
+    anew.sendKept(start + hours * 60 * 60_000);
+    await settled();
+    told.push(!again);
+  }
+  expect([tries, told]).toEqual([3, [true, false, false]]);
+});

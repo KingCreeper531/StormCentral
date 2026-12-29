@@ -35,7 +35,7 @@ words() {
     weather-silent) echo "The weather service hasn't answered our server for 5 minutes. People see the last warnings with their time, then that they can't be checked." ;;
     weather-refusing) echo "The weather service refuses some of our server's questions (too many). Some people get only part of the warnings." ;;
     clock) echo "The app server's clock is wrong by $clock_off seconds. The app corrects for it; put it right with: sudo timedatectl set-ntp true" ;;
-    mail) echo "Our mailbox has refused more than three mails in an hour, or didn't answer. Sign-in codes and links for a new password may not arrive; passwords still work. Why: journalctl -u stormcentral-app | grep 'mail]'" ;;
+    mail) echo "Our mailbox has refused several mails, or didn't answer. Sign-in codes and links for a new password may not arrive; passwords still work. Why: journalctl -u stormcentral-app | grep 'mail]'" ;;
     memory) echo "The app server is short of memory: less than a tenth is left." ;;
     disk) echo "A disk on the app server is over 90 % full. With less than 2 GB left, updates stop." ;;
     build) echo "The newest version of the app wouldn't build or start. The one before goes on running. Why: journalctl -u stormcentral-app-deploy" ;;

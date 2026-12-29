@@ -79,7 +79,7 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
 
   it("says that our mails are refused, and that they go out again", () => {
     expect(told(3, { mail: "sending" })).toEqual([]);
-    expect(told(5, { mail: "refused" })).toEqual([expect.stringMatching(/refused more than three mails[\s\S]*passwords still work/)]);
+    expect(told(5, { mail: "refused" })).toEqual([expect.stringMatching(/refused several mails[\s\S]*passwords still work/)]);
     // An app from before there was this, or one without a mailbox, says nothing of it.
     expect(told(12)).toEqual([]);
     // Started again, it doesn't know until one has gone out: for days that's no news, and nor is it when they're refused still.

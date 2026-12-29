@@ -6,6 +6,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { lookAtClock } from "@/lib/device-clock";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { qk } from "./queries";
+import { keepZone } from "@/lib/place-zone";
 import { barePage } from "./test-page";
 import { useOpening, type OpeningModel } from "./use-opening";
 
@@ -133,5 +134,60 @@ it("a list of Canada's that's old, or that our server can't load, is no answer e
     client.setQueryData(["hazards", "eccc"], (was: object | undefined) => ({ ...was, alerts: [] }), { updatedAt: kept ? NOW : NOW - min * MIN });
     await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
     expect([seen.model!.asking, seen.model!.unanswered], String(kept)).toEqual([false, true]);
+  }
+});
+
+/** The NWS was asked and has said nothing: `getJson` here never answers. */
+const waiting = async (loc: { name: string; lat: number; lon: number }, zone: string | null, canada?: WeatherAlert[]) => {
+  client.clear();
+  asked.length = 0;
+  if (zone) keepZone(loc, zone);
+  useAppStore.setState({ location: { ...DEFAULT_LOCATION, ...loc, source: "search" } });
+  if (canada) client.setQueryData(["hazards", "eccc"], { alerts: canada, updated: "", failed: [] }, { updatedAt: NOW });
+  await act(async () => {
+    root.render(createElement(QueryClientProvider, { client }, createElement(Page)));
+    await vi.advanceTimersByTimeAsync(10);
+  });
+  return seen.model!.opening;
+};
+/** That it doesn't warn there. */
+const answers = (at: { lat: number; lon: number }) =>
+  act(async () => {
+    client.setQueryData(qk.localAlerts(at), { alerts: [], updated: new Date(NOW).toISOString(), covered: false });
+    await vi.advanceTimersByTimeAsync(10);
+  });
+const CANADAS = "/api/hazards?sources=eccc";
+
+it("asks for Canada's at once, and shows what is out while the NWS hasn't answered", async () => {
+  expect(await waiting(TORONTO, "America/Toronto")).toMatchObject({ kind: "checking", calm: false, noWarnings: null });
+  expect(asked).toContain(CANADAS);
+  expect(await waiting(TORONTO, "America/Toronto", [tornado])).toMatchObject({ kind: "red", calm: false, warning: { name: "Tornado Warning" } });
+  // None is no word yet: one of the NWS's can reach over the border.
+  expect(await waiting(TORONTO, "America/Toronto", [])).toMatchObject({ kind: "checking", calm: false, noWarnings: null, notice: { about: "checking" }, world: false });
+  // Once it has answered, as before.
+  await answers(TORONTO);
+  expect(seen.model!.opening.notice).toMatchObject({ title: "Environment Canada lists no warnings for Toronto" });
+});
+
+it("nor does it wait for one that failed", async () => {
+  await waiting(TORONTO, "America/Toronto", [tornado]);
+  client.getQueryCache().find({ queryKey: qk.localAlerts(TORONTO) })!.setState({ status: "error", fetchStatus: "idle", error: new Error("503"), errorUpdatedAt: NOW, errorUpdateCount: 1 });
+  await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+  expect(seen.model!.opening).toMatchObject({ kind: "red", calm: false });
+  expect(asked).not.toContain("/api/world-warnings");
+});
+
+it("a place in the US asks nobody abroad, near the border too", async () => {
+  for (const [name, lat, lon, zone] of [["Detroit", 42.36, -83.07, "America/Detroit"], ["Bellingham", 48.75, -122.48, "America/Los_Angeles"], ["Norman", 35.22, -97.44, "America/Chicago"], ["El Paso", 31.76, -106.49, "America/Denver"], ["Brownsville", 25.9, -97.5, null], ["Ponce", 18, -66.6, null], ["Hilo", 19.7, -155.1, null], ["Pago Pago", -14.3, -170.7, null]] as const) {
+    expect(await waiting({ name, lat, lon }, zone)).toMatchObject({ kind: "checking", calm: false, world: false });
+    expect([name, asked.filter((url) => url === CANADAS || url.startsWith("/api/world-warnings"))]).toEqual([name, []]);
+  }
+});
+
+it("in Mexico, Costa Rica and Ecuador the country's own are looked at meanwhile, and nothing calming is said", async () => {
+  for (const [name, lat, lon, zone] of [["Tijuana", 32.51, -117.04, "America/Tijuana"], ["San José", 9.93, -84.08, null], ["Quito", -0.2, -78.5, null], ["Mexico City", 19.4, -99.1, null]] as const) {
+    expect(await waiting({ name, lat, lon }, zone)).toMatchObject({ kind: "checking", calm: false, noWarnings: null, notice: { about: "checking" }, world: true });
+    await answers({ lat, lon });
+    expect(seen.model!.opening).toMatchObject({ kind: "uncovered", calm: false, world: true });
   }
 });

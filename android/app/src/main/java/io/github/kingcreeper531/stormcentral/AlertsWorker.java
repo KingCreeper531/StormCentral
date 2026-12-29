@@ -76,6 +76,8 @@ public final class AlertsWorker extends Worker {
     private static final String SEEN_ALERT_RUNS = "native-seen-alert-runs";
     /** Which were taken down because a list lacked them ({@link WarningRules#wasTakenDown}). */
     private static final String SEEN_ALERT_DOWN = "native-seen-alert-down";
+    /** Which of their notifications are on the phone ({@link Shown}). */
+    private static final String SHOWN_ALERTS = "native-shown-alerts";
     /** Which floods and storm surges made a sound ({@link Floods}, {@link Surges}, {@link Dams}). */
     private static final String SEEN_ALERT_RANG = "native-seen-alert-rang";
     /** One check at a time: the app asks for one when it opens while the periodic one may be running. */
@@ -519,6 +521,8 @@ public final class AlertsWorker extends Worker {
             int sent = 0;
             Map<String, double[]> watched = watchedAt(cfg);
             JSONObject rang = readJson(ctx, SEEN_ALERT_RANG);
+            JSONObject shownBy = readShown(ctx, told, spots);
+            String run = Notifier.run(ctx);
             List<WarningRules.News> news = WarningRules.gravestFirst(WarningRules.newsFor(told, levels, rang, alerts, p.id, now), now);
             JSONObject down = readJson(ctx, SEEN_ALERT_DOWN);
             news.removeIf(n -> WarningRules.wasTakenDown(down, n.event, spot(p), listAt));
@@ -536,7 +540,7 @@ public final class AlertsWorker extends Worker {
             for (WarningRules.News n : news) {
                 boolean quiet = Floods.isQuiet(rang, told, n, now) || Said.isMilder(n.props, told, p.id);
                 String spot = WarningRules.spotFor(spots, n.event, p.id, spot(p), watched);
-                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), quiet)) continue;
+                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), quiet, WarningRules.gravity(n.props, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
                 if (!quiet) {
@@ -545,6 +549,8 @@ public final class AlertsWorker extends Worker {
                     Dams.rang(rang, n, now);
                 }
                 spots.put(n.event + "@" + p.id, spot);
+                Shown.note(shownBy, n.event + "@" + spot, true, run);
+                writeJson(ctx, SHOWN_ALERTS, shownBy);
                 writeTold(ctx, told, levels, spots);
                 writeJson(ctx, SEEN_ALERT_RANG, rang);
                 if (all == null) {
@@ -582,6 +588,8 @@ public final class AlertsWorker extends Worker {
             NightAlarm.checked(ctx, cfg, p.id, all, told, now, changed == IsoTime.NONE ? changed : changed - 1_000 - System.currentTimeMillis() + SystemClock.elapsedRealtime());
             JSONObject runs = readJson(ctx, SEEN_ALERT_RUNS);
             JSONObject takenDown = readJson(ctx, SEEN_ALERT_DOWN);
+            JSONObject shownBy = readShown(ctx, told, spots);
+            String run = Notifier.run(ctx);
             WarningRules.noteRuns(runs, told, all, p.id, now);
             List<WarningRules.News> since = WarningRules.sinceTold(told, levels, all, p.id, now, runs, now + Math.max(0, off));
             for (WarningRules.News n : since) {
@@ -595,6 +603,15 @@ public final class AlertsWorker extends Worker {
                 // Cancelled. One past its end leaves the widget by itself.
                 if (n.props == null && n.ends > now) clearFromWidgets(ctx, p, n.event);
                 if (WarningRules.isAnothers(spots, n.event, p.id, watched)) continue;
+                if (n.props != null) {
+                    int id = warningId(n.event, spot, n.level);
+                    boolean there = showing.containsKey(id);
+                    // Without a sound: it was told.
+                    if (Shown.takenByAndroid(shownBy, n.event + "@" + spot, there, run) && WarningRules.wanted(n.props, cfg.optJSONObject("settings"))) {
+                        there = Notifier.warning(ctx, id, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all, now), warningPage(cfg, n.props, p), true, WarningRules.gravity(n.props, now));
+                    }
+                    Shown.note(shownBy, n.event + "@" + spot, there, run);
+                }
                 boolean down = true;
                 for (double level : WarningRules.LEVELS) {
                     int id = warningId(n.event, spot, level);
@@ -605,7 +622,7 @@ public final class AlertsWorker extends Worker {
                     } else if (n.props != null && (changed == IsoTime.NONE || shown.since < changed)) {
                         String body = warningBody(ctx, cfg, n.props, p, all, now);
                         String title = warningTitle(cfg, n.props, p);
-                        if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.warning(ctx, id, title, body, warningPage(cfg, n.props, p), true);
+                        if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.warning(ctx, id, title, body, warningPage(cfg, n.props, p), true, WarningRules.gravity(n.props, now));
                     } else {
                         down = false;
                     }
@@ -622,6 +639,8 @@ public final class AlertsWorker extends Worker {
             writeJson(ctx, SEEN_ALERT_MISSING, missing);
             writeJson(ctx, SEEN_ALERT_RUNS, runs);
             writeJson(ctx, SEEN_ALERT_DOWN, takenDown);
+            Shown.forgetOthers(shownBy, spots);
+            writeJson(ctx, SHOWN_ALERTS, shownBy);
             writeTold(ctx, told, levels, spots);
         }
     }
@@ -1252,6 +1271,15 @@ public final class AlertsWorker extends Worker {
     /** A stable positive notification id. */
     static int id(String key) {
         return key.hashCode() & 0x7fffffff;
+    }
+
+    /** {@link Shown}: without a note, or with one that can't be read, whatever was told counts as shown in another run. */
+    private static JSONObject readShown(Context ctx, JSONObject told, JSONObject spots) throws JSONException {
+        try {
+            return new JSONObject(prefs(ctx).getString(SHOWN_ALERTS, ""));
+        } catch (JSONException | ClassCastException e) {
+            return Shown.before(told, spots);
+        }
     }
 
     private static JSONObject readJson(Context ctx, String key) {

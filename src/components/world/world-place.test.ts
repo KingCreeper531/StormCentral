@@ -49,16 +49,20 @@ it("one that may have been withdrawn is never said to be in effect", () => {
   const doubt = /It may have been withdrawn\. Until you know, act as if it's on\. Check with DWD\./;
   say([violet, { ...red, maybeWithdrawn: true }]);
   for (const text of [...everywhere(), drawn("line")]) expect(text).not.toMatch(/Already in effect/);
-  for (const text of everywhere()) expect(text).toMatch(new RegExp(`\\|Wind warning · Red level\\. Until [^|]*${doubt.source}`));
+  for (const text of everywhere()) expect(text).toMatch(new RegExp(`\\|Maybe withdrawn: Wind warning · Red level\\. Until [^|]*\\|${doubt.source}`));
   // In large letters the sheet can lie over the bar's words.
   expect(drawn("line")).toMatch(/^\|Maybe withdrawn: Wind warning · Red level\|$/);
   // Said of the leading one, it stands before the other's line.
   say([{ ...violet, maybeWithdrawn: true }, red]);
   for (const text of everywhere()) expect(text).toMatch(new RegExp(`${doubt.source}.*Already in effect`));
+  // Both: the sentence once.
+  say([{ ...violet, maybeWithdrawn: true }, { ...red, maybeWithdrawn: true }]);
+  for (const text of everywhere()) expect(text.match(new RegExp(doubt, "g"))).toHaveLength(1);
+  // The closed sheet has the short words at every size: the sentences of two would push the first name off a small screen.
   say([orange, { ...yellow, maybeWithdrawn: true }]);
-  expect(drawn("line")).toMatch(doubt);
+  expect(drawn("line")).toMatch(/Orange level\|From .*\|Maybe withdrawn: Wind warning · Yellow level\. Until [^|]*\|$/);
   say([{ ...yellow, maybeWithdrawn: true }]);
-  expect(drawn("line")).toMatch(doubt);
+  expect(drawn("line")).toMatch(/^\|Maybe withdrawn: Wind warning · Yellow level\|Until [^|]*\|$/);
   web.large = true;
   say([orange, { ...yellow, maybeWithdrawn: true }]);
   expect(drawn("line")).toBe("|Wind warning · Orange level|Maybe withdrawn: Wind warning · Yellow level|");
@@ -84,14 +88,37 @@ it("an old list says so wherever its warnings lead, but not for the seconds afte
   // The names first.
   expect(drawn("line")).toMatch(/^\|Wind warning · Orange level\|Already in effect: Wind warning · Yellow level\|Its list is from 20 hr ago\.\|$/);
   web.large = false;
-  // At a border: whose it is.
+  // At a border, of two lists: the older time.
   say([orange, { ...yellow, id: "pl:1", source: "pl" }], { is: "whole", asOf: NOW });
   const data = web.data as WorldPlaceNow;
   data.sources.push({ ...data.sources[0]!, id: "pl", issuer: "IMGW", tells: old } as unknown as (typeof data.sources)[number]);
-  expect(drawn("line")).toMatch(/\|The warnings of IMGW are from 20 hr ago\./);
+  expect(drawn("line")).toMatch(/\|One of the lists is from 20 hr ago\.\|$/);
   for (const [minutes, looking, tells] of [[5, true, false], [5, false, true], [20 * 60, true, true]] as const) {
     const asOf = NOW - minutes * MIN;
     say([violet, red], { is: "old", asOf, ...(looking && { looking }) });
     for (const text of everywhere()) expect([minutes, looking, /There may be newer ones/.test(text)]).toEqual([minutes, looking, tells]);
   }
+});
+
+it("while the NWS hasn't answered near its border, what is out stands under \"Checking\", and nothing else is said", () => {
+  const checking = { ...model, opening: { ...model.opening, world: true, notice: { about: "checking", title: "Checking warnings", detail: "" } } } as unknown as OpeningModel;
+  const foot = () => renderToStaticMarkup(createElement(WorldPart, { is: "place", model: checking, otherwise: "Checking warnings" })).replace(/<[^>]+>/g, "|");
+  say([]);
+  expect(foot()).toBe("Checking warnings");
+  say([yellow]);
+  expect(foot()).toMatch(/^Checking warnings.*Official warnings here.*Yellow level/);
+  // Nor that there's none here, where only the next town or some part of the country has one.
+  for (const [where, title] of [["near", "Official warnings nearby"], ["somewhere", "Somewhere in the country"]] as const) {
+    say([{ ...yellow, [where]: true }]);
+    const none = /No weather warning|No warnings/;
+    expect(foot()).toMatch(new RegExp(`^Checking warnings.*${title}.*Yellow level`));
+    expect(foot()).not.toMatch(none);
+    // Said once it has answered, or doesn't cover the place.
+    expect(renderToStaticMarkup(createElement(WorldPart, { is: "place", model, otherwise: null }))).toMatch(none);
+  }
+});
+
+it("an issuer's own name keeps its language, also behind 'maybe withdrawn'", () => {
+  say([{ ...yellow, danger: "other", maybeWithdrawn: true }]);
+  expect(renderToStaticMarkup(createElement(WorldPart, { is: "line", model, onPress: () => {}, otherwise: null }))).toContain('Maybe withdrawn: <span lang="de">NAME-yellow</span> · Yellow level');
 });

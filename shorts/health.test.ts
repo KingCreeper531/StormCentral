@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { breakingNews, failuresCheck, pushCheck, report, runChecks, settled, uploadCheck, type Check } from "./health";
+import { breakingNews, failuresCheck, mailCheck, pushCheck, report, runChecks, serverChecks, settled, uploadCheck, type Check } from "./health";
 
 const NOW = Date.parse("2026-10-23T12:40:00Z");
 
@@ -167,6 +167,79 @@ describe("health check", () => {
     expect(await at(set, { artifacts: [days(4.5), days(1, true)] })).toMatchObject({ level: "problem", detail: expect.stringContaining("No backup for 4 days") });
     expect(await at(set, { artifacts: [] })).toMatchObject({ level: "problem", detail: expect.stringContaining("There is no backup") });
     expect(await at(set, {}, 502)).toMatchObject({ level: "warn" });
+  });
+
+  it("fails while the app's mailbox refuses its mails, and says what to do", async () => {
+    const app = async (mail?: string) => {
+      const f = async (url: string | URL | Request) => (String(url).endsWith("/api/health") ? Response.json({ ok: true, mail }) : new Response("ok"));
+      return runChecks({}, f as typeof fetch, NOW);
+    };
+    const checks = await app("refused");
+    const told = checks.find((c) => c.name === "The app's mails")!;
+    expect(told).toMatchObject({ level: "problem", detail: expect.stringMatching(/refuses its mails.*passwords still work.*journalctl.*SMTP_URL/) });
+    // A table's cell, where a "|" would become something else.
+    expect(told.detail).not.toContain("|");
+    expect(checks.find((c) => c.name === "app.stormcentralwx.com")?.level).toBe("ok");
+    expect(report(checks)).toMatch(/^## 1 problem needs attention/);
+    expect((await app("sending")).find((c) => c.name === "The app's mails")).toMatchObject({ level: "ok" });
+    // Just started, or without a mailbox.
+    expect(mailCheck(undefined).level).toBe("skip");
+  });
+
+  it("fails when the server's clock is wrong, it needs a look, or the second server doesn't answer", async () => {
+    const levels = (says: Parameters<typeof serverChecks>[0]) => serverChecks(says).map((c) => c.level);
+    const second = (answers: boolean | null) => ({ forecast: { on: "second" as const, answers }, nextHour: { on: "here" as const, answers: true } });
+    expect(levels({ clock: "right", server: "well", workers: second(true) })).toEqual(["ok", "ok", "ok"]);
+    // A version before there was this, a server without a second one, or one that has just started.
+    expect(levels({})).toEqual(["skip", "skip", "skip"]);
+    expect(levels({ clock: "checking", workers: { forecast: { on: "here", answers: false } } })).toEqual(["skip", "skip", "skip"]);
+    const bad = serverChecks({ clock: { offBySeconds: -90 }, server: "look", workers: second(false) });
+    expect(bad.map((c) => c.level)).toEqual(["problem", "problem", "problem"]);
+    expect(bad.map((c) => c.detail)).toEqual([expect.stringMatching(/90 seconds slow.*timedatectl/), expect.stringMatching(/memory or disk space.*cat /), expect.stringMatching(/\(forecast\).*stormcentral-line/)]);
+    expect(serverChecks({ clock: { offBySeconds: 90 } })[0]!.detail).toContain("90 seconds fast");
+
+    // The app's server looks at the second one only after it has answered.
+    vi.useFakeTimers();
+    try {
+      const answers = [null, false];
+      const f = async (url: string | URL | Request) => (String(url).endsWith("/api/health") ? Response.json({ ok: true, workers: second(answers[0]!) }) : new Response("ok"));
+      const run = runChecks({}, f as typeof fetch, NOW);
+      await vi.advanceTimersByTimeAsync(1000);
+      answers.shift();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect((await run).find((c) => c.name === "The second server")).toMatchObject({ level: "problem" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("doesn't fail for one look at the second server that got lost", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.useFakeTimers();
+    try {
+      /** The app looks after it has answered, once a minute at most (src/lib/server/workers.ts). */
+      const second = async (looks: boolean[]) => {
+        let seen: boolean | null = null;
+        let lookedAt = -Infinity;
+        const f = async (url: string | URL | Request) => {
+          if (!String(url).endsWith("/api/health")) return new Response("ok");
+          const answers = seen;
+          if (Date.now() - lookedAt >= 60_000) {
+            lookedAt = Date.now();
+            seen = looks.length > 1 ? looks.shift()! : looks[0]!;
+          }
+          return Response.json({ ok: true, workers: { forecast: { on: "second", answers } } });
+        };
+        const run = settled(() => runChecks({}, f as typeof fetch));
+        await vi.advanceTimersByTimeAsync(10 * 60_000);
+        return (await run).find((c) => c.name === "The second server")!;
+      };
+      expect(await second([true])).toMatchObject({ level: "ok" });
+      expect(await second([false, true])).toMatchObject({ level: "warn", detail: expect.stringMatching(/^It answers\. Minutes before:/) });
+      expect(await second([false])).toMatchObject({ level: "problem" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("fails when the warnings for closed phones are late, refused or missed", async () => {

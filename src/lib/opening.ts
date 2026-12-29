@@ -636,6 +636,8 @@ export interface OpeningInput {
   unread?: number;
   /** The NWS doesn't cover the place, and it is in Mexico. */
   mexico?: boolean;
+  /** In a country whose own warnings we may have, by its time zone or where it lies, and the NWS hasn't answered yet: what they have out shows already, but not that there's none. */
+  abroad?: boolean;
   /** The local alerts are only the storm-based warnings (AlertsResponse.partial). */
   partial?: boolean;
   /** The local alerts were kept for another spot (AlertsResponse.elsewhere). */
@@ -971,7 +973,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
 
   return {
     kind,
-    world: !covered && !input.canada && !example,
+    world: (!covered || (!!input.abroad && kind !== "unknown")) && !input.canada && !example,
     calm: kind === "quiet" && !input.overhead && out.is !== "beside" && covered && !coming && !input.turning?.length && !(example && (alerts.length || !fresh)),
     warning: level ? describeWarning(alerts[0]!, place, say, { applies: true, alerts }) : null,
     rows,
