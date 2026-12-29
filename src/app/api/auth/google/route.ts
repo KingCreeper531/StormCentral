@@ -48,7 +48,7 @@ export const POST = unlessBusy(async (req) => {
 
 const leaveSchema = z.object({ password: z.string().max(200).optional() });
 
-/** Google no longer opens this account. Takes the password too: whoever finds it signed in mustn't lock its owner out. */
+/** Google no longer opens this account. Takes the password too. */
 export const DELETE = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   const me = await getSessionUser();

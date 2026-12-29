@@ -70,8 +70,7 @@ export async function POST(req: Request) {
   afterwards(async () => {
     const [user] = await (await getDb()).select({ id: users.id, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older, deviceKey: users.deviceKey }).from(users).where(eq(users.email, email)).limit(1);
     if (!user) return;
-    // By connection too: whoever knows an address could otherwise use up what its owner may ask for. Nobody is told that it
-    // was too often: it would say that there is an account.
+    // By connection and account. The answer is out already and the same for all; a browser that was here before has its reserve.
     const often = !(await rateLimit(`forgot-hour:${from} ${user.id}`, RESETS_PER_HOUR, HOUR)).ok || !(await rateLimit(`forgot-day:${from} ${user.id}`, RESETS_PER_DAY, DAY)).ok;
     const unsure = user.emailConfirmedAt === null && !user.older;
     const some = !often && (!unsure || (await rateLimit(`forgot-unsure:${from}`, RESETS_TO_UNSURE_PER_IP, DAY)).ok);

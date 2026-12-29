@@ -19,13 +19,13 @@ it("keeps a note that finds no room, and sends it once when there is some, with 
   vi.spyOn(console, "error").mockImplementation(() => {});
   const db = await getDb();
   const user = (id: string, emailConfirmedAt: number | null) => ({ id, username: id, email: `${id}@example.com`, passwordHash: "h", displayName: id, avatarHue: 1, createdAt: 1, emailConfirmedAt });
-  await db.insert(users).values([user("kim", 1), user("stranger", null)]);
+  await db.insert(users).values([user("kim", 1), user("lee", null)]);
   await db.insert(sentMails).values(Array.from({ length: MAILS.note.all }, (_, i) => ({ id: `n${i}`, kind: "password", userId: `u${i}`, unsure: 0, at: Date.now() })));
   tellOwner("kim", "google");
-  tellOwner("stranger", "google");
+  tellOwner("lee", "google");
   await settled();
   expect(mails).toEqual([]);
-  expect((await db.select().from(keptNotes)).map((k) => [k.userId, k.kind])).toEqual([["kim", "google"], ["stranger", "google"]]);
+  expect((await db.select().from(keptNotes)).map((k) => [k.userId, k.kind])).toEqual([["kim", "google"], ["lee", "google"]]);
   expect(await notesOf("kim")).toMatchObject([{ kind: "google" }]);
   // Still no room: it stays.
   const now = Date.now();
@@ -43,6 +43,6 @@ it("keeps a note that finds no room, and sends it once when there is some, with 
   expect(mails).toHaveLength(1);
   expect(mails[0]).toMatchObject({ to: "kim@example.com" });
   expect(mails[0]!.text).toMatch(/Signing in with Google was just added to your account\. This happened on .* UTC\./);
-  // An address nobody confirmed gets none later either: its account shows it.
-  expect([await notesOf("kim"), (await notesOf("stranger")).length]).toEqual([[], 1]);
+  // Where the address isn't confirmed the account shows it.
+  expect([await notesOf("kim"), (await notesOf("lee")).length]).toEqual([[], 1]);
 });

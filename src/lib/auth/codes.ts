@@ -10,7 +10,7 @@ import { readBriefCookie, setBriefCookie, whileSignedIn } from "./session";
 /**
  * Signing in with six digits from a mail. They work once, for ten minutes, for five tries, and only in the browser that
  * asked: its cookie has a token, and the digits are kept hashed together with it, so neither the database nor somebody
- * who reads them over a shoulder can do anything with one half.
+ * who reads them can do anything with one half.
  */
 export const CODE_MINUTES = 10;
 export const CODE_TRIES = 5;
@@ -23,7 +23,7 @@ const asked = async () => ((await readBriefCookie(COOKIE)) ?? "").split(".").fil
 /** As many as that: past a limit no new code comes, and the last one that did has to go on working meanwhile. */
 const REMEMBERED = 4;
 
-/** This browser asked for a code. The row is there before it's known whether anybody has that name, so nothing tells. Returns its questions, the new one first. */
+/** This browser asked for a code. The row is made before the name is looked up, so that it's the same for every name. Returns its questions, the new one first. */
 export async function expectCode(): Promise<string[]> {
   const tokens = [randomBytes(32).toString("base64url"), ...(await asked())].slice(0, REMEMBERED);
   const now = Date.now();
@@ -34,10 +34,8 @@ export async function expectCode(): Promise<string[]> {
 }
 
 /**
- * The digits that let that browser into the account, and end those it had for the same one. Not for another: whether those
- * still work would tell if anybody has the name that was asked for next. Those another browser waits for go on
- * working: names are public, and whoever asks for a code by one could otherwise end the one its owner is typing. Each has
- * five tries of its own.
+ * The digits that let that browser into the account, and end those it had for the same one. What another browser waits for,
+ * or this one for another account, goes on working. Each has five tries of its own.
  */
 export async function makeCode([token, ...before]: string[], userId: string): Promise<string> {
   const code = String(randomInt(1_000_000)).padStart(6, "0");
@@ -53,16 +51,15 @@ export async function makeCode([token, ...before]: string[], userId: string): Pr
 export type Checked = { userId: string } | "wrong" | "over";
 
 /**
- * Looks at the digits, and with the right ones the address is known to be its owner's. Nobody had confirmed it before the
- * first time, so whoever made the account may be somebody else: they're signed out, and what they came in with waits
- * until the owner says whether it was theirs (`answer`).
+ * Looks at the digits, and with the right ones the address is known to be its owner's. The first time, everybody is
+ * signed out, and what opened the account until then waits until the owner says whether it was theirs (`keepOld`).
  */
 export async function checkCode(code: string): Promise<Checked> {
   const tokens = await asked();
   if (!tokens.length) return "over";
   const db = await getDb();
   const now = Date.now();
-  // Counted in the statement that looks, so that a hundred at the same moment are five tries too.
+  // Counted in the statement that looks, so that it holds at the same moment too.
   const rows = await db
     .update(signInCodes)
     .set({ tries: sql`${signInCodes.tries} + 1` })
@@ -70,7 +67,7 @@ export async function checkCode(code: string): Promise<Checked> {
     .returning({ id: signInCodes.id, userId: signInCodes.userId, codeHash: signInCodes.codeHash, tries: signInCodes.tries });
   const fits = tokens.flatMap((t) => rows.filter((r) => r.id === sha(t) && r.userId && sameText(codeHash(t, code), r.codeHash)))[0];
   if (!fits?.userId) {
-    // By the newest question alone, whether or not a mail went out for it: it's the same for a name nobody has.
+    // By the newest question alone: the same for every name.
     const newest = rows.find((r) => r.id === sha(tokens[0]!));
     return newest && newest.tries < CODE_TRIES ? "wrong" : "over";
   }
@@ -107,7 +104,7 @@ export async function whatWaits(userId: string): Promise<Waiting | null> {
   return { password: ways.password, passkeys: ways.passkeys.map((k) => k.name), google: ways.google && ways.google.email.toLowerCase() !== user?.email.toLowerCase() ? ways.google.email : null };
 }
 
-/** "It's mine, keep it", from somebody who is signed in: while it waits, only the mailbox or a provider that confirmed the address lets anybody in. */
+/** "Yes, keep it", from somebody who is signed in: while it waits, only the mailbox or a provider that confirmed the address lets anybody in. */
 export async function keepOld(userId: string): Promise<boolean> {
   const kept = await (await getDb())
     .update(users)

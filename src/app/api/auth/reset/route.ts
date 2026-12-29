@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const db = await getDb();
   const passwordHash = await hashPassword(parsed.data.password, { mustRun: true });
   const had = await waysIn(userId);
-  // Whoever else had got in is out, whatever way: nobody ever confirmed our addresses, and a provider's may have been given to somebody new.
+  // Everybody else is out, whatever way they came.
   await setPassword(userId, passwordHash);
   const [found] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
   if (!found) return Response.json({ error: "This reset link has expired or was already used. Ask for a new one." }, { status: 400 });

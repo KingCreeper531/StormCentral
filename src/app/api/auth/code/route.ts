@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       .where(or(eq(users.username, identifier), eq(users.email, identifier.toLowerCase())))
       .limit(1);
     if (!user) return;
-    // Nobody is told that it was too often: it would say that somebody has that name. A browser that was here before has its reserve.
+    // The answer is out already and the same for all. A browser that was here before has its reserve.
     const hour = await rateLimit(`code-hour:${from} ${user.id}`, CODES_PER_HOUR, HOUR);
     const crowded = !hour.ok || !(await rateLimit(`code-day:${from} ${user.id}`, CODES_PER_DAY, DAY)).ok;
     if (!(await mayMail("code", user, { device: deviceOf(mark, user.deviceKey), crowded }))) return;

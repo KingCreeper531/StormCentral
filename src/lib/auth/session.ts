@@ -193,7 +193,7 @@ export async function signedInJustNow(): Promise<boolean> {
   return !!row && Date.now() - row.createdAt < JUST_NOW_MS;
 }
 
-/** Signs the account out everywhere but in this browser: when a way in is taken away, whoever came by it goes too. */
+/** Signs the account out everywhere but in this browser. */
 export async function endOtherSessions(userId: string) {
   const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
   await (await getDb()).delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, hashToken(token))));

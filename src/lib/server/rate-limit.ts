@@ -168,8 +168,7 @@ export function clientIp(req: Request): string {
 }
 
 /**
- * The same for what uses up something everybody shares (our mails of a day): of an IPv6 address the first 56 bits, as a home
- * often gets 256 of the halves above.
+ * The same for what everybody shares (our mails of a day): of an IPv6 address the first 56 bits, which is a home.
  */
 export function clientHome(req: Request): string {
   const ip = clientIp(req);

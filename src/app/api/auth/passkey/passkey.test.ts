@@ -312,7 +312,7 @@ describe("signing in with a device", () => {
 });
 
 describe("a device and an account in Settings", () => {
-  it("is added with the password, or right after signing in, and not by who only finds it signed in", async () => {
+  it("is added with the password, or right after signing in", async () => {
     expect((await owner.add(new Device(), "a wrong one")).status).toBe(400);
     expect((await owner.add(new Device())).status).toBe(200);
     await later(name);
@@ -361,13 +361,13 @@ describe("a device and an account in Settings", () => {
     expect(await keysOf(alone)).toHaveLength(1);
   });
 
-  it("takes along whoever is still signed in with it", async () => {
+  it("ends the sessions elsewhere when it's removed", async () => {
     const d = new Device();
     await owner.add(d, PW);
-    const thief = visit();
-    await thief.open(d);
+    const elsewhere = visit();
+    await elsewhere.open(d);
     expect((await owner.send(own.DELETE, { id: d.id.toString("base64url"), password: PW })).status).toBe(200);
-    expect([await thief.who(), await owner.who()]).toEqual([null, name]);
+    expect([await elsewhere.who(), await owner.who()]).toEqual([null, name]);
   });
 
   it("is named in the mail about a changed password, which leaves it, while a reset ends it", async () => {
@@ -392,7 +392,7 @@ describe("a device and an account in Settings", () => {
     expect(await shown()).toEqual([]);
   });
 
-  it("goes with a change of password when somebody else may have been in the account, and only then", async () => {
+  it("goes with a change of password where that's asked for, and only then", async () => {
     const d = new Device();
     await owner.add(d, PW);
     const id = await idOf(name);
@@ -426,15 +426,15 @@ describe("a device and an account in Settings", () => {
 
 describe("signing out everywhere else", () => {
   it("leaves this browser in and other accounts alone, and takes the password", async () => {
-    const [phone, stranger] = [visit(), visit()];
+    const [phone, another] = [visit(), visit()];
     await phone.send(login.POST, { identifier: name, password: PW });
-    await stranger.send(register.POST, { username: `${name}_s`, email: `${name}-s@example.com`, password: PW });
+    await another.send(register.POST, { username: `${name}_s`, email: `${name}-s@example.com`, password: PW });
     for (const pw of [undefined, "a wrong one"]) expect((await owner.send(others.POST, { password: pw })).status).toBe(400);
     expect((await visit().send(others.POST, { password: PW })).status).toBe(401);
     expect((await owner.send(others.POST, { password: PW }, "https://evil.test")).status).toBe(403);
     expect(await phone.who()).toBe(name);
     expect((await owner.send(others.POST, { password: PW })).status).toBe(200);
-    expect([await owner.who(), await phone.who(), await stranger.who()]).toEqual([name, null, `${name}_s`]);
+    expect([await owner.who(), await phone.who(), await another.who()]).toEqual([name, null, `${name}_s`]);
   });
 
   it("asks who has no password to have signed in just now", async () => {
@@ -491,7 +491,7 @@ describe("an account made with a device alone", () => {
     expect(await browser.now.run(box.jar, async () => (await (await keep.GET()).json()) as unknown)).toEqual({ waits: { password: false, passkeys: ["Safari, iPhone"], google: null } });
   });
 
-  it("waits too when its maker put their own Google in the device's place", async () => {
+  it("waits too when it has a Google account with another address", async () => {
     const d = new Device();
     const maker = visit();
     const alone = `${name}_g`;
@@ -506,7 +506,7 @@ describe("an account made with a device alone", () => {
     expect((await box.send(checkCode.POST, { code })).waits).toBe(true);
     const comes = () => browser.now.run(new Map(), () => createSession(id, stillOpens("google", theirs)));
     expect(await comes()).toBe(false);
-    // Not around the question by setting one in Settings.
+    // The question comes before a change in Settings.
     expect((await box.send(password.POST, { password: "the mailbox's own" })).status).toBe(409);
     await box.send(keep.POST, { password: "the mailbox's own" });
     expect(await comes()).toBe(false);

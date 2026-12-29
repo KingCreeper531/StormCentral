@@ -10,7 +10,7 @@ import { signedInJustNow } from "./session";
 export type Proof = { no: { error: string; again?: true } } | { hash: string };
 
 /**
- * Before anything that would hand an account to somebody else for good, a session alone isn't enough: a password is
+ * Before anything that changes who can open an account, a session alone isn't enough: a password is
  * typed again, and an account without one has to have been signed in to just now. `wrong`: what to say to a wrong one.
  * `orJustNow`: having signed in just now is enough with one too, for what is offered right after it.
  */

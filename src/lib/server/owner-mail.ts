@@ -39,7 +39,7 @@ async function note(userId: string, what: Note, at: number, device: string | nul
     return false;
   }
   const [subject, said] = SAYS[what];
-  // A change in Settings leaves it, and whoever knew the old password may have joined their own.
+  // A change in Settings leaves them: named, so that the owner can check them.
   const ways = what === "password" ? await waysIn(userId) : null;
   const still = [...(ways?.google ? [`Google (${ways.google.email})`] : []), ...(ways?.passkeys.map((k) => k.name) ?? [])];
   const when = `${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(at)} UTC`;
@@ -68,7 +68,7 @@ export function sendKept(now = Date.now()) {
   afterwards(async () => {
     const db = await getDb();
     await db.delete(keptNotes).where(lt(keptNotes.at, now - KEPT_MS));
-    // Where nobody confirmed the address it's only shown: accounts made by the dozen would stand in the owners' way here.
+    // To confirmed addresses. The others see it in Settings.
     const sure = db.select({ id: users.id }).from(users).where(or(isNotNull(users.emailConfirmedAt), eq(users.older, 1)));
     for (const k of await db.select().from(keptNotes).where(inArray(keptNotes.userId, sure)).orderBy(keptNotes.at).limit(10)) {
       // Taken away before it's sent: two servers at once don't send it twice.

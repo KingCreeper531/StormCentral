@@ -209,13 +209,13 @@ describe("an address that has an account already", () => {
     expect((await login.POST(ask({ identifier: "jamie_old", password: "their password" }))).status).toBe(200);
   });
 
-  it("puts out whoever made that account with somebody else's address: their password, their Google and their sessions", async () => {
-    await signUp("squatter", "jamie@example.com", "the squatter's");
-    const squatters = { sub: "g-squatter", email: "squatter@example.com" };
-    expect((await google(squatters, { to: { why: "join", password: "the squatter's", next: "/settings" } })).to).toBe("/settings?google=joined");
+  it("is opened by a new password through our mail, which ends the password, Google and sessions from before", async () => {
+    await signUp("first_one", "jamie@example.com", "the first_one's");
+    const earlier = { sub: "g-first_one", email: "first_one@example.com" };
+    expect((await google(earlier, { to: { why: "join", password: "the first_one's", next: "/settings" } })).to).toBe("/settings?google=joined");
     const theirs = jar;
 
-    // The one whose address it is comes with Google, doesn't know the password, and gets a mail.
+    // Comes with Google, without the password, and gets a mail.
     visitor++;
     signOut();
     await google(jamie, { to: { next: "/news" } });
@@ -223,22 +223,22 @@ describe("an address that has an account already", () => {
     const link = await mailedLink();
     const done = await reset.POST(ask({ token: link, password: "Jamie's own password" }));
     expect(((await done.json()) as { next: string }).next).toBe("/news");
-    expect(await who()).toBe("squatter"); // the account's name, now Jamie's
+    expect(await who()).toBe("first_one"); // the account's name, now Jamie's
 
     jar = theirs;
     expect(await who()).toBeNull();
-    expect((await login.POST(ask({ identifier: "squatter", password: "the squatter's" }))).status).toBe(401);
-    expect((await google(squatters)).to).toBe("/login?step=google");
+    expect((await login.POST(ask({ identifier: "first_one", password: "the first_one's" }))).status).toBe(401);
+    expect((await google(earlier)).to).toBe("/login?step=google");
     signOut();
     await google(jamie);
-    expect(await who()).toBe("squatter");
+    expect(await who()).toBe("first_one");
   });
 
-  it("puts out somebody who had the address before, with a Google account of their own", async () => {
+  it("ends a Google account from before with a new password through our mail", async () => {
     await google({ sub: "g-before", email: "shared@example.com" });
     await finish.POST(ask({ username: "before" }));
     signOut();
-    // The address is somebody else's now, and so is Google's number behind it.
+    // The same address, with another number of Google's.
     await google({ sub: "g-now", email: "shared@example.com" });
     await forgot.POST(ask({ email: "shared@example.com" }));
     expect((await reset.POST(ask({ token: await mailedLink(), password: "the new person's" }))).status).toBe(200);
@@ -269,7 +269,7 @@ describe("an address that has an account already", () => {
     expect((await google(jamie)).to).toBe("/login?step=google");
   });
 
-  it("shares its guesses with signing in", async () => {
+  it("shares its counter with signing in", async () => {
     await signUp("guessed", "guessed@example.com");
     signOut();
     await google({ sub: "g-3", email: "guessed@example.com" });
@@ -296,7 +296,7 @@ describe("Google and an account in Settings", () => {
     expect(await ways()).toEqual({ password: true, google: null, passkeys: [], paused: false });
   });
 
-  it("isn't joined by whoever only finds it signed in, whatever they write into their own cookie", async () => {
+  it("isn't joined without the password, whatever the cookie says", async () => {
     await signUp("norman", "norman@example.com");
     const { user } = (await (await me.GET()).json()) as { user: { id: string } };
     const res = await start.POST(ask({ why: "in", next: "/settings" }));
@@ -354,13 +354,13 @@ describe("Google and an account in Settings", () => {
     expect(mails[1]!.text).toContain("These can still sign in to it: Google (jamie@example.com).");
   });
 
-  it("takes along whoever is still signed in elsewhere when it's removed, and not who removes it", async () => {
+  it("ends the sessions elsewhere when it's removed, and not this one", async () => {
     await signUp("jamie_ok", "jamie@example.com");
-    const thief = { sub: "g-thief", email: "thief@example.com" };
-    await google(thief, { to: { why: "join", password: "their password", next: "/settings" } });
+    const elsewhere = { sub: "g-elsewhere", email: "elsewhere@example.com" };
+    await google(elsewhere, { to: { why: "join", password: "their password", next: "/settings" } });
     const mine = jar;
     signOut();
-    await google(thief);
+    await google(elsewhere);
     const theirs = jar;
     expect(await who()).toBe("jamie_ok");
     jar = mine;

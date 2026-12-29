@@ -7,11 +7,9 @@ import { sentMails } from "../db/schema";
 const DAY = 24 * 60 * 60_000;
 
 /**
- * Our mail goes out through one ordinary mailbox (Gmail's lets 500 a day through). Past that nobody gets a link for a new
- * password. So each kind has a share the others can't use up, and of each only a part is for accounts whose address nobody
- * confirmed: anybody can make those by the dozen. Codes and links have a reserve besides, for browsers that were signed in
- * to the account before (auth/known-device.ts): a stranger can't make one of those. Nor do accounts nobody
- * confirmed get any of it, as their makers' browsers are known too.
+ * How many mails go out in a day. Links for a new password, codes and notes to owners each have a share of their own, and
+ * within it a part for addresses that aren't confirmed yet. Codes and links have a reserve besides, for browsers that were
+ * signed in to a confirmed account before (auth/known-device.ts).
  */
 export const MAILS = {
   all: 400,
@@ -19,7 +17,7 @@ export const MAILS = {
   reset: { all: 80, unsure: 30, known: 40 },
   note: { all: 60, unsure: 30 },
 } as const;
-/** To one account in a day, whoever asks: nobody can flood a mailbox, and five tries at each code are no way to guess one. */
+/** To one account in a day. */
 export const PER_ACCOUNT = { code: 30, reset: 30, note: 5, notes: 6, noteToUnsure: 1 } as const;
 /** Of each kind out of the reserve in a day, for one known device and for all of an account's. */
 export const PER_DEVICE = 2;

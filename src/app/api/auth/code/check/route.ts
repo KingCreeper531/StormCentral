@@ -16,7 +16,7 @@ const no = (error: string, status: number) => Response.json({ error, field: "cod
 /** Signs in with the six digits from the mail. `waits`: the account has older ways in, and the page asks about them next. */
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return forbidden();
-  // The same counter as wrong passwords: one place more to guess at mustn't be more guesses.
+  // The same counter as wrong passwords.
   const from = `login-ip:${clientIp(req)}`;
   const ip = await rateLimit(from, FAILED_PER_IP, LOGIN_WINDOW_MS);
   if (!ip.ok) return tooMany(ip.retryAfterSec);
