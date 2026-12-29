@@ -4,6 +4,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
+import { usePart } from "@/hooks/use-part";
 import { waterTempsQuery } from "@/hooks/water-queries";
 import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/measured-from";
@@ -28,10 +29,12 @@ import { nativeAlerts, nativeAlertsAvailable } from "@/lib/native/storm-alerts";
 import { askIfNeverAsked, nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { announcePermission, PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
+import { placesFor } from "@/lib/alerting/my-place";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
 import { toldHere } from "@/lib/push/told-here";
 import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
 import { storedForecast } from "@/lib/stored-forecast";
+import { NAMELESS } from "@/lib/nameless";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
@@ -40,6 +43,9 @@ import { forecastSource } from "@/lib/forecast-sources";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type AppLocation } from "@/store/app-store";
+import { adoptPlace, keepMyPlace } from "./notify-me";
+
+const loadNames = () => import("../shell/names-later").then((m) => m.NamesLater);
 
 const WARNING_EVERY_MS = 2 * 60_000;
 /** In the desktop apps, where a minimized window's page rests: its own question every minute, which told of a new warning at once, rests with it. An answer is kept for a minute from when it came (lib/feeds/alerts), and it can take a few seconds to come: a round sooner than that would get the old one again. */
@@ -56,7 +62,7 @@ const SHARED_KV_KEYS = [...TOLD_KEYS, ALARM_KEY, "fired-rules", "lightning-at", 
 type NativeFeature = "canada" | "warnings" | "lightning" | "spotter" | "briefing" | "rain" | "storms" | "activity";
 const LEGACY_NATIVE: NativeFeature[] = ["warnings", "lightning", "spotter", "briefing"];
 
-/** The engine's view of the stores: saved places plus (optionally) the selected location. */
+/** The engine's view of the stores: one's own place, the saved ones and, for whom that is watched, the town on the screen. */
 export function useWatchConfig(): WatchConfig | null {
   const alertsHydrated = useAlertsStore((s) => s.hydrated);
   const appHydrated = useAppStore((s) => s.hydrated);
@@ -83,14 +89,9 @@ export function useWatchConfig(): WatchConfig | null {
   return useMemo(() => {
     if (!hydrated) return null;
     // Of the example's place (lib/first-visit) only those are told who were before: by the page, the phone and our server, which all go by this.
-    const example = isExample(location);
-    const usesCurrent = (!example || exampleWatched) && (settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID));
-    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon, ...(location.country && { country: location.country }), ...(example && { example }) }, ...places] : places;
     return {
       settings,
-      // The selected location is watched only when asked (lib/alerting/watch); custom alerts may still use it.
-      places: known,
-      rules,
+      ...placesFor({ shown: location, example: isExample(location), exampleWatched, settings, saved: places, rules }),
       units: { temp: units.temp, wind: units.wind, distance: units.distance, precip: units.precip },
       clock,
       drone: { altitudeM: drone.altitudeM, profileId: drone.profileId },
@@ -105,7 +106,13 @@ export function useWatchConfig(): WatchConfig | null {
   }, [hydrated, places, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
 }
 
-/** The widget snapshot for the selected location from whatever the app has loaded, with today's highlight. */
+/** The place the widget shows: one's own, once warnings are on, and else the one on the screen. */
+export const widgetPlace = (cfg: WatchConfig, shown: AppLocation): AppLocation => {
+  const own = cfg.settings.enabled && cfg.settings.watchCurrent && cfg.places.find((p) => p.id === CURRENT_PLACE_ID);
+  return own && !own.example && !(own.lat === shown.lat && own.lon === shown.lon) ? { name: own.name, lat: own.lat, lon: own.lon, country: own.country, source: "search" } : shown;
+};
+
+/** The widget snapshot for a place from whatever the app has loaded, with today's highlight. */
 export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", lang: Lang = "en") {
   const now = trueNow();
   const loaded = qc.getQueryData<Forecast>(qk.forecast(loc));
@@ -132,6 +139,16 @@ function widgetWarnings(qc: QueryClient, loc: AppLocation, zone: string | null):
 function loadedForecast(qc: QueryClient, loc: AppLocation) {
   const f = qc.getQueryData<Forecast>(qk.forecast(loc));
   return f ? storedForecast(loc, withDaysNow(f), trueNow()) : null;
+}
+
+/**
+ * What the widget gets with the settings. While another town is on the screen the page may have nothing of one's own: then
+ * the widget keeps what it has, and the phone's own check brings the rest.
+ */
+function widgetOf(qc: QueryClient, cfg: WatchConfig, shown: AppLocation, unit: "F" | "C") {
+  const place = widgetPlace(cfg, shown);
+  const forecast = loadedForecast(qc, place);
+  return [place === shown || forecast ? buildWidget(qc, place, unit, cfg.lang ?? "en") : null, forecast] as const;
 }
 
 /** What the checks ask, as both the page and the desktop app's watcher do (lib/alerting/asks). */
@@ -257,6 +274,27 @@ export function AlertChecks() {
   const cfg = useWatchConfig();
   const qc = useQueryClient();
   const cfgRef = useRef(cfg);
+  // The first place after warnings were turned on, and the phone's own as it moves.
+  const [home, settings, on] = [useAlertsStore((s) => s.settings.home), useAlertsStore((s) => s.settings), !!cfg];
+  const shown = useAppStore((s) => s.location);
+  useEffect(() => {
+    if (!on) return;
+    adoptPlace();
+    keepMyPlace();
+  }, [on, home, settings, shown]);
+  // The phone's own goes on with it while another town is on the screen (else shell/location-follower does that), and gets its town's name.
+  const follow = useAppStore((s) => s.followLocation) && settings.enabled && home?.source === "gps" && shown.source !== "gps";
+  useEffect(() => {
+    if (!on || !follow || !("geolocation" in navigator)) return;
+    let stop: (() => void) | null = () => {};
+    void import("@/lib/follow-phone").then((m) => stop && (stop = m.followPhone()), () => {});
+    return () => {
+      stop?.();
+      stop = null;
+    };
+  }, [on, follow]);
+  const nameless = home?.name === NAMELESS && shown.name !== NAMELESS;
+  const { Part: Names } = usePart(loadNames, nameless);
   useEffect(() => {
     cfgRef.current = cfg;
   });
@@ -269,7 +307,7 @@ export function AlertChecks() {
     const t = setTimeout(() => {
       // Android's own checks can't tell which languages the page goes by.
       const settings = { ...cfg.settings, canadaLang: canadaLangOf(cfg.settings.canadaLang, deviceLangs()) };
-      void syncRunner({ ...cfg, settings }, buildWidget(qc, location, unit, cfg.lang ?? "en"), loadedForecast(qc, location))
+      void syncRunner({ ...cfg, settings }, ...widgetOf(qc, cfg, location, unit))
         .catch(() => {})
         // Native notifications (0.4.3+): reschedule and check with the new settings.
         .then(() => (nativeAlertsAvailable() ? nativeAlerts.sync() : undefined))
@@ -309,9 +347,9 @@ export function AlertChecks() {
       const kind = e.query.queryKey[0];
       if (e.type !== "updated" || e.action.type !== "success" || !cfgRef.current) return;
       if (kind !== "forecast" && kind !== "climate" && kind !== "forecasterNotes" && !(kind === "alerts" && e.query.queryKey[1] === "local")) return;
-      const loc = useAppStore.getState().location;
-      if (!qc.getQueryData<Forecast>(qk.forecast(loc))) return;
-      void syncRunner(cfgRef.current, buildWidget(qc, loc, useAppStore.getState().units.temp, cfgRef.current.lang ?? "en"), loadedForecast(qc, loc)).catch(() => {});
+      const { location: shown, units } = useAppStore.getState();
+      if (!qc.getQueryData<Forecast>(qk.forecast(widgetPlace(cfgRef.current, shown)))) return;
+      void syncRunner(cfgRef.current, ...widgetOf(qc, cfgRef.current, shown, units.temp)).catch(() => {});
     });
   }, [qc]);
 
@@ -460,5 +498,5 @@ export function AlertChecks() {
     };
   }, [enabled, allowed, native, nativeKey, qc]);
 
-  return null;
+  return nameless && Names ? <Names /> : null;
 }

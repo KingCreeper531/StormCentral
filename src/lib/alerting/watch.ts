@@ -120,6 +120,16 @@ export function takeOverTold(cfg: Watching, told: Told, spots: Spots, now: numbe
   for (const p of watched) {
     takeOver(told, spots, p.id, now, (id, spot) => kmFrom(spot, p) < HERE_KM && !watched.some((o) => o.id === id && kmFrom(spot, o) < THERE_KM));
   }
+  // Two that change ids, as when the town on the screen becomes one's own (./my-place): the first has its note under the
+  // other's id by now, and what the other was told here lies under one that nobody watches any more.
+  for (const p of watched) {
+    for (const mine of Object.keys(told.ends)) {
+      const event = mine.slice(0, mine.lastIndexOf("@"));
+      if (mine !== `${event}@${p.id}` || !isAnothers(spots, event, p, watched)) continue;
+      const k = Object.keys(spots).find((o) => o.slice(0, o.lastIndexOf("@")) === event && !watched.some((w) => o === `${event}@${w.id}`) && kmFrom(spots[o], p) < HERE_KM && !isPast(told.ends[o] ?? 0, now));
+      if (k) [told.ends[mine], told.levels[mine], spots[mine]] = [told.ends[k]!, told.levels[k] ?? 0, spots[k]!];
+    }
+  }
 }
 
 /** When something was told, how dangerous it looked, and where. Only the time, or no spot, from versions before. */

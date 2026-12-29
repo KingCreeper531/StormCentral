@@ -61,12 +61,14 @@ export const SECTIONS: readonly SectionDef[] = [
     id: "alerts",
     key: "stormcentral:alerts:v1",
     version: 1,
-    // Places, custom alerts and what to be told about; not whether this device notifies at all.
+    // Places, custom alerts and what to be told about; not whether this device notifies at all, nor which place is its own.
     pick: (s) => {
       const out = fields("places", "rules")(s);
       if (isObject(s.settings)) {
         const rest = { ...s.settings };
         delete rest.enabled;
+        delete rest.follow;
+        delete rest.home;
         out.settings = rest;
       }
       return out;
@@ -75,7 +77,7 @@ export const SECTIONS: readonly SectionDef[] = [
       const out = { ...local, ...fields("places", "rules")(synced) };
       if (isObject(synced.settings)) {
         const own = isObject(local.settings) ? local.settings : {};
-        out.settings = { ...own, ...synced.settings, enabled: own.enabled ?? false };
+        out.settings = { ...own, ...synced.settings, enabled: own.enabled ?? false, follow: own.follow, home: own.home };
       }
       return out;
     },

@@ -527,6 +527,22 @@ final class WarningRules {
     /** For every watched place at once, before anything is told or taken down: the checks go place by place. */
     static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, Map<String, double[]> watched, long now) throws JSONException {
         for (Map.Entry<String, double[]> p : watched.entrySet()) takeOver(told, levels, spots, p.getKey(), p.getValue()[0], p.getValue()[1], watched, now);
+        // Two that change ids, as when the town on the screen becomes one's own: the first has its note under the other's id by
+        // now, and what the other was told here lies under one that nobody watches any more (takeOverTold in watch.ts).
+        List<String> keys = new ArrayList<>();
+        for (Iterator<String> it = told.keys(); it.hasNext(); ) keys.add(it.next());
+        for (String mine : keys) {
+            int at = mine.lastIndexOf('@');
+            double[] p = watched.get(mine.substring(at + 1));
+            if (p == null || !isAnothers(spots, mine.substring(0, at), mine.substring(at + 1), watched)) continue;
+            for (String key : keys) {
+                if (key.lastIndexOf('@') != at || !key.startsWith(mine.substring(0, at + 1)) || watched.containsKey(key.substring(at + 1)) || kmFrom(spots.optString(key), p[0], p[1]) >= HERE_KM || told.optLong(key, 0) <= now) continue;
+                told.put(mine, told.optLong(key));
+                levels.put(mine, levels.optDouble(key, 0));
+                spots.put(mine, spots.optString(key));
+                break;
+            }
+        }
     }
 
     /**

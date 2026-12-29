@@ -20,6 +20,7 @@ import { Button, buttonClass } from "../ui/button";
 import { cn } from "@/lib/utils";
 import { NeedsPlace, useWatchesNowhere } from "../shell/needs-place";
 import { useWatchConfig } from "./alert-checks";
+import { notifyMe } from "./notify-me";
 import { IphoneSteps } from "./iphone-steps";
 
 /** How long a test may take before the page stops saying that it's on its way. */
@@ -58,7 +59,6 @@ const usePermission = () => useSyncExternalStore((cb) => (typeof window === "und
 /** "Warn me": Apple's question, then a test that can be seen on the locked phone. */
 export function useWarnMe(key: string | null | undefined) {
   const cfg = useWatchConfig();
-  const setSettings = useAlertsStore((s) => s.setSettings);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TestResult | null>(null);
   const test = async (delay: 0 | 20) => {
@@ -70,7 +70,7 @@ export function useWarnMe(key: string | null | undefined) {
   const warnMe = async () => {
     if (!key || !cfg) return;
     setBusy(true);
-    setSettings({ enabled: true });
+    notifyMe(true);
     try {
       if ((await switchOn(key, { ...cfg, settings: { ...cfg.settings, enabled: true } })) === "granted" && !useWebPush.getState().state?.problem) await test(20);
     } catch {
