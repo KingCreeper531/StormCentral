@@ -35,7 +35,7 @@ function keepWho(who: string | null) {
   }
 }
 
-const askCode = (identifier: string, lang: string) => post("/api/auth/code", { identifier, lang }).then(() => keepWho(identifier.trim()));
+const askCode = (identifier: string) => post("/api/auth/code", { identifier }).then(() => keepWho(identifier.trim()));
 
 /** Signing in with six digits from a mail. `who`: typed already, so the mail goes out at once. */
 export function WithCode({ step, who, next }: { step: "code" | "digits"; who: string; next: string | null }) {
@@ -95,7 +95,7 @@ function Ask({ who, sent }: { who: string; sent: (to: string) => void }) {
       <SignInForm
         go={t("Email me a code")}
         send={async ({ identifier }) => {
-          await askCode(identifier!, t.locale.slice(0, 2));
+          await askCode(identifier!);
           sent(identifier!.trim());
         }}
       >
@@ -164,7 +164,7 @@ function Digits({ who, next, other }: { who: string; next: string | null; other:
           onClick={() => {
             setError(null);
             setAgain("busy");
-            askCode(who, t.locale.slice(0, 2)).then(
+            askCode(who).then(
               () => (setAgain("sent"), setSent(sent + 1)),
               (err: Error) => (setError(err.message), setAgain("no")),
             );

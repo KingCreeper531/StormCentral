@@ -55,10 +55,12 @@ export const tripSchema = z.object({
   why: z.enum(["in", "join", "again"]),
   /** Whose account, for the last two. */
   user: z.string().optional(),
+  /** The language of the page it began on, for the mail about it. */
+  lang: z.enum(["en", "es"]).catch("en"),
 });
 export type Trip = z.infer<typeof tripSchema>;
 
-export function startTrip(config: GoogleConfig, to: Pick<Trip, "next" | "why" | "user">): { trip: Trip; url: string } {
+export function startTrip(config: GoogleConfig, to: Pick<Trip, "next" | "why" | "user" | "lang">): { trip: Trip; url: string } {
   const trip: Trip = { state: random(), nonce: random(), verifier: random(), ...to };
   const url = new URL(authorizeUrl());
   url.search = new URLSearchParams({

@@ -3,7 +3,7 @@ import { itsYou } from "@/lib/auth/its-you";
 import { hashPassword } from "@/lib/auth/password";
 import { setPassword } from "@/lib/auth/reset";
 import { createSession, getSessionUser, whileSignedIn } from "@/lib/auth/session";
-import { changePasswordSchema, firstIssue } from "@/lib/community-schemas";
+import { changePasswordSchema, firstIssue, langOf } from "@/lib/community-schemas";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
 import { tellOwner } from "@/lib/server/owner-mail";
@@ -29,6 +29,6 @@ export const POST = unlessBusy(async (req) => {
   if (!(await setPassword(me.id, passwordHash, { instead: proof.hash, alone: parsed.data.alone, still: await whileSignedIn(me.id) })))
     return Response.json({ error: "The password was changed somewhere else in the meantime. Sign in with that one." }, { status: 409 });
   await createSession(me.id, passwordHash);
-  tellOwner(me.id, parsed.data.alone ? "password alone" : "password");
+  tellOwner(me.id, parsed.data.alone ? "password alone" : "password", langOf(json));
   return Response.json({ ok: true });
 });

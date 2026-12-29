@@ -79,6 +79,6 @@ export async function GET(req: Request) {
   if (!person.email) return problem("unconfirmed");
   // Reset meanwhile, the account's sessions are over, and with them what was allowed here.
   if (!(await joinAccount("google", person as Person, me.id, await whileSignedIn(me.id)))) return problem((await getSessionUser()) ? "taken" : "late");
-  tellOwner(me.id, "google");
+  tellOwner(me.id, "google", trip.lang);
   return go(withWord(trip.next, "google", "joined"));
 }

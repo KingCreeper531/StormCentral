@@ -5,7 +5,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { setPassword } from "@/lib/auth/reset";
 import { createSession, getSessionUser, whileSignedIn } from "@/lib/auth/session";
 import { clearPending, whoIsPending } from "@/lib/auth/trip";
-import { firstPasswordSchema, wrongField } from "@/lib/community-schemas";
+import { firstPasswordSchema, langOf, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
@@ -50,6 +50,6 @@ export const POST = unlessBusy(async (req) => {
   const [own] = await (await getDb()).select({ email: users.email }).from(users).where(eq(users.id, me.id)).limit(1);
   const joined = !!person && person.email === own?.email.toLowerCase() && (await joinAccount(person.provider, person, me.id, confirmed));
   if (joined) await clearPending();
-  tellOwner(me.id, joined ? "password and google" : "password");
+  tellOwner(me.id, joined ? "password and google" : "password", langOf(body));
   return Response.json({ ok: true }, { headers: NO_STORE });
 });
