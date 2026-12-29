@@ -52,6 +52,8 @@ export const PRIVACY: Record<string, string> = {
   "A sign-in cookie that keeps you signed in. It is used for nothing else.": "Una cookie que mantiene tu sesión iniciada. No se usa para nada más.",
   "A cookie for up to 10 minutes while you sign in with a code by email, so that the code works only in your browser.":
     "Una cookie de hasta 10 minutos mientras inicias sesión con un código por correo, para que el código funcione solo en tu navegador.",
+  "A cookie for up to a year, also after you sign out, that marks this browser as one that was signed in here. It only lets you ask for a code or a new password by email when others have asked too often. It can't sign anybody in, and it doesn't say whose account it was.":
+    "Una cookie de hasta un año, también después de cerrar sesión, que marca este navegador como uno en el que se inició sesión aquí. Solo sirve para pedir por correo un código o una contraseña nueva cuando otros los pidieron demasiadas veces. Con ella nadie puede iniciar sesión, y no dice de quién era la cuenta.",
   "Cookies for up to an hour while you sign in with Google, so that the answer from Google works only in your browser.":
     "Cookies de hasta una hora mientras inicias sesión con Google, para que la respuesta de Google funcione solo en tu navegador.",
   "When you post to the Spotter Network, the following is {public} and visible to anyone using Storm Central:":

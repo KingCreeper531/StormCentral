@@ -1,5 +1,7 @@
 import { eq, or } from "drizzle-orm";
 import { CODE_MINUTES, expectCode, makeCode } from "@/lib/auth/codes";
+import { deviceOf, MARK_COOKIE } from "@/lib/auth/known-device";
+import { readBriefCookie } from "@/lib/auth/session";
 import { codeSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
@@ -34,20 +36,18 @@ export async function POST(req: Request) {
   if (!typed.ok) return tooMany(typed.retryAfterSec, `That's many codes already. Try again in ${Math.max(1, Math.ceil(typed.retryAfterSec / 60))} min.`);
 
   const token = await expectCode();
+  const mark = await readBriefCookie(MARK_COOKIE);
   afterwards(async () => {
     const [user] = await (await getDb())
-      .select({ id: users.id, username: users.username, email: users.email, createdAt: users.createdAt, emailConfirmedAt: users.emailConfirmedAt })
+      .select({ id: users.id, username: users.username, email: users.email, emailConfirmedAt: users.emailConfirmedAt, older: users.older, deviceKey: users.deviceKey })
       .from(users)
       .where(or(eq(users.username, identifier), eq(users.email, identifier.toLowerCase())))
       .limit(1);
     if (!user) return;
     // And for the mailbox, which has a name and an address. Nobody is told: it would say that the two are one account.
-    const limits = [
-      [`code-hour:${from} ${user.id}`, CODES_PER_HOUR, HOUR],
-      [`code-day:${from} ${user.id}`, CODES_PER_DAY, DAY],
-    ] as const;
-    for (const [key, most, ms] of limits) if (!(await rateLimit(key, most, ms)).ok) return;
-    if (!(await mayMail("code", user))) return;
+    const hour = await rateLimit(`code-hour:${from} ${user.id}`, CODES_PER_HOUR, HOUR);
+    const crowded = !hour.ok || !(await rateLimit(`code-day:${from} ${user.id}`, CODES_PER_DAY, DAY)).ok;
+    if (!(await mayMail("code", user, { device: deviceOf(mark, user.deviceKey), crowded }))) return;
     const code = await makeCode(token, user.id);
     await sendMail({ to: user.email, ...codeMail(lang, user.username, code) });
   });

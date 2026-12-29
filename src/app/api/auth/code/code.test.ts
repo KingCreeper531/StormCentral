@@ -267,7 +267,7 @@ describe("a sign-in code by email", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const db = await getDb();
     await db.delete(sentMails);
-    await db.insert(sentMails).values(Array.from({ length: MAILS.codes.all }, (_, i) => ({ id: `x${i}`, kind: "code", userId: `u${i}`, standing: "known", at: Date.now() })));
+    await db.insert(sentMails).values(Array.from({ length: MAILS.code.all }, (_, i) => ({ id: `x${i}`, kind: "code", userId: `u${i}`, unsure: 0, at: Date.now() })));
     expect((await visit().send(ask, { identifier: name })).status).toBe(200);
     await vi.waitFor(() => expect(log).toHaveBeenCalled());
     expect(mails).toEqual([]);
@@ -277,10 +277,55 @@ describe("a sign-in code by email", () => {
     log.mockRestore();
   });
 
+  it("keeps a few codes and links for a browser that was in the account before, which others can't use up", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const db = await getDb();
+    const full = async () => {
+      await db.delete(sentMails);
+      for (const kind of ["code", "reset"] as const) await db.insert(sentMails).values(Array.from({ length: MAILS[kind].all }, (_, i) => ({ id: `${kind}${i}`, kind, userId: `u${i}`, unsure: 0, at: Date.now() })));
+    };
+    await full();
+    const email = `${name}@example.com`;
+    // Signed out, but it was here.
+    maker.jar.delete("sc_session");
+    for (let i = 0; i < 3; i++) await maker.send(ask, { identifier: name });
+    for (let i = 0; i < 3; i++) await maker.send(forgot, { email });
+    await settled();
+    expect(mails.map((m) => m.subject)).toEqual([...Array<string>(2).fill("Your Storm Central sign-in code"), ...Array<string>(2).fill("Reset your Storm Central password")]);
+    // Nobody else's mark helps, nor one made up, nor none; and all of them hear the same.
+    mails.length = 0;
+    const other = visit();
+    await other.send(register, { username: `${name}_o`, email: `${name}-o@example.com`, password: OLD });
+    const forged = visit();
+    forged.jar.set("sc_known", "made.up");
+    const said = [];
+    for (const v of [other, forged, visit()]) said.push(await v.send(ask, { identifier: name }), await v.send(forgot, { email }));
+    await settled();
+    expect(mails).toEqual([]);
+    expect(said.every((s) => s.status === 200)).toBe(true);
+    // The mark doesn't let anybody in, and a reset ends it.
+    expect(await maker.who()).toBeNull();
+    await visit().send(reset, { token: await createResetToken(id), password: "the owner's own" });
+    await settled();
+    await full();
+    mails.length = 0;
+    await maker.send(forgot, { email });
+    await settled();
+    expect(mails).toEqual([]);
+    await db.delete(sentMails);
+    log.mockRestore();
+  });
+
+  it("doesn't end a link for a new password when somebody asks for another, and one that's used ends them all", async () => {
+    const [first, second] = [await createResetToken(id), await createResetToken(id)];
+    expect((await visit().send(reset, { token: first, password: "the owner's own" })).status).toBe(200);
+    expect((await visit().send(reset, { token: second, password: "a stranger's" })).status).toBe(400);
+  });
+
   it("leaves an owner their links for a new password too, whoever else asks for some by that address", async () => {
     const stranger = visit();
     const email = `${name}@example.com`;
-    await (await getDb()).update(users).set({ createdAt: Date.now() - 48 * 3_600_000 }).where(eq(users.id, id));
+    await (await getDb()).update(users).set({ emailConfirmedAt: 1 }).where(eq(users.id, id));
     for (let h = 0; h < 12; h++) {
       vi.useFakeTimers({ now: Date.now() + 3_600_000, toFake: ["Date"] });
       for (let i = 0; i < 4; i++) await stranger.send(forgot, { email });

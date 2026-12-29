@@ -347,8 +347,9 @@ export const COMMUNITY: Record<string, string> = {
   "Check your email": "Revisa tu correo",
   "Use another email": "Usar otro correo",
   "Enter your account's email and we'll send you a link to choose a new one.": "Escribe el correo electrónico de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.",
-  "If an account uses {email}, a link is on its way. It works once, for 30 minutes. Look in your spam folder too.":
-    "Si hay una cuenta con {email}, el enlace va en camino. Funciona una sola vez, durante 30 minutos. Mira también en la carpeta de spam o correo no deseado.",
+  "If an account uses {email}, we've sent a link there. It works once, for 30 minutes.": "Si hay una cuenta con {email}, enviamos ahí un enlace. Funciona una sola vez, durante 30 minutos.",
+  "No email after a few minutes? Look in your spam or junk folder, or sign in with a code by email.": "¿No llega el correo en unos minutos? Mira en la carpeta de spam o correo no deseado, o inicia sesión con un código por correo.",
+  "No email after a few minutes? Look in your spam or junk folder, or try again later.": "¿No llega el correo en unos minutos? Mira en la carpeta de spam o correo no deseado, o inténtalo más tarde.",
   "Display name": "Nombre para mostrar",
   "At least 10 characters.": "Al menos 10 caracteres.",
   "Username or email": "Nombre de usuario o correo electrónico",

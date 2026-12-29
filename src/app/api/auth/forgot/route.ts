@@ -1,5 +1,7 @@
 import { eq } from "drizzle-orm";
+import { deviceOf, MARK_COOKIE } from "@/lib/auth/known-device";
 import { createResetToken, RESET_MINUTES } from "@/lib/auth/reset";
+import { readBriefCookie } from "@/lib/auth/session";
 import { forgotSchema, wrongField } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
@@ -9,7 +11,7 @@ import { mailConfigured, sendMail } from "@/lib/server/mailer";
 import { afterwards } from "@/lib/server/owner-mail";
 import { mayMail } from "@/lib/server/mail-share";
 import { clientHome, clientIp, rateLimit } from "@/lib/server/rate-limit";
-import { RESETS_PER_DAY, RESETS_PER_HOUR, RESETS_SENT_PER_IP, RESETS_TO_NEW_PER_IP } from "@/lib/server/sign-in-limits";
+import { RESETS_PER_DAY, RESETS_PER_HOUR, RESETS_SENT_PER_IP, RESETS_TO_UNSURE_PER_IP } from "@/lib/server/sign-in-limits";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const HOUR = 60 * 60_000;
@@ -69,13 +71,15 @@ export async function POST(req: Request) {
     if (!typed.ok) return tooMany(typed.retryAfterSec);
   }
 
+  const mark = await readBriefCookie(MARK_COOKIE);
   // Looked up and sent once the answer is out: nor does the time it takes say whether the address has an account.
   afterwards(async () => {
-    const [user] = await (await getDb()).select({ id: users.id, username: users.username, createdAt: users.createdAt, emailConfirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.email, email)).limit(1);
+    const [user] = await (await getDb()).select({ id: users.id, username: users.username, emailConfirmedAt: users.emailConfirmedAt, older: users.older, deviceKey: users.deviceKey }).from(users).where(eq(users.email, email)).limit(1);
     if (!user) return;
-    const fresh = Date.now() - user.createdAt < DAY;
-    if (fresh && !(await rateLimit(`forgot-new:${from}`, RESETS_TO_NEW_PER_IP, DAY)).ok) return;
-    if (!(await rateLimit(`forgot-sent:${from}`, RESETS_SENT_PER_IP, DAY)).ok || !(await mayMail("reset", user))) return;
+    const unsure = user.emailConfirmedAt === null && !user.older;
+    const some = !unsure || (await rateLimit(`forgot-unsure:${from}`, RESETS_TO_UNSURE_PER_IP, DAY)).ok;
+    const crowded = !some || !(await rateLimit(`forgot-sent:${from}`, RESETS_SENT_PER_IP, DAY)).ok;
+    if (!(await mayMail("reset", user, { device: deviceOf(mark, user.deviceKey), crowded }))) return;
     const link = `${origin}/reset-password?token=${await createResetToken(user.id)}`;
     await sendMail({ to: email, ...linkMail(lang, user.username, link) });
   });

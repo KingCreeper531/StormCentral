@@ -42,8 +42,8 @@ export const CODES_PER_DAY = 6;
 export const RESETS_PER_HOUR = 3;
 export const RESETS_PER_DAY = 5;
 /**
- * Links that really went out for one connection in a day, and of those the ones to accounts made just now, which whoever
- * wants to use up our mails would make. Asking alone isn't counted: a phone network is one address for thousands.
+ * Links that really went out for one connection in a day, and of those the ones to addresses nobody confirmed: whoever wants
+ * to use up our mails would make accounts with such. Asking alone isn't counted: a phone network is one address for thousands.
  */
 export const RESETS_SENT_PER_IP = 30;
-export const RESETS_TO_NEW_PER_IP = 5;
+export const RESETS_TO_UNSURE_PER_IP = 5;
