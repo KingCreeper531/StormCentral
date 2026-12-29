@@ -17,3 +17,5 @@ Temperatures are moved from the model's height to the airport's with 0.65 °C pe
 Source: NOAA's HRRR, GFS and National Blend of Models on AWS Open Data (public domain).
 
 **Versions of the National Blend.** NOAA replaced version 4.1, in use since January 17, 2023, with 4.2 on May 15, 2024 (its archived files change on that day), and went to 5.0 in early May 2026. So tests on days before May 15, 2024 are on an older Blend than any day here. Since 5.0 the mix still misses by less than the best match: tomorrow and the day after, highs by 0.68 °F (0.60 to 0.78) and lows by 0.72 (0.64 to 0.80) on 37 days, before it by 0.92 and 1.05 on 86.
+
+**"RRFS" and "best match".** `forecast-list/`, `canada-mix/` and the counts of late 2026 took the best match to be NOAA's RRFS and then its GFS, from Open-Meteo's archived runs, as its documentation says since November 2026. Asked live on December 29, 2026, best match still gave the HRRR and then the GFS. Those counts are right for the RRFS, but they aren't what people got from "best match".

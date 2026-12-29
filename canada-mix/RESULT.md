@@ -1,5 +1,7 @@
 # The US mix in Canada: it passes
 
+> **Which best match this was counted with** (added December 29, 2026): where this says "RRFS", it is the RRFS's runs from Open-Meteo's own archive, put before the GFS, because its documentation said that best match does so. Asked live on December 29, best match still gave the HRRR, then the GFS (`../canada-heat/RULES.md`, "A mistake"). The counts are right for the RRFS; they aren't what people got from "best match".
+
 Counted once on December 29, 2026, by [RULES.md](RULES.md); every row is in [result.txt](result.txt). Average miss, plain best match → our mix, with 90 % ranges of the gain. All days ahead together (1, 2, 3, 5 and 7).
 
 | | A: fall 2026, 71 stations, 27 days | B: spring and summer 2026, 110 stations, 37 days |
