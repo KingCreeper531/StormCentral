@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, lt, sql, type SQL } from "drizzle-orm";
+import { and, eq, lt, ne, sql, type SQL } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db/client";
 import { avatarUrl } from "../community";
@@ -175,6 +175,12 @@ export async function signedInJustNow(): Promise<boolean> {
   if (!token || token.length > 128) return false;
   const [row] = await (await getDb()).select({ createdAt: sessions.createdAt }).from(sessions).where(eq(sessions.id, hashToken(token))).limit(1);
   return !!row && Date.now() - row.createdAt < JUST_NOW_MS;
+}
+
+/** Signs the account out everywhere but in this browser: when a way in is taken away, whoever came by it goes too. */
+export async function endOtherSessions(userId: string) {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+  await (await getDb()).delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, hashToken(token))));
 }
 
 export async function destroySession() {
