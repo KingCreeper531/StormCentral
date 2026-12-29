@@ -482,9 +482,10 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       if (fired[rule.id] === day) continue;
       // On Android any notification with a sound ends the alarm's. The next check tells it.
       if (alarmRings(io)) continue;
-      fired[rule.id] = day;
       const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null);
-      await io.notify(n);
+      // Refused, it comes with the next check.
+      if (!(await shown(io, n))) continue;
+      fired[rule.id] = day;
       sent.push(n);
     } catch (err) {
       io.log?.(`rule ${rule.id} failed: ${String(err)}`);
