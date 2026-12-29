@@ -351,7 +351,7 @@ describe("Google and an account in Settings", () => {
     await google(jamie, { to: { why: "join", password: "their password", next: "/settings" } });
     await password.POST(ask({ current: "their password", password: "a different one" }));
     await vi.waitFor(() => expect(mails).toHaveLength(2));
-    expect(mails[1]!.text).toContain("Google (jamie@example.com) still opens it");
+    expect(mails[1]!.text).toContain("Google (jamie@example.com) can still sign in to it");
   });
 
   it("isn't joined to whoever is signed in by the time they're back", async () => {

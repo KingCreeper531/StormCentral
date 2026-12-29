@@ -79,7 +79,7 @@ export function StillOpens({ google, password }: { google: NonNullable<Ways["goo
   return (
     <div role="status" className="space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 p-3">
       <p className="text-sm text-ink-2 [overflow-wrap:anywhere]">
-        {t("Google still opens this account: {who}. If that isn't yours, take it away.", { who: joined! })}
+        {t("This Google account can still sign in here: {who}. If it isn't yours, remove it.", { who: joined! })}
       </p>
       <Button
         size="sm"
@@ -94,7 +94,7 @@ export function StillOpens({ google, password }: { google: NonNullable<Ways["goo
         }}
       >
         {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-        {t("Take away")}
+        {t("Remove")}
       </Button>
       {error && (
         <p role="alert" className="note">
