@@ -5,50 +5,75 @@ import { gunzipSync } from "node:zlib";
 import { pointsAround } from "../../abroad";
 import type { LatLon } from "../../geo";
 
-/** Each polygon's rings as steps in thousandths of a degree (scripts/world-countries.mjs). */
-type Row = { code: string; box: [number, number, number, number]; rings: Int32Array[]; /** Its edges by tenths of a degree of latitude, x and y of both ends each: made at the first question about it. */ bands?: Map<number, number[]> };
-const BAND = 100;
-function bandsOf(row: Row): Map<number, number[]> {
-  if (row.bands) return row.bands;
-  row.bands = new Map();
-  for (const r of row.rings)
-    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
-      const [ax, ay, bx, by] = [r[i]!, r[i + 1]!, r[j]!, r[j + 1]!];
-      if (ay === by) continue;
-      for (let b = Math.floor(Math.min(ay, by) / BAND); b <= Math.floor(Math.max(ay, by) / BAND); b++) {
-        const band = row.bands.get(b);
-        if (band) band.push(ax, ay, bx, by);
-        else row.bands.set(b, [ax, ay, bx, by]);
-      }
-    }
-  row.rings = [];
-  return row.bands;
+/**
+ * Every outline there is, in one block of whole numbers (scripts/world-countries.mjs): it stays for as long as the server
+ * runs, and as lists of their own each corner took several times the room. `points`: x and y of each corner in thousandths
+ * of a degree, each ring closed. `edges`: by row and tenth of a degree of latitude, the corner an edge begins at (the next
+ * one is its end). `starts`: where each of those bands begins in it.
+ */
+interface Outlines {
+  rows: Row[];
+  points: Int32Array;
+  edges: Int32Array;
+  starts: Int32Array;
 }
+/** One polygon. `first`: its lowest band, `at`: that one's place in `starts`. */
+type Row = { code: string; box: [number, number, number, number]; first: number; at: number };
+const BAND = 100;
 const FILE = path.join(process.cwd(), "src/lib/server/data/world-countries.json.gz");
-let rows: Row[] | undefined;
+let outlines: Outlines | undefined;
+const loaded = () => (outlines ??= load());
 
-function load(): Row[] {
-  const all = JSON.parse(gunzipSync(readFileSync(FILE)).toString()) as Record<string, number[][][]>;
-  return Object.entries(all).flatMap(([code, polygons]) =>
-    polygons.map((steps) => {
-      const box: Row["box"] = [Infinity, Infinity, -Infinity, -Infinity];
-      const rings = steps.map((ring) => {
-        const out = new Int32Array(ring.length);
-        let [x, y] = [0, 0];
-        for (let i = 0; i < ring.length; i += 2) {
-          out[i] = x += ring[i]!;
-          out[i + 1] = y += ring[i + 1]!;
-          [box[0], box[1], box[2], box[3]] = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+function load(): Outlines {
+  // Each ring as steps from corner to corner.
+  const all = Object.entries(JSON.parse(gunzipSync(readFileSync(FILE)).toString()) as Record<string, number[][][]>).flatMap(([code, polygons]) => polygons.map((rings) => ({ code, rings })));
+  const points = new Int32Array(all.reduce((n, { rings }) => rings.reduce((m, r) => m + r.length + 2, n), 0));
+  const rows: Row[] = [];
+  let [end, bands] = [0, 0];
+  for (const { code, rings } of all) {
+    const box: Row["box"] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const ring of rings) {
+      const begin = end;
+      let [x, y] = [0, 0];
+      for (let i = 0; i < ring.length; i += 2) {
+        points[end++] = x += ring[i]!;
+        points[end++] = y += ring[i + 1]!;
+        [box[0], box[1], box[2], box[3]] = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+      }
+      points[end++] = points[begin]!;
+      points[end++] = points[begin + 1]!;
+    }
+    const first = Math.floor(box[1] / BAND);
+    rows.push({ code, box, first, at: bands });
+    bands += Math.floor(box[3] / BAND) - first + 1;
+  }
+  /** Each edge in each band it crosses. */
+  const crossing = (tell: (band: number, corner: number) => void) => {
+    let corner = 0;
+    all.forEach(({ rings }, n) => {
+      const { first, at } = rows[n]!;
+      for (const ring of rings) {
+        for (const last = corner + ring.length / 2; corner < last; corner++) {
+          const [a, b] = [points[2 * corner + 1]!, points[2 * corner + 3]!];
+          // A level one is never crossed.
+          if (a !== b) for (let band = Math.floor(Math.min(a, b) / BAND); band <= Math.floor(Math.max(a, b) / BAND); band++) tell(at + band - first, corner);
         }
-        return out;
-      });
-      return { code, box, rings };
-    }),
-  );
+        corner++;
+      }
+    });
+  };
+  const starts = new Int32Array(bands + 1);
+  crossing((band) => void starts[band + 1]!++);
+  for (let i = 0; i < bands; i++) starts[i + 1]! += starts[i]!;
+  const edges = new Int32Array(starts[bands]!);
+  const next = starts.slice();
+  crossing((band, corner) => void (edges[next[band]!++] = corner));
+  return { rows, points, edges, starts };
 }
 
 /** The country a point is in (ISO 3166-1, two letters), null at sea and where nobody's code stands for it. */
-export function countryAt({ lat, lon }: LatLon, among: readonly Row[] = (rows ??= load())): string | null {
+export function countryAt({ lat, lon }: LatLon, among: readonly Row[] = loaded().rows): string | null {
+  const { points, edges, starts } = loaded();
   const y = lat * 1000;
   for (const row of among) {
     const { code, box } = row;
@@ -56,9 +81,10 @@ export function countryAt({ lat, lon }: LatLon, among: readonly Row[] = (rows ??
     const x = lon * 1000 + (lon * 1000 < box[0] ? 360_000 : lon * 1000 > box[2] ? -360_000 : 0);
     if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) continue;
     let inside = false;
-    const edges = bandsOf(row).get(Math.floor(y / BAND)) ?? [];
-    for (let i = 0; i < edges.length; i += 4) {
-      const [ax, ay, bx, by] = [edges[i]!, edges[i + 1]!, edges[i + 2]!, edges[i + 3]!];
+    const band = row.at + Math.floor(y / BAND) - row.first;
+    for (let i = starts[band]!; i < starts[band + 1]!; i++) {
+      const at = 2 * edges[i]!;
+      const [ax, ay, bx, by] = [points[at]!, points[at + 1]!, points[at + 2]!, points[at + 3]!];
       if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
     }
     if (inside) return code;
@@ -78,7 +104,7 @@ function around({ lat, lon }: LatLon, km: number): Row[] {
   const dy = (km / 110) * 1000;
   const dx = dy / Math.max(0.02, Math.cos((Math.min(89, Math.abs(lat) + dy / 1000) * Math.PI) / 180));
   const [x, y] = [lon * 1000, lat * 1000];
-  return (rows ??= load()).filter(({ box: [w, s, e, n] }) => y >= s - dy && y <= n + dy && [0, 360_000, -360_000].some((turn) => x + turn >= w - dx && x + turn <= e + dx));
+  return loaded().rows.filter(({ box: [w, s, e, n] }) => y >= s - dy && y <= n + dy && [0, 360_000, -360_000].some((turn) => x + turn >= w - dx && x + turn <= e + dx));
 }
 
 const within = (p: LatLon, km: number): string[] => {

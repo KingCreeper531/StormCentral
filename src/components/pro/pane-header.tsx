@@ -1,5 +1,6 @@
 "use client";
 
+import { useOffered } from "@/hooks/use-offered";
 import { ChevronDown, PictureInPicture2, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useT } from "@/lib/i18n/use-t";
@@ -176,6 +177,7 @@ export function PaneHeader({
   const radar = useAppStore((s) => s.radar);
   const setRadar = useAppStore((s) => s.setRadar);
   const def = PRO_PRODUCTS[config.product];
+  const offered = useOffered();
   const { openLayers } = usePro();
   const layers = useLayersOffered(volume);
   const { mine, ready } = useLayerList();
@@ -246,7 +248,7 @@ export function PaneHeader({
             )}
             {GROUPS.map((g) => (
               <optgroup key={g} label={t(g)}>
-                {PRO_PRODUCT_IDS.filter((id) => PRO_PRODUCTS[id].group === g && productUsable(id, { volume })).map((id) => (
+                {PRO_PRODUCT_IDS.filter((id) => PRO_PRODUCTS[id].group === g && productUsable(id, { volume }) && (offered(id) || id === config.product)).map((id) => (
                   <option key={id} value={id} title={PRO_PRODUCTS[id].hint ? t(PRO_PRODUCTS[id].hint!) : undefined}>
                     {PRO_PRODUCTS[id].short}: {t(PRO_PRODUCTS[id].label)}
                   </option>

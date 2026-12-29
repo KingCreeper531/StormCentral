@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { seenWell, type MosaicAreaId } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { intlRadarsInView, isIntlRadarId, type IntlRadarId } from "@/lib/radar/intl";
+import { intlRadarsInView, isIntlRadarId, type MapRadarId } from "@/lib/radar/intl";
 import { gridCorners, mapTileZoom, motionPair, NOWCAST_LEADS, pictureCovers, viewGrid, type Eye, type NowcastGap, type NowcastLayer, type NowcastSource } from "@/lib/radar/nowcast-view";
 import { nowcastSupported, runNowcast } from "@/lib/radar/nowcast-client";
 
@@ -54,7 +54,7 @@ const sourceOf = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileS
 
 /** Another radar on the map beside the loop's own. No `frames`: none of its scans could be had; null: they're still being asked for. */
 export interface NowcastBeside {
-  id: MosaicAreaId | IntlRadarId;
+  id: MosaicAreaId | MapRadarId;
   frames: readonly RadarFrame[] | null;
 }
 

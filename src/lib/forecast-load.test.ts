@@ -36,7 +36,7 @@ function mockFetch(handler: (url: string) => { status?: number; json: unknown })
  * (some load everything anew).
  */
 beforeEach(async () => {
-  await Promise.all([import("./valley"), import("./us-mix"), import("./canada-mix"), import("./nws-forecast"), import("./nws-grid"), import("./google-weather"), import("./canada-forecast"), import("./us-outline-exact")]);
+  await Promise.all([import("./valley"), import("./us-mix"), import("./canada-mix"), import("./nws-stand-in"), import("./nws-grid"), import("./google-weather"), import("./canada-forecast"), import("./us-outline-exact")]);
   vi.useFakeTimers();
   vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
     const stop = new AbortController();
@@ -221,7 +221,11 @@ describe("at Canada's border, when Open-Meteo refuses", () => {
     while (!never.canada()) await vi.advanceTimersByTimeAsync(100);
   });
   it("Hyder has its neighbour's two miles off, by name, when the National Weather Service is down", async () => {
-    expect(await who(55.91, -130.02, "is down")).toBe("Canada asked");
+    let whose: string | undefined;
+    void who(55.91, -130.02, "is down").then((w) => (whose = w));
+    // Its square is asked for twice before that counts as a no.
+    while (!whose) await vi.advanceTimersByTimeAsync(100);
+    expect(whose).toBe("Canada asked");
   });
 });
 

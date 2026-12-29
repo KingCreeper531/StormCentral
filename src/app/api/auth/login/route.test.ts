@@ -8,7 +8,7 @@ vi.mock("@/lib/server/rate-limit", async (orig) => {
 const account = vi.hoisted(() => ({ rows: [] as object[], check: async () => false }));
 vi.mock("@/lib/db/client", () => ({ getDb: async () => ({ select: () => ({ from: () => ({ where: () => ({ limit: async () => account.rows }) }) }) }) }));
 vi.mock("@/lib/auth/password", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/password")>()), verifyAgainstDummy: async () => false, verifyPassword: () => account.check() }));
-vi.mock("@/lib/auth/session", () => ({ createSession: async () => {} }));
+vi.mock("@/lib/auth/session", () => ({ createSession: async () => true }));
 
 const { POST } = await import("./route");
 const { PasswordsBusy } = await import("@/lib/auth/password");

@@ -12,6 +12,11 @@ export const TVS_MEANING: Record<TvsKind, string> = {
 export const TVS_CAUTION = "Most of these happen without a tornado. Warnings come from the National Weather Service.";
 /** All of that where an official warning holds at the storm, or nobody knows: then nothing calms (lib/rotation-rule). */
 export const TVS_WARNED = "Warnings come from the National Weather Service.";
+/** Why its triangle is small (lib/tvs-rule). Never that all is well, nor how often it was right: it can be a real tornado. In place of the two above. */
+export const TVS_WHY_SMALL = "Why it's smaller:";
+export const TVS_SMALL_MEANING = "NOAA's ProbSevere sees no sign of a tornado at this storm right now. It can be wrong. Warnings come from the National Weather Service.";
+/** In a key. */
+export const TVS_KEY_SMALL = "Small triangle: rotation the radar detected, but NOAA's ProbSevere sees no sign of a tornado. Not an all-clear";
 /** The other detections around one, nearest first. */
 export function tvsNear<T extends TvsDetection>(of: Pick<TvsDetection, "id" | "lat" | "lon">, all: readonly T[]): (T & { apartKm: number })[] {
   return all

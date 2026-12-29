@@ -1,5 +1,7 @@
 import type { ProductsResponse, ScansResponse } from "../api/types";
-import { INTL_RADARS, isIntlRadarId, nextFrameIn, type IntlRadarId } from "../radar/intl";
+import { ownTimesUrl } from "../radar/own/tiles";
+import { nextFrameIn, type IntlRadarId } from "../radar/intl";
+import { isProRadarId, PRO_RADARS } from "../radar/intl-pro";
 import { gridTimes, JMA_TIMES_URL, parseJmaTimes } from "../radar/intl-times";
 import { noaaCapabilitiesUrl, parseTimeDimension } from "../radar/noaa-times";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
@@ -7,6 +9,7 @@ import { alternateProducts } from "../radar/products";
 import { parseIemProducts, parseIemScans } from "./parse";
 import { cached } from "./cache";
 import type { Feed } from "./types";
+import { HttpError } from "../api/http";
 import { badParams, upstreamJson, upstreamText } from "./upstream";
 import { trueNow } from "./true-time";
 
@@ -113,11 +116,17 @@ export const intlTimesFeed: Feed<IntlTimesResponse> = {
   },
   async load(sp) {
     const src = sp.get("src");
-    if (!isIntlRadarId(src)) throw badParams("invalid src");
+    if (!isProRadarId(src)) throw badParams("invalid src");
     const minutes = Math.min(250, Math.max(10, Number(sp.get("minutes")) || 120));
-    const r = INTL_RADARS[src];
+    const r = PRO_RADARS[src];
     const now = trueNow();
     let all: string[];
+    if (r.times === "own") {
+      // On our server the route has the list itself (api/radar/intl); only the pages inside the apps come here.
+      const url = ownTimesUrl(src, minutes);
+      if (!url) throw new HttpError("This radar isn't on this server", 503);
+      return upstreamJson<IntlTimesResponse>(url);
+    }
     if (r.times === "grid") all = gridTimes(r, now, 250);
     else if (r.times === "jma") all = await cached("intl:jma", 60_000, async () => parseJmaTimes(await upstreamJson<{ basetime?: string; validtime?: string }[]>(JMA_TIMES_URL)));
     else {

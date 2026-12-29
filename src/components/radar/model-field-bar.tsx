@@ -2,7 +2,7 @@
 
 import type { PlaceZone } from "@/lib/clock";
 import { CircleAlert, Pause, Play } from "lucide-react";
-import type { ModelFieldState } from "@/hooks/use-model-field";
+import type { ModelFieldState } from "@/lib/model-fields/state";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { useT } from "@/lib/i18n/use-t";

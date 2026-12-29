@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 /** Fetches radar pictures and repaints them (recolor.ts) beside the page, so the map doesn't stutter while a loop loads. */
+import { SOLID, isOwnPicture } from "./own/tiles";
 import { scaleOf } from "./picture-colors";
 import { boxOf, keepBeyondNoaa, recolor, type Paint } from "./recolor";
 import type { RecolorAnswer, RecolorRequest } from "./recolor-client";
@@ -23,7 +24,7 @@ async function run(id: number, url: string, paint: Paint, signal: AbortSignal): 
   const scale = scaleOf(url);
   const box = scale === "canada" ? boxOf(url) : null;
   if (box) keepBeyondNoaa(pixels.data, width, box);
-  recolor(pixels.data, scale, paint);
+  recolor(pixels.data, scale, paint, isOwnPicture(url) ? SOLID : 1);
   canvas!.putImageData(pixels, 0, 0);
   const image = canvas!.canvas.transferToImageBitmap();
   return { answer: { id, ok: true, image, cacheControl: res.headers.get("cache-control"), expires: res.headers.get("expires") }, give: [image] };

@@ -1,17 +1,20 @@
 import { act, createElement } from "react";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import "@/lib/radar/intl-far";
 import { barePage } from "@/hooks/test-page";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { IntlRadarLayers, MatchedFrames } from "./intl-radar-layer";
+import { useAbroad } from "@/store/abroad-store";
+import { MatchedFrames } from "./intl-radar-layer";
+import { IntlRadarLayers } from "./intl-radar-part";
 
 // Which frames of another country's radar are on the map, and which one shows, by a manager that only takes notes.
-const on = vi.hoisted(() => ({ list: [] as string[], shown: null as string | null, says: (() => {}) as (ready: string[]) => void }));
+const on = vi.hoisted(() => ({ list: [] as string[], shown: null as string | null, says: (() => {}) as (ready: string[], failed?: string[]) => void, retries: 0, holed: [] as string[], bare: [] as string[] }));
 vi.mock("@/lib/radar/layer-manager", () => ({
   RadarLayerManager: class {
     frameList: { id: string }[] = [];
     constructor(_: unknown, opts: { onStatus: (s: object) => void }) {
-      on.says = (ready) => opts.onStatus({ ready: this.frameList.map((f) => ready.includes(f.id)), failed: this.frameList.map(() => false) });
+      on.says = (ready, failed = []) => opts.onStatus({ ready: this.frameList.map((f) => ready.includes(f.id)), failed: this.frameList.map((f) => failed.includes(f.id)), holed: this.frameList.map((f) => failed.includes(f.id) || on.holed.includes(f.id)), pictured: this.frameList.map((f) => !on.bare.includes(f.id)) });
     }
     sync(frames: { id: string }[]) {
       this.frameList = frames;
@@ -22,6 +25,9 @@ vi.mock("@/lib/radar/layer-manager", () => ({
     }
     setOpacity() {}
     setCrossfade() {}
+    retry() {
+      on.retries++;
+    }
     destroy() {}
   },
 }));
@@ -99,4 +105,43 @@ it("keeps Canada's picture while a longer list of its scans is on its way", asyn
   listed.times = [];
   await canada();
   expect(on.shown).toBe(there);
+});
+
+it("tells when the picture that should show failed, which would look like dry weather, and asks for it again", async () => {
+  vi.useFakeTimers();
+  try {
+    listed.times = ["2026-12-28T20:30:00Z", "2026-12-28T20:40:00Z"];
+    const at = (iso: string) => Date.parse(iso);
+    const map = (loopTimes: number[]) => act(async () => root.render(createElement(IntlRadarLayers, { view: [2, 48, 3, 49], loopTimes, index: loopTimes.length - 1, opacity: 1, crossfadeMs: 0 })));
+    const state = () => useAbroad.getState().states.opera;
+    await map([at("2026-12-28T20:31:00Z"), at("2026-12-28T20:41:00Z")]);
+    const [first, second] = on.list as [string, string];
+    expect(state()).toBe("loading");
+    await act(async () => on.says([first], [second]));
+    expect(state()).toBe("failed");
+    const before = on.retries;
+    await act(async () => vi.advanceTimersByTime(26_000));
+    expect(on.retries).toBe(before + 1);
+    await inNow(first, second);
+    expect(state()).toBe("in");
+    // Some of its tiles are missing: there it would look dry as well.
+    on.holed = [second];
+    await inNow(first, second);
+    expect(state()).toBe("failed");
+    on.holed = [];
+    await inNow(first, second);
+    // Loaded, not failed, and yet no tile ever came.
+    on.bare = [second];
+    await inNow(first, second);
+    expect(state()).toBe("failed");
+    on.bare = [];
+    await inNow(first, second);
+    // The one before stands in for the next: that isn't the next one's time.
+    listed.times = [...listed.times, "2026-12-28T20:50:00Z"];
+    await map([at("2026-12-28T20:41:00Z"), at("2026-12-28T20:51:00Z")]);
+    expect([on.shown, state()]).toEqual([second, "loading"]);
+  } finally {
+    vi.useRealTimers();
+    listed.times = [];
+  }
 });

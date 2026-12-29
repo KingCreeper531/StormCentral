@@ -14,7 +14,7 @@ import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { SEES_KM, type MosaicAreaId } from "@/lib/radar/areas";
 import { RADAR_SITES } from "@/lib/radar/site-utils";
-import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/radar/intl";
+import { INTL_RADARS, intlFrame, intlMinutes, type MapRadarId } from "@/lib/radar/intl";
 import { OLD_MIN } from "@/lib/radar/nowcast-view";
 import type { Eye, NowcastGap } from "@/lib/radar/nowcast-view";
 import type { Translator } from "@/lib/i18n/core";
@@ -76,6 +76,8 @@ export interface RadarLoop {
   foreign: boolean;
   /** And they come in colours of their own, which our scale doesn't tell. Canada's are repainted in NOAA's. */
   ownColors: boolean;
+  /** Whose radar it is, by name, where our own server makes the pictures: they have times of their own, which the note on the map says (own-radar-note.tsx). */
+  own?: string;
   /** Canada's radars are in the picture too. */
   canada: boolean;
   /** Part of the map has Canada's own radar, past the edge of NOAA's picture. */
@@ -146,9 +148,9 @@ const keysOf = (frames: readonly RadarFrame[]): LoopFrames => ({ keys: frames.ma
 
 const NO_FRAMES: RadarFrame[] = [];
 const NOT_READY: boolean[] = [];
-const NO_COUNTRY: readonly IntlRadarId[] = [];
+const NO_COUNTRY: readonly MapRadarId[] = [];
 /** Of other countries' radar, the estimate has Canada's: only its pictures were measured. */
-const ESTIMATED_ABROAD: readonly IntlRadarId[] = ["eccc"];
+const ESTIMATED_ABROAD: readonly MapRadarId[] = ["eccc"];
 
 interface Place extends LoopPlace {
   /** The list of frames it was settled for, and that list with the scan on screen in it (`withScanOnScreen`). */
@@ -491,8 +493,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const drawn = useMemo(() => ({ frames, index: Math.min(index, Math.max(0, frames.length - 1)) }), [frames, index]);
   const named = !veiled && mayNameScans({ pictures, approximate: usingFallback, online: !onLast });
   const shown = named ? frames : NO_FRAMES;
-  // The clock's times wait for the first picture; with a connection it's either on its way or it fails.
-  const isLoading = !gone && (noaaPending || (useIem && scans.isLoading) || (!named && (veiled || (pictures == null && !ready.some(Boolean))) && frames.length > 0));
+  // Nobody says "no radar here" before it's known. The clock's times wait for the first picture; with a connection it's either on its way or it fails.
+  const isLoading = !gone && (areas.asking || noaaPending || (useIem && scans.isLoading) || (!named && (veiled || (pictures == null && !ready.some(Boolean))) && frames.length > 0));
   const unavailable = shown.length || isLoading ? null : nowhere ? "nowhere" : noArchive ? "no-archive" : gone ? "offline" : frames.length || (!lower48 && noaaFailed) ? "failed" : null;
 
   const offline = gone && shown.length > 0;
@@ -517,7 +519,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,
-    ownColors: isMosaic && !!areas.area && !areas.seen && areas.abroad.some((id) => id !== "eccc"),
+    ownColors: isMosaic && !!areas.area && !areas.seen && areas.abroad.some((id) => id !== "eccc" && INTL_RADARS[id].times !== "own"),
+    own: isMosaic && !!areas.area && !areas.seen ? areas.abroad.flatMap((id) => (INTL_RADARS[id].times === "own" ? INTL_RADARS[id].agency : [])).join(", ") : undefined,
     canada: isMosaic && areas.canada,
     pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,
