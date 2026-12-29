@@ -55,10 +55,9 @@ export const POST = unlessBusy(async (req) => {
   return Response.json({ options: await askForKey(config, "own", me) }, { headers: NO_STORE });
 });
 
-/** A device no longer opens this account. Takes the password too: whoever finds it signed in mustn't lock its owner out. */
+/** A device no longer opens this account. That can always be done, whether or not this server lets anybody add one (passkeyMode). Takes the password too: whoever finds it signed in mustn't lock its owner out. */
 export const DELETE = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
-  if (!(await passkeysHere())) return no("Not found", 404);
   const me = await getSessionUser();
   if (!me) return unauthorized();
   const limit = await rateLimit(`password:${me.id}`, 8, 15 * 60_000);

@@ -83,7 +83,7 @@ export function SignIn() {
   };
   if (step === "google") return <AfterGoogle byCode={code ? byCode : undefined} />;
   if (step === "keep") return <KeepOld next={nextOf(query)} />;
-  if (step === "offer") return <Offer next={nextOf(query)} />;
+  if (step === "offer" && passkeys) return <Offer next={nextOf(query)} />;
   return (
     <AlreadyIn next={nextOf(query)}>
       {away && <WithCode step={away} who={who} next={nextOf(query)} />}

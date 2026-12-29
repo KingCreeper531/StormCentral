@@ -67,6 +67,8 @@ function Done({ children }: { children: React.ReactNode }) {
 /** Settings → Account: change password while signed in, or set the first one. */
 export function ChangePasswordPanel({ ways }: { ways: Ways }) {
   const { password: hasPassword, google, passkeys, paused } = ways;
+  /** What else opens the account. */
+  const others = [...(google ? [`Google (${google.email})`] : []), ...passkeys.map((k) => k.name)];
   const t = useT();
   const uid = useId();
   const qc = useQueryClient();
@@ -96,11 +98,12 @@ export function ChangePasswordPanel({ ways }: { ways: Ways }) {
           setDone(false);
           setChanged(null);
           void run(async () => {
-            await post("/api/auth/password", hasPassword ? { current: String(f.get("current") ?? ""), password } : { password });
+            const alone = f.get("alone") === "on";
+            await post("/api/auth/password", { ...(hasPassword && { current: String(f.get("current") ?? "") }), password, alone });
             form.reset();
             setDone(true);
-            if (hasPassword) setChanged(password);
-            if (!hasPassword) await qc.invalidateQueries({ queryKey: ["account"] });
+            if (hasPassword && !alone) setChanged(password);
+            if (!hasPassword || alone) await qc.invalidateQueries({ queryKey: ["account"] });
           });
         }}
       >
@@ -117,6 +120,15 @@ export function ChangePasswordPanel({ ways }: { ways: Ways }) {
             <input id={`${uid}-confirm`} name="confirm" type="password" required minLength={10} autoComplete="new-password" className={INPUT} />
           </Field>
         </div>
+        {others.length > 0 && (
+          <label className="flex items-start gap-2.5 text-sm text-ink pointer-coarse:py-2">
+            <input type="checkbox" name="alone" className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" />
+            <span>
+              {t("Somebody else may have been in my account")}
+              <span className="mt-0.5 block note">{t("Then only the new password or a code by email opens it. These are removed, and you can add yours again: {ways}.", { ways: others.join("; ") })}</span>
+            </span>
+          </label>
+        )}
         <ErrorText error={error} />
         {again && <Again ways={ways} />}
         {done && <Done>{t("Password changed.")}</Done>}

@@ -52,7 +52,7 @@ const ways = await import("../ways/route");
 const attempt = await import("./try/route");
 const { createResetToken } = await import("@/lib/auth/reset");
 const { createSession, getSessionUser } = await import("@/lib/auth/session");
-const { joinAccount, stillOpens } = await import("@/lib/auth/identities");
+const { joinAccount, stillOpens, waysIn } = await import("@/lib/auth/identities");
 const { deviceName, passkeyConfig, PASSKEYS_PER_ACCOUNT } = await import("@/lib/auth/passkeys");
 const { getDb } = await import("@/lib/db/client");
 const { passkeyChallenges, passkeys, sentMails, sessions, users } = await import("@/lib/db/schema");
@@ -198,18 +198,18 @@ describe("where it works", () => {
   it("isn't there at all unless the server says so, and for trying only in browsers that asked for it", async () => {
     const d = new Device();
     await owner.add(d, PW);
-    const routes = [signIn.POST, own.POST, own.DELETE, fresh.POST, offered.POST];
+    const routes = [signIn.POST, own.POST, fresh.POST, offered.POST];
     const seen = async (v: ReturnType<typeof visit>) => v.as(async () => ((await (await ways.GET()).json()) as { passkeys: string | null }).passkeys);
     const listed = async () => owner.as(async () => ((await (await account.GET()).json()) as { ways: { passkeys: unknown[] } }).ways.passkeys.length);
     const go = (v: ReturnType<typeof visit>, how = "") => v.as(() => attempt.GET(new Request(`${SITE}/api/auth/passkey/try${how}`)));
     for (const mode of ["", "off", "yes"]) {
       vi.stubEnv("PASSKEYS", mode);
       for (const h of routes) expect((await owner.send(h, { password: PW })).status).toBe(404);
-      expect([await seen(owner), await listed(), (await go(owner)).status, owner.jar.has("sc_try")]).toEqual([null, 0, 404, false]);
+      expect([await seen(owner), await listed(), (await go(owner)).status, owner.jar.has("sc_try")]).toEqual([null, 1, 404, false]);
     }
     vi.stubEnv("PASSKEYS", "try");
     const v = visit();
-    expect([await seen(v), (await v.send(signIn.POST)).status, await listed()]).toEqual([null, 404, 0]);
+    expect([await seen(v), (await v.send(signIn.POST)).status, await listed()]).toEqual([null, 404, 1]);
     const res = await go(v);
     expect([res.status, res.headers.get("location")]).toEqual([303, "/login"]);
     expect(await seen(v)).toBe(SITE);
@@ -378,6 +378,33 @@ describe("a device and an account in Settings", () => {
     expect((await visit().open(d)).status).toBe(200);
     expect(await visit().send(reset.POST, { token: await createResetToken(await idOf(name)), password: "the owner's own" })).toMatchObject({ status: 200, left: "all" });
     expect((await visit().open(d)).status).toBe(404);
+  });
+
+  it.each(["off", "try", "on"])("can always be seen and removed by its owner (%s)", async (mode) => {
+    const d = new Device();
+    await owner.add(d, PW);
+    vi.stubEnv("PASSKEYS", mode);
+    const id = d.id.toString("base64url");
+    const shown = () => owner.as(async () => ((await (await account.GET()).json()) as { ways: { passkeys: { id: string }[] } }).ways.passkeys.map((k) => k.id));
+    expect(await shown()).toEqual([id]);
+    expect((await owner.send(own.DELETE, { id })).status).toBe(400);
+    expect((await owner.send(own.DELETE, { id, password: PW })).status).toBe(200);
+    expect(await shown()).toEqual([]);
+  });
+
+  it("goes with a change of password when somebody else may have been in the account, and only then", async () => {
+    const d = new Device();
+    await owner.add(d, PW);
+    const id = await idOf(name);
+    expect(await joinAccount("google", { subject: `a-${name}`, email: "x@example.com" }, id, isNotNull(users.id))).toBe(true);
+    expect((await owner.send(password.POST, { current: PW, password: "the second one" })).status).toBe(200);
+    expect((await visit().open(d)).status).toBe(200);
+    expect((await owner.send(password.POST, { current: "a wrong one", password: "the third one", alone: true })).status).toBe(400);
+    expect((await visit().open(d)).status).toBe(200);
+    expect((await owner.send(password.POST, { current: "the second one", password: "the third one", alone: true })).status).toBe(200);
+    expect((await visit().open(d)).status).toBe(404);
+    expect(await waysIn(id)).toMatchObject({ password: true, google: null, passkeys: [] });
+    expect(await owner.who()).toBe(name);
   });
 
   it("is offered once, whatever the answer, and never to who has one", async () => {

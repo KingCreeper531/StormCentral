@@ -162,6 +162,8 @@ export const SETTINGS: Record<string, string> = {
   "If you lose a device, sign in on another one with a code by email and remove it here.": "Si pierdes un dispositivo, inicia sesión en otro con un código por correo y quítalo aquí.",
   "Devices that share your Apple or Google account may be able to use it too.": "Es posible que también funcione en los dispositivos que comparten tu cuenta de Apple o Google.",
   "First answer whether this account is yours: sign in with a code by email.": "Primero responde si esta cuenta es tuya: inicia sesión con un código por correo.",
+  "Somebody else may have been in my account": "Puede que otra persona haya entrado en mi cuenta",
+  "Then only the new password or a code by email opens it. These are removed, and you can add yours again: {ways}.": "Entonces solo la abre la contraseña nueva o un código por correo. Se quitan estas formas de entrar, y puedes volver a agregar las tuyas: {ways}.",
   "Your other devices": "Tus otros dispositivos",
   "For a lost phone, or a computer you no longer use": "Para un teléfono perdido o una computadora que ya no usas",
   "Sign out everywhere else": "Cerrar sesión en los demás dispositivos",

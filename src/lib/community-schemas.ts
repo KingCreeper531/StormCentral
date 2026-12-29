@@ -45,6 +45,8 @@ export const joinSchema = z.object({ password: z.string().min(1, "Enter your pas
 export const changePasswordSchema = z.object({
   current: z.string().max(200).optional(),
   password: newPassword,
+  /** Nothing else opens the account from then on. */
+  alone: z.boolean().optional(),
 });
 
 export const profileSchema = z.object({
