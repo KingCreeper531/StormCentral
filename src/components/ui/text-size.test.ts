@@ -25,6 +25,16 @@ it("lets long links and buttons wrap when the text is very large, so the page ne
   expect(kept).toEqual([]);
 });
 
+it("wraps them under a finger whatever the window's width says: its rem hears neither of Android's text size nor of ours", () => {
+  // "Enviar una notificación de prueba" made the alerts page 419 px wide on a phone of 360, with the tab bar half off the screen.
+  const base = readFileSync(path.join(root, "ui/button.tsx"), "utf8").match(/"inline-flex [^"]*"/)![0].split(/[" ]/);
+  expect(base).toEqual(expect.arrayContaining(["max-w-full", "pointer-coarse:h-auto", "pointer-coarse:whitespace-normal"]));
+  // As tall as its words, and never less than a finger needs.
+  expect(base).toContain("pointer-coarse:min-h-11");
+  // A page's title too: "Configuración" at twice the size.
+  expect(readFileSync(path.join(root, "ui/section.tsx"), "utf8")).toMatch(/PAGE_TITLE = "min-w-0 break-words /);
+});
+
 it("breaks a long word in a switch's name before it pushes the switch off a small phone", () => {
   expect(readFileSync(path.join(root, "ui/toggle.tsx"), "utf8")).toContain('hideLabel ? "sr-only" : "min-w-0 break-words max-[17rem]:hyphens-auto"');
 });

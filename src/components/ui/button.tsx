@@ -16,9 +16,12 @@ const SIZE: Record<Size, string> = {
   md: "h-9 px-3.5 text-sm gap-2",
 };
 
-/** With very large text a long one wraps, or it would make the page wider than a phone. */
+/**
+ * With very large text a long one wraps, or it would make the page wider than a phone. The rem of `max-[17rem]` hears only
+ * of the browser's own setting, not of Android's nor ours (lib/text-size): under a finger it wraps wherever its line is full.
+ */
 const BASE =
-  "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11 max-[17rem]:h-auto max-[17rem]:max-w-full max-[17rem]:py-1 max-[17rem]:whitespace-normal pointer-fine:max-[17rem]:min-h-8";
+  "inline-flex max-w-full shrink-0 items-center justify-center rounded-[var(--radius-control)] font-medium whitespace-nowrap transition-colors pointer-coarse:h-auto pointer-coarse:min-h-11 pointer-coarse:whitespace-normal max-[17rem]:h-auto max-[17rem]:py-1 max-[17rem]:whitespace-normal pointer-fine:max-[17rem]:min-h-8";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
