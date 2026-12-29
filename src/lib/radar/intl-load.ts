@@ -8,13 +8,15 @@ import { trueNow } from "../feeds/true-time";
 import { addRadars } from "./intl";
 import { tableOf } from "./intl-table";
 import { touchesItaly } from "./own/italy";
-import { ownOn } from "./own/on";
+import { ownOn, Resting } from "./own/on";
 import { ownTimesUrl, type OwnSourceId } from "./own/tiles";
 
 /** So long a map waits to hear which there are, before it shows what doesn't depend on that: Germany's, the Netherlands' and Japan's. */
 const KNOW_MS = 2_000;
 /** What doesn't come is asked for again after so long. */
 const RETRY_MS = 20_000;
+/** And so long after the word that they rest. */
+const REST_MS = 10 * 60_000;
 /** So long a map of Italy waits for the answer before it shows Europe's. */
 const WAIT_MS = 2_500;
 const GIVE_UP_MS = 20_000;
@@ -61,8 +63,8 @@ async function ask() {
     on = await ownOn();
     sure = true;
     if (here) put();
-  } catch {
-    setTimeout(() => void ask(), RETRY_MS);
+  } catch (err) {
+    setTimeout(() => void ask(), err instanceof Resting ? REST_MS : RETRY_MS);
   }
 }
 

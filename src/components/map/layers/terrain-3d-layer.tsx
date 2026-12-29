@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { frameBudget } from "@/lib/map/frame-budget";
 import { groundDetail, groundHeight, groundQuality, groundSteps, thisDevice } from "@/lib/map/ground-detail";
 import { groundOrder, homeOrder, moves, type Lying } from "@/lib/map/ground-order";
+import { DEM_3D } from "@/lib/map/ground-source";
 import { TERRAIN_SOURCE } from "@/lib/map/style";
 import { overRelief, reliefPaint } from "@/lib/map/relief";
 import { useLoopMaybe } from "../../radar/loop-context";
@@ -18,7 +19,6 @@ import { WARNINGS_SRC } from "./warnings-style";
  * what this page has loaded (lib/map/elevation-tiles). Still coarser tiles here would save a few of them, and cost more
  * than twice the graphics memory, as the ground's pictures get larger with them.
  */
-const DEM_3D = "terrain-dem-3d";
 const RELIEF = "terrain-relief";
 /** Where warnings are drawn from: the map's own, and broadcast mode's picture. */
 const WARNED = [WARNINGS_SRC, "air-areas"];
@@ -97,19 +97,33 @@ function morePictures(): () => void {
 const WAIT_MS = 10_000;
 const GLIDE_MS = 700;
 
-/**
- * Calls `f` once each of these sources has had all tiles the view needs. Not all at the same time: heights that came
- * coarse are asked for again right away (lib/map/ground-first), and on a thin line some always are. Gives back how to call it off.
- */
-function whenLoaded(map: MlMap, sources: readonly string[], f: () => void): () => void {
+/** A source just added, and whether each tile it asked for has had heights once: coarse ones do. "Loaded" says something else: tiles are asked for again as soon as their fine heights are here (lib/map/ground-first), so for many seconds some always aren't. */
+function heightsOf(map: MlMap, source: string): { there: () => boolean; stop: () => void } {
+  const [missing, had] = [new Set<string>(), new Set<string>()];
+  type Event = { sourceId?: string; tile?: { tileID: { key: string } } };
+  const asked = ({ sourceId, tile }: Event) => void (sourceId === source && tile && !had.has(tile.tileID.key) && missing.add(tile.tileID.key));
+  const over = ({ sourceId, tile }: Event) => {
+    if (sourceId !== source || !tile) return;
+    had.add(tile.tileID.key);
+    missing.delete(tile.tileID.key);
+  };
+  const gone = ({ sourceId, tile }: Event) => void (sourceId === source && tile && missing.delete(tile.tileID.key));
+  const all = [["dataloading", asked], ["data", over], ["dataabort", gone], ["error", gone]] as const;
+  for (const [type, hear] of all) map.on(type, hear as never);
+  return { there: () => had.size > 0 && !missing.size, stop: () => all.forEach(([type, hear]) => map.off(type, hear as never)) };
+}
+
+/** Calls `f` once each of these sources has had all tiles the view needs, and the ground its heights. Gives back how to call it off. */
+function whenLoaded(map: MlMap, sources: readonly string[], ground: string, f: () => void): () => void {
   const late = performance.now() + WAIT_MS;
-  // A source just added asks for nothing before the next picture, and says until then that it has all it needs.
+  const heights = heightsOf(map, ground);
   let drawn = 0;
   const had = new Set<string>();
   const look = () => {
     if (!mapAlive(map)) return stop();
+    // Before the next picture they don't know yet what they need, and say they have it all.
     if (++drawn > 2) for (const id of sources) if (!map.getSource(id) || map.isSourceLoaded(id)) had.add(id);
-    const there = sources.every((id) => had.has(id));
+    const there = sources.every((id) => had.has(id)) && heights.there();
     if (!there && performance.now() < late) return void (drawn < 3 && map.triggerRepaint());
     stop();
     f();
@@ -117,6 +131,7 @@ function whenLoaded(map: MlMap, sources: readonly string[], f: () => void): () =
   const timer = setTimeout(look, WAIT_MS + 50);
   const stop = () => {
     clearTimeout(timer);
+    heights.stop();
     map.off("render", look);
   };
   map.on("render", look);
@@ -185,7 +200,7 @@ export function Terrain3dLayer({ exaggeration, relief, onGround }: { exaggeratio
     map.on("render", fading);
     const zoomed = () => settle.current();
     map.on("zoomend", zoomed);
-    waiting = whenLoaded(map, [...land, DEM_SHADE, DEM_3D], () => {
+    waiting = whenLoaded(map, land, DEM_3D, () => {
       settle.current = () => {
         cancelAnimationFrame(frame);
         waiting();

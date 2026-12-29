@@ -11,6 +11,7 @@ import type { PolygonalGeometry } from "@/lib/geo";
 import { isPast, trueTime } from "@/lib/feeds/true-time";
 import { OLD_GERMANY } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
+import { gravity } from "@/lib/world/order";
 import { tellsText } from "@/lib/world/words";
 import { PanelBoundary } from "../../ui/panel-boundary";
 import { WorldWarningItem } from "../../world/warning-item";
@@ -138,7 +139,7 @@ function Layer() {
     };
     return () => void (tapped.abroad = undefined);
   }, [map]);
-  const shown = open.flatMap((id) => warnings.find((w) => w.id === id) ?? []).sort((a, b) => (b.level?.step ?? 0) - (a.level?.step ?? 0));
+  const shown = open.flatMap((id) => warnings.find((w) => w.id === id) ?? []).sort((a, b) => gravity(b) - gravity(a));
   if (!shown.length) return null;
   const of = (id: string) => sources.find((s) => s.id === id)!;
   const issuers = [...new Set(shown.map((w) => w.source))].map(of);

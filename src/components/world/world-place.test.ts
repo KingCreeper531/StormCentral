@@ -1,0 +1,97 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, expect, it, vi } from "vitest";
+import type { OpeningModel } from "@/hooks/use-opening";
+import type { WorldPlaceNow } from "@/lib/world/answers";
+import { WorldPart } from "./world-place";
+
+const NOW = Date.parse("2026-12-29T12:00:00Z");
+const MIN = 60_000;
+const web = vi.hoisted(() => ({ data: undefined as unknown, large: false }));
+vi.mock("@/hooks/use-now", () => ({ useNow: () => NOW }));
+vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: () => web.large }));
+vi.mock("@/hooks/use-world-warnings", () => ({ TOO_OLD_MS: 600_000, useWorldPlace: () => ({ data: web.data, dataUpdatedAt: NOW }), useWorldWords: () => ({ data: undefined }) }));
+
+type W = WorldPlaceNow["warnings"][number];
+const warning = (id: string, step: number, word: string, begins: number, more: Partial<W> = {}) =>
+  ({ id: `de:${id}`, source: "de", danger: "wind", severity: "Severe", level: { word, step, color: "#123456" }, ...(step > 2 && { leads: true }), asks: [], sent: "2026-12-29T08:00:00Z", begins: new Date(NOW + begins * 60 * MIN).toISOString(), ends: "2026-12-30T20:00:00Z", where: [], area: null, names: { de: `NAME-${id}` }, url: null, ...more }) as unknown as W;
+const [violet, red, orange, yellow] = [warning("violet", 4, "Violet", 6), warning("red", 3, "Red", -1), warning("orange", 2, "Orange", 6), warning("yellow", 1, "Yellow", -1)];
+
+const say = (warnings: W[], tells: object = { is: "whole", asOf: NOW }) => (web.data = { warnings, sources: [{ id: "de", countries: ["DE"], issuer: "DWD", zone: "Europe/Berlin", tells, undrawn: [], credit: "DWD", license: { name: "x", url: null }, page: "https://www.dwd.de/" }], home: "ours" });
+const model = { place: { lat: 52.5, lon: 13.4, name: "Berlin" }, say: { now: NOW }, opening: { kind: "checking", alerts: [], warning: null } } as unknown as OpeningModel;
+const drawn = (is: "first" | "line", bar = false) => renderToStaticMarkup(createElement(WorldPart, { is, bar, model, onPress: () => {}, otherwise: null })).replace(/&#x27;/g, "'").replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
+const everywhere = () => [drawn("first"), drawn("first", true)];
+
+beforeEach(() => void (web.large = false));
+
+it("the graver one still to come is first, and what holds now under it", () => {
+  say([violet, red]);
+  for (const text of everywhere()) expect(text).toMatch(/Violet level.*Already in effect: Wind warning · Red level\. Until /);
+  // The bar has both: the sheet under it only a name, of the one that holds.
+  expect(drawn("line")).toMatch(/^\|Wind warning · Red level\|$/);
+  say([orange, yellow]);
+  for (const text of everywhere()) expect(text).toBe("");
+  expect(drawn("line")).toMatch(/Orange level\|From .*\|Already in effect: Wind warning · Yellow level\. Until [^|]*\|$/);
+});
+
+it("in large letters the closed sheet has the two names alone, and counts only what it doesn't name", () => {
+  web.large = true;
+  say([orange, yellow]);
+  expect(drawn("line")).toBe("|Wind warning · Orange level|Already in effect: Wind warning · Yellow level|");
+  say([orange, yellow, { ...yellow, id: "de:third" }]);
+  expect(drawn("line")).toMatch(/Yellow level\|and 1 more\|$/);
+  // One alone keeps its times.
+  say([yellow]);
+  expect(drawn("line")).toMatch(/Yellow level\|Until /);
+});
+
+it("one that may have been withdrawn is never said to be in effect", () => {
+  const doubt = /It may have been withdrawn\. Until you know, act as if it's on\. Check with DWD\./;
+  say([violet, { ...red, maybeWithdrawn: true }]);
+  for (const text of [...everywhere(), drawn("line")]) expect(text).not.toMatch(/Already in effect/);
+  for (const text of everywhere()) expect(text).toMatch(new RegExp(`\\|Wind warning · Red level\\. Until [^|]*${doubt.source}`));
+  // In large letters the sheet can lie over the bar's words.
+  expect(drawn("line")).toMatch(/^\|Maybe withdrawn: Wind warning · Red level\|$/);
+  // Said of the leading one, it stands before the other's line.
+  say([{ ...violet, maybeWithdrawn: true }, red]);
+  for (const text of everywhere()) expect(text).toMatch(new RegExp(`${doubt.source}.*Already in effect`));
+  say([orange, { ...yellow, maybeWithdrawn: true }]);
+  expect(drawn("line")).toMatch(doubt);
+  say([{ ...yellow, maybeWithdrawn: true }]);
+  expect(drawn("line")).toMatch(doubt);
+  web.large = true;
+  say([orange, { ...yellow, maybeWithdrawn: true }]);
+  expect(drawn("line")).toBe("|Wind warning · Orange level|Maybe withdrawn: Wind warning · Yellow level|");
+  say([{ ...orange, maybeWithdrawn: true }, yellow]);
+  expect(drawn("line")).toBe("|Maybe withdrawn: Wind warning · Orange level|Already in effect: Wind warning · Yellow level|");
+  say([{ ...yellow, maybeWithdrawn: true }]);
+  expect(drawn("line")).toMatch(/^\|Maybe withdrawn: Wind warning · Yellow level\|Until /);
+});
+
+it("an old list says so wherever its warnings lead, but not for the seconds after our server has started", () => {
+  const old = { is: "old", asOf: NOW - 20 * 60 * MIN };
+  const said = /The warnings of DWD are from 20 hr ago\. There may be newer ones\./;
+  say([violet, red], old);
+  // Once, after both of them.
+  for (const text of everywhere()) {
+    expect(text.match(new RegExp(said, "g"))).toHaveLength(1);
+    expect(text.search(said)).toBeGreaterThan(text.indexOf("Already in effect"));
+  }
+  expect(drawn("line")).not.toMatch(/ago/);
+  say([orange, yellow], old);
+  expect(drawn("line")).toMatch(/Its list is from 20 hr ago\./);
+  web.large = true;
+  // The names first.
+  expect(drawn("line")).toMatch(/^\|Wind warning · Orange level\|Already in effect: Wind warning · Yellow level\|Its list is from 20 hr ago\.\|$/);
+  web.large = false;
+  // At a border: whose it is.
+  say([orange, { ...yellow, id: "pl:1", source: "pl" }], { is: "whole", asOf: NOW });
+  const data = web.data as WorldPlaceNow;
+  data.sources.push({ ...data.sources[0]!, id: "pl", issuer: "IMGW", tells: old } as unknown as (typeof data.sources)[number]);
+  expect(drawn("line")).toMatch(/\|The warnings of IMGW are from 20 hr ago\./);
+  for (const [minutes, looking, tells] of [[5, true, false], [5, false, true], [20 * 60, true, true]] as const) {
+    const asOf = NOW - minutes * MIN;
+    say([violet, red], { is: "old", asOf, ...(looking && { looking }) });
+    for (const text of everywhere()) expect([minutes, looking, /There may be newer ones/.test(text)]).toEqual([minutes, looking, tells]);
+  }
+});

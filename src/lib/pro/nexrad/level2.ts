@@ -190,6 +190,8 @@ function decodeLevel2(file: Uint8Array, moment: Moment, angle: number | null | "
 export const VOLUME_HEADER = 24;
 /** LDM records come after the volume header (else plain messages do). Needs the file's first 31 bytes. */
 export const isPacked = (file: Uint8Array) => ascii(file, VOLUME_HEADER + 4, 3) === "BZh";
+/** The day a volume began, as the radar counts them. Needs the 24-byte header. */
+export const volumeDay = (file: Uint8Array) => new DataView(file.buffer, file.byteOffset, VOLUME_HEADER).getUint32(12);
 /** The length word in front of a record. */
 export const recordSize = (dv: DataView, pos: number) => Math.abs(dv.getInt32(pos));
 
@@ -211,7 +213,8 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
   const head = new DataView(start.buffer, start.byteOffset, VOLUME_HEADER);
   // "ARCHIVE2." before about 2000.
   if (ascii(start, 0, 4) !== "AR2V" && ascii(start, 0, 8) !== "ARCHIVE2") throw new Error("Not an Archive II file");
-  const time = (head.getUint32(12) - 1) * 86_400_000 + head.getUint32(16);
+  const day = volumeDay(start);
+  const time = radialTime(day, head.getUint32(16));
   const site = ascii(start, 20, 4);
 
   const cuts: Level2Cut[] = [];
@@ -371,7 +374,7 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
     const dv = new DataView(rec.buffer, rec.byteOffset, rec.byteLength);
     let p = 0;
     while (p + CTM + 16 <= rec.length && !done) {
-      const { type, bytes } = messageAt(dv, p);
+      const { type, bytes } = messageAt(dv, p, day);
       // One bad message (a pointer past its end, a cut-off radial) loses that message, not the volume.
       try {
         if (type === 31) handleMsg31(rec, dv, p + CTM + 16);
@@ -433,13 +436,13 @@ export function volumeReader(start: Uint8Array, moment: Moment, opts: Pick<Level
 
 /**
  * The elevation numbers of a record's radials, each once; null when it holds something else that a reader has to see
- * (the scan pattern, Message 1 radials, the volume's last radial, damage).
+ * (the scan pattern, Message 1 radials, the volume's last radial, damage). `day` is the volume's (`volumeDay`).
  */
-export function elevationsIn(rec: Uint8Array): number[] | null {
+export function elevationsIn(rec: Uint8Array, day: number): number[] | null {
   const dv = new DataView(rec.buffer, rec.byteOffset, rec.byteLength);
   const found = new Set<number>();
   for (let p = 0; p + CTM + 16 <= rec.length; ) {
-    const { type, bytes } = messageAt(dv, p);
+    const { type, bytes } = messageAt(dv, p, day);
     if (type === 1 || type === 5) return null;
     if (type === 31) {
       if (p + CTM + 16 + 32 > rec.length || dv.getUint8(p + CTM + 16 + 21) === 4) return null;
@@ -450,12 +453,12 @@ export function elevationsIn(rec: Uint8Array): number[] | null {
   return [...found];
 }
 
-/** Which turn a record's radials belong to (its elevation number) and which way the first and the last of them look; null without any, or when they're of two turns. */
-export function wayOf(rec: Uint8Array): { turn: number; from: number; till: number } | null {
+/** Which turn a record's radials belong to (its elevation number) and which way the first and the last of them look; null without any, or when they're of two turns. `day` is the volume's. */
+export function wayOf(rec: Uint8Array, day: number): { turn: number; from: number; till: number } | null {
   const dv = new DataView(rec.buffer, rec.byteOffset, rec.byteLength);
   let [turn, from, till] = [0, 0, 0];
   for (let p = 0; p + CTM + 16 + 32 <= rec.length; ) {
-    const { type, bytes } = messageAt(dv, p);
+    const { type, bytes } = messageAt(dv, p, day);
     if (type === 31) {
       const o = p + CTM + 16;
       const here = dv.getUint8(o + 22);
@@ -468,15 +471,47 @@ export function wayOf(rec: Uint8Array): { turn: number; from: number; till: numb
   return turn ? { turn, from, till } : null;
 }
 
-/** The message at `p`: its type (0 for an empty frame) and how far it is to the next. */
-function messageAt(dv: DataView, p: number): { type: number; bytes: number } {
+/** The message at `p`: its type (0 for an empty frame) and how far it is to the next. `day` is the volume's. */
+function messageAt(dv: DataView, p: number, day: number): { type: number; bytes: number } {
   const sizeHw = dv.getUint16(p + CTM);
   if (!sizeHw) return { type: 0, bytes: FRAME };
   const type = dv.getUint8(p + CTM + 3);
   let bytes = FRAME;
   if (sizeHw === 65535) bytes = ((dv.getUint16(p + CTM + 12) << 16) | dv.getUint16(p + CTM + 14)) + CTM;
   else if (type === 31 || type === 29) bytes = CTM + 2 * sizeHw;
+  else if (type > LAST_FRAMED) bytes = unknownBytes(dv, p, CTM + 2 * sizeHw, day);
   return { type, bytes: Math.max(CTM + 16, bytes) };
+}
+
+/** Types up to this one always come in frames. */
+const LAST_FRAMED = 18;
+
+/**
+ * How long a message of a type we don't know is. The radars get new ones (the long-term average reflectivity, from
+ * February 2027), in frames like the old types or by their `own` length like the radials. Whichever has another message
+ * behind it is right. A wrong jump would lose the radials behind it.
+ */
+function unknownBytes(dv: DataView, p: number, own: number, day: number): number {
+  if (headerAt(dv, p + FRAME, day)) return FRAME;
+  if (own <= FRAME) return headerAt(dv, p + own, day) ? own : FRAME;
+  // More than a frame holds, so it can't be in one, if its size is right: then a message begins behind it, or the record ends there.
+  const left = dv.byteLength - p;
+  const fits = own <= left;
+  if (fits && (own + CTM + 16 > left || headerAt(dv, p + own, day))) return own;
+  // Cut off or damaged. On at the next frame that has a message: an old unpacked file has no records to begin afresh.
+  let next = 2 * FRAME;
+  while (next < left && !headerAt(dv, p + next, day)) next += FRAME;
+  return next >= left && fits ? own : next;
+}
+
+/** Whether a message seems to begin at `p`. Those at a volume's start can be from days or months before it. */
+function headerAt(dv: DataView, p: number, day: number): boolean {
+  if (p + CTM + 16 > dv.byteLength) return false;
+  const o = p + CTM;
+  const [size, type, on, segments, segment] = [dv.getUint16(o), dv.getUint8(o + 3), dv.getUint16(o + 6), dv.getUint16(o + 12), dv.getUint16(o + 14)];
+  if (size < 8 || !type || on > day + 1 || on < day - 366 || dv.getUint32(o + 8) >= 86_400_000) return false;
+  // Instead of its place among the segments, a very long one gives its length there.
+  return size === 65535 || (segment >= 1 && segment <= segments);
 }
 
 /**

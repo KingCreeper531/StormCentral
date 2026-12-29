@@ -3,6 +3,7 @@ import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 import type { PolygonalGeometry } from "@/lib/geo";
 import { measure } from "@/lib/hazard-packs";
 import { SLOTS } from "@/lib/map/dress";
+import { gravity } from "@/lib/world/order";
 import type { WorldWarning } from "@/lib/world/types";
 
 export const WORLD_SRC = "world-warnings";
@@ -39,7 +40,7 @@ export function worldFeatures(warnings: readonly WorldWarning[], shapes: Readonl
       if (!geometry || !w.area) return [];
       const color = w.level?.color ?? (dark ? NO_LEVEL_DARK : NO_LEVEL);
       const lost = dark && brightness(color) < LOST_ON_DARK;
-      const properties = { id: w.id, color, edge: lost ? LIGHT_EDGE : EDGE, wash: lost ? LIGHT_EDGE : color, lost: lost ? 1 : 0, strong: lost || w.leads ? 1 : 0, by: w.area.by, later: w.begins && Date.parse(w.begins) > now ? 1 : 0, order: w.level?.step ?? 0 };
+      const properties = { id: w.id, color, edge: lost ? LIGHT_EDGE : EDGE, wash: lost ? LIGHT_EDGE : color, lost: lost ? 1 : 0, strong: lost || w.leads ? 1 : 0, by: w.area.by, later: w.begins && Date.parse(w.begins) > now ? 1 : 0, order: gravity(w) };
       const { box: [west, south, east, north] } = measure(geometry);
       const lat = (south + north) / 2;
       const until = tooSmallUntil(Math.max(east - west, (north - south) / Math.max(0.05, Math.cos((lat * Math.PI) / 180))));

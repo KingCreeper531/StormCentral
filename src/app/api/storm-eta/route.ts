@@ -11,7 +11,7 @@ import { onlyRainAt, rainKind } from "@/lib/only-rain";
 import { lostStorm } from "@/lib/silent-radar";
 import { stormWarned } from "@/lib/rotation-rule";
 import { isRotating, placeNow } from "@/lib/rotation-told";
-import { cellsNear, incomingStorms, passingStorms, overCells, overhead, turningStorms, withOthers, type IncomingStorm, type StormEtaResponse } from "@/lib/storm-eta";
+import { cellsNear, incomingStorms, onlyWeak, passingStorms, overCells, overhead, turningStorms, withOthers, type IncomingStorm, type StormEtaResponse } from "@/lib/storm-eta";
 import { ECHO_F, FLASH_KM, LOW_FREEZING_M, lowLiquid, mayBeNone, STORM_FLASH_KM } from "@/lib/storm-word";
 import { trueNow } from "@/lib/feeds/true-time";
 
@@ -122,10 +122,11 @@ export async function GET(req: Request) {
     );
     const storms = withOthers(every, (s) => first.has(s.id), (s) => !!s.quiet || !!s.echo, TOLD);
     const overRain = !!echoes && known && ![at, ...(over.overAt ?? [])].some(warned.inside) && (await echoes);
-    // Asked only where it decides something: beside winter rain on its way.
-    const nearRain = lows && storms.some((s) => s.echo) && (await asked.flash(at, FLASH_KM)) === false;
+    const weak = onlyWeak(cells, at, now, every) && every.every((s) => s.onlyRain);
+    // Asked only where it decides something: beside winter rain or weak plain rain on its way.
+    const nearRain = lows && (weak || storms.some((s) => s.echo)) && (await asked.flash(at, FLASH_KM)) === false;
     asked.done();
-    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(overRain && { overRain }), ...(nearRain && { nearRain }), lost: lostStorm(country, at, now), updated };
+    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(overRain && { overRain }), ...(nearRain && { nearRain }), ...(weak && { weak }), lost: lostStorm(country, at, now), updated };
     // One made without the warnings is only for now.
     return jsonResponse(body, ask && !known ? 15 : 120);
   } catch (err) {

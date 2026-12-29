@@ -183,7 +183,7 @@ export interface Said extends Told {
   until?: Record<string, number>;
 }
 
-/** How serious a warning reads: red above orange, whatever it's called, then its danger. */
+/** How serious a warning reads: red above orange, whatever it's called, then its danger. (Canada's color is in that: a tornado warning is red here in yellow too, and is said again in orange.) */
 export const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dangerLevel(a);
 
 /**

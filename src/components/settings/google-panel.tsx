@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { useT } from "@/lib/i18n/use-t";
+import { currentLang, useT } from "@/lib/i18n/use-t";
 import { Field, INPUT } from "../community/field";
 import { GoogleButton, googleWord, goToGoogle, inOurApp, useServerWays } from "../community/google";
 import { errorText } from "../community/moderation";
@@ -35,7 +35,7 @@ function useWord(): string | null {
 }
 
 async function leaveGoogle(password?: string) {
-  const res = await fetch("/api/auth/google", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+  const res = await fetch("/api/auth/google", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, lang: currentLang() }) });
   const data = (await res.json().catch(() => ({}))) as { error?: string; again?: boolean };
   if (!res.ok) throw Object.assign(new Error(data.error ?? "Something went wrong. Try again."), { again: data.again });
 }

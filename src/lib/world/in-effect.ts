@@ -1,5 +1,6 @@
 /** What of a source's messages is in effect: with those that take others back, and what has ended. */
 import type { Message } from "./cap";
+import { gravity } from "./order";
 import type { Exact } from "./shape";
 import type { WorldSource } from "./sources";
 import type { IssuerWords, WorldWarning } from "./types";
@@ -52,7 +53,7 @@ export function inEffect(messages: readonly Message[], source: Pick<WorldSource,
       out.push({ warning: doubted.has(low(m)) ? { ...w.warning, maybeWithdrawn: true } : w.warning, exact: w.exact, words: w.words });
     }
   }
-  // Its own order, then what was said last: never by a danger we would have to weigh.
-  out.sort((a, b) => (b.warning.level?.step ?? 0) - (a.warning.level?.step ?? 0) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent) || (a.warning.id < b.warning.id ? -1 : 1));
+  // Its own order (./order), then what was said last: never by a danger we would have to weigh.
+  out.sort((a, b) => gravity(b.warning) - gravity(a.warning) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent) || (a.warning.id < b.warning.id ? -1 : 1));
   return { out, undrawn, lapsed };
 }

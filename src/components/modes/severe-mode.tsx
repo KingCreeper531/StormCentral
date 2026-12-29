@@ -213,9 +213,17 @@ export function SevereMode() {
   const barCovered = over > gives;
   // The open sheet lies over the time bar and then over the map; where the bar is under it already, over that much more of the map.
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH + (barCovered ? over : 0)) : 0;
+  /** So much of the map's foot lies under the sheet at rest, where not even the time bar has room above it. The 3D button gives way then. */
+  const footUnder = barCovered && !sheetOver ? Math.max(0, over - barH) : 0;
+  /** A row of the map's buttons with the gap under it: 2.75rem, but never more than 54 px (radar/tools: ZOOM_BUTTON). */
+  const row = !sheet || !pageH ? 1 : 8 + Math.min(54, 2.75 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+  /** What is left of the map in sight when "Show all", the buttons that move it and zoom stand one above the other. */
+  const left = mapMinPx(large) - (barCovered ? footUnder : over) - 4 - row * (1 + +!!toggleAll + +radar.moveButtons);
+  // They go up above it where they have room; else they're away, as under a half open sheet, or for who has the buttons that move the map the page is scrolled to them.
+  const footUp = left < 0 ? 0 : footUnder;
   // Half open under a warning it leaves a phone a low strip of map, and the zoom buttons lay over the place's name there.
   // Not for who has buttons to move the map: two fingers may be what they can't use.
-  const zoomAway = sheetOver > 0 && !!opening.opening.warning && pageH - sheet!.half - slabH < ZOOM_ROOM && !radar.moveButtons;
+  const zoomAway = ((sheetOver > 0 && !!opening.opening.warning && pageH - sheet!.half - slabH < ZOOM_ROOM) || (footUnder > 0 && !footUp)) && !radar.moveButtons;
   const padding = useMemo<Padding>(() => {
     // On the low map of very large text the place would lie under "Show all".
     // Where all of it is taller than the screen, the sheet at rest lies over the map's foot too. With hardly any map left in
@@ -372,7 +380,7 @@ export function SevereMode() {
     </KeyButton>
   );
   /** On a phone the 3D button and its line give way to an open warning, and to a sheet that leaves the map no room. */
-  const tilts = !sheetOver && !(large && barCovered) && active?.kind !== "alert";
+  const tilts = !sheetOver && !footUnder && left >= row && !(large && barCovered) && active?.kind !== "alert";
   const beside = desktop || frame.view;
   const says = tilts && <div ref={setLine} className="basis-full" />;
   const wideView = { view: frame.view, onWide: frame.showWide, onWarning: frame.showWarning, back: near ? t("Storm area") : undefined };
@@ -490,7 +498,7 @@ export function SevereMode() {
             )}
 
             {toggleAll && !wanted && (
-              <button type="button" {...MAP_OVERLAY} data-chrome aria-pressed={all} onClick={toggleAll} className="on-frame map-card absolute top-[calc(var(--slab-h,0px)+10px)] right-2.5 z-[33] min-h-[min(2.75rem,54px)] px-3.5 text-[min(0.875rem,18px)] font-semibold">
+              <button type="button" {...MAP_OVERLAY} data-chrome aria-pressed={all} onClick={toggleAll} className="on-frame map-card absolute top-[calc(var(--slab-h,0px)+10px)] right-2.5 z-[34] min-h-[min(2.75rem,54px)] px-3.5 text-[min(0.875rem,18px)] font-semibold">
                 {all ? t("Show less") : t("Show all")}
               </button>
             )}
@@ -499,7 +507,7 @@ export function SevereMode() {
             <div
               className={cn("pointer-events-none absolute z-[33] flex flex-wrap items-end justify-between gap-2", !small ? "right-[114px] bottom-[16px] left-[16px]" : "right-[10px] bottom-[10px] left-[10px]")}
               // Phones: above the sheet while it's half open.
-              style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
+              style={sheetOver || footUp ? { bottom: (sheetOver || footUp) + 10 } : undefined}
             >
               {/* A row of its own on a phone; beside the buttons where that would reach up to a warning, on the map or its slab. */}
               {!beside && says}
@@ -509,7 +517,7 @@ export function SevereMode() {
                 <MapNotes data={data} legends={!small} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {small && (
-                <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
+                <div className={cn("ml-auto flex shrink-0 items-end gap-2", (sheetOver || left >= 0 || row > 55) && "flex-col")}>
                   {Move && <Move map={map ?? early} onTouch={touched} className="pointer-events-auto" />}
                   {/* Not in the zoom box, which is away on a calm map. */}
                   {tilts && (

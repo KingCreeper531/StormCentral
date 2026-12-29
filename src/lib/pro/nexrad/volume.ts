@@ -16,7 +16,7 @@
  *     const { sweep, complete, cuts } = await shelf.file(url).tilt("REF", 0.5);
  */
 import { gunzipIfNeeded } from "./gzip";
-import { cutReader, elevationsIn, isPacked, parseLevel2, parseLevel2Volume, recordSize, unpackRecord, volumeReader, VOLUME_HEADER, type Level2Options, type Level2Result, type Level2VolumeResult, type Moment } from "./level2";
+import { cutReader, elevationsIn, isPacked, parseLevel2, parseLevel2Volume, recordSize, unpackRecord, volumeDay, volumeReader, VOLUME_HEADER, type Level2Options, type Level2Result, type Level2VolumeResult, type Moment } from "./level2";
 
 export type Get = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
 export type Site = Level2Options["site"];
@@ -451,7 +451,8 @@ export class RadarVolume {
         while (!this.head && this.life === life) await this.more();
         if (this.life !== life) continue;
         if (this.whole) return plain(this.whole);
-        const reader = make(this.head!);
+        const head = this.head!;
+        const reader = make(head);
         for (let i = 0; !reader.done; i++) {
           while (this.records.length <= i && !this.ended && this.life === life) await this.more();
           const packed = this.records[i];
@@ -463,7 +464,7 @@ export class RadarVolume {
             rec = unpackRecord(packed, this.mostUnpacked);
             this.unpacked.add(packed, rec);
           }
-          this.inside[i] ??= rec && elevationsIn(rec);
+          this.inside[i] ??= rec && elevationsIn(rec, volumeDay(head));
           if (rec) reader.read(rec);
           else reader.skipDamaged();
           if (!i) this.feed.expect(reader.expected());
