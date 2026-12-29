@@ -1,0 +1,56 @@
+day 2: 910 of 910 runs; missing: none
+day 3: 910 of 910 runs; missing: none
+day 4: 910 of 910 runs; missing: none
+day 5: 910 of 910 runs; missing: none
+day 6: 910 of 910 runs; missing: none
+day 7: 910 of 910 runs; missing: none
+day 2: 910 runs, 1.57 % of the points with a report, 3 inputs mapped in C
+day 3: 910 runs, 1.52 % of the points with a report, 3 inputs mapped in C
+day 4: 910 runs, 1.57 % of the points with a report, 2 inputs mapped in C
+day 5: 910 runs, 1.53 % of the points with a report, 2 inputs mapped in C
+day 6: 910 runs, 1.57 % of the points with a report, 0 inputs mapped in C
+day 7: 910 runs, 1.53 % of the points with a report, 2 inputs mapped in C
+
+DAYS 3, 4 AND 5 TOGETHER, 910 runs: skill against the climate, 95 % ranges
+  A: +9.22 (+8.26 to +10.15); by year 2021 +9.05, 2022 +8.62, 2023 +9.16, 2024 +8.93, 2025 +10.24; 15 % or more: said 23.3, came true 23.2, 1.00 times as said
+  B: +9.23 (+8.30 to +10.15); by year 2021 +9.05, 2022 +8.68, 2023 +9.18, 2024 +8.99, 2025 +10.15; 15 % or more: said 22.9, came true 23.3, 1.02 times as said
+  C: +9.30 (+8.34 to +10.24); by year 2021 +9.11, 2022 +8.81, 2023 +9.14, 2024 +8.95, 2025 +10.40; 15 % or more: said 23.3, came true 23.5, 1.01 times as said
+  B minus A: +0.01 (-0.03 to +0.05)
+  C minus A: +0.08 (+0.03 to +0.13)
+  TAKEN: C. It goes on
+
+DAY 2
+  A: +14.37 (+12.84 to +15.88); 15 % or more: said 26.0, came true 25.8 (24.6 to 26.9), 524 days, 50 % of the reports
+  B: +14.36 (+12.85 to +15.85); 15 % or more: said 25.6, came true 25.9 (24.7 to 27.1), 523 days, 50 % of the reports
+  C: +14.42 (+12.91 to +15.89); 15 % or more: said 25.9, came true 26.0 (24.8 to 27.2), 524 days, 49 % of the reports: stays
+  by season: winter +15.36 (+5.74 to +22.96), spring +19.68 (+16.70 to +22.56), summer +11.76 (+10.37 to +13.17), fall +10.81 (+7.95 to +13.26)
+
+DAY 3
+  A: +10.95 (+9.61 to +12.17); 15 % or more: said 25.0, came true 23.8 (22.6 to 24.9), 490 days, 42 % of the reports
+  B: +10.98 (+9.74 to +12.12); 15 % or more: said 24.2, came true 24.1 (22.9 to 25.3), 486 days, 41 % of the reports
+  C: +11.08 (+9.78 to +12.26); 15 % or more: said 24.6, came true 24.4 (23.2 to 25.6), 488 days, 41 % of the reports: stays
+  by season: winter +11.60 (+3.75 to +16.99), spring +14.78 (+12.40 to +17.14), summer +9.39 (+8.09 to +10.73), fall +7.05 (+5.05 to +9.35)
+
+DAY 4
+  A: +10.02 (+8.75 to +11.21); 15 % or more: said 22.6, came true 24.0 (22.6 to 25.4), 460 days, 37 % of the reports
+  B: +10.03 (+8.73 to +11.25); 15 % or more: said 22.9, came true 23.7 (22.3 to 25.0), 464 days, 38 % of the reports
+  C: +10.12 (+8.80 to +11.38); 15 % or more: said 23.1, came true 23.8 (22.4 to 25.1), 463 days, 38 % of the reports: stays
+  by season: winter +10.69 (+3.94 to +15.43), spring +14.75 (+12.13 to +17.24), summer +8.16 (+6.92 to +9.42), fall +4.92 (+3.03 to +6.51)
+
+DAY 5
+  A: +6.67 (+5.63 to +7.69); 15 % or more: said 21.7, came true 21.4 (19.8 to 22.9), 403 days, 26 % of the reports
+  B: +6.66 (+5.65 to +7.64); 15 % or more: said 21.2, came true 21.7 (20.1 to 23.3), 398 days, 26 % of the reports
+  C: +6.68 (+5.64 to +7.69); 15 % or more: said 21.5, came true 21.7 (20.1 to 23.2), 397 days, 26 % of the reports: stays
+  by season: winter +6.95 (+0.55 to +12.38), spring +9.70 (+7.44 to +11.98), summer +5.38 (+4.54 to +6.29), fall +2.95 (+1.85 to +3.92)
+
+DAY 6
+  A: +5.47 (+4.57 to +6.38); 15 % or more: said 19.9, came true 22.4 (20.4 to 24.3), 366 days, 18 % of the reports
+  B: +5.51 (+4.57 to +6.48); 15 % or more: said 20.2, came true 21.7 (19.8 to 23.5), 384 days, 20 % of the reports
+  C: +5.51 (+4.57 to +6.48); 15 % or more: said 20.2, came true 21.7 (19.8 to 23.5), 384 days, 20 % of the reports: stays
+  by season: winter +6.33 (+2.40 to +10.81), spring +8.86 (+6.74 to +10.96), summer +3.92 (+3.06 to +4.83), fall +2.45 (+0.30 to +4.10)
+
+DAY 7
+  A: +3.07 (+2.51 to +3.69); 15 % or more: said 19.0, came true 17.3 (15.3 to 19.4), 301 days, 9 % of the reports
+  B: +3.07 (+2.52 to +3.68); 15 % or more: said 18.8, came true 17.6 (15.5 to 19.7), 297 days, 9 % of the reports
+  C: +3.09 (+2.54 to +3.71); 15 % or more: said 19.0, came true 17.2 (15.2 to 19.3), 286 days, 9 % of the reports: stays
+  by season: winter +4.34 (-0.25 to +7.35), spring +4.69 (+3.43 to +5.95), summer +2.36 (+1.83 to +2.86), fall +0.74 (-0.02 to +1.32)
