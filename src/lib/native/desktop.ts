@@ -15,6 +15,8 @@ export interface DesktopSettings {
   launchAtLoginSupported?: boolean;
   /** False on a Linux desktop that shows no tray icons (GNOME without an extension): a hidden window would have no way back. Missing in older apps (supported). */
   closeToTraySupported?: boolean;
+  /** Windows is set to block the app's notifications; no page hears of that. Missing in older apps and on other systems. */
+  notificationsBlocked?: boolean;
 }
 
 export interface TrayStatus {
@@ -56,6 +58,8 @@ export interface DesktopBridge {
   getSettings(): Promise<DesktopSettings>;
   /** Resolves with the settings as applied. */
   setSettings(partial: Partial<DesktopSettings>): Promise<DesktopSettings>;
+  /** Opens Windows' own setting for them. */
+  openNotificationSetting?(): void;
   /** Missing in app builds older than 0.1.2. */
   checkForUpdates?(): Promise<DesktopUpdateStatus>;
   /** Restarts into a downloaded update (the Mac app opens the new version's download instead). */
