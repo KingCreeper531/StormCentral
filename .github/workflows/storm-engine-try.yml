@@ -1,0 +1,28 @@
+# Whether the page keeps its map while anybody can see it, on a real Windows screen. Only on this branch.
+# It ends green whatever comes out: it's in the log after ##.
+name: Map out of sight
+on:
+  push:
+    branches: [storm-engine-try]
+permissions:
+  contents: read
+jobs:
+  covered:
+    name: Covered
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund && npm run build
+      - name: Try it
+        continue-on-error: true
+        run: |
+          npx next start -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
+          node shell/test/covered.mjs Chrome "C:/Program Files/Google/Chrome/Application/chrome.exe" http://localhost:3000 "--user-data-dir=$(cygpath -w "$RUNNER_TEMP/chrome")" --no-first-run --no-default-browser-check --enable-unsafe-swiftshader http://localhost:3000/ || true
+          node shell/test/covered.mjs Edge "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" http://localhost:3000 "--user-data-dir=$(cygpath -w "$RUNNER_TEMP/edge")" --no-first-run --enable-unsafe-swiftshader http://localhost:3000/ || true
+          tail -5 "$RUNNER_TEMP/next.log"
