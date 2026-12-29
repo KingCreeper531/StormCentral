@@ -81,7 +81,7 @@ Always with the days within 3 days of the folds left out as well. That is ten mo
 **When a file counts:** a scan from its last used ray + 15 seconds + 40 to calculate; storm lists 7.5 minutes after their minute; the model from its usual upload.
 
 ## 7. What I expect
-A no is more likely than a yes: my guess is 1 in 4 that it passes the brake. At most it brings 2 to 3 of 100 tornadoes more before touchdown, and block 2 with the live season sees 3 in nine of ten cases, 2 in every second. So even a real gain may stay unshown.
+A no is more likely than a yes: my guess is 1 in 10 that it passes the brake (1 in 4 before try 1). At most it brings 2 to 3 of 100 tornadoes more before touchdown, and block 2 with the live season sees 3 in nine of ten cases, 2 in every second. So even a real gain may stay unshown.
 
 ## 8. Settled with the keeper (03:07 UTC)
 1. **Order:** tries 2 to 4 only after the radar-only package has failed its brake, or has passed and is frozen. Network A is its number 14.
@@ -91,3 +91,12 @@ A no is more likely than a yes: my guess is 1 in 4 that it passes the brake. At 
 5. 140 of the 714 gate days were looked at by the storm twins with their tornado records. I have read that study's pages, not its tables of days.
 6. The gate says less than it seems: its plain list knows neither TorNet, ProbSevere nor MRMS. Try 5 and the brake ask whether version 2 already knows it.
 7. **No entry for the season from February.** "Better" is counted on block 2 and the 150 days after the freeze.
+
+## 9. Added 2026-12-29, 16:50 UTC, with the keeper's yes, before any point of try 2 is known
+**Try 2b, the fifth point: do our own old days help?** Why, and why not TorNet's samples: `MORE-STORMS.md`.
+- **Days:** `teach` and the 560 days that are in both `first` and `old`. The keeper releases them after the count of `first`. Until then their pictures stay unlabelled.
+- **Learned like "all" in try 2:** network A, T alone, same settings, seeds 1, 2 and 3, their mean. Judged on the same left-out folds of `teach`, in the same pairs. The first chance of the 560 days' rows, for the last layer: for the left-out fold f the mean of the trees of part 4 that were learned without f.
+- **Where it stands on the line:** 1,780 more tornadoes (the keeper's count) than the 2,151 of `teach`, so 1.83 times, 0.87 doublings beyond "all". Weights of the five points 1, 2, 4, 8, 16. Read off at 1.49 doublings (2.8 times) as before.
+- **More storms go on only if both hold:** it beats "all of `teach`" by 2 pairs of 100 or more, and the line through the five points reaches +14 there. It runs once, whatever the first four points say, and after it these two conditions decide.
+- **It counts as a new try:** eight planned of ten, two left for named mistakes.
+- **A larger network** isn't part of it. It would need a rule of its own, pushed before try 5.
