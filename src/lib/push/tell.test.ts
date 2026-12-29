@@ -118,6 +118,24 @@ describe("what a browser shows", () => {
     expect(d.screen()).toHaveLength(1);
   });
 
+  it("one's own place and the town on the screen, each by its name and once, whatever they're called in the list (alerting/my-place)", async () => {
+    const own = { id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 };
+    const looking = { id: "looking:35.340,-97.490", name: "Moore, OK", lat: 35.34, lon: -97.49 };
+    const cfg = (places: PushConfig["places"]): PushConfig => ({ ...CONFIG, settings: { ...CONFIG.settings, watchCurrent: true, follow: true }, places });
+    const d = device(cfg([own, looking]));
+    const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
+    const first = await d.push(text);
+    // One message makes one sound.
+    expect(first.filter((n) => n.startsWith("!"))).toHaveLength(1);
+    expect(first.map((n) => n.replace("!", "").split(" | ")[0]).sort()).toEqual(["Tornado Warning: Moore, OK", "Tornado Warning: Norman, OK"]);
+    // Moore is saved; becomes one's own while Norman is looked at; and back.
+    for (const places of [[own, { ...looking, id: "m" }], [{ ...looking, id: "current" }, { ...own, id: "looking:35.220,-97.440" }], [own, looking]]) {
+      d.kept.config = cfg(places);
+      expect((await d.push(text)).map((n) => n.split(" | ")[0]).sort()).toEqual(["Tornado Warning: Moore, OK", "Tornado Warning: Norman, OK"]);
+      expect(d.screen()).toHaveLength(2);
+    }
+  });
+
   it("one for the example's place by its name, and never as theirs", async () => {
     const d = device({ ...CONFIG, settings: { ...CONFIG.settings, watchCurrent: true }, places: [{ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44, example: true }] });
     const texts = d.from([warning("NEW", 0, 45, AROUND)]);

@@ -18,6 +18,7 @@ import { WarningSlab } from "./warning-slab";
 export const useShortScreen = () => useMediaQuery("(max-height: 499px)");
 
 const loadNear = () => import("./near-warning").then((m) => m.NearWarning);
+const loadWarnLine = () => import("../alerts/warn-line").then((m) => m.WarnLine);
 
 type Size = "full" | "bar" | "auto";
 
@@ -101,6 +102,7 @@ export function Opening({
   const t = useT();
   const o = m.opening;
   const leads = o.warning || o.kind === "unknown" || o.kind === "storm";
+  const { Part } = usePart(loadWarnLine);
   return (
     <div className={cn("flex min-h-0 min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame", className)}>
       <OpeningLead model={m} size={size} mapped={mapped} />
@@ -109,6 +111,7 @@ export function Opening({
       <div className={cn("mt-auto", PAD)}>
         <CheckLine model={m} />
         {o.kind === "unknown" && forecastBelow && m.forecastFresh && <p className="border-t border-line pt-[13px] pb-[15px] text-[0.90625rem] leading-5 text-ink-2">{t("The forecast below is still up to date.")}</p>}
+        {Part && <Part />}
       </div>
     </div>
   );

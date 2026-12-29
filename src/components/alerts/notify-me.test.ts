@@ -1,0 +1,61 @@
+import { beforeEach, expect, it } from "vitest";
+import { DEFAULT_ALERT_SETTINGS, useAlertsStore } from "@/store/alerts-store";
+import { DEFAULT_LOCATION, useAppStore, type AppLocation } from "@/store/app-store";
+import { adoptPlace, changeAlerts, keepMyPlace, notifyMe } from "./notify-me";
+
+const BOSTON: AppLocation = { name: "Boston, MA", lat: 42.3589, lon: -71.0601, country: "US", source: "search" };
+const PEORIA: AppLocation = { name: "Peoria, IL", lat: 40.6938, lon: -89.5894, country: "US", source: "search" };
+const settings = () => useAlertsStore.getState().settings;
+/** The page opens with what was saved, and a link may have led elsewhere since. */
+const open = (saved: Partial<typeof DEFAULT_ALERT_SETTINGS>, began: AppLocation, now = began) => {
+  useAlertsStore.setState({ places: [], rules: [], settings: { ...DEFAULT_ALERT_SETTINGS, ...saved } });
+  useAppStore.setState({ began, location: now });
+  adoptPlace();
+  keepMyPlace();
+};
+beforeEach(() => useAppStore.setState({ began: undefined, location: DEFAULT_LOCATION }));
+
+it("the update: the town they had becomes their own, also when a link has led elsewhere, and the screen's stays watched", () => {
+  open({ enabled: true }, BOSTON, { ...PEORIA, source: "url" });
+  expect(settings()).toMatchObject({ enabled: true, watchCurrent: true, follow: true, home: { name: "Boston, MA" } });
+  // Once: the next visit begins elsewhere.
+  useAppStore.setState({ began: PEORIA, location: PEORIA });
+  adoptPlace();
+  keepMyPlace();
+  expect(settings().home).toMatchObject({ name: "Boston, MA" });
+  // Off and on again takes nothing away.
+  notifyMe(false);
+  notifyMe(true);
+  expect(settings()).toMatchObject({ follow: true, home: { name: "Boston, MA" } });
+});
+
+it("the update with only the example, or with that switch off, or with nothing on", () => {
+  open({ enabled: true }, DEFAULT_LOCATION);
+  expect(settings()).toMatchObject({ follow: true });
+  expect(settings().home).toBeUndefined();
+  useAppStore.setState({ location: BOSTON });
+  keepMyPlace();
+  expect(settings().home).toMatchObject({ name: "Boston, MA" });
+  open({ enabled: true, watchCurrent: false }, BOSTON);
+  expect(settings()).toEqual({ ...DEFAULT_ALERT_SETTINGS, enabled: true, watchCurrent: false });
+  open({}, BOSTON);
+  expect(settings()).toEqual(DEFAULT_ALERT_SETTINGS);
+});
+
+it("turned on from now on: for the town on the screen, and only that", () => {
+  open({}, BOSTON);
+  notifyMe(true);
+  expect(settings()).toMatchObject({ enabled: true, follow: false, home: { name: "Boston, MA" } });
+  useAppStore.setState({ location: PEORIA });
+  keepMyPlace();
+  expect(settings().home).toMatchObject({ name: "Boston, MA" });
+});
+
+it("so does another notification that turns them on, and the place's own switch", () => {
+  open({}, BOSTON);
+  changeAlerts({ rain: { enabled: true, leadMin: 30 } });
+  expect(settings()).toMatchObject({ enabled: true, follow: false, home: { name: "Boston, MA" } });
+  open({ enabled: true, watchCurrent: false }, BOSTON);
+  changeAlerts({ watchCurrent: true });
+  expect(settings()).toMatchObject({ follow: false, home: { name: "Boston, MA" } });
+});
