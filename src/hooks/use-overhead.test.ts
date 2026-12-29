@@ -643,16 +643,22 @@ it("winter rain on its way gives way to an airport's rain also with such rain ov
   };
   const over = { near: true, over: NOW - 2 * MIN };
   const gives = ["quiet", false, "Rain or snow"];
-  expect(await look(0, { near: true })).toEqual(gives);
-  expect(await look(1, { ...over, overRain: true })).toEqual(gives);
-  expect(await look(2, { ...over, overRain: true })).toEqual(gives);
+  const low = { ...over, nearRain: true };
+  expect(await look(0, { near: true, nearRain: true })).toEqual(gives);
+  expect(await look(1, { ...low, overRain: true })).toEqual(gives);
+  expect(await look(2, { ...low, overRain: true })).toEqual(gives);
   expect(await look(3, {})).toEqual(gives);
   // A storm over the place: that one on its way leads, with all its words, and also for some minutes after it's gone.
   for (const [min, o] of [[4, { near: true, over: NOW + 3 * MIN }], [6, {}]] as const) {
     expect((await look(min, o))[0], String(min)).toBe("storm");
     expect(officialNow(m.opening, m.place, m.say)!.now).toMatch(/^An official warning can come any minute\./);
   }
+  // Nor does an answer that calls what is there now mere rain take the minutes back.
+  for (const [min, o] of [[7, { ...low, overRain: true }], [9, {}]] as const) expect((await look(min, o))[0], String(min)).toBe("storm");
   expect(await look(16, {})).toEqual(gives);
+  // One with hail or rotation within 10 miles keeps the lead, also when it moves away; so does an answer that doesn't say.
+  expect((await look(17, { near: true }))[0]).toBe("storm");
+  expect(await look(18, { near: true, nearRain: true })).toEqual(gives);
   await act(async () => root.unmount());
   client.clear();
 });

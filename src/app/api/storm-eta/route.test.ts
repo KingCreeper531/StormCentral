@@ -200,4 +200,30 @@ describe("GET /api/storm-eta", () => {
     warnings = async () => ({ alerts: [{ event: "Severe Thunderstorm Warning", geometry: { type: "Polygon", coordinates: [box] }, source: "nws", ends: "2023-04-20T01:00:00Z", expires: "2023-04-20T01:00:00Z" }], updated: SCAN });
     expect(await rain()).toBeUndefined();
   });
+
+  it("says of what is within 10 miles that it's mere rain only by the list and without lightning, beside winter rain on its way", async () => {
+    const plain = { tvs: null, meso: null, maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 52, vil: 3, topKft: 11 };
+    const echo = { ...arriving, ...plain } as StormCell;
+    const beside = { ...echo, id: "TLX-E1", stormId: "E1", ...destination(HOME, 90, 11), motion: { fromDeg: 270, speedKt: 26 } } as StormCell;
+    const near = async () => {
+      const { near, nearRain, storms } = (await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse;
+      return [near, nearRain, !!storms[0]?.echo];
+    };
+    [air, flash] = [35, false];
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    cells = [echo, beside];
+    expect(await near()).toEqual([true, true, true]);
+    // Hail, rotation, a high top, or a radar that says nothing of them: also when it moves away.
+    for (const more of [{ maxHailIn: 1.5 }, { tvs: "TVS" }, { topKft: 30 }, { maxHailIn: null }]) {
+      cells = [echo, { ...beside, ...more } as StormCell];
+      expect(await near(), JSON.stringify(more)).toEqual([true, undefined, true]);
+    }
+    // Without winter rain on its way it decides nothing.
+    air = 70;
+    cells = [echo, beside];
+    expect(await near()).toEqual([true, undefined, false]);
+    [air, flash] = [35, null];
+    expect((await near())[1]).toBeUndefined();
+    [air, flash] = [null, null];
+  });
 });
