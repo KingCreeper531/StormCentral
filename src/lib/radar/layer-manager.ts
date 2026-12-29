@@ -134,8 +134,8 @@ export interface LayerManagerOptions {
   schedule?: (fn: () => void) => void;
 }
 
-/** Comes after the page. The loop's frames load one after the other, so it's there for nearly all of them. */
-const emptyTiles = () => import("./empty-tiles");
+/** What makes the loop hold less. Comes after the page. The frames load one after the other, so it's there for nearly all of them. */
+const lighter = () => import("./lighter");
 
 const SOURCE_PREFIX = "radar-src-";
 const LAYER_PREFIX = "radar-lyr-";
@@ -174,13 +174,13 @@ export function grayRadar(map: RadarMap, on: boolean) {
 
 export class RadarLayerManager {
   private frames: RadarFrame[] = [];
-  private visibleId: string | null = null;
+  visibleId: string | null = null;
   private opacity: number;
   private crossfadeMs: number;
   private crisp: boolean;
   private scheduled = false;
   private lastStatusKey = "";
-  private destroyed = false;
+  destroyed = false;
   private moving = false;
   private resumeTimer: ReturnType<typeof setTimeout> | null = null;
   /** The move began in this very task: one that ends in it as well was a jump or a new size, not a gesture. */
@@ -204,7 +204,7 @@ export class RadarLayerManager {
   private sweeps: SweepLayer | null = null;
 
   constructor(
-    private readonly map: RadarMap,
+    readonly map: RadarMap,
     private readonly opts: LayerManagerOptions = {},
   ) {
     this.opacity = opts.opacity ?? 0.85;
@@ -376,7 +376,7 @@ export class RadarLayerManager {
           },
     );
     if (f.fixedFrom != null) keepTiles(this.map.getSource(sourceId), f.fixedFrom);
-    if (!f.image) void emptyTiles().then((m) => this.destroyed || m.leaveEmpty(this.map.getSource(sourceId))).catch(() => {});
+    if (!f.image) void lighter().then((m) => m.lighter(this, sourceId)).catch(() => {});
     const beforeId = this.opts.beforeId?.();
     this.map.addLayer(
       {
