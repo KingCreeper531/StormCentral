@@ -225,6 +225,49 @@ describe("at Canada's border, when Open-Meteo refuses", () => {
   });
 });
 
+describe("the public store outside the US", () => {
+  const delhi = [28.57, 77.12] as const;
+  const asks = async (on: boolean, [lat, lon]: readonly [number, number], store: { status?: number; json: unknown } = { json: { at: Date.now(), forecast: body(true) } }) => {
+    vi.stubEnv("NEXT_PUBLIC_STORE_FORECAST", on ? "on" : "");
+    vi.resetModules();
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    });
+    await Promise.all([import("./valley"), import("./us-mix"), import("./nws-forecast"), import("./nws-grid"), import("./store-forecast"), import("./us-outline-exact")]);
+    const { loadForecast: load } = await import("./forecast-load");
+    const asked: string[] = [];
+    mockFetch((url) => {
+      asked.push(url);
+      if (url.startsWith("/api/store-forecast")) return store;
+      return { status: url.includes("open-meteo") ? 429 : 404, json: { reason: "Daily API request limit exceeded." } };
+    });
+    const got = load(lat, lon, "auto", "").then((f) => f, (err: Error) => err);
+    await vi.advanceTimersByTimeAsync(20_000);
+    return { got: await got, asked: asked.filter((u) => u.startsWith("/api/store-forecast")) };
+  };
+  it("stands in when Open-Meteo refuses and nobody else has the place, and says so", async () => {
+    const { got, asked } = await asks(true, delhi);
+    expect(got).toMatchObject({ source: "store", us: false, notice: "Open-Meteo's service isn't answering right now, so this is its forecast from its public store." });
+    expect(asked).toEqual(["/api/store-forecast?lat=28.57&lon=77.12"]);
+  });
+  it("says from when an older one is", async () => {
+    const { got } = await asks(true, delhi, { json: { at: Date.now() - 3 * 3_600_000, forecast: body(true) } });
+    expect((got as { notice: string }).notice).toContain("from its public store, read ");
+  });
+  it("isn't asked without the setting, nor for a place in the US", async () => {
+    expect((await asks(false, delhi)).asked).toEqual([]);
+    // The National Weather Service is down as well.
+    const us = await asks(true, [35.2, -97.4]);
+    expect(us.asked).toEqual([]);
+    expect((us.got as Error).message).toContain("limit exceeded");
+  });
+  it("leaves Open-Meteo's own reason when it has nothing either", async () => {
+    const { got } = await asks(true, delhi, { status: 503, json: {} });
+    expect((got as Error).message).toContain("limit exceeded");
+  });
+});
+
 describe("the National Blend beside the best match", () => {
   const isBlend = (url: string) => url.includes("models=ncep_nbm_conus");
   /** Two days of hours with all the mix needs, `temp` °C throughout. */

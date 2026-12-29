@@ -26,7 +26,7 @@ export async function forecastCode(): Promise<Code> {
 export const OTHER_MS = 2_500;
 
 /** Whether this came because Open-Meteo has nothing. It says so itself, and that matters more than any other notice. */
-export const standsIn = (f: Pick<Forecast, "source">): boolean => f.source === "nws" || f.source === "own" || f.source === "eccc";
+export const standsIn = (f: Pick<Forecast, "source">): boolean => f.source === "nws" || f.source === "own" || f.source === "eccc" || f.source === "store";
 
 /** A short hash, so a changed key refetches without the key itself sitting in the query cache. */
 export function keyTag(key: string): string {

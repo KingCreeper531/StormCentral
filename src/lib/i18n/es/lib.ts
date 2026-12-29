@@ -263,6 +263,10 @@ export const LIB: Record<string, string> = {
   "Open-Meteo isn't answering right now, so this is Storm Central's own forecast.": "Open-Meteo no responde en este momento, así que este es el pronóstico propio de Storm Central.",
   "Open-Meteo isn't answering right now, so this is Storm Central's own forecast, made from data of {time}.":
     "Open-Meteo no responde en este momento, así que este es el pronóstico propio de Storm Central (con datos emitidos {time}).",
+  "Open-Meteo's service isn't answering right now, so this is its forecast from its public store.":
+    "El servicio de Open-Meteo no responde en este momento, así que este es su pronóstico, tomado de su archivo público.",
+  "Open-Meteo's service isn't answering right now, so this is its forecast from its public store, read {time}.":
+    "El servicio de Open-Meteo no responde en este momento, así que este es su pronóstico, tomado de su archivo público ({time}).",
   "Storm Central's own forecast, made from NOAA's models.": "Pronóstico propio de Storm Central, hecho con los modelos de la NOAA.",
   "Storm Central (test)": "Storm Central (prueba)",
   "Our own forecast, made from NOAA's files. Still being tested.": "Nuestro propio pronóstico, hecho con archivos de la NOAA. Todavía en pruebas.",

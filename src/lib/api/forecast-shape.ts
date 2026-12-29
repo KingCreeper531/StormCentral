@@ -106,7 +106,7 @@ export interface Forecast {
   /** `precipProbMax`: the chance that it rains at some time of the day (lib/day-chance); outside the US the largest hourly one. */
   daily: Record<DailyKey, Series> & { time: number[] };
   minutely15: { time: number[]; precip: Series } | null;
-  /** Where it came from (lib/forecast-sources), or who stands in for Open-Meteo: "nws", and in Canada "eccc"; absent means Open-Meteo's best match. */
+  /** Where it came from (lib/forecast-sources), or who stands in for Open-Meteo: "nws", in Canada "eccc", and "store" for Open-Meteo's own by way of its public store; absent means Open-Meteo's best match. */
   source?: string;
   /** When the model run behind it began (epoch ms), where the source says so: our own forecast. */
   run?: number;

@@ -1,4 +1,4 @@
-import { getJson, HttpError } from "./api/http";
+import { getJson } from "./api/http";
 import { parseBlend, unlikePlace } from "./api/forecast-shape";
 import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
 import { trueNow } from "./feeds/true-time";
@@ -92,8 +92,8 @@ const OWN_HEAD_START_MS = 1_000;
 /**
  * Open-Meteo's best match, or, where that refuses, fails or takes too long, our own forecast (where a build has it,
  * lib/own-forecast) or the National Weather Service's, with a notice, so a US place always has one. Where that has
- * none, in Canada Environment Canada's for a city nearby. When nobody can, the error is Open-Meteo's: it says why (used
- * up, no connection), and elsewhere it's the only source.
+ * none, whoever has one abroad (lib/forecast-abroad). When nobody can, the error is Open-Meteo's: it says why (used up,
+ * no connection).
  */
 export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: Translator = translator("en")): Promise<Forecast> {
   void nwsCode();
@@ -117,23 +117,12 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
       };
     },
   };
-  // Only once the National Weather Service has said no: Alaska's southeast lies among Canada's cities.
-  const canada: Try<Forecast> = {
-    after: OTHER_MS + 10_000,
-    run: async (s) => {
-      const { fetchCanadaForecast } = await import("./canada-forecast");
-      // Detroit and Windsor: only the outline tells them apart, and it may still be on its way. If it doesn't come, a neighbour's forecast is better than none.
-      await knownIn48(lat, lon);
-      if (in48(lat, lon)) throw new HttpError("Not in Canada", 404);
-      return fetchCanadaForecast(lat, lon, s);
-    },
-  };
-  // Roughly Canada: its own lines come with the rest, only when it's asked, and so may the outline that knows a border town.
-  const near = lat > 41 && lon > -142 && lon < -52 && in48(lat, lon) !== true;
+  // Only once the National Weather Service has said no.
+  const abroad: Try<Forecast> = { after: OTHER_MS + 10_000, run: async (s) => (await import("./forecast-abroad")).fetchAbroad(lat, lon, s, t) };
   const [first, again] = askOpenMeteo(lat, lon, null) as [Try<Forecast>, Try<Forecast>];
   // A slow answer may be none: the code that reads the other forecast comes in meanwhile.
   const slow = { ...again, run: (s: AbortSignal) => (void nwsReady(), again.run(s)) };
-  return firstAnswer([first, slow, ...own, nws, ...(near ? [canada] : [])], signal);
+  return firstAnswer([first, slow, ...own, nws, abroad], signal);
 }
 
 /** How long the page waits for the National Blend once the best match is there. */
