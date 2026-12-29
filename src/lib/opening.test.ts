@@ -11,7 +11,7 @@ import {
   type OpeningInput, type Speaking,
   moreWords,
 } from "./opening";
-import { onlyRainAt } from "./only-rain";
+import { allWeak, onlyRainAt } from "./only-rain";
 import { incomingStorms, passingStorms } from "./storm-eta";
 import { UNIT_PRESETS } from "./weather/units";
 
@@ -875,6 +875,22 @@ describe("winter rain or snow on its way", () => {
     expect(said({}, { ...say, t: es })).not.toMatch(/en cualquier momento/);
     expect(said({ country: undefined })).toBe("Follow official warnings.");
     expect(said({ storms: [{ ...echo, echo: undefined }] })).toBe("An official warning can come any minute. None is out for Norman right now.");
+  });
+
+  it("nor is it said of weak rain alone, which goes on leading where it rains; of anything more it is", () => {
+    const weak = { ...echo, echo: undefined, maxDbz: 40 };
+    const can = /^An official warning can come any minute\./;
+    // Boston, December 29, 2026: 40 dBZ of steady rain, with a Flood Watch.
+    expect(said({ storms: [weak], weak: true })).toBe("No warning is out for Norman right now.");
+    expect(said({ storms: [weak], weak: true, local: [alert("Flood Watch")], wet: true })).toBe("No warning is out for Norman right now.");
+    expect(open({ storms: [weak], weak: true, wet: true })).toMatchObject({ kind: "storm", storm: { storm: weak } });
+    // Not without the word that all is weak, also what the list leaves out, nor where the page's own warnings make one of them more.
+    expect(said({ storms: [weak] })).toMatch(can);
+    for (const storms of [[{ ...weak, onlyRain: undefined }], [weak, ...core]]) expect(said({ storms, weak: true })).toMatch(can);
+    expect([allWeak([weak]), allWeak([weak, { ...weak, maxDbz: 45 }]), allWeak([{ ...weak, maxDbz: null }]), allWeak([weak, ...core])]).toEqual([true, false, false, false]);
+    for (const o of [{ stormHere: true }, { turning: rotating }, { local: [alert("Severe Thunderstorm Watch")] }] as const) expect(said({ storms: [weak], weak: true, ...o }), Object.keys(o)[0]).toMatch(can);
+    // Abroad nobody counted.
+    expect(said({ storms: [weak], weak: true, covered: false })).toMatch(can);
   });
 
   it("doesn't lead where something falls already, and the page still isn't calm", () => {

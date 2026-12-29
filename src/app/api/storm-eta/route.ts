@@ -7,7 +7,7 @@ import type { LatLon } from "@/lib/geo";
 import { airF, freezingLevelM } from "@/lib/server/freezing-level";
 import { glmNear } from "@/lib/server/glm";
 import { badRequest, errorResponse, jsonResponse } from "@/lib/server/respond";
-import { onlyRainAt, rainKind } from "@/lib/only-rain";
+import { onlyRainAt, rainKind, allWeak } from "@/lib/only-rain";
 import { lostStorm } from "@/lib/silent-radar";
 import { stormWarned } from "@/lib/rotation-rule";
 import { isRotating, placeNow } from "@/lib/rotation-told";
@@ -123,10 +123,11 @@ export async function GET(req: Request) {
     const loud = every.some((s) => first.has(s.id) && s.quiet) ? every.filter((s) => !s.quiet).slice(0, TOLD) : [];
     const storms = every.filter((s) => first.has(s.id) || loud.includes(s));
     const overRain = !!echoes && known && ![at, ...(over.overAt ?? [])].some(warned.inside) && (await echoes);
-    // Asked only where it decides something: beside winter rain on its way.
-    const nearRain = lows && storms.some((s) => s.echo) && (await asked.flash(at, FLASH_KM)) === false;
+    const weak = allWeak(every) && every.every((s) => s.onlyRain);
+    // Asked only where it decides something: beside winter rain or weak plain rain on its way.
+    const nearRain = lows && (weak || storms.some((s) => s.echo)) && (await asked.flash(at, FLASH_KM)) === false;
     asked.done();
-    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(overRain && { overRain }), ...(nearRain && { nearRain }), lost: lostStorm(country, at, now), updated };
+    const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...over, ...(overRain && { overRain }), ...(nearRain && { nearRain }), ...(weak && { weak }), lost: lostStorm(country, at, now), updated };
     // One made without the warnings is only for now.
     return jsonResponse(body, ask && !known ? 15 : 120);
   } catch (err) {

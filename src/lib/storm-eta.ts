@@ -106,6 +106,8 @@ export interface StormEtaResponse {
    * `storms` ignore it; missing from answers saved by older versions.
    */
   passing?: PassingStorm[];
+  /** Everything on its way, also what `storms` leaves out, is weak rain alone (`allWeak` in lib/only-rain). */
+  weak?: true;
   /**
    * Rotating storms, arriving or passing, that don't lead: a line each in the storm tracking (`turningStorms`). A field
    * of its own: the notifications, on phones with older versions too, read `storms` and mustn't tell of these.

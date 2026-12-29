@@ -226,4 +226,21 @@ describe("GET /api/storm-eta", () => {
     expect((await near())[1]).toBeUndefined();
     [air, flash] = [null, null];
   });
+
+  it("calls all on its way weak rain only when what the list leaves out is, too", async () => {
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    const weak = (k: number, o: object = {}) => ({ ...arriving, id: `TLX-W${k}`, stormId: `W${k}`, ...destination(HOME, 270, 10 + 6 * k), tvs: null, meso: 3, maxHailIn: 0, severeHailProb: 0, hailProb: 0, maxDbz: 41, vil: 2, topKft: 11, ...o }) as unknown as StormCell;
+    const asks = async () => {
+      const { weak, storms } = (await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse;
+      return [weak, storms.length, Math.max(...storms.map((s) => s.maxDbz ?? 0))];
+    };
+    const six = [0, 1, 2, 3, 4, 5].map((k) => weak(k));
+    cells = six;
+    expect(await asks()).toEqual([true, 5, 41]);
+    // One of 57 dBZ behind them, which the five hide.
+    cells = [...six, weak(6, { maxDbz: 57, meso: null })];
+    expect(await asks()).toEqual([undefined, 5, 41]);
+    cells = [weak(0, { maxDbz: 46 })];
+    expect((await asks())[0]).toBeUndefined();
+  });
 });
