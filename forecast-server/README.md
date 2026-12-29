@@ -117,9 +117,10 @@ See [proof/README.md](proof/README.md). In short, on days nothing had been fitte
 `NEXT_PUBLIC_OWN_FORECAST_FOR` turns it on for everybody in the 48 states:
 
 - `stand-in`: when Open-Meteo refuses or doesn't answer in time, it comes before the National Weather Service's forecast, and every page says whose it is, and from six hours on what time its data is from.
+- `choice`: that, and everybody finds it in the list of forecast sources while the server has a fresh run for the place.
 - `all`: that, and it's what "Best match" shows. Open-Meteo steps in when the run is too old, when the server fails, and after 1.2 seconds without an answer.
 
-With either, opening the app once with `?own-forecast=on` puts "Storm Central (test)" in the list of forecast sources on that device; `=off` takes it away. `NEXT_PUBLIC_OWN_FORECAST=https://…` (without `/forecast`) is only for a build that isn't beside the server, as the phone apps are.
+With `stand-in`, opening the app once with `?own-forecast=on` puts "Storm Central (test)" in the list of forecast sources on that device; `=off` takes it away. `NEXT_PUBLIC_OWN_FORECAST=https://…` (without `/forecast`) is only for a build that isn't beside the server, as the phone apps are.
 
 How old a run may be for each is in `src/lib/own-forecast.ts`.
 

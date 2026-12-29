@@ -45,6 +45,14 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     }
   });
 
+  it("gives nothing a name that bash uses itself: in a window it writes the window's height into LINES", () => {
+    const own = /(^|[\s;&(])(local |read (-\S+ )*)?(LINES|COLUMNS|SECONDS|RANDOM|SRANDOM|UID|EUID|PPID|GROUPS|DIRSTACK|LINENO|REPLY|PIPESTATUS|FUNCNAME|HOSTNAME|HOSTTYPE|OSTYPE|MACHTYPE|OPTIND|OPTARG|OPTERR|COMP_\w+|BASH\w*|EPOCH\w+)\+?=/;
+    for (const script of ["setup.sh", "worker.sh", "worker-update.sh", "forecast.sh", "line.sh", "app-deploy.sh", "trouble.sh", "trouble-tells.sh", "failover.sh"]) {
+      const text = readFileSync(path.resolve(import.meta.dirname, "../vps", script), "utf8").split("\n").filter((l) => !/^\s*#/.test(l));
+      expect(text.filter((l) => own.test(l)), script).toEqual([]);
+    }
+  });
+
   describe("the Pro data server's settings in the old place, where the app's user can write", () => {
     const part = `${between("  # What was added there by hand", "  systemctl enable --now docker")}\nfi\n${between("# (A Pro data server that isn't", "# ── Web app")}`;
     const at = (...p: string[]) => path.join(dir, ...p);
