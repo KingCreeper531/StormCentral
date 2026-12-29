@@ -24,6 +24,7 @@ import { WideViewButton } from "../map/layers/wide-view-button";
 import { PhoneLead, VERY_LARGE } from "../opening/brief-lead";
 import { KeyButton, LegendCard, ScaleWords } from "../radar/legend-card";
 import { namesRiver } from "@/lib/flood-part";
+import { LayerFeeds } from "../radar/layer-feeds";
 import { LoopProvider, useLater, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
 import { CloudsKey, FloodZonesKey, LayerLegends, MapNotes, RoadsNote, SurgeMapKey } from "../radar/map-notes";
@@ -384,6 +385,7 @@ export function SevereMode() {
   return (
     <LoopProvider options={{ ...data.loopOptions, playsTo, autoplay: !still }}>
       <LoopKeys />
+      <LayerFeeds data={data} />
       <RadarReading archived={archived} model={opening} />
       <Page
         ref={pageRef}
@@ -461,7 +463,7 @@ export function SevereMode() {
                   <div className={cn("flex min-w-0 flex-wrap items-start gap-[12px]", short && "h-full flex-1 justify-between")}>
                     {hidden && <HiddenColumn opening={opening} mapped={mapped} count={data.alerts.ranked.length} onShow={() => showPanel(true)} className="max-h-full w-[360px] max-w-full shrink-0 overflow-y-auto" />}
                     {short ? (
-                      !tools.drawing && <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-auto min-w-[200px] flex-1 px-3 pt-2 pb-1.5 max-w-[360px]">
+                      !tools.drawing && !(on3d && archived) && <div {...MAP_OVERLAY} data-chrome className="on-frame map-card pointer-events-auto min-w-[200px] flex-1 px-3 pt-2 pb-1.5 max-w-[360px]">
                         {scale}
                       </div>
                     ) : (

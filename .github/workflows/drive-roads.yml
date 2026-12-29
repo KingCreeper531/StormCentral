@@ -32,6 +32,8 @@ jobs:
     timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
+      # The last step works outside the checkout, where gh can't tell the repository by itself.
+      GH_REPO: ${{ github.repository }}
       TAG: drive-roads
     steps:
       - uses: actions/checkout@v5

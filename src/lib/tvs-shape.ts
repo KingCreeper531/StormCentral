@@ -14,6 +14,9 @@ export const TVS_KEY: Record<TvsKind, string> = {
 
 /** The usual colour for it, apart from the red of a tornado warning. The dark and the light line around it do the rest on a pink hail core. */
 export const TVS_PINK = "#ff2dd4";
+/** One where NOAA's ProbSevere sees nothing (lib/tvs-rule): smaller and paler, still filled. Its image, and so what a finger hits, stays as large. */
+export const TVS_PALE = "#ff9be9";
+export const TVS_SMALL = 0.7;
 /** The triangle in the marks' own pixels: its size, and how far the two lines reach out around it. */
 export const TVS_SHAPE = { w: 20, h: 17.5, dark: 2.7, light: 4.3, ring: 3.2 } as const;
 /** The triangle's corners around its middle: left, right, and the tip below. */

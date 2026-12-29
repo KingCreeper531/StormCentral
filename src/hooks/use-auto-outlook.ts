@@ -55,3 +55,11 @@ export function useAutoOutlook(enabled: boolean): AutoOutlookState {
   }, [data, enabled]);
   return useMemo(() => outlookState(enabled, data, !!data && spent === data, isError || failureCount > 1), [enabled, data, spent, isError, failureCount]);
 }
+
+/** While its layer is on: tells the page (`onState`) what may be shown. Until it does, and once it's gone, the page says it's loading or off (radar/use-radar-data). */
+export function AutoOutlookFeed({ onState }: { onState: (state: AutoOutlookState | null) => void }) {
+  const state = useAutoOutlook(true);
+  useEffect(() => onState(state), [onState, state]);
+  useEffect(() => () => onState(null), [onState]);
+  return null;
+}

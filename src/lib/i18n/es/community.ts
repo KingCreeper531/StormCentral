@@ -296,7 +296,7 @@ export const COMMUNITY: Record<string, string> = {
   "Show the password": "Mostrar la contraseña",
   "Hide the password": "Ocultar la contraseña",
   "This is taking long. The connection may be weak. Try again.": "Está tardando mucho. Puede que la conexión sea débil. Inténtalo de nuevo.",
-  "No connection. Sign in when you're online again.": "Sin conexión. Inicia sesión cuando vuelvas a tenerla.",
+  "No connection. Sign in when you're online again.": "Sin conexión. Inicia sesión cuando vuelva la conexión.",
   "Your new password may be saved already. Try to sign in with it.": "Puede que tu contraseña nueva ya esté guardada. Intenta iniciar sesión con ella.",
   "Signed in as {name}": "Sesión iniciada como {name}",
   "Go on": "Continuar",
@@ -322,6 +322,8 @@ export const COMMUNITY: Record<string, string> = {
   "New password": "Contraseña nueva",
   "Type it again": "Escríbela otra vez",
   "Save new password": "Guardar contraseña nueva",
+  "The password was changed somewhere else in the meantime. Sign in with that one.":
+    "Mientras tanto se cambió la contraseña en otro lugar. Inicia sesión con esa.",
   "The two new passwords don't match": "Las dos contraseñas nuevas no coinciden",
   "Changing it signs you out on your other devices": "Al cambiarla se cierra la sesión en tus otros dispositivos",
   "Current password": "Contraseña actual",

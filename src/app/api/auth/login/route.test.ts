@@ -8,7 +8,7 @@ vi.mock("@/lib/server/rate-limit", async (orig) => {
 const account = vi.hoisted(() => ({ rows: [] as object[], check: async () => false }));
 vi.mock("@/lib/db/client", () => ({ getDb: async () => ({ select: () => ({ from: () => ({ where: () => ({ limit: async () => account.rows }) }) }) }) }));
 vi.mock("@/lib/auth/password", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/password")>()), verifyAgainstDummy: async () => false, verifyPassword: () => account.check() }));
-vi.mock("@/lib/auth/session", () => ({ createSession: async () => {}, getSessionUser: async () => null }));
+vi.mock("@/lib/auth/session", () => ({ createSession: async () => true, getSessionUser: async () => null }));
 
 const { POST } = await import("./route");
 const { PasswordsBusy } = await import("@/lib/auth/password");
@@ -54,11 +54,14 @@ describe("/api/auth/login", () => {
   it("lets a whole school sign in from one address", async () => {
     account.rows = [{ id: "1", username: "a", displayName: "A", passwordHash: "h" }];
     account.check = async () => true;
-    for (let i = 0; i < 200; i++) expect((await login("203.0.113.11", JSON.stringify({ identifier: `pupil${i}`, password: "pw" }))).status).toBe(200);
+    for (let i = 0; i < 200; i++) {
+      account.rows = [{ id: `pupil${i}`, username: "a", displayName: "A", passwordHash: "h" }];
+      expect((await login("203.0.113.11", JSON.stringify({ identifier: `pupil${i}`, password: "pw" }))).status).toBe(200);
+    }
   });
 
   it("counts only wrong passwords for an account", async () => {
-    account.rows = [{ id: "1", username: "a", displayName: "A", passwordHash: "h" }];
+    account.rows = [{ id: "5", username: "a", displayName: "A", passwordHash: "h" }];
     account.check = async () => true;
     const tries = async (n: number, ip: string) => {
       let last = 0;
@@ -69,6 +72,14 @@ describe("/api/auth/login", () => {
     account.check = async () => false;
     expect(await tries(8, "203.0.113.14")).toBe(401);
     expect(await tries(1, "203.0.113.15")).toBe(429);
+  });
+
+  it("lets one account sign in often, but not without end", async () => {
+    account.rows = [{ id: "7", username: "a", displayName: "A", passwordHash: "h" }];
+    account.check = async () => true;
+    const got = [];
+    for (let i = 0; i < 61; i++) got.push((await login("203.0.113.16", JSON.stringify({ identifier: "a", password: "pw" }))).status);
+    expect([got.slice(0, 60).every((s) => s === 200), got[60]]).toEqual([true, 429]);
   });
 
   it("asks to try again shortly when too many passwords are being checked", async () => {
