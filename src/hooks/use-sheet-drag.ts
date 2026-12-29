@@ -24,10 +24,17 @@ export function useSheetDrag({ rest, end, letGo }: { rest: number; end: number; 
     now.current = { rest, end, letGo };
   });
 
+  /** Where it is, for its height beside a warning's bar (ui/sheet). Only while there is one: on a slow phone every frame paid for it. */
+  const tell = useCallback(() => {
+    const style = ref.current?.style;
+    if (document.documentElement.dataset.over == null) style?.removeProperty("--sheet-y");
+    else style?.setProperty("--sheet-y", `${place.current.y}px`);
+  }, []);
   const put = useCallback((y: number, speed: number) => {
     place.current = { y, speed, at: performance.now() };
     if (ref.current) ref.current.style.transform = `translateY(${y}px)`;
-  }, []);
+    tell();
+  }, [tell]);
   const stop = useCallback(() => {
     cancelAnimationFrame(frame.current);
     goal.current = null;
@@ -58,6 +65,8 @@ export function useSheetDrag({ rest, end, letGo }: { rest: number; end: number; 
   useLayoutEffect(() => {
     put(place.current.y, 0);
   }, [put]);
+  // Sent elsewhere: before that is painted, or it would have the height of where it goes for a moment.
+  useLayoutEffect(tell, [rest, tell]);
   useEffect(() => {
     if (!holding.current) glideTo(rest);
   }, [rest, glideTo]);

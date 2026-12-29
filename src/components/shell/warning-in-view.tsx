@@ -84,8 +84,9 @@ const front = () => [...document.querySelectorAll<HTMLElement>(DIALOG)].at(-1) ?
 export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
   const { innerHeight: h, innerWidth: w } = window;
   const sheet = document.querySelector<HTMLElement>("[data-sheet]");
-  const edge = sheet ? sheet.getBoundingClientRect().top + sheet.offsetHeight - Number(sheet.dataset.sheet) : h;
   for (const block of blocks) {
+    // A line of the sheet's own isn't under it.
+    const edge = sheet && !sheet.contains(block) ? sheet.getBoundingClientRect().top + sheet.offsetHeight - Number(sheet.dataset.sheet) : h;
     const words = block.querySelector("[role=heading]");
     const r = (words ?? block).getBoundingClientRect();
     if (!r.width) continue;
@@ -96,8 +97,15 @@ export function blockSeen(blocks: Iterable<Element>, barred = false): boolean {
       const at = document.elementsFromPoint(x, y).find((e) => !e.closest(OWN));
       if (at && block.contains(at)) seen += 4;
     }
-    const todo = block.querySelector("[data-todo]")?.getBoundingClientRect();
-    if (seen >= enough && !(sheet && todo && (todo.top + 3 * todo.bottom) / 4 > edge)) return true;
+    if (seen < enough) continue;
+    if (edge === h) return true;
+    // The unseen strip over the sheet's handle (ui/sheet) takes some of the button too, where it is over it. There are two buttons, and one is hidden.
+    const strip = sheet!.firstElementChild!.getBoundingClientRect();
+    const under = [...block.querySelectorAll("[data-todo]")].some((todo) => {
+      const b = todo.getBoundingClientRect();
+      return (b.top + 3 * b.bottom) / 4 > edge - (b.left < strip.right && b.right > strip.left ? strip.height : 0);
+    });
+    if (!under) return true;
   }
   return false;
 }
