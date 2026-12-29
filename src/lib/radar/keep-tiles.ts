@@ -1,6 +1,8 @@
 /** What of MapLibre's raster source and its tiles this needs. */
 interface TileLike {
   setExpiryData(data: unknown): void;
+  /** When it runs out (epoch ms), as told with an earlier load. */
+  expirationTime?: number;
 }
 interface SourceLike {
   loadTile(tile: TileLike): Promise<void>;
@@ -16,8 +18,12 @@ export function keepTiles(source: unknown, from: number): void {
   const load = s?.loadTile;
   if (!s || typeof load !== "function") return;
   s.loadTile = function (this: SourceLike, tile: TileLike) {
-    // The tile's own, in front of its class's.
-    if (Date.now() >= from && typeof tile.setExpiryData === "function") tile.setExpiryData = () => {};
+    if (Date.now() >= from && typeof tile.setExpiryData === "function") {
+      // The tile's own, in front of its class's.
+      tile.setExpiryData = () => {};
+      // One from before is over by now, and with it left MapLibre would load the tile again at once, without end.
+      tile.expirationTime = undefined;
+    }
     return load.call(this, tile);
   };
 }
