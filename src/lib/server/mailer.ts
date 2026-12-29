@@ -22,20 +22,21 @@ function sender(): string {
   }
 }
 
-export async function sendMail(msg: { to: string; subject: string; text: string; html: string }) {
+/** `again`: one that was refused or had no room before. Refused, it isn't counted: one address that takes nothing, tried again and again, isn't our mailbox. */
+export async function sendMail(msg: { to: string; subject: string; text: string; html: string }, { again = false } = {}) {
   if (!mailConfigured()) throw new Error("Email isn't configured (SMTP_URL)");
   transport ??= nodemailer.createTransport(process.env.SMTP_URL);
   try {
     await transport.sendMail({ from: sender(), ...msg });
     heard(true);
   } catch (err) {
-    if (!noSuchAddress(err)) heard(false);
+    if (!again && !noSuchAddress(err)) heard(false);
     throw err;
   }
 }
 
-/** Refused for the address it goes to: that says nothing about our mailbox. */
-export const noSuchAddress = (err: unknown) => /\b5\.1\.\d/.test(mailError(err));
+/** Refused for the address it goes to: that says nothing about our mailbox. (5.1.7 and 5.1.8 are about the one it comes from, which is ours.) */
+export const noSuchAddress = (err: unknown) => /\b5\.1\.(?:[0-6]|10)\b/.test(mailError(err));
 
 const HOUR = 60 * 60_000;
 /** One is an accident; after more than these in an hour whoever runs the server hears of it (vps/trouble-tells.sh). */

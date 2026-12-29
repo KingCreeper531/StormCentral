@@ -11,6 +11,7 @@ vi.mock("nodemailer", () => ({
   },
 }));
 const LIMIT = Object.assign(new Error("Can't send mail - all recipients were rejected: 550 5.4.5 Daily user sending limit exceeded."), { code: "EENVELOPE", responseCode: 550 });
+const SENDER = Object.assign(new Error("Mail command failed: 550 5.1.8 Sender address rejected: Domain not found"), { code: "EENVELOPE", responseCode: 550 });
 const NOBODY = Object.assign(new Error("Can't send mail - all recipients were rejected: 553 5.1.3 The recipient address isn't valid"), { code: "EENVELOPE", responseCode: 553 });
 
 let mailer: typeof import("./mailer");
@@ -69,6 +70,26 @@ it("doesn't count what's hours apart, or an address that isn't one", async () =>
   expect(mailer.mailState()).toBeUndefined();
   await send(1, null);
   expect(await send(20, NOBODY)).toBe(20);
+  expect(mailer.mailState()).toBe("sending");
+});
+
+it("counts it when our own address is refused, as then nothing goes out", async () => {
+  await send(4, SENDER);
+  expect(mailer.mailState()).toBe("refused");
+});
+
+it("doesn't count what's only tried again", async () => {
+  await send(1, null);
+  mailbox.says = LIMIT;
+  const mail = { to: "kim@example.com", subject: "s", text: "t", html: "h" };
+  for (let i = 0; i < 6; i++) await expect(mailer.sendMail(mail, { again: true })).rejects.toBe(LIMIT);
+  expect(mailer.mailState()).toBe("sending");
+  // That one went out says the same as ever.
+  await send(4, LIMIT);
+  later(61);
+  expect(mailer.mailState()).toBe("refused");
+  mailbox.says = null;
+  await mailer.sendMail(mail, { again: true });
   expect(mailer.mailState()).toBe("sending");
 });
 
