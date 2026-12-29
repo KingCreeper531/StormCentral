@@ -76,7 +76,7 @@ jobs:
           ssh-keygen -q -t ed25519 -N "" -C "somebody at home" -f key
           cat > typed.py <<'EOF'
           import os, pty, re, sys
-          answers = [open("key").read(), "hello\n", "  " + open("key.pub").read(), "\n"]
+          answers = [open("key").read(), "hello\n", "  " + open("key.pub").read()]
           seen, pid = b"", None
           pid, fd = pty.fork()
           if pid == 0: os.execvp("docker", ["docker", "exec", "-it", "box", "bash", "-c", "cat /worker.sh | bash"])
@@ -89,7 +89,7 @@ jobs:
               while seen.count(b"Enter for none): ") > asked and asked < len(answers):
                   os.write(fd, answers[asked].encode()); asked += 1
           code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
-          assert asked == 4, asked
+          assert asked == 3, asked
           assert b"That is a private key" in seen and b"isn't a public SSH key" in seen
           sys.exit(code)
           EOF
@@ -202,32 +202,27 @@ jobs:
           docker exec second bash /worker.sh < /dev/null | tee second.txt
           grep -q "==> Done" second.txt
           grep -oE '^SCW[A-Z2-7]{69}$' second.txt > second.code
-      - name: The app's server calls, isn't let in yet, and goes on trying
+      - name: The app's server takes the code, isn't let in yet, and goes on trying
         run: |
-          sudo apt-get install -y -q openssh-client iproute2 jq > /dev/null
-          cat > app.sh <<'EOF'
-          set -euo pipefail
-          say() { echo "$*"; }
-          eval "$(sed -n '/^# What a server.s code says/,/^}$/p; /^whole_code()/,/^}$/p; /^read_code()/,/^}$/p' vps/setup.sh)"
-          . vps/line.sh
-          read_code W "$(cat second.code)"
-          line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY"
-          make_code A "$(own_ip "$CODE_IP")" 22 "$(line_key)" > app.code
-          EOF
-          sudo bash app.sh
-          cat app.code
+          # What makes it the app's server for the script; there's no app.
+          sudo mkdir -p /etc/stormcentral && echo NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in | sudo tee /etc/stormcentral/app.env
+          sudo bash vps/line.sh "$(cut -c1-60 second.code)" | tee broken.txt && exit 1
+          grep "72 are needed" broken.txt
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/vps/line.sh" | sudo STORMCENTRAL_BRANCH="$GITHUB_SHA" bash -s -- "$(cat second.code)" | tee app.txt
+          grep "For the app nothing has changed" app.txt
+          grep -oE '^SCA[A-Z2-7]{69}$' app.txt > app.code
           sleep 90
-          sudo journalctl -u stormcentral-line --no-pager | tail -4
           test "$(sudo journalctl -u stormcentral-line --no-pager | grep -c 'Permission denied')" -gt 5
-          if curl -s -m 2 http://127.0.0.1:8190/status; then exit 1; fi
+          sudo stormcentral-line < /dev/null | tee status.txt; grep "Not connected" status.txt
+          if sudo stormcentral-line on; then exit 1; fi
       - name: The second server gets the app's code, pasted in two pieces, and the line is up
         run: |
           cat > typed.py <<'EOF'
           import os, pty, sys
           code = open("app.code").read().strip()
-          asks = [(b"Enter for none): ", "\n"), (b"if it did already", "SCAWRONG\n"), (b"72 are needed", code[:50] + "\n" + code[50:] + "\n")]
+          asks = [(b"leave it as it is): ", "SCAWRONG\n"), (b"72 are needed", code[:50] + "\n" + code[50:] + "\n")]
           pid, fd = pty.fork()
-          if pid == 0: os.execvp("docker", ["docker", "exec", "-it", "second", "bash", "/worker.sh"])
+          if pid == 0: os.execvp("docker", ["docker", "exec", "-it", "second", "stormcentral-line"])
           seen = b""
           while True:
               try: b = os.read(fd, 4096)
@@ -240,11 +235,10 @@ jobs:
           sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
           EOF
           python3 typed.py | tee connected.txt
-          grep -q "==> Done" connected.txt
-          if grep -q "  NO   " connected.txt; then exit 1; fi
-          for _ in $(seq 30); do if curl -sf -m 2 http://127.0.0.1:8191/status; then break; fi; sleep 1; done
+          grep "^Connected" connected.txt
           curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'
           curl -s -m 3 http://127.0.0.1:8191/status | jq -e .roads
+          sudo stormcentral-line < /dev/null | tee status.txt; grep "Connected to the second server" status.txt
       - name: The key opens nothing else
         run: |
           sudo cp /etc/stormcentral-line/key k && sudo chown "$USER" k && chmod 600 k
@@ -267,8 +261,9 @@ jobs:
       - name: Running both again leaves the line that works alone
         run: |
           before=$(systemctl show -p MainPID --value stormcentral-line)
-          sudo bash app.sh
-          docker exec second bash /worker.sh < /dev/null > again.txt; grep -q "==> Done" again.txt
+          sudo stormcentral-line "$(cat second.code)" | grep "^Connected"
+          docker exec second bash /worker.sh < /dev/null | tee again.txt; grep "==> Done" again.txt; grep "is on the line" again.txt
+          docker exec second stormcentral-line "$(cat app.code)"
           test "$(systemctl show -p MainPID --value stormcentral-line)" = "$before"
           curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'
       - name: A silent line is noticed within seconds, and a restarted server is back by itself

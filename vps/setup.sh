@@ -68,7 +68,7 @@ trap stopped EXIT
 # ── The answers ─────────────────────────────────────────────────────────────
 mkdir -p "$CONF"
 chmod 755 "$CONF"
-DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" NEXT_HOUR="no" SECOND_CODE="" FORECAST_ON="second" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
+DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" NEXT_HOUR="no" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
 # shellcheck disable=SC1090
 [ -f "$SETTINGS" ] && . "$SETTINGS"
 
@@ -126,33 +126,6 @@ ask_for() { # ask_for ipv4|ips|host VAR "Question" [needed]
   done
 }
 
-# What a server's code says (vps/line.sh makes them): CODE_IP, CODE_PORT and CODE_KEY. Or, in plain words, what's wrong with it. The same
-# in setup.sh and worker.sh, which read one before the rest of the code is here.
-tidy() { tr -d "[:space:]\"'\`" <<<"$1" | tr '[:lower:]' '[:upper:]'; }
-# A window that isn't wide enough may have broken a code in two: then the rest comes as a line of its own.
-whole_code() { # whole_code TEXT, sets CODE
-  local more
-  CODE=$(tidy "$1")
-  while [[ $CODE == SC[WA]* ]] && [ "${#CODE}" -lt 72 ] && IFS= read -r -t 3 more </dev/tty; do CODE+=$(tidy "$more"); done
-}
-read_code() { # read_code W|A TEXT
-  local t body sum
-  t=$(tidy "$2")
-  case $t in
-    SC"$1"*) ;;
-    SCW* | SCA*) echo "That is the code of this server itself. It's for the other one; here goes the one that the other one shows."; return 1 ;;
-    *) echo "That isn't a server's code. One starts with SC$1 and has 72 letters and numbers."; return 1 ;;
-  esac
-  [ "${#t}" = 72 ] || { echo "The code isn't whole: it has ${#t} letters and numbers, and 72 are needed. Copy it again from its beginning to its end."; return 1; }
-  body=$(printf '%s===' "${t:3}" | base32 -d 2>/dev/null | od -An -v -tx1 | tr -d ' \n') || body=""
-  sum=$({ sed 's/../\\x&/g' <<<"${body:0:76}" | while IFS= read -r h; do printf '%b' "$h"; done; printf '%s' "$1"; } | sha256sum | cut -c1-10)
-  [ "${#body}" = 86 ] && [ "${body:76}" = "$sum" ] || { echo "Something in the code isn't as it was made: a letter is wrong or two have changed places. Copy it again; don't type it."; return 1; }
-  CODE=$t
-  CODE_IP=$((16#${body:0:2})).$((16#${body:2:2})).$((16#${body:4:2})).$((16#${body:6:2}))
-  CODE_PORT=$((16#${body:8:4}))
-  CODE_KEY="ssh-ed25519 $({ printf '\0\0\0\013ssh-ed25519\0\0\0 '; sed 's/../\\x&/g' <<<"${body:12:64}" | while IFS= read -r h; do printf '%b' "$h"; done; } | base64 -w 0)"
-}
-
 echo "Storm Central server setup. Leave an answer empty to skip that part; \"none\" takes a saved one away."
 ask_for host DOMAIN "Pro data server on this server? Its domain (e.g. pro.example.com; DNS A record pointing here, not proxied)"
 ask_for host APP_DOMAIN "Web app on this server? Its domain (e.g. app.example.com, on Cloudflare)"
@@ -163,17 +136,7 @@ if [ -n "$APP_DOMAIN" ]; then
   [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to a backup if this server goes down."
   ask OWN_RADAR "Our own radar map on this server (about half a processor core and up to all of one, up to 600 MB of memory, 500 MB of disk, 20 to 30 GB of downloads a day)? yes/no"
   ask NEXT_HOUR "The chance of rain in the next hour, an experiment, on this server (one processor core for about 20 seconds every 10 minutes, up to 700 MB of memory while it runs, 1 GB of disk, 0.2 to 0.5 GB of downloads a day)? yes/no"
-  while :; do
-    ask SECOND_CODE "A second server that works for this one (vps/worker.sh)? The code that it showed"
-    if [ -z "$SECOND_CODE" ] || [ "${SECOND_CODE,,}" = none ]; then SECOND_CODE=""; break; fi
-    if { : </dev/tty; } 2>/dev/null; then whole_code "$SECOND_CODE" && SECOND_CODE=$CODE; fi
-    if read_code W "$SECOND_CODE"; then SECOND_CODE=$CODE; break; fi
-    { : </dev/tty; } 2>/dev/null || { echo "Put it right in $SETTINGS (SECOND_CODE), or run this from a terminal." >&2; exit 1; }
-    SECOND_CODE=""
-  done
-  if [ -n "$SECOND_CODE" ]; then ask FORECAST_ON "Where our own forecast runs: here or on the second server? here/second"; fi
 fi
-case "${FORECAST_ON,,}" in here | h) FORECAST_ON=here ;; *) FORECAST_ON=second ;; esac
 case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
 case "${NEXT_HOUR,,}" in y | yes) NEXT_HOUR=yes ;; *) NEXT_HOUR=no ;; esac
 ask_for host WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
@@ -234,7 +197,7 @@ remove_old_stream() {
 remove_old_stream
 
 umask 077
-for v in DOMAIN APP_DOMAIN OWN_RADAR NEXT_HOUR SECOND_CODE FORECAST_ON WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
+for v in DOMAIN APP_DOMAIN OWN_RADAR NEXT_HOUR WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
 umask 022
 
 if [ -z "$DOMAIN$APP_DOMAIN$WATCH_DOMAIN" ]; then
@@ -503,38 +466,6 @@ else
   git clone -q --depth 1 -b "$BRANCH" "$REPO" "$SRC"
 fi
 
-# ── The second server ───────────────────────────────────────────────────────
-# Which of the two makes our own forecast. The app finds it by $CONF/workers.env, which it reads when it starts.
-# shellcheck source=vps/line.sh
-. "$SRC/vps/line.sh"
-# shellcheck source=vps/forecast.sh
-. "$SRC/vps/forecast.sh"
-FC_FOR="" FC_SECOND="" LINE_CODE=""
-[ -n "$APP_DOMAIN" ] && FC_FOR=$(setting NEXT_PUBLIC_OWN_FORECAST_FOR "$APP_ENV")
-if [ -n "$APP_DOMAIN" ] && [ -n "$SECOND_CODE" ]; then
-  say "The line to the second server ($CODE_IP)"
-  apt-get install -y -qq openssh-client iproute2 >/dev/null
-  line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY"
-  LINE_CODE=$(make_code A "$(own_ip "$CODE_IP")" 22 "$(line_key)")
-  LINE_UP=""
-  if line_answers 20; then LINE_UP=yes; echo "It's up, and the forecast there answers."; else echo "Nothing answers there yet. The line tries again by itself."; fi
-  if [ "$FORECAST_ON" = second ] && [[ $FC_FOR =~ ^(stand-in|all)$ ]]; then
-    # One that works here stays until the one there answers: the app is never left without for a slip of the pen.
-    if [ -n "$LINE_UP" ] || ! systemctl is-active -q stormcentral-forecast; then FC_SECOND=yes; else
-      warn "So our own forecast stays on this server for now. Once the second server answers, run this again."
-    fi
-  fi
-else
-  line_hang_up
-fi
-if [ -n "$APP_DOMAIN" ]; then
-  if [ -n "$FC_SECOND" ]; then
-    printf 'OWN_FORECAST_SERVER=http://127.0.0.1:8190\nDRIVE_SERVER=http://127.0.0.1:8191\n' >"$CONF/workers.env"
-  else
-    rm -f "$CONF/workers.env"
-  fi
-fi
-
 # ── Pro data server ─────────────────────────────────────────────────────────
 if [ -n "$DOMAIN" ]; then
   say "Pro data server for https://$DOMAIN"
@@ -784,8 +715,6 @@ StartLimitIntervalSec=0
 User=$SVC_USER
 WorkingDirectory=$BASE/app/current
 EnvironmentFile=$APP_ENV
-# Where the workers are, when that's another server.
-EnvironmentFile=-$CONF/workers.env
 Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # /var/lib/stormcentral-push: which warnings phones were told about, kept from one version of the app to the next.
 StateDirectory=stormcentral-push
@@ -1008,7 +937,20 @@ fi
 # ── Our own forecast ────────────────────────────────────────────────────────
 # Only for the web app on this server, and only while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR (stand-in or all; .env.example).
 # Without that line, running this again takes everything of it away.
-# With a second server that does it (above), nothing of it stays here.
+# While a second server does it (vps/line.sh says how that's switched), nothing of it is changed here.
+# shellcheck source=vps/forecast.sh
+. "$SRC/vps/forecast.sh"
+# shellcheck source=vps/line.sh
+. "$SRC/vps/line.sh"
+FC_FOR="" FC_SECOND=""
+[ -n "$APP_DOMAIN" ] && FC_FOR=$(setting NEXT_PUBLIC_OWN_FORECAST_FOR "$APP_ENV")
+if [ -n "$APP_DOMAIN" ] && [ -s "$LINE_STATE" ]; then
+  install -m 755 "$SRC/vps/line.sh" /usr/local/bin/stormcentral-line
+  line_load
+  # One that works isn't touched.
+  if [ -n "$OTHER" ] && read_code W "$OTHER"; then line_call "$CODE_IP" "$CODE_PORT" "$CODE_KEY"; fi
+  if [ "$FORECAST" = on ] && [ -n "$FC_FOR" ]; then FC_SECOND=yes; fi
+fi
 case $FC_FOR in
 "" | stand-in | all) ;;
 *)
@@ -1018,7 +960,7 @@ case $FC_FOR in
 esac
 if [ -n "$FC_SECOND" ]; then
   say "Our own forecast runs on the second server ($FC_FOR)"
-  FC_FOR="" DRIVES=0
+  DRIVES=0
 elif [ -n "$FC_FOR" ]; then
   say "Our own forecast, for the app on this server ($FC_FOR)"
   [ "$(df --output=avail -BG /var/lib | tail -1 | tr -dc 0-9)" -ge 8 ] || warn "Less than 8 GB of disk is free; the forecast takes up to 4."
@@ -1040,14 +982,11 @@ fi
 if [ "$DRIVES" = 1 ]; then
   say "The weather along a drive"
   drive_install
-elif [ -f /etc/systemd/system/stormcentral-drive.service ]; then
+elif [ -z "$FC_SECOND" ] && [ -f /etc/systemd/system/stormcentral-drive.service ]; then
   drive_remove
 fi
 
-if [ -n "$FC_SECOND" ] && [ -z "$UPDATED" ]; then
-  # The app goes on as it was started, and so with the forecast here.
-  warn "The one that ran on this server stays until the app has been updated: run this again."
-elif [ -z "$FC_FOR" ] && { [ -d "$FC" ] || [ -f /etc/systemd/system/stormcentral-forecast.service ]; }; then
+if [ -z "$FC_FOR" ] && { [ -d "$FC" ] || [ -f /etc/systemd/system/stormcentral-forecast.service ]; }; then
   forecast_remove
 fi
 
@@ -1199,10 +1138,7 @@ Web app:  running $(timeout 5 runuser -u "$SVC_USER" -- head -c 7 "$BASE/app/dep
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
   For failover, run this setup on another server as the watcher, with this server's IP.
 EOF
-  if [ -n "$LINE_CODE" ]; then
-    printf '%s\n\n' "Second server:  $CODE_IP. \"workers\" at https://$APP_DOMAIN/api/health says what runs where and how old it is." "This server's code, for that one (it's no secret):" "$LINE_CODE"
-    echo "  Logs:     journalctl -u stormcentral-line"
-  fi
+  if [ -s "$LINE_STATE" ]; then echo "Second server:  sudo stormcentral-line says how it is."; fi
   if [ "$OWN_RADAR" = yes ]; then
     cat <<EOF
 Our own radar map:  every scan of 144 radars, in /var/lib/stormcentral/mosaic; "joined" at https://$APP_DOMAIN/api/health says how new it is.

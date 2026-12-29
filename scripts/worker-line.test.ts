@@ -1,26 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-/** The codes by which the app's server and the second one learn of each other (vps/line.sh), made and read by the scripts' own lines. */
-const file = (name: string) => readFileSync(path.resolve(import.meta.dirname, "../vps", name), "utf8");
-const reader = (name: string) => {
-  const s = file(name);
-  const a = s.indexOf("# What a server's code says");
-  return s.slice(a, s.indexOf("\n}\n", s.indexOf("read_code() {")) + 3);
-};
+/** The codes by which the app's server and the second one learn of each other (vps/line.sh), made and read by its own lines. */
 const KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJWAQEDECxMU/34KTf6kakW4RGYMKTAVf6R9Xu0JQ6/o";
-const bash = (script: string) => spawnSync("bash", ["-c", `set -uo pipefail\n${file("line.sh")}\n${reader("worker.sh")}\n${script}`], { encoding: "utf8" });
+const bash = (script: string) => spawnSync("bash", ["-c", `set -uo pipefail\n. ${path.resolve(import.meta.dirname, "../vps/line.sh")}\n${script}`], { encoding: "utf8" });
 const make = (kind: string, ip = "203.0.113.9", port = 22) => bash(`make_code ${kind} ${ip} ${port} "${KEY} root@v220"`).stdout.trim();
 const read = (kind: string, code: string) => bash(`read_code ${kind} "$(printf %b ${JSON.stringify(JSON.stringify(code).slice(1, -1))})" && echo "$CODE_IP $CODE_PORT $CODE_KEY"`).stdout.trim();
 
 describe.skipIf(process.platform !== "linux")("the code of a server", () => {
-  it("is read the same way by both scripts", () => {
-    expect(reader("setup.sh").length).toBeGreaterThan(1_000);
-    expect(reader("setup.sh")).toBe(reader("worker.sh"));
-  });
-
   it("is one word of 72 characters, and says address, port and key", () => {
     const code = make("W", "255.0.10.1", 2222);
     expect(code).toMatch(/^SCW[A-Z2-7]{69}$/);

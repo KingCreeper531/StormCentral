@@ -9,7 +9,7 @@
 #
 # The work: our own US forecast (forecast-server/) and the weather along a drive (drive-server/). They answer on this machine only.
 # The app's server reaches them over an encrypted line that it makes itself (line.sh), once each server has the other's
-# code: this script prints this one's, and asks for the other. In which order doesn't matter. What runs here follows
+# code: this script prints this one's (`stormcentral-line` shows it again and takes the other). What runs here follows
 # main by itself (worker-update.sh).
 #
 # Running it again changes nothing that is right already, and finishes a run that was broken off:
@@ -79,48 +79,11 @@ if { : </dev/tty; } 2>/dev/null && ! grep -qsE '^[^#]*(ssh-|ecdsa-|sk-)' "$KEYS"
   done
 fi
 
-# What a server's code says (vps/line.sh makes them): CODE_IP, CODE_PORT and CODE_KEY. Or, in plain words, what's wrong with it. The same
-# in setup.sh and worker.sh, which read one before the rest of the code is here.
-tidy() { tr -d "[:space:]\"'\`" <<<"$1" | tr '[:lower:]' '[:upper:]'; }
-# A window that isn't wide enough may have broken a code in two: then the rest comes as a line of its own.
-whole_code() { # whole_code TEXT, sets CODE
-  local more
-  CODE=$(tidy "$1")
-  while [[ $CODE == SC[WA]* ]] && [ "${#CODE}" -lt 72 ] && IFS= read -r -t 3 more </dev/tty; do CODE+=$(tidy "$more"); done
-}
-read_code() { # read_code W|A TEXT
-  local t body sum
-  t=$(tidy "$2")
-  case $t in
-    SC"$1"*) ;;
-    SCW* | SCA*) echo "That is the code of this server itself. It's for the other one; here goes the one that the other one shows."; return 1 ;;
-    *) echo "That isn't a server's code. One starts with SC$1 and has 72 letters and numbers."; return 1 ;;
-  esac
-  [ "${#t}" = 72 ] || { echo "The code isn't whole: it has ${#t} letters and numbers, and 72 are needed. Copy it again from its beginning to its end."; return 1; }
-  body=$(printf '%s===' "${t:3}" | base32 -d 2>/dev/null | od -An -v -tx1 | tr -d ' \n') || body=""
-  sum=$({ sed 's/../\\x&/g' <<<"${body:0:76}" | while IFS= read -r h; do printf '%b' "$h"; done; printf '%s' "$1"; } | sha256sum | cut -c1-10)
-  [ "${#body}" = 86 ] && [ "${body:76}" = "$sum" ] || { echo "Something in the code isn't as it was made: a letter is wrong or two have changed places. Copy it again; don't type it."; return 1; }
-  CODE=$t
-  CODE_IP=$((16#${body:0:2})).$((16#${body:2:2})).$((16#${body:4:2})).$((16#${body:6:2}))
-  CODE_PORT=$((16#${body:8:4}))
-  CODE_KEY="ssh-ed25519 $({ printf '\0\0\0\013ssh-ed25519\0\0\0 '; sed 's/../\\x&/g' <<<"${body:12:64}" | while IFS= read -r h; do printf '%b' "$h"; done; } | base64 -w 0)"
-}
-
-# ── The app's server ────────────────────────────────────────────────────────
-APP_CODE="" picked=$BRANCH
+# Which branch its updates follow.
+picked=$BRANCH
 # shellcheck disable=SC1090
 if [ -f "$SETTINGS" ]; then . "$SETTINGS"; fi
 BRANCH=$picked
-if { : </dev/tty; } 2>/dev/null; then
-  while :; do
-    read -r -p "The code that the app's server showed, if it did already (Enter for $([ -n "$APP_CODE" ] && echo "the one from last time; none takes it away" || echo none)): " answer </dev/tty || answer=""
-    [ -n "$answer" ] || break
-    if [ "${answer,,}" = none ]; then APP_CODE=""; break; fi
-    whole_code "$answer"
-    if read_code A "$CODE"; then APP_CODE=$CODE; break; fi
-  done
-fi
-if [ -n "$APP_CODE" ] && ! read_code A "$APP_CODE"; then echo "(It's in $SETTINGS.)" >&2; exit 1; fi
 
 # ── Packages ────────────────────────────────────────────────────────────────
 say "Ubuntu's packages (a few minutes)"
@@ -238,7 +201,7 @@ id "$SVC_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir /opt
 mkdir -p /etc/stormcentral
 chmod 755 /etc/stormcentral
 echo "$SVC_USER: no password, no login, no rights of root's"
-printf '%s=%q\n' APP_CODE "$APP_CODE" BRANCH "$BRANCH" >"$SETTINGS"
+printf 'BRANCH=%q\n' "$BRANCH" >"$SETTINGS"
 
 # ── The work ────────────────────────────────────────────────────────────────
 say "Getting Storm Central ($BRANCH)"
@@ -294,15 +257,11 @@ EOF
 systemctl daemon-reload
 systemctl enable --now stormcentral-worker-update.timer >/dev/null 2>&1
 
-say "The line to the app's server"
+# The line to the app's server: what is there stays, and is brought up to date.
 [ -s /etc/ssh/ssh_host_ed25519_key.pub ] || ssh-keygen -q -t ed25519 -N "" -f /etc/ssh/ssh_host_ed25519_key
-if [ -n "$APP_CODE" ]; then
-  line_answer "$CODE_IP" "$CODE_KEY"
-  echo "The app's server ($CODE_IP) may ask what runs here, and nothing else."
-else
-  line_refuse
-  echo "The app's server isn't known here yet."
-fi
+install -m 755 "$SRC/vps/line.sh" /usr/local/bin/stormcentral-line
+line_load
+if [ -n "$OTHER" ] && read_code A "$OTHER"; then line_answer "$CODE_IP" "$CODE_KEY"; fi
 
 # ── Is it all as it should be? ──────────────────────────────────────────────
 say "Looking whether everything is as it should be"
@@ -327,12 +286,6 @@ work_answers() {
   for n in $(seq 40); do if curl -s -m 3 "http://127.0.0.1:$1/status" | jq -e 'type == "object"'; then return 0; fi; sleep 1; done
   return 1
 }
-line_is_right() {
-  local set
-  set=$("$SSHD" -T -C "user=$LINE_USER,host=app,addr=$CODE_IP") || return 1
-  grep -qx 'allowtcpforwarding local' <<<"$set" && grep -qx 'allowstreamlocalforwarding no' <<<"$set" && grep -qx 'pubkeyauthentication yes' <<<"$set" && grep -qx 'hostkey /etc/ssh/ssh_host_ed25519_key' <<<"$set" &&
-    runuser -u "$LINE_USER" -- test -r "$LINE_HOME/.ssh/authorized_keys"
-}
 updates_are_on() { systemctl is-enabled apt-daily.timer apt-daily-upgrade.timer && [ "$(apt-config dump | sed -n 's/^APT::Periodic::Unattended-Upgrade "\(.*\)";/\1/p')" = 1 ]; }
 check "The firewall is on, and only SSH comes in" firewall_is_right
 check "SSH takes logins" "$SSHD" -t
@@ -346,7 +299,7 @@ if [ -s "$FC/roads.bin" ]; then check "The weather along a drive runs" work_answ
   echo "  --   The weather along a drive waits for its roads, which aren't published yet. It looks for them once a day"
 fi
 check "They follow new versions by themselves" systemctl is-active stormcentral-worker-update.timer
-[ -z "$APP_CODE" ] || check "The app's server may use its line, and only that" line_is_right
+[ -z "$OTHER" ] || check "The app's server may use its line, and only that" line_is_right "$CODE_IP"
 check "The user for the work can't log in" test "$(getent passwd "$SVC_USER" | cut -d: -f7)" = /usr/sbin/nologin
 echo "  This server: $(nproc) processor cores, $(awk '/^MemTotal/ { printf "%.1f", $2 / 1048576 }' /proc/meminfo) GB of memory, $(df --output=avail -BG / | tail -n 1 | tr -dc 0-9) GB of disk free"
 if [ -e /run/reboot-required ]; then
@@ -361,12 +314,7 @@ if [ "${#PROBLEMS[@]}" -gt 0 ]; then
 fi
 say "Done"
 if [ "$(curl -s -m 3 http://127.0.0.1:8090/status | jq -r .ok 2>/dev/null)" != true ]; then echo "The first forecast is being loaded. It's there in about ten minutes."; fi
-if [ -n "$APP_CODE" ] && pgrep -u "$LINE_USER" >/dev/null; then echo "The app's server is on the line."; fi
-echo
-echo "This server's code, for the app's server (it's no secret):"
-echo
-make_code W "$(own_ip "${CODE_IP:-}")" "$(sort -n <<<"$PORTS" | head -n 1)" "$(cat /etc/ssh/ssh_host_ed25519_key.pub)"
-echo
+line_show_worker
 STEP=""
 }
 
