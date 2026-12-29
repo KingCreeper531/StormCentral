@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mayCallEmpty, tellsOf } from "./tells";
+import { counts, mayCallEmpty, tellsOf } from "./tells";
 
 const NOW = Date.UTC(2026, 11, 28, 20);
 const MIN = 60_000;
@@ -12,9 +12,16 @@ describe("what can be said of a country's warnings", () => {
     expect(tells(read())).toBe("whole");
     expect(tells(undefined)).toBe("without");
     expect(tells(read({ readAt: 0 }))).toBe("silent");
+    expect(tellsOf(read({ readAt: 0 }), LIST, NOW, true).is).toBe("looking");
+    expect(mayCallEmpty([{ is: "whole", asOf: NOW }, { is: "looking" }])).toBe(false);
     expect(tells(read({ readAt: NOW - 31 * MIN }))).toBe("old");
     expect(tells(read({ unread: 1 }))).toBe("partial");
     expect(tells(read({ undrawn: 1 }))).toBe("partial");
+  });
+
+  it("a country that never answered, or not for a day, isn't counted among those we have", () => {
+    const old = (hours: number) => ({ is: "old", asOf: NOW - hours * 60 * MIN }) as const;
+    expect([{ is: "silent" } as const, old(25), old(23), { is: "looking" } as const].map((c) => counts(c, NOW))).toEqual([false, false, true, true]);
   });
 
   it("goes by the older of the two times: a list that stands still is old, however often we get it", () => {
