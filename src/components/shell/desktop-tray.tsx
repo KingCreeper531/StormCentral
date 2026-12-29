@@ -2,49 +2,25 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useAlertsHere, useForecast } from "@/hooks/queries";
-import { begunFirst, openEnded, startsAt } from "@/lib/alert-when";
-import type { WeatherAlert } from "@/lib/api/types";
-import { alertCategory, alertMatchesLevel } from "@/lib/alerting/engine";
 import { isExample } from "@/lib/first-visit";
-import { clockFromIso, clockOf, endBy, untilBy } from "@/lib/alerting/format";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
-import { nameAlone } from "@/lib/i18n/name-alone";
 import { useT } from "@/lib/i18n/use-t";
+import { useWatchConfig } from "@/components/alerts/alert-checks";
+import { canadaLangOf } from "@/lib/canada-details";
+import { deviceLangs } from "@/lib/i18n/lang";
 import { desktopBridge, type TrayStatus } from "@/lib/native/desktop";
-import { convertTemp, type TempUnit } from "@/lib/weather/units";
-import { describeCode } from "@/lib/weather/wmo";
-import { hasEnded } from "@/lib/alerts";
-import { isTornadoNow } from "@/lib/warning-advice";
+import { topWarning, trayWords, type Badge } from "@/lib/native/tray-words";
+import { WATCH_NOTE_KEY, type WatchNote } from "@/lib/native/watch-note";
 import { useAppStore } from "@/store/app-store";
 
 /** Drawn at 32 px: the 2x form of a 16 px tray icon. */
 const ICON_PX = 32;
 const OUTLINE_PX = 4;
-/** Keeps the tooltip inside Windows' 127-character limit. */
-const MAX_PLACE = 80;
-
-/** The rounded temperature in at most 3 characters ("76", "-4", "104"), or null if it doesn't fit. */
-function iconLabel(tempC: number, unit: TempUnit): string | null {
-  const v = Math.round(convertTemp(tempC, unit));
-  const s = String(v); // String(-0) is "0"
-  return s.length <= 3 ? s : null;
-}
-
 const iconCache = new Map<string, string>();
 
 /** Badge colours: red for tornado and emergencies, orange for other warnings. */
 const BADGE = { red: "#ff3b30", orange: "#ff9f0a" } as const;
-type Badge = keyof typeof BADGE;
-
-/** The most serious active warning at the location, if any (a tornado that is there first, then emergencies). */
-export function topWarning(alerts: readonly WeatherAlert[] | undefined, now: number): { alert: WeatherAlert; badge: Badge } | null {
-  const active = (alerts ?? []).filter((a) => alertMatchesLevel(a, "warnings") && !hasEnded(a, now));
-  if (!active.length) return null;
-  const rank = (a: WeatherAlert) => (isTornadoNow(a) ? 4 : a.tags.some((t) => /EMERGENCY/.test(t)) ? 3 : alertCategory(a.event) === "tornado" ? 2 : 1);
-  const alert = [...active].sort((a, b) => rank(b) - rank(a) || b.rank - a.rank || begunFirst(now)(a, b))[0]!;
-  return { alert, badge: rank(alert) >= 2 ? "red" : "orange" };
-}
 
 /**
  * The temperature as a tray icon: bold white digits with a dark outline on a
@@ -114,7 +90,6 @@ export function DesktopTray() {
   const t = useT();
   const forecast = useForecast();
   const alerts = useAlertsHere();
-  const place = useAppStore((s) => s.location.name);
   const location = useAppStore((s) => s.location);
   const example = isExample(location);
   const fmt = useFormat();
@@ -131,26 +106,10 @@ export function DesktopTray() {
   const now = useNow(60_000);
   const warning = useMemo(() => (example ? null : topWarning(alerts, now)), [alerts, now, example]);
 
-  const status = useMemo(() => {
-    if (!hasData) return null;
-    // As the notifications say it (alerting/engine, alerting/canada-words).
-    const clock = (iso: string) => ((warning?.alert.source ?? "nws") === "nws" ? clockOf(location) : clockFromIso(iso));
-    const lead = warning
-      ? `${startsAt(warning.alert, now) != null ? t("{event} from {start}", { event: nameAlone(warning.alert, t), start: untilBy(clock(warning.alert.onset!), Date.parse(warning.alert.onset!), now, t.lang, h24) }) : openEnded(warning.alert) ? t("{event} until further notice", { event: nameAlone(warning.alert, t) }) : t("{event} until {time}", { event: nameAlone(warning.alert, t), time: endBy(clock(warning.alert.ends ?? warning.alert.expires), Date.parse(warning.alert.ends ?? warning.alert.expires), now, t.lang, h24) })}\n`
-      : "";
-    const placeName = place === "My location" ? t(place) : place;
-    const room = MAX_PLACE - Math.max(0, lead.length - 40);
-    const name = placeName.length > room ? `${placeName.slice(0, room - 1)}…` : placeName;
-    if (tempC == null) return { text: "", tooltip: lead + name, label: null, badge: warning?.badge ?? null };
-    const condition = t(describeCode(code).label);
-    const temp = fmt.temp(tempC, true);
-    return {
-      text: temp,
-      tooltip: `${lead}${name}: ${temp}${condition !== "—" ? `, ${condition.toLowerCase()}` : ""}`,
-      label: iconLabel(tempC, fmt.units.temp),
-      badge: warning?.badge ?? null,
-    };
-  }, [hasData, place, tempC, code, fmt, warning, now, h24, location, t]);
+  const status = useMemo(
+    () => (hasData ? trayWords({ place: location, tempC, code, warning, now, unit: fmt.units.temp, h24, t }) : null),
+    [hasData, tempC, code, fmt, warning, now, h24, location, t],
+  );
 
   useEffect(() => {
     const bridge = desktopBridge();
@@ -166,5 +125,33 @@ export function DesktopTray() {
     bridge.setTrayStatus(next);
   }, [status]);
 
+  useWatchNote();
   return null;
+}
+
+/** Keeps what the app's watcher goes by while the page is put away (lib/native/watch-note) as the settings are now. */
+function useWatchNote() {
+  const cfg = useWatchConfig();
+  const t = useT();
+  const { location, units, clock, forecastSource, googleKey, radiusKm, riverGauges } = useAppStore();
+  const note = useMemo(
+    (): WatchNote | null =>
+      cfg && {
+        v: 1,
+        watch: cfg.settings.enabled ? cfg : null,
+        canadaLang: canadaLangOf(cfg.settings.canadaLang, deviceLangs()),
+        tray: { place: location, example: isExample(location), unit: units.temp, h24: clock === "24", source: forecastSource, googleKey: forecastSource === "google" ? googleKey.trim() : "" },
+        lang: t.lang,
+        gauges: { radiusKm, picks: riverGauges },
+      },
+    [cfg, location, units.temp, clock, forecastSource, googleKey, radiusKm, riverGauges, t.lang],
+  );
+  useEffect(() => {
+    if (!note) return;
+    try {
+      localStorage.setItem(WATCH_NOTE_KEY, JSON.stringify(note));
+    } catch {
+      /* storage full or blocked: the app keeps the page then, as it did before */
+    }
+  }, [note]);
 }

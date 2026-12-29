@@ -5,7 +5,7 @@ import { useGeoJsonLayers as geoJsonLayers } from "./use-geojson-source";
 import { warningsOver } from "./warnings-over-storm";
 
 const page = vi.hoisted(() => ({ map: null as unknown, ends: [] as (() => void)[] }));
-vi.mock("../map-view", () => ({ mapAlive: (m: unknown) => !!m, useMapContext: () => ({ map: page.map, font: ["a"] }), SLOTS: { tracks: "slot-tracks", warnings: "slot-warnings" } }));
+vi.mock("../map-context", () => ({ mapAlive: (m: unknown) => !!m, useMapContext: () => ({ map: page.map, font: ["a"] }), SLOTS: { tracks: "slot-tracks", warnings: "slot-warnings" } }));
 // The hook as a page runs it: each effect once, right away, and what it leaves for the end.
 vi.mock("react", async (real) => ({ ...(await real<object>()), useRef: (current: unknown) => ({ current }), useEffect: (f: () => (() => void) | void) => void page.ends.push(f() ?? (() => {})) }));
 

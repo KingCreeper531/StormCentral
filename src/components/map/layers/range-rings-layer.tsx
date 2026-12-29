@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { LatLon } from "@/lib/geo";
 import { rangeRings } from "@/lib/range-rings";
 import type { DistanceUnit } from "@/lib/weather/units";
-import { SLOTS, useMapContext } from "../map-view";
+import { SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 
 const SRC = "range-rings";

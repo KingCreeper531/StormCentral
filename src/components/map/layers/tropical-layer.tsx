@@ -8,7 +8,7 @@ import type { TropicalStorm } from "@/lib/feeds/tropical";
 import { useT } from "@/lib/i18n/use-t";
 import { clockIn, dayUnlessToday } from "@/lib/weather/view";
 import { intensityColor } from "@/lib/tropical-colors";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useLayerClick } from "./use-layer-click";
 import { useGeoJsonLayers } from "./use-geojson-source";
 

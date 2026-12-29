@@ -9,7 +9,7 @@ import { INTL_RADARS, intlMinutes, intlRadarsInView, matchFrames, type IntlRadar
 import { RadarLayerManager, type RadarMap } from "@/lib/radar/layer-manager";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { paintedFrames } from "@/lib/radar/recolor-client";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { RELEASE_HIDDEN_MS } from "./radar-layer";
 
 /** A picture stays while the next one loads if they're at most this far apart: any more, and it would be somewhere else. */
@@ -48,7 +48,7 @@ export function MatchedFrames({ frames, index, opacity, crossfadeMs, shownOnly =
     });
     mgr.current = m;
     return () => {
-      if (mapAlive(map)) m.destroy();
+      m.destroy(mapAlive(map));
       mgr.current = null;
       shown.current = null;
       done.current = new Set();

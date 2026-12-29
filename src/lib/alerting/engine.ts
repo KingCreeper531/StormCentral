@@ -9,7 +9,8 @@
  */
 import type { WidgetNote } from "../widget-note";
 import type { AirQuality, Forecast } from "../api/open-meteo";
-import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
+import { endAfter, openEnded, startsAt } from "../alert-when";
+import { begunFirst } from "../alert-when-line";
 import type { WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
 import { hasEnded, tagLabel } from "../alerts";

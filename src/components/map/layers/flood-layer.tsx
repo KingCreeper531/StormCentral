@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { emptyView, FLOOD_MIN_ZOOM, getFloodView, setFloodView } from "@/lib/flood-zones/shown";
 import { askAgain } from "@/lib/until-there";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 
 /** Loading the code again after the connection failed. */
 

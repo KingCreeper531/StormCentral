@@ -3,7 +3,7 @@
 import type { FeatureCollection } from "geojson";
 import { useMemo } from "react";
 import type { AirportRow, AviationAdvisory } from "@/lib/aviation";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import {
   ADVISORIES_SRC,
   ADVISORY_HIT_LAYERS,

@@ -6,9 +6,11 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useNow } from "@/hooks/use-now";
 import { getJson } from "@/lib/api/http";
-import { boltsFromFile, flashesBbox, flashesUrl, LIGHTNING_ATTRIBUTION, LIGHTNING_REFRESH_MS, lightningTileUrl, type Bbox, type LightningFile } from "@/lib/radar/lightning";
+import { boltsFromFile, flashesBbox, flashesHold, flashesUrl, LIGHTNING_ATTRIBUTION, LIGHTNING_REFRESH_MS, lightningTileUrl, type Bbox, type LightningFile } from "@/lib/radar/lightning";
 import type { MarkColors } from "@/lib/map-mark-colors";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { useT } from "@/lib/i18n/use-t";
+import type { LayerSaid } from "@/components/radar/loop-context";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
 
@@ -81,8 +83,21 @@ function useGlmFlashes(bbox: Bbox | null) {
  * updates. It doesn't say where in a square the strikes were, so it isn't
  * turned into bolts.
  */
-function DensityGrid({ opacity }: { opacity: number }) {
+function DensityGrid({ opacity, onThere }: { opacity: number; /** Whether its squares came. */ onThere: (there: boolean) => void }) {
   const { map } = useMapContext();
+
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    const onData = (e: { sourceId?: string; tile?: unknown }) => e.sourceId === DENSITY_SRC && e.tile && onThere(true);
+    const onError = (e: object) => (e as { sourceId?: string }).sourceId === DENSITY_SRC && onThere(false);
+    map.on("sourcedata", onData);
+    map.on("error", onError);
+    return () => {
+      map.off("sourcedata", onData);
+      map.off("error", onError);
+      onThere(false);
+    };
+  }, [map, onThere]);
 
   useEffect(() => {
     if (!mapAlive(map)) return;
@@ -113,12 +128,21 @@ function DensityGrid({ opacity }: { opacity: number }) {
  * newest win). If the flashes can't be had, NOAA nowCOAST's strike-density
  * squares instead.
  */
-export function LightningLayer({ opacity = 1 }: { opacity?: number }) {
+export function LightningLayer({ opacity = 1, onSay }: { opacity?: number; /** That neither came, or null. */ onSay?: (said: LayerSaid | null) => void }) {
   const { map } = useMapContext();
+  const t = useT();
   const glm = useGlmFlashes(useFlashesBbox(map));
-  const useDensity = glm.isError;
+  const [squares, setSquares] = useState(false);
   // Ages tick on between fetches, so bolts leave the 15 minutes on time.
   const now = useNow(30_000);
+  // A file all of whose 15 minutes are over has nothing left to show, and that isn't "no lightning".
+  const over = !!glm.data && !flashesHold(glm.data, now);
+  const useDensity = glm.isError || over;
+  const text = useDensity && !squares ? t("The lightning couldn't be loaded. Trying again.") : null;
+  useEffect(() => {
+    onSay?.(text ? { text, failed: true } : null);
+    return () => onSay?.(null);
+  }, [onSay, text]);
 
   // Register the bolt before the layers below are added (effects run in order), and draw it again in a new theme's colours.
   const colors = useMarkColors();
@@ -164,5 +188,5 @@ export function LightningLayer({ opacity = 1 }: { opacity?: number }) {
     if (mapAlive(map) && map.getLayer("lightning-bolts")) map.setPaintProperty("lightning-bolts", "icon-opacity", opacity);
   }, [map, opacity]);
 
-  return useDensity ? <DensityGrid opacity={opacity} /> : null;
+  return useDensity ? <DensityGrid opacity={opacity} onThere={setSquares} /> : null;
 }

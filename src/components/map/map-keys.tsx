@@ -11,7 +11,7 @@ import { bearingLabel, measure } from "@/lib/range-rings";
 import { atSide } from "@/lib/weather/say-time";
 import { useAppStore } from "@/store/app-store";
 import { Told } from "../ui/told";
-import { mapAlive } from "./map-view";
+import { mapAlive } from "./map-context";
 
 /** What an arrow moves the map by (px) and for how long (ms): MapLibre's own, for when the map has the keyboard. */
 const STEP_PX = 100;

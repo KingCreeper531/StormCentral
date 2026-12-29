@@ -11,7 +11,7 @@ import { COUNTIES_FROM, COUNTIES_TO, COUNTY_NAMES_URL, countyFeatures, type Coun
 import { COUNTY_ZOOM } from "@/lib/map/style";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { useMapStyleStore } from "@/store/map-style-store";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";
 

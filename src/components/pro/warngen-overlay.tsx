@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { edgeMidpoints, insertVertex, moveVertex, openRing, removeVertex, type Ring } from "@/lib/warngen/geometry";
 import { WARN_PRODUCTS } from "@/lib/warngen/products";
 import { useProStore } from "@/store/pro-store";
-import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map/map-context";
 import { useGeoJsonLayers } from "../map/layers/use-geojson-source";
 import { useWarnGeometry } from "./use-warngen";
 

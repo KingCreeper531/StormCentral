@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { type ExitFile, exitFeatures, exitSquares, exitsUrl, litRoads, type MilesFile, milesUrl, namedStretches, stateOf, warnedStates } from "@/lib/map/road-miles";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { useMapStyleStore } from "@/store/map-style-store";
-import { mapAlive, SLOTS, useMapContext } from "../map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map-context";
 import { EXITS_SRC, exitLayers, exitsFrom, exitText, STRETCH_SRC, stretchLayers } from "./exits-style";
 import { useGeoJsonLayers } from "./use-geojson-source";
 import { useMarkColors } from "./use-mark-colors";

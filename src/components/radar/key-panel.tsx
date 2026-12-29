@@ -18,7 +18,7 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { EstimateArrowIcon, TvsIcon } from "../map/layers/mark-icons";
 import { ReportMarkIcon } from "../map/layers/report-mark-icon";
 import { SignsInKey } from "../map/layers/signs";
-import { mapAlive } from "../map/map-view";
+import { mapAlive } from "../map/map-context";
 import { IconButton } from "../ui/button";
 import { ProductSwitch, ScaleWords, useCaption, useLegendColors } from "./legend-card";
 import { useLoop } from "./loop-context";

@@ -1,11 +1,11 @@
 "use client";
 
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
-import type { Map as MlMap } from "maplibre-gl";
 import { STILL } from "@/hooks/use-media-query";
 import { useT } from "@/lib/i18n/use-t";
 import { useCanDraw } from "@/lib/map/can-draw";
 import { cn } from "@/lib/utils";
+import type { Zooms } from "../radar/tools";
 import { MAP_OVERLAY } from "./layers/mark-dom";
 
 const WAYS = [
@@ -19,7 +19,7 @@ const WAYS = [
 const STEP = 0.3;
 
 /** Moves the map without a drag, for a finger that can't hold still. Off until it's switched on (radar.moveButtons, in the map's settings); its code comes with it. */
-export function MoveButtons({ map, onTouch, className }: { map: MlMap | null; onTouch: () => void; className?: string }) {
+export function MoveButtons({ map, onTouch, className }: { map: Zooms | null; onTouch: () => void; className?: string }) {
   const t = useT();
   const none = !useCanDraw();
   return (

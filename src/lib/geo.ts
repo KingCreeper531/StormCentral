@@ -5,7 +5,7 @@ export interface LatLon {
   lon: number;
 }
 
-const R_EARTH_KM = 6371.0088;
+export const EARTH_KM = 6371.0088;
 const toRad = (d: number) => (d * Math.PI) / 180;
 const toDeg = (r: number) => (r * 180) / Math.PI;
 
@@ -13,7 +13,7 @@ export function haversineKm(a: LatLon, b: LatLon): number {
   const dLat = toRad(b.lat - a.lat);
   const dLon = toRad(b.lon - a.lon);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
-  return 2 * R_EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)));
+  return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 /** Initial great-circle bearing from a to b, degrees clockwise from north. */
@@ -28,7 +28,7 @@ export function bearingDeg(a: LatLon, b: LatLon): number {
 
 /** Point `km` from `p` along initial bearing `deg` (great circle). */
 export function destination(p: LatLon, deg: number, km: number): LatLon {
-  const δ = km / R_EARTH_KM;
+  const δ = km / EARTH_KM;
   const θ = toRad(deg);
   const φ1 = toRad(p.lat);
   const λ1 = toRad(p.lon);

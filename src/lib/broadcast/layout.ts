@@ -53,6 +53,8 @@ export interface AirFormat {
   k: number;
   /** An upright picture filling a phone's screen: how far the phone's own clock reaches into it, in picture pixels. */
   clear?: number;
+  /** On a phone's screen: how far its camera, its round corners and its own bars reach in from the other sides, in picture pixels. */
+  inset?: { left: number; right: number; bottom: number };
 }
 
 /** What an upright picture leaves free at the top anyway. */
@@ -1126,7 +1128,49 @@ function tall(m: AirModel, W: number, H: number, measure: Measure, clear = 0): A
   return { W, H, shapes: pen.shapes, parts: pen.parts, taken: [{ x: 0, y: 0, w: W, h: y + 19 }], free: { x: 44, y: y + 37, w: W - 88, h: room - tag } };
 }
 
-/** The whole picture. `side`: where the warning's box is (map-layout's boxSide); an upright picture always has its words on top. */
-export function layoutAir(m: AirModel, f: Pick<AirFormat, "W" | "H" | "tall" | "clear">, measure: Measure, side: "bottom" | "top" = "bottom"): AirLayout {
-  return f.tall ? tall(m, f.W, f.H, measure, f.clear) : wide(m, f.W, f.H, measure, side);
+/** What of a picture has to be seen: not a surface that only fills up to an edge. How near to each edge it comes. */
+function nearest({ W, H, shapes }: AirLayout): { left: number; right: number; bottom: number } {
+  const near = { left: Infinity, right: Infinity, bottom: Infinity };
+  const count = (x: number, y: number, w: number, h: number, surface = false) => {
+    if (!surface || x > EDGE) near.left = Math.min(near.left, x);
+    if (!surface || x + w < W - EDGE) near.right = Math.min(near.right, W - x - w);
+    if (!surface || y + h < H - EDGE) near.bottom = Math.min(near.bottom, H - y - h);
+  };
+  for (const s of shapes) {
+    if (s.t === "text") count(s.x, s.y - s.size, s.w, s.size * 1.2);
+    else if (s.t === "rect") count(s.x, s.y, s.w, s.h, true);
+    else count(s.x, s.y, s.t === "scroll" ? s.w : s.size, s.t === "scroll" ? s.h : s.size);
+  }
+  return near;
+}
+const EDGE = 0.5;
+
+/**
+ * The whole picture. `side`: where the warning's box is (map-layout's boxSide); an upright picture always has its words on
+ * top. On a phone whose camera, round corners or bars reach into it (`inset`), everything that is
+ * said moves in just so far that it's clear of them, and the surfaces under it still reach the edge. Without any the
+ * picture is what it always was.
+ */
+export function layoutAir(m: AirModel, f: Pick<AirFormat, "W" | "H" | "tall" | "clear" | "inset">, measure: Measure, side: "bottom" | "top" = "bottom"): AirLayout {
+  const { W, H, inset } = f;
+  const lay = (w: number, h: number) => (f.tall ? tall(m, w, h, measure, f.clear) : wide(m, w, h, measure, side));
+  const l = lay(W, H);
+  if (!inset || !(inset.left || inset.right || inset.bottom)) return l;
+  const near = nearest(l);
+  const by = (k: "left" | "right" | "bottom") => (inset[k] ? Math.max(0, inset[k] - near[k]) : 0);
+  const [dx, right, bottom] = [by("left"), by("right"), by("bottom")];
+  if (!(dx || right || bottom)) return l;
+  const inner = lay(W - dx - right, H - bottom);
+  const box = <B extends Rect>(b: B): B => {
+    const x = b.x <= EDGE ? 0 : b.x + dx;
+    return { ...b, x, w: (b.x + b.w >= inner.W - EDGE ? W : b.x + b.w + dx) - x, h: b.y + b.h >= inner.H - EDGE ? H - b.y : b.h };
+  };
+  return {
+    W,
+    H,
+    shapes: inner.shapes.map((s) => (s.t === "rect" ? box(s) : { ...s, x: s.x + dx })),
+    parts: inner.parts.map((p) => ({ ...p, box: box(p.box) })),
+    taken: inner.taken.map(box),
+    free: { ...inner.free, x: inner.free.x + dx },
+  };
 }

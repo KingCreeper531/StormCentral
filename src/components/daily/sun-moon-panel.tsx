@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { oneStop } from "@/lib/weather/say-time";
 import { fmtIn } from "@/lib/weather/view";
 import { todayIndex } from "@/lib/weather/day-view";
-import { daylight, sunAllDayText } from "@/lib/weather/daylight";
+import { daylight, sunAllDayText } from "@/lib/weather/daylight-panel";
 import { MoonDisc } from "../ui/dials";
 import { Chapter, Fact, type PanelProps } from "./chapter";
 

@@ -14,7 +14,7 @@ import { tendencyAt } from "../science/pressure";
 import type { Translator } from "../i18n/core";
 import { biteIndex, droneFlyability, type BiteIndex, type DroneProfile, type ScoreResult } from "../science/scores";
 import { windAtHeight, type WindSample } from "../science/wind";
-import { mean } from "../utils";
+import { mean } from "../numbers";
 import { currentHourIndex } from "./view";
 import { hourRange } from "./day-view";
 import { fallsIn } from "./hour-row";

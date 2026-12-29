@@ -50,7 +50,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import type { RadarData } from "./use-radar-data";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
-import { mapAlive, SLOTS, useMapContext } from "../map/map-view";
+import { mapAlive, SLOTS, useMapContext } from "../map/map-context";
 import { Button, IconButton } from "../ui/button";
 import { Segmented } from "../ui/segmented";
 
@@ -125,7 +125,7 @@ const GROUND = { zoom: 9, km: 12, across: 48, waitMs: 5_000 };
 
 /** The way back to the view from before. What comes back with the flat map (its ground, its room beside the cards) can cut a movement short, and nobody could turn the map back then: so it's looked at once more at the end, unless somebody moves it or a storm is open again. */
 function backTo(map: MlMap, before: NonNullable<ReturnType<typeof useStorm3d.getState>["before"]>, ms: number, again = 2) {
-  const to = viewBack(before, map.dragRotate.isEnabled());
+  const to = viewBack(before, map.dragRotate.isEnabled() ? map.getMaxPitch() : 0);
   let taken = false;
   const theirs = (e: { originalEvent?: unknown }) => void (taken ||= !!e.originalEvent);
   map.on("movestart", theirs);

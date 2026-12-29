@@ -18,9 +18,6 @@ export function startsAt(a: Pick<WeatherAlert, "onset">, now: number): number | 
   return at > now ? at : null;
 }
 
-/** Those that have begun first, then the soonest to: to choose between alerts that weigh the same. */
-export const begunFirst = (now: number) => (a: Pick<WeatherAlert, "onset">, b: Pick<WeatherAlert, "onset">) => (startsAt(a, now) ?? 0) - (startsAt(b, now) ?? 0);
-
 /** When it ends, in epoch ms; null when that isn't known: a flood without an end has a message that can expire before the water rises (`begins`). */
 export function endAfter(a: Pick<WeatherAlert, "expires"> & Partial<Pick<WeatherAlert, "ends">>, begins: number): number | null {
   const end = Date.parse(a.ends ?? a.expires);
@@ -49,6 +46,3 @@ function timeText(a: Timed, zone: PlaceZone, now: number, t: Translator): string
   // The end's day is only said when it isn't the day it begins.
   return begins != null && start ? t("from {start} until {when}", { start, when: endIn(zone, end, now, t, begins) }) : t("until {when}", { when: endIn(zone, end, now, t) });
 }
-
-/** The same, to stand on its own: "Until 8:00 PM". */
-export const whenLine = (...of: Parameters<typeof whenText>) => (whenText(...of) ?? "").replace(/^./, (c) => c.toUpperCase());

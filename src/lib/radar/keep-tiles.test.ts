@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { hrrrFrames, hrrrInit } from "./hrrr";
+import { hrrrFrames } from "./hrrr";
+import { hrrrInit } from "./hrrr-when";
 import { keepTiles } from "./keep-tiles";
 
 const expiry = vi.fn();

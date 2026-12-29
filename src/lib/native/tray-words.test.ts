@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
-import { topWarning } from "./desktop-tray";
+import { topWarning } from "@/lib/native/tray-words";
 
 const NOW = Date.UTC(2026, 11, 24, 4);
 const alert = (event: string, rank: number, ...tags: string[]) => ({ id: event, event, rank, tags, expires: new Date(NOW + 3_600_000).toISOString(), ends: null }) as unknown as WeatherAlert;

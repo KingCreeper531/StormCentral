@@ -22,7 +22,7 @@ import { useStorm3d } from "@/store/storm-3d-store";
 import { GrayRadar } from "../radar/gray-radar";
 import { later } from "../ui/later";
 import { DEM_SHADE, elevationSource, HILLSHADE } from "./elevation-protocol";
-import { mapAlive, SLOTS, useMapContext } from "./map-view";
+import { mapAlive, SLOTS, useMapContext } from "./map-context";
 
 // Their code comes with their switches, and is asked for until it's there.
 export const loadTerrain = untilThere(() => import("./layers/terrain-3d-layer").then((m) => m.Terrain3dLayer));
@@ -193,7 +193,7 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   }, [map]);
   return (
     <>
-      {allow3d && (tilts(style) || storm) && <TiltLayer style={style} />}
+      {allow3d && (tilts(style) || storm) && <TiltLayer style={style} horizon={!restyle && !storm} />}
       {terrain && <GrayRadar tell={setGrayRadar} />}
       {terrain && <Terrain3dLayer exaggeration={style.exaggeration} relief={relief} onGround={setGrounded} />}
       {allow3d && style.buildings3d && <Buildings3dLayer terrain={terrain} />}
