@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { readFileSync } from "node:fs";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { BBox } from "@/lib/geo";
 import { barePage } from "./test-page";
 import { usePastInView, type Known, type PastInView } from "./use-past-in-view";
@@ -14,7 +14,12 @@ const KNOWN: Known = { all: [], warningsFailed: false, warningsLoading: false };
 const box = (west: number): BBox => ({ west, east: west + 0.2, south: 35, north: 35.2 });
 const tornado = (lon: number) => ({ file: "34_-98", tornado: { i: 1, r: 3, path: [{ lat: 35.1, lon }, { lat: 35.1, lon: lon + 0.1 }] } });
 
-beforeEach(barePage);
+// By the test's clock: the page hears of an answer one turn of it later, however long the machine takes for that.
+beforeEach(() => {
+  vi.useFakeTimers();
+  barePage();
+});
+afterEach(() => void vi.useRealTimers());
 
 it('says "none" only once the new view\'s own answer is there', async () => {
   let got: PastInView | null = null;
@@ -25,7 +30,7 @@ it('says "none" only once the new view\'s own answer is there', async () => {
   const answer = (list: unknown[]) =>
     act(async () => {
       answers.shift()!(list);
-      await new Promise((r) => setTimeout(r, 5));
+      await vi.advanceTimersByTimeAsync(5);
     });
   await show(box(-98));
   expect(got).toMatchObject({ why: "loading" });

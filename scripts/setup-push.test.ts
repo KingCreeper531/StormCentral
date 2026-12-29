@@ -14,11 +14,14 @@ beforeEach(() => void (dir = mkdtempSync(path.join(tmpdir(), "setup-push-"))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe.skipIf(process.platform !== "linux")("vps/setup.sh's keys for warnings on closed phones", () => {
+  // As a server has it, not whoever runs the tests: with NODE_USE_ENV_PROXY, say, node has a word to add, and nothing may be said here.
+  const SERVER = { PATH: process.env.PATH, LC_ALL: "C" } as unknown as NodeJS.ProcessEnv;
+
   it("are made once, belong together, are never shown, and start nothing by themselves", () => {
     const file = path.join(dir, "app.env");
     writeFileSync(file, "DATABASE_URL=x\n", { mode: 0o600 });
     const run = () => {
-      const { status, stdout, stderr } = spawnSync("bash", ["-c", `set -euo pipefail\nAPP_ENV=${file}\n${part}`], { encoding: "utf8" });
+      const { status, stdout, stderr } = spawnSync("bash", ["-c", `set -euo pipefail\nAPP_ENV=${file}\n${part}`], { encoding: "utf8", env: SERVER });
       expect([status, stdout, stderr]).toEqual([0, "", ""]);
       return readFileSync(file, "utf8");
     };
