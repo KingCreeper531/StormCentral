@@ -36,7 +36,7 @@ had, that is said, and nothing is built before it can be counted.
 
 If it doesn't pass, the number stays, and the line that tells the airport's temperature beside freezing rain is the answer.
 
-## Added on December 29, 2026, 05:55 UTC, before any error was counted
+## Added on December 29, 2026, 05:46 UTC, before any error was counted
 
 - **F stands on the place's height**, as Open-Meteo does it: 0.65 °C for 100 m between the HRRR's ground there and the place. Without it, a part of what C wins would only be the height, which the page already has. If the HRRR's nearest point is water or more than
 100 m off in height, the land point nearest in height of the nine around it is used, also as there. The Blend, which counts only in the hours after, is taken as it is at its nearest point.
