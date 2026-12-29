@@ -1,0 +1,35 @@
+# What it costs in the tray that the watcher asks where the computer is, on Windows. Only on this branch.
+# It ends green whatever comes out: the numbers are in the log after ##.
+name: Put away, tried
+on:
+  push:
+    branches: [put-away-try]
+permissions:
+  contents: read
+jobs:
+  follow:
+    name: Follow ${{ matrix.round }}
+    strategy: { fail-fast: false, matrix: { round: [1, 2, 3] } }
+    runs-on: windows-2022
+    timeout-minutes: 70
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Try it
+        continue-on-error: true
+        run: |
+          curl -sfL -o "$RUNNER_TEMP/old.exe" "https://github.com/KingCreeper531/StormCentral/releases/download/v0.10.0/StormCentral-Setup-0.10.0.exe"
+          powershell -Command "Start-Process -Wait -FilePath $(cygpath -w "$RUNNER_TEMP/old.exe") -ArgumentList '/S'"
+          at="$LOCALAPPDATA/Programs/stormcentral-desktop"
+          node scripts/build-watcher.mjs desktop/watch.js
+          cp -r "$at" "$RUNNER_TEMP/stays"; cp -r "$at" "$RUNNER_TEMP/follows"
+          node shell/test/with-ours.mjs "$RUNNER_TEMP/stays" --note
+          node shell/test/with-ours.mjs "$RUNNER_TEMP/follows" --note --follow
+          key='Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location'
+          for k in "HKLM\\$key" "HKCU\\$key" "HKCU\\$key\\NonPackaged"; do MSYS_NO_PATHCONV=1 reg add "$k" /v Value /t REG_SZ /d Allow /f; done
+          both="stays follows"; [ ${{ matrix.round }} = 2 ] && both="follows stays"
+          for one in $both; do node shell/test/memory.mjs $one "$RUNNER_TEMP/$one/StormCentral.exe" --electron --only tray --minutes 10 || echo "## $one failed"; done
