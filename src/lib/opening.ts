@@ -24,7 +24,7 @@ import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
 import { anyMinute, isSoon } from "./path-words";
 import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES, pathTimed } from "./storm-path-rules";
-import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep, isOver } from "./warning-advice";
+import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlooding, isStormWatch, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep, isOver } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
 import { dayUnlessToday, endIn, issuedIn, untilIn } from "./weather/view";
@@ -696,6 +696,8 @@ export interface Opening {
   moreText: string | null;
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
+  /** That one is only winter rain or snow (`echo`, lib/storm-word), no official warning's, and as it was counted (`officialNow`): nothing is over the place, none turns nearby, and no watch for storms is out. */
+  tame: boolean;
   /** Why there's no "No warnings": they can't be checked, haven't been yet or not since one ended, one is right beside the place, or nobody we ask covers it. Under a storm that leads too. */
   notice: { about: "unknown" | "checking" | "uncovered" | "partial" | "beside" | "ended"; title: string; detail: string; /** Where to look instead. */ link?: { label: string; href: string } } | null;
   /** The NWS has no say here, nor has Canada: this country's own warnings may be known (components/world/world-place). */
@@ -740,9 +742,6 @@ function ranLines({ alert, until, at }: Extract<NoneOut, { is: "ran" }>, name: s
   ];
 }
 
-/** One on its way that is only winter rain or snow (`echo`, lib/storm-word), and no official warning's. */
-const isTame = (s: StormWords | null) => s?.from === "arriving" && s.storm?.echo;
-
 /**
  * Beside a storm that leads: what is known of official warnings for the place, for "Follow official warnings" reads as if
  * one were out. What may be said decides `noneOut` alone. `detail`: whose word it is, where there's room.
@@ -750,13 +749,12 @@ const isTame = (s: StormWords | null) => s?.from === "arriving" && s.storm?.echo
  * flash flood came at 0.02 of 100 places (0 to 0.05), one for a snow squall at 0.05 (0 to 0.18), against 2.5 beside other
  * storms (401 days of the winters 2019/20 to 2021/22; branch cold-rain-lead-count, research/cold-rain-lead).
  */
-export function officialNow({ official, noWarnings, alerts, storm }: Pick<Opening, "official" | "noWarnings" | "alerts" | "storm">, place: Place, say: Speaking): { now: string; more: string; detail?: string } | null {
+export function officialNow({ official, noWarnings, alerts, tame }: Pick<Opening, "official" | "noWarnings" | "alerts" | "tame">, place: Place, say: Speaking): { now: string; more: string; detail?: string } | null {
   if (!official) return null;
   const { t, now } = say;
   const name = placeInSentence(place.name);
   const follow = t("Follow official warnings.");
   // In this order, and both alike: with "none" first a hurried reader relaxed, with it in thinner letters one was thought to be out.
-  const tame = isTame(storm);
   const can = tame ? "" : t("An official warning can come any minute.");
   // With a watch or an advisory right below, "none" read as if that weren't there. Without a sentence before it, it's said in full too.
   const others = tame || alerts.length > 0;
@@ -875,7 +873,8 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const fresh = !input.unknown && answered && !input.old && checkedAt > 0 && !isOldList(checkedAt, now);
   const coming = leadingStorm(input, alerts, say);
   // Winter rain or snow isn't news where it's falling already. It keeps its row and its line on the map, and the page isn't calm.
-  const storm = example || (input.wet && isTame(coming)) ? null : coming;
+  const tame = coming?.from === "arriving" && !!coming.storm?.echo && !input.overhead && !input.turning?.length && !alerts.some(isStormWatch);
+  const storm = example || (input.wet && tame) ? null : coming;
   const name = placeInSentence(place.name);
 
   // The one word on whether a warning is out, for the storm's line, "No warnings" and the calm sky alike.
@@ -966,6 +965,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     more,
     moreText: more > 0 ? t("{n} more", { n: more }) : null,
     storm,
+    tame,
     notice,
     official: kind === "storm" ? (near && none ? { is: "unknown", own: false } : out) : null,
     noWarnings:

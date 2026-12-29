@@ -66,9 +66,17 @@ export const maybeSoon = (minutes: number): boolean => minutes <= 30;
 /** Its minutes don't hold: "within the hour". */
 export const isVague = (s: { onlyRain?: true }, minutes: number): boolean => !!s.onlyRain && minutes > MINUTES_HOLD;
 
-/** Thunder at the place, at an airport nearby, or by its own forecast from the last hour to the one after an arrival: beside that no storm is called rain or snow. An hour's code stands at its end. */
-export const thundery = (f: Forecast | undefined, now: number): boolean =>
-  !!f?.current?.thunder || isStorm(f?.current?.code) || !!f?.hourly?.time.some((s, i) => Math.abs(s * 1000 - now - 3_600_000) <= 2 * 3_600_000 && isStorm(f.hourly.code[i]));
+/** So long an airport's report says what goes on there. */
+const REPORT_MS = 60 * 60_000;
+/** The airports with such a report, this near a place. */
+const reporting = (airports: readonly AirportNow[] | undefined, place: LatLon, now: number, km: number) => (airports ?? []).filter((a) => haversineKm(place, a) <= km && Math.abs(now - a.at) <= REPORT_MS);
+
+/**
+ * Thunder at an airport within earshot (10 miles), or a thunderstorm by the place's own forecast from the last hour to the
+ * one after an arrival: beside that no storm is called rain or snow. An hour's code stands at its end.
+ */
+export const thundery = (f: Forecast | undefined, airports: readonly AirportNow[] | undefined, place: LatLon, now: number): boolean =>
+  reporting(airports, place, now, 16.1).some((a) => a.falls.includes("TS")) || isStorm(f?.current?.code) || !!f?.hourly?.time.some((s, i) => Math.abs(s * 1000 - now - 3_600_000) <= 2 * 3_600_000 && isStorm(f.hourly.code[i]));
 
 /**
  * Whether rain or snow falls at a place already, by the nearest airport's report: within 20 km, up to an hour old and at
@@ -78,7 +86,9 @@ export const thundery = (f: Forecast | undefined, now: number): boolean =>
  */
 export function fallsAlready(airports: readonly AirportNow[] | undefined, place: LatLon, elevM: number | null | undefined, now: number): boolean | undefined {
   const km = (a: LatLon) => haversineKm(place, a);
-  const near = (airports ?? []).filter((a) => km(a) <= 20 && Math.abs(now - a.at) <= 3_600_000 && !(elevM && a.elevM != null && Math.abs(a.elevM - elevM) > 500)).sort((a, b) => km(a) - km(b))[0];
-  // Thunder alone says nothing about rain.
-  return near && /(DZ|RA|SN|SG|IC|PL|GR|GS|UP)( |$)/.test(near.falls);
+  const near = reporting(airports, place, now, 20)
+    .filter((a) => !(elevM && a.elevM != null && Math.abs(a.elevM - elevM) > 500))
+    .sort((a, b) => km(a) - km(b))[0];
+  // Thunder alone says nothing about rain, and hail is never "only raining".
+  return near && /(DZ|RA|SN|SG|IC|PL|UP)( |$)/.test(near.falls) && !/GR|GS/.test(near.falls);
 }

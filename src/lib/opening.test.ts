@@ -883,6 +883,16 @@ describe("winter rain or snow on its way", () => {
     for (const wet of [false, undefined]) expect(open({ storms: [echo], wet }), String(wet)).toMatchObject({ kind: "storm", calm: false, storm: { storm: echo } });
   });
 
+  it("is as before beside a storm over the place, one that turns nearby or a watch for storms, which weren't counted", () => {
+    const can = /^An official warning can come any minute\./;
+    for (const o of [{ overhead: true }, { turning: rotating }, { local: [alert("Tornado Watch")] }, { local: [alert("Severe Thunderstorm Watch")] }] as const) {
+      expect(said(o), Object.keys(o)[0]).toMatch(can);
+      expect(open({ storms: [echo], ...o, wet: true }).storm, Object.keys(o)[0]).toMatchObject({ storm: echo });
+    }
+    // Another alert takes nothing back.
+    expect(said({ local: [alert("Winter Weather Advisory")] })).toBe("No warning is out for Norman right now.");
+  });
+
   it("takes nothing from any other storm", () => {
     for (const other of [core, rotating, [{ ...echo, echo: undefined }], [echo, ...core], [echo, ...rotating]]) expect(open({ storms: other, wet: true })).toEqual(open({ storms: other }));
     expect(open({ storms: [echo], passing, wet: true }).storm!.from).toBe("passing");
