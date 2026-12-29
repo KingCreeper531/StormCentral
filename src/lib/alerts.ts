@@ -681,6 +681,8 @@ const NOT_ACTUAL = /^(?:test|exercise|draft|system)$/i;
 export function readAlerts(features: readonly unknown[], now = trueNow()): { alerts: WeatherAlert[]; unread: unknown[]; gone: string[] } {
   const unread: unknown[] = [];
   const gone: string[] = [];
+  const codes = new Map<string, string[]>();
+  const codesOf = (id: string) => codes.get(id) ?? [id];
   const alerts = features.flatMap((f) => {
     try {
       const status = fields(fields(f).properties).status;
@@ -696,6 +698,7 @@ export function readAlerts(features: readonly unknown[], now = trueNow()): { ale
       // A cancellation carries the warning's event and rank but ends it: never show or notify it as one.
       if (read.properties.messageType === "Cancel") return over();
       const a = asAlert(read);
+      if (a.order) codes.set(a.id, read.properties.geocode?.UGC ?? [a.id]);
       if (hasEnded(a, now)) return [];
       // A watch that became a warning stays in the weather service's list until it would have ended, with a message that says so and has long run out.
       return /^\/[A-Z]\.(?:CAN|UPG)\./.test(a.vtec ?? "") && isPast(Date.parse(a.expires), now) ? over() : a;
@@ -704,6 +707,12 @@ export function readAlerts(features: readonly unknown[], now = trueNow()): { ale
       return [];
     }
   });
+  // One that takes back an earlier order of the same office for the same counties stands where that order stood, and is the newer.
+  for (const a of alerts) {
+    if (a.order?.level !== 0) continue;
+    const over = alerts.filter((o) => o.order?.level && o.sender === a.sender && Date.parse(o.sent) < Date.parse(a.sent) && codesOf(o.id).every((c) => codesOf(a.id).includes(c)));
+    if (over.length) a.order = { ...a.order, over: Math.max(...over.map((o) => o.rank)) };
+  }
   return { alerts: alerts.sort((a, b) => b.rank - a.rank || Date.parse(b.sent) - Date.parse(a.sent)), unread, gone };
 }
 export const normalizeAlerts = (features: readonly unknown[], now?: number): WeatherAlert[] => readAlerts(features, now).alerts;

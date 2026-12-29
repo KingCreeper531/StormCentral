@@ -262,6 +262,8 @@ export const levelRank = (a: Leveled): number => {
  */
 export const urgency = (a: Leveled & { rank: number }): number => {
   const level = levelRank(a);
+  const over = (a as { order?: { over?: number } }).order?.over;
+  if (over) return 1_000 + over;
   if (!level) return /^(Civil Em|Local A)/.test(a.event) ? Math.max(a.rank, 35) : a.rank;
   return (a.advice ? level : warningKind(a) === "tsunami" ? 2 : onlyInWords(a) ? 0.5 : level) * 1_000 + a.rank;
 };
