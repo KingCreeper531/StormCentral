@@ -527,6 +527,14 @@ public final class AlertsWorker extends Worker {
             news.addAll(floods);
             JSONObject down = readJson(ctx, SEEN_ALERT_DOWN);
             news.removeIf(n -> WarningRules.wasTakenDown(down, n.event, spot(p), listAt));
+            // The town on the screen comes last, so what the others were told a moment ago counts too.
+            for (Iterator<WarningRules.News> it = news.iterator(); it.hasNext(); ) {
+                WarningRules.News n = it.next();
+                if (!WarningRules.heardAlready(told, levels, n, watched.keySet(), now)) continue;
+                it.remove();
+                WarningRules.remember(told, levels, n);
+                if (!spots.has(n.event + "@" + p.id)) spots.put(n.event + "@" + p.id, spot(p));
+            }
             // The alarm first: of two sounds within a second Android plays only one.
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
             Floods.seen(rang, told, all == null ? alerts : all, all != null, p.id, now);

@@ -460,6 +460,22 @@ final class WarningRules {
         }
     }
 
+    /** The town on the screen, for whom that is watched beside one's own (LOOKING_PLACE_ID in src/lib/alerting/types.ts). */
+    static final String LOOKING = "looking";
+
+    /**
+     * One warning rings once for a person, wherever they look (heardAlready in src/lib/alerting/watch.ts): a town that's only
+     * on the screen doesn't ring for what one's own or a saved place was told, unless it has become worse. Never the other way.
+     */
+    static boolean heardAlready(JSONObject told, JSONObject levels, News n, Set<String> watched, long now) {
+        if (!LOOKING.equals(n.place)) return false;
+        for (String id : watched) {
+            String theirs = n.event + "@" + id;
+            if (!LOOKING.equals(id) && told.optLong(theirs, 0) > now && levels.optDouble(theirs, 0) >= n.level) return true;
+        }
+        return false;
+    }
+
     /** Where a place was when its warning's notification was shown (spotTold in told.ts): the notification's id has that spot in it, and "My location" moves on. */
     static String spotTold(JSONObject spots, String event, String place, String here) {
         return spots.optString(event + "@" + place, here);

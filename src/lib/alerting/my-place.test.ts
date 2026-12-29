@@ -74,8 +74,8 @@ describe("the update takes no place from anybody", () => {
     const settings = update(ON, BOSTON);
     const { places } = placesFor({ shown: PEORIA, example: false, exampleWatched: false, settings, saved: [save(MOORE)], rules: [] });
     // AlertsWorker.watched in 0.10.0: "current" when that's asked for, and all others.
-    expect(places.map((p) => p.id)).toEqual(["current", "looking", "Moore, OK"]);
-    expect(names({ ...ON }, places)).toEqual(["Boston, MA", "Peoria, IL", "Moore, OK"]);
+    expect(places.map((p) => p.id)).toEqual(["current", "Moore, OK", "looking"]);
+    expect(names({ ...ON }, places)).toEqual(["Boston, MA", "Moore, OK", "Peoria, IL"]);
   });
 });
 
@@ -171,15 +171,39 @@ describe("a warning is told once at each place, whatever a town is called in the
     const settings = update(ON, BOSTON);
     for (const shown of [BOSTON, PEORIA, BOSTON, MOORE]) expect(await check(settings, shown)).toEqual([[], 1]);
   });
-  it("the town looked at becomes one's own, or a saved one; one's own becomes the one looked at", async () => {
-    const check = device([BOSTON, PEORIA]);
+  it("a town looked at doesn't ring for what one's own was told, nor the next one, nor once it's saved", async () => {
+    const check = device([BOSTON, PEORIA, MOORE]);
     const settings = update(ON, BOSTON);
-    // Each place is named, once two are watched.
-    expect(await check(settings, PEORIA)).toEqual([["Flash Flood Warning: Boston, MA", "Flash Flood Warning: Peoria, IL"], 2]);
+    // Both in it at once: one's own says it.
+    expect(await check(settings, PEORIA)).toEqual([["Flash Flood Warning: Boston, MA"], 1]);
+    for (const shown of [PEORIA, MOORE, BOSTON, PEORIA]) expect(await check(settings, shown)).toEqual([[], 1]);
+    expect(((await check(settings, PEORIA, [save(PEORIA)])) as [string[], number])[0]).toEqual([]);
+  });
+  it("one's own rings when the warning comes to it, though a town looked at was told; they change roles, and both stay on the screen", async () => {
+    const at = [PEORIA];
+    const check = device(at);
+    const settings = update(ON, BOSTON);
+    expect(await check(settings, PEORIA)).toEqual([["Flash Flood Warning: Peoria, IL"], 1]);
+    at.push(BOSTON);
+    expect(await check(settings, PEORIA)).toEqual([["Flash Flood Warning: Boston, MA"], 2]);
     expect(await check(settings, PEORIA, [save(PEORIA)])).toEqual([[], 2]);
     expect(await check(change(settings, PEORIA), BOSTON)).toEqual([[], 2]);
     expect(await check(change(settings, PEORIA), BOSTON, [save(BOSTON)])).toEqual([[], 2]);
     expect(await check(change(settings, BOSTON), PEORIA)).toEqual([[], 2]);
+  });
+  it("rings again at the town on the screen when it has become worse", async () => {
+    const check = device([PEORIA]);
+    const settings = update(ON, BOSTON);
+    expect((await check(settings, PEORIA))[0]).toHaveLength(1);
+    flood.tags = ["FLASH FLOOD EMERGENCY"];
+    flood.headline = "FLASH FLOOD EMERGENCY for Peoria";
+    try {
+      expect((await check(settings, PEORIA))[0]).toHaveLength(1);
+      expect((await check(settings, PEORIA))[0]).toHaveLength(0);
+    } finally {
+      flood.tags = [];
+      flood.headline = "";
+    }
   });
   it("a town that was told while somebody looked at it isn't told again when they come back", async () => {
     const check = device([PEORIA]);

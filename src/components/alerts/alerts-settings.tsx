@@ -50,6 +50,7 @@ import { RecentWarnings } from "./recent-warnings";
 import { ClosedWarnings } from "./closed-warnings";
 import { MyPlaceRows } from "./my-place-rows";
 import { changeAlerts, keepMyPlace } from "./notify-me";
+import { useArrival } from "./use-warned";
 import { useClosingQuits, useNotifySwitch, usePermission } from "./use-permission";
 import { FastWarnings } from "./fast-warnings";
 import { NightAlarm } from "./night-alarm";
@@ -571,6 +572,7 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
 
 function PlacesPanel() {
   const box = useRef<HTMLElement>(null);
+  useArrival(box, "#saved-places");
   const focusOn = useFocusAfter(box);
   /** The last place added or removed, for screen readers. */
   const [done, setDone] = useState<string | null>(null);

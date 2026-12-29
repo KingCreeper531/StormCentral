@@ -17,7 +17,8 @@ import { useMyPlaceStore } from "@/store/my-place-store";
 import { Button } from "../ui/button";
 import { Toggle } from "../ui/toggle";
 import { Told } from "../ui/told";
-import { changeAlerts } from "./notify-me";
+import { changeAlerts, isSilent } from "./notify-me";
+import { useArrival, useWarned } from "./use-warned";
 
 const DAY_MS = 86_400_000;
 type Place = Omit<MyPlace, "at" | "adopted">;
@@ -35,6 +36,12 @@ export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | nul
   const mine = useMyPlaceStore();
   const now = useNow(60_000);
   const [choosing, setChoosing] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  // From Daily's "Change" the choice is open at once.
+  useArrival(box, "#my-place", true, () => setChoosing(true));
+  const { text } = useWarned();
+  /** The place that wasn't taken: nobody warns there. */
+  const [refused, setRefused] = useState<string | null>(null);
   const [told, setTold] = useState<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useId();
@@ -42,6 +49,8 @@ export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | nul
   const seen = own?.source === "gps" && own.at != null ? trueTime(own.at) : null;
 
   const take = (place: Place) => {
+    if (isSilent(place)) return setRefused(place.name);
+    setRefused(null);
     makeMine(place);
     if (!settings.watchCurrent) changeAlerts({ watchCurrent: true });
     setTold(t("Warnings are for {place} now.", { place: place.name === NAMELESS ? t("My location") : place.name }));
@@ -49,7 +58,7 @@ export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | nul
     button.current?.focus({ preventScroll: true });
   };
   return (
-    <>
+    <div ref={box} tabIndex={-1} className="scroll-mt-20 outline-none">
       <Told>{told}</Told>
       <Toggle
         label={name ? t("Warnings for {place}", { place: name }) : t("Warnings for your own place")}
@@ -72,10 +81,14 @@ export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | nul
         </div>
       )}
       <div id={list}>{choosing && own && <Choices own={own} onTake={take} />}</div>
+      <p role="status" className="note text-ink not-empty:pb-2.5">
+        {refused ? t("Nobody warns for {place}: only the US and Canada have their warnings here.", { place: refused }) : ""}
+      </p>
       {settings.watchCurrent && (
         <Toggle label={t("Also for the town I'm looking at")} checked={alsoShown(settings, mine)} onChange={(follow) => useMyPlaceStore.setState({ follow })} />
       )}
-    </>
+      {settings.enabled && text && <p className="note pt-1 pb-2.5 text-ink">{text}</p>}
+    </div>
   );
 }
 

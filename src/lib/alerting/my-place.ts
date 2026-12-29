@@ -59,7 +59,8 @@ export function placesFor({ shown, example, exampleWatched, settings, mine, save
   const looking = own && screen && !twin && (warned || old) ? { ...as(LOOKING_PLACE_ID, screen), ...(!warned && { rulesOnly: true as const }) } : null;
   const byScreen = old ? (looking ?? twin ?? current)?.id : undefined;
   return {
-    places: [current, looking, ...saved].filter((p) => p != null),
+    // The town on the screen last: a warning that's told for one's own or a saved place isn't told for it as well (./watch `heardAlready`).
+    places: [current, ...saved, looking].filter((p) => p != null),
     rules: byScreen && byScreen !== CURRENT_PLACE_ID ? rules.map((r) => (r.placeId === CURRENT_PLACE_ID && !r.fixed ? { ...r, placeId: byScreen } : r)) : [...rules],
   };
 }
@@ -69,8 +70,8 @@ export function placesFor({ shown, example, exampleWatched, settings, mine, save
  * phone's own position as it moves. A link's town is what somebody was sent to see: only `asked`, with it on the screen as
  * they turn warnings on, does it become their own.
  */
-export function settled({ settings, mine: { home }, shown, example }: Pick<Watched, "settings" | "mine" | "shown" | "example">, now: number, asked = false): MyPlace | null {
-  if (example || !settings.enabled || !settings.watchCurrent) return null;
+export function settled({ settings, mine: { home }, shown, example, silent }: Pick<Watched, "settings" | "mine" | "shown" | "example"> & { /** Nobody warns there (lib/abroad-words): as one's own it would leave them without any. */ silent?: boolean }, now: number, asked = false): MyPlace | null {
+  if (example || silent || !settings.enabled || !settings.watchCurrent) return null;
   const { name, lat, lon, country, source } = shown;
   if (home ? home.source !== "gps" || source !== "gps" || (home.lat === lat && home.lon === lon && home.name === name) : source === "url" && !asked) return null;
   return { name, lat, lon, ...(country && { country }), source, at: now, ...(home?.adopted && { adopted: true }) };

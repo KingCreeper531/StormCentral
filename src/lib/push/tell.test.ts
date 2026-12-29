@@ -118,22 +118,25 @@ describe("what a browser shows", () => {
     expect(d.screen()).toHaveLength(1);
   });
 
-  it("one's own place and the town on the screen, each by its name and once, whatever they're called in the list (alerting/my-place)", async () => {
+  it("one's own place and the town on the screen: one's own says it, by its name, and always when the warning comes to it (alerting/my-place)", async () => {
     const own = { id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 };
     const looking = { id: "looking", name: "Moore, OK", lat: 35.34, lon: -97.49 };
     const cfg = (places: PushConfig["places"]): PushConfig => ({ ...CONFIG, settings: { ...CONFIG.settings, watchCurrent: true }, places });
+    const titles = (notes: string[]) => notes.map((n) => n.split(" | ")[0]).sort();
+    const both = device(cfg([own, looking]));
+    const [text] = both.from([warning("NEW", 0, 45, AROUND)]);
+    for (const first of ["!", ""]) expect(titles(await both.push(text))).toEqual([`${first}Tornado Warning: Norman, OK`]);
+    expect(both.screen()).toHaveLength(1);
+    // It's on the screen alone, and has been told for one's own: without a sound, and never nothing at all.
+    both.kept.config = cfg([{ ...own, lat: 34 }, looking]);
+    expect(titles(await both.push(text))).toEqual(["Tornado Warning: Moore, OK"]);
+
     const d = device(cfg([own, looking]));
-    const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
-    const first = await d.push(text);
-    // One message makes one sound.
-    expect(first.filter((n) => n.startsWith("!"))).toHaveLength(1);
-    expect(first.map((n) => n.replace("!", "").split(" | ")[0]).sort()).toEqual(["Tornado Warning: Moore, OK", "Tornado Warning: Norman, OK"]);
-    // Moore is saved; becomes one's own while Norman is looked at; and back.
-    for (const places of [[own, { ...looking, id: "m" }], [{ ...looking, id: "current" }, { ...own, id: "looking" }], [own, looking]]) {
-      d.kept.config = cfg(places);
-      expect((await d.push(text)).map((n) => n.split(" | ")[0]).sort()).toEqual(["Tornado Warning: Moore, OK", "Tornado Warning: Norman, OK"]);
-      expect(d.screen()).toHaveLength(2);
-    }
+    const [north] = d.from([warning("NEW", 0, 45, NORTH)]);
+    expect(titles(await d.push(north))).toEqual(["!Tornado Warning: Moore, OK"]);
+    d.at(5);
+    const [wider] = d.from([warning("CON", 5, 45, AROUND)]);
+    expect(titles(await d.push(wider ?? text))).toContain("!Tornado Warning: Norman, OK");
   });
 
   it("one for the example's place by its name, and never as theirs", async () => {

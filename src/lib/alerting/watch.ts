@@ -6,7 +6,7 @@ import { isSameSpot } from "../same-spot";
 import { isPast } from "../feeds/true-time";
 import type { Spots, Told } from "./told";
 import { spotTold } from "./told-more";
-import { CURRENT_PLACE_ID, type SavedPlace, type WatchConfig } from "./types";
+import { CURRENT_PLACE_ID, LOOKING_PLACE_ID, type SavedPlace, type WatchConfig } from "./types";
 
 type Watching = Pick<WatchConfig, "settings" | "places">;
 
@@ -185,6 +185,17 @@ export function noteLightning(notes: Record<string, Note>, place: SavedPlace, no
   notes[place.id] = [now, 0, spotOf(place)];
   for (const [k, v] of Object.entries(notes)) if (now - notedAt(v) >= forMs || now - notedAt(v) < -AHEAD_MS) delete notes[k];
 }
+
+/** Whether it's only there because it's on the screen. */
+export const isLookedAt = (place: SavedPlace) => place.id === LOOKING_PLACE_ID;
+
+/**
+ * One warning rings once for a person, wherever they look: a town that's only on the screen doesn't ring for what one's own
+ * or a saved place was told, unless it has become worse. Never the other way: one's own rings, whatever a town looked at
+ * was told. (That one keeps what it was told from town to town, by its lasting id.)
+ */
+export const heardAlready = (told: Told, event: string, level: number, place: SavedPlace, watched: readonly SavedPlace[], now: number): boolean =>
+  isLookedAt(place) && watched.some((o) => !isLookedAt(o) && !isPast(told.ends[`${event}@${o.id}`] ?? 0, now) && (told.levels[`${event}@${o.id}`] ?? 0) >= level);
 
 /** The place the briefing and rain are for: the selected location while it's watched, else the first saved place. */
 export function homePlace(cfg: Watching): SavedPlace | null {

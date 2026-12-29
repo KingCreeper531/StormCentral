@@ -4,6 +4,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, qk, riversQuery, useSession } from "@/hooks/queries";
 import { onNewAlert } from "@/hooks/new-alerts";
+import { useOutlineHere } from "@/hooks/use-in48";
 import { usePart } from "@/hooks/use-part";
 import { waterTempsQuery } from "@/hooks/water-queries";
 import { isExample } from "@/lib/first-visit";
@@ -279,11 +280,12 @@ export function AlertChecks() {
   // The first place after warnings were turned on, and the phone's own as it moves.
   const [home, settings, on] = [useMyPlaceStore((s) => s.home), useAlertsStore((s) => s.settings), !!cfg];
   const shown = useAppStore((s) => s.location);
+  const outline = useOutlineHere();
   useEffect(() => {
     if (!on) return;
     adoptPlace();
     keepMyPlace();
-  }, [on, home, settings, shown]);
+  }, [on, home, settings, shown, outline]);
   // The phone's own goes on with it while another town is on the screen (else shell/location-follower does that), and gets its town's name.
   const follow = useAppStore((s) => s.followLocation) && settings.enabled && home?.source === "gps" && shown.source !== "gps";
   useEffect(() => {

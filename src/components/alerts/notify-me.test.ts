@@ -1,8 +1,9 @@
 import { beforeEach, expect, it } from "vitest";
+import { watchedPlaces } from "@/lib/alerting/watch";
 import { DEFAULT_ALERT_SETTINGS, useAlertsStore } from "@/store/alerts-store";
 import { useMyPlaceStore } from "@/store/my-place-store";
 import { DEFAULT_LOCATION, useAppStore, type AppLocation } from "@/store/app-store";
-import { adoptPlace, changeAlerts, keepMyPlace, notifyMe } from "./notify-me";
+import { adoptPlace, changeAlerts, keepMyPlace, notifyMe, placesNow, warnHere } from "./notify-me";
 
 const BOSTON: AppLocation = { name: "Boston, MA", lat: 42.3589, lon: -71.0601, country: "US", source: "search" };
 const PEORIA: AppLocation = { name: "Peoria, IL", lat: 40.6938, lon: -89.5894, country: "US", source: "search" };
@@ -72,6 +73,36 @@ it("on with only the example, then somebody's link: that town isn't theirs, the 
   keepMyPlace();
   expect(settings().home).toBeUndefined();
   useAppStore.setState({ location: BOSTON });
+  keepMyPlace();
+  expect(settings().home).toMatchObject({ name: "Boston, MA" });
+});
+
+it.each([
+  ["a town", { ...BOSTON, at: 1 }],
+  ["my location", { ...BOSTON, source: "gps", at: 1 }],
+])("off at home (%s), then turned on where another town's name stands: that town is the one watched, and refused it's as before", (_, home) => {
+  open({}, PEORIA);
+  useMyPlaceStore.setState({ home, follow: false });
+  const back = warnHere();
+  notifyMe(true);
+  expect(watchedPlaces({ settings: useAlertsStore.getState().settings, places: placesNow().places }).map((p) => p.name)).toEqual(["Peoria, IL"]);
+  expect(settings().home).toMatchObject({ name: "Peoria, IL" });
+  back();
+  notifyMe(false);
+  expect(settings()).toMatchObject({ enabled: false, home: { name: "Boston, MA" } });
+});
+
+it("a place where nobody warns never becomes one's own: not by the update, nor later, and the next town does", () => {
+  const paris: AppLocation = { name: "Paris, France", lat: 48.85, lon: 2.35, country: "FR", source: "search" };
+  open({ enabled: true }, paris);
+  expect(settings()).toMatchObject({ follow: true, home: undefined });
+  // The screen is watched as before.
+  expect(placesNow().places.map((p) => p.name)).toEqual(["Paris, France"]);
+  useAppStore.setState({ location: BOSTON });
+  keepMyPlace();
+  expect(settings().home).toMatchObject({ name: "Boston, MA" });
+  // One that was taken before it was known.
+  useMyPlaceStore.setState({ home: { ...paris, at: 1 } });
   keepMyPlace();
   expect(settings().home).toMatchObject({ name: "Boston, MA" });
 });
