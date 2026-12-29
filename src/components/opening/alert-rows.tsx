@@ -3,7 +3,6 @@
 import { ChevronDown, ChevronRight, Siren } from "lucide-react";
 import { useId, useState } from "react";
 import { alertMeaning } from "@/lib/alert-meaning";
-import type { WeatherAlert } from "@/lib/api/types";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, moreWords, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
@@ -23,7 +22,7 @@ export const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 
  * pages) and gets a "Read it" button for the text. `more` is a button at its
  * end for the alerts that have no row yet.
  */
-export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressLabel, more, className }: { row: Row; /** What can't wait for a press, above `meaning`. */ urgent?: string | null; /** "Flooding is possible", under the name and time (lib/alert-meaning). */ meaning?: string | null; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
+export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressLabel, more, className }: { row: Row; /** What can't wait for a press, above `meaning`. */ urgent?: string | null; /** "Flooding is possible", under the name and time (lib/alert-meaning). */ meaning?: string | null | false; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
   const t = useT();
   const read = () => openWarningText(row.alert);
   return (
@@ -95,7 +94,6 @@ export function OtherAlerts({
   say,
   show = 2,
   inline = false,
-  there,
   onPress,
   pressLabel,
 }: {
@@ -103,8 +101,6 @@ export function OtherAlerts({
   say: Speaking;
   show?: number;
   inline?: boolean;
-  /** The alert that isn't hidden behind "2 more", since what it's about is there now (`iceThere` in components/daily/ice-there): one line more. */
-  there?: WeatherAlert | null;
   /** For the first row, when no warning leads (see AlertRow). */
   onPress?: () => void;
   pressLabel?: string;
@@ -115,9 +111,8 @@ export function OtherAlerts({
   const rows = (o.warning ? o.alerts.slice(1) : o.alerts).map((a) => alertRow(a, say, o.example));
   if (!rows.length) return null;
   const inRow = inline && !!o.warning;
-  const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : show;
-  const own = (r: Row) => !inline && r.alert === there;
-  const rest = rows.slice(shown).filter((r) => !own(r));
+  const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : inline ? show : (o.show ?? 2);
+  const rest = rows.slice(shown);
   // Under a red warning every line counts, in the low bar there's only one, and one to act on says enough by its color.
   const meaning = (r: Row) => (inline || slabLevel(r.alert) || o.warning?.level === "red" ? null : alertMeaning(r.alert, say.now, t));
   // An example for most, but somebody may live there: a warning to act on leads to the steps in one press, in their language.
@@ -143,12 +138,11 @@ export function OtherAlerts({
     </button>
   );
   const line = (r: Row, i = -1) => (
-    <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} more={i === shown - 1 && plus} {...(onPress && !i && !o.warning && { onPress, pressLabel })} {...act(r)} />
+    <AlertRow key={r.alert.id} row={r} meaning={i < show && meaning(r)} inline={inline || i >= show} more={i === shown - 1 && plus} {...(onPress && !i && !o.warning && { onPress, pressLabel })} {...act(r)} />
   );
   return (
     <div className="[--focus-offset:-3px]">
       {rows.slice(0, shown).map(line)}
-      {rows.slice(shown).filter(own).map((r) => <AlertRow key={r.alert.id} row={r} inline />)}
       {rest.length > 0 && (
         <>
           {!plus && (

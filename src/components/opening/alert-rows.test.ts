@@ -6,7 +6,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { translator } from "@/lib/i18n/core";
 import type { Opening, Speaking } from "@/lib/opening";
 import { UNIT_PRESETS } from "@/lib/weather/units";
-import { iceThere } from "../daily/ice-there";
+import { withIceThere } from "@/lib/ice-there";
 import { OtherAlerts } from "./alert-rows";
 
 const now = Date.parse("2026-12-24T02:48:00Z");
@@ -51,7 +51,7 @@ describe("a winter alert while it snows here", () => {
   const list = (alerts: WeatherAlert[], more: object = {}, warning: object | null = null) => {
     const { code = 71, falls = true, ...props } = more as { code?: number; falls?: boolean };
     const opening = { warning, alerts } as unknown as Opening;
-    const html = renderToStaticMarkup(createElement(OtherAlerts, { opening, say, there: iceThere(opening, { current: { code, falls } } as unknown as Forecast, now), ...props }));
+    const html = renderToStaticMarkup(createElement(OtherAlerts, { opening: withIceThere({ current: { code, falls } } as unknown as Forecast).current.led?.({ opening }, now).opening ?? opening, say, ...props }));
     const names = (part = "") => [...part.matchAll(/font-\[650\][^"]*">([A-Z][^<]+)</g)].map((m) => m[1]);
     const [shown, hidden] = html.split(/<div id="/);
     return [names(shown), names(hidden)];

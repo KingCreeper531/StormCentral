@@ -4,6 +4,7 @@ import { DRY_KM, dryNear, nearer, nowWord, reportedNear, stationNear, stationWor
 import { warnedByCanada } from "@/lib/canada";
 import { danger } from "@/lib/day-chance";
 import { fetchStation } from "@/lib/canada-station";
+import { withIceThere } from "@/lib/ice-there";
 import { haversineKm, type LatLon } from "@/lib/geo";
 import { airportsNow } from "./use-airports-now";
 
@@ -36,5 +37,5 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   const grave = heard && theirKm < Infinity && danger(theirs?.code ?? null);
   const word = !ours || (theirs && !danger(ours.code) && (grave || (ours.km ?? 0) > theirKm)) ? theirs : ours;
   const sky = skyNear(airports, here, now);
-  return { onto: (f: Forecast, at: number) => withSkyNear(withReported(withAirport(f, at, word), f, at, reported, dry), at, sky) };
+  return { onto: (f: Forecast, at: number) => withIceThere(withSkyNear(withReported(withAirport(f, at, word), f, at, reported, dry), at, sky)) };
 }
