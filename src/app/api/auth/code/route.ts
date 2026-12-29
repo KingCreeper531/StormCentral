@@ -31,11 +31,7 @@ export async function POST(req: Request) {
   const parsed = codeSchema.safeParse(body);
   if (!parsed.success) return Response.json(wrongField(parsed.error), { status: 400, headers: NO_STORE });
   const { identifier, lang } = parsed.data;
-  // By what was typed, whoever it is: said the same for a name nobody has.
-  const typed = await rateLimit(`code-for:${from} ${identifier.toLowerCase()}`, CODES_PER_HOUR, HOUR);
-  if (!typed.ok) return tooMany(typed.retryAfterSec, `That's many codes already. Try again in ${Math.max(1, Math.ceil(typed.retryAfterSec / 60))} min.`);
-
-  const token = await expectCode();
+  const questions = await expectCode();
   const mark = await readBriefCookie(MARK_COOKIE);
   afterwards(async () => {
     const [user] = await (await getDb())
@@ -44,11 +40,11 @@ export async function POST(req: Request) {
       .where(or(eq(users.username, identifier), eq(users.email, identifier.toLowerCase())))
       .limit(1);
     if (!user) return;
-    // And for the mailbox, which has a name and an address. Nobody is told: it would say that the two are one account.
+    // Nobody is told that it was too often: it would say that somebody has that name. A browser that was here before has its reserve.
     const hour = await rateLimit(`code-hour:${from} ${user.id}`, CODES_PER_HOUR, HOUR);
     const crowded = !hour.ok || !(await rateLimit(`code-day:${from} ${user.id}`, CODES_PER_DAY, DAY)).ok;
     if (!(await mayMail("code", user, { device: deviceOf(mark, user.deviceKey), crowded }))) return;
-    const code = await makeCode(token, user.id);
+    const code = await makeCode(questions, user.id);
     await sendMail({ to: user.email, ...codeMail(lang, user.username, code) });
   });
   return Response.json({ ok: true }, { headers: NO_STORE });

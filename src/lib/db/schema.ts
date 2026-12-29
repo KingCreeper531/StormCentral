@@ -131,6 +131,22 @@ export const sentMails = sqliteTable(
   (t) => [index("sent_mails_at_idx").on(t.at)],
 );
 
+/** Notes to owners that didn't fit into the day's mails: sent when there's room (lib/server/owner-mail.ts). One of a kind for an account. */
+export const keptNotes = sqliteTable(
+  "kept_notes",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    /** When it happened. */
+    at: integer("at").notNull(),
+    /** Which device it was about. */
+    device: text("device"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind] })],
+);
+
 /**
  * Other ways into an account than its password (lib/auth/identities.ts): the provider's own number for the person, and
  * the address they have there. One person opens one account, and an account has at most one of each provider's.
@@ -507,6 +523,13 @@ CREATE TABLE IF NOT EXISTS sent_mails (
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sent_mails_at_idx ON sent_mails(at);
+CREATE TABLE IF NOT EXISTS kept_notes (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  device TEXT,
+  PRIMARY KEY (user_id, kind)
+);
 CREATE TABLE IF NOT EXISTS identities (
   provider TEXT NOT NULL,
   subject TEXT NOT NULL,
@@ -683,7 +706,7 @@ CREATE TABLE IF NOT EXISTS push_registrations (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, signInCodes, sentMails, passkeys, passkeyChallenges, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
+export const schema = { users, sessions, passwordResets, signInCodes, sentMails, keptNotes, passkeys, passkeyChallenges, identities, pendingSignIns, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles, pushRegistrations };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS
@@ -698,6 +721,7 @@ export const COLUMN_MIGRATIONS: readonly { table: string; column: string; sql: s
   { table: "users", column: "device_key", sql: "ALTER TABLE users ADD COLUMN device_key TEXT" },
   // Only accounts that are there when the column comes get the 1.
   { table: "users", column: "older", sql: "ALTER TABLE users ADD COLUMN older INTEGER NOT NULL DEFAULT 1" },
+  { table: "kept_notes", column: "device", sql: "ALTER TABLE kept_notes ADD COLUMN device TEXT" },
   { table: "posts", column: "hidden", sql: "ALTER TABLE posts ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0" },
   { table: "comments", column: "hidden", sql: "ALTER TABLE comments ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0" },
   { table: "posts", column: "nws_report", sql: "ALTER TABLE posts ADD COLUMN nws_report TEXT" },

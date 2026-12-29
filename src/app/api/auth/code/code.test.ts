@@ -74,7 +74,8 @@ interface Said {
   next?: string;
   joined?: boolean;
 }
-function visit(ip = `203.0.${++visitor >> 8}.${visitor & 255}`) {
+function visit(first = `203.0.${++visitor >> 8}.${visitor & 255}`) {
+  let ip = first;
   const jar: Jar = new Map();
   const as = <T,>(f: () => T) => browser.now.run(jar, f);
   const send = (route: Route, body: object, origin = "https://storm.test"): Promise<Said> =>
@@ -82,7 +83,7 @@ function visit(ip = `203.0.${++visitor >> 8}.${visitor & 255}`) {
       const res = await route.POST(new Request("https://storm.test/api", { method: "POST", headers: { host: "storm.test", origin, "x-forwarded-for": ip, "content-type": "application/json" }, body: JSON.stringify(body) }));
       return { status: res.status, ...((await res.json()) as object) };
     });
-  return { jar, as, send, who: () => as(async () => (await getSessionUser())?.username ?? null) };
+  return { jar, get ip() { return ip; }, on: (other: string) => void (ip = other), as, send, who: () => as(async () => (await getSessionUser())?.username ?? null) };
 }
 const codes = () => mails.flatMap((m) => /code is (\d{6})\n/.exec(m.text)?.[1] ?? []);
 /** Asks, and waits for the mail. */
@@ -171,8 +172,32 @@ describe("a sign-in code by email", () => {
     const fresh = await mailed(v, name);
     const thief = visit();
     thief.jar.set("sc_code", cookie);
-    expect((await thief.send(check, { code: old })).status).toBe(410);
+    expect((await thief.send(check, { code: old })).status).toBe(401);
     expect((await v.send(check, { code: fresh })).status).toBe(200);
+  });
+
+  it("goes on working where too many were asked for and no newer one comes", async () => {
+    const v = visit();
+    let code = "";
+    for (let i = 0; i < 3; i++) code = await mailed(v, name);
+    // Its account has no reserve: nobody confirmed the address.
+    for (let i = 0; i < 2; i++) expect((await v.send(ask, { identifier: name })).status).toBe(200);
+    await settled();
+    expect(codes()).toHaveLength(3);
+    expect((await v.send(check, { code: codes()[0]! })).status).toBe(401);
+    expect((await v.send(check, { code })).status).toBe(200);
+  });
+
+  it("doesn't tell by one's own code whether anybody has the name asked for next", async () => {
+    const other = `${name}_other`;
+    await visit().send(register, { username: other, email: `${other}@example.com`, password: OLD });
+    for (const next of [other, "nobody-at-all"]) {
+      const v = visit();
+      const code = await mailed(v, name);
+      await v.send(ask, { identifier: next });
+      await settled();
+      expect((await v.send(check, { code })).status).toBe(200);
+    }
   });
 
   it("goes on working when strangers ask for one by the same name", async () => {
@@ -184,7 +209,7 @@ describe("a sign-in code by email", () => {
     const stranger = visit();
     for (let i = 0; i < 12; i++) await stranger.send(ask, { identifier: i % 2 ? name : `${name}@example.com` });
     await settled();
-    expect((await stranger.send(ask, { identifier: name })).status).toBe(429);
+    expect((await stranger.send(ask, { identifier: name })).status).toBe(200);
     await mailed(visit(), name);
   });
 
@@ -229,7 +254,7 @@ describe("a sign-in code by email", () => {
     };
     const [here, nobody] = [await all(name), await all(`not-${name}`)];
     expect(nobody).toEqual(here);
-    expect((here.at(-1) as Said).status).toBe(429);
+    expect((here.at(-1) as Said).status).toBe(200);
     expect(mails.every((m) => m.to === `${name}@example.com`)).toBe(true);
   });
 
@@ -286,6 +311,12 @@ describe("a sign-in code by email", () => {
     };
     await full();
     const email = `${name}@example.com`;
+    // Not for an address nobody confirmed: whoever makes accounts by the dozen has their marks too.
+    await maker.send(ask, { identifier: name });
+    await maker.send(forgot, { email });
+    await settled();
+    expect(mails).toEqual([]);
+    await db.update(users).set({ emailConfirmedAt: 1 }).where(eq(users.id, id));
     // Signed out, but it was here.
     maker.jar.delete("sc_session");
     for (let i = 0; i < 3; i++) await maker.send(ask, { identifier: name });
@@ -332,8 +363,13 @@ describe("a sign-in code by email", () => {
       await settled();
     }
     expect(mails).toHaveLength(5);
-    expect((await visit().send(forgot, { email })).status).toBe(200);
+    // Nor for somebody new on the same connection, who hears nothing of it; a browser that was here before still gets one.
+    expect((await stranger.send(forgot, { email })).status).toBe(200);
+    maker.on(stranger.ip);
+    await maker.send(forgot, { email });
     await vi.waitFor(() => expect(mails).toHaveLength(6));
+    expect((await visit().send(forgot, { email })).status).toBe(200);
+    await vi.waitFor(() => expect(mails).toHaveLength(7));
   });
 
   it("isn't there where the server can't send mail", async () => {

@@ -18,12 +18,18 @@ export function ElsewherePanel({ ways }: { ways: Ways }) {
   const t = useT();
   const [step, setStep] = useState<"button" | "sure" | "done">("button");
   return (
-    <Section title={t("Signed in elsewhere")} subtitle={t("For a lost phone, or a computer you no longer use")}>
+    <Section title={t("Your other devices")} subtitle={t("For a lost phone, or a computer you no longer use")}>
       {step === "sure" ? (
         <Sure
           ways={ways}
           go={t("Sign out everywhere else")}
-          note={t("You stay signed in here. Every other device and browser has to sign in again. Whoever knows your password or has one of your devices can do that too.")}
+          note={[
+            t("You stay signed in here. Every other device and browser has to sign in again."),
+            ways.password && t("If somebody may know your password, change it instead: that signs them out too."),
+            t("If you've lost a phone, also remove it above, if it's listed there."),
+          ]
+            .filter(Boolean)
+            .join(" ")}
           close={() => setStep("button")}
           act={(password) => signOutOthers(password).then(() => setStep("done"))}
         />

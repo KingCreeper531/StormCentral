@@ -7,7 +7,7 @@ const dir = mkdtempSync(path.join(tmpdir(), "sc-mails-"));
 process.env.DATABASE_URL = `file:${path.join(dir, "t.db")}`;
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-const { MAILS, mayMail, PER_ACCOUNT, PER_DEVICE } = await import("./mail-share");
+const { MAILS, mayMail, PER_ACCOUNT, PER_DEVICE, RESERVE_PER_ACCOUNT } = await import("./mail-share");
 const { getDb } = await import("../db/client");
 const { sentMails } = await import("../db/schema");
 
@@ -61,6 +61,13 @@ describe("the day's mails", () => {
     expect(await out("password", 1, "sure", "kim", () => "phone")).toBe(0);
   });
 
+  it("keep the reserve from accounts nobody confirmed, and from one account with many browsers", async () => {
+    await out("reset", 200);
+    expect(await out("reset", 60, "unsure", undefined, (i) => `d${i}`)).toBe(0);
+    expect(await out("reset", 60, "sure", "kim", (i) => `d${i}`)).toBe(RESERVE_PER_ACCOUNT);
+    expect(await out("reset", 2, "older", "lee", () => "old phone")).toBe(PER_DEVICE);
+  });
+
   it("are counted over any twenty-four hours, not from midnight", async () => {
     vi.useFakeTimers({ now: Date.UTC(2026, 11, 29, 23, 50), toFake: ["Date"] });
     expect(await out("code", 300)).toBe(MAILS.code.all);
@@ -77,8 +84,8 @@ describe("the day's mails", () => {
   });
 
   it("are few for one account, by kind, so that one kind can't silence another", async () => {
-    expect(await out("password", 9, "sure", "kim")).toBe(5);
-    expect(await out("google", 9, "sure", "kim")).toBe(5);
+    expect(await out("password", 9, "sure", "kim")).toBe(PER_ACCOUNT.note);
+    expect(await out("google", 9, "sure", "kim")).toBe(PER_ACCOUNT.notes - 5);
     expect(await out("password", 9, "unsure", "a stranger's address")).toBe(1);
     expect(await out("reset", 40, "sure", "kim")).toBe(30);
   });

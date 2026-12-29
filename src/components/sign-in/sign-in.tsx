@@ -194,13 +194,17 @@ export function ForgotPassword() {
   if (sent)
     return (
       <Instead title={t("Check your email")}>
-        <p className={LEAD}>{t("If an account uses {email}, we've sent a link there. It works once, for 30 minutes.", { email: sent })}</p>
-        <p className={LEAD}>
-          {code ? t("No email after a few minutes? Look in your spam or junk folder, or sign in with a code by email.") : t("No email after a few minutes? Look in your spam or junk folder, or try again later.")}{" "}
-          <Link href="/login" className={LINK}>
-            {t("Sign in")}
-          </Link>
-        </p>
+        <p className={LEAD}>{t("If an account uses {email}, we've sent a link there. Open it to choose a new password. It works once, for 30 minutes.", { email: sent })}</p>
+        {code ? (
+          <p className={LEAD}>
+            {t("No email after a few minutes? Look in your spam or junk folder. You can also sign in with a code by email.")}{" "}
+            <Link href="/login?step=code" className={LINK}>
+              {t("Email me a code")}
+            </Link>
+          </p>
+        ) : (
+          <p className={LEAD}>{t("No email after a few minutes? Look in your spam or junk folder. If it isn't there, try again later.")}</p>
+        )}
         <p className={FOOT}>
           <button type="button" onClick={() => setSent(null)} className={LINK}>
             {t("Use another email")}

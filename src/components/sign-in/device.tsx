@@ -73,7 +73,7 @@ export function CreateWithDevice({ next }: { next: string | null }) {
       >
         {(wrong) => (
           <>
-            <TextField name="email" label={t("Email")} hint={code ? t("Check it's right: if you lose this device, we send a code there to let you in. If it's wrong, you could lose the account.") : t("This server can't send email: if you lose this device, you can't get back in. Add a password in Settings.")} wrong={wrong} type="email" inputMode="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+            <TextField name="email" label={t("Email")} hint={code ? t("Check it's right: if you lose this device, we send a code there to let you in. If it's wrong, you could lose the account.") : t("This server can't send email: if you lose this device, you can't get back in. Once you're signed in, add a password in Settings.")} wrong={wrong} type="email" inputMode="email" required autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
             <TextField name="username" label={t("Username")} hint={t("This is the name others see on your reports.")} wrong={wrong} required maxLength={24} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
           </>
         )}
