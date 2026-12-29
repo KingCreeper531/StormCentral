@@ -1,13 +1,14 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { Forecast } from "@/lib/api/forecast-shape";
-import { DRY_KM, dryNear, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
+import { DRY_KM, dryNear, goodFor, nearer, nowWord, reportedNear, stationNear, stationWord, skyNear, stationIce, withAirport, withReported, withSkyNear } from "@/lib/aviation/word";
 import { warnedByCanada } from "@/lib/canada";
 import { danger } from "@/lib/day-chance";
 import { fetchStation } from "@/lib/canada-station";
+import { withIceThere } from "@/lib/ice-there";
 import { haversineKm, type LatLon } from "@/lib/geo";
 import { airportsNow } from "./use-airports-now";
 
-export { stationNear };
+export { stationIce, stationNear };
 
 /** What falls at the nearest Canadian station (lib/canada-station), for Daily and Radar. */
 export const canadaStation = (place: LatLon) =>
@@ -22,19 +23,19 @@ export async function wordNear(qc: QueryClient, place: LatLon, { source, timezon
   if (!all && station === undefined) throw new Error("Nobody answered");
   const now = Date.now();
   // A Canadian station tells its own country's weather: an airport further off, across the border, doesn't overrule it.
-  const theirKm = station && now - station.at <= 3_600_000 ? station.km : Infinity;
+  const theirKm = station && now - station.at <= goodFor(station.code) ? station.km : Infinity;
   // Nor does its air the word of Environment Canada's own forecast, which is a station's.
   const closer = source === "eccc" ? 0 : theirKm;
   const here = { ...place, elevM: elevation };
   const airports = all?.map((a) => (haversineKm(place, a) > closer ? { ...a, tempC: undefined } : a));
   const heard = stationNear(station, now, temp);
   const reported = nearer(reportedNear(airports, here, now, temp), heard, now);
-  // A dry airport across the border says nothing against a station as near that reports something.
-  const dry = heard && heard.km <= DRY_KM ? null : dryNear(airports, here, now);
-  const [ours, theirs] = [nowWord(airports, here, now, temp), stationWord(station)];
+  const [ours, theirs] = [nowWord(airports, here, now, temp), stationWord(station, temp)];
+  // A dry airport across the border says nothing against a station as near that reports something, also snow that counts by its own air.
+  const dry = station && station.km <= DRY_KM && (heard || (theirs?.snow && theirKm < Infinity)) ? null : dryNear(airports, here, now);
   // The more dangerous word first (thunder, freezing rain), then the nearer one.
   const grave = heard && theirKm < Infinity && danger(theirs?.code ?? null);
   const word = !ours || (theirs && !danger(ours.code) && (grave || (ours.km ?? 0) > theirKm)) ? theirs : ours;
   const sky = skyNear(airports, here, now);
-  return { onto: (f: Forecast, at: number) => withSkyNear(withReported(withAirport(f, at, word), f, at, reported, dry), at, sky) };
+  return { onto: (f: Forecast, at: number) => withIceThere(withSkyNear(withReported(withAirport(f, at, word), f, at, reported, dry), at, sky)) };
 }

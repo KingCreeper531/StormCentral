@@ -52,5 +52,7 @@ export function snowRanges(f: Forecast, now: number): SnowRange[] {
   });
 }
 
+/** Whether it snows by the page's word for now, which can be an airport's where the forecast has rain (lib/aviation/word): what's still to come is water then too. */
+export const snowsNow = ({ current: { falls, code } }: Forecast) => !!falls && code != null && ((code >= 68 && code <= 77) || code === 85 || code === 86);
 /** Whether snow falls at any time from `from` to `to` (epoch ms): the forecast's precipitation is its water then, not its depth. */
 export const snowIn = (f: Forecast, from: number, to: number) => f.hourly.time.some((s, i) => (f.hourly.snowfall[i] ?? 0) > 0 && s * 1000 > from && s * 1000 - 3_600_000 < to);
