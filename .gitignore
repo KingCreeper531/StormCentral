@@ -13,6 +13,7 @@ next-env.d.ts
 # native app packages (electron-builder output; desktop shell deps)
 /dist/
 /desktop/node_modules/
+/desktop/watch.js
 
 # local database
 /data/

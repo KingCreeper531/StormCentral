@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -90,5 +92,61 @@ describe.skipIf(process.platform !== "linux")("what the other server says of its
 
   it("is only its first answer", () => {
     expect(said('{"ok":false}'.repeat(5000)).split("\n")).toHaveLength(2);
+  });
+});
+
+describe.skipIf(process.platform !== "linux")("why the line isn't up", () => {
+  // What ssh wrote since the code was taken, the oldest first.
+  const why = (...log: string[]) => bash("log=$(cat); journalctl() { printf '%s\\n' \"$log\"; }; line_why", log.join("\n")).stdout.trim();
+  const [UP, NO, OUT, REFUSED] = ["The line is up.", "stormcentral-line@203.0.113.9: Permission denied (publickey).", "ssh: connect to host 203.0.113.9 port 22: Connection timed out", "ssh: connect to host 203.0.113.9 port 22: Connection refused"];
+
+  it("goes by what was said since it was up the last time", () => {
+    expect(why(NO)).toContain("doesn't let this server in yet");
+    expect(why(NO, NO, REFUSED)).toContain("after many tries");
+    // Step 2 always comes before step 3: every log begins with a refusal.
+    expect(why(NO, NO, REFUSED, UP, OUT)).toMatch(/^Nobody answers at that address/);
+    expect(why(NO, UP, OUT, UP, REFUSED)).toMatch(/^Nobody answers at that address/);
+    expect(why(NO, UP)).toBe("It was cut a moment ago, and has just begun to call. Look again in a minute.");
+    expect(why()).toBe("It has just begun to call. Look again in a minute.");
+    expect(why(UP, NO)).toContain("doesn't let this server in any more");
+    expect(why(UP, "Host key verification failed.")).toContain("isn't the one whose code was taken");
+  });
+});
+
+describe.skipIf(process.platform !== "linux")("a file of its settings", () => {
+  it("stays as it was when the new one can't be written", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "line-put-"));
+    try {
+      const put = (text: string, before = "") => bash(`${before} put ${dir}/known 644 "$(id -u):$(id -g)" <<<"${text}"`);
+      expect([put("one").status, put("one").status, put("two").status]).toEqual([0, 1, 0]);
+      // No byte may be written, as on a full disk.
+      const FULL = "ulimit -f 0; trap '' XFSZ;";
+      const full = put("three", FULL);
+      expect(put("two", FULL).status).toBe(1);
+      expect([full.status, full.stderr.includes("couldn't be written, so it stays as it was")]).toEqual([2, true]);
+      expect([readFileSync(`${dir}/known`, "utf8"), readdirSync(dir)]).toEqual(["two\n", ["known"]]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe.skipIf(process.platform !== "linux")("the app's settings", () => {
+  it("get one line more or less, and stay whole when there's no room", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "line-env-"));
+    const file = `${dir}/app.env`;
+    try {
+      writeFileSync(file, "KEY='a $b `c` \\d'\nNEXT_PUBLIC_OWN_FORECAST_FOR=stand-in\nLAST=1", { mode: 0o640 });
+      const set = (value: string, before = "") => bash(`CONF=${dir}; ${before} set_app_setting "${value}"`);
+      expect(set("choice").status).toBe(0);
+      const with1 = "KEY='a $b `c` \\d'\nLAST=1\nNEXT_PUBLIC_OWN_FORECAST_FOR=choice\n";
+      expect([readFileSync(file, "utf8"), statSync(file).mode & 0o777]).toEqual([with1, 0o640]);
+      expect(set("", "ulimit -f 0; trap '' XFSZ;").status).not.toBe(0);
+      expect([readFileSync(file, "utf8"), readdirSync(dir)]).toEqual([with1, ["app.env"]]);
+      expect(set("").status).toBe(0);
+      expect(readFileSync(file, "utf8")).toBe("KEY='a $b `c` \\d'\nLAST=1\n");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -32,7 +32,7 @@ ended() {
 }
 trap ended EXIT
 # systemd stops a run that takes too long. (Without this, the end above would see a 0.)
-trap 'WHY="it took too long, or was stopped"; exit 143' TERM
+trap 'WHY="it took too long, or was stopped"; exit 143' TERM INT HUP
 
 # A run that ended by force between putting a version in its place and hearing it answer: nobody knows whether that one
 # works, so the one before comes back, and then the update begins anew.

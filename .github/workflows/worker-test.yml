@@ -239,11 +239,11 @@ jobs:
           # Not as root: the whole line to paste instead.
           bash piped.sh 2>&1 | tee asked.txt || true; grep "curl -fsSL https://raw" asked.txt
           # An empty line first and then nothing: nothing happens, and it says so.
-          python3 talk.py "other server showed" "\n" -- sudo bash -c 'cat piped.sh | STORMCENTRAL_BRANCH='"$GITHUB_SHA"' bash' | tee nothing.txt || true
+          python3 talk.py "it starts with SCW" "\n" -- sudo bash -c 'cat piped.sh | STORMCENTRAL_BRANCH='"$GITHUB_SHA"' bash' | tee nothing.txt || true
           grep "aren't connected yet. Start again with" nothing.txt
           # An empty line, and then the code with the words around it, twice.
           c=$(cat second.code)
-          python3 talk.py "other server showed" "\n> This server's code: $c\n$c\n" -- sudo stormcentral-line | tee app.txt
+          python3 talk.py "it starts with SCW" "\n> This server's code: $c\n$c\n" -- sudo stormcentral-line | tee app.txt
           grep "For the app nothing has changed" app.txt
           grep "can't tell the address" app.txt
           sudo stormcentral-line address 172.17.0.1 < /dev/null | tee app.txt
@@ -258,7 +258,7 @@ jobs:
       - name: The second server gets the app's code, pasted in two pieces, and the line is up
         run: |
           c=$(cat app.code)
-          python3 talk.py "other server showed" "SCAWRONG\n" "72 are needed" "${c:0:50}\n${c:50}\n" -- docker exec -it second stormcentral-line | tee connected.txt
+          python3 talk.py "Then paste this line there" "" "it starts with SCA" "SCAWRONG\n" "72 are needed" "${c:0:50}\n${c:50}\n" -- docker exec -it second stormcentral-line | tee connected.txt
           grep "^Connected. That was the last step" connected.txt; grep "The app doesn't use it yet" connected.txt
           curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'
           curl -s -m 3 http://127.0.0.1:8191/status | jq -e .roads
@@ -287,10 +287,12 @@ jobs:
           before=$(systemctl show -p MainPID --value stormcentral-line)
           sudo stormcentral-line "$(cat second.code)" | grep "^Connected"
           docker exec second bash /worker.sh < /dev/null | tee again.txt; grep "==> Done" again.txt; grep "is on the line" again.txt; grep -xF "$(cat second.code)" again.txt
-          docker exec second stormcentral-line "$(cat app.code)"
-          # The second server always shows how it is and its own code, and asks for a new one of the other.
-          python3 talk.py "is on the line" "" "$(cat second.code)" "" "paste it here" "\n" -- docker exec -it second stormcentral-line
           test "$(systemctl show -p MainPID --value stormcentral-line)" = "$before"
+          # The code once more: "Connected" is a call that came after it.
+          docker exec second stormcentral-line "$(cat app.code)" | tee again.txt; grep "^Connected. That was" again.txt
+          for _ in $(seq 20); do if curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'; then break; fi; sleep 1; done
+          # The second server always shows how it is and its own code, and asks for a new one of the other.
+          python3 talk.py "is on the line" "" "$(cat second.code)" "" "paste it here" "\n" "Nothing was changed." "" -- docker exec -it second stormcentral-line
           curl -s -m 3 http://127.0.0.1:8190/status | jq -e 'has("ok")'
       - name: A silent line is noticed within seconds, and a restarted server is back by itself
         run: |
@@ -302,12 +304,33 @@ jobs:
           sudo iptables -I OUTPUT -d "$ip" -j DROP; sudo iptables -I INPUT -s "$ip" -j DROP
           for t in $(seq 20); do if [ "$(systemctl show -p MainPID --value stormcentral-line)" != "$pid" ]; then break; fi; sleep 1; done
           echo "noticed after $t s"; test "$t" -le 12
-          sleep 45
+          sleep 25
+          # Each says how it is, and not what was once: the app's server was let in, and the other one doesn't take the dead line for a live one.
+          sudo stormcentral-line < /dev/null | tee status.txt; grep "^Not connected" status.txt; grep "^Nobody answers at that address" status.txt
+          docker exec second stormcentral-line < /dev/null | tee status.txt; grep "isn't on the line right now" status.txt
+          python3 talk.py "paste its new code here" "\n" "it still isn't connected" "" -- sudo stormcentral-line > /dev/null
+          sleep 15
           sudo iptables -D OUTPUT -d "$ip" -j DROP; sudo iptables -D INPUT -s "$ip" -j DROP
           back 30
           docker restart -t 5 second > /dev/null
           back 90
           docker exec second bash -c 'if grep -rs 172.17.0.1 /etc/fail2ban; then exit 1; fi; fail2ban-client status sshd'
+      - name: On a full disk nothing is lost, and nobody is asked for a code when only the program there is silent
+        run: |
+          sudo cp -a /etc/stormcentral-line keep; sudo mount -t tmpfs -o size=200k,mode=755 tmpfs /etc/stormcentral-line; sudo cp -a keep/. /etc/stormcentral-line/
+          sudo dd if=/dev/zero of=/etc/stormcentral-line/full bs=1k 2> /dev/null || true
+          before=$(systemctl show -p MainPID --value stormcentral-line)
+          sudo stormcentral-line < /dev/null | grep "^Connected"
+          test "$(systemctl show -p MainPID --value stormcentral-line)" = "$before"
+          sudo systemctl stop stormcentral-line
+          sudo stormcentral-line < /dev/null | tee status.txt
+          sudo cmp keep/known /etc/stormcentral-line/known; sudo cmp keep/state /etc/stormcentral-line/state
+          sudo stormcentral-line address 198.51.100.7 < /dev/null 2>&1 | tee status.txt || true; grep "couldn't be written, so it stays as it was" status.txt
+          sudo cmp keep/state /etc/stormcentral-line/state
+          sudo umount /etc/stormcentral-line; sudo systemctl start stormcentral-line; sleep 3
+          docker exec second systemctl stop stormcentral-forecast
+          sudo stormcentral-line < /dev/null | tee status.txt; grep "^Connected" status.txt; grep "Its forecast program doesn't answer" status.txt
+          docker exec second systemctl start stormcentral-forecast
       - name: The first forecast is there within a quarter of an hour, and through the line
         run: |
           for _ in $(seq 90); do if curl -s -m 3 http://127.0.0.1:8190/status | jq -e '.ok == true' > /dev/null; then break; fi; sleep 10; done
@@ -385,7 +408,7 @@ jobs:
           sleep 20
           python3 talk.py "isn't the one whose code was taken" "" "This server's code, for the second server" "" "paste its new code here" "$(cat second.code)\n" -- sudo stormcentral-line | tee app.txt
           test "$(grep -oE '^SCA[A-Z2-7]{69}' app.txt | tail -1)" = "$(cat app.code)"
-          python3 talk.py "other server showed" "$(cat app.code)\n" -- docker exec -it second stormcentral-line | tee connected.txt
+          python3 talk.py "it starts with SCA" "$(cat app.code)\n" -- docker exec -it second stormcentral-line | tee connected.txt
           grep "^Connected. That was the last step" connected.txt
           sudo stormcentral-line < /dev/null | grep "^Connected"
           # Another app server's old connection doesn't pass for the new one's.
