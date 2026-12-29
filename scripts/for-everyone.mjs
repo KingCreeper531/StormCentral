@@ -448,6 +448,15 @@ async function archive(browser) {
   await comes("the map is there", page.locator("canvas.maplibregl-canvas"));
   await press(page.getByRole("button", { name: "Live", exact: true }));
   check("the way back leaves the focus on the map", await until(async () => /: Map/.test(await focus())), await focus());
+  // The device takes the map's graphics away, and soon again: a new map, then the box that says there's none.
+  const lose = () => page.evaluate(() => document.querySelector(".maplibregl-canvas")?.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
+  await page.evaluate(() => (window.first = document.querySelector(".maplibregl-canvas")));
+  await lose();
+  const next = await until(() => page.evaluate(() => { const map = document.querySelector(".maplibregl-canvas"); return !!map && map !== window.first; }));
+  check("a new map has the focus of the one before", next && (await until(async () => /: Map/.test(await focus()))), await focus());
+  await lose();
+  await comes("no map comes any more, and it's said", page.locator("[data-no-map]"));
+  check("the box in the map's place has its focus", await until(async () => /^region: Map/.test(await focus()) && page.evaluate(() => document.activeElement.matches("[data-no-map]"))), await focus());
   await p.close();
 }
 
