@@ -299,9 +299,12 @@ export function AlertChecks() {
         const { checkExtras } = more;
         await run((io) => checkExtras(c, { ...io, country }, asks.extras, want));
       });
+      let rulesMissed = false;
       const rules = oneAtATime(async () => {
         const c = cfgRef.current;
-        if (!c || stopped || !active() || !c.rules.some((r) => r.enabled) || c.settings.custom === false) return;
+        if (!c || stopped || !c.rules.some((r) => r.enabled) || c.settings.custom === false) return;
+        rulesMissed = !active();
+        if (rulesMissed) return;
         if (!more) return onceThere(rules);
         const { checkRules } = more;
         await run((io) => checkRules(c, { ...io, country, fetchWater: async (place) => (await import("./water-for")).waterFor(qc, place) }));
@@ -323,6 +326,8 @@ export function AlertChecks() {
           if (document.visibilityState !== "visible") return;
           warnings();
           extras();
+          // Their next turn can be half an hour away.
+          if (rulesMissed) rules();
         };
         document.addEventListener("visibilitychange", onVisible);
         cleanups.push(() => document.removeEventListener("visibilitychange", onVisible));
