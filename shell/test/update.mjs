@@ -26,6 +26,17 @@ async function say(expression) {
   ws.close();
   return got?.result?.result?.value;
 }
+/** As the app's own Quit: what's to be kept is written. */
+async function quit() {
+  const v = await fetch(`http://127.0.0.1:${PORT}/json/version`).then((r) => r.json());
+  const ws = new WebSocket(v.webSocketDebuggerUrl);
+  await new Promise((ok) => (ws.onopen = ok));
+  ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+  await until(async () => spawnSync("tasklist", ["/FI", "IMAGENAME eq StormCentral.exe"], { encoding: "utf8" }).stdout, (t) => !t.includes("StormCentral.exe"), 40);
+  await wait(2000);
+}
+const has = () => say(`document.readyState === "complete" && JSON.stringify([JSON.parse(localStorage.getItem("stormcentral:v1")).state, JSON.parse(localStorage.getItem("stormcentral:alerts:v1")).state, document.cookie])`);
+const brief = (/** @type {any} */ v) => { const [a, b, c] = JSON.parse(String(v)); return JSON.stringify([a.location.name, a.units.temp, b.places?.map((/** @type {any} */ x) => x.name), b.rules?.length, /tried=yes/.test(c)]); };
 const stop = async () => { spawnSync("taskkill", ["/T", "/IM", "StormCentral.exe"]); await wait(2000); spawnSync("taskkill", ["/F", "/T", "/IM", "StormCentral.exe"]); await wait(3000); };
 
 const files = http.createServer((q, r) => {
@@ -45,11 +56,14 @@ await say(`(() => { const s = JSON.parse(localStorage.getItem("stormcentral:v1")
 await wait(8000);
 const asked = await say(`stormcentralDesktop.setSettings({ closeToTray: true, launchAtLogin: true }).then(JSON.stringify)`);
 console.log(`0.10.0's settings: ${asked}`);
-await wait(8000);
-await stop();
+await wait(35_000);
+console.log(`set: ${brief(await has())}`);
+await quit();
 writeFileSync(path.join(home, "resources", "app-update.yml"), "provider: generic\nurl: http://127.0.0.1:8123/\nupdaterCacheDirName: stormcentral-desktop-updater\n");
 const from = logged().length;
 start();
+await wait(12_000);
+console.log(`## started again, before the update: ${brief(await until(has, (v) => v, 60))}`);
 const ready = await until(() => say(`stormcentralDesktop.checkForUpdates().then((s) => s.state + " " + s.latest)`), (v) => /^ready/.test(String(v)), 240);
 check(ready === `ready ${version}`, "0.10.0 has got the new version", ready);
 console.log(`installs: ${await say(`stormcentralDesktop.installUpdate()`)}`);
@@ -59,7 +73,9 @@ console.log(`## after ${Math.round((Date.now() - began) / 1000)} s; ${Math.round
 await wait(10_000);
 await stop();
 start();
-const now = String(await until(() => say(`document.readyState === "complete" && JSON.stringify([JSON.parse(localStorage.getItem("stormcentral:v1")).state, JSON.parse(localStorage.getItem("stormcentral:alerts:v1")).state, document.cookie])`), (v) => v, 60));
+await wait(8000);
+const now = String(await until(has, (v) => v, 60));
+console.log(`## after it: ${brief(now)}`);
 const [app, alerts, cookie] = JSON.parse(now);
 check(app.location.name === "Tulsa, OK" && app.units.temp === "C", "the place and the units are there", app.location);
 check(alerts.places?.[0]?.name === "Moore, OK" && alerts.rules?.length === 1, "the saved place and the custom alert too", [alerts.places, alerts.rules]);
