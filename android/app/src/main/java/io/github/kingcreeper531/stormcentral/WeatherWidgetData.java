@@ -179,11 +179,9 @@ final class WeatherWidgetData {
         }
     }
 
-    /** The Open-Meteo model chosen in the app ("ecmwf_ifs025"), or null for the best match. */
+    /** The Open-Meteo model chosen in the app ("ecmwf_ifs"), or null for the best match. */
     static String forecastModel(Context context) {
-        String m = pref(context, "forecastModel");
-        // Passed into a URL: only model-name characters.
-        return m != null && m.matches("[a-z0-9_]{1,40}") ? m : null;
+        return StoredForecast.modelToday(pref(context, "forecastModel"));
     }
 
     /** The person's Google key, only while Google is the chosen source. */
@@ -207,7 +205,7 @@ final class WeatherWidgetData {
         }
         try {
             for (String key : new String[] {"now", "days", "hours"}) {
-                if (fresh.has(key)) latest.put(key, fresh.get(key));
+                if (fresh.has(key)) latest.put(key, "now".equals(key) ? StoredForecast.keepAirport(latest.optJSONObject("now"), fresh.optJSONObject("now"), System.currentTimeMillis()) : fresh.get(key));
             }
             latest.put("updated", formatIso(System.currentTimeMillis()));
         } catch (JSONException e) {

@@ -1044,6 +1044,8 @@ export const RADAR: Record<string, string> = {
   "cleaned and recolored": "limpiado y recoloreado",
   "These pictures too:": "Estas imágenes también:",
   "How strong the rain is there is our estimate.": "La intensidad de la lluvia allí es una estimación nuestra.",
+  "Radar unavailable": "Radar no disponible",
+  "Can't be shown right now": "No se puede mostrar ahora",
   "The radar here can't be shown right now.": "El radar de aquí no se puede mostrar en este momento.",
   "This radar doesn't reach here.": "Este radar no llega hasta aquí.",
   "Hills can hide rain from these radars.": "Los cerros pueden tapar la lluvia a estos radares.",

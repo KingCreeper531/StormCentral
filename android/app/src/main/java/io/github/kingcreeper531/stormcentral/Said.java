@@ -166,15 +166,39 @@ final class Said {
         return false;
     }
 
+    /** "Flash Flood Warning for... An Ice Jam Break in... Southwestern Valley County": what it is for, where that's more than a place. */
+    private static final Pattern TITLE = Pattern.compile("(?i)\\bflood warning for\\.\\.\\. ?(an? [^.*]{3,90}?) in\\.\\.\\.");
+
+    /** All that a flood's bulletin says of what's coming: its own line, the headline, which an emergency has in its place, and last its title: that says "A Dam Failure" also of one that is only about to. */
+    static String floodLine(JSONObject props) {
+        String what = whatIn(WarningRules.str(props, "description"), WarningRules.str(props, "event")), said = detail(props);
+        Matcher title = TITLE.matcher(oneLine(WarningRules.str(props, "description")));
+        return (what + (said.equals(what) ? "" : "\n" + said) + (title.find() ? "\n" + title.group(1) + "." : "")).trim();
+    }
+
     static String areas(JSONObject props) {
         return oneLine(WarningRules.str(props, "areaDesc"));
+    }
+
+    /** "Life threatening flash flooding. Thunderstorms producing flash flooding in and around the Museum Fire scar." is one sentence. */
+    private static final Pattern TWICE = Pattern.compile("(?i)^(life.threatening flash flooding)\\. (Thunderstorms|Heavy rain) producing flash flooding\\b");
+    private static final Pattern GRAVE_FLOOD = Pattern.compile("(?i)life.threatening[^.]*flash flooding");
+
+    private static String once(String what) {
+        Matcher m = TWICE.matcher(what);
+        return m.find() ? m.group(1) + " caused by " + m.group(2).toLowerCase(Locale.US) + what.substring(m.end()) : what;
+    }
+
+    /** Whether the bulletin's own line of a flash flood has a stronger word than the tag "considerable". */
+    static boolean graveFlood(String said) {
+        return GRAVE_FLOOD.matcher(said).find();
     }
 
     /** What a warning's notification says after the times. */
     static String detail(JSONObject props) {
         String headline = headline(props);
         String same = headline.isEmpty() ? "all" : repeats(headline, props);
-        String what = same.isEmpty() ? "" : gravest(whatIn(WarningRules.str(props, "description"), WarningRules.str(props, "event")), props);
+        String what = same.isEmpty() ? "" : once(gravest(whatIn(WarningRules.str(props, "description"), WarningRules.str(props, "event")), props));
         return !what.isEmpty() ? what : !same.equals("all") ? headline : areas(props);
     }
 

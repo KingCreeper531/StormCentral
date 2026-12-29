@@ -49,4 +49,4 @@ describe("floods without a sound", () => {
 });
 
 /** Which one a notification is about: by its river, or the name in its headline. */
-const nameOf = (body: string, floods: Record<string, Flood>, listed: object) => Object.keys(listed).find((name) => (floods[name]!.where ? body.includes(floods[name]!.where) : body.endsWith(name))) ?? body;
+const nameOf = (body: string, floods: Record<string, Flood>, listed: object) => Object.keys(listed).find((name) => (floods[name]!.where ? body.includes(floods[name]!.where) : body.replace(/\. From a .*$/, "").endsWith(name))) ?? body;

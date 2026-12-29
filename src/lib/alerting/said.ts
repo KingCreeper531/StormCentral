@@ -87,8 +87,18 @@ export const isMilder = (a: Parameters<typeof milderIn>[0], told: Record<string,
 export function detailOf(a: Pick<WeatherAlert, "event" | "tags" | "headline" | "description" | "areaDesc">): string {
   const headline = oneLine(headlineOf(a));
   const same = headline ? repeats(headline, a) : "all";
-  const what = same ? gravest(whatIn(a.description, a.event), a) : "";
+  // "Life threatening flash flooding. Thunderstorms producing flash flooding in and around the Museum Fire scar." is one sentence.
+  const what = same ? gravest(whatIn(a.description, a.event), a).replace(/^(life.threatening flash flooding)\. (Thunderstorms|Heavy rain) producing flash flooding\b/i, (_, grave: string, by: string) => `${grave} caused by ${by.toLowerCase()}`) : "";
   return what || (same === "all" ? "" : headline) || oneLine(a.areaDesc || "");
+}
+
+/** "Flash Flood Warning for... An Ice Jam Break in... Southwestern Valley County": what it is for, where that's more than a place. */
+const TITLE = /\bflood warning for\.\.\. ?(an? [^.*]{3,90}?) in\.\.\./i;
+
+/** All that a flood's bulletin says of what's coming: its own line, the headline, which an emergency has in its place, and last its title: that says "A Dam Failure" also of one that is only about to. */
+export function floodLine(a: Parameters<typeof detailOf>[0], headline = true): string {
+  const [title, what, said] = [TITLE.exec(oneLine(a.description))?.[1], whatIn(a.description, a.event), detailOf(a)];
+  return [what, headline && said !== what && said, title && `${title}.`].filter(Boolean).join("\n");
 }
 
 /** No longer than `max`: whole sentences where they fit. */

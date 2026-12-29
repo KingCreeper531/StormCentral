@@ -7,7 +7,7 @@ import type { OutlookKind } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
 import { ALERT_CATEGORIES, type AlertCategory } from "@/lib/alerts";
 import { DEFAULT_RING_STEP, FAMILY_ORDER, isRingStep, isSnowMap, isSnowThreshold, SPEEDS, TILTS, type ProductFamily, type RingStep, type SnowMap, type SnowThreshold, type Speed, type TiltPrefix } from "@/lib/setting-values";
-import { DEFAULT_FORECAST_SOURCE, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-source-ids";
+import { DEFAULT_FORECAST_SOURCE, goneSource, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-source-ids";
 import { defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "@/lib/daily-layout";
 import { isValidClock, isValidZone, setTimePrefs, type ClockPref, type ZonePref } from "@/lib/clock";
 import { deviceLangs, isLangPref, resolveLang, type LangPref } from "@/lib/i18n/lang";
@@ -179,6 +179,8 @@ export interface AppState {
   widgetBackground: WidgetBackground;
   /** Where the forecast comes from (chosen at the top of the Daily page). */
   forecastSource: ForecastSourceId;
+  /** The name of the source they had picked, when it's no longer in the list: said on Daily until they have seen it. */
+  sourceGone: string | null;
   /** The person's own Google Weather API key (kept on this device only). */
   googleKey: string;
   /** Daily page panels: order, column and visibility. */
@@ -205,6 +207,7 @@ export interface AppState {
   setFollowLocation: (on: boolean) => void;
   setWidgetBackground: (b: WidgetBackground) => void;
   setForecastSource: (s: ForecastSourceId) => void;
+  forgetSourceGone: () => void;
   setDailyLayout: (layout: DailyItem[]) => void;
   setGoogleKey: (key: string) => void;
   setLanguage: (l: LangPref) => void;
@@ -387,6 +390,12 @@ export const APP_STORE_KEY = "stormcentral:v1";
 /** A page in Spanish waits this long for its words before it goes on in English until they come. */
 const WORDS_WAIT_MS = 3000;
 
+/** Saved settings with the best match in place of a forecast source that is no longer in the list, and its name to say so. */
+function withoutGone<T extends { forecastSource?: ForecastSourceId; sourceGone?: string | null }>(saved: T): T {
+  const name = goneSource(saved.forecastSource);
+  return name ? { ...saved, forecastSource: DEFAULT_FORECAST_SOURCE, sourceGone: name } : { ...saved, sourceGone: typeof saved.sourceGone === "string" ? saved.sourceGone : null };
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -407,6 +416,7 @@ export const useAppStore = create<AppState>()(
       followLocation: true,
       widgetBackground: "solid",
       forecastSource: DEFAULT_FORECAST_SOURCE,
+      sourceGone: null,
       dailyLayout: defaultDailyLayout(),
       googleKey: "",
       language: "auto",
@@ -446,7 +456,8 @@ export const useAppStore = create<AppState>()(
       setTimeZoneMode: (timeZoneMode) => set({ timeZoneMode }),
       setFollowLocation: (followLocation) => set({ followLocation }),
       setWidgetBackground: (widgetBackground) => set({ widgetBackground }),
-      setForecastSource: (forecastSource) => set({ forecastSource }),
+      setForecastSource: (forecastSource) => set({ forecastSource, sourceGone: null }),
+      forgetSourceGone: () => set({ sourceGone: null }),
       setDailyLayout: (layout) => set({ dailyLayout: normalizeDailyLayout(layout) }),
       setGoogleKey: (googleKey) => set({ googleKey: googleKey.trim().slice(0, 200) }),
       setLanguage: (language) => set({ language }),
@@ -460,9 +471,10 @@ export const useAppStore = create<AppState>()(
       version: 1,
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
-      partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, placeAsked: s.placeAsked, exampleWatched: s.exampleWatched, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
+      partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, placeAsked: s.placeAsked, exampleWatched: s.exampleWatched, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, sourceGone: s.sourceGone, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
+      // And a forecast source that's gone leaves the saved settings for good, or it would be said again on every visit.
       // Also before this tab's changes are written over them: with only the map switched on, the next visit would take it for one from before.
-      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings, placeAsked: saved.placeAsked ?? choseTheirPlace(saved.location), exampleWatched: saved.exampleWatched ?? false }),
+      upgrade: (saved) => ({ ...withoutGone(saved), radar: withPhotos(saved.radar) as RadarSettings, placeAsked: saved.placeAsked ?? choseTheirPlace(saved.location), exampleWatched: saved.exampleWatched ?? false }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
         return {
@@ -487,7 +499,8 @@ export const useAppStore = create<AppState>()(
           timeZoneMode: isValidZone(p.timeZoneMode) ? p.timeZoneMode : current.timeZoneMode,
           followLocation: typeof p.followLocation === "boolean" ? p.followLocation : current.followLocation,
           widgetBackground: p.widgetBackground === "transparent" ? "transparent" : "solid",
-          forecastSource: isForecastSourceId(p.forecastSource) ? p.forecastSource : current.forecastSource,
+          forecastSource: ((id) => (isForecastSourceId(id) ? id : current.forecastSource))(withoutGone(p).forecastSource),
+          sourceGone: withoutGone(p).sourceGone?.slice(0, 40) || null,
           dailyLayout: normalizeDailyLayout(p.dailyLayout),
           googleKey: typeof p.googleKey === "string" ? p.googleKey.slice(0, 200) : "",
           language: isLangPref(p.language) ? p.language : current.language,
