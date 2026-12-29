@@ -182,7 +182,7 @@ it("light snow stays, however little the 15 minutes have", () => {
   expect(page(71, 0, -5, 71, [airport("-SN")])[0]).toBe("Light snow now");
 });
 it("the line on the next hours has the heading's word", () => {
-  expect(page(71, 0.3, -3, 71, [airport("FZRA")]).slice(0, 2)).toEqual(["Freezing rain now", expect.stringMatching(/^Freezing rain until/)]);
+  expect(page(71, 0.3, -3, 71, [airport("FZRA")]).slice(0, 2)).toEqual(["Freezing rain now", "Freezing rain now"]);
   expect(page(61, 0.3, 1, 61, [airport("SN")]).slice(0, 2)).toEqual(["Snow now", expect.stringMatching(/^Snow /)]);
   expect(page(61, 0.2, 16, 61, [airport("+RA")]).slice(0, 2)).toEqual(["Rain now", expect.stringMatching(/^Rain /)]);
 });
@@ -202,6 +202,35 @@ it("an airport's thunder counts as far as it's heard, its freezing rain where it
   expect(dry).toMatchObject({ falls: false, thunder: { town: "Boston" } });
   expect(dry.code).toBeLessThan(4);
   expect(at(near, "-TSFZRA", -1)).toMatchObject({ code: 66, thunder: { town: "Boston" } });
+});
+it("an airport's freezing rain speaks for now: how long it lasts is only said as far as the forecast has ice", () => {
+  /** Rain all night, and `icy` for so many hours from the one we're in on, by its code or by its cold. */
+  const said = (hours: number, by: "code" | "cold" = "code", lang: "en" | "es" = "en", dryFrom = 99, falls = "FZRA") => {
+    const f = forecast(61, 0.3, 2.2);
+    const is = (i: number) => i >= 1 && i <= hours;
+    const g = { ...f, hourly: { ...f.hourly, code: f.hourly.code.map((_, i) => (i >= dryFrom ? 3 : by === "code" && is(i) ? 66 : 61)), temp: f.hourly.temp.map((_, i) => (by === "cold" && is(i) ? 0.5 : 2.2)), precip: f.hourly.precip.map((v, i) => (i >= dryFrom ? 0 : v)), precipProb: f.hourly.precipProb.map((v, i) => (i >= dryFrom ? 0 : v)) } } as Forecast;
+    const say = { ...EN, t: translator(lang) };
+    const named = withAirport(g, NOW, nowWord([{ ...airport(falls), tempC: -0.5 }], BOSTON, NOW, 2.2));
+    const h = rainHeading(named, say);
+    return [quietHeading(named, say)!.split(". ")[0]!.replace(/\.$/, ""), h?.title, h?.over, h?.overSentence].map((x) => x?.replace(/\s/g, " ") ?? null);
+  };
+  expect(said(0)).toEqual(["Freezing rain now", "Freezing rain now", null, null]);
+  expect(said(0, "code", "en", 5)).toEqual(["Freezing rain now", "Freezing rain now", null, null]);
+  expect(said(0, "code", "en", 99, "+FZRA")[1]).toMatch(/^(?:Heavy f|F)reezing rain now$/);
+  expect(said(0, "code", "es").slice(0, 2)).toEqual(["Lluvia helada ahora", "Lluvia helada ahora"]);
+  // Two hours of ice by the forecast, then rain: up to there, by its code or its cold.
+  for (const by of ["code", "cold"] as const) {
+    expect(said(2, by)[1], by).toMatch(/^Freezing rain until (?:1 AM|at least midnight)/);
+    expect(said(2, by)[0], by).toBe("Freezing rain now");
+    expect(said(99, by)[1], by).toMatch(/until at least|through the night/);
+    if (by === "code") expect(said(12)[1]).toBe("Freezing rain until 11 AM EST");
+  }
+});
+it("a freezing report in its last quarter of an hour gives way to a nearer airport's fresher rain", () => {
+  const here = (iceMin: number, rain: Partial<AirportNow> = {}) => withAirport(forecast(61, 0.3, 2.2), NOW, nowWord([{ ...airport("-FZRA", iceMin, 42.36, -70.93), tempC: -0.5 }, { ...airport("-RA", 5, 42.36, -71.01), id: "KNEAR", tempC: 2.2, ...rain }], BOSTON, NOW, 2.2)).current.code;
+  expect([here(60), here(61), here(75)]).toEqual([66, 61, 61]);
+  // Not to snow with it, thunder's own rules apart, nor to rain where that freezes, nor to one that's no fresher or further off.
+  expect([here(70, { falls: "" }), here(70, { tempC: 0.5 }), here(70, { lon: -70.88 })]).toEqual([66, 66, 66]);
 });
 it("names what comes within these hours, if it isn't what falls now", () => {
   /** Rain or snow now, at 3:06 PM, and from the second hour on (5 PM) something else. */

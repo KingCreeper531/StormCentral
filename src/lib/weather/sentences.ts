@@ -548,7 +548,9 @@ export function quietHeading(f: Forecast, say: Say): string | null {
     const word = wordNow(f, now, here);
     // The word the sky has beside it, "Light rain"; thunderstorms as in the other sentences.
     const what = t(word == null || isStormCode(word) ? TITLE[word == null ? kindOf(f, here) : "storm"] : describeCode(word).label);
-    const over = say.noDry ? null : dryAgain(f, now, list, end);
+    const dry = say.noDry ? null : dryAgain(f, now, list, end);
+    // An end of the rain isn't the ice's where the forecast has none.
+    const over = dry != null && isIce(word ?? 0) && iceEnd(f, now) < dry ? null : dry;
     // One rain has one end: the 15-minute figures' own, where they have it (`rainHeading`).
     const stop = spellEnd(f, now);
     // Ice or thunder still to come, where what falls now is milder: with its time, and before any end.
@@ -580,7 +582,7 @@ export function quietHeading(f: Forecast, say: Say): string | null {
   // A smaller chance beside a report of now says nothing.
   // Where an airport has nothing of what the forecast says falls now, that stands for "now", but not for ice or thunder to come.
   if (reported?.instead) first = dangers.length ? first : there;
-  else if (there) first = first && (dangers.length || (chanceFrom(f, now, list) ?? 0) >= LIKELY) ? `${there} ${first}` : there;
+  else if (there) first = first && (dangers.length || (wet && f.source !== "eccc") || (chanceFrom(f, now, list) ?? 0) >= LIKELY) ? `${there} ${first}` : there;
   if (first == null) return null;
   // The night's low can come after 6 AM: the same window as `tonightLow`.
   const temp = peakOrLow(f, say, night ? end + 2 * HOUR : end, night);
@@ -615,6 +617,21 @@ function onUntil(f: Forecast, from: number, falls: Falling): number {
     const to = at(f, i);
     if (fallingAt(f, to - HOUR, to) !== falls) break;
     end = to;
+  }
+  return end;
+}
+
+/**
+ * How far freezing rain that falls now goes on by the forecast itself: its hours with ice, or with rain at 33 °F or less; 0
+ * when there are none. An airport's report speaks for its own hour: "Freezing rain until at least 4:30 AM" stood over nine
+ * hours of rain at 36 °F.
+ */
+function iceEnd(f: Forecast, now: number): number {
+  let end = 0;
+  for (const h of f.hourly.time.map((_, i) => hourOf(f, i)).filter((h) => h.to > now)) {
+    const kind = kindOf(f, [h]);
+    if (kind === "freezing" || (h.falls && kind === "rain" && (f.hourly.temp[h.i] ?? 99) <= 0.56)) end = h.to;
+    else if (h.from > now) break;
   }
   return end;
 }
@@ -727,11 +744,13 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   // A pause of a quarter or two isn't an end either. The heavy part's end is its own.
   const toEnd = b === q.length - 1 || (!isHeavy && goesOn(f, to));
   let title: string;
+  const iced = first === "freezing" ? iceEnd(f, now) : Infinity;
   // More than an hour of dry figures after it: then the hours don't know better.
   const on = a === 0 && toEnd && !ice && !isHeavy && q.length - b <= 5 && hourNow(f, now) >= 0 ? onUntil(f, to, falls) : to;
   // These figures see three hours, or one: the hours after them say how long it really rains, not how hard.
   if (ice) title = !isLikely(ice) ? upper(t("freezing rain possible from {time}", { time: time(ice.from) })) : t("{what} from {time}", { what: t(FORCE.freezing[force === "heavy" ? force : "moderate"]), time: time(ice.from) });
   else if (a > 0 && falls === "freezing" && !icy.some(isLikely)) title = upper(t("freezing rain possible from {time}", { time: time(from) }));
+  else if (iced <= on && iced < at(f, f.hourly.time.length - 1)) title = iced ? t("{what} until {time}", { what, time: time(iced) }) : t("{what} now", { what });
   else if (on > to) {
     const { night, end: morning } = period(f, now);
     const vars = { what: t(FORCE[falls].moderate), time: time(on) };
@@ -747,7 +766,7 @@ export function rainHeading(f: Forecast, say: Say): RainHeading | null {
   const stop = q[lastWet]!.to;
   // "Over" speaks for what comes after too: the rest of these figures, and the hours up to three later.
   const after = hours(f, stop, stop + 3 * HOUR);
-  const isOver = !say.noDry && lastWet < q.length - 1 && !wetQuarter(f, stop, Infinity) && !!after?.every((h) => h.from < stop || (!h.falls && h.state !== "unknown" && (h.chance ?? 0) < someChance(f)));
+  const isOver = !say.noDry && stop <= iced && lastWet < q.length - 1 && !wetQuarter(f, stop, Infinity) && !!after?.every((h) => h.from < stop || (!h.falls && h.state !== "unknown" && (h.chance ?? 0) < someChance(f)));
   const when = { time: time(stop) };
   const falling = firstWet === 0 && a === 0 ? falls : fallingAt(f, q[firstWet]!.from, stop);
   return {
