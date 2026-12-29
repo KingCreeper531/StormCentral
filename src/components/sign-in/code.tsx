@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { rememberWay } from "@/lib/sign-in-way";
 import { errorText } from "../community/moderation";
 import { Button } from "../ui/button";
+import Link from "../ui/link";
 import { FOOT, goStep, LEAD, LINK, PasswordField, post, Refusal, SignInForm, TextField, TITLE, useSignedIn, type In } from "./form";
 import { useOnward } from "./device";
 import { Instead } from "./instead";
@@ -34,16 +35,28 @@ function keepWho(who: string | null) {
   }
 }
 
-const askCode = (identifier: string) => post("/api/auth/code", { identifier }).then(() => keepWho(identifier.trim()));
+const askCode = (identifier: string, lang: string) => post("/api/auth/code", { identifier, lang }).then(() => keepWho(identifier.trim()));
 
 /** Signing in with six digits from a mail. `who`: typed already, so the mail goes out at once. */
 export function WithCode({ step, who, next }: { step: "code" | "digits"; who: string; next: string | null }) {
   // Opened anew at the digits, without knowing whom they're for: asks once more.
   const [waiting, setWaiting] = useState(codeFor);
-  if (step === "digits" && waiting) return <Digits who={waiting} next={next} />;
+  /** The name was wrong: it isn't sent once more by itself. */
+  const [other, setOther] = useState(false);
+  if (step === "digits" && waiting)
+    return (
+      <Digits
+        who={waiting}
+        next={next}
+        other={() => {
+          setOther(true);
+          goStep("code");
+        }}
+      />
+    );
   return (
     <Ask
-      who={step === "code" ? who : ""}
+      who={step === "code" && !other ? who : ""}
       sent={(to) => {
         setWaiting(to);
         // The way back leads to where the code was asked for, not to this form, which would send one more.
@@ -82,7 +95,7 @@ function Ask({ who, sent }: { who: string; sent: (to: string) => void }) {
       <SignInForm
         go={t("Email me a code")}
         send={async ({ identifier }) => {
-          await askCode(identifier!);
+          await askCode(identifier!, t.locale.slice(0, 2));
           sent(identifier!.trim());
         }}
       >
@@ -92,7 +105,7 @@ function Ask({ who, sent }: { who: string; sent: (to: string) => void }) {
   );
 }
 
-function Digits({ who, next }: { who: string; next: string | null }) {
+function Digits({ who, next, other }: { who: string; next: string | null; other: () => void }) {
   const t = useT();
   const qc = useQueryClient();
   const onward = useOnward();
@@ -109,7 +122,7 @@ function Digits({ who, next }: { who: string; next: string | null }) {
       <MailCheck className="mb-3 size-6 text-ink-2" strokeWidth={1.75} aria-hidden />
       <h1 className={TITLE}>{t("Check your email")}</h1>
       <p role="status" className={LEAD}>
-        {t("If there is an account for {who}, we've sent six digits to its email address. They work once, for 10 minutes.", { who })} {t("Look in your spam folder too.")}
+        {t("If there is an account for {who}, we've sent six digits to its email address. Type them here, on this page, within 10 minutes.", { who })}
       </p>
       <SignInForm
         key={sent}
@@ -149,7 +162,7 @@ function Digits({ who, next }: { who: string; next: string | null }) {
           onClick={() => {
             setError(null);
             setAgain("busy");
-            askCode(who).then(
+            askCode(who, t.locale.slice(0, 2)).then(
               () => (setAgain("sent"), setSent(sent + 1)),
               (err: Error) => (setError(err.message), setAgain("no")),
             );
@@ -157,7 +170,19 @@ function Digits({ who, next }: { who: string; next: string | null }) {
         >
           {t("Send a new code")}
         </button>
-        <span role="status">{again === "busy" ? <Loader2 className="ml-1.5 inline size-4 animate-spin" aria-label={t("Loading")} /> : again === "sent" && ` ${t("Sent. Only the newest one works.")}`}</span>
+        <span role="status">{again === "busy" ? <Loader2 className="ml-1.5 inline size-4 animate-spin" aria-label={t("Loading")} /> : again === "sent" && ` ${t("If it can be sent, it's on its way. Only the newest one works.")}`}</span>
+      </p>
+      {/* Said to everybody, whether a mail went out or not: past a limit none does, and why would say too much. */}
+      <p className="mt-3 text-sm leading-5 text-ink-2">
+        {t("No email after a few minutes? Look in your spam or junk folder, use your password, or set a new one by email.")}{" "}
+        <Link href="/forgot-password" className={LINK}>
+          {t("Reset your password")}
+        </Link>
+      </p>
+      <p className="mt-3 text-sm leading-5">
+        <button type="button" onClick={other} className={LINK}>
+          {t("Use another name or email")}
+        </button>
       </p>
       {error && (
         <p role="alert" className="mt-2 flex items-start gap-1.5 text-sm leading-5 text-ink">
@@ -228,7 +253,13 @@ export function KeepOld({ next }: { next: string | null }) {
   if (fresh)
     return (
       <Instead key="new" title={t("Choose a new password")} Icon={KeyRound}>
-        <p className={LEAD}>{waits.password ? t("The old one stops working.") : t("What opened the account before stops working.")}</p>
+        <p className={LEAD}>
+          {waits.google
+            ? t("The old one stops working, and {who} can't open the account any more.", { who: waits.google })
+            : waits.password && !waits.passkeys.length
+              ? t("The old one stops working.")
+              : t("What opened the account before stops working.")}
+        </p>
         <SignInForm go={t("Save new password")} send={async ({ password }) => (await answer({ password }), signedIn(next, {}))}>
           {(wrong) => <PasswordField name="password" label={t("New password")} hint={t("At least 10 characters.")} wrong={wrong} required autoComplete="new-password" />}
         </SignInForm>
@@ -240,12 +271,12 @@ export function KeepOld({ next }: { next: string | null }) {
       </Instead>
     );
   return (
-    <Instead key="ask" title={waits.password ? t("Is the old password yours?") : t("Did you make this account?")} Icon={KeyRound}>
-      <p className={LEAD}>{waits.password ? t("You're signed in. This account has a password from before your email was confirmed.") : t("You're signed in. This account is from before your email was confirmed.")}</p>
-      {waits.passkeys.length > 0 && <p className={LEAD}>{t("It can also be opened with Face ID, a fingerprint or a PIN on: {devices}.", { devices: waits.passkeys.join("; ") })}</p>}
-      {waits.google && <p className={LEAD}>{t("It can also be opened with this Google account: {who}.", { who: waits.google })}</p>}
-      <p className={LEAD}>{waits.password ? t("If you didn't make this account yourself, set a new password. Until you answer, the old one doesn't work.") : t("If you didn't make it yourself, set a password. Until you answer, only a code by email opens it.")}</p>
-      <SignInForm go={waits.password ? t("It's mine, keep it") : t("Yes, keep it")} send={async () => (await answer({}), signedIn(next, {}))}>
+    <Instead key="ask" title={waits.password ? t("Did you choose this account's password?") : t("Did you make this account?")} Icon={KeyRound}>
+      <p className={LEAD}>{waits.password ? t("You're signed in. The password was set before we knew that this email address is yours, so we ask once.") : t("You're signed in. It was made before we knew that this email address is yours, so we ask once.")}</p>
+      {waits.passkeys.length > 0 && <p className={LEAD}>{t("These devices can open it too: {devices}. If one isn't yours, set a new password: that removes them.", { devices: waits.passkeys.join("; ") })}</p>}
+      {waits.google && <p className={LEAD}>{t("This Google account can open it too: {who}. If it isn't yours, set a new password: that removes it.", { who: waits.google })}</p>}
+      <p className={LEAD}>{waits.password ? t("If it wasn't you, or you aren't sure, set a new password. Until you answer, the old one doesn't work.") : t("If it wasn't you, or you aren't sure, set a password. Until you answer, only a code by email opens it.")}</p>
+      <SignInForm go={t("Yes, keep it")} send={async () => (await answer({ keep: true }), signedIn(next, {}))}>
         {() => null}
       </SignInForm>
       <Button onClick={() => setFresh(true)} className="mt-2.5 min-h-11 w-full border-line-strong text-[0.9375rem] whitespace-normal">

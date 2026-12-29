@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, isNotNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { identities, passkeys, passwordResets, sessions, signInCodes, users } from "../db/schema";
 
@@ -29,7 +29,7 @@ export async function consumeResetToken(token: string): Promise<string | null> {
 }
 
 export interface NewPassword {
-  /** The password that was checked for this, if one was. */
+  /** The password that was checked for this, if one was. Not while it's paused (codes.ts): that's answered first. */
   instead?: string;
   /** What else has to hold when it's written: a condition on the row of `users`. */
   still?: SQL;
@@ -48,11 +48,11 @@ export interface NewPassword {
  */
 export async function setPassword(userId: string, passwordHash: string, { instead, still, paused }: NewPassword = {}): Promise<boolean> {
   const db = await getDb();
-  const mine = and(eq(users.id, userId), ...(instead === undefined ? [] : [eq(users.passwordHash, instead)]), ...(still ? [still] : []), ...(paused ? [isNotNull(users.pausedAt)] : []));
+  const mine = and(eq(users.id, userId), ...(instead === undefined ? [] : [eq(users.passwordHash, instead), isNull(users.pausedAt)]), ...(still ? [still] : []), ...(paused ? [isNotNull(users.pausedAt)] : []));
   // Every hash has a salt of its own, so an account with this one has just got it here.
   const done = sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.password_hash = ${passwordHash})`;
   const [changed] = await db.batch([
-    db.update(users).set({ passwordHash, pausedAt: null, ...(instead === undefined && { emailConfirmedAt: sql`COALESCE(${users.emailConfirmedAt}, ${Date.now()})` }) }).where(mine).returning({ id: users.id }),
+    db.update(users).set({ passwordHash, ...(instead === undefined && { pausedAt: null, emailConfirmedAt: sql`COALESCE(${users.emailConfirmedAt}, ${Date.now()})` }) }).where(mine).returning({ id: users.id }),
     ...(instead === undefined ? [db.delete(identities).where(and(eq(identities.userId, userId), done, ...(paused ? [sql`lower(${identities.email}) <> (SELECT lower(u.email) FROM users u WHERE u.id = ${userId})`] : [])))] : []),
     ...(instead === undefined ? [db.delete(passkeys).where(and(eq(passkeys.userId, userId), done))] : []),
     db.delete(sessions).where(and(eq(sessions.userId, userId), done)),

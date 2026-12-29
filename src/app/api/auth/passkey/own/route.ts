@@ -47,7 +47,7 @@ export const POST = unlessBusy(async (req) => {
   const limit = await rateLimit(`password:${me.id}`, 8, 15 * 60_000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   const ways = await waysIn(me.id);
-  if (ways.paused) return no("First say whether your old password is yours.", 409);
+  if (ways.paused) return no("First say whether you chose your old password.", 409);
   if (ways.passkeys.length >= PASSKEYS_PER_ACCOUNT) return no("That's many devices already. Remove one first.", 409);
   const proof = await itsYou(me.id, askSchema.safeParse(body).data?.password, WRONG, { orJustNow: true });
   if ("no" in proof) return no(proof.no.error, 400, { again: proof.no.again });

@@ -208,7 +208,7 @@ export function ForgotPassword() {
       <SignInForm
         go={t("Send reset link")}
         send={async ({ email }) => {
-          await post("/api/auth/forgot", { email });
+          await post("/api/auth/forgot", { email, lang: t.locale.slice(0, 2) });
           setSent(email!.trim());
         }}
       >

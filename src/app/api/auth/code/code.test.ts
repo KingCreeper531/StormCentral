@@ -111,6 +111,12 @@ beforeEach(async () => {
   id = (await (await getDb()).select({ id: users.id }).from(users).where(eq(users.username, name)))[0]!.id;
 });
 afterEach(() => vi.useRealTimers());
+/** The day's limit for all of them together, which these tests would reach. */
+let all = 10_000;
+vi.mock("@/lib/server/sign-in-limits", async (orig) => {
+  const real = await orig<typeof import("@/lib/server/sign-in-limits")>();
+  return Object.defineProperty({ ...real }, "CODES_ALL", { get: () => all, enumerable: true });
+});
 
 describe("a sign-in code by email", () => {
   it("goes to the account's address, by its name or its address, and signs in once", async () => {
@@ -156,17 +162,41 @@ describe("a sign-in code by email", () => {
     }
   });
 
-  it("runs out after ten minutes, and stops working once a newer one was sent", async () => {
+  it("runs out after ten minutes, and stops working once a newer one was sent to the same browser", async () => {
     const v = visit();
     const code = await mailed(v, name);
     vi.useFakeTimers({ now: Date.now() + 10 * 60_000 + 1, toFake: ["Date"] });
     expect((await v.send(check, { code })).status).toBe(410);
     vi.useRealTimers();
-    const [first, second] = [visit(), visit()];
-    const old = await mailed(first, name);
-    const fresh = await mailed(second, name);
-    expect((await first.send(check, { code: old })).status).toBe(401);
-    expect((await second.send(check, { code: fresh })).status).toBe(200);
+    const old = await mailed(v, name);
+    const cookie = v.jar.get("sc_code")!;
+    const fresh = await mailed(v, name);
+    const thief = visit();
+    thief.jar.set("sc_code", cookie);
+    expect((await thief.send(check, { code: old })).status).toBe(410);
+    expect((await v.send(check, { code: fresh })).status).toBe(200);
+  });
+
+  it("goes on working when strangers ask for one by the same name", async () => {
+    const v = visit();
+    const code = await mailed(v, name);
+    for (let i = 0; i < 4; i++) await mailed(visit(), name);
+    expect((await v.send(check, { code })).status).toBe(200);
+    // Nor does one connection use up what its owner may ask for.
+    const stranger = visit();
+    for (let i = 0; i < 12; i++) await stranger.send(ask, { identifier: i % 2 ? name : `${name}@example.com` });
+    await settled();
+    expect((await stranger.send(ask, { identifier: name })).status).toBe(429);
+    await mailed(visit(), name);
+  });
+
+  it("is written in the language the page is read in", async () => {
+    await visit().send(ask, { identifier: name, lang: "es" });
+    await vi.waitFor(() => expect(mails).toHaveLength(1));
+    expect(mails[0]!.subject).toBe("Tu código para entrar a Storm Central");
+    expect(mails[0]!.text).toMatch(/Tu código es \d{6}\n/);
+    await visit().send(ask, { identifier: name, lang: "xx" });
+    await vi.waitFor(() => expect(mails[1]!.subject).toBe("Your Storm Central sign-in code"));
   });
 
   it("takes five tries, however many come at once", async () => {
@@ -186,7 +216,7 @@ describe("a sign-in code by email", () => {
     const v = visit();
     const code = await mailed(v, name);
     for (const bad of ["", "12345", "1234567", "abc"]) expect((await v.send(check, { code: bad })).status).toBe(400);
-    for (const [route, body] of [[ask, { identifier: name }], [check, { code }], [keep, {}]] as const) expect((await v.send(route, body, "https://evil.test")).status).toBe(403);
+    for (const [route, body] of [[ask, { identifier: name }], [check, { code }], [keep, { keep: true }]] as const) expect((await v.send(route, body, "https://evil.test")).status).toBe(403);
     expect((await v.send(check, { code })).status).toBe(200);
   });
 
@@ -196,8 +226,7 @@ describe("a sign-in code by email", () => {
       const said: unknown[] = [await first.send(ask, { identifier }), await second.send(ask, { identifier })];
       await settled();
       for (let i = 0; i < 6; i++) said.push(await first.send(check, { code: "000000" }));
-      for (let i = 0; i < 3; i++) said.push(await visit().send(ask, { identifier }));
-      said.push({ ...(await visit().send(ask, { identifier })) });
+      for (let i = 0; i < 3; i++) said.push(await first.send(ask, { identifier }));
       return said;
     };
     const [here, nobody] = [await all(name), await all(`not-${name}`)];
@@ -219,18 +248,31 @@ describe("a sign-in code by email", () => {
     look.mockRestore();
   });
 
-  it("floods no mailbox: five an hour and ten a day, by its name and its address together", async () => {
-    for (let i = 0; i < 4; i++) await visit().send(ask, { identifier: name });
-    for (let i = 0; i < 4; i++) await visit().send(ask, { identifier: `${name}@example.com` });
-    await settled();
-    expect(mails).toHaveLength(5);
-    for (const hours of [2, 4, 6]) {
-      vi.useFakeTimers({ now: Date.now() + hours * 3_600_000, toFake: ["Date"] });
-      for (let i = 0; i < 5; i++) await visit().send(ask, { identifier: name });
+  it("floods no mailbox: three an hour and six a day from one connection, thirty a day from all", async () => {
+    const v = visit();
+    const hours = async (h: number, who: () => ReturnType<typeof visit>, times: number) => {
+      vi.useFakeTimers({ now: Date.now() + h * 3_600_000, toFake: ["Date"] });
+      for (let i = 0; i < times; i++) await who().send(ask, { identifier: i % 2 ? name : `${name}@example.com` });
       await settled();
       vi.useRealTimers();
-    }
-    expect(mails).toHaveLength(10);
+    };
+    await hours(0, () => v, 6);
+    expect(mails).toHaveLength(3);
+    await hours(2, () => v, 6);
+    await hours(4, () => v, 6);
+    expect(mails).toHaveLength(6);
+    await hours(5, visit, 40);
+    expect(mails).toHaveLength(30);
+  });
+
+  it("stops for the day before our mail account does, so that links for a new password still go out", async () => {
+    all = 0;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await visit().send(ask, { identifier: name })).status).toBe(200);
+    await vi.waitFor(() => expect(log).toHaveBeenCalled());
+    expect(mails).toEqual([]);
+    all = 10_000;
+    log.mockRestore();
   });
 
   it("isn't there where the server can't send mail", async () => {
@@ -265,7 +307,7 @@ describe("the first code, and the password from before", () => {
 
   it("lets them keep it with one press, and isn't asked again", async () => {
     const { owner } = await first();
-    expect((await owner.send(keep, {})).status).toBe(200);
+    expect((await owner.send(keep, { keep: true })).status).toBe(200);
     expect([await signsIn(OLD), await open(owner), await owner.who()]).toEqual([200, null, name]);
     expect((await owner.send(check, { code: await mailed(owner, name) })).waits).toBe(false);
     // From now on a code signs nobody out.
@@ -277,6 +319,7 @@ describe("the first code, and the password from before", () => {
   it("lets them set a new one: then whoever made the account is out for good", async () => {
     const { owner } = await first();
     expect((await owner.send(keep, { password: "short" })).status).toBe(400);
+    expect((await owner.send(keep, {})).status).toBe(400);
     expect((await owner.send(keep, { password: "the owner's own" })).status).toBe(200);
     expect([await signsIn(OLD), await signsIn("the owner's own"), await owner.who()]).toEqual([401, 200, name]);
     // Answered: somebody who finds it signed in can't set one without the password.
@@ -285,10 +328,16 @@ describe("the first code, and the password from before", () => {
     await vi.waitFor(() => expect(mails.at(-1)!.subject).toBe("Your Storm Central password was changed"));
   });
 
+  it("comes before a change in Settings, which would let everything from before in again", async () => {
+    const { owner } = await first();
+    expect((await owner.send(password, { current: OLD, password: "a different one" })).status).toBe(409);
+    expect(await signsIn(OLD)).toBe(403);
+  });
+
   it("asks nobody who isn't signed in, and answers for no other account", async () => {
     await first();
-    expect((await visit().send(keep, {})).status).toBe(401);
-    expect((await maker.send(keep, {})).status).toBe(401);
+    expect((await visit().send(keep, { keep: true })).status).toBe(401);
+    expect((await maker.send(keep, { keep: true })).status).toBe(401);
     expect(await signsIn(OLD)).toBe(403);
   });
 

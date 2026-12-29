@@ -52,7 +52,7 @@ export const POST = unlessBusy(async (req) => {
   // Right, but from before the address was confirmed, and whoever has the mailbox hasn't said yet that it's theirs (lib/auth/codes.ts).
   if (user.pausedAt !== null) {
     await Promise.all([uncount(from), uncount(guesses)]);
-    return Response.json({ error: "This password is paused. Sign in with a code by email, and say there that it's yours.", field: "password" }, { status: 403 });
+    return Response.json({ error: "This password doesn't work yet. Sign in with a code by email, and we'll ask if it's yours. Or press “Forgot your password?”.", field: "password" }, { status: 403 });
   }
   // Reset or changed while this one was being checked: then it's the old one, and wrong.
   if (!(await createSession(user.id, user.passwordHash))) return Response.json({ error: "Incorrect username or password", field: "password" }, { status: 401 });

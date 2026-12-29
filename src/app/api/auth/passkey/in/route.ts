@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     await destroySession();
   }
   if (!(await createSession(opened.userId, keyOpens(opened.id))))
-    return (await waysIn(opened.userId)).paused ? no("This is paused for your account. Sign in with a code by email, and say there that it's yours.", 403) : no("That didn't work. Sign in another way.", 401);
+    return (await waysIn(opened.userId)).paused ? no("This doesn't open your account yet. Sign in with a code by email, and we'll ask if it's yours.", 403) : no("That didn't work. Sign in another way.", 401);
   await uncount(from);
   return Response.json({ user: await getSessionUser() }, { headers: NO_STORE });
 }

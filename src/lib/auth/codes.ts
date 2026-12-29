@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes, randomInt } from "node:crypto";
-import { and, eq, gt, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { sessions, signInCodes, users } from "../db/schema";
 import { sameText } from "./google";
@@ -18,25 +18,25 @@ const COOKIE = "sc_code";
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 const codeHash = (token: string, code: string) => sha(`${token}:${code}`);
 
-/** This browser asked for a code. The row is there before it's known whether anybody has that name, so nothing tells. */
+/** This browser asked for a code, and its last one is over. The row is there before it's known whether anybody has that name, so nothing tells. */
 export async function expectCode(): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
   const db = await getDb();
-  await db.batch([db.delete(signInCodes).where(lt(signInCodes.expiresAt, now)), db.insert(signInCodes).values({ id: sha(token), userId: null, codeHash: "", tries: 0, expiresAt: now + CODE_MINUTES * 60_000 })]);
+  const before = await readBriefCookie(COOKIE);
+  await db.batch([db.delete(signInCodes).where(or(lt(signInCodes.expiresAt, now), eq(signInCodes.id, sha(before ?? "")))), db.insert(signInCodes).values({ id: sha(token), userId: null, codeHash: "", tries: 0, expiresAt: now + CODE_MINUTES * 60_000 })]);
   await setBriefCookie(COOKIE, token, CODE_MINUTES);
   return token;
 }
 
-/** The digits that let that browser into the account. Those sent before stop working; their rows stay, or a browser that asked twice would hear another answer for a name somebody has. */
+/**
+ * The digits that let that browser into the account. Those another browser waits for go on working: names are public, and
+ * whoever asks for a code by one could otherwise end the one its owner is typing. Each has five tries of its own.
+ */
 export async function makeCode(token: string, userId: string): Promise<string> {
   const code = String(randomInt(1_000_000)).padStart(6, "0");
   const id = sha(token);
-  const db = await getDb();
-  await db.batch([
-    db.update(signInCodes).set({ codeHash: "" }).where(and(eq(signInCodes.userId, userId), ne(signInCodes.id, id))),
-    db.update(signInCodes).set({ userId, codeHash: codeHash(token, code) }).where(eq(signInCodes.id, id)),
-  ]);
+  await (await getDb()).update(signInCodes).set({ userId, codeHash: codeHash(token, code) }).where(eq(signInCodes.id, id));
   return code;
 }
 

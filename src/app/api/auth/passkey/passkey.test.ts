@@ -404,7 +404,7 @@ describe("an account made with a device alone", () => {
     await box.send(askCode.POST, { identifier: alone });
     const code = await vi.waitFor(() => /code is (\d{6})/.exec(mails.at(-1)?.text ?? "")![1]!);
     await box.send(checkCode.POST, { code });
-    expect((await box.send(keep.POST, kept ? {} : { password: "the mailbox's own" })).status).toBe(200);
+    expect((await box.send(keep.POST, kept ? { keep: true } : { password: "the mailbox's own" })).status).toBe(200);
     expect((await visit().open(d)).status).toBe(kept ? 200 : 404);
     expect(await box.who()).toBe(alone);
   });

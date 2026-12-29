@@ -28,11 +28,19 @@ export const FAILED_PER_ACCOUNT = 8;
 export const RIGHT_PER_ACCOUNT = 60;
 export const LOGIN_WINDOW_MS = 15 * 60_000;
 
-/** Sign-in codes asked for from one address, in a quarter of an hour. */
+/** Sign-in codes asked for from one address, in a quarter of an hour and in a day: a school is one address too. */
 export const CODES_PER_IP = 20;
-/** And to one mailbox: nobody can flood it, and five tries at each are no way to guess one. */
-export const CODES_PER_HOUR = 5;
-export const CODES_PER_DAY = 10;
+export const CODES_PER_IP_DAY = 60;
+/**
+ * To one mailbox from one address, in an hour and in a day. Names are public, so counted for the mailbox alone, a stranger
+ * could use up its owner's.
+ */
+export const CODES_PER_HOUR = 3;
+export const CODES_PER_DAY = 6;
+/** To one mailbox from everywhere, in a day: nobody can flood it, and five tries at each are no way to guess one. */
+export const CODES_PER_MAILBOX = 30;
+/** All together in a day. Our mail goes out through an account with a limit of its own (Gmail's is 500), and links for a new password need their share. */
+export const CODES_ALL = 250;
 
 /** Times a device is asked to sign for one address in a quarter of an hour. A page that offers it beside the name asks anew every minute. */
 export const PASSKEYS_ASKED_PER_IP = 400;
