@@ -107,18 +107,23 @@ jobs:
     if: contains(github.event.head_commit.message, '[mac]')
     strategy: { fail-fast: false, matrix: { on: [macos-latest, macos-15-intel] } }
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     continue-on-error: true
     steps:
       - uses: actions/checkout@v5
       - run: bash .github/not-too-much.sh "${{ github.event.before }}" HEAD
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - name: From GitHub itself
+      - name: As it is and cured
         continue-on-error: true
         run: |
-          curl -sfL -o /tmp/old.dmg "$GIVEN/v0.11.0/StormCentral-0.11.0.dmg" && hdiutil attach -nobrowse -mountpoint /tmp/old /tmp/old.dmg > /dev/null && cp -R /tmp/old/StormCentral.app /Applications/
-          node shell/test/mac.mjs 0.11.0 0.11.1 StormCentral-0.11.1.dmg
+          to=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
+          for one in 639078b40 2adedd0a4b327a680e58332b173e5edcc1e55c45; do
+            full=$one; [ $one != 639078b40 ] || full=639078b4039bee76e596fbf421d21535a8bbf9b7
+            git fetch -q --depth=1 origin $full && git worktree add -q ../at-$one $full
+            (cd ../at-$one && npm ci --ignore-scripts --no-audit --no-fund && npm ci --prefix desktop --no-audit --no-fund && npx electron-builder --config electron-builder.config.mjs --mac dir --$to --publish never -c.extraMetadata.version=0.10.9) > build.txt 2>&1 || tail -20 build.txt
+            node shell/test/mac-box.mjs "$([ $one = 639078b40 ] && echo 'as in 0.11.1' || echo cured)" "$(ls -d $PWD/../at-$one/dist/desktop/mac*/StormCentral.app | head -1)"
+          done
   memory:
     name: Memory ${{ matrix.round }}
     if: contains(github.event.head_commit.message, '[memory]')
