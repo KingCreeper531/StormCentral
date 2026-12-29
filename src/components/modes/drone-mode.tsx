@@ -19,6 +19,7 @@ import { useWaterAlerts } from "@/hooks/use-water-alerts";
 import { lastChecked } from "@/lib/opening";
 import { advisedBetween, doubtWords, isGaleAtSea, standsAgainst, warnedBetween } from "@/lib/warned-hours";
 import { useOpening } from "@/hooks/use-opening";
+import { useOutdoorAlerts } from "@/hooks/use-abroad-outdoors";
 import { cn } from "@/lib/utils";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -82,10 +83,10 @@ function DroneMode() {
   const f = forecast.data;
   // The warnings that stand above this page.
   const warned = useOpening({ estimate: false });
-  const { opening, asking, unanswered, say } = warned;
+  const { asking, unanswered, say } = warned;
   const doubt = doubtWords(warned, now, t);
   const checked = lastChecked(warned.checkedAt, say);
-  const { alerts } = opening;
+  const alerts = useOutdoorAlerts(warned);
   const known = !asking && !unanswered;
   // A gale off the beach is the wind a drone meets there, and the town's own list never has it.
   const sea = useWaterAlerts(now);
@@ -204,8 +205,8 @@ function DroneMode() {
     <>
       <h1 className="sr-only">{t("UAV pilot")}</h1>
       {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
-      {/* A good hour here knows of no warnings: nobody's are in our lists. In Canada its own list is asked. */}
-      {!warnedByCanada(loc, f.timezone) && <NobodyWarns opening={opening} />}
+      {/* A good hour here knows of no warnings: then the country's own are shown. In Canada its own list is asked. */}
+      {!warnedByCanada(loc, f.timezone) && <NobodyWarns model={warned} />}
       {/* A gale off the beach would count here: silence isn't none. */}
       {warnedByCanada(loc, f.timezone) && seaNear(loc) && !sea.asking && (sea.unknown || !sea.canada) ? <NoSeaWarnings /> : (sea.unknown || sea.partial) && <p className="mb-5 border-l-[3px] border-caution py-1 pl-3 text-sm text-ink">{sea.unknown ? t("We can't check the warnings for the water right now.") : `${t("Some warnings for the water may be missing")}.`}</p>}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

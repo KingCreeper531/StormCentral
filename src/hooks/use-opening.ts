@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { FrameTone } from "@/components/shell/frame-tone";
 import type { WeatherAlert } from "@/lib/api/types";
 import { timePrefsVersion } from "@/lib/clock";
-import { isMexicanZone, warnedByCanada } from "@/lib/canada";
+import { isCanadianZone, isMexicanZone, warnedByCanada } from "@/lib/canada";
 import { isExample } from "@/lib/first-visit";
 import { useRivers } from "@/lib/flood-part";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "@/lib/geo";
@@ -199,8 +199,12 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const uncovered = local.data?.covered === false;
   const { partial, elsewhere: nearby, unread } = local.data ?? {};
   const othersAt = othersTold && trueTime(othersTold);
-  const inCanada = uncovered && warnedByCanada(loc, timeZone);
+  // Until the NWS has answered, by the place's own time zone: what these have out shows as soon as it's here, and "none" waits.
+  const inCanada = uncovered ? warnedByCanada(loc, timeZone) : !local.data && isCanadianZone(timeZone);
   const mexico = uncovered && isMexicanZone(timeZone);
+  // Most of Mexico, Central America and Ecuador tell by where they lie, also without a forecast that names the zone. The NWS
+  // is asked all the same: it warns ships off their coasts. (Farther off it isn't: lib/feeds/alerts `farFromUS`.)
+  const abroad = !local.data && (isMexicanZone(timeZone) || (loc.lat < (loc.lon < -98 ? 25 : 17) && loc.lon > -130 && loc.lon < 0));
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   // Its words change once the code that names rivers is here.
@@ -289,10 +293,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, nearby, unread, othersAt, canada, theirAt, canadaUnsure, mexico, storms, passing, turning, overhead: danger, stormHere, weak: mild, lookingBack, example, wet },
+        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, nearby, unread, othersAt, canada, theirAt, canadaUnsure, mexico, abroad, storms, passing, turning, overhead: danger, stormHere, weak: mild, lookingBack, example, wet },
         say,
       ),
-    [place, here, answered, uncovered, partial, nearby, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, danger, stormHere, mild, lookingBack, example, wet, say],
+    [place, here, answered, uncovered, partial, nearby, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, abroad, elsewhere, country, unknown, storms, passing, turning, danger, stormHere, mild, lookingBack, example, wet, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
