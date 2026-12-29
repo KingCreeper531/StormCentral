@@ -194,3 +194,7 @@ the check above. The code, the inputs and the choice of years are our own.
 
 17. **Day 2 draws nothing on days for which SPC draws nothing.** On those 403 days "15 % or more" came true in 13.3 of 100 where 20.0 were said, the part of the rules made for this case. It isn't to be repaired with 2017 to 2019:
     those years are used up.
+
+**December 29, 2026, 09:48 UTC**, after March to August 2026 was counted and before anything of the other months was looked at:
+
+18. **September 2026 to February 2027 has rules of its own,** in `WINTER.md`: fall and winter each by itself. Until that count, forecast days of these months are kept but not counted in public. That is the exception to point 4 of "Does it hold for today's ensemble?".

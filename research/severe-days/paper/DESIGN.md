@@ -50,9 +50,9 @@ If ever, then only days on which SPC itself has drawn there, and without ours wh
 
 ## In this order
 
-1. **February 2027, the shadow run:** computed and kept every day, shown nowhere in the app. (The branch it's kept on is public, like all of ours.) Each day it is worked out a second time by the counted program and compared point by point. It shows how often it's late, missing or broken. **February's chances aren't held against reports:** that month belongs to the closed count for September to February.
+1. **February 2027, the shadow run:** computed and kept every day, shown nowhere in the app. The public branch gets only a checksum for each day of February, and whether it was complete (`../WINTER.md`). Each day it is worked out a second time by the counted program and compared point by point. It shows how often it's late, missing or broken. **February's chances aren't held against reports:** that month belongs to the closed count for September to February.
 2. **28 days without a gap that isn't explained, and no difference:** then the reader of the rules checks the comparison.
-3. **From March 1:** every outlook is kept and counted in public, on a page like the one for the hourly outlook. Only then, if wanted, the layer, off by default.
+3. **From March 1:** every outlook for a day from March 1 on is kept and counted in public, on a page like the one for the hourly outlook. Only then, if wanted, the layer, off by default.
 4. **It comes down** when NOAA changes the ensemble (version 13), until it's counted again.
 
 Not looked at: how the lines look over live radar, screen readers, and what people make of the words. That would be the first thing to try with a few of them.
