@@ -13,6 +13,7 @@ import { isSameSpot } from "@/lib/same-spot";
 import { agoInText } from "@/lib/time";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type AppLocation } from "@/store/app-store";
+import { useMyPlaceStore } from "@/store/my-place-store";
 import { Button } from "../ui/button";
 import { Toggle } from "../ui/toggle";
 import { Told } from "../ui/told";
@@ -22,7 +23,7 @@ const DAY_MS = 86_400_000;
 type Place = Omit<MyPlace, "at" | "adopted">;
 
 /** Makes a place one's own (lib/alerting/my-place). */
-const makeMine = ({ name, lat, lon, country, source }: Place) => useAlertsStore.setState((s) => ({ settings: { ...s.settings, home: { name, lat, lon, ...(country && { country }), source, at: Date.now() } } }));
+const makeMine = ({ name, lat, lon, country, source }: Place) => useMyPlaceStore.setState({ home: { name, lat, lon, ...(country && { country }), source, at: Date.now() } });
 
 /**
  * The place somebody is warned for, by its name, with the way to another one; and whether the town on the screen counts
@@ -31,6 +32,7 @@ const makeMine = ({ name, lat, lon, country, source }: Place) => useAlertsStore.
 export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | null }) | null; waiting: boolean }) {
   const t = useT();
   const settings = useAlertsStore((s) => s.settings);
+  const mine = useMyPlaceStore();
   const now = useNow(60_000);
   const [choosing, setChoosing] = useState(false);
   const [told, setTold] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export function MyPlaceRows({ own, waiting }: { own: (Place & { at: number | nul
       )}
       <div id={list}>{choosing && own && <Choices own={own} onTake={take} />}</div>
       {settings.watchCurrent && (
-        <Toggle label={t("Also for the town I'm looking at")} checked={alsoShown(settings)} onChange={(follow) => useAlertsStore.getState().setSettings({ follow })} />
+        <Toggle label={t("Also for the town I'm looking at")} checked={alsoShown(settings, mine)} onChange={(follow) => useMyPlaceStore.setState({ follow })} />
       )}
     </>
   );

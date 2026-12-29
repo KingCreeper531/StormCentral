@@ -8,6 +8,7 @@ import { checkReal, heard, realOnes, standing, uncheckedPlaces, wholePlaces, typ
 import { onTold } from "@/lib/warning-told";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
+import { useMyPlaceStore } from "@/store/my-place-store";
 import { askLocalAlerts, qk } from "./queries";
 import { onNewAlert } from "./new-alerts";
 
@@ -47,7 +48,7 @@ export function useRealWarnings(maxAge: number, shown?: CheckedPlace): { check: 
   const client = useQueryClient();
   const loc = useAppStore((s) => s.location);
   const saved = useAlertsStore((s) => s.places);
-  const home = useAlertsStore((s) => s.settings.home);
+  const home = useMyPlaceStore((s) => s.home);
   const places = useMemo<CheckedPlace[]>(() => {
     const here = { name: loc.name, lat: loc.lat, lon: loc.lon, country: loc.country, selected: true };
     const list = [here, ...[...(home ? [home] : []), ...saved].filter((p, i, all) => keyOf(p) !== keyOf(here) && all.findIndex((q) => keyOf(q) === keyOf(p)) === i).map(({ name, lat, lon, country }) => ({ name, lat, lon, country, selected: false }))];

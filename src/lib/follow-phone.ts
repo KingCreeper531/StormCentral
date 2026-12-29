@@ -2,8 +2,8 @@ import { reverseGeocode } from "@/lib/api/place-names";
 import { isUsableFix, MIN_MOVE_KM } from "@/lib/device-position";
 import { haversineKm } from "@/lib/geo";
 import { isSameFix, NAMELESS } from "@/lib/nameless";
-import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type AppLocation } from "@/store/app-store";
+import { useMyPlaceStore } from "@/store/my-place-store";
 
 /** The place is shown without its town's name after this long. */
 const NAME_WAIT_MS = 4_000;
@@ -20,17 +20,17 @@ const STILL_MS = 3_600_000;
 /** What goes along with the phone: the place on the screen, or while that is another town, one's own (lib/alerting/my-place). */
 function going(): AppLocation | null {
   const { location } = useAppStore.getState();
-  const { home } = useAlertsStore.getState().settings;
+  const { home } = useMyPlaceStore.getState();
   return location.source === "gps" ? location : home?.source === "gps" ? { name: home.name, lat: home.lat, lon: home.lon, source: "gps" } : null;
 }
 /** One's own follows the place on the screen by itself (components/alerts/keep-my-place). */
 function go(to: AppLocation) {
   if (useAppStore.getState().location.source === "gps") useAppStore.getState().setLocation(to);
-  else useAlertsStore.setState((s) => ({ settings: { ...s.settings, home: { ...to, at: Date.now(), ...(s.settings.home?.adopted && { adopted: true }) } } }));
+  else useMyPlaceStore.setState((s) => ({ home: { ...to, at: Date.now(), ...(s.home?.adopted && { adopted: true }) } }));
 }
 function stillThere() {
-  const { home } = useAlertsStore.getState().settings;
-  if (home?.source === "gps" && Date.now() - home.at > STILL_MS) useAlertsStore.setState((s) => ({ settings: { ...s.settings, home: { ...home, at: Date.now() } } }));
+  const { home } = useMyPlaceStore.getState();
+  if (home?.source === "gps" && Date.now() - home.at > STILL_MS) useMyPlaceStore.setState({ home: { ...home, at: Date.now() } });
 }
 
 const round = (v: number) => Math.round(v * 1e4) / 1e4;

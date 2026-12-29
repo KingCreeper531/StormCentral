@@ -5,12 +5,19 @@ import { registrationOf } from "../push/registration";
 import { isSameSpot } from "../same-spot";
 import { smallSquareAt } from "../server/push/squares";
 import { checkWarnings, type EngineIO } from "./engine";
-import { firstOn, placesFor, settled, type MyPlace } from "./my-place";
-import type { AlertRule, AlertSettings, SavedPlace } from "./types";
+import * as myPlace from "./my-place";
+import type { Mine, MyPlace } from "./my-place";
+import type { AlertRule, AlertSettings as Settings, SavedPlace } from "./types";
 import { homePlace, watchedPlaces } from "./watch";
 
 // A phone on the place's own time, as most are.
 vi.hoisted(() => void (process.env.TZ = "America/New_York"));
+
+/** The notification settings and what this device keeps beside them (store/my-place-store). */
+type AlertSettings = Settings & Mine;
+const split = <T extends { settings: AlertSettings }>({ settings: { home, follow, ...settings }, ...more }: T) => ({ ...more, settings, mine: { home, follow } });
+const placesFor = (w: Omit<myPlace.Watched, "mine" | "settings"> & { settings: AlertSettings }) => myPlace.placesFor(split(w));
+const settled = (w: { settings: AlertSettings; shown: Shown; example: boolean }, now: number, asked?: boolean) => myPlace.settled(split(w), now, asked);
 
 type Shown = { name: string; lat: number; lon: number; country?: string; source: string };
 const BOSTON: Shown = { name: "Boston, MA", lat: 42.3589, lon: -71.0601, country: "US", source: "search" };
@@ -32,7 +39,7 @@ function before(settings: AlertSettings, shown: Shown, saved: SavedPlace[], exam
 /** The update, as components/alerts/notify-me `adoptPlace` and `keepMyPlace` do it. */
 function update(settings: AlertSettings, began: Shown): AlertSettings {
   if (!settings.enabled || !settings.watchCurrent) return settings;
-  return { ...settings, follow: true, ...(began.source !== "default" && { home: mine(began) }) };
+  return { ...settings, follow: true, ...(["search", "gps"].includes(began.source) && { home: mine(began) }) };
 }
 const after = (settings: AlertSettings, shown: Shown, saved: SavedPlace[], exampleWatched = false) =>
   watchedPlaces({ settings, places: placesFor({ shown, example: shown.source === "default", exampleWatched, settings, saved, rules: [] }).places });
@@ -54,12 +61,12 @@ describe("the update takes no place from anybody", () => {
       if (!enabled) continue;
       for (const p of old) expect(anew.some((q) => isSameSpot(p, q)), `${p.name} with ${shown.name} on the screen`).toBe(true);
       // And the town they had stays, which is what this is for.
-      if (watchCurrent && began.source !== "default") expect(anew.some((q) => isSameSpot(began, q))).toBe(true);
+      if (watchCurrent && now.home) expect(anew.some((q) => isSameSpot(began, q))).toBe(true);
       // Nothing twice, and no more than our server takes.
       expect(anew.filter((p, i) => anew.findIndex((q) => isSameSpot(p, q)) !== i)).toEqual([]);
       expect(new Set(anew.map((p) => smallSquareAt(p.lat, p.lon))).size).toBeLessThanOrEqual(20);
       // The briefing and rain go by one's own.
-      if (watchCurrent && began.source !== "default") expect(isSameSpot(homePlace({ settings: now, places: placesFor({ shown, example: false, exampleWatched: false, settings: now, saved, rules: [] }).places })!, began)).toBe(true);
+      if (watchCurrent && now.home) expect(isSameSpot(homePlace({ settings: now, places: placesFor({ shown, example: false, exampleWatched: false, settings: now, saved, rules: [] }).places })!, began)).toBe(true);
     }
   });
 
@@ -67,13 +74,13 @@ describe("the update takes no place from anybody", () => {
     const settings = update(ON, BOSTON);
     const { places } = placesFor({ shown: PEORIA, example: false, exampleWatched: false, settings, saved: [save(MOORE)], rules: [] });
     // AlertsWorker.watched in 0.10.0: "current" when that's asked for, and all others.
-    expect(places.map((p) => p.id)).toEqual(["current", "looking:40.694,-89.589", "Moore, OK"]);
+    expect(places.map((p) => p.id)).toEqual(["current", "looking", "Moore, OK"]);
     expect(names({ ...ON }, places)).toEqual(["Boston, MA", "Peoria, IL", "Moore, OK"]);
   });
 });
 
 describe("whoever turns warnings on from now on", () => {
-  const settings: AlertSettings = { ...ON, ...firstOn(ON), home: settled({ settings: { ...ON, follow: false }, shown: BOSTON, example: false }, AT)! };
+  const settings: AlertSettings = { ...ON, follow: false, home: settled({ settings: { ...ON, follow: false }, shown: BOSTON, example: false }, AT)! };
   it("is warned for that town, wherever they look, and for the saved ones", () => {
     for (const shown of [BOSTON, PEORIA, { ...PEORIA, source: "url" }]) expect(after(settings, shown, [save(MOORE)]).map((p) => p.name)).toEqual(["Boston, MA", "Moore, OK"]);
   });
@@ -83,6 +90,15 @@ describe("whoever turns warnings on from now on", () => {
     expect(settled({ settings: on, shown: BOSTON, example: false }, AT)).toMatchObject({ name: "Boston, MA", at: AT });
     expect(settled({ settings: { ...on, home: mine(BOSTON) }, shown: PEORIA, example: false }, AT)).toBeNull();
     expect(settled({ settings: { ...on, enabled: false }, shown: BOSTON, example: false }, AT)).toBeNull();
+  });
+  it("a link's town only when they turn warnings on with it on the screen, not by itself", () => {
+    const link = { ...PEORIA, source: "url" };
+    const on: AlertSettings = { ...ON, follow: false };
+    expect(settled({ settings: on, shown: link, example: false }, AT)).toBeNull();
+    // Until they choose one, the screen is watched, and then the one they chose.
+    expect(after(on, link, []).map((p) => p.name)).toEqual(["Peoria, IL"]);
+    expect(settled({ settings: on, shown: BOSTON, example: false }, AT)).toMatchObject({ name: "Boston, MA" });
+    expect(settled({ settings: on, shown: link, example: false }, AT, true)).toMatchObject({ name: "Peoria, IL" });
   });
   it("on the way the phone's own place goes along, a town doesn't", () => {
     const here = { ...BOSTON, name: "My location", source: "gps" };
@@ -108,6 +124,13 @@ describe("custom alerts", () => {
     expect(at(settings, PEORIA, rule({ fixed: true }))).toBe("Boston, MA");
     expect(at({ ...ON, watchCurrent: false }, PEORIA, rule({}))).toBe("Peoria, IL");
     expect(at({ ...ON, watchCurrent: false, home: mine(BOSTON) }, PEORIA, rule({ fixed: true }))).toBe("Boston, MA");
+  });
+  it("one from before and a new one, with one's own not warned for: each by its place, and none is warned for", () => {
+    const settings: AlertSettings = { ...ON, watchCurrent: false, home: mine(BOSTON) };
+    const got = placesFor({ shown: PEORIA, example: false, exampleWatched: false, settings, saved: [], rules: [rule({}), rule({ id: "n", fixed: true })] });
+    expect(got.rules.map((r) => got.places.find((p) => p.id === r.placeId)?.name)).toEqual(["Peoria, IL", "Boston, MA"]);
+    expect(names(settings, got.places)).toEqual([]);
+    expect(homePlace({ settings, places: got.places })).toBeNull();
   });
   it("don't have a place warned for that isn't", () => {
     const { places } = placesFor({ shown: PEORIA, example: false, exampleWatched: false, settings: { ...ON, watchCurrent: false }, saved: [], rules: [rule({})] });
@@ -164,6 +187,13 @@ describe("a warning is told once at each place, whatever a town is called in the
     expect(await check(settings, PEORIA)).toEqual([["Flash Flood Warning: Peoria, IL"], 1]);
     await check(settings, MOORE);
     expect(await check(settings, PEORIA)).toEqual([[], 1]);
+  });
+  it("a drive through one warning, with one's own elsewhere, is told of it at the start, as before", async () => {
+    const drive = Array.from({ length: 10 }, (_, i) => ({ name: "My location", lat: 35 + i * 0.25, lon: -97.44, source: "gps" }));
+    const check = device(drive);
+    const sounds: unknown[] = [];
+    for (const shown of drive) sounds.push(...((await check(update(ON, BOSTON), shown))[0] as string[]));
+    expect(sounds).toEqual(["Flash Flood Warning: My location"]);
   });
   it("two spots a few hundred feet apart are one", async () => {
     const near = { ...BOSTON, lat: BOSTON.lat + 0.0012, country: undefined, source: "gps" };

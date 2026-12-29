@@ -31,6 +31,7 @@ import { useSession } from "@/hooks/queries";
 import { useSyncOn } from "@/hooks/use-sync-on";
 import { MAX_PLACES, MAX_RULES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
+import { useMyPlaceStore } from "@/store/my-place-store";
 import { LayerPart } from "../map/layers/layer-part";
 import { PlaceCredit } from "../ui/place-credit";
 import { Button, IconButton } from "../ui/button";
@@ -66,12 +67,13 @@ const practiceHost = () => import("./practice-host").then((m) => m.default);
 function useWatching() {
   const settings = useAlertsStore((s) => s.settings);
   const saved = useAlertsStore((s) => s.places);
-  const home = useAlertsStore((s) => s.settings.home);
+  const mine = useMyPlaceStore();
+  const { home } = mine;
   const shown = useAppStore((s) => s.location);
   const exampleWatched = useExampleWatched();
   const example = isExample(shown) && !exampleWatched;
   const name = usePlaceName();
-  const { places } = placesFor({ shown: { ...shown, name }, example: isExample(shown), exampleWatched, settings, saved, rules: [] });
+  const { places } = placesFor({ shown: { ...shown, name }, example: isExample(shown), exampleWatched, settings, mine, saved, rules: [] });
   const all = { settings, places };
   return { here: { name, lat: shown.lat, lon: shown.lon }, example, saved, watched: watchedPlaces(all), home: homePlace(all), own: home ?? (example ? null : { ...shown, name, at: null }) };
 }
@@ -745,7 +747,7 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
   };
   // Those from before go by the town on the screen, where that is watched (lib/alerting/my-place).
   const placeName = ({ placeId: id, fixed }: Pick<AlertRule, "placeId" | "fixed">) =>
-    id !== CURRENT_PLACE_ID ? (places.find((p) => p.id === id)?.name ?? t("Removed place")) : own && (fixed || !alsoShown(settings)) ? own.name : example ? t("Selected location") : t("Selected location ({name})", { name: location.name });
+    id !== CURRENT_PLACE_ID ? (places.find((p) => p.id === id)?.name ?? t("Removed place")) : own && (fixed || !alsoShown(settings, useMyPlaceStore.getState())) ? own.name : example ? t("Selected location") : t("Selected location ({name})", { name: location.name });
   const n = Number(value);
   const isNumber = value.trim() !== "" && Number.isFinite(n);
   // To a decimal, as the list shows it.

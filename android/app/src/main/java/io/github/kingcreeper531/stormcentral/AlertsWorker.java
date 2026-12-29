@@ -203,7 +203,8 @@ public final class AlertsWorker extends Worker {
         if (arr == null) return out;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject p = arr.optJSONObject(i);
-            if (p == null || !p.has("lat") || !p.has("lon")) continue;
+            // One that's only there for a custom alert isn't warned for (rulesOnly in src/lib/alerting/types.ts).
+            if (p == null || !p.has("lat") || !p.has("lon") || p.optBoolean("rulesOnly")) continue;
             out.add(new Place(p.optString("id", "p" + i), p.optString("name", "Your location"), p.optDouble("lat"), p.optDouble("lon"), p.optBoolean("example"), p.optString("country", "")));
         }
         return out;

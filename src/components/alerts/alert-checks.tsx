@@ -43,6 +43,7 @@ import { forecastSource } from "@/lib/forecast-sources";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore, type AppLocation } from "@/store/app-store";
+import { useMyPlaceStore } from "@/store/my-place-store";
 import { adoptPlace, keepMyPlace } from "./notify-me";
 
 const loadNames = () => import("../shell/names-later").then((m) => m.NamesLater);
@@ -70,6 +71,7 @@ export function useWatchConfig(): WatchConfig | null {
   const places = useAlertsStore((s) => s.places);
   const settings = useAlertsStore((s) => s.settings);
   const rules = useAlertsStore((s) => s.rules);
+  const mine = useMyPlaceStore();
   const location = useAppStore((s) => s.location);
   const exampleWatched = useAppStore((s) => s.exampleWatched);
   const units = useAppStore((s) => s.units);
@@ -91,7 +93,7 @@ export function useWatchConfig(): WatchConfig | null {
     // Of the example's place (lib/first-visit) only those are told who were before: by the page, the phone and our server, which all go by this.
     return {
       settings,
-      ...placesFor({ shown: location, example: isExample(location), exampleWatched, settings, saved: places, rules }),
+      ...placesFor({ shown: location, example: isExample(location), exampleWatched, settings, mine, saved: places, rules }),
       units: { temp: units.temp, wind: units.wind, distance: units.distance, precip: units.precip },
       clock,
       drone: { altitudeM: drone.altitudeM, profileId: drone.profileId },
@@ -103,7 +105,7 @@ export function useWatchConfig(): WatchConfig | null {
       server: typeof window !== "undefined" && /^https?:$/.test(window.location.protocol) ? window.location.origin : null,
       lang,
     };
-  }, [hydrated, places, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
+  }, [hydrated, places, mine, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
 }
 
 /** The place the widget shows: one's own, once warnings are on, and else the one on the screen. */
@@ -275,7 +277,7 @@ export function AlertChecks() {
   const qc = useQueryClient();
   const cfgRef = useRef(cfg);
   // The first place after warnings were turned on, and the phone's own as it moves.
-  const [home, settings, on] = [useAlertsStore((s) => s.settings.home), useAlertsStore((s) => s.settings), !!cfg];
+  const [home, settings, on] = [useMyPlaceStore((s) => s.home), useAlertsStore((s) => s.settings), !!cfg];
   const shown = useAppStore((s) => s.location);
   useEffect(() => {
     if (!on) return;
