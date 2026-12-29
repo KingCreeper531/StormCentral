@@ -26,15 +26,6 @@ async function say(expression) {
   ws.close();
   return got?.result?.result?.value;
 }
-/** As the app's own Quit: what's to be kept is written. */
-async function quit() {
-  const v = await fetch(`http://127.0.0.1:${PORT}/json/version`).then((r) => r.json());
-  const ws = new WebSocket(v.webSocketDebuggerUrl);
-  await new Promise((ok) => (ws.onopen = ok));
-  ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
-  await until(async () => spawnSync("tasklist", ["/FI", "IMAGENAME eq StormCentral.exe"], { encoding: "utf8" }).stdout, (t) => !t.includes("StormCentral.exe"), 40);
-  await wait(2000);
-}
 const has = () => say(`document.readyState === "complete" && JSON.stringify([JSON.parse(localStorage.getItem("stormcentral:v1")).state, JSON.parse(localStorage.getItem("stormcentral:alerts:v1")).state, document.cookie])`);
 const brief = (/** @type {any} */ v) => { const [a, b, c] = JSON.parse(String(v)); return JSON.stringify([a.location.name, a.units.temp, b.places?.map((/** @type {any} */ x) => x.name), b.rules?.length, /tried=yes/.test(c)]); };
 const stop = async () => { spawnSync("taskkill", ["/T", "/IM", "StormCentral.exe"]); await wait(2000); spawnSync("taskkill", ["/F", "/T", "/IM", "StormCentral.exe"]); await wait(3000); };
@@ -49,6 +40,11 @@ const files = http.createServer((q, r) => {
 }).listen(8123, "127.0.0.1");
 
 console.log(`## ${process.argv[4] ?? "0.10.0"} installed: ${Math.round(size())} MB, server inside: ${existsSync(path.join(home, "resources", "server"))}`);
+// It looks as soon as it's started, and what it has found is put in place when it's closed: so it's told where before that, and isn't closed in between.
+const yml = path.join(home, "resources", "app-update.yml");
+if (dist === "github") console.log(`## ${readFileSync(yml, "utf8").trim().replace(/\r?\n/g, ", ")}`);
+else writeFileSync(yml, "provider: generic\nurl: http://127.0.0.1:8123/\nupdaterCacheDirName: stormcentral-desktop-updater\n");
+const from = 0;
 start();
 await until(() => say(`!!localStorage.getItem("stormcentral:v1") && !!localStorage.getItem("stormcentral:alerts:v1")`), (v) => v, 60);
 await wait(5000);
@@ -58,19 +54,6 @@ const asked = await say(`stormcentralDesktop.setSettings({ closeToTray: true, la
 console.log(`its settings: ${asked}`);
 await wait(35_000);
 console.log(`set: ${brief(await has())}`);
-/** From where everybody gets it; it looks there by itself as soon as it's started, so it isn't closed before. */
-const github = dist === "github";
-if (github) console.log(`## ${readFileSync(path.join(home, "resources", "app-update.yml"), "utf8").trim().replace(/\r?\n/g, ", ")}`);
-else {
-  await quit();
-  writeFileSync(path.join(home, "resources", "app-update.yml"), "provider: generic\nurl: http://127.0.0.1:8123/\nupdaterCacheDirName: stormcentral-desktop-updater\n");
-}
-const from = github ? 0 : logged().length;
-if (!github) {
-  start();
-  await wait(12_000);
-  console.log(`## started again, before the update: ${brief(await until(has, (v) => v, 60))}`);
-}
 const ready = await until(() => say(`stormcentralDesktop.checkForUpdates().then((s) => s.state + " " + s.latest)`), (v) => /^ready/.test(String(v)), 240);
 check(ready === `ready ${version}`, "it has got the new version", ready);
 console.log(`installs: ${await say(`stormcentralDesktop.installUpdate()`)}`);
