@@ -4,6 +4,7 @@
  */
 import { JMA_MOST, jmaDanger, jmaLevel, jmaWords, readJma, type JmaReport } from "../../world/jma";
 import type { Out } from "../../world/in-effect";
+import { gravity } from "../../world/order";
 import type { WorldSource } from "../../world/sources";
 import type { Ask, Got } from "./gather";
 import { nameOf, together } from "./japan-areas";
@@ -140,7 +141,7 @@ export async function gatherJapan(source: WorldSource, feed: Feed, memory: Japan
   await Promise.all(Array.from({ length: AT_ONCE }, next));
 
   const out = [...memory.known.values()].flatMap((k) => k.out);
-  out.sort((a, b) => (b.warning.level?.step ?? 0) - (a.warning.level?.step ?? 0) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent) || (a.warning.id < b.warning.id ? -1 : 1));
+  out.sort((a, b) => gravity(b.warning) - gravity(a.warning) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent) || (a.warning.id < b.warning.id ? -1 : 1));
   const undrawn = out.filter((o) => !o.warning.area || o.warning.area.lacking).length;
   return { read: { readAt: now, madeAt: null, unread: memory.waiting.size, undrawn, newestAt: timeOf(memory.seen) || null }, out };
 }

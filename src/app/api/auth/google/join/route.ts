@@ -3,7 +3,7 @@ import { joinAccount, NO_PASSWORD } from "@/lib/auth/identities";
 import { verifyAgainstDummy, verifyPassword } from "@/lib/auth/password";
 import { createSession, getSessionUser } from "@/lib/auth/session";
 import { clearPending, whoIsPending } from "@/lib/auth/trip";
-import { firstIssue, joinSchema } from "@/lib/community-schemas";
+import { firstIssue, joinSchema, langOf } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
@@ -46,6 +46,6 @@ export const POST = unlessBusy(async (req) => {
   if (!(await createSession(user.id, user.hash))) return no("That password isn't right", 401, "password");
   await Promise.all([uncount(from), uncount(guesses)]);
   await clearPending();
-  tellOwner(user.id, "google");
+  tellOwner(user.id, "google", langOf(body));
   return Response.json({ user: await getSessionUser(), next: person.next });
 });

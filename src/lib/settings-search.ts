@@ -29,6 +29,7 @@ const MORE = { tab: "alerts", section: "More notifications" } as const;
 
 export const SETTINGS_INDEX: readonly SettingEntry[] = [
   { tab: "general", section: "Appearance", label: "Language", words: "idioma english español spanish inglés translate traducir" },
+  { tab: "general", section: "Appearance", label: "Text size", words: "large larger big bigger letters font zoom small eyes read grande letras letra fuente chica pequeña ojos leer" },
   { tab: "general", section: "Appearance", label: "Mode", words: "dark light black white night day theme system oscuro claro negro blanco noche día tema sistema" },
   { tab: "general", section: "Appearance", label: "Color theme", words: "colors look skin sky background colores apariencia cielo fondo" },
 

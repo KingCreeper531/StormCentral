@@ -7,7 +7,7 @@
  * When anything is not as the pattern says, everything is loaded: a storm with a piece missing would look like a storm
  * with a hole.
  */
-import { cutReader, parseLevel2Volume, recordSize, unpackRecord, VOLUME_HEADER, wayOf, type Level2VolumeResult, type Moment } from "./level2";
+import { cutReader, parseLevel2Volume, recordSize, unpackRecord, volumeDay, VOLUME_HEADER, wayOf, type Level2VolumeResult, type Moment } from "./level2";
 
 /** Which way from the radar, and how far to each side of it, in degrees. */
 export interface Toward {
@@ -74,7 +74,7 @@ export async function sectorOf(urls: readonly string[], load: Load, moment: Mome
   /** Which way a piece looks, when it's all of a turn's piece that it should be. */
   function whole(piece: number, turn: number, pieces: number) {
     const recs = recordsOf(have.get(piece)!, 0);
-    const way = recs.length === 1 ? wayOf(recs[0]!) : null;
+    const way = recs.length === 1 ? wayOf(recs[0]!, volumeDay(have.get(0)!)) : null;
     return way && way.turn === turn + 1 && Math.abs(((way.till - way.from + 360) % 360) - 360 / pieces) <= 3 ? way : null;
   }
 
@@ -91,15 +91,23 @@ export async function sectorOf(urls: readonly string[], load: Load, moment: Mome
     const needed = turnsNeeded(turns).filter((i) => starts[i]! < urls.length);
     await bring(needed.map((i) => starts[i]!));
     const out: number[] = [];
+    /** Each needed piece's turn, and which way it should begin to look. */
+    const expected: { k: number; i: number; from: number }[] = [];
     for (const i of needed) {
       const { pieces } = turns[i]!;
       const way = whole(starts[i]!, i, pieces);
       if (!way) return null;
-      out.push(...piecesToward(way.from, pieces, toward).map((k) => starts[i]! + k));
+      for (const n of piecesToward(way.from, pieces, toward)) {
+        out.push(starts[i]! + n);
+        expected.push({ k: starts[i]! + n, i, from: way.from + (n * 360) / pieces });
+      }
     }
     await bring(out);
-    // Each of them, or a hole in the storm would pass for clear air.
-    const ok = needed.every((i) => out.every((k) => k < starts[i]! || k >= starts[i]! + turns[i]!.pieces || whole(k, i, turns[i]!.pieces)));
+    // Each of them, or a hole in the storm would pass for clear air. A piece of something else in between moves the rest along.
+    const ok = expected.every(({ k, i, from }) => {
+      const way = k < urls.length && whole(k, i, turns[i]!.pieces);
+      return way && Math.abs(((((way.from - from) % 360) + 540) % 360) - 180) <= 180 / turns[i]!.pieces;
+    });
     return ok ? out : null;
   }
 }

@@ -2,6 +2,7 @@
  * Asks one source for its warnings and reads them. Runs in the worker (./worker), so that no file from a stranger is ever
  * read where the app answers. A list's files never change: each is loaded and read once.
  */
+import { gravity } from "../../world/order";
 import { CAP_MOST, readCap, type Message } from "../../world/cap";
 import { inEffect, type Out } from "../../world/in-effect";
 import type { WorldSource } from "../../world/sources";
@@ -150,7 +151,7 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
     const got: unknown[] = [];
     for (const url of source.feed.urls) got.push(JSON.parse(text(await get(url, PLAIN_MOST))));
     const { out, unread, newestAt } = (source.feed.read === "hk" ? readHongKong : readMalaysia)(got, source, now);
-    out.sort((a, b) => (b.warning.level?.step ?? 0) - (a.warning.level?.step ?? 0) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent));
+    out.sort((a, b) => gravity(b.warning) - gravity(a.warning) || Date.parse(b.warning.sent) - Date.parse(a.warning.sent));
     return { read: { readAt: now, madeAt: null, unread, undrawn: out.length, newestAt }, out };
   }
   const messages: Message[] = [];
