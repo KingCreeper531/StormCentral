@@ -34,7 +34,8 @@ import { ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "../
 import { seaNear } from "../../lib/sea-near";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
 import { blendShare, canadaMixed, mixCanada } from "../../lib/canada-mix";
-import { mixUs, runTooOld } from "../../lib/us-mix";
+import { BLEND_KEEP_MS } from "../../lib/forecast-code";
+import { type Blend, mixUs, runTooOld } from "../../lib/us-mix";
 import { haveOutline, in48 } from "../../lib/us-outline";
 import { insideOutline } from "../../lib/us-outline-exact";
 
@@ -177,6 +178,30 @@ function deepAt(lat: number, lon: number): number {
   return 0;
 }
 
+const BLENDS_KEY = "blends";
+interface KeptBlend {
+  lat: number;
+  lon: number;
+  at: number;
+  blend: Blend;
+}
+/** A fresh Blend, which is kept with its time for the few places that are watched, or without one the last of the place while it's young enough: as on the page. */
+function keptBlend(lat: number, lon: number, fresh: Blend | null): Blend | null {
+  const now = Date.now();
+  let kept: KeptBlend[] = [];
+  try {
+    const saved = JSON.parse(kvGet(BLENDS_KEY) ?? "[]") as KeptBlend[];
+    // A phone's clock can have been set back since.
+    kept = saved.filter((k) => Math.abs(now - k.at) < BLEND_KEEP_MS);
+  } catch {
+    /* none kept */
+  }
+  const here = (k: KeptBlend) => samePlace(k, { lat, lon });
+  if (!fresh) return kept.find(here)?.blend ?? null;
+  CapacitorKV.set(BLENDS_KEY, JSON.stringify([{ lat, lon, at: now, blend: fresh }, ...kept.filter((k) => !here(k))].slice(0, 4)));
+  return fresh;
+}
+
 /** The best match with the National Blend mixed in where it has one, as the page shows it (lib/forecast-load). */
 async function fetchMixed(lat: number, lon: number) {
   const us = in48(lat, lon);
@@ -186,8 +211,10 @@ async function fetchMixed(lat: number, lon: number) {
   const began = within(BLEND_MS, getJson(BLEND_RUN_URL).then(parseBlendRun));
   const base = await fetchSteady(lat, lon);
   const raw = await own;
-  const nbm = raw == null ? null : await within(BLEND_MS, (async () => parseBlend(raw, undefined, unlikePlace(raw, base.elevation) ? await ask(true) : undefined))());
-  if (!nbm || base.source === "nws" || base.source === "own" || runTooOld(await began, io.now())) return base;
+  const fresh = raw == null ? null : await within(BLEND_MS, (async () => parseBlend(raw, undefined, unlikePlace(raw, base.elevation) ? await ask(true) : undefined))());
+  if (base.source === "nws" || base.source === "own") return base;
+  const nbm = keptBlend(lat, lon, fresh && !runTooOld(await began, io.now()) ? fresh : null);
+  if (!nbm) return base;
   return us ? mixUs(base, nbm, undefined, deepAt(lat, lon)) : mixCanada(base, nbm, blendShare(lat, lon));
 }
 

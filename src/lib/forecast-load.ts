@@ -2,7 +2,7 @@ import { getJson, HttpError } from "./api/http";
 import { parseBlend, unlikePlace } from "./api/forecast-shape";
 import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
 import { trueNow } from "./feeds/true-time";
-import { OTHER_MS, standsIn } from "./forecast-code";
+import { BLEND_KEEP_MS, OTHER_MS, standsIn } from "./forecast-code";
 import type { ForecastSourceId } from "./forecast-source-ids";
 import { translator, type Translator } from "./i18n/core";
 import { dataFrom } from "./own-age";
@@ -139,8 +139,6 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
 
 /** How long the page waits for the National Blend once the best match is there. */
 export const BLEND_WAIT_MS = 1_500;
-/** A Blend this old still goes in when the next one doesn't come, so the page doesn't change forecasts for that. */
-const BLEND_KEEP_MS = 3 * 3_600_000;
 const blends = new Map<string, { at: number; blend: Blend }>();
 /** When its newest run began: the same for every place, asked at most every half hour. */
 const RUN_KEEP_MS = 30 * 60_000;

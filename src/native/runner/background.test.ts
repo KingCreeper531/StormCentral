@@ -218,6 +218,38 @@ describe("the Android background runner", () => {
     }
   });
 
+  it.each([["Kansas", 40.1, -96.1], ["Toronto", 43.65, -79.38]])("keeps the last Blend for three hours when the next one doesn't come: %s", async (name, lat, lon) => {
+    let now = NOW;
+    let blend = true;
+    const raw = (temp: number) => {
+      const from = Math.floor(NOW / 86_400_000) * 86_400 - 86_400;
+      const time = Array.from({ length: 24 * 6 }, (_, i) => from + i * 3600);
+      const all = (v: number) => time.map(() => v);
+      const days = Array.from({ length: 6 }, (_, i) => from + i * 86_400);
+      return {
+        latitude: lat, longitude: lon, elevation: 100, timezone: "GMT", utc_offset_seconds: 0, current: { time: now / 1000, temperature_2m: 20, wind_speed_10m: 3, wind_gusts_10m: 5, weather_code: 1 },
+        hourly: { time, temperature_2m: all(temp), dew_point_2m: all(5), apparent_temperature: all(temp), wind_speed_10m: all(3), wind_gusts_10m: all(5), precipitation_probability: all(0), precipitation: all(0), weather_code: all(1) },
+        daily: { time: days, temperature_2m_max: days.map(() => temp), temperature_2m_min: days.map(() => temp), weather_code: days.map(() => 1) },
+      };
+    };
+    const place = { id: "home", name, lat, lon };
+    const kv = new Map([["config", JSON.stringify({ ...HOME, places: [place] })], ["widget", JSON.stringify({ place, unit: "F", now: null, alert: null })]]);
+    const check = start(kv, () => [], () => {}, () => now, undefined, undefined, (url) =>
+      !url.includes("open-meteo.com") ? undefined : url.includes("meta.json") ? { status: 200, json: async () => ({ last_run_initialisation_time: now / 1000 - 3600 }) } : url.includes("ncep_nbm_conus") ? (blend ? { status: 200, json: async () => raw(10) } : { status: 503 }) : { status: 200, json: async () => raw(20) });
+    /** What the widget says of the day after tomorrow. */
+    const says = async () => {
+      await check();
+      return JSON.stringify((JSON.parse(kv.get("widget")!) as { days: unknown[] }).days[2]);
+    };
+    const mixed = await says();
+    blend = false;
+    now += 2 * 3_600_000;
+    expect(await says()).toBe(mixed);
+    // Past three hours it's the best match alone.
+    now += 1.5 * 3_600_000;
+    expect(await says()).not.toBe(mixed);
+  });
+
   it("takes an answer without a list as none", async () => {
     const alert = { event: "Tornado Warning", until: "2026-05-20T21:45:00Z" };
     for (const answer of [undefined, []]) {
