@@ -5,12 +5,14 @@
  * checks (src/native/desktop/watch.ts, built into watch.js by scripts/build-watcher.mjs), which get nothing but `host`.
  *
  * Only a page that left a note of what to watch is put away, and when anything about it fails the page comes back, hidden,
- * and watches as before. What was told meanwhile goes into its storage before it reads that (preload.cjs).
+ * and watches as before. The script watches on until a page is really there: one that can't be loaded takes nothing over.
+ * What was told meanwhile goes into its storage before it reads that (preload.cjs).
  */
-import { net, Notification, powerMonitor } from "electron";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { net, powerMonitor } from "electron";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import vm from "node:vm";
-import { appIcon, parseTrayStatus } from "./tray.mjs";
+import { REFUSED_WITHIN_MS } from "./notes.mjs";
+import { parseTrayStatus } from "./tray.mjs";
 
 const SCRIPT = new URL("./watch.js", import.meta.url);
 /** A window that's opened again soon needn't be loaded anew. */
@@ -18,15 +20,26 @@ const AFTER_MS = 60_000;
 /** Longer than the checks wait for anybody. */
 const PATIENCE_MS = 40_000;
 const MOST_BYTES = 32 << 20;
+/** What the page told of a moment ago is in its storage after this. */
+const NOTED_MS = 2_000;
+/** Chromium keeps a page's storage in memory for a while: told to write it after the first, it has after the second. */
+const FLUSH_MS = 10_000, WRITTEN_MS = 20_000;
+/** A computer that slept so long may be elsewhere. */
+const MOVED_MS = 10 * 60_000;
 /** The part of the page's storage that is about warnings. */
 const OURS = "stormcentral:alerts:";
+const NOTE = `${OURS}watching`;
+/** Which of the watcher's times the page's storage has already (preload.cjs). */
+export const HANDED = `${OURS}handed`;
 /**
- * Read, and in the same instant the page can't tell of anything any more: what it told is in the storage by then
+ * Null without a note. Otherwise it's read, and in the same instant the page can't tell of anything any more: what it told is in the storage by then
  * (alerting/engine notes each at once), and what it would tell now is the watcher's to tell. So nothing is told twice or not at
  * all. STAYS gives it back.
  */
-export const READ = `(() => { const all = JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith(${JSON.stringify(OURS)}))));
+export const READ = `(() => { if (localStorage[${JSON.stringify(NOTE)}] == null) return null; const all = JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith(${JSON.stringify(OURS)}))));
   const own=window.Notification;window.__stormStays=()=>{window.Notification=own;delete window.__stormStays};window.Notification=class{static permission="denied";static requestPermission(){return Promise.resolve("denied")}constructor(){throw new Error("the app tells now")}}; return all; })()`;
+/** Not the page that says that the server isn't answering (public/offline.html), nor another's in its place: neither looks for warnings. */
+export const OURS_IS_THERE = `!!document.querySelector('script[src*="/_next/static/"]')`;
 export const STAYS = "window.__stormStays?.()";
 
 /**
@@ -35,7 +48,7 @@ export const STAYS = "window.__stormStays?.()";
  * the note that the watcher goes by. @param {boolean} seen
  */
 export const seenScript = (seen) =>
-  `(() => { if (localStorage.getItem("stormcentral:alerts:watching") == null || (Object.getOwnPropertyDescriptor(document, "hidden") === undefined) === ${seen}) return;
+  `(() => { if (localStorage.getItem("${NOTE}") == null || (Object.getOwnPropertyDescriptor(document, "hidden") === undefined) === ${seen}) return;
   ${seen ? "delete document.hidden; delete document.visibilityState;" : 'Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });'}
   document.dispatchEvent(new Event("visibilitychange")); })()`;
 
@@ -46,10 +59,10 @@ export const seenScript = (seen) =>
  * @property {() => string} origin The app's own server.
  * @property {() => void} putAway Destroys the window.
  * @property {() => void} bringBack Loads the page again, out of sight.
- * @property {() => void} open Shows the window.
+ * @property {ReturnType<typeof import("./notes.mjs").createNotes>} notes
+ * @property {() => void} flush Has the page's storage written.
  * @property {(status: import("./tray.mjs").TrayStatus) => void} tray
  * @property {(line: string) => void} log
- * @property {() => void} [refused] The system won't show a notification.
  * @property {string} file Where what was told is kept until the page has it.
  * @property {() => boolean} [on] Switched off in settings.json ("putAway": false) the page stays, as before.
  * @property {number} [after]
@@ -62,13 +75,17 @@ export function createRest(around) {
   let watching = null;
   /** It failed once: until the next start the page does it itself. */
   let failed = false;
+  /** Between a page and the watcher: neither tells of anything. */
+  let reading = false;
+  let toldAt = -Infinity;
+  /** What the last page left, for when the next one isn't ours. @type {string | null} */
+  let left = null;
+  /** Said once. */
+  let stays = false;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let soon;
-  /**
-   * Those on the screen, by tag. Kept when the page is back: one that nobody holds can't be pressed any more, and the next
-   * watcher takes them down or changes their words. @type {Map<string, { note: Notification, title: string, body: string, at: number }>}
-   */
-  const showing = new Map();
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let written;
   /** For the page's storage. @type {Record<string, string | null>} */
   let kept = {};
   try {
@@ -82,39 +99,56 @@ export function createRest(around) {
     failed = true;
     if (!watching) return;
     stop();
-    around.bringBack();
+    // One that is there or on its way takes over.
+    if (!around.window()) around.bringBack();
   }
   function stop() {
-    clearTimeout(soon);
     watching?.stop();
     watching = null;
   }
 
   async function rest() {
     const win = around.window();
-    if (watching || failed || around.on?.() === false || !win || win.isDestroyed() || win.isVisible() || !around.mayGo() || !existsSync(SCRIPT)) return;
+    if (reading || !win || win.isDestroyed() || win.isVisible() || around.on?.() === false || !existsSync(SCRIPT)) return;
+    // Its page never came (no connection): what watches went on.
+    if (watching && around.mayGo()) return around.putAway();
     const page = win.webContents;
     // Somebody listens to the weather radio, or it's the page for when there's no connection.
-    if (page.isLoading() || page.isCurrentlyAudible() || !page.getURL().startsWith(`${around.origin()}/`)) return hidden();
+    if (!around.mayGo() || page.isLoading() || page.isCurrentlyAudible() || !page.getURL().startsWith(`${around.origin()}/`) || performance.now() - toldAt < NOTED_MS) return hidden();
+    reading = true;
     try {
       const saved = await page.executeJavaScript(READ);
       if (win.isDestroyed()) return;
       const next = win.isVisible() || typeof saved !== "string" ? null : watch(saved);
       if (!next) {
         await page.executeJavaScript(STAYS);
-        return win.isVisible() ? undefined : log("rest: this page leaves no note of what to watch, so it stays");
+        if (win.isVisible()) return;
+        if (!stays) log("rest: this page leaves no note to watch by, so it stays");
+        stays = true;
+        return hidden();
       }
       watching = next;
+      left = saved;
       around.putAway();
       log("rest: the page is put away");
     } catch (err) {
       if (!win.isDestroyed()) page.executeJavaScript(STAYS).catch(() => {});
       broken(err);
+    } finally {
+      reading = false;
     }
   }
 
   /** @param {string} saved */
   function watch(saved) {
+    const { [NOTE]: note } = JSON.parse(saved);
+    const { follows = false } = JSON.parse(note);
+    // The page's storage has everything from before.
+    clearTimeout(written);
+    kept = {};
+    write();
+    const handed = `${Date.now()}`;
+    let turned = Date.now();
     /** @type {Map<number, AbortController>} */
     const asked = new Map();
     /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -136,30 +170,17 @@ export function createRest(around) {
         stop?.abort();
       },
       keep(/** @type {string} */ key, /** @type {string | null} */ value) {
+        kept[HANDED] = handed;
         kept[key] = value;
         write();
       },
       notify(/** @type {string} */ text) {
-        const { title, body, tag, silent, stays } = JSON.parse(text);
-        if (!Notification.isSupported()) return false;
-        const note = new Notification({ title, body, silent, icon: appIcon(), timeoutType: stays ? "never" : "default", ...(stays && { urgency: "critical" }) });
-        const before = showing.get(tag);
-        showing.set(tag, { note, title, body, at: Date.now() });
-        before?.note.close();
-        note.on("click", () => (around.open(), note.close()));
-        note.on("close", () => showing.get(tag)?.note === note && showing.delete(tag));
-        note.on("failed", (_e, error) => {
-          log(`notification failed: ${error}`);
-          if (showing.get(tag)?.note === note) showing.delete(tag);
-          around.refused?.();
-          // So that it isn't noted as told: it comes when the person allows them again.
-          if (!over) world.refused(tag);
-        });
-        note.show();
-        return true;
+        const n = JSON.parse(text);
+        // The page tells from here on. So that it isn't noted as told, when it was refused: it comes when the person allows them again.
+        return !over && around.notes.show(n, () => void (over || world.refused(n.tag)));
       },
-      close: (/** @type {string} */ tag) => showing.get(tag)?.note.close(),
-      showing: () => JSON.stringify([...showing].map(([tag, { title, body, at }]) => ({ tag, title, body, at }))),
+      close: around.notes.close,
+      showing: () => JSON.stringify(around.notes.list()),
       tray(/** @type {string} */ text) {
         const status = parseTrayStatus(JSON.parse(text));
         if (status) around.tray(status);
@@ -174,8 +195,10 @@ export function createRest(around) {
     function turn() {
       clearTimeout(timer);
       if (over) return;
+      turned = Date.now();
       try {
         timer = setTimeout(turn, Math.min(5_000, Math.max(1, world.turn())));
+        if (!world.well()) setImmediate(() => !over && broken("no round of it came to an end"));
       } catch (err) {
         setImmediate(() => broken(err));
       }
@@ -189,7 +212,12 @@ export function createRest(around) {
       }
       setImmediate(turn);
     }
-    const awake = () => turn();
+    function awake() {
+      const long = Date.now() - turned > MOVED_MS;
+      turn();
+      // Only a page can see where the computer is. It takes over when it's there, and is put away again.
+      if (long && follows && !over && !around.window()) around.bringBack();
+    }
     if (!world.start(around.origin(), saved)) return null;
     powerMonitor.on("resume", awake);
     turn();
@@ -221,8 +249,9 @@ export function createRest(around) {
 
   function write() {
     try {
-      if (Object.keys(kept).length) writeFileSync(file, JSON.stringify(kept));
-      else rmSync(file, { force: true });
+      if (!Object.keys(kept).length) return rmSync(file, { force: true });
+      writeFileSync(`${file}.new`, JSON.stringify(kept));
+      renameSync(`${file}.new`, file);
     } catch (err) {
       log(`rest: what was told can't be written: ${err}`);
     }
@@ -236,17 +265,50 @@ export function createRest(around) {
   return {
     /** The window was hidden. */
     hidden,
-    /** It's shown, or about to be made anew: from here on the page watches. */
-    shown: stop,
+    /** It's shown, or about to be: its page isn't put away. */
+    shown: () => clearTimeout(soon),
     isResting: () => watching !== null,
-    /** Tags of the notifications on the screen. */
-    showing: () => [...showing.keys()],
-    /** What the page's storage lacks. It's the page's from now on. */
-    take() {
-      const all = kept;
-      kept = {};
-      write();
-      return all;
+    /** The page tells of something. False when the system won't show it, or the watcher has taken over. @param {import("./notes.mjs").Note} n @returns {Promise<boolean>} */
+    tell(n) {
+      if (watching || reading) return Promise.resolve(false);
+      toldAt = performance.now();
+      return new Promise((shown) => {
+        if (!around.notes.show(n, () => shown(false))) shown(false);
+        setTimeout(() => shown(true), REFUSED_WITHIN_MS);
+      });
+    },
+    /** A page is there and watches from here on. What its storage lacks. */
+    async take() {
+      if (watching) {
+        reading = true;
+        stop();
+        // What was just shown is noted.
+        for (let i = 0; i < 3; i++) await new Promise((r) => setImmediate(r));
+        reading = false;
+      }
+      clearTimeout(written);
+      // The page has it, but the disk not yet: should the app be killed now, the next page gets it once more.
+      if (Object.keys(kept).length)
+        written = setTimeout(() => {
+          around.flush();
+          written = setTimeout(() => ((kept = {}), write()), WRITTEN_MS - FLUSH_MS);
+        }, FLUSH_MS);
+      return { ...kept };
+    },
+    /** The page that took over doesn't look for warnings. */
+    notOurs() {
+      if (watching || failed || !left) return;
+      try {
+        watching = watch(JSON.stringify({ ...JSON.parse(left), ...kept }));
+        log("rest: the page that came isn't the app's: the watcher goes on");
+      } catch (err) {
+        log(`rest: ${err}`);
+      }
+    },
+    end() {
+      clearTimeout(soon);
+      clearTimeout(written);
+      stop();
     },
   };
 }
