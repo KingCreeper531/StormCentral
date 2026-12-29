@@ -76,8 +76,14 @@ describe("what gives way when the server is full", () => {
 
     it("knows who is signed in through a rush of visitors, but not for whoever sends such a cookie without end", async () => {
       const cookie = "sc_session=x";
-      expect(await rush([{ path: "/api/posts", many: 80 }, { path: "/api/auth/me", cookie, many: 3 }, { path: "/api/moderation", cookie, many: 1 }])).toEqual([[200, 503], [200], [200]]);
+      expect(await rush([{ path: "/api/posts", many: 200 }, { path: "/api/auth/me", cookie, many: 3 }, { path: "/api/moderation", cookie, many: 1 }])).toEqual([[200, 503], [200], [200]]);
       expect(await rush([{ path: "/api/auth/me", cookie, many: 80 }, { path: "/api/alerts", many: 4 }])).toEqual([[200, 503], [200]]);
+    });
+
+    it("refuses news and place searches, but not the reports beside them", async () => {
+      const [news, places, reports] = await rush([{ path: "/api/news", many: 60 }, { path: "/api/places?q=norman", many: 40 }, { path: "/api/posts?sort=nearby&lat=35&lon=-97", many: 30 }]);
+      expect(reports).toEqual([200]);
+      expect([news, places].every((got) => got!.includes(503))).toBe(true);
     });
 
     it("turns place searches away before any warning, or the outlines that keep a position on the phone", async () => {
@@ -95,7 +101,7 @@ describe("what gives way when the server is full", () => {
           if (res.status === 503) await new Promise((r) => setTimeout(r, 50));
         }
       };
-      await Promise.all([...Array.from({ length: 80 }, () => ask("/api/posts", seen.posts)), ...Array.from({ length: 4 }, () => ask("/api/alerts", seen.alerts))]);
+      await Promise.all([...Array.from({ length: 200 }, () => ask("/api/posts", seen.posts)), ...Array.from({ length: 4 }, () => ask("/api/alerts", seen.alerts))]);
       expect(new Set(seen.alerts)).toEqual(new Set([200]));
       expect(new Set(seen.posts)).toEqual(new Set([200, 503]));
     });

@@ -24,11 +24,21 @@ const EXTRAS_AT_ONCE = 24;
  * session these have room of their own, which visitors don't fill. Not without end: anybody can send such a cookie.
  */
 const MEMBERS = /^\/api\/(auth\/me|moderation(\/roles)?)(\?|$)/;
+/**
+ * What spotters report, read near a warning: refused after all the other extras. They cost a tenth of what a page does, so
+ * there's room for more of them, and news or place searches never take it. Fewer than the connections Caddy has for them
+ * (96, vps/setup.sh): else none is ever refused, all wait there for ten seconds, and with 50,000 people a minute those who
+ * wait took 2 GB of memory.
+ */
+const REPORTS = /^\/api\/posts(\?|$)/;
+const REPORTS_AT_ONCE = 60;
 /** How much of the last moments the processor was busy, from which the server counts as full. */
 const FULL = 0.95;
 const LOOK_EVERY_MS = 250;
 
 const RETRY_AFTER_SEC = 5;
+/** The page shows one of these, translated, once its own few tries are over (whyFailed in api/http.ts). For the reports it goes on trying (useFeed). */
+const FULL_HOUSE = { reports: "So many people are here right now that this has to wait. It keeps trying by itself.", extras: "So many people are here right now that this has to wait. Try again in a moment.", members: "So many people are here right now that this has to wait. Try again in a moment." };
 
 /** What next.config.ts sends with every answer, for the ones Next.js doesn't give. (The rest of it is about pages.) */
 export const SAFE = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "Strict-Transport-Security": "max-age=63072000" } as const;
@@ -39,7 +49,7 @@ export const isExtra = (url: string, ahead = false) => ahead || EXTRAS.test(url)
 export const forMember = (url: string, cookie?: string) => MEMBERS.test(url) && !!cookie?.includes("sc_session=");
 
 /** Whether one more has to go, with this many of its kind under way. */
-export const noRoom = (extras: number, busy: number) => busy >= FULL && extras >= EXTRAS_AT_ONCE;
+export const noRoom = (extras: number, busy: number, room = EXTRAS_AT_ONCE) => busy >= FULL && extras >= room;
 
 /**
  * Runs what it's given in order, one each time round: whatever came in meanwhile is seen in between, and a
@@ -81,7 +91,7 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
   installed = true;
   let before: EventLoopUtilization = performance.eventLoopUtilization();
   let busy = 0;
-  const underWay = { extras: 0, members: 0 };
+  const underWay = { extras: 0, members: 0, reports: 0 };
   setInterval(() => {
     const now = performance.eventLoopUtilization();
     busy = performance.eventLoopUtilization(now, before).utilization;
@@ -104,10 +114,11 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
     const question = event === "request" ? questionOf(req) : null;
     if (question && repeat(question, res)) return true;
     if (event === "request" && req.method === "GET" && isExtra(req.url ?? "", req.headers["next-router-prefetch"] !== undefined)) {
-      const kind = forMember(req.url ?? "", req.headers.cookie) ? "members" : "extras";
-      if (noRoom(underWay[kind], busy)) {
+      const url = req.url ?? "";
+      const kind = forMember(url, req.headers.cookie) ? "members" : REPORTS.test(url) ? "reports" : "extras";
+      if (noRoom(underWay[kind], busy, kind === "reports" ? REPORTS_AT_ONCE : EXTRAS_AT_ONCE)) {
         res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": RETRY_AFTER_SEC, ...SAFE });
-        res.end('{"error":"Too many requests — slow down."}');
+        res.end(JSON.stringify({ error: FULL_HOUSE[kind] }));
         return true;
       }
       if (question) remember(question, res);

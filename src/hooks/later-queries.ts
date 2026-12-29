@@ -3,7 +3,7 @@
 /** What only parts of the app ask for that load later (panels under the fold, Radar's and Pro's tools, other pages). In hooks/queries every page would carry it from its first moment. */
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { getJson } from "@/lib/api/http";
+import { getJson, isTransient } from "@/lib/api/http";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import type { GridVariable } from "@/lib/api/open-meteo";
 import { fetchAirGrid, fetchRecentPrecip } from "@/lib/api/open-meteo-more";
@@ -318,5 +318,7 @@ export function useFeed(params: Record<string, string>, enabled = true) {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled: COMMUNITY_ENABLED && enabled,
     staleTime: 30_000,
+    // Once the few quick tries are over: a server that is full on a storm day has room again a little later.
+    refetchInterval: ({ state }) => (state.error && isTransient(state.error) ? 20_000 + Math.random() * 20_000 : false),
   });
 }

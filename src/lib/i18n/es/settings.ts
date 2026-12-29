@@ -148,6 +148,8 @@ export const SETTINGS: Record<string, string> = {
   "Sign in required": "Tienes que iniciar sesión",
   Forbidden: "No permitido",
   "Too many requests — slow down.": "Demasiadas solicitudes. Espera un poco.",
+  "So many people are here right now that this has to wait. It keeps trying by itself.": "Hay tanta gente aquí en este momento que esto tiene que esperar. Se vuelve a intentar solo.",
+  "So many people are here right now that this has to wait. Try again in a moment.": "Hay tanta gente aquí en este momento que esto tiene que esperar. Inténtalo de nuevo en un momento.",
   "That account doesn't exist": "Esa cuenta no existe",
   "You can't block yourself": "No puedes bloquearte a ti mismo",
 

@@ -337,6 +337,8 @@ export const COMMUNITY: Record<string, string> = {
   Forbidden: "No permitido",
   "Sign in required": "Tienes que iniciar sesión",
   "Too many requests — slow down.": "Demasiadas solicitudes. Espera un poco.",
+  "So many people are here right now that this has to wait. It keeps trying by itself.": "Hay tanta gente aquí en este momento que esto tiene que esperar. Se vuelve a intentar solo.",
+  "So many people are here right now that this has to wait. Try again in a moment.": "Hay tanta gente aquí en este momento que esto tiene que esperar. Inténtalo de nuevo en un momento.",
   "You can't verify your own report": "No puedes verificar tu propio reporte",
   "You can only delete your own reports": "Solo puedes eliminar tus propios reportes",
   "You can only delete your own comments": "Solo puedes eliminar tus propios comentarios",
