@@ -1,6 +1,6 @@
 import "server-only";
 import { cpus, loadavg } from "node:os";
-import { HttpError } from "@/lib/api/http";
+import { HttpError } from "@/lib/api/http-error";
 import { trueNow } from "@/lib/feeds/true-time";
 import { UNSEEN } from "@/lib/radar/own/levels";
 import { BACK_MS, isOwnSource, OWN_SOURCES, STEP_MS, type OwnSourceId } from "@/lib/radar/own/tiles";
@@ -35,7 +35,10 @@ const PICTURE_MS = 20_000;
 const MAX_FILE = 12 << 20;
 /** The longest loop has 26 pictures; and never more than this in all, for all countries together. */
 const KEEP = 40;
-const KEEP_BYTES = 48 << 20;
+/** On a server of its own (radar-server/) there's room for every country's whole loop. */
+const KEEP_MB = Number(process.env.RADAR_KEEP_MB) || 48;
+const KEEP_BYTES = KEEP_MB << 20;
+const KEEP_MOST = Math.max(KEEP, KEEP * Math.floor(KEEP_MB / 48));
 /** After this long without anybody looking at a country, everything of it goes. */
 const IDLE_MS = 15 * 60_000;
 /** A picture that failed isn't tried again sooner. */
@@ -252,7 +255,7 @@ function letGo() {
   let bytes = ready.reduce((n, [, e]) => n + e.size, 0);
   let n = ready.length;
   for (const [key, e] of ready) {
-    if (n <= KEEP && bytes <= KEEP_BYTES) return;
+    if (n <= KEEP_MOST && bytes <= KEEP_BYTES) return;
     s.pictures.delete(key);
     bytes -= e.size;
     n--;

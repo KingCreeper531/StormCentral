@@ -5,9 +5,9 @@ name: Worker test
 on:
   workflow_dispatch:
   push:
-    paths: ["vps/worker.sh", "vps/worker-update.sh", "vps/line.sh", "vps/forecast.sh", "forecast-server/**", "drive-server/**", ".github/workflows/worker-test.yml"]
+    paths: ["vps/worker.sh", "vps/worker-update.sh", "vps/line.sh", "vps/forecast.sh", "vps/europe.sh", "forecast-server/**", "drive-server/**", "radar-server/**", "src/lib/server/own-radar/**", ".github/workflows/worker-test.yml"]
   pull_request:
-    paths: ["vps/worker.sh", "vps/worker-update.sh", "vps/line.sh", "vps/forecast.sh", "forecast-server/**", "drive-server/**", ".github/workflows/worker-test.yml"]
+    paths: ["vps/worker.sh", "vps/worker-update.sh", "vps/line.sh", "vps/forecast.sh", "vps/europe.sh", "forecast-server/**", "drive-server/**", "radar-server/**", "src/lib/server/own-radar/**", ".github/workflows/worker-test.yml"]
 concurrency:
   group: worker-test-${{ github.ref }}
   cancel-in-progress: true

@@ -39,7 +39,7 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     expect(lines.filter((l) => /\bnpx\b/.test(l) && !l.startsWith("#"))).toEqual([]);
     expect(forecast).toContain('"$FC/node_modules/.bin/esbuild" forecast-server/serve.ts');
     // A name that user gave a folder can look like an option ("-r…" made grep search the whole server).
-    for (const script of ["setup.sh", "worker.sh", "worker-update.sh", "forecast.sh", "line.sh", "app-deploy.sh", "trouble.sh", "trouble-tells.sh", "failover.sh"]) {
+    for (const script of ["setup.sh", "worker.sh", "worker-update.sh", "forecast.sh", "europe.sh", "line.sh", "app-deploy.sh", "trouble.sh", "trouble-tells.sh", "failover.sh"]) {
       const text = readFileSync(path.resolve(import.meta.dirname, "../vps", script), "utf8").split("\n").filter((l) => !/^\s*#/.test(l));
       expect(text.filter((l) => /\bbasename (?!-- )/.test(l) || /\bgrep (-[a-zA-Z]+ )*"\$[({a-z]/.test(l)), script).toEqual([]);
     }

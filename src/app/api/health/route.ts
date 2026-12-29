@@ -5,8 +5,8 @@ import { pushState } from "@/lib/server/push/watch";
 import { clockState } from "@/lib/feeds/true-time";
 import { joinedHealth } from "@/lib/server/joined";
 import { nextHourHealth } from "@/lib/server/next-hour";
-import { ownRadarHealth } from "@/lib/server/own-radar/service";
 import { workersHealth } from "@/lib/server/workers";
+import { radarHealth } from "@/lib/server/own-radar/from";
 import { questionRefused, weatherServiceState } from "@/lib/feeds/weather-service";
 
 /**
@@ -26,7 +26,8 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * database, so rolling back or moving visitors there wouldn't help. The same goes for `push`, the watcher that wakes
  * phones for warnings (the backup copy never sends any), and for `joined`, our own radar map (left out where it isn't
  * installed): without it the app shows NOAA's. `nextHour`, the chance for the next hour, is the same. `ownRadar`: the
- * radar pictures it makes of other countries' data, only while somebody looks there.
+ * radar pictures it makes of other countries' data, only while somebody looks there. (Where the second
+ * server makes them it stands under `workers`.)
  *
  * `workers`: where each program that works for the app runs, whether it answers and how old its newest result is
  * (lib/server/workers.ts). Without one, too, all is well with this server.
@@ -48,8 +49,8 @@ export function GET() {
       push: pushState(),
       joined: joinedHealth(),
       nextHour: nextHourHealth(),
-      ownRadar: ownRadarHealth(),
       workers: workersHealth(later),
+      ownRadar: radarHealth(),
       clock: clockState(),
       weather: weatherServiceState(),
       ...(!process.env.VERCEL && { load: loadavg().map((n) => Math.round(n * 100) / 100) }),

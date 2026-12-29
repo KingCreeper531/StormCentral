@@ -7,7 +7,8 @@
 # password for the work itself. How one logs in stays as it was: a key can be added, but the password goes on working, so
 # nobody is locked out by it.
 #
-# The work: our own US forecast (forecast-server/) and the weather along a drive (drive-server/). They answer on this machine only.
+# The work: our own US forecast (forecast-server/), the weather along a drive (drive-server/) and the radar pictures of
+# other countries (radar-server/). They answer on this machine only.
 # The app's server reaches them over an encrypted line that it makes itself (line.sh), once each server has the other's
 # code: this script prints this one's (`stormcentral-line` shows it again and takes the other). What runs here follows
 # main by itself (worker-update.sh).
@@ -221,11 +222,15 @@ fi
 . "$SRC/vps/line.sh"
 # shellcheck source=vps/forecast.sh
 . "$SRC/vps/forecast.sh"
+# shellcheck source=vps/europe.sh
+. "$SRC/vps/europe.sh"
 
 say "Our own forecast, and the weather along a drive"
 [ "$(df --output=avail -BG /var/lib | tail -n 1 | tr -dc 0-9)" -ge 8 ] || warn "Less than 8 GB of disk is free; the forecast takes up to 5."
 forecast_install 9>&-
 drive_install 9>&-
+say "The radar pictures of other countries"
+europe_install 9>&-
 git -C "$SRC" rev-parse HEAD >"$FC/updated"
 rm -f "$FC/failed"
 
@@ -298,6 +303,7 @@ check "Our own forecast runs" work_answers 8090 stormcentral-forecast-loader
 if [ -s "$FC/roads.bin" ]; then check "The weather along a drive runs" work_answers 8091 stormcentral-drive; else
   echo "  --   The weather along a drive waits for its roads, which aren't published yet. It looks for them once a day"
 fi
+check "The radar pictures of other countries are made" work_answers 8092 stormcentral-europe
 check "They follow new versions by themselves" systemctl is-active stormcentral-worker-update.timer
 [ -z "$OTHER" ] || check "The app's server may use its line, and only that" line_is_right "$CODE_IP"
 check "The user for the work can't log in" test "$(getent passwd "$SVC_USER" | cut -d: -f7)" = /usr/sbin/nologin
