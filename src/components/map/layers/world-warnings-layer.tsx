@@ -12,6 +12,7 @@ import { isPast, trueTime } from "@/lib/feeds/true-time";
 import { OLD_GERMANY } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { tellsText } from "@/lib/world/words";
+import { PanelBoundary } from "../../ui/panel-boundary";
 import { WorldWarningItem } from "../../world/warning-item";
 import { mapAlive, useMapContext } from "../map-view";
 import { useGeoJsonLayers } from "./use-geojson-source";
@@ -44,8 +45,15 @@ export function touchesWarned(v: { west: number; south: number; east: number; no
   return false;
 }
 
+/** Whatever goes wrong with these, the map and the US's warnings on it stay. */
+export const WorldWarningsLayer = () => (
+  <PanelBoundary name="world-warnings">
+    <Layer />
+  </PanelBoundary>
+);
+
 /** Other countries' official warnings on the map. Nothing is loaded while only the US and Canada are in view. */
-export function WorldWarningsLayer() {
+function Layer() {
   const t = useT();
   const { dark: darkMap, satellite, map } = useMapContext();
   const land = useMapStyleStore((s) => s.style.land);

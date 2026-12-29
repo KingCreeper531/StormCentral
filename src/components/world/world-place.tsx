@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { bestLang, issuedOf, leadsWith, levelOf, tellsText, titleOf, whenOf } from "@/lib/world/words";
 import { useAppStore } from "@/store/app-store";
 import { warningsBeside } from "../opening/near-warning";
+import { PanelBoundary } from "../ui/panel-boundary";
 import { NO_LEVEL } from "../map/layers/world-warnings-style";
 import { OwnSentence, SourceCredit, WorldWarningItem } from "./warning-item";
 
@@ -244,8 +245,15 @@ function WorldFoot({ model, bar, className, otherwise }: { model: OpeningModel; 
 }
 
 /** Any of them, for pages that only have this name in their first code (opening/world-part). */
-export function WorldPart({ is, model, bar = false, className, also, onPress, otherwise }: { is: "first" | "line" | "place"; model: OpeningModel; bar?: boolean; className?: string; also?: NwsNearby; onPress?: () => void; otherwise?: React.ReactNode }) {
+function Which({ is, model, bar = false, className, also, onPress, otherwise }: { is: "first" | "line" | "place"; model: OpeningModel; bar?: boolean; className?: string; also?: NwsNearby; onPress?: () => void; otherwise?: React.ReactNode }) {
   if (is === "first") return <WorldFirst model={model} bar={bar} />;
   if (is === "line") return <WorldPeek model={model} also={also} onPress={onPress!} otherwise={otherwise} />;
   return <WorldFoot model={model} bar={bar} className={className} otherwise={otherwise} />;
 }
+
+/** Whatever goes wrong with these, the page stays, with what it says without them. */
+export const WorldPart = (props: React.ComponentProps<typeof Which>) => (
+  <PanelBoundary name="world-place" fallback={() => props.otherwise}>
+    <Which {...props} />
+  </PanelBoundary>
+);
