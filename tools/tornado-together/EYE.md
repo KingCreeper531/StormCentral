@@ -4,6 +4,18 @@ The rule for a count, written 2026-12-29, 16:42 UTC, before anything of it was c
 
 **The question:** if marks were also shown at lower levels, what would a person gain that the official warnings don't give already, and what would it cost? And does one of our marks inside an official tornado warning say anything about that warning?
 
+**Brought to the keeper's conditions, 2026-12-29, 16:47 UTC, still before any count** (`../tornado-proof/THREE-TESTS.md`, part 3, branch tornado-look-test, 9fb268b6b; the two crossed). New: the three limits, the weights, when a warning is "there", the comparison with ProbTor. Where this rule and theirs differ, theirs holds. The program is `eye.py`, tried on made-up tornadoes and warnings with known answers (`test_eye.py`).
+
+## The keeper's three limits
+It is worth going on **only if one of the low levels meets all three, for marks without a warning,** weighted to ordinary days:
+1. at least 15 of 100 right, the low end of the 90% range at 10 or more
+2. more right marks than ProbTor at the same number of marks without a warning, the 99% range above zero. ProbTor both ways, at all its storms and at listed ones, as in the proof's rules; both have to be beaten. Its threshold is moved in every draw until the numbers are equal. Only days whose ProbSevere files are there
+3. at least 3 of 100 tornadoes that such a mark had before touchdown and no warning did
+
+If several do, the one with the most tornadoes in point 3 is taken. Then the keeper counts that one level once on block 1's days. If none does, it ends here. It would never be called a tornado mark: it misses 25 of 100 right, and that rule isn't bent.
+
+**What point 3 doesn't say:** a low level has the strong marks' tornadoes too. What the low level really adds stands in C, group 3, and is told beside it.
+
 ## Fixed, whatever comes out
 - **A warning without our mark never says "quiet", "weak" or "less likely".** Not in the app, not in a note, not by leaving something out where another warning has it without a word about why.
 - **The AI never reads warnings.** They meet only here in the count, and later at most on the screen.
@@ -24,16 +36,16 @@ Each day by the model that hasn't learned from it. The tables as they were when 
 | | strong, only to compare with | low 1 | low 2 | low 3 |
 |---|---|---|---|---|
 | version 1 | 0.25 | 0.189 | 0.093 | 0.05 |
-| version 2 | 0.279 | 0.214 | as many marks as version 1 at 0.093 | as many marks as version 1 at 0.05 |
+| version 2 | 0.279 | 0.214 | 0.10706 | 0.0658 |
 
 - 0.093 and 0.05 were given by the parent session. How they were found isn't known here. If they were picked by looking at results on these days, the result has to say so.
-- The two missing levels are found as `levels.py` did it: only marks are counted, on the named days, no tornado and no warning. They are written down and pushed **before** the program opens tornadoes or warnings.
+- Version 2's last two were found as `levels.py` did it: as many marks as version 1 (4,581 and 7,920 on the 232 days, every day once). Only marks were counted, no tornado and no warning (`eye.py levels`, `eye-levels.json`).
 - Marks begin, hold 30 minutes and move by the common judge (`../tornado-proof/judge.py`), each level by itself. Right: a tornado within 10 km, from 5 minutes before to 30 minutes after the mark begins.
 - Tornadoes: Storm Events. Warnings: Iowa State's archive, tornado warnings only, the first outline, from the issue to the real end.
 
 ## A. Marks with and without a warning
 For each level of both versions, the marks in two groups:
-- **Under a warning:** the place where the mark begins lies inside a tornado warning that is in force at that moment or was at any time in the 10 minutes before.
+- **Under a warning:** the place where the mark begins lies inside a tornado warning that is in force at that moment (the keeper's wording, it decides).
 - **Without one:** all others.
 
 For each group:
@@ -43,7 +55,7 @@ For each group:
 4. of those, how many had **no warning before touchdown**: no warning was issued before the touchdown that held the place of the touchdown and was in force then or in the 10 minutes before
 5. for the marks without a warning: at how many of 100 a warning is issued within the next 30 minutes whose outline holds the mark's moved place at that moment, and after how many minutes in the middle; at how many a warning **or** a tornado comes, and at how many neither
 
-**A second line for "without a warning":** only marks with no such warning within 10 km either. A mark just outside the outline of its own storm's warning is no news to anybody.
+**Two stricter lines for "without a warning":** only marks where none was in force in the 10 minutes before either (the parent session's wording); and of those only the ones with no such warning within 10 km. A mark just outside the outline of its own storm's warning is no news to anybody.
 
 ## B. Warnings with and without our mark
 Every official tornado warning. **With a mark:** at some minute while it is in force, the moved place of a mark that still holds lies inside the outline. The moment that counts is the first such minute, or the issue if the mark was there already.
@@ -56,7 +68,7 @@ Every official tornado warning. **With a mark:** at some minute while it is in f
 
 **Worth telling only if** in the fair way the share with a mark is at least **1.5 times** the share without **at the low end of the 90% range**, and the middle is still at least 1.5 without the three biggest days. **One test decides: version 2 at low 2.** The other five and the strong level are shown and decide nothing, because among six one can pass by luck. (Low 2 is proposed because it is the middle one. The keeper may name another one, before the count.)
 
-If it isn't reached, nothing is said about warnings and our marks at all. If it is, that is a lead for days of its own and for the live proof, not yet a sentence in the app.
+The numbers are told either way, with their ranges. If it isn't reached, nothing is concluded from them. If it is, that is a lead for days of its own and for the live proof. It goes nowhere into the app, and it is no verdict on the Weather Service.
 
 ## C. What a person with the app would gain
 Of 100 tornadoes, each in the first place that fits, for each version and low level:
@@ -75,8 +87,9 @@ No number says "enough" here. That is for the parent session and the owner, with
 
 ## For all three
 - 90% ranges from 10,000 draws of blocks of 5 whole days, also without the three days with the most tornadoes. EF2 and stronger apart. Groups under 20 are named, not interpreted.
-- Every day counts once. The 232 days were partly picked because they were stormy: **marks a day are more than on ordinary days,** and shares of right marks are higher than on them. No weights, because making them reads how many tornadoes the shut days had.
+- **Weighted to ordinary days, and that decides** (`rows.day_weights`, as in version 2's count); beside it every day counted once. The 232 days were partly picked because they were stormy, so without weights the shares are too good. The weights need to know how many of the free days had four tornadoes or more. That is read inside the program, shut days included, and nothing of it is printed or kept but the weights.
 - Before the result is told: a made-up list without any skill (the same marks, moved to another named day at the same hour) has to show no gain in the fair way of B, and the program is tested on made-up warnings and tornadoes whose boxes are known.
+- ProbTor's rows of the 232 days are made by the proof's own `prepare.py`, without reading any tornado or warning.
 - One count. If a mistake is found afterwards, both results stand here with the reason.
 
 ## Traps, known before
