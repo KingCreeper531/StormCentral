@@ -27,7 +27,9 @@
  * ones are hosted and leave the server out, like the Mac app. The AppImage updates itself (latest-linux.yml,
  * latest-linux-arm64.yml), the .deb only tells of a new version (desktop/updater.mjs).
  */
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 /** Build-time switch: point the app at a hosted Storm Central instead of the local server. */
@@ -56,8 +58,8 @@ const [owner, name] = repo.split("/");
  * lives outside the asar. Copied via its parent folder: electron-builder
  * always drops the *top-level* node_modules of an extraResources source,
  * which would gut the server. Listed per platform because platform
- * extraResources add to the top-level list rather than replace it, and the
- * hosted Mac app leaves it out.
+ * extraResources add to the top-level list rather than replace it. An app that
+ * opens the hosted site never starts it, so those leave it out.
  * @type {import("electron-builder").FileSet[]}
  */
 const serverResources = [{ from: "build/desktop", to: ".", filter: ["server/**/*"] }];
@@ -75,8 +77,10 @@ const config = {
     version: pkg.version,
     stormcentral: { remoteUrl, repo },
   },
-  files: ["**/*", "!resources{,/**}", "!**/*.test.mjs"],
+  files: ["**/*", "!resources{,/**}", "!**/*.test.mjs", "!**/*.testing.mjs"],
   asar: true,
+  // What looks for warnings while the page is put away (desktop/rest.mjs): made here, so that no package can go without it.
+  beforePack: () => void execFileSync(process.execPath, [fileURLToPath(new URL("./scripts/build-watcher.mjs", import.meta.url)), fileURLToPath(new URL("./desktop/watch.js", import.meta.url))], { stdio: "inherit" }),
   // electron-updater is plain JS; nothing to rebuild for Electron's ABI.
   npmRebuild: false,
   electronLanguages: ["en-US"],
@@ -84,7 +88,7 @@ const config = {
     target: [{ target: "nsis", arch: ["x64"] }, ...(buildMsix ? [{ target: "appx", arch: ["x64"] }] : [])],
     // Drawn for every size from 16 to 256 px, not scaled down from one picture.
     icon: "icon.ico",
-    extraResources: serverResources,
+    extraResources: remoteUrl ? [] : serverResources,
     // Optional signing: set CSC_LINK / CSC_KEY_PASSWORD secrets and electron-builder signs automatically.
   },
   nsis: {

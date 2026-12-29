@@ -18,7 +18,39 @@ const CHANNEL = {
   checkUpdates: "stormcentral:check-updates",
   installUpdate: "stormcentral:install-update",
   openOutsidePage: "stormcentral:open-outside-page",
+  kept: "stormcentral:kept",
+  notify: "stormcentral:notify",
+  showing: "stormcentral:showing",
+  closeNote: "stormcentral:close-note",
+  notificationSetting: "stormcentral:notification-setting",
 };
+
+// What the app told of while the page was put away (rest.mjs), before the page looks what it has told. Not in frames or on
+// the app's own pages (main.mjs says whose it is).
+if (/^https?:$/.test(location.protocol)) {
+  const HANDED = "stormcentral:alerts:handed";
+  const kept = ipcRenderer.sendSync(CHANNEL.kept);
+  try {
+    // A page that doesn't leave it any more isn't put away by the word of one before it.
+    if (kept) localStorage.removeItem("stormcentral:alerts:watching");
+    // It has these already, and may have told of more since.
+    if (kept && !(kept[HANDED] && localStorage.getItem(HANDED) === kept[HANDED])) {
+      const { here, ...told } = kept;
+      for (const [key, value] of Object.entries(told)) {
+        if (typeof value === "string") localStorage.setItem(key, value);
+        else localStorage.removeItem(key);
+      }
+      // Where My location is by now: the page would begin where the computer was, and tell of that place's warnings.
+      const saved = here && JSON.parse(localStorage.getItem("stormcentral:v1") ?? "null");
+      if (saved?.state?.location?.source === "gps") {
+        saved.state.location = JSON.parse(here);
+        localStorage.setItem("stormcentral:v1", JSON.stringify(saved));
+      }
+    }
+  } catch {
+    // Storage full or blocked: at worst something is told twice.
+  }
+}
 
 /** @param {unknown} v */
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -43,6 +75,16 @@ contextBridge.exposeInMainWorld("stormcentralDesktop", {
     ipcRenderer.send(CHANNEL.trayStatus, payload);
   },
 
+  /** The app shows them itself (notes.mjs): they outlive this page. */
+  notifications: {
+    /** @param {{ tag: string, title: string, body: string, silent: boolean, stays: boolean }} n @returns {Promise<boolean>} */
+    show: ({ tag, title, body, silent, stays }) => ipcRenderer.invoke(CHANNEL.notify, { tag, title, body, silent, stays }),
+    /** @returns {Promise<{ tag: string, title: string, body: string, at: number }[]>} */
+    showing: () => ipcRenderer.invoke(CHANNEL.showing),
+    /** @param {string} tag */
+    close: (tag) => ipcRenderer.send(CHANNEL.closeNote, String(tag)),
+  },
+
   showWindow() {
     ipcRenderer.send(CHANNEL.showWindow);
   },
@@ -62,6 +104,11 @@ contextBridge.exposeInMainWorld("stormcentralDesktop", {
     if (typeof url !== "string") return Promise.reject(new TypeError("openOutsidePage expects an address"));
     const { bar, lang } = isObject(look) ? look : {};
     return ipcRenderer.invoke(CHANNEL.openOutsidePage, { url, bar: typeof bar === "string" ? bar : undefined, lang: typeof lang === "string" ? lang : undefined });
+  },
+
+  /** Opens Windows' own setting for the app's notifications. */
+  openNotificationSetting() {
+    ipcRenderer.send(CHANNEL.notificationSetting);
   },
 
   /** @returns {Promise<{ closeToTray: boolean, launchAtLogin: boolean }>} */
