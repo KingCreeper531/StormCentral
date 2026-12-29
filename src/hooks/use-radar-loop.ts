@@ -493,8 +493,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const drawn = useMemo(() => ({ frames, index: Math.min(index, Math.max(0, frames.length - 1)) }), [frames, index]);
   const named = !veiled && mayNameScans({ pictures, approximate: usingFallback, online: !onLast });
   const shown = named ? frames : NO_FRAMES;
-  // The clock's times wait for the first picture; with a connection it's either on its way or it fails.
-  const isLoading = !gone && (noaaPending || (useIem && scans.isLoading) || (!named && (veiled || (pictures == null && !ready.some(Boolean))) && frames.length > 0));
+  // Nobody says "no radar here" before it's known. The clock's times wait for the first picture; with a connection it's either on its way or it fails.
+  const isLoading = !gone && (areas.asking || noaaPending || (useIem && scans.isLoading) || (!named && (veiled || (pictures == null && !ready.some(Boolean))) && frames.length > 0));
   const unavailable = shown.length || isLoading ? null : nowhere ? "nowhere" : noArchive ? "no-archive" : gone ? "offline" : frames.length || (!lower48 && noaaFailed) ? "failed" : null;
 
   const offline = gone && shown.length > 0;

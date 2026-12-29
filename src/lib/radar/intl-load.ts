@@ -4,6 +4,7 @@
  * out of Europe's picture then (own/italy.ts), and would be empty without. When they fail, Europe's picture is whole again
  * by itself. The two are swapped in one step, so no place is ever drawn from both.
  */
+import { trueNow } from "../feeds/true-time";
 import { addRadars } from "./intl";
 import { tableOf } from "./intl-table";
 import { touchesItaly } from "./own/italy";
@@ -15,6 +16,8 @@ const WAIT_MS = 2_500;
 const GIVE_UP_MS = 20_000;
 /** So often it's asked whether they're there (again), while somebody looks. */
 const AGAIN_MS = 5 * 60_000;
+/** When their newest is this old the service has stopped: Europe's says more then. (It is there some 15 minutes after its time.) */
+const OLD_MS = 30 * 60_000;
 
 let on: readonly OwnSourceId[] = [];
 let italy = false;
@@ -33,7 +36,8 @@ async function look(view: readonly number[]) {
   asked = Date.now();
   try {
     const res = await fetch(ownTimesUrl("italy", 60) ?? "/api/radar/intl?src=italy&minutes=60", { signal: AbortSignal.timeout(GIVE_UP_MS) });
-    turn(res.ok && !!((await res.json()) as { times?: string[] }).times?.length);
+    const newest = res.ok ? ((await res.json()) as { times?: string[] }).times?.at(-1) : undefined;
+    turn(!!newest && trueNow() - Date.parse(newest) < OLD_MS);
   } catch {
     turn(false);
   }

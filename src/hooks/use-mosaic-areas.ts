@@ -7,7 +7,7 @@ import type { NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { LatLon } from "@/lib/geo";
 import { areaAt, areaForLoop, areasInView, canadaInView, lower48InView, REACH_KM, type MosaicAreaId } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { intlRadarsInView, isOutside, matchTimes, onFar, wantFar, type MapRadarId } from "@/lib/radar/intl";
+import { farUnknown, intlRadarsInView, isOutside, matchTimes, onFar, wantFar, type MapRadarId } from "@/lib/radar/intl";
 import { noaaFrame, noaaLayerFor } from "@/lib/radar/noaa";
 import type { NowcastMap } from "./use-nowcast";
 
@@ -33,6 +33,8 @@ export interface MosaicAreas {
   canada: boolean;
   /** Other countries' radar that adds to it, when the map has that. */
   abroad: readonly MapRadarId[];
+  /** Whether one of theirs sees this isn't known yet (radar/intl-load.ts). */
+  asking?: boolean;
 }
 
 const NONE: readonly MosaicAreaId[] = [];
@@ -42,7 +44,7 @@ const LOWER_48: MosaicAreas = { area: "conus", seen: true, others: NONE, lower48
 /** NOAA's mosaics for what a map shows. Changes only when another area comes into view or leaves it. */
 export function useMosaicAreas(over: MosaicMap | undefined): MosaicAreas {
   const map = over?.map ?? null;
-  const [view, setView] = useState<{ map: NowcastMap; areas: string; lower48: boolean; canada: boolean; intl: string } | null>(null);
+  const [view, setView] = useState<{ map: NowcastMap; areas: string; lower48: boolean; canada: boolean; intl: string; asking: boolean } | null>(null);
   useEffect(() => {
     if (!map) return;
     const update = () => {
@@ -53,7 +55,8 @@ export function useMosaicAreas(over: MosaicMap | undefined): MosaicAreas {
       const intl = intlRadarsInView(box).map((r) => r.id).join(",");
       const lower48 = lower48InView(box);
       const canada = canadaInView(box);
-      setView((v) => (v && v.map === map && v.areas === areas && v.intl === intl && v.lower48 === lower48 && v.canada === canada ? v : { map, areas, intl, lower48, canada }));
+      const asking = farUnknown(box);
+      setView((v) => (v && v.map === map && v.areas === areas && v.intl === intl && v.lower48 === lower48 && v.canada === canada && v.asking === asking ? v : { map, areas, intl, lower48, canada, asking }));
     };
     update();
     map.on("moveend", update);
@@ -79,7 +82,8 @@ export function useMosaicAreas(over: MosaicMap | undefined): MosaicAreas {
   const foreign = !area && abroad.length > 0;
   const lower48 = at ? at.lower48 : lower48InView([lon, lat, lon, lat]);
   const canada = at ? at.canada : canadaInView([lon, lat, lon, lat]);
-  const found = useMemo<MosaicAreas>(() => ({ area: area ?? (foreign ? "conus" : null), seen: !!area, others: inView.filter((a) => a !== area), lower48: area === "conus" ? lower48 : foreign, canada: area === "conus" && canada, abroad }), [area, foreign, inView, lower48, canada, abroad]);
+  const asking = !area && !foreign && !!over?.intl && (at ? at.asking : farUnknown([lon, lat, lon, lat]));
+  const found = useMemo<MosaicAreas>(() => ({ area: area ?? (foreign ? "conus" : null), seen: !!area, others: inView.filter((a) => a !== area), lower48: area === "conus" ? lower48 : foreign, canada: area === "conus" && canada, abroad, asking }), [area, foreign, inView, lower48, canada, abroad, asking]);
   return over ? found : LOWER_48;
 }
 

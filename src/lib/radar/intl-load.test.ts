@@ -5,7 +5,8 @@ let italy: () => Promise<Response>;
 /** And which it makes at all. */
 let on: string[];
 const asked: string[] = [];
-const list = () => Promise.resolve(Response.json({ times: ["2026-12-28T22:50:00Z"] }));
+let newest = "2026-12-28T22:50:00Z";
+const list = () => Promise.resolve(Response.json({ times: [newest] }));
 const ROME = [12.5, 41.9, 12.5, 41.9];
 const MILAN = [8, 44.5, 10.5, 47.5];
 const HELSINKI = [24.9, 60.2, 24.9, 60.2];
@@ -14,6 +15,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers({ now: Date.UTC(2026, 11, 28, 23) });
   asked.length = 0;
+  newest = "2026-12-28T22:50:00Z";
   italy = list;
   on = ["opera", "brazil", "italy"];
   vi.stubGlobal("fetch", (url: string) => (url.includes("src=on") ? Promise.resolve(Response.json({ on })) : (asked.push(url), italy())));
@@ -52,6 +54,15 @@ it("gives Europe's picture back whole when Italy's fails, and tries again after 
   await vi.waitFor(() => expect(drawn(MILAN)).toContain("italy"));
   italy = () => Promise.resolve(new Response(null, { status: 503 }));
   vi.advanceTimersByTime(5 * 60_000);
+  intl.wantFar(MILAN);
+  await vi.waitFor(() => expect(drawn(MILAN)).toEqual(["opera"]));
+});
+
+it("gives it back too when Italy's stands still", async () => {
+  const { intl, at, drawn } = await start(MILAN);
+  await at;
+  expect(drawn(MILAN)).toContain("italy");
+  vi.advanceTimersByTime(25 * 60_000);
   intl.wantFar(MILAN);
   await vi.waitFor(() => expect(drawn(MILAN)).toEqual(["opera"]));
 });
