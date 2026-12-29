@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { widgetSnapshot } from "./alerting/engine";
+import { widgetSnapshot } from "./alerting/widget";
 import { briefingText } from "./alerting/extras";
 import type { Forecast } from "./api/forecast-shape";
 import type { WatchConfig } from "./alerting/types";

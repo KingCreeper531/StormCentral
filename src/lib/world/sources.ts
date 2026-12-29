@@ -38,6 +38,8 @@ export interface WorldSource {
   within: Bounds;
   /** Its polygons hold all the places it names beside them. */
   namesWithin?: true;
+  /** The number by which it names areas whose official outlines we have (server/world/german-areas). `apart`: those of them that never lie in a shape beside them. */
+  regionCode?: { name: string; apart: RegExp };
   /** Its heights are in feet, as CAP wants it, and mean "only above". */
   heights?: true;
   /** It marks new warnings "AllClear", which they aren't (Iceland's snowstorm of Dec 28, 2026): then only its Update and Cancel take back. */
@@ -158,6 +160,8 @@ export const SOURCES: readonly WorldSource[] = [
     within: [3, 46.8, 16, 56.5],
     // Beside each shape stand the towns that lie in it, by number.
     namesWithin: true,
+    // 2 lakes, 4 the open sea, 5 the coast; the others are towns and parts of them.
+    regionCode: { name: "WARNCELLID", apart: /^[245]\d{8}$/ },
     heights: true,
     emptyNames: /^polygonal event area$/i,
     level: german,

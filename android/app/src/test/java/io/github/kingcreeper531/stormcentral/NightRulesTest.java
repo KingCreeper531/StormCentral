@@ -401,7 +401,9 @@ public class NightRulesTest {
 
     @Test
     public void ringsForSavedPlacesOnly() throws Exception {
-        JSONObject cfg = new JSONObject().put("places", new JSONArray().put(place("current", "Moore", 35.5, -97.5)).put(place(HOME, "Home", 35.5, -90.5)).put(new JSONObject().put("id", "x").put("name", "Nowhere")));
+        JSONObject cfg = new JSONObject().put("places", new JSONArray().put(place("current", "Moore", 35.5, -97.5)).put(place(HOME, "Home", 35.5, -90.5)).put(new JSONObject().put("id", "x").put("name", "Nowhere"))
+                // The town on the screen, for whom that is watched too: nobody is woken for one they looked at.
+                .put(place("looking", "Looked at", 35.5, -91.5)));
         List<JSONObject> saved = NightRules.saved(cfg);
         assertEquals(1, saved.size());
         assertEquals("Home", saved.get(0).getString("name"));

@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import "@/lib/i18n/all";
 import { alertMeaning } from "@/lib/alert-meaning";
-import { widgetSnapshot } from "@/lib/alerting/engine";
+import { widgetSnapshot } from "@/lib/alerting/widget";
 import type { WeatherAlert } from "@/lib/api/types";
 import { parseEccc } from "@/lib/feeds/hazards";
 import { translator } from "@/lib/i18n/core";

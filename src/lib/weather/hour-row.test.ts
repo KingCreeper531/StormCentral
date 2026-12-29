@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { HoursChart } from "@/components/charts/hours-chart";
-import { widgetSnapshot } from "../alerting/engine";
+import { widgetSnapshot } from "../alerting/widget";
 import { briefingText } from "../alerting/extras";
 import { metricSeries } from "../alerting/metrics";
 import type { WatchConfig } from "../alerting/types";

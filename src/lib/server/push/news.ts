@@ -132,7 +132,7 @@ export function noteNews(told: ToldAreas, m: Message, now: number, browsers = fa
   const before = there.flatMap((p) => (p.rings ? [p.rings] : []));
   const area: Pick<News, "squares" | "small" | "codes"> = m.rings ? { squares: [...grownIn(m.rings, before)], ...(browsers && { small: [...smallGrownIn(m.rings, before)] }) } : { codes: m.codes.filter((c) => risen.includes(c) || !there.some((p) => p.codes?.includes(c))) };
   if (!(area.squares ?? area.codes)!.length) return null;
-  parts.push(m.rings ? { level, rings: m.rings, ...(m.a.event === FLASH_FLOOD && { dam }) } : { level, codes: area.codes, ...(m.a.event === "Storm Surge Warning" && { rang: [feetIn(m.a), now] as [number, number] }) });
+  parts.push(m.rings ? { level, rings: m.rings, ...(m.a.event === FLASH_FLOOD && { dam }) } : { level, codes: area.codes, ...(m.a.event === FLASH_FLOOD && { dam }), ...(m.a.event === "Storm Surge Warning" && { rang: [feetIn(m.a), now] as [number, number] }) });
   return { m, event, level, ends, why: !known.length ? "new" : risen.length ? "worse" : there.length ? "wider" : "worse", ...area };
 }
 

@@ -27,6 +27,10 @@ describe("searchPlaces", () => {
       expect(urls()[1]).not.toMatch(/35|97/);
     }
   });
+  it("fails when ours didn't answer and Open-Meteo knows none: nobody has looked it up", async () => {
+    asked.mockImplementation((u) => (u.startsWith("/api") ? json({ error: "Too many people." }, 503) : json({})));
+    await expect(searchPlaces("Moore OK")).rejects.toThrow();
+  });
   it("says there is no such place when ours knows none and Open-Meteo is down", async () => {
     asked.mockImplementation((u) => (u.startsWith("/api") ? json({ places: [] }) : json({}, 503)));
     expect(await searchPlaces("qqxxzz")).toEqual([]);

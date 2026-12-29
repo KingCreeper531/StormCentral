@@ -27,10 +27,10 @@ const forecast = (tomorrow: number, today = 0) =>
     minutely15: { time: Array.from({ length: 13 }, (_, i) => NOW / 1000 + i * 900), precip: Array.from({ length: 13 }, () => 0.5) },
   }) as unknown as Forecast;
 const warning = (inches: string) => ({ id: "w", event: "Winter Storm Warning", description: `* WHAT...Heavy snow. Total snow accumulations ${inches} inches.\n\n* WHERE...Here.`, sent: "2026-12-24T10:00:00Z", effective: "2026-12-24T10:00:00Z", expires: "2026-12-26T12:00:00Z", ends: "2026-12-26T12:00:00Z", tags: [], hazards: {}, geometry: null });
-const show = (part: typeof NowLine | typeof NowBlock | typeof RainChart, f: Forecast, alerts: unknown[] | null = [], more: object = {}) => {
+const show = (part: typeof NowLine | typeof NowBlock | typeof RainChart, f: Forecast, alerts: unknown[] | null = [], more: object = {}, now = NOW) => {
   const client = new QueryClient();
   if (alerts) client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: "", ...more });
-  return renderToString(createElement(QueryClientProvider, { client }, createElement(part as typeof NowLine, { f, now: NOW })));
+  return renderToString(createElement(QueryClientProvider, { client }, createElement(part as typeof NowLine, { f, now })));
 };
 
 it("until the code is here that reads a winter warning's amount, ours doesn't stand beside it", async () => {
@@ -50,6 +50,12 @@ it.each([["phone", NowLine], ["wide", NowBlock]] as const)("the snow of tomorrow
   // Only storm-based warnings could be had: a winter storm warning for the county may be missing.
   expect(show(part, forecast(7), [], { partial: true })).not.toContain("of snow");
   expect(show(part, forecast(0))).not.toContain("of snow");
+});
+
+it("after midnight tomorrow's snow has its weekday: it isn't the storm's outside", () => {
+  const at = (hour: number) => show(NowLine, { ...forecast(7), fetchedAt: (T0 + hour * 3600) * 1000 }, [], {}, (T0 + hour * 3600) * 1000);
+  expect(at(0.8)).toContain("of snow on Friday (2 to 10)");
+  expect(at(7)).toContain("of snow tomorrow (2 to 10)");
 });
 
 it("the bars say that they're water when it snows, and only then", () => {

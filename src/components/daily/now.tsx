@@ -238,7 +238,9 @@ function SnowLine({ f, now, className }: Props) {
   const text = useSnowText();
   const s = useSnow(f, now)[0];
   if (!s) return null;
-  const day = s.ahead === 1 ? t("tomorrow") : t("on {day}", { day: dayFmtIn(f.timezone, { weekday: "long" }, t.locale).format(middayOf(f.daily.time[s.day]!)) });
+  // At night "tomorrow" is taken for the day about to break, and its snow for the storm outside.
+  const night = now - f.daily.time[s.day - 1]! * 1000 < 6 * 3_600_000;
+  const day = s.ahead === 1 && !night ? t("tomorrow") : t("on {day}", { day: dayFmtIn(f.timezone, { weekday: "long" }, t.locale).format(middayOf(f.daily.time[s.day]!)) });
   return (
     <p className={cn("flex items-center gap-2 text-base leading-[1.3125rem] font-semibold text-ink", className)}>
       <Snowflake className="size-[1.125rem] shrink-0" aria-hidden />

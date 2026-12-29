@@ -15,6 +15,9 @@ it("roads may still be icy after freezing rain, as long as it hasn't thawed", ()
   expect(icyUntil(forecast({ now: 3 }), at)).toBeNull();
   expect(icyUntil(forecast({ temp: (i) => (i === 10 ? 4 : -1) }), START + 12.5 * H)).toBeNull();
   expect(icyUntil(forecast({ chance: 30 }), at)).toBeNull();
+  // It falls right now, by an airport: it isn't over.
+  const falling = forecast();
+  expect(icyUntil({ ...falling, current: { ...falling.current, code: 66 } }, at)).toBeNull();
   // More is about to fall: the day's words and the heading have that.
   expect(icyUntil(forecast({ next: 66 }), at)).toBeNull();
   // An evening's ice is there in the morning, and through the next day.

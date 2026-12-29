@@ -9,12 +9,14 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import { lookAtClock } from "@/lib/device-clock";
 import { setClock, setSurelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
+import { officialNow } from "@/lib/opening";
 import { pageStorm } from "@/lib/radar/reading-storm";
 import "@/lib/i18n/all";
 import { useAppStore } from "@/store/app-store";
 import { qk } from "./queries";
 import { PageMode } from "./poll-as";
 import { barePage } from "./test-page";
+import { airportsNow } from "./use-airports-now";
 import { useOpening, type OpeningModel } from "./use-opening";
 import { lookAtStorms, setOverhead, useCame } from "./use-overhead";
 
@@ -577,10 +579,13 @@ it("a strong echo that is no storm is told as rain or snow, without thunder, and
   expect((await look(0, over))[1]).toBe(`A storm is over you or right beside you now. ${THUNDER}`);
   expect(await look(0, { ...over, overRain: true })).toEqual(["frame", RAIN, RAIN]);
   // An airport nearby reports thunder, or it is heard here: then it's a storm.
-  for (const current of [{ thunder: { town: "Altoona", km: 12, deg: 90 } }, { code: 95 }]) {
-    client.setQueryData(qk.forecast(useAppStore.getState().location), { current });
-    expect((await look(0, { ...over, overRain: true }))[1]).toMatch(/^A storm is over you/);
-  }
+  const heard = (falls: string) => client.setQueryData(airportsNow(HERE).queryKey, { airports: [{ id: "KXXX", town: null, lat: HERE.lat, lon: HERE.lon, at: NOW - 5 * MIN, falls }] });
+  heard("TSRA");
+  expect((await look(0, { ...over, overRain: true }))[1]).toMatch(/^A storm is over you/);
+  heard("-RA");
+  expect((await look(0, { ...over, overRain: true }))[1]).toBe(RAIN);
+  client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { code: 95 } });
+  expect((await look(0, { ...over, overRain: true }))[1]).toMatch(/^A storm is over you/);
   client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { code: 61 } });
   // One with an arrival of its middle doesn't lead the page as a strong storm either.
   const slow = { id: "CCX-B", etaMin: 1, arrivesAt: NOW + MIN, level: 0, distanceKm: 1, headingDeg: 90, speedKt: 20, maxHailIn: 0, maxDbz: 52, tvs: null, meso: null, radar: "CCX", stormId: "B", lat: HERE.lat, lon: HERE.lon - 0.01, over: NOW - 2 * MIN };
@@ -642,8 +647,21 @@ it("an ordinary storm keeps its time while the country's warnings aren't here, u
   expect(await title(echo)).toBe("Rain or snow near you within the hour");
   expect(m.tracks.map((l) => [l.title, l.tag, l.plain.head])).toEqual([["Rain or snow", "Rain or snow", "Rain or snow"]]);
   expect(await title({ ...echo, arrivesAt: NOW + 10 * MIN })).toMatch(/^Rain or snow near you about \d/);
-  client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { thunder: { town: "Altoona", km: 12, deg: 90 } } });
-  expect(await title(echo)).toBe("Storm with rain near you within the hour");
+  // An airport within 10 miles, also beside rain: then it's never "only raining already".
+  const report = (falls: string, min = 9, north = 0) => client.setQueryData(airportsNow(HERE).queryKey, { airports: [{ id: "KXXX", town: null, lat: HERE.lat + north / 111.2, lon: HERE.lon, at: NOW - min * MIN, falls }] });
+  for (const falls of ["TS", "TSRA", "+TSSN", "TS -RA", "TSGS"]) {
+    report(falls);
+    expect(await title(echo), falls).toBe("Storm with rain near you within the hour");
+    expect(officialNow(m.opening, m.place, m.say)!.now, falls).toMatch(/^An official warning can come any minute\./);
+  }
+  report("TS", 9, 17);
+  expect(await title(echo)).toBe("Rain or snow near you within the hour");
+  // Too far off to be heard here, but near enough to tell of rain: no storm gives way to it.
+  report("TSRA", 9, 18);
+  expect(await title(echo)).toBe("Rain or snow near you within the hour");
+  // Hail there isn't "only raining" either.
+  report("GS");
+  expect(await title(echo)).toBe("Rain or snow near you within the hour");
   // Nor where the forecast has a thunderstorm in the hour it comes, or the one after.
   const hours = (at: number) => ({ current: { code: 61 }, hourly: { time: [0, 1, 2, 3, 4, 5].map((h) => (NOW + h * 60 * MIN) / 1000), code: [61, 61, 61, 61, 61, 61].map((c, i) => (i === at ? 95 : c)) } });
   for (const [at, says] of [[1, /^Storm/], [2, /^Storm/], [5, /^Rain or snow/]] as const) {
@@ -651,6 +669,34 @@ it("an ordinary storm keeps its time while the country's warnings aren't here, u
     expect(await title(echo), String(at)).toMatch(says);
   }
   client.setQueryData(qk.forecast(useAppStore.getState().location), { current: { code: 71 } });
+  // It doesn't lead where an airport nearby reports rain or snow already: it keeps its row, and the page isn't calm.
+  report("");
+  expect(await title(echo)).toMatch(/^Rain or snow/);
+  report("-RA");
+  await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+  expect([m.opening.kind, m.opening.storm, m.opening.calm, m.tone, m.tracks.map((l) => l.title)]).toEqual(["quiet", null, false, "frame", ["Rain or snow"]]);
+  // Whatever the airport says, one that is more a minute later leads at once: with lightning, hail, rotation or a warning.
+  const quietly = async () => {
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [{ ...storm, ...echo }], passing: [], turning: [], updated: new Date(NOW).toISOString() });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    return m.opening.kind;
+  };
+  for (const [more, says] of [[{ onlyRain: true }, /^Storm with rain/], [{ ...echo, maxHailIn: 1.5 }, /^Rain and hail/], [{ ...echo, tvs: "TVS", level: 3 }, /^Rotating storm/]] as const) {
+    expect(await quietly()).toBe("quiet");
+    expect(await title(more), String(says)).toMatch(says);
+  }
+  expect(await quietly()).toBe("quiet");
+  expect(await title(echo, [warning])).toMatch(/^Strong storm/);
+  await title({ onlyRain: true }, []);
+  // A report that is too old (over 75 minutes), or none, changes nothing.
+  expect(await quietly()).toBe("quiet");
+  report("-RA", 76);
+  expect(await title(echo)).toMatch(/^Rain or snow/);
+  report("-RA");
+  expect(await quietly()).toBe("quiet");
+  client.removeQueries({ queryKey: airportsNow(HERE).queryKey });
+  await act(async () => root.render(null));
+  expect(await title(echo)).toMatch(/^Rain or snow/);
   // Behind it a storm comes: that one leads, and what is only rain or snow stands in the list.
   const both = async (o: object) => {
     const key = ["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100];

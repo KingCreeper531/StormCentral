@@ -7,9 +7,10 @@ import type { RadarData } from "./use-radar-data";
 
 /** The phone, by the media queries that hold on it. */
 let holds: string[] = [];
-const said = vi.hoisted(() => ({ text: "Radar shows nothing within 60 mi.", silent: false }));
+const said = vi.hoisted(() => ({ text: "Radar shows nothing within 60 mi.", silent: false, age: null as string | null }));
 vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: (q: string) => holds.includes(q), useIsDesktop: () => false }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ loop: { playing: true, index: 0, liveCount: 1, frames: [], toggle: () => {} } }) }));
+vi.mock("../opening/warnings-age", () => ({ useWarningsAge: () => said.age }));
 vi.mock("./reading-line", () => ({ ReadingLine: () => null, useReadingText: () => said.text, useRadarSilent: () => said.silent }));
 
 vi.mock("../shell/place-header", () => ({ useExampleTitle: () => null, usePlaceName: () => "Norman" }));
@@ -31,7 +32,7 @@ const seen = (html: string) => html.replace(/<span class="[^"]*sr-only[^"]*">.*?
 
 beforeEach(() => {
   holds = [];
-  Object.assign(said, { text: "Radar shows nothing within 60 mi.", silent: false });
+  Object.assign(said, { text: "Radar shows nothing within 60 mi.", silent: false, age: null });
 });
 
 it("at rest says it all at the usual text size", () => {
@@ -73,6 +74,19 @@ it("with large text has its second line only where there's room, and for a scree
   expect(atRest(quiet)).toContain("Radar shows nothing");
   holds = [LARGE];
   expect(seen(atRest({ ...quiet, opening: { ...quiet.opening, kind: "storm" } } as unknown as OpeningModel))).not.toContain("Radar shows nothing");
+});
+
+it("with large text \"none\" keeps its age in sight, however little room there is", () => {
+  const old = { ...data, alerts: { ...data.alerts, checked: "National Weather Service, checked 6 min ago" } } as unknown as RadarData;
+  for (const how of [[], [LARGE], [LARGE, LOW]]) {
+    holds = how;
+    expect(seen(atRest(quiet, { data: old }))).toMatch(/No tornado or thunderstorm warnings nearby\s+National Weather Service, checked 6 min ago/);
+  }
+  // The strip over the map says it already: twice would leave no map. With usual letters there's room.
+  said.age = "Warnings as of 9:49 PM, the weather service isn't answering";
+  expect(seen(atRest(quiet, { data: old }))).not.toContain("checked");
+  holds = [];
+  expect(seen(atRest(quiet, { data: old }))).toContain("checked 6 min ago");
 });
 
 it("with large text and a warning keeps the next storm's time in sight, and says of one that passes that it's close by", () => {

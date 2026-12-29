@@ -5,11 +5,11 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import { qk } from "@/hooks/queries";
 import { hourDetail } from "@/lib/weather/forecast-detail";
 import { hourCode } from "@/lib/weather/hour-row";
-import { quietHeading, rainHeading } from "@/lib/weather/sentences";
+import { hoursHeading, quietHeading, rainHeading } from "@/lib/weather/sentences";
 import { translator } from "@/lib/i18n/core";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import type { AppLocation } from "@/store/app-store";
-import { buildWidget } from "./alert-checks";
+import { buildWidget } from "./keep-widget";
 
 // Burlington, Vermont, December 28, 2026: rain at 38 °F by the forecast, snow at 33 °F at the airport.
 const NOW = Date.parse("2026-12-28T23:20:00Z");
@@ -84,4 +84,17 @@ it("the airport's cold doesn't write ice into the hours after, which the forecas
     const { page } = await both([{ ...airport, falls: "-FZRA", tempC: -4 }], ends);
     expect(rainHeading(page, say), `${last}`).toMatchObject({ title: "Freezing rain now", overSentence: null });
   }
+});
+
+it("the snow goes on in the next hours by the cold that is left, without a clock for its end", async () => {
+  const mild = { ...forecast, current: { ...forecast.current, temp: 1.8 }, hourly: { ...forecast.hourly, temp: every(1.8) } } as Forecast;
+  const { page, widget } = await both([{ ...airport, tempC: 0.2 }], mild);
+  expect(widget.hours!.slice(0, 5).map((h) => h.code)).toEqual([71, 71, 61, 61, 61]);
+  const say = { t: translator("en"), units: UNIT_PRESETS.imperial, now: NOW };
+  expect(quietHeading(page, say)).toMatch(/^Light snow now\./);
+  expect(rainHeading(page, say)?.title).toMatch(/^Light rain or snow until/);
+  expect(hoursHeading(page, say) ?? "").not.toMatch(/rain all night/);
+  // The forecast's own snow that turns to rain keeps its time.
+  const own = { ...mild, current: { ...mild.current, code: 71 }, hourly: { ...mild.hourly, code: time.map((_, i) => (i <= 20 ? 71 : 61)) } } as Forecast;
+  expect(quietHeading((await both([], own)).page, say)).toMatch(/rain from 8/);
 });

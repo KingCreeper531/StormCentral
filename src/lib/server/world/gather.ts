@@ -8,6 +8,7 @@ import type { WorldSource } from "../../world/sources";
 import { readHongKong, readMalaysia } from "../../world/plain";
 import type { CountryRead } from "../../world/types";
 import { kids, readXml, textOf, unescape, type Node } from "../../world/xml";
+import { germanAreas } from "./german-areas";
 import { gatherJapan, newJapan, type JapanMemory } from "./japan";
 import { unzip } from "./zip";
 
@@ -157,7 +158,7 @@ async function read(source: WorldSource, memory: Memory, now: number, how: Ask, 
   let newest = 0;
   const take = (file: Buffer): Message | null => {
     try {
-      return readCap(text(file), source);
+      return readCap(text(file), source, source.regionCode ? germanAreas : undefined);
     } catch {
       return null;
     }

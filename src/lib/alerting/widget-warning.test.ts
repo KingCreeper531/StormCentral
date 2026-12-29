@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { readAlerts } from "../alerts";
-import { widgetSnapshot } from "./engine";
+import { widgetSnapshot } from "./widget";
 import "../i18n/all";
 import file from "./widget-checks.json";
 

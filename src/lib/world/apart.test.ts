@@ -14,7 +14,7 @@ async function goesAlong(entry: string): Promise<string[]> {
  * those, on a page, on our server and in the app, nor the feeds of theirs that pages and phones ask, knows of them.
  */
 it.each([
-  "src/lib/alerting/engine.ts", "src/components/alerts/alert-checks.tsx", "src/lib/server/push/watch.ts", "src/lib/push/worker.ts", "src/native/runner/background.ts",
+  "src/lib/alerting/engine.ts", "src/components/alerts/alert-checks.tsx", "src/components/alerts/more-checks.ts", "src/components/alerts/keep-widget.tsx", "src/lib/server/push/watch.ts", "src/lib/push/worker.ts", "src/native/runner/background.ts",
   "src/lib/feeds/alerts.ts", "src/lib/feeds/hazards.ts", "src/lib/feeds/canada-alerts.ts", "src/lib/server/ready.ts", "src/lib/broadcast/model.ts",
 ])("%s has nothing of lib/world", async (entry) => {
   const files = await goesAlong(entry);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { StormCell } from "./feeds/storm-cells";
 import { bearingDeg, destination, haversineKm } from "./geo";
 import { oneEach } from "./one-each";
-import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, overhead, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
+import { cellsNear, CORRIDOR_KM, incomingStorms, overCells, PASS_KM, passingStorms, overhead, turningStorms, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
 import { stormPosition } from "./storm-position";
 
 /** No official warning at any storm. */
@@ -270,5 +270,32 @@ describe("hail that no radar was near enough to look for", () => {
     const weak = Array.from({ length: 6 }, (_, i) => far(`W${i}`, { rangeKm: 90, maxHailIn: 0, hailProb: 20, severeHailProb: 0, maxDbz: 52, ...destination(HOME, i * 40, 17), motion: { fromDeg: i * 40, speedKt: 26 } }));
     const last = far("FAR", { ...destination(HOME, 300, 40), motion: { fromDeg: 300, speedKt: 26 } });
     expect(incomingStorms([...weak, last], HOME, now, NONE).map((s) => s.id)).toContain("FAR");
+  });
+});
+
+describe("the cells near a place", () => {
+  it("give the same as the whole country's", () => {
+    // No chance in it: the same places and storms each time.
+    let seed = 7;
+    const any = () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647;
+    const now = Date.parse("2026-05-20T21:00:00Z");
+    const country = Array.from({ length: 900 }, (_, i) =>
+      ({ id: `c${i}`, radar: ["TLX", "FWS", "INX", "SGF"][i % 4]!, stormId: `A${i % 90}`, lat: 28 + any() * 14, lon: -104 + any() * 22, time: new Date(now - any() * 25 * 60_000).toISOString(), severeHailProb: any() * 100, hailProb: 80, maxHailIn: any() * 3, maxDbz: 40 + any() * 30, maxDbzHeightKft: 20, topKft: 45, vil: 40, tvs: i % 40 ? "NONE" : "TVS", meso: i % 9 ? null : 5, motion: i % 11 ? { fromDeg: any() * 360, speedKt: any() * 90 } : null }) as unknown as StormCell);
+    const all = { inside: () => false, clear: () => true };
+    let some = 0;
+    for (let i = 0; i < 300; i++) {
+      const at = { lat: 29 + any() * 12, lon: -102 + any() * 18 };
+      const near = cellsNear(country, at);
+      const says = (cells: readonly StormCell[]) => [incomingStorms(cells, at, now, all), passingStorms(cells, at, now, all), turningStorms(cells, at, now, all), overhead(cells, at, now), overCells(cells, at, now)];
+      expect(says(near)).toEqual(says(country));
+      some += incomingStorms(near, at, now, all).length;
+    }
+    expect(some).toBeGreaterThan(50);
+    expect(cellsNear(country, { lat: 21.3, lon: -157.9 })).toEqual([]);
+  });
+
+  it("reach over the date line", () => {
+    const cell = { lat: 52, lon: -179.5 } as unknown as StormCell;
+    expect(cellsNear([cell], { lat: 52, lon: 179.5 })).toEqual([cell]);
   });
 });
