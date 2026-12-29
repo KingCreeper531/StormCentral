@@ -33,6 +33,8 @@ export const ALERTS: Record<string, string> = {
     "No se pudo mostrar una notificación. Revisa que las notificaciones de Storm Central estén permitidas en la configuración de tu teléfono.",
   "Off, because notifications weren't allowed. Press the switch again and choose Allow.":
     "Desactivado, porque no se permitieron las notificaciones. Pulsa otra vez el interruptor y elige Permitir.",
+  "Windows is set to block Storm Central's notifications, so warnings can't reach you when the app is hidden.":
+    "Windows está configurado para bloquear las notificaciones de Storm Central, así que los avisos no te llegan cuando la app está oculta.",
   "Notifications are blocked. Allow them for Storm Central in your browser or system settings.":
     "Las notificaciones están bloqueadas. Permítelas para Storm Central en la configuración de tu navegador o sistema.",
   "This browser can't show notifications.": "Este navegador no puede mostrar notificaciones.",
