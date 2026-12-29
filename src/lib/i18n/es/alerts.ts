@@ -140,6 +140,7 @@ export const ALERTS: Record<string, string> = {
   "Notifications are on, but not for any place.": "Las notificaciones están activadas, pero no para ningún lugar.",
   "So no warnings are sent.": "Por eso no se envía ningún aviso.",
   "Get warnings for {place}": "Recibir avisos para {place}",
+  "No warnings come: every kind is switched off.": "No llegan avisos: todos los tipos están desactivados.",
   "Warning for your own town": "Aviso para tu ciudad",
   "{warning} for {place}, your town": "{warning} para {place}, tu ciudad",
   "Show {place}": "Ver {place}",

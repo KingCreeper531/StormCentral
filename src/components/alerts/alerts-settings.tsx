@@ -49,7 +49,7 @@ import { usePlaceName } from "../shell/place-header";
 import { RecentWarnings } from "./recent-warnings";
 import { ClosedWarnings } from "./closed-warnings";
 import { MyPlaceRows } from "./my-place-rows";
-import { changeAlerts, keepMyPlace, noneCome } from "./notify-me";
+import { changeAlerts, keepMyPlace, noneCome, notifyMe } from "./notify-me";
 import { useArrival } from "./use-warned";
 import { useClosingQuits, useNotifySwitch, usePermission } from "./use-permission";
 import { FastWarnings } from "./fast-warnings";
@@ -403,6 +403,14 @@ function alsoOn(by: Needed[], now: AlertSettings, t: Translator): string | null 
   return names.length ? t("Also turned on: {what}", { what: names.join(", ") }) : null;
 }
 
+/**
+ * What was just switched on needs the device's leave. Closed or refused, "Notify me" goes off again where it came on with
+ * it, as when it's switched on itself (./use-permission): left on, somebody would count on warnings that never come.
+ */
+function askFor({ perm, request }: Notifications, wasOn: boolean) {
+  if (perm !== "granted") void request().then((now) => now !== "granted" && !wasOn && notifyMe(false));
+}
+
 /** Why a notification that's switched on isn't being sent now, or null. */
 function useHold({ perm }: Notifications): string | null {
   const settings = useAlertsStore((s) => s.settings);
@@ -474,7 +482,7 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
     onChange: (next: boolean) => {
       changeAlerts(patch(next));
       setAlso(next ? { id, on: switchedOnBy(settings, useAlertsStore.getState().settings) } : null);
-      if (next && notifications.perm !== "granted") void notifications.request();
+      if (next) askFor(notifications, settings.enabled);
     },
     waiting: hold ?? (needsPlace && !watched.length ? t("Waiting for a place to watch") : null),
     also: also?.id === id ? alsoOn(also.on, settings, t) : null,
@@ -802,7 +810,7 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
     change();
     keepMyPlace();
     setAlso(switchedOnBy(settings, useAlertsStore.getState().settings));
-    if (notifications.perm !== "granted") void notifications.request();
+    askFor(notifications, settings.enabled);
   };
 
   return (

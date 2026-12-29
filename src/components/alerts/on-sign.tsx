@@ -2,42 +2,33 @@
 
 import { Bell } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { useOutlineHere } from "@/hooks/use-in48";
-import { placesFor } from "@/lib/alerting/my-place";
-import { watchedPlaces } from "@/lib/alerting/watch";
-import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
-import { useUsOnly } from "@/lib/native/us-only";
+import { desktopBridge } from "@/lib/native/desktop";
+import { outsideUs } from "@/lib/outside-us";
+import { useWebPush } from "@/lib/push/web-push";
 import { isSameSpot } from "@/lib/same-spot";
 import { cn } from "@/lib/utils";
-import { useAlertsStore } from "@/store/alerts-store";
-import { useAppStore } from "@/store/app-store";
-import { useMyPlaceStore } from "@/store/my-place-store";
 import { usePlaceName } from "../shell/place-header";
 import Link from "../ui/link";
-import { noneCome } from "./notify-me";
-import { usePermission } from "./use-permission";
+import { useCanCome } from "./can-come";
+import { useClosingQuits } from "./use-permission";
 
 const GAP_PX = 10;
 
 /**
  * Beside "No warnings for Boston": notifications are on for that town. In room that's free anyway, so it never costs a
- * line: in full, else short, else not at all. For another town than the one on the screen ./warn-line has a sentence.
+ * line: in full, else short, else the bell alone, else not at all. For another town than the one on the screen ./warn-line has a sentence.
  */
 export function OnSign() {
   const t = useT();
-  const { settings, places: saved, hydrated } = useAlertsStore();
-  const mine = useMyPlaceStore();
-  const shown = useAppStore((s) => s.location);
+  const { example, shown, native, watched, lacks } = useCanCome();
   const name = usePlaceName();
-  const { native, perm } = usePermission();
-  const usOnly = useUsOnly((s) => s.usOnly);
-  useOutlineHere(); // a border town is known once it's there
-  const example = isExample(shown);
-  const on =
-    hydrated && settings.enabled && perm === "granted" && !example && !noneCome(shown, usOnly ?? native) &&
-    watchedPlaces({ settings, places: placesFor({ shown, example, exampleWatched: false, settings, mine, saved, rules: [] }).places }).some((p) => isSameSpot(p, shown));
-  return on && <Sign label={t("Notifications are on for {place}. Settings", { place: name })} words={[t("Notifications are on"), t("We'll notify you")]} />;
+  const closingQuits = useClosingQuits();
+  const pushed = useWebPush(({ state }) => !!state?.registered && !state.problem);
+  if (lacks || example || !watched.some((p) => isSameSpot(p, shown))) return null;
+  // "We'll notify you" is a promise for later too: only where something does it while the app is closed.
+  const later = native || (desktopBridge() ? !closingQuits : pushed && !outsideUs(shown));
+  return <Sign label={t("Notifications are on for {place}. Settings", { place: name })} words={[t("Notifications are on"), ...(later ? [t("We'll notify you")] : []), ""]} />;
 }
 
 function Sign({ label, words }: { label: string; words: string[] }) {
