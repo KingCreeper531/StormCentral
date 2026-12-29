@@ -1,6 +1,6 @@
 # The US mix for Canada: the rule
 
-Written on December 29, 2026, 01:10 UTC, before any of the days and places below was loaded.
+Written on December 29, 2026, 01:02 UTC, before any of the days and places below was loaded.
 
 **Why.** In the 48 states the app mixes NOAA's National Blend with Open-Meteo's best match (`src/lib/us-mix.ts`). In Canada it shows the plain best match, although the Blend's map
 reaches over the south of the country. On 30 days from September to December 2026, at 39 stations in 20 big cities, the same mix was nearer: tomorrow's high 1.97 instead of 2.49 °F, a week ahead 4.10
